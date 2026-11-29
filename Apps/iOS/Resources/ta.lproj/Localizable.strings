@@ -1,0 +1,86 @@
+/* Hi Markdown iOS UI strings. Generated alongside the macOS catalog;
+   shared keys reuse its translations. */
+
+"Bold" = "தடிமன்";
+"Bulleted List" = "புள்ளியிட்ட பட்டியல்";
+"Code" = "இன்லைன் குறியீடு";
+"Couldn't export the document" = "ஆவணத்தை ஏற்றுமதி செய்ய முடியவில்லை";
+"Couldn't open the document" = "ஆவணத்தைத் திறக்க முடியவில்லை";
+"Couldn't save the document" = "ஆவணத்தைச் சேமிக்க முடியவில்லை";
+"Export" = "ஏற்றுமதி";
+"Find & Replace…" = "கண்டு மாற்று…";
+"Heading" = "தலைப்பு";
+"Hide Keyboard" = "விசைப்பலகையை மறை";
+"Italic" = "சாய்வெழுத்து";
+"Larger Text" = "பெரிய உரை";
+"Link" = "இணைப்பு";
+"Numbered List" = "எண்ணிட்ட பட்டியல்";
+"OK" = "சரி";
+"Prefer Em Dashes" = "நீள கோடுகளை விரும்பு";
+"Quote" = "மேற்கோள்";
+"Redo" = "மீண்டும்செய்";
+"Reset Text Size" = "உரை அளவை மீட்டமை";
+"Share" = "பகிர்";
+"Share as HTML" = "HTML ஆகப் பகிர்";
+"Share as PDF" = "PDF ஆகப் பகிர்";
+"Smaller Text" = "சிறிய உரை";
+"Strikethrough" = "குறுக்குக்கோடு";
+"Task List" = "பணிப் பட்டியல்";
+"Text Size" = "உரை அளவு";
+"Undo" = "செயல்தவிர்";
+"Your latest edits may not be persisted. Check iCloud or device storage." = "உங்கள் சமீபத்திய திருத்தங்கள் சேமிக்கப்படாமல் இருக்கலாம். iCloud அல்லது சாதன சேமிப்பகத்தைச் சரிபார்க்கவும்.";
+"Toggle Task Completion" = "பணி நிறைவை மாற்று";
+"Insert Link" = "இணைப்பைச் செருகு";
+"Inline Code" = "உள்வரிக் குறியீடு";
+"Blockquote" = "மேற்கோள் தொகுதி";
+"Find" = "கண்டுபிடி";
+"Body Text" = "உடல் உரை";
+"Heading %d" = "தலைப்பு %d";
+
+/* Ported from the macOS theme catalog. */
+"Theme" = "தீம்";
+"Text" = "உரை";
+"System" = "கணினி";
+"Daylight" = "வெளிர்";
+"Midnight" = "அடர்";
+"Sepia" = "செபியா";
+"Solstice Light" = "Solstice வெளிர்";
+"Solstice Dark" = "Solstice அடர்";
+"High Contrast" = "உயர் மாறுபாடு";
+
+/* Reader settings sheet. */
+"Settings" = "அமைப்புகள்";
+"Settings…" = "அமைப்புகள்…";
+"Done" = "முடிந்தது";
+"Editing" = "திருத்துதல்";
+"About" = "பற்றி";
+"Version" = "பதிப்பு";
+"System follows your device's light or dark setting. Other themes set their own colors." = "“கணினி” தீம் உங்கள் சாதனத்தின் ஒளி அல்லது இருள் அமைப்பைப் பின்பற்றும். மற்ற தீம்கள் தங்கள் சொந்த வண்ணங்களை அமைக்கும்.";
+"Convert a typed double hyphen toward an em dash." = "தட்டச்சு செய்த இரண்டு ஹைபன்களை நீள கோடாக மாற்றும்.";
+
+"Share as EPUB" = "EPUB ஆகப் பகிர்";
+"Highlight" = "முன்னிலைப்படுத்து";
+"Inline Math" = "இன்லைன் கணிதம்";
+"Increase Indent" = "உள்தள்ளலை அதிகரி";
+"Decrease Indent" = "உள்தள்ளலைக் குறை";
+"Code Block" = "குறியீட்டுத் தொகுதி";
+"Math Block" = "கணிதத் தொகுதி";
+"Clear Formatting" = "வடிவமைப்பை அழி";
+"Code block" = "குறியீடு தொகுதி";
+"%@ code block" = "%@ குறியீடு தொகுதி";
+"Mermaid diagram" = "Mermaid வரைபடம்";
+"Math formula" = "கணித சூத்திரம்";
+"Table, %1$d rows, %2$d columns" = "அட்டவணை, %1$d வரிசைகள், %2$d நெடுவரிசைகள்";
+"Row %d" = "வரிசை %d";
+"empty" = "காலி";
+"Start writing in Markdown…" = "Markdown-இல் எழுதத் தொடங்கு…";
+"Thematic Break" = "பிரிப்புக்கோடு";
+"Toggle Comment" = "கருத்தை நிலைமாற்று";
+"Select" = "தேர்ந்தெடு";
+"Move" = "நகர்த்து";
+"No items selected" = "எந்த உருப்படியும் தேர்ந்தெடுக்கப்படவில்லை";
+"%d items selected" = "%d உருப்படிகள் தேர்ந்தெடுக்கப்பட்டன";
+"Delete %d items?" = "%d உருப்படிகளை நீக்கவா?";
+"Deleted %d items" = "%d உருப்படிகள் நீக்கப்பட்டன";
+"Some items could not be deleted." = "சில உருப்படிகளை நீக்க முடியவில்லை.";
+"Copy as Plain Text" = "எளிய உரையாக நகலெடு";

@@ -1,0 +1,94 @@
+import PlatformKit
+import MarkdownCore
+
+/// Renders an alert-callout icon in place of the concealed `[` of a
+/// `[!KIND]` alert marker. Image-based for TextKit 2.
+public final class MarkdownAlertIconAttachment: NSTextAttachment {
+    private let cachedImage: PlatformImage
+    private let attachmentRect: CGRect
+
+    public init(kind: MarkdownBlock.AlertKind, color: PlatformColor, pointSize: CGFloat) {
+        let size = CGSize(width: pointSize * 1.5, height: pointSize)
+        self.cachedImage = MarkdownAlertIconAttachment.renderImage(
+            size: size,
+            symbolName: Self.symbolName(for: kind),
+            color: color,
+            pointSize: pointSize
+        )
+        self.attachmentRect = CGRect(x: 0, y: -pointSize * 0.04, width: size.width, height: size.height)
+        super.init(data: nil, ofType: nil)
+        self.image = cachedImage
+        self.bounds = attachmentRect
+    }
+
+    required init?(coder: NSCoder) {
+        cachedImage = PlatformImage()
+        attachmentRect = .zero
+        super.init(coder: coder)
+    }
+
+    // `NSTextAttachment` decodes through `init(data:ofType:)`, so this designated
+    // initializer must exist (with safe defaults) or archiving a text storage
+    // containing this attachment traps on an unimplemented initializer.
+    public override init(data contentData: Data?, ofType uti: String?) {
+        cachedImage = PlatformImage()
+        attachmentRect = .zero
+        super.init(data: contentData, ofType: uti)
+    }
+
+    public override var image: PlatformImage? {
+        get { cachedImage }
+        set { }
+    }
+
+    public override func attachmentBounds(for textContainer: NSTextContainer?, proposedLineFragment lineFrag: CGRect, glyphPosition position: CGPoint, characterIndex charIndex: Int) -> CGRect {
+        attachmentRect
+    }
+
+    public static func symbolName(for kind: MarkdownBlock.AlertKind) -> String {
+        switch kind {
+        case .note: return "info.circle.fill"
+        case .tip: return "lightbulb.fill"
+        case .important: return "exclamationmark.bubble.fill"
+        case .warning: return "exclamationmark.triangle.fill"
+        case .caution: return "exclamationmark.octagon.fill"
+        }
+    }
+
+    private static func renderImage(size: CGSize, symbolName: String, color: PlatformColor, pointSize: CGFloat) -> PlatformImage {
+        #if canImport(AppKit)
+        let config = NSImage.SymbolConfiguration(pointSize: pointSize, weight: .regular)
+        let symbol = NSImage(systemSymbolName: symbolName, accessibilityDescription: nil)?
+            .withSymbolConfiguration(config)
+        let image = NSImage(size: size)
+        image.lockFocus()
+        NSColor.clear.setFill()
+        CGRect(origin: .zero, size: size).fill()
+        if let symbol {
+            let tinted = symbol.tintedToTextColor(color)
+            let imageSize = tinted.size
+            let drawY = (size.height - imageSize.height) / 2
+            tinted.draw(
+                in: CGRect(x: 0, y: drawY, width: imageSize.width, height: imageSize.height),
+                from: CGRect(origin: .zero, size: imageSize),
+                operation: .sourceOver,
+                fraction: 1.0,
+                respectFlipped: true,
+                hints: nil
+            )
+        }
+        image.unlockFocus()
+        return image
+        #else
+        let config = UIImage.SymbolConfiguration(pointSize: pointSize, weight: .regular)
+        let symbol = UIImage(systemName: symbolName)?.applyingSymbolConfiguration(config)
+        return PlatformGraphics.image(size: size) { _ in
+            guard let symbol else { return }
+            let tinted = symbol.tintedToTextColor(color)
+            let imageSize = tinted.size
+            let drawY = (size.height - imageSize.height) / 2
+            tinted.draw(in: CGRect(x: 0, y: drawY, width: imageSize.width, height: imageSize.height))
+        }
+        #endif
+    }
+}

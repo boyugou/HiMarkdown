@@ -1,0 +1,86 @@
+/* Hi Markdown iOS UI strings. Generated alongside the macOS catalog;
+   shared keys reuse its translations. */
+
+"Bold" = "粗體";
+"Bulleted List" = "項目符號列表";
+"Code" = "行內程式碼";
+"Couldn't export the document" = "無法輸出文件";
+"Couldn't open the document" = "無法開啟文件";
+"Couldn't save the document" = "無法儲存文件";
+"Export" = "輸出";
+"Find & Replace…" = "尋找與取代…";
+"Heading" = "標題";
+"Hide Keyboard" = "隱藏鍵盤";
+"Italic" = "斜體";
+"Larger Text" = "放大文字";
+"Link" = "連結";
+"Numbered List" = "編號列表";
+"OK" = "好";
+"Prefer Em Dashes" = "偏好長破折號";
+"Quote" = "引言";
+"Redo" = "重做";
+"Reset Text Size" = "重設文字大小";
+"Share" = "分享";
+"Share as HTML" = "以 HTML 分享";
+"Share as PDF" = "以 PDF 分享";
+"Smaller Text" = "縮小文字";
+"Strikethrough" = "刪除線";
+"Task List" = "任務列表";
+"Text Size" = "文字大小";
+"Undo" = "還原";
+"Your latest edits may not be persisted. Check iCloud or device storage." = "最新的編輯可能未被保存。請檢查 iCloud 或裝置儲存空間。";
+"Toggle Task Completion" = "切換任務完成狀態";
+"Insert Link" = "插入連結";
+"Inline Code" = "行內程式碼";
+"Blockquote" = "區塊引言";
+"Find" = "尋找";
+"Body Text" = "內文";
+"Heading %d" = "標題 %d";
+
+/* Ported from the macOS theme catalog. */
+"Theme" = "佈景主題";
+"Text" = "內文";
+"System" = "系統";
+"Daylight" = "淺色";
+"Midnight" = "深色";
+"Sepia" = "護眼紙";
+"Solstice Light" = "Solstice 淺色";
+"Solstice Dark" = "Solstice 深色";
+"High Contrast" = "高對比";
+
+/* Reader settings sheet. */
+"Settings" = "設定";
+"Settings…" = "設定…";
+"Done" = "完成";
+"Editing" = "編輯";
+"About" = "關於";
+"Version" = "版本";
+"System follows your device's light or dark setting. Other themes set their own colors." = "「系統」佈景主題會跟隨裝置的淺色或深色設定，其他佈景主題則使用各自的顏色。";
+"Convert a typed double hyphen toward an em dash." = "將連續輸入的兩個連字號轉換為長破折號。";
+
+"Share as EPUB" = "以 EPUB 分享";
+"Highlight" = "標示";
+"Inline Math" = "行內公式";
+"Increase Indent" = "增加縮排";
+"Decrease Indent" = "減少縮排";
+"Code Block" = "程式碼區塊";
+"Math Block" = "公式區塊";
+"Clear Formatting" = "清除格式設定";
+"Code block" = "程式碼區塊";
+"%@ code block" = "%@ 程式碼區塊";
+"Mermaid diagram" = "Mermaid 圖表";
+"Math formula" = "數學公式";
+"Table, %1$d rows, %2$d columns" = "表格，%1$d 列，%2$d 欄";
+"Row %d" = "第 %d 列";
+"empty" = "空";
+"Start writing in Markdown…" = "開始用 Markdown 寫作…";
+"Thematic Break" = "分隔線";
+"Toggle Comment" = "切換註解";
+"Select" = "選取";
+"Move" = "移動";
+"No items selected" = "未選取任何項目";
+"%d items selected" = "已選取 %d 個項目";
+"Delete %d items?" = "刪除 %d 個項目？";
+"Deleted %d items" = "已刪除 %d 個項目";
+"Some items could not be deleted." = "部分項目無法刪除。";
+"Copy as Plain Text" = "拷貝為純文字";

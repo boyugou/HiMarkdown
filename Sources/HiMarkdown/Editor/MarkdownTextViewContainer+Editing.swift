@@ -1,0 +1,389 @@
+import AppKit
+
+extension MarkdownTextViewContainer {
+    func applyReturnEdit(in selectedRange: NSRange) -> Bool {
+        // Front matter is verbatim metadata: a YAML sequence line (`- swift`)
+        // must not trigger Markdown list continuation.
+        guard !locationIsInLeadingFrontMatter(selectedRange.location) else { return false }
+        guard singleSelectedRange() == selectedRange,
+              let edit = MarkdownBlockEditor.returnEdit(
+            text: textView.string,
+            selectedRange: selectedRange
+        ) else {
+            return false
+        }
+
+        // A continuation that inserts a marker the renderer conceals — a `> `
+        // rail, a bullet (`-`/`*`/`+`), or a `- [ ] ` checkbox, each replaced by a
+        // glyph — flashes the raw marker on the new line on the debounced path, so
+        // render it immediately (a single Return is a cheap local render). The
+        // ordered-list `1.` marker stays visible text and a code-fence
+        // continuation isn't concealed, so those keep the debounced path.
+        let source = textView.string as NSString
+        let lineRange = source.lineRange(for: NSRange(location: min(selectedRange.location, source.length), length: 0))
+        let isQuoteContinuation = MarkdownBlockquote.markerRun(atLineStart: lineRange.location, in: source).depth > 0
+        let lineText = source.substring(with: lineRange)
+        let trimmed = lineText.drop { $0 == " " || $0 == "\t" }
+        let isBulletOrTaskContinuation = trimmed.first.map("-*+".contains) == true && trimmed.dropFirst().first == " "
+        // Continuing or exiting an ordered item shifts the numbers of the items
+        // below it; renumber the run so the literal markers stay sequential, with
+        // the structural edit and the renumber as one undo step. A quoted
+        // ordered item (`> 1.`) counts: the quote continuation maintains the
+        // list and the renumber pass understands quote prefixes.
+        let quoteRun = MarkdownBlockquote.markerRun(atLineStart: lineRange.location, in: source)
+        let unquotedLine = quoteRun.depth > 0
+            ? source.substring(with: NSRange(
+                location: NSMaxRange(quoteRun.range),
+                length: NSMaxRange(lineRange) - NSMaxRange(quoteRun.range)
+              ))
+            : lineText
+        let isOrderedContext = MarkdownBlockMarkerParser.orderedListMarker(in: unquotedLine) != nil
+
+        let applyContinuation = {
+            self.apply(edit)
+            if isQuoteContinuation || isBulletOrTaskContinuation {
+                // Full reparse styles the new empty marker at once (an incremental pass races the edit and leaves a literal `- `).
+                self.recordPendingFullReparse()
+                self.applyMarkdownRendering(preservingSelection: true)
+            }
+        }
+        if isOrderedContext {
+            withOrderedListRenumber(applyContinuation)
+        } else {
+            applyContinuation()
+        }
+        return true
+    }
+
+    /// Return in a plain paragraph (or heading) creates a paragraph break — a
+    /// blank line — so the rendered surface reads like a WYSIWYG editor where one
+    /// Enter starts a new paragraph, instead of inserting a single `\n` soft
+    /// break that renders as a space. Restricted to rendered mode and to prose
+    /// blocks; lists/blockquotes/code/math/tables keep their own Return handling
+    /// (which runs first via `applyReturnEdit`), and source mode stays literal.
+    func applyParagraphBreakReturnEdit(in selectedRange: NSRange) -> Bool {
+        guard !sourceCodeMode,
+              singleSelectedRange() == selectedRange,
+              caretIsInProseBlock(at: selectedRange.location),
+              let edit = MarkdownBlockEditor.paragraphBreakReturnEdit(
+                text: textView.string,
+                selectedRange: selectedRange
+              ) else {
+            return false
+        }
+
+        apply(edit)
+        // Render synchronously rather than on the debounced path. A paragraph
+        // break reflows the surrounding text; on the debounced path the new
+        // layout lands a frame after the keystroke, which reads as a flicker.
+        applyMarkdownRendering(preservingSelection: true)
+        return true
+    }
+
+    func applyFinishBlockEdit(in selectedRange: NSRange) -> Bool {
+        guard singleSelectedRange() == selectedRange,
+              let edit = MarkdownBlockEditor.finishBlockEdit(
+                text: textView.string,
+                selectedRange: selectedRange,
+                document: currentParsedDocument(source: textView.string)
+              ) else {
+            return false
+        }
+
+        apply(edit, actionName: "Finish Block")
+        return true
+    }
+
+    func applyIndentationEdit(_ direction: MarkdownBlockIndentationDirection) -> Bool {
+        guard let selectedRange = singleSelectedRange(),
+              let edit = MarkdownBlockEditor.indentationEdit(
+                text: textView.string,
+                selectedRange: selectedRange,
+                direction: direction
+              ) else {
+            return false
+        }
+
+        // Re-indenting can move an item between an outer and a nested ordered run;
+        // renumber both so their literal markers stay sequential, as one undo step.
+        withOrderedListRenumber {
+            apply(edit, actionName: direction == .indent ? "Indent" : "Outdent")
+        }
+        return true
+    }
+
+    /// Indents/outdents the selected lines when they lie inside a fenced code
+    /// block (Tab / Shift+Tab). Returns false otherwise so the caller can fall
+    /// back to default Tab handling.
+    func applyCodeBlockIndentEdit(_ direction: MarkdownBlockIndentationDirection) -> Bool {
+        guard let selectedRange = singleSelectedRange(),
+              let edit = MarkdownCodeBlockIndentEdit.edit(
+                text: textView.string,
+                selectedRange: selectedRange,
+                direction: direction,
+                syntaxOptions: syntaxOptions
+              ) else {
+            return false
+        }
+
+        apply(edit, actionName: direction == .indent ? "Indent" : "Outdent")
+        return true
+    }
+
+    func applyHardLineBreakEdit() -> Bool {
+        guard let selectedRange = singleSelectedRange(),
+              let edit = MarkdownBlockEditor.hardLineBreakEdit(
+                text: textView.string,
+                selectedRange: selectedRange
+              ) else {
+            return false
+        }
+
+        apply(edit)
+        return true
+    }
+
+    func applyHardLineBreakBackwardDeletionEdit() -> Bool {
+        guard let selectedRange = singleSelectedRange(),
+              let edit = MarkdownBlockEditor.hardLineBreakBackwardDeletionEdit(
+                text: textView.string,
+                selectedRange: selectedRange
+              ) else {
+            return false
+        }
+
+        apply(edit)
+        return true
+    }
+
+    /// Backspace at a list item's content start: outdent if nested, else remove
+    /// the marker (-> plain line). Ordered-list contexts are renumbered so the
+    /// remaining markers stay canonical.
+    func applyListMarkerBackspaceEdit() -> Bool {
+        // Source Code Mode edits raw text: backspace is a literal character
+        // delete there, not a structural marker outdent/removal.
+        guard !sourceCodeMode,
+              let selectedRange = singleSelectedRange(),
+              let edit = MarkdownBlockEditor.listMarkerBackspaceEdit(
+                text: textView.string,
+                selectedRange: selectedRange
+              ) else {
+            return false
+        }
+
+        let source = textView.string as NSString
+        let lineRange = source.lineRange(for: NSRange(location: selectedRange.location, length: 0))
+        var lineEnd = NSMaxRange(lineRange)
+        while lineEnd > lineRange.location {
+            let c = source.character(at: lineEnd - 1)
+            if c == 0x0A || c == 0x0D { lineEnd -= 1 } else { break }
+        }
+        let line = source.substring(with: NSRange(location: lineRange.location, length: lineEnd - lineRange.location))
+        let isOrdered = MarkdownBlockMarkerParser.orderedListMarker(in: line) != nil
+
+        if isOrdered {
+            withOrderedListRenumber { self.apply(edit) }
+        } else {
+            apply(edit)
+        }
+        return true
+    }
+
+    func applyPairedDelimiterTypingEdit(delimiter: String, replacementRange: NSRange) -> Bool {
+        guard EditorPreferences.autoPairDelimiters() else {
+            return false
+        }
+        let sourceLength = (textView.string as NSString).length
+        let selectedRange: NSRange
+        if replacementRange.location == NSNotFound {
+            guard let currentSelection = singleSelectedRange() else {
+                return false
+            }
+            selectedRange = currentSelection
+        } else {
+            selectedRange = replacementRange
+        }
+        // Don't auto-pair the emphasis delimiters inside math: LaTeX never uses
+        // `**`/`__`, so the auto-inserted second `*`/`_` is purely an unwanted
+        // extra character (`*` is multiplication, `_` a subscript). Brackets and
+        // quotes still pair — math uses balanced `()`/`[]`/`{}` and string-like
+        // delimiters. Code is intentionally left pairing (it can legitimately
+        // want `**`, e.g. an exponent or a Markdown sample).
+        if delimiter == "*" || delimiter == "_",
+           locationIsInMath(selectedRange.location) {
+            return false
+        }
+        // Quote auto-pairing defers to Smart Punctuation in prose. With the
+        // preference on and a caret outside any literal (code/math) region, a
+        // typed `"`/`'` should become a single directional curly quote (produced
+        // downstream by `applySmartPunctuationEdit`), not a straight `""`/`''`
+        // pair — so returning false lets that path run. Inside a literal region
+        // Smart Punctuation stays literal, so straight pairing still applies; a
+        // non-empty selection is always wrapped (a directional quote can't wrap a
+        // run), so only a bare caret defers.
+        if selectedRange.length == 0,
+           delimiter == "\"" || delimiter == "'",
+           UserDefaults.standard.bool(forKey: EditorPreferences.smartPunctuationKey),
+           !caretIsInLiteralTypingContext(selectedRange.location) {
+            return false
+        }
+        guard MarkdownSelectionRangeValidator.isValid(selectedRange, sourceLength: sourceLength),
+              let edit = MarkdownInlineEditor.pairedDelimiterTypingEdit(
+                text: textView.string,
+                selectedRange: selectedRange,
+                delimiter: delimiter
+              ) else {
+            return false
+        }
+
+        apply(edit)
+        return true
+    }
+
+    /// When a space is typed inside an auto-paired emphasis delimiter (`*|*` /
+    /// `_|_`), unwind the orphan closing delimiter so `* ` forms a clean
+    /// list/thematic marker instead of stranding the closing `*` as content
+    /// (`* buy milk` would otherwise become the item `buy milk*`). Gated on the
+    /// auto-pair preference, since the stray delimiter only exists when pairing
+    /// produced it.
+    func applyEmphasisPairSpaceUnwindEdit(replacementRange: NSRange) -> Bool {
+        guard EditorPreferences.autoPairDelimiters() else { return false }
+        let selectedRange: NSRange
+        if replacementRange.location == NSNotFound {
+            guard let currentSelection = singleSelectedRange() else { return false }
+            selectedRange = currentSelection
+        } else {
+            selectedRange = replacementRange
+        }
+        guard let edit = MarkdownInlineEditor.emphasisPairSpaceUnwindEdit(
+            text: textView.string,
+            selectedRange: selectedRange
+        ) else {
+            return false
+        }
+        apply(edit)
+        return true
+    }
+
+    func toggleTaskListCompletion(at characterLocation: Int) -> Bool {
+        guard let edit = MarkdownBlockEditor.taskListCompletionEdit(
+            text: textView.string,
+            characterLocation: characterLocation
+        ) else {
+            return false
+        }
+
+        // Preserve the caret where it was rather than moving it into the task
+        // line. Entering the line would reveal its raw `- [x]` source (the
+        // checkbox glyph becomes literal text) and reflow everything below —
+        // the visible "jump" when clicking a checkbox. Toggling `[ ]`↔`[x]` is
+        // length-neutral, so the prior selection stays valid and the line stays
+        // rendered; only the checkbox state (and the done strikethrough) flips.
+        let preservedSelection = textView.selectedRange()
+        apply(
+            replacementString: edit.replacementString,
+            replacementRange: edit.replacementRange,
+            selectedRangeAfterEdit: preservedSelection,
+            actionName: "Toggle Task",
+            preservesScrollOrigin: true
+        )
+        return true
+    }
+
+    func toggleTaskListCompletionOnCurrentLine(at characterLocation: Int) -> Bool {
+        guard let edit = MarkdownBlockEditor.taskListCompletionEditOnLine(
+            text: textView.string,
+            characterLocation: characterLocation
+        ) else {
+            return false
+        }
+
+        let preservedSelection = textView.selectedRange()
+        apply(
+            replacementString: edit.replacementString,
+            replacementRange: edit.replacementRange,
+            selectedRangeAfterEdit: preservedSelection,
+            actionName: "Toggle Task",
+            preservesScrollOrigin: true
+        )
+        return true
+    }
+
+    func openLink(at characterLocation: Int) -> Bool {
+        let source = textView.string
+        let document = currentParsedDocument(source: source)
+
+        // Footnote reference ↔ definition: jump to the counterpart in-document.
+        if let target = MarkdownFootnoteNavigation.counterpartLocation(
+            in: document, source: source, characterLocation: characterLocation
+        ) {
+            scrollToRange(NSRange(location: target, length: 0))
+            return true
+        }
+
+        // Intra-document heading anchor (`[x](#some-heading)`): jump to the
+        // heading instead of opening a URL.
+        if let destination = MarkdownLinkActivationResolver.destination(
+            in: document, characterLocation: characterLocation
+        ), let headingLocation = MarkdownHeadingAnchor.headingLocation(
+            forDestination: destination, in: document, source: source
+        ) {
+            let target = NSRange(location: headingLocation, length: 0)
+            textView.setSelectedRange(target)
+            textView.scrollRangeToVisible(target)
+            scheduleMarkdownRendering(preservingSelection: true)
+            return true
+        }
+
+        if let url = MarkdownLinkActivationResolver.url(
+            in: document,
+            characterLocation: characterLocation,
+            documentURL: documentURL
+        ) {
+            // A link can name any path, so a click must not start a program: reveal
+            // an application, script, or installer in Finder instead of opening it.
+            if MarkdownLinkActivationResolver.launchesCode(url) {
+                revealDocumentInFinder([url])
+            } else {
+                openURL(url)
+            }
+            return true
+        }
+
+        // A `[[wikilink]]` resolves to a Markdown file beside the document; the
+        // app decides whether to open or (within an open workspace folder)
+        // create it, so route the resolved target through a notification.
+        if let target = MarkdownWikilinkResolver.target(
+            in: document,
+            characterLocation: characterLocation,
+            documentURL: documentURL
+        ) {
+            NotificationCenter.default.post(name: .openHiMarkdownWikilink, object: target)
+            return true
+        }
+
+        // A `#hashtag` click searches the workspace folder for the tag.
+        if let tag = MarkdownHashtagResolver.tag(in: document, characterLocation: characterLocation) {
+            NotificationCenter.default.post(name: .searchHiMarkdownFolderForTag, object: tag)
+            return true
+        }
+
+        return false
+    }
+
+    func currentParsedDocument(source: String) -> ParsedMarkdown {
+        if let document = lastRenderedDocument, lastRenderedTextVersion == textVersion {
+            return document
+        }
+        return renderer.parse(source)
+    }
+
+    func singleSelectedRange() -> NSRange? {
+        let ranges = textView.selectedRanges.map(\.rangeValue)
+        return MarkdownSelectedRangeResolver.singleRange(
+            from: ranges,
+            sourceLength: (textView.string as NSString).length
+        )
+    }
+
+}

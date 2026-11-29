@@ -1,0 +1,86 @@
+/* Hi Markdown iOS UI strings. Generated alongside the macOS catalog;
+   shared keys reuse its translations. */
+
+"Bold" = "বোল্ড";
+"Bulleted List" = "বুলেট তালিকা";
+"Code" = "কোড";
+"Couldn't export the document" = "নথিটি রপ্তানি করা যায়নি";
+"Couldn't open the document" = "নথিটি খোলা যায়নি";
+"Couldn't save the document" = "নথিটি সংরক্ষণ করা যায়নি";
+"Export" = "এক্সপোর্ট";
+"Find & Replace…" = "খুঁজুন ও প্রতিস্থাপন…";
+"Heading" = "শিরোনাম";
+"Hide Keyboard" = "কীবোর্ড লুকান";
+"Italic" = "তির্যক";
+"Larger Text" = "বড় টেক্সট";
+"Link" = "লিঙ্ক";
+"Numbered List" = "সংখ্যাযুক্ত তালিকা";
+"OK" = "ঠিক আছে";
+"Prefer Em Dashes" = "লম্বা ড্যাশ পছন্দ করুন";
+"Quote" = "উদ্ধৃতি";
+"Redo" = "পুনরায় করুন";
+"Reset Text Size" = "টেক্সটের আকার রিসেট করুন";
+"Share" = "শেয়ার করুন";
+"Share as HTML" = "HTML হিসেবে শেয়ার করুন";
+"Share as PDF" = "PDF হিসেবে শেয়ার করুন";
+"Smaller Text" = "ছোট টেক্সট";
+"Strikethrough" = "মাঝবরাবর দাগ";
+"Task List" = "কার্য তালিকা";
+"Text Size" = "টেক্সটের আকার";
+"Undo" = "পূর্বাবস্থায় ফেরান";
+"Your latest edits may not be persisted. Check iCloud or device storage." = "আপনার সাম্প্রতিক সম্পাদনাগুলি সংরক্ষিত নাও হতে পারে। iCloud বা ডিভাইসের স্টোরেজ পরীক্ষা করুন।";
+"Toggle Task Completion" = "কাজ সম্পূর্ণতা টগল করুন";
+"Insert Link" = "লিংক যোগ করুন";
+"Inline Code" = "ইনলাইন কোড";
+"Blockquote" = "উদ্ধৃতি ব্লক";
+"Find" = "খুঁজুন";
+"Body Text" = "মূল লেখা";
+"Heading %d" = "শিরোনাম %d";
+
+/* Ported from the macOS theme catalog. */
+"Theme" = "থিম";
+"Text" = "টেক্সট";
+"System" = "সিস্টেম";
+"Daylight" = "হালকা";
+"Midnight" = "গাঢ়";
+"Sepia" = "সেপিয়া";
+"Solstice Light" = "Solstice হালকা";
+"Solstice Dark" = "Solstice গাঢ়";
+"High Contrast" = "উচ্চ কনট্রাস্ট";
+
+/* Reader settings sheet. */
+"Settings" = "সেটিংস";
+"Settings…" = "সেটিংস…";
+"Done" = "সম্পন্ন";
+"Editing" = "সম্পাদনা";
+"About" = "সম্পর্কে";
+"Version" = "সংস্করণ";
+"System follows your device's light or dark setting. Other themes set their own colors." = "“সিস্টেম” থিম আপনার ডিভাইসের লাইট বা ডার্ক সেটিং অনুসরণ করে। অন্যান্য থিম নিজেদের রং নির্ধারণ করে।";
+"Convert a typed double hyphen toward an em dash." = "টাইপ করা দুটি হাইফেনকে লম্বা ড্যাশে রূপান্তর করে।";
+
+"Share as EPUB" = "EPUB হিসেবে শেয়ার করুন";
+"Highlight" = "হাইলাইট";
+"Inline Math" = "ইনলাইন ম্যাথ";
+"Increase Indent" = "ইন্ডেন্ট বাড়ান";
+"Decrease Indent" = "ইন্ডেন্ট কমান";
+"Code Block" = "কোড ব্লক";
+"Math Block" = "ম্যাথ ব্লক";
+"Clear Formatting" = "ফরম্যাটিং মুছুন";
+"Code block" = "কোড ব্লক";
+"%@ code block" = "%@ কোড ব্লক";
+"Mermaid diagram" = "Mermaid ডায়াগ্রাম";
+"Math formula" = "গাণিতিক সূত্র";
+"Table, %1$d rows, %2$d columns" = "টেবিল, %1$d সারি, %2$d কলাম";
+"Row %d" = "সারি %d";
+"empty" = "খালি";
+"Start writing in Markdown…" = "Markdown-এ লেখা শুরু করুন…";
+"Thematic Break" = "থিম্যাটিক বিরতি";
+"Toggle Comment" = "মন্তব্য টগল করুন";
+"Select" = "নির্বাচন করুন";
+"Move" = "সরান";
+"No items selected" = "কোনো আইটেম নির্বাচিত হয়নি";
+"%d items selected" = "%d আইটেম নির্বাচিত হয়েছে";
+"Delete %d items?" = "%d আইটেম মুছবেন?";
+"Deleted %d items" = "%d আইটেম মোছা হয়েছে";
+"Some items could not be deleted." = "কিছু আইটেম মোছা যায়নি।";
+"Copy as Plain Text" = "প্লেইন টেক্সট হিসেবে অনুলিপি করুন";

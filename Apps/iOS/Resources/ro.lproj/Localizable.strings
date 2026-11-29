@@ -1,0 +1,86 @@
+/* Hi Markdown iOS UI strings. Generated alongside the macOS catalog;
+   shared keys reuse its translations. */
+
+"Bold" = "Aldin";
+"Bulleted List" = "Listă cu marcatori";
+"Code" = "Cod";
+"Couldn't export the document" = "Documentul nu a putut fi exportat";
+"Couldn't open the document" = "Documentul nu a putut fi deschis";
+"Couldn't save the document" = "Documentul nu a putut fi salvat";
+"Export" = "Exportă";
+"Find & Replace…" = "Caută și înlocuiește…";
+"Heading" = "Titlu";
+"Hide Keyboard" = "Ascunde tastatura";
+"Italic" = "Cursiv";
+"Larger Text" = "Text mai mare";
+"Link" = "Legătură";
+"Numbered List" = "Listă numerotată";
+"OK" = "OK";
+"Prefer Em Dashes" = "Preferă liniile de pauză";
+"Quote" = "Citat";
+"Redo" = "Refă";
+"Reset Text Size" = "Resetează dimensiunea textului";
+"Share" = "Partajează";
+"Share as HTML" = "Partajează ca HTML";
+"Share as PDF" = "Partajează ca PDF";
+"Smaller Text" = "Text mai mic";
+"Strikethrough" = "Tăiat cu o linie";
+"Task List" = "Listă de sarcini";
+"Text Size" = "Dimensiune text";
+"Undo" = "Anulează";
+"Your latest edits may not be persisted. Check iCloud or device storage." = "Este posibil ca ultimele modificări să nu fi fost salvate. Verificați iCloud sau stocarea dispozitivului.";
+"Toggle Task Completion" = "Comută finalizarea sarcinii";
+"Insert Link" = "Inserează link";
+"Inline Code" = "Cod în linie";
+"Blockquote" = "Bloc de citat";
+"Find" = "Caută";
+"Body Text" = "Text normal";
+"Heading %d" = "Titlu %d";
+
+/* Ported from the macOS theme catalog. */
+"Theme" = "Temă";
+"Text" = "Text";
+"System" = "Sistem";
+"Daylight" = "Luminos";
+"Midnight" = "Întunecat";
+"Sepia" = "Sepia";
+"Solstice Light" = "Solstice Luminos";
+"Solstice Dark" = "Solstice Întunecat";
+"High Contrast" = "Contrast ridicat";
+
+/* Reader settings sheet. */
+"Settings" = "Setări";
+"Settings…" = "Setări…";
+"Done" = "Gata";
+"Editing" = "Editare";
+"About" = "Despre";
+"Version" = "Versiune";
+"System follows your device's light or dark setting. Other themes set their own colors." = "Tema „Sistem“ urmează setarea luminoasă sau întunecată a dispozitivului tău. Celelalte teme își stabilesc propriile culori.";
+"Convert a typed double hyphen toward an em dash." = "Convertește două cratime introduse într-o linie de pauză.";
+
+"Share as EPUB" = "Partajează ca EPUB";
+"Highlight" = "Evidențiere";
+"Inline Math" = "Formulă în linie";
+"Increase Indent" = "Mărește indentarea";
+"Decrease Indent" = "Micșorează indentarea";
+"Code Block" = "Bloc de cod";
+"Math Block" = "Bloc de formule";
+"Clear Formatting" = "Șterge formatarea";
+"Code block" = "Bloc de cod";
+"%@ code block" = "Bloc de cod %@";
+"Mermaid diagram" = "Diagramă Mermaid";
+"Math formula" = "Formulă matematică";
+"Table, %1$d rows, %2$d columns" = "Tabel, %1$d rânduri, %2$d coloane";
+"Row %d" = "Rândul %d";
+"empty" = "gol";
+"Start writing in Markdown…" = "Începe să scrii în Markdown…";
+"Thematic Break" = "Separator tematic";
+"Toggle Comment" = "Comută comentariul";
+"Select" = "Selectează";
+"Move" = "Mută";
+"No items selected" = "Niciun element selectat";
+"%d items selected" = "%d elemente selectate";
+"Delete %d items?" = "Ștergi %d elemente?";
+"Deleted %d items" = "%d elemente șterse";
+"Some items could not be deleted." = "Unele elemente nu au putut fi șterse.";
+"Copy as Plain Text" = "Copiază ca text simplu";

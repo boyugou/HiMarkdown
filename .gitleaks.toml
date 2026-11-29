@@ -1,0 +1,11 @@
+[extend]
+useDefault = true
+
+# The bundled renderer reads two WebGL atlas counters in this minified expression.
+[[rules]]
+id = "generic-api-key"
+[[rules.allowlists]]
+condition = "AND"
+paths = ['''(^|/)Sources/HiMarkdown/Resources/mermaid\.bundle\.js$''']
+regexTarget = "match"
+regexes = ['''^w\.keyCount,k=w\.atlasCount;$''']

@@ -1,0 +1,86 @@
+/* Hi Markdown iOS UI strings. Generated alongside the macOS catalog;
+   shared keys reuse its translations. */
+
+"Bold" = "Полужирный";
+"Bulleted List" = "Маркированный список";
+"Code" = "Код";
+"Couldn't export the document" = "Не удалось экспортировать документ";
+"Couldn't open the document" = "Не удалось открыть документ";
+"Couldn't save the document" = "Не удалось сохранить документ";
+"Export" = "Экспорт";
+"Find & Replace…" = "Найти и заменить…";
+"Heading" = "Заголовок";
+"Hide Keyboard" = "Скрыть клавиатуру";
+"Italic" = "Курсив";
+"Larger Text" = "Крупнее текст";
+"Link" = "Ссылка";
+"Numbered List" = "Нумерованный список";
+"OK" = "ОК";
+"Prefer Em Dashes" = "Предпочитать длинные тире";
+"Quote" = "Цитата";
+"Redo" = "Повторить";
+"Reset Text Size" = "Сбросить размер текста";
+"Share" = "Поделиться";
+"Share as HTML" = "Поделиться как HTML";
+"Share as PDF" = "Поделиться как PDF";
+"Smaller Text" = "Мельче текст";
+"Strikethrough" = "Зачёркнутый";
+"Task List" = "Список задач";
+"Text Size" = "Размер текста";
+"Undo" = "Отменить";
+"Your latest edits may not be persisted. Check iCloud or device storage." = "Последние изменения могли не сохраниться. Проверьте iCloud или хранилище устройства.";
+"Toggle Task Completion" = "Переключить состояние задачи";
+"Insert Link" = "Вставить ссылку";
+"Inline Code" = "Встроенный код";
+"Blockquote" = "Цитата";
+"Find" = "Найти";
+"Body Text" = "Основной текст";
+"Heading %d" = "Заголовок %d";
+
+/* Ported from the macOS theme catalog. */
+"Theme" = "Тема";
+"Text" = "Текст";
+"System" = "Система";
+"Daylight" = "светлая";
+"Midnight" = "тёмная";
+"Sepia" = "Сепия";
+"Solstice Light" = "Solstice светлая";
+"Solstice Dark" = "Solstice тёмная";
+"High Contrast" = "Высокая контрастность";
+
+/* Reader settings sheet. */
+"Settings" = "Настройки";
+"Settings…" = "Настройки…";
+"Done" = "Готово";
+"Editing" = "Редактирование";
+"About" = "О приложении";
+"Version" = "Версия";
+"System follows your device's light or dark setting. Other themes set their own colors." = "Тема «Система» следует светлой или тёмной настройке вашего устройства. Другие темы задают собственные цвета.";
+"Convert a typed double hyphen toward an em dash." = "Преобразует два введённых дефиса в длинное тире.";
+
+"Share as EPUB" = "Поделиться как EPUB";
+"Highlight" = "Выделение";
+"Inline Math" = "Встроенная формула";
+"Increase Indent" = "Увеличить отступ";
+"Decrease Indent" = "Уменьшить отступ";
+"Code Block" = "Блок кода";
+"Math Block" = "Блок формулы";
+"Clear Formatting" = "Очистить форматирование";
+"Code block" = "Блок кода";
+"%@ code block" = "Блок кода на %@";
+"Mermaid diagram" = "Диаграмма Mermaid";
+"Math formula" = "Математическая формула";
+"Table, %1$d rows, %2$d columns" = "Таблица, %1$d строк, %2$d столбцов";
+"Row %d" = "Строка %d";
+"empty" = "пусто";
+"Start writing in Markdown…" = "Начните писать в Markdown…";
+"Thematic Break" = "Тематический разделитель";
+"Toggle Comment" = "Закомментировать или раскомментировать";
+"Select" = "Выбрать";
+"Move" = "Переместить";
+"No items selected" = "Элементы не выбраны";
+"%d items selected" = "Выбрано элементов: %d";
+"Delete %d items?" = "Удалить элементы (%d)?";
+"Deleted %d items" = "Удалено элементов: %d";
+"Some items could not be deleted." = "Не удалось удалить некоторые элементы.";
+"Copy as Plain Text" = "Скопировать как обычный текст";

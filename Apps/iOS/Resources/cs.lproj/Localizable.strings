@@ -1,0 +1,86 @@
+/* Hi Markdown iOS UI strings. Generated alongside the macOS catalog;
+   shared keys reuse its translations. */
+
+"Bold" = "Tučné";
+"Bulleted List" = "Odrážkový seznam";
+"Code" = "Kód";
+"Couldn't export the document" = "Dokument se nepodařilo exportovat";
+"Couldn't open the document" = "Dokument se nepodařilo otevřít";
+"Couldn't save the document" = "Dokument se nepodařilo uložit";
+"Export" = "Exportovat";
+"Find & Replace…" = "Najít a nahradit…";
+"Heading" = "Nadpis";
+"Hide Keyboard" = "Skrýt klávesnici";
+"Italic" = "Kurzíva";
+"Larger Text" = "Větší text";
+"Link" = "Odkaz";
+"Numbered List" = "Číslovaný seznam";
+"OK" = "OK";
+"Prefer Em Dashes" = "Upřednostňovat dlouhé pomlčky";
+"Quote" = "Citace";
+"Redo" = "Opakovat";
+"Reset Text Size" = "Obnovit velikost textu";
+"Share" = "Sdílet";
+"Share as HTML" = "Sdílet jako HTML";
+"Share as PDF" = "Sdílet jako PDF";
+"Smaller Text" = "Menší text";
+"Strikethrough" = "Přeškrtnutí";
+"Task List" = "Seznam úkolů";
+"Text Size" = "Velikost textu";
+"Undo" = "Odvolat";
+"Your latest edits may not be persisted. Check iCloud or device storage." = "Poslední úpravy možná nebyly uloženy. Zkontrolujte iCloud nebo úložiště zařízení.";
+"Toggle Task Completion" = "Přepnout dokončení úkolu";
+"Insert Link" = "Vložit odkaz";
+"Inline Code" = "Řádkový kód";
+"Blockquote" = "Blokové citace";
+"Find" = "Najít";
+"Body Text" = "Základní text";
+"Heading %d" = "Nadpis %d";
+
+/* Ported from the macOS theme catalog. */
+"Theme" = "Motiv";
+"Text" = "Text";
+"System" = "Systém";
+"Daylight" = "světlý";
+"Midnight" = "tmavý";
+"Sepia" = "Sépiová";
+"Solstice Light" = "Solstice světlý";
+"Solstice Dark" = "Solstice tmavý";
+"High Contrast" = "Vysoký kontrast";
+
+/* Reader settings sheet. */
+"Settings" = "Nastavení";
+"Settings…" = "Nastavení…";
+"Done" = "Hotovo";
+"Editing" = "Úpravy";
+"About" = "O aplikaci";
+"Version" = "Verze";
+"System follows your device's light or dark setting. Other themes set their own colors." = "Motiv „Systém“ sleduje světlé nebo tmavé nastavení vašeho zařízení. Ostatní motivy si nastavují vlastní barvy.";
+"Convert a typed double hyphen toward an em dash." = "Převede dva napsané spojovníky na dlouhou pomlčku.";
+
+"Share as EPUB" = "Sdílet jako EPUB";
+"Highlight" = "Zvýraznění";
+"Inline Math" = "Řádkový vzorec";
+"Increase Indent" = "Zvětšit odsazení";
+"Decrease Indent" = "Zmenšit odsazení";
+"Code Block" = "Blok kódu";
+"Math Block" = "Blok vzorce";
+"Clear Formatting" = "Vymazat formátování";
+"Code block" = "Blok kódu";
+"%@ code block" = "Blok kódu %@";
+"Mermaid diagram" = "Diagram Mermaid";
+"Math formula" = "Matematický vzorec";
+"Table, %1$d rows, %2$d columns" = "Tabulka, %1$d řádků, %2$d sloupců";
+"Row %d" = "Řádek %d";
+"empty" = "prázdné";
+"Start writing in Markdown…" = "Začněte psát v Markdownu…";
+"Thematic Break" = "Tematický předěl";
+"Toggle Comment" = "Přepnout komentář";
+"Select" = "Vybrat";
+"Move" = "Přesunout";
+"No items selected" = "Nejsou vybrány žádné položky";
+"%d items selected" = "Vybráno %d položek";
+"Delete %d items?" = "Odstranit %d položek?";
+"Deleted %d items" = "Odstraněno %d položek";
+"Some items could not be deleted." = "Některé položky se nepodařilo odstranit.";
+"Copy as Plain Text" = "Kopírovat jako prostý text";

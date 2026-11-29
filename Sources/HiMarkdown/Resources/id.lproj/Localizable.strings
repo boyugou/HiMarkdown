@@ -1,0 +1,737 @@
+/* Menu bar — top-level and submenus */
+"Format" = "Format";
+"Paragraph" = "Paragraf";
+"Theme" = "Tema";
+"Code Blocks" = "Blok Kode";
+"Editor Mode" = "Mode Editor";
+"Export" = "Ekspor";
+"File Location" = "Lokasi Berkas";
+"Inline Style" = "Gaya Sebaris";
+"Insert" = "Sisipkan";
+"Lines" = "Baris";
+"Open Recent" = "Buka Terkini";
+"Selection" = "Pilihan";
+"Spelling and Grammar" = "Ejaan dan Tata Bahasa";
+"Substitutions" = "Penggantian";
+"Table" = "Tabel";
+"Text Width" = "Lebar Teks";
+"Transformations" = "Transformasi";
+"Writing" = "Penulisan";
+
+/* Documents & files */
+"New Document" = "Dokumen Baru";
+"New Tab" = "Tab Baru";
+"Open…" = "Buka…";
+"Close Document" = "Tutup Dokumen";
+"Reopen Closed File" = "Buka Lagi Berkas yang Ditutup";
+"Open Quickly…" = "Buka dengan Cepat…";
+"Open Folder…" = "Buka Folder…";
+"Find in Folder…" = "Cari di Folder…";
+"Save" = "Simpan";
+"Save As…" = "Simpan Sebagai…";
+"Print…" = "Cetak…";
+"Reopen with Encoding…" = "Buka Lagi dengan Pengodean…";
+"Revert to Saved" = "Kembalikan ke yang Tersimpan";
+"Reveal in Finder" = "Tampilkan di Finder";
+"Share…" = "Bagikan…";
+"Share the current Markdown file with other apps." = "Bagikan file Markdown saat ini dengan aplikasi lain.";
+"Acknowledgements" = "Ucapan Terima Kasih";
+"Acknowledgements…" = "Ucapan Terima Kasih…";
+"Acknowledgements are unavailable." = "Ucapan terima kasih tidak tersedia.";
+"No text selection." = "Tidak ada teks yang dipilih.";
+"Code block" = "Blok kode";
+"%@ code block" = "Blok kode %@";
+"Mermaid diagram" = "Diagram Mermaid";
+"Math formula" = "Rumus matematika";
+"Table, %1$d rows, %2$d columns" = "Tabel, %1$d baris, %2$d kolom";
+"Row %d" = "Baris %d";
+"empty" = "kosong";
+"Copy File Path" = "Salin Jalur Berkas";
+
+/* Export */
+"Export as HTML…" = "Ekspor sebagai HTML…";
+"Export as HTML (No Styles)…" = "Ekspor sebagai HTML (Tanpa Gaya)…";
+"Export as PDF…" = "Ekspor sebagai PDF…";
+"Export as Image (.png)…" = "Ekspor sebagai Gambar (.png)…";
+"Export as RTF…" = "Ekspor sebagai RTF…";
+"Export as Word (.docx)…" = "Ekspor sebagai Word (.docx)…";
+"Export as EPUB…" = "Ekspor sebagai EPUB…";
+"Export as EPUB" = "Ekspor sebagai EPUB";
+"Export this document as an EPUB e-book." = "Ekspor dokumen ini sebagai e-book EPUB.";
+"Export as HTML" = "Ekspor sebagai HTML";
+"Export as HTML (No Styles)" = "Ekspor sebagai HTML (Tanpa Gaya)";
+"Export as PDF" = "Ekspor sebagai PDF";
+"Export as RTF" = "Ekspor sebagai RTF";
+"Export as Word" = "Ekspor sebagai Word";
+"Export as Image" = "Ekspor sebagai Gambar";
+"Export this document as a standalone HTML file." = "Ekspor dokumen ini sebagai berkas HTML mandiri.";
+"Export semantic HTML without the theme stylesheet." = "Ekspor HTML semantik tanpa lembar gaya tema.";
+"Export this document as a paginated PDF file." = "Ekspor dokumen ini sebagai berkas PDF berhalaman.";
+"Export this document as a rich text file." = "Ekspor dokumen ini sebagai berkas teks kaya.";
+"Export this document as a Word (.docx) file." = "Ekspor dokumen ini sebagai berkas Word (.docx).";
+"Export this document as a PNG image." = "Ekspor dokumen ini sebagai gambar PNG.";
+
+/* Inline styles */
+"Bold" = "Tebal";
+"Italic" = "Miring";
+"Underline" = "Garis Bawah";
+"Strikethrough" = "Coret";
+"Code" = "Kode Sebaris";
+"Highlight" = "Sorot";
+"Link" = "Tautan";
+"Image" = "Gambar";
+"Image from File" = "Gambar dari Berkas";
+"Footnote" = "Catatan Kaki";
+"Inline Math" = "Matematika Sebaris";
+"Wikilink" = "Tautan wiki";
+"Hard Line Break" = "Pemutus Baris Paksa";
+"Open Link" = "Buka Tautan";
+
+/* Paragraph / blocks */
+"Blockquote" = "Kutipan";
+"Bulleted List" = "Daftar Berbutir";
+"Numbered List" = "Daftar Bernomor";
+"Task List" = "Daftar Tugas";
+"Code Block" = "Blok Kode";
+"Math Block" = "Blok Matematika";
+"Thematic Break" = "Pemisah Tematik";
+"Alert" = "Lansiran";
+"Note Callout" = "Sorotan Note";
+"Tip Callout" = "Sorotan Tip";
+"Important Callout" = "Sorotan Important";
+"Warning Callout" = "Sorotan Warning";
+"Caution Callout" = "Sorotan Caution";
+"Increase Heading Level" = "Naikkan Tingkat Judul";
+"Decrease Heading Level" = "Turunkan Tingkat Judul";
+"Increase Indent" = "Tambah Indentasi";
+"Decrease Indent" = "Kurangi Indentasi";
+"Toggle Comment" = "Alihkan Komentar";
+"Clear Formatting" = "Hapus Pemformatan";
+
+/* Tables */
+"Insert Table" = "Sisipkan Tabel";
+"Format Table" = "Format Tabel";
+"Insert Row Above" = "Sisipkan Baris di Atas";
+"Insert Row Below" = "Sisipkan Baris di Bawah";
+"Insert Column Left" = "Sisipkan Kolom di Kiri";
+"Insert Column Right" = "Sisipkan Kolom di Kanan";
+"Delete Row" = "Hapus Baris";
+"Delete Column" = "Hapus Kolom";
+"Align Column Left" = "Ratakan Kolom Kiri";
+"Align Column Center" = "Ratakan Kolom Tengah";
+"Align Column Right" = "Ratakan Kolom Kanan";
+"Clear Column Alignment" = "Hapus Perataan Kolom";
+"Sort Column Ascending" = "Urutkan Kolom Menaik";
+"Sort Column Descending" = "Urutkan Kolom Menurun";
+
+/* Lines */
+"Move Line Up" = "Pindahkan Baris ke Atas";
+"Move Line Down" = "Pindahkan Baris ke Bawah";
+"Duplicate Line" = "Duplikat Baris";
+"Delete Line" = "Hapus Baris";
+"Sort Lines Ascending" = "Urutkan Baris Menaik";
+"Sort Lines Descending" = "Urutkan Baris Menurun";
+
+/* Selection */
+"Select Word" = "Pilih Kata";
+"Select Line" = "Pilih Baris";
+"Select Paragraph" = "Pilih Paragraf";
+
+/* Transformations */
+"Make Upper Case" = "Jadikan Huruf Besar";
+"Make Lower Case" = "Jadikan Huruf Kecil";
+"Capitalize" = "Kapitalkan";
+
+/* Find & replace */
+"Find…" = "Cari…";
+"Find Next" = "Cari Berikutnya";
+"Find Previous" = "Cari Sebelumnya";
+"Replace…" = "Ganti…";
+"Replace" = "Ganti";
+"Replace All" = "Ganti Semua";
+"Replace and Find" = "Ganti dan Cari";
+"Replace All in Selection" = "Ganti Semua dalam Pilihan";
+"Select All Matches" = "Pilih Semua yang Cocok";
+"Select All Matches in Selection" = "Pilih Semua yang Cocok dalam Pilihan";
+"Use Selection for Find" = "Gunakan Pilihan untuk Pencarian";
+"Jump to Selection" = "Lompat ke Pilihan";
+"Go to Line…" = "Ke Baris…";
+
+/* Clipboard */
+"Copy as HTML" = "Salin sebagai HTML";
+"Copy as HTML Code" = "Salin sebagai Kode HTML";
+"Copy as Plain Text" = "Salin sebagai Teks Polos";
+"Copy Code Block" = "Salin Blok Kode";
+"Paste as Plain Text" = "Tempel sebagai Teks Polos";
+
+/* View / modes & toggles */
+"Source Code Mode" = "Mode Kode Sumber";
+"Focus Mode" = "Mode Fokus";
+"Typewriter Mode" = "Mode Mesin Tik";
+"Highlight Active Line" = "Sorot Baris Aktif";
+"Show Outline" = "Tampilkan Kerangka";
+"Show Status Bar" = "Tampilkan Bilah Status";
+"Center Text Column" = "Tengahkan Kolom Teks";
+"Narrow Text Column" = "Sempitkan Kolom Teks";
+"Widen Text Column" = "Lebarkan Kolom Teks";
+"Reset Text Column Width" = "Atur Ulang Lebar Kolom Teks";
+"Show Code Block Line Numbers" = "Tampilkan Nomor Baris Blok Kode";
+"Wrap Code Block Lines" = "Bungkus Baris Blok Kode";
+"Show Document Statistics" = "Tampilkan Statistik Dokumen";
+"Smart Punctuation" = "Tanda Baca Cerdas";
+"Next Heading" = "Judul Berikutnya";
+"Previous Heading" = "Judul Sebelumnya";
+
+/* Zoom */
+"Zoom In" = "Perbesar";
+"Zoom Out" = "Perkecil";
+"Actual Size" = "Ukuran Sebenarnya";
+
+/* Spelling */
+"Show Spelling and Grammar" = "Tampilkan Ejaan dan Tata Bahasa";
+"Check Document Now" = "Periksa Dokumen Sekarang";
+"Check Spelling While Typing" = "Periksa Ejaan Saat Mengetik";
+"Check Grammar With Spelling" = "Periksa Tata Bahasa Bersama Ejaan";
+"Correct Spelling Automatically" = "Koreksi Ejaan Secara Otomatis";
+
+/* Substitutions */
+"Show Substitutions" = "Tampilkan Penggantian";
+"Smart Copy/Paste" = "Salin/Tempel Cerdas";
+"Smart Quotes" = "Tanda Kutip Cerdas";
+"Smart Dashes" = "Tanda Pisah Cerdas";
+"Smart Links" = "Tautan Cerdas";
+"Text Replacement" = "Penggantian Teks";
+
+/* Theme names */
+"Daylight" = "Terang";
+"Midnight" = "Gelap";
+"System" = "Sistem";
+"Sepia" = "Sepia";
+"Solstice Light" = "Solstice Terang";
+"Solstice Dark" = "Solstice Gelap";
+"High Contrast" = "Kontras Tinggi";
+"Match System Appearance" = "Cocokkan Tampilan Sistem";
+
+/* Settings — section/tab titles */
+"General" = "Umum";
+"Editor" = "Penyunting";
+"Appearance" = "Tampilan";
+"Markdown" = "Markdown";
+"Themes" = "Tema";
+"Layout" = "Tata Letak";
+"Typography" = "Tipografi";
+"Mode" = "Mode";
+"Documents" = "Dokumen";
+"System Integration" = "Integrasi Sistem";
+"Optional Syntax" = "Sintaks Opsional";
+"Custom Export CSS" = "CSS Ekspor Khusus";
+
+/* Settings — controls */
+"Font" = "Fon";
+"Code Font" = "Font Kode";
+"System Default" = "Bawaan Sistem";
+"System Monospace" = "Monospace Sistem";
+"Center editor column" = "Tengahkan kolom editor";
+"Show outline sidebar" = "Tampilkan bilah sisi kerangka";
+"Show line numbers" = "Tampilkan nomor baris";
+"Wrap long lines" = "Bungkus baris panjang";
+"Tab width" = "Lebar tab";
+"%d spaces" = "%d spasi";
+"Highlight active line" = "Sorot baris aktif";
+"Focus mode by default" = "Mode fokus secara bawaan";
+"Typewriter mode by default" = "Mode mesin tik secara bawaan";
+"Open documents in source mode" = "Buka dokumen dalam mode sumber";
+"Restore last open document on launch" = "Pulihkan dokumen terakhir yang dibuka saat peluncuran";
+"Image folder name" = "Nama folder gambar";
+"Save untitled documents automatically" = "Simpan dokumen tanpa judul secara otomatis";
+"Match theme to system appearance" = "Cocokkan tema dengan tampilan sistem";
+"Follow System" = "Ikuti Sistem";
+"Light" = "Terang";
+"Dark" = "Gelap";
+"Selected theme" = "Tema terpilih";
+"Use Theme" = "Gunakan Tema";
+"Duplicate" = "Duplikat";
+"Duplicate to Customize" = "Duplikat untuk Disesuaikan";
+"Delete Theme" = "Hapus Tema";
+"Import Theme… (.json)" = "Impor Tema… (.json)";
+"Import theme" = "Impor tema";
+"Reset to Defaults" = "Atur Ulang ke Bawaan";
+"Reset" = "Atur Ulang";
+"Cancel" = "Batal";
+"Export…" = "Ekspor…";
+
+/* Markdown optional syntax */
+"Highlight (==text==)" = "Sorot (==teks==)";
+"Inline math ($...$)" = "Matematika sebaris ($...$)";
+"Subscript (~text~)" = "Subskrip (~teks~)";
+"Superscript (^text^)" = "Superskrip (^teks^)";
+"Footnotes ([^id])" = "Catatan kaki ([^id])";
+"Detect bare URLs and emails" = "Deteksi URL dan email polos";
+"LaTeX math delimiters (\\(…\\), \\[…\\])" = "Pembatas matematika LaTeX (\\(…\\), \\[…\\])";
+"Treats \\(…\\) as inline and \\[…\\] as display math. Off by default because \\[…\\] also escapes a literal bracket." = "Memperlakukan \\(…\\) sebagai matematika sebaris dan \\[…\\] sebagai matematika tampilan. Nonaktif secara bawaan karena \\[…\\] juga meng-escape kurung siku literal.";
+
+/* Folder browser sort */
+"Sort By" = "Urutkan Menurut";
+"Name" = "Nama";
+"Name (Z→A)" = "Nama (Z→A)";
+"Date Modified (Newest)" = "Tanggal Diubah (Terbaru)";
+"Date Modified (Oldest)" = "Tanggal Diubah (Terlama)";
+"Tree" = "Pohon";
+"Flat List" = "Daftar Datar";
+"Copy Image Path" = "Salin Jalur Gambar";
+"Copy Image Address" = "Salin Alamat Gambar";
+"Reveal Image in Finder" = "Tampilkan Gambar di Finder";
+"Recent Folders" = "Folder Terkini";
+"Pin Folder" = "Sematkan Folder";
+"Unpin Folder" = "Lepas Sematan Folder";
+
+/* Welcome */
+"Native macOS Markdown writing" = "Penulisan Markdown asli macOS";
+"Recent" = "Terkini";
+"Hi Markdown" = "Hi Markdown";
+
+/* Longer help text */
+"Uses the system accent from System Settings" = "Menggunakan aksen sistem dari Pengaturan Sistem";
+"Built-in themes are read-only. Duplicate this theme to create an editable copy." = "Tema bawaan hanya-baca. Duplikat tema ini untuk membuat salinan yang dapat diedit.";
+"Appended after the default stylesheet of HTML, PDF, PNG, and printed output, so your rules win. Does not affect the live editor." = "Ditambahkan setelah lembar gaya bawaan untuk keluaran HTML, PDF, PNG, dan cetak, sehingga aturan Anda yang menang. Tidak memengaruhi editor langsung.";
+"Light/Dark re-skin the whole window to match this theme and let unset colors resolve correctly. Choose the side your background was designed for." = "Terang/Gelap mengubah tampilan seluruh jendela agar cocok dengan tema ini dan membuat warna yang belum diatur terselesaikan dengan benar. Pilih sisi yang sesuai dengan rancangan latar belakang Anda.";
+"Used instead of the single selected theme above. Unset slots fall back to the built-in light and dark themes." = "Digunakan sebagai pengganti tema tunggal yang dipilih di atas. Slot yang tidak diatur akan kembali ke tema terang dan gelap bawaan.";
+
+/* Settings — labeled fields */
+"Font Size" = "Ukuran Font";
+"Line Height" = "Tinggi Baris";
+"Accent Color" = "Warna Aksen";
+"Behavior" = "Perilaku";
+"Editor Width" = "Lebar Editor";
+
+/* Alerts — buttons & non-interpolated messages */
+"OK" = "OK";
+"Go" = "Buka";
+"Move to Trash" = "Pindahkan ke Tong Sampah";
+"Rename" = "Ubah Nama";
+"Reopen" = "Buka Lagi";
+"Could not export theme" = "Tidak dapat mengekspor tema";
+"Could not import theme" = "Tidak dapat mengimpor tema";
+"Could not save theme" = "Tidak dapat menyimpan tema";
+"The saved themes could not be read, so this change was not applied (to avoid overwriting your other themes). Export any themes you want to keep, then reset the theme store." = "Tema yang tersimpan tidak dapat dibaca, sehingga perubahan ini tidak diterapkan (untuk menghindari penimpaan tema Anda yang lain). Ekspor tema apa pun yang ingin Anda simpan, lalu atur ulang penyimpanan tema.";
+"Go to Line" = "Ke Baris";
+"Reopen with Encoding" = "Buka Lagi dengan Pengodean";
+"Save the document first" = "Simpan dokumen terlebih dahulu";
+"Could not decode the file" = "Tidak dapat mendekode berkas";
+"Could not read the file" = "Tidak dapat membaca berkas";
+"Choose the text encoding to re-read this file's bytes." = "Pilih pengodean teks untuk membaca ulang byte berkas ini.";
+
+/* Alerts — interpolated & prompts */
+"Enter a new name for “%@”." = "Masukkan nama baru untuk “%@”.";
+"Move “%@” to the Trash?" = "Pindahkan “%@” ke Tong Sampah?";
+"You can restore it from the Trash." = "Anda dapat memulihkannya dari Tong Sampah.";
+"Could not %@ “%@”." = "Tidak dapat %@ “%@”.";
+"“%@” is not a valid theme file (expected JSON with a name and colors). %@" = "“%@” bukan berkas tema yang valid (mengharapkan JSON dengan nama dan warna). %@";
+"Reopen with Encoding re-reads the file on disk, so the document must be saved to a file before it can be reopened in another encoding." = "Buka Lagi dengan Pengodean membaca ulang berkas di disk, sehingga dokumen harus disimpan ke berkas terlebih dahulu sebelum dapat dibuka lagi dengan pengodean lain.";
+"The file's bytes are not valid %@. Try a different encoding." = "Byte berkas bukan %@ yang valid. Coba pengodean lain.";
+"Enter a line number. Current line: %d." = "Masukkan nomor baris. Baris saat ini: %d.";
+"Discard" = "Buang";
+"Discard Changes" = "Buang Perubahan";
+"Revert" = "Kembalikan";
+"Save changes to %@ before closing?" = "Simpan perubahan pada %@ sebelum menutup?";
+"This untitled document is only protected by local autosave. Choose Save to keep it as a Markdown file, or discard it to remove the draft." = "Dokumen tanpa judul ini hanya dilindungi oleh penyimpanan otomatis lokal. Pilih Simpan untuk menyimpannya sebagai berkas Markdown, atau buang untuk menghapus draf.";
+"If you don't save, your changes to %@ will be permanently discarded." = "Jika Anda tidak menyimpan, perubahan Anda pada %@ akan dibuang secara permanen.";
+"If you don't save, your changes will be permanently discarded." = "Jika Anda tidak menyimpan, perubahan Anda akan dibuang secara permanen.";
+"Discard local state for %@?" = "Buang status lokal untuk %@?";
+"The original file was deleted on disk. Hi Markdown will discard this local document state and return to a new untitled document." = "Berkas asli telah dihapus di disk. Hi Markdown akan membuang status dokumen lokal ini dan kembali ke dokumen tanpa judul yang baru.";
+"Revert %@ to the last saved version?" = "Kembalikan %@ ke versi terakhir yang tersimpan?";
+"Hi Markdown will discard your current edits and reload %@ from disk." = "Hi Markdown akan membuang suntingan Anda saat ini dan memuat ulang %@ dari disk.";
+"Your current unsaved changes will be discarded." = "Perubahan Anda saat ini yang belum tersimpan akan dibuang.";
+
+/* Status bar & toolbar — save state, counts, locations */
+"Edited" = "Disunting";
+"Saved" = "Tersimpan";
+"edited" = "disunting";
+"saved" = "tersimpan";
+"word" = "kata";
+"words" = "kata";
+"character" = "karakter";
+"characters" = "karakter";
+"Unsaved" = "Belum Tersimpan";
+"Not saved yet" = "Belum tersimpan";
+"not saved yet" = "belum tersimpan";
+"Autosaved locally" = "Tersimpan otomatis secara lokal";
+"autosaved locally" = "tersimpan otomatis secara lokal";
+"stored at %@" = "tersimpan di %@";
+"This untitled document is being protected by local autosave until you choose Save." = "Dokumen tanpa judul ini dilindungi oleh penyimpanan otomatis lokal sampai Anda memilih Simpan.";
+
+/* Toolbar — external (on-disk) change warnings */
+"Reload the version currently on disk." = "Muat ulang versi yang saat ini ada di disk.";
+"Revert to the disk version" = "Kembalikan ke versi disk";
+"Changed on disk" = "Berubah di disk";
+"changed on disk" = "berubah di disk";
+"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "Berkas ini berubah di disk. Gunakan Simpan Sebagai untuk mempertahankan suntingan lokal, atau Kembalikan ke yang Tersimpan untuk memuat ulang versi disk.";
+"Deleted on disk" = "Dihapus di disk";
+"deleted on disk" = "dihapus di disk";
+"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "Berkas ini telah dihapus di disk. Gunakan Simpan Sebagai untuk menyimpan dokumen ini dalam berkas Markdown baru, atau Kembalikan ke yang Tersimpan untuk membuang status dokumen lokal.";
+"Discard the local document state for the deleted file." = "Buang status dokumen lokal untuk berkas yang dihapus.";
+"Discard local state for the deleted file" = "Buang status lokal untuk berkas yang dihapus";
+
+/* Undo/redo action names (shown as “Undo X” / “Redo X” in the Edit menu) */
+"Cut" = "Potong";
+"Paste" = "Tempel";
+"Paste Link" = "Tempel Tautan";
+"Insert Image" = "Sisipkan Gambar";
+"Insert Images" = "Sisipkan Gambar";
+"Insert Row" = "Sisipkan Baris";
+"Toggle Task" = "Alihkan Tugas";
+"Sort Ascending" = "Urutkan Menaik";
+"Sort Descending" = "Urutkan Menurun";
+"Indent" = "Indentasi";
+"Outdent" = "Kurangi Indentasi";
+"Move Section Up" = "Pindahkan Bagian ke Atas";
+"Move Section Down" = "Pindahkan Bagian ke Bawah";
+"Show Section Numbers" = "Tampilkan Nomor Bagian";
+"Move Row Up" = "Pindahkan Baris ke Atas";
+"Move Row Down" = "Pindahkan Baris ke Bawah";
+"Move Column Left" = "Pindahkan Kolom ke Kiri";
+"Move Column Right" = "Pindahkan Kolom ke Kanan";
+"Heading 1" = "Judul 1";
+"Heading 2" = "Judul 2";
+"Heading 3" = "Judul 3";
+"Heading 4" = "Judul 4";
+"Heading 5" = "Judul 5";
+"Heading 6" = "Judul 6";
+
+/* Welcome buttons + shortcut hint */
+"Open File…" = "Buka Berkas…";
+"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N baru · ⌘O buka berkas · ⌘⇧O buka folder · ⌘⇧P buka cepat";
+
+/* Theme editor: name field, color-token labels, and import/export panels */
+"Theme name" = "Nama tema";
+"Background" = "Latar Belakang";
+"Text" = "Teks";
+"Headings" = "Judul";
+"Secondary text" = "Teks sekunder";
+"Accent" = "Aksen";
+"Links" = "Tautan";
+"Code background" = "Latar belakang kode";
+"Code text" = "Teks kode";
+"Code · keyword" = "Kode · kata kunci";
+"Code · string" = "Kode · string";
+"Code · number" = "Kode · angka";
+"Code · comment" = "Kode · komentar";
+"Code · type" = "Kode · tipe";
+"Code · attribute" = "Kode · atribut";
+"Export Theme" = "Ekspor Tema";
+"Import Theme" = "Impor Tema";
+
+/* Open Recent menu */
+"Clear Menu" = "Bersihkan Menu";
+"No Recent Documents" = "Tidak Ada Dokumen Terkini";
+
+/* Recent document row */
+"Open recent document %@ from %@" = "Buka dokumen terkini %@ dari %@";
+"Open %@" = "Buka %@";
+
+/* Quick Open palette */
+"Open Quickly" = "Buka dengan Cepat";
+"No files in this folder." = "Tidak ada berkas di folder ini.";
+"No matches." = "Tidak ada yang cocok.";
+"Case Sensitive" = "Peka Huruf Besar/Kecil";
+"Whole Word" = "Kata Utuh";
+"Regular Expression" = "Ekspresi Reguler";
+"Invalid regular expression." = "Ekspresi reguler tidak valid.";
+
+/* Find in Folder palette */
+"Find in Folder" = "Cari di Folder";
+"Type a query and press Return to search the folder's files." = "Ketik kueri dan tekan Return untuk mencari berkas di folder.";
+"%d match" = "%d kecocokan";
+"%d matches" = "%d kecocokan";
+"%d file" = "%d berkas";
+"%d files" = "%d berkas";
+"%@ in %@" = "%@ di %@";
+
+/* Open Files sidebar */
+"Open Files" = "Berkas Terbuka";
+"New Markdown Document" = "Dokumen Markdown Baru";
+"New document" = "Dokumen baru";
+"Unsaved changes" = "Perubahan belum tersimpan";
+"Close tab" = "Tutup tab";
+"Close %@" = "Tutup %@";
+"Close Tab" = "Tutup Tab";
+"Draft" = "Draf";
+
+/* Outline sidebar */
+"Filter headings" = "Saring judul";
+"Clear filter" = "Bersihkan saringan";
+"No matching headings" = "Tidak ada judul yang cocok";
+"Outline" = "Kerangka";
+"Heading level %d: %@" = "Tingkat judul %d: %@";
+"No headings yet" = "Belum ada judul";
+"(untitled heading)" = "(judul tanpa nama)";
+
+/* Workspace folder browser */
+"No Markdown files in this folder." = "Tidak ada berkas Markdown di folder ini.";
+"Folder" = "Folder";
+"Open folder" = "Buka folder";
+"New Markdown File" = "Berkas Markdown Baru";
+"New Folder" = "Folder Baru";
+"Close Folder" = "Tutup Folder";
+"Folder options" = "Opsi folder";
+"Open" = "Buka";
+"Rename…" = "Ubah Nama…";
+"Copy Path" = "Salin Jalur";
+
+/* Document statistics */
+"Statistics" = "Statistik";
+"Words" = "Kata";
+"Characters" = "Karakter";
+"Characters with spaces" = "Karakter dengan spasi";
+"Sentences" = "Kalimat";
+"Paragraphs" = "Paragraf";
+"Reading time" = "Waktu baca";
+
+/* Editor toolbar — outline toggle & selection count */
+"Hide outline" = "Sembunyikan kerangka";
+"Show outline" = "Tampilkan kerangka";
+"Word and character count of the current selection" = "Jumlah kata dan karakter dari pilihan saat ini";
+"Keep your local edits by saving this document to a new file." = "Pertahankan suntingan lokal Anda dengan menyimpan dokumen ini ke berkas baru.";
+"Save local edits as a new file" = "Simpan suntingan lokal sebagai berkas baru";
+"%d word" = "%d kata";
+"%d words" = "%d kata";
+"%d char" = "%d karakter";
+"%d chars" = "%d karakter";
+"%@ · %@ selected" = "%@ · %@ dipilih";
+
+/* Settings — reset confirmations */
+"Reset General settings to their defaults?" = "Atur ulang pengaturan Umum ke bawaannya?";
+"Reset Editor settings to their defaults?" = "Atur ulang pengaturan Editor ke bawaannya?";
+"Reset Markdown settings to their defaults?" = "Atur ulang pengaturan Markdown ke bawaannya?";
+"Disabling an extension stops it from being parsed in newly opened documents." = "Menonaktifkan ekstensi menghentikannya dari penguraian di dokumen yang baru dibuka.";
+"Reset Appearance settings to their defaults?" = "Atur ulang pengaturan Tampilan ke bawaannya?";
+
+/* Code block theme */
+"Auto" = "Otomatis";
+
+/* Alerts — error titles */
+"Document Error" = "Galat Dokumen";
+"Crash Recovery Error" = "Galat Pemulihan Crash";
+
+/* Export errors */
+"Could not export %@" = "Tidak dapat mengekspor %@";
+"Hi Markdown could not write %@: %@" = "Hi Markdown tidak dapat menulis %@: %@";
+"Could not print" = "Tidak dapat mencetak";
+"Hi Markdown could not print the document." = "Hi Markdown tidak dapat mencetak dokumen.";
+
+/* Menu help and accessibility */
+"Create a new Markdown document." = "Buat dokumen Markdown baru.";
+"Open a new untitled Markdown document tab." = "Buka tab dokumen Markdown tanpa judul yang baru.";
+"Open an existing Markdown file." = "Buka berkas Markdown yang ada.";
+"Close the active Markdown document tab." = "Tutup tab dokumen Markdown yang aktif.";
+"Reopen the most recently closed Markdown file tab." = "Buka lagi tab berkas Markdown yang baru saja ditutup.";
+"Browse a folder's Markdown files in the sidebar." = "Jelajahi berkas Markdown sebuah folder di bilah sisi.";
+"Fuzzy-find a file in the open workspace folder." = "Cari samar berkas di folder ruang kerja yang terbuka.";
+"Search the contents of files in the open workspace folder." = "Cari isi berkas di folder ruang kerja yang terbuka.";
+"Save the current Markdown file." = "Simpan berkas Markdown saat ini.";
+"Save this document to a new Markdown file." = "Simpan dokumen ini ke berkas Markdown baru.";
+"Discard local edits and restore the last saved document state." = "Buang suntingan lokal dan pulihkan status dokumen terakhir yang tersimpan.";
+"Re-read the current file's bytes using a chosen text encoding." = "Baca ulang byte berkas saat ini menggunakan pengodean teks yang dipilih.";
+"Print the current rendered Markdown document." = "Cetak dokumen Markdown yang dirender saat ini.";
+"Show word, character, and reading-time statistics." = "Tampilkan statistik kata, karakter, dan waktu baca.";
+"Move the insertion point to a specific source line." = "Pindahkan titik sisip ke baris sumber tertentu.";
+"Scroll the editor to the current selection." = "Gulir editor ke pilihan saat ini.";
+"Increase the editor font size." = "Perbesar ukuran font editor.";
+"Decrease the editor font size." = "Perkecil ukuran font editor.";
+"Reset the editor font size." = "Atur ulang ukuran font editor.";
+"Reduce the writing column width." = "Kurangi lebar kolom penulisan.";
+"Increase the writing column width." = "Tambah lebar kolom penulisan.";
+"Restore the default writing column width." = "Pulihkan lebar kolom penulisan bawaan.";
+"Copy the selected Markdown as plain text." = "Salin Markdown terpilih sebagai teks polos.";
+"Copy the selected Markdown as rendered HTML." = "Salin Markdown terpilih sebagai HTML yang dirender.";
+"Copy the selection's rendered HTML markup as plain text, for pasting into a code editor or CMS." = "Salin markah HTML yang dirender dari pilihan sebagai teks polos, untuk ditempel ke editor kode atau CMS.";
+"Copy the content of the fenced code block at the caret, excluding the ``` fences." = "Salin isi blok kode berpagar di kursor, tidak termasuk pagar ```.";
+"Paste clipboard text without formatting." = "Tempel teks papan klip tanpa pemformatan.";
+"Copy the current Markdown file's full path." = "Salin jalur lengkap berkas Markdown saat ini.";
+"Show the current Markdown file in Finder." = "Tampilkan berkas Markdown saat ini di Finder.";
+"Select the current source line." = "Pilih baris sumber saat ini.";
+"Select the word at the insertion point." = "Pilih kata pada titik sisip.";
+"Select the current paragraph." = "Pilih paragraf saat ini.";
+"Duplicate every line touched by the current selection." = "Duplikat setiap baris yang tersentuh oleh pilihan saat ini.";
+"Delete every line touched by the current selection." = "Hapus setiap baris yang tersentuh oleh pilihan saat ini.";
+"Move the selected line block up." = "Pindahkan blok baris terpilih ke atas.";
+"Move the selected line block down." = "Pindahkan blok baris terpilih ke bawah.";
+"Sort every line touched by the selection in case-insensitive alphabetical order." = "Urutkan setiap baris yang tersentuh oleh pilihan dalam urutan abjad tanpa membedakan huruf besar/kecil.";
+"Sort every line touched by the selection in reverse case-insensitive alphabetical order." = "Urutkan setiap baris yang tersentuh oleh pilihan dalam urutan abjad terbalik tanpa membedakan huruf besar/kecil.";
+"Move the caret to the closest heading before the current position." = "Pindahkan kursor ke judul terdekat sebelum posisi saat ini.";
+"Move the caret to the closest heading after the current position." = "Pindahkan kursor ke judul terdekat setelah posisi saat ini.";
+"Convert the current block to a paragraph." = "Ubah blok saat ini menjadi paragraf.";
+"Convert the current block to Heading 1." = "Ubah blok saat ini menjadi Judul 1.";
+"Convert the current block to Heading 2." = "Ubah blok saat ini menjadi Judul 2.";
+"Convert the current block to Heading 3." = "Ubah blok saat ini menjadi Judul 3.";
+"Convert the current block to Heading 4." = "Ubah blok saat ini menjadi Judul 4.";
+"Convert the current block to Heading 5." = "Ubah blok saat ini menjadi Judul 5.";
+"Convert the current block to Heading 6." = "Ubah blok saat ini menjadi Judul 6.";
+"Promote the current heading by one level." = "Naikkan judul saat ini satu tingkat.";
+"Demote the current heading by one level." = "Turunkan judul saat ini satu tingkat.";
+"Insert a Markdown table scaffold." = "Sisipkan kerangka tabel Markdown.";
+"Apply inline code formatting." = "Terapkan pemformatan kode sebaris.";
+"Wrap the current block in a fenced code block." = "Bungkus blok saat ini dalam blok kode berpagar.";
+"Insert a Markdown thematic break." = "Sisipkan pemisah tematik Markdown.";
+"Insert a Markdown hard line break." = "Sisipkan pemutus baris paksa Markdown.";
+"Insert a footnote reference and definition." = "Sisipkan referensi dan definisi catatan kaki.";
+"Toggle blockquote formatting." = "Alihkan pemformatan kutipan.";
+"Toggle bulleted list formatting." = "Alihkan pemformatan daftar berbutir.";
+"Toggle numbered list formatting." = "Alihkan pemformatan daftar bernomor.";
+"Toggle task list formatting." = "Alihkan pemformatan daftar tugas.";
+"Indent the current list or blockquote level." = "Tambah indentasi tingkat daftar atau kutipan saat ini.";
+"Outdent the current list or blockquote level." = "Kurangi indentasi tingkat daftar atau kutipan saat ini.";
+"Wrap the selection as a Markdown link." = "Bungkus pilihan sebagai tautan Markdown.";
+"Insert Markdown image syntax." = "Sisipkan sintaks gambar Markdown.";
+"Choose an image file and insert a Markdown image reference." = "Pilih berkas gambar dan sisipkan referensi gambar Markdown.";
+"Apply bold Markdown formatting." = "Terapkan pemformatan tebal Markdown.";
+"Apply italic Markdown formatting." = "Terapkan pemformatan miring Markdown.";
+"Wrap the selection in `<u>…</u>` underline tags." = "Bungkus pilihan dalam tag garis bawah `<u>…</u>`.";
+"Apply strikethrough Markdown formatting." = "Terapkan pemformatan coret Markdown.";
+"Wrap the selection in `==…==` highlight markers." = "Bungkus pilihan dalam penanda sorot `==…==`.";
+"Remove inline Markdown formatting from the selection." = "Hapus pemformatan Markdown sebaris dari pilihan.";
+"Open the native find bar." = "Buka bilah pencarian asli.";
+"Move to the next find match." = "Pindah ke kecocokan pencarian berikutnya.";
+"Move to the previous find match." = "Pindah ke kecocokan pencarian sebelumnya.";
+"Use the selected text as the find query." = "Gunakan teks terpilih sebagai kueri pencarian.";
+"Open the native replace interface." = "Buka antarmuka penggantian asli.";
+"Replace the current find match." = "Ganti kecocokan pencarian saat ini.";
+"Replace the current match and move to the next one." = "Ganti kecocokan saat ini dan pindah ke yang berikutnya.";
+"Replace all find matches." = "Ganti semua kecocokan pencarian.";
+"Replace all find matches inside the selection." = "Ganti semua kecocokan pencarian di dalam pilihan.";
+"Select every find match." = "Pilih setiap kecocokan pencarian.";
+"Select every find match inside the selection." = "Pilih setiap kecocokan pencarian di dalam pilihan.";
+"Open the native spelling and grammar panel." = "Buka panel ejaan dan tata bahasa asli.";
+"Run spell checking on the current document." = "Jalankan pemeriksaan ejaan pada dokumen saat ini.";
+"Toggle continuous spell checking." = "Alihkan pemeriksaan ejaan berkelanjutan.";
+"Toggle grammar checking during spell checks." = "Alihkan pemeriksaan tata bahasa selama pemeriksaan ejaan.";
+"Toggle automatic spelling correction." = "Alihkan koreksi ejaan otomatis.";
+"Open the native substitutions panel." = "Buka panel penggantian asli.";
+"Toggle smart copy and paste." = "Alihkan salin dan tempel cerdas.";
+"Toggle smart quote substitution." = "Alihkan penggantian tanda kutip cerdas.";
+"Toggle smart dash substitution." = "Alihkan penggantian tanda pisah cerdas.";
+"Toggle automatic link detection." = "Alihkan deteksi tautan otomatis.";
+"Toggle system text replacement." = "Alihkan penggantian teks sistem.";
+"Convert selected text to uppercase." = "Ubah teks terpilih menjadi huruf besar.";
+"Convert selected text to lowercase." = "Ubah teks terpilih menjadi huruf kecil.";
+"Capitalize selected text." = "Kapitalkan teks terpilih.";
+"Toggle plain Markdown source editing." = "Alihkan penyuntingan sumber Markdown polos.";
+"Dim surrounding text and focus the active line." = "Redupkan teks di sekitar dan fokuskan baris aktif.";
+"Keep the insertion point vertically centered while typing." = "Jaga titik sisip tetap di tengah secara vertikal saat mengetik.";
+"Toggle the active line highlight." = "Alihkan sorotan baris aktif.";
+"Toggle line numbers inside code blocks." = "Alihkan nomor baris di dalam blok kode.";
+"Toggle wrapping for long code block lines." = "Alihkan pembungkusan untuk baris blok kode yang panjang.";
+"Show or hide the document outline sidebar." = "Tampilkan atau sembunyikan bilah sisi kerangka dokumen.";
+"Center the writing column in the editor window." = "Tengahkan kolom penulisan di jendela editor.";
+"Show or hide the status bar (save state, word and character counts, reading time, and file path)." = "Tampilkan atau sembunyikan bilah status (status simpan, jumlah kata dan karakter, waktu baca, dan jalur berkas).";
+"Type curly quotes and en dashes automatically (skipped in code)." = "Ketik tanda kutip melengkung dan tanda pisah en secara otomatis (dilewati dalam kode).";
+"Start writing in Markdown…" = "Mulai menulis dalam Markdown…";
+"Line number" = "Nomor baris";
+"Toggle an alert callout around the selected paragraphs." = "Alihkan sorotan peringatan di sekitar paragraf yang dipilih.";
+"%@ changed on disk while you also have unsaved edits. Hi Markdown will not overwrite either version automatically. Use Save As to keep your local edits, or choose Revert to Saved if you want to discard them and reload the disk version." = "%@ berubah di disk sementara Anda juga memiliki edit yang belum disimpan. Hi Markdown tidak akan menimpa versi mana pun secara otomatis. Gunakan Simpan Sebagai untuk menyimpan edit lokal, atau pilih Kembalikan ke Tersimpan jika ingin membuangnya dan memuat ulang versi disk.";
+"%@ changed on disk since you opened it. Choose Revert to Saved to reload the disk version." = "%@ berubah di disk sejak Anda membukanya. Pilih Kembalikan ke Tersimpan untuk memuat ulang versi disk.";
+"%@ was deleted on disk while you also have unsaved edits. Hi Markdown will not recreate or overwrite that path automatically. Use Save As to keep your local edits in a new Markdown file, or choose Revert to Saved to discard them." = "%@ dihapus dari disk sementara Anda juga memiliki edit yang belum disimpan. Hi Markdown tidak akan membuat ulang atau menimpa jalur itu secara otomatis. Gunakan Simpan Sebagai untuk menyimpan edit lokal dalam file Markdown baru, atau pilih Kembalikan ke Tersimpan untuk membuangnya.";
+"%@ was deleted on disk since you opened it. Hi Markdown will not recreate that path automatically. Choose Revert to Saved to close the missing disk version, or use Save As if you want to keep a new copy." = "%@ dihapus dari disk sejak Anda membukanya. Hi Markdown tidak akan membuat ulang jalur itu secara otomatis. Pilih Kembalikan ke Tersimpan untuk menutup versi disk yang hilang, atau gunakan Simpan Sebagai jika ingin menyimpan salinan baru.";
+
+/* Command help descriptions */
+"Export the current document as HTML." = "Ekspor dokumen saat ini sebagai HTML.";
+"Export the semantic HTML body without the theme stylesheet." = "Ekspor body HTML semantik tanpa lembar gaya tema.";
+"Export the current document as PDF." = "Ekspor dokumen saat ini sebagai PDF.";
+"Export the current document as RTF." = "Ekspor dokumen saat ini sebagai RTF.";
+"Export the current document as a Word (.docx) file." = "Ekspor dokumen saat ini sebagai file Word (.docx).";
+"Export the current document as a PNG image." = "Ekspor dokumen saat ini sebagai gambar PNG.";
+"Export the current document as an EPUB e-book." = "Ekspor dokumen saat ini sebagai e-book EPUB.";
+"Insert a Markdown table row above the current row." = "Sisipkan baris tabel Markdown di atas baris saat ini.";
+"Insert a Markdown table row below the current row." = "Sisipkan baris tabel Markdown di bawah baris saat ini.";
+"Insert a Markdown table column to the left." = "Sisipkan kolom tabel Markdown di sebelah kiri.";
+"Insert a Markdown table column to the right." = "Sisipkan kolom tabel Markdown di sebelah kanan.";
+"Delete the current Markdown table row." = "Hapus baris tabel Markdown saat ini.";
+"Delete the current Markdown table column." = "Hapus kolom tabel Markdown saat ini.";
+"Swap the current Markdown table row with the one above it." = "Tukar baris tabel Markdown saat ini dengan baris di atasnya.";
+"Swap the current Markdown table row with the one below it." = "Tukar baris tabel Markdown saat ini dengan baris di bawahnya.";
+"Swap the current Markdown table column with the one to its left." = "Tukar kolom tabel Markdown saat ini dengan kolom di sebelah kirinya.";
+"Swap the current Markdown table column with the one to its right." = "Tukar kolom tabel Markdown saat ini dengan kolom di sebelah kanannya.";
+"Left-align the current Markdown table column." = "Ratakan kolom tabel Markdown saat ini ke kiri.";
+"Center-align the current Markdown table column." = "Ratakan kolom tabel Markdown saat ini ke tengah.";
+"Right-align the current Markdown table column." = "Ratakan kolom tabel Markdown saat ini ke kanan.";
+"Remove alignment from the current Markdown table column." = "Hapus perataan dari kolom tabel Markdown saat ini.";
+"Wrap the selection in `$…$` LaTeX inline math delimiters." = "Membungkus pilihan dengan pembatas matematika sebaris LaTeX `$…$`.";
+"Insert a `$$…$$` LaTeX display-math block around the selection." = "Menyisipkan blok matematika tampilan LaTeX `$$…$$` di sekitar pilihan.";
+"Wrap the selection in `[[…]]` wikilink brackets." = "Bungkus pilihan dengan tanda kurung wikilink `[[…]]`.";
+"Wrap the selection in an HTML comment to hide it without deleting." = "Bungkus pilihan dalam komentar HTML untuk menyembunyikannya tanpa menghapus.";
+"Reformat the current Markdown table so its columns and borders align." = "Format ulang tabel Markdown saat ini agar kolom dan batasnya sejajar.";
+"Sort the table's data rows by the current column, ascending." = "Urutkan baris data tabel berdasarkan kolom saat ini, menaik.";
+"Sort the table's data rows by the current column, descending." = "Urutkan baris data tabel berdasarkan kolom saat ini, menurun.";
+"There are no recent Markdown documents to open." = "Tidak ada dokumen Markdown terbaru untuk dibuka.";
+"Clear the recent document history." = "Hapus riwayat dokumen terbaru.";
+"Default Language" = "Bahasa default";
+"No Default" = "Tanpa default";
+"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "Digunakan untuk blok kode yang disisipkan dari bilah alat, menu konteks, atau menu Format.";
+"Refresh Math Preview" = "Segarkan Pratinjau Matematika";
+"Refresh rendered math and diagram previews in the current document." = "Menyegarkan pratinjau matematika dan diagram yang dirender dalam dokumen saat ini.";
+
+"Math source" = "Sumber matematika";
+"Save All" = "Simpan Semua";
+"Save every open Markdown document." = "Simpan setiap dokumen Markdown yang terbuka.";
+
+"Export using the current theme" = "Ekspor menggunakan tema saat ini";
+"HTML and PDF export use the editor's theme colors. Turn off for a neutral light page (e.g. for printing)." = "Ekspor HTML dan PDF menggunakan warna tema editor. Matikan untuk halaman terang netral (mis. untuk mencetak).";
+"Plain (no language)" = "Polos (tanpa bahasa)";
+"Images" = "Gambar";
+"When inserting an image" = "Saat menyisipkan gambar";
+"Copy to the assets folder" = "Salin ke folder assets";
+"Copy next to the document" = "Salin di samping dokumen";
+"Reference the file in place" = "Rujuk berkas di tempat";
+"Embed inline as base64" = "Sematkan inline sebagai base64";
+"Auto-pair brackets, quotes, and Markdown delimiters" = "Pasangkan otomatis kurung, kutip, dan pembatas Markdown";
+"Suggest emoji while typing :shortcodes" = "Sarankan emoji saat mengetik :shortcode";
+"Quit when the last window is closed" = "Keluar saat jendela terakhir ditutup";
+"Reveal exported file in Finder" = "Tampilkan berkas hasil ekspor di Finder";
+"Zoom with pinch or ⌘-scroll" = "Zoom dengan cubit atau ⌘-gulir";
+"Reveal heading and list markup on the focused line" = "Tampilkan markup judul dan daftar pada baris yang difokuskan";
+"Toggle Task Checkbox" = "Alihkan kotak centang tugas";
+"Check or uncheck the task item on the current line." = "Centang atau hapus centang item tugas di baris saat ini.";
+"Searching…" = "Mencari…";
+"Full Width" = "Lebar Penuh";
+"Use full editor width" = "Gunakan lebar editor penuh";
+"Use the full editor width while keeping comfortable page margins." = "Gunakan lebar editor penuh sambil mempertahankan margin halaman yang nyaman.";
+"Default export folder" = "Folder ekspor default";
+"Document folder" = "Folder dokumen";
+"Ask every time" = "Tanya setiap kali";
+"Edit table cell" = "Edit sel tabel";
+
+/* Default folder for new (untitled) files */
+"Default folder for new files" = "Folder default untuk berkas baru";
+"New documents are first saved here. Leave it on Automatic to keep them in the app's managed location until you save them yourself." = "Dokumen baru disimpan di sini terlebih dahulu. Biarkan pada Otomatis agar tetap berada di lokasi yang dikelola aplikasi sampai Anda menyimpannya sendiri.";
+"Choose…" = "Pilih…";
+"Use Default" = "Gunakan default";
+"Automatic" = "Otomatis";
+"Choose a folder for new files" = "Pilih folder untuk berkas baru";
+"Choose" = "Pilih";
+"Could not use that folder" = "Tidak dapat menggunakan folder itu";
+"Load remote images" = "Muat gambar jarak jauh";
+"Fetches images at http and https addresses so they display inline. Each fetch contacts the image's host, which can reveal your IP address and that you opened the document." = "Mengambil gambar di alamat http dan https agar ditampilkan sebaris. Setiap pengambilan menghubungi host gambar, yang dapat mengungkapkan alamat IP Anda dan bahwa Anda membuka dokumen.";
+"Previous Tab" = "Tab Sebelumnya";
+"Next Tab" = "Tab Berikutnya";
+"Activate the previous open document tab (wraps to the last)." = "Aktifkan tab dokumen terbuka sebelumnya (kembali ke tab terakhir).";
+"Activate the next open document tab (wraps to the first)." = "Aktifkan tab dokumen terbuka berikutnya (kembali ke tab pertama).";
+"Open the Markdown link at the insertion point." = "Buka tautan Markdown di titik penyisipan.";
+"Press Escape to close." = "Tekan Escape untuk menutup.";
+"Prefer em dashes over en dashes" = "Utamakan tanda pisah em daripada en";
+
+"Could not create a file in “%@”." = "Tidak dapat membuat file di “%@”.";
+"Could not create a folder in “%@”." = "Tidak dapat membuat folder di “%@”.";
+"Could not rename “%@”." = "Tidak dapat mengganti nama “%@”.";
+"Could not duplicate “%@”." = "Tidak dapat menduplikasi “%@”.";
+"Could not move “%@” to the Trash." = "Tidak dapat memindahkan “%@” ke Tong Sampah.";
+"Toggle Task Completion" = "Alihkan Penyelesaian Tugas";
+"Task checkbox" = "Kotak centang tugas";
+"Insert Link" = "Sisipkan Tautan";
+"Inline Code" = "Kode Sebaris";
+"Find" = "Cari";
+"Body Text" = "Teks Isi";
+"Heading %d" = "Judul %d";
+"Language" = "Bahasa";
+"A file named “%@” already exists." = "File bernama “%@” sudah ada.";
+"The name can’t be empty or contain a slash." = "Nama tidak boleh kosong atau mengandung garis miring.";
+"Click to rename" = "Klik untuk mengganti nama";

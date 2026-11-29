@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  macos-swiftpm:
+    name: macOS SwiftPM
+    runs-on: macos-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Check repository hygiene
+        run: ./script/static_checks.sh
+
+      - name: Scan the tracked snapshot for secrets
+        run: |
+          command -v gitleaks >/dev/null || brew install gitleaks
+          scan_dir="$(mktemp -d)"
+          git archive HEAD | tar -x -C "$scan_dir"
+          gitleaks dir --redact --config .gitleaks.toml "$scan_dir"
+
+      - name: Show Swift version
+        run: swift --version
+
+      - name: Cache SwiftPM build artifacts
+        uses: actions/cache@v4
+        with:
+          path: .build
+          key: ${{ runner.os }}-spm-${{ hashFiles('Package.swift', 'Sources/**/*.swift', 'Tests/**/*.swift') }}
+          restore-keys: |
+            ${{ runner.os }}-spm-
+
+      - name: Build
+        run: swift build
+
+      - name: Test
+        run: swift test
+
+      - name: App Store preflight
+        run: ./script/app_store_preflight.sh --skip-tests

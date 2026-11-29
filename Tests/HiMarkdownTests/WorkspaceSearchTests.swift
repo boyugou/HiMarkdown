@@ -1,0 +1,225 @@
+import XCTest
+@testable import HiMarkdown
+@testable import MarkdownRender
+
+final class WorkspaceSearchTests: XCTestCase {
+    private func url(_ name: String) -> URL { URL(fileURLWithPath: "/w/\(name)") }
+
+    func testFindsMatchesWithLineNumbersAndRanges() {
+        let contents = [(url: url("a.md"), text: "alpha\nbeta gamma beta\ndelta")]
+        let results = WorkspaceSearch.search(query: "beta", in: contents)
+        XCTAssertEqual(results.count, 1)
+        let matches = results[0].matches
+        XCTAssertEqual(matches.count, 2)
+        XCTAssertEqual(matches[0].lineNumber, 2)
+        XCTAssertEqual(matches[0].range, NSRange(location: 0, length: 4))
+        XCTAssertEqual(matches[1].range, NSRange(location: 11, length: 4))
+    }
+
+    func testDocumentRangeIsAbsoluteOffset() {
+        // "alpha\n" = 6 chars; "beta..." starts at offset 6; second "beta" at 6+11.
+        let results = WorkspaceSearch.search(query: "beta", in: [(url("a.md"), "alpha\nbeta gamma beta\ndelta")])
+        let matches = results[0].matches
+        XCTAssertEqual(matches[0].documentRange, NSRange(location: 6, length: 4))
+        XCTAssertEqual(matches[1].documentRange, NSRange(location: 17, length: 4))
+    }
+
+    func testDocumentRangeAccountsForCRLFLineEndings() throws {
+        // `.byLines` splits on the CRLF, so "beta" is the second line. Its absolute
+        // documentRange (used to scroll the editor to the hit) must land on the real
+        // file offset: "alpha\r\n" = 7 UTF-16 units, so "beta" begins at offset 7.
+        let results = WorkspaceSearch.search(query: "beta", in: [(url("a.md"), "alpha\r\nbeta gamma")])
+        let match = try XCTUnwrap(results.first?.matches.first)
+        XCTAssertEqual(match.lineNumber, 2)
+        XCTAssertEqual(match.range, NSRange(location: 0, length: 4))
+        XCTAssertEqual(match.documentRange, NSRange(location: 7, length: 4))
+    }
+
+    func testCROnlyFileSplitsIntoRealLines() throws {
+        // A bare-CR file must split into real lines (not collapse to one), so a hit
+        // on the second line reports line 2. "alpha\r" = 6 UTF-16 units.
+        let results = WorkspaceSearch.search(query: "beta", in: [(url("a.md"), "alpha\rbeta gamma")])
+        let match = try XCTUnwrap(results.first?.matches.first)
+        XCTAssertEqual(match.lineNumber, 2)
+        XCTAssertEqual(match.range, NSRange(location: 0, length: 4))
+        XCTAssertEqual(match.documentRange, NSRange(location: 6, length: 4))
+    }
+
+    func testCaseInsensitive() {
+        let results = WorkspaceSearch.search(query: "HELLO", in: [(url("a.md"), "say hello there")])
+        XCTAssertEqual(results.first?.matches.first?.lineNumber, 1)
+    }
+
+    func testEmptyQueryReturnsNothing() {
+        XCTAssertTrue(WorkspaceSearch.search(query: "  ", in: [(url("a.md"), "anything")]).isEmpty)
+    }
+
+    func testGroupsResultsPerFileAndSkipsNonMatching() {
+        let contents = [
+            (url("a.md"), "needle here"),
+            (url("b.md"), "nothing relevant"),
+            (url("c.md"), "another needle and needle"),
+        ]
+        let results = WorkspaceSearch.search(query: "needle", in: contents)
+        XCTAssertEqual(results.map(\.fileURL.lastPathComponent), ["a.md", "c.md"])
+        XCTAssertEqual(results[1].matches.count, 2)
+    }
+
+    func testRespectsMatchLimit() {
+        let manyLines = Array(repeating: "x", count: 600).joined(separator: "\n")
+        let results = WorkspaceSearch.search(query: "x", in: [(url("a.md"), manyLines)])
+        let total = results.reduce(0) { $0 + $1.matches.count }
+        XCTAssertEqual(total, WorkspaceSearch.matchLimit)
+    }
+
+    func testNoMatchYieldsEmpty() {
+        XCTAssertTrue(WorkspaceSearch.search(query: "zzz", in: [(url("a.md"), "abc")]).isEmpty)
+    }
+
+    // MARK: - Match options
+
+    func testCaseSensitiveDistinguishesCase() {
+        let contents = [(url("a.md"), "Hello hello HELLO")]
+        let sensitive = WorkspaceSearch.search(
+            query: "hello", in: contents, options: WorkspaceSearchOptions(caseSensitive: true)
+        )
+        XCTAssertEqual(sensitive.first?.matches.count, 1, "only the exact-case 'hello' matches")
+        XCTAssertEqual(sensitive.first?.matches.first?.range, NSRange(location: 6, length: 5))
+
+        let insensitive = WorkspaceSearch.search(query: "hello", in: contents)
+        XCTAssertEqual(insensitive.first?.matches.count, 3)
+    }
+
+    func testWholeWordExcludesSubstrings() {
+        let contents = [(url("a.md"), "cat category scatter cat")]
+        let wholeWord = WorkspaceSearch.search(
+            query: "cat", in: contents, options: WorkspaceSearchOptions(wholeWord: true)
+        )
+        // "category" and "scatter" contain "cat" but are not the whole word.
+        XCTAssertEqual(wholeWord.first?.matches.count, 2)
+        XCTAssertEqual(wholeWord.first?.matches.map(\.range.location), [0, 21])
+    }
+
+    func testWholeWordMatchesQueriesWithNonWordEdgeCharacters() {
+        // A query whose first or last character is a non-word character (the
+        // common case for code search: `c++`, `@name`, `.env`, `C#`) must still
+        // match — `\b...\b` could never find these because a `+`/`@`/`.` next to a
+        // space is no word boundary.
+        func match(_ query: String, _ text: String) -> NSRange? {
+            WorkspaceSearch.search(query: query, in: [(url("a.md"), text)], options: WorkspaceSearchOptions(wholeWord: true))
+                .first?.matches.first?.range
+        }
+        XCTAssertEqual(match("c++", "use c++ here"), NSRange(location: 4, length: 3))
+        XCTAssertEqual(match("@name", "hi @name there"), NSRange(location: 3, length: 5))
+        XCTAssertEqual(match(".env", "the .env file"), NSRange(location: 4, length: 4))
+        XCTAssertEqual(match("C#", "a C# app"), NSRange(location: 2, length: 2))
+        // The whole-word constraint still holds where it should: a word-char-edged
+        // query is still excluded when embedded inside a larger word.
+        XCTAssertNil(match("name", "username here")) // "name" inside "username"
+    }
+
+    func testRegexMatchesPattern() {
+        let contents = [(url("a.md"), "id-12 id-7 idx id-999")]
+        let results = WorkspaceSearch.search(
+            query: "id-[0-9]+", in: contents, options: WorkspaceSearchOptions(regex: true)
+        )
+        XCTAssertEqual(results.first?.matches.count, 3)
+        XCTAssertEqual(results.first?.matches.map(\.range.length), [5, 4, 6])
+    }
+
+    func testRegexIsCaseInsensitiveByDefaultAndRespectsCaseSensitiveOption() {
+        let contents = [(url("a.md"), "Foo foo")]
+        let insensitive = WorkspaceSearch.search(
+            query: "foo", in: contents, options: WorkspaceSearchOptions(regex: true)
+        )
+        XCTAssertEqual(insensitive.first?.matches.count, 2)
+
+        let sensitive = WorkspaceSearch.search(
+            query: "foo", in: contents, options: WorkspaceSearchOptions(caseSensitive: true, regex: true)
+        )
+        XCTAssertEqual(sensitive.first?.matches.count, 1)
+    }
+
+    func testInvalidRegexYieldsNoMatchesAndReportsInvalid() {
+        let options = WorkspaceSearchOptions(regex: true)
+        XCTAssertFalse(WorkspaceSearch.isValidQuery("a(b", options: options))
+        XCTAssertTrue(WorkspaceSearch.search(query: "a(b", in: [(url("a.md"), "a(b literal")], options: options).isEmpty)
+        // A literal query is always valid, even with regex metacharacters.
+        XCTAssertTrue(WorkspaceSearch.isValidQuery("a(b", options: .default))
+    }
+
+    func testRegexQueryKeepsSignificantWhitespace() {
+        // A trailing-space pattern is meaningful in regex mode and must not be trimmed away.
+        let results = WorkspaceSearch.search(
+            query: "end +", in: [(url("a.md"), "the end   here")], options: WorkspaceSearchOptions(regex: true)
+        )
+        XCTAssertEqual(results.first?.matches.count, 1)
+    }
+
+    // MARK: - Off-main input-bundle search
+
+    func testInputSearchReadsFilesFromDisk() throws {
+        let root = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let fileURL = root.appendingPathComponent("a.md")
+        try "alpha\nbeta gamma beta\ndelta".write(to: fileURL, atomically: true, encoding: .utf8)
+
+        let input = WorkspaceSearchInput(accessURL: root, files: [fileURL], openTexts: [:])
+        let results = WorkspaceSearch.search(query: "beta", input: input)
+
+        // Identical to reading on-disk text and calling search(query:in:).
+        let direct = WorkspaceSearch.search(query: "beta", in: [(fileURL, "alpha\nbeta gamma beta\ndelta")])
+        XCTAssertEqual(results, direct)
+        XCTAssertEqual(results.first?.matches.count, 2)
+    }
+
+    func testInputSearchSubstitutesOpenDocumentText() throws {
+        let root = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let fileURL = root.appendingPathComponent("a.md")
+        try "stale needle on disk".write(to: fileURL, atomically: true, encoding: .utf8)
+
+        // The in-memory (unsaved) text is searched instead of the disk bytes.
+        let openTexts = [fileURL.standardizedFileURL.path: "fresh needle unsaved\nsecond needle"]
+        let input = WorkspaceSearchInput(accessURL: root, files: [fileURL], openTexts: openTexts)
+        let results = WorkspaceSearch.search(query: "needle", input: input)
+
+        XCTAssertEqual(results.first?.matches.count, 2, "open-document override is searched, not the single disk hit")
+        XCTAssertEqual(results.first?.matches.first?.lineText, "fresh needle unsaved")
+    }
+
+    func testInputSearchSkipsUnreadableFiles() throws {
+        let root = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let present = root.appendingPathComponent("a.md")
+        try "found here".write(to: present, atomically: true, encoding: .utf8)
+        let missing = root.appendingPathComponent("ghost.md")
+
+        let input = WorkspaceSearchInput(accessURL: root, files: [missing, present], openTexts: [:])
+        let results = WorkspaceSearch.search(query: "found", input: input)
+        XCTAssertEqual(results.map(\.fileURL.lastPathComponent), ["a.md"])
+    }
+
+    func testInputSearchSearchesOpenDocumentEvenWhenDiskCopyIsUnreadable() throws {
+        let root = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: root) }
+        // A document open with unsaved edits whose on-disk copy is missing (or
+        // would fail the size/encoding read filters) must still be searched via
+        // its in-memory text, not silently dropped from the results.
+        let openOnly = root.appendingPathComponent("unsaved.md")
+        let openTexts = [openOnly.standardizedFileURL.path: "needle in the unsaved buffer\nsecond needle"]
+        let input = WorkspaceSearchInput(accessURL: root, files: [openOnly], openTexts: openTexts)
+
+        let results = WorkspaceSearch.search(query: "needle", input: input)
+
+        XCTAssertEqual(results.first?.fileURL.lastPathComponent, "unsaved.md")
+        XCTAssertEqual(results.first?.matches.count, 2)
+    }
+
+    private func makeTempDir() throws -> URL {
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("himd-search-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+}

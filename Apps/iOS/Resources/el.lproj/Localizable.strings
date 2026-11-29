@@ -1,0 +1,86 @@
+/* Hi Markdown iOS UI strings. Generated alongside the macOS catalog;
+   shared keys reuse its translations. */
+
+"Bold" = "Έντονα";
+"Bulleted List" = "Λίστα με κουκκίδες";
+"Code" = "Κώδικας";
+"Couldn't export the document" = "Δεν ήταν δυνατή η εξαγωγή του εγγράφου";
+"Couldn't open the document" = "Δεν ήταν δυνατό το άνοιγμα του εγγράφου";
+"Couldn't save the document" = "Δεν ήταν δυνατή η αποθήκευση του εγγράφου";
+"Export" = "Εξαγωγή";
+"Find & Replace…" = "Εύρεση και αντικατάσταση…";
+"Heading" = "Επικεφαλίδα";
+"Hide Keyboard" = "Απόκρυψη πληκτρολογίου";
+"Italic" = "Πλάγια";
+"Larger Text" = "Μεγαλύτερο κείμενο";
+"Link" = "Σύνδεσμος";
+"Numbered List" = "Αριθμημένη λίστα";
+"OK" = "OK";
+"Prefer Em Dashes" = "Προτίμηση μεγάλων παυλών";
+"Quote" = "Παράθεση";
+"Redo" = "Επανάληψη";
+"Reset Text Size" = "Επαναφορά μεγέθους κειμένου";
+"Share" = "Κοινή χρήση";
+"Share as HTML" = "Κοινή χρήση ως HTML";
+"Share as PDF" = "Κοινή χρήση ως PDF";
+"Smaller Text" = "Μικρότερο κείμενο";
+"Strikethrough" = "Διακριτή διαγραφή";
+"Task List" = "Λίστα εργασιών";
+"Text Size" = "Μέγεθος κειμένου";
+"Undo" = "Αναίρεση";
+"Your latest edits may not be persisted. Check iCloud or device storage." = "Οι τελευταίες αλλαγές σας ενδέχεται να μην αποθηκεύτηκαν. Ελέγξτε το iCloud ή τον χώρο αποθήκευσης της συσκευής.";
+"Toggle Task Completion" = "Εναλλαγή ολοκλήρωσης εργασίας";
+"Insert Link" = "Εισαγωγή συνδέσμου";
+"Inline Code" = "Ενσωματωμένος κώδικας";
+"Blockquote" = "Μπλοκ παράθεσης";
+"Find" = "Εύρεση";
+"Body Text" = "Κυρίως κείμενο";
+"Heading %d" = "Επικεφαλίδα %d";
+
+/* Ported from the macOS theme catalog. */
+"Theme" = "Θέμα";
+"Text" = "Κείμενο";
+"System" = "Σύστημα";
+"Daylight" = "Φωτεινό";
+"Midnight" = "Σκούρο";
+"Sepia" = "Σέπια";
+"Solstice Light" = "Solstice Φωτεινό";
+"Solstice Dark" = "Solstice Σκούρο";
+"High Contrast" = "Υψηλή αντίθεση";
+
+/* Reader settings sheet. */
+"Settings" = "Ρυθμίσεις";
+"Settings…" = "Ρυθμίσεις…";
+"Done" = "Τέλος";
+"Editing" = "Επεξεργασία";
+"About" = "Πληροφορίες";
+"Version" = "Έκδοση";
+"System follows your device's light or dark setting. Other themes set their own colors." = "Το θέμα «Σύστημα» ακολουθεί τη φωτεινή ή σκοτεινή ρύθμιση της συσκευής σας. Τα άλλα θέματα ορίζουν τα δικά τους χρώματα.";
+"Convert a typed double hyphen toward an em dash." = "Μετατρέπει δύο πληκτρολογημένες παύλες σε μεγάλη παύλα.";
+
+"Share as EPUB" = "Κοινή χρήση ως EPUB";
+"Highlight" = "Επισήμανση";
+"Inline Math" = "Ενσωματωμένα μαθηματικά";
+"Increase Indent" = "Αύξηση εσοχής";
+"Decrease Indent" = "Μείωση εσοχής";
+"Code Block" = "Μπλοκ κώδικα";
+"Math Block" = "Μπλοκ μαθηματικών";
+"Clear Formatting" = "Εκκαθάριση μορφοποίησης";
+"Code block" = "Μπλοκ κώδικα";
+"%@ code block" = "Μπλοκ κώδικα %@";
+"Mermaid diagram" = "Διάγραμμα Mermaid";
+"Math formula" = "Μαθηματικός τύπος";
+"Table, %1$d rows, %2$d columns" = "Πίνακας, %1$d γραμμές, %2$d στήλες";
+"Row %d" = "Γραμμή %d";
+"empty" = "κενό";
+"Start writing in Markdown…" = "Ξεκινήστε να γράφετε σε Markdown…";
+"Thematic Break" = "Θεματικό διαχωριστικό";
+"Toggle Comment" = "Εναλλαγή σχολίου";
+"Select" = "Επιλογή";
+"Move" = "Μετακίνηση";
+"No items selected" = "Δεν έχουν επιλεγεί στοιχεία";
+"%d items selected" = "%d στοιχεία επιλέχθηκαν";
+"Delete %d items?" = "Διαγραφή %d στοιχείων;";
+"Deleted %d items" = "Διαγράφηκαν %d στοιχεία";
+"Some items could not be deleted." = "Ορισμένα στοιχεία δεν διαγράφηκαν.";
+"Copy as Plain Text" = "Αντιγραφή ως απλό κείμενο";

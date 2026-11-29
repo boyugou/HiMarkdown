@@ -1,0 +1,86 @@
+/* Hi Markdown iOS UI strings. Generated alongside the macOS catalog;
+   shared keys reuse its translations. */
+
+"Bold" = "Đậm";
+"Bulleted List" = "Danh sách không thứ tự";
+"Code" = "Mã nội dòng";
+"Couldn't export the document" = "Không thể xuất tài liệu";
+"Couldn't open the document" = "Không thể mở tài liệu";
+"Couldn't save the document" = "Không thể lưu tài liệu";
+"Export" = "Xuất";
+"Find & Replace…" = "Tìm và thay thế…";
+"Heading" = "Tiêu đề";
+"Hide Keyboard" = "Ẩn bàn phím";
+"Italic" = "Nghiêng";
+"Larger Text" = "Chữ lớn hơn";
+"Link" = "Liên kết";
+"Numbered List" = "Danh sách có thứ tự";
+"OK" = "OK";
+"Prefer Em Dashes" = "Ưu tiên gạch ngang dài";
+"Quote" = "Trích dẫn";
+"Redo" = "Làm lại";
+"Reset Text Size" = "Đặt lại cỡ chữ";
+"Share" = "Chia sẻ";
+"Share as HTML" = "Chia sẻ dưới dạng HTML";
+"Share as PDF" = "Chia sẻ dưới dạng PDF";
+"Smaller Text" = "Chữ nhỏ hơn";
+"Strikethrough" = "Gạch ngang";
+"Task List" = "Danh sách công việc";
+"Text Size" = "Cỡ chữ";
+"Undo" = "Hoàn tác";
+"Your latest edits may not be persisted. Check iCloud or device storage." = "Các chỉnh sửa mới nhất của bạn có thể chưa được lưu. Hãy kiểm tra iCloud hoặc bộ nhớ thiết bị.";
+"Toggle Task Completion" = "Chuyển đổi hoàn thành công việc";
+"Insert Link" = "Chèn liên kết";
+"Inline Code" = "Mã trong dòng";
+"Blockquote" = "Khối trích dẫn";
+"Find" = "Tìm";
+"Body Text" = "Văn bản thường";
+"Heading %d" = "Tiêu đề %d";
+
+/* Ported from the macOS theme catalog. */
+"Theme" = "Giao diện";
+"Text" = "Văn bản";
+"System" = "Hệ thống";
+"Daylight" = "Sáng";
+"Midnight" = "Tối";
+"Sepia" = "Nâu đỏ";
+"Solstice Light" = "Solstice Sáng";
+"Solstice Dark" = "Solstice Tối";
+"High Contrast" = "Tương phản cao";
+
+/* Reader settings sheet. */
+"Settings" = "Cài đặt";
+"Settings…" = "Cài đặt…";
+"Done" = "Xong";
+"Editing" = "Chỉnh sửa";
+"About" = "Giới thiệu";
+"Version" = "Phiên bản";
+"System follows your device's light or dark setting. Other themes set their own colors." = "Giao diện “Hệ thống” tuân theo cài đặt sáng hoặc tối của thiết bị của bạn. Các giao diện khác tự đặt màu của riêng mình.";
+"Convert a typed double hyphen toward an em dash." = "Chuyển hai dấu gạch nối được nhập thành một dấu gạch ngang dài.";
+
+"Share as EPUB" = "Chia sẻ dưới dạng EPUB";
+"Highlight" = "Tô sáng";
+"Inline Math" = "Công thức nội dòng";
+"Increase Indent" = "Tăng thụt lề";
+"Decrease Indent" = "Giảm thụt lề";
+"Code Block" = "Khối mã";
+"Math Block" = "Khối công thức";
+"Clear Formatting" = "Xóa định dạng";
+"Code block" = "Khối mã";
+"%@ code block" = "Khối mã %@";
+"Mermaid diagram" = "Sơ đồ Mermaid";
+"Math formula" = "Công thức toán học";
+"Table, %1$d rows, %2$d columns" = "Bảng, %1$d hàng, %2$d cột";
+"Row %d" = "Hàng %d";
+"empty" = "trống";
+"Start writing in Markdown…" = "Bắt đầu soạn thảo bằng Markdown…";
+"Thematic Break" = "Đường phân cách";
+"Toggle Comment" = "Bật/tắt chú thích";
+"Select" = "Chọn";
+"Move" = "Di chuyển";
+"No items selected" = "Không có mục nào được chọn";
+"%d items selected" = "Đã chọn %d mục";
+"Delete %d items?" = "Xóa %d mục?";
+"Deleted %d items" = "Đã xóa %d mục";
+"Some items could not be deleted." = "Không thể xóa một số mục.";
+"Copy as Plain Text" = "Sao chép dưới dạng văn bản thuần";

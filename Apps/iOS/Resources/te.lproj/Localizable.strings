@@ -1,0 +1,86 @@
+/* Hi Markdown iOS UI strings. Generated alongside the macOS catalog;
+   shared keys reuse its translations. */
+
+"Bold" = "బోల్డ్";
+"Bulleted List" = "బుల్లెట్ జాబితా";
+"Code" = "ఇన్‌లైన్ కోడ్";
+"Couldn't export the document" = "పత్రాన్ని ఎగుమతి చేయలేకపోయాం";
+"Couldn't open the document" = "పత్రాన్ని తెరవలేకపోయాం";
+"Couldn't save the document" = "పత్రాన్ని సేవ్ చేయలేకపోయాం";
+"Export" = "ఎగుమతి";
+"Find & Replace…" = "వెతికి మార్చు…";
+"Heading" = "శీర్షిక";
+"Hide Keyboard" = "కీబోర్డ్ దాచు";
+"Italic" = "ఇటాలిక్";
+"Larger Text" = "పెద్ద టెక్స్ట్";
+"Link" = "లింక్";
+"Numbered List" = "క్రమసంఖ్య జాబితా";
+"OK" = "సరే";
+"Prefer Em Dashes" = "పొడవైన డాష్‌లకు ప్రాధాన్యత";
+"Quote" = "ఉల్లేఖనం";
+"Redo" = "మళ్లీ చేయి";
+"Reset Text Size" = "టెక్స్ట్ పరిమాణాన్ని రీసెట్ చేయి";
+"Share" = "షేర్ చేయి";
+"Share as HTML" = "HTMLగా షేర్ చేయి";
+"Share as PDF" = "PDFగా షేర్ చేయి";
+"Smaller Text" = "చిన్న టెక్స్ట్";
+"Strikethrough" = "స్ట్రైక్‌త్రూ";
+"Task List" = "పని జాబితా";
+"Text Size" = "టెక్స్ట్ పరిమాణం";
+"Undo" = "చర్య రద్దు";
+"Your latest edits may not be persisted. Check iCloud or device storage." = "మీ తాజా మార్పులు సేవ్ కాకపోవచ్చు. iCloud లేదా పరికర నిల్వను తనిఖీ చేయండి.";
+"Toggle Task Completion" = "పని పూర్తిని టోగుల్ చేయి";
+"Insert Link" = "లింక్ చొప్పించు";
+"Inline Code" = "ఇన్‌లైన్ కోడ్";
+"Blockquote" = "కోట్ బ్లాక్";
+"Find" = "వెతుకు";
+"Body Text" = "ముఖ్య వచనం";
+"Heading %d" = "శీర్షిక %d";
+
+/* Ported from the macOS theme catalog. */
+"Theme" = "థీమ్";
+"Text" = "వచనం";
+"System" = "సిస్టమ్";
+"Daylight" = "లేత";
+"Midnight" = "ముదురు";
+"Sepia" = "సెపియా";
+"Solstice Light" = "Solstice లేత";
+"Solstice Dark" = "Solstice ముదురు";
+"High Contrast" = "అధిక కాంట్రాస్ట్";
+
+/* Reader settings sheet. */
+"Settings" = "సెట్టింగ్‌లు";
+"Settings…" = "సెట్టింగ్‌లు…";
+"Done" = "పూర్తయింది";
+"Editing" = "ఎడిటింగ్";
+"About" = "గురించి";
+"Version" = "వెర్షన్";
+"System follows your device's light or dark setting. Other themes set their own colors." = "“సిస్టమ్” థీమ్ మీ పరికరం యొక్క లైట్ లేదా డార్క్ సెట్టింగ్‌ను అనుసరిస్తుంది. ఇతర థీమ్‌లు తమ సొంత రంగులను సెట్ చేస్తాయి.";
+"Convert a typed double hyphen toward an em dash." = "టైప్ చేసిన రెండు హైఫన్‌లను పొడవైన డాష్‌గా మారుస్తుంది.";
+
+"Share as EPUB" = "EPUBగా షేర్ చేయి";
+"Highlight" = "హైలైట్";
+"Inline Math" = "ఇన్‌లైన్ గణితం";
+"Increase Indent" = "ఇండెంట్ పెంచు";
+"Decrease Indent" = "ఇండెంట్ తగ్గించు";
+"Code Block" = "కోడ్ బ్లాక్";
+"Math Block" = "గణిత బ్లాక్";
+"Clear Formatting" = "ఫార్మాటింగ్‌ను తొలగించు";
+"Code block" = "కోడ్ బ్లాక్";
+"%@ code block" = "%@ కోడ్ బ్లాక్";
+"Mermaid diagram" = "Mermaid రేఖాచిత్రం";
+"Math formula" = "గణిత సూత్రం";
+"Table, %1$d rows, %2$d columns" = "పట్టిక, %1$d వరుసలు, %2$d నిలువువరుసలు";
+"Row %d" = "వరుస %d";
+"empty" = "ఖాళీ";
+"Start writing in Markdown…" = "Markdownలో రాయడం ప్రారంభించండి…";
+"Thematic Break" = "విభజన రేఖ";
+"Toggle Comment" = "వ్యాఖ్యను మార్చు";
+"Select" = "ఎంచుకోండి";
+"Move" = "తరలించండి";
+"No items selected" = "ఏ అంశాలు ఎంచుకోబడలేదు";
+"%d items selected" = "%d అంశాలు ఎంచుకోబడ్డాయి";
+"Delete %d items?" = "%d అంశాలను తొలగించాలా?";
+"Deleted %d items" = "%d అంశాలు తొలగించబడ్డాయి";
+"Some items could not be deleted." = "కొన్ని అంశాలను తొలగించలేకపోయాము.";
+"Copy as Plain Text" = "సాదా వచనంగా కాపీ చేయి";

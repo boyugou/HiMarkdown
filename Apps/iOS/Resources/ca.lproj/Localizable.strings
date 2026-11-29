@@ -1,0 +1,86 @@
+/* Hi Markdown iOS UI strings. Generated alongside the macOS catalog;
+   shared keys reuse its translations. */
+
+"Bold" = "Negreta";
+"Bulleted List" = "Llista amb pics";
+"Code" = "Codi";
+"Couldn't export the document" = "No s'ha pogut exportar el document";
+"Couldn't open the document" = "No s'ha pogut obrir el document";
+"Couldn't save the document" = "No s'ha pogut desar el document";
+"Export" = "Exporta";
+"Find & Replace…" = "Cerca i substitueix…";
+"Heading" = "Encapçalament";
+"Hide Keyboard" = "Amaga el teclat";
+"Italic" = "Cursiva";
+"Larger Text" = "Text més gran";
+"Link" = "Enllaç";
+"Numbered List" = "Llista numerada";
+"OK" = "D'acord";
+"Prefer Em Dashes" = "Prefereix guions llargs";
+"Quote" = "Citació";
+"Redo" = "Refés";
+"Reset Text Size" = "Restableix la mida del text";
+"Share" = "Comparteix";
+"Share as HTML" = "Comparteix com a HTML";
+"Share as PDF" = "Comparteix com a PDF";
+"Smaller Text" = "Text més petit";
+"Strikethrough" = "Ratllat";
+"Task List" = "Llista de tasques";
+"Text Size" = "Mida del text";
+"Undo" = "Desfés";
+"Your latest edits may not be persisted. Check iCloud or device storage." = "És possible que les darreres edicions no s'hagin desat. Comprova l'iCloud o l'emmagatzematge del dispositiu.";
+"Toggle Task Completion" = "Commuta la tasca completada";
+"Insert Link" = "Insereix un enllaç";
+"Inline Code" = "Codi en línia";
+"Blockquote" = "Bloc de citació";
+"Find" = "Cerca";
+"Body Text" = "Text normal";
+"Heading %d" = "Encapçalament %d";
+
+/* Ported from the macOS theme catalog. */
+"Theme" = "Tema";
+"Text" = "Text";
+"System" = "Sistema";
+"Daylight" = "Clar";
+"Midnight" = "Fosc";
+"Sepia" = "Sèpia";
+"Solstice Light" = "Solstice Clar";
+"Solstice Dark" = "Solstice Fosc";
+"High Contrast" = "Contrast alt";
+
+/* Reader settings sheet. */
+"Settings" = "Configuració";
+"Settings…" = "Configuració…";
+"Done" = "Fet";
+"Editing" = "Edició";
+"About" = "Quant a";
+"Version" = "Versió";
+"System follows your device's light or dark setting. Other themes set their own colors." = "El tema «Sistema» segueix l'ajust clar o fosc del dispositiu. Els altres temes estableixen els seus propis colors.";
+"Convert a typed double hyphen toward an em dash." = "Converteix un doble guió escrit en un guió llarg.";
+
+"Share as EPUB" = "Comparteix com a EPUB";
+"Highlight" = "Ressaltat";
+"Inline Math" = "Fórmula en línia";
+"Increase Indent" = "Augmenta el sagnat";
+"Decrease Indent" = "Redueix el sagnat";
+"Code Block" = "Bloc de codi";
+"Math Block" = "Bloc de fórmula";
+"Clear Formatting" = "Esborra el format";
+"Code block" = "Bloc de codi";
+"%@ code block" = "Bloc de codi %@";
+"Mermaid diagram" = "Diagrama Mermaid";
+"Math formula" = "Fórmula matemàtica";
+"Table, %1$d rows, %2$d columns" = "Taula, %1$d files, %2$d columnes";
+"Row %d" = "Fila %d";
+"empty" = "buit";
+"Start writing in Markdown…" = "Comenceu a escriure en Markdown…";
+"Thematic Break" = "Separació temàtica";
+"Toggle Comment" = "Activa o desactiva el comentari";
+"Select" = "Selecciona";
+"Move" = "Mou";
+"No items selected" = "No hi ha cap element seleccionat";
+"%d items selected" = "%d elements seleccionats";
+"Delete %d items?" = "Vols suprimir %d elements?";
+"Deleted %d items" = "S'han suprimit %d elements";
+"Some items could not be deleted." = "Alguns elements no s'han pogut suprimir.";
+"Copy as Plain Text" = "Copia com a text net";

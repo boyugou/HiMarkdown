@@ -1,0 +1,330 @@
+# Hi Markdown User Guide
+
+This guide walks through using Hi Markdown day to day: how the editor works, how
+to open and save files, the writing and formatting commands, the Markdown
+features, exporting, appearance, and the iPhone and iPad app. For the exact list
+of Markdown constructs the editor understands, see the
+[Markdown Feature Reference](markdown-feature-reference.md); for where each
+feature stands, see the [Product Specification](spec/README.md).
+
+Hi Markdown is in active development. Everything described here works in the
+current build; keyboard shortcuts below are the macOS defaults.
+
+## Contents
+
+- [The editing model](#the-editing-model)
+- [Working with files](#working-with-files)
+- [Writing and formatting](#writing-and-formatting)
+- [Structure and blocks](#structure-and-blocks)
+- [Tables](#tables)
+- [Math and diagrams](#math-and-diagrams)
+- [Moving around a document](#moving-around-a-document)
+- [Line and text operations](#line-and-text-operations)
+- [Appearance and themes](#appearance-and-themes)
+- [Exporting and printing](#exporting-and-printing)
+- [On iPhone and iPad](#on-iphone-and-ipad)
+- [Keyboard shortcuts](#keyboard-shortcuts)
+- [Your files stay yours](#your-files-stay-yours)
+
+## The editing model
+
+Hi Markdown edits plain `.md` files directly and renders them as you type. There
+is no separate preview pane to keep in sync: headings, lists, tables, code,
+math, and inline styles appear in place, and you edit that rendered document.
+
+The rendering is a display layer *over* your Markdown, never a replacement for
+it. The bytes on disk are always exactly what you wrote — the editor changes how
+the source looks, not what it is. When your caret enters a construct, its markup
+reveals itself so you can edit the raw syntax; when the caret leaves, the markup
+recedes and the rendered form returns.
+
+When you want to see or edit the whole document as raw Markdown, toggle **Source
+Code Mode** (⌘/), available in the window toolbar and the View menu. The toolbar
+button stays selected while source mode is on. It shows the untouched source
+with no rendering, which is handy for bulk edits, pasting large blocks, or
+checking exactly what will be saved.
+
+## Working with files
+
+Hi Markdown works with ordinary Markdown files on your disk. There is no import
+step and no private container: a file you open is the file you save, readable by
+any other tool.
+
+- **New, open, save.** New Document (⌘N), Open… (⌘O), Save (⌘S), Save As… (⇧⌘S),
+  and Save All (⌥⌘S) behave the way they do in any Mac app. Documents open in
+  tabs; New Tab is ⌘T and Reopen Closed File is ⇧⌘T.
+- **A folder sidebar.** Open Folder… (⇧⌘O) shows a working directory in a
+  sidebar so you can move between related files. **Open Quickly…** (⇧⌘P) jumps to
+  a file by fuzzy name match, and **Find in Folder…** (⇧⌘F) searches the text of
+  every file in the folder, with case-sensitive, whole-word, and regular
+  expression options.
+- **Recent files.** The Open Recent menu remembers where you left off, and an
+  optional launch-restore reopens your most recent document automatically.
+- **Safety by default.** Saves are coordinated and never silently overwrite a
+  file that changed on disk underneath you — external changes are detected and
+  you are prompted. Save As never mutates the original. Autosave and
+  crash-recovery drafts protect in-progress work without ever resurrecting edits
+  you discarded, and they report failures visibly rather than silently.
+- **Encoding and line endings.** A file's existing line-ending style and UTF-8
+  byte-order mark are preserved. If a file was saved in another encoding, use
+  Reopen with Encoding… to read it correctly.
+
+## Writing and formatting
+
+Inline formatting is available from the Format menu and by keyboard. Each
+command is selection-aware and toggles off when you invoke it on text that
+already carries that style, so the same key both applies and removes formatting.
+
+| Style | Shortcut | Markdown |
+| ----- | -------- | -------- |
+| Bold | ⌘B | `**bold**` |
+| Italic | ⌘I | `*italic*` |
+| Underline | ⌘U | `<u>underline</u>` |
+| Strikethrough | ⇧⌘X | `~~strike~~` |
+| Highlight | ⇧⌘H | `==highlight==` |
+| Inline code | ⌘` | `` `code` `` |
+| Inline math | ⌃⌘M | `$x^2$` |
+| Link | ⌘K | `[text](url)` |
+| Clear formatting | ⌘\ | — |
+
+A few conveniences make the raw syntax pleasant to type:
+
+- **Paired delimiters.** Typing an opening `*`, `_`, `` ` ``, `(`, `[`, or a link
+  scaffold inserts its partner and places the caret between them. Deleting into
+  an empty pair removes both sides cleanly.
+- **Comment out drafts.** Toggle Comment (⌥⌘/) wraps or unwraps a selection in an
+  HTML comment so you can hide a passage without deleting it.
+- **Smart paste.** Pasting content copied from a web page converts its HTML into
+  Markdown — headings, emphasis, links, lists, tables, and code blocks — instead
+  of dropping to flat text. Paste as Plain Text (⇧⌘V) forces the plain path when
+  you want it. Pasting a URL over selected text turns the selection into a link.
+- **Images.** Insert an image by dragging a file into the document or pasting one
+  from the clipboard; it becomes a Markdown image reference. Inline image
+  previews render from the source link and redraw as the window resizes.
+
+## Structure and blocks
+
+Block structure is one keystroke away, and list and quote structure continues
+itself as you write.
+
+- **Headings.** Set a level directly with ⌘1 through ⌘6, or nudge the current
+  line's level with Increase / Decrease Heading Level (⌥⌘] / ⌥⌘[).
+- **Lists.** Bulleted List (⌥⌘U), Numbered List (⌥⌘O), and Task List (⌥⌘L) wrap
+  the selected lines. Return continues the list at the current depth; Return on
+  an empty item outdents one level and finally exits. Lists nest to any depth,
+  and Increase / Decrease Indent (⌘] / ⌘[) re-nest the current item. Toggle a
+  checkbox with Toggle Task Checkbox (⇧⌘U) or by clicking it.
+- **Blockquotes and alerts.** Blockquote (⌥⌘') wraps the selection. A quote whose
+  first line is `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`, or
+  `> [!CAUTION]` renders as a colored callout.
+- **Code blocks.** Code Block (⌥⌘C) inserts a fenced block. Give the opening
+  fence a language and the contents are syntax-highlighted; a broad set of
+  languages and their common aliases are recognized. Code is never reinterpreted
+  as Markdown. Optional line numbers and long-line wrapping are presentation
+  only and can be toggled from Appearance settings or the View menu.
+- **Thematic breaks and line breaks.** Thematic Break (⌥⌘-) inserts a horizontal
+  rule; Hard Line Break (⇧Return) inserts a Markdown hard break.
+- **Metadata.** YAML and TOML front matter, HTML comments, reference
+  definitions, and a `[toc]` table-of-contents directive all render as
+  de-emphasized metadata while staying in the source.
+- **Raw HTML.** Block-level HTML from a safe allow-list (such as `<details>`)
+  passes through to HTML export; interactive or executable tags stay as inert
+  text.
+
+## Tables
+
+Insert a table with Insert Table (⌥⌘T). Tables render as grids and are edited in
+place:
+
+- **Navigate cells** with Tab and Shift-Tab; start a new row with ⌘Return.
+- **Rows and columns.** Insert or delete rows and columns, and move a row or
+  column, from the Table menu or the right-click menu.
+- **Alignment** follows the separator row (`:---` left, `:---:` center, `---:`
+  right), and you can set a column's alignment from the menu.
+- **Tidy up.** Format Table aligns the source pipes into even columns
+  (idempotent on already-aligned tables), and Sort Column Ascending / Descending
+  sorts by the current column — numerically when every cell is a number,
+  otherwise alphabetically.
+
+## Math and diagrams
+
+- **Math.** Write inline math between `$…$` (Inline Math, ⌃⌘M) and display math
+  between `$$…$$` (Math Block, ⌥⌘M). Simple expressions render crisply with
+  Unicode; richer constructs — fractions, radicals, matrices, alignment
+  environments, chemistry, and physics macros — render through a bundled math
+  engine that runs entirely offline. Optional alternative delimiters `\(…\)` and
+  `\[…\]` can be enabled under Settings → Markdown. Display equations are
+  numbered automatically, and `\label` / `\ref` cross-reference them.
+- **Diagrams.** A fenced code block tagged `mermaid` renders as a diagram inline.
+  While your caret is inside the block you see its source; the diagram redraws
+  when you leave it.
+
+Math and diagrams render offline, so exports never depend on a network
+connection.
+
+## Moving around a document
+
+- **Outline sidebar.** A heading outline tracks the section your caret is in,
+  filters by name, and can display automatic section numbers (1, 1.1, 2, …)
+  toggled from the row menu.
+- **Find and replace.** Find… (⌘F) and Replace… (⌥⌘F) use the system text
+  finder; Find Next (⌘G) and Find Previous (⇧⌘G) step through matches.
+- **Jump.** Go to Line… (⌥⌘G) and Jump to Selection (⌘J) move the view; Previous
+  and Next Heading (⌃⌘↑ / ⌃⌘↓) step between sections.
+- **Document statistics.** A status bar shows word and character counts that
+  exclude Markdown markup, plus a reading-time estimate; a statistics popover
+  breaks down words, characters, sentences, and paragraphs.
+
+## Line and text operations
+
+- **Move Line Up / Down** (⌥⌘↑ / ⌥⌘↓) reorder lines.
+- **Duplicate Line** (⇧⌘D) and **Delete Line** (⇧⌘K) act on the caret's line.
+- **Sort Lines Ascending / Descending** reorder the lines a selection touches.
+- **Select Word** (⌘D) and **Select Line** (⌘L) extend the selection.
+- Cut and Copy with no selection act on the whole current line.
+
+Every structured edit — Bold, Move Line, Insert Row, and the rest — is its own
+named undo step and never merges into surrounding typing, so undo and redo stay
+predictable.
+
+## Appearance and themes
+
+- **Themes.** Choose from built-in color themes or edit your own, with JSON
+  import and export. Each theme declares whether it prefers Light, Dark, or
+  System appearance. A "Match theme to system appearance" mode pairs a light and
+  a dark theme that switch automatically with macOS.
+- **Zoom.** Zoom In (⌘=), Zoom Out (⌘-), and Actual Size (⌘0) change the editor
+  magnification, as do a two-finger trackpad pinch and Command-scroll. All
+  gestures share one font-size preference so the level stays consistent.
+- **Text column.** Narrow, Widen, and Reset the text column width (⇧⌥⌘- /
+  ⇧⌥⌘= / ⇧⌥⌘0) to control the measure of a line.
+- **Writing modes.** Focus Mode (F8) dims everything but the active passage;
+  Typewriter Mode (F9) keeps the caret line vertically centered; an optional
+  active-line highlight marks the current line.
+- **Settings.** The settings panel groups General, Editor, Markdown, Themes, and
+  Appearance controls, including typography and code-block presentation.
+
+## Exporting and printing
+
+Hi Markdown exports the rendered document natively, with no external tools:
+
+- **HTML** — a standalone HTML5 document with embedded styles, sanitized at the
+  point of emission so dangerous URL schemes and unsafe HTML attributes are
+  stripped.
+- **PDF** and **PNG** — rendered through the system web engine with print-style
+  page rules; PNG is a full-height snapshot at a fixed width.
+- **Word (`.docx`)** and **RTF** — real document structure (heading styles,
+  lists, tables, code), generated in-process.
+- **EPUB** — an EPUB 3 package with a heading-based table of contents and
+  bundled local images.
+- **Print** uses the same paginated layout as PDF.
+
+Math and diagrams are pre-rendered to inline images before export, so PDF, PNG,
+and self-contained HTML render them fully offline. The Copy submenu also offers
+Copy as Plain Text (⇧⌘C), Copy as HTML, Copy as HTML Code, and Copy Code Block.
+
+## On iPhone and iPad
+
+The touch app edits the same plain `.md` files with the same rendering engine.
+
+- **Documents.** A native browser lists your documents, and any file in the
+  Files app opens in place — no import, no private format.
+- **Editing.** WYSIWYG editing over the verbatim source: tap a checkbox to
+  toggle it, edit table cells in place, and use a keyboard toolbar that puts
+  formatting one tap away. Return continues lists and quotes, and ordered lists
+  renumber themselves.
+- **iPad.** Two documents sit side by side in Split View, and a hardware
+  keyboard gets the full shortcut set.
+- **Find, share, and hand off.** Find and replace uses the system find panel;
+  Share exports as HTML, PDF, or EPUB with offline math and diagrams; and Handoff
+  carries a document between your devices.
+
+## Keyboard shortcuts
+
+### Files and documents
+
+| Command | Shortcut |
+| ------- | -------- |
+| New Document | ⌘N |
+| New Tab | ⌘T |
+| Open… | ⌘O |
+| Open Folder… | ⇧⌘O |
+| Open Quickly… | ⇧⌘P |
+| Find in Folder… | ⇧⌘F |
+| Close Document | ⌘W |
+| Reopen Closed File | ⇧⌘T |
+| Save | ⌘S |
+| Save As… | ⇧⌘S |
+| Save All | ⌥⌘S |
+| Print… | ⌘P |
+| Previous / Next Tab | ⇧⌘[ / ⇧⌘] |
+
+### Formatting
+
+| Command | Shortcut |
+| ------- | -------- |
+| Bold | ⌘B |
+| Italic | ⌘I |
+| Underline | ⌘U |
+| Strikethrough | ⇧⌘X |
+| Highlight | ⇧⌘H |
+| Inline code | ⌘` |
+| Inline math | ⌃⌘M |
+| Link | ⌘K |
+| Clear formatting | ⌘\ |
+| Toggle comment | ⌥⌘/ |
+
+### Blocks and structure
+
+| Command | Shortcut |
+| ------- | -------- |
+| Heading 1–6 | ⌘1 … ⌘6 |
+| Increase / Decrease Heading Level | ⌥⌘] / ⌥⌘[ |
+| Increase / Decrease Indent | ⌘] / ⌘[ |
+| Bulleted List | ⌥⌘U |
+| Numbered List | ⌥⌘O |
+| Task List | ⌥⌘L |
+| Toggle Task Checkbox | ⇧⌘U |
+| Blockquote | ⌥⌘' |
+| Code Block | ⌥⌘C |
+| Math Block | ⌥⌘M |
+| Insert Table | ⌥⌘T |
+| Image | ⇧⌘I |
+| Thematic Break | ⌥⌘- |
+| Hard Line Break | ⇧Return |
+
+### Selection, lines, and navigation
+
+| Command | Shortcut |
+| ------- | -------- |
+| Select Word | ⌘D |
+| Select Line | ⌘L |
+| Duplicate Line | ⇧⌘D |
+| Delete Line | ⇧⌘K |
+| Move Line Up / Down | ⌥⌘↑ / ⌥⌘↓ |
+| Previous / Next Heading | ⌃⌘↑ / ⌃⌘↓ |
+| Go to Line… | ⌥⌘G |
+| Jump to Selection | ⌘J |
+
+### View and find
+
+| Command | Shortcut |
+| ------- | -------- |
+| Source Code Mode | ⌘/ |
+| Focus Mode | F8 |
+| Typewriter Mode | F9 |
+| Zoom In / Out / Actual Size | ⌘= / ⌘- / ⌘0 |
+| Find… | ⌘F |
+| Find Next / Previous | ⌘G / ⇧⌘G |
+| Replace… | ⌥⌘F |
+
+## Your files stay yours
+
+Hi Markdown keeps plain `.md` files on your disk and nothing else. There is no
+account to create, no cloud service in the loop, and no analytics or tracking.
+The macOS app is sandboxed and reaches only the files you explicitly open,
+remembering that access across launches through the system's security-scoped
+bookmarks. Optional untitled-document autosave writes plain `.md` files into an
+app-managed folder — never a private database. What you write is what is saved,
+and it stays readable by every other tool you use.
+</content>

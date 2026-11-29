@@ -1,0 +1,86 @@
+/* Hi Markdown iOS UI strings. Generated alongside the macOS catalog;
+   shared keys reuse its translations. */
+
+"Bold" = "ตัวหนา";
+"Bulleted List" = "รายการแบบสัญลักษณ์";
+"Code" = "โค้ด";
+"Couldn't export the document" = "ไม่สามารถส่งออกเอกสารได้";
+"Couldn't open the document" = "ไม่สามารถเปิดเอกสารได้";
+"Couldn't save the document" = "ไม่สามารถบันทึกเอกสารได้";
+"Export" = "ส่งออก";
+"Find & Replace…" = "ค้นหาและแทนที่…";
+"Heading" = "หัวเรื่อง";
+"Hide Keyboard" = "ซ่อนแป้นพิมพ์";
+"Italic" = "ตัวเอียง";
+"Larger Text" = "ข้อความใหญ่ขึ้น";
+"Link" = "ลิงก์";
+"Numbered List" = "รายการแบบมีหมายเลข";
+"OK" = "ตกลง";
+"Prefer Em Dashes" = "ใช้เส้นประยาว";
+"Quote" = "คำอ้างอิง";
+"Redo" = "ทำซ้ำ";
+"Reset Text Size" = "รีเซ็ตขนาดข้อความ";
+"Share" = "แชร์";
+"Share as HTML" = "แชร์เป็น HTML";
+"Share as PDF" = "แชร์เป็น PDF";
+"Smaller Text" = "ข้อความเล็กลง";
+"Strikethrough" = "ขีดฆ่า";
+"Task List" = "รายการงาน";
+"Text Size" = "ขนาดข้อความ";
+"Undo" = "เลิกทำ";
+"Your latest edits may not be persisted. Check iCloud or device storage." = "การแก้ไขล่าสุดของคุณอาจไม่ได้รับการบันทึก โปรดตรวจสอบ iCloud หรือพื้นที่จัดเก็บของอุปกรณ์";
+"Toggle Task Completion" = "สลับการเสร็จสิ้นของงาน";
+"Insert Link" = "แทรกลิงก์";
+"Inline Code" = "โค้ดในบรรทัด";
+"Blockquote" = "บล็อกคำอ้างอิง";
+"Find" = "ค้นหา";
+"Body Text" = "เนื้อความ";
+"Heading %d" = "หัวเรื่อง %d";
+
+/* Ported from the macOS theme catalog. */
+"Theme" = "ธีม";
+"Text" = "ข้อความ";
+"System" = "ระบบ";
+"Daylight" = "สว่าง";
+"Midnight" = "มืด";
+"Sepia" = "ซีเปีย";
+"Solstice Light" = "Solstice สว่าง";
+"Solstice Dark" = "Solstice มืด";
+"High Contrast" = "คอนทราสต์สูง";
+
+/* Reader settings sheet. */
+"Settings" = "การตั้งค่า";
+"Settings…" = "การตั้งค่า…";
+"Done" = "เสร็จ";
+"Editing" = "การแก้ไข";
+"About" = "เกี่ยวกับ";
+"Version" = "เวอร์ชัน";
+"System follows your device's light or dark setting. Other themes set their own colors." = "ธีม “ระบบ” จะใช้การตั้งค่าสว่างหรือมืดของอุปกรณ์ของคุณ ส่วนธีมอื่นจะกำหนดสีของตัวเอง";
+"Convert a typed double hyphen toward an em dash." = "แปลงยัติภังค์สองตัวที่พิมพ์ให้เป็นเส้นประยาว";
+
+"Share as EPUB" = "แชร์เป็น EPUB";
+"Highlight" = "ไฮไลต์";
+"Inline Math" = "สูตรในบรรทัด";
+"Increase Indent" = "เพิ่มการเยื้อง";
+"Decrease Indent" = "ลดการเยื้อง";
+"Code Block" = "บล็อกโค้ด";
+"Math Block" = "บล็อกสูตร";
+"Clear Formatting" = "ล้างการจัดรูปแบบ";
+"Code block" = "บล็อกโค้ด";
+"%@ code block" = "บล็อกโค้ด %@";
+"Mermaid diagram" = "แผนภาพ Mermaid";
+"Math formula" = "สูตรคณิตศาสตร์";
+"Table, %1$d rows, %2$d columns" = "ตาราง %1$d แถว %2$d คอลัมน์";
+"Row %d" = "แถวที่ %d";
+"empty" = "ว่าง";
+"Start writing in Markdown…" = "เริ่มเขียนใน Markdown…";
+"Thematic Break" = "เส้นแบ่งหัวข้อ";
+"Toggle Comment" = "สลับความคิดเห็น";
+"Select" = "เลือก";
+"Move" = "ย้าย";
+"No items selected" = "ไม่ได้เลือกรายการใด";
+"%d items selected" = "เลือก %d รายการ";
+"Delete %d items?" = "ลบ %d รายการ?";
+"Deleted %d items" = "ลบแล้ว %d รายการ";
+"Some items could not be deleted." = "ไม่สามารถลบบางรายการได้";
+"Copy as Plain Text" = "คัดลอกเป็นข้อความธรรมดา";

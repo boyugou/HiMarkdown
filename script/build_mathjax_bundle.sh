@@ -1,0 +1,59 @@
+#!/bin/bash
+#
+# Rebuilds Sources/MarkdownRender/Resources/mathjax-svg.bundle.js.
+#
+# The bundle is a DOM-free MathJax build: mathjax-full's liteAdaptor renders
+# LaTeX to self-contained SVG (with `fontCache: 'none'`, so every glyph is an
+# inline <path> and the SVG has no <defs>/<use> dependency — `local` would emit
+# `<use xlink:href>` references that macOS NSImage resolves but iOS WKWebView's
+# takeSnapshot does not rasterize, dropping every glyph on iOS). The
+# bundle exposes a single global `tex2svg(latex, display)` returning an SVG
+# string. It is loaded into a JavaScriptCore context at runtime by
+# MathJaxSVGRenderer; no browser, DOM, or network is involved.
+#
+# Node and npm are build-time-only tools. The app ships only the produced .js.
+#
+# Usage: script/build_mathjax_bundle.sh
+set -euo pipefail
+
+MATHJAX_VERSION="3.2.2"
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+OUT="$REPO_ROOT/Sources/MarkdownRender/Resources/mathjax-svg.bundle.js"
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+
+cd "$WORK"
+npm init -y >/dev/null 2>&1
+npm install "mathjax-full@$MATHJAX_VERSION" esbuild >/dev/null 2>&1
+
+cat > entry.js <<'JS'
+const { mathjax } = require('mathjax-full/js/mathjax.js');
+const { TeX } = require('mathjax-full/js/input/tex.js');
+const { SVG } = require('mathjax-full/js/output/svg.js');
+const { liteAdaptor } = require('mathjax-full/js/adaptors/liteAdaptor.js');
+const { RegisterHTMLHandler } = require('mathjax-full/js/handlers/html.js');
+const { AllPackages } = require('mathjax-full/js/input/tex/AllPackages.js');
+
+const adaptor = liteAdaptor();
+RegisterHTMLHandler(adaptor);
+const texInput = new TeX({ packages: AllPackages });
+const svgOutput = new SVG({ fontCache: 'none' });
+const doc = mathjax.document('', { InputJax: texInput, OutputJax: svgOutput });
+
+// Returns the rendered SVG string, or an 'ERR:' prefixed message on failure.
+// The Swift side treats any non-<svg> result as a render failure and falls back.
+globalThis.tex2svg = function (latex, display) {
+  try {
+    const node = doc.convert(String(latex), { display: !!display });
+    return adaptor.outerHTML(node);
+  } catch (e) {
+    return 'ERR:' + e.toString();
+  }
+};
+JS
+
+./node_modules/.bin/esbuild entry.js \
+  --bundle --format=iife --platform=neutral \
+  --outfile="$OUT"
+
+echo "Wrote $OUT ($(du -h "$OUT" | cut -f1), MathJax $MATHJAX_VERSION, Apache-2.0)"

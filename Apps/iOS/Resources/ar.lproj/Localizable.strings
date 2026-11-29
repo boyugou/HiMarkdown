@@ -1,0 +1,86 @@
+/* Hi Markdown iOS UI strings. Generated alongside the macOS catalog;
+   shared keys reuse its translations. */
+
+"Bold" = "عريض";
+"Bulleted List" = "قائمة نقطية";
+"Code" = "تعليمات برمجية";
+"Couldn't export the document" = "تعذّر تصدير المستند";
+"Couldn't open the document" = "تعذّر فتح المستند";
+"Couldn't save the document" = "تعذّر حفظ المستند";
+"Export" = "تصدير";
+"Find & Replace…" = "بحث واستبدال…";
+"Heading" = "عنوان";
+"Hide Keyboard" = "إخفاء لوحة المفاتيح";
+"Italic" = "مائل";
+"Larger Text" = "نص أكبر";
+"Link" = "رابط";
+"Numbered List" = "قائمة مرقّمة";
+"OK" = "موافق";
+"Prefer Em Dashes" = "تفضيل الشرطات الطويلة";
+"Quote" = "اقتباس";
+"Redo" = "إعادة";
+"Reset Text Size" = "إعادة تعيين حجم النص";
+"Share" = "مشاركة";
+"Share as HTML" = "مشاركة كـ HTML";
+"Share as PDF" = "مشاركة كـ PDF";
+"Smaller Text" = "نص أصغر";
+"Strikethrough" = "يتوسطه خط";
+"Task List" = "قائمة مهام";
+"Text Size" = "حجم النص";
+"Undo" = "تراجع";
+"Your latest edits may not be persisted. Check iCloud or device storage." = "قد لا تكون آخر التعديلات محفوظة. تحقق من iCloud أو مساحة تخزين الجهاز.";
+"Toggle Task Completion" = "تبديل إكمال المهمة";
+"Insert Link" = "إدراج رابط";
+"Inline Code" = "كود مضمّن";
+"Blockquote" = "كتلة اقتباس";
+"Find" = "بحث";
+"Body Text" = "نص أساسي";
+"Heading %d" = "عنوان %d";
+
+/* Ported from the macOS theme catalog. */
+"Theme" = "السمة";
+"Text" = "النص";
+"System" = "النظام";
+"Daylight" = "فاتح";
+"Midnight" = "داكن";
+"Sepia" = "بنّي داكن";
+"Solstice Light" = "Solstice فاتح";
+"Solstice Dark" = "Solstice داكن";
+"High Contrast" = "تباين عالٍ";
+
+/* Reader settings sheet. */
+"Settings" = "الإعدادات";
+"Settings…" = "الإعدادات…";
+"Done" = "تم";
+"Editing" = "التحرير";
+"About" = "حول";
+"Version" = "الإصدار";
+"System follows your device's light or dark setting. Other themes set their own colors." = "تتبع سمة «النظام» الإعداد الفاتح أو الداكن لجهازك، بينما تحدّد السمات الأخرى ألوانها الخاصة.";
+"Convert a typed double hyphen toward an em dash." = "تحويل شرطتين متتاليتين عند كتابتهما إلى شرطة طويلة.";
+
+"Share as EPUB" = "مشاركة كـ EPUB";
+"Highlight" = "تمييز";
+"Inline Math" = "معادلة مضمّنة";
+"Increase Indent" = "زيادة المسافة البادئة";
+"Decrease Indent" = "تقليل المسافة البادئة";
+"Code Block" = "كتلة تعليمات برمجية";
+"Math Block" = "كتلة معادلات";
+"Clear Formatting" = "مسح التنسيق";
+"Code block" = "كتلة برمجية";
+"%@ code block" = "كتلة برمجية بلغة %@";
+"Mermaid diagram" = "رسم Mermaid التخطيطي";
+"Math formula" = "معادلة رياضية";
+"Table, %1$d rows, %2$d columns" = "جدول، %1$d صفوف، %2$d أعمدة";
+"Row %d" = "الصف %d";
+"empty" = "فارغ";
+"Start writing in Markdown…" = "ابدأ الكتابة بـ Markdown…";
+"Thematic Break" = "فاصل موضوعي";
+"Toggle Comment" = "تبديل التعليق";
+"Select" = "تحديد";
+"Move" = "نقل";
+"No items selected" = "لم يتم تحديد أي عناصر";
+"%d items selected" = "تم تحديد %d عناصر";
+"Delete %d items?" = "هل تريد حذف %d عناصر؟";
+"Deleted %d items" = "تم حذف %d عناصر";
+"Some items could not be deleted." = "تعذّر حذف بعض العناصر.";
+"Copy as Plain Text" = "نسخ كنص عادي";

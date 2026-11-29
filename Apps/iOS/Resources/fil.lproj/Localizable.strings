@@ -1,0 +1,86 @@
+/* Hi Markdown iOS UI strings. Generated alongside the macOS catalog;
+   shared keys reuse its translations. */
+
+"Bold" = "Makapal";
+"Bulleted List" = "Listahang May Bullet";
+"Code" = "Code";
+"Couldn't export the document" = "Hindi ma-export ang dokumento";
+"Couldn't open the document" = "Hindi mabuksan ang dokumento";
+"Couldn't save the document" = "Hindi ma-save ang dokumento";
+"Export" = "I-export";
+"Find & Replace…" = "Hanapin at Palitan…";
+"Heading" = "Heading";
+"Hide Keyboard" = "Itago ang Keyboard";
+"Italic" = "Italiko";
+"Larger Text" = "Mas Malaking Teksto";
+"Link" = "Link";
+"Numbered List" = "Listahang May Numero";
+"OK" = "OK";
+"Prefer Em Dashes" = "Piliin ang Mahahabang Gitling";
+"Quote" = "Sipi";
+"Redo" = "I-redo";
+"Reset Text Size" = "I-reset ang Laki ng Teksto";
+"Share" = "Ibahagi";
+"Share as HTML" = "Ibahagi bilang HTML";
+"Share as PDF" = "Ibahagi bilang PDF";
+"Smaller Text" = "Mas Maliit na Teksto";
+"Strikethrough" = "Strikethrough";
+"Task List" = "Listahan ng Gawain";
+"Text Size" = "Laki ng Teksto";
+"Undo" = "I-undo";
+"Your latest edits may not be persisted. Check iCloud or device storage." = "Maaaring hindi na-save ang iyong pinakabagong mga pagbabago. Suriin ang iCloud o storage ng device.";
+"Toggle Task Completion" = "I-toggle ang Pagkumpleto ng Gawain";
+"Insert Link" = "Maglagay ng Link";
+"Inline Code" = "Inline na Code";
+"Blockquote" = "Bloke ng Sipi";
+"Find" = "Hanapin";
+"Body Text" = "Pangunahing Teksto";
+"Heading %d" = "Heading %d";
+
+/* Ported from the macOS theme catalog. */
+"Theme" = "Theme";
+"Text" = "Teksto";
+"System" = "Sistema";
+"Daylight" = "na Maliwanag";
+"Midnight" = "na Madilim";
+"Sepia" = "Sepia";
+"Solstice Light" = "Solstice na Maliwanag";
+"Solstice Dark" = "Solstice na Madilim";
+"High Contrast" = "Mataas na Kontrast";
+
+/* Reader settings sheet. */
+"Settings" = "Mga Setting";
+"Settings…" = "Mga Setting…";
+"Done" = "Tapos na";
+"Editing" = "Pag-edit";
+"About" = "Tungkol Dito";
+"Version" = "Bersyon";
+"System follows your device's light or dark setting. Other themes set their own colors." = "Sinusunod ng temang “Sistema” ang light o dark na setting ng iyong device. May sariling mga kulay ang ibang tema.";
+"Convert a typed double hyphen toward an em dash." = "Kino-convert ang dalawang magkasunod na gitling tungo sa isang mahabang gitling.";
+
+"Share as EPUB" = "Ibahagi bilang EPUB";
+"Highlight" = "Highlight";
+"Inline Math" = "Inline na Math";
+"Increase Indent" = "Palakihin ang Indent";
+"Decrease Indent" = "Bawasan ang Indent";
+"Code Block" = "Bloke ng Code";
+"Math Block" = "Bloke ng Math";
+"Clear Formatting" = "Alisin ang Pormat";
+"Code block" = "Bloke ng code";
+"%@ code block" = "%@ na bloke ng code";
+"Mermaid diagram" = "Mermaid na diagram";
+"Math formula" = "Pormulang matematikal";
+"Table, %1$d rows, %2$d columns" = "Talahanayan, %1$d na hilera, %2$d na hanay";
+"Row %d" = "Hilera %d";
+"empty" = "walang laman";
+"Start writing in Markdown…" = "Magsimulang magsulat sa Markdown…";
+"Thematic Break" = "Tematikong Hati";
+"Toggle Comment" = "I-toggle ang Komento";
+"Select" = "Piliin";
+"Move" = "Ilipat";
+"No items selected" = "Walang napiling item";
+"%d items selected" = "%d item na napili";
+"Delete %d items?" = "Tanggalin ang %d item?";
+"Deleted %d items" = "%d item na tinanggal";
+"Some items could not be deleted." = "Hindi matanggal ang ilang item.";
+"Copy as Plain Text" = "Kopyahin bilang Plain na Teksto";

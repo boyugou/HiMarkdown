@@ -1,0 +1,98 @@
+/* Hi Markdown iOS UI strings. Generated alongside the macOS catalog;
+   shared keys reuse its translations. */
+
+"Bold" = "Bold";
+"Bulleted List" = "Bulleted List";
+"Code" = "Code";
+"Couldn't export the document" = "Couldn't export the document";
+"Couldn't open the document" = "Couldn't open the document";
+"Couldn't save the document" = "Couldn't save the document";
+"Export" = "Export";
+"Find & Replace…" = "Find & Replace…";
+"Heading" = "Heading";
+"Hide Keyboard" = "Hide Keyboard";
+"Italic" = "Italic";
+"Larger Text" = "Larger Text";
+"Link" = "Link";
+"Numbered List" = "Numbered List";
+"OK" = "OK";
+"Prefer Em Dashes" = "Prefer Em Dashes";
+"Quote" = "Quote";
+"Redo" = "Redo";
+"Reset Text Size" = "Reset Text Size";
+"Share" = "Share";
+"Share as HTML" = "Share as HTML";
+"Share as PDF" = "Share as PDF";
+"Smaller Text" = "Smaller Text";
+"Strikethrough" = "Strikethrough";
+"Task List" = "Task List";
+"Text Size" = "Text Size";
+"Undo" = "Undo";
+"Your latest edits may not be persisted. Check iCloud or device storage." = "Your latest edits may not be persisted. Check iCloud or device storage.";
+"Toggle Task Completion" = "Toggle Task Completion";
+"Insert Link" = "Insert Link";
+"Inline Code" = "Inline Code";
+"Blockquote" = "Blockquote";
+"Find" = "Find";
+"Body Text" = "Body Text";
+"Heading %d" = "Heading %d";
+
+/* Reader settings sheet (theme, text size, typing). */
+"Settings" = "Settings";
+"Settings…" = "Settings…";
+"Done" = "Done";
+"Theme" = "Theme";
+"Text" = "Text";
+"Editing" = "Editing";
+"About" = "About";
+"Version" = "Version";
+"System follows your device's light or dark setting. Other themes set their own colors." = "System follows your device's light or dark setting. Other themes set their own colors.";
+"Convert a typed double hyphen toward an em dash." = "Convert a typed double hyphen toward an em dash.";
+
+/* Built-in editor theme names (must match the macOS catalog translations). */
+"System" = "System";
+"Daylight" = "Daylight";
+"Midnight" = "Midnight";
+"Sepia" = "Sepia";
+"Solstice Light" = "Solstice Light";
+"Solstice Dark" = "Solstice Dark";
+"High Contrast" = "High Contrast";
+
+/* Export submenu (EPUB parity with macOS). */
+"Share as EPUB" = "Share as EPUB";
+"Highlight" = "Highlight";
+"Inline Math" = "Inline Math";
+"Increase Indent" = "Increase Indent";
+"Decrease Indent" = "Decrease Indent";
+"Code Block" = "Code Block";
+"Math Block" = "Math Block";
+"Clear Formatting" = "Clear Formatting";
+"Code block" = "Code block";
+"%@ code block" = "%@ code block";
+"Mermaid diagram" = "Mermaid diagram";
+"Math formula" = "Math formula";
+"Table, %1$d rows, %2$d columns" = "Table, %1$d rows, %2$d columns";
+"Row %d" = "Row %d";
+"empty" = "empty";
+"Start writing in Markdown…" = "Start writing in Markdown…";
+"Thematic Break" = "Thematic Break";
+"Toggle Comment" = "Toggle Comment";
+"Select" = "Select";
+"Move" = "Move";
+"No items selected" = "No items selected";
+"%d items selected" = "%d items selected";
+"Delete %d items?" = "Delete %d items?";
+"Deleted %d items" = "Deleted %d items";
+"Some items could not be deleted." = "Some items could not be deleted.";
+
+/* Share extension: the capture sheet and the drain into My Files. These keys are
+   English-only for now (the other locale catalogs fall back to English), like
+   the app's other common action strings ("Save", "Cancel", "My Files"). */
+"Save" = "Save";
+"Cancel" = "Cancel";
+"File Name" = "File Name";
+"Save to My Files" = "Save to My Files";
+"Saved to My Files" = "Saved to My Files";
+"This kind of content can't be saved as Markdown." = "This kind of content can't be saved as Markdown.";
+"Shared" = "Shared";
+"Copy as Plain Text" = "Copy as Plain Text";

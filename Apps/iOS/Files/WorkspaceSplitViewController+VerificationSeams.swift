@@ -1,0 +1,81 @@
+import UIKit
+import SwiftUI
+import EditorKit
+
+/// Headless visual-QA seams: present the reader-settings and document-statistics
+/// sheets on demand so a Simulator screenshot can capture them, without needing
+/// to drive the editor's nav bar through injected touch events. Gated entirely
+/// behind `HIMARKDOWN_*` launch-environment flags, so they never run in a real
+/// session. The sheets are presented from the split controller (a valid
+/// presenting context regardless of whether a document finished loading), using
+/// the same `.formSheet` + `[.medium(), .large()]` detent configuration as the
+/// editor's own `presentSettings` / `presentStatistics`, so the capture reflects
+/// the production presentation.
+extension WorkspaceSplitViewController {
+    static var requestsVerificationLaunch: Bool {
+        let env = ProcessInfo.processInfo.environment
+        return env["HIMARKDOWN_OPEN_SAMPLE"] != nil || env["HIMARKDOWN_OPEN_BROWSER"] != nil
+            || env["HIMARKDOWN_SEED_DEMO"] != nil
+    }
+
+    /// Seed before the scene becomes visible. Restoring an old UIDocument and
+    /// then replacing its file can let its coordinated close overwrite the
+    /// fixture. Each launch owns a fresh URL and bypasses scene restoration.
+    func prepareVerificationDocument() {
+        let env = ProcessInfo.processInfo.environment
+        guard env["HIMARKDOWN_OPEN_SAMPLE"] != nil else { return }
+        if env["HIMARKDOWN_ISOLATED_STORE"] == "1", let clipboard = env["HIMARKDOWN_SAMPLE_CLIPBOARD"] {
+            UIPasteboard.general.string = clipboard
+        }
+        do {
+            let content: Data
+            if let path = env["HIMARKDOWN_SAMPLE_FILE"] {
+                content = try Data(contentsOf: URL(fileURLWithPath: path))
+            } else {
+                content = Data("# Hi Markdown\n\nSample document.\n".utf8)
+            }
+            let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            let url = directory.appendingPathComponent("Sample.md")
+            try content.write(to: url)
+            openDocument(url)
+        } catch {
+            assertionFailure("Cannot prepare verification document: \(error)")
+        }
+    }
+
+    /// Presents whichever verification sheet the launch environment requests.
+    /// A no-op when neither flag is set. Call once the scene is active so the
+    /// presentation lands on-screen.
+    func presentVerificationSheetIfRequested() {
+        let env = ProcessInfo.processInfo.environment
+        if env["HIMARKDOWN_PRESENT_SETTINGS"] != nil {
+            presentVerificationSettingsSheet()
+        } else if env["HIMARKDOWN_PRESENT_STATISTICS"] != nil {
+            presentVerificationStatisticsSheet()
+        }
+    }
+
+    private func presentVerificationSettingsSheet() {
+        let view = MarkdownSettingsView(onApply: {}, onDone: { [weak self] in self?.dismiss(animated: true) })
+        presentFormSheet(UIHostingController(rootView: view))
+    }
+
+    private func presentVerificationStatisticsSheet() {
+        let source = currentOpenDocumentURL.flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+            ?? "# Sample\n\nA few words of body text for the statistics view to count.\n"
+        let stats = DocumentStatistics.compute(for: source)
+        let view = DocumentStatisticsView(statistics: stats) { [weak self] in self?.dismiss(animated: true) }
+        presentFormSheet(UIHostingController(rootView: view))
+    }
+
+    private func presentFormSheet(_ host: UIViewController) {
+        host.modalPresentationStyle = .formSheet
+        host.overrideUserInterfaceStyle = EditorPreferenceStore.selectedThemeInterfaceStyle
+        if let sheet = host.sheetPresentationController {
+            sheet.detents = [.medium(), .large()]
+            sheet.prefersGrabberVisible = true
+        }
+        (presentedViewController ?? self).present(host, animated: true)
+    }
+}

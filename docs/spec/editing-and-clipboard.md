@@ -1,0 +1,541 @@
+# Editing and Clipboard
+
+This specification covers Hi Markdown's text-editing surface: the keyboard
+shortcut set, formatting and wrap commands, list and blockquote continuation,
+auto-pairing, smart punctuation, editing modes (focus, typewriter, source-code,
+live preview), the clipboard family (the copy/paste variants and paste
+sanitization), find and replace, spellcheck, line- and paragraph-level
+movement, line sorting, and heading navigation. Each feature carries a status
+line — `Supported`, `Partial`, or `Planned` — reflecting the
+current implementation as recorded in the changelog and the Markdown feature
+reference. File management, themes, export, and syntax rendering are specified
+elsewhere.
+
+## Keyboard shortcuts
+
+Hi Markdown is a macOS-native editor. It binds keyboard shortcuts to insert and
+modify styles and to perform editing and navigation operations. Each bound action
+shows its shortcut on the right side of its menu-bar item. Users can rebind menu commands through
+the system App Shortcuts mechanism (System Settings → Keyboard → Keyboard
+Shortcuts → App Shortcuts: add the app, enter the exact menu command name, assign
+a combination).
+
+On iPadOS/iOS, a connected hardware keyboard exposes a subset of these as
+discoverable key commands (hold Command to list them): Bold (⌘B), Italic (⌘I),
+Inline Code (⌘E), Strikethrough (⌘⇧X), Highlight (⌘⇧H), Inline Math (⌘⌃M), Link
+(⌘K), Code Block (⌘⌥C), Math Block (⌘⌥M), Clear Formatting (⌘\), Headings (⌘1–6,
+⌘0 for body), Blockquote (⌘'), Bulleted/Numbered/Task lists (⌘⌥U/O/T), Indent and
+Outdent (⌘] / ⌘[), and Find (⌘F). The combinations mirror the Mac bindings where
+practical; a few differ to fit the touch editor's command set.
+
+### File shortcuts
+
+**Status:** Partial — core open/save/close and in-window new-tab commands are
+Supported; reopen-closed is Supported for clean file tabs; new-window and
+duplicate are Planned.
+
+| Action | Shortcut |
+| ------ | -------- |
+| New | Command+N |
+| New Tab | Command+T |
+| Open | Command+O |
+| Open Quickly | Command+Shift+P |
+| Reopen Closed File | Command+Shift+T |
+| Save | Command+S |
+| Save As / Duplicate | Command+Shift+S |
+| Preferences | Command+, |
+| Close Document | Command+W |
+
+### Edit shortcuts
+
+**Status:** Supported — paragraph/line entry, cut/copy/paste, copy and paste as
+plain text, select-all, select line (⌘L) and select word (⌘D), find/replace, the
+table-scoped row/column commands, and the heading-jump commands.
+
+| Action | Shortcut |
+| ------ | -------- |
+| New Paragraph | Return |
+| New Line | Shift+Return |
+| Cut | Command+X |
+| Copy | Command+C |
+| Paste | Command+V |
+| Copy as Plain Text | Command+Shift+C |
+| Paste As Plain Text | Command+Shift+V |
+| Select All | Command+A |
+| Select Line | Command+L |
+| Select Word | Command+D |
+| Duplicate Line | Command+Shift+D |
+| Jump to Selection | Command+J |
+| Find | Command+F |
+| Find Next | Command+G / Return |
+| Find Previous | Command+Shift+G / Shift+Return |
+| Replace | Command+Option+F |
+
+### Paragraph shortcuts
+
+**Status:** Partial — headings (⌘0–⌘6, ⌘=/⌘-), code fences, math block,
+blockquote, and lists are Supported; the table-insert and indent/outdent
+table-aware bindings track the editing surface below.
+
+| Action | Shortcut |
+| ------ | -------- |
+| Heading 1–6 | Command+1…6 |
+| Increase Heading Level | Command+Option+] |
+| Decrease Heading Level | Command+Option+[ |
+| Table | Command+Option+T |
+| Code Fences | Command+Option+C |
+| Math Block | Command+Option+M |
+| Quote | Command+Option+' |
+| Ordered List | Command+Option+O |
+| Unordered List | Command+Option+U |
+| Indent | Command+] / Tab |
+| Outdent | Command+[ / Shift+Tab |
+
+### Format shortcuts
+
+**Status:** Supported — strong, emphasis, underline, code, strikethrough,
+hyperlink, image, and clear-format are all available. Underline has no native
+Markdown delimiter, so ⌘U wraps the selection in `<u>…</u>` (the parser's
+allow-listed underline tag) and toggles it back off when the selection is
+already underlined.
+
+| Action | Shortcut |
+| ------ | -------- |
+| Strong | Command+B |
+| Emphasis | Command+I |
+| Underline | Command+U |
+| Code | Command+\` |
+| Strike | Command+Shift+X |
+| Hyperlink | Command+K |
+| Image | Command+Shift+I |
+| Clear Format | Command+\ |
+
+Inline Code is bound to Command+\` and Strikethrough to Command+Shift+X (no
+native Markdown delimiter forces a particular key, so a non-conflicting mnemonic
+is used). Any binding can be changed through the macOS App Shortcuts mechanism.
+
+### View shortcuts
+
+**Status:** Partial — source-code mode (⌘/), focus mode (F8), typewriter mode
+(F9), and editor zoom are Supported, as are the outline panel toggle (⌘⇧L) and
+document tab switching (⌘⇧[ / ⌘⇧]); the file-navigation sidebar toggle and
+fullscreen are specified with the workspace surface and are Planned here.
+
+| Action | Shortcut |
+| ------ | -------- |
+| Toggle Outline | Command+Shift+L |
+| Source Code Mode | Command+/ |
+| Focus Mode | F8 |
+| Typewriter Mode | F9 |
+| Actual Size | Command+0 |
+| Zoom In | Command+= |
+| Zoom Out | Command+- |
+| Previous Tab | Command+Shift+[ |
+| Next Tab | Command+Shift+] |
+
+Source Code Mode is also available in the window toolbar. Its toggle remains
+selected while the editor displays raw Markdown source.
+
+### Inline preview / autocomplete trigger
+
+**Status:** Planned.
+
+On macOS, pressing **Esc** opens an inline preview for inline math, an
+autocomplete popover for emoji, and similar context-sensitive completions.
+
+### Customize key bindings
+
+**Status:** Planned.
+
+Users can rebind menu-bar commands through macOS App Shortcuts. The command name
+must match the visible menu item exactly, and the binding applies through the
+native menu system without any Hi Markdown-specific key-binding file.
+
+## Formatting and wrap commands
+
+**Status:** Supported.
+
+Selection-aware wrap commands cover the inline constructs and toggle off when
+invoked on already-wrapped text: bold, italic, strikethrough, Highlight
+(`==…==`, ⇧⌘H), inline code, Inline Math (`$…$`, ⌃⌘M), link (`[…](…)`, ⌘K),
+Wikilink (`[[…]]`), and Toggle Comment (`<!-- … -->`, ⌘⌥/) for hiding draft
+passages without deleting them. Block-level insertions wrap selected lines or
+insert empty scaffolds at the caret: Code Block, Math Block (`$$ … $$`, ⌘⌥M),
+Blockquote, Thematic Break, Footnote (with an auto-incrementing numeric label),
+and Image. Heading shortcuts ⌘0–⌘6 set the level directly; ⌘= and ⌘- promote
+and demote the current heading; Clear Format (⌘\) strips inline formatting from
+the selection. All commands edit the `.md` source directly and apply paired
+typing and deletion.
+
+## List and blockquote continuation
+
+**Status:** Supported.
+
+Pressing Return inside a list item continues the list at the current nesting
+depth: ordered markers increment, task checkboxes reset to unchecked. Return on
+an empty item outdents one level and, at depth 0, exits the list. Tab and
+Shift+Tab indent and outdent items. Definition lists continue with another
+`: ` description line on Return from a non-empty description, and Return on an
+empty description removes the marker and exits.
+
+Toggling a task checkbox recognizes both `[x]` and `[X]` as completed and
+writes lowercase `[x]` when completing. An authored capital `[X]` therefore
+becomes `[x]` after a toggle round-trip: the unchecked form `[ ]` carries no
+case, so plain Markdown cannot preserve the original character through it.
+
+Blockquote toggling wraps or unwraps the selected paragraph range. The
+Paragraph > Alert submenu's five toggles (Note, Tip, Important, Warning,
+Caution) behave the same way: invoking one wraps the selected lines into a
+`> [!KIND]` callout, invoking the active kind again removes it, and invoking a
+different kind switches the marker in place.
+
+In source-code mode, Return continues lists correctly and Shift+Tab outdents
+selected content.
+
+A lone newline arriving through the text-change delegate is treated as Return
+(IME commits and accessibility input insert Return that way), except during
+paste: pasting a one-newline clipboard inserts exactly that newline.
+
+## Caret movement over concealed markup
+
+**Status:** Supported.
+
+Left/right arrow presses step over a concealed markup run in one press, so the
+caret always moves visibly. Entering a span costs one press (its markup is
+still concealed at that moment); leaving back out through the now-revealed
+delimiters is per-character, because revealed markup is real editable text.
+Revealing markup lengthens the line and shifts the following text — the
+concealment is an attribute over the unchanged source, so the reveal has no
+reserved width. Clicks, Home, and vertical landings inside a permanently
+concealed block marker (heading `# `, bullet, checkbox, quote `> `) snap to
+the content start; the markers never reveal, so a caret inside them would be
+invisible and typing there would rewrite the marker.
+
+Lists nest in indentation columns where a tab counts as one column, matching
+the Tab/Shift-Tab indentation steps; space indentation is the recommended
+form, and mixing tabs and spaces at one visual level separates the runs that
+ordered-list renumbering maintains.
+
+## Paragraph break and merge
+
+**Status:** Supported.
+
+In a plain prose paragraph (or heading), Return inserts a paragraph break — a
+blank line — so one press starts a new paragraph instead of a single-newline
+soft break that would render as a space. Backspace at the very start of a prose
+paragraph that follows another prose paragraph across a blank line is the
+inverse: it removes the blank-line separator in one press, merging the
+paragraph onto the previous one, rather than the two presses that
+per-character deletion of the two newlines would take. The merge fires only at
+a paragraph-to-paragraph boundary; headings, list items, blockquotes, code,
+math, and tables keep the default single-character Backspace.
+
+## Auto-pairing of brackets, quotes, and delimiters
+
+**Status:** Supported
+
+Typing an opening bracket, quote, or formatting delimiter (`*`, `_`, `` ` ``,
+`"`, `'`, `[`, `(`) automatically inserts its closing counterpart and places the
+caret between them; with a non-empty selection the pair wraps the selection; and
+typing the closing character over an auto-inserted one steps past it rather than
+duplicating it. Implemented by `MarkdownPairedDelimiterTyping`, invoked live from
+the editor's `insertText`.
+
+Backspace between an empty pair removes both sides; forward delete at its
+opening removes the pair. Existing nonempty formatting is protected: a caret
+between the markers of `**text**`, or between `**bold**` and `*italic*`, deletes
+one source character through the native editor. Nested formatting receives the
+same protection. A genuinely empty pair inside formatted content still deletes
+as a pair. Literal pairs inside inline code are not treated as auto-pairs.
+
+## Smart punctuation
+
+**Status:** Supported.
+
+Smart typography converts straight quotes to curly quotes, `--` to an en dash,
+and a following `-` upgrades the en dash to an em dash (so `---` typed in
+sequence becomes —), as the user types, opt-in from the Edit menu and off by
+default. The conversion is **not** applied inside inline code or fenced/indented
+code, where literal punctuation must be preserved, and never fires at line start
+(so list markers and `---` thematic breaks are untouched). It rides the
+typing-coalescing flow, so undo removes it together with the surrounding
+keystrokes. A "Prefer em dashes over en dashes" option (Settings ▸ Editor ▸
+Behavior, available while smart punctuation is on) makes `--` convert straight to
+an em dash, skipping the intermediate en-dash step; with it on a third hyphen has
+no en dash to upgrade and stays literal.
+
+## Editing modes and live preview
+
+### Live preview
+
+**Status:** Partial.
+
+Inline styles render as soon as their markup completes; block styles render as
+the user types or after pressing Enter. Inline markers (e.g. `**`) display
+intelligently near the caret while block-level markers (e.g. `###`, `- [x]`)
+hide once the element is rendered. The text storage always equals the original
+`.md` source — rendering hides, dims, or reveals markup via display attributes
+and never substitutes the underlying characters. Inline rendering is Supported;
+the precise "block renders after Enter" timing contract is not yet documented
+as a guaranteed behavior, so the feature is marked Partial.
+
+### Source-code mode
+
+**Status:** Supported.
+
+Source-code mode (⌘/) shows the raw Markdown source. In this mode the editor
+recognizes the end of fenced code blocks, highlights links, continues lists on
+Return, outdents with Shift+Tab, and provides a context menu. Scroll position is
+preserved when switching between source-code and live-preview (hybrid) modes.
+
+### Focus mode
+
+**Status:** Supported.
+
+Focus mode (F8) dims all content except the sentence or block at the caret to
+reduce distraction. A first-run notice explains the mode with a "never show
+again" option.
+
+### Typewriter mode
+
+**Status:** Supported.
+
+Typewriter mode (F9) keeps the active editing line vertically centered in the
+window as the user types. A first-run notice explains the mode.
+
+## Clipboard
+
+### Copy and cut behavior
+
+**Status:** Supported.
+
+Standard Copy (⌘C), Cut (⌘X), and Paste (⌘V) operate on the current selection,
+which (because the editor's storage is the raw Markdown) places the selection's
+Markdown source on the clipboard. When nothing is selected, Copy and Cut act
+line-wise on the caret's line — the behavior of most code editors: Copy places
+that whole line (including its trailing newline; a synthesized newline for an
+unterminated last line) on the clipboard without changing the selection, and Cut
+additionally removes the line, trimming the dangling newline when the line is the
+document's last. Line-wise actions apply to the primary caret.
+
+Cut and paste across multiple selections form one undo step. Undo restores the
+original text and all original selection ranges; redo restores the edited text
+and its final caret or selection.
+
+### Copy as Markdown source
+
+**Status:** Planned.
+
+A "Copy as Markdown" action would place the selection's Markdown source on the
+clipboard. It is unbound (⇧⌘C is taken by Copy as Plain Text); plain Copy (⌘C)
+already copies the raw Markdown source, so this is a low-priority convenience. A
+preference "Copy Markdown source by default" makes plain Copy emit Markdown
+source rather than HTML.
+
+### Copy as HTML Code
+
+**Status:** Supported.
+
+A "Copy as HTML Code" action places the rendered HTML markup of the selection on
+the clipboard as literal plain text, for pasting into code-aware targets (a code
+editor, a CMS field). This differs from "Copy as HTML", which writes the HTML
+pasteboard flavor so rich targets receive formatted content; "Copy as HTML Code"
+writes the `<h1>…` source itself. Like "Copy as HTML", it acts on the selection
+and is a no-op when nothing is selected.
+
+### Copy without theme styling
+
+**Status:** Planned.
+
+A "Copy without Theme Styling" action copies semantic HTML structure while
+removing theme-specific presentation (color, font family, line height). It
+respects the Markdown-source-by-default preference.
+
+### Copy as plain text
+
+**Status:** Supported.
+
+Copy as Plain Text uses the surrounding document to interpret the selection.
+On iPhone and iPad, select text and choose Copy as Plain Text in the edit menu,
+or press Command+Shift+C on a hardware keyboard. Code keeps its literal
+characters and indentation. Table rows use tabs between cells, including
+empty cells. Copying complete rows also publishes tab-separated spreadsheet
+data, with quotes around values that contain a tab, line break, or double
+quote. Copying just the contents of a cell yields its ordinary text with any
+line breaks intact. On macOS, multiple
+selections are copied in document order, separated by a newline.
+
+### Default copy format
+
+**Status:** Supported on macOS.
+
+Command+C copies Markdown source by default. The Editor preference for copying
+plain text by default applies to selections and to whole-line copies when the
+selection is empty. Copy as HTML is available as a separate command.
+
+### Paste (smart HTML-to-Markdown)
+
+**Status:** Supported.
+
+Pasting clipboard content that carries an HTML payload converts it to Markdown
+rather than dropping to flat text. The conversion handles headings, the
+emphasis/strong/strike families, inline and fenced code (with language class),
+links and images with titles, ordered and unordered nested lists, blockquotes,
+thematic breaks, pipe tables with alignment, definition lists, sub/sup
+shorthand, allow-listed inline HTML tags (`<kbd>`, `<u>`, `<ins>`, `<samp>`),
+`<cite>`/`<var>` as italic and `<q>` as `"quoted"`, and figure/details block
+separation, with HTML-entity decoding. Emphasis encoded via inline CSS
+(`font-weight:bold`, `font-style:italic`, `text-decoration:line-through` /
+`underline`, and `background-color` highlights) is recognized on both inline
+`<span>` elements and single-paragraph block containers, so content from rich
+web editors keeps its styling.
+
+### Paste a spreadsheet selection
+
+On Mac, iPhone, and iPad, a spreadsheet selection pastes as a Markdown table.
+A rich HTML table preserves formatting and alignment. A tab-separated version
+preserves spreadsheet values when the HTML contains only unstructured text.
+With a plain-text clipboard, recognition requires at least two rows with a tab
+between columns on every row. An explicit spreadsheet clipboard format also
+supports a single row or column.
+
+Quoted values can contain line breaks, tabs, and doubled quotation marks.
+A line break inside a value stays inside its cell when reading, copying, or
+editing the grid. On a hardware keyboard, Shift+Return inserts a line break and
+Return saves the cell. On iPhone and iPad, the onscreen Return key inserts a
+line break and Done saves the cell. The Markdown file stores cell line breaks
+as `<br>` so each table row occupies one source line.
+
+### Paste as plain text
+
+**Status:** Supported.
+
+Paste as plain text (⇧⌘V) inserts the clipboard's text flavor verbatim,
+bypassing HTML-to-Markdown conversion.
+
+### Paste as Markdown source
+
+**Status:** Planned.
+
+A "Paste as Markdown source" action (default macOS shortcut ⌥⇧⌘V) treats the
+clipboard's text as Markdown source and inserts it without re-escaping.
+
+### Paste sanitization
+
+**Status:** Supported.
+
+During smart paste, inline punctuation and leading block markers in text content
+are backslash-escaped so the result re-parses as a paragraph — a pasted "1."
+does not become a list item, and a leading `#` does not become a heading.
+Invisible C0/C1 control characters and DEL (the stray NUL, form feed, escape,
+and C1 bytes that text copied from PDFs and terminals carries) are stripped
+from pasted text before insertion, while tab, line feed, carriage return, and
+format characters such as the zero-width joiner used in emoji/CJK sequences are
+preserved so valid content is never mangled.
+
+### Code-block-aware literal paste
+
+**Status:** Supported.
+
+Inside a fenced code block, the HTML-to-Markdown conversion is skipped and the
+clipboard's plain text is pasted verbatim, so an HTML snippet copied for use as
+literal code arrives unchanged.
+
+## Find and replace
+
+**Status:** Supported
+
+Find and replace within the current document use the native macOS find bar
+(`NSTextFinder`, `usesFindBar = true`): Find (⌘F), Find Next (⌘G), Find Previous
+(⇧⌘G), Use Selection for Find, and the find bar's Replace / Replace All /
+Replace and Find / Select All Matches actions, all wired into the Edit menu's
+Find submenu. The find bar provides its native match-count indicator. Because
+replacements edit the source text, the live renderer refreshes affected images
+and math on the next render pass.
+
+Cross-file search across the loaded folder is provided separately by
+`File` → `Find in Folder…` (⌘⇧F); see the Files/Workspace spec. The cross-file
+palette offers its own case-sensitive, whole-word, and regular-expression
+toggles alongside the in-document find bar's native options.
+
+## Spellcheck
+
+### macOS native spellcheck
+
+**Status:** Supported.
+
+Hi Markdown uses the native system spellcheck: continuous spell checking is on
+(misspellings underlined) and the Edit → Spelling and Grammar panel and the
+contextual menu work as in other macOS apps, including Learn / Ignore Spelling
+and language selection. Autocorrect (automatic spelling *correction*) is
+deliberately off — silently rewriting words would violate the source-fidelity
+invariant — as is grammar checking. Content-aware exclusions (below) suppress
+checking over non-prose content; a dedicated in-app language/disable setting is
+the remaining Planned refinement.
+
+### Languages and auto-detect
+
+**Status:** Partial.
+
+The system spellchecker's multiple languages and "Automatic by Language" option
+are reached through the standard contextual menu and the Spelling and Grammar
+panel (the editor preserves AppKit's spelling menu items). A dedicated in-app
+global setting to pin the default language or disable spellcheck is Planned.
+Chinese and Japanese have no system spellcheck; the active checker applies to
+the words it recognizes.
+
+### Custom dictionary (learn / unlearn)
+
+**Status:** Supported.
+
+Right-clicking a word the checker flags offers the system "Learn Spelling" and
+"Ignore Spelling" actions (the editor's contextual menu is built on AppKit's, so
+these appear automatically); learned words are managed through the Spelling and
+Grammar panel. This is the macOS-wide user dictionary, shared across apps.
+
+### Spellcheck exclusions
+
+**Status:** Supported.
+
+Spellcheck is suppressed over non-prose content so technical writing isn't
+buried under false misspellings. The excluded ranges, recomputed each render and
+applied as AppKit temporary attributes, cover: fenced and indented code blocks,
+inline code spans, math blocks and inline math, front matter, raw HTML blocks
+and HTML comments, reference definitions, image references (URL plus alt
+metadata), and bare or angle-bracket URL autolinks. A bracketed `[text](url)`
+link keeps its visible prose text checked — only the destination is non-prose,
+and it sits outside the text. HTML entities (e.g. `&nbsp;`) and
+footnote-definition labels are likewise ignored, and auto-capitalization is
+disabled after and inside inline math.
+
+## Move line / paragraph up and down
+
+**Status:** Supported.
+
+Move Line Up (⌘⌥↑) and Move Line Down (⌘⌥↓) swap the line block touched by the
+selection with the line above or below it, carrying the moved unit as a single
+source edit and keeping the selection on the moved text. A partial selection is
+expanded to the whole lines it spans; the first line cannot move up and the last
+line cannot move down. Line endings are preserved, including the document's final
+line when it has no trailing newline.
+
+The Outline sidebar's "Move Section Up" / "Move Section Down" commands carry a
+heading's whole subtree as one source-string edit and refuse to cross a parent
+boundary.
+
+## Sort lines
+
+**Status:** Supported.
+
+Sort Lines Ascending and Sort Lines Descending expand a partial selection to
+whole lines and reorder them with a case-insensitive localized compare;
+already-sorted text is a no-op. Within tables, Sort Column Ascending/Descending
+reorders by a column, choosing numeric comparison when every cell parses as a
+number and case-insensitive lexicographic comparison otherwise.
+
+## Heading navigation
+
+**Status:** Supported.
+
+Previous Heading (⌃⌘↑) and Next Heading (⌃⌘↓) move the caret to the closest
+heading boundary before or after the current position and scroll it into view.

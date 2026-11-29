@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# Fast static checks: no build, no launch, tracked files only. Run before every
+# push; it finishes in seconds. The Swift-side guards (brand deny-list, hotspot
+# line ceilings, platform scope) live in OpenSourceReadinessTests and run with
+# `swift test`; this script covers what must hold before any build exists.
+set -uo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT_DIR"
+
+FAILURES=0
+fail() { echo "  FAIL: $*" >&2; FAILURES=$((FAILURES + 1)); }
+section() { echo "==> $1"; }
+
+# Vendored bundles, third-party spec fixtures, and this script (its patterns would match itself).
+SCAN_EXCLUDES=(':!Sources/*/Resources/*.js' ':!script/static_checks.sh' ':!Tests/HiMarkdownTests/Fixtures/commonmark-spec-*.json')
+
+section "Credentials"
+CRED_PATTERN='-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{36,}|[g]ithub_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|sk-[A-Za-z0-9]{32,}|sk-ant-[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z_-]{35}'
+hits="$(git grep -l -I -E -e "$CRED_PATTERN" -- . ':!script/static_checks.sh' || true)"
+[[ -z "$hits" ]] || fail "credential-shaped text in tracked files:"$'\n'"$hits"
+hits="$(git ls-files | grep -E '\.(p8|p12|pfx|pem|mobileprovision|provisionprofile|cer|key|keychain-db)$|(^|/)\.env|(^|/)id_(rsa|ed25519)' || true)"
+[[ -z "$hits" ]] || fail "tracked key or credential files:"$'\n'"$hits"
+
+section "Email addresses"
+EMAIL_ALLOWED='@(example\.(com|org|net)|b\.com|b\.example|y\.org|domain\.tld|users\.noreply\.[a-z.]+)$|@[0-9]+x\.[a-z]+$'
+hits="$(git grep -h -o -I -E '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' -- . "${SCAN_EXCLUDES[@]}" | sort -u | grep -v -E "$EMAIL_ALLOWED" || true)"
+[[ -z "$hits" ]] || fail "unexpected email addresses (use example.com placeholders):"$'\n'"$hits"
+
+section "Local paths"
+PATH_ALLOWED=':(/Users/(example|alex|you|user|name|me|x)|/home/runner)$'
+hits="$(git grep -n -o -I -E '/Users/[A-Za-z0-9._-]+|/private/var/folders|/home/[a-z0-9._-]+' -- . "${SCAN_EXCLUDES[@]}" | grep -v -E "$PATH_ALLOWED" || true)"
+[[ -z "$hits" ]] || fail "machine-local paths in tracked files:"$'\n'"$hits"
+
+section "Repository hygiene"
+hits="$(git ls-files | grep -E '\.xcodeproj/|(^|/)CLAUDE\.local\.md$|(^|/)\.DS_Store$|(^|/)(dist|DerivedData|BenchmarkResults|perf-fixtures|\.codex|\.claude|\.swiftpm|\.build)/|(^|/)(CLAUDE|ROADMAP|ENGINEERING_TRAPS)\.md$|\.(xcarchive|xcresult|dSYM)/|\.(ipa|dmg|pkg)$' || true)"
+[[ -z "$hits" ]] || fail "generated or machine-local files are tracked:"$'\n'"$hits"
+hits="$(git ls-files -s script | awk '$1 != "100755" && $4 ~ /^script\/[^\/]+\.sh$/ {print $4}' || true)"
+[[ -z "$hits" ]] || fail "scripts without the executable bit:"$'\n'"$hits"
+hits="$(git grep -n -I -E '^(<<<<<<<|>>>>>>>) ' -- . "${SCAN_EXCLUDES[@]}" ':!docs' || true)"
+[[ -z "$hits" ]] || fail "merge conflict markers:"$'\n'"$hits"
+hits="$(git ls-files -z | xargs -0 ls -l 2>/dev/null | awk '$5 > 4000000 {print $9, $5}' || true)"
+[[ -z "$hits" ]] || fail "tracked files over 4 MB:"$'\n'"$hits"
+# Source files describe behavior in words; literal emoji belong in tests and samples only.
+hits="$(git grep -n -I -P '[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}]' -- Sources Apps ':!Sources/*/Resources' ':!Sources/MarkdownCore/EmojiShortcodes.swift' ':!Apps/iOSTests' ':!Apps/iOSUITests' || true)"
+[[ -z "$hits" ]] || fail "emoji in source files:"$'\n'"$hits"
+
+section "Shell scripts and property lists"
+for script in script/*.sh script/lib/*.sh; do
+  bash -n "$script" 2>/dev/null || fail "$script has a bash syntax error"
+done
+while IFS= read -r plist; do
+  [[ -f "$plist" ]] || continue
+  plutil -lint "$plist" >/dev/null 2>&1 || fail "$plist is not a valid property list"
+done < <(git ls-files '*.plist' '*.entitlements' '*.xcprivacy')
+while IFS= read -r strings; do
+  [[ -f "$strings" ]] || continue
+  plutil -lint "$strings" >/dev/null 2>&1 || fail "$strings is not a valid strings file"
+done < <(git ls-files '*.strings')
+
+section "Platform floors agree"
+mac_floor="$(sed -n 's/.*\.macOS(\.v\([0-9]*\)).*/\1/p' Package.swift | head -1)"
+ios_floor="$(sed -n 's/.*\.iOS(\.v\([0-9]*\)).*/\1/p' Package.swift | head -1)"
+if [[ -z "$mac_floor" || -z "$ios_floor" ]]; then
+  fail "could not read the platform floors from Package.swift"
+else
+  plist_floor="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' Packaging/Info.plist 2>/dev/null)"
+  [[ "$plist_floor" == "$mac_floor.0" ]] || fail "Packaging/Info.plist LSMinimumSystemVersion is $plist_floor, Package.swift says macOS $mac_floor"
+  for manifest in Apps/QuickLook/project.yml; do
+    bad="$(grep -E 'macOS: "|deploymentTarget: "' "$manifest" | grep -v "\"$mac_floor.0\"" || true)"
+    [[ -z "$bad" ]] || fail "$manifest deployment target differs from macOS $mac_floor: $bad"
+  done
+  bad="$(grep -E 'iOS: "|deploymentTarget: "' project.yml | grep -v "\"$ios_floor.0\"" || true)"
+  [[ -z "$bad" ]] || fail "project.yml deployment target differs from iOS $ios_floor: $bad"
+  for script in script/build_and_run.sh script/package_app.sh; do
+    grep -q "\"LSMinimumSystemVersion\" \"$mac_floor.0\"" "$script" || fail "$script does not assert LSMinimumSystemVersion $mac_floor.0"
+  done
+fi
+
+section "Localizations"
+localizations="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleLocalizations' Packaging/Info.plist 2>/dev/null | sed -n 's/^[[:space:]]*//; /^$/d; /Array {/d; /}/d; p')"
+count="$(printf '%s\n' "$localizations" | grep -c . || true)"
+[[ "$count" -ge 30 ]] || fail "only $count advertised localizations; the product floor is 30"
+while IFS= read -r lang; do
+  [[ -n "$lang" ]] || continue
+  lower="$(printf '%s' "$lang" | tr '[:upper:]' '[:lower:]')"
+  [[ -f "Sources/HiMarkdown/Resources/$lang.lproj/Localizable.strings" || -f "Sources/HiMarkdown/Resources/$lower.lproj/Localizable.strings" ]] \
+    || fail "no Localizable.strings for advertised localization $lang"
+done <<<"$localizations"
+
+section "Markdown links and the docs index"
+# Relative links to files outside fenced code and inline code must resolve. Prose that shows
+# link syntax (`[text](url)`) is not a file reference, so only targets that
+# look like repository paths are checked.
+while IFS= read -r file; do
+  dir="$(dirname "$file")"
+  while IFS= read -r link; do
+    case "$link" in http://*|https://*|mailto:*|data:*|\#*|'') continue ;; esac
+    target="${link%%#*}"
+    target="${target%%\?*}"
+    [[ "$target" =~ (\.(md|swift|sh|yml|yaml|json|png|jpg|svg|pdf|txt|plist|html)|/)$ ]] || continue
+    if [[ "$target" == /* ]]; then path="$ROOT_DIR$target"; else path="$dir/$target"; fi
+    [[ -e "$path" ]] || fail "$file links to a missing path: $link"
+  done < <(awk '/^[[:space:]]*```/ { fence = !fence; next } !fence' "$file" | sed -E 's/`[^`]*`//g' | grep -o -E '\]\([^)[:space:]]+\)' | sed -E 's/^\]\(//; s/\)$//')
+done < <(git ls-files '*.md' | grep -v -E '^(Samples|Tests)/|^docs/markdown-feature-reference\.md$|^docs/spec/')
+while IFS= read -r doc; do
+  name="$(basename "$doc")"
+  [[ "$name" == "README.md" ]] && continue
+  grep -q "$name" docs/README.md || fail "docs/README.md does not link $doc"
+done < <(git ls-files | grep -E '^docs/[^/]+\.md$')
+
+echo
+if [[ "$FAILURES" -eq 0 ]]; then
+  echo "Static checks passed."
+else
+  echo "Static checks failed: $FAILURES problem(s)." >&2
+  exit 1
+fi

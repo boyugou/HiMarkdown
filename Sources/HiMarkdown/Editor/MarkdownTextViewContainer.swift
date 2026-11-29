@@ -1,0 +1,355 @@
+import AppKit
+
+final class MarkdownTextViewContainer: NSView {
+    let textView: MarkdownTextView
+    var documentURL: URL? {
+        didSet {
+            guard documentURL != oldValue else { return }
+            scheduleRenderingForDocumentURLChange()
+        }
+    }
+    var preferredLineEnding: LineEnding = .none
+    var installedDocumentSessionID: UUID?
+    var renderSettings: EditorRenderSettings = .default {
+        didSet {
+            guard renderSettings != oldValue else {
+                return
+            }
+
+            refreshRenderer()
+            applyMarkdownRendering(preservingSelection: true)
+        }
+    }
+    var syntaxOptions: MarkdownSyntaxOptions = .default {
+        didSet {
+            guard syntaxOptions != oldValue else {
+                return
+            }
+
+            refreshRenderer()
+            applyMarkdownRendering(preservingSelection: true)
+        }
+    }
+    var sourceCodeMode: Bool = false {
+        didSet {
+            guard sourceCodeMode != oldValue else { return }
+            // The restyle replaces the grid with pipe rows; commit any open
+            // cell field (same document, coordinates valid at commit time).
+            textView.dismissTableCellEditor(commit: true)
+            applyRenderingPreservingViewportAnchor()
+        }
+    }
+    var typewriterMode: Bool = false {
+        didSet {
+            if typewriterMode != oldValue {
+                recenterCursorIfNeeded()
+            }
+        }
+    }
+    var focusMode: Bool = false {
+        didSet {
+            if focusMode != oldValue {
+                applyMarkdownRendering(preservingSelection: true)
+            }
+        }
+    }
+    var activeLineHighlightEnabled: Bool = false {
+        didSet {
+            if activeLineHighlightEnabled != oldValue {
+                applyMarkdownRendering(preservingSelection: true)
+            }
+        }
+    }
+    var layoutOptions: EditorLayoutOptions = .default {
+        didSet {
+            guard layoutOptions != oldValue else {
+                return
+            }
+
+            updateTextContainerInset()
+            applyMarkdownRendering(preservingSelection: true)
+        }
+    }
+
+    // Visibility loosened from `private` to `internal` so split extension files
+    // (MarkdownTextViewContainer+Configuration.swift, +Commands.swift, etc.)
+    // can access them. Treat as file-private to this type's extensions only.
+    let scrollView = MarkdownCanvasScrollView()
+    let sourceTextStorage = MarkdownTextStorage()
+    let contentStorage = NSTextContentStorage()
+    let layoutManager = NSTextLayoutManager()
+    let textContainer = NSTextContainer()
+    var renderer = MarkdownAttributeRenderer()
+    let renderScheduler: RenderScheduler
+    let openURL: (URL) -> Void
+    let selectImageURL: @MainActor () -> URL?
+    let requestLineNumber: @MainActor (NSWindow?, Int) -> Int?
+    var revealDocumentInFinder: ([URL]) -> Void
+    var shareDocument: @MainActor (URL, NSView) -> Void
+    var lastRenderedSnapshot: RenderSnapshot?
+    /// Tracks whether a render has run while the view was installed in a window.
+    /// The first render happens in `makeNSView`/`updateNSView`, often before the
+    /// view has a window and a laid-out width — at which point TextKit's layout
+    /// and display passes are no-ops, so the editor appears blank until the
+    /// first interaction forces a re-render. `viewDidMoveToWindow` uses this to
+    /// force one fresh render once the view is on screen.
+    private var hasRenderedInWindow = false
+    var isCommittingRenderedParseState = false
+    var lastRenderedDocument: ParsedMarkdown? {
+        didSet {
+            guard !isCommittingRenderedParseState else { return }
+            lastRenderedBlockIndex = nil
+            lastRenderedSpanIndex = nil
+            refreshLastRenderedDerivedState(document: lastRenderedDocument)
+        }
+    }
+    var lastRenderedMathRangeIndex: MarkdownMathRangeIndex?
+    var lastRenderedReparseBlocks: [MarkdownBlock]?
+    var lastRenderedBlockIndex: MarkdownSourceRangeIndex?
+    var lastRenderedSpanIndex: MarkdownSourceRangeIndex?
+    var lastRenderedTableBlockRanges: [NSRange]?
+    var lastRenderedFencedCodeBlockRanges: [NSRange]?
+    var lastRenderedSourceOrderedSpans: [MarkdownSpan]?
+    var lastRenderedContainsMathBlock = false
+    var lastRenderedContainsFencedCodeBlock = false
+    // Sorted source-order range lists retained so the next render's derived
+    // state can be spliced from an incremental edit rather than recomputed over
+    // the whole document. `lastRenderedContainsMathBlock` is derived from
+    // `lastRenderedMathBlockRanges.isEmpty`; the exclusion / math-region ranges
+    // back `spellCheckLayoutDelegate.exclusionIndex` and `lastRenderedMathRangeIndex`.
+    // See `refreshLastRenderedDerivedState` and `spliceLastRenderedDerivedState`.
+    var lastRenderedMathBlockRanges: [NSRange]?
+    var lastRenderedCodeExclusionRanges: [NSRange]?
+    var lastRenderedMathRegionRanges: [NSRange]?
+    /// Counts renders whose derived state was spliced incrementally rather than
+    /// recomputed whole. Read by the differential test to prove the sweep
+    /// exercises the splice path instead of silently full-recomputing.
+    var derivedStateSpliceCount = 0
+    /// How each render resolved its parse; read by the typing-sweep test.
+    var parseStatistics = ParseStatistics()
+    /// Whether the last rendered document contains a `[![` badge opener; nil until a
+    /// render computes it. While false, an edit that adds none skips the badge pass.
+    var lastRenderedHasBadgeOpener: Bool?
+    // Cached alongside the parsed document so the renderer doesn't re-scan
+    // them on every render; see editor-perf-architecture memory note.
+    var lastRenderedNestedEmphasisSpans: [MarkdownSpan]?
+    var lastRenderedNestedLinkSpans: [MarkdownSpan]?
+    var lastRenderedSourceOrderedNestedEmphasisSpans: [MarkdownSpan]?
+    var lastRenderedSourceOrderedNestedLinkSpans: [MarkdownSpan]?
+    var lastRenderedLinkedImages: [MarkdownParser.LinkedImage]?
+    var lastRenderedSourceOrderedLinkedImages: [MarkdownParser.LinkedImage]?
+    /// Source ranges of spans that cross a soft line break (multi-line emphasis,
+    /// link, or inline math), captured per render. An edit inside one of these
+    /// can't be reparsed by an incremental slice — the slice excludes the span's
+    /// opener on the prior line — so `recordPendingSourceEdit` falls back to a
+    /// full reparse when an edit lands in one. Few per document, so the
+    /// per-keystroke containment check is cheap.
+    var lastRenderedMultiLineSpanRanges: [NSRange] = []
+    var cachedOutlineItems: [MarkdownOutlineItem]?
+    var cachedOutlineTextVersion: Int = -1
+    /// Memo for the selection-only cache hit's whole-source `$$` scan, keyed
+    /// by `textVersion` (see `coversDisplayMathConstructsMemoized`).
+    var coversDisplayMathMemoVersion: Int = -1
+    var coversDisplayMathMemoResult = true
+    /// Monotonic counter bumped by `textStorageEditTracker` on every
+    /// character edit (typing/undo/redo/cut/paste/programmatic). Compared
+    /// against `lastRenderedTextVersion` for O(1) cache validity checks.
+    var textVersion: Int = 0
+    var lastRenderedTextVersion: Int = -1
+    var textStorageEditTracker: MarkdownTextStorageEditTracker?
+    /// Strong owner of the layout-manager delegate that hides spell-check
+    /// underlines inside code/math (the layout manager holds it weakly).
+    let spellCheckLayoutDelegate = MarkdownSpellCheckLayoutDelegate()
+    /// Pending work item that re-enables text-container width tracking after
+    /// resize settles; during the burst TextKit keeps the previous layout width.
+    var pendingTextContainerWidthRestore: DispatchWorkItem?
+    /// True while a post-launch resize burst defers TextKit width tracking.
+    var isDeferringWidthTracking = false
+    /// Last unscaled viewport width. A scroller can appear during a pinch;
+    /// the canvas must keep the layout from before that geometry change.
+    var naturalViewportWidth: CGFloat?
+    var canvasWidthPin: CanvasWidthPin?
+    var isUpdatingCanvasLayout = false
+    var isLiveMagnifying = false
+    /// Which part of the text was edited since the last render; see `MarkdownEditTracker`.
+    let reparseTracker = MarkdownEditTracker()
+    var pendingReparseRange: NSRange? {
+        get { reparseTracker.pendingRange }
+        set { reparseTracker.pendingRange = newValue }
+    }
+    var lastConsumedReparseRange: NSRange? {
+        get { reparseTracker.lastConsumedRange }
+        set { reparseTracker.lastConsumedRange = newValue }
+    }
+    /// Forces a full reparse next render — see `recordPendingFullReparse`.
+    var pendingForceFullReparse: Bool {
+        get { reparseTracker.forcesFullReparse }
+        set { reparseTracker.forcesFullReparse = newValue }
+    }
+    var isApplyingExternalUpdate = false
+    var isApplyingRendering = false
+    // Internal (not fileprivate) so the split extension files that write the
+    // flag and `MarkdownTextView` (which reads it) can access it across files.
+    var isApplyingStructuredEdit = false
+    var pendingStructuredUndoSelection: [NSValue]?
+    var tableContextAvailable = false
+    var tableContextAvailabilityChanged: ((Bool) -> Void)?
+    var editorFocusChanged: ((Bool) -> Void)?
+    var taskContextAvailable = false
+    var taskContextAvailabilityChanged: ((Bool) -> Void)?
+    var codeBlockContextAvailable = false
+    var codeBlockContextAvailabilityChanged: ((Bool) -> Void)?
+
+    init(
+        frame frameRect: NSRect = .zero,
+        openURL: @escaping (URL) -> Void = { NSWorkspace.shared.open($0) },
+        selectImageURL: @escaping @MainActor () -> URL? = MarkdownTextViewContainer.selectImageURLFromPanel,
+        requestLineNumber: @escaping @MainActor (NSWindow?, Int) -> Int? = MarkdownTextViewContainer.requestLineNumberFromPanel,
+        renderScheduler: RenderScheduler = RenderScheduler(),
+        revealDocumentInFinder: @escaping ([URL]) -> Void = {
+            NSWorkspace.shared.activateFileViewerSelecting($0)
+        },
+        shareDocument: @escaping @MainActor (URL, NSView) -> Void = MarkdownTextViewContainer.shareURLFromPicker
+    ) {
+        self.openURL = openURL
+        self.selectImageURL = selectImageURL
+        self.requestLineNumber = requestLineNumber
+        self.renderScheduler = renderScheduler
+        self.revealDocumentInFinder = revealDocumentInFinder
+        self.shareDocument = shareDocument
+        contentStorage.textStorage = sourceTextStorage
+        contentStorage.addTextLayoutManager(layoutManager)
+        layoutManager.textContainer = textContainer
+
+        textView = MarkdownTextView(frame: .zero, textContainer: textContainer)
+
+        super.init(frame: frameRect)
+
+        configureContainer()
+    }
+
+    required init?(coder: NSCoder) {
+        openURL = { NSWorkspace.shared.open($0) }
+        selectImageURL = MarkdownTextViewContainer.selectImageURLFromPanel
+        requestLineNumber = MarkdownTextViewContainer.requestLineNumberFromPanel
+        renderScheduler = RenderScheduler()
+        revealDocumentInFinder = { NSWorkspace.shared.activateFileViewerSelecting($0) }
+        shareDocument = MarkdownTextViewContainer.shareURLFromPicker
+        contentStorage.textStorage = sourceTextStorage
+        contentStorage.addTextLayoutManager(layoutManager)
+        layoutManager.textContainer = textContainer
+
+        textView = MarkdownTextView(frame: .zero, textContainer: textContainer)
+
+        super.init(coder: coder)
+
+        configureContainer()
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    override func layout() {
+        super.layout()
+        // The first render (makeNSView/updateNSView) runs before the view has
+        // been laid out, when bounds.width is 0, so it renders against a
+        // placeholder column and TextKit can't display it at the real width until
+        // its own deferred background layout eventually settles (seconds later) —
+        // the blank-on-open bug. `layout()` is AppKit's "you now have a real
+        // size" callback. Gating on bounds.width > 0 guarantees this never
+        // re-introduces a zero-width render; the one-shot flag keeps it from
+        // re-firing.
+        guard window != nil, !hasRenderedInWindow, bounds.width > 0 else { return }
+        hasRenderedInWindow = true
+        renderFirstInWindowPass()
+    }
+
+    override func setFrameSize(_ newSize: NSSize) {
+        let oldWidth = bounds.width
+        super.setFrameSize(newSize)
+
+        guard oldWidth != bounds.width else {
+            return
+        }
+
+        guard hasRenderedInWindow else {
+            // First sizing belongs to window installation, not a user-visible
+            // resize burst. Keep TextKit tracking the real text-view width so
+            // the first in-window render lays out against the displayed column.
+            updateTextContainerInset()
+            textView.textContainer?.widthTracksTextView = true
+            invalidateVisibleEditorDisplay()
+            return
+        }
+
+        // Freeze TextKit relayout during the resize burst: turn off
+        // widthTracksTextView and keep the previous text-container inset so the
+        // text container's wrap width and column origin stay stable while the
+        // textView's frame changes. Without this, every animation frame can
+        // invalidate and relayout visible fragments. Window zoom/maximize
+        // animations can produce many intermediate frame sizes, including
+        // actual text-column changes, so all post-launch resizes take the same
+        // deferred path and pay one final relayout in
+        // `finalizeDeferredWidthTracking`.
+        isDeferringWidthTracking = true
+        textView.textContainer?.widthTracksTextView = false
+        pendingTextContainerWidthRestore?.cancel()
+        let restore = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            finalizeDeferredWidthTracking()
+            pendingTextContainerWidthRestore = nil
+        }
+        pendingTextContainerWidthRestore = restore
+        // 100 ms is well past the typical sidebar animation duration and
+        // short enough that any unanticipated long-running resize still
+        // gets its layout back fast.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1, execute: restore)
+
+        // Do not schedule Markdown rendering during the resize burst. The
+        // normal render scheduler's one-frame debounce is shorter than many
+        // live-resize frame intervals, so it can still fire mid-animation and
+        // rebuild expensive presentation assets such as table grid images.
+        // `finalizeDeferredWidthTracking` renders once after the burst settles.
+        invalidateVisibleEditorDisplay()
+    }
+
+    private func configureContainer() {
+        textView.markdownContainer = self
+        configureMermaidDiagramRefresh()
+        configureRemoteImageRefresh()
+        configureTextView()
+        configureScrollView()
+        configureCommandObservers()
+    }
+
+    private func refreshRenderer() {
+        renderer = MarkdownAttributeRenderer(
+            settings: renderSettings,
+            syntaxOptions: syntaxOptions,
+            remoteImageProvider: remoteImageProvider()
+        )
+        applyThemedTextViewColors()
+    }
+
+    func updateTableContextAvailability(_ isAvailable: Bool) {
+        guard tableContextAvailable != isAvailable else { return }
+        tableContextAvailable = isAvailable
+        tableContextAvailabilityChanged?(isAvailable)
+    }
+
+    func updateTaskContextAvailability(_ isAvailable: Bool) {
+        guard taskContextAvailable != isAvailable else { return }
+        taskContextAvailable = isAvailable
+        taskContextAvailabilityChanged?(isAvailable)
+    }
+
+    func updateCodeBlockContextAvailability(_ isAvailable: Bool) {
+        guard codeBlockContextAvailable != isAvailable else { return }
+        codeBlockContextAvailable = isAvailable
+        codeBlockContextAvailabilityChanged?(isAvailable)
+    }
+
+    // Visibility loosened from `private` to `internal` so the split extension
+    // (MarkdownTextViewContainer+Configuration.swift) can call it.
+}

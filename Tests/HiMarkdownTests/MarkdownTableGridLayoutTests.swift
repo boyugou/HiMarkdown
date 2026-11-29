@@ -1,0 +1,104 @@
+import AppKit
+import XCTest
+@testable import HiMarkdown
+@testable import MarkdownRender
+
+/// The pure grid geometry shared by the table image renderer and the in-place
+/// cell editor: column/row measurement, cell rects, and point hit-testing.
+final class MarkdownTableGridLayoutTests: XCTestCase {
+    private func cell(_ text: String) -> NSAttributedString {
+        NSAttributedString(string: text, attributes: [.font: NSFont.systemFont(ofSize: 14)])
+    }
+
+    private func grid() -> [[NSAttributedString]] {
+        [
+            [cell("Name"), cell("Score")],
+            [cell("Alpha"), cell("10")],
+            [cell("Beta"), cell("200")]
+        ]
+    }
+
+    func testMeasureProducesOneRowPerDisplayRowAndColumn() throws {
+        let layout = try XCTUnwrap(MarkdownTableGridLayout.measure(rows: grid(), targetWidth: 0))
+        XCTAssertEqual(layout.rowCount, 3)
+        XCTAssertEqual(layout.columnCount, 2)
+        XCTAssertGreaterThan(layout.totalWidth, 0)
+        XCTAssertGreaterThan(layout.totalHeight, 0)
+    }
+
+    func testTargetWidthExpandsColumnsToFill() throws {
+        let natural = try XCTUnwrap(MarkdownTableGridLayout.measure(rows: grid(), targetWidth: 0))
+        let wide = try XCTUnwrap(MarkdownTableGridLayout.measure(rows: grid(), targetWidth: 600))
+        XCTAssertGreaterThan(wide.totalWidth, natural.totalWidth)
+        XCTAssertEqual(wide.totalWidth, 600 + wide.border, accuracy: 1.0, "columns expand to fill the target")
+    }
+
+    func testNarrowTargetShrinksAndWrapsWideCellsInsteadOfOverflowing() throws {
+        let longText = "This is a long sentence that does not fit on a single line in a narrow column"
+        let wideGrid: [[NSAttributedString]] = [
+            [cell("Topic"), cell("Detail")],
+            [cell("A"), cell(longText)]
+        ]
+        let natural = try XCTUnwrap(MarkdownTableGridLayout.measure(rows: wideGrid, targetWidth: 0))
+        let target: CGFloat = 240
+        let fitted = try XCTUnwrap(MarkdownTableGridLayout.measure(rows: wideGrid, targetWidth: target))
+
+        // The grid fits the narrow target rather than keeping its wide natural
+        // width (small slack for the per-column minimum-width floor).
+        XCTAssertLessThan(natural.totalWidth, 5000)
+        XCTAssertGreaterThan(natural.totalWidth, target * 1.5, "the natural grid is far wider than the target")
+        XCTAssertLessThanOrEqual(fitted.totalWidth, target + 4 * MarkdownTableGridLayout.minShrunkContentWidth)
+        // The long cell wraps, so its row is taller than the single-line natural row.
+        XCTAssertGreaterThan(fitted.rowHeights[1], natural.rowHeights[1])
+    }
+
+    func testCellRectsTileWithoutOverlap() throws {
+        let layout = try XCTUnwrap(MarkdownTableGridLayout.measure(rows: grid(), targetWidth: 0))
+        let header0 = try XCTUnwrap(layout.cellRect(row: 0, column: 0))
+        let header1 = try XCTUnwrap(layout.cellRect(row: 0, column: 1))
+        let data0 = try XCTUnwrap(layout.cellRect(row: 1, column: 0))
+
+        // Column 1 sits immediately right of column 0.
+        XCTAssertEqual(header1.minX, header0.maxX, accuracy: 0.01)
+        // Row 1 sits immediately below row 0.
+        XCTAssertEqual(data0.minY, header0.maxY, accuracy: 0.01)
+        XCTAssertNil(layout.cellRect(row: 9, column: 0))
+        XCTAssertNil(layout.cellRect(row: 0, column: 9))
+    }
+
+    func testBottomRightEdgePointResolvesToLastCell() throws {
+        // The cell editor clamps an edge click to `totalWidth/Height - 1`; that
+        // clamped point must resolve to the last cell so an edge click opens a
+        // cell instead of falling through and reverting the grid to source.
+        let layout = try XCTUnwrap(MarkdownTableGridLayout.measure(rows: grid(), targetWidth: 0))
+        let edge = NSPoint(x: layout.totalWidth - 1, y: layout.totalHeight - 1)
+        let hit = try XCTUnwrap(layout.cell(at: edge))
+        XCTAssertEqual(hit.row, layout.rowCount - 1)
+        XCTAssertEqual(hit.column, layout.columnCount - 1)
+    }
+
+    func testMeasureReturnsNilWhenTableExceedsTheSizeCap() {
+        // Each row is one body line tall, so enough rows push totalHeight past
+        // the renderer's 5000pt cap. A nil layout signals the caller to leave
+        // the table as editable source rather than concealing it.
+        let header = [cell("Name"), cell("Score")]
+        let body = Array(repeating: [cell("Alpha"), cell("10")], count: 300)
+        let tall = [header] + body
+        XCTAssertNil(MarkdownTableGridLayout.measure(rows: tall, targetWidth: 0))
+
+        // A handful of rows stays well under the cap and measures normally.
+        let short = [header] + Array(body.prefix(3))
+        XCTAssertNotNil(MarkdownTableGridLayout.measure(rows: short, targetWidth: 0))
+    }
+
+    func testPointHitTestResolvesToContainingCell() throws {
+        let layout = try XCTUnwrap(MarkdownTableGridLayout.measure(rows: grid(), targetWidth: 0))
+        let target = try XCTUnwrap(layout.cellRect(row: 1, column: 1))
+        let hit = try XCTUnwrap(layout.cell(at: NSPoint(x: target.midX, y: target.midY)))
+        XCTAssertEqual(hit.row, 1)
+        XCTAssertEqual(hit.column, 1)
+
+        XCTAssertNil(layout.cell(at: NSPoint(x: -5, y: 5)), "points outside the grid resolve to nil")
+        XCTAssertNil(layout.cell(at: NSPoint(x: layout.totalWidth + 50, y: 5)))
+    }
+}

@@ -1,0 +1,737 @@
+/* Menu bar — top-level and submenus */
+"Format" = "포맷";
+"Paragraph" = "단락";
+"Theme" = "테마";
+"Code Blocks" = "코드 블록";
+"Editor Mode" = "편집기 모드";
+"Export" = "내보내기";
+"File Location" = "파일 위치";
+"Inline Style" = "인라인 스타일";
+"Insert" = "삽입";
+"Lines" = "줄";
+"Open Recent" = "최근 사용 항목 열기";
+"Selection" = "선택 영역";
+"Spelling and Grammar" = "맞춤법 및 문법";
+"Substitutions" = "대치";
+"Table" = "표";
+"Text Width" = "텍스트 너비";
+"Transformations" = "변환";
+"Writing" = "쓰기";
+
+/* Documents & files */
+"New Document" = "새로운 도큐멘트";
+"New Tab" = "새로운 탭";
+"Open…" = "열기…";
+"Close Document" = "도큐멘트 닫기";
+"Reopen Closed File" = "닫은 파일 다시 열기";
+"Open Quickly…" = "빠른 열기…";
+"Open Folder…" = "폴더 열기…";
+"Find in Folder…" = "폴더에서 찾기…";
+"Save" = "저장";
+"Save As…" = "다른 이름으로 저장…";
+"Print…" = "프린트…";
+"Reopen with Encoding…" = "인코딩 지정하여 다시 열기…";
+"Revert to Saved" = "저장된 상태로 복귀";
+"Reveal in Finder" = "Finder에서 보기";
+"Share…" = "공유…";
+"Share the current Markdown file with other apps." = "현재 Markdown 파일을 다른 앱과 공유합니다.";
+"Acknowledgements" = "감사의 말";
+"Acknowledgements…" = "감사의 말…";
+"Acknowledgements are unavailable." = "감사의 말을 사용할 수 없습니다.";
+"No text selection." = "선택된 텍스트가 없습니다.";
+"Code block" = "코드 블록";
+"%@ code block" = "%@ 코드 블록";
+"Mermaid diagram" = "Mermaid 다이어그램";
+"Math formula" = "수식";
+"Table, %1$d rows, %2$d columns" = "표, %1$d개 행, %2$d개 열";
+"Row %d" = "%d행";
+"empty" = "비어 있음";
+"Copy File Path" = "파일 경로 복사";
+
+/* Export */
+"Export as HTML…" = "HTML로 내보내기…";
+"Export as HTML (No Styles)…" = "HTML로 내보내기(스타일 없음)…";
+"Export as PDF…" = "PDF로 내보내기…";
+"Export as Image (.png)…" = "이미지로 내보내기(.png)…";
+"Export as RTF…" = "RTF로 내보내기…";
+"Export as Word (.docx)…" = "Word로 내보내기(.docx)…";
+"Export as EPUB…" = "EPUB으로 내보내기…";
+"Export as EPUB" = "EPUB으로 내보내기";
+"Export this document as an EPUB e-book." = "이 문서를 EPUB 전자책으로 내보냅니다.";
+"Export as HTML" = "HTML로 내보내기";
+"Export as HTML (No Styles)" = "HTML로 내보내기(스타일 없음)";
+"Export as PDF" = "PDF로 내보내기";
+"Export as RTF" = "RTF로 내보내기";
+"Export as Word" = "Word로 내보내기";
+"Export as Image" = "이미지로 내보내기";
+"Export this document as a standalone HTML file." = "이 도큐멘트를 독립 실행형 HTML 파일로 내보냅니다.";
+"Export semantic HTML without the theme stylesheet." = "테마 스타일시트 없이 시맨틱 HTML을 내보냅니다.";
+"Export this document as a paginated PDF file." = "이 도큐멘트를 페이지로 나뉜 PDF 파일로 내보냅니다.";
+"Export this document as a rich text file." = "이 도큐멘트를 서식 있는 텍스트 파일로 내보냅니다.";
+"Export this document as a Word (.docx) file." = "이 도큐멘트를 Word(.docx) 파일로 내보냅니다.";
+"Export this document as a PNG image." = "이 도큐멘트를 PNG 이미지로 내보냅니다.";
+
+/* Inline styles */
+"Bold" = "볼드체";
+"Italic" = "이탤릭체";
+"Underline" = "밑줄";
+"Strikethrough" = "취소선";
+"Code" = "인라인 코드";
+"Highlight" = "하이라이트";
+"Link" = "링크";
+"Image" = "이미지";
+"Image from File" = "파일에서 이미지 삽입";
+"Footnote" = "각주";
+"Inline Math" = "인라인 수식";
+"Wikilink" = "위키링크";
+"Hard Line Break" = "강제 줄바꿈";
+"Open Link" = "링크 열기";
+
+/* Paragraph / blocks */
+"Blockquote" = "인용구";
+"Bulleted List" = "글머리 기호 목록";
+"Numbered List" = "번호 매기기 목록";
+"Task List" = "작업 목록";
+"Code Block" = "코드 블록";
+"Math Block" = "수식 블록";
+"Thematic Break" = "구분선";
+"Alert" = "강조 상자";
+"Note Callout" = "Note 강조 상자";
+"Tip Callout" = "Tip 강조 상자";
+"Important Callout" = "Important 강조 상자";
+"Warning Callout" = "Warning 강조 상자";
+"Caution Callout" = "Caution 강조 상자";
+"Increase Heading Level" = "제목 레벨 올리기";
+"Decrease Heading Level" = "제목 레벨 내리기";
+"Increase Indent" = "들여쓰기 늘리기";
+"Decrease Indent" = "들여쓰기 줄이기";
+"Toggle Comment" = "주석 켜기/끄기";
+"Clear Formatting" = "서식 지우기";
+
+/* Tables */
+"Insert Table" = "표 삽입";
+"Format Table" = "표 정렬";
+"Insert Row Above" = "위에 행 삽입";
+"Insert Row Below" = "아래에 행 삽입";
+"Insert Column Left" = "왼쪽에 열 삽입";
+"Insert Column Right" = "오른쪽에 열 삽입";
+"Delete Row" = "행 삭제";
+"Delete Column" = "열 삭제";
+"Align Column Left" = "열 왼쪽 정렬";
+"Align Column Center" = "열 가운데 정렬";
+"Align Column Right" = "열 오른쪽 정렬";
+"Clear Column Alignment" = "열 정렬 지우기";
+"Sort Column Ascending" = "열 오름차순 정렬";
+"Sort Column Descending" = "열 내림차순 정렬";
+
+/* Lines */
+"Move Line Up" = "줄 위로 이동";
+"Move Line Down" = "줄 아래로 이동";
+"Duplicate Line" = "줄 복제";
+"Delete Line" = "줄 삭제";
+"Sort Lines Ascending" = "줄 오름차순 정렬";
+"Sort Lines Descending" = "줄 내림차순 정렬";
+
+/* Selection */
+"Select Word" = "단어 선택";
+"Select Line" = "줄 선택";
+"Select Paragraph" = "단락 선택";
+
+/* Transformations */
+"Make Upper Case" = "대문자로 변환";
+"Make Lower Case" = "소문자로 변환";
+"Capitalize" = "첫 글자 대문자로";
+
+/* Find & replace */
+"Find…" = "찾기…";
+"Find Next" = "다음 찾기";
+"Find Previous" = "이전 찾기";
+"Replace…" = "대치…";
+"Replace" = "대치";
+"Replace All" = "모두 대치";
+"Replace and Find" = "대치 후 찾기";
+"Replace All in Selection" = "선택 영역에서 모두 대치";
+"Select All Matches" = "일치하는 항목 모두 선택";
+"Select All Matches in Selection" = "선택 영역에서 일치하는 항목 모두 선택";
+"Use Selection for Find" = "선택 영역으로 찾기";
+"Jump to Selection" = "선택 영역으로 이동";
+"Go to Line…" = "줄로 이동…";
+
+/* Clipboard */
+"Copy as HTML" = "HTML로 복사";
+"Copy as HTML Code" = "HTML 코드로 복사";
+"Copy as Plain Text" = "일반 텍스트로 복사";
+"Copy Code Block" = "코드 블록 복사";
+"Paste as Plain Text" = "일반 텍스트로 붙여넣기";
+
+/* View / modes & toggles */
+"Source Code Mode" = "소스 코드 모드";
+"Focus Mode" = "집중 모드";
+"Typewriter Mode" = "타자기 모드";
+"Highlight Active Line" = "현재 줄 강조";
+"Show Outline" = "개요 보기";
+"Show Status Bar" = "상태 막대 보기";
+"Center Text Column" = "텍스트 단 가운데 정렬";
+"Narrow Text Column" = "텍스트 단 좁히기";
+"Widen Text Column" = "텍스트 단 넓히기";
+"Reset Text Column Width" = "텍스트 단 너비 재설정";
+"Show Code Block Line Numbers" = "코드 블록 줄 번호 보기";
+"Wrap Code Block Lines" = "코드 블록 줄 바꿈";
+"Show Document Statistics" = "도큐멘트 통계 보기";
+"Smart Punctuation" = "스마트 문장 부호";
+"Next Heading" = "다음 제목";
+"Previous Heading" = "이전 제목";
+
+/* Zoom */
+"Zoom In" = "확대";
+"Zoom Out" = "축소";
+"Actual Size" = "실제 크기";
+
+/* Spelling */
+"Show Spelling and Grammar" = "맞춤법 및 문법 보기";
+"Check Document Now" = "지금 도큐멘트 검사";
+"Check Spelling While Typing" = "입력하는 동안 맞춤법 검사";
+"Check Grammar With Spelling" = "맞춤법과 함께 문법 검사";
+"Correct Spelling Automatically" = "맞춤법 자동 수정";
+
+/* Substitutions */
+"Show Substitutions" = "대치 보기";
+"Smart Copy/Paste" = "스마트 복사/붙여넣기";
+"Smart Quotes" = "스마트 따옴표";
+"Smart Dashes" = "스마트 대시";
+"Smart Links" = "스마트 링크";
+"Text Replacement" = "텍스트 대치";
+
+/* Theme names */
+"Daylight" = "라이트";
+"Midnight" = "다크";
+"System" = "시스템";
+"Sepia" = "세피아";
+"Solstice Light" = "Solstice 라이트";
+"Solstice Dark" = "Solstice 다크";
+"High Contrast" = "고대비";
+"Match System Appearance" = "시스템 모양과 일치";
+
+/* Settings — section/tab titles */
+"General" = "일반";
+"Editor" = "편집기";
+"Appearance" = "외관";
+"Markdown" = "Markdown";
+"Themes" = "테마";
+"Layout" = "레이아웃";
+"Typography" = "타이포그래피";
+"Mode" = "모드";
+"Documents" = "도큐멘트";
+"System Integration" = "시스템 통합";
+"Optional Syntax" = "선택적 구문";
+"Custom Export CSS" = "사용자화 내보내기 CSS";
+
+/* Settings — controls */
+"Font" = "글꼴";
+"Code Font" = "코드 글꼴";
+"System Default" = "시스템 기본값";
+"System Monospace" = "시스템 고정폭";
+"Center editor column" = "편집기 단 가운데 정렬";
+"Show outline sidebar" = "개요 사이드바 보기";
+"Show line numbers" = "줄 번호 보기";
+"Wrap long lines" = "긴 줄 바꿈";
+"Tab width" = "탭 너비";
+"%d spaces" = "공백 %d개";
+"Highlight active line" = "현재 줄 강조";
+"Focus mode by default" = "기본적으로 집중 모드 사용";
+"Typewriter mode by default" = "기본적으로 타자기 모드 사용";
+"Open documents in source mode" = "소스 모드로 도큐멘트 열기";
+"Restore last open document on launch" = "실행 시 마지막으로 연 도큐멘트 복원";
+"Image folder name" = "이미지 폴더 이름";
+"Save untitled documents automatically" = "제목 없는 도큐멘트 자동 저장";
+"Match theme to system appearance" = "테마를 시스템 모양에 맞춤";
+"Follow System" = "시스템 따르기";
+"Light" = "라이트";
+"Dark" = "다크";
+"Selected theme" = "선택한 테마";
+"Use Theme" = "테마 사용";
+"Duplicate" = "복제";
+"Duplicate to Customize" = "복제하여 사용자화";
+"Delete Theme" = "테마 삭제";
+"Import Theme… (.json)" = "테마 가져오기…(.json)";
+"Import theme" = "테마 가져오기";
+"Reset to Defaults" = "기본값으로 재설정";
+"Reset" = "재설정";
+"Cancel" = "취소";
+"Export…" = "내보내기…";
+
+/* Markdown optional syntax */
+"Highlight (==text==)" = "하이라이트(==텍스트==)";
+"Inline math ($...$)" = "인라인 수식($...$)";
+"Subscript (~text~)" = "아래 첨자(~텍스트~)";
+"Superscript (^text^)" = "위 첨자(^텍스트^)";
+"Footnotes ([^id])" = "각주([^id])";
+"Detect bare URLs and emails" = "맨 URL 및 이메일 자동 감지";
+"LaTeX math delimiters (\\(…\\), \\[…\\])" = "LaTeX 수식 구분자(\\(…\\), \\[…\\])";
+"Treats \\(…\\) as inline and \\[…\\] as display math. Off by default because \\[…\\] also escapes a literal bracket." = "\\(…\\)는 인라인 수식으로, \\[…\\]는 디스플레이 수식으로 처리합니다. \\[…\\]는 리터럴 대괄호를 이스케이프하는 데도 쓰이므로 기본적으로 꺼져 있습니다.";
+
+/* Folder browser sort */
+"Sort By" = "정렬 기준";
+"Name" = "이름";
+"Name (Z→A)" = "이름(Z→A)";
+"Date Modified (Newest)" = "수정 날짜(최신순)";
+"Date Modified (Oldest)" = "수정 날짜(오래된순)";
+"Tree" = "트리";
+"Flat List" = "평면 목록";
+"Copy Image Path" = "이미지 경로 복사";
+"Copy Image Address" = "이미지 주소 복사";
+"Reveal Image in Finder" = "Finder에서 이미지 보기";
+"Recent Folders" = "최근 폴더";
+"Pin Folder" = "폴더 고정";
+"Unpin Folder" = "폴더 고정 해제";
+
+/* Welcome */
+"Native macOS Markdown writing" = "네이티브 macOS Markdown 작성";
+"Recent" = "최근 사용";
+"Hi Markdown" = "Hi Markdown";
+
+/* Longer help text */
+"Uses the system accent from System Settings" = "시스템 설정의 시스템 강조색을 사용합니다";
+"Built-in themes are read-only. Duplicate this theme to create an editable copy." = "기본 제공 테마는 읽기 전용입니다. 편집 가능한 사본을 만들려면 이 테마를 복제하십시오.";
+"Appended after the default stylesheet of HTML, PDF, PNG, and printed output, so your rules win. Does not affect the live editor." = "HTML, PDF, PNG 및 프린트 출력의 기본 스타일시트 뒤에 추가되므로 사용자의 규칙이 우선합니다. 라이브 편집기에는 영향을 주지 않습니다.";
+"Light/Dark re-skin the whole window to match this theme and let unset colors resolve correctly. Choose the side your background was designed for." = "라이트/다크는 이 테마에 맞춰 전체 윈도우의 스킨을 다시 적용하여 설정되지 않은 색상이 올바르게 결정되도록 합니다. 배경이 설계된 쪽을 선택하십시오.";
+"Used instead of the single selected theme above. Unset slots fall back to the built-in light and dark themes." = "위에서 선택한 단일 테마 대신 사용됩니다. 설정되지 않은 슬롯은 기본 제공 라이트 및 다크 테마로 되돌아갑니다.";
+
+/* Settings — labeled fields */
+"Font Size" = "글꼴 크기";
+"Line Height" = "줄 높이";
+"Accent Color" = "강조색";
+"Behavior" = "동작";
+"Editor Width" = "편집기 너비";
+
+/* Alerts — buttons & non-interpolated messages */
+"OK" = "확인";
+"Go" = "이동";
+"Move to Trash" = "휴지통으로 이동";
+"Rename" = "이름 변경";
+"Reopen" = "다시 열기";
+"Could not export theme" = "테마를 내보낼 수 없음";
+"Could not import theme" = "테마를 가져올 수 없음";
+"Could not save theme" = "테마를 저장할 수 없음";
+"The saved themes could not be read, so this change was not applied (to avoid overwriting your other themes). Export any themes you want to keep, then reset the theme store." = "저장된 테마를 읽을 수 없어 이 변경 사항이 적용되지 않았습니다(다른 테마를 덮어쓰지 않기 위함). 보관할 테마를 먼저 내보낸 다음 테마 저장소를 재설정하십시오.";
+"Go to Line" = "줄로 이동";
+"Reopen with Encoding" = "인코딩 지정하여 다시 열기";
+"Save the document first" = "먼저 도큐멘트를 저장하십시오";
+"Could not decode the file" = "파일을 디코딩할 수 없음";
+"Could not read the file" = "파일을 읽을 수 없음";
+"Choose the text encoding to re-read this file's bytes." = "이 파일의 바이트를 다시 읽는 데 사용할 텍스트 인코딩을 선택하십시오.";
+
+/* Alerts — interpolated & prompts */
+"Enter a new name for “%@”." = "“%@”의 새로운 이름을 입력하십시오.";
+"Move “%@” to the Trash?" = "“%@”을(를) 휴지통으로 이동하시겠습니까?";
+"You can restore it from the Trash." = "휴지통에서 복원할 수 있습니다.";
+"Could not %@ “%@”." = "“%@”을(를) %@할 수 없습니다.";
+"“%@” is not a valid theme file (expected JSON with a name and colors). %@" = "“%@”은(는) 유효한 테마 파일이 아닙니다(이름과 색상이 포함된 JSON이 필요함). %@";
+"Reopen with Encoding re-reads the file on disk, so the document must be saved to a file before it can be reopened in another encoding." = "‘인코딩 지정하여 다시 열기’는 디스크의 파일을 다시 읽으므로, 다른 인코딩으로 다시 열려면 먼저 도큐멘트를 파일로 저장해야 합니다.";
+"The file's bytes are not valid %@. Try a different encoding." = "파일의 바이트가 유효한 %@이(가) 아닙니다. 다른 인코딩을 시도하십시오.";
+"Enter a line number. Current line: %d." = "줄 번호를 입력하십시오. 현재 줄: %d.";
+"Discard" = "버리기";
+"Discard Changes" = "변경 사항 버리기";
+"Revert" = "복귀";
+"Save changes to %@ before closing?" = "닫기 전에 %@의 변경 사항을 저장하시겠습니까?";
+"This untitled document is only protected by local autosave. Choose Save to keep it as a Markdown file, or discard it to remove the draft." = "이 제목 없는 도큐멘트는 로컬 자동 저장으로만 보호됩니다. Markdown 파일로 보관하려면 ‘저장’을 선택하고, 초안을 삭제하려면 버리십시오.";
+"If you don't save, your changes to %@ will be permanently discarded." = "저장하지 않으면 %@에 대한 변경 사항이 영구적으로 삭제됩니다.";
+"If you don't save, your changes will be permanently discarded." = "저장하지 않으면 변경 사항이 영구적으로 삭제됩니다.";
+"Discard local state for %@?" = "%@의 로컬 상태를 버리시겠습니까?";
+"The original file was deleted on disk. Hi Markdown will discard this local document state and return to a new untitled document." = "원본 파일이 디스크에서 삭제되었습니다. Hi Markdown은 이 로컬 도큐멘트 상태를 버리고 새로운 제목 없는 도큐멘트로 돌아갑니다.";
+"Revert %@ to the last saved version?" = "%@을(를) 마지막으로 저장한 버전으로 복귀하시겠습니까?";
+"Hi Markdown will discard your current edits and reload %@ from disk." = "Hi Markdown은 현재 편집 내용을 버리고 디스크에서 %@을(를) 다시 불러옵니다.";
+"Your current unsaved changes will be discarded." = "현재 저장하지 않은 변경 사항이 버려집니다.";
+
+/* Status bar & toolbar — save state, counts, locations */
+"Edited" = "편집됨";
+"Saved" = "저장됨";
+"edited" = "편집됨";
+"saved" = "저장됨";
+"word" = "단어";
+"words" = "단어";
+"character" = "글자";
+"characters" = "글자";
+"Unsaved" = "저장 안 됨";
+"Not saved yet" = "아직 저장되지 않음";
+"not saved yet" = "아직 저장되지 않음";
+"Autosaved locally" = "로컬에 자동 저장됨";
+"autosaved locally" = "로컬에 자동 저장됨";
+"stored at %@" = "%@에 저장됨";
+"This untitled document is being protected by local autosave until you choose Save." = "이 제목 없는 도큐멘트는 ‘저장’을 선택할 때까지 로컬 자동 저장으로 보호됩니다.";
+
+/* Toolbar — external (on-disk) change warnings */
+"Reload the version currently on disk." = "현재 디스크에 있는 버전을 다시 불러옵니다.";
+"Revert to the disk version" = "디스크 버전으로 복귀";
+"Changed on disk" = "디스크에서 변경됨";
+"changed on disk" = "디스크에서 변경됨";
+"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "이 파일이 디스크에서 변경되었습니다. 로컬 편집을 유지하려면 ‘다른 이름으로 저장’을, 디스크 버전을 다시 불러오려면 ‘저장된 상태로 복귀’를 사용하십시오.";
+"Deleted on disk" = "디스크에서 삭제됨";
+"deleted on disk" = "디스크에서 삭제됨";
+"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "이 파일이 디스크에서 삭제되었습니다. 이 도큐멘트를 새로운 Markdown 파일로 보관하려면 ‘다른 이름으로 저장’을, 로컬 도큐멘트 상태를 버리려면 ‘저장된 상태로 복귀’를 사용하십시오.";
+"Discard the local document state for the deleted file." = "삭제된 파일의 로컬 도큐멘트 상태를 버립니다.";
+"Discard local state for the deleted file" = "삭제된 파일의 로컬 상태 버리기";
+
+/* Undo/redo action names (shown as “Undo X” / “Redo X” in the Edit menu) */
+"Cut" = "오려두기";
+"Paste" = "붙여넣기";
+"Paste Link" = "링크 붙여넣기";
+"Insert Image" = "이미지 삽입";
+"Insert Images" = "이미지 삽입";
+"Insert Row" = "행 삽입";
+"Toggle Task" = "작업 켜기/끄기";
+"Sort Ascending" = "오름차순 정렬";
+"Sort Descending" = "내림차순 정렬";
+"Indent" = "들여쓰기";
+"Outdent" = "내어쓰기";
+"Move Section Up" = "섹션 위로 이동";
+"Move Section Down" = "섹션 아래로 이동";
+"Show Section Numbers" = "섹션 번호 표시";
+"Move Row Up" = "행 위로 이동";
+"Move Row Down" = "행 아래로 이동";
+"Move Column Left" = "열 왼쪽으로 이동";
+"Move Column Right" = "열 오른쪽으로 이동";
+"Heading 1" = "제목 1";
+"Heading 2" = "제목 2";
+"Heading 3" = "제목 3";
+"Heading 4" = "제목 4";
+"Heading 5" = "제목 5";
+"Heading 6" = "제목 6";
+
+/* Welcome buttons + shortcut hint */
+"Open File…" = "파일 열기…";
+"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N 새로 만들기 · ⌘O 파일 열기 · ⌘⇧O 폴더 열기 · ⌘⇧P 빠른 열기";
+
+/* Theme editor: name field, color-token labels, and import/export panels */
+"Theme name" = "테마 이름";
+"Background" = "배경";
+"Text" = "본문";
+"Headings" = "제목";
+"Secondary text" = "보조 텍스트";
+"Accent" = "강조색";
+"Links" = "링크";
+"Code background" = "코드 배경";
+"Code text" = "코드 텍스트";
+"Code · keyword" = "코드 · 키워드";
+"Code · string" = "코드 · 문자열";
+"Code · number" = "코드 · 숫자";
+"Code · comment" = "코드 · 주석";
+"Code · type" = "코드 · 타입";
+"Code · attribute" = "코드 · 속성";
+"Export Theme" = "테마 내보내기";
+"Import Theme" = "테마 가져오기";
+
+/* Open Recent menu */
+"Clear Menu" = "메뉴 지우기";
+"No Recent Documents" = "최근 사용한 도큐멘트 없음";
+
+/* Recent document row */
+"Open recent document %@ from %@" = "최근 도큐멘트 %@ 열기(%@에서)";
+"Open %@" = "%@ 열기";
+
+/* Quick Open palette */
+"Open Quickly" = "빠른 열기";
+"No files in this folder." = "이 폴더에 파일이 없습니다.";
+"No matches." = "일치하는 항목이 없습니다.";
+"Case Sensitive" = "대소문자 구분";
+"Whole Word" = "단어 단위";
+"Regular Expression" = "정규 표현식";
+"Invalid regular expression." = "잘못된 정규 표현식입니다.";
+
+/* Find in Folder palette */
+"Find in Folder" = "폴더에서 찾기";
+"Type a query and press Return to search the folder's files." = "검색어를 입력하고 Return 키를 눌러 폴더의 파일을 검색하십시오.";
+"%d match" = "일치 항목 %d개";
+"%d matches" = "일치 항목 %d개";
+"%d file" = "파일 %d개";
+"%d files" = "파일 %d개";
+"%@ in %@" = "%@(%@ 중)";
+
+/* Open Files sidebar */
+"Open Files" = "열린 파일";
+"New Markdown Document" = "새로운 Markdown 도큐멘트";
+"New document" = "새로운 도큐멘트";
+"Unsaved changes" = "저장되지 않은 변경 사항";
+"Close tab" = "탭 닫기";
+"Close %@" = "%@ 닫기";
+"Close Tab" = "탭 닫기";
+"Draft" = "초안";
+
+/* Outline sidebar */
+"Filter headings" = "제목 필터링";
+"Clear filter" = "필터 지우기";
+"No matching headings" = "일치하는 제목 없음";
+"Outline" = "개요";
+"Heading level %d: %@" = "제목 레벨 %d: %@";
+"No headings yet" = "아직 제목이 없음";
+"(untitled heading)" = "(제목 없는 제목)";
+
+/* Workspace folder browser */
+"No Markdown files in this folder." = "이 폴더에 Markdown 파일이 없습니다.";
+"Folder" = "폴더";
+"Open folder" = "폴더 열기";
+"New Markdown File" = "새로운 Markdown 파일";
+"New Folder" = "새로운 폴더";
+"Close Folder" = "폴더 닫기";
+"Folder options" = "폴더 옵션";
+"Open" = "열기";
+"Rename…" = "이름 변경…";
+"Copy Path" = "경로 복사";
+
+/* Document statistics */
+"Statistics" = "통계";
+"Words" = "단어 수";
+"Characters" = "글자 수";
+"Characters with spaces" = "글자 수(공백 포함)";
+"Sentences" = "문장 수";
+"Paragraphs" = "단락 수";
+"Reading time" = "읽는 시간";
+
+/* Editor toolbar — outline toggle & selection count */
+"Hide outline" = "개요 가리기";
+"Show outline" = "개요 보기";
+"Word and character count of the current selection" = "현재 선택 영역의 단어 수 및 글자 수";
+"Keep your local edits by saving this document to a new file." = "이 도큐멘트를 새로운 파일로 저장하여 로컬 편집 내용을 유지합니다.";
+"Save local edits as a new file" = "로컬 편집 내용을 새로운 파일로 저장";
+"%d word" = "단어 %d개";
+"%d words" = "단어 %d개";
+"%d char" = "글자 %d개";
+"%d chars" = "글자 %d개";
+"%@ · %@ selected" = "%@ · %@ 선택됨";
+
+/* Settings — reset confirmations */
+"Reset General settings to their defaults?" = "‘일반’ 설정을 기본값으로 재설정하시겠습니까?";
+"Reset Editor settings to their defaults?" = "‘편집기’ 설정을 기본값으로 재설정하시겠습니까?";
+"Reset Markdown settings to their defaults?" = "‘Markdown’ 설정을 기본값으로 재설정하시겠습니까?";
+"Disabling an extension stops it from being parsed in newly opened documents." = "확장 기능을 비활성화하면 새로 여는 도큐멘트에서 더 이상 구문 분석되지 않습니다.";
+"Reset Appearance settings to their defaults?" = "‘외관’ 설정을 기본값으로 재설정하시겠습니까?";
+
+/* Code block theme */
+"Auto" = "자동";
+
+/* Alerts — error titles */
+"Document Error" = "도큐멘트 오류";
+"Crash Recovery Error" = "충돌 복구 오류";
+
+/* Export errors */
+"Could not export %@" = "%@을(를) 내보낼 수 없음";
+"Hi Markdown could not write %@: %@" = "Hi Markdown이 %@을(를) 기록할 수 없음: %@";
+"Could not print" = "인쇄할 수 없음";
+"Hi Markdown could not print the document." = "Hi Markdown에서 문서를 인쇄할 수 없습니다.";
+
+/* Menu help and accessibility */
+"Create a new Markdown document." = "새로운 Markdown 도큐멘트를 생성합니다.";
+"Open a new untitled Markdown document tab." = "새로운 제목 없는 Markdown 도큐멘트 탭을 엽니다.";
+"Open an existing Markdown file." = "기존 Markdown 파일을 엽니다.";
+"Close the active Markdown document tab." = "현재 Markdown 도큐멘트 탭을 닫습니다.";
+"Reopen the most recently closed Markdown file tab." = "가장 최근에 닫은 Markdown 파일 탭을 다시 엽니다.";
+"Browse a folder's Markdown files in the sidebar." = "사이드바에서 폴더의 Markdown 파일을 탐색합니다.";
+"Fuzzy-find a file in the open workspace folder." = "열린 작업 영역 폴더에서 파일을 퍼지 검색합니다.";
+"Search the contents of files in the open workspace folder." = "열린 작업 영역 폴더에 있는 파일의 내용을 검색합니다.";
+"Save the current Markdown file." = "현재 Markdown 파일을 저장합니다.";
+"Save this document to a new Markdown file." = "이 도큐멘트를 새로운 Markdown 파일로 저장합니다.";
+"Discard local edits and restore the last saved document state." = "로컬 편집 내용을 버리고 마지막으로 저장한 도큐멘트 상태로 복원합니다.";
+"Re-read the current file's bytes using a chosen text encoding." = "선택한 텍스트 인코딩을 사용하여 현재 파일의 바이트를 다시 읽습니다.";
+"Print the current rendered Markdown document." = "현재 렌더링된 Markdown 도큐멘트를 프린트합니다.";
+"Show word, character, and reading-time statistics." = "단어 수, 글자 수, 읽는 시간 통계를 표시합니다.";
+"Move the insertion point to a specific source line." = "삽입 지점을 특정 소스 줄로 이동합니다.";
+"Scroll the editor to the current selection." = "편집기를 현재 선택 영역으로 스크롤합니다.";
+"Increase the editor font size." = "편집기 글꼴 크기를 키웁니다.";
+"Decrease the editor font size." = "편집기 글꼴 크기를 줄입니다.";
+"Reset the editor font size." = "편집기 글꼴 크기를 재설정합니다.";
+"Reduce the writing column width." = "쓰기 단 너비를 줄입니다.";
+"Increase the writing column width." = "쓰기 단 너비를 늘립니다.";
+"Restore the default writing column width." = "기본 쓰기 단 너비로 복원합니다.";
+"Copy the selected Markdown as plain text." = "선택한 Markdown을 일반 텍스트로 복사합니다.";
+"Copy the selected Markdown as rendered HTML." = "선택한 Markdown을 렌더링된 HTML로 복사합니다.";
+"Copy the selection's rendered HTML markup as plain text, for pasting into a code editor or CMS." = "코드 편집기나 CMS에 붙여넣을 수 있도록 선택 영역의 렌더링된 HTML 마크업을 일반 텍스트로 복사합니다.";
+"Copy the content of the fenced code block at the caret, excluding the ``` fences." = "커서가 위치한 펜스 코드 블록의 내용을 ``` 펜스를 제외하고 복사합니다.";
+"Paste clipboard text without formatting." = "클립보드 텍스트를 서식 없이 붙여넣습니다.";
+"Copy the current Markdown file's full path." = "현재 Markdown 파일의 전체 경로를 복사합니다.";
+"Show the current Markdown file in Finder." = "현재 Markdown 파일을 Finder에서 표시합니다.";
+"Select the current source line." = "현재 소스 줄을 선택합니다.";
+"Select the word at the insertion point." = "삽입 지점의 단어를 선택합니다.";
+"Select the current paragraph." = "현재 단락을 선택합니다.";
+"Duplicate every line touched by the current selection." = "현재 선택 영역에 걸친 모든 줄을 복제합니다.";
+"Delete every line touched by the current selection." = "현재 선택 영역에 걸친 모든 줄을 삭제합니다.";
+"Move the selected line block up." = "선택한 줄 블록을 위로 이동합니다.";
+"Move the selected line block down." = "선택한 줄 블록을 아래로 이동합니다.";
+"Sort every line touched by the selection in case-insensitive alphabetical order." = "선택 영역에 걸친 모든 줄을 대소문자를 구분하지 않는 알파벳순으로 정렬합니다.";
+"Sort every line touched by the selection in reverse case-insensitive alphabetical order." = "선택 영역에 걸친 모든 줄을 대소문자를 구분하지 않는 역알파벳순으로 정렬합니다.";
+"Move the caret to the closest heading before the current position." = "커서를 현재 위치 이전의 가장 가까운 제목으로 이동합니다.";
+"Move the caret to the closest heading after the current position." = "커서를 현재 위치 이후의 가장 가까운 제목으로 이동합니다.";
+"Convert the current block to a paragraph." = "현재 블록을 단락으로 변환합니다.";
+"Convert the current block to Heading 1." = "현재 블록을 제목 1로 변환합니다.";
+"Convert the current block to Heading 2." = "현재 블록을 제목 2로 변환합니다.";
+"Convert the current block to Heading 3." = "현재 블록을 제목 3으로 변환합니다.";
+"Convert the current block to Heading 4." = "현재 블록을 제목 4로 변환합니다.";
+"Convert the current block to Heading 5." = "현재 블록을 제목 5로 변환합니다.";
+"Convert the current block to Heading 6." = "현재 블록을 제목 6으로 변환합니다.";
+"Promote the current heading by one level." = "현재 제목을 한 레벨 올립니다.";
+"Demote the current heading by one level." = "현재 제목을 한 레벨 내립니다.";
+"Insert a Markdown table scaffold." = "Markdown 표 골격을 삽입합니다.";
+"Apply inline code formatting." = "인라인 코드 서식을 적용합니다.";
+"Wrap the current block in a fenced code block." = "현재 블록을 펜스 코드 블록으로 감쌉니다.";
+"Insert a Markdown thematic break." = "Markdown 구분선을 삽입합니다.";
+"Insert a Markdown hard line break." = "Markdown 강제 줄바꿈을 삽입합니다.";
+"Insert a footnote reference and definition." = "각주 참조와 정의를 삽입합니다.";
+"Toggle blockquote formatting." = "인용구 서식을 켜거나 끕니다.";
+"Toggle bulleted list formatting." = "글머리 기호 목록 서식을 켜거나 끕니다.";
+"Toggle numbered list formatting." = "번호 매기기 목록 서식을 켜거나 끕니다.";
+"Toggle task list formatting." = "작업 목록 서식을 켜거나 끕니다.";
+"Indent the current list or blockquote level." = "현재 목록 또는 인용구 레벨을 들여씁니다.";
+"Outdent the current list or blockquote level." = "현재 목록 또는 인용구 레벨을 내어씁니다.";
+"Wrap the selection as a Markdown link." = "선택 영역을 Markdown 링크로 감쌉니다.";
+"Insert Markdown image syntax." = "Markdown 이미지 구문을 삽입합니다.";
+"Choose an image file and insert a Markdown image reference." = "이미지 파일을 선택하고 Markdown 이미지 참조를 삽입합니다.";
+"Apply bold Markdown formatting." = "Markdown 볼드체 서식을 적용합니다.";
+"Apply italic Markdown formatting." = "Markdown 이탤릭체 서식을 적용합니다.";
+"Wrap the selection in `<u>…</u>` underline tags." = "선택 영역을 `<u>…</u>` 밑줄 태그로 감쌉니다.";
+"Apply strikethrough Markdown formatting." = "Markdown 취소선 서식을 적용합니다.";
+"Wrap the selection in `==…==` highlight markers." = "선택 영역을 `==…==` 하이라이트 마커로 감쌉니다.";
+"Remove inline Markdown formatting from the selection." = "선택 영역에서 인라인 Markdown 서식을 제거합니다.";
+"Open the native find bar." = "네이티브 찾기 막대를 엽니다.";
+"Move to the next find match." = "다음 검색 일치 항목으로 이동합니다.";
+"Move to the previous find match." = "이전 검색 일치 항목으로 이동합니다.";
+"Use the selected text as the find query." = "선택한 텍스트를 검색어로 사용합니다.";
+"Open the native replace interface." = "네이티브 대치 인터페이스를 엽니다.";
+"Replace the current find match." = "현재 검색 일치 항목을 대치합니다.";
+"Replace the current match and move to the next one." = "현재 일치 항목을 대치하고 다음 항목으로 이동합니다.";
+"Replace all find matches." = "모든 검색 일치 항목을 대치합니다.";
+"Replace all find matches inside the selection." = "선택 영역 내의 모든 검색 일치 항목을 대치합니다.";
+"Select every find match." = "모든 검색 일치 항목을 선택합니다.";
+"Select every find match inside the selection." = "선택 영역 내의 모든 검색 일치 항목을 선택합니다.";
+"Open the native spelling and grammar panel." = "네이티브 맞춤법 및 문법 패널을 엽니다.";
+"Run spell checking on the current document." = "현재 도큐멘트에 대해 맞춤법 검사를 실행합니다.";
+"Toggle continuous spell checking." = "연속 맞춤법 검사를 켜거나 끕니다.";
+"Toggle grammar checking during spell checks." = "맞춤법 검사 중 문법 검사를 켜거나 끕니다.";
+"Toggle automatic spelling correction." = "자동 맞춤법 수정을 켜거나 끕니다.";
+"Open the native substitutions panel." = "네이티브 대치 패널을 엽니다.";
+"Toggle smart copy and paste." = "스마트 복사 및 붙여넣기를 켜거나 끕니다.";
+"Toggle smart quote substitution." = "스마트 따옴표 대치를 켜거나 끕니다.";
+"Toggle smart dash substitution." = "스마트 대시 대치를 켜거나 끕니다.";
+"Toggle automatic link detection." = "자동 링크 감지를 켜거나 끕니다.";
+"Toggle system text replacement." = "시스템 텍스트 대치를 켜거나 끕니다.";
+"Convert selected text to uppercase." = "선택한 텍스트를 대문자로 변환합니다.";
+"Convert selected text to lowercase." = "선택한 텍스트를 소문자로 변환합니다.";
+"Capitalize selected text." = "선택한 텍스트의 첫 글자를 대문자로 만듭니다.";
+"Toggle plain Markdown source editing." = "일반 Markdown 소스 편집을 켜거나 끕니다.";
+"Dim surrounding text and focus the active line." = "주변 텍스트를 흐리게 하고 현재 줄에 집중합니다.";
+"Keep the insertion point vertically centered while typing." = "입력하는 동안 삽입 지점을 수직 가운데에 유지합니다.";
+"Toggle the active line highlight." = "현재 줄 강조를 켜거나 끕니다.";
+"Toggle line numbers inside code blocks." = "코드 블록 내의 줄 번호를 켜거나 끕니다.";
+"Toggle wrapping for long code block lines." = "긴 코드 블록 줄의 줄 바꿈을 켜거나 끕니다.";
+"Show or hide the document outline sidebar." = "도큐멘트 개요 사이드바를 표시하거나 가립니다.";
+"Center the writing column in the editor window." = "편집기 윈도우에서 쓰기 단을 가운데에 정렬합니다.";
+"Show or hide the status bar (save state, word and character counts, reading time, and file path)." = "상태 막대(저장 상태, 단어 수 및 글자 수, 읽는 시간, 파일 경로)를 표시하거나 가립니다.";
+"Type curly quotes and en dashes automatically (skipped in code)." = "곡선 따옴표와 엔 대시를 자동으로 입력합니다(코드에서는 건너뜀).";
+"Start writing in Markdown…" = "Markdown으로 작성을 시작하세요…";
+"Line number" = "줄 번호";
+"Toggle an alert callout around the selected paragraphs." = "선택한 단락 주위의 경고 강조 상자를 켜거나 끕니다.";
+"%@ changed on disk while you also have unsaved edits. Hi Markdown will not overwrite either version automatically. Use Save As to keep your local edits, or choose Revert to Saved if you want to discard them and reload the disk version." = "%@이(가) 디스크에서 변경되었고 저장하지 않은 편집도 있습니다. Hi Markdown은 어느 버전도 자동으로 덮어쓰지 않습니다. 로컬 편집을 유지하려면 다른 이름으로 저장을 사용하고, 버리고 디스크 버전을 다시 불러오려면 저장된 버전으로 되돌리기를 선택하세요.";
+"%@ changed on disk since you opened it. Choose Revert to Saved to reload the disk version." = "%@이(가) 열린 뒤 디스크에서 변경되었습니다. 저장된 버전으로 되돌리기를 선택해 디스크 버전을 다시 불러오세요.";
+"%@ was deleted on disk while you also have unsaved edits. Hi Markdown will not recreate or overwrite that path automatically. Use Save As to keep your local edits in a new Markdown file, or choose Revert to Saved to discard them." = "%@이(가) 디스크에서 삭제되었고 저장하지 않은 편집도 있습니다. Hi Markdown은 해당 경로를 자동으로 다시 만들거나 덮어쓰지 않습니다. 로컬 편집을 새 Markdown 파일로 유지하려면 다른 이름으로 저장을 사용하고, 버리려면 저장된 버전으로 되돌리기를 선택하세요.";
+"%@ was deleted on disk since you opened it. Hi Markdown will not recreate that path automatically. Choose Revert to Saved to close the missing disk version, or use Save As if you want to keep a new copy." = "%@이(가) 열린 뒤 디스크에서 삭제되었습니다. Hi Markdown은 해당 경로를 자동으로 다시 만들지 않습니다. 누락된 디스크 버전을 닫으려면 저장된 버전으로 되돌리기를 선택하고, 새 복사본을 유지하려면 다른 이름으로 저장을 사용하세요.";
+
+/* Command help descriptions */
+"Export the current document as HTML." = "현재 문서를 HTML로 내보냅니다.";
+"Export the semantic HTML body without the theme stylesheet." = "테마 스타일시트 없이 의미론적 HTML 본문을 내보냅니다.";
+"Export the current document as PDF." = "현재 문서를 PDF로 내보냅니다.";
+"Export the current document as RTF." = "현재 문서를 RTF로 내보냅니다.";
+"Export the current document as a Word (.docx) file." = "현재 문서를 Word(.docx) 파일로 내보냅니다.";
+"Export the current document as a PNG image." = "현재 문서를 PNG 이미지로 내보냅니다.";
+"Export the current document as an EPUB e-book." = "현재 문서를 EPUB 전자책으로 내보냅니다.";
+"Insert a Markdown table row above the current row." = "현재 행 위에 Markdown 표 행을 삽입합니다.";
+"Insert a Markdown table row below the current row." = "현재 행 아래에 Markdown 표 행을 삽입합니다.";
+"Insert a Markdown table column to the left." = "왼쪽에 Markdown 표 열을 삽입합니다.";
+"Insert a Markdown table column to the right." = "오른쪽에 Markdown 표 열을 삽입합니다.";
+"Delete the current Markdown table row." = "현재 Markdown 표 행을 삭제합니다.";
+"Delete the current Markdown table column." = "현재 Markdown 표 열을 삭제합니다.";
+"Swap the current Markdown table row with the one above it." = "현재 Markdown 표 행을 위 행과 바꿉니다.";
+"Swap the current Markdown table row with the one below it." = "현재 Markdown 표 행을 아래 행과 바꿉니다.";
+"Swap the current Markdown table column with the one to its left." = "현재 Markdown 표 열을 왼쪽 열과 바꿉니다.";
+"Swap the current Markdown table column with the one to its right." = "현재 Markdown 표 열을 오른쪽 열과 바꿉니다.";
+"Left-align the current Markdown table column." = "현재 Markdown 표 열을 왼쪽 정렬합니다.";
+"Center-align the current Markdown table column." = "현재 Markdown 표 열을 가운데 정렬합니다.";
+"Right-align the current Markdown table column." = "현재 Markdown 표 열을 오른쪽 정렬합니다.";
+"Remove alignment from the current Markdown table column." = "현재 Markdown 표 열의 정렬을 제거합니다.";
+"Wrap the selection in `$…$` LaTeX inline math delimiters." = "선택 영역을 `$…$` LaTeX 인라인 수식 구분자로 감쌉니다.";
+"Insert a `$$…$$` LaTeX display-math block around the selection." = "선택 영역 주위에 `$$…$$` LaTeX 표시 수식 블록을 삽입합니다.";
+"Wrap the selection in `[[…]]` wikilink brackets." = "선택 영역을 `[[…]]` 위키링크 괄호로 감쌉니다.";
+"Wrap the selection in an HTML comment to hide it without deleting." = "삭제하지 않고 숨기도록 선택 영역을 HTML 주석으로 감쌉니다.";
+"Reformat the current Markdown table so its columns and borders align." = "현재 Markdown 표를 다시 서식 지정하여 열과 테두리를 맞춥니다.";
+"Sort the table's data rows by the current column, ascending." = "표의 데이터 행을 현재 열 기준 오름차순으로 정렬합니다.";
+"Sort the table's data rows by the current column, descending." = "표의 데이터 행을 현재 열 기준 내림차순으로 정렬합니다.";
+"There are no recent Markdown documents to open." = "열 수 있는 최근 Markdown 문서가 없습니다.";
+"Clear the recent document history." = "최근 문서 기록을 지웁니다.";
+"Default Language" = "기본 언어";
+"No Default" = "기본값 없음";
+"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "도구 막대, 컨텍스트 메뉴 또는 포맷 메뉴에서 삽입한 코드 블록에 사용됩니다.";
+"Refresh Math Preview" = "수식 미리보기 새로 고침";
+"Refresh rendered math and diagram previews in the current document." = "현재 문서의 렌더링된 수식 및 다이어그램 미리보기를 새로 고칩니다.";
+
+"Math source" = "수식 소스";
+"Save All" = "모두 저장";
+"Save every open Markdown document." = "열려 있는 모든 Markdown 도큐멘트를 저장합니다.";
+
+"Export using the current theme" = "현재 테마를 사용하여 내보내기";
+"HTML and PDF export use the editor's theme colors. Turn off for a neutral light page (e.g. for printing)." = "HTML 및 PDF 내보내기는 편집기 테마 색상을 사용합니다. 중립적인 밝은 페이지(예: 인쇄용)를 원하면 끄세요.";
+"Plain (no language)" = "일반 (언어 없음)";
+"Images" = "이미지";
+"When inserting an image" = "이미지를 삽입할 때";
+"Copy to the assets folder" = "assets 폴더에 복사";
+"Copy next to the document" = "문서 옆에 복사";
+"Reference the file in place" = "파일을 제자리에서 참조";
+"Embed inline as base64" = "base64로 인라인 삽입";
+"Auto-pair brackets, quotes, and Markdown delimiters" = "괄호, 따옴표, Markdown 구분자 자동 짝 맞추기";
+"Suggest emoji while typing :shortcodes" = ":shortcode 입력 시 이모지 제안";
+"Quit when the last window is closed" = "마지막 창을 닫으면 종료";
+"Reveal exported file in Finder" = "내보낸 파일을 Finder에서 표시";
+"Zoom with pinch or ⌘-scroll" = "핀치 또는 ⌘ 스크롤로 확대/축소";
+"Reveal heading and list markup on the focused line" = "포커스된 줄에서 제목·목록 마크업 표시";
+"Toggle Task Checkbox" = "작업 체크박스 전환";
+"Check or uncheck the task item on the current line." = "현재 줄의 작업 항목을 체크하거나 해제합니다.";
+"Searching…" = "검색 중…";
+"Full Width" = "전체 너비";
+"Use full editor width" = "편집기 전체 너비 사용";
+"Use the full editor width while keeping comfortable page margins." = "편안한 페이지 여백을 유지하면서 편집기 전체 너비를 사용합니다.";
+"Default export folder" = "기본 내보내기 폴더";
+"Document folder" = "문서 폴더";
+"Ask every time" = "매번 묻기";
+"Edit table cell" = "표 셀 편집";
+
+/* Default folder for new (untitled) files */
+"Default folder for new files" = "새 파일의 기본 폴더";
+"New documents are first saved here. Leave it on Automatic to keep them in the app's managed location until you save them yourself." = "새 문서는 먼저 여기에 저장됩니다. '자동'으로 두면 직접 저장할 때까지 앱이 관리하는 위치에 보관됩니다.";
+"Choose…" = "선택…";
+"Use Default" = "기본값 사용";
+"Automatic" = "자동";
+"Choose a folder for new files" = "새 파일을 위한 폴더 선택";
+"Choose" = "선택";
+"Could not use that folder" = "해당 폴더를 사용할 수 없습니다";
+"Load remote images" = "원격 이미지 불러오기";
+"Fetches images at http and https addresses so they display inline. Each fetch contacts the image's host, which can reveal your IP address and that you opened the document." = "http 및 https 주소의 이미지를 가져와 인라인으로 표시합니다. 가져올 때마다 이미지 호스트에 연결되므로 IP 주소와 이 문서를 열었다는 사실이 노출될 수 있습니다.";
+"Previous Tab" = "이전 탭";
+"Next Tab" = "다음 탭";
+"Activate the previous open document tab (wraps to the last)." = "열려 있는 이전 문서 탭을 활성화합니다(마지막 탭으로 순환됩니다).";
+"Activate the next open document tab (wraps to the first)." = "열려 있는 다음 문서 탭을 활성화합니다(첫 번째 탭으로 순환됩니다).";
+"Open the Markdown link at the insertion point." = "삽입 지점에 있는 Markdown 링크를 엽니다.";
+"Press Escape to close." = "닫으려면 Esc 키를 누르십시오.";
+"Prefer em dashes over en dashes" = "엔 대시보다 엠 대시 선호";
+
+"Could not create a file in “%@”." = "“%@”에 파일을 생성할 수 없습니다.";
+"Could not create a folder in “%@”." = "“%@”에 폴더를 생성할 수 없습니다.";
+"Could not rename “%@”." = "“%@”의 이름을 변경할 수 없습니다.";
+"Could not duplicate “%@”." = "“%@”을(를) 복제할 수 없습니다.";
+"Could not move “%@” to the Trash." = "“%@”을(를) 휴지통으로 이동할 수 없습니다.";
+"Toggle Task Completion" = "할 일 완료 전환";
+"Task checkbox" = "할 일 체크박스";
+"Insert Link" = "링크 삽입";
+"Inline Code" = "인라인 코드";
+"Find" = "찾기";
+"Body Text" = "본문";
+"Heading %d" = "제목 %d";
+"Language" = "언어";
+"A file named “%@” already exists." = "“%@”이라는 이름의 파일이 이미 있습니다.";
+"The name can’t be empty or contain a slash." = "이름은 비워 둘 수 없으며 슬래시를 포함할 수 없습니다.";
+"Click to rename" = "클릭하여 이름 변경";

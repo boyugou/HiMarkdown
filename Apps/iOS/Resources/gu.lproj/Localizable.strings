@@ -1,0 +1,86 @@
+/* Hi Markdown iOS UI strings. Generated alongside the macOS catalog;
+   shared keys reuse its translations. */
+
+"Bold" = "બોલ્ડ";
+"Bulleted List" = "બુલ્ડ સૂચિ";
+"Code" = "કોડ";
+"Couldn't export the document" = "દસ્તાવેજ નિકાસ કરી શકાયો નથી";
+"Couldn't open the document" = "દસ્તાવેજ ખોલી શકાયો નથી";
+"Couldn't save the document" = "દસ્તાવેજ સાચવી શકાયો નથી";
+"Export" = "નિકાસ કરો";
+"Find & Replace…" = "શોધો અને બદલો…";
+"Heading" = "મથાળું";
+"Hide Keyboard" = "કીબોર્ડ છુપાવો";
+"Italic" = "ઇટૅલિક";
+"Larger Text" = "મોટું ટેક્સ્ટ";
+"Link" = "લિંક";
+"Numbered List" = "ક્રમ-ક્રમ સૂચિ";
+"OK" = "ઠીક";
+"Prefer Em Dashes" = "લાંબા ડૅશ પસંદ કરો";
+"Quote" = "અવતરણ";
+"Redo" = "ફરી કરો";
+"Reset Text Size" = "ટેક્સ્ટનું કદ રીસેટ કરો";
+"Share" = "શેર કરો";
+"Share as HTML" = "HTML તરીકે શેર કરો";
+"Share as PDF" = "PDF તરીકે શેર કરો";
+"Smaller Text" = "નાનું ટેક્સ્ટ";
+"Strikethrough" = "સ્ટ્રાઇકથ્રૂ";
+"Task List" = "કાર્ય સૂચિ";
+"Text Size" = "ટેક્સ્ટનું કદ";
+"Undo" = "પૂર્વવત્ કરો";
+"Your latest edits may not be persisted. Check iCloud or device storage." = "તમારા તાજેતરના ફેરફારો સચવાયા ન હોઈ શકે. iCloud અથવા ઉપકરણ સ્ટોરેજ તપાસો.";
+"Toggle Task Completion" = "કાર્ય પૂર્ણતા ટૉગલ કરો";
+"Insert Link" = "લિંક દાખલ કરો";
+"Inline Code" = "ઇનલાઇન કોડ";
+"Blockquote" = "અવતરણ બ્લોક";
+"Find" = "શોધો";
+"Body Text" = "મુખ્ય લખાણ";
+"Heading %d" = "મથાળું %d";
+
+/* Ported from the macOS theme catalog. */
+"Theme" = "થીમ";
+"Text" = "ટેક્સ્ટ";
+"System" = "સિસ્ટમ";
+"Daylight" = "લાઇટ";
+"Midnight" = "ડાર્ક";
+"Sepia" = "સેપિયા";
+"Solstice Light" = "Solstice લાઇટ";
+"Solstice Dark" = "Solstice ડાર્ક";
+"High Contrast" = "ઊંચો વિરોધાભાસ";
+
+/* Reader settings sheet. */
+"Settings" = "સેટિંગ્સ";
+"Settings…" = "સેટિંગ્સ…";
+"Done" = "થઈ ગયું";
+"Editing" = "સંપાદન";
+"About" = "વિશે";
+"Version" = "આવૃત્તિ";
+"System follows your device's light or dark setting. Other themes set their own colors." = "“સિસ્ટમ” થીમ તમારા ઉપકરણના લાઇટ કે ડાર્ક સેટિંગને અનુસરે છે. અન્ય થીમ પોતાના રંગ સેટ કરે છે.";
+"Convert a typed double hyphen toward an em dash." = "ટાઇપ કરેલા બે હાઇફનને લાંબા ડૅશમાં રૂપાંતરિત કરે છે.";
+
+"Share as EPUB" = "EPUB તરીકે શેર કરો";
+"Highlight" = "હાઇલાઇટ";
+"Inline Math" = "ઇનલાઇન ગણિત";
+"Increase Indent" = "ઇન્ડૅન્ટ વધારો";
+"Decrease Indent" = "ઇન્ડૅન્ટ ઘટાડો";
+"Code Block" = "કોડ બ્લૉક";
+"Math Block" = "ગણિત બ્લૉક";
+"Clear Formatting" = "ફૉર્મૅટિંગ સાફ કરો";
+"Code block" = "કોડ બ્લોક";
+"%@ code block" = "%@ કોડ બ્લોક";
+"Mermaid diagram" = "Mermaid આકૃતિ";
+"Math formula" = "ગાણિતિક સૂત્ર";
+"Table, %1$d rows, %2$d columns" = "કોષ્ટક, %1$d હરોળ, %2$d કૉલમ";
+"Row %d" = "હરોળ %d";
+"empty" = "ખાલી";
+"Start writing in Markdown…" = "Markdown માં લખવાની શરૂઆત કરો…";
+"Thematic Break" = "વિષયગત વિભાજક";
+"Toggle Comment" = "ટિપ્પણ ટૉગલ કરો";
+"Select" = "પસંદ કરો";
+"Move" = "ખસેડો";
+"No items selected" = "કોઈ આઇટમ પસંદ કરેલ નથી";
+"%d items selected" = "%d આઇટમ પસંદ કરેલ";
+"Delete %d items?" = "%d આઇટમ ડિલીટ કરીએ?";
+"Deleted %d items" = "%d આઇટમ ડિલીટ થઈ";
+"Some items could not be deleted." = "કેટલીક આઇટમ ડિલીટ કરી શકાઈ નથી.";
+"Copy as Plain Text" = "સાદા ટેક્સ્ટ તરીકે નકલ કરો";

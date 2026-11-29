@@ -1,0 +1,123 @@
+import SwiftUI
+
+extension ContentView {
+    func openDocument() {
+        guard let url = openDocumentPanelPresenter.selectedURL() else {
+            return
+        }
+
+        openDocument(at: url)
+    }
+
+    func openDocument(at url: URL) {
+        let result = documentOpenController.open(url)
+        if let openedDocument = result.document {
+            // Open in a new tab (or focus the existing one if the same file is
+            // already open). The workspace replaces its lone empty default
+            // when the user opens their first file from the welcome state.
+            workspace.addOrActivate(openedDocument)
+            autoShowSidebarIfMultipleDocuments()
+            documentSessionState.markEnteredEditor()
+            externalChangeWarningState.clear()
+        }
+        if let alert = result.alert {
+            alertState.present(alert)
+        }
+    }
+
+    /// Closes the tab at the given index. When the tab has unsaved changes the
+    /// user is asked whether to save, discard, or cancel — same prompt the
+    /// app uses elsewhere — so closing never silently drops edits.
+    func closeDocument(at index: Int) {
+        guard workspace.documents.indices.contains(index) else { return }
+        let target = workspace.documents[index]
+        // Closing a BACKGROUND tab returns to the tab the user was on,
+        // whatever the prompt outcome; closing the active tab falls to a
+        // neighbor (workspace.close's index adjustment).
+        let previousActiveID = workspace.activeIndex != index
+            ? workspace.documents[workspace.activeIndex].sessionID
+            : nil
+
+        if target.isDirty || target.isAutosavedUntitled {
+            workspace.setActive(id: target.sessionID)
+            let allowed = documentReplacementController.canReplace(target)
+            // On cancel, restore focus. When "Save" was chosen canReplace
+            // already cleaned the doc, so the close below removes it.
+            if !allowed {
+                if let previousActiveID { workspace.setActive(id: previousActiveID) }
+                return
+            }
+        }
+
+        let closingDocument = workspace.documents[index]
+        workspace.close(at: index, recordForReopen: shouldRecordClosedDocumentForReopen(closingDocument))
+        if let previousActiveID {
+            workspace.setActive(id: previousActiveID)
+        }
+    }
+
+    func reopenLastClosedDocument() {
+        guard workspace.reopenLastClosed() else { return }
+        documentSessionState.markEnteredEditor()
+        autoShowSidebarIfMultipleDocuments()
+        externalChangeWarningState.clear()
+    }
+
+    private func shouldRecordClosedDocumentForReopen(_ document: MarkdownDocument) -> Bool {
+        document.fileURL != nil && !document.isDirty && !document.isAutosavedUntitled
+    }
+
+    func saveDocument() {
+        _ = saveCurrentDocument()
+    }
+
+    @discardableResult
+    func saveCurrentDocument() -> Bool {
+        switch DocumentSaveDestinationPolicy().destination(for: document) {
+        case .saveAs:
+            return saveDocumentAs()
+        case .save(let url):
+            let previousDocument = document
+            let result = documentSaveController.save(&document, to: url)
+            if result.didSave {
+                finishSuccessfulSave(previousDocument: previousDocument)
+                return true
+            }
+
+            alertState.present(result.alert)
+            return false
+        }
+    }
+
+    @discardableResult
+    func saveDocumentAs() -> Bool {
+        guard let selectedURL = saveDocumentPanelPresenter.selectedURL(for: document) else {
+            return false
+        }
+
+        let previousDocument = document
+        let result = documentSaveAsController.saveAs(&document, selectedURL: selectedURL)
+        if result.didSave {
+            finishSuccessfulSave(previousDocument: previousDocument)
+            return true
+        }
+
+        alertState.present(result.alert)
+        return false
+    }
+
+    func finishSuccessfulSave(previousDocument: MarkdownDocument) {
+        externalChangeWarningState.clear()
+        // Drop the debounced dirty snapshot BEFORE clearing the draft: for a
+        // Save All background tab no onChange re-queue follows, so a later
+        // flush would re-write the just-cleared draft and restore a phantom
+        // "Recovered" tab at next launch.
+        recoveryDraftScheduler.cancelPendingPersistence(for: previousDocument.sessionID)
+        if let alert = savedDocumentCleanupController.cleanupAfterSuccessfulSave(previousDocument: previousDocument) {
+            alertState.present(alert)
+        }
+        // A save may have created a new file inside the browsed folder; rebuild
+        // the tree so it appears (no-op when no folder is open).
+        refreshWorkspaceFolder()
+    }
+}

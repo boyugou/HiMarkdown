@@ -1,0 +1,253 @@
+import PlatformKit
+import MarkdownCore
+
+public extension MarkdownAttributeRenderer {
+    /// Renders the header + data rows (the separator row at index 1 is dropped)
+    /// to a grid image styled for the current code/appearance theme. When
+    /// `isHeaderless`, the synthesized empty header (`cells[0]`) is dropped too:
+    /// the grid draws data rows only, with no header band.
+    func tableGridImage(cells: [[String]], alignments: [MarkdownColumnAlignment], contentWidth: CGFloat = 660, isHeaderless: Bool = false) -> PlatformImage? {
+        tableGridRaster(cells: cells, alignments: alignments, contentWidth: contentWidth, isHeaderless: isHeaderless)?.image
+    }
+
+    internal func tableGridRaster(cells: [[String]], alignments: [MarkdownColumnAlignment], contentWidth: CGFloat,
+                                  isHeaderless: Bool) -> (image: PlatformImage, layout: MarkdownTableGridLayout)? {
+        guard cells.count >= 2, MarkdownTableGridLayout.canFitRows(cells.count - (isHeaderless ? 2 : 1)) else { return nil }
+        let cacheKey = MarkdownTableGridImageCache.Key(cells: cells, alignments: alignments, contentWidth: contentWidth, scaleMultiplier: settings.imageRasterScaleMultiplier, isHeaderless: isHeaderless)
+        if let cached = tableGridImageCache.raster(for: cacheKey), let layout = cached.layout {
+            // Nearby widths can share a bitmap, but a different wrap width can
+            // cross the raster's size cap. Check that exact width before reuse.
+            guard cached.width == cacheKey.rasterWidth ||
+                    canRenderTableGrid(cells: cells, alignments: alignments, contentWidth: contentWidth, isHeaderless: isHeaderless)
+            else { return nil }
+            return (cached.image, layout)
+        }
+
+        let sourceRows = isHeaderless ? Array(cells.dropFirst(2)) : [cells[0]] + cells.dropFirst(2)
+        guard !sourceRows.isEmpty else { return nil }
+        // A normal grid's rasterizer checks the geometry as it lays out the
+        // cells. Keep the cheap text-size gate for math, which can otherwise
+        // typeset many expressions only to discover the table is too large.
+        if syntaxOptions.inlineMath, sourceRows.contains(where: { row in row.contains { $0.utf8.contains(UInt8(ascii: "$")) } }),
+           !canRenderTableGrid(cells: cells, alignments: alignments, contentWidth: contentWidth, isHeaderless: isHeaderless) {
+            return nil
+        }
+        let rows = sourceRows.enumerated().map { rowIndex, row in
+            row.map { styledTableCell($0, isHeader: !isHeaderless && rowIndex == 0, renderMath: true) }
+        }
+        let style = MarkdownTableImageRenderer.Style(
+            gridColor: tableGridLineColor(),
+            headerFill: tableHeaderFillColor(),
+            zebraFill: tableZebraFillColor()
+        )
+        // Raster at the caller's exact requested width (the cache key buckets
+        // only for reuse) and at the captured backing scale, so the image draws
+        // 1:1 at its native point size with no resample. `contentWidth` is the
+        // text column the table sits in; a table narrower than the column
+        // expands its columns to fill it. A wider-than-column table is scaled to
+        // fit when drawn (blockImageDrawSize caps at the image's own width).
+        guard let raster = MarkdownTableImageRenderer.raster(
+            rows: rows,
+            alignments: alignments,
+            style: style,
+            targetWidth: cacheKey.rasterWidth,
+            scale: cacheKey.scale,
+            hasHeader: !isHeaderless
+        ) else {
+            return nil
+        }
+        tableGridImageCache.insert(raster.image, for: cacheKey, layout: raster.layout)
+        return raster
+    }
+
+    /// Whether the table's rows can be laid out into a grid image at all (its
+    /// measured geometry is within `MarkdownTableGridLayout`'s size cap). A
+    /// table that fails this check is left as editable pipe source rather than
+    /// concealed, so it never collapses to a blank void under a missing image.
+    ///
+    /// This measures the same styled rows `tableGridImage` rasterizes, so the
+    /// two agree, but it stops at layout (no offscreen raster), keeping the
+    /// coverage decision cheap enough to run for every concealed table.
+    func canRenderTableGrid(cells: [[String]], alignments: [MarkdownColumnAlignment], contentWidth: CGFloat, isHeaderless: Bool = false) -> Bool {
+        guard cells.count >= 2, MarkdownTableGridLayout.canFitRows(cells.count - (isHeaderless ? 2 : 1)) else { return false }
+        let sourceRows = isHeaderless ? Array(cells.dropFirst(2)) : [cells[0]] + cells.dropFirst(2)
+        guard !sourceRows.isEmpty else { return false }
+        // Cheap pass: measure with math as code-text. Comfortably under the
+        // 5000pt cap, typeset math (which only adds a little width/height) can't
+        // flip the decision, so this is the answer for the common small table.
+        let textRows = sourceRows.enumerated().map { rowIndex, row in
+            row.map { styledTableCell($0, isHeader: !isHeaderless && rowIndex == 0) }
+        }
+        guard let layout = MarkdownTableGridLayout.measure(rows: textRows, targetWidth: contentWidth) else {
+            return false
+        }
+        guard layout.totalWidth > 3800 || layout.totalHeight > 3800 else { return true }
+        // Near the cap: re-measure with math typeset so the gate agrees with the
+        // raster (which renders math), avoiding a "passed the gate but the image
+        // is nil → blank void" mismatch for a near-cap table with wide/tall math.
+        let mathRows = sourceRows.enumerated().map { rowIndex, row in
+            row.map { styledTableCell($0, isHeader: !isHeaderless && rowIndex == 0, renderMath: true) }
+        }
+        return MarkdownTableGridLayout.measure(rows: mathRows, targetWidth: contentWidth) != nil
+    }
+
+    /// Lays out one table cell's text with its inline markdown rendered (bold,
+    /// italic, code, strikethrough, links, highlight, inline math, sub/superscript,
+    /// underline) and those constructs' markup delimiters collapsed to near-zero
+    /// width, so a cell reads as formatted content rather than raw `**…**`. A span
+    /// kind the grid does not style keeps its delimiters visible rather than
+    /// silently dropping them, so e.g. an unsupported construct shows its literal
+    /// source instead of misleading bare text. Uses inline-only parsing so cell
+    /// text is never mis-read as a block (a `- x` or `# x` cell stays literal).
+    /// `renderMath` typesets `$…$` cells to an inline math image (matching how the
+    /// main editor conceals inline math), used by the raster and hit-test paths so
+    /// the drawn grid and click geometry agree. The cheap cap-check measure leaves
+    /// it off (default): typesetting every table's math on every render would be
+    /// wasteful, and a near-cap table's math width can't realistically flip the
+    /// generous size cap.
+    func styledTableCell(_ sourceText: String, isHeader: Bool, renderMath: Bool = false) -> NSAttributedString {
+        // Render the cell with its `\|` / `\\` escapes resolved so the grid shows
+        // a literal `|` rather than the source backslash. Inline parsing then runs
+        // over the same display text the in-place editor presents.
+        let text = MarkdownTableModel.displayText(forSourceCell: sourceText)
+        let size = CGFloat(settings.bodyFontSize)
+        let baseFont = bodyFont(ofSize: size, weight: isHeader ? .semibold : .regular)
+        // Use the theme palette's concrete colors, not dynamic system colors:
+        // the grid image is rasterized offscreen against the system appearance,
+        // so a forced-light theme on a dark system (or vice versa) would
+        // otherwise draw the wrong-contrast text and vanish.
+        let result = NSMutableAttributedString(
+            string: text,
+            attributes: [.font: baseFont, .foregroundColor: settings.palette.color(.text)]
+        )
+        let length = (text as NSString).length
+        func inBounds(_ r: NSRange) -> Bool { r.location != NSNotFound && r.length > 0 && NSMaxRange(r) <= length }
+
+        let smallSize = max(1, size - 3)
+        // Inline-math spans to replace with a typeset image after styling. Held
+        // until the styling pass completes, then spliced back-to-front so each
+        // replacement leaves the earlier (lower-location) ranges valid.
+        var replacements: [(range: NSRange, value: NSAttributedString)] = []
+        for span in parser.parseInlineSpans(text) {
+            if span.kind == .hardLineBreak, inBounds(span.sourceRange),
+               (text as NSString).character(at: span.sourceRange.location) == 0x3C {
+                let attributes = result.attributes(at: span.sourceRange.location, effectiveRange: nil)
+                replacements.append((span.sourceRange, NSAttributedString(string: "\n", attributes: attributes)))
+                continue
+            }
+            let content = span.contentRange
+            // Only conceal the markup delimiters for span kinds the grid styles;
+            // an unstyled kind keeps its delimiters so the cell shows literal
+            // source rather than bare, misleading text (e.g. `$x^2$` not `x^2`).
+            var styled = true
+            if inBounds(content) {
+                switch span.kind {
+                case .strong, .strongEmphasis:
+                    applyFontTrait(.bold, in: result, range: content)
+                    if case .strongEmphasis = span.kind {
+                        applyFontTrait(.italic, in: result, range: content)
+                    }
+                case .emphasis:
+                    applyFontTrait(.italic, in: result, range: content)
+                case .code:
+                    result.addAttribute(.font, value: codeFont(ofSize: size - 1.5), range: content)
+                case .strikethrough:
+                    result.addAttribute(.strikethroughStyle, value: NSUnderlineStyle.single.rawValue, range: content)
+                case .link, .image:
+                    result.addAttribute(.foregroundColor, value: settings.palette.color(.link), range: content)
+                case .highlight:
+                    result.addAttributes([.backgroundColor: highlightBackgroundColor()], range: content)
+                case .inlineMath:
+                    if renderMath, syntaxOptions.inlineMath, inBounds(span.sourceRange),
+                       let image = inlineMathCellImage(latexRange: content, in: text) {
+                        replacements.append((span.sourceRange, image))
+                        continue // the whole `$…$` range is replaced; nothing to conceal
+                    }
+                    result.addAttributes([
+                        .font: codeFont(ofSize: size - 1.5),
+                        .foregroundColor: settings.palette.color(.codeText)
+                    ], range: content)
+                case .subscriptText:
+                    result.addAttributes([.font: bodyFont(ofSize: smallSize, weight: isHeader ? .semibold : .regular), .baselineOffset: -3], range: content)
+                case .superscriptText:
+                    result.addAttributes([.font: bodyFont(ofSize: smallSize, weight: isHeader ? .semibold : .regular), .baselineOffset: 4], range: content)
+                case .escape:
+                    // Pipe escapes were resolved by the table model already.
+                    styled = (text as NSString).character(at: content.location) != 0x7C
+                case .htmlUnderline:
+                    result.addAttribute(.underlineStyle, value: NSUnderlineStyle.single.rawValue, range: content)
+                default:
+                    styled = false
+                }
+            } else {
+                styled = false
+            }
+            guard styled else { continue }
+            for markup in [span.openingMarkupRange, span.closingMarkupRange] where inBounds(markup) {
+                result.addAttributes([.font: PlatformFont.systemFont(ofSize: 0.1), .foregroundColor: PlatformColor.clear], range: markup)
+            }
+        }
+        for replacement in replacements.sorted(by: { $0.range.location > $1.range.location })
+        where NSMaxRange(replacement.range) <= result.length {
+            result.replaceCharacters(in: replacement.range, with: replacement.value)
+        }
+        return result
+    }
+
+    /// A one-character attributed string carrying the typeset inline-math image
+    /// for `$…$`, or nil when the expression can't be rendered (off main thread,
+    /// or MathJax produced no image). The cell raster draws this attachment
+    /// offscreen — a real `NSTextAttachment` is safe here because this is a
+    /// standalone `draw(with:)`, not the live TextKit 2 storage.
+    private func inlineMathCellImage(latexRange: NSRange, in text: String) -> NSAttributedString? {
+        let latex = (text as NSString).substring(with: latexRange)
+        guard !latex.isEmpty else { return nil }
+        let attachment = MarkdownInlineMathAttachment(
+            latex: latex,
+            pointSize: CGFloat(settings.bodyFontSize),
+            color: settings.palette.color(.text)
+        )
+        guard attachment.image != nil else { return nil }
+        return NSAttributedString(attachment: attachment)
+    }
+
+    func blockImageDrawSize(image: PlatformImage, maxWidth: CGFloat) -> CGSize {
+        // Respect `maxWidth` as a hard cap so a block (table / math / image) in a
+        // column narrower than 120pt scales DOWN to fit instead of overflowing
+        // and clipping; only guard against a zero/negative width. The scale is
+        // capped at 1, so a small image is never upscaled.
+        let available = max(1, maxWidth)
+        let scale = min(1, available / max(1, image.size.width))
+        return CGSize(width: ceil(image.size.width * scale), height: ceil(image.size.height * scale))
+    }
+
+    private func applyFontTrait(
+        _ traits: PlatformFontTraits,
+        in attributed: NSMutableAttributedString,
+        range: NSRange
+    ) {
+        attributed.enumerateAttribute(.font, in: range) { value, subRange, _ in
+            let font = (value as? PlatformFont) ?? bodyFont(ofSize: CGFloat(settings.bodyFontSize))
+            attributed.addAttribute(.font, value: font.applying(traits), range: subRange)
+        }
+    }
+
+    // Concrete palette-derived colors (not appearance-dynamic): the grid image
+    // is rasterized offscreen against the system appearance, so dynamic colors
+    // would resolve to the wrong side for a forced-light/dark theme.
+    func tableGridLineColor() -> PlatformColor {
+        settings.palette.color(.secondaryText).withAlphaComponent(0.3)
+    }
+
+    private func tableHeaderFillColor() -> PlatformColor {
+        // The code surface reads as a subtle header shade in every theme
+        // (light grey on Daylight, dark on Midnight).
+        settings.palette.color(.codeBackground)
+    }
+
+    private func tableZebraFillColor() -> PlatformColor {
+        // A fainter version of the header shade, so alternating body rows read
+        // as a gentle stripe rather than competing with the header band.
+        settings.palette.color(.codeBackground).withAlphaComponent(0.45)
+    }
+}

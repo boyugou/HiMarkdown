@@ -1,0 +1,80 @@
+import AppKit
+
+extension MarkdownTextView {
+    /// Shows the contextual table toolbar floating just above the table the
+    /// caret is in, or hides it when the caret leaves every table. Called on
+    /// selection and text changes. The toolbar is a text-view subview, so it
+    /// scrolls with the document.
+    func updateTableToolbar() {
+        guard let layoutManager, let textContainer,
+              let tableRange = activeTableRange,
+              let tableRect = activeTableScreenRect(for: tableRange, layoutManager: layoutManager, textContainer: textContainer) else {
+            tableToolbar?.isHidden = true
+            markdownContainer?.updateTableContextAvailability(false)
+            return
+        }
+        markdownContainer?.updateTableContextAvailability(true)
+
+        let toolbar = installedTableToolbar()
+        let width = toolbar.fittingWidth()
+        let height: CGFloat = 28
+        // Right-aligned to the table's right edge, sitting just above its top.
+        // `tableRect` is the real grid/source rect (not the carrier glyph's
+        // oversized clear-font bounding rect, which ballooned and made the strip
+        // appear detached) so the toolbar tracks the actual table. Source mode
+        // reserves a gap above the first row (reserveActiveTableToolbarSpace).
+        // Clamp into the text inset so it never hides under the title bar.
+        let columnRight = textContainerOrigin.x + textContainer.size.width
+        let tableRight = min(tableRect.maxX, columnRight)
+        let x = max(textContainerOrigin.x, tableRight - width)
+        // Prefer sitting just above the table. When there isn't room above it (a
+        // table at the very top of the document), drop the strip just inside the
+        // grid's top-right corner instead of clamping it over the block above or
+        // under the title bar.
+        let aboveY = tableRect.minY - height - 4
+        let y = aboveY >= textContainerOrigin.y ? aboveY : tableRect.minY + 4
+        toolbar.frame = NSRect(x: x, y: y, width: width, height: height)
+        toolbar.isHidden = false
+    }
+
+    /// The block-start location of the table the toolbar should attach to: the
+    /// cell currently being edited in the rendered grid, or the table the caret
+    /// is inside. Nil when neither applies.
+    private var activeTableRange: NSRange? {
+        if let context = activeTableCellField?.editContext {
+            return markdownContainer?.tableContextRange(at: context.carrierLocation)
+        }
+        let caret = selectedRange().location
+        guard caret != NSNotFound else {
+            return nil
+        }
+        return markdownContainer?.tableContextRange(at: caret)
+    }
+
+    /// The on-screen rect of the active table — the drawn grid rect when the
+    /// table is concealed as an image, otherwise the laid-out source-block rect.
+    /// Using the grid draw rect avoids anchoring to the carrier glyph's oversized
+    /// clear font, whose bounding rect overflows the real grid.
+    private func activeTableScreenRect(
+        for tableRange: NSRange,
+        layoutManager: NSLayoutManager,
+        textContainer: NSTextContainer
+    ) -> NSRect? {
+        if let grid = blockImageGlyphDrawRect(forCarrierAt: tableRange.location) {
+            return grid.rect
+        }
+        guard let glyphRange = renderableGlyphRange(forCharacterRange: tableRange) else { return nil }
+        var rect = layoutManager.boundingRect(forGlyphRange: glyphRange, in: textContainer)
+        rect.origin.x += textContainerOrigin.x
+        rect.origin.y += textContainerOrigin.y
+        return rect
+    }
+
+    private func installedTableToolbar() -> MarkdownTableToolbar {
+        if let existing = tableToolbar { return existing }
+        let toolbar = MarkdownTableToolbar(frame: .zero)
+        addSubview(toolbar)
+        tableToolbar = toolbar
+        return toolbar
+    }
+}

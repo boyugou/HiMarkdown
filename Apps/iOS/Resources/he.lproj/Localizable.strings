@@ -1,0 +1,86 @@
+/* Hi Markdown iOS UI strings. Generated alongside the macOS catalog;
+   shared keys reuse its translations. */
+
+"Bold" = "מודגש";
+"Bulleted List" = "רשימת תבליטים";
+"Code" = "קוד";
+"Couldn't export the document" = "לא ניתן לייצא את המסמך";
+"Couldn't open the document" = "לא ניתן לפתוח את המסמך";
+"Couldn't save the document" = "לא ניתן לשמור את המסמך";
+"Export" = "ייצוא";
+"Find & Replace…" = "חיפוש והחלפה…";
+"Heading" = "כותרת";
+"Hide Keyboard" = "הסתרת המקלדת";
+"Italic" = "נטוי";
+"Larger Text" = "טקסט גדול יותר";
+"Link" = "קישור";
+"Numbered List" = "רשימה ממוספרת";
+"OK" = "אישור";
+"Prefer Em Dashes" = "העדפת קו מפריד ארוך";
+"Quote" = "ציטוט";
+"Redo" = "ביצוע שוב";
+"Reset Text Size" = "איפוס גודל הטקסט";
+"Share" = "שיתוף";
+"Share as HTML" = "שיתוף כ‑HTML";
+"Share as PDF" = "שיתוף כ‑PDF";
+"Smaller Text" = "טקסט קטן יותר";
+"Strikethrough" = "קו חוצה";
+"Task List" = "רשימת משימות";
+"Text Size" = "גודל הטקסט";
+"Undo" = "ביטול";
+"Your latest edits may not be persisted. Check iCloud or device storage." = "ייתכן שהעריכות האחרונות לא נשמרו. יש לבדוק את iCloud או את אחסון המכשיר.";
+"Toggle Task Completion" = "החלפת מצב השלמת המשימה";
+"Insert Link" = "הוספת קישור";
+"Inline Code" = "קוד בתוך השורה";
+"Blockquote" = "בלוק ציטוט";
+"Find" = "חיפוש";
+"Body Text" = "טקסט רגיל";
+"Heading %d" = "כותרת %d";
+
+/* Ported from the macOS theme catalog. */
+"Theme" = "ערכת נושא";
+"Text" = "טקסט";
+"System" = "מערכת";
+"Daylight" = "בהיר";
+"Midnight" = "כהה";
+"Sepia" = "ספיה";
+"Solstice Light" = "Solstice בהיר";
+"Solstice Dark" = "Solstice כהה";
+"High Contrast" = "ניגודיות גבוהה";
+
+/* Reader settings sheet. */
+"Settings" = "הגדרות";
+"Settings…" = "הגדרות…";
+"Done" = "סיום";
+"Editing" = "עריכה";
+"About" = "אודות";
+"Version" = "גרסה";
+"System follows your device's light or dark setting. Other themes set their own colors." = "ערכת הנושא “מערכת” עוקבת אחר ההגדרה הבהירה או הכהה של המכשיר שלך. ערכות נושא אחרות קובעות צבעים משלהן.";
+"Convert a typed double hyphen toward an em dash." = "ממיר שני מקפים שהוקלדו לקו מפריד ארוך.";
+
+"Share as EPUB" = "שיתוף כ‑EPUB";
+"Highlight" = "הדגשה";
+"Inline Math" = "נוסחה מוטבעת";
+"Increase Indent" = "הגדלת הזחה";
+"Decrease Indent" = "הקטנת הזחה";
+"Code Block" = "בלוק קוד";
+"Math Block" = "בלוק נוסחה";
+"Clear Formatting" = "ניקוי העיצוב";
+"Code block" = "בלוק קוד";
+"%@ code block" = "בלוק קוד %@";
+"Mermaid diagram" = "תרשים Mermaid";
+"Math formula" = "נוסחה מתמטית";
+"Table, %1$d rows, %2$d columns" = "טבלה, %1$d שורות, %2$d עמודות";
+"Row %d" = "שורה %d";
+"empty" = "ריק";
+"Start writing in Markdown…" = "התחל לכתוב ב‑Markdown…";
+"Thematic Break" = "קו מפריד נושאי";
+"Toggle Comment" = "החלפת מצב הערה";
+"Select" = "בחירה";
+"Move" = "העברה";
+"No items selected" = "לא נבחרו פריטים";
+"%d items selected" = "%d פריטים נבחרו";
+"Delete %d items?" = "למחוק %d פריטים?";
+"Deleted %d items" = "%d פריטים נמחקו";
+"Some items could not be deleted." = "לא ניתן היה למחוק חלק מהפריטים.";
+"Copy as Plain Text" = "העתקה כטקסט רגיל";

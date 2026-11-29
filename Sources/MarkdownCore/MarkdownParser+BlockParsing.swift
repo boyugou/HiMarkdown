@@ -1,0 +1,270 @@
+import Foundation
+
+extension MarkdownParser {
+
+    // MARK: - Shared helpers (internal: also used by span parsing)
+
+    func leadingMarkdownIndentLength(in line: String) -> Int {
+        var length = 0
+        for character in line {
+            // U+FEFF (BOM / zero-width no-break space) is treated as whitespace
+            // so a file saved with a UTF-8 BOM still parses its first heading.
+            if character == " " || character == "\t" || character == "\u{FEFF}" {
+                length += 1
+            } else {
+                break
+            }
+        }
+        return length
+    }
+
+    /// Packs an `NSRange` into a hashable key for exact-match set membership.
+    /// Locations and lengths in a Markdown document fit comfortably in 32 bits.
+    func rangeKey(_ range: NSRange) -> Int64 {
+        (Int64(range.location) << 32) | Int64(range.length)
+    }
+
+    // MARK: - Block parsing
+
+    func parseBlocks(_ source: String) -> [MarkdownBlock] {
+        var lineBlocks: [MarkdownBlock] = []
+        let nsSource = source as NSString
+        let lineIndex = SourceLineIndex(source)
+
+        for line in lineIndex.lines {
+            let lineText = nsSource.substring(with: line.contentRange)
+            lineBlocks.append(parseBlock(line: lineText, lineRange: line.contentRange))
+        }
+        demoteIndentedLinesContinuingParagraphs(&lineBlocks)
+
+        let absorbing = parseAbsorbingBlocks(from: lineBlocks, source: source)
+        let frontMatterBlocks = absorbing.frontMatter
+        let fencedCodeBlocks = absorbing.fencedCode
+        let mathBlocks = absorbing.math
+        let htmlCommentBlocks = absorbing.htmlComments
+        let htmlBlocks = absorbing.htmlBlocks
+        let setextBlocks = parseSetextHeadings(
+            from: lineBlocks,
+            source: source,
+            // HTML comments must be excluded like every other container: a
+            // comment line is a paragraph at the raw line level, so without
+            // the exclusion a setext run could absorb it, and the assembled
+            // heading — intersecting the comment block — was dropped by the
+            // container filter, leaving the heading's lines with NO block at
+            // all (a coverage hole the renderer left unstyled).
+            excludedRanges: frontMatterBlocks.map(\.sourceRange) + fencedCodeBlocks.map(\.sourceRange) + mathBlocks.map(\.sourceRange) + htmlCommentBlocks.map(\.sourceRange) + htmlBlocks.map(\.sourceRange)
+        )
+        // After setext headings so a setext-consumed paragraph is not re-promoted to a term.
+        let definitionBlocks = parseDefinitionLists(from: setextBlocks, source: source)
+        let containerBlocks = frontMatterBlocks + htmlCommentBlocks + htmlBlocks + fencedCodeBlocks + mathBlocks
+        let containerIndex = MarkdownRangeOverlapIndex(containerBlocks.map(\.sourceRange))
+        let retainedDelimiterKeys = retainedFencedCodeDelimiterKeys(for: fencedCodeBlocks)
+        let blocks = definitionBlocks.filter { block in
+            guard containerIndex.intersects(block.sourceRange) else { return true }
+            return retainedDelimiterKeys.contains(rangeKey(block.sourceRange))
+        }
+
+        let tableBlocks = parseTableBlocks(from: blocks, source: source)
+        let tableRangeKeys = Set(tableBlocks.map { rangeKey($0.sourceRange) })
+        let nonTableBlocks = blocks.filter { block in
+            !tableRangeKeys.contains(rangeKey(block.sourceRange))
+                && block.kind != .mathBlockDelimiter
+        }
+
+        let alertBlocks = parseAlertBlocks(from: nonTableBlocks, source: source)
+        let alertIndex = MarkdownRangeOverlapIndex(alertBlocks.map(\.sourceRange))
+        let nonAlertBlocks = nonTableBlocks.filter { !alertIndex.intersects($0.sourceRange) }
+
+        return nonAlertBlocks + frontMatterBlocks + htmlCommentBlocks + htmlBlocks + fencedCodeBlocks + mathBlocks + tableBlocks + alertBlocks
+    }
+
+    private func retainedFencedCodeDelimiterKeys(for blocks: [MarkdownBlock]) -> Set<Int64> {
+        var keys: Set<Int64> = []
+        for block in blocks {
+            guard case .fencedCodeBlock = block.kind else { continue }
+            if let markupRange = block.markupRange {
+                keys.insert(rangeKey(markupRange))
+            }
+            if let trailingMarkupRange = block.trailingMarkupRange {
+                keys.insert(rangeKey(trailingMarkupRange))
+            }
+        }
+        return keys
+    }
+
+    private func parseBlock(line: String, lineRange: NSRange) -> MarkdownBlock {
+        // A line of zero length OR containing only spaces and tabs is a blank
+        // line per CommonMark: it separates paragraphs even when not literally
+        // empty. Hard-line-break trailing spaces live on content-bearing lines
+        // and are handled separately by the inline span parser.
+        if line.allSatisfy({ $0 == " " || $0 == "\t" }) {
+            return MarkdownBlock(kind: .blank, sourceRange: lineRange, markupRange: nil, contentRange: lineRange)
+        }
+
+        // Fast path: a line indented 3 or fewer columns whose first significant
+        // byte is not a block-markup leader cannot be any non-paragraph block
+        // (headings, quotes, lists, fences, math, footnotes, references all
+        // begin with a specific ASCII leader, and indented code needs >= 4
+        // leading spaces). Returning early skips ~12 per-line sub-parser scans,
+        // which dominate parsing on prose-heavy documents. Table rows, HTML
+        // comments, and setext underlines are recognized later from paragraph
+        // blocks, so classifying those leaders as paragraph here is correct.
+        if let kind = fastParagraphClassification(line) {
+            return MarkdownBlock(kind: kind, sourceRange: lineRange, markupRange: nil, contentRange: lineRange)
+        }
+
+        if let mathDelimiter = parseMathBlockDelimiter(line: line, lineRange: lineRange) { return mathDelimiter }
+        if let heading = parseHeading(line: line, lineRange: lineRange) { return heading }
+        if let blockquote = parseBlockquote(line: line, lineRange: lineRange) { return blockquote }
+
+        if isThematicBreak(line) {
+            return MarkdownBlock(kind: .thematicBreak, sourceRange: lineRange, markupRange: lineRange, contentRange: lineRange)
+        }
+
+        if let taskListItem = parseTaskListItem(line: line, lineRange: lineRange) { return taskListItem }
+        if let unorderedListItem = parseUnorderedListItem(line: line, lineRange: lineRange) { return unorderedListItem }
+        if let orderedListItem = parseOrderedListItem(line: line, lineRange: lineRange) { return orderedListItem }
+        if let fencedCodeDelimiter = parseFencedCodeDelimiter(line: line, lineRange: lineRange) { return fencedCodeDelimiter }
+        if let indentedCodeBlock = parseIndentedCodeBlock(line: line, lineRange: lineRange) { return indentedCodeBlock }
+
+        if syntaxOptions.footnotes, let footnoteBlock = parseFootnoteDefinition(line: line, lineRange: lineRange) {
+            return footnoteBlock
+        }
+
+        if let tableOfContents = parseTableOfContents(line: line, lineRange: lineRange) { return tableOfContents }
+        if let definitionDescription = parseDefinitionDescription(line: line, lineRange: lineRange) { return definitionDescription }
+
+        if referenceDefinitionMarker(from: line) {
+            return MarkdownBlock(kind: .referenceDefinition, sourceRange: lineRange, markupRange: lineRange, contentRange: lineRange)
+        }
+
+        return MarkdownBlock(kind: .paragraph, sourceRange: lineRange, markupRange: nil, contentRange: lineRange)
+    }
+
+    /// Returns `.paragraph` when a cheap UTF-8 scan proves the line cannot be
+    /// any markup-led block, or `nil` when the full classifier must run.
+    ///
+    /// A block-markup leader is one of `# > - * + _` `` ` `` `~ $ [` or an
+    /// ASCII digit (ordered list). Indented code blocks need 4+ leading spaces
+    /// or tabs, so a line indented 3 or fewer columns with a non-leader first
+    /// byte is unambiguously a paragraph.
+    private func fastParagraphClassification(_ line: String) -> MarkdownBlock.Kind? {
+        var indent = 0
+        var firstByte: UInt8?
+        // A leading UTF-8 BOM (EF BB BF) at line start should be treated as
+        // whitespace so a BOM-prefixed first heading still classifies.
+        var bytes = Array(line.utf8)
+        if bytes.count >= 3, bytes[0] == 0xEF, bytes[1] == 0xBB, bytes[2] == 0xBF {
+            bytes.removeFirst(3)
+        }
+        for byte in bytes {
+            // A leading tab counts as four columns per CommonMark, so any tab
+            // in the leading whitespace makes the line a candidate for an
+            // indented code block; defer to the full classifier.
+            if byte == 0x09 { return nil }
+            if byte == 0x20 {
+                indent += 1
+                if indent >= 4 { return nil }  // could be indented code
+                continue
+            }
+            firstByte = byte
+            break
+        }
+
+        guard let firstByte else { return nil }  // whitespace-only: let full logic decide
+
+        switch firstByte {
+        case 0x23, // #
+             0x3E, // >
+             0x2D, // -
+             0x2A, // *
+             0x2B, // +
+             0x5F, // _
+             0x60, // `
+             0x7E, // ~
+             0x24, // $
+             0x5B, // [
+             0x3A, // : (definition description marker)
+             0x30...0x39: // 0-9
+            return nil
+        default:
+            return .paragraph
+        }
+    }
+
+    public func lineBreakLength(after range: NSRange, in source: String) -> Int {
+        let nsSource = source as NSString
+        let nextLocation = range.location + range.length
+        guard nextLocation < nsSource.length else { return 0 }
+        let nextCharacter = nsSource.substring(with: NSRange(location: nextLocation, length: 1))
+        if nextCharacter == "\n" { return 1 }
+        if nextCharacter == "\r", nextLocation + 1 < nsSource.length {
+            let followingCharacter = nsSource.substring(with: NSRange(location: nextLocation + 1, length: 1))
+            return followingCharacter == "\n" ? 2 : 1
+        }
+        return 0
+    }
+
+    public func lineBreakLength(before location: Int, in source: String) -> Int {
+        let nsSource = source as NSString
+        guard location > 0, location <= nsSource.length else { return 0 }
+        let previousCharacter = nsSource.substring(with: NSRange(location: location - 1, length: 1))
+        if previousCharacter == "\n" {
+            guard location > 1 else { return 1 }
+            let characterBeforePrevious = nsSource.substring(with: NSRange(location: location - 2, length: 1))
+            return characterBeforePrevious == "\r" ? 2 : 1
+        }
+        if previousCharacter == "\r" { return 1 }
+        return 0
+    }
+
+    func isHorizontalWhitespace(_ character: Character) -> Bool {
+        character == " " || character == "\t"
+    }
+
+    /// UTF-16 overload so `NSString`-scanning callers compare `character(at:)`
+    /// units directly instead of allocating a one-character `String` per probe.
+    func isHorizontalWhitespace(_ unit: unichar) -> Bool {
+        unit == 0x20 || unit == 0x09
+    }
+
+    private func isThematicBreak(_ line: String) -> Bool {
+        let indentationLength = leadingMarkdownIndentLength(in: line)
+        guard indentationLength <= 3 else { return false }
+        let contentStart = line.index(line.startIndex, offsetBy: indentationLength)
+        let trimmed = line[contentStart...].trimmingCharacters(in: .whitespaces)
+        let markers = trimmed.filter { $0 != " " && $0 != "\t" }
+        guard markers.count >= 3 else { return false }
+        return markers.allSatisfy { $0 == "-" } ||
+            markers.allSatisfy { $0 == "*" } ||
+            markers.allSatisfy { $0 == "_" }
+    }
+
+    private func parseIndentedCodeBlock(line: String, lineRange: NSRange) -> MarkdownBlock? {
+        // A leading tab equates to four columns of indentation per CommonMark,
+        // so a single tab opens an indented code block; the tab itself is the
+        // markup and the rest of the line is content.
+        if line.first == "\t" {
+            return MarkdownBlock(
+                kind: .indentedCodeBlock,
+                sourceRange: lineRange,
+                markupRange: NSRange(location: lineRange.location, length: 1),
+                contentRange: NSRange(location: lineRange.location + 1, length: max(0, lineRange.length - 1))
+            )
+        }
+        guard leadingMarkdownIndentLength(in: line) >= 4 else { return nil }
+        return MarkdownBlock(
+            kind: .indentedCodeBlock,
+            sourceRange: lineRange,
+            markupRange: NSRange(location: lineRange.location, length: 4),
+            contentRange: NSRange(location: lineRange.location + 4, length: max(0, lineRange.length - 4))
+        )
+    }
+
+    // Returns true if the line looks like a reference definition (used to classify block kind).
+    private func referenceDefinitionMarker(from line: String) -> Bool {
+        referenceDefinition(from: line) != nil
+    }
+
+
+}

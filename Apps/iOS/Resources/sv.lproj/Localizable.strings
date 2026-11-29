@@ -1,0 +1,86 @@
+/* Hi Markdown iOS UI strings. Generated alongside the macOS catalog;
+   shared keys reuse its translations. */
+
+"Bold" = "Fet";
+"Bulleted List" = "Punktlista";
+"Code" = "Kod";
+"Couldn't export the document" = "Det gick inte att exportera dokumentet";
+"Couldn't open the document" = "Det gick inte att öppna dokumentet";
+"Couldn't save the document" = "Det gick inte att spara dokumentet";
+"Export" = "Exportera";
+"Find & Replace…" = "Sök och ersätt…";
+"Heading" = "Rubrik";
+"Hide Keyboard" = "Göm tangentbord";
+"Italic" = "Kursiv";
+"Larger Text" = "Större text";
+"Link" = "Länk";
+"Numbered List" = "Numrerad lista";
+"OK" = "OK";
+"Prefer Em Dashes" = "Föredra tankstreck";
+"Quote" = "Citat";
+"Redo" = "Gör om";
+"Reset Text Size" = "Återställ textstorlek";
+"Share" = "Dela";
+"Share as HTML" = "Dela som HTML";
+"Share as PDF" = "Dela som PDF";
+"Smaller Text" = "Mindre text";
+"Strikethrough" = "Genomstruken";
+"Task List" = "Uppgiftslista";
+"Text Size" = "Textstorlek";
+"Undo" = "Ångra";
+"Your latest edits may not be persisted. Check iCloud or device storage." = "Dina senaste ändringar kanske inte har sparats. Kontrollera iCloud eller enhetens lagring.";
+"Toggle Task Completion" = "Växla uppgiftens status";
+"Insert Link" = "Infoga länk";
+"Inline Code" = "Inline-kod";
+"Blockquote" = "Blockcitat";
+"Find" = "Sök";
+"Body Text" = "Brödtext";
+"Heading %d" = "Rubrik %d";
+
+/* Ported from the macOS theme catalog. */
+"Theme" = "Tema";
+"Text" = "Text";
+"System" = "System";
+"Daylight" = "Ljust";
+"Midnight" = "Mörkt";
+"Sepia" = "Sepia";
+"Solstice Light" = "Solstice Ljust";
+"Solstice Dark" = "Solstice Mörkt";
+"High Contrast" = "Hög kontrast";
+
+/* Reader settings sheet. */
+"Settings" = "Inställningar";
+"Settings…" = "Inställningar…";
+"Done" = "Klar";
+"Editing" = "Redigering";
+"About" = "Om";
+"Version" = "Version";
+"System follows your device's light or dark setting. Other themes set their own colors." = "Temat ”System” följer enhetens ljusa eller mörka inställning. Andra teman anger sina egna färger.";
+"Convert a typed double hyphen toward an em dash." = "Omvandlar två skrivna bindestreck till ett tankstreck.";
+
+"Share as EPUB" = "Dela som EPUB";
+"Highlight" = "Markering";
+"Inline Math" = "Infogad matematik";
+"Increase Indent" = "Öka indrag";
+"Decrease Indent" = "Minska indrag";
+"Code Block" = "Kodblock";
+"Math Block" = "Matematikblock";
+"Clear Formatting" = "Rensa formatering";
+"Code block" = "Kodblock";
+"%@ code block" = "%@-kodblock";
+"Mermaid diagram" = "Mermaid-diagram";
+"Math formula" = "Matematisk formel";
+"Table, %1$d rows, %2$d columns" = "Tabell, %1$d rader, %2$d kolumner";
+"Row %d" = "Rad %d";
+"empty" = "tom";
+"Start writing in Markdown…" = "Börja skriva i Markdown …";
+"Thematic Break" = "Tematisk avgränsare";
+"Toggle Comment" = "Växla kommentar";
+"Select" = "Markera";
+"Move" = "Flytta";
+"No items selected" = "Inga objekt markerade";
+"%d items selected" = "%d objekt markerade";
+"Delete %d items?" = "Vill du ta bort %d objekt?";
+"Deleted %d items" = "%d objekt borttagna";
+"Some items could not be deleted." = "Vissa objekt kunde inte tas bort.";
+"Copy as Plain Text" = "Kopiera som oformaterad text";

@@ -1,0 +1,6 @@
+# Vendored, regenerated third-party bundles — excluded from repository language
+# detection so repo stats reflect this project's own Swift code, not the
+# bundled JS. Regenerate via script/build_mathjax_bundle.sh and
+# script/build_mermaid_bundle.sh; see THIRD_PARTY_NOTICES.md for attribution.
+Sources/MarkdownRender/Resources/mathjax-svg.bundle.js linguist-vendored
+Sources/HiMarkdown/Resources/mermaid.bundle.js linguist-vendored

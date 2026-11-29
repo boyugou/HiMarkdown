@@ -1,0 +1,86 @@
+/* Hi Markdown iOS UI strings. Generated alongside the macOS catalog;
+   shared keys reuse its translations. */
+
+"Bold" = "볼드체";
+"Bulleted List" = "글머리 기호 목록";
+"Code" = "인라인 코드";
+"Couldn't export the document" = "문서를 내보낼 수 없음";
+"Couldn't open the document" = "문서를 열 수 없음";
+"Couldn't save the document" = "문서를 저장할 수 없음";
+"Export" = "내보내기";
+"Find & Replace…" = "찾기 및 바꾸기…";
+"Heading" = "제목";
+"Hide Keyboard" = "키보드 가리기";
+"Italic" = "이탤릭체";
+"Larger Text" = "텍스트 크게";
+"Link" = "링크";
+"Numbered List" = "번호 매기기 목록";
+"OK" = "확인";
+"Prefer Em Dashes" = "전각 대시 선호";
+"Quote" = "인용";
+"Redo" = "실행 복귀";
+"Reset Text Size" = "텍스트 크기 재설정";
+"Share" = "공유";
+"Share as HTML" = "HTML로 공유";
+"Share as PDF" = "PDF로 공유";
+"Smaller Text" = "텍스트 작게";
+"Strikethrough" = "취소선";
+"Task List" = "작업 목록";
+"Text Size" = "텍스트 크기";
+"Undo" = "실행 취소";
+"Your latest edits may not be persisted. Check iCloud or device storage." = "최근 편집 내용이 저장되지 않았을 수 있습니다. iCloud 또는 기기 저장 공간을 확인하십시오.";
+"Toggle Task Completion" = "할 일 완료 전환";
+"Insert Link" = "링크 삽입";
+"Inline Code" = "인라인 코드";
+"Blockquote" = "인용 블록";
+"Find" = "찾기";
+"Body Text" = "본문";
+"Heading %d" = "제목 %d";
+
+/* Ported from the macOS theme catalog. */
+"Theme" = "테마";
+"Text" = "본문";
+"System" = "시스템";
+"Daylight" = "라이트";
+"Midnight" = "다크";
+"Sepia" = "세피아";
+"Solstice Light" = "Solstice 라이트";
+"Solstice Dark" = "Solstice 다크";
+"High Contrast" = "고대비";
+
+/* Reader settings sheet. */
+"Settings" = "설정";
+"Settings…" = "설정…";
+"Done" = "완료";
+"Editing" = "편집";
+"About" = "정보";
+"Version" = "버전";
+"System follows your device's light or dark setting. Other themes set their own colors." = "“시스템” 테마는 기기의 밝게 또는 어둡게 설정을 따릅니다. 다른 테마는 자체 색상을 설정합니다.";
+"Convert a typed double hyphen toward an em dash." = "입력한 두 개의 하이픈을 전각 대시로 변환합니다.";
+
+"Share as EPUB" = "EPUB로 공유";
+"Highlight" = "하이라이트";
+"Inline Math" = "인라인 수식";
+"Increase Indent" = "들여쓰기 늘리기";
+"Decrease Indent" = "들여쓰기 줄이기";
+"Code Block" = "코드 블록";
+"Math Block" = "수식 블록";
+"Clear Formatting" = "서식 지우기";
+"Code block" = "코드 블록";
+"%@ code block" = "%@ 코드 블록";
+"Mermaid diagram" = "Mermaid 다이어그램";
+"Math formula" = "수식";
+"Table, %1$d rows, %2$d columns" = "표, %1$d개 행, %2$d개 열";
+"Row %d" = "%d행";
+"empty" = "비어 있음";
+"Start writing in Markdown…" = "Markdown으로 작성을 시작하세요…";
+"Thematic Break" = "구분선";
+"Toggle Comment" = "주석 켜기/끄기";
+"Select" = "선택";
+"Move" = "이동";
+"No items selected" = "선택된 항목 없음";
+"%d items selected" = "%d개 항목 선택됨";
+"Delete %d items?" = "%d개 항목을 삭제할까요?";
+"Deleted %d items" = "%d개 항목 삭제됨";
+"Some items could not be deleted." = "일부 항목을 삭제하지 못했습니다.";
+"Copy as Plain Text" = "일반 텍스트로 복사";

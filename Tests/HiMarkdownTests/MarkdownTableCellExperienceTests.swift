@@ -1,0 +1,271 @@
+import AppKit
+import XCTest
+@testable import HiMarkdown
+@testable import MarkdownRender
+
+@MainActor
+final class MarkdownTableCellExperienceTests: XCTestCase {
+    private let longCell = "A long cell contains enough words to wrap across several visual lines while editing in a narrow table column."
+
+    private func editor(source: String, settings: EditorRenderSettings = .default) throws -> MarkdownTextViewFocusedEditor {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        editor.window.setContentSize(NSSize(width: 380, height: 700))
+        editor.container.scrollView.scrollerStyle = .overlay
+        editor.container.layoutSubtreeIfNeeded()
+        editor.container.renderSettings = settings
+        let view = editor.container.textView
+        editor.container.updateText(source)
+        view.setSelectedRange(NSRange(location: source.utf16.count, length: 0))
+        editor.container.applyMarkdownRendering(preservingSelection: true)
+        try XCTUnwrap(view.layoutManager).ensureLayout(for: try XCTUnwrap(view.textContainer))
+        return editor
+    }
+
+    private func openField(in editor: MarkdownTextViewFocusedEditor, row: Int, column: Int = 0) throws -> MarkdownTableCellField {
+        let host = editor.container.textView
+        let context = try XCTUnwrap(host.makeTableCellContext(carrierLocation: 0, displayRow: row, displayColumn: column))
+        let field = MarkdownTableCellField(frame: context.cellFrame)
+        field.configure(host: host, context: context)
+        host.addSubview(field)
+        editor.window.makeFirstResponder(field)
+        return field
+    }
+
+    private func lineStarts(in view: NSTextView) throws -> [Int] {
+        let manager = try XCTUnwrap(view.layoutManager)
+        manager.ensureLayout(for: try XCTUnwrap(view.textContainer))
+        var starts: [Int] = []
+        manager.enumerateLineFragments(forGlyphRange: NSRange(location: 0, length: manager.numberOfGlyphs)) { _, _, _, glyphs, _ in
+            starts.append(manager.characterIndexForGlyph(at: glyphs.location))
+        }
+        return starts
+    }
+
+    /// Optional component captures use the actual AppKit view hierarchy; they
+    /// are not screenshots of a visible application window.
+    private func capture(_ host: MarkdownTextViewFocusedEditor, name: String) throws {
+        guard let path = ProcessInfo.processInfo.environment["HIMARKDOWN_CAPTURE_TABLE_CELLS"] else { return }
+        let view = host.container.textView
+        let grid = try XCTUnwrap(view.blockImageGlyphDrawRect(forCarrierAt: 0))
+        let rect = NSRect(x: 0, y: 0, width: view.bounds.width, height: min(view.bounds.height, grid.rect.maxY + 50))
+        let image = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: rect))
+        view.cacheDisplay(in: rect, to: image)
+        let directory = URL(fileURLWithPath: path, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try XCTUnwrap(image.representation(using: .png, properties: [:]))
+            .write(to: directory.appendingPathComponent(name + ".png"), options: .atomic)
+    }
+
+    func testHeaderlessCellBackgroundMatchesTheSameDataRowInAHeadedTable() throws {
+        let rows = "| One | 1 |\n| Two | 2 |\n| Three | 3 |\n| Four | 4 |\n\nAfter."
+        for theme: EditorTheme in [.daylight, .midnight, .sepia] {
+            let settings = EditorRenderSettings(bodyFontSize: 17, lineHeightMultiple: 1.18, palette: ThemePalette(theme: theme))
+            let headed = try editor(source: "| Name | Value |\n| --- | --- |\n" + rows, settings: settings)
+            let headerless = try editor(source: "| --- | --- |\n" + rows, settings: settings)
+            for dataRow in 0..<4 {
+                let headedContext = try XCTUnwrap(headed.container.textView.makeTableCellContext(carrierLocation: 0, displayRow: dataRow + 1, displayColumn: 0))
+                let headerlessContext = try XCTUnwrap(headerless.container.textView.makeTableCellContext(carrierLocation: 0, displayRow: dataRow, displayColumn: 0))
+                XCTAssertEqual(headerless.container.textView.tableCellFieldBackground(for: headerlessContext),
+                               headed.container.textView.tableCellFieldBackground(for: headedContext),
+                               "data row \(dataRow) must keep its fill when the header is omitted")
+            }
+        }
+    }
+
+    func testVerticalArrowsStayWithinWrappedCellUntilItsVisualEdge() throws {
+        for (command, line): (Selector, Int) in [(#selector(NSResponder.moveDown(_:)), 0), (#selector(NSResponder.moveUp(_:)), 1)] {
+            let source = "| Name | Value |\n| --- | --- |\n| \(longCell) | 1 |\n| Next | 2 |\n\nAfter."
+            let host = try editor(source: source)
+            let field = try openField(in: host, row: 1)
+            let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+            let starts = try lineStarts(in: input)
+            XCTAssertGreaterThan(starts.count, 2, "exercise actual wrapped layout")
+            guard starts.count > 2 else { return }
+            input.setSelectedRange(NSRange(location: starts[line] + 1, length: 0), affinity: .downstream, stillSelecting: false)
+
+            let handled = field.control(field, textView: input, doCommandBy: command)
+
+            XCTAssertFalse(handled, "native caret movement must handle an adjacent visual line")
+            XCTAssertTrue(host.container.textView.activeTableCellField === field)
+            XCTAssertEqual(Array(host.container.textView.string.utf8), Array(source.utf8))
+            if !handled {
+                if command == #selector(NSResponder.moveDown(_:)) { input.moveDown(nil) } else { input.moveUp(nil) }
+                let target = line == 0 ? 1 : 0
+                XCTAssertGreaterThanOrEqual(input.selectedRange().location, starts[target])
+                XCTAssertLessThan(input.selectedRange().location, starts[target + 1])
+            }
+            host.container.textView.dismissTableCellEditor(commit: false)
+        }
+    }
+
+    func testEditingRealCellBreaksUnderAppKitPreservesAdjacentCellsOnCommit() throws {
+        let source = "| Notes | Next |\n| --- | --- |\n| First<BR />第二行 | Ready |\n"
+        let host = try editor(source: source)
+        try capture(host, name: "multiline-cell-reading")
+        let field = try openField(in: host, row: 1)
+        let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        XCTAssertEqual(input.string, "First\n第二行")
+        try capture(host, name: "multiline-cell-editing")
+        input.setSelectedRange(NSRange(location: input.string.utf16.count, length: 0))
+        XCTAssertTrue(field.control(field, textView: input, doCommandBy: #selector(NSResponder.insertLineBreak(_:))))
+        input.insertText("Third", replacementRange: input.selectedRange())
+        XCTAssertEqual(input.string, "First\n第二行\nThird")
+        XCTAssertTrue(field.control(field, textView: input, doCommandBy: #selector(NSResponder.insertNewline(_:))))
+        XCTAssertEqual(host.container.textView.string, source.replacingOccurrences(of: "First<BR />第二行", with: "First<br>第二行<br>Third"))
+        host.container.textView.undoManager?.undo()
+        XCTAssertEqual(host.container.textView.string, source)
+    }
+
+    func testCellEditorKeepsOrdinaryWordsWholeAndMatchesGridLineBreaks() throws {
+        let host = try editor(source: "| Name | Value |\n| --- | --- |\n| \(longCell) | 1 |\n\nAfter.")
+        try capture(host, name: "word-wrap-reading")
+        let field = try openField(in: host, row: 1)
+        let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        input.setSelectedRange(NSRange(location: 0, length: 0))
+        let starts = try lineStarts(in: input)
+        XCTAssertGreaterThan(starts.count, 2)
+        let source = input.string as NSString
+        for start in starts.dropFirst() {
+            let before = source.character(at: start - 1)
+            let after = source.character(at: start)
+            XCTAssertFalse((65...122).contains(before) && (65...122).contains(after), "a word that fits must not split")
+        }
+        let context = try XCTUnwrap(field.editContext)
+        let styled = host.container.renderer.styledTableCell(longCell, isHeader: false)
+        let storage = NSTextStorage(attributedString: MarkdownTableGridLayout.wrappedCell(styled, alignment: .left))
+        let manager = NSLayoutManager()
+        let width = context.cellFrame.width / context.cellScale - 2 * (MarkdownTableGridLayout.defaultBorder + MarkdownTableGridLayout.defaultCellPadX)
+        let container = NSTextContainer(size: NSSize(width: width, height: 100_000))
+        container.lineFragmentPadding = 0
+        manager.addTextContainer(container)
+        storage.addLayoutManager(manager)
+        manager.ensureLayout(for: container)
+        var gridStarts: [Int] = []
+        manager.enumerateLineFragments(forGlyphRange: NSRange(location: 0, length: manager.numberOfGlyphs)) { _, _, _, glyphs, _ in
+            gridStarts.append(manager.characterIndexForGlyph(at: glyphs.location))
+        }
+        XCTAssertEqual(starts, gridStarts, "editing and reading wrap at the same words")
+        try capture(host, name: "word-wrap-editing")
+    }
+
+    func testVerticalArrowWithASelectionKeepsNativeSelectionBehavior() throws {
+        let source = "| Name | Value |\n| --- | --- |\n| Alpha | 1 |\n| Beta | 2 |\n\nAfter."
+        let host = try editor(source: source)
+        let field = try openField(in: host, row: 1)
+        let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        input.setSelectedRange(NSRange(location: 0, length: 3))
+        XCTAssertFalse(field.control(field, textView: input, doCommandBy: #selector(NSResponder.moveDown(_:))))
+        XCTAssertTrue(host.container.textView.activeTableCellField === field)
+    }
+
+    func testNavigationAndCommitKeysLeaveInputMethodCompositionToTheSystem() throws {
+        let source = "| Name | Value |\n| --- | --- |\n| Alpha | 1 |\n\nAfter."
+        let host = try editor(source: source)
+        let field = try openField(in: host, row: 1)
+        let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        input.setMarkedText("中", selectedRange: NSRange(location: 1, length: 0), replacementRange: NSRange(location: 0, length: 5))
+        XCTAssertTrue(input.hasMarkedText())
+        for command in [#selector(NSResponder.insertNewline(_:)), #selector(NSResponder.insertTab(_:)),
+                        #selector(NSResponder.insertBacktab(_:)), #selector(NSResponder.moveUp(_:)),
+                        #selector(NSResponder.moveDown(_:)), #selector(NSResponder.moveLeft(_:)),
+                        #selector(NSResponder.moveRight(_:)), #selector(NSResponder.cancelOperation(_:))] {
+            XCTAssertFalse(field.control(field, textView: input, doCommandBy: command))
+            XCTAssertTrue(input.hasMarkedText())
+            XCTAssertTrue(host.container.textView.activeTableCellField === field)
+            XCTAssertEqual(Array(host.container.textView.string.utf8), Array(source.utf8))
+        }
+    }
+
+    func testVerticalArrowAtCellEdgeCommitsAndOpensTheAdjacentRow() async throws {
+        for forward in [false, true] {
+            let source = "| Name | Value |\n| --- | --- |\n| \(longCell) | 1 |\n| \(longCell) | 2 |\n\nAfter."
+            let host = try editor(source: source)
+            let field = try openField(in: host, row: forward ? 1 : 2)
+            let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+            input.setSelectedRange(NSRange(location: 0, length: 0))
+            input.insertText("Edited ", replacementRange: input.selectedRange())
+            input.setSelectedRange(NSRange(location: forward ? input.string.utf16.count : 0, length: 0))
+            let command = forward ? #selector(NSResponder.moveDown(_:)) : #selector(NSResponder.moveUp(_:))
+            XCTAssertTrue(field.control(field, textView: input, doCommandBy: command))
+            for _ in 0..<50 where host.container.textView.activeTableCellField == nil {
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            let next = try XCTUnwrap(host.container.textView.activeTableCellField)
+            XCTAssertEqual(next.editContext?.displayRow, forward ? 2 : 1)
+            XCTAssertEqual(next.editContext?.column, 0)
+            XCTAssertTrue(host.window.firstResponder === next.currentEditor())
+            XCTAssertEqual(host.container.textView.string.components(separatedBy: "Edited ").count, 2)
+            host.container.textView.dismissTableCellEditor(commit: false)
+        }
+    }
+
+    func testSoftWrapAffinityUsesTheVisualSideOfTheCaret() throws {
+        let host = try editor(source: "| Name | Value |\n| --- | --- |\n| \(longCell) | 1 |\n\nAfter.")
+        let field = try openField(in: host, row: 1)
+        let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        let starts = try lineStarts(in: input)
+        XCTAssertGreaterThan(starts.count, 2)
+        guard starts.count > 2 else { return }
+        // One offset can be the end of line 1 or the start of line 2.
+        input.setSelectedRange(NSRange(location: starts[1], length: 0), affinity: .upstream, stillSelecting: false)
+        XCTAssertFalse(field.canMoveVerticallyWithinCell(input, forward: false))
+        input.setSelectedRange(NSRange(location: starts[1], length: 0), affinity: .downstream, stillSelecting: false)
+        XCTAssertTrue(field.canMoveVerticallyWithinCell(input, forward: false))
+    }
+
+    func testCellEditorKeepsTheRenderedFontAndGridTextInset() throws {
+        let settings = EditorRenderSettings(bodyFontSize: 23, lineHeightMultiple: 1.18, bodyFontName: "Georgia", palette: ThemePalette(theme: .sepia))
+        let host = try editor(source: "| Name | Value |\n| --- | --- |\n| Alpha | 1 |\n\nAfter.", settings: settings)
+        for row in [0, 1] {
+            let field = try openField(in: host, row: row)
+            let context = try XCTUnwrap(field.editContext)
+            let styled = host.container.renderer.styledTableCell(field.stringValue, isHeader: row == 0)
+            let renderedFont = try XCTUnwrap(styled.attribute(.font, at: 0, effectiveRange: nil) as? NSFont)
+            XCTAssertEqual(field.font?.familyName, renderedFont.familyName)
+            XCTAssertEqual(try XCTUnwrap(field.font).pointSize, renderedFont.pointSize * context.cellScale, accuracy: 0.01)
+            let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+            let textOrigin = host.container.textView.convert(input.textContainerOrigin, from: input)
+            let expectedX = context.cellFrame.minX + (MarkdownTableGridLayout.defaultCellPadX + MarkdownTableGridLayout.defaultBorder) * context.cellScale
+            XCTAssertEqual(textOrigin.x + (input.textContainer?.lineFragmentPadding ?? 0), expectedX, accuracy: 0.5)
+            host.container.textView.dismissTableCellEditor(commit: false)
+        }
+    }
+
+    func testShortCellRemainsVerticallyCenteredBesideAWrappedCell() throws {
+        for theme: EditorTheme in [.daylight, .midnight, .sepia] {
+            for headerless in [false, true] {
+                let source = (headerless ? "" : "| Name | Value |\n") + "| --- | ---: |\n| First | 0 |\n| \(longCell) | 1 |\n\nAfter."
+                let settings = EditorRenderSettings(bodyFontSize: 17, lineHeightMultiple: 1.18, palette: ThemePalette(theme: theme))
+                let host = try editor(source: source, settings: settings)
+                let name = "\(theme.name.lowercased())-\(headerless ? "headerless" : "headed")"
+                try capture(host, name: name + "-reading")
+                let field = try openField(in: host, row: headerless ? 1 : 2, column: 1)
+                let context = try XCTUnwrap(field.editContext)
+                let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+                input.setSelectedRange(NSRange(location: 1, length: 0))
+                let manager = try XCTUnwrap(input.layoutManager)
+                let container = try XCTUnwrap(input.textContainer)
+                func assertCentered() {
+                    manager.ensureLayout(for: container)
+                    let text = manager.usedRect(for: container)
+                    let origin = host.container.textView.convert(input.textContainerOrigin, from: input)
+                    XCTAssertEqual(origin.y + text.midY, context.cellFrame.midY, accuracy: 0.5)
+                }
+                XCTAssertGreaterThan(context.cellFrame.height, manager.usedRect(for: container).height * 2)
+                assertCentered()
+                try capture(host, name: name + "-editing")
+                input.insertText(headerless ? "12" : "12 34 56", replacementRange: NSRange(location: 0, length: input.string.utf16.count))
+                XCTAssertGreaterThan(try lineStarts(in: input).count, 1)
+                assertCentered()
+                try capture(host, name: name + "-typing")
+                // Overflow may scroll the native field editor. Shrinking back
+                // to one line must restore its centered, visible position.
+                input.insertText(String(repeating: "More text ", count: 10), replacementRange: NSRange(location: 0, length: input.string.utf16.count))
+                input.insertText("1", replacementRange: NSRange(location: 0, length: input.string.utf16.count))
+                assertCentered()
+                XCTAssertTrue(field.control(field, textView: input, doCommandBy: #selector(NSResponder.cancelOperation(_:))))
+                XCTAssertEqual(Array(host.container.textView.string.utf8), Array(source.utf8))
+            }
+        }
+    }
+}

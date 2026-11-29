@@ -1,0 +1,111 @@
+import PlatformKit
+import MarkdownCore
+
+public extension MarkdownAttributeRenderer {
+    /// Applies a heading's font, color, and paragraph spacing to `block`, with
+    /// two setext-specific corrections layered on top of the shared base style.
+    ///
+    /// A setext heading's markup is its underline (`===`/`---`), which sits BELOW
+    /// the content (`markupRange.location >= NSMaxRange(contentRange)`), and its
+    /// content can span several source lines. The base heading paragraph style is
+    /// applied to the whole `block.sourceRange`, so:
+    ///
+    /// - The full trailing `paragraphSpacing` lands after EVERY source line of a
+    ///   multi-line title, opening gaps between the title's own lines. Only the
+    ///   last content line should keep the trailing gap; interior content lines
+    ///   are zeroed to `paragraphSpacing == 0`.
+    /// - The concealed underline line keeps full line geometry even though its
+    ///   glyphs render clear at 0.01pt, leaving a visible blank band. The
+    ///   underline line is collapsed (line height + spacing near zero) whenever
+    ///   the heading's markup is concealed. When the caret is inside (the markup
+    ///   reveals as editable source) the underline keeps the heading style.
+    ///
+    /// ATX headings have their markup at the line start (before the content) and
+    /// a single content line, so neither correction fires — their styling is the
+    /// base paragraph style over the whole range, unchanged.
+    func applyHeadingParagraphSpacing(
+        to attributed: NSMutableAttributedString,
+        block: MarkdownBlock,
+        paragraphSpacingBefore: CGFloat,
+        paragraphSpacing: CGFloat,
+        weight: PlatformFont.Weight,
+        level: Int,
+        source: String,
+        visibilityPolicy: MarkupVisibilityPolicy
+    ) {
+        attributed.addAttributes([
+            .font: bodyFont(ofSize: headingFontSize(forLevel: level), weight: weight),
+            .foregroundColor: settings.palette.color(.heading),
+            .paragraphStyle: headingParagraphStyle(paragraphSpacingBefore: paragraphSpacingBefore, paragraphSpacing: paragraphSpacing)
+        ], range: block.sourceRange)
+        styleFrozenBlockMarkup(in: attributed, block: block, visibilityPolicy: visibilityPolicy)
+
+        guard isSetextHeading(block) else { return }
+
+        let ns = source as NSString
+        let full = NSRange(location: 0, length: ns.length)
+        let lastContentLineStart = setextLastContentLineStart(block, in: ns)
+
+        // Interior content lines of a multi-line title: zero the trailing gap so
+        // the title's own lines sit together; keep the full gap on the last line.
+        if lastContentLineStart > block.sourceRange.location {
+            let interior = NSIntersectionRange(
+                NSRange(location: block.sourceRange.location, length: lastContentLineStart - block.sourceRange.location),
+                full
+            )
+            if interior.length > 0 {
+                attributed.addAttribute(
+                    .paragraphStyle,
+                    value: headingParagraphStyle(paragraphSpacingBefore: paragraphSpacingBefore, paragraphSpacing: 0),
+                    range: interior
+                )
+            }
+        }
+
+        // The underline line collapses when its markup is concealed; the last
+        // content line above it carries the heading's trailing gap, so the total
+        // gap below the heading matches an ATX heading of the same level.
+        guard visibilityPolicy.markupVisibility(for: block) == .concealed,
+              let underline = block.markupRange,
+              underline.location != NSNotFound, underline.length > 0 else {
+            return
+        }
+        let underlineLine = NSIntersectionRange(ns.lineRange(for: NSRange(location: underline.location, length: 0)), full)
+        if underlineLine.length > 0 {
+            attributed.addAttribute(.paragraphStyle, value: collapsedSetextUnderlineStyle(), range: underlineLine)
+        }
+    }
+
+    /// Whether `block` is a setext heading — its underline markup sits below the
+    /// content rather than at the line start (ATX `#` markup precedes content).
+    private func isSetextHeading(_ block: MarkdownBlock) -> Bool {
+        guard case .heading = block.kind,
+              let markup = block.markupRange,
+              markup.location != NSNotFound,
+              block.contentRange.location != NSNotFound else {
+            return false
+        }
+        return markup.location >= NSMaxRange(block.contentRange)
+    }
+
+    /// Start location of the last source line of a setext heading's content (the
+    /// line that keeps the trailing paragraph gap). For empty content the content
+    /// start is used.
+    private func setextLastContentLineStart(_ block: MarkdownBlock, in ns: NSString) -> Int {
+        let content = block.contentRange
+        let probe = max(content.location, NSMaxRange(content) - 1)
+        let clamped = min(max(0, probe), max(0, ns.length - 1))
+        guard ns.length > 0 else { return block.sourceRange.location }
+        return ns.lineRange(for: NSRange(location: clamped, length: 0)).location
+    }
+
+    private func collapsedSetextUnderlineStyle() -> NSParagraphStyle {
+        let collapsed = NSMutableParagraphStyle()
+        collapsed.minimumLineHeight = 0.01
+        collapsed.maximumLineHeight = 0.01
+        collapsed.lineSpacing = 0
+        collapsed.paragraphSpacing = 0
+        collapsed.paragraphSpacingBefore = 0
+        return collapsed
+    }
+}

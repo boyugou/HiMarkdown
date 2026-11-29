@@ -1,0 +1,101 @@
+name: HiMarkdownQuickLook
+options:
+  bundleIdPrefix: com.boyugou.himarkdown
+  deploymentTarget:
+    macOS: "15.0"
+  createIntermediateGroups: true
+
+# Standalone xcodegen manifest for the two macOS Quick Look app extensions
+# (preview + thumbnail). It is deliberately separate from the root project.yml
+# (which owns the iOS/iPadOS app) and from the macOS app itself: the macOS
+# `HiMarkdown.app` is hand-staged over `swift build` by script/build_and_run.sh
+# and script/package_app.sh, which copy the .appex bundles built here into the
+# app's Contents/PlugIns and sign them (inside-out). The generated .xcodeproj is
+# not committed; this manifest is the source of truth. Regenerate with
+# `xcodegen generate --spec Apps/QuickLook/project.yml`.
+#
+# The extensions depend on the same SwiftPM products the app uses. In a Release
+# build xcodebuild links those products statically into each .appex, so the
+# bundles are self-contained (no embedded frameworks) and drop into the
+# swift-build-staged app cleanly.
+packages:
+  HiMarkdownPackage:
+    path: ../..
+
+settings:
+  base:
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: 1
+
+targets:
+  QuickLookPreview:
+    type: app-extension
+    platform: macOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: Preview
+    dependencies:
+      - package: HiMarkdownPackage
+        product: MarkdownExport
+    info:
+      path: Preview/Generated-Info.plist
+      properties:
+        CFBundleDisplayName: Hi Markdown Preview
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.quicklook.preview
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).PreviewProvider
+          NSExtensionAttributes:
+            QLSupportedContentTypes:
+              - net.daringfireball.markdown
+            QLSupportsSearchableItems: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.boyugou.himarkdown.QuickLookPreview
+        PRODUCT_MODULE_NAME: HiMarkdownQuickLookPreview
+        SWIFT_VERSION: "6.0"
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGN_IDENTITY: ""
+        GENERATE_INFOPLIST_FILE: NO
+
+  QuickLookThumbnail:
+    type: app-extension
+    platform: macOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: Thumbnail
+    dependencies:
+      - package: HiMarkdownPackage
+        product: MarkdownExport
+    info:
+      path: Thumbnail/Generated-Info.plist
+      properties:
+        CFBundleDisplayName: Hi Markdown Thumbnail
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.quicklook.thumbnail
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ThumbnailProvider
+          NSExtensionAttributes:
+            QLSupportedContentTypes:
+              - net.daringfireball.markdown
+            # Required for the thumbnail extension point to register with pkd
+            # (0 = no minimum): without it the extension silently fails to
+            # register while a preview extension registers fine.
+            QLThumbnailMinimumDimension: 0
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.boyugou.himarkdown.QuickLookThumbnail
+        PRODUCT_MODULE_NAME: HiMarkdownQuickLookThumbnail
+        SWIFT_VERSION: "6.0"
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGN_IDENTITY: ""
+        GENERATE_INFOPLIST_FILE: NO
+
+schemes:
+  HiMarkdownQuickLook:
+    build:
+      targets:
+        QuickLookPreview: all
+        QuickLookThumbnail: all

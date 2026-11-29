@@ -1,0 +1,161 @@
+import PlatformKit
+import MarkdownCore
+
+/// Payloads for glyphs drawn manually in `MarkdownTextView.draw(_:)` over
+/// concealed source markup.
+///
+/// Why manual drawing rather than `NSTextAttachment`: the editor's
+/// `NSTextContentStorage` (TextKit 2) silently drops any `.attachment`
+/// attribute whose carrier character is not the attachment character
+/// `U+FFFC`. The source-fidelity invariant forbids inserting `U+FFFC` (the
+/// text storage must equal the bytes on disk), so attachments on the literal
+/// markup characters (`-`, `[`, `|`, `$`, …) never survive into the layout
+/// store and never render. Custom attributes are not stripped, so each
+/// rendered-glyph feature instead tags the carrier character with one of
+/// these attributes, conceals the literal markup (clear foreground), and the
+/// text view paints the glyph at the carrier's laid-out rect.
+///
+/// Space reservation:
+/// - In-place markers (bullet, checkbox) keep the literal marker's own width
+///   and line height — the glyph paints over the marker's rect.
+/// - Block images (table, block math, mermaid) reserve height by setting a
+///   tall clear font on the carrier character (mirrors the image-preview
+///   mechanism) and collapse the remaining source lines to ~0 height.
+/// - Inline images (inline math, emoji, alert icon) reserve their rendered
+///   width via `.kern` on the carrier character and collapse the remaining
+///   markup characters to zero width.
+
+/// A depth-styled list bullet drawn in place of a `-`/`*`/`+` marker.
+public final class MarkdownBulletGlyph: NSObject {
+    public let depth: Int
+    public let color: PlatformColor
+    public init(depth: Int, color: PlatformColor) {
+        self.depth = depth
+        self.color = color
+    }
+}
+
+/// A checkbox glyph drawn in place of a `[ ]` / `[x]` task marker.
+public final class MarkdownCheckboxGlyph: NSObject {
+    public let isChecked: Bool
+    public let color: PlatformColor
+    public init(isChecked: Bool, color: PlatformColor) {
+        self.isChecked = isChecked
+        self.color = color
+    }
+}
+
+/// A block-level rendered image (table grid, block math, mermaid diagram)
+/// drawn at the carrier line. `drawSize` is the scaled image size; the line
+/// reserves that height. `alignment` places it within the text column (tables
+/// left, math/diagrams centered). `equationNumber`, when set,
+/// draws a right-aligned `(n)` label beside centered block math.
+public enum MarkdownBlockImageAlignment {
+    case leading
+    case center
+}
+
+public final class MarkdownBlockImageGlyph: NSObject {
+    public let image: PlatformImage
+    public let drawSize: CGSize
+    public let alignment: MarkdownBlockImageAlignment
+    public let equationNumber: Int?
+    public let equationNumberColor: PlatformColor?
+    /// True for a frozen block edited only by clicking (a table grid): the caret
+    /// steps over the whole block in one arrow press and never rests on its tall
+    /// carrier line. False for blocks whose source the caret reveals for editing
+    /// (math, mermaid), which the caret enters normally.
+    public let caretSkipsBlock: Bool
+    /// Native point geometry of the drawn table, shared by touch and keyboard navigation.
+    public let tableLayout: MarkdownTableGridLayout?
+    public init(
+        image: PlatformImage,
+        drawSize: CGSize,
+        alignment: MarkdownBlockImageAlignment = .leading,
+        equationNumber: Int? = nil,
+        equationNumberColor: PlatformColor? = nil,
+        caretSkipsBlock: Bool = false,
+        tableLayout: MarkdownTableGridLayout? = nil
+    ) {
+        self.image = image
+        self.drawSize = drawSize
+        self.alignment = alignment
+        self.equationNumber = equationNumber
+        self.equationNumberColor = equationNumberColor
+        self.caretSkipsBlock = caretSkipsBlock
+        self.tableLayout = tableLayout
+    }
+}
+
+/// An inline rendered image (inline math, emoji, alert icon) drawn at the
+/// carrier character's rect. `baselineOffset` shifts the image vertically so
+/// its content sits on the text baseline.
+public final class MarkdownInlineImageGlyph: NSObject {
+    public let image: PlatformImage
+    public let drawSize: CGSize
+    public let baselineOffset: CGFloat
+    public init(image: PlatformImage, drawSize: CGSize, baselineOffset: CGFloat) {
+        self.image = image
+        self.drawSize = drawSize
+        self.baselineOffset = baselineOffset
+    }
+}
+
+/// A rendered math preview shown below the editable `$$` source while the
+/// caret is inside the block (the edit-above / preview-below split). The
+/// closing `$$` line reserves `drawSize.height + padding` of paragraph spacing
+/// below it; the text view paints the image into that gap.
+public final class MarkdownMathPreviewGlyph: NSObject {
+    public let image: PlatformImage
+    public let drawSize: CGSize
+    public init(image: PlatformImage, drawSize: CGSize) {
+        self.image = image
+        self.drawSize = drawSize
+    }
+}
+
+/// A visible `$$` math-fence marker drawn in the active math panel's fixed
+/// source column. The literal delimiter stays in the text storage for editing
+/// and saving, but its foreground is concealed so TextKit layout quirks cannot
+/// make the opening and closing fences read as different columns.
+public final class MarkdownMathFenceGlyph: NSObject {
+    public let blockOriginID: Int
+    public let role: Role
+    public let font: PlatformFont
+    public let color: PlatformColor
+
+    public enum Role {
+        case opening
+        case closing
+    }
+
+    public init(blockOriginID: Int, role: Role, font: PlatformFont, color: PlatformColor) {
+        self.blockOriginID = blockOriginID
+        self.role = role
+        self.font = font
+        self.color = color
+    }
+}
+
+public extension NSAttributedString.Key {
+    static let hiMarkdownMathPreview = NSAttributedString.Key("HiMarkdownMathPreview")
+    static let hiMarkdownMathFenceGlyph = NSAttributedString.Key("HiMarkdownMathFenceGlyph")
+    static let hiMarkdownBulletGlyph = NSAttributedString.Key("HiMarkdownBulletGlyph")
+    static let hiMarkdownCheckboxGlyph = NSAttributedString.Key("HiMarkdownCheckboxGlyph")
+    static let hiMarkdownBlockImageGlyph = NSAttributedString.Key("HiMarkdownBlockImageGlyph")
+    static let hiMarkdownInlineImageGlyph = NSAttributedString.Key("HiMarkdownInlineImageGlyph")
+    /// Marks an inline-code span so the text view paints a rounded badge
+    /// behind it (a flat `.backgroundColor` cannot round its corners or pad).
+    static let hiMarkdownInlineCode = NSAttributedString.Key("HiMarkdownInlineCode")
+    /// Marks a rendered-mode blank source line that is collapsed into paragraph
+    /// spacing. Click handling uses this to keep the caret on visible content
+    /// boundaries instead of inside a hidden separator newline.
+    static let hiMarkdownParagraphSeparatorBlank = NSAttributedString.Key("HiMarkdownParagraphSeparatorBlank")
+    /// Marks a permanently-concealed leading block-marker run (ATX heading
+    /// `# `, bullet/task marker, blockquote `> ` run). These runs never reveal
+    /// — the rendered glyph is the construct's visual identity — so a caret
+    /// inside them is indistinguishable from one at the content start while
+    /// typing there silently rewrites the marker (`x# Heading`). The text view
+    /// uses this to snap a resting caret to the run's end (the content start).
+    static let hiMarkdownFrozenBlockMarkup = NSAttributedString.Key("HiMarkdownFrozenBlockMarkup")
+}

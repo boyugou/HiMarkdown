@@ -1,0 +1,86 @@
+/* Hi Markdown iOS UI strings. Generated alongside the macOS catalog;
+   shared keys reuse its translations. */
+
+"Bold" = "پررنگ";
+"Bulleted List" = "فهرست نقطه‌ای";
+"Code" = "کد";
+"Couldn't export the document" = "سند صادر نشد";
+"Couldn't open the document" = "سند باز نشد";
+"Couldn't save the document" = "سند ذخیره نشد";
+"Export" = "صدور";
+"Find & Replace…" = "جستجو و جایگزینی…";
+"Heading" = "سرفصل";
+"Hide Keyboard" = "پنهان کردن صفحه‌کلید";
+"Italic" = "کج";
+"Larger Text" = "متن بزرگ‌تر";
+"Link" = "پیوند";
+"Numbered List" = "فهرست شماره‌دار";
+"OK" = "تأیید";
+"Prefer Em Dashes" = "ترجیح خط تیره بلند";
+"Quote" = "نقل‌قول";
+"Redo" = "از نو";
+"Reset Text Size" = "بازنشانی اندازه متن";
+"Share" = "اشتراک‌گذاری";
+"Share as HTML" = "اشتراک‌گذاری به‌صورت HTML";
+"Share as PDF" = "اشتراک‌گذاری به‌صورت PDF";
+"Smaller Text" = "متن کوچک‌تر";
+"Strikethrough" = "خط‌خورده";
+"Task List" = "فهرست وظایف";
+"Text Size" = "اندازه متن";
+"Undo" = "واگرد";
+"Your latest edits may not be persisted. Check iCloud or device storage." = "آخرین ویرایش‌های شما ممکن است ذخیره نشده باشند. iCloud یا فضای ذخیره‌سازی دستگاه را بررسی کنید.";
+"Toggle Task Completion" = "تغییر وضعیت تکمیل وظیفه";
+"Insert Link" = "درج پیوند";
+"Inline Code" = "کد درون‌خطی";
+"Blockquote" = "بلوک نقل‌قول";
+"Find" = "جستجو";
+"Body Text" = "متن اصلی";
+"Heading %d" = "سرفصل %d";
+
+/* Ported from the macOS theme catalog. */
+"Theme" = "پوسته";
+"Text" = "متن";
+"System" = "سیستم";
+"Daylight" = "روشن";
+"Midnight" = "تیره";
+"Sepia" = "سپیا";
+"Solstice Light" = "Solstice روشن";
+"Solstice Dark" = "Solstice تیره";
+"High Contrast" = "کنتراست بالا";
+
+/* Reader settings sheet. */
+"Settings" = "تنظیمات";
+"Settings…" = "تنظیمات…";
+"Done" = "انجام شد";
+"Editing" = "ویرایش";
+"About" = "درباره";
+"Version" = "نسخه";
+"System follows your device's light or dark setting. Other themes set their own colors." = "پوستهٔ «سیستم» از تنظیم روشن یا تیرهٔ دستگاه شما پیروی می‌کند. پوسته‌های دیگر رنگ‌های خود را تعیین می‌کنند.";
+"Convert a typed double hyphen toward an em dash." = "تبدیل دو خط تیرهٔ تایپ‌شده به یک خط تیره بلند.";
+
+"Share as EPUB" = "اشتراک‌گذاری به‌صورت EPUB";
+"Highlight" = "برجسته‌سازی";
+"Inline Math" = "فرمول درون‌خطی";
+"Increase Indent" = "افزایش تورفتگی";
+"Decrease Indent" = "کاهش تورفتگی";
+"Code Block" = "بلوک کد";
+"Math Block" = "بلوک فرمول";
+"Clear Formatting" = "پاک کردن قالب‌بندی";
+"Code block" = "بلوک کد";
+"%@ code block" = "بلوک کد %@";
+"Mermaid diagram" = "نمودار Mermaid";
+"Math formula" = "فرمول ریاضی";
+"Table, %1$d rows, %2$d columns" = "جدول، %1$d ردیف، %2$d ستون";
+"Row %d" = "ردیف %d";
+"empty" = "خالی";
+"Start writing in Markdown…" = "نوشتن در Markdown را آغاز کنید…";
+"Thematic Break" = "جداکنندهٔ موضوعی";
+"Toggle Comment" = "تغییر وضعیت توضیح";
+"Select" = "انتخاب";
+"Move" = "انتقال";
+"No items selected" = "هیچ موردی انتخاب نشده است";
+"%d items selected" = "%d مورد انتخاب شد";
+"Delete %d items?" = "%d مورد حذف شود؟";
+"Deleted %d items" = "%d مورد حذف شد";
+"Some items could not be deleted." = "برخی موارد حذف نشدند.";
+"Copy as Plain Text" = "رونوشت به‌صورت متن ساده";

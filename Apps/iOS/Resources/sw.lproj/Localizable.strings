@@ -1,0 +1,86 @@
+/* Hi Markdown iOS UI strings. Generated alongside the macOS catalog;
+   shared keys reuse its translations. */
+
+"Bold" = "Nzito";
+"Bulleted List" = "Orodha ya Vitone";
+"Code" = "Msimbo";
+"Couldn't export the document" = "Imeshindwa kuhamisha hati";
+"Couldn't open the document" = "Imeshindwa kufungua hati";
+"Couldn't save the document" = "Imeshindwa kuhifadhi hati";
+"Export" = "Hamisha";
+"Find & Replace…" = "Tafuta na Ubadilishe…";
+"Heading" = "Kichwa";
+"Hide Keyboard" = "Ficha Kibodi";
+"Italic" = "Italiki";
+"Larger Text" = "Maandishi Makubwa Zaidi";
+"Link" = "Kiungo";
+"Numbered List" = "Orodha yenye Nambari";
+"OK" = "Sawa";
+"Prefer Em Dashes" = "Pendelea Vistari Virefu";
+"Quote" = "Nukuu";
+"Redo" = "Rudia";
+"Reset Text Size" = "Weka Upya Ukubwa wa Maandishi";
+"Share" = "Shiriki";
+"Share as HTML" = "Shiriki kama HTML";
+"Share as PDF" = "Shiriki kama PDF";
+"Smaller Text" = "Maandishi Madogo Zaidi";
+"Strikethrough" = "Mstari Katikati";
+"Task List" = "Orodha ya Kazi";
+"Text Size" = "Ukubwa wa Maandishi";
+"Undo" = "Tendua";
+"Your latest edits may not be persisted. Check iCloud or device storage." = "Mabadiliko yako ya hivi karibuni huenda hayajahifadhiwa. Angalia iCloud au hifadhi ya kifaa.";
+"Toggle Task Completion" = "Badilisha Ukamilishaji wa Kazi";
+"Insert Link" = "Ingiza Kiungo";
+"Inline Code" = "Msimbo Ndani ya Mstari";
+"Blockquote" = "Kizuizi cha Nukuu";
+"Find" = "Tafuta";
+"Body Text" = "Maandishi Makuu";
+"Heading %d" = "Kichwa %d";
+
+/* Ported from the macOS theme catalog. */
+"Theme" = "Mandhari";
+"Text" = "Maandishi";
+"System" = "Mfumo";
+"Daylight" = "Nyepesi";
+"Midnight" = "Nyeusi";
+"Sepia" = "Sepia";
+"Solstice Light" = "Solstice Nyepesi";
+"Solstice Dark" = "Solstice Nyeusi";
+"High Contrast" = "Tofautisho la Juu";
+
+/* Reader settings sheet. */
+"Settings" = "Mipangilio";
+"Settings…" = "Mipangilio…";
+"Done" = "Maliza";
+"Editing" = "Kuhariri";
+"About" = "Kuhusu";
+"Version" = "Toleo";
+"System follows your device's light or dark setting. Other themes set their own colors." = "Mandhari ya “Mfumo” hufuata mpangilio wa mwanga au giza wa kifaa chako. Mandhari nyingine huweka rangi zake zenyewe.";
+"Convert a typed double hyphen toward an em dash." = "Hubadilisha vistari viwili vilivyochapwa kuwa kistari kirefu.";
+
+"Share as EPUB" = "Shiriki kama EPUB";
+"Highlight" = "Angazia";
+"Inline Math" = "Hisabati ya Ndani ya Mstari";
+"Increase Indent" = "Ongeza Ujongezo";
+"Decrease Indent" = "Punguza Ujongezo";
+"Code Block" = "Kizuizi cha Msimbo";
+"Math Block" = "Kizuizi cha Hisabati";
+"Clear Formatting" = "Futa Uumbizaji";
+"Code block" = "Kizuizi cha msimbo";
+"%@ code block" = "Kizuizi cha msimbo cha %@";
+"Mermaid diagram" = "Mchoro wa Mermaid";
+"Math formula" = "Fomula ya hisabati";
+"Table, %1$d rows, %2$d columns" = "Jedwali, safu mlalo %1$d, safu wima %2$d";
+"Row %d" = "Safu mlalo %d";
+"empty" = "tupu";
+"Start writing in Markdown…" = "Anza kuandika katika Markdown…";
+"Thematic Break" = "Mstari wa Kutenganisha Mada";
+"Toggle Comment" = "Washa/zima Maoni";
+"Select" = "Chagua";
+"Move" = "Hamisha";
+"No items selected" = "Hakuna kipengee kilichochaguliwa";
+"%d items selected" = "Vipengee %d vimechaguliwa";
+"Delete %d items?" = "Futa vipengee %d?";
+"Deleted %d items" = "Vipengee %d vimefutwa";
+"Some items could not be deleted." = "Baadhi ya vipengee havikuweza kufutwa.";
+"Copy as Plain Text" = "Nakili kama Maandishi Sahili";

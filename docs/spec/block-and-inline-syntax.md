@@ -1,0 +1,506 @@
+# Block and Inline Syntax
+
+This document is the target specification for Hi Markdown's block and inline
+(span) syntax: the headings, paragraphs, blockquotes, lists, footnotes, table
+of contents, alerts, thematic breaks, front matter, emphasis families, links,
+autolinks, emoji, and escapes the editor understands and renders. The base
+dialect is CommonMark plus the common extensions (tables, task lists,
+strikethrough, autolinks, and alert callouts), built on the original John
+Gruber Markdown specification; minor incompatibilities with that extended
+dialect are acceptable.
+
+Code, math, tables, images, and raw HTML have their own sibling specs and are
+not covered here.
+
+A single invariant governs every feature below: **source fidelity**. The text
+storage always equals the original `.md` source. Rendering hides, dims, or
+reveals markup via display attributes and attachments; it never substitutes the
+underlying characters. Anything not described in these specs is rendered as
+plain text rather than being silently altered.
+
+Each feature carries a **Status** line: `Supported` (confirmed in the current
+capability docs), `Partial` (some but not all of it works — the gap is named),
+or `Planned` (not yet built).
+
+---
+
+## Block Elements
+
+### Headings
+
+**Status:** Supported
+
+Headings come in two forms, both levels 1–6.
+
+ATX headings use 1–6 leading hash (`#`) characters at the start of a line,
+followed by the title content. The number of hashes is the heading level.
+
+```
+# This is an H1
+
+## This is an H2
+
+###### This is an H6
+```
+
+Setext headings underline a single line of text with a run of `=` (level 1) or
+`-` (level 2):
+
+```
+This is an H1
+=============
+
+This is an H2
+-------------
+```
+
+Typing one or more `#` followed by title content and pressing Return creates an
+ATX heading. Keyboard shortcuts ⌘1 through ⌘6 set heading levels 1–6.
+
+#### Heading anchors and slugs
+
+**Status:** Supported
+
+Each heading carries an `id` slug anchor on HTML export,
+deduplicated when two headings produce the same slug. The slug lowercases the
+heading text, keeps letters and digits, and collapses every run of other
+characters (whitespace, punctuation, dashes) to a single hyphen, with no
+leading or trailing hyphen — so `## A – B — C` slugs as `a-b-c`. Repeated slugs
+get a `-1`, `-2`, … suffix; a heading with no alphanumerics becomes `section`.
+Link and image URLs in the heading are stripped first, so `## See [docs](url)`
+slugs as `see-docs`.
+
+### Paragraphs and line breaks
+
+**Status:** Supported
+
+A paragraph is one or more consecutive lines of text. In the `.md` source,
+paragraphs are separated by two or more blank lines; in the editor a single
+blank line (one Return press) creates a new paragraph.
+
+A hard line break within a paragraph is produced by ending the line with two
+trailing spaces or a trailing backslash; an explicit `<br/>` tag is also
+honored. Shift + Return inserts the two-space hard-break form while preserving
+the document's current line ending. Inline formatting carries across a single
+line break: a span wrapped over two source lines keeps its formatting.
+
+```
+First line with a hard break  
+Second line, same paragraph.
+
+A new paragraph after a blank line.
+```
+
+### Blockquotes
+
+**Status:** Supported
+
+Blockquotes use a leading `>` character (email style). Typing `>` followed by
+content creates a quote block. Nested blockquotes are created by adding
+additional `>` levels. A blockquote may contain multiple paragraphs, separated
+internally by a `>` on an otherwise blank line. A blank line inside a blockquote
+opens a new paragraph within it on HTML export.
+
+```
+> This is a blockquote with two paragraphs. This is the first paragraph.
+>
+> This is the second paragraph.
+
+> This is another blockquote with one paragraph.
+```
+
+### Alerts / callouts
+
+**Status:** Supported
+
+A blockquote whose first line is one of five alert markers renders as a colored
+alert callout: `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`, or
+`> [!CAUTION]`. The marker line is followed by the blockquote body lines.
+
+```
+> [!NOTE]
+> Useful information that users should know.
+
+> [!WARNING]
+> Critical content demanding immediate attention.
+```
+
+Alerts are always recognized (there is no enable/disable preference). The
+Paragraph > Alert submenu provides menu-only commands for all five alert kinds;
+each command toggles the selected paragraph range into or out of the matching
+blockquote callout, preserving the underlying Markdown source. On HTML export
+an alert gains a tinted background and a colored type label ("Note", "Tip", …)
+emitted via CSS `::before`, and renders embedded tables, lists, math, fenced
+code, thematic breaks, and nested blockquotes as their proper containers.
+
+**Planned:** custom-CSS relabeling of the exported alert headings for
+internationalization.
+
+### Lists
+
+**Status:** Supported
+
+Unordered lists use a leading list marker followed by a space. The marker may be
+`*`, `+`, or `-`; all three are interchangeable.
+
+```
+*   Red
++   Green
+-   Blue
+```
+
+Ordered lists use a number followed by either a period (`1.`) or a closing
+parenthesis (`1)`) and a space. Both delimiters are accepted.
+
+```
+1.  Red
+2.  Green
+3.  Blue
+
+1)  Red
+2)  Green
+3)  Blue
+```
+
+Lists nest to any depth; bullets are styled by depth and items indent
+progressively. Return continues the list at the current nesting depth,
+incrementing ordered numbers; Return on an empty item outdents one level and
+exits the list at the top.
+
+On HTML export, lists follow CommonMark loose/tight semantics per list element:
+a list whose items are separated by blank lines, or any of whose items carries
+an indented continuation paragraph, wraps each item's text in `<p>`; a list with
+no internal blanks stays tight (bare `<li>`). An outer list can be loose while a
+nested sublist stays tight, and vice versa. An unindented soft-wrap of an item's
+first paragraph merges into the item text with a soft break rather than a
+separate `<p>`.
+
+### Task lists
+
+**Status:** Supported
+
+Task lists are lists whose items carry a checkbox placed immediately after the
+list marker: `[ ]` (incomplete) or `[x]` (complete). Clicking the checkbox
+toggles the item's state. Item text may contain normal inline formatting.
+
+```
+- [ ] a task list item
+- [ ] item with normal **formatting**
+- [x] completed
+```
+
+### Footnotes
+
+**Status:** Supported
+
+A footnote reference is written `[^identifier]` inline; its definition is
+written `[^identifier]: footnote text` elsewhere in the document. The identifier
+may be any unique label as long as reference and definition match. Footnote
+definition text may contain inline formatting. Hovering a footnote shows its
+content as a live preview, and Cmd-click navigates between a reference and its
+definition. Format > Insert > Footnote inserts the next numeric reference and
+appends its definition. On HTML export, unreferenced footnote definitions are
+dropped rather than producing a stray footnotes section.
+
+```
+You can create footnotes like this[^fn1] and this[^fn2].
+
+[^fn1]: Here is the *text* of the first **footnote**.
+[^fn2]: The second footnote.
+```
+
+### Table of contents
+
+**Status:** Supported
+
+Both the `[toc]` directive (case-insensitive) and the Azure DevOps `[[_TOC_]]`
+marker are recognized on their own line. On HTML export the directive expands to
+a nested navigation list linking to the heading anchors. In the editor the line
+renders as a styled marker rather than an expanded list, because the live
+heading outline is always available as the document sidebar (which lists every
+heading, filters, and scrolls to a heading on click) — the in-editor table of
+contents is that sidebar, not a second copy rendered inline.
+
+### Thematic breaks (horizontal rules)
+
+**Status:** Supported
+
+A line containing only `---`, `***`, or `___` renders as a horizontal rule.
+Entering one of these on a blank line and pressing Return draws the rule. A
+`---\n\n---` sequence renders as two horizontal rules rather than being
+mis-detected as an empty front-matter block.
+
+```
+---
+
+***
+
+___
+```
+
+### Front matter and metadata
+
+**Status:** Partial
+
+A metadata block at the very top of the document is recognized as front matter
+and rendered as de-emphasized metadata. YAML front matter is delimited by `---`
+fences; TOML front matter is delimited by `+++` fences. The block must be
+contiguous: a blank line between the fences disqualifies the candidate, so a
+document that opens with a `---` thematic break followed by prose keeps its
+`<hr>` instead of having its first sections swallowed as raw metadata. Entering `---` at the
+top of the document and pressing Return introduces the YAML block. HTML
+comments, reference link/image definitions, and the `[toc]` directive likewise
+render as de-emphasized metadata.
+
+```
+---
+title: My Document
+date: 2026-05-25
+---
+```
+
+Front matter, fenced code, display math (`$$`), HTML comments, and raw HTML blocks
+each run from their opener to their closer, and the first opener wins: a line that
+would open another of these inside an open one is content of the open block, never
+a block of its own. A comment can therefore wrap a fenced code block, a `$$` block
+can contain a fence (and an unclosed one swallows the fences below it, as an
+unclosed fence swallows everything below), and a fence can contain `$$` or `<!--`
+lines as code. An HTML comment with no closing `-->` is ordinary text, and a raw
+HTML block ends at the first blank line however many other openers it holds.
+
+The three-dot (`...`) YAML document-termination marker is **Supported** as an
+alternative terminator for a `---`-opened front-matter block (a `+++` TOML block
+still closes only on `+++`).
+
+---
+
+## Inline (Span) Elements
+
+Span elements are parsed and rendered as the user types. Moving the cursor into
+the middle of a rendered span expands it back into its Markdown source for
+editing. Inline spans are matched as non-overlapping top-level runs, then a
+second pass recovers the common nested cases: emphasis inside strong (and the
+reverse) merges both font traits onto the inner text, and a link inside emphasis
+or strong keeps its link color. Decorated leaf spans — code, inline math,
+strikethrough, highlight, sub/superscript, footnote references, and emoji
+shortcodes — bind tighter than emphasis and render inside it. The editor and
+HTML export both style these. A bare image sitting inside emphasis remains
+flat in the editor (the `[![alt](img)](href)` badge form renders).
+
+Adjacent same-marker runs do not split: `**a****b**` renders as one strong run
+containing the literal inner `****`, identically in the editor and the HTML
+export. This diverges from CommonMark's two adjacent strong runs; both
+surfaces agree, so what is seen is what exports.
+
+Block constructs nested inside containers — a heading inside a blockquote, a
+fence inside a list item — render literally in the editor (the line keeps its
+container styling and shows the inner markers as text) while the HTML export
+emits the structural form. The editor's line-based parser deliberately does
+not open blocks inside containers; the export pipeline does.
+
+### Emphasis (italic)
+
+**Status:** Supported
+
+A single `*` or `_` around text produces emphasis (`<em>`). Following common Markdown convention,
+underscores inside a word are not treated as emphasis, to accommodate code and
+names. The `*` marker is the recommended form.
+
+```
+*single asterisks*
+_single underscores_
+```
+
+Intraword `_` is ignored: `wow_great_stuff` and `do_this_and_do_that` are not
+emphasis. Delimiters respect CommonMark whitespace flanking, so `2 * 3 * 4`
+stays literal. Unicode whitespace and punctuation determine whether each run
+can open or close. Ambiguous runs follow CommonMark's rule of three; for example,
+`*one**two*` is one italic span whose content includes the literal `**`.
+Markers inside inline code or math do not participate in emphasis pairing.
+
+### Strong (bold)
+
+**Status:** Supported
+
+A double `**` or `__` around text produces strong emphasis (`<strong>`). The
+`**` marker is the recommended form.
+
+```
+**double asterisks**
+__double underscores__
+```
+
+### Strong emphasis
+
+**Status:** Supported
+
+Triple markers produce combined strong emphasis.
+
+```
+***both bold and italic***
+```
+
+Asymmetric mixed-marker nesting where the closing run covers both delimiters
+(`**x *y***`, `*x **y***`) renders as nested HTML on export.
+Adjacent spans such as `**bold***italic*` keep separate bold and italic styles
+and conceal only their own markers. Triple markers export as
+`<em><strong>…</strong></em>`.
+
+### Strikethrough
+
+**Status:** Supported
+
+Text wrapped in double tildes is rendered struck through (strikethrough).
+The delimiters respect CommonMark whitespace flanking, so `a ~~ b ~~ c` stays
+literal.
+
+```
+~~Mistaken text.~~
+```
+
+### Highlight
+
+**Status:** Supported
+
+Text wrapped in double equals is rendered as highlighted (marked) text. The
+delimiters respect CommonMark whitespace flanking, so `a == b == c` stays
+literal. The Highlight command (⇧⌘H) wraps the selection and toggles off when
+re-invoked on already-wrapped text.
+
+```
+==highlighted text==
+```
+
+### Subscript
+
+**Status:** Supported
+
+Content wrapped in single tildes renders as subscript. The content may not
+contain spaces (subscript spans run to the next tilde over non-whitespace
+characters).
+
+```
+H~2~O
+X~long_text~
+```
+
+### Superscript
+
+**Status:** Supported
+
+Content wrapped in single carets renders as superscript.
+
+```
+X^2^
+```
+
+### Links
+
+**Status:** Supported
+
+Link text is delimited by square brackets. An inline link places the URL in
+parentheses immediately after the closing bracket, with an optional quoted title
+after the URL.
+
+```
+This is [an example](http://example.com/ "Title") inline link.
+
+[This link](http://example.net/) has no title attribute.
+```
+
+Cmd-click opens the link URL in the web browser; clicking without Cmd expands
+the link for editing. The link title renders as a tooltip. Open Link
+(Cmd-click) and Copy Link Address actions are available from the Format menu and
+context menu.
+
+#### Internal (bookmark) links
+
+**Status:** Supported
+
+An internal link targets a heading within the document, using the heading's slug
+anchor as the href, prefixed with `#`. Cmd-click jumps to the referenced
+heading.
+
+```
+[this link](#block-elements)
+```
+
+A link to a local Markdown file with a heading anchor uses the
+`filename.md#header` form; one-click creation of a non-existent target file from
+the link is **Planned** (not confirmed in the current capability docs).
+
+#### Reference links
+
+**Status:** Supported
+
+A reference-style link uses a second set of square brackets containing a label,
+with the label defined elsewhere in the document as `[label]: URL "Optional
+Title"`. Reference definitions may appear anywhere in the document.
+
+```
+This is [an example][id] reference-style link.
+
+[id]: http://example.com/  "Optional Title Here"
+```
+
+#### Implicit reference links
+
+**Status:** Supported
+
+Reference links resolve in all three CommonMark forms against a
+`[label]: url` definition: full (`[text][label]`), collapsed
+(`[Google][]`, reusing the text as the label), and shortcut (`[Google]`).
+
+```
+[Google][]
+[Google]
+
+[Google]: http://google.com/
+```
+
+### Autolinks
+
+**Status:** Supported
+
+A URL wrapped in angle brackets is rendered as a link. Bare URLs and `www.`
+hosts are also automatically linked without angle brackets (`www.` links resolve
+to `http://…`). An email address in angle brackets or bare is linked with a
+`mailto:` scheme.
+
+```
+<https://www.example.com>
+https://example.com
+www.google.com
+<a@b.com>
+a@b.com
+```
+
+A preference to disable automatic recognition of bare URLs is **Supported**:
+the Markdown settings tab's "Detect bare URLs and emails" toggle, when off,
+leaves `[title](url)` and `<url>` syntax still producing links while bare
+`https://example.com`, `www.…`, and bare email addresses stay plain text.
+
+### Emoji
+
+**Status:** Supported
+
+Shortcode emoji use `:name:` syntax. An autocomplete helper appears after typing
+`:` plus the start of an emoji name. Direct UTF-8 emoji entry via the system
+Emoji & Symbols picker is also supported.
+
+```
+:smile:
+```
+
+### Escapes
+
+**Status:** Supported
+
+A backslash before a punctuation character renders that character literally
+rather than as a Markdown delimiter, so `\*` produces a literal asterisk. A
+backslash-escaped delimiter inside emphasis (`*a\*b*`) binds to the character it
+escapes, so the surrounding span covers the whole run.
+
+```
+\*this text is surrounded by literal asterisks\*
+```

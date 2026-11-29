@@ -1,0 +1,86 @@
+/* Hi Markdown iOS UI strings. Generated alongside the macOS catalog;
+   shared keys reuse its translations. */
+
+"Bold" = "Lihavoitu";
+"Bulleted List" = "Luettelomerkitty luettelo";
+"Code" = "Koodi";
+"Couldn't export the document" = "Dokumenttia ei voitu viedä";
+"Couldn't open the document" = "Dokumenttia ei voitu avata";
+"Couldn't save the document" = "Dokumenttia ei voitu tallentaa";
+"Export" = "Vie";
+"Find & Replace…" = "Etsi ja korvaa…";
+"Heading" = "Otsikko";
+"Hide Keyboard" = "Kätke näppäimistö";
+"Italic" = "Kursiivi";
+"Larger Text" = "Suurempi teksti";
+"Link" = "Linkki";
+"Numbered List" = "Numeroitu luettelo";
+"OK" = "OK";
+"Prefer Em Dashes" = "Suosi pitkiä ajatusviivoja";
+"Quote" = "Lainaus";
+"Redo" = "Tee uudelleen";
+"Reset Text Size" = "Palauta tekstin koko";
+"Share" = "Jaa";
+"Share as HTML" = "Jaa HTML-muodossa";
+"Share as PDF" = "Jaa PDF-muodossa";
+"Smaller Text" = "Pienempi teksti";
+"Strikethrough" = "Yliviivaus";
+"Task List" = "Tehtäväluettelo";
+"Text Size" = "Tekstin koko";
+"Undo" = "Kumoa";
+"Your latest edits may not be persisted. Check iCloud or device storage." = "Viimeisimpiä muokkauksia ei ehkä ole tallennettu. Tarkista iCloud tai laitteen tallennustila.";
+"Toggle Task Completion" = "Vaihda tehtävän tila";
+"Insert Link" = "Lisää linkki";
+"Inline Code" = "Rivinsisäinen koodi";
+"Blockquote" = "Lainauslohko";
+"Find" = "Etsi";
+"Body Text" = "Leipäteksti";
+"Heading %d" = "Otsikko %d";
+
+/* Ported from the macOS theme catalog. */
+"Theme" = "Teema";
+"Text" = "Teksti";
+"System" = "Järjestelmä";
+"Daylight" = "Vaalea";
+"Midnight" = "Tumma";
+"Sepia" = "Seepia";
+"Solstice Light" = "Solstice Vaalea";
+"Solstice Dark" = "Solstice Tumma";
+"High Contrast" = "Suuri kontrasti";
+
+/* Reader settings sheet. */
+"Settings" = "Asetukset";
+"Settings…" = "Asetukset…";
+"Done" = "Valmis";
+"Editing" = "Muokkaus";
+"About" = "Tietoja";
+"Version" = "Versio";
+"System follows your device's light or dark setting. Other themes set their own colors." = "Järjestelmä-teema seuraa laitteesi vaaleaa tai tummaa asetusta. Muut teemat määrittävät omat värinsä.";
+"Convert a typed double hyphen toward an em dash." = "Muuntaa kaksi kirjoitettua yhdysmerkkiä pitkäksi ajatusviivaksi.";
+
+"Share as EPUB" = "Jaa EPUB-muodossa";
+"Highlight" = "Korostus";
+"Inline Math" = "Tekstinsisäinen kaava";
+"Increase Indent" = "Suurenna sisennystä";
+"Decrease Indent" = "Pienennä sisennystä";
+"Code Block" = "Koodilohko";
+"Math Block" = "Kaavalohko";
+"Clear Formatting" = "Poista muotoilu";
+"Code block" = "Koodilohko";
+"%@ code block" = "%@-koodilohko";
+"Mermaid diagram" = "Mermaid-kaavio";
+"Math formula" = "Matemaattinen kaava";
+"Table, %1$d rows, %2$d columns" = "Taulukko, %1$d riviä, %2$d saraketta";
+"Row %d" = "Rivi %d";
+"empty" = "tyhjä";
+"Start writing in Markdown…" = "Ala kirjoittaa Markdownilla …";
+"Thematic Break" = "Aiheviiva";
+"Toggle Comment" = "Vaihda kommentti";
+"Select" = "Valitse";
+"Move" = "Siirrä";
+"No items selected" = "Ei valittuja kohteita";
+"%d items selected" = "%d kohdetta valittu";
+"Delete %d items?" = "Poistetaanko %d kohdetta?";
+"Deleted %d items" = "%d kohdetta poistettu";
+"Some items could not be deleted." = "Joitakin kohteita ei voitu poistaa.";
+"Copy as Plain Text" = "Kopioi pelkkänä tekstinä";

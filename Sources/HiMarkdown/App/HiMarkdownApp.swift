@@ -1,0 +1,145 @@
+import AppKit
+import SwiftUI
+
+@main
+struct HiMarkdownApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
+    var body: some Scene {
+        WindowGroup {
+            if MarkdownExportVerificationLaunch.isRequested {
+                // Verification launch: run the export and exit without spinning up
+                // the editor scene, whose concurrent teardown otherwise traps at
+                // the abrupt exit. See `MarkdownExportVerificationLaunch`.
+                Color.clear
+            } else {
+                ContentView()
+                    .frame(minWidth: 760, minHeight: 520)
+            }
+        }
+        .windowStyle(.titleBar)
+        .commands {
+            HiMarkdownCommands()
+        }
+
+        Settings {
+            SettingsView()
+        }
+
+        Window(L("Acknowledgements"), id: "acknowledgements") {
+            AcknowledgementsView()
+        }
+        .windowResizability(.contentSize)
+    }
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private let windowsForTermination: @MainActor () -> [NSWindow]
+    private let activateApplication: @MainActor () -> Void
+    // Internal (not private) so the Handoff extension in its own file can route
+    // a received document through the same external-open queue.
+    let pendingExternalOpenURLs: PendingExternalOpenURLs
+    private let diagnostics: AppDiagnostics
+    private var sourceCodeModeShortcutMonitor: Any?
+    // NSApplication.servicesProvider does not retain its target. Created in
+    // applicationDidFinishLaunching (not as a stored-property default value),
+    // since ServicesProvider is @MainActor and this class's init isn't.
+    private var servicesProvider: ServicesProvider?
+
+    override init() {
+        windowsForTermination = { NSApp.windows }
+        activateApplication = {
+            NSApp.setActivationPolicy(.regular)
+            NSApp.activate(ignoringOtherApps: true)
+        }
+        pendingExternalOpenURLs = .shared
+        diagnostics = AppDiagnostics()
+        super.init()
+    }
+
+    init(
+        windowsForTermination: @escaping @MainActor () -> [NSWindow] = { NSApp.windows },
+        activateApplication: @escaping @MainActor () -> Void = {
+            NSApp.setActivationPolicy(.regular)
+            NSApp.activate(ignoringOtherApps: true)
+        },
+        pendingExternalOpenURLs: PendingExternalOpenURLs = .shared,
+        diagnostics: AppDiagnostics = AppDiagnostics()
+    ) {
+        self.windowsForTermination = windowsForTermination
+        self.activateApplication = activateApplication
+        self.pendingExternalOpenURLs = pendingExternalOpenURLs
+        self.diagnostics = diagnostics
+        super.init()
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        if MarkdownExportVerificationLaunch.isRequested {
+            MarkdownExportVerificationLaunch.run()
+            return
+        }
+        // Suppress the system "Tabs" menu and window-tabbing UI — a single
+        // document per window is the model, so window tabs add no value.
+        NSWindow.allowsAutomaticWindowTabbing = false
+        activateApplication()
+        let servicesProvider = ServicesProvider()
+        self.servicesProvider = servicesProvider
+        NSApp.servicesProvider = servicesProvider
+        AppAppearanceMode.applyStored()
+        installSourceCodeModeShortcutMonitor()
+        diagnostics.record(.launched)
+    }
+
+    /// Toggles Source Code Mode on ⌘/ via an app-level key monitor.
+    ///
+    /// SwiftUI's `Commands` renders the ⌘/ accelerator but never fires it on
+    /// current macOS (other shortcuts on the same `Toggle` mechanism, e.g. ⇧⌘L,
+    /// do work — `/` specifically is dropped), and `performKeyEquivalent` does
+    /// not reach the editor view in source mode. A local monitor catches the
+    /// event before responder dispatch, in every mode, and writes the
+    /// preference's `@AppStorage`-backed UserDefaults value so the editor
+    /// re-renders symmetrically.
+    private func installSourceCodeModeShortcutMonitor() {
+        sourceCodeModeShortcutMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            // Mask to the four real modifiers so a `/` that arrives with a
+            // keypad/function flag (the `/` key reports `.numericPad` on some
+            // keyboards) still matches — a strict `== .command` check drops it.
+            let modifiers = event.modifierFlags.intersection([.command, .shift, .option, .control])
+            if modifiers == .command, event.charactersIgnoringModifiers == "/" {
+                let key = EditorPreferences.sourceCodeModeKey
+                UserDefaults.standard.set(!UserDefaults.standard.bool(forKey: key), forKey: key)
+                return nil
+            }
+            return event
+        }
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        // Every supported file opens in its own tab: selecting several files
+        // in Finder and choosing Open With must not drop all but the first.
+        let supported = urls.filter(MarkdownFileDropResolver.isSupportedFileURL)
+        guard !supported.isEmpty else { return }
+
+        diagnostics.record(.openedExternalDocument)
+        for url in supported {
+            pendingExternalOpenURLs.enqueue(url)
+            NotificationCenter.default.post(name: .openHiMarkdownFileURL, object: url)
+        }
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        EditorPreferences.quitWhenLastWindowClosed()
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        for window in windowsForTermination() {
+            if let shouldClose = window.delegate?.windowShouldClose?(window), !shouldClose {
+                diagnostics.record(.terminationCancelledForUnsavedWindow)
+                return .terminateCancel
+            }
+        }
+
+        diagnostics.record(.terminationAllowed)
+        return .terminateNow
+    }
+}

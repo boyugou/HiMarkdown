@@ -1,0 +1,86 @@
+/* Hi Markdown iOS UI strings. Generated alongside the macOS catalog;
+   shared keys reuse its translations. */
+
+"Bold" = "Kalın";
+"Bulleted List" = "Madde İmli Liste";
+"Code" = "Kod";
+"Couldn't export the document" = "Belge dışa aktarılamadı";
+"Couldn't open the document" = "Belge açılamadı";
+"Couldn't save the document" = "Belge kaydedilemedi";
+"Export" = "Dışa Aktar";
+"Find & Replace…" = "Bul ve Değiştir…";
+"Heading" = "Başlık";
+"Hide Keyboard" = "Klavyeyi Gizle";
+"Italic" = "İtalik";
+"Larger Text" = "Daha Büyük Metin";
+"Link" = "Bağlantı";
+"Numbered List" = "Numaralı Liste";
+"OK" = "Tamam";
+"Prefer Em Dashes" = "Uzun Tireleri Tercih Et";
+"Quote" = "Alıntı";
+"Redo" = "Yinele";
+"Reset Text Size" = "Metin Boyutunu Sıfırla";
+"Share" = "Paylaş";
+"Share as HTML" = "HTML Olarak Paylaş";
+"Share as PDF" = "PDF Olarak Paylaş";
+"Smaller Text" = "Daha Küçük Metin";
+"Strikethrough" = "Üstü Çizili";
+"Task List" = "Görev Listesi";
+"Text Size" = "Metin Boyutu";
+"Undo" = "Geri Al";
+"Your latest edits may not be persisted. Check iCloud or device storage." = "Son düzenlemeleriniz kaydedilmemiş olabilir. iCloud'u veya aygıt depolamasını denetleyin.";
+"Toggle Task Completion" = "Görev Tamamlamayı Değiştir";
+"Insert Link" = "Bağlantı Ekle";
+"Inline Code" = "Satır İçi Kod";
+"Blockquote" = "Alıntı Bloğu";
+"Find" = "Bul";
+"Body Text" = "Gövde Metni";
+"Heading %d" = "Başlık %d";
+
+/* Ported from the macOS theme catalog. */
+"Theme" = "Tema";
+"Text" = "Metin";
+"System" = "Sistem";
+"Daylight" = "Açık";
+"Midnight" = "Koyu";
+"Sepia" = "Sepya";
+"Solstice Light" = "Solstice Açık";
+"Solstice Dark" = "Solstice Koyu";
+"High Contrast" = "Yüksek Karşıtlık";
+
+/* Reader settings sheet. */
+"Settings" = "Ayarlar";
+"Settings…" = "Ayarlar…";
+"Done" = "Bitti";
+"Editing" = "Düzenleme";
+"About" = "Hakkında";
+"Version" = "Sürüm";
+"System follows your device's light or dark setting. Other themes set their own colors." = "“Sistem” teması, aygıtınızın açık veya koyu ayarını izler. Diğer temalar kendi renklerini belirler.";
+"Convert a typed double hyphen toward an em dash." = "Yazılan iki kısa çizgiyi uzun tireye dönüştürür.";
+
+"Share as EPUB" = "EPUB Olarak Paylaş";
+"Highlight" = "Vurgu";
+"Inline Math" = "Satır İçi Matematik";
+"Increase Indent" = "Girintiyi Artır";
+"Decrease Indent" = "Girintiyi Azalt";
+"Code Block" = "Kod Bloğu";
+"Math Block" = "Matematik Bloğu";
+"Clear Formatting" = "Biçimlendirmeyi Temizle";
+"Code block" = "Kod bloğu";
+"%@ code block" = "%@ kod bloğu";
+"Mermaid diagram" = "Mermaid diyagramı";
+"Math formula" = "Matematik formülü";
+"Table, %1$d rows, %2$d columns" = "Tablo, %1$d satır, %2$d sütun";
+"Row %d" = "Satır %d";
+"empty" = "boş";
+"Start writing in Markdown…" = "Markdown'da yazmaya başlayın…";
+"Thematic Break" = "Ayırıcı Çizgi";
+"Toggle Comment" = "Yorumu Aç/Kapat";
+"Select" = "Seç";
+"Move" = "Taşı";
+"No items selected" = "Öğe seçilmedi";
+"%d items selected" = "%d öğe seçildi";
+"Delete %d items?" = "%d öğe silinsin mi?";
+"Deleted %d items" = "%d öğe silindi";
+"Some items could not be deleted." = "Bazı öğeler silinemedi.";
+"Copy as Plain Text" = "Düz Metin Olarak Kopyala";

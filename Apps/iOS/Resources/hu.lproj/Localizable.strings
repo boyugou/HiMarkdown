@@ -1,0 +1,86 @@
+/* Hi Markdown iOS UI strings. Generated alongside the macOS catalog;
+   shared keys reuse its translations. */
+
+"Bold" = "Félkövér";
+"Bulleted List" = "Felsorolásos lista";
+"Code" = "Kód";
+"Couldn't export the document" = "A dokumentum exportálása nem sikerült";
+"Couldn't open the document" = "A dokumentum megnyitása nem sikerült";
+"Couldn't save the document" = "A dokumentum mentése nem sikerült";
+"Export" = "Exportálás";
+"Find & Replace…" = "Keresés és csere…";
+"Heading" = "Címsor";
+"Hide Keyboard" = "Billentyűzet elrejtése";
+"Italic" = "Dőlt";
+"Larger Text" = "Nagyobb szöveg";
+"Link" = "Link";
+"Numbered List" = "Számozott lista";
+"OK" = "OK";
+"Prefer Em Dashes" = "Hosszú gondolatjelek előnyben";
+"Quote" = "Idézet";
+"Redo" = "Újra";
+"Reset Text Size" = "Szövegméret visszaállítása";
+"Share" = "Megosztás";
+"Share as HTML" = "Megosztás HTML-ként";
+"Share as PDF" = "Megosztás PDF-ként";
+"Smaller Text" = "Kisebb szöveg";
+"Strikethrough" = "Áthúzott";
+"Task List" = "Feladatlista";
+"Text Size" = "Szövegméret";
+"Undo" = "Visszavonás";
+"Your latest edits may not be persisted. Check iCloud or device storage." = "Előfordulhat, hogy a legutóbbi szerkesztések nem lettek mentve. Ellenőrizze az iCloudot vagy az eszköz tárhelyét.";
+"Toggle Task Completion" = "Feladat állapotának váltása";
+"Insert Link" = "Hivatkozás beszúrása";
+"Inline Code" = "Soron belüli kód";
+"Blockquote" = "Idézetblokk";
+"Find" = "Keresés";
+"Body Text" = "Törzsszöveg";
+"Heading %d" = "Címsor %d";
+
+/* Ported from the macOS theme catalog. */
+"Theme" = "Téma";
+"Text" = "Szöveg";
+"System" = "Rendszer";
+"Daylight" = "világos";
+"Midnight" = "sötét";
+"Sepia" = "Szépia";
+"Solstice Light" = "Solstice világos";
+"Solstice Dark" = "Solstice sötét";
+"High Contrast" = "Nagy kontraszt";
+
+/* Reader settings sheet. */
+"Settings" = "Beállítások";
+"Settings…" = "Beállítások…";
+"Done" = "Kész";
+"Editing" = "Szerkesztés";
+"About" = "Névjegy";
+"Version" = "Verzió";
+"System follows your device's light or dark setting. Other themes set their own colors." = "A „Rendszer“ téma a készülék világos vagy sötét beállítását követi. A többi téma saját színeket állít be.";
+"Convert a typed double hyphen toward an em dash." = "A beírt két kötőjelet hosszú gondolatjellé alakítja.";
+
+"Share as EPUB" = "Megosztás EPUB-ként";
+"Highlight" = "Kiemelés";
+"Inline Math" = "Soron belüli képlet";
+"Increase Indent" = "Behúzás növelése";
+"Decrease Indent" = "Behúzás csökkentése";
+"Code Block" = "Kódblokk";
+"Math Block" = "Képletblokk";
+"Clear Formatting" = "Formázás törlése";
+"Code block" = "Kódblokk";
+"%@ code block" = "%@ kódblokk";
+"Mermaid diagram" = "Mermaid-diagram";
+"Math formula" = "Matematikai képlet";
+"Table, %1$d rows, %2$d columns" = "Táblázat, %1$d sor, %2$d oszlop";
+"Row %d" = "%d. sor";
+"empty" = "üres";
+"Start writing in Markdown…" = "Kezdjen el írni Markdown formátumban…";
+"Thematic Break" = "Tematikus elválasztó";
+"Toggle Comment" = "Megjegyzés be- és kikapcsolása";
+"Select" = "Kijelölés";
+"Move" = "Áthelyezés";
+"No items selected" = "Nincs kijelölt elem";
+"%d items selected" = "%d elem kijelölve";
+"Delete %d items?" = "Törli a(z) %d elemet?";
+"Deleted %d items" = "%d elem törölve";
+"Some items could not be deleted." = "Néhány elemet nem sikerült törölni.";
+"Copy as Plain Text" = "Másolás egyszerű szövegként";

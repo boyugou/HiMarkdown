@@ -1,0 +1,111 @@
+import AppKit
+import XCTest
+@testable import HiMarkdown
+@testable import MarkdownRender
+
+/// End-to-end ordered-list renumbering through the real editing flow: a Return
+/// or indent both edits structure and renumbers the disturbed run, leaving the
+/// caret on the new item, all as a single undo step.
+@MainActor
+final class MarkdownOrderedListRenumberIntegrationTests: XCTestCase {
+    func testReturnMidListRenumbersFollowingItemsAndPlacesCaret() {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        editor.container.updateText("1. a\n2. b\n3. c")
+        editor.container.applyMarkdownRendering(preservingSelection: false)
+        editor.container.textView.setSelectedRange(NSRange(location: 4, length: 0)) // end of "1. a"
+
+        editor.container.textView.insertNewline(nil)
+
+        XCTAssertEqual(editor.container.textView.string, "1. a\n2. \n3. b\n4. c",
+                       "the new item is 2., and b/c renumber to 3./4.")
+        XCTAssertEqual(editor.container.textView.selectedRange(), NSRange(location: 8, length: 0),
+                       "caret sits after the new `2. ` marker")
+    }
+
+    func testReturnMidListIsASingleUndo() {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        editor.container.updateText("1. a\n2. b")
+        editor.container.applyMarkdownRendering(preservingSelection: false)
+        editor.container.textView.setSelectedRange(NSRange(location: 4, length: 0))
+
+        editor.container.textView.insertNewline(nil)
+        XCTAssertEqual(editor.container.textView.string, "1. a\n2. \n3. b")
+
+        editor.container.undoManager?.undo()
+        XCTAssertEqual(editor.container.textView.string, "1. a\n2. b",
+                       "one undo reverts both the inserted item and the renumber")
+    }
+
+    func testIndentRenumbersOuterRun() {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        editor.container.updateText("1. a\n2. b\n3. c")
+        editor.container.applyMarkdownRendering(preservingSelection: false)
+        // Select the whole second line ("2. b") and run the Increase-Indent command.
+        let line2 = ("1. a\n2. b\n3. c" as NSString).range(of: "2. b")
+        editor.container.textView.setSelectedRange(line2)
+
+        XCTAssertTrue(editor.container.applyIndentationEdit(.indent))
+
+        let text = editor.container.textView.string
+        XCTAssertTrue(text.hasPrefix("1. a\n"), "first item unchanged")
+        XCTAssertTrue(text.hasSuffix("2. c"), "after b is nested, c renumbers to 2. — got: \(text)")
+    }
+
+    func testDeleteLineRenumbersRemaining() {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        editor.container.updateText("1. a\n2. b\n3. c")
+        editor.container.applyMarkdownRendering(preservingSelection: false)
+        editor.container.textView.setSelectedRange(("1. a\n2. b\n3. c" as NSString).range(of: "2. b"))
+
+        editor.container.deleteCurrentLine()
+
+        XCTAssertEqual(editor.container.textView.string, "1. a\n2. c",
+                       "deleting item 2 renumbers c from 3 to 2")
+    }
+
+    func testMoveLineDownRenumbersToVisualOrder() {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        editor.container.updateText("1. a\n2. b\n3. c")
+        editor.container.applyMarkdownRendering(preservingSelection: false)
+        editor.container.textView.setSelectedRange(("1. a\n2. b\n3. c" as NSString).range(of: "2. b"))
+
+        editor.container.moveCurrentLineDown()
+
+        XCTAssertEqual(editor.container.textView.string, "1. a\n2. c\n3. b",
+                       "moving b below c renumbers markers to match the new visual order")
+    }
+
+    func testOutdentRenumbersJoinedRun() {
+        // b is nested; outdenting it back to the top level makes it item 2, so the
+        // existing top-level c must renumber from 2 to 3.
+        let editor = makeMarkdownTextViewFocusedEditor()
+        editor.container.updateText("1. a\n  2. b\n2. c")
+        editor.container.applyMarkdownRendering(preservingSelection: false)
+        let nested = ("1. a\n  2. b\n2. c" as NSString).range(of: "2. b")
+        editor.container.textView.setSelectedRange(nested)
+
+        XCTAssertTrue(editor.container.applyIndentationEdit(.outdent))
+
+        XCTAssertEqual(editor.container.textView.string, "1. a\n2. b\n3. c",
+                       "outdented b becomes item 2 and c renumbers to 3")
+    }
+}
+
+extension MarkdownOrderedListRenumberIntegrationTests {
+    @MainActor
+    func testReturnInsideAQuotedOrderedListRenumbersAsOneUndo() {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        let source = "> 1. one\n> 2. two\n"
+        container.updateText(source)
+        let caret = (source as NSString).range(of: "one").location + 3
+        container.textView.setSelectedRange(NSRange(location: caret, length: 0))
+
+        XCTAssertTrue(container.applyReturnEdit(in: NSRange(location: caret, length: 0)))
+        XCTAssertEqual(container.textView.string, "> 1. one\n> 2. \n> 3. two\n")
+
+        container.textView.undoManager?.undo()
+        XCTAssertEqual(container.textView.string, source, "the continuation and renumber undo as one step")
+    }
+}
+

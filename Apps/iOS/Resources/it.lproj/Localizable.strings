@@ -1,0 +1,86 @@
+/* Hi Markdown iOS UI strings. Generated alongside the macOS catalog;
+   shared keys reuse its translations. */
+
+"Bold" = "Grassetto";
+"Bulleted List" = "Elenco puntato";
+"Code" = "Codice";
+"Couldn't export the document" = "Impossibile esportare il documento";
+"Couldn't open the document" = "Impossibile aprire il documento";
+"Couldn't save the document" = "Impossibile salvare il documento";
+"Export" = "Esporta";
+"Find & Replace…" = "Cerca e sostituisci…";
+"Heading" = "Intestazione";
+"Hide Keyboard" = "Nascondi tastiera";
+"Italic" = "Corsivo";
+"Larger Text" = "Testo più grande";
+"Link" = "Collegamento";
+"Numbered List" = "Elenco numerato";
+"OK" = "OK";
+"Prefer Em Dashes" = "Preferisci lineette";
+"Quote" = "Citazione";
+"Redo" = "Ripristina";
+"Reset Text Size" = "Ripristina dimensione testo";
+"Share" = "Condividi";
+"Share as HTML" = "Condividi come HTML";
+"Share as PDF" = "Condividi come PDF";
+"Smaller Text" = "Testo più piccolo";
+"Strikethrough" = "Barrato";
+"Task List" = "Elenco di attività";
+"Text Size" = "Dimensione testo";
+"Undo" = "Annulla";
+"Your latest edits may not be persisted. Check iCloud or device storage." = "Le ultime modifiche potrebbero non essere state salvate. Controlla iCloud o lo spazio del dispositivo.";
+"Toggle Task Completion" = "Attiva/disattiva completamento attività";
+"Insert Link" = "Inserisci link";
+"Inline Code" = "Codice in linea";
+"Blockquote" = "Citazione";
+"Find" = "Cerca";
+"Body Text" = "Testo normale";
+"Heading %d" = "Intestazione %d";
+
+/* Ported from the macOS theme catalog. */
+"Theme" = "Tema";
+"Text" = "Testo";
+"System" = "Sistema";
+"Daylight" = "chiaro";
+"Midnight" = "scuro";
+"Sepia" = "Sepia";
+"Solstice Light" = "Solstice chiaro";
+"Solstice Dark" = "Solstice scuro";
+"High Contrast" = "Contrasto elevato";
+
+/* Reader settings sheet. */
+"Settings" = "Impostazioni";
+"Settings…" = "Impostazioni…";
+"Done" = "Fine";
+"Editing" = "Modifica";
+"About" = "Info";
+"Version" = "Versione";
+"System follows your device's light or dark setting. Other themes set their own colors." = "Il tema «Sistema» segue l'impostazione chiara o scura del dispositivo. Gli altri temi impostano i propri colori.";
+"Convert a typed double hyphen toward an em dash." = "Converte due trattini digitati in una lineetta.";
+
+"Share as EPUB" = "Condividi come EPUB";
+"Highlight" = "Evidenziazione";
+"Inline Math" = "Formula in linea";
+"Increase Indent" = "Aumenta rientro";
+"Decrease Indent" = "Diminuisci rientro";
+"Code Block" = "Blocco di codice";
+"Math Block" = "Blocco di formule";
+"Clear Formatting" = "Cancella formattazione";
+"Code block" = "Blocco di codice";
+"%@ code block" = "Blocco di codice %@";
+"Mermaid diagram" = "Diagramma Mermaid";
+"Math formula" = "Formula matematica";
+"Table, %1$d rows, %2$d columns" = "Tabella, %1$d righe, %2$d colonne";
+"Row %d" = "Riga %d";
+"empty" = "vuoto";
+"Start writing in Markdown…" = "Inizia a scrivere in Markdown…";
+"Thematic Break" = "Separatore tematico";
+"Toggle Comment" = "Attiva/disattiva commento";
+"Select" = "Seleziona";
+"Move" = "Sposta";
+"No items selected" = "Nessun elemento selezionato";
+"%d items selected" = "%d elementi selezionati";
+"Delete %d items?" = "Eliminare %d elementi?";
+"Deleted %d items" = "%d elementi eliminati";
+"Some items could not be deleted." = "Impossibile eliminare alcuni elementi.";
+"Copy as Plain Text" = "Copia come testo semplice";

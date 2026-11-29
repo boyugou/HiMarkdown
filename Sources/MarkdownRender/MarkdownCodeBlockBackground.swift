@@ -1,0 +1,64 @@
+import PlatformKit
+import MarkdownCore
+
+/// Carries the colors for a fenced/indented code block's background panel.
+///
+/// Applied as the `.hiMarkdownCodeBlock` attribute over every code-block range
+/// (fence delimiters and content) so `MarkdownTextView` can draw one rounded,
+/// full-width panel behind the block — a unified code surface — instead of
+/// the ragged per-glyph `.backgroundColor` rectangles AppKit paints by default.
+///
+/// `blockOriginID` is the panel drawer's merge key: two attribute runs are part
+/// of the same panel iff they carry the same `blockOriginID`. It is a stable
+/// value (the parser-derived block source location), not class identity, so a
+/// partial re-render that rewrites the attribute over only part of a block (e.g.
+/// when the caret enters it) still merges with the unchanged remainder into one
+/// panel rather than splitting into vertical segments.
+public final class MarkdownCodeBlockBackground {
+    public let fill: PlatformColor
+    public let border: PlatformColor
+    public let labelColor: PlatformColor
+    public let blockOriginID: Int
+    /// The fenced block's language identifier (e.g. "swift"), shown as a small
+    /// label in the panel's bottom-right chrome. `nil` for indented code or a bare
+    /// fence with no language.
+    public let language: String?
+    /// Left inset (points) of the panel from the text column edge. Non-zero for a
+    /// code block nested in a blockquote, so its panel sits inside the quote —
+    /// indented past the quote bar — instead of covering the rail.
+    public let leadingInset: CGFloat
+
+    public init(fill: PlatformColor, border: PlatformColor, labelColor: PlatformColor, blockOriginID: Int, language: String? = nil, leadingInset: CGFloat = 0) {
+        self.fill = fill
+        self.border = border
+        self.labelColor = labelColor
+        self.blockOriginID = blockOriginID
+        self.language = language
+        self.leadingInset = leadingInset
+    }
+}
+
+/// Presentation-only line number styling for code block body lines.
+///
+/// The attribute is attached to code content ranges, never inserted into the
+/// string, so source text, save, copy, and undo remain Markdown-only.
+public final class MarkdownCodeLineNumberStyle {
+    public let color: PlatformColor
+    public let gutterWidth: CGFloat
+    public let lineNumber: Int
+
+    public init(color: PlatformColor, gutterWidth: CGFloat, lineNumber: Int) {
+        self.color = color
+        self.gutterWidth = gutterWidth
+        self.lineNumber = lineNumber
+    }
+}
+
+public extension NSAttributedString.Key {
+    static let hiMarkdownCodeBlock = NSAttributedString.Key("HiMarkdownCodeBlock")
+    static let hiMarkdownCodeLineNumbers = NSAttributedString.Key("HiMarkdownCodeLineNumbers")
+    /// Per-line gutter number for the whole document in Source Code Mode (reuses
+    /// `MarkdownCodeLineNumberStyle`); kept distinct from the code-block key so
+    /// the two gutters draw with their own positioning.
+    static let hiMarkdownSourceLineNumbers = NSAttributedString.Key("HiMarkdownSourceLineNumbers")
+}

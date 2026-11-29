@@ -1,0 +1,86 @@
+/* Hi Markdown iOS UI strings. Generated alongside the macOS catalog;
+   shared keys reuse its translations. */
+
+"Bold" = "粗体";
+"Bulleted List" = "无序列表";
+"Code" = "行内代码";
+"Couldn't export the document" = "无法导出文稿";
+"Couldn't open the document" = "无法打开文稿";
+"Couldn't save the document" = "无法存储文稿";
+"Export" = "导出";
+"Find & Replace…" = "查找与替换…";
+"Heading" = "标题";
+"Hide Keyboard" = "隐藏键盘";
+"Italic" = "斜体";
+"Larger Text" = "放大文字";
+"Link" = "链接";
+"Numbered List" = "有序列表";
+"OK" = "好";
+"Prefer Em Dashes" = "偏好长破折号";
+"Quote" = "引用";
+"Redo" = "重做";
+"Reset Text Size" = "还原文字大小";
+"Share" = "共享";
+"Share as HTML" = "以 HTML 共享";
+"Share as PDF" = "以 PDF 共享";
+"Smaller Text" = "缩小文字";
+"Strikethrough" = "删除线";
+"Task List" = "任务列表";
+"Text Size" = "文字大小";
+"Undo" = "撤销";
+"Your latest edits may not be persisted. Check iCloud or device storage." = "最新编辑可能未被保存。请检查 iCloud 或设备储存空间。";
+"Toggle Task Completion" = "切换任务完成状态";
+"Insert Link" = "插入链接";
+"Inline Code" = "行内代码";
+"Blockquote" = "块引用";
+"Find" = "查找";
+"Body Text" = "正文";
+"Heading %d" = "标题 %d";
+
+/* Ported from the macOS theme catalog. */
+"Theme" = "主题";
+"Text" = "正文";
+"System" = "系统";
+"Daylight" = "浅色";
+"Midnight" = "深色";
+"Sepia" = "护眼纸";
+"Solstice Light" = "Solstice 浅色";
+"Solstice Dark" = "Solstice 深色";
+"High Contrast" = "高对比度";
+
+/* Reader settings sheet. */
+"Settings" = "设置";
+"Settings…" = "设置…";
+"Done" = "完成";
+"Editing" = "编辑";
+"About" = "关于";
+"Version" = "版本";
+"System follows your device's light or dark setting. Other themes set their own colors." = "“系统”主题会跟随设备的浅色或深色外观设置，其他主题则使用各自的颜色。";
+"Convert a typed double hyphen toward an em dash." = "将连续输入的两个连字符转换为长破折号。";
+
+"Share as EPUB" = "以 EPUB 共享";
+"Highlight" = "高亮";
+"Inline Math" = "行内公式";
+"Increase Indent" = "增加缩进";
+"Decrease Indent" = "减少缩进";
+"Code Block" = "代码块";
+"Math Block" = "公式块";
+"Clear Formatting" = "清除格式";
+"Code block" = "代码块";
+"%@ code block" = "%@ 代码块";
+"Mermaid diagram" = "Mermaid 图表";
+"Math formula" = "数学公式";
+"Table, %1$d rows, %2$d columns" = "表格，%1$d 行，%2$d 列";
+"Row %d" = "第 %d 行";
+"empty" = "空";
+"Start writing in Markdown…" = "开始用 Markdown 写作…";
+"Thematic Break" = "分隔线";
+"Toggle Comment" = "切换注释";
+"Select" = "选择";
+"Move" = "移动";
+"No items selected" = "未选择任何项目";
+"%d items selected" = "已选择 %d 个项目";
+"Delete %d items?" = "删除 %d 个项目？";
+"Deleted %d items" = "已删除 %d 个项目";
+"Some items could not be deleted." = "部分项目无法删除。";
+"Copy as Plain Text" = "拷贝为纯文本";

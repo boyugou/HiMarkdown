@@ -1,0 +1,120 @@
+import PlatformKit
+import MarkdownCore
+
+public extension MarkdownAttributeRenderer {
+    /// In-editor table rendering plan: which header rows get a grid-image
+    /// attachment, and which separator/data rows their grid covers.
+    ///
+    /// A table is frozen-presentation: in WYSIWYG it always renders as a grid
+    /// image (built by `MarkdownTableImageRenderer`), regardless of caret
+    /// position. Cells are edited in place (click a cell, Tab between cells, Tab
+    /// past the last cell appends a row) and structure is changed via the table
+    /// toolbar; raw pipe source is reached through Source Code Mode. The only
+    /// case left as editable pipe source is a table too large to rasterize (see
+    /// `canRenderTableGrid`). A table grid depends only on the table's own rows,
+    /// so it never goes stale relative to the rest of the document.
+    struct TableGridPlan {
+        var attachmentByHeaderLocation: [Int: (fullRange: NSRange, image: PlatformImage, layout: MarkdownTableGridLayout, displayWidth: CGFloat)] = [:]
+        var coveredRowLocations: Set<Int> = []
+    }
+
+    /// `width` is the text column width the table should fill; pass `0` (the
+    /// default) when only row-coverage is needed and the grid image is discarded
+    /// (see `reapplyConcealedTableRowOverrides`), which skips full-width sizing.
+    func tableGridPlan(
+        blocks: [MarkdownBlock],
+        source: String,
+        visibilityPolicy: MarkupVisibilityPolicy,
+        restrictedTo: NSRange?,
+        width: CGFloat = 0
+    ) -> TableGridPlan {
+        var plan = TableGridPlan()
+        for run in tableRuns(in: blocks) {
+            // Under a partial render, the plan only needs tables whose carrier
+            // or covered rows intersect the application window. Tables entirely
+            // outside it keep their prior storage attributes, so reparsing them
+            // here is wasted work on selection/edit renders in long documents.
+            if let restrictedTo, !tableRun(run, intersects: restrictedTo) {
+                continue
+            }
+            addGrid(run: run, source: source, visibilityPolicy: visibilityPolicy, restrictedTo: restrictedTo, width: width, plan: &plan)
+        }
+        return plan
+    }
+
+    /// Builds a grid attachment for one table anchored on `carrier` (the header
+    /// row, or the separator row for a headerless table) and records the rows it
+    /// covers. For a headerless carrier, a standard table parsed from the same
+    /// location starts *above* the separator (at its header), so the
+    /// `blockRange.location == carrier.location` check skips standard tables and
+    /// keeps only genuinely headerless ones — preventing double-processing.
+    private func addGrid(
+        run: TableRun,
+        source: String,
+        visibilityPolicy: MarkupVisibilityPolicy,
+        restrictedTo: NSRange?,
+        width: CGFloat,
+        plan: inout TableGridPlan
+    ) {
+        guard let table = MarkdownTableModel.parseTableBlock(
+            text: source,
+            cursorLocation: run.carrier.sourceRange.location,
+            allowHeaderless: run.allowHeaderless
+        ) else { return }
+        if run.allowHeaderless, table.blockRange.location != run.carrier.sourceRange.location { return }
+        addGrid(carrier: run.carrier, table: table, rows: run.rows, visibilityPolicy: visibilityPolicy, restrictedTo: restrictedTo, width: width, plan: &plan)
+    }
+
+    private func addGrid(
+        carrier: MarkdownBlock,
+        table: MarkdownTableModel.TableBlock,
+        rows: [MarkdownBlock],
+        visibilityPolicy: MarkupVisibilityPolicy,
+        restrictedTo: NSRange?,
+        width: CGFloat,
+        plan: inout TableGridPlan
+    ) {
+        // Every table — headed or headerless — is frozen-presentation: in WYSIWYG
+        // it always renders as its grid and never reverts to pipe source under the
+        // caret (removing the whole "click reverts the grid to source" defect
+        // family). Cells are edited in place (a headerless table has no header
+        // band, but its data cells are just as editable); raw source is reached
+        // through Source Code Mode.
+        // A find match (a non-zero selection entirely inside the table)
+        // would otherwise sit invisibly in rows collapsed to 0.01 pt under
+        // the grid: NSTextFinder reports "1 of N" for a selection the user
+        // cannot see, and typing replaces hidden source. Present the table
+        // as styled source while such a selection is inside it.
+        if visibilityPolicy.containsInteriorSelection(in: table.blockRange) { return }
+
+        // Fill the text column the table sits in (with a small margin so it does
+        // not touch the edge); a small floor keeps very narrow editors usable.
+        // `width == 0` (row-coverage-only plans) skips full-width sizing.
+        let target: CGFloat = width > 0 ? max(280, width - 8) : 0
+
+        let alignments = carrier.columnAlignments ?? []
+        if let restrictedTo, !MarkdownRenderRange.intersects(carrier.sourceRange, restrictedTo) {
+            // The carrier stays in storage. Only determine whether rows in the
+            // style window should remain concealed, without producing an image.
+            guard canRenderTableGrid(cells: table.cells, alignments: alignments, contentWidth: target,
+                                     isHeaderless: table.isHeaderless) else { return }
+        } else {
+            guard let raster = tableGridRaster(cells: table.cells, alignments: alignments, contentWidth: target,
+                                             isHeaderless: table.isHeaderless) else { return }
+            // The raster has a quality floor, but the displayed grid still fits
+            // the actual text column. A zero width requests the intrinsic size.
+            let availableWidth = width > 0 ? width - 8 : raster.image.size.width
+            let displayWidth = min(availableWidth, raster.image.size.width)
+            plan.attachmentByHeaderLocation[carrier.sourceRange.location] = (table.blockRange, raster.image, raster.layout, displayWidth)
+        }
+
+        // Collapse the data rows only once the grid is known to fit.
+        for block in rows where block.sourceRange.location != carrier.sourceRange.location {
+            plan.coveredRowLocations.insert(block.sourceRange.location)
+        }
+    }
+
+    private func tableRun(_ run: TableRun, intersects restrictedTo: NSRange) -> Bool {
+        run.rows.contains { MarkdownRenderRange.intersects($0.sourceRange, restrictedTo) }
+    }
+}

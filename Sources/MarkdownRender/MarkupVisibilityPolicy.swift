@@ -1,0 +1,224 @@
+import Foundation
+import PlatformKit
+import MarkdownCore
+
+public enum MarkupVisibility: Equatable {
+    case revealed
+    case concealed
+}
+
+public enum MarkdownBlockRevealClass: Equatable {
+    /// The rendered presentation remains authoritative even while the caret is
+    /// inside the block. Inline source editing is handled by a dedicated block
+    /// surface, overlay, or command path instead of revealing the whole body.
+    case frozenPresentation
+    /// The block's source is revealed while the caret or selection intersects
+    /// the block. This is the default for plain Markdown structure.
+    case caretScopedSource
+}
+
+public enum MarkdownBlockMarkupRevealClass: Equatable {
+    /// Markup is part of the rendered identity and should stay hidden.
+    case frozenMarkup
+    /// Markup is useful while editing and should follow caret/selection focus.
+    case caretScopedMarkup
+}
+
+public enum MarkdownSpanRevealClass: Equatable {
+    /// Inline source delimiters appear only while the caret/selection overlaps
+    /// that span.
+    case localReveal
+    /// Markup is meaningful while editing the containing line, even if the
+    /// caret is not directly inside the marker range (hard line breaks and
+    /// escaped punctuation).
+    case lineScopedMarkup
+}
+
+public struct MarkupVisibilityPolicy {
+    public let activeRanges: [NSRange]
+    /// When true, the normally-frozen markup of simple blocks (heading `#`, list
+    /// markers) reveals while the caret is on the line, for in-place source
+    /// editing. Off by default — the rendered glyph is the identity.
+    public var revealsSimpleBlockMarkupOnFocus: Bool = false
+
+    public init(activeRanges: [NSRange], revealsSimpleBlockMarkupOnFocus: Bool = false) {
+        self.activeRanges = activeRanges
+        self.revealsSimpleBlockMarkupOnFocus = revealsSimpleBlockMarkupOnFocus
+    }
+
+    public func visibility(for block: MarkdownBlock) -> MarkupVisibility {
+        if revealClass(for: block) == .frozenPresentation {
+            return .concealed
+        }
+        return isActive(block.sourceRange) ? .revealed : .concealed
+    }
+
+    /// Whether this block's markup glyphs (`#` for headings, `- [ ]` for task
+    /// items) should appear as plain text.
+    ///
+    /// Frozen-render constructs keep their markup hidden even when the caret
+    /// sits on the line — the presentation is the visual identity (heading
+    /// style, checkbox glyph) and the source markers add no information
+    /// beyond what the rendered form already conveys. Other block kinds
+    /// (paragraph, blockquote, list, code) follow the caret-driven reveal
+    /// model so the raw markers stay visible while editing.
+    public func markupVisibility(for block: MarkdownBlock) -> MarkupVisibility {
+        if markupRevealClass(for: block) == .frozenMarkup {
+            return .concealed
+        }
+        return visibility(for: block)
+    }
+
+    public func revealClass(for block: MarkdownBlock) -> MarkdownBlockRevealClass {
+        switch block.kind {
+        case .mathBlock, .thematicBreak:
+            // A horizontal rule has no inline source worth editing — clicking it
+            // should keep the rule drawn, not reveal the bare `---`/`***` and make
+            // the line vanish. It is deleted by selecting and removing it, or via
+            // Source Mode.
+            return .frozenPresentation
+        default:
+            return .caretScopedSource
+        }
+    }
+
+    public func markupRevealClass(for block: MarkdownBlock) -> MarkdownBlockMarkupRevealClass {
+        switch block.kind {
+        case .heading, .taskListItem, .unorderedListItem:
+            // The bullet/heading glyph is the rendered identity; the literal
+            // marker stays hidden even when the caret is on the line, so focusing
+            // a bullet/heading never flips it back to raw source or shifts the
+            // text — unless the user opts into revealing simple-block source.
+            return revealsSimpleBlockMarkupOnFocus ? .caretScopedMarkup : .frozenMarkup
+        case .fencedCodeDelimiter:
+            // The ``` fence and its info string are edited through the panel's
+            // bottom-right language picker, not inline, so the literal fence is a
+            // frozen identity that never reveals on caret/click. Keeping it
+            // concealed also stops a click near the panel edge from expanding the
+            // collapsed fence line and jolting the code panel. Power users who opt
+            // into revealing simple-block source still get it inline.
+            return revealsSimpleBlockMarkupOnFocus ? .caretScopedMarkup : .frozenMarkup
+        default:
+            return .caretScopedMarkup
+        }
+    }
+
+    public func visibility(for span: MarkdownSpan) -> MarkupVisibility {
+        isActive(span.sourceRange) ? .revealed : .concealed
+    }
+
+    public func revealClass(for span: MarkdownSpan) -> MarkdownSpanRevealClass {
+        switch span.kind {
+        case .hardLineBreak, .escape:
+            return .lineScopedMarkup
+        default:
+            return .localReveal
+        }
+    }
+
+    public func visibility(for span: MarkdownSpan, in source: String) -> MarkupVisibility {
+        switch revealClass(for: span) {
+        case .localReveal:
+            return visibility(for: span)
+        case .lineScopedMarkup:
+            if isActive(span.sourceRange) {
+                return .revealed
+            }
+
+            return visibilityForLineScopedMarkup(at: span.sourceRange.location, before: span.sourceRange, in: source)
+        }
+    }
+
+    private func visibilityForLineScopedMarkup(at location: Int, before range: NSRange, in source: String) -> MarkupVisibility {
+        // Find the line containing `location` with NSString.lineRange — an
+        // O(line length) scan around the location — rather than building a
+        // whole-document SourceLineIndex. The renderer's inline pass calls
+        // this once per hard-line-break and per escape span; building a full
+        // line index each time was O(document) per call and, on a 78 KB
+        // document with dozens of such spans, cost ~1 s of cold-open (the
+        // per-call index dominated `applyInlineStyles`).
+        let ns = source as NSString
+        guard location >= 0, location <= ns.length else {
+            return .concealed
+        }
+        let lineRange = ns.lineRange(for: NSRange(location: location, length: 0))
+        // Line-scoped markup reveals as the caret approaches it: the editable
+        // region is the text from the line start up to the marker. A caret past
+        // the marker (e.g. at end of line) leaves it concealed, matching the
+        // "reveal in the approach zone" behavior the renderer tests pin down.
+        let editableLineRange = NSRange(
+            location: lineRange.location,
+            length: max(0, range.location - lineRange.location)
+        )
+        guard editableLineRange.length > 0 else {
+            return .concealed
+        }
+        return isActive(editableLineRange) ? .revealed : .concealed
+    }
+
+    /// Whether the caret/selection overlaps `range` — used to decide if a
+    /// frozen-presentation construct (a whole table, display math, Mermaid)
+    /// should reveal its source. Uses a HALF-OPEN test: a zero-length caret
+    /// exactly at `range.upperBound` is NOT inside. That boundary is shared with
+    /// whatever follows the block, so a click in the spacing gap just below the
+    /// block (or a caret arriving from the next line) must not flip the rendered
+    /// block back to raw source.
+    public func isRangeActive(_ range: NSRange) -> Bool {
+        isActive(range, includingUpperBoundCaret: false)
+    }
+
+    private func isActive(_ sourceRange: NSRange, includingUpperBoundCaret: Bool = true) -> Bool {
+        activeRanges.contains { activeRange in
+            if activeRange.length == 0 {
+                if NSLocationInRange(activeRange.location, sourceRange) { return true }
+                return includingUpperBoundCaret && activeRange.location == sourceRange.upperBound
+            }
+
+            return NSIntersectionRange(activeRange, sourceRange).length > 0
+        }
+    }
+
+    /// Whether `paragraph` is the paragraph an active range belongs to, using the
+    /// same half-open rule for both focus-mode dimming and the active-line
+    /// highlight so they never disagree about which paragraph the caret owns at a
+    /// block boundary. A zero-length caret belongs to the half-open paragraph
+    /// interval `[location, upperBound)` — or, for the final paragraph, a caret at
+    /// the end of the document. A non-empty selection must overlap at least one
+    /// character of the paragraph (so a selection ending exactly at a paragraph's
+    /// start does not count toward it).
+    public static func paragraphContainsActiveRange(
+        _ activeRanges: [NSRange],
+        paragraph: NSRange,
+        documentLength: Int
+    ) -> Bool {
+        let paragraphEnd = paragraph.location + paragraph.length
+        return activeRanges.contains { range in
+            if range.length == 0 {
+                if NSLocationInRange(range.location, paragraph) { return true }
+                return range.location == paragraphEnd && paragraphEnd == documentLength
+            }
+            return NSIntersectionRange(range, paragraph).length > 0
+        }
+    }
+}
+
+private extension NSRange {
+    var upperBound: Int {
+        location + length
+    }
+}
+
+public extension MarkupVisibilityPolicy {
+    /// Whether some active range is a NON-ZERO selection lying entirely
+    /// inside `range` — the shape of a find match landed inside a frozen
+    /// construct. A drag-through selection extends beyond the construct and
+    /// deliberately does not count, so ordinary selection keeps the frozen
+    /// presentation (uniform tint over the grid).
+    func containsInteriorSelection(in range: NSRange) -> Bool {
+        activeRanges.contains { active in
+            active.length > 0
+                && active.location > range.location
+                && NSMaxRange(active) < NSMaxRange(range)
+        }
+    }
+}

@@ -1,0 +1,248 @@
+name: HiMarkdown
+options:
+  bundleIdPrefix: com.himarkdown
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+
+# The monorepo's logic lives in the root SwiftPM package; the app targets here
+# depend on its products. Regenerate the Xcode project with `xcodegen generate`
+# after changing this file. The .xcodeproj is not committed (see .gitignore);
+# this manifest is the source of truth.
+packages:
+  HiMarkdownPackage:
+    path: .
+
+settings:
+  base:
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: 1
+
+targets:
+  HiMarkdown-iOS:
+    type: application
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - path: Apps/iOS
+      # The Mermaid IIFE bundle, rendered in an offscreen WKWebView for in-editor
+      # diagram previews (shared with the macOS app's copy, no CDN at runtime).
+      - path: Sources/HiMarkdown/Resources/mermaid.bundle.js
+        buildPhase: resources
+      # Privacy manifest (App Store requirement): no tracking, no collected
+      # data; file-timestamp (UIDocument) and UserDefaults (preferences)
+      # API-use declarations also cover preferences shared with the extension.
+      - path: Packaging/iOS/PrivacyInfo.xcprivacy
+        buildPhase: resources
+    dependencies:
+      - package: HiMarkdownPackage
+        product: MarkdownCore
+      - package: HiMarkdownPackage
+        product: PlatformKit
+      - package: HiMarkdownPackage
+        product: MarkdownRender
+      - package: HiMarkdownPackage
+        product: EditorKit
+      - package: HiMarkdownPackage
+        product: MarkdownExport
+      # Bundles the share extension inside the app (Embed App Extensions phase),
+      # so a text/URL/Markdown/image share from another app can capture into the
+      # local store. Both this app and the extension carry the App Group
+      # entitlement so the extension's staged Inbox is drainable here.
+      - target: HiMarkdown-ShareExtension
+    info:
+      path: Apps/iOS/Generated-Info.plist
+      properties:
+        # User-facing brand name (two words), so the Home Screen icon label and
+        # the document browser title read "Hi Markdown" rather than the raw
+        # target name. Code/bundle id stay one word per the brand rule.
+        CFBundleDisplayName: Hi Markdown
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        # iPad multitasking: two documents side by side, each in its own scene.
+        # The scene delegate (UIKit lifecycle) owns each window's split view.
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        # Open files in place from the app container, iCloud Drive, and the
+        # Files app. (Not UISupportsDocumentBrowser: the app uses its own My
+        # Files browser, not the system UIDocumentBrowserViewController.)
+        LSSupportsOpeningDocumentsInPlace: true
+        # Local store ("My Files"): expose the app's Documents folder as
+        # "On My iPhone/iPad > Hi Markdown" in the Files app. Gives users an
+        # app-owned, on-device, non-synced place for Markdown files, with folder
+        # creation, rename, and the Documents/Inbox drop target handled by the OS
+        # — the local half of the My Files design (the iCloud half adds an
+        # NSUbiquitousContainers entry once a container is provisioned).
+        UIFileSharingEnabled: true
+        # Markdown and plain text are the document types the browser surfaces.
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: net.daringfireball.markdown
+            UTTypeConformsTo:
+              - public.plain-text
+            UTTypeDescription: Markdown Document
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - md
+                - markdown
+                - mdown
+                - mkd
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Markdown Document
+            LSHandlerRank: Owner
+            CFBundleTypeRole: Editor
+            LSItemContentTypes:
+              - net.daringfireball.markdown
+              - public.plain-text
+        # Handoff: resume an open document on another signed-in device (iPad
+        # or Mac). The type is platform-neutral and shared with the Mac app.
+        NSUserActivityTypes:
+          - com.himarkdown.editing
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.himarkdown.ios
+        PRODUCT_MODULE_NAME: HiMarkdowniOS
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # Brand accent (indigo) shared by app chrome and content link/accent
+        # cues, so the editor has one signature color instead of the generic
+        # system blue. Defined in Assets.xcassets/AccentColor.colorset.
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "6.0"
+        # App Group shared with the share extension: the extension writes
+        # captured shares into this group's container Inbox, and the app drains
+        # them into My Files on foreground. The group must be registered on the
+        # Apple Developer account before a DEVICE/archive build will sign;
+        # simulator signing uses a local identity.
+        CODE_SIGN_ENTITLEMENTS: Apps/iOS/HiMarkdown-iOS.entitlements
+        # Local simulator signing embeds the simulated App Group entitlement.
+        CODE_SIGN_IDENTITY[sdk=iphonesimulator*]: "-"
+
+  # Share extension: captures text / URLs / Markdown files / images shared from
+  # other apps into the App Group Inbox, which the main app drains into My Files.
+  # A custom UIViewController + SwiftUI sheet (not the stock compose controller,
+  # which the product's design bar rules out). Extension copy names only "Hi
+  # Markdown" / "My Files" — never the app a share came from.
+  HiMarkdown-ShareExtension:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - path: Apps/ShareExtension
+      - path: Packaging/ShareExtension/PrivacyInfo.xcprivacy
+        buildPhase: resources
+      # The Inbox read/write core, the content->draft classification, the App
+      # Group container resolver, and the shared accent are compiled into both
+      # targets, so the format the extension writes is exactly the format the app
+      # drains and the sheet is tinted with the app's chosen accent.
+      - path: Apps/iOS/Files/ShareInbox.swift
+      - path: Apps/iOS/Files/ShareInboxContainer.swift
+      - path: Apps/iOS/Documents/MarkdownFileEncoding.swift
+      - path: Apps/iOS/Files/ShareDraft.swift
+      - path: Apps/iOS/Files/SharedAccentColor.swift
+      # The same localized catalog the app carries, so extension copy is
+      # translated without a duplicate strings table.
+      - path: Apps/iOS/Resources
+    dependencies:
+      - package: HiMarkdownPackage
+        product: MarkdownCore
+      - package: HiMarkdownPackage
+        product: MarkdownExport
+      - package: HiMarkdownPackage
+        product: PlatformKit
+    info:
+      path: Apps/ShareExtension/Generated-Info.plist
+      properties:
+        CFBundleDisplayName: Hi Markdown
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            # The filename and preview describe one item. A multi-selection
+            # must never appear to save all of its attachments.
+            NSExtensionActivationRule: >-
+              extensionItems.@count == 1 AND SUBQUERY (
+                extensionItems, $item,
+                $item.attachments.@count == 1 AND SUBQUERY (
+                  $item.attachments, $attachment,
+                  ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.url"
+                  || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.plain-text"
+                  || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "net.daringfireball.markdown"
+                  || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.image"
+                ).@count == 1
+              ).@count == 1
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.himarkdown.ios.ShareExtension
+        PRODUCT_MODULE_NAME: HiMarkdownShareExtension
+        SWIFT_VERSION: "6.0"
+        CODE_SIGN_ENTITLEMENTS: Apps/ShareExtension/HiMarkdownShareExtension.entitlements
+        CODE_SIGN_IDENTITY[sdk=iphonesimulator*]: "-"
+
+  HiMarkdown-iOSTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - path: Apps/iOSTests
+      - path: Tests/HiMarkdownTests/MarkdownTableWrappingTests.swift
+      - path: Tests/HiMarkdownTests/Support/LargeMarkdownFixture.swift
+      - path: Tests/HiMarkdownTests/Fixtures/formatting-showcase-demo.md
+        buildPhase: resources
+    dependencies:
+      - target: HiMarkdown-iOS
+      - package: HiMarkdownPackage
+        product: MarkdownCore
+      - package: HiMarkdownPackage
+        product: MarkdownRender
+      - package: HiMarkdownPackage
+        product: EditorKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.himarkdown.ios.tests
+        SWIFT_VERSION: "6.0"
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGN_IDENTITY: ""
+        GENERATE_INFOPLIST_FILE: YES
+
+  HiMarkdown-iOSUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - path: Apps/iOSUITests
+    dependencies:
+      - target: HiMarkdown-iOS
+    settings:
+      base:
+        TEST_TARGET_NAME: HiMarkdown-iOS
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGN_IDENTITY: ""
+        SWIFT_VERSION: "6.0"
+
+schemes:
+  HiMarkdown-iOS:
+    build:
+      targets:
+        HiMarkdown-iOS: all
+        HiMarkdown-iOSTests: [test]
+        HiMarkdown-iOSUITests: [test]
+    test:
+      targets:
+        - HiMarkdown-iOSUITests
+        - HiMarkdown-iOSTests

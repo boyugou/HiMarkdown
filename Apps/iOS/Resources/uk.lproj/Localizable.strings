@@ -1,0 +1,86 @@
+/* Hi Markdown iOS UI strings. Generated alongside the macOS catalog;
+   shared keys reuse its translations. */
+
+"Bold" = "Напівжирний";
+"Bulleted List" = "Маркований список";
+"Code" = "Код";
+"Couldn't export the document" = "Не вдалося експортувати документ";
+"Couldn't open the document" = "Не вдалося відкрити документ";
+"Couldn't save the document" = "Не вдалося зберегти документ";
+"Export" = "Експорт";
+"Find & Replace…" = "Знайти й замінити…";
+"Heading" = "Заголовок";
+"Hide Keyboard" = "Сховати клавіатуру";
+"Italic" = "Курсив";
+"Larger Text" = "Більший текст";
+"Link" = "Посилання";
+"Numbered List" = "Нумерований список";
+"OK" = "OK";
+"Prefer Em Dashes" = "Віддавати перевагу довгим тире";
+"Quote" = "Цитата";
+"Redo" = "Повторити";
+"Reset Text Size" = "Скинути розмір тексту";
+"Share" = "Поділитися";
+"Share as HTML" = "Поділитися як HTML";
+"Share as PDF" = "Поділитися як PDF";
+"Smaller Text" = "Менший текст";
+"Strikethrough" = "Закреслений";
+"Task List" = "Список завдань";
+"Text Size" = "Розмір тексту";
+"Undo" = "Скасувати";
+"Your latest edits may not be persisted. Check iCloud or device storage." = "Останні зміни могли не зберегтися. Перевірте iCloud або сховище пристрою.";
+"Toggle Task Completion" = "Перемкнути стан завдання";
+"Insert Link" = "Вставити посилання";
+"Inline Code" = "Вбудований код";
+"Blockquote" = "Блок цитати";
+"Find" = "Знайти";
+"Body Text" = "Основний текст";
+"Heading %d" = "Заголовок %d";
+
+/* Ported from the macOS theme catalog. */
+"Theme" = "Тема";
+"Text" = "Текст";
+"System" = "Система";
+"Daylight" = "світла";
+"Midnight" = "темна";
+"Sepia" = "Сепія";
+"Solstice Light" = "Solstice світла";
+"Solstice Dark" = "Solstice темна";
+"High Contrast" = "Висока контрастність";
+
+/* Reader settings sheet. */
+"Settings" = "Параметри";
+"Settings…" = "Параметри…";
+"Done" = "Готово";
+"Editing" = "Редагування";
+"About" = "Про програму";
+"Version" = "Версія";
+"System follows your device's light or dark setting. Other themes set their own colors." = "Тема «Система» використовує світле або темне налаштування вашого пристрою. Інші теми задають власні кольори.";
+"Convert a typed double hyphen toward an em dash." = "Перетворює два введені дефіси на довге тире.";
+
+"Share as EPUB" = "Поділитися як EPUB";
+"Highlight" = "Виділення";
+"Inline Math" = "Вбудована формула";
+"Increase Indent" = "Збільшити відступ";
+"Decrease Indent" = "Зменшити відступ";
+"Code Block" = "Блок коду";
+"Math Block" = "Блок формули";
+"Clear Formatting" = "Очистити форматування";
+"Code block" = "Блок коду";
+"%@ code block" = "Блок коду мовою %@";
+"Mermaid diagram" = "Діаграма Mermaid";
+"Math formula" = "Математична формула";
+"Table, %1$d rows, %2$d columns" = "Таблиця, %1$d рядків, %2$d стовпців";
+"Row %d" = "Рядок %d";
+"empty" = "порожньо";
+"Start writing in Markdown…" = "Почніть писати в Markdown…";
+"Thematic Break" = "Тематичний роздільник";
+"Toggle Comment" = "Закоментувати або розкоментувати";
+"Select" = "Вибрати";
+"Move" = "Перемістити";
+"No items selected" = "Елементи не вибрано";
+"%d items selected" = "Вибрано елементів: %d";
+"Delete %d items?" = "Видалити елементів: %d?";
+"Deleted %d items" = "Видалено елементів: %d";
+"Some items could not be deleted." = "Не вдалося видалити деякі елементи.";
+"Copy as Plain Text" = "Скопіювати як простий текст";

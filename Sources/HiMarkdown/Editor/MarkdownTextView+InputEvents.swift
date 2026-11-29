@@ -1,0 +1,115 @@
+import AppKit
+
+extension MarkdownTextView {
+    /// Command + mouse-wheel scroll zooms the editor font size and preserves
+    /// normal scrolling. Restricted to a physical scroll wheel (non-precise
+    /// deltas): trackpads and the Magic Mouse send precise deltas and zoom via
+    /// pinch (`magnify`) instead, so merely holding Command to begin a keyboard
+    /// shortcut can't let an incidental two-finger movement resize the editor
+    /// before the shortcut's key is pressed.
+    override func scrollWheel(with event: NSEvent) {
+        guard event.modifierFlags.contains(.command),
+              !event.hasPreciseScrollingDeltas,
+              EditorPreferences.gestureZoom() else {
+            super.scrollWheel(with: event)
+            return
+        }
+        let key = EditorPreferences.fontSizeKey
+        let defaults = UserDefaults.standard
+        let current = defaults.object(forKey: key) as? Double ?? EditorPreferences.defaultFontSize
+        let magnification = MarkdownFontZoom.scrollMagnification(deltaY: Double(event.scrollingDeltaY))
+        let proposed = MarkdownFontZoom.zoomed(current, magnification: magnification)
+        if abs(proposed - current) >= 0.25 {
+            defaults.set(proposed, forKey: key)
+        }
+    }
+
+    override func insertText(_ insertString: Any, replacementRange: NSRange) {
+        // While an input method is composing (marked text present), the system
+        // can route a commit through insertText before the marked text is
+        // cleared. Paired-delimiter and smart-punctuation auto-edits apply a
+        // structured edit that bypasses the normal commit/unmark, which would
+        // corrupt the composition (a hazard for CJK and dead-key input), so they
+        // are suppressed until composition finishes — super handles the commit.
+        if !hasMarkedText() {
+            if markdownContainer?.isApplyingStructuredEdit != true,
+               let delimiter = insertString as? String,
+               markdownContainer?.applyPairedDelimiterTypingEdit(
+                delimiter: delimiter,
+                replacementRange: replacementRange
+               ) == true {
+                return
+            }
+
+            // A space typed inside an auto-paired emphasis delimiter (`*|*`)
+            // unwinds the orphan closing delimiter, so `* ` becomes a clean
+            // list/thematic marker rather than stranding the `*` as content.
+            if markdownContainer?.isApplyingStructuredEdit != true,
+               insertString as? String == " ",
+               markdownContainer?.applyEmphasisPairSpaceUnwindEdit(
+                replacementRange: replacementRange
+               ) == true {
+                return
+            }
+
+            if markdownContainer?.isApplyingStructuredEdit != true,
+               let typed = insertString as? String,
+               markdownContainer?.applySmartPunctuationEdit(
+                typed: typed,
+                replacementRange: replacementRange.location == NSNotFound ? selectedRange() : replacementRange
+               ) == true {
+                return
+            }
+        }
+
+        super.insertText(insertString, replacementRange: replacementRange)
+        // Only auto-show completion on single-character typing — not on a
+        // multi-character paste/replacement — so the list never pops while
+        // dropping a block of text in.
+        if (insertString as? String)?.count == 1 {
+            autoCompleteMarkupTokenIfNeeded()
+        }
+    }
+
+    override func insertNewline(_ sender: Any?) {
+        if markdownContainer?.handleDirectReturnCommand(selectedRange: selectedRange()) == true {
+            return
+        }
+
+        super.insertNewline(sender)
+    }
+
+    override func insertNewlineIgnoringFieldEditor(_ sender: Any?) {
+        if markdownContainer?.handleDirectCommandReturnCommand(selectedRange: selectedRange()) == true {
+            return
+        }
+
+        super.insertNewlineIgnoringFieldEditor(sender)
+    }
+
+    /// Tab block-indents the selected lines when several are selected inside a
+    /// code block; a single caret keeps the default tab insertion.
+    override func insertTab(_ sender: Any?) {
+        if markdownContainer?.handleDirectTabCommand(selectionSpansMultipleLines: selectionSpansMultipleLines()) == true {
+            return
+        }
+        super.insertTab(sender)
+    }
+
+    /// Shift+Tab outdents: markdown-aware first (lists / blockquotes), then
+    /// code-block lines. Falls through to the default when neither applies.
+    override func insertBacktab(_ sender: Any?) {
+        if markdownContainer?.handleDirectBacktabCommand() == true {
+            return
+        }
+        super.insertBacktab(sender)
+    }
+
+    private func selectionSpansMultipleLines() -> Bool {
+        let range = selectedRange()
+        guard range.length > 0 else { return false }
+        let source = string as NSString
+        let start = source.lineRange(for: NSRange(location: range.location, length: 0))
+        return NSMaxRange(range) > NSMaxRange(start)
+    }
+}

@@ -1,0 +1,46 @@
+import AppKit
+
+extension MarkdownTextViewContainer {
+    func isTableContextAvailable(at characterLocation: Int) -> Bool {
+        tableContextRange(at: characterLocation) != nil
+    }
+
+    func tableContextRange(at characterLocation: Int) -> NSRange? {
+        guard characterLocation >= 0,
+              characterLocation <= (textView.string as NSString).length else {
+            return nil
+        }
+
+        if lastRenderedTextVersion == textVersion,
+           lastRenderedDocument != nil || lastRenderedReparseBlocks != nil,
+           let ranges = lastRenderedTableBlockRanges {
+            return tableContextRange(in: ranges, characterLocation: characterLocation)
+        }
+
+        return MarkdownTableEditor.parseTableBlock(
+            text: textView.string,
+            cursorLocation: characterLocation,
+            allowHeaderless: true
+        )?.blockRange
+    }
+
+    private func tableContextRange(in ranges: [NSRange], characterLocation: Int) -> NSRange? {
+        guard !ranges.isEmpty else { return nil }
+        var low = ranges.startIndex
+        var high = ranges.endIndex
+        while low < high {
+            let mid = low + (high - low) / 2
+            if ranges[mid].location <= characterLocation {
+                low = mid + 1
+            } else {
+                high = mid
+            }
+        }
+        guard low > ranges.startIndex else { return nil }
+        let range = ranges[low - 1]
+        if NSLocationInRange(characterLocation, range) || characterLocation == NSMaxRange(range) {
+            return range
+        }
+        return nil
+    }
+}

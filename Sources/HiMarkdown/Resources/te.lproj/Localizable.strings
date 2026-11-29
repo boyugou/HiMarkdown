@@ -1,0 +1,737 @@
+/* Menu bar — top-level and submenus */
+"Format" = "ఫార్మాట్";
+"Paragraph" = "పేరా";
+"Theme" = "థీమ్";
+"Code Blocks" = "కోడ్ బ్లాక్‌లు";
+"Editor Mode" = "ఎడిటర్ మోడ్";
+"Export" = "ఎగుమతి";
+"File Location" = "ఫైల్ స్థానం";
+"Inline Style" = "ఇన్‌లైన్ శైలి";
+"Insert" = "చొప్పించు";
+"Lines" = "పంక్తులు";
+"Open Recent" = "ఇటీవలివి తెరువు";
+"Selection" = "ఎంపిక";
+"Spelling and Grammar" = "స్పెల్లింగ్ మరియు వ్యాకరణం";
+"Substitutions" = "ప్రత్యామ్నాయాలు";
+"Table" = "పట్టిక";
+"Text Width" = "వచన వెడల్పు";
+"Transformations" = "మార్పిడులు";
+"Writing" = "రాత";
+
+/* Documents & files */
+"New Document" = "కొత్త పత్రం";
+"New Tab" = "కొత్త ట్యాబ్";
+"Open…" = "తెరువు…";
+"Close Document" = "పత్రాన్ని మూసివేయి";
+"Reopen Closed File" = "మూసిన ఫైల్‌ను మళ్లీ తెరువు";
+"Open Quickly…" = "త్వరగా తెరువు…";
+"Open Folder…" = "ఫోల్డర్ తెరువు…";
+"Find in Folder…" = "ఫోల్డర్‌లో కనుగొను…";
+"Save" = "సేవ్ చేయి";
+"Save As…" = "ఇలా సేవ్ చేయి…";
+"Print…" = "ప్రింట్…";
+"Reopen with Encoding…" = "ఎన్‌కోడింగ్‌తో మళ్లీ తెరువు…";
+"Revert to Saved" = "సేవ్ చేసిన దానికి తిరిగి వెళ్లు";
+"Reveal in Finder" = "Finderలో చూపించు";
+"Share…" = "భాగస్వామ్యం చేయండి…";
+"Share the current Markdown file with other apps." = "ప్రస్తుత Markdown ఫైల్‌ను ఇతర యాప్‌లతో భాగస్వామ్యం చేయండి.";
+"Acknowledgements" = "కృతజ్ఞతలు";
+"Acknowledgements…" = "కృతజ్ఞతలు…";
+"Acknowledgements are unavailable." = "కృతజ్ఞతలు అందుబాటులో లేవు.";
+"No text selection." = "టెక్స్ట్ ఎంపిక లేదు.";
+"Code block" = "కోడ్ బ్లాక్";
+"%@ code block" = "%@ కోడ్ బ్లాక్";
+"Mermaid diagram" = "Mermaid రేఖాచిత్రం";
+"Math formula" = "గణిత సూత్రం";
+"Table, %1$d rows, %2$d columns" = "పట్టిక, %1$d వరుసలు, %2$d నిలువువరుసలు";
+"Row %d" = "వరుస %d";
+"empty" = "ఖాళీ";
+"Copy File Path" = "ఫైల్ పాత్‌ను కాపీ చేయి";
+
+/* Export */
+"Export as HTML…" = "HTMLగా ఎగుమతి…";
+"Export as HTML (No Styles)…" = "HTMLగా ఎగుమతి (శైలులు లేకుండా)…";
+"Export as PDF…" = "PDFగా ఎగుమతి…";
+"Export as Image (.png)…" = "చిత్రంగా ఎగుమతి (.png)…";
+"Export as RTF…" = "RTFగా ఎగుమతి…";
+"Export as Word (.docx)…" = "Wordగా ఎగుమతి (.docx)…";
+"Export as EPUB…" = "EPUB గా ఎగుమతి చేయి…";
+"Export as EPUB" = "EPUB గా ఎగుమతి చేయి";
+"Export this document as an EPUB e-book." = "ఈ పత్రాన్ని EPUB ఇ-పుస్తకంగా ఎగుమతి చేయి.";
+"Export as HTML" = "HTMLగా ఎగుమతి";
+"Export as HTML (No Styles)" = "HTMLగా ఎగుమతి (శైలులు లేకుండా)";
+"Export as PDF" = "PDFగా ఎగుమతి";
+"Export as RTF" = "RTFగా ఎగుమతి";
+"Export as Word" = "Wordగా ఎగుమతి";
+"Export as Image" = "చిత్రంగా ఎగుమతి";
+"Export this document as a standalone HTML file." = "ఈ పత్రాన్ని స్వతంత్ర HTML ఫైల్‌గా ఎగుమతి చేయి.";
+"Export semantic HTML without the theme stylesheet." = "థీమ్ స్టైల్‌షీట్ లేకుండా సెమాంటిక్ HTMLను ఎగుమతి చేయి.";
+"Export this document as a paginated PDF file." = "ఈ పత్రాన్ని పేజీలుగా విభజించిన PDF ఫైల్‌గా ఎగుమతి చేయి.";
+"Export this document as a rich text file." = "ఈ పత్రాన్ని రిచ్ టెక్స్ట్ ఫైల్‌గా ఎగుమతి చేయి.";
+"Export this document as a Word (.docx) file." = "ఈ పత్రాన్ని Word (.docx) ఫైల్‌గా ఎగుమతి చేయి.";
+"Export this document as a PNG image." = "ఈ పత్రాన్ని PNG చిత్రంగా ఎగుమతి చేయి.";
+
+/* Inline styles */
+"Bold" = "బోల్డ్";
+"Italic" = "ఇటాలిక్";
+"Underline" = "అండర్‌లైన్";
+"Strikethrough" = "స్ట్రైక్‌త్రూ";
+"Code" = "ఇన్‌లైన్ కోడ్";
+"Highlight" = "హైలైట్";
+"Link" = "లింక్";
+"Image" = "చిత్రం";
+"Image from File" = "ఫైల్ నుండి చిత్రం";
+"Footnote" = "ఫుట్‌నోట్";
+"Inline Math" = "ఇన్‌లైన్ గణితం";
+"Wikilink" = "వికీలింక్";
+"Hard Line Break" = "హార్డ్ లైన్ బ్రేక్";
+"Open Link" = "లింక్ తెరువు";
+
+/* Paragraph / blocks */
+"Blockquote" = "ఉల్లేఖనం";
+"Bulleted List" = "బుల్లెట్ జాబితా";
+"Numbered List" = "క్రమసంఖ్య జాబితా";
+"Task List" = "పని జాబితా";
+"Code Block" = "కోడ్ బ్లాక్";
+"Math Block" = "గణిత బ్లాక్";
+"Thematic Break" = "విభజన రేఖ";
+"Alert" = "హెచ్చరిక";
+"Note Callout" = "Note హెచ్చరిక";
+"Tip Callout" = "Tip హెచ్చరిక";
+"Important Callout" = "Important హెచ్చరిక";
+"Warning Callout" = "Warning హెచ్చరిక";
+"Caution Callout" = "Caution హెచ్చరిక";
+"Increase Heading Level" = "శీర్షిక స్థాయిని పెంచు";
+"Decrease Heading Level" = "శీర్షిక స్థాయిని తగ్గించు";
+"Increase Indent" = "ఇండెంట్ పెంచు";
+"Decrease Indent" = "ఇండెంట్ తగ్గించు";
+"Toggle Comment" = "వ్యాఖ్యను మార్చు";
+"Clear Formatting" = "ఫార్మాటింగ్‌ను తొలగించు";
+
+/* Tables */
+"Insert Table" = "పట్టికను చొప్పించు";
+"Format Table" = "పట్టికను ఫార్మాట్ చేయి";
+"Insert Row Above" = "పైన వరుసను చొప్పించు";
+"Insert Row Below" = "కింద వరుసను చొప్పించు";
+"Insert Column Left" = "ఎడమవైపు నిలువు వరుసను చొప్పించు";
+"Insert Column Right" = "కుడివైపు నిలువు వరుసను చొప్పించు";
+"Delete Row" = "వరుసను తొలగించు";
+"Delete Column" = "నిలువు వరుసను తొలగించు";
+"Align Column Left" = "నిలువు వరుసను ఎడమకు సర్దు";
+"Align Column Center" = "నిలువు వరుసను మధ్యకు సర్దు";
+"Align Column Right" = "నిలువు వరుసను కుడికి సర్దు";
+"Clear Column Alignment" = "నిలువు వరుస సర్దుబాటును తొలగించు";
+"Sort Column Ascending" = "నిలువు వరుసను ఆరోహణ క్రమంలో అమర్చు";
+"Sort Column Descending" = "నిలువు వరుసను అవరోహణ క్రమంలో అమర్చు";
+
+/* Lines */
+"Move Line Up" = "పంక్తిని పైకి జరుపు";
+"Move Line Down" = "పంక్తిని కిందకు జరుపు";
+"Duplicate Line" = "పంక్తిని నకలు చేయి";
+"Delete Line" = "పంక్తిని తొలగించు";
+"Sort Lines Ascending" = "పంక్తులను ఆరోహణ క్రమంలో అమర్చు";
+"Sort Lines Descending" = "పంక్తులను అవరోహణ క్రమంలో అమర్చు";
+
+/* Selection */
+"Select Word" = "పదాన్ని ఎంచుకో";
+"Select Line" = "పంక్తిని ఎంచుకో";
+"Select Paragraph" = "పేరాను ఎంచుకో";
+
+/* Transformations */
+"Make Upper Case" = "పెద్ద అక్షరాలుగా మార్చు";
+"Make Lower Case" = "చిన్న అక్షరాలుగా మార్చు";
+"Capitalize" = "మొదటి అక్షరం పెద్దది చేయి";
+
+/* Find & replace */
+"Find…" = "కనుగొను…";
+"Find Next" = "తదుపరిది కనుగొను";
+"Find Previous" = "మునుపటిది కనుగొను";
+"Replace…" = "భర్తీ చేయి…";
+"Replace" = "భర్తీ చేయి";
+"Replace All" = "అన్నీ భర్తీ చేయి";
+"Replace and Find" = "భర్తీ చేసి కనుగొను";
+"Replace All in Selection" = "ఎంపికలో అన్నీ భర్తీ చేయి";
+"Select All Matches" = "అన్ని సరిపోలికలను ఎంచుకో";
+"Select All Matches in Selection" = "ఎంపికలో అన్ని సరిపోలికలను ఎంచుకో";
+"Use Selection for Find" = "కనుగొనడానికి ఎంపికను ఉపయోగించు";
+"Jump to Selection" = "ఎంపికకు వెళ్లు";
+"Go to Line…" = "పంక్తికి వెళ్లు…";
+
+/* Clipboard */
+"Copy as HTML" = "HTMLగా కాపీ చేయి";
+"Copy as HTML Code" = "HTML కోడ్‌గా కాపీ చేయి";
+"Copy as Plain Text" = "సాదా వచనంగా కాపీ చేయి";
+"Copy Code Block" = "కోడ్ బ్లాక్‌ను కాపీ చేయి";
+"Paste as Plain Text" = "సాదా వచనంగా అతికించు";
+
+/* View / modes & toggles */
+"Source Code Mode" = "సోర్స్ కోడ్ మోడ్";
+"Focus Mode" = "ఫోకస్ మోడ్";
+"Typewriter Mode" = "టైప్‌రైటర్ మోడ్";
+"Highlight Active Line" = "సక్రియ పంక్తిని హైలైట్ చేయి";
+"Show Outline" = "రూపరేఖను చూపించు";
+"Show Status Bar" = "స్థితి పట్టీని చూపించు";
+"Center Text Column" = "వచన వరుసను మధ్యకు తీసుకురా";
+"Narrow Text Column" = "వచన వరుసను సన్నగా చేయి";
+"Widen Text Column" = "వచన వరుసను వెడల్పు చేయి";
+"Reset Text Column Width" = "వచన వరుస వెడల్పును రీసెట్ చేయి";
+"Show Code Block Line Numbers" = "కోడ్ బ్లాక్ పంక్తి సంఖ్యలను చూపించు";
+"Wrap Code Block Lines" = "కోడ్ బ్లాక్ పంక్తులను ర్యాప్ చేయి";
+"Show Document Statistics" = "పత్ర గణాంకాలను చూపించు";
+"Smart Punctuation" = "స్మార్ట్ విరామచిహ్నాలు";
+"Next Heading" = "తదుపరి శీర్షిక";
+"Previous Heading" = "మునుపటి శీర్షిక";
+
+/* Zoom */
+"Zoom In" = "జూమ్ ఇన్";
+"Zoom Out" = "జూమ్ అవుట్";
+"Actual Size" = "వాస్తవ పరిమాణం";
+
+/* Spelling */
+"Show Spelling and Grammar" = "స్పెల్లింగ్ మరియు వ్యాకరణాన్ని చూపించు";
+"Check Document Now" = "పత్రాన్ని ఇప్పుడే తనిఖీ చేయి";
+"Check Spelling While Typing" = "టైప్ చేస్తున్నప్పుడు స్పెల్లింగ్ తనిఖీ చేయి";
+"Check Grammar With Spelling" = "స్పెల్లింగ్‌తో పాటు వ్యాకరణం తనిఖీ చేయి";
+"Correct Spelling Automatically" = "స్పెల్లింగ్‌ను స్వయంచాలకంగా సరిచేయి";
+
+/* Substitutions */
+"Show Substitutions" = "ప్రత్యామ్నాయాలను చూపించు";
+"Smart Copy/Paste" = "స్మార్ట్ కాపీ/అతికించు";
+"Smart Quotes" = "స్మార్ట్ కొటేషన్‌లు";
+"Smart Dashes" = "స్మార్ట్ డాష్‌లు";
+"Smart Links" = "స్మార్ట్ లింక్‌లు";
+"Text Replacement" = "వచన భర్తీ";
+
+/* Theme names */
+"Daylight" = "లేత";
+"Midnight" = "ముదురు";
+"System" = "సిస్టమ్";
+"Sepia" = "సెపియా";
+"Solstice Light" = "Solstice లేత";
+"Solstice Dark" = "Solstice ముదురు";
+"High Contrast" = "అధిక కాంట్రాస్ట్";
+"Match System Appearance" = "సిస్టమ్ రూపానికి సరిపోల్చు";
+
+/* Settings — section/tab titles */
+"General" = "సాధారణం";
+"Editor" = "ఎడిటర్";
+"Appearance" = "రూపం";
+"Markdown" = "Markdown";
+"Themes" = "థీమ్‌లు";
+"Layout" = "లేఅవుట్";
+"Typography" = "టైపోగ్రఫీ";
+"Mode" = "మోడ్";
+"Documents" = "పత్రాలు";
+"System Integration" = "సిస్టమ్ ఏకీకరణ";
+"Optional Syntax" = "ఐచ్ఛిక సింటాక్స్";
+"Custom Export CSS" = "అనుకూల ఎగుమతి CSS";
+
+/* Settings — controls */
+"Font" = "ఫాంట్";
+"Code Font" = "కోడ్ ఫాంట్";
+"System Default" = "సిస్టమ్ డిఫాల్ట్";
+"System Monospace" = "సిస్టమ్ మోనోస్పేస్";
+"Center editor column" = "ఎడిటర్ వరుసను మధ్యకు తీసుకురా";
+"Show outline sidebar" = "రూపరేఖ సైడ్‌బార్‌ను చూపించు";
+"Show line numbers" = "పంక్తి సంఖ్యలను చూపించు";
+"Wrap long lines" = "పొడవైన పంక్తులను ర్యాప్ చేయి";
+"Tab width" = "ట్యాబ్ వెడల్పు";
+"%d spaces" = "%d ఖాళీలు";
+"Highlight active line" = "సక్రియ పంక్తిని హైలైట్ చేయి";
+"Focus mode by default" = "డిఫాల్ట్‌గా ఫోకస్ మోడ్";
+"Typewriter mode by default" = "డిఫాల్ట్‌గా టైప్‌రైటర్ మోడ్";
+"Open documents in source mode" = "పత్రాలను సోర్స్ మోడ్‌లో తెరువు";
+"Restore last open document on launch" = "ప్రారంభంలో చివరిగా తెరిచిన పత్రాన్ని పునరుద్ధరించు";
+"Image folder name" = "చిత్ర ఫోల్డర్ పేరు";
+"Save untitled documents automatically" = "శీర్షిక లేని పత్రాలను స్వయంచాలకంగా సేవ్ చేయి";
+"Match theme to system appearance" = "థీమ్‌ను సిస్టమ్ రూపానికి సరిపోల్చు";
+"Follow System" = "సిస్టమ్‌ను అనుసరించు";
+"Light" = "లేత";
+"Dark" = "ముదురు";
+"Selected theme" = "ఎంచుకున్న థీమ్";
+"Use Theme" = "థీమ్‌ను ఉపయోగించు";
+"Duplicate" = "నకలు చేయి";
+"Duplicate to Customize" = "అనుకూలీకరించడానికి నకలు చేయి";
+"Delete Theme" = "థీమ్‌ను తొలగించు";
+"Import Theme… (.json)" = "థీమ్‌ను దిగుమతి చేయి… (.json)";
+"Import theme" = "థీమ్‌ను దిగుమతి చేయి";
+"Reset to Defaults" = "డిఫాల్ట్‌లకు రీసెట్ చేయి";
+"Reset" = "రీసెట్";
+"Cancel" = "రద్దు చేయి";
+"Export…" = "ఎగుమతి…";
+
+/* Markdown optional syntax */
+"Highlight (==text==)" = "హైలైట్ (==వచనం==)";
+"Inline math ($...$)" = "ఇన్‌లైన్ గణితం ($...$)";
+"Subscript (~text~)" = "సబ్‌స్క్రిప్ట్ (~వచనం~)";
+"Superscript (^text^)" = "సూపర్‌స్క్రిప్ట్ (^వచనం^)";
+"Footnotes ([^id])" = "ఫుట్‌నోట్‌లు ([^id])";
+"Detect bare URLs and emails" = "ఖాళీ URLలు మరియు ఇమెయిల్‌లను గుర్తించు";
+"LaTeX math delimiters (\\(…\\), \\[…\\])" = "LaTeX గణిత డీలిమిటర్‌లు (\\(…\\), \\[…\\])";
+"Treats \\(…\\) as inline and \\[…\\] as display math. Off by default because \\[…\\] also escapes a literal bracket." = "\\(…\\)ని ఇన్‌లైన్‌గా మరియు \\[…\\]ని డిస్‌ప్లే గణితంగా పరిగణిస్తుంది. \\[…\\] అక్షరాలవారీ బ్రాకెట్‌ను కూడా ఎస్కేప్ చేస్తుంది కాబట్టి డిఫాల్ట్‌గా ఆఫ్‌లో ఉంటుంది.";
+
+/* Folder browser sort */
+"Sort By" = "దీని ద్వారా అమర్చు";
+"Name" = "పేరు";
+"Name (Z→A)" = "పేరు (Z→A)";
+"Date Modified (Newest)" = "సవరించిన తేదీ (కొత్తవి)";
+"Date Modified (Oldest)" = "సవరించిన తేదీ (పాతవి)";
+"Tree" = "చెట్టు";
+"Flat List" = "చదును జాబితా";
+"Copy Image Path" = "చిత్ర పాత్‌ను కాపీ చేయి";
+"Copy Image Address" = "చిత్ర చిరునామాను కాపీ చేయి";
+"Reveal Image in Finder" = "Finderలో చిత్రాన్ని చూపించు";
+"Recent Folders" = "ఇటీవలి ఫోల్డర్‌లు";
+"Pin Folder" = "ఫోల్డర్‌ను పిన్ చేయి";
+"Unpin Folder" = "ఫోల్డర్‌ను అన్‌పిన్ చేయి";
+
+/* Welcome */
+"Native macOS Markdown writing" = "స్థానిక macOS Markdown రాత";
+"Recent" = "ఇటీవలివి";
+"Hi Markdown" = "Hi Markdown";
+
+/* Longer help text */
+"Uses the system accent from System Settings" = "System Settings నుండి సిస్టమ్ యాక్సెంట్‌ను ఉపయోగిస్తుంది";
+"Built-in themes are read-only. Duplicate this theme to create an editable copy." = "అంతర్నిర్మిత థీమ్‌లు చదవడానికి మాత్రమే. సవరించదగిన కాపీని సృష్టించడానికి ఈ థీమ్‌ను నకలు చేయండి.";
+"Appended after the default stylesheet of HTML, PDF, PNG, and printed output, so your rules win. Does not affect the live editor." = "HTML, PDF, PNG మరియు ప్రింట్ చేసిన అవుట్‌పుట్ యొక్క డిఫాల్ట్ స్టైల్‌షీట్ తర్వాత జోడించబడుతుంది, కాబట్టి మీ నియమాలు ప్రాధాన్యత పొందుతాయి. లైవ్ ఎడిటర్‌పై ప్రభావం చూపదు.";
+"Light/Dark re-skin the whole window to match this theme and let unset colors resolve correctly. Choose the side your background was designed for." = "లేత/ముదురు మొత్తం విండోను ఈ థీమ్‌కు సరిపోయేలా మళ్లీ రూపొందిస్తుంది మరియు సెట్ చేయని రంగులు సరిగ్గా పరిష్కరించబడేలా చేస్తుంది. మీ నేపథ్యం ఏ వైపు కోసం రూపొందించబడిందో ఆ వైపును ఎంచుకోండి.";
+"Used instead of the single selected theme above. Unset slots fall back to the built-in light and dark themes." = "పైన ఎంచుకున్న ఒకే థీమ్‌కు బదులుగా ఉపయోగించబడుతుంది. సెట్ చేయని స్లాట్‌లు అంతర్నిర్మిత లైట్ మరియు డార్క్ థీమ్‌లకు తిరిగి వస్తాయి.";
+
+/* Settings — labeled fields */
+"Font Size" = "ఫాంట్ పరిమాణం";
+"Line Height" = "పంక్తి ఎత్తు";
+"Accent Color" = "యాక్సెంట్ రంగు";
+"Behavior" = "ప్రవర్తన";
+"Editor Width" = "ఎడిటర్ వెడల్పు";
+
+/* Alerts — buttons & non-interpolated messages */
+"OK" = "సరే";
+"Go" = "వెళ్లు";
+"Move to Trash" = "ట్రాష్‌కు తరలించు";
+"Rename" = "పేరు మార్చు";
+"Reopen" = "మళ్లీ తెరువు";
+"Could not export theme" = "థీమ్‌ను ఎగుమతి చేయలేకపోయింది";
+"Could not import theme" = "థీమ్‌ను దిగుమతి చేయలేకపోయింది";
+"Could not save theme" = "థీమ్‌ను సేవ్ చేయలేకపోయింది";
+"The saved themes could not be read, so this change was not applied (to avoid overwriting your other themes). Export any themes you want to keep, then reset the theme store." = "సేవ్ చేసిన థీమ్‌లను చదవలేకపోయింది, కాబట్టి ఈ మార్పు వర్తింపజేయబడలేదు (మీ ఇతర థీమ్‌లను తిరిగి రాయకుండా ఉండటానికి). మీరు ఉంచుకోవాలనుకునే థీమ్‌లను ఎగుమతి చేసి, ఆపై థీమ్ స్టోర్‌ను రీసెట్ చేయండి.";
+"Go to Line" = "పంక్తికి వెళ్లు";
+"Reopen with Encoding" = "ఎన్‌కోడింగ్‌తో మళ్లీ తెరువు";
+"Save the document first" = "ముందుగా పత్రాన్ని సేవ్ చేయండి";
+"Could not decode the file" = "ఫైల్‌ను డీకోడ్ చేయలేకపోయింది";
+"Could not read the file" = "ఫైల్‌ను చదవలేకపోయింది";
+"Choose the text encoding to re-read this file's bytes." = "ఈ ఫైల్ బైట్‌లను మళ్లీ చదవడానికి వచన ఎన్‌కోడింగ్‌ను ఎంచుకోండి.";
+
+/* Alerts — interpolated & prompts */
+"Enter a new name for “%@”." = "“%@” కోసం కొత్త పేరును నమోదు చేయండి.";
+"Move “%@” to the Trash?" = "“%@”ని ట్రాష్‌కు తరలించాలా?";
+"You can restore it from the Trash." = "మీరు దానిని ట్రాష్ నుండి పునరుద్ధరించవచ్చు.";
+"Could not %@ “%@”." = "“%@”ని %@ చేయలేకపోయింది.";
+"“%@” is not a valid theme file (expected JSON with a name and colors). %@" = "“%@” చెల్లుబాటు అయ్యే థీమ్ ఫైల్ కాదు (పేరు మరియు రంగులతో కూడిన JSON ఆశించబడింది). %@";
+"Reopen with Encoding re-reads the file on disk, so the document must be saved to a file before it can be reopened in another encoding." = "“ఎన్‌కోడింగ్‌తో మళ్లీ తెరువు” డిస్క్‌లోని ఫైల్‌ను మళ్లీ చదువుతుంది, కాబట్టి పత్రాన్ని మరో ఎన్‌కోడింగ్‌లో మళ్లీ తెరవడానికి ముందు దానిని ఫైల్‌గా సేవ్ చేయాలి.";
+"The file's bytes are not valid %@. Try a different encoding." = "ఫైల్ బైట్‌లు చెల్లుబాటు అయ్యే %@ కాదు. వేరే ఎన్‌కోడింగ్‌ను ప్రయత్నించండి.";
+"Enter a line number. Current line: %d." = "పంక్తి సంఖ్యను నమోదు చేయండి. ప్రస్తుత పంక్తి: %d.";
+"Discard" = "విస్మరించు";
+"Discard Changes" = "మార్పులను విస్మరించు";
+"Revert" = "తిరిగి వెళ్లు";
+"Save changes to %@ before closing?" = "మూసివేయడానికి ముందు %@కి మార్పులను సేవ్ చేయాలా?";
+"This untitled document is only protected by local autosave. Choose Save to keep it as a Markdown file, or discard it to remove the draft." = "ఈ శీర్షిక లేని పత్రం స్థానిక ఆటోసేవ్ ద్వారా మాత్రమే రక్షించబడుతుంది. దీనిని Markdown ఫైల్‌గా ఉంచుకోవడానికి సేవ్ చేయి ఎంచుకోండి, లేదా చిత్తుప్రతిని తొలగించడానికి విస్మరించండి.";
+"If you don't save, your changes to %@ will be permanently discarded." = "మీరు సేవ్ చేయకపోతే, %@కి మీ మార్పులు శాశ్వతంగా విస్మరించబడతాయి.";
+"If you don't save, your changes will be permanently discarded." = "మీరు సేవ్ చేయకపోతే, మీ మార్పులు శాశ్వతంగా విస్మరించబడతాయి.";
+"Discard local state for %@?" = "%@ కోసం స్థానిక స్థితిని విస్మరించాలా?";
+"The original file was deleted on disk. Hi Markdown will discard this local document state and return to a new untitled document." = "అసలు ఫైల్ డిస్క్‌లో తొలగించబడింది. Hi Markdown ఈ స్థానిక పత్ర స్థితిని విస్మరించి, కొత్త శీర్షిక లేని పత్రానికి తిరిగి వెళ్తుంది.";
+"Revert %@ to the last saved version?" = "%@ని చివరిగా సేవ్ చేసిన వెర్షన్‌కు తిరిగి తీసుకురావాలా?";
+"Hi Markdown will discard your current edits and reload %@ from disk." = "Hi Markdown మీ ప్రస్తుత మార్పులను విస్మరించి, డిస్క్ నుండి %@ని మళ్లీ లోడ్ చేస్తుంది.";
+"Your current unsaved changes will be discarded." = "మీ ప్రస్తుత సేవ్ చేయని మార్పులు విస్మరించబడతాయి.";
+
+/* Status bar & toolbar — save state, counts, locations */
+"Edited" = "సవరించబడింది";
+"Saved" = "సేవ్ చేయబడింది";
+"edited" = "సవరించబడింది";
+"saved" = "సేవ్ చేయబడింది";
+"word" = "పదం";
+"words" = "పదాలు";
+"character" = "అక్షరం";
+"characters" = "అక్షరాలు";
+"Unsaved" = "సేవ్ చేయబడలేదు";
+"Not saved yet" = "ఇంకా సేవ్ చేయబడలేదు";
+"not saved yet" = "ఇంకా సేవ్ చేయబడలేదు";
+"Autosaved locally" = "స్థానికంగా ఆటోసేవ్ చేయబడింది";
+"autosaved locally" = "స్థానికంగా ఆటోసేవ్ చేయబడింది";
+"stored at %@" = "%@ వద్ద నిల్వ చేయబడింది";
+"This untitled document is being protected by local autosave until you choose Save." = "మీరు సేవ్ చేయి ఎంచుకునే వరకు ఈ శీర్షిక లేని పత్రం స్థానిక ఆటోసేవ్ ద్వారా రక్షించబడుతోంది.";
+
+/* Toolbar — external (on-disk) change warnings */
+"Reload the version currently on disk." = "ప్రస్తుతం డిస్క్‌లో ఉన్న వెర్షన్‌ను మళ్లీ లోడ్ చేయి.";
+"Revert to the disk version" = "డిస్క్ వెర్షన్‌కు తిరిగి వెళ్లు";
+"Changed on disk" = "డిస్క్‌లో మార్చబడింది";
+"changed on disk" = "డిస్క్‌లో మార్చబడింది";
+"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "ఈ ఫైల్ డిస్క్‌లో మార్చబడింది. స్థానిక మార్పులను ఉంచుకోవడానికి “ఇలా సేవ్ చేయి” ఉపయోగించండి, లేదా డిస్క్ వెర్షన్‌ను మళ్లీ లోడ్ చేయడానికి “సేవ్ చేసిన దానికి తిరిగి వెళ్లు” ఉపయోగించండి.";
+"Deleted on disk" = "డిస్క్‌లో తొలగించబడింది";
+"deleted on disk" = "డిస్క్‌లో తొలగించబడింది";
+"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "ఈ ఫైల్ డిస్క్‌లో తొలగించబడింది. ఈ పత్రాన్ని కొత్త Markdown ఫైల్‌లో ఉంచుకోవడానికి “ఇలా సేవ్ చేయి” ఉపయోగించండి, లేదా స్థానిక పత్ర స్థితిని విస్మరించడానికి “సేవ్ చేసిన దానికి తిరిగి వెళ్లు” ఉపయోగించండి.";
+"Discard the local document state for the deleted file." = "తొలగించిన ఫైల్ కోసం స్థానిక పత్ర స్థితిని విస్మరించు.";
+"Discard local state for the deleted file" = "తొలగించిన ఫైల్ కోసం స్థానిక స్థితిని విస్మరించు";
+
+/* Undo/redo action names (shown as “Undo X” / “Redo X” in the Edit menu) */
+"Cut" = "కత్తిరించు";
+"Paste" = "అతికించు";
+"Paste Link" = "లింక్‌ను అతికించు";
+"Insert Image" = "చిత్రాన్ని చొప్పించు";
+"Insert Images" = "చిత్రాలను చొప్పించు";
+"Insert Row" = "వరుసను చొప్పించు";
+"Toggle Task" = "పనిని మార్చు";
+"Sort Ascending" = "ఆరోహణ క్రమంలో అమర్చు";
+"Sort Descending" = "అవరోహణ క్రమంలో అమర్చు";
+"Indent" = "ఇండెంట్";
+"Outdent" = "అవుట్‌డెంట్";
+"Move Section Up" = "విభాగాన్ని పైకి జరుపు";
+"Move Section Down" = "విభాగాన్ని కిందకు జరుపు";
+"Show Section Numbers" = "విభాగ సంఖ్యలను చూపు";
+"Move Row Up" = "వరుసను పైకి జరుపు";
+"Move Row Down" = "వరుసను కిందకు జరుపు";
+"Move Column Left" = "నిలువు వరుసను ఎడమకు జరుపు";
+"Move Column Right" = "నిలువు వరుసను కుడికి జరుపు";
+"Heading 1" = "శీర్షిక 1";
+"Heading 2" = "శీర్షిక 2";
+"Heading 3" = "శీర్షిక 3";
+"Heading 4" = "శీర్షిక 4";
+"Heading 5" = "శీర్షిక 5";
+"Heading 6" = "శీర్షిక 6";
+
+/* Welcome buttons + shortcut hint */
+"Open File…" = "ఫైల్ తెరువు…";
+"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N కొత్త · ⌘O ఫైల్ తెరువు · ⌘⇧O ఫోల్డర్ తెరువు · ⌘⇧P త్వరగా తెరువు";
+
+/* Theme editor: name field, color-token labels, and import/export panels */
+"Theme name" = "థీమ్ పేరు";
+"Background" = "నేపథ్యం";
+"Text" = "వచనం";
+"Headings" = "శీర్షికలు";
+"Secondary text" = "ద్వితీయ వచనం";
+"Accent" = "యాక్సెంట్";
+"Links" = "లింక్‌లు";
+"Code background" = "కోడ్ నేపథ్యం";
+"Code text" = "కోడ్ వచనం";
+"Code · keyword" = "కోడ్ · కీవర్డ్";
+"Code · string" = "కోడ్ · స్ట్రింగ్";
+"Code · number" = "కోడ్ · సంఖ్య";
+"Code · comment" = "కోడ్ · వ్యాఖ్య";
+"Code · type" = "కోడ్ · రకం";
+"Code · attribute" = "కోడ్ · లక్షణం";
+"Export Theme" = "థీమ్‌ను ఎగుమతి చేయి";
+"Import Theme" = "థీమ్‌ను దిగుమతి చేయి";
+
+/* Open Recent menu */
+"Clear Menu" = "మెనూను తొలగించు";
+"No Recent Documents" = "ఇటీవలి పత్రాలు లేవు";
+
+/* Recent document row */
+"Open recent document %@ from %@" = "%@ నుండి ఇటీవలి పత్రం %@ని తెరువు";
+"Open %@" = "%@ని తెరువు";
+
+/* Quick Open palette */
+"Open Quickly" = "త్వరగా తెరువు";
+"No files in this folder." = "ఈ ఫోల్డర్‌లో ఫైల్‌లు లేవు.";
+"No matches." = "సరిపోలికలు లేవు.";
+"Case Sensitive" = "కేస్ సెన్సిటివ్";
+"Whole Word" = "పూర్తి పదం";
+"Regular Expression" = "రెగ్యులర్ ఎక్స్‌ప్రెషన్";
+"Invalid regular expression." = "చెల్లని రెగ్యులర్ ఎక్స్‌ప్రెషన్.";
+
+/* Find in Folder palette */
+"Find in Folder" = "ఫోల్డర్‌లో కనుగొను";
+"Type a query and press Return to search the folder's files." = "ఫోల్డర్‌లోని ఫైల్‌లను శోధించడానికి ఒక ప్రశ్నను టైప్ చేసి Return నొక్కండి.";
+"%d match" = "%d సరిపోలిక";
+"%d matches" = "%d సరిపోలికలు";
+"%d file" = "%d ఫైల్";
+"%d files" = "%d ఫైల్‌లు";
+"%@ in %@" = "%@, %@లో";
+
+/* Open Files sidebar */
+"Open Files" = "తెరిచిన ఫైల్‌లు";
+"New Markdown Document" = "కొత్త Markdown పత్రం";
+"New document" = "కొత్త పత్రం";
+"Unsaved changes" = "సేవ్ చేయని మార్పులు";
+"Close tab" = "ట్యాబ్‌ను మూసివేయి";
+"Close %@" = "%@ని మూసివేయి";
+"Close Tab" = "ట్యాబ్‌ను మూసివేయి";
+"Draft" = "చిత్తుప్రతి";
+
+/* Outline sidebar */
+"Filter headings" = "శీర్షికలను వడపోత చేయి";
+"Clear filter" = "వడపోతను తొలగించు";
+"No matching headings" = "సరిపోలే శీర్షికలు లేవు";
+"Outline" = "రూపరేఖ";
+"Heading level %d: %@" = "శీర్షిక స్థాయి %d: %@";
+"No headings yet" = "ఇంకా శీర్షికలు లేవు";
+"(untitled heading)" = "(శీర్షిక లేని శీర్షిక)";
+
+/* Workspace folder browser */
+"No Markdown files in this folder." = "ఈ ఫోల్డర్‌లో Markdown ఫైల్‌లు లేవు.";
+"Folder" = "ఫోల్డర్";
+"Open folder" = "ఫోల్డర్ తెరువు";
+"New Markdown File" = "కొత్త Markdown ఫైల్";
+"New Folder" = "కొత్త ఫోల్డర్";
+"Close Folder" = "ఫోల్డర్‌ను మూసివేయి";
+"Folder options" = "ఫోల్డర్ ఎంపికలు";
+"Open" = "తెరువు";
+"Rename…" = "పేరు మార్చు…";
+"Copy Path" = "పాత్‌ను కాపీ చేయి";
+
+/* Document statistics */
+"Statistics" = "గణాంకాలు";
+"Words" = "పదాలు";
+"Characters" = "అక్షరాలు";
+"Characters with spaces" = "ఖాళీలతో అక్షరాలు";
+"Sentences" = "వాక్యాలు";
+"Paragraphs" = "పేరాలు";
+"Reading time" = "చదివే సమయం";
+
+/* Editor toolbar — outline toggle & selection count */
+"Hide outline" = "రూపరేఖను దాచు";
+"Show outline" = "రూపరేఖను చూపించు";
+"Word and character count of the current selection" = "ప్రస్తుత ఎంపిక యొక్క పద మరియు అక్షర సంఖ్య";
+"Keep your local edits by saving this document to a new file." = "ఈ పత్రాన్ని కొత్త ఫైల్‌కు సేవ్ చేయడం ద్వారా మీ స్థానిక మార్పులను ఉంచుకోండి.";
+"Save local edits as a new file" = "స్థానిక మార్పులను కొత్త ఫైల్‌గా సేవ్ చేయి";
+"%d word" = "%d పదం";
+"%d words" = "%d పదాలు";
+"%d char" = "%d అక్షరం";
+"%d chars" = "%d అక్షరాలు";
+"%@ · %@ selected" = "%@ · %@ ఎంచుకోబడింది";
+
+/* Settings — reset confirmations */
+"Reset General settings to their defaults?" = "“సాధారణం” సెట్టింగ్‌లను వాటి డిఫాల్ట్‌లకు రీసెట్ చేయాలా?";
+"Reset Editor settings to their defaults?" = "“ఎడిటర్” సెట్టింగ్‌లను వాటి డిఫాల్ట్‌లకు రీసెట్ చేయాలా?";
+"Reset Markdown settings to their defaults?" = "“Markdown” సెట్టింగ్‌లను వాటి డిఫాల్ట్‌లకు రీసెట్ చేయాలా?";
+"Disabling an extension stops it from being parsed in newly opened documents." = "ఒక పొడిగింపును నిలిపివేస్తే అది కొత్తగా తెరిచిన పత్రాలలో పార్స్ చేయబడటం ఆగిపోతుంది.";
+"Reset Appearance settings to their defaults?" = "“రూపం” సెట్టింగ్‌లను వాటి డిఫాల్ట్‌లకు రీసెట్ చేయాలా?";
+
+/* Code block theme */
+"Auto" = "స్వయంచాలకం";
+
+/* Alerts — error titles */
+"Document Error" = "పత్ర దోషం";
+"Crash Recovery Error" = "క్రాష్ రికవరీ దోషం";
+
+/* Export errors */
+"Could not export %@" = "%@ని ఎగుమతి చేయలేకపోయింది";
+"Hi Markdown could not write %@: %@" = "Hi Markdown %@ని రాయలేకపోయింది: %@";
+"Could not print" = "ముద్రించడం సాధ్యం కాలేదు";
+"Hi Markdown could not print the document." = "Hi Markdown పత్రాన్ని ముద్రించలేకపోయింది.";
+
+/* Menu help and accessibility */
+"Create a new Markdown document." = "కొత్త Markdown పత్రాన్ని సృష్టించు.";
+"Open a new untitled Markdown document tab." = "కొత్త శీర్షిక లేని Markdown పత్ర ట్యాబ్‌ను తెరువు.";
+"Open an existing Markdown file." = "ఇప్పటికే ఉన్న Markdown ఫైల్‌ను తెరువు.";
+"Close the active Markdown document tab." = "సక్రియ Markdown పత్ర ట్యాబ్‌ను మూసివేయి.";
+"Reopen the most recently closed Markdown file tab." = "ఇటీవల మూసిన Markdown ఫైల్ ట్యాబ్‌ను మళ్లీ తెరువు.";
+"Browse a folder's Markdown files in the sidebar." = "సైడ్‌బార్‌లో ఫోల్డర్‌లోని Markdown ఫైల్‌లను బ్రౌజ్ చేయి.";
+"Fuzzy-find a file in the open workspace folder." = "తెరిచిన వర్క్‌స్పేస్ ఫోల్డర్‌లో ఫైల్‌ను అస్పష్ట శోధనతో కనుగొను.";
+"Search the contents of files in the open workspace folder." = "తెరిచిన వర్క్‌స్పేస్ ఫోల్డర్‌లోని ఫైల్‌ల కంటెంట్‌ను శోధించు.";
+"Save the current Markdown file." = "ప్రస్తుత Markdown ఫైల్‌ను సేవ్ చేయి.";
+"Save this document to a new Markdown file." = "ఈ పత్రాన్ని కొత్త Markdown ఫైల్‌కు సేవ్ చేయి.";
+"Discard local edits and restore the last saved document state." = "స్థానిక మార్పులను విస్మరించి, చివరిగా సేవ్ చేసిన పత్ర స్థితిని పునరుద్ధరించు.";
+"Re-read the current file's bytes using a chosen text encoding." = "ఎంచుకున్న వచన ఎన్‌కోడింగ్‌ను ఉపయోగించి ప్రస్తుత ఫైల్ బైట్‌లను మళ్లీ చదువు.";
+"Print the current rendered Markdown document." = "ప్రస్తుత రెండర్ చేసిన Markdown పత్రాన్ని ప్రింట్ చేయి.";
+"Show word, character, and reading-time statistics." = "పదం, అక్షరం మరియు చదివే సమయ గణాంకాలను చూపించు.";
+"Move the insertion point to a specific source line." = "చొప్పించే బిందువును నిర్దిష్ట సోర్స్ పంక్తికి తరలించు.";
+"Scroll the editor to the current selection." = "ఎడిటర్‌ను ప్రస్తుత ఎంపికకు స్క్రోల్ చేయి.";
+"Increase the editor font size." = "ఎడిటర్ ఫాంట్ పరిమాణాన్ని పెంచు.";
+"Decrease the editor font size." = "ఎడిటర్ ఫాంట్ పరిమాణాన్ని తగ్గించు.";
+"Reset the editor font size." = "ఎడిటర్ ఫాంట్ పరిమాణాన్ని రీసెట్ చేయి.";
+"Reduce the writing column width." = "రాత వరుస వెడల్పును తగ్గించు.";
+"Increase the writing column width." = "రాత వరుస వెడల్పును పెంచు.";
+"Restore the default writing column width." = "డిఫాల్ట్ రాత వరుస వెడల్పును పునరుద్ధరించు.";
+"Copy the selected Markdown as plain text." = "ఎంచుకున్న Markdownను సాదా వచనంగా కాపీ చేయి.";
+"Copy the selected Markdown as rendered HTML." = "ఎంచుకున్న Markdownను రెండర్ చేసిన HTMLగా కాపీ చేయి.";
+"Copy the selection's rendered HTML markup as plain text, for pasting into a code editor or CMS." = "కోడ్ ఎడిటర్ లేదా CMSలో అతికించడానికి, ఎంపిక యొక్క రెండర్ చేసిన HTML మార్కప్‌ను సాదా వచనంగా కాపీ చేయి.";
+"Copy the content of the fenced code block at the caret, excluding the ``` fences." = "``` కంచెలను మినహాయించి, కర్సర్ వద్ద ఉన్న కంచె కోడ్ బ్లాక్ కంటెంట్‌ను కాపీ చేయి.";
+"Paste clipboard text without formatting." = "ఫార్మాటింగ్ లేకుండా క్లిప్‌బోర్డ్ వచనాన్ని అతికించు.";
+"Copy the current Markdown file's full path." = "ప్రస్తుత Markdown ఫైల్ యొక్క పూర్తి పాత్‌ను కాపీ చేయి.";
+"Show the current Markdown file in Finder." = "ప్రస్తుత Markdown ఫైల్‌ను Finderలో చూపించు.";
+"Select the current source line." = "ప్రస్తుత సోర్స్ పంక్తిని ఎంచుకో.";
+"Select the word at the insertion point." = "చొప్పించే బిందువు వద్ద ఉన్న పదాన్ని ఎంచుకో.";
+"Select the current paragraph." = "ప్రస్తుత పేరాను ఎంచుకో.";
+"Duplicate every line touched by the current selection." = "ప్రస్తుత ఎంపిక తాకిన ప్రతి పంక్తిని నకలు చేయి.";
+"Delete every line touched by the current selection." = "ప్రస్తుత ఎంపిక తాకిన ప్రతి పంక్తిని తొలగించు.";
+"Move the selected line block up." = "ఎంచుకున్న పంక్తి బ్లాక్‌ను పైకి జరుపు.";
+"Move the selected line block down." = "ఎంచుకున్న పంక్తి బ్లాక్‌ను కిందకు జరుపు.";
+"Sort every line touched by the selection in case-insensitive alphabetical order." = "ఎంపిక తాకిన ప్రతి పంక్తిని కేస్‌తో సంబంధం లేకుండా అక్షర క్రమంలో అమర్చు.";
+"Sort every line touched by the selection in reverse case-insensitive alphabetical order." = "ఎంపిక తాకిన ప్రతి పంక్తిని కేస్‌తో సంబంధం లేకుండా విలోమ అక్షర క్రమంలో అమర్చు.";
+"Move the caret to the closest heading before the current position." = "కర్సర్‌ను ప్రస్తుత స్థానానికి ముందు అత్యంత సమీప శీర్షికకు తరలించు.";
+"Move the caret to the closest heading after the current position." = "కర్సర్‌ను ప్రస్తుత స్థానం తర్వాత అత్యంత సమీప శీర్షికకు తరలించు.";
+"Convert the current block to a paragraph." = "ప్రస్తుత బ్లాక్‌ను పేరాగా మార్చు.";
+"Convert the current block to Heading 1." = "ప్రస్తుత బ్లాక్‌ను శీర్షిక 1గా మార్చు.";
+"Convert the current block to Heading 2." = "ప్రస్తుత బ్లాక్‌ను శీర్షిక 2గా మార్చు.";
+"Convert the current block to Heading 3." = "ప్రస్తుత బ్లాక్‌ను శీర్షిక 3గా మార్చు.";
+"Convert the current block to Heading 4." = "ప్రస్తుత బ్లాక్‌ను శీర్షిక 4గా మార్చు.";
+"Convert the current block to Heading 5." = "ప్రస్తుత బ్లాక్‌ను శీర్షిక 5గా మార్చు.";
+"Convert the current block to Heading 6." = "ప్రస్తుత బ్లాక్‌ను శీర్షిక 6గా మార్చు.";
+"Promote the current heading by one level." = "ప్రస్తుత శీర్షికను ఒక స్థాయి పెంచు.";
+"Demote the current heading by one level." = "ప్రస్తుత శీర్షికను ఒక స్థాయి తగ్గించు.";
+"Insert a Markdown table scaffold." = "Markdown పట్టిక మూసను చొప్పించు.";
+"Apply inline code formatting." = "ఇన్‌లైన్ కోడ్ ఫార్మాటింగ్‌ను వర్తింపజేయి.";
+"Wrap the current block in a fenced code block." = "ప్రస్తుత బ్లాక్‌ను కంచె కోడ్ బ్లాక్‌లో చుట్టు.";
+"Insert a Markdown thematic break." = "Markdown విభజన రేఖను చొప్పించు.";
+"Insert a Markdown hard line break." = "Markdown హార్డ్ లైన్ బ్రేక్‌ను చొప్పించు.";
+"Insert a footnote reference and definition." = "ఫుట్‌నోట్ సూచన మరియు నిర్వచనాన్ని చొప్పించు.";
+"Toggle blockquote formatting." = "ఉల్లేఖన ఫార్మాటింగ్‌ను మార్చు.";
+"Toggle bulleted list formatting." = "బుల్లెట్ జాబితా ఫార్మాటింగ్‌ను మార్చు.";
+"Toggle numbered list formatting." = "క్రమసంఖ్య జాబితా ఫార్మాటింగ్‌ను మార్చు.";
+"Toggle task list formatting." = "పని జాబితా ఫార్మాటింగ్‌ను మార్చు.";
+"Indent the current list or blockquote level." = "ప్రస్తుత జాబితా లేదా ఉల్లేఖన స్థాయిని ఇండెంట్ చేయి.";
+"Outdent the current list or blockquote level." = "ప్రస్తుత జాబితా లేదా ఉల్లేఖన స్థాయిని అవుట్‌డెంట్ చేయి.";
+"Wrap the selection as a Markdown link." = "ఎంపికను Markdown లింక్‌గా చుట్టు.";
+"Insert Markdown image syntax." = "Markdown చిత్ర సింటాక్స్‌ను చొప్పించు.";
+"Choose an image file and insert a Markdown image reference." = "చిత్ర ఫైల్‌ను ఎంచుకుని Markdown చిత్ర సూచనను చొప్పించు.";
+"Apply bold Markdown formatting." = "బోల్డ్ Markdown ఫార్మాటింగ్‌ను వర్తింపజేయి.";
+"Apply italic Markdown formatting." = "ఇటాలిక్ Markdown ఫార్మాటింగ్‌ను వర్తింపజేయి.";
+"Wrap the selection in `<u>…</u>` underline tags." = "ఎంపికను `<u>…</u>` అండర్‌లైన్ ట్యాగ్‌లలో చుట్టు.";
+"Apply strikethrough Markdown formatting." = "స్ట్రైక్‌త్రూ Markdown ఫార్మాటింగ్‌ను వర్తింపజేయి.";
+"Wrap the selection in `==…==` highlight markers." = "ఎంపికను `==…==` హైలైట్ గుర్తులలో చుట్టు.";
+"Remove inline Markdown formatting from the selection." = "ఎంపిక నుండి ఇన్‌లైన్ Markdown ఫార్మాటింగ్‌ను తొలగించు.";
+"Open the native find bar." = "స్థానిక కనుగొను పట్టీని తెరువు.";
+"Move to the next find match." = "తదుపరి కనుగొను సరిపోలికకు వెళ్లు.";
+"Move to the previous find match." = "మునుపటి కనుగొను సరిపోలికకు వెళ్లు.";
+"Use the selected text as the find query." = "ఎంచుకున్న వచనాన్ని కనుగొను ప్రశ్నగా ఉపయోగించు.";
+"Open the native replace interface." = "స్థానిక భర్తీ ఇంటర్‌ఫేస్‌ను తెరువు.";
+"Replace the current find match." = "ప్రస్తుత కనుగొను సరిపోలికను భర్తీ చేయి.";
+"Replace the current match and move to the next one." = "ప్రస్తుత సరిపోలికను భర్తీ చేసి తదుపరి దానికి వెళ్లు.";
+"Replace all find matches." = "అన్ని కనుగొను సరిపోలికలను భర్తీ చేయి.";
+"Replace all find matches inside the selection." = "ఎంపికలోని అన్ని కనుగొను సరిపోలికలను భర్తీ చేయి.";
+"Select every find match." = "ప్రతి కనుగొను సరిపోలికను ఎంచుకో.";
+"Select every find match inside the selection." = "ఎంపికలోని ప్రతి కనుగొను సరిపోలికను ఎంచుకో.";
+"Open the native spelling and grammar panel." = "స్థానిక స్పెల్లింగ్ మరియు వ్యాకరణ ప్యానెల్‌ను తెరువు.";
+"Run spell checking on the current document." = "ప్రస్తుత పత్రంపై స్పెల్లింగ్ తనిఖీని అమలు చేయి.";
+"Toggle continuous spell checking." = "నిరంతర స్పెల్లింగ్ తనిఖీని మార్చు.";
+"Toggle grammar checking during spell checks." = "స్పెల్లింగ్ తనిఖీల సమయంలో వ్యాకరణ తనిఖీని మార్చు.";
+"Toggle automatic spelling correction." = "స్వయంచాలక స్పెల్లింగ్ సరిదిద్దడాన్ని మార్చు.";
+"Open the native substitutions panel." = "స్థానిక ప్రత్యామ్నాయాల ప్యానెల్‌ను తెరువు.";
+"Toggle smart copy and paste." = "స్మార్ట్ కాపీ మరియు అతికించడాన్ని మార్చు.";
+"Toggle smart quote substitution." = "స్మార్ట్ కొటేషన్ ప్రత్యామ్నాయాన్ని మార్చు.";
+"Toggle smart dash substitution." = "స్మార్ట్ డాష్ ప్రత్యామ్నాయాన్ని మార్చు.";
+"Toggle automatic link detection." = "స్వయంచాలక లింక్ గుర్తింపును మార్చు.";
+"Toggle system text replacement." = "సిస్టమ్ వచన భర్తీని మార్చు.";
+"Convert selected text to uppercase." = "ఎంచుకున్న వచనాన్ని పెద్ద అక్షరాలుగా మార్చు.";
+"Convert selected text to lowercase." = "ఎంచుకున్న వచనాన్ని చిన్న అక్షరాలుగా మార్చు.";
+"Capitalize selected text." = "ఎంచుకున్న వచనం మొదటి అక్షరం పెద్దది చేయి.";
+"Toggle plain Markdown source editing." = "సాదా Markdown సోర్స్ సవరణను మార్చు.";
+"Dim surrounding text and focus the active line." = "చుట్టుపక్కల వచనాన్ని మసకబారించి సక్రియ పంక్తిపై దృష్టి కేంద్రీకరించు.";
+"Keep the insertion point vertically centered while typing." = "టైప్ చేస్తున్నప్పుడు చొప్పించే బిందువును నిలువుగా మధ్యలో ఉంచు.";
+"Toggle the active line highlight." = "సక్రియ పంక్తి హైలైట్‌ను మార్చు.";
+"Toggle line numbers inside code blocks." = "కోడ్ బ్లాక్‌లలోని పంక్తి సంఖ్యలను మార్చు.";
+"Toggle wrapping for long code block lines." = "పొడవైన కోడ్ బ్లాక్ పంక్తుల ర్యాపింగ్‌ను మార్చు.";
+"Show or hide the document outline sidebar." = "పత్ర రూపరేఖ సైడ్‌బార్‌ను చూపించు లేదా దాచు.";
+"Center the writing column in the editor window." = "ఎడిటర్ విండోలో రాత వరుసను మధ్యకు తీసుకురా.";
+"Show or hide the status bar (save state, word and character counts, reading time, and file path)." = "స్థితి పట్టీని చూపించు లేదా దాచు (సేవ్ స్థితి, పద మరియు అక్షర సంఖ్యలు, చదివే సమయం మరియు ఫైల్ పాత్).";
+"Type curly quotes and en dashes automatically (skipped in code)." = "వంకర కొటేషన్‌లు మరియు en డాష్‌లను స్వయంచాలకంగా టైప్ చేయి (కోడ్‌లో దాటవేయబడుతుంది).";
+"Start writing in Markdown…" = "Markdownలో రాయడం ప్రారంభించండి…";
+"Line number" = "పంక్తి సంఖ్య";
+"Toggle an alert callout around the selected paragraphs." = "ఎంచుకున్న పేరాల చుట్టూ హెచ్చరిక కాలౌట్‌ను మార్చు.";
+"%@ changed on disk while you also have unsaved edits. Hi Markdown will not overwrite either version automatically. Use Save As to keep your local edits, or choose Revert to Saved if you want to discard them and reload the disk version." = "%@ డిస్క్‌లో మారింది, మీ వద్ద సేవ్ చేయని సవరణలూ ఉన్నాయి. Hi Markdown ఏ వెర్షన్‌నూ స్వయంచాలకంగా ఓవర్‌రైట్ చేయదు. మీ స్థానిక సవరణలను ఉంచుకోవడానికి Save As ఉపయోగించండి, లేదా వాటిని విస్మరించి డిస్క్ వెర్షన్‌ను మళ్లీ లోడ్ చేయాలంటే Revert to Saved ఎంచుకోండి.";
+"%@ changed on disk since you opened it. Choose Revert to Saved to reload the disk version." = "%@ మీరు తెరిచిన తర్వాత డిస్క్‌లో మారింది. డిస్క్ వెర్షన్‌ను మళ్లీ లోడ్ చేయడానికి Revert to Saved ఎంచుకోండి.";
+"%@ was deleted on disk while you also have unsaved edits. Hi Markdown will not recreate or overwrite that path automatically. Use Save As to keep your local edits in a new Markdown file, or choose Revert to Saved to discard them." = "%@ డిస్క్ నుండి తొలగించబడింది, మీ వద్ద సేవ్ చేయని సవరణలూ ఉన్నాయి. Hi Markdown ఆ మార్గాన్ని స్వయంచాలకంగా మళ్లీ సృష్టించదు లేదా ఓవర్‌రైట్ చేయదు. స్థానిక సవరణలను కొత్త Markdown ఫైల్‌లో ఉంచుకోవడానికి Save As ఉపయోగించండి, లేదా వాటిని విస్మరించడానికి Revert to Saved ఎంచుకోండి.";
+"%@ was deleted on disk since you opened it. Hi Markdown will not recreate that path automatically. Choose Revert to Saved to close the missing disk version, or use Save As if you want to keep a new copy." = "%@ మీరు తెరిచిన తర్వాత డిస్క్ నుండి తొలగించబడింది. Hi Markdown ఆ మార్గాన్ని స్వయంచాలకంగా మళ్లీ సృష్టించదు. కనిపించని డిస్క్ వెర్షన్‌ను మూసేందుకు Revert to Saved ఎంచుకోండి, లేదా కొత్త కాపీని ఉంచుకోవాలంటే Save As ఉపయోగించండి.";
+
+/* Command help descriptions */
+"Export the current document as HTML." = "ప్రస్తుత పత్రాన్ని HTMLగా ఎగుమతి చేయి.";
+"Export the semantic HTML body without the theme stylesheet." = "థీమ్ స్టైల్‌షీట్ లేకుండా సెమాంటిక్ HTML బాడీని ఎగుమతి చేయి.";
+"Export the current document as PDF." = "ప్రస్తుత పత్రాన్ని PDFగా ఎగుమతి చేయి.";
+"Export the current document as RTF." = "ప్రస్తుత పత్రాన్ని RTFగా ఎగుమతి చేయి.";
+"Export the current document as a Word (.docx) file." = "ప్రస్తుత పత్రాన్ని Word (.docx) ఫైల్‌గా ఎగుమతి చేయి.";
+"Export the current document as a PNG image." = "ప్రస్తుత పత్రాన్ని PNG చిత్రంగా ఎగుమతి చేయి.";
+"Export the current document as an EPUB e-book." = "ప్రస్తుత పత్రాన్ని EPUB ఇ-పుస్తకంగా ఎగుమతి చేయి.";
+"Insert a Markdown table row above the current row." = "ప్రస్తుత వరుసకు పైన Markdown పట్టిక వరుసను చొప్పించు.";
+"Insert a Markdown table row below the current row." = "ప్రస్తుత వరుసకు కింద Markdown పట్టిక వరుసను చొప్పించు.";
+"Insert a Markdown table column to the left." = "ఎడమవైపు Markdown పట్టిక నిలువు వరుసను చొప్పించు.";
+"Insert a Markdown table column to the right." = "కుడివైపు Markdown పట్టిక నిలువు వరుసను చొప్పించు.";
+"Delete the current Markdown table row." = "ప్రస్తుత Markdown పట్టిక వరుసను తొలగించు.";
+"Delete the current Markdown table column." = "ప్రస్తుత Markdown పట్టిక నిలువు వరుసను తొలగించు.";
+"Swap the current Markdown table row with the one above it." = "ప్రస్తుత Markdown పట్టిక వరుసను దాని పైన ఉన్న వరుసతో మార్చు.";
+"Swap the current Markdown table row with the one below it." = "ప్రస్తుత Markdown పట్టిక వరుసను దాని కింద ఉన్న వరుసతో మార్చు.";
+"Swap the current Markdown table column with the one to its left." = "ప్రస్తుత Markdown పట్టిక నిలువు వరుసను దాని ఎడమవైపు ఉన్న దానితో మార్చు.";
+"Swap the current Markdown table column with the one to its right." = "ప్రస్తుత Markdown పట్టిక నిలువు వరుసను దాని కుడివైపు ఉన్న దానితో మార్చు.";
+"Left-align the current Markdown table column." = "ప్రస్తుత Markdown పట్టిక నిలువు వరుసను ఎడమకు సర్దు.";
+"Center-align the current Markdown table column." = "ప్రస్తుత Markdown పట్టిక నిలువు వరుసను మధ్యకు సర్దు.";
+"Right-align the current Markdown table column." = "ప్రస్తుత Markdown పట్టిక నిలువు వరుసను కుడికి సర్దు.";
+"Remove alignment from the current Markdown table column." = "ప్రస్తుత Markdown పట్టిక నిలువు వరుస నుండి సర్దుబాటును తొలగించు.";
+"Wrap the selection in `$…$` LaTeX inline math delimiters." = "ఎంపికను `$…$` LaTeX ఇన్‌లైన్ గణిత విభాజకాలతో చుట్టుతుంది.";
+"Insert a `$$…$$` LaTeX display-math block around the selection." = "ఎంపిక చుట్టూ `$$…$$` LaTeX ప్రదర్శన గణిత బ్లాక్‌ను చొప్పిస్తుంది.";
+"Wrap the selection in `[[…]]` wikilink brackets." = "ఎంపికను `[[…]]` వికీలింక్ బ్రాకెట్‌లలో చుట్టు.";
+"Wrap the selection in an HTML comment to hide it without deleting." = "తొలగించకుండా దాచడానికి ఎంపికను HTML వ్యాఖ్యలో చుట్టు.";
+"Reformat the current Markdown table so its columns and borders align." = "ప్రస్తుత Markdown పట్టిక నిలువు వరుసలు మరియు అంచులు సర్దుబాటయ్యేలా దాన్ని మళ్లీ ఫార్మాట్ చేయి.";
+"Sort the table's data rows by the current column, ascending." = "పట్టిక డేటా వరుసలను ప్రస్తుత నిలువు వరుస ప్రకారం ఆరోహణ క్రమంలో అమర్చు.";
+"Sort the table's data rows by the current column, descending." = "పట్టిక డేటా వరుసలను ప్రస్తుత నిలువు వరుస ప్రకారం అవరోహణ క్రమంలో అమర్చు.";
+"There are no recent Markdown documents to open." = "తెరవడానికి ఇటీవలి Markdown పత్రాలు లేవు.";
+"Clear the recent document history." = "ఇటీవలి పత్రాల చరిత్రను తొలగించు.";
+"Default Language" = "డిఫాల్ట్ భాష";
+"No Default" = "డిఫాల్ట్ లేదు";
+"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "టూల్‌బార్, సందర్భ మెనూ లేదా Format మెనూ నుండి చొప్పించిన code block‌లకు ఉపయోగించబడుతుంది.";
+"Refresh Math Preview" = "గణిత ప్రివ్యూను రిఫ్రెష్ చేయి";
+"Refresh rendered math and diagram previews in the current document." = "ప్రస్తుత పత్రంలోని render చేసిన గణితం మరియు డయాగ్రామ్ ప్రివ్యూలను రిఫ్రెష్ చేస్తుంది.";
+
+"Math source" = "గణిత మూలం";
+"Save All" = "అన్నీ సేవ్ చేయి";
+"Save every open Markdown document." = "తెరిచి ఉన్న ప్రతి Markdown పత్రాన్ని సేవ్ చేయి.";
+
+"Export using the current theme" = "ప్రస్తుత థీమ్‌ను ఉపయోగించి ఎగుమతి చేయి";
+"HTML and PDF export use the editor's theme colors. Turn off for a neutral light page (e.g. for printing)." = "HTML మరియు PDF ఎగుమతి ఎడిటర్ థీమ్ రంగులను ఉపయోగిస్తుంది. తటస్థమైన లేత పేజీ కోసం (ఉదా. ముద్రణ కోసం) దీన్ని ఆఫ్ చేయండి.";
+"Plain (no language)" = "సాదా (భాష లేదు)";
+"Images" = "చిత్రాలు";
+"When inserting an image" = "చిత్రాన్ని చొప్పించేటప్పుడు";
+"Copy to the assets folder" = "assets ఫోల్డర్‌కు కాపీ చేయి";
+"Copy next to the document" = "పత్రం పక్కన కాపీ చేయి";
+"Reference the file in place" = "ఫైల్‌ను అక్కడే సూచించు";
+"Embed inline as base64" = "base64 గా ఇన్‌లైన్‌లో పొందుపరచు";
+"Auto-pair brackets, quotes, and Markdown delimiters" = "కుండలీకరణాలు, కోట్‌లు, Markdown డీలిమిటర్‌లను స్వయంచాలకంగా జత చేయి";
+"Suggest emoji while typing :shortcodes" = ":shortcode టైప్ చేసేటప్పుడు ఎమోజీని సూచించు";
+"Quit when the last window is closed" = "చివరి విండో మూసివేసినప్పుడు నిష్క్రమించు";
+"Reveal exported file in Finder" = "ఎగుమతి చేసిన ఫైల్‌ను Finderలో చూపు";
+"Zoom with pinch or ⌘-scroll" = "పించ్ లేదా ⌘-స్క్రోల్‌తో జూమ్ చేయి";
+"Reveal heading and list markup on the focused line" = "ఫోకస్ చేసిన లైన్‌లో శీర్షిక మరియు జాబితా మార్క్‌అప్‌ను చూపు";
+"Toggle Task Checkbox" = "టాస్క్ చెక్‌బాక్స్‌ను మార్చు";
+"Check or uncheck the task item on the current line." = "ప్రస్తుత లైన్‌లోని టాస్క్ అంశాన్ని చెక్/అన్‌చెక్ చేయి.";
+"Searching…" = "శోధిస్తోంది…";
+"Full Width" = "పూర్తి వెడల్పు";
+"Use full editor width" = "ఎడిటర్ పూర్తి వెడల్పు వాడు";
+"Use the full editor width while keeping comfortable page margins." = "సౌకర్యమైన పేజీ అంచులను ఉంచి ఎడిటర్ పూర్తి వెడల్పును వాడండి.";
+"Default export folder" = "డిఫాల్ట్ ఎగుమతి ఫోల్డర్";
+"Document folder" = "పత్రం ఫోల్డర్";
+"Ask every time" = "ప్రతిసారి అడుగు";
+"Edit table cell" = "పట్టిక సెల్‌ను సవరించు";
+
+/* Default folder for new (untitled) files */
+"Default folder for new files" = "కొత్త ఫైళ్ల కోసం డిఫాల్ట్ ఫోల్డర్";
+"New documents are first saved here. Leave it on Automatic to keep them in the app's managed location until you save them yourself." = "కొత్త పత్రాలు ముందుగా ఇక్కడ సేవ్ చేయబడతాయి. మీరు స్వయంగా సేవ్ చేసే వరకు అవి యాప్ నిర్వహించే స్థానంలో ఉండేందుకు దీన్ని ఆటోమేటిక్‌గా ఉంచండి.";
+"Choose…" = "ఎంచుకో…";
+"Use Default" = "డిఫాల్ట్ ఉపయోగించు";
+"Automatic" = "ఆటోమేటిక్";
+"Choose a folder for new files" = "కొత్త ఫైళ్ల కోసం ఒక ఫోల్డర్‌ను ఎంచుకోండి";
+"Choose" = "ఎంచుకో";
+"Could not use that folder" = "ఆ ఫోల్డర్‌ను ఉపయోగించలేకపోయాం";
+"Load remote images" = "దూర చిత్రాలను లోడ్ చేయండి";
+"Fetches images at http and https addresses so they display inline. Each fetch contacts the image's host, which can reveal your IP address and that you opened the document." = "http మరియు https చిరునామాల్లోని చిత్రాలను ఇన్‌లైన్‌గా చూపేందుకు తెస్తుంది. ప్రతి తెచ్చుకోవడం చిత్రం హోస్ట్‌ను సంప్రదిస్తుంది, ఇది మీ IP చిరునామాను మరియు మీరు పత్రాన్ని తెరిచారని వెల్లడించవచ్చు.";
+"Previous Tab" = "మునుపటి ట్యాబ్";
+"Next Tab" = "తదుపరి ట్యాబ్";
+"Activate the previous open document tab (wraps to the last)." = "తెరిచిన మునుపటి పత్రం ట్యాబ్‌ను సక్రియం చేయండి (చివరిదానికి తిరిగి వెళ్తుంది).";
+"Activate the next open document tab (wraps to the first)." = "తెరిచిన తదుపరి పత్రం ట్యాబ్‌ను సక్రియం చేయండి (మొదటిదానికి తిరిగి వెళ్తుంది).";
+"Open the Markdown link at the insertion point." = "చొప్పించే స్థానంలోని Markdown లింక్‌ను తెరవండి.";
+"Press Escape to close." = "మూసివేయడానికి Escape నొక్కండి.";
+"Prefer em dashes over en dashes" = "ఎన్ డాష్‌కు బదులుగా ఎమ్ డాష్‌ను ఇష్టపడండి";
+
+"Could not create a file in “%@”." = "“%@”లో ఫైల్ సృష్టించలేకపోయాం.";
+"Could not create a folder in “%@”." = "“%@”లో ఫోల్డర్ సృష్టించలేకపోయాం.";
+"Could not rename “%@”." = "“%@” పేరు మార్చలేకపోయాం.";
+"Could not duplicate “%@”." = "“%@”ను నకలు చేయలేకపోయాం.";
+"Could not move “%@” to the Trash." = "“%@”ను ట్రాష్‌కు తరలించలేకపోయాం.";
+"Toggle Task Completion" = "పని పూర్తిని టోగుల్ చేయి";
+"Task checkbox" = "టాస్క్ చెక్‌బాక్స్";
+"Insert Link" = "లింక్ చొప్పించు";
+"Inline Code" = "ఇన్‌లైన్ కోడ్";
+"Find" = "వెతుకు";
+"Body Text" = "ముఖ్య వచనం";
+"Heading %d" = "శీర్షిక %d";
+"Language" = "భాష";
+"A file named “%@” already exists." = "“%@” అనే పేరుగల ఫైల్ ఇప్పటికే ఉంది.";
+"The name can’t be empty or contain a slash." = "పేరు ఖాళీగా ఉండకూడదు లేదా స్లాష్ కలిగి ఉండకూడదు.";
+"Click to rename" = "పేరు మార్చడానికి క్లిక్ చేయండి";

@@ -1,0 +1,737 @@
+/* Menu bar — top-level and submenus */
+"Format" = "Formato";
+"Paragraph" = "Paragrafo";
+"Theme" = "Tema";
+"Code Blocks" = "Blocchi di codice";
+"Editor Mode" = "Modalità editor";
+"Export" = "Esporta";
+"File Location" = "Posizione del file";
+"Inline Style" = "Stile in linea";
+"Insert" = "Inserisci";
+"Lines" = "Righe";
+"Open Recent" = "Apri recenti";
+"Selection" = "Selezione";
+"Spelling and Grammar" = "Ortografia e grammatica";
+"Substitutions" = "Sostituzioni";
+"Table" = "Tabella";
+"Text Width" = "Larghezza del testo";
+"Transformations" = "Trasformazioni";
+"Writing" = "Scrittura";
+
+/* Documents & files */
+"New Document" = "Nuovo documento";
+"New Tab" = "Nuova scheda";
+"Open…" = "Apri…";
+"Close Document" = "Chiudi documento";
+"Reopen Closed File" = "Riapri file chiuso";
+"Open Quickly…" = "Apertura rapida…";
+"Open Folder…" = "Apri cartella…";
+"Find in Folder…" = "Trova nella cartella…";
+"Save" = "Salva";
+"Save As…" = "Salva con nome…";
+"Print…" = "Stampa…";
+"Reopen with Encoding…" = "Riapri con codifica…";
+"Revert to Saved" = "Ripristina versione salvata";
+"Reveal in Finder" = "Mostra nel Finder";
+"Share…" = "Condividi…";
+"Share the current Markdown file with other apps." = "Condividi il file Markdown corrente con altre app.";
+"Acknowledgements" = "Riconoscimenti";
+"Acknowledgements…" = "Riconoscimenti…";
+"Acknowledgements are unavailable." = "I riconoscimenti non sono disponibili.";
+"No text selection." = "Nessun testo selezionato.";
+"Code block" = "Blocco di codice";
+"%@ code block" = "Blocco di codice %@";
+"Mermaid diagram" = "Diagramma Mermaid";
+"Math formula" = "Formula matematica";
+"Table, %1$d rows, %2$d columns" = "Tabella, %1$d righe, %2$d colonne";
+"Row %d" = "Riga %d";
+"empty" = "vuoto";
+"Copy File Path" = "Copia percorso del file";
+
+/* Export */
+"Export as HTML…" = "Esporta come HTML…";
+"Export as HTML (No Styles)…" = "Esporta come HTML (senza stili)…";
+"Export as PDF…" = "Esporta come PDF…";
+"Export as Image (.png)…" = "Esporta come immagine (.png)…";
+"Export as RTF…" = "Esporta come RTF…";
+"Export as Word (.docx)…" = "Esporta come Word (.docx)…";
+"Export as EPUB…" = "Esporta come EPUB…";
+"Export as EPUB" = "Esporta come EPUB";
+"Export this document as an EPUB e-book." = "Esporta questo documento come e-book EPUB.";
+"Export as HTML" = "Esporta come HTML";
+"Export as HTML (No Styles)" = "Esporta come HTML (senza stili)";
+"Export as PDF" = "Esporta come PDF";
+"Export as RTF" = "Esporta come RTF";
+"Export as Word" = "Esporta come Word";
+"Export as Image" = "Esporta come immagine";
+"Export this document as a standalone HTML file." = "Esporta questo documento come file HTML autonomo.";
+"Export semantic HTML without the theme stylesheet." = "Esporta HTML semantico senza il foglio di stile del tema.";
+"Export this document as a paginated PDF file." = "Esporta questo documento come file PDF impaginato.";
+"Export this document as a rich text file." = "Esporta questo documento come file di testo formattato.";
+"Export this document as a Word (.docx) file." = "Esporta questo documento come file Word (.docx).";
+"Export this document as a PNG image." = "Esporta questo documento come immagine PNG.";
+
+/* Inline styles */
+"Bold" = "Grassetto";
+"Italic" = "Corsivo";
+"Underline" = "Sottolineato";
+"Strikethrough" = "Barrato";
+"Code" = "Codice";
+"Highlight" = "Evidenziazione";
+"Link" = "Collegamento";
+"Image" = "Immagine";
+"Image from File" = "Immagine da file";
+"Footnote" = "Nota a piè di pagina";
+"Inline Math" = "Formula in linea";
+"Wikilink" = "Wikilink";
+"Hard Line Break" = "Interruzione di riga forzata";
+"Open Link" = "Apri collegamento";
+
+/* Paragraph / blocks */
+"Blockquote" = "Citazione";
+"Bulleted List" = "Elenco puntato";
+"Numbered List" = "Elenco numerato";
+"Task List" = "Elenco di attività";
+"Code Block" = "Blocco di codice";
+"Math Block" = "Blocco di formule";
+"Thematic Break" = "Separatore tematico";
+"Alert" = "Avviso";
+"Note Callout" = "Riquadro Note";
+"Tip Callout" = "Riquadro Tip";
+"Important Callout" = "Riquadro Important";
+"Warning Callout" = "Riquadro Warning";
+"Caution Callout" = "Riquadro Caution";
+"Increase Heading Level" = "Aumenta livello del titolo";
+"Decrease Heading Level" = "Diminuisci livello del titolo";
+"Increase Indent" = "Aumenta rientro";
+"Decrease Indent" = "Diminuisci rientro";
+"Toggle Comment" = "Attiva/disattiva commento";
+"Clear Formatting" = "Cancella formattazione";
+
+/* Tables */
+"Insert Table" = "Inserisci tabella";
+"Format Table" = "Formatta tabella";
+"Insert Row Above" = "Inserisci riga sopra";
+"Insert Row Below" = "Inserisci riga sotto";
+"Insert Column Left" = "Inserisci colonna a sinistra";
+"Insert Column Right" = "Inserisci colonna a destra";
+"Delete Row" = "Elimina riga";
+"Delete Column" = "Elimina colonna";
+"Align Column Left" = "Allinea colonna a sinistra";
+"Align Column Center" = "Allinea colonna al centro";
+"Align Column Right" = "Allinea colonna a destra";
+"Clear Column Alignment" = "Cancella allineamento colonna";
+"Sort Column Ascending" = "Ordina colonna in ordine crescente";
+"Sort Column Descending" = "Ordina colonna in ordine decrescente";
+
+/* Lines */
+"Move Line Up" = "Sposta riga su";
+"Move Line Down" = "Sposta riga giù";
+"Duplicate Line" = "Duplica riga";
+"Delete Line" = "Elimina riga";
+"Sort Lines Ascending" = "Ordina righe in ordine crescente";
+"Sort Lines Descending" = "Ordina righe in ordine decrescente";
+
+/* Selection */
+"Select Word" = "Seleziona parola";
+"Select Line" = "Seleziona riga";
+"Select Paragraph" = "Seleziona paragrafo";
+
+/* Transformations */
+"Make Upper Case" = "Converti in maiuscolo";
+"Make Lower Case" = "Converti in minuscolo";
+"Capitalize" = "Iniziali maiuscole";
+
+/* Find & replace */
+"Find…" = "Trova…";
+"Find Next" = "Trova successivo";
+"Find Previous" = "Trova precedente";
+"Replace…" = "Sostituisci…";
+"Replace" = "Sostituisci";
+"Replace All" = "Sostituisci tutto";
+"Replace and Find" = "Sostituisci e trova";
+"Replace All in Selection" = "Sostituisci tutto nella selezione";
+"Select All Matches" = "Seleziona tutte le corrispondenze";
+"Select All Matches in Selection" = "Seleziona tutte le corrispondenze nella selezione";
+"Use Selection for Find" = "Usa la selezione per la ricerca";
+"Jump to Selection" = "Vai alla selezione";
+"Go to Line…" = "Vai alla riga…";
+
+/* Clipboard */
+"Copy as HTML" = "Copia come HTML";
+"Copy as HTML Code" = "Copia come codice HTML";
+"Copy as Plain Text" = "Copia come testo semplice";
+"Copy Code Block" = "Copia blocco di codice";
+"Paste as Plain Text" = "Incolla come testo semplice";
+
+/* View / modes & toggles */
+"Source Code Mode" = "Modalità codice sorgente";
+"Focus Mode" = "Modalità focus";
+"Typewriter Mode" = "Modalità macchina da scrivere";
+"Highlight Active Line" = "Evidenzia riga attiva";
+"Show Outline" = "Mostra struttura";
+"Show Status Bar" = "Mostra barra di stato";
+"Center Text Column" = "Centra colonna di testo";
+"Narrow Text Column" = "Restringi colonna di testo";
+"Widen Text Column" = "Allarga colonna di testo";
+"Reset Text Column Width" = "Ripristina larghezza colonna di testo";
+"Show Code Block Line Numbers" = "Mostra numeri di riga nei blocchi di codice";
+"Wrap Code Block Lines" = "Manda a capo le righe dei blocchi di codice";
+"Show Document Statistics" = "Mostra statistiche del documento";
+"Smart Punctuation" = "Punteggiatura intelligente";
+"Next Heading" = "Titolo successivo";
+"Previous Heading" = "Titolo precedente";
+
+/* Zoom */
+"Zoom In" = "Ingrandisci";
+"Zoom Out" = "Riduci";
+"Actual Size" = "Dimensioni effettive";
+
+/* Spelling */
+"Show Spelling and Grammar" = "Mostra ortografia e grammatica";
+"Check Document Now" = "Controlla documento ora";
+"Check Spelling While Typing" = "Controlla ortografia durante la digitazione";
+"Check Grammar With Spelling" = "Controlla grammatica con ortografia";
+"Correct Spelling Automatically" = "Correggi ortografia automaticamente";
+
+/* Substitutions */
+"Show Substitutions" = "Mostra sostituzioni";
+"Smart Copy/Paste" = "Copia/incolla intelligente";
+"Smart Quotes" = "Virgolette intelligenti";
+"Smart Dashes" = "Trattini intelligenti";
+"Smart Links" = "Collegamenti intelligenti";
+"Text Replacement" = "Sostituzione del testo";
+
+/* Theme names */
+"Daylight" = "chiaro";
+"Midnight" = "scuro";
+"System" = "Sistema";
+"Sepia" = "Sepia";
+"Solstice Light" = "Solstice chiaro";
+"Solstice Dark" = "Solstice scuro";
+"High Contrast" = "Contrasto elevato";
+"Match System Appearance" = "Adatta all'aspetto del sistema";
+
+/* Settings — section/tab titles */
+"General" = "Generali";
+"Editor" = "Editor";
+"Appearance" = "Aspetto";
+"Markdown" = "Markdown";
+"Themes" = "Temi";
+"Layout" = "Layout";
+"Typography" = "Tipografia";
+"Mode" = "Modalità";
+"Documents" = "Documenti";
+"System Integration" = "Integrazione di sistema";
+"Optional Syntax" = "Sintassi opzionale";
+"Custom Export CSS" = "CSS di esportazione personalizzato";
+
+/* Settings — controls */
+"Font" = "Font";
+"Code Font" = "Font del codice";
+"System Default" = "Predefinito di sistema";
+"System Monospace" = "Monospazio di sistema";
+"Center editor column" = "Centra colonna dell'editor";
+"Show outline sidebar" = "Mostra barra laterale struttura";
+"Show line numbers" = "Mostra numeri di riga";
+"Wrap long lines" = "Manda a capo le righe lunghe";
+"Tab width" = "Larghezza tabulazione";
+"%d spaces" = "%d spazi";
+"Highlight active line" = "Evidenzia riga attiva";
+"Focus mode by default" = "Modalità focus predefinita";
+"Typewriter mode by default" = "Modalità macchina da scrivere predefinita";
+"Open documents in source mode" = "Apri i documenti in modalità sorgente";
+"Restore last open document on launch" = "Ripristina l'ultimo documento aperto all'avvio";
+"Image folder name" = "Nome della cartella delle immagini";
+"Save untitled documents automatically" = "Salva automaticamente i documenti senza titolo";
+"Match theme to system appearance" = "Adatta il tema all'aspetto del sistema";
+"Follow System" = "Segui il sistema";
+"Light" = "Chiaro";
+"Dark" = "Scuro";
+"Selected theme" = "Tema selezionato";
+"Use Theme" = "Usa tema";
+"Duplicate" = "Duplica";
+"Duplicate to Customize" = "Duplica per personalizzare";
+"Delete Theme" = "Elimina tema";
+"Import Theme… (.json)" = "Importa tema… (.json)";
+"Import theme" = "Importa tema";
+"Reset to Defaults" = "Ripristina valori predefiniti";
+"Reset" = "Ripristina";
+"Cancel" = "Annulla";
+"Export…" = "Esporta…";
+
+/* Markdown optional syntax */
+"Highlight (==text==)" = "Evidenziazione (==testo==)";
+"Inline math ($...$)" = "Formula in linea ($...$)";
+"Subscript (~text~)" = "Pedice (~testo~)";
+"Superscript (^text^)" = "Apice (^testo^)";
+"Footnotes ([^id])" = "Note a piè di pagina ([^id])";
+"Detect bare URLs and emails" = "Rileva URL ed e-mail nudi";
+"LaTeX math delimiters (\\(…\\), \\[…\\])" = "Delimitatori di formule LaTeX (\\(…\\), \\[…\\])";
+"Treats \\(…\\) as inline and \\[…\\] as display math. Off by default because \\[…\\] also escapes a literal bracket." = "Tratta \\(…\\) come formula in linea e \\[…\\] come formula centrata. Disattivato per impostazione predefinita perché \\[…\\] esegue anche l'escape di una parentesi quadra letterale.";
+
+/* Folder browser sort */
+"Sort By" = "Ordina per";
+"Name" = "Nome";
+"Name (Z→A)" = "Nome (Z→A)";
+"Date Modified (Newest)" = "Data di modifica (più recente)";
+"Date Modified (Oldest)" = "Data di modifica (meno recente)";
+"Tree" = "Struttura ad albero";
+"Flat List" = "Elenco semplice";
+"Copy Image Path" = "Copia percorso dell'immagine";
+"Copy Image Address" = "Copia indirizzo dell'immagine";
+"Reveal Image in Finder" = "Mostra immagine nel Finder";
+"Recent Folders" = "Cartelle recenti";
+"Pin Folder" = "Fissa cartella";
+"Unpin Folder" = "Sblocca cartella";
+
+/* Welcome */
+"Native macOS Markdown writing" = "Scrittura Markdown nativa per macOS";
+"Recent" = "Recenti";
+"Hi Markdown" = "Hi Markdown";
+
+/* Longer help text */
+"Uses the system accent from System Settings" = "Usa il colore di accento del sistema definito in Impostazioni di Sistema";
+"Built-in themes are read-only. Duplicate this theme to create an editable copy." = "I temi integrati sono di sola lettura. Duplica questo tema per creare una copia modificabile.";
+"Appended after the default stylesheet of HTML, PDF, PNG, and printed output, so your rules win. Does not affect the live editor." = "Aggiunto dopo il foglio di stile predefinito degli output HTML, PDF, PNG e stampati, così le tue regole prevalgono. Non influisce sull'editor in tempo reale.";
+"Light/Dark re-skin the whole window to match this theme and let unset colors resolve correctly. Choose the side your background was designed for." = "«Chiaro/Scuro» ridipinge l'intera finestra per adattarla a questo tema e consente di risolvere correttamente i colori non impostati. Scegli il lato per cui è stato progettato lo sfondo.";
+"Used instead of the single selected theme above. Unset slots fall back to the built-in light and dark themes." = "Usato al posto del singolo tema selezionato sopra. Gli slot non impostati ricadono sui temi chiaro e scuro integrati.";
+
+/* Settings — labeled fields */
+"Font Size" = "Dimensione del font";
+"Line Height" = "Altezza della riga";
+"Accent Color" = "Colore di accento";
+"Behavior" = "Comportamento";
+"Editor Width" = "Larghezza dell'editor";
+
+/* Alerts — buttons & non-interpolated messages */
+"OK" = "OK";
+"Go" = "Vai";
+"Move to Trash" = "Sposta nel Cestino";
+"Rename" = "Rinomina";
+"Reopen" = "Riapri";
+"Could not export theme" = "Impossibile esportare il tema";
+"Could not import theme" = "Impossibile importare il tema";
+"Could not save theme" = "Impossibile salvare il tema";
+"The saved themes could not be read, so this change was not applied (to avoid overwriting your other themes). Export any themes you want to keep, then reset the theme store." = "Non è stato possibile leggere i temi salvati, quindi questa modifica non è stata applicata (per evitare di sovrascrivere gli altri temi). Esporta i temi che vuoi conservare, quindi reimposta l'archivio dei temi.";
+"Go to Line" = "Vai alla riga";
+"Reopen with Encoding" = "Riapri con codifica";
+"Save the document first" = "Salva prima il documento";
+"Could not decode the file" = "Impossibile decodificare il file";
+"Could not read the file" = "Impossibile leggere il file";
+"Choose the text encoding to re-read this file's bytes." = "Scegli la codifica del testo per rileggere i byte di questo file.";
+
+/* Alerts — interpolated & prompts */
+"Enter a new name for “%@”." = "Inserisci un nuovo nome per «%@».";
+"Move “%@” to the Trash?" = "Spostare «%@» nel Cestino?";
+"You can restore it from the Trash." = "Puoi ripristinarlo dal Cestino.";
+"Could not %@ “%@”." = "Impossibile %@ «%@».";
+"“%@” is not a valid theme file (expected JSON with a name and colors). %@" = "«%@» non è un file di tema valido (è previsto un JSON con un nome e i colori). %@";
+"Reopen with Encoding re-reads the file on disk, so the document must be saved to a file before it can be reopened in another encoding." = "«Riapri con codifica» rilegge il file sul disco, quindi il documento deve essere salvato in un file prima di poter essere riaperto con un'altra codifica.";
+"The file's bytes are not valid %@. Try a different encoding." = "I byte del file non sono un %@ valido. Prova un'altra codifica.";
+"Enter a line number. Current line: %d." = "Inserisci un numero di riga. Riga attuale: %d.";
+"Discard" = "Annulla modifiche";
+"Discard Changes" = "Annulla modifiche";
+"Revert" = "Ripristina";
+"Save changes to %@ before closing?" = "Salvare le modifiche a %@ prima di chiudere?";
+"This untitled document is only protected by local autosave. Choose Save to keep it as a Markdown file, or discard it to remove the draft." = "Questo documento senza titolo è protetto solo dal salvataggio automatico locale. Scegli Salva per conservarlo come file Markdown, oppure annullalo per rimuovere la bozza.";
+"If you don't save, your changes to %@ will be permanently discarded." = "Se non salvi, le modifiche a %@ andranno perse definitivamente.";
+"If you don't save, your changes will be permanently discarded." = "Se non salvi, le tue modifiche andranno perse definitivamente.";
+"Discard local state for %@?" = "Annullare lo stato locale di %@?";
+"The original file was deleted on disk. Hi Markdown will discard this local document state and return to a new untitled document." = "Il file originale è stato eliminato dal disco. Hi Markdown annullerà questo stato locale del documento e tornerà a un nuovo documento senza titolo.";
+"Revert %@ to the last saved version?" = "Ripristinare %@ all'ultima versione salvata?";
+"Hi Markdown will discard your current edits and reload %@ from disk." = "Hi Markdown annullerà le modifiche attuali e ricaricherà %@ dal disco.";
+"Your current unsaved changes will be discarded." = "Le modifiche attuali non salvate andranno perse.";
+
+/* Status bar & toolbar — save state, counts, locations */
+"Edited" = "Modificato";
+"Saved" = "Salvato";
+"edited" = "modificato";
+"saved" = "salvato";
+"word" = "parola";
+"words" = "parole";
+"character" = "carattere";
+"characters" = "caratteri";
+"Unsaved" = "Non salvato";
+"Not saved yet" = "Non ancora salvato";
+"not saved yet" = "non ancora salvato";
+"Autosaved locally" = "Salvato automaticamente in locale";
+"autosaved locally" = "salvato automaticamente in locale";
+"stored at %@" = "memorizzato in %@";
+"This untitled document is being protected by local autosave until you choose Save." = "Questo documento senza titolo è protetto dal salvataggio automatico locale finché non scegli Salva.";
+
+/* Toolbar — external (on-disk) change warnings */
+"Reload the version currently on disk." = "Ricarica la versione attualmente sul disco.";
+"Revert to the disk version" = "Ripristina la versione del disco";
+"Changed on disk" = "Modificato sul disco";
+"changed on disk" = "modificato sul disco";
+"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "Questo file è stato modificato sul disco. Usa Salva con nome per conservare le modifiche locali, oppure Ripristina versione salvata per ricaricare la versione del disco.";
+"Deleted on disk" = "Eliminato dal disco";
+"deleted on disk" = "eliminato dal disco";
+"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "Questo file è stato eliminato dal disco. Usa Salva con nome per conservare questo documento in un nuovo file Markdown, oppure Ripristina versione salvata per annullare lo stato locale del documento.";
+"Discard the local document state for the deleted file." = "Annulla lo stato locale del documento per il file eliminato.";
+"Discard local state for the deleted file" = "Annulla lo stato locale del file eliminato";
+
+/* Undo/redo action names (shown as “Undo X” / “Redo X” in the Edit menu) */
+"Cut" = "Taglia";
+"Paste" = "Incolla";
+"Paste Link" = "Incolla collegamento";
+"Insert Image" = "Inserisci immagine";
+"Insert Images" = "Inserisci immagini";
+"Insert Row" = "Inserisci riga";
+"Toggle Task" = "Attiva/disattiva attività";
+"Sort Ascending" = "Ordina in ordine crescente";
+"Sort Descending" = "Ordina in ordine decrescente";
+"Indent" = "Aumenta rientro";
+"Outdent" = "Diminuisci rientro";
+"Move Section Up" = "Sposta sezione su";
+"Move Section Down" = "Sposta sezione giù";
+"Show Section Numbers" = "Mostra numeri di sezione";
+"Move Row Up" = "Sposta riga su";
+"Move Row Down" = "Sposta riga giù";
+"Move Column Left" = "Sposta colonna a sinistra";
+"Move Column Right" = "Sposta colonna a destra";
+"Heading 1" = "Titolo 1";
+"Heading 2" = "Titolo 2";
+"Heading 3" = "Titolo 3";
+"Heading 4" = "Titolo 4";
+"Heading 5" = "Titolo 5";
+"Heading 6" = "Titolo 6";
+
+/* Welcome buttons + shortcut hint */
+"Open File…" = "Apri file…";
+"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N nuovo · ⌘O apri file · ⌘⇧O apri cartella · ⌘⇧P apertura rapida";
+
+/* Theme editor: name field, color-token labels, and import/export panels */
+"Theme name" = "Nome del tema";
+"Background" = "Sfondo";
+"Text" = "Testo";
+"Headings" = "Titoli";
+"Secondary text" = "Testo secondario";
+"Accent" = "Accento";
+"Links" = "Collegamenti";
+"Code background" = "Sfondo del codice";
+"Code text" = "Testo del codice";
+"Code · keyword" = "Codice · parola chiave";
+"Code · string" = "Codice · stringa";
+"Code · number" = "Codice · numero";
+"Code · comment" = "Codice · commento";
+"Code · type" = "Codice · tipo";
+"Code · attribute" = "Codice · attributo";
+"Export Theme" = "Esporta tema";
+"Import Theme" = "Importa tema";
+
+/* Open Recent menu */
+"Clear Menu" = "Cancella menu";
+"No Recent Documents" = "Nessun documento recente";
+
+/* Recent document row */
+"Open recent document %@ from %@" = "Apri il documento recente %@ da %@";
+"Open %@" = "Apri %@";
+
+/* Quick Open palette */
+"Open Quickly" = "Apertura rapida";
+"No files in this folder." = "Nessun file in questa cartella.";
+"No matches." = "Nessuna corrispondenza.";
+"Case Sensitive" = "Maiuscole/minuscole";
+"Whole Word" = "Parola intera";
+"Regular Expression" = "Espressione regolare";
+"Invalid regular expression." = "Espressione regolare non valida.";
+
+/* Find in Folder palette */
+"Find in Folder" = "Trova nella cartella";
+"Type a query and press Return to search the folder's files." = "Digita una ricerca e premi Invio per cercare nei file della cartella.";
+"%d match" = "%d corrispondenza";
+"%d matches" = "%d corrispondenze";
+"%d file" = "%d documento";
+"%d files" = "%d documenti";
+"%@ in %@" = "%@ in %@";
+
+/* Open Files sidebar */
+"Open Files" = "File aperti";
+"New Markdown Document" = "Nuovo documento Markdown";
+"New document" = "Nuovo documento";
+"Unsaved changes" = "Modifiche non salvate";
+"Close tab" = "Chiudi scheda";
+"Close %@" = "Chiudi %@";
+"Close Tab" = "Chiudi scheda";
+"Draft" = "Bozza";
+
+/* Outline sidebar */
+"Filter headings" = "Filtra titoli";
+"Clear filter" = "Cancella filtro";
+"No matching headings" = "Nessun titolo corrispondente";
+"Outline" = "Struttura";
+"Heading level %d: %@" = "Titolo di livello %d: %@";
+"No headings yet" = "Ancora nessun titolo";
+"(untitled heading)" = "(titolo senza nome)";
+
+/* Workspace folder browser */
+"No Markdown files in this folder." = "Nessun file Markdown in questa cartella.";
+"Folder" = "Cartella";
+"Open folder" = "Apri cartella";
+"New Markdown File" = "Nuovo file Markdown";
+"New Folder" = "Nuova cartella";
+"Close Folder" = "Chiudi cartella";
+"Folder options" = "Opzioni cartella";
+"Open" = "Apri";
+"Rename…" = "Rinomina…";
+"Copy Path" = "Copia percorso";
+
+/* Document statistics */
+"Statistics" = "Statistiche";
+"Words" = "Parole";
+"Characters" = "Caratteri";
+"Characters with spaces" = "Caratteri (spazi inclusi)";
+"Sentences" = "Frasi";
+"Paragraphs" = "Paragrafi";
+"Reading time" = "Tempo di lettura";
+
+/* Editor toolbar — outline toggle & selection count */
+"Hide outline" = "Nascondi struttura";
+"Show outline" = "Mostra struttura";
+"Word and character count of the current selection" = "Conteggio di parole e caratteri della selezione attuale";
+"Keep your local edits by saving this document to a new file." = "Conserva le modifiche locali salvando questo documento in un nuovo file.";
+"Save local edits as a new file" = "Salva le modifiche locali come nuovo file";
+"%d word" = "%d parola";
+"%d words" = "%d parole";
+"%d char" = "%d carattere";
+"%d chars" = "%d caratteri";
+"%@ · %@ selected" = "%@ · %@ selezionati";
+
+/* Settings — reset confirmations */
+"Reset General settings to their defaults?" = "Ripristinare le impostazioni Generali ai valori predefiniti?";
+"Reset Editor settings to their defaults?" = "Ripristinare le impostazioni dell'Editor ai valori predefiniti?";
+"Reset Markdown settings to their defaults?" = "Ripristinare le impostazioni Markdown ai valori predefiniti?";
+"Disabling an extension stops it from being parsed in newly opened documents." = "Disattivando un'estensione si interrompe la sua analisi nei documenti appena aperti.";
+"Reset Appearance settings to their defaults?" = "Ripristinare le impostazioni Aspetto ai valori predefiniti?";
+
+/* Code block theme */
+"Auto" = "Automatico";
+
+/* Alerts — error titles */
+"Document Error" = "Errore del documento";
+"Crash Recovery Error" = "Errore di ripristino dopo arresto anomalo";
+
+/* Export errors */
+"Could not export %@" = "Impossibile esportare %@";
+"Hi Markdown could not write %@: %@" = "Hi Markdown non è riuscito a scrivere %@: %@";
+"Could not print" = "Impossibile stampare";
+"Hi Markdown could not print the document." = "Hi Markdown non è riuscito a stampare il documento.";
+
+/* Menu help and accessibility */
+"Create a new Markdown document." = "Crea un nuovo documento Markdown.";
+"Open a new untitled Markdown document tab." = "Apri una nuova scheda di documento Markdown senza titolo.";
+"Open an existing Markdown file." = "Apri un file Markdown esistente.";
+"Close the active Markdown document tab." = "Chiudi la scheda del documento Markdown attivo.";
+"Reopen the most recently closed Markdown file tab." = "Riapri l'ultima scheda di file Markdown chiusa.";
+"Browse a folder's Markdown files in the sidebar." = "Sfoglia i file Markdown di una cartella nella barra laterale.";
+"Fuzzy-find a file in the open workspace folder." = "Trova un file in modo approssimativo nella cartella dell'area di lavoro aperta.";
+"Search the contents of files in the open workspace folder." = "Cerca nel contenuto dei file della cartella dell'area di lavoro aperta.";
+"Save the current Markdown file." = "Salva il file Markdown attuale.";
+"Save this document to a new Markdown file." = "Salva questo documento in un nuovo file Markdown.";
+"Discard local edits and restore the last saved document state." = "Annulla le modifiche locali e ripristina l'ultimo stato salvato del documento.";
+"Re-read the current file's bytes using a chosen text encoding." = "Rileggi i byte del file attuale usando una codifica di testo scelta.";
+"Print the current rendered Markdown document." = "Stampa il documento Markdown renderizzato attuale.";
+"Show word, character, and reading-time statistics." = "Mostra le statistiche di parole, caratteri e tempo di lettura.";
+"Move the insertion point to a specific source line." = "Sposta il punto di inserimento a una riga sorgente specifica.";
+"Scroll the editor to the current selection." = "Scorri l'editor fino alla selezione attuale.";
+"Increase the editor font size." = "Aumenta la dimensione del font dell'editor.";
+"Decrease the editor font size." = "Diminuisci la dimensione del font dell'editor.";
+"Reset the editor font size." = "Ripristina la dimensione del font dell'editor.";
+"Reduce the writing column width." = "Riduci la larghezza della colonna di scrittura.";
+"Increase the writing column width." = "Aumenta la larghezza della colonna di scrittura.";
+"Restore the default writing column width." = "Ripristina la larghezza predefinita della colonna di scrittura.";
+"Copy the selected Markdown as plain text." = "Copia il Markdown selezionato come testo semplice.";
+"Copy the selected Markdown as rendered HTML." = "Copia il Markdown selezionato come HTML renderizzato.";
+"Copy the selection's rendered HTML markup as plain text, for pasting into a code editor or CMS." = "Copia il markup HTML renderizzato della selezione come testo semplice, per incollarlo in un editor di codice o in un CMS.";
+"Copy the content of the fenced code block at the caret, excluding the ``` fences." = "Copia il contenuto del blocco di codice delimitato in corrispondenza del cursore, escludendo i delimitatori ```.";
+"Paste clipboard text without formatting." = "Incolla il testo degli appunti senza formattazione.";
+"Copy the current Markdown file's full path." = "Copia il percorso completo del file Markdown attuale.";
+"Show the current Markdown file in Finder." = "Mostra il file Markdown attuale nel Finder.";
+"Select the current source line." = "Seleziona la riga sorgente attuale.";
+"Select the word at the insertion point." = "Seleziona la parola in corrispondenza del punto di inserimento.";
+"Select the current paragraph." = "Seleziona il paragrafo attuale.";
+"Duplicate every line touched by the current selection." = "Duplica ogni riga toccata dalla selezione attuale.";
+"Delete every line touched by the current selection." = "Elimina ogni riga toccata dalla selezione attuale.";
+"Move the selected line block up." = "Sposta in alto il blocco di righe selezionato.";
+"Move the selected line block down." = "Sposta in basso il blocco di righe selezionato.";
+"Sort every line touched by the selection in case-insensitive alphabetical order." = "Ordina ogni riga toccata dalla selezione in ordine alfabetico, senza distinzione tra maiuscole e minuscole.";
+"Sort every line touched by the selection in reverse case-insensitive alphabetical order." = "Ordina ogni riga toccata dalla selezione in ordine alfabetico inverso, senza distinzione tra maiuscole e minuscole.";
+"Move the caret to the closest heading before the current position." = "Sposta il cursore al titolo più vicino prima della posizione attuale.";
+"Move the caret to the closest heading after the current position." = "Sposta il cursore al titolo più vicino dopo la posizione attuale.";
+"Convert the current block to a paragraph." = "Converti il blocco attuale in un paragrafo.";
+"Convert the current block to Heading 1." = "Converti il blocco attuale in Titolo 1.";
+"Convert the current block to Heading 2." = "Converti il blocco attuale in Titolo 2.";
+"Convert the current block to Heading 3." = "Converti il blocco attuale in Titolo 3.";
+"Convert the current block to Heading 4." = "Converti il blocco attuale in Titolo 4.";
+"Convert the current block to Heading 5." = "Converti il blocco attuale in Titolo 5.";
+"Convert the current block to Heading 6." = "Converti il blocco attuale in Titolo 6.";
+"Promote the current heading by one level." = "Promuovi il titolo attuale di un livello.";
+"Demote the current heading by one level." = "Retrocedi il titolo attuale di un livello.";
+"Insert a Markdown table scaffold." = "Inserisci un modello di tabella Markdown.";
+"Apply inline code formatting." = "Applica la formattazione di codice in linea.";
+"Wrap the current block in a fenced code block." = "Racchiudi il blocco attuale in un blocco di codice delimitato.";
+"Insert a Markdown thematic break." = "Inserisci un separatore tematico Markdown.";
+"Insert a Markdown hard line break." = "Inserisci un'interruzione di riga forzata Markdown.";
+"Insert a footnote reference and definition." = "Inserisci un riferimento e una definizione di nota a piè di pagina.";
+"Toggle blockquote formatting." = "Attiva/disattiva la formattazione di citazione.";
+"Toggle bulleted list formatting." = "Attiva/disattiva la formattazione di elenco puntato.";
+"Toggle numbered list formatting." = "Attiva/disattiva la formattazione di elenco numerato.";
+"Toggle task list formatting." = "Attiva/disattiva la formattazione di elenco di attività.";
+"Indent the current list or blockquote level." = "Aumenta il rientro del livello di elenco o citazione attuale.";
+"Outdent the current list or blockquote level." = "Diminuisci il rientro del livello di elenco o citazione attuale.";
+"Wrap the selection as a Markdown link." = "Racchiudi la selezione come collegamento Markdown.";
+"Insert Markdown image syntax." = "Inserisci la sintassi di immagine Markdown.";
+"Choose an image file and insert a Markdown image reference." = "Scegli un file immagine e inserisci un riferimento di immagine Markdown.";
+"Apply bold Markdown formatting." = "Applica la formattazione in grassetto Markdown.";
+"Apply italic Markdown formatting." = "Applica la formattazione in corsivo Markdown.";
+"Wrap the selection in `<u>…</u>` underline tags." = "Racchiudi la selezione nei tag di sottolineatura `<u>…</u>`.";
+"Apply strikethrough Markdown formatting." = "Applica la formattazione barrata Markdown.";
+"Wrap the selection in `==…==` highlight markers." = "Racchiudi la selezione nei marcatori di evidenziazione `==…==`.";
+"Remove inline Markdown formatting from the selection." = "Rimuovi la formattazione Markdown in linea dalla selezione.";
+"Open the native find bar." = "Apri la barra di ricerca nativa.";
+"Move to the next find match." = "Passa alla corrispondenza successiva.";
+"Move to the previous find match." = "Passa alla corrispondenza precedente.";
+"Use the selected text as the find query." = "Usa il testo selezionato come ricerca.";
+"Open the native replace interface." = "Apri l'interfaccia di sostituzione nativa.";
+"Replace the current find match." = "Sostituisci la corrispondenza attuale.";
+"Replace the current match and move to the next one." = "Sostituisci la corrispondenza attuale e passa alla successiva.";
+"Replace all find matches." = "Sostituisci tutte le corrispondenze.";
+"Replace all find matches inside the selection." = "Sostituisci tutte le corrispondenze all'interno della selezione.";
+"Select every find match." = "Seleziona tutte le corrispondenze.";
+"Select every find match inside the selection." = "Seleziona tutte le corrispondenze all'interno della selezione.";
+"Open the native spelling and grammar panel." = "Apri il pannello nativo di ortografia e grammatica.";
+"Run spell checking on the current document." = "Esegui il controllo ortografico sul documento attuale.";
+"Toggle continuous spell checking." = "Attiva/disattiva il controllo ortografico continuo.";
+"Toggle grammar checking during spell checks." = "Attiva/disattiva il controllo grammaticale durante il controllo ortografico.";
+"Toggle automatic spelling correction." = "Attiva/disattiva la correzione ortografica automatica.";
+"Open the native substitutions panel." = "Apri il pannello nativo delle sostituzioni.";
+"Toggle smart copy and paste." = "Attiva/disattiva il copia e incolla intelligente.";
+"Toggle smart quote substitution." = "Attiva/disattiva la sostituzione delle virgolette intelligenti.";
+"Toggle smart dash substitution." = "Attiva/disattiva la sostituzione dei trattini intelligenti.";
+"Toggle automatic link detection." = "Attiva/disattiva il rilevamento automatico dei collegamenti.";
+"Toggle system text replacement." = "Attiva/disattiva la sostituzione del testo di sistema.";
+"Convert selected text to uppercase." = "Converti il testo selezionato in maiuscolo.";
+"Convert selected text to lowercase." = "Converti il testo selezionato in minuscolo.";
+"Capitalize selected text." = "Rendi maiuscole le iniziali del testo selezionato.";
+"Toggle plain Markdown source editing." = "Attiva/disattiva la modifica del codice sorgente Markdown semplice.";
+"Dim surrounding text and focus the active line." = "Attenua il testo circostante e metti a fuoco la riga attiva.";
+"Keep the insertion point vertically centered while typing." = "Mantieni il punto di inserimento centrato verticalmente durante la digitazione.";
+"Toggle the active line highlight." = "Attiva/disattiva l'evidenziazione della riga attiva.";
+"Toggle line numbers inside code blocks." = "Attiva/disattiva i numeri di riga all'interno dei blocchi di codice.";
+"Toggle wrapping for long code block lines." = "Attiva/disattiva il ritorno a capo per le righe lunghe dei blocchi di codice.";
+"Show or hide the document outline sidebar." = "Mostra o nascondi la barra laterale della struttura del documento.";
+"Center the writing column in the editor window." = "Centra la colonna di scrittura nella finestra dell'editor.";
+"Show or hide the status bar (save state, word and character counts, reading time, and file path)." = "Mostra o nascondi la barra di stato (stato di salvataggio, conteggio di parole e caratteri, tempo di lettura e percorso del file).";
+"Type curly quotes and en dashes automatically (skipped in code)." = "Digita automaticamente le virgolette curve e i trattini medi (ignorato nel codice).";
+"Start writing in Markdown…" = "Inizia a scrivere in Markdown…";
+"Line number" = "Numero di riga";
+"Toggle an alert callout around the selected paragraphs." = "Attiva o disattiva un riquadro di avviso attorno ai paragrafi selezionati.";
+"%@ changed on disk while you also have unsaved edits. Hi Markdown will not overwrite either version automatically. Use Save As to keep your local edits, or choose Revert to Saved if you want to discard them and reload the disk version." = "%@ è stato modificato sul disco mentre hai anche modifiche non salvate. Hi Markdown non sovrascriverà automaticamente nessuna delle due versioni. Usa Salva con nome per conservare le modifiche locali, oppure scegli Ripristina versione salvata se vuoi annullarle e ricaricare la versione del disco.";
+"%@ changed on disk since you opened it. Choose Revert to Saved to reload the disk version." = "%@ è stato modificato sul disco da quando l'hai aperto. Scegli Ripristina versione salvata per ricaricare la versione del disco.";
+"%@ was deleted on disk while you also have unsaved edits. Hi Markdown will not recreate or overwrite that path automatically. Use Save As to keep your local edits in a new Markdown file, or choose Revert to Saved to discard them." = "%@ è stato eliminato dal disco mentre hai anche modifiche non salvate. Hi Markdown non ricreerà né sovrascriverà automaticamente quel percorso. Usa Salva con nome per conservare le modifiche locali in un nuovo file Markdown, oppure scegli Ripristina versione salvata per annullarle.";
+"%@ was deleted on disk since you opened it. Hi Markdown will not recreate that path automatically. Choose Revert to Saved to close the missing disk version, or use Save As if you want to keep a new copy." = "%@ è stato eliminato dal disco da quando l'hai aperto. Hi Markdown non ricreerà automaticamente quel percorso. Scegli Ripristina versione salvata per chiudere la versione del disco mancante, oppure usa Salva con nome se vuoi conservare una nuova copia.";
+
+/* Command help descriptions */
+"Export the current document as HTML." = "Esporta il documento attuale come HTML.";
+"Export the semantic HTML body without the theme stylesheet." = "Esporta il corpo HTML semantico senza il foglio di stile del tema.";
+"Export the current document as PDF." = "Esporta il documento attuale come PDF.";
+"Export the current document as RTF." = "Esporta il documento attuale come RTF.";
+"Export the current document as a Word (.docx) file." = "Esporta il documento attuale come file Word (.docx).";
+"Export the current document as a PNG image." = "Esporta il documento attuale come immagine PNG.";
+"Export the current document as an EPUB e-book." = "Esporta il documento corrente come e-book EPUB.";
+"Insert a Markdown table row above the current row." = "Inserisci una riga di tabella Markdown sopra la riga attuale.";
+"Insert a Markdown table row below the current row." = "Inserisci una riga di tabella Markdown sotto la riga attuale.";
+"Insert a Markdown table column to the left." = "Inserisci una colonna di tabella Markdown a sinistra.";
+"Insert a Markdown table column to the right." = "Inserisci una colonna di tabella Markdown a destra.";
+"Delete the current Markdown table row." = "Elimina la riga attuale della tabella Markdown.";
+"Delete the current Markdown table column." = "Elimina la colonna attuale della tabella Markdown.";
+"Swap the current Markdown table row with the one above it." = "Scambia la riga attuale della tabella Markdown con quella superiore.";
+"Swap the current Markdown table row with the one below it." = "Scambia la riga attuale della tabella Markdown con quella inferiore.";
+"Swap the current Markdown table column with the one to its left." = "Scambia la colonna attuale della tabella Markdown con quella a sinistra.";
+"Swap the current Markdown table column with the one to its right." = "Scambia la colonna attuale della tabella Markdown con quella a destra.";
+"Left-align the current Markdown table column." = "Allinea a sinistra la colonna attuale della tabella Markdown.";
+"Center-align the current Markdown table column." = "Allinea al centro la colonna attuale della tabella Markdown.";
+"Right-align the current Markdown table column." = "Allinea a destra la colonna attuale della tabella Markdown.";
+"Remove alignment from the current Markdown table column." = "Rimuovi l'allineamento dalla colonna attuale della tabella Markdown.";
+"Wrap the selection in `$…$` LaTeX inline math delimiters." = "Racchiudi la selezione nei delimitatori di formula in linea LaTeX `$…$`.";
+"Insert a `$$…$$` LaTeX display-math block around the selection." = "Inserisci un blocco di formula centrata LaTeX `$$…$$` attorno alla selezione.";
+"Wrap the selection in `[[…]]` wikilink brackets." = "Racchiudi la selezione nelle parentesi di wikilink `[[…]]`.";
+"Wrap the selection in an HTML comment to hide it without deleting." = "Racchiudi la selezione in un commento HTML per nasconderla senza eliminarla.";
+"Reformat the current Markdown table so its columns and borders align." = "Riformatta la tabella Markdown attuale in modo che le sue colonne e i suoi bordi si allineino.";
+"Sort the table's data rows by the current column, ascending." = "Ordina le righe di dati della tabella per la colonna attuale, in ordine crescente.";
+"Sort the table's data rows by the current column, descending." = "Ordina le righe di dati della tabella per la colonna attuale, in ordine decrescente.";
+"There are no recent Markdown documents to open." = "Non ci sono documenti Markdown recenti da aprire.";
+"Clear the recent document history." = "Cancella la cronologia dei documenti recenti.";
+"Default Language" = "Linguaggio predefinito";
+"No Default" = "Nessun valore predefinito";
+"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "Usato per i blocchi di codice inseriti dalla barra degli strumenti, dal menu contestuale o dal menu Formato.";
+"Refresh Math Preview" = "Aggiorna anteprima formule";
+"Refresh rendered math and diagram previews in the current document." = "Aggiorna le anteprime renderizzate di formule e diagrammi nel documento attuale.";
+
+"Math source" = "Codice sorgente della formula";
+"Save All" = "Salva tutto";
+"Save every open Markdown document." = "Salva ogni documento Markdown aperto.";
+
+"Export using the current theme" = "Esporta usando il tema attuale";
+"HTML and PDF export use the editor's theme colors. Turn off for a neutral light page (e.g. for printing)." = "L'esportazione HTML e PDF usa i colori del tema dell'editor. Disattiva per ottenere una pagina chiara e neutra (ad esempio per la stampa).";
+"Plain (no language)" = "Semplice (nessun linguaggio)";
+"Images" = "Immagini";
+"When inserting an image" = "Quando si inserisce un'immagine";
+"Copy to the assets folder" = "Copia nella cartella assets";
+"Copy next to the document" = "Copia accanto al documento";
+"Reference the file in place" = "Riferisci il file sul posto";
+"Embed inline as base64" = "Incorpora inline come base64";
+"Auto-pair brackets, quotes, and Markdown delimiters" = "Accoppia automaticamente parentesi, virgolette e delimitatori Markdown";
+"Suggest emoji while typing :shortcodes" = "Suggerisci emoji mentre digiti :shortcode";
+"Quit when the last window is closed" = "Esci alla chiusura dell'ultima finestra";
+"Reveal exported file in Finder" = "Mostra il file esportato nel Finder";
+"Zoom with pinch or ⌘-scroll" = "Zoom con pizzico o ⌘-scorrimento";
+"Reveal heading and list markup on the focused line" = "Mostra il markup di titoli ed elenchi sulla riga attiva";
+"Toggle Task Checkbox" = "Attiva/disattiva casella attività";
+"Check or uncheck the task item on the current line." = "Seleziona o deseleziona l'elemento attività della riga corrente.";
+"Searching…" = "Ricerca in corso…";
+"Full Width" = "Larghezza completa";
+"Use full editor width" = "Usa tutta la larghezza dell’editor";
+"Use the full editor width while keeping comfortable page margins." = "Usa tutta la larghezza dell’editor mantenendo margini di pagina confortevoli.";
+"Default export folder" = "Cartella di esportazione predefinita";
+"Document folder" = "Cartella del documento";
+"Ask every time" = "Chiedi ogni volta";
+"Edit table cell" = "Modifica cella della tabella";
+
+/* Default folder for new (untitled) files */
+"Default folder for new files" = "Cartella predefinita per i nuovi file";
+"New documents are first saved here. Leave it on Automatic to keep them in the app's managed location until you save them yourself." = "I nuovi documenti vengono salvati prima qui. Lascia su Automatica per mantenerli nella posizione gestita dall'app finché non li salvi tu stesso.";
+"Choose…" = "Scegli…";
+"Use Default" = "Usa predefinita";
+"Automatic" = "Automatica";
+"Choose a folder for new files" = "Scegli una cartella per i nuovi file";
+"Choose" = "Scegli";
+"Could not use that folder" = "Impossibile usare quella cartella";
+"Load remote images" = "Carica immagini remote";
+"Fetches images at http and https addresses so they display inline. Each fetch contacts the image's host, which can reveal your IP address and that you opened the document." = "Recupera le immagini agli indirizzi http e https per mostrarle in linea. Ogni recupero contatta l'host dell'immagine, il che può rivelare il tuo indirizzo IP e il fatto che hai aperto il documento.";
+"Previous Tab" = "Pannello precedente";
+"Next Tab" = "Pannello successivo";
+"Activate the previous open document tab (wraps to the last)." = "Attiva il pannello del documento aperto precedente (torna all'ultimo).";
+"Activate the next open document tab (wraps to the first)." = "Attiva il pannello del documento aperto successivo (torna al primo).";
+"Open the Markdown link at the insertion point." = "Apre il link Markdown nel punto di inserimento.";
+"Press Escape to close." = "Premi Esc per chiudere.";
+"Prefer em dashes over en dashes" = "Preferisci le lineette lunghe a quelle medie";
+
+"Could not create a file in “%@”." = "Impossibile creare un file in “%@”.";
+"Could not create a folder in “%@”." = "Impossibile creare una cartella in “%@”.";
+"Could not rename “%@”." = "Impossibile rinominare “%@”.";
+"Could not duplicate “%@”." = "Impossibile duplicare “%@”.";
+"Could not move “%@” to the Trash." = "Impossibile spostare “%@” nel Cestino.";
+"Toggle Task Completion" = "Attiva/disattiva completamento attività";
+"Task checkbox" = "Casella di controllo attività";
+"Insert Link" = "Inserisci link";
+"Inline Code" = "Codice in linea";
+"Find" = "Cerca";
+"Body Text" = "Testo normale";
+"Heading %d" = "Intestazione %d";
+"Language" = "Lingua";
+"A file named “%@” already exists." = "Esiste già un file denominato «%@».";
+"The name can’t be empty or contain a slash." = "Il nome non può essere vuoto né contenere una barra.";
+"Click to rename" = "Fai clic per rinominare";

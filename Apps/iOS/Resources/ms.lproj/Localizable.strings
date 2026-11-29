@@ -1,0 +1,86 @@
+/* Hi Markdown iOS UI strings. Generated alongside the macOS catalog;
+   shared keys reuse its translations. */
+
+"Bold" = "Tebal";
+"Bulleted List" = "Senarai Berbutir";
+"Code" = "Kod";
+"Couldn't export the document" = "Tidak dapat mengeksport dokumen";
+"Couldn't open the document" = "Tidak dapat membuka dokumen";
+"Couldn't save the document" = "Tidak dapat menyimpan dokumen";
+"Export" = "Eksport";
+"Find & Replace…" = "Cari & Ganti…";
+"Heading" = "Tajuk";
+"Hide Keyboard" = "Sembunyikan Papan Kekunci";
+"Italic" = "Condong";
+"Larger Text" = "Teks Lebih Besar";
+"Link" = "Pautan";
+"Numbered List" = "Senarai Bernombor";
+"OK" = "OK";
+"Prefer Em Dashes" = "Utamakan Sengkang Panjang";
+"Quote" = "Petikan";
+"Redo" = "Buat Semula";
+"Reset Text Size" = "Tetapkan Semula Saiz Teks";
+"Share" = "Kongsi";
+"Share as HTML" = "Kongsi sebagai HTML";
+"Share as PDF" = "Kongsi sebagai PDF";
+"Smaller Text" = "Teks Lebih Kecil";
+"Strikethrough" = "Coret";
+"Task List" = "Senarai Tugas";
+"Text Size" = "Saiz Teks";
+"Undo" = "Buat Asal";
+"Your latest edits may not be persisted. Check iCloud or device storage." = "Suntingan terkini anda mungkin tidak disimpan. Semak iCloud atau storan peranti.";
+"Toggle Task Completion" = "Togol Penyiapan Tugas";
+"Insert Link" = "Sisipkan Pautan";
+"Inline Code" = "Kod Dalam Baris";
+"Blockquote" = "Blok Petikan";
+"Find" = "Cari";
+"Body Text" = "Teks Badan";
+"Heading %d" = "Tajuk %d";
+
+/* Ported from the macOS theme catalog. */
+"Theme" = "Tema";
+"Text" = "Teks";
+"System" = "Sistem";
+"Daylight" = "Cerah";
+"Midnight" = "Gelap";
+"Sepia" = "Sepia";
+"Solstice Light" = "Solstice Cerah";
+"Solstice Dark" = "Solstice Gelap";
+"High Contrast" = "Kontras Tinggi";
+
+/* Reader settings sheet. */
+"Settings" = "Tetapan";
+"Settings…" = "Tetapan…";
+"Done" = "Selesai";
+"Editing" = "Penyuntingan";
+"About" = "Perihal";
+"Version" = "Versi";
+"System follows your device's light or dark setting. Other themes set their own colors." = "Tema “Sistem” mengikut tetapan terang atau gelap peranti anda. Tema lain menetapkan warnanya sendiri.";
+"Convert a typed double hyphen toward an em dash." = "Menukar dua tanda sempang yang ditaip kepada sengkang panjang.";
+
+"Share as EPUB" = "Kongsi sebagai EPUB";
+"Highlight" = "Sorot";
+"Inline Math" = "Matematik Sebaris";
+"Increase Indent" = "Tambah Inden";
+"Decrease Indent" = "Kurangkan Inden";
+"Code Block" = "Blok Kod";
+"Math Block" = "Blok Matematik";
+"Clear Formatting" = "Kosongkan Pemformatan";
+"Code block" = "Blok kod";
+"%@ code block" = "Blok kod %@";
+"Mermaid diagram" = "Rajah Mermaid";
+"Math formula" = "Formula matematik";
+"Table, %1$d rows, %2$d columns" = "Jadual, %1$d baris, %2$d lajur";
+"Row %d" = "Baris %d";
+"empty" = "kosong";
+"Start writing in Markdown…" = "Mula menulis dalam Markdown…";
+"Thematic Break" = "Pemisah Tematik";
+"Toggle Comment" = "Togol Komen";
+"Select" = "Pilih";
+"Move" = "Alih";
+"No items selected" = "Tiada item dipilih";
+"%d items selected" = "%d item dipilih";
+"Delete %d items?" = "Padam %d item?";
+"Deleted %d items" = "%d item dipadam";
+"Some items could not be deleted." = "Sesetengah item tidak dapat dipadam.";
+"Copy as Plain Text" = "Salin sebagai Teks Biasa";

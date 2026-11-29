@@ -1,0 +1,86 @@
+/* Hi Markdown iOS UI strings. Generated alongside the macOS catalog;
+   shared keys reuse its translations. */
+
+"Bold" = "太字";
+"Bulleted List" = "箇条書きリスト";
+"Code" = "インラインコード";
+"Couldn't export the document" = "書類を書き出せませんでした";
+"Couldn't open the document" = "書類を開けませんでした";
+"Couldn't save the document" = "書類を保存できませんでした";
+"Export" = "書き出す";
+"Find & Replace…" = "検索と置換…";
+"Heading" = "見出し";
+"Hide Keyboard" = "キーボードを隠す";
+"Italic" = "イタリック";
+"Larger Text" = "文字を大きく";
+"Link" = "リンク";
+"Numbered List" = "番号付きリスト";
+"OK" = "OK";
+"Prefer Em Dashes" = "emダッシュを優先";
+"Quote" = "引用";
+"Redo" = "やり直す";
+"Reset Text Size" = "文字サイズをリセット";
+"Share" = "共有";
+"Share as HTML" = "HTMLとして共有";
+"Share as PDF" = "PDFとして共有";
+"Smaller Text" = "文字を小さく";
+"Strikethrough" = "取り消し線";
+"Task List" = "タスクリスト";
+"Text Size" = "文字サイズ";
+"Undo" = "取り消す";
+"Your latest edits may not be persisted. Check iCloud or device storage." = "最新の編集内容が保存されていない可能性があります。iCloudまたはデバイスのストレージを確認してください。";
+"Toggle Task Completion" = "タスクの完了を切り替える";
+"Insert Link" = "リンクを挿入";
+"Inline Code" = "インラインコード";
+"Blockquote" = "引用ブロック";
+"Find" = "検索";
+"Body Text" = "本文";
+"Heading %d" = "見出し %d";
+
+/* Ported from the macOS theme catalog. */
+"Theme" = "テーマ";
+"Text" = "本文";
+"System" = "システム";
+"Daylight" = "ライト";
+"Midnight" = "ダーク";
+"Sepia" = "セピア";
+"Solstice Light" = "Solstice ライト";
+"Solstice Dark" = "Solstice ダーク";
+"High Contrast" = "ハイコントラスト";
+
+/* Reader settings sheet. */
+"Settings" = "設定";
+"Settings…" = "設定…";
+"Done" = "完了";
+"Editing" = "編集";
+"About" = "情報";
+"Version" = "バージョン";
+"System follows your device's light or dark setting. Other themes set their own colors." = "「システム」テーマはデバイスのライトまたはダークの設定に従います。その他のテーマは独自の色を設定します。";
+"Convert a typed double hyphen toward an em dash." = "入力した連続する2つのハイフンをemダッシュに変換します。";
+
+"Share as EPUB" = "EPUBとして共有";
+"Highlight" = "ハイライト";
+"Inline Math" = "インライン数式";
+"Increase Indent" = "インデントを増やす";
+"Decrease Indent" = "インデントを減らす";
+"Code Block" = "コードブロック";
+"Math Block" = "数式ブロック";
+"Clear Formatting" = "書式をクリア";
+"Code block" = "コードブロック";
+"%@ code block" = "%@ のコードブロック";
+"Mermaid diagram" = "Mermaid 図";
+"Math formula" = "数式";
+"Table, %1$d rows, %2$d columns" = "表、%1$d 行、%2$d 列";
+"Row %d" = "%d 行目";
+"empty" = "空";
+"Start writing in Markdown…" = "Markdown で書き始める…";
+"Thematic Break" = "区切り線";
+"Toggle Comment" = "コメントを切り替え";
+"Select" = "選択";
+"Move" = "移動";
+"No items selected" = "項目が選択されていません";
+"%d items selected" = "%d項目を選択中";
+"Delete %d items?" = "%d項目を削除しますか？";
+"Deleted %d items" = "%d項目を削除しました";
+"Some items could not be deleted." = "一部の項目を削除できませんでした。";
+"Copy as Plain Text" = "プレーンテキストとしてコピー";

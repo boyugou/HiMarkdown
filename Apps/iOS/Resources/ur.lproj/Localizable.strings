@@ -1,0 +1,86 @@
+/* Hi Markdown iOS UI strings. Generated alongside the macOS catalog;
+   shared keys reuse its translations. */
+
+"Bold" = "بولڈ";
+"Bulleted List" = "بلٹ فہرست";
+"Code" = "ان لائن کوڈ";
+"Couldn't export the document" = "دستاویز برآمد نہیں ہو سکی";
+"Couldn't open the document" = "دستاویز کھل نہیں سکی";
+"Couldn't save the document" = "دستاویز محفوظ نہیں ہو سکی";
+"Export" = "برآمد";
+"Find & Replace…" = "تلاش اور تبدیلی…";
+"Heading" = "سرخی";
+"Hide Keyboard" = "کی بورڈ چھپائیں";
+"Italic" = "ترچھا";
+"Larger Text" = "بڑا متن";
+"Link" = "لنک";
+"Numbered List" = "نمبر شدہ فہرست";
+"OK" = "ٹھیک ہے";
+"Prefer Em Dashes" = "لمبے ڈیش کو ترجیح دیں";
+"Quote" = "اقتباس";
+"Redo" = "دوبارہ کریں";
+"Reset Text Size" = "متن کا سائز ری سیٹ کریں";
+"Share" = "شیئر کریں";
+"Share as HTML" = "HTML کے طور پر شیئر کریں";
+"Share as PDF" = "PDF کے طور پر شیئر کریں";
+"Smaller Text" = "چھوٹا متن";
+"Strikethrough" = "اسٹرائیک تھرو";
+"Task List" = "ٹاسک فہرست";
+"Text Size" = "متن کا سائز";
+"Undo" = "کالعدم کریں";
+"Your latest edits may not be persisted. Check iCloud or device storage." = "آپ کی تازہ ترین ترامیم محفوظ نہیں ہوئی ہوں گی۔ iCloud یا آلے کا اسٹوریج چیک کریں۔";
+"Toggle Task Completion" = "ٹاسک کی تکمیل تبدیل کریں";
+"Insert Link" = "لنک داخل کریں";
+"Inline Code" = "ان لائن کوڈ";
+"Blockquote" = "اقتباسی بلاک";
+"Find" = "تلاش";
+"Body Text" = "اصل متن";
+"Heading %d" = "سرخی %d";
+
+/* Ported from the macOS theme catalog. */
+"Theme" = "تھیم";
+"Text" = "متن";
+"System" = "سسٹم";
+"Daylight" = "ہلکا";
+"Midnight" = "گہرا";
+"Sepia" = "سیپیا";
+"Solstice Light" = "Solstice ہلکا";
+"Solstice Dark" = "Solstice گہرا";
+"High Contrast" = "زیادہ تضاد";
+
+/* Reader settings sheet. */
+"Settings" = "ترتیبات";
+"Settings…" = "ترتیبات…";
+"Done" = "ہو گیا";
+"Editing" = "ترمیم";
+"About" = "متعلق";
+"Version" = "ورژن";
+"System follows your device's light or dark setting. Other themes set their own colors." = "”سسٹم“ تھیم آپ کے آلے کی روشن یا تاریک ترتیب کی پیروی کرتی ہے۔ دیگر تھیمز اپنے رنگ خود طے کرتی ہیں۔";
+"Convert a typed double hyphen toward an em dash." = "ٹائپ کیے گئے دو ہائفن کو لمبے ڈیش میں تبدیل کرتا ہے۔";
+
+"Share as EPUB" = "EPUB کے طور پر شیئر کریں";
+"Highlight" = "نمایاں";
+"Inline Math" = "ان لائن ریاضی";
+"Increase Indent" = "حاشیہ بڑھائیں";
+"Decrease Indent" = "حاشیہ کم کریں";
+"Code Block" = "کوڈ بلاک";
+"Math Block" = "ریاضی بلاک";
+"Clear Formatting" = "فارمیٹنگ صاف کریں";
+"Code block" = "کوڈ بلاک";
+"%@ code block" = "%@ کوڈ بلاک";
+"Mermaid diagram" = "Mermaid خاکہ";
+"Math formula" = "ریاضیاتی فارمولا";
+"Table, %1$d rows, %2$d columns" = "ٹیبل، %1$d قطاریں، %2$d کالم";
+"Row %d" = "قطار %d";
+"empty" = "خالی";
+"Start writing in Markdown…" = "Markdown میں لکھنا شروع کریں…";
+"Thematic Break" = "موضوعاتی وقفہ";
+"Toggle Comment" = "تبصرہ ٹوگل کریں";
+"Select" = "منتخب کریں";
+"Move" = "منتقل کریں";
+"No items selected" = "کوئی آئٹم منتخب نہیں";
+"%d items selected" = "%d آئٹمز منتخب";
+"Delete %d items?" = "%d آئٹمز حذف کریں؟";
+"Deleted %d items" = "%d آئٹمز حذف کر دی گئیں";
+"Some items could not be deleted." = "کچھ آئٹمز حذف نہیں ہو سکیں۔";
+"Copy as Plain Text" = "بطور سادہ متن کاپی کریں";

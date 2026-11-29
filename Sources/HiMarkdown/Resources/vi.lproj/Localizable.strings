@@ -1,0 +1,737 @@
+/* Menu bar — top-level and submenus */
+"Format" = "Định dạng";
+"Paragraph" = "Đoạn văn";
+"Theme" = "Giao diện";
+"Code Blocks" = "Khối mã";
+"Editor Mode" = "Chế độ trình soạn thảo";
+"Export" = "Xuất";
+"File Location" = "Vị trí tệp";
+"Inline Style" = "Kiểu nội dòng";
+"Insert" = "Chèn";
+"Lines" = "Dòng";
+"Open Recent" = "Mở gần đây";
+"Selection" = "Vùng chọn";
+"Spelling and Grammar" = "Chính tả và Ngữ pháp";
+"Substitutions" = "Thay thế";
+"Table" = "Bảng";
+"Text Width" = "Chiều rộng văn bản";
+"Transformations" = "Biến đổi";
+"Writing" = "Soạn thảo";
+
+/* Documents & files */
+"New Document" = "Tài liệu mới";
+"New Tab" = "Thẻ mới";
+"Open…" = "Mở…";
+"Close Document" = "Đóng tài liệu";
+"Reopen Closed File" = "Mở lại tệp đã đóng";
+"Open Quickly…" = "Mở nhanh…";
+"Open Folder…" = "Mở thư mục…";
+"Find in Folder…" = "Tìm trong thư mục…";
+"Save" = "Lưu";
+"Save As…" = "Lưu thành…";
+"Print…" = "In…";
+"Reopen with Encoding…" = "Mở lại với mã hóa…";
+"Revert to Saved" = "Hoàn nguyên về bản đã lưu";
+"Reveal in Finder" = "Hiển thị trong Finder";
+"Share…" = "Chia sẻ…";
+"Share the current Markdown file with other apps." = "Chia sẻ tệp Markdown hiện tại với các ứng dụng khác.";
+"Acknowledgements" = "Lời cảm ơn";
+"Acknowledgements…" = "Lời cảm ơn…";
+"Acknowledgements are unavailable." = "Không có lời cảm ơn.";
+"No text selection." = "Không có văn bản nào được chọn.";
+"Code block" = "Khối mã";
+"%@ code block" = "Khối mã %@";
+"Mermaid diagram" = "Sơ đồ Mermaid";
+"Math formula" = "Công thức toán học";
+"Table, %1$d rows, %2$d columns" = "Bảng, %1$d hàng, %2$d cột";
+"Row %d" = "Hàng %d";
+"empty" = "trống";
+"Copy File Path" = "Sao chép đường dẫn tệp";
+
+/* Export */
+"Export as HTML…" = "Xuất thành HTML…";
+"Export as HTML (No Styles)…" = "Xuất thành HTML (Không kiểu)…";
+"Export as PDF…" = "Xuất thành PDF…";
+"Export as Image (.png)…" = "Xuất thành hình ảnh (.png)…";
+"Export as RTF…" = "Xuất thành RTF…";
+"Export as Word (.docx)…" = "Xuất thành Word (.docx)…";
+"Export as EPUB…" = "Xuất dưới dạng EPUB…";
+"Export as EPUB" = "Xuất dưới dạng EPUB";
+"Export this document as an EPUB e-book." = "Xuất tài liệu này dưới dạng sách điện tử EPUB.";
+"Export as HTML" = "Xuất thành HTML";
+"Export as HTML (No Styles)" = "Xuất thành HTML (Không kiểu)";
+"Export as PDF" = "Xuất thành PDF";
+"Export as RTF" = "Xuất thành RTF";
+"Export as Word" = "Xuất thành Word";
+"Export as Image" = "Xuất thành hình ảnh";
+"Export this document as a standalone HTML file." = "Xuất tài liệu này thành tệp HTML độc lập.";
+"Export semantic HTML without the theme stylesheet." = "Xuất HTML ngữ nghĩa không kèm bảng kiểu của giao diện.";
+"Export this document as a paginated PDF file." = "Xuất tài liệu này thành tệp PDF phân trang.";
+"Export this document as a rich text file." = "Xuất tài liệu này thành tệp văn bản định dạng.";
+"Export this document as a Word (.docx) file." = "Xuất tài liệu này thành tệp Word (.docx).";
+"Export this document as a PNG image." = "Xuất tài liệu này thành hình ảnh PNG.";
+
+/* Inline styles */
+"Bold" = "Đậm";
+"Italic" = "Nghiêng";
+"Underline" = "Gạch chân";
+"Strikethrough" = "Gạch ngang";
+"Code" = "Mã nội dòng";
+"Highlight" = "Tô sáng";
+"Link" = "Liên kết";
+"Image" = "Hình ảnh";
+"Image from File" = "Hình ảnh từ tệp";
+"Footnote" = "Chú thích cuối trang";
+"Inline Math" = "Công thức nội dòng";
+"Wikilink" = "Liên kết Wiki";
+"Hard Line Break" = "Ngắt dòng cứng";
+"Open Link" = "Mở liên kết";
+
+/* Paragraph / blocks */
+"Blockquote" = "Trích dẫn";
+"Bulleted List" = "Danh sách không thứ tự";
+"Numbered List" = "Danh sách có thứ tự";
+"Task List" = "Danh sách công việc";
+"Code Block" = "Khối mã";
+"Math Block" = "Khối công thức";
+"Thematic Break" = "Đường phân cách";
+"Alert" = "Cảnh báo";
+"Note Callout" = "Khung Note";
+"Tip Callout" = "Khung Tip";
+"Important Callout" = "Khung Important";
+"Warning Callout" = "Khung Warning";
+"Caution Callout" = "Khung Caution";
+"Increase Heading Level" = "Tăng cấp tiêu đề";
+"Decrease Heading Level" = "Giảm cấp tiêu đề";
+"Increase Indent" = "Tăng thụt lề";
+"Decrease Indent" = "Giảm thụt lề";
+"Toggle Comment" = "Bật/tắt chú thích";
+"Clear Formatting" = "Xóa định dạng";
+
+/* Tables */
+"Insert Table" = "Chèn bảng";
+"Format Table" = "Định dạng bảng";
+"Insert Row Above" = "Chèn hàng phía trên";
+"Insert Row Below" = "Chèn hàng phía dưới";
+"Insert Column Left" = "Chèn cột bên trái";
+"Insert Column Right" = "Chèn cột bên phải";
+"Delete Row" = "Xóa hàng";
+"Delete Column" = "Xóa cột";
+"Align Column Left" = "Căn cột sang trái";
+"Align Column Center" = "Căn cột vào giữa";
+"Align Column Right" = "Căn cột sang phải";
+"Clear Column Alignment" = "Xóa căn lề cột";
+"Sort Column Ascending" = "Sắp xếp cột tăng dần";
+"Sort Column Descending" = "Sắp xếp cột giảm dần";
+
+/* Lines */
+"Move Line Up" = "Di chuyển dòng lên";
+"Move Line Down" = "Di chuyển dòng xuống";
+"Duplicate Line" = "Nhân đôi dòng";
+"Delete Line" = "Xóa dòng";
+"Sort Lines Ascending" = "Sắp xếp dòng tăng dần";
+"Sort Lines Descending" = "Sắp xếp dòng giảm dần";
+
+/* Selection */
+"Select Word" = "Chọn từ";
+"Select Line" = "Chọn dòng";
+"Select Paragraph" = "Chọn đoạn văn";
+
+/* Transformations */
+"Make Upper Case" = "Chuyển thành chữ hoa";
+"Make Lower Case" = "Chuyển thành chữ thường";
+"Capitalize" = "Viết hoa đầu từ";
+
+/* Find & replace */
+"Find…" = "Tìm…";
+"Find Next" = "Tìm tiếp theo";
+"Find Previous" = "Tìm trước đó";
+"Replace…" = "Thay thế…";
+"Replace" = "Thay thế";
+"Replace All" = "Thay thế tất cả";
+"Replace and Find" = "Thay thế và tìm";
+"Replace All in Selection" = "Thay thế tất cả trong vùng chọn";
+"Select All Matches" = "Chọn tất cả kết quả khớp";
+"Select All Matches in Selection" = "Chọn tất cả kết quả khớp trong vùng chọn";
+"Use Selection for Find" = "Dùng vùng chọn để tìm";
+"Jump to Selection" = "Nhảy đến vùng chọn";
+"Go to Line…" = "Đi đến dòng…";
+
+/* Clipboard */
+"Copy as HTML" = "Sao chép dưới dạng HTML";
+"Copy as HTML Code" = "Sao chép dưới dạng mã HTML";
+"Copy as Plain Text" = "Sao chép dưới dạng văn bản thuần";
+"Copy Code Block" = "Sao chép khối mã";
+"Paste as Plain Text" = "Dán dưới dạng văn bản thuần";
+
+/* View / modes & toggles */
+"Source Code Mode" = "Chế độ mã nguồn";
+"Focus Mode" = "Chế độ tập trung";
+"Typewriter Mode" = "Chế độ máy đánh chữ";
+"Highlight Active Line" = "Tô sáng dòng hiện tại";
+"Show Outline" = "Hiển thị dàn ý";
+"Show Status Bar" = "Hiển thị thanh trạng thái";
+"Center Text Column" = "Căn giữa cột văn bản";
+"Narrow Text Column" = "Thu hẹp cột văn bản";
+"Widen Text Column" = "Mở rộng cột văn bản";
+"Reset Text Column Width" = "Đặt lại chiều rộng cột văn bản";
+"Show Code Block Line Numbers" = "Hiển thị số dòng trong khối mã";
+"Wrap Code Block Lines" = "Ngắt dòng trong khối mã";
+"Show Document Statistics" = "Hiển thị thống kê tài liệu";
+"Smart Punctuation" = "Dấu câu thông minh";
+"Next Heading" = "Tiêu đề kế tiếp";
+"Previous Heading" = "Tiêu đề trước đó";
+
+/* Zoom */
+"Zoom In" = "Phóng to";
+"Zoom Out" = "Thu nhỏ";
+"Actual Size" = "Kích thước thực";
+
+/* Spelling */
+"Show Spelling and Grammar" = "Hiển thị Chính tả và Ngữ pháp";
+"Check Document Now" = "Kiểm tra tài liệu ngay";
+"Check Spelling While Typing" = "Kiểm tra chính tả khi gõ";
+"Check Grammar With Spelling" = "Kiểm tra ngữ pháp cùng chính tả";
+"Correct Spelling Automatically" = "Tự động sửa chính tả";
+
+/* Substitutions */
+"Show Substitutions" = "Hiển thị thay thế";
+"Smart Copy/Paste" = "Sao chép/Dán thông minh";
+"Smart Quotes" = "Dấu ngoặc kép thông minh";
+"Smart Dashes" = "Dấu gạch ngang thông minh";
+"Smart Links" = "Liên kết thông minh";
+"Text Replacement" = "Thay thế văn bản";
+
+/* Theme names */
+"Daylight" = "Sáng";
+"Midnight" = "Tối";
+"System" = "Hệ thống";
+"Sepia" = "Nâu đỏ";
+"Solstice Light" = "Solstice Sáng";
+"Solstice Dark" = "Solstice Tối";
+"High Contrast" = "Tương phản cao";
+"Match System Appearance" = "Khớp với giao diện hệ thống";
+
+/* Settings — section/tab titles */
+"General" = "Chung";
+"Editor" = "Trình soạn thảo";
+"Appearance" = "Giao diện";
+"Markdown" = "Markdown";
+"Themes" = "Giao diện";
+"Layout" = "Bố cục";
+"Typography" = "Kiểu chữ";
+"Mode" = "Chế độ";
+"Documents" = "Tài liệu";
+"System Integration" = "Tích hợp hệ thống";
+"Optional Syntax" = "Cú pháp tùy chọn";
+"Custom Export CSS" = "CSS xuất tùy chỉnh";
+
+/* Settings — controls */
+"Font" = "Phông chữ";
+"Code Font" = "Phông chữ mã";
+"System Default" = "Mặc định hệ thống";
+"System Monospace" = "Phông đơn cách hệ thống";
+"Center editor column" = "Căn giữa cột soạn thảo";
+"Show outline sidebar" = "Hiển thị thanh bên dàn ý";
+"Show line numbers" = "Hiển thị số dòng";
+"Wrap long lines" = "Ngắt dòng dài";
+"Tab width" = "Chiều rộng tab";
+"%d spaces" = "%d khoảng trắng";
+"Highlight active line" = "Tô sáng dòng hiện tại";
+"Focus mode by default" = "Mặc định chế độ tập trung";
+"Typewriter mode by default" = "Mặc định chế độ máy đánh chữ";
+"Open documents in source mode" = "Mở tài liệu ở chế độ mã nguồn";
+"Restore last open document on launch" = "Khôi phục tài liệu mở lần trước khi khởi động";
+"Image folder name" = "Tên thư mục hình ảnh";
+"Save untitled documents automatically" = "Tự động lưu tài liệu chưa đặt tên";
+"Match theme to system appearance" = "Khớp giao diện với giao diện hệ thống";
+"Follow System" = "Theo hệ thống";
+"Light" = "Sáng";
+"Dark" = "Tối";
+"Selected theme" = "Giao diện đã chọn";
+"Use Theme" = "Dùng giao diện";
+"Duplicate" = "Nhân bản";
+"Duplicate to Customize" = "Nhân bản để tùy chỉnh";
+"Delete Theme" = "Xóa giao diện";
+"Import Theme… (.json)" = "Nhập giao diện… (.json)";
+"Import theme" = "Nhập giao diện";
+"Reset to Defaults" = "Đặt lại về mặc định";
+"Reset" = "Đặt lại";
+"Cancel" = "Hủy";
+"Export…" = "Xuất…";
+
+/* Markdown optional syntax */
+"Highlight (==text==)" = "Tô sáng (==văn bản==)";
+"Inline math ($...$)" = "Công thức nội dòng ($...$)";
+"Subscript (~text~)" = "Chỉ số dưới (~văn bản~)";
+"Superscript (^text^)" = "Chỉ số trên (^văn bản^)";
+"Footnotes ([^id])" = "Chú thích cuối trang ([^id])";
+"Detect bare URLs and emails" = "Phát hiện URL và email trần";
+"LaTeX math delimiters (\\(…\\), \\[…\\])" = "Dấu phân cách công thức LaTeX (\\(…\\), \\[…\\])";
+"Treats \\(…\\) as inline and \\[…\\] as display math. Off by default because \\[…\\] also escapes a literal bracket." = "Xem \\(…\\) là công thức nội dòng và \\[…\\] là công thức hiển thị. Tắt theo mặc định vì \\[…\\] cũng dùng để thoát ký tự ngoặc vuông.";
+
+/* Folder browser sort */
+"Sort By" = "Sắp xếp theo";
+"Name" = "Tên";
+"Name (Z→A)" = "Tên (Z→A)";
+"Date Modified (Newest)" = "Ngày sửa đổi (Mới nhất)";
+"Date Modified (Oldest)" = "Ngày sửa đổi (Cũ nhất)";
+"Tree" = "Dạng cây";
+"Flat List" = "Danh sách phẳng";
+"Copy Image Path" = "Sao chép đường dẫn hình ảnh";
+"Copy Image Address" = "Sao chép địa chỉ hình ảnh";
+"Reveal Image in Finder" = "Hiển thị hình ảnh trong Finder";
+"Recent Folders" = "Thư mục gần đây";
+"Pin Folder" = "Ghim thư mục";
+"Unpin Folder" = "Bỏ ghim thư mục";
+
+/* Welcome */
+"Native macOS Markdown writing" = "Soạn thảo Markdown thuần macOS";
+"Recent" = "Gần đây";
+"Hi Markdown" = "Hi Markdown";
+
+/* Longer help text */
+"Uses the system accent from System Settings" = "Sử dụng màu nhấn của hệ thống từ Cài đặt Hệ thống";
+"Built-in themes are read-only. Duplicate this theme to create an editable copy." = "Giao diện tích hợp sẵn chỉ ở dạng đọc. Hãy nhân bản giao diện này để tạo một bản có thể chỉnh sửa.";
+"Appended after the default stylesheet of HTML, PDF, PNG, and printed output, so your rules win. Does not affect the live editor." = "Được thêm vào sau bảng kiểu mặc định của đầu ra HTML, PDF, PNG và bản in, nên các quy tắc của bạn sẽ được ưu tiên. Không ảnh hưởng đến trình soạn thảo trực tiếp.";
+"Light/Dark re-skin the whole window to match this theme and let unset colors resolve correctly. Choose the side your background was designed for." = "Sáng/Tối thay đổi giao diện toàn bộ cửa sổ để khớp với giao diện này và giúp các màu chưa đặt được phân giải đúng. Hãy chọn phía mà nền của bạn được thiết kế cho.";
+"Used instead of the single selected theme above. Unset slots fall back to the built-in light and dark themes." = "Được dùng thay cho chủ đề đơn lẻ đã chọn ở trên. Các ô chưa đặt sẽ quay về các chủ đề sáng và tối tích hợp sẵn.";
+
+/* Settings — labeled fields */
+"Font Size" = "Cỡ chữ";
+"Line Height" = "Chiều cao dòng";
+"Accent Color" = "Màu nhấn";
+"Behavior" = "Hành vi";
+"Editor Width" = "Chiều rộng trình soạn thảo";
+
+/* Alerts — buttons & non-interpolated messages */
+"OK" = "OK";
+"Go" = "Đi";
+"Move to Trash" = "Chuyển vào Thùng rác";
+"Rename" = "Đổi tên";
+"Reopen" = "Mở lại";
+"Could not export theme" = "Không thể xuất giao diện";
+"Could not import theme" = "Không thể nhập giao diện";
+"Could not save theme" = "Không thể lưu giao diện";
+"The saved themes could not be read, so this change was not applied (to avoid overwriting your other themes). Export any themes you want to keep, then reset the theme store." = "Không thể đọc các giao diện đã lưu, nên thay đổi này không được áp dụng (để tránh ghi đè các giao diện khác của bạn). Hãy xuất các giao diện bạn muốn giữ, rồi đặt lại kho giao diện.";
+"Go to Line" = "Đi đến dòng";
+"Reopen with Encoding" = "Mở lại với mã hóa";
+"Save the document first" = "Hãy lưu tài liệu trước";
+"Could not decode the file" = "Không thể giải mã tệp";
+"Could not read the file" = "Không thể đọc tệp";
+"Choose the text encoding to re-read this file's bytes." = "Chọn mã hóa văn bản để đọc lại các byte của tệp này.";
+
+/* Alerts — interpolated & prompts */
+"Enter a new name for “%@”." = "Nhập tên mới cho “%@”.";
+"Move “%@” to the Trash?" = "Chuyển “%@” vào Thùng rác?";
+"You can restore it from the Trash." = "Bạn có thể khôi phục nó từ Thùng rác.";
+"Could not %@ “%@”." = "Không thể %@ “%@”.";
+"“%@” is not a valid theme file (expected JSON with a name and colors). %@" = "“%@” không phải là tệp giao diện hợp lệ (cần là JSON có tên và màu sắc). %@";
+"Reopen with Encoding re-reads the file on disk, so the document must be saved to a file before it can be reopened in another encoding." = "Mở lại với mã hóa sẽ đọc lại tệp trên đĩa, nên tài liệu phải được lưu thành tệp trước khi có thể mở lại với mã hóa khác.";
+"The file's bytes are not valid %@. Try a different encoding." = "Các byte của tệp không phải là %@ hợp lệ. Hãy thử một mã hóa khác.";
+"Enter a line number. Current line: %d." = "Nhập số dòng. Dòng hiện tại: %d.";
+"Discard" = "Bỏ";
+"Discard Changes" = "Bỏ thay đổi";
+"Revert" = "Hoàn nguyên";
+"Save changes to %@ before closing?" = "Lưu thay đổi cho %@ trước khi đóng?";
+"This untitled document is only protected by local autosave. Choose Save to keep it as a Markdown file, or discard it to remove the draft." = "Tài liệu chưa đặt tên này chỉ được bảo vệ bởi tính năng tự động lưu cục bộ. Chọn Lưu để giữ nó dưới dạng tệp Markdown, hoặc bỏ nó để xóa bản nháp.";
+"If you don't save, your changes to %@ will be permanently discarded." = "Nếu bạn không lưu, các thay đổi của bạn đối với %@ sẽ bị bỏ vĩnh viễn.";
+"If you don't save, your changes will be permanently discarded." = "Nếu bạn không lưu, các thay đổi của bạn sẽ bị bỏ vĩnh viễn.";
+"Discard local state for %@?" = "Bỏ trạng thái cục bộ của %@?";
+"The original file was deleted on disk. Hi Markdown will discard this local document state and return to a new untitled document." = "Tệp gốc đã bị xóa trên đĩa. Hi Markdown sẽ bỏ trạng thái tài liệu cục bộ này và trở về một tài liệu mới chưa đặt tên.";
+"Revert %@ to the last saved version?" = "Hoàn nguyên %@ về phiên bản đã lưu lần cuối?";
+"Hi Markdown will discard your current edits and reload %@ from disk." = "Hi Markdown sẽ bỏ các chỉnh sửa hiện tại của bạn và tải lại %@ từ đĩa.";
+"Your current unsaved changes will be discarded." = "Các thay đổi chưa lưu hiện tại của bạn sẽ bị bỏ.";
+
+/* Status bar & toolbar — save state, counts, locations */
+"Edited" = "Đã chỉnh sửa";
+"Saved" = "Đã lưu";
+"edited" = "đã chỉnh sửa";
+"saved" = "đã lưu";
+"word" = "từ";
+"words" = "từ";
+"character" = "ký tự";
+"characters" = "ký tự";
+"Unsaved" = "Chưa lưu";
+"Not saved yet" = "Chưa được lưu";
+"not saved yet" = "chưa được lưu";
+"Autosaved locally" = "Đã tự động lưu cục bộ";
+"autosaved locally" = "đã tự động lưu cục bộ";
+"stored at %@" = "lưu tại %@";
+"This untitled document is being protected by local autosave until you choose Save." = "Tài liệu chưa đặt tên này đang được bảo vệ bởi tính năng tự động lưu cục bộ cho đến khi bạn chọn Lưu.";
+
+/* Toolbar — external (on-disk) change warnings */
+"Reload the version currently on disk." = "Tải lại phiên bản hiện có trên đĩa.";
+"Revert to the disk version" = "Hoàn nguyên về phiên bản trên đĩa";
+"Changed on disk" = "Đã thay đổi trên đĩa";
+"changed on disk" = "đã thay đổi trên đĩa";
+"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "Tệp này đã thay đổi trên đĩa. Dùng Lưu thành để giữ các chỉnh sửa cục bộ, hoặc Hoàn nguyên về bản đã lưu để tải lại phiên bản trên đĩa.";
+"Deleted on disk" = "Đã xóa trên đĩa";
+"deleted on disk" = "đã xóa trên đĩa";
+"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "Tệp này đã bị xóa trên đĩa. Dùng Lưu thành để giữ tài liệu này trong một tệp Markdown mới, hoặc Hoàn nguyên về bản đã lưu để bỏ trạng thái tài liệu cục bộ.";
+"Discard the local document state for the deleted file." = "Bỏ trạng thái tài liệu cục bộ của tệp đã xóa.";
+"Discard local state for the deleted file" = "Bỏ trạng thái cục bộ của tệp đã xóa";
+
+/* Undo/redo action names (shown as “Undo X” / “Redo X” in the Edit menu) */
+"Cut" = "Cắt";
+"Paste" = "Dán";
+"Paste Link" = "Dán liên kết";
+"Insert Image" = "Chèn hình ảnh";
+"Insert Images" = "Chèn hình ảnh";
+"Insert Row" = "Chèn hàng";
+"Toggle Task" = "Bật/tắt công việc";
+"Sort Ascending" = "Sắp xếp tăng dần";
+"Sort Descending" = "Sắp xếp giảm dần";
+"Indent" = "Thụt lề";
+"Outdent" = "Bỏ thụt lề";
+"Move Section Up" = "Di chuyển mục lên";
+"Move Section Down" = "Di chuyển mục xuống";
+"Show Section Numbers" = "Hiện số mục";
+"Move Row Up" = "Di chuyển hàng lên";
+"Move Row Down" = "Di chuyển hàng xuống";
+"Move Column Left" = "Di chuyển cột sang trái";
+"Move Column Right" = "Di chuyển cột sang phải";
+"Heading 1" = "Tiêu đề 1";
+"Heading 2" = "Tiêu đề 2";
+"Heading 3" = "Tiêu đề 3";
+"Heading 4" = "Tiêu đề 4";
+"Heading 5" = "Tiêu đề 5";
+"Heading 6" = "Tiêu đề 6";
+
+/* Welcome buttons + shortcut hint */
+"Open File…" = "Mở tệp…";
+"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N tạo mới · ⌘O mở tệp · ⌘⇧O mở thư mục · ⌘⇧P mở nhanh";
+
+/* Theme editor: name field, color-token labels, and import/export panels */
+"Theme name" = "Tên giao diện";
+"Background" = "Nền";
+"Text" = "Văn bản";
+"Headings" = "Tiêu đề";
+"Secondary text" = "Văn bản phụ";
+"Accent" = "Màu nhấn";
+"Links" = "Liên kết";
+"Code background" = "Nền mã";
+"Code text" = "Văn bản mã";
+"Code · keyword" = "Mã · từ khóa";
+"Code · string" = "Mã · chuỗi";
+"Code · number" = "Mã · số";
+"Code · comment" = "Mã · chú thích";
+"Code · type" = "Mã · kiểu";
+"Code · attribute" = "Mã · thuộc tính";
+"Export Theme" = "Xuất giao diện";
+"Import Theme" = "Nhập giao diện";
+
+/* Open Recent menu */
+"Clear Menu" = "Xóa trình đơn";
+"No Recent Documents" = "Không có tài liệu gần đây";
+
+/* Recent document row */
+"Open recent document %@ from %@" = "Mở tài liệu gần đây %@ từ %@";
+"Open %@" = "Mở %@";
+
+/* Quick Open palette */
+"Open Quickly" = "Mở nhanh";
+"No files in this folder." = "Không có tệp nào trong thư mục này.";
+"No matches." = "Không có kết quả khớp.";
+"Case Sensitive" = "Phân biệt chữ hoa/thường";
+"Whole Word" = "Toàn bộ từ";
+"Regular Expression" = "Biểu thức chính quy";
+"Invalid regular expression." = "Biểu thức chính quy không hợp lệ.";
+
+/* Find in Folder palette */
+"Find in Folder" = "Tìm trong thư mục";
+"Type a query and press Return to search the folder's files." = "Nhập truy vấn và nhấn Return để tìm trong các tệp của thư mục.";
+"%d match" = "%d kết quả khớp";
+"%d matches" = "%d kết quả khớp";
+"%d file" = "%d tệp";
+"%d files" = "%d tệp";
+"%@ in %@" = "%@ trong %@";
+
+/* Open Files sidebar */
+"Open Files" = "Tệp đang mở";
+"New Markdown Document" = "Tài liệu Markdown mới";
+"New document" = "Tài liệu mới";
+"Unsaved changes" = "Thay đổi chưa lưu";
+"Close tab" = "Đóng thẻ";
+"Close %@" = "Đóng %@";
+"Close Tab" = "Đóng thẻ";
+"Draft" = "Bản nháp";
+
+/* Outline sidebar */
+"Filter headings" = "Lọc tiêu đề";
+"Clear filter" = "Xóa bộ lọc";
+"No matching headings" = "Không có tiêu đề khớp";
+"Outline" = "Dàn ý";
+"Heading level %d: %@" = "Tiêu đề cấp %d: %@";
+"No headings yet" = "Chưa có tiêu đề";
+"(untitled heading)" = "(tiêu đề chưa đặt tên)";
+
+/* Workspace folder browser */
+"No Markdown files in this folder." = "Không có tệp Markdown nào trong thư mục này.";
+"Folder" = "Thư mục";
+"Open folder" = "Mở thư mục";
+"New Markdown File" = "Tệp Markdown mới";
+"New Folder" = "Thư mục mới";
+"Close Folder" = "Đóng thư mục";
+"Folder options" = "Tùy chọn thư mục";
+"Open" = "Mở";
+"Rename…" = "Đổi tên…";
+"Copy Path" = "Sao chép đường dẫn";
+
+/* Document statistics */
+"Statistics" = "Thống kê";
+"Words" = "Số từ";
+"Characters" = "Số ký tự";
+"Characters with spaces" = "Số ký tự (kèm khoảng trắng)";
+"Sentences" = "Số câu";
+"Paragraphs" = "Số đoạn văn";
+"Reading time" = "Thời gian đọc";
+
+/* Editor toolbar — outline toggle & selection count */
+"Hide outline" = "Ẩn dàn ý";
+"Show outline" = "Hiển thị dàn ý";
+"Word and character count of the current selection" = "Số từ và số ký tự của vùng chọn hiện tại";
+"Keep your local edits by saving this document to a new file." = "Giữ các chỉnh sửa cục bộ bằng cách lưu tài liệu này thành tệp mới.";
+"Save local edits as a new file" = "Lưu các chỉnh sửa cục bộ thành tệp mới";
+"%d word" = "%d từ";
+"%d words" = "%d từ";
+"%d char" = "%d ký tự";
+"%d chars" = "%d ký tự";
+"%@ · %@ selected" = "đã chọn %@ · %@";
+
+/* Settings — reset confirmations */
+"Reset General settings to their defaults?" = "Đặt lại cài đặt Chung về mặc định?";
+"Reset Editor settings to their defaults?" = "Đặt lại cài đặt Trình soạn thảo về mặc định?";
+"Reset Markdown settings to their defaults?" = "Đặt lại cài đặt Markdown về mặc định?";
+"Disabling an extension stops it from being parsed in newly opened documents." = "Tắt một phần mở rộng sẽ ngăn nó được phân tích cú pháp trong các tài liệu mở mới.";
+"Reset Appearance settings to their defaults?" = "Đặt lại cài đặt Giao diện về mặc định?";
+
+/* Code block theme */
+"Auto" = "Tự động";
+
+/* Alerts — error titles */
+"Document Error" = "Lỗi tài liệu";
+"Crash Recovery Error" = "Lỗi khôi phục sau sự cố";
+
+/* Export errors */
+"Could not export %@" = "Không thể xuất %@";
+"Hi Markdown could not write %@: %@" = "Hi Markdown không thể ghi %@: %@";
+"Could not print" = "Không thể in";
+"Hi Markdown could not print the document." = "Hi Markdown không thể in tài liệu.";
+
+/* Menu help and accessibility */
+"Create a new Markdown document." = "Tạo một tài liệu Markdown mới.";
+"Open a new untitled Markdown document tab." = "Mở một thẻ tài liệu Markdown mới chưa đặt tên.";
+"Open an existing Markdown file." = "Mở một tệp Markdown hiện có.";
+"Close the active Markdown document tab." = "Đóng thẻ tài liệu Markdown đang hoạt động.";
+"Reopen the most recently closed Markdown file tab." = "Mở lại thẻ tệp Markdown đã đóng gần đây nhất.";
+"Browse a folder's Markdown files in the sidebar." = "Duyệt các tệp Markdown của thư mục trong thanh bên.";
+"Fuzzy-find a file in the open workspace folder." = "Tìm mờ một tệp trong thư mục không gian làm việc đang mở.";
+"Search the contents of files in the open workspace folder." = "Tìm trong nội dung các tệp ở thư mục không gian làm việc đang mở.";
+"Save the current Markdown file." = "Lưu tệp Markdown hiện tại.";
+"Save this document to a new Markdown file." = "Lưu tài liệu này thành tệp Markdown mới.";
+"Discard local edits and restore the last saved document state." = "Bỏ các chỉnh sửa cục bộ và khôi phục trạng thái tài liệu đã lưu lần cuối.";
+"Re-read the current file's bytes using a chosen text encoding." = "Đọc lại các byte của tệp hiện tại bằng mã hóa văn bản đã chọn.";
+"Print the current rendered Markdown document." = "In tài liệu Markdown đã kết xuất hiện tại.";
+"Show word, character, and reading-time statistics." = "Hiển thị thống kê số từ, số ký tự và thời gian đọc.";
+"Move the insertion point to a specific source line." = "Di chuyển điểm chèn đến một dòng nguồn cụ thể.";
+"Scroll the editor to the current selection." = "Cuộn trình soạn thảo đến vùng chọn hiện tại.";
+"Increase the editor font size." = "Tăng cỡ chữ của trình soạn thảo.";
+"Decrease the editor font size." = "Giảm cỡ chữ của trình soạn thảo.";
+"Reset the editor font size." = "Đặt lại cỡ chữ của trình soạn thảo.";
+"Reduce the writing column width." = "Thu hẹp chiều rộng cột soạn thảo.";
+"Increase the writing column width." = "Tăng chiều rộng cột soạn thảo.";
+"Restore the default writing column width." = "Khôi phục chiều rộng cột soạn thảo mặc định.";
+"Copy the selected Markdown as plain text." = "Sao chép Markdown đã chọn dưới dạng văn bản thuần.";
+"Copy the selected Markdown as rendered HTML." = "Sao chép Markdown đã chọn dưới dạng HTML đã kết xuất.";
+"Copy the selection's rendered HTML markup as plain text, for pasting into a code editor or CMS." = "Sao chép mã đánh dấu HTML đã kết xuất của vùng chọn dưới dạng văn bản thuần, để dán vào trình soạn thảo mã hoặc CMS.";
+"Copy the content of the fenced code block at the caret, excluding the ``` fences." = "Sao chép nội dung của khối mã rào tại con trỏ, không gồm các rào ```.";
+"Paste clipboard text without formatting." = "Dán văn bản từ bảng nhớ tạm mà không kèm định dạng.";
+"Copy the current Markdown file's full path." = "Sao chép đường dẫn đầy đủ của tệp Markdown hiện tại.";
+"Show the current Markdown file in Finder." = "Hiển thị tệp Markdown hiện tại trong Finder.";
+"Select the current source line." = "Chọn dòng nguồn hiện tại.";
+"Select the word at the insertion point." = "Chọn từ tại điểm chèn.";
+"Select the current paragraph." = "Chọn đoạn văn hiện tại.";
+"Duplicate every line touched by the current selection." = "Nhân đôi mọi dòng mà vùng chọn hiện tại chạm tới.";
+"Delete every line touched by the current selection." = "Xóa mọi dòng mà vùng chọn hiện tại chạm tới.";
+"Move the selected line block up." = "Di chuyển khối dòng đã chọn lên.";
+"Move the selected line block down." = "Di chuyển khối dòng đã chọn xuống.";
+"Sort every line touched by the selection in case-insensitive alphabetical order." = "Sắp xếp mọi dòng mà vùng chọn chạm tới theo thứ tự bảng chữ cái, không phân biệt hoa thường.";
+"Sort every line touched by the selection in reverse case-insensitive alphabetical order." = "Sắp xếp mọi dòng mà vùng chọn chạm tới theo thứ tự bảng chữ cái đảo ngược, không phân biệt hoa thường.";
+"Move the caret to the closest heading before the current position." = "Di chuyển con trỏ đến tiêu đề gần nhất trước vị trí hiện tại.";
+"Move the caret to the closest heading after the current position." = "Di chuyển con trỏ đến tiêu đề gần nhất sau vị trí hiện tại.";
+"Convert the current block to a paragraph." = "Chuyển khối hiện tại thành đoạn văn.";
+"Convert the current block to Heading 1." = "Chuyển khối hiện tại thành Tiêu đề 1.";
+"Convert the current block to Heading 2." = "Chuyển khối hiện tại thành Tiêu đề 2.";
+"Convert the current block to Heading 3." = "Chuyển khối hiện tại thành Tiêu đề 3.";
+"Convert the current block to Heading 4." = "Chuyển khối hiện tại thành Tiêu đề 4.";
+"Convert the current block to Heading 5." = "Chuyển khối hiện tại thành Tiêu đề 5.";
+"Convert the current block to Heading 6." = "Chuyển khối hiện tại thành Tiêu đề 6.";
+"Promote the current heading by one level." = "Tăng tiêu đề hiện tại lên một cấp.";
+"Demote the current heading by one level." = "Giảm tiêu đề hiện tại xuống một cấp.";
+"Insert a Markdown table scaffold." = "Chèn khung bảng Markdown.";
+"Apply inline code formatting." = "Áp dụng định dạng mã nội dòng.";
+"Wrap the current block in a fenced code block." = "Bọc khối hiện tại trong một khối mã rào.";
+"Insert a Markdown thematic break." = "Chèn một đường phân cách Markdown.";
+"Insert a Markdown hard line break." = "Chèn một ngắt dòng cứng Markdown.";
+"Insert a footnote reference and definition." = "Chèn một tham chiếu và định nghĩa chú thích cuối trang.";
+"Toggle blockquote formatting." = "Bật/tắt định dạng trích dẫn.";
+"Toggle bulleted list formatting." = "Bật/tắt định dạng danh sách không thứ tự.";
+"Toggle numbered list formatting." = "Bật/tắt định dạng danh sách có thứ tự.";
+"Toggle task list formatting." = "Bật/tắt định dạng danh sách công việc.";
+"Indent the current list or blockquote level." = "Tăng thụt lề của cấp danh sách hoặc trích dẫn hiện tại.";
+"Outdent the current list or blockquote level." = "Giảm thụt lề của cấp danh sách hoặc trích dẫn hiện tại.";
+"Wrap the selection as a Markdown link." = "Bọc vùng chọn thành một liên kết Markdown.";
+"Insert Markdown image syntax." = "Chèn cú pháp hình ảnh Markdown.";
+"Choose an image file and insert a Markdown image reference." = "Chọn một tệp hình ảnh và chèn một tham chiếu hình ảnh Markdown.";
+"Apply bold Markdown formatting." = "Áp dụng định dạng đậm Markdown.";
+"Apply italic Markdown formatting." = "Áp dụng định dạng nghiêng Markdown.";
+"Wrap the selection in `<u>…</u>` underline tags." = "Bọc vùng chọn trong các thẻ gạch chân `<u>…</u>`.";
+"Apply strikethrough Markdown formatting." = "Áp dụng định dạng gạch ngang Markdown.";
+"Wrap the selection in `==…==` highlight markers." = "Bọc vùng chọn trong các dấu tô sáng `==…==`.";
+"Remove inline Markdown formatting from the selection." = "Xóa định dạng Markdown nội dòng khỏi vùng chọn.";
+"Open the native find bar." = "Mở thanh tìm kiếm gốc.";
+"Move to the next find match." = "Chuyển đến kết quả tìm tiếp theo.";
+"Move to the previous find match." = "Chuyển đến kết quả tìm trước đó.";
+"Use the selected text as the find query." = "Dùng văn bản đã chọn làm truy vấn tìm kiếm.";
+"Open the native replace interface." = "Mở giao diện thay thế gốc.";
+"Replace the current find match." = "Thay thế kết quả tìm hiện tại.";
+"Replace the current match and move to the next one." = "Thay thế kết quả hiện tại và chuyển đến kết quả tiếp theo.";
+"Replace all find matches." = "Thay thế tất cả kết quả tìm.";
+"Replace all find matches inside the selection." = "Thay thế tất cả kết quả tìm trong vùng chọn.";
+"Select every find match." = "Chọn mọi kết quả tìm.";
+"Select every find match inside the selection." = "Chọn mọi kết quả tìm trong vùng chọn.";
+"Open the native spelling and grammar panel." = "Mở bảng chính tả và ngữ pháp gốc.";
+"Run spell checking on the current document." = "Chạy kiểm tra chính tả trên tài liệu hiện tại.";
+"Toggle continuous spell checking." = "Bật/tắt kiểm tra chính tả liên tục.";
+"Toggle grammar checking during spell checks." = "Bật/tắt kiểm tra ngữ pháp trong khi kiểm tra chính tả.";
+"Toggle automatic spelling correction." = "Bật/tắt tự động sửa chính tả.";
+"Open the native substitutions panel." = "Mở bảng thay thế gốc.";
+"Toggle smart copy and paste." = "Bật/tắt sao chép và dán thông minh.";
+"Toggle smart quote substitution." = "Bật/tắt thay thế dấu ngoặc kép thông minh.";
+"Toggle smart dash substitution." = "Bật/tắt thay thế dấu gạch ngang thông minh.";
+"Toggle automatic link detection." = "Bật/tắt phát hiện liên kết tự động.";
+"Toggle system text replacement." = "Bật/tắt thay thế văn bản của hệ thống.";
+"Convert selected text to uppercase." = "Chuyển văn bản đã chọn thành chữ hoa.";
+"Convert selected text to lowercase." = "Chuyển văn bản đã chọn thành chữ thường.";
+"Capitalize selected text." = "Viết hoa đầu từ cho văn bản đã chọn.";
+"Toggle plain Markdown source editing." = "Bật/tắt chỉnh sửa mã nguồn Markdown thuần.";
+"Dim surrounding text and focus the active line." = "Làm mờ văn bản xung quanh và tập trung vào dòng hiện tại.";
+"Keep the insertion point vertically centered while typing." = "Giữ điểm chèn căn giữa theo chiều dọc khi gõ.";
+"Toggle the active line highlight." = "Bật/tắt tô sáng dòng hiện tại.";
+"Toggle line numbers inside code blocks." = "Bật/tắt số dòng bên trong khối mã.";
+"Toggle wrapping for long code block lines." = "Bật/tắt ngắt dòng cho các dòng mã dài.";
+"Show or hide the document outline sidebar." = "Hiển thị hoặc ẩn thanh bên dàn ý tài liệu.";
+"Center the writing column in the editor window." = "Căn giữa cột soạn thảo trong cửa sổ trình soạn thảo.";
+"Show or hide the status bar (save state, word and character counts, reading time, and file path)." = "Hiển thị hoặc ẩn thanh trạng thái (trạng thái lưu, số từ và số ký tự, thời gian đọc và đường dẫn tệp).";
+"Type curly quotes and en dashes automatically (skipped in code)." = "Tự động gõ dấu ngoặc kép cong và dấu gạch ngang en (bỏ qua trong mã).";
+"Start writing in Markdown…" = "Bắt đầu soạn thảo bằng Markdown…";
+"Line number" = "Số dòng";
+"Toggle an alert callout around the selected paragraphs." = "Bật/tắt khung cảnh báo quanh các đoạn đã chọn.";
+"%@ changed on disk while you also have unsaved edits. Hi Markdown will not overwrite either version automatically. Use Save As to keep your local edits, or choose Revert to Saved if you want to discard them and reload the disk version." = "%@ đã thay đổi trên ổ đĩa trong khi bạn cũng có chỉnh sửa chưa lưu. Hi Markdown sẽ không tự động ghi đè bất kỳ phiên bản nào. Dùng Lưu thành để giữ chỉnh sửa cục bộ, hoặc chọn Hoàn nguyên về bản đã lưu nếu bạn muốn bỏ chúng và tải lại phiên bản trên ổ đĩa.";
+"%@ changed on disk since you opened it. Choose Revert to Saved to reload the disk version." = "%@ đã thay đổi trên ổ đĩa kể từ khi bạn mở. Chọn Hoàn nguyên về bản đã lưu để tải lại phiên bản trên ổ đĩa.";
+"%@ was deleted on disk while you also have unsaved edits. Hi Markdown will not recreate or overwrite that path automatically. Use Save As to keep your local edits in a new Markdown file, or choose Revert to Saved to discard them." = "%@ đã bị xóa khỏi ổ đĩa trong khi bạn cũng có chỉnh sửa chưa lưu. Hi Markdown sẽ không tự động tạo lại hoặc ghi đè đường dẫn đó. Dùng Lưu thành để giữ chỉnh sửa cục bộ trong một tệp Markdown mới, hoặc chọn Hoàn nguyên về bản đã lưu để bỏ chúng.";
+"%@ was deleted on disk since you opened it. Hi Markdown will not recreate that path automatically. Choose Revert to Saved to close the missing disk version, or use Save As if you want to keep a new copy." = "%@ đã bị xóa khỏi ổ đĩa kể từ khi bạn mở. Hi Markdown sẽ không tự động tạo lại đường dẫn đó. Chọn Hoàn nguyên về bản đã lưu để đóng phiên bản ổ đĩa bị thiếu, hoặc dùng Lưu thành nếu bạn muốn giữ một bản sao mới.";
+
+/* Command help descriptions */
+"Export the current document as HTML." = "Xuất tài liệu hiện tại dưới dạng HTML.";
+"Export the semantic HTML body without the theme stylesheet." = "Xuất phần thân HTML ngữ nghĩa không kèm bảng kiểu của chủ đề.";
+"Export the current document as PDF." = "Xuất tài liệu hiện tại dưới dạng PDF.";
+"Export the current document as RTF." = "Xuất tài liệu hiện tại dưới dạng RTF.";
+"Export the current document as a Word (.docx) file." = "Xuất tài liệu hiện tại dưới dạng tệp Word (.docx).";
+"Export the current document as a PNG image." = "Xuất tài liệu hiện tại dưới dạng ảnh PNG.";
+"Export the current document as an EPUB e-book." = "Xuất tài liệu hiện tại dưới dạng sách điện tử EPUB.";
+"Insert a Markdown table row above the current row." = "Chèn một hàng bảng Markdown phía trên hàng hiện tại.";
+"Insert a Markdown table row below the current row." = "Chèn một hàng bảng Markdown phía dưới hàng hiện tại.";
+"Insert a Markdown table column to the left." = "Chèn một cột bảng Markdown sang bên trái.";
+"Insert a Markdown table column to the right." = "Chèn một cột bảng Markdown sang bên phải.";
+"Delete the current Markdown table row." = "Xóa hàng bảng Markdown hiện tại.";
+"Delete the current Markdown table column." = "Xóa cột bảng Markdown hiện tại.";
+"Swap the current Markdown table row with the one above it." = "Hoán đổi hàng bảng Markdown hiện tại với hàng phía trên nó.";
+"Swap the current Markdown table row with the one below it." = "Hoán đổi hàng bảng Markdown hiện tại với hàng phía dưới nó.";
+"Swap the current Markdown table column with the one to its left." = "Hoán đổi cột bảng Markdown hiện tại với cột bên trái nó.";
+"Swap the current Markdown table column with the one to its right." = "Hoán đổi cột bảng Markdown hiện tại với cột bên phải nó.";
+"Left-align the current Markdown table column." = "Căn trái cột bảng Markdown hiện tại.";
+"Center-align the current Markdown table column." = "Căn giữa cột bảng Markdown hiện tại.";
+"Right-align the current Markdown table column." = "Căn phải cột bảng Markdown hiện tại.";
+"Remove alignment from the current Markdown table column." = "Xóa căn chỉnh khỏi cột bảng Markdown hiện tại.";
+"Wrap the selection in `$…$` LaTeX inline math delimiters." = "Bọc vùng chọn bằng dấu phân cách toán học nội tuyến LaTeX `$…$`.";
+"Insert a `$$…$$` LaTeX display-math block around the selection." = "Chèn khối toán học hiển thị LaTeX `$$…$$` quanh vùng chọn.";
+"Wrap the selection in `[[…]]` wikilink brackets." = "Bọc vùng chọn trong dấu ngoặc wikilink `[[…]]`.";
+"Wrap the selection in an HTML comment to hide it without deleting." = "Bọc vùng chọn trong một chú thích HTML để ẩn nó mà không xóa.";
+"Reformat the current Markdown table so its columns and borders align." = "Định dạng lại bảng Markdown hiện tại để các cột và đường viền căn thẳng hàng.";
+"Sort the table's data rows by the current column, ascending." = "Sắp xếp các hàng dữ liệu của bảng theo cột hiện tại, tăng dần.";
+"Sort the table's data rows by the current column, descending." = "Sắp xếp các hàng dữ liệu của bảng theo cột hiện tại, giảm dần.";
+"There are no recent Markdown documents to open." = "Không có tài liệu Markdown gần đây để mở.";
+"Clear the recent document history." = "Xóa lịch sử tài liệu gần đây.";
+"Default Language" = "Ngôn ngữ mặc định";
+"No Default" = "Không mặc định";
+"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "Dùng cho khối mã được chèn từ thanh công cụ, menu ngữ cảnh hoặc menu Định dạng.";
+"Refresh Math Preview" = "Làm mới bản xem trước công thức";
+"Refresh rendered math and diagram previews in the current document." = "Làm mới các bản xem trước công thức và sơ đồ đã kết xuất trong tài liệu hiện tại.";
+
+"Math source" = "Nguồn toán học";
+"Save All" = "Lưu tất cả";
+"Save every open Markdown document." = "Lưu mọi tài liệu Markdown đang mở.";
+
+"Export using the current theme" = "Xuất bằng giao diện hiện tại";
+"HTML and PDF export use the editor's theme colors. Turn off for a neutral light page (e.g. for printing)." = "Xuất HTML và PDF dùng màu của giao diện trình soạn thảo. Tắt để có trang sáng trung tính (ví dụ để in).";
+"Plain (no language)" = "Thuần (không ngôn ngữ)";
+"Images" = "Hình ảnh";
+"When inserting an image" = "Khi chèn hình ảnh";
+"Copy to the assets folder" = "Sao chép vào thư mục assets";
+"Copy next to the document" = "Sao chép cạnh tài liệu";
+"Reference the file in place" = "Tham chiếu tệp tại chỗ";
+"Embed inline as base64" = "Nhúng nội tuyến dưới dạng base64";
+"Auto-pair brackets, quotes, and Markdown delimiters" = "Tự động ghép cặp ngoặc, dấu nháy và dấu phân cách Markdown";
+"Suggest emoji while typing :shortcodes" = "Gợi ý emoji khi gõ :shortcode";
+"Quit when the last window is closed" = "Thoát khi đóng cửa sổ cuối cùng";
+"Reveal exported file in Finder" = "Hiện tệp đã xuất trong Finder";
+"Zoom with pinch or ⌘-scroll" = "Thu phóng bằng chụm hoặc ⌘-cuộn";
+"Reveal heading and list markup on the focused line" = "Hiện cú pháp tiêu đề và danh sách trên dòng đang focus";
+"Toggle Task Checkbox" = "Bật/tắt ô đánh dấu công việc";
+"Check or uncheck the task item on the current line." = "Đánh dấu hoặc bỏ đánh dấu mục công việc trên dòng hiện tại.";
+"Searching…" = "Đang tìm kiếm…";
+"Full Width" = "Toàn chiều rộng";
+"Use full editor width" = "Dùng toàn bộ chiều rộng trình soạn thảo";
+"Use the full editor width while keeping comfortable page margins." = "Dùng toàn bộ chiều rộng trình soạn thảo nhưng vẫn giữ lề trang dễ đọc.";
+"Default export folder" = "Thư mục xuất mặc định";
+"Document folder" = "Thư mục tài liệu";
+"Ask every time" = "Luôn hỏi";
+"Edit table cell" = "Sửa ô bảng";
+
+/* Default folder for new (untitled) files */
+"Default folder for new files" = "Thư mục mặc định cho tệp mới";
+"New documents are first saved here. Leave it on Automatic to keep them in the app's managed location until you save them yourself." = "Tài liệu mới được lưu vào đây trước. Để ở chế độ Tự động để giữ chúng ở vị trí do ứng dụng quản lý cho đến khi bạn tự lưu.";
+"Choose…" = "Chọn…";
+"Use Default" = "Dùng mặc định";
+"Automatic" = "Tự động";
+"Choose a folder for new files" = "Chọn thư mục cho tệp mới";
+"Choose" = "Chọn";
+"Could not use that folder" = "Không thể dùng thư mục đó";
+"Load remote images" = "Tải ảnh từ xa";
+"Fetches images at http and https addresses so they display inline. Each fetch contacts the image's host, which can reveal your IP address and that you opened the document." = "Tải ảnh tại địa chỉ http và https để hiển thị nội tuyến. Mỗi lần tải sẽ liên hệ với máy chủ của ảnh, điều này có thể tiết lộ địa chỉ IP của bạn và việc bạn đã mở tài liệu.";
+"Previous Tab" = "Thẻ Trước";
+"Next Tab" = "Thẻ Tiếp Theo";
+"Activate the previous open document tab (wraps to the last)." = "Kích hoạt thẻ tài liệu đang mở trước đó (quay lại thẻ cuối cùng).";
+"Activate the next open document tab (wraps to the first)." = "Kích hoạt thẻ tài liệu đang mở tiếp theo (quay lại thẻ đầu tiên).";
+"Open the Markdown link at the insertion point." = "Mở liên kết Markdown tại điểm chèn.";
+"Press Escape to close." = "Nhấn Escape để đóng.";
+"Prefer em dashes over en dashes" = "Ưu tiên gạch ngang dài hơn gạch ngang trung bình";
+
+"Could not create a file in “%@”." = "Không thể tạo tệp trong “%@”.";
+"Could not create a folder in “%@”." = "Không thể tạo thư mục trong “%@”.";
+"Could not rename “%@”." = "Không thể đổi tên “%@”.";
+"Could not duplicate “%@”." = "Không thể nhân bản “%@”.";
+"Could not move “%@” to the Trash." = "Không thể chuyển “%@” vào Thùng rác.";
+"Toggle Task Completion" = "Chuyển đổi hoàn thành công việc";
+"Task checkbox" = "Hộp kiểm nhiệm vụ";
+"Insert Link" = "Chèn liên kết";
+"Inline Code" = "Mã trong dòng";
+"Find" = "Tìm";
+"Body Text" = "Văn bản thường";
+"Heading %d" = "Tiêu đề %d";
+"Language" = "Ngôn ngữ";
+"A file named “%@” already exists." = "Đã có một tập tin có tên “%@”.";
+"The name can’t be empty or contain a slash." = "Tên không được để trống hoặc chứa dấu gạch chéo.";
+"Click to rename" = "Nhấp để đổi tên";

@@ -1,0 +1,86 @@
+/* Hi Markdown iOS UI strings. Generated alongside the macOS catalog;
+   shared keys reuse its translations. */
+
+"Bold" = "Vet";
+"Bulleted List" = "Lijst met opsommingstekens";
+"Code" = "Code";
+"Couldn't export the document" = "Kan het document niet exporteren";
+"Couldn't open the document" = "Kan het document niet openen";
+"Couldn't save the document" = "Kan het document niet bewaren";
+"Export" = "Exporteren";
+"Find & Replace…" = "Zoek en vervang…";
+"Heading" = "Kop";
+"Hide Keyboard" = "Verberg toetsenbord";
+"Italic" = "Cursief";
+"Larger Text" = "Grotere tekst";
+"Link" = "Link";
+"Numbered List" = "Genummerde lijst";
+"OK" = "OK";
+"Prefer Em Dashes" = "Voorkeur voor kastlijntjes";
+"Quote" = "Citaat";
+"Redo" = "Opnieuw";
+"Reset Text Size" = "Stel tekstgrootte opnieuw in";
+"Share" = "Deel";
+"Share as HTML" = "Deel als HTML";
+"Share as PDF" = "Deel als PDF";
+"Smaller Text" = "Kleinere tekst";
+"Strikethrough" = "Doorgehaald";
+"Task List" = "Takenlijst";
+"Text Size" = "Tekstgrootte";
+"Undo" = "Herstel";
+"Your latest edits may not be persisted. Check iCloud or device storage." = "Je laatste wijzigingen zijn mogelijk niet bewaard. Controleer iCloud of de opslag van het apparaat.";
+"Toggle Task Completion" = "Schakel taakvoltooiing";
+"Insert Link" = "Voeg link in";
+"Inline Code" = "Inline-code";
+"Blockquote" = "Citaatblok";
+"Find" = "Zoek";
+"Body Text" = "Platte tekst";
+"Heading %d" = "Kop %d";
+
+/* Ported from the macOS theme catalog. */
+"Theme" = "Thema";
+"Text" = "Tekst";
+"System" = "Systeem";
+"Daylight" = "licht";
+"Midnight" = "donker";
+"Sepia" = "Sepia";
+"Solstice Light" = "Solstice licht";
+"Solstice Dark" = "Solstice donker";
+"High Contrast" = "Hoog contrast";
+
+/* Reader settings sheet. */
+"Settings" = "Instellingen";
+"Settings…" = "Instellingen…";
+"Done" = "Gereed";
+"Editing" = "Bewerken";
+"About" = "Info";
+"Version" = "Versie";
+"System follows your device's light or dark setting. Other themes set their own colors." = "Het thema “Systeem” volgt de lichte of donkere instelling van je apparaat. Andere thema's stellen hun eigen kleuren in.";
+"Convert a typed double hyphen toward an em dash." = "Zet twee getypte koppeltekens om naar een kastlijntje.";
+
+"Share as EPUB" = "Deel als EPUB";
+"Highlight" = "Markering";
+"Inline Math" = "Inline-formule";
+"Increase Indent" = "Inspringing vergroten";
+"Decrease Indent" = "Inspringing verkleinen";
+"Code Block" = "Codeblok";
+"Math Block" = "Formuleblok";
+"Clear Formatting" = "Opmaak wissen";
+"Code block" = "Codeblok";
+"%@ code block" = "%@-codeblok";
+"Mermaid diagram" = "Mermaid-diagram";
+"Math formula" = "Wiskundige formule";
+"Table, %1$d rows, %2$d columns" = "Tabel, %1$d rijen, %2$d kolommen";
+"Row %d" = "Rij %d";
+"empty" = "leeg";
+"Start writing in Markdown…" = "Begin met schrijven in Markdown …";
+"Thematic Break" = "Thematische scheiding";
+"Toggle Comment" = "Commentaar in-/uitschakelen";
+"Select" = "Selecteer";
+"Move" = "Verplaats";
+"No items selected" = "Geen items geselecteerd";
+"%d items selected" = "%d items geselecteerd";
+"Delete %d items?" = "%d items verwijderen?";
+"Deleted %d items" = "%d items verwijderd";
+"Some items could not be deleted." = "Sommige items konden niet worden verwijderd.";
+"Copy as Plain Text" = "Kopiëren als platte tekst";

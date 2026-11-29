@@ -1,0 +1,569 @@
+# Files, Workspace, and Appearance
+
+This document specifies how Hi Markdown manages documents on disk, presents the
+workspace around the editor (outline, file navigation, recent items), renders
+its appearance (light/dark themes, zoom, typography, and reading statistics),
+and integrates with macOS system services. Hi Markdown is a macOS-only,
+document-based application: plain Markdown files on disk stay authoritative, and
+the editor adds workspace and appearance affordances on top of them without
+introducing a proprietary document format. Each feature carries a **Status:**
+line of exactly `Supported`, `Partial`, or `Planned` describing its current
+implementation state.
+
+## Outline and table of contents
+
+### Outline sidebar
+
+**Status:** Supported
+
+Hi Markdown provides an outline panel that summarizes the current document and
+lets the user jump to any section. The outline hierarchy is derived from the
+heading levels in the Markdown source. Clicking an outline item scrolls the
+editor to the corresponding heading. As the user edits or scrolls, the outline
+marks the heading of the section currently in view, keeping the active section
+highlighted. The panel scrolls the active heading into view as it changes. The outline is shown or hidden from the View menu.
+
+### Outline filter
+
+**Status:** Supported
+
+The outline panel has a filter field at its top: typing narrows the listed
+headings to those whose title contains the text (case- and diacritic-
+insensitive), so a heading can be located in a long document without scrolling
+the panel. Clearing the field restores the full outline.
+
+### Outline display modes and numbering
+
+**Status:** Partial
+
+Automatic section numbering is supported: the outline context menu's "Show
+Section Numbers" toggle prefixes each heading with a computed hierarchical
+number (1, 1.1, 2 …). Numbering follows the headings' relative nesting, so a
+document that opens at `##` still starts at "1". It is a presentation concern
+layered on the outline — the source headings are never renumbered.
+
+Still planned: a choice between the current flat heading list and a collapsible
+tree.
+
+### Outline popover
+
+**Status:** Planned
+
+A toolbar-anchored popover that reveals the outline transiently without
+pinning the sidebar, for quick navigation in a focused editing layout.
+
+### Inserted table of contents
+
+**Status:** Planned
+
+A table-of-contents directive that renders an in-document catalog generated from
+the document's headings.
+
+## File management
+
+### Open, save, and Save As
+
+**Status:** Supported
+
+Hi Markdown opens and saves plain Markdown files, supports Save As to write the
+current document to a new location, and tracks dirty (unsaved-change) state so
+the window reflects whether edits are pending and prompts before discarding
+them. Editing an accented letter into its equivalent base letter and combining
+mark also counts as a change. Saving preserves the form the user entered.
+
+### Autosave and untitled-draft recovery
+
+**Status:** Supported
+
+Saved documents use the system document-autosave mechanism. An untitled
+document that has not yet been written to a user-chosen location is autosaved as
+plain Markdown into an app-managed Application Support location and recovered on
+the next launch, so unsaved work survives an unexpected quit. On launch the
+recovery check runs before recent-document restoration, so recovered unsaved
+work takes precedence over reopening the most recent file.
+
+### Crash-resilient recovery
+
+**Status:** Supported
+
+Recovery state is kept in a discrete, clearable location. If a recovery payload
+exists but cannot be decoded, it is moved aside (preserving the data for
+diagnostics) rather than retried on every launch, so a single corrupt payload
+does not trap the app in a repeating failed-recovery loop.
+
+### External-change detection
+
+**Status:** Supported
+
+When a file changes on disk after Hi Markdown opened it, the app detects the
+change before overwriting and warns the user. Detection compares external text,
+encoding, deletion, and line-ending-style changes, so the app does not silently
+overwrite another tool's edits or newline normalization. Warnings are
+deduplicated by document URL plus a file fingerprint (existence, modification
+date, size), avoiding repeated alerts for the same on-disk state while still
+warning again if the file changes anew.
+
+### Security-scoped bookmarks and file coordination
+
+**Status:** Supported
+
+Document access resolves a security-scoped bookmark before opening a URL,
+stores a fresh bookmark after a successful open or save, and refreshes stale
+bookmarks, so sandboxed access to user-selected files persists across launches.
+File access is coordinated through the system file-coordination machinery to
+interoperate safely with other processes touching the same file.
+
+### Text encoding and byte-order mark
+
+**Status:** Supported
+
+Plain UTF-8 and UTF-8 with a byte-order mark are read into clean editor text,
+and the original byte-order-mark choice is preserved on save, so opening and
+re-saving an existing file introduces no avoidable byte-level churn. `File` → `Reopen with Encoding…` re-reads the current file's bytes with an
+explicitly chosen encoding (UTF-8, UTF-16, Windows-1252, ISO Latin 1, Mac OS
+Roman, GB 18030, Big5, Shift JIS, Japanese EUC, EUC-KR), for files that are not
+UTF-8 and open garbled. Encodings are chosen explicitly rather than auto-detected
+(heuristic detection of legacy encodings is unreliable). A general encoding
+picker for *saving* in other encodings remains **Planned**.
+
+### Line-ending preservation
+
+**Status:** Supported
+
+The document records its detected line-ending style (LF, CRLF, CR, mixed, or
+none). Saves normalize edited text back to the document's known single style so
+a small edit does not rewrite the whole file's newline convention; mixed and
+no-newline documents are written without normalization until stronger per-line
+preservation exists.
+
+### Recent files and folders
+
+**Status:** Supported
+
+Successfully opened and saved files are registered with the system Recent
+Documents list, surfaced under File → Open Recent, using native Recent Documents
+integration rather than a parallel custom recent-files list; clearing the list
+uses the standard system action. Recent *folders* are tracked separately by the
+folder browser (see "Pinned and recent folders" below), since the system Recent
+Documents list does not cover opened workspace folders.
+
+### Restore last session on launch
+
+**Status:** Partial
+
+Reopening the most recent document on launch follows standard macOS window
+restoration. The launch path always lets recovered unsaved work win over
+restoring the most recent document. A dedicated startup-behavior preference is
+deferred until restoration and recovery are fully reliable.
+
+### File tree / folder sidebar
+
+**Status:** Partial
+
+`File` → `Open Folder…` (⌘⇧O) loads a folder and presents its Markdown files
+as a navigable tree at the top of the sidebar; directories disclose their
+children, and clicking a file opens it in a tab (focusing the existing tab if
+already open). Only directories and Markdown files appear — directories with no
+Markdown beneath them are pruned, and hidden/package entries are skipped. The
+tree refreshes after a save (so a newly written file appears) and the chosen
+folder is restored on next launch via its security-scoped bookmark. The folder
+menu offers `New Markdown File`, `Open Folder…`, and `Close Folder`. Right-click
+context menus provide `New Markdown File` (on a directory), `Open` (on a file),
+`Rename…`, `Duplicate`, `Reveal in Finder`, `Copy Path`, and `Move to Trash`. A new file is
+created with a non-colliding name, the tree refreshes, and the file opens for
+editing. Rename re-points any open tab to the new name; Move to Trash asks for
+confirmation and an open tab keeps its in-memory content. The tree also watches
+the folder and refreshes when files are added, removed, or renamed in its top
+level outside the app (e.g. in Finder); changes nested deeper than the immediate
+children are picked up on the next in-app save or reopen.
+
+The folder menu also offers a `Sort By` submenu (Name and Name Z→A in
+Finder-style natural order, plus Date Modified newest/oldest), a `Layout` toggle
+between the nested tree and a flat file list, a `Pin Folder` / `Unpin Folder`
+action, and a `Recent Folders` submenu (pinned folders first, then most-recent,
+selecting one reopens it). Sort order and layout persist across launches.
+
+`File` → `Open Quickly…` (⌘⇧P) opens a fuzzy file finder over the open folder:
+typing ranks the folder's files by a subsequence match on the file name (with
+bonuses for word-boundary and consecutive matches), Return opens the top result,
+and clicking a row opens that file. It is available only while a folder is open.
+
+`File` → `Find in Folder…` (⌘⇧F) searches the *contents* of the open folder's
+files. The query runs on Return; results group by file with each matching line,
+its line number, and the hit highlighted. Clicking a result opens that file and
+scrolls the editor to the match. Three precision toggles in the search field
+refine matching: case-sensitive, whole-word, and regular-expression (a malformed
+pattern is reported rather than silently matching nothing); they default off, so
+the unconfigured search is a bounded case-insensitive substring scan. Flipping a
+toggle re-runs the search. It is available only while a folder is open.
+
+The folder menu and a directory row context menu also offer `New Folder`, which
+creates a subfolder containing a starter Markdown file (a brand-new empty folder
+would be hidden by the empty-directory pruning) and opens that file.
+
+Still planned for this surface: drag-and-drop moves; recursive change watching;
+and undo of the most recent file operation.
+
+### File tree sorting
+
+**Status:** Supported
+
+The folder sidebar's `Sort By` submenu orders entries by Name or Name Z→A
+(Finder-style natural order — `1-`, `2-`, `10-` rather than lexically) or by
+Date Modified, newest or oldest. Directories always sort ahead of files, and the
+choice persists across launches and applies to both the tree and flat-list
+layouts. Group-by-folder/created-date orders and independent per-layout sort
+remain **Planned**.
+
+### Pinned and recent folders
+
+**Status:** Supported
+
+The folder browser keeps a recent-folders list, surfaced in a `Recent Folders`
+menu (available whether or not a folder is currently open). A folder can be
+pinned (`Pin Folder` / `Unpin Folder`) so it sorts first and is never evicted by
+the recents cap. A preference to disable recent file/folder tracking entirely
+remains **Planned**.
+
+### Open Quickly
+
+**Status:** Supported
+
+The current picker locates and opens files in the open workspace folder. Typing
+ranks matches by fuzzy subsequence scoring over file names first, with folder
+path matching as a fallback for queries such as `research/agents`. Return opens
+the selected result; clicking a row opens that file. Matching recent documents
+that also belong to the current workspace are promoted into a `Recent` group
+above the ordinary folder matches, preserving recent-document order while the
+folder group keeps the normal Quick Open rank.
+
+## Themes and appearance
+
+### Light and dark appearance
+
+**Status:** Supported
+
+Hi Markdown renders a native light and dark appearance. Settings → Appearance →
+`Mode` offers `System`, `Light`, and `Dark`: `System` (the default) follows the
+OS and switches automatically when the system appearance changes, while `Light`
+and `Dark` pin the whole app to that appearance regardless of the system
+setting. The chosen mode is applied on launch and the moment it is changed. The
+Settings window adapts to the active appearance.
+
+### Separate theme per appearance
+
+**Status:** Supported
+
+Settings → Themes offers "Match theme to system appearance": when enabled, a
+Light slot and a Dark slot each name a theme, and the editor renders the slot
+matching the current appearance — switching automatically when macOS (or the
+manual Appearance Mode) flips between light and dark. The slots default to System
+(light) and Solstice Dark (dark) so the option is useful immediately. While
+matching is on, the appearance follows the manual mode / OS rather than any
+single theme's own `prefersDarkAppearance`, so the day/night switch is never
+pinned; the single-theme selection above is bypassed. The switch is driven by the
+view's resolved color scheme, so it is immediate and requires no relaunch.
+
+### Built-in and user color themes
+
+**Status:** Supported
+
+Settings → Themes offers a set of built-in color themes — System (the default,
+which uses the system semantic colors and keeps adapting to light/dark),
+Daylight, Midnight, Sepia, Solstice Light, Solstice Dark, and High Contrast —
+and lets the user create their own. A theme assigns colors to a set of tokens: background, text, headings, secondary text,
+accent, links, code background, code text, highlight, and the code syntax
+colors (keyword, string, number, comment, type, attribute). Any token a theme
+leaves unset falls back to its system semantic color (and unset syntax tokens
+fall back to the code-block theme), so a theme can recolor as much or as little
+as it likes — including a full custom code syntax-highlight palette. Selecting a
+theme applies it live to the editor canvas (background, prose text, headings,
+blockquotes, links, accent markup, inline code / kbd / samp backgrounds, and the
+==highlight== tint). Built-in themes are read-only; "Duplicate to Customize"
+creates an editable user copy, whose name, appearance, and per-token colors are
+edited (an Appearance segmented control and color wells) and which can be
+deleted. User themes and the selection persist across launches (`ThemeStore`).
+
+On iOS/iPadOS, the editor's Settings sheet exposes the built-in themes as a
+deliberate subset (no user-theme creation): selecting one applies it live to the
+open editor and pins the editor chrome to the theme's appearance, persisting the
+choice across launches. This mirrors the rest of the iOS preference surface,
+which is intentionally narrower than the macOS Settings window.
+
+Each theme declares an **appearance**: Follow System, Light, or Dark. A theme
+with a fixed background must pick Light or Dark so the whole window — sidebar,
+toolbar, titlebar, and the dynamic system colors of any token it leaves unset —
+resolves on the side it was designed for; otherwise a dark theme viewed under a
+light system appearance would render near-black headings on its dark canvas. A
+theme's declared appearance overrides the Settings → Appearance `Mode`; the
+System theme declares none, so it honors that mode (and, in `System`, the OS).
+The built-ins set this accordingly: System follows the mode, Sepia / Solstice
+Light / High Contrast force Light, and Solstice Dark forces Dark. Solstice uses
+a low-contrast, warm-paper-toned palette; High Contrast is a black-on-white
+accessibility theme whose foreground colors clear WCAG AAA against the
+background.
+
+Themes import and export as JSON files (the editor list's import button and the
+detail "Export…" button). A theme file is a small, hand- or tool-authorable
+document — its `name` and a `colors` map of token → hex string — so a theme can
+be generated by any tool (including a coding agent) and shared:
+
+```json
+{
+  "name": "Midnight",
+  "isBuiltIn": false,
+  "prefersDarkAppearance": true,
+  "colors": { "background": "#0E1116", "text": "#E6E6E6", "accent": "#5AB0FF" }
+}
+```
+
+`prefersDarkAppearance` is optional (`true` dark, `false` light, omitted follows
+the system). Importing always creates a fresh editable user theme (a new id,
+`isBuiltIn` false), so it can never collide with or overwrite a built-in theme;
+tokens left out fall back to their system semantic color.
+
+Code-block panels keep their own light/dark/auto theme (see Code Blocks), and
+the remaining feature colors (math, wikilinks, hashtags, alert kinds) are not
+yet token-driven.
+
+Full arbitrary-CSS theming of the *editor* is not offered: the editor is a
+native renderer, not a web view, so it themes through this fixed token palette
+rather than CSS. Arbitrary CSS is feasible only in the WebKit-based export
+pipeline; custom export CSS is **Planned** (see the Export spec).
+
+### Custom CSS themes and theme folder
+
+**Status:** Planned
+
+Presentation is driven by CSS, with each selectable theme corresponding to one
+`.css` file in an app theme folder under
+`~/Library/Application Support/<app-bundle-id>/Themes/`. Users install a theme
+by copying its `.css` file and any companion resources (fonts, images) into that
+folder and selecting it. A preferences action opens the theme folder. Theme
+filenames avoid capital letters and special characters except hyphens; the
+filename is converted into a readable menu label (for example
+`my-first-theme.css` displays as "My First Theme"). A lighter "add custom CSS"
+mechanism for small adjustments (font family, heading color) layers on top of a
+theme rather than replacing it. The theme architecture is constrained so a
+custom theme cannot destabilize the editor layout or the source-to-display
+mapping.
+
+### Theme import
+
+**Status:** Planned
+
+Importing a downloaded theme into the theme folder from within the app, rather
+than only by copying files manually.
+
+### Zoom
+
+**Status:** Supported
+
+Two distinct zoom modes; both affect display only (the Markdown file is never
+rewritten):
+
+- **Font-size zoom** changes the reading size and re-wraps the text. It is
+  driven by the View menu and keyboard shortcuts (Zoom In, Zoom Out, Actual
+  Size) and Command-scroll zoom (a physical mouse wheel), sharing one clamped
+  editor font-size preference.
+- **Canvas magnification** is pinch-to-zoom on trackpads: it scales the rendered
+  surface around the gesture to inspect a region (a dense diagram, a wide
+  figure) without reflowing the text. It is clamped with 1.0 as the floor, so a
+  pinch-out only returns to the natural layout.
+
+On macOS, text wrapping, centered margins, and block rendering share the width
+inside the scrollbars. Changing between overlay and always-visible scrollbars
+updates that width without requiring an edit. Canvas magnification retains the
+pre-zoom width and margins even if a scrollbar appears during the gesture or
+the window changes size; returning to 1.0 restores wrapping at the current
+viewport width. Window resize continues to defer reflow until the resize settles.
+The scrollable canvas keeps its document width before zoom begins, so the right
+edge remains reachable by panning and content stays under the zoom anchor.
+
+### Typography (font, size, line height)
+
+**Status:** Supported
+
+On iPhone and iPad, the Text Size menu, keyboard shortcuts, and Settings slider
+adjust the same base size from 13 to 28 points. The editor applies the system
+Dynamic Type scale to that value. A size change preserves the chosen theme,
+fonts and remote-image setting.
+
+Settings → Editor → Typography exposes the body **Font** (any installed family,
+or "System Default"), a separate **Code Font** (fixed-pitch families only, or
+the system monospace), a **Font Size** slider, and a **Line Height** slider. The
+body font applies to prose, headings, emphasis, and table cells; the code font
+applies to fenced/indented code blocks, inline code, and source mode. An
+unresolvable saved family (e.g. an uninstalled font) falls back to the system
+(or system monospace) font. All four persist and are covered by the Editor tab's
+Reset to Defaults.
+
+### Reading statistics and word count
+
+**Status:** Supported
+
+Hi Markdown computes reading-time and document statistics for the current
+document. The toolbar status line stays visible with the live word count,
+character count, and reading time, and shows detailed statistics (words,
+characters with and without spaces, sentences, paragraphs, lines, reading time)
+in a popover via View → Document Statistics. While a non-empty selection exists, the
+status line also reports the selection's word and character count (CJK-aware,
+spanning multiple selected ranges).
+
+A configurable *default statistic* (letting the compact widget show one chosen
+metric such as lines) remains **Planned**.
+
+## Editing-mode workspace controls
+
+### Focus mode
+
+**Status:** Supported
+
+Focus mode (F8) dims everything except the active text unit to reduce
+distraction.
+
+### Typewriter mode
+
+**Status:** Supported
+
+Typewriter mode (F9) keeps the active line vertically centered as the user
+types.
+
+### Active-line highlight
+
+**Status:** Supported
+
+The line containing the cursor is highlighted to keep the editing position
+visible.
+
+### Source-code mode
+
+**Status:** Supported
+
+A source-code mode (⌘/) shows the raw Markdown text instead of the rendered
+view.
+
+### Welcome view
+
+**Status:** Supported
+
+A welcome view is presented when no document is open, offering entry points into
+recent and new documents.
+
+## macOS integration
+
+### Document-based application
+
+**Status:** Supported
+
+Hi Markdown is a macOS document-based application built natively for Apple
+Silicon, integrating with system document management for open, save, autosave,
+and window restoration. It is registrable as the default handler for `.md` files
+through LaunchServices and opens files passed via the standard `open` command;
+no app-specific command-line interface is required.
+
+### Title-bar rename and folder navigation
+
+**Status:** Planned
+
+Quick rename from the window title bar and Command-clicking the title bar to
+reveal and navigate the parent-folder path chain of the current file, following
+standard document-based-app behavior.
+
+### Version browsing and Revert To
+
+**Status:** Planned
+
+Integration with native document versioning so users can browse and restore
+previous versions through File → Revert To → Browse All Versions.
+
+### System spelling, grammar, and substitutions
+
+**Status:** Supported
+
+The built-in macOS spelling and grammar checker is exposed through the Edit →
+Spelling and Grammar menu (Show Spelling and Grammar, Check Spelling While
+Typing, Check Grammar With Spelling, Correct Spelling Automatically), with
+learned words stored in the system dictionary so they carry across applications.
+macOS text substitutions (smart quotes, smart dashes, smart links, smart
+copy/paste, text replacement) are toggleable from the Edit → Substitutions menu.
+Both menus are backed by the standard `NSTextView` editing machinery, so state
+persists per the system. Substitutions default to off at first launch.
+
+### Services
+
+**Status:** Planned
+
+Extension through the macOS Services menu, so helper services (for example
+date/time insertion or common text operations) can act on the editor's
+selection.
+
+### Continuity Camera
+
+**Status:** Planned
+
+Inserting scanned documents, sketches, or photos captured from a nearby iPhone
+or iPad directly into the document through macOS Continuity Camera.
+
+### Dictionary look-up and link preview
+
+**Status:** Planned
+
+A three-finger trackpad tap to invoke word look-up and link previews, matching
+standard macOS behavior.
+
+### Finder context-menu "New Markdown File"
+
+**Status:** Planned
+
+A Finder extension that adds a "New Markdown File" entry to the file-manager
+context menu.
+
+### Share
+
+**Status:** Planned
+
+Sharing the current file, or selected text and images, through the macOS share
+sheet under File → Share and from the context menu.
+
+### Isolated, clearable configuration and cache
+
+**Status:** Supported
+
+Configuration, cache, and restorable state are stored in discrete standard
+macOS locations — `~/Library/Application Support/<app-bundle-id>/`,
+`~/Library/Caches/<app-bundle-id>/`,
+`~/Library/Preferences/<app-bundle-id>.plist`, and
+`~/Library/Saved Application State/<app-bundle-id>.savedState` — so that
+removing them resets the app to a clean state and resolves corruption without
+data loss, and the app uninstalls cleanly by deleting these paths plus the
+bundle. The app must not become stuck infinitely re-restoring a file that
+previously crashed it at launch.
+
+### Telemetry
+
+**Status:** Planned
+
+Any anonymous telemetry defaults to disabled, consistent with an offline-first
+app that declares no network or tracking entitlements.
+
+## Sync
+
+### File-based sync
+
+**Status:** Supported
+
+Hi Markdown does not ship a sync engine. Documents are plain `.md` files on
+disk, so any file-syncing service — iCloud Drive, or another folder-syncing
+service the user already uses — keeps them synchronized across devices with no
+proprietary mechanism. A dedicated in-app sync engine is out of early scope.
+
+### Image-assets management
+
+**Status:** Planned
+
+Managing images as document assets — copying or moving dropped or pasted images
+into a configurable per-document assets folder and keeping relative-path
+references consistent. Source-preserving local image preview and relative-path
+resolution exist today; user-directed copy-to-assets-folder behavior is the
+planned addition.

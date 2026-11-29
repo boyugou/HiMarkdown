@@ -1,0 +1,140 @@
+import XCTest
+import MarkdownRender
+@testable import HiMarkdowniOS
+
+@MainActor
+final class MarkdownTableCellPresentationTests: XCTestCase {
+    private func editor(row: Int, column: Int, settings: EditorRenderSettings = .default) throws -> (MarkdownEditorController, TableCellField) {
+        let controller = MarkdownEditorController(renderSettings: settings)
+        controller.textView.frame = CGRect(x: 0, y: 0, width: 390, height: 600)
+        controller.source = "| Left | Center | Right |\n| :--- | :---: | ---: |\n| Alpha | Beta | Gamma |\n\nAfter."
+        controller.textView.layoutIfNeeded()
+        controller.applyRendering(preservingSelection: false)
+        let context = try XCTUnwrap(controller.tableCellContext(carrierLocation: 0, displayRow: row, displayColumn: column))
+        XCTAssertTrue(controller.beginTableCellEdit(at: CGPoint(x: context.cellRect.midX, y: context.cellRect.midY)))
+        return (controller, try XCTUnwrap(controller.activeCellField))
+    }
+
+    func testTapNearTheBottomOfATallScrolledGridHitsTheDrawnCell() throws {
+        let editor = MarkdownEditorController()
+        let view = editor.textView
+        view.frame = CGRect(x: 0, y: 0, width: 320, height: 200)
+        let prefix = String(repeating: "Text before the grid.\n\n", count: 25)
+        let rows = (1...25).map { "Cell \($0)|Value \($0)" }
+        editor.source = prefix + (["Name|Value", "---|---"] + rows).joined(separator: "\n") + "\n\nAfter"
+        view.layoutIfNeeded()
+        editor.applyRendering(preservingSelection: false)
+        let cell = try XCTUnwrap(editor.tableCellContext(carrierLocation: prefix.utf16.count, displayRow: 24, displayColumn: 1))
+        view.layoutManager.ensureLayout(for: view.textContainer)
+        view.setNeedsLayout()
+        view.layoutIfNeeded()
+        view.scrollRectToVisible(cell.cellRect, animated: false)
+        let point = CGPoint(x: cell.cellRect.midX, y: cell.cellRect.midY)
+        XCTAssertTrue(view.bounds.contains(point), "Cell center \(point), viewport \(view.bounds), content \(view.contentSize)")
+        XCTAssertTrue(editor.beginTableCellEdit(at: point))
+        XCTAssertEqual(editor.activeCellField?.text, "Value 24")
+    }
+
+    func testCellEditingKeepsTheRenderedFontAndTextColor() throws {
+        for settings in [EditorRenderSettings.default,
+                         EditorRenderSettings(bodyFontSize: 23, lineHeightMultiple: 1.18, bodyFontName: "Georgia", palette: ThemePalette(theme: .sepia))] {
+            for row in [0, 1] {
+                let (controller, field) = try editor(row: row, column: 0, settings: settings)
+                let rendered = controller.styledTableCell("Plain", isHeader: row == 0)
+                let font = try XCTUnwrap(rendered.attribute(.font, at: 0, effectiveRange: nil) as? UIFont)
+                let frame = try XCTUnwrap(controller.textView.tableGlyphFrame(forCarrierAt: 0))
+                let nativeWidth = try XCTUnwrap(controller.textView.tableGlyphNativeWidth(forCarrierAt: 0))
+                XCTAssertEqual(field.font, font.withSize(font.pointSize * frame.width / nativeWidth))
+                XCTAssertEqual(field.textColor, rendered.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor)
+            }
+        }
+    }
+
+    func testCellEditingKeepsTheGridPaddingAndColumnAlignment() throws {
+        for (column, alignment): (Int, NSTextAlignment) in [(0, .left), (1, .center), (2, .right)] {
+            let (controller, field) = try editor(row: 1, column: column)
+            let context = try XCTUnwrap(field.context)
+            let gridFrame = try XCTUnwrap(controller.textView.tableGlyphFrame(forCarrierAt: 0))
+            let nativeWidth = try XCTUnwrap(controller.textView.tableGlyphNativeWidth(forCarrierAt: 0))
+            let padding = MarkdownTableGridLayout.defaultCellPadX * gridFrame.width / nativeWidth
+            field.layoutIfNeeded()
+            let textRect = field.bounds.inset(by: field.textContainerInset).offsetBy(dx: field.frame.minX, dy: field.frame.minY)
+            XCTAssertEqual(textRect.minX, context.cellRect.minX + padding, accuracy: 0.01)
+            XCTAssertEqual(textRect.maxX, context.cellRect.maxX - padding, accuracy: 0.01)
+            XCTAssertEqual(field.textAlignment, alignment)
+        }
+    }
+
+    func testCancellingCellEditingPreservesTheSourceAndDismissesTheField() throws {
+        let (controller, field) = try editor(row: 1, column: 0)
+        let before = Array(controller.source.utf8)
+        field.text = "Uncommitted content"
+        field.onCancel?()
+        XCTAssertEqual(Array(controller.source.utf8), before)
+        XCTAssertNil(controller.activeCellField)
+        XCTAssertNil(field.superview)
+    }
+
+    func testCellBackgroundMatchesNativeHeaderAndZebraCompositing() throws {
+        for theme in [EditorTheme.daylight, .midnight, .sepia] {
+            let settings = EditorRenderSettings(bodyFontSize: 17, lineHeightMultiple: 1.4, palette: ThemePalette(theme: theme))
+            for headerless in [false, true] {
+                let controller = MarkdownEditorController(renderSettings: settings)
+                controller.textView.frame = CGRect(x: 0, y: 0, width: 390, height: 600)
+                controller.source = (headerless ? "" : "| Name |\n") + "| --- |\n| One |\n| Two |\n\nAfter."
+                controller.textView.layoutIfNeeded()
+                controller.applyRendering(preservingSelection: false)
+                for row in 0..<(headerless ? 2 : 3) {
+                    let context = try XCTUnwrap(controller.tableCellContext(carrierLocation: 0, displayRow: row, displayColumn: 0))
+                    XCTAssertTrue(controller.beginTableCellEdit(at: CGPoint(x: context.cellRect.midX, y: context.cellRect.midY)))
+                    let field = try XCTUnwrap(controller.activeCellField)
+                    var pixel = [UInt8](repeating: 0, count: 4)
+                    let graphics = try XCTUnwrap(CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                                          space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+                    graphics.setFillColor(settings.palette.color(.background).cgColor)
+                    graphics.fill(CGRect(x: 0, y: 0, width: 1, height: 1))
+                    let header = !headerless && row == 0
+                    let striped = row == (headerless ? 1 : 2)
+                    if header || striped {
+                        graphics.setFillColor(settings.palette.color(.codeBackground).withAlphaComponent(header ? 1 : 0.45).cgColor)
+                        graphics.fill(CGRect(x: 0, y: 0, width: 1, height: 1))
+                    }
+                    var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+                    XCTAssertTrue(try XCTUnwrap(field.backgroundColor).getRed(&r, green: &g, blue: &b, alpha: &a))
+                    for (component, expected) in zip([r, g, b, a], pixel) {
+                        XCTAssertEqual(component * 255, CGFloat(expected), accuracy: 1.1)
+                    }
+                    XCTAssertEqual(field.readingMask.backgroundColor, field.backgroundColor)
+                    controller.cancelActiveCellEditor()
+                }
+            }
+        }
+    }
+
+    func testWrappedRowsKeepTheirHitTargetsAndEditOnlyTheChosenCell() throws {
+        for width: CGFloat in [260, 390, 820] {
+            for headerless in [false, true] {
+                let controller = MarkdownEditorController()
+                controller.textView.frame = CGRect(x: 0, y: 0, width: width, height: 900)
+                let detail = "Readable table content with ordinary words, 中文 and a longtokenwithoutspacesforwrapping."
+                let source = (headerless ? "" : "| Name | Value |\n") + "| --- | ---: |\n| \(detail) | 1 |\n| Sentinel | 2 |\n\nAfter."
+                controller.source = source
+                controller.textView.layoutIfNeeded()
+                controller.applyRendering(preservingSelection: false)
+                let row = headerless ? 1 : 2
+                let context = try XCTUnwrap(controller.tableCellContext(carrierLocation: 0, displayRow: row, displayColumn: 0))
+                for y in [context.cellRect.minY + 1, context.cellRect.midY, context.cellRect.maxY - 1] {
+                    let hit = try XCTUnwrap(controller.textView.tableCellHit(at: CGPoint(x: context.cellRect.midX, y: y)))
+                    XCTAssertEqual(hit.row, row)
+                    XCTAssertEqual(hit.column, 0)
+                }
+                XCTAssertTrue(controller.beginTableCellEdit(at: CGPoint(x: context.cellRect.midX, y: context.cellRect.midY)))
+                let field = try XCTUnwrap(controller.activeCellField)
+                XCTAssertEqual(field.text, "Sentinel")
+                field.text = "Revised"
+                controller.commitActiveCellEditor()
+                XCTAssertEqual(Array(controller.source.utf8), Array(source.replacingOccurrences(of: "Sentinel", with: "Revised").utf8))
+            }
+        }
+    }
+}

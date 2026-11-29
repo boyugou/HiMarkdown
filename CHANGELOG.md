@@ -1,0 +1,340 @@
+# Changelog
+
+All notable changes to Hi Markdown are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims
+to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-11-29
+
+First notarized macOS disk image for Apple silicon and Intel Macs.
+
+### Editor responsiveness and input
+
+- Full-document restyling updates attributes without replacing unchanged source
+  characters, avoiding unnecessary text-edit notifications and layout work.
+- On iPhone and iPad, a redraw preserves Redo after undoing a list edit.
+  Moving the caret between distant paragraphs restyles the two affected regions.
+- On iPhone and iPad, ordinary typing and backspacing in long documents
+  reparse the affected paragraphs. Changing text size reuses the document parse.
+- Replacing a styled word with the same plain text on iPhone or iPad restores
+  the formatting specified by its Markdown markers.
+- Text size controls on iPhone and iPad preserve the chosen theme, fonts,
+  accessibility scaling, and remote-image preference. The menu reflects the
+  current size limits when opened.
+- Saving and reloading preserve the exact Unicode characters entered in prose
+  and table cells, including visually identical forms of accented letters.
+  On Mac, a change of this kind on disk also triggers the file conflict check.
+- Text storage keeps attribute fixing local to edits and forwards native
+  attribute queries directly, reducing the work per keystroke in long documents.
+- Local rendering and reparse planning reuse source-range indexes, reducing
+  repeated scans of earlier text when typing or moving the caret in long documents.
+- Return, Command-Return, Tab, and Shift-Tab leave active input-method
+  compositions to the system instead of continuing lists or indenting code
+  while text is being composed.
+- Undo and redo restore the exact selection after multi-selection cut and paste.
+- Source Code Mode is available directly in the window toolbar, with a selected
+  state while raw Markdown editing is active.
+- Backspace and forward delete preserve the markers of nonempty formatting,
+  including adjacent bold/italic spans and nested spans. Empty-pair deletion
+  consults the editor's parse cache only when the surrounding text looks paired.
+- On iOS, changing syntax settings invalidates cached nested formatting so
+  toolbar state and editing guards immediately follow the selected rules.
+- On iOS, table cell editing keeps the grid's font, text color, horizontal
+  padding, and column alignment. Dedicated Cancel and Done controls discard or
+  commit cell changes, with room for both controls above the screen edge.
+- On iOS and iPadOS, table cells wrap while editing, with native caret placement
+  and scrolling for long content. The editor fits above the keyboard, preserves
+  drafts through rotation, and matches the displayed font size and row shade.
+  Return, Tab, and Escape leave active input-method compositions to the system.
+- iOS structured edits notify the document once, avoiding duplicate save work.
+- On macOS, table cell text keeps the grid's horizontal inset and vertical
+  alignment when editing, including short text beside a wrapped cell. Headerless
+  cells keep the correct alternating row shade.
+- Table grids wrap ordinary words at word boundaries on macOS, iOS, and iPadOS.
+  Longer tokens still fold within the column, and the macOS cell editor uses
+  the same wrapping policy as the rendered grid.
+- Up and Down move within wrapped table cell text before moving between rows.
+  Cell navigation, Return, and Escape leave active input-method compositions
+  to the system.
+- On macOS, the reading column and rendered blocks account for space occupied
+  by always-visible scrollbars. Switching scrollbar styles updates the layout
+  without an edit. Pinch zoom preserves the original wrap width and margins,
+  including when a scrollbar appears during zoom or the window is resized.
+  The full magnified canvas remains reachable by panning, and content stays
+  under the zoom anchor.
+
+### Markdown syntax and rendering
+
+- Block elements: ATX and setext headings, blockquotes, ordered/unordered/task
+  lists with depth-aware bullet glyphs and nested indentation, fenced and
+  indented code blocks, thematic breaks, front matter, HTML comments, reference
+  definitions, Markdown pipe tables (with column alignment), alert callouts
+  (`> [!NOTE]` …), math blocks (`$$`, rendered natively for fraction/symbol/
+  script and matrix-family/`cases` bodies and via a bundled JavaScriptCore
+  MathJax build for everything else — `\sqrt`, alignment environments,
+  arbitrary LaTeX, including multi-line bodies), footnote definitions,
+  and the `[toc]` directive.
+- Inline elements: strong, emphasis, strong-emphasis, inline code,
+  strikethrough, highlight (`==`), links and images with optional titles
+  (inline and reference: `[x](url "t")`, `[id]: url "t"`), autolinks, bare
+  URLs, hard line breaks, backslash escapes, inline math (`$…$`, rendered with
+  native Unicode symbols and super/subscripts, and stacked/radical constructs
+  via the bundled MathJax renderer baselined to the text),
+  subscript/superscript, `<u>` underline, allow-listed paired inline HTML tags
+  (`<kbd>`, `<mark>`, `<sub>`, `<sup>`, `<ins>`, `<samp>`), ruby annotations
+  (`<ruby>漢<rt>かん</rt></ruby>`, with the reading drawn above the base text),
+  footnote references, wikilinks (`[[…]]`), hashtags, and emoji shortcodes
+  (`:smile:`).
+- Lists nest to any indentation depth; titles render as hover tooltips. HTML
+  export follows CommonMark loose/tight semantics per list element and keeps
+  indented continuation paragraphs inside their item — an unindented soft-
+  wrap of an item's first paragraph merges into the item text with a soft
+  break, not into a separate `<p>` block.
+- Emphasis/strong, strike, and highlight delimiters respect CommonMark
+  whitespace flanking — `2 * 3 * 4`, `a ~~ b ~~ c`, and `a == b == c` stay
+  literal — and a backslash-escaped delimiter inside emphasis (`*a\*b*`)
+  binds to the character it escapes, so the surrounding span covers the
+  whole run. Asymmetric mixed-marker nesting where the closing run covers
+  both delimiters (`**x *y***`, `*x **y***`) renders as nested HTML.
+- Adjacent bold and italic text (`**bold***italic*`) renders with separate,
+  correctly concealed markers. A delimiter-run parser handles punctuation,
+  Unicode whitespace, ambiguous runs, and nesting consistently; markers inside
+  inline code or math cannot consume surrounding emphasis. Combined triple
+  markers export as emphasis surrounding strong text. This resolves 44
+  previously tracked CommonMark examples.
+- HTML export correctness: a blank line inside a blockquote opens a new
+  paragraph (CommonMark example 207); indented code blocks keep blank
+  lines together (example 109); `---\n\n---` renders as two horizontal
+  rules instead of being mis-detected as empty YAML frontmatter; fenced
+  code uses only the first token of the info string as the language tag;
+  alert callouts render embedded tables, lists, math, fenced code,
+  thematic breaks, and nested blockquotes as their proper containers; and
+  unreferenced footnote definitions are dropped instead of producing a
+  stray footnotes section.
+- Raw HTML blocks opened by an allow-listed block-level tag (`<details>`,
+  `<div>`, `<table>`, …) render as source in the editor and pass through
+  verbatim on HTML export; executable/interactive tags stay escaped.
+- Source fidelity: the text storage always equals the original `.md` source.
+  Rendering hides, dims, or reveals markup via attributes and attachments and
+  never substitutes the underlying characters.
+- Syntax highlighting for fenced code blocks (Swift, Python, JavaScript /
+  TypeScript, Go, C/C++, Java, Kotlin, C#, PHP, Rust, SQL, Ruby, YAML,
+  TOML, JSON, Bash, Markdown, HTML, CSS), plus common language aliases (`py3`,
+  `node`/`mjs`/`cjs`, `json5`/`jsonc`, `ksh`/`console`/`shell-session`,
+  `htm`/`xhtml`, `kt`/`kts`, `cs`/`c#`, `rb`/`gemfile`/`rake`, …) resolving
+  case-insensitively to their canonical highlighter.
+- Headerless Markdown pipe tables: a delimiter row (`|---|---|---|`) directly followed by
+  data rows renders as a table with an empty header band — a lenient extension
+  over CommonMark, common in generated Markdown. Works in both the editor grid and
+  HTML export.
+- Optional LaTeX-style math delimiters `\(…\)` (inline) and `\[…\]` (display)
+  in addition to `$`/`$$`, behind a Settings → Markdown toggle. Off by default
+  because `\[…\]` collides with the common pattern of escaping a literal
+  bracket (`\[draft\]`); on for users pasting from chat assistants or learning
+  platforms.
+- Each code block draws one rounded panel sized to itself: an empty `` ``` ``
+  pair paints nothing while inactive (no stray thin pill), two back-to-back
+  blocks stay two panels instead of fusing into one tall box, and adjacent
+  panels meet flush rather than overlapping.
+- A `` ```mermaid `` fenced block renders its diagram inline in the editor: the
+  diagram is drawn by a bundled Mermaid build in an offscreen WebView (no
+  network) and shown in place of the source while the cursor is outside the
+  block; moving the cursor in reveals the editable Mermaid source.
+- Base64 `data:` image URLs (`![alt](data:image/png;base64,…)`) render as
+  inline image previews; the embedded source collapses under the image rather
+  than spilling tens of kilobytes of text into the document.
+
+### Editing
+
+- Formatting commands (bold, italic, code, strikethrough, link, image,
+  blockquote, headings, lists, code block, thematic break, hard line break,
+  indent/outdent, task toggle) with paired typing and deletion.
+- Alert/callout toggles (Paragraph > Alert): Note, Tip, Important, Warning,
+  Caution wrap the selected lines into a `> [!KIND]` callout, remove it when
+  the active kind is invoked again, or switch the kind in place.
+- Heading shortcuts ⌘0–⌘6 and ⌘=/⌘- promote/demote; clear formatting (⌘\\).
+- Table editing: Tab/Shift+Tab cell navigation, Cmd+Enter new row, insert/delete
+  row and column (also via a right-click context menu), column alignment
+  (left/center/right/clear), Format Table to align source-pipe widths while
+  preserving alignment markers, and Sort Column Ascending/Descending with
+  numeric vs lexicographic comparison chosen automatically.
+- Outline sidebar: Move Section Up / Move Section Down on a heading's row
+  context menu, carrying the whole subtree as one source-string edit while
+  refusing to cross a parent boundary.
+- Inline insertions: Inline Math (⌃⌘M) and Math Block (⌘⌥M), Highlight
+  (⇧⌘H, `==…==`), Wikilink wrap, and Toggle Comment (⌘⌥/) that wraps the
+  selection in `<!-- … -->` for hiding draft passages. All toggle off when
+  invoked on already-wrapped text.
+- Heading navigation: Previous Heading (⌃⌘↑) and Next Heading (⌃⌘↓)
+  move the caret to the closest heading before / after the current
+  position, scrolling it into view.
+- Line operations: Sort Lines Ascending / Descending expand a partial
+  selection to whole lines and reorder with a case-insensitive localised
+  compare; already-sorted text is a no-op.
+- Smart paste of HTML clipboard payloads: web content arrives as Markdown
+  instead of flat plain text — headings, emphasis/strong/strike, inline and
+  fenced code (with language class), links and images with titles, ordered
+  / unordered nested lists, blockquotes, thematic breaks, pipe tables with
+  alignment, definition lists, sup/sub shorthand, allow-listed inline HTML
+  tags (`<kbd>`, `<u>`, `<ins>`, `<samp>`), `<cite>`/`<var>` as italic and
+  `<q>` as `"quoted"`, figure/details block separation, and entity
+  decoding. Emphasis encoded via inline CSS — `font-weight:bold`,
+  `font-style:italic`, `text-decoration:line-through` /`underline`, and
+  `background-color` (common word-processor and note-app highlight export) —
+  is recognised on both inline `<span>` elements and single-paragraph block
+  containers, so pasted rich-text content keeps its styling.
+  Inline punctuation and leading block markers in text content are escaped
+  so the result re-parses as a paragraph rather than misinterpreting prose
+  as Markdown structure. Inside a code block the HTML conversion is skipped
+  and the clipboard's plain text is pasted verbatim, so an HTML snippet
+  copied for use as literal code arrives unchanged.
+- List Return continues the item at its current nesting depth (incrementing
+  ordered numbers, resetting task checkboxes); Return on an empty item outdents
+  one level and exits at depth 0.
+- Copy/Paste as plain text; select line (⌘L) and word (⌘D).
+- Line-wise Cut/Copy: with no selection, ⌘C/⌘X act on the caret's whole line
+  (including its trailing newline; a synthesized newline for an unterminated
+  last line), the behavior of most code editors.
+- Tab/Shift+Tab inside a fenced code block indents and outdents the touched
+  line(s) by one unit (gated to code-block content; Tab keeps its default
+  behavior in prose). Shift+Tab also outdents Markdown list items and
+  blockquotes.
+- Move Line Up/Down (⌘⌥↑/⌘⌥↓) swaps the line block touched by the selection
+  with the line above/below, preserving CRLF and the document's
+  terminator-less last line.
+- Copy Code Block copies the content of the fenced code block at the caret
+  (without the ``` fences). Copy as HTML Code copies the rendered HTML
+  markup as literal plain text (for pasting into a code editor / CMS), distinct
+  from Copy as HTML which writes the formatted HTML pasteboard flavor for
+  rich-paste targets.
+- Every structured edit registers as its own named undo step (Bold, Italic,
+  Move Line Up/Down, Insert Row Above/Below, Indent, Cut, Paste, Toggle Task,
+  Insert Image, Move Section Up/Down, …) and never coalesces into adjacent
+  typing; typing-flow helpers (return-continues-list, paired-delimiter
+  auto-completion, hard line break) still coalesce naturally with typing.
+
+### Workspace and UX
+
+- Welcome view, outline sidebar with active-section highlighting, tabbed
+  Settings (General / Editor / Markdown / Themes / Appearance), focus mode
+  (F8), typewriter mode (F9), active-line highlight, source-code mode (⌘/),
+  reading-time and document-statistics, and Open Recent.
+- User-editable color themes with JSON import/export so themes can be hand-
+  or tool-authored. Each theme declares its appearance preference (System /
+  Light / Dark) — the whole window (chrome + canvas) re-skins to the chosen
+  side, so a fixed-background theme doesn't render near-black headings under
+  the wrong system appearance. Built-in themes (System, Sepia, Solstice Light,
+  Solstice Dark, High Contrast — black-on-white, every foreground clears
+  WCAG AAA) curated with documented palettes. Locked by `BuiltInThemeContrastTests`.
+- Match theme to system appearance option: assign separate Light and Dark
+  theme slots that auto-switch when macOS (or the manual Appearance Mode)
+  flips, driven by SwiftUI's `colorScheme`.
+- Editor magnification through the View menu (Zoom In / Out / Actual Size),
+  keyboard shortcuts, two-finger trackpad pinch, and Command + scroll-wheel
+  — all routes share one clamped font-size preference, so the level persists
+  and stays consistent across gestures.
+
+### Export
+
+- HTML, PDF (via WebKit), PNG, Word (.docx), Print, and RTF export.
+  HTML export renders math through MathJax and `mermaid` code blocks as
+  diagrams through Mermaid, injected only when the document uses them.
+- `@media print` rules for PDF/Print: a 0.75 in `@page` margin so content
+  isn't cut off at the paper edge, full page width (not the centered on-screen
+  column), forced paper-light colors (so a dark-mode session doesn't print a
+  dark background), `break-inside: avoid` on code blocks, tables, blockquotes,
+  images, math, and diagrams, and `break-after: avoid` on headings so they
+  aren't orphaned at the bottom of a page. PNG export (single screen-media
+  image) is unaffected.
+- Offline math in PDF/PNG: every math span and block is pre-rendered to
+  inline SVG via the bundled JavaScriptCore MathJax renderer (the same path
+  the editor uses) before the HTML reaches WebKit, so PDF/PNG of math
+  documents render correctly with no dependency on a CDN script. The CDN
+  script in `<head>` stays as a fallback.
+- Math/Mermaid completion-wait in PDF/PNG export: when the document
+  contains math or Mermaid, the exporter waits (up to 3 s) for
+  `window.__mathReady` / `__mermaidReady` set by the export head's completion
+  handlers, so the snapshot captures fully typeset output. Documents without
+  math or diagrams add zero delay; failures resolve the flag too so a network
+  problem times out promptly rather than hanging.
+- Native EPUB export: a valid EPUB 3 package assembled in-process, with no
+  external engine — the semantic HTML body normalized to well-formed XHTML,
+  a table of contents built from the document's headings, local images
+  bundled into the package, and math pre-rendered to inline SVG. Reachable
+  from macOS (`Export as EPUB…`) and iOS (`Share as EPUB`).
+
+### iOS / iPadOS app
+
+- My Files uses the native, localized Add control for its creation menu,
+  including its accessibility label.
+- A document-browser UIKit app (`Apps/iOS`) over the same engine: WYSIWYG
+  editing with the shared renderer (headings, emphasis, lists, checkboxes,
+  quotes, syntax-highlighted code, table grids, offline MathJax math and
+  Mermaid diagrams), structured typing through the shared EditorKit
+  calculators (Return continuations and the prose paragraph break, the
+  deletion chains, paired delimiters with closing-glide, code/math-gated
+  smart punctuation, ordered-list renumbering, per-line multi-line wraps),
+  and a parse memo plus a windowed selection-only apply pinned against
+  full renders by differential tests.
+- Touch interactions: tap to toggle task checkboxes (nearest-box hit with
+  finger slop), in-place table cell editing with hardware-keyboard
+  Tab/Shift-Tab traversal (Tab past the last cell appends a row), a
+  keyboard toolbar with undo/redo and formatting groups, and keyboard
+  avoidance with interactive dismiss.
+- Documents through `UIDocument` open-in-place (Files, iCloud Drive):
+  remote-sync reverts push the new source into the editor, conflicts
+  resolve keeping the current version, and save errors surface. Handoff
+  between devices; per-scene open routing; two documents side by side in
+  Split View on iPad.
+- The system find & replace panel; full hardware-keyboard shortcut set on
+  iPad (⌘B/I/K, ⌘E, ⌘⇧X, ⌘⌥U/O/T, ⌘', ⌘1–6, ⌘0).
+- Share as HTML or PDF, rendered offline through the shared
+  MarkdownExport emitters (math pre-rendered via JSCore MathJax; mermaid
+  substituted from the editor's rendered diagrams).
+- App icon, privacy manifest, and three test layers (unit, controller,
+  XCUITest end-to-end including grid cell editing by touch).
+
+### Reliability and packaging
+
+- File open/save/Save As, dirty state, external-change detection,
+  security-scoped bookmarks, file coordination, autosave with untitled-draft
+  recovery, and native error alerts.
+- App Store packaging audit: sandbox/file/bookmark entitlements, privacy
+  manifest with no tracking, full icon size set, and a documented submission
+  path (`docs/app-store-submission.md`).
+
+### Performance
+
+- Long-document parsing and rendering are linear in document size, scaling
+  from 1 MB to 10 MB. Baselines and methodology are tracked in
+  `docs/performance.md`. Interactive editing uses an incremental
+  reparse-window path so per-keystroke cost stays well within interactive
+  latency on large files.
+- Setext-heading detection, link-bracket scanning, and top-level export span
+  selection all run in linear or near-linear time rather than scanning
+  pairwise, so large documents with long lists, wide tables, unwrapped
+  prose, or heavy inline-link density stay responsive.
+- HTML→Markdown paste and HTML export recursion are both depth-capped, so
+  pathologically deep nested HTML (from a paste source or from `.md` input)
+  cannot overflow the render/export stack.
+
+### Security
+
+- HTML export sanitizes at the emit site. The exported document is rendered
+  in WebKit (for PNG / PDF / Print) and shared as a file, so:
+   - URL schemes in Markdown `[](…)` and `![](…)` are checked against an
+     allow-list — `javascript:`, `vbscript:`, and non-image `data:` are
+     clamped to `#`. Detection mirrors browser normalization — HTML entities
+     decoded (`&#106;avascript:`), tab/CR/LF stripped (URL spec rule),
+     leading C0/space dropped, scheme matched case-insensitively.
+     `data:image/*` is allowed.
+   - Raw HTML blocks retain their allow-listed structural tags (`<details>`,
+     `<div>`, `<table>`, …), but every event handler (`on*`) and `style`
+     attribute is stripped from their attributes, and every `href` / `src`
+     value is sanitized through the same URL clamp.
+- Wikilink / workspace path containment matches on path-component boundaries
+  (`/notes` does not contain `/notesX`), so a wikilink target resolving to a
+  sibling folder that merely shares the workspace directory's name prefix is
+  rejected rather than treated as inside the workspace.

@@ -1,0 +1,737 @@
+/* Menu bar — top-level and submenus */
+"Format" = "格式";
+"Paragraph" = "段落";
+"Theme" = "佈景主題";
+"Code Blocks" = "程式碼區塊";
+"Editor Mode" = "編輯器模式";
+"Export" = "輸出";
+"File Location" = "檔案位置";
+"Inline Style" = "行內樣式";
+"Insert" = "插入";
+"Lines" = "行";
+"Open Recent" = "打開最近項目";
+"Selection" = "選取範圍";
+"Spelling and Grammar" = "拼字與文法";
+"Substitutions" = "替代功能";
+"Table" = "表格";
+"Text Width" = "文字寬度";
+"Transformations" = "變換";
+"Writing" = "寫作";
+
+/* Documents & files */
+"New Document" = "新增文件";
+"New Tab" = "新增標籤頁";
+"Open…" = "打開…";
+"Close Document" = "關閉文件";
+"Reopen Closed File" = "重新打開已關閉的檔案";
+"Open Quickly…" = "快速打開…";
+"Open Folder…" = "打開檔案夾…";
+"Find in Folder…" = "在檔案夾中尋找…";
+"Save" = "儲存";
+"Save As…" = "另存為…";
+"Print…" = "列印…";
+"Reopen with Encoding…" = "以編碼重新打開…";
+"Revert to Saved" = "還原至已儲存版本";
+"Reveal in Finder" = "在 Finder 中顯示";
+"Share…" = "共享…";
+"Share the current Markdown file with other apps." = "與其他 App 共享目前的 Markdown 檔案。";
+"Acknowledgements" = "鳴謝";
+"Acknowledgements…" = "鳴謝…";
+"Acknowledgements are unavailable." = "鳴謝內容無法使用。";
+"No text selection." = "沒有選取文字。";
+"Code block" = "程式碼區塊";
+"%@ code block" = "%@ 程式碼區塊";
+"Mermaid diagram" = "Mermaid 圖表";
+"Math formula" = "數學公式";
+"Table, %1$d rows, %2$d columns" = "表格，%1$d 列，%2$d 欄";
+"Row %d" = "第 %d 列";
+"empty" = "空";
+"Copy File Path" = "拷貝檔案路徑";
+
+/* Export */
+"Export as HTML…" = "輸出為 HTML…";
+"Export as HTML (No Styles)…" = "輸出為 HTML（無樣式）…";
+"Export as PDF…" = "輸出為 PDF…";
+"Export as Image (.png)…" = "輸出為圖片（.png）…";
+"Export as RTF…" = "輸出為 RTF…";
+"Export as Word (.docx)…" = "輸出為 Word（.docx）…";
+"Export as EPUB…" = "導出為 EPUB…";
+"Export as EPUB" = "導出為 EPUB";
+"Export this document as an EPUB e-book." = "將此文檔導出為 EPUB 電子書。";
+"Export as HTML" = "輸出為 HTML";
+"Export as HTML (No Styles)" = "輸出為 HTML（無樣式）";
+"Export as PDF" = "輸出為 PDF";
+"Export as RTF" = "輸出為 RTF";
+"Export as Word" = "輸出為 Word";
+"Export as Image" = "輸出為圖片";
+"Export this document as a standalone HTML file." = "將此文件輸出為獨立的 HTML 檔案。";
+"Export semantic HTML without the theme stylesheet." = "輸出不含佈景主題樣式表的語意 HTML。";
+"Export this document as a paginated PDF file." = "將此文件輸出為分頁的 PDF 檔案。";
+"Export this document as a rich text file." = "將此文件輸出為富文字檔案。";
+"Export this document as a Word (.docx) file." = "將此文件輸出為 Word（.docx）檔案。";
+"Export this document as a PNG image." = "將此文件輸出為 PNG 圖片。";
+
+/* Inline styles */
+"Bold" = "粗體";
+"Italic" = "斜體";
+"Underline" = "底線";
+"Strikethrough" = "刪除線";
+"Code" = "行內程式碼";
+"Highlight" = "標示";
+"Link" = "連結";
+"Image" = "圖片";
+"Image from File" = "從檔案插入圖片";
+"Footnote" = "註腳";
+"Inline Math" = "行內公式";
+"Wikilink" = "維基連結";
+"Hard Line Break" = "強制換行";
+"Open Link" = "打開連結";
+
+/* Paragraph / blocks */
+"Blockquote" = "引言";
+"Bulleted List" = "項目符號列表";
+"Numbered List" = "編號列表";
+"Task List" = "任務列表";
+"Code Block" = "程式碼區塊";
+"Math Block" = "公式區塊";
+"Thematic Break" = "分隔線";
+"Alert" = "提示框";
+"Note Callout" = "Note 提示框";
+"Tip Callout" = "Tip 提示框";
+"Important Callout" = "Important 提示框";
+"Warning Callout" = "Warning 提示框";
+"Caution Callout" = "Caution 提示框";
+"Increase Heading Level" = "提升標題層級";
+"Decrease Heading Level" = "降低標題層級";
+"Increase Indent" = "增加縮排";
+"Decrease Indent" = "減少縮排";
+"Toggle Comment" = "切換註解";
+"Clear Formatting" = "清除格式設定";
+
+/* Tables */
+"Insert Table" = "插入表格";
+"Format Table" = "格式化表格";
+"Insert Row Above" = "在上方插入列";
+"Insert Row Below" = "在下方插入列";
+"Insert Column Left" = "在左側插入欄";
+"Insert Column Right" = "在右側插入欄";
+"Delete Row" = "刪除列";
+"Delete Column" = "刪除欄";
+"Align Column Left" = "欄靠左對齊";
+"Align Column Center" = "欄置中對齊";
+"Align Column Right" = "欄靠右對齊";
+"Clear Column Alignment" = "清除欄對齊";
+"Sort Column Ascending" = "欄遞增排序";
+"Sort Column Descending" = "欄遞減排序";
+
+/* Lines */
+"Move Line Up" = "上移行";
+"Move Line Down" = "下移行";
+"Duplicate Line" = "重製行";
+"Delete Line" = "刪除行";
+"Sort Lines Ascending" = "行遞增排序";
+"Sort Lines Descending" = "行遞減排序";
+
+/* Selection */
+"Select Word" = "選取單字";
+"Select Line" = "選取行";
+"Select Paragraph" = "選取段落";
+
+/* Transformations */
+"Make Upper Case" = "改為大寫";
+"Make Lower Case" = "改為小寫";
+"Capitalize" = "字首大寫";
+
+/* Find & replace */
+"Find…" = "尋找…";
+"Find Next" = "尋找下一個";
+"Find Previous" = "尋找上一個";
+"Replace…" = "取代…";
+"Replace" = "取代";
+"Replace All" = "全部取代";
+"Replace and Find" = "取代並尋找";
+"Replace All in Selection" = "在選取範圍內全部取代";
+"Select All Matches" = "選取所有符合項目";
+"Select All Matches in Selection" = "在選取範圍內選取所有符合項目";
+"Use Selection for Find" = "用選取範圍尋找";
+"Jump to Selection" = "跳至選取範圍";
+"Go to Line…" = "前往行…";
+
+/* Clipboard */
+"Copy as HTML" = "拷貝為 HTML";
+"Copy as HTML Code" = "拷貝為 HTML 程式碼";
+"Copy as Plain Text" = "拷貝為純文字";
+"Copy Code Block" = "拷貝程式碼區塊";
+"Paste as Plain Text" = "貼上為純文字";
+
+/* View / modes & toggles */
+"Source Code Mode" = "原始碼模式";
+"Focus Mode" = "專注模式";
+"Typewriter Mode" = "打字機模式";
+"Highlight Active Line" = "標示作用中行";
+"Show Outline" = "顯示大綱";
+"Show Status Bar" = "顯示狀態列";
+"Center Text Column" = "置中文字欄";
+"Narrow Text Column" = "縮窄文字欄";
+"Widen Text Column" = "加寬文字欄";
+"Reset Text Column Width" = "重設文字欄寬度";
+"Show Code Block Line Numbers" = "顯示程式碼區塊行號";
+"Wrap Code Block Lines" = "程式碼區塊自動換行";
+"Show Document Statistics" = "顯示文件統計";
+"Smart Punctuation" = "智慧型標點";
+"Next Heading" = "下一個標題";
+"Previous Heading" = "上一個標題";
+
+/* Zoom */
+"Zoom In" = "放大";
+"Zoom Out" = "縮小";
+"Actual Size" = "實際大小";
+
+/* Spelling */
+"Show Spelling and Grammar" = "顯示拼字與文法";
+"Check Document Now" = "立即檢查文件";
+"Check Spelling While Typing" = "輸入時檢查拼字";
+"Check Grammar With Spelling" = "檢查文法與拼字";
+"Correct Spelling Automatically" = "自動更正拼字";
+
+/* Substitutions */
+"Show Substitutions" = "顯示替代功能";
+"Smart Copy/Paste" = "智慧型拷貝／貼上";
+"Smart Quotes" = "智慧型引號";
+"Smart Dashes" = "智慧型破折號";
+"Smart Links" = "智慧型連結";
+"Text Replacement" = "文字取代";
+
+/* Theme names */
+"Daylight" = "淺色";
+"Midnight" = "深色";
+"System" = "系統";
+"Sepia" = "護眼紙";
+"Solstice Light" = "Solstice 淺色";
+"Solstice Dark" = "Solstice 深色";
+"High Contrast" = "高對比";
+"Match System Appearance" = "符合系統外觀";
+
+/* Settings — section/tab titles */
+"General" = "一般";
+"Editor" = "編輯器";
+"Appearance" = "外觀";
+"Markdown" = "Markdown";
+"Themes" = "佈景主題";
+"Layout" = "佈局";
+"Typography" = "字體排印";
+"Mode" = "模式";
+"Documents" = "文件";
+"System Integration" = "系統整合";
+"Optional Syntax" = "選用語法";
+"Custom Export CSS" = "自訂輸出 CSS";
+
+/* Settings — controls */
+"Font" = "字體";
+"Code Font" = "程式碼字體";
+"System Default" = "系統預設";
+"System Monospace" = "系統等寬字體";
+"Center editor column" = "置中編輯器欄";
+"Show outline sidebar" = "顯示大綱側邊欄";
+"Show line numbers" = "顯示行號";
+"Wrap long lines" = "自動換行";
+"Tab width" = "定位點寬度";
+"%d spaces" = "%d 個空格";
+"Highlight active line" = "標示作用中行";
+"Focus mode by default" = "預設使用專注模式";
+"Typewriter mode by default" = "預設使用打字機模式";
+"Open documents in source mode" = "以原始碼模式打開文件";
+"Restore last open document on launch" = "啟動時回復上次打開的文件";
+"Image folder name" = "圖片檔案夾名稱";
+"Save untitled documents automatically" = "自動儲存未命名文件";
+"Match theme to system appearance" = "佈景主題符合系統外觀";
+"Follow System" = "跟隨系統";
+"Light" = "淺色";
+"Dark" = "深色";
+"Selected theme" = "所選佈景主題";
+"Use Theme" = "使用佈景主題";
+"Duplicate" = "複製";
+"Duplicate to Customize" = "複製以自訂";
+"Delete Theme" = "刪除佈景主題";
+"Import Theme… (.json)" = "輸入佈景主題…（.json）";
+"Import theme" = "輸入佈景主題";
+"Reset to Defaults" = "回復為預設值";
+"Reset" = "重設";
+"Cancel" = "取消";
+"Export…" = "輸出…";
+
+/* Markdown optional syntax */
+"Highlight (==text==)" = "標示（==文字==）";
+"Inline math ($...$)" = "行內公式（$...$）";
+"Subscript (~text~)" = "下標（~文字~）";
+"Superscript (^text^)" = "上標（^文字^）";
+"Footnotes ([^id])" = "註腳（[^id]）";
+"Detect bare URLs and emails" = "自動偵測裸露的網址與電子郵件";
+"LaTeX math delimiters (\\(…\\), \\[…\\])" = "LaTeX 公式分隔符號（\\(…\\)、\\[…\\]）";
+"Treats \\(…\\) as inline and \\[…\\] as display math. Off by default because \\[…\\] also escapes a literal bracket." = "將 \\(…\\) 視為行內公式，將 \\[…\\] 視為展示公式。預設關閉，因為 \\[…\\] 也可用於轉義字面方括號。";
+
+/* Folder browser sort */
+"Sort By" = "排序方式";
+"Name" = "名稱";
+"Name (Z→A)" = "名稱（Z→A）";
+"Date Modified (Newest)" = "修改日期（最新）";
+"Date Modified (Oldest)" = "修改日期（最舊）";
+"Tree" = "樹狀";
+"Flat List" = "平面列表";
+"Copy Image Path" = "拷貝圖片路徑";
+"Copy Image Address" = "拷貝圖片位址";
+"Reveal Image in Finder" = "在 Finder 中顯示圖片";
+"Recent Folders" = "最近使用的檔案夾";
+"Pin Folder" = "釘選檔案夾";
+"Unpin Folder" = "取消釘選檔案夾";
+
+/* Welcome */
+"Native macOS Markdown writing" = "原生 macOS Markdown 寫作";
+"Recent" = "最近項目";
+"Hi Markdown" = "Hi Markdown";
+
+/* Longer help text */
+"Uses the system accent from System Settings" = "使用「系統設定」中的強調色彩";
+"Built-in themes are read-only. Duplicate this theme to create an editable copy." = "內建佈景主題為唯讀。複製此佈景主題以建立可編輯的副本。";
+"Appended after the default stylesheet of HTML, PDF, PNG, and printed output, so your rules win. Does not affect the live editor." = "附加在 HTML、PDF、PNG 與列印輸出的預設樣式表之後，因此你的規則優先。不影響即時編輯器。";
+"Light/Dark re-skin the whole window to match this theme and let unset colors resolve correctly. Choose the side your background was designed for." = "「淺色／深色」會重新為整個視窗著色以符合此佈景主題，並讓未設定的色彩正確解析。請選擇你的背景所設計的一側。";
+"Used instead of the single selected theme above. Unset slots fall back to the built-in light and dark themes." = "用於取代上方選擇的單一主題。未設定的插槽會回退至內建的淺色和深色主題。";
+
+/* Settings — labeled fields */
+"Font Size" = "字級";
+"Line Height" = "行高";
+"Accent Color" = "強調色彩";
+"Behavior" = "行為";
+"Editor Width" = "編輯器寬度";
+
+/* Alerts — buttons & non-interpolated messages */
+"OK" = "好";
+"Go" = "前往";
+"Move to Trash" = "移到垃圾桶";
+"Rename" = "重新命名";
+"Reopen" = "重新打開";
+"Could not export theme" = "無法輸出佈景主題";
+"Could not import theme" = "無法輸入佈景主題";
+"Could not save theme" = "無法儲存佈景主題";
+"The saved themes could not be read, so this change was not applied (to avoid overwriting your other themes). Export any themes you want to keep, then reset the theme store." = "無法讀取已儲存的佈景主題，因此未套用此變更（以免覆寫你的其他佈景主題）。請先輸出想要保留的佈景主題，然後重設佈景主題儲存區。";
+"Go to Line" = "前往行";
+"Reopen with Encoding" = "以編碼重新打開";
+"Save the document first" = "請先儲存文件";
+"Could not decode the file" = "無法解碼檔案";
+"Could not read the file" = "無法讀取檔案";
+"Choose the text encoding to re-read this file's bytes." = "選擇用於重新讀取此檔案位元組的文字編碼。";
+
+/* Alerts — interpolated & prompts */
+"Enter a new name for “%@”." = "為「%@」輸入新名稱。";
+"Move “%@” to the Trash?" = "要將「%@」移到垃圾桶嗎？";
+"You can restore it from the Trash." = "你可以從垃圾桶將其回復。";
+"Could not %@ “%@”." = "無法%@「%@」。";
+"“%@” is not a valid theme file (expected JSON with a name and colors). %@" = "「%@」不是有效的佈景主題檔案（應為包含名稱與色彩的 JSON）。%@";
+"Reopen with Encoding re-reads the file on disk, so the document must be saved to a file before it can be reopened in another encoding." = "「以編碼重新打開」會重新讀取磁碟上的檔案，因此必須先將文件儲存為檔案，才能以另一種編碼重新打開。";
+"The file's bytes are not valid %@. Try a different encoding." = "此檔案的位元組不是有效的 %@。請嘗試其他編碼。";
+"Enter a line number. Current line: %d." = "輸入行號。目前行：%d。";
+"Discard" = "放棄";
+"Discard Changes" = "放棄更動";
+"Revert" = "還原";
+"Save changes to %@ before closing?" = "關閉前要儲存對「%@」的更動嗎？";
+"This untitled document is only protected by local autosave. Choose Save to keep it as a Markdown file, or discard it to remove the draft." = "此未命名文件僅受本機自動儲存保護。選擇「儲存」可將其保留為 Markdown 檔案，或放棄以移除草稿。";
+"If you don't save, your changes to %@ will be permanently discarded." = "如果不儲存，你對「%@」所做的更動將永久放棄。";
+"If you don't save, your changes will be permanently discarded." = "如果不儲存，你的更動將永久放棄。";
+"Discard local state for %@?" = "要放棄「%@」的本機狀態嗎？";
+"The original file was deleted on disk. Hi Markdown will discard this local document state and return to a new untitled document." = "磁碟上的原始檔案已刪除。Hi Markdown 將放棄此本機文件狀態並返回新的未命名文件。";
+"Revert %@ to the last saved version?" = "要將「%@」還原至上次儲存的版本嗎？";
+"Hi Markdown will discard your current edits and reload %@ from disk." = "Hi Markdown 將放棄你目前的編輯並從磁碟重新載入「%@」。";
+"Your current unsaved changes will be discarded." = "你目前未儲存的更動將被放棄。";
+
+/* Status bar & toolbar — save state, counts, locations */
+"Edited" = "已編輯";
+"Saved" = "已儲存";
+"edited" = "已編輯";
+"saved" = "已儲存";
+"word" = "字";
+"words" = "字";
+"character" = "字元";
+"characters" = "字元";
+"Unsaved" = "未儲存";
+"Not saved yet" = "尚未儲存";
+"not saved yet" = "尚未儲存";
+"Autosaved locally" = "已於本機自動儲存";
+"autosaved locally" = "已於本機自動儲存";
+"stored at %@" = "儲存於 %@";
+"This untitled document is being protected by local autosave until you choose Save." = "在你選擇「儲存」之前，此未命名文件由本機自動儲存保護。";
+
+/* Toolbar — external (on-disk) change warnings */
+"Reload the version currently on disk." = "重新載入磁碟上目前的版本。";
+"Revert to the disk version" = "還原至磁碟版本";
+"Changed on disk" = "磁碟上已變更";
+"changed on disk" = "磁碟上已變更";
+"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "此檔案在磁碟上已變更。使用「另存為」可保留本機編輯，或使用「還原至已儲存版本」以重新載入磁碟版本。";
+"Deleted on disk" = "磁碟上已刪除";
+"deleted on disk" = "磁碟上已刪除";
+"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "此檔案在磁碟上已刪除。使用「另存為」可將此文件儲存到新的 Markdown 檔案，或使用「還原至已儲存版本」以放棄本機文件狀態。";
+"Discard the local document state for the deleted file." = "放棄已刪除檔案的本機文件狀態。";
+"Discard local state for the deleted file" = "放棄已刪除檔案的本機狀態";
+
+/* Undo/redo action names (shown as “Undo X” / “Redo X” in the Edit menu) */
+"Cut" = "剪下";
+"Paste" = "貼上";
+"Paste Link" = "貼上連結";
+"Insert Image" = "插入圖片";
+"Insert Images" = "插入圖片";
+"Insert Row" = "插入列";
+"Toggle Task" = "切換任務";
+"Sort Ascending" = "遞增排序";
+"Sort Descending" = "遞減排序";
+"Indent" = "增加縮排";
+"Outdent" = "減少縮排";
+"Move Section Up" = "上移章節";
+"Move Section Down" = "下移章節";
+"Show Section Numbers" = "顯示章節編號";
+"Move Row Up" = "上移列";
+"Move Row Down" = "下移列";
+"Move Column Left" = "左移欄";
+"Move Column Right" = "右移欄";
+"Heading 1" = "標題 1";
+"Heading 2" = "標題 2";
+"Heading 3" = "標題 3";
+"Heading 4" = "標題 4";
+"Heading 5" = "標題 5";
+"Heading 6" = "標題 6";
+
+/* Welcome buttons + shortcut hint */
+"Open File…" = "打開檔案…";
+"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N 新增 · ⌘O 打開檔案 · ⌘⇧O 打開檔案夾 · ⌘⇧P 快速打開";
+
+/* Theme editor: name field, color-token labels, and import/export panels */
+"Theme name" = "佈景主題名稱";
+"Background" = "背景";
+"Text" = "內文";
+"Headings" = "標題";
+"Secondary text" = "次要文字";
+"Accent" = "強調色彩";
+"Links" = "連結";
+"Code background" = "程式碼背景";
+"Code text" = "程式碼文字";
+"Code · keyword" = "程式碼 · 關鍵字";
+"Code · string" = "程式碼 · 字串";
+"Code · number" = "程式碼 · 數字";
+"Code · comment" = "程式碼 · 註解";
+"Code · type" = "程式碼 · 類型";
+"Code · attribute" = "程式碼 · 屬性";
+"Export Theme" = "輸出佈景主題";
+"Import Theme" = "輸入佈景主題";
+
+/* Open Recent menu */
+"Clear Menu" = "清除選單";
+"No Recent Documents" = "沒有最近的文件";
+
+/* Recent document row */
+"Open recent document %@ from %@" = "打開最近的文件 %@（來自 %@）";
+"Open %@" = "打開 %@";
+
+/* Quick Open palette */
+"Open Quickly" = "快速打開";
+"No files in this folder." = "此檔案夾中沒有檔案。";
+"No matches." = "沒有符合項目。";
+"Case Sensitive" = "區分大小寫";
+"Whole Word" = "全字匹配";
+"Regular Expression" = "正規表達式";
+"Invalid regular expression." = "正規表達式無效。";
+
+/* Find in Folder palette */
+"Find in Folder" = "在檔案夾中尋找";
+"Type a query and press Return to search the folder's files." = "輸入查詢內容並按 Return 鍵以搜尋檔案夾中的檔案。";
+"%d match" = "%d 個符合項目";
+"%d matches" = "%d 個符合項目";
+"%d file" = "%d 個檔案";
+"%d files" = "%d 個檔案";
+"%@ in %@" = "%@，共 %@";
+
+/* Open Files sidebar */
+"Open Files" = "打開的檔案";
+"New Markdown Document" = "新增 Markdown 文件";
+"New document" = "新增文件";
+"Unsaved changes" = "未儲存的更動";
+"Close tab" = "關閉標籤頁";
+"Close %@" = "關閉「%@」";
+"Close Tab" = "關閉標籤頁";
+"Draft" = "草稿";
+
+/* Outline sidebar */
+"Filter headings" = "篩選標題";
+"Clear filter" = "清除篩選條件";
+"No matching headings" = "沒有符合的標題";
+"Outline" = "大綱";
+"Heading level %d: %@" = "標題層級 %d：%@";
+"No headings yet" = "尚無標題";
+"(untitled heading)" = "（無標題的標題）";
+
+/* Workspace folder browser */
+"No Markdown files in this folder." = "此檔案夾中沒有 Markdown 檔案。";
+"Folder" = "檔案夾";
+"Open folder" = "打開檔案夾";
+"New Markdown File" = "新增 Markdown 檔案";
+"New Folder" = "新增檔案夾";
+"Close Folder" = "關閉檔案夾";
+"Folder options" = "檔案夾選項";
+"Open" = "打開";
+"Rename…" = "重新命名…";
+"Copy Path" = "拷貝路徑";
+
+/* Document statistics */
+"Statistics" = "統計";
+"Words" = "字數";
+"Characters" = "字元數";
+"Characters with spaces" = "字元數（含空格）";
+"Sentences" = "句數";
+"Paragraphs" = "段落數";
+"Reading time" = "閱讀時間";
+
+/* Editor toolbar — outline toggle & selection count */
+"Hide outline" = "隱藏大綱";
+"Show outline" = "顯示大綱";
+"Word and character count of the current selection" = "目前選取範圍的字數與字元數";
+"Keep your local edits by saving this document to a new file." = "將此文件儲存到新檔案以保留你的本機編輯。";
+"Save local edits as a new file" = "將本機編輯儲存為新檔案";
+"%d word" = "%d 個字";
+"%d words" = "%d 個字";
+"%d char" = "%d 個字元";
+"%d chars" = "%d 個字元";
+"%@ · %@ selected" = "已選取 %@ · %@";
+
+/* Settings — reset confirmations */
+"Reset General settings to their defaults?" = "要將「一般」設定回復為預設值嗎？";
+"Reset Editor settings to their defaults?" = "要將「編輯器」設定回復為預設值嗎？";
+"Reset Markdown settings to their defaults?" = "要將「Markdown」設定回復為預設值嗎？";
+"Disabling an extension stops it from being parsed in newly opened documents." = "停用某項擴充功能後，將不再於新打開的文件中解析它。";
+"Reset Appearance settings to their defaults?" = "要將「外觀」設定回復為預設值嗎？";
+
+/* Code block theme */
+"Auto" = "自動";
+
+/* Alerts — error titles */
+"Document Error" = "文件錯誤";
+"Crash Recovery Error" = "當機回復錯誤";
+
+/* Export errors */
+"Could not export %@" = "無法輸出 %@";
+"Hi Markdown could not write %@: %@" = "Hi Markdown 無法寫入 %@：%@";
+"Could not print" = "無法列印";
+"Hi Markdown could not print the document." = "Hi Markdown 無法列印該文件。";
+
+/* Menu help and accessibility */
+"Create a new Markdown document." = "建立新的 Markdown 文件。";
+"Open a new untitled Markdown document tab." = "打開新的未命名 Markdown 文件標籤頁。";
+"Open an existing Markdown file." = "打開現有的 Markdown 檔案。";
+"Close the active Markdown document tab." = "關閉作用中的 Markdown 文件標籤頁。";
+"Reopen the most recently closed Markdown file tab." = "重新打開最近關閉的 Markdown 檔案標籤頁。";
+"Browse a folder's Markdown files in the sidebar." = "在側邊欄中瀏覽檔案夾中的 Markdown 檔案。";
+"Fuzzy-find a file in the open workspace folder." = "在已打開的工作區檔案夾中模糊尋找檔案。";
+"Search the contents of files in the open workspace folder." = "搜尋已打開的工作區檔案夾中檔案的內容。";
+"Save the current Markdown file." = "儲存目前的 Markdown 檔案。";
+"Save this document to a new Markdown file." = "將此文件另存為新的 Markdown 檔案。";
+"Discard local edits and restore the last saved document state." = "放棄本機編輯並回復至上次儲存的文件狀態。";
+"Re-read the current file's bytes using a chosen text encoding." = "使用所選的文字編碼重新讀取目前檔案。";
+"Print the current rendered Markdown document." = "列印目前算繪後的 Markdown 文件。";
+"Show word, character, and reading-time statistics." = "顯示字數、字元數與閱讀時間統計。";
+"Move the insertion point to a specific source line." = "將插入點移至指定的原始碼行。";
+"Scroll the editor to the current selection." = "將編輯器捲動至目前選取範圍。";
+"Increase the editor font size." = "增大編輯器字級。";
+"Decrease the editor font size." = "減小編輯器字級。";
+"Reset the editor font size." = "重設編輯器字級。";
+"Reduce the writing column width." = "縮窄寫作欄寬度。";
+"Increase the writing column width." = "加寬寫作欄寬度。";
+"Restore the default writing column width." = "回復預設的寫作欄寬度。";
+"Copy the selected Markdown as plain text." = "將所選的 Markdown 拷貝為純文字。";
+"Copy the selected Markdown as rendered HTML." = "將所選的 Markdown 拷貝為算繪後的 HTML。";
+"Copy the selection's rendered HTML markup as plain text, for pasting into a code editor or CMS." = "將選取範圍算繪後的 HTML 標記以純文字拷貝，便於貼到程式碼編輯器或 CMS。";
+"Copy the content of the fenced code block at the caret, excluding the ``` fences." = "拷貝插入點所在圍欄程式碼區塊的內容，不含 ``` 圍欄。";
+"Paste clipboard text without formatting." = "以無格式貼上剪貼板文字。";
+"Copy the current Markdown file's full path." = "拷貝目前 Markdown 檔案的完整路徑。";
+"Show the current Markdown file in Finder." = "在 Finder 中顯示目前的 Markdown 檔案。";
+"Select the current source line." = "選取目前的原始碼行。";
+"Select the word at the insertion point." = "選取插入點處的單字。";
+"Select the current paragraph." = "選取目前的段落。";
+"Duplicate every line touched by the current selection." = "重製目前選取範圍觸及的每一行。";
+"Delete every line touched by the current selection." = "刪除目前選取範圍觸及的每一行。";
+"Move the selected line block up." = "將所選的行區塊上移。";
+"Move the selected line block down." = "將所選的行區塊下移。";
+"Sort every line touched by the selection in case-insensitive alphabetical order." = "依不分大小寫的字母順序排序選取範圍觸及的每一行。";
+"Sort every line touched by the selection in reverse case-insensitive alphabetical order." = "依不分大小寫的反向字母順序排序選取範圍觸及的每一行。";
+"Move the caret to the closest heading before the current position." = "將插入點移至目前位置之前最近的標題。";
+"Move the caret to the closest heading after the current position." = "將插入點移至目前位置之後最近的標題。";
+"Convert the current block to a paragraph." = "將目前的區塊轉換為段落。";
+"Convert the current block to Heading 1." = "將目前的區塊轉換為標題 1。";
+"Convert the current block to Heading 2." = "將目前的區塊轉換為標題 2。";
+"Convert the current block to Heading 3." = "將目前的區塊轉換為標題 3。";
+"Convert the current block to Heading 4." = "將目前的區塊轉換為標題 4。";
+"Convert the current block to Heading 5." = "將目前的區塊轉換為標題 5。";
+"Convert the current block to Heading 6." = "將目前的區塊轉換為標題 6。";
+"Promote the current heading by one level." = "將目前的標題提升一個層級。";
+"Demote the current heading by one level." = "將目前的標題降低一個層級。";
+"Insert a Markdown table scaffold." = "插入 Markdown 表格範本。";
+"Apply inline code formatting." = "套用行內程式碼格式。";
+"Wrap the current block in a fenced code block." = "以圍欄程式碼區塊包覆目前的區塊。";
+"Insert a Markdown thematic break." = "插入 Markdown 分隔線。";
+"Insert a Markdown hard line break." = "插入 Markdown 強制換行。";
+"Insert a footnote reference and definition." = "插入註腳參照與定義。";
+"Toggle blockquote formatting." = "切換引言格式。";
+"Toggle bulleted list formatting." = "切換項目符號列表格式。";
+"Toggle numbered list formatting." = "切換編號列表格式。";
+"Toggle task list formatting." = "切換任務列表格式。";
+"Indent the current list or blockquote level." = "增加目前列表或引言層級的縮排。";
+"Outdent the current list or blockquote level." = "減少目前列表或引言層級的縮排。";
+"Wrap the selection as a Markdown link." = "將選取範圍包覆為 Markdown 連結。";
+"Insert Markdown image syntax." = "插入 Markdown 圖片語法。";
+"Choose an image file and insert a Markdown image reference." = "選擇圖片檔案並插入 Markdown 圖片參照。";
+"Apply bold Markdown formatting." = "套用 Markdown 粗體格式。";
+"Apply italic Markdown formatting." = "套用 Markdown 斜體格式。";
+"Wrap the selection in `<u>…</u>` underline tags." = "以 `<u>…</u>` 底線標籤包覆選取範圍。";
+"Apply strikethrough Markdown formatting." = "套用 Markdown 刪除線格式。";
+"Wrap the selection in `==…==` highlight markers." = "以 `==…==` 標示標記包覆選取範圍。";
+"Remove inline Markdown formatting from the selection." = "移除選取範圍的行內 Markdown 格式。";
+"Open the native find bar." = "打開原生尋找列。";
+"Move to the next find match." = "移至下一個尋找符合項目。";
+"Move to the previous find match." = "移至上一個尋找符合項目。";
+"Use the selected text as the find query." = "使用所選文字作為尋找查詢內容。";
+"Open the native replace interface." = "打開原生取代介面。";
+"Replace the current find match." = "取代目前的尋找符合項目。";
+"Replace the current match and move to the next one." = "取代目前的符合項目並移至下一個。";
+"Replace all find matches." = "取代所有尋找符合項目。";
+"Replace all find matches inside the selection." = "取代選取範圍內所有尋找符合項目。";
+"Select every find match." = "選取所有尋找符合項目。";
+"Select every find match inside the selection." = "選取選取範圍內所有尋找符合項目。";
+"Open the native spelling and grammar panel." = "打開原生拼字與文法面板。";
+"Run spell checking on the current document." = "對目前的文件執行拼字檢查。";
+"Toggle continuous spell checking." = "切換連續拼字檢查。";
+"Toggle grammar checking during spell checks." = "切換拼字檢查時的文法檢查。";
+"Toggle automatic spelling correction." = "切換自動拼字更正。";
+"Open the native substitutions panel." = "打開原生替代功能面板。";
+"Toggle smart copy and paste." = "切換智慧型拷貝與貼上。";
+"Toggle smart quote substitution." = "切換智慧型引號替代。";
+"Toggle smart dash substitution." = "切換智慧型破折號替代。";
+"Toggle automatic link detection." = "切換自動連結偵測。";
+"Toggle system text replacement." = "切換系統文字取代。";
+"Convert selected text to uppercase." = "將所選文字轉換為大寫。";
+"Convert selected text to lowercase." = "將所選文字轉換為小寫。";
+"Capitalize selected text." = "將所選文字字首大寫。";
+"Toggle plain Markdown source editing." = "切換純 Markdown 原始碼編輯。";
+"Dim surrounding text and focus the active line." = "淡化周圍文字並聚焦作用中行。";
+"Keep the insertion point vertically centered while typing." = "輸入時讓插入點保持垂直置中。";
+"Toggle the active line highlight." = "切換作用中行標示。";
+"Toggle line numbers inside code blocks." = "切換程式碼區塊內的行號。";
+"Toggle wrapping for long code block lines." = "切換長程式碼行的換行。";
+"Show or hide the document outline sidebar." = "顯示或隱藏文件大綱側邊欄。";
+"Center the writing column in the editor window." = "在編輯器視窗中置中寫作欄。";
+"Show or hide the status bar (save state, word and character counts, reading time, and file path)." = "顯示或隱藏狀態列（儲存狀態、字數與字元數、閱讀時間，以及檔案路徑）。";
+"Type curly quotes and en dashes automatically (skipped in code)." = "自動輸入彎引號與短破折號（程式碼中略過）。";
+"Start writing in Markdown…" = "開始用 Markdown 寫作…";
+"Line number" = "行號";
+"Toggle an alert callout around the selected paragraphs." = "在所選段落周圍切換提示框。";
+"%@ changed on disk while you also have unsaved edits. Hi Markdown will not overwrite either version automatically. Use Save As to keep your local edits, or choose Revert to Saved if you want to discard them and reload the disk version." = "%@ 已在磁碟上變更，同時你還有未儲存的編輯。Hi Markdown 不會自動覆寫任一版本。使用「儲存為」保留本機編輯，或選擇「復原到已儲存」以放棄本機編輯並重新載入磁碟版本。";
+"%@ changed on disk since you opened it. Choose Revert to Saved to reload the disk version." = "%@ 在你開啟後已在磁碟上變更。選擇「復原到已儲存」以重新載入磁碟版本。";
+"%@ was deleted on disk while you also have unsaved edits. Hi Markdown will not recreate or overwrite that path automatically. Use Save As to keep your local edits in a new Markdown file, or choose Revert to Saved to discard them." = "%@ 已從磁碟刪除，同時你還有未儲存的編輯。Hi Markdown 不會自動重新建立或覆寫該路徑。使用「儲存為」將本機編輯保存到新的 Markdown 檔案，或選擇「復原到已儲存」以放棄它們。";
+"%@ was deleted on disk since you opened it. Hi Markdown will not recreate that path automatically. Choose Revert to Saved to close the missing disk version, or use Save As if you want to keep a new copy." = "%@ 在你開啟後已從磁碟刪除。Hi Markdown 不會自動重新建立該路徑。選擇「復原到已儲存」以關閉遺失的磁碟版本，或使用「儲存為」保留新副本。";
+
+/* Command help descriptions */
+"Export the current document as HTML." = "將目前文件匯出為 HTML。";
+"Export the semantic HTML body without the theme stylesheet." = "匯出不含主題樣式表的語意 HTML 內文。";
+"Export the current document as PDF." = "將目前文件匯出為 PDF。";
+"Export the current document as RTF." = "將目前文件匯出為 RTF。";
+"Export the current document as a Word (.docx) file." = "將目前文件匯出為 Word（.docx）檔案。";
+"Export the current document as a PNG image." = "將目前文件匯出為 PNG 圖片。";
+"Export the current document as an EPUB e-book." = "將當前文檔導出為 EPUB 電子書。";
+"Insert a Markdown table row above the current row." = "在目前列上方插入 Markdown 表格列。";
+"Insert a Markdown table row below the current row." = "在目前列下方插入 Markdown 表格列。";
+"Insert a Markdown table column to the left." = "在左側插入 Markdown 表格欄。";
+"Insert a Markdown table column to the right." = "在右側插入 Markdown 表格欄。";
+"Delete the current Markdown table row." = "刪除目前 Markdown 表格列。";
+"Delete the current Markdown table column." = "刪除目前 Markdown 表格欄。";
+"Swap the current Markdown table row with the one above it." = "將目前 Markdown 表格列與上方一列交換。";
+"Swap the current Markdown table row with the one below it." = "將目前 Markdown 表格列與下方一列交換。";
+"Swap the current Markdown table column with the one to its left." = "將目前 Markdown 表格欄與左側一欄交換。";
+"Swap the current Markdown table column with the one to its right." = "將目前 Markdown 表格欄與右側一欄交換。";
+"Left-align the current Markdown table column." = "將目前 Markdown 表格欄靠左對齊。";
+"Center-align the current Markdown table column." = "將目前 Markdown 表格欄置中對齊。";
+"Right-align the current Markdown table column." = "將目前 Markdown 表格欄靠右對齊。";
+"Remove alignment from the current Markdown table column." = "移除目前 Markdown 表格欄的對齊設定。";
+"Wrap the selection in `$…$` LaTeX inline math delimiters." = "用 `$…$` LaTeX 行內公式分隔符包住所選內容。";
+"Insert a `$$…$$` LaTeX display-math block around the selection." = "在所選內容周圍插入 `$$…$$` LaTeX 顯示公式區塊。";
+"Wrap the selection in `[[…]]` wikilink brackets." = "用 `[[…]]` Wiki 連結括號包住所選內容。";
+"Wrap the selection in an HTML comment to hide it without deleting." = "用 HTML 註解包住所選內容，在不刪除的情況下隱藏它。";
+"Reformat the current Markdown table so its columns and borders align." = "重新格式化目前 Markdown 表格，使欄位和邊框對齊。";
+"Sort the table's data rows by the current column, ascending." = "依目前欄位遞增排序表格資料列。";
+"Sort the table's data rows by the current column, descending." = "依目前欄位遞減排序表格資料列。";
+"There are no recent Markdown documents to open." = "沒有可打開的最近 Markdown 文件。";
+"Clear the recent document history." = "清除最近文件歷史記錄。";
+"Default Language" = "預設語言";
+"No Default" = "無預設值";
+"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "用於從工具列、內容選單或格式選單插入的程式碼區塊。";
+"Refresh Math Preview" = "重新整理公式預覽";
+"Refresh rendered math and diagram previews in the current document." = "重新整理目前文件中已算繪的公式與圖表預覽。";
+
+"Math source" = "公式原始碼";
+"Save All" = "全部儲存";
+"Save every open Markdown document." = "儲存每個開啟的 Markdown 文件。";
+
+"Export using the current theme" = "使用目前的佈景主題輸出";
+"HTML and PDF export use the editor's theme colors. Turn off for a neutral light page (e.g. for printing)." = "HTML 與 PDF 輸出會使用編輯器佈景主題的顏色。關閉後將輸出為中性的淺色頁面（例如用於列印）。";
+"Plain (no language)" = "純文字（無語言）";
+"Images" = "圖片";
+"When inserting an image" = "插入圖片時";
+"Copy to the assets folder" = "複製到 assets 資料夾";
+"Copy next to the document" = "複製到文件旁邊";
+"Reference the file in place" = "在原位置引用檔案";
+"Embed inline as base64" = "以 base64 內嵌";
+"Auto-pair brackets, quotes, and Markdown delimiters" = "自動配對括號、引號和 Markdown 標記";
+"Suggest emoji while typing :shortcodes" = "輸入 :shortcode 時建議表情符號";
+"Quit when the last window is closed" = "關閉最後一個視窗時結束";
+"Reveal exported file in Finder" = "在 Finder 中顯示匯出的檔案";
+"Zoom with pinch or ⌘-scroll" = "用雙指捏合或 ⌘ 捲動縮放";
+"Reveal heading and list markup on the focused line" = "在聚焦行上顯示標題和列表的標記";
+"Toggle Task Checkbox" = "切換任務核取方塊";
+"Check or uncheck the task item on the current line." = "勾選或取消勾選目前行的任務項目。";
+"Searching…" = "正在搜尋…";
+"Full Width" = "全寬";
+"Use full editor width" = "使用編輯器全寬";
+"Use the full editor width while keeping comfortable page margins." = "使用編輯器的完整寬度，同時保留舒適的頁面邊距。";
+"Default export folder" = "預設匯出資料夾";
+"Document folder" = "文件資料夾";
+"Ask every time" = "每次詢問";
+"Edit table cell" = "編輯表格儲存格";
+
+/* Default folder for new (untitled) files */
+"Default folder for new files" = "新增檔案的預設檔案夾";
+"New documents are first saved here. Leave it on Automatic to keep them in the app's managed location until you save them yourself." = "新增文件會先儲存在這裡。保持為「自動」，可讓它們留在 App 的託管位置，直到你自己儲存。";
+"Choose…" = "選擇…";
+"Use Default" = "使用預設";
+"Automatic" = "自動";
+"Choose a folder for new files" = "為新增檔案選擇檔案夾";
+"Choose" = "選擇";
+"Could not use that folder" = "無法使用該檔案夾";
+"Load remote images" = "載入遠端圖片";
+"Fetches images at http and https addresses so they display inline. Each fetch contacts the image's host, which can reveal your IP address and that you opened the document." = "擷取 http 與 https 位址的圖片以便內嵌顯示。每次擷取都會聯絡該圖片的主機，這可能暴露你的 IP 位址以及你開啟了此文件。";
+"Previous Tab" = "上一個標籤頁";
+"Next Tab" = "下一個標籤頁";
+"Activate the previous open document tab (wraps to the last)." = "啟用上一個打開的文件標籤頁（循環至最後一個）。";
+"Activate the next open document tab (wraps to the first)." = "啟用下一個打開的文件標籤頁（循環至第一個）。";
+"Open the Markdown link at the insertion point." = "打開插入點處的 Markdown 連結。";
+"Press Escape to close." = "按 Esc 鍵關閉。";
+"Prefer em dashes over en dashes" = "優先使用長破折號而非短破折號";
+
+"Could not create a file in “%@”." = "無法在「%@」中建立檔案。";
+"Could not create a folder in “%@”." = "無法在「%@」中建立資料夾。";
+"Could not rename “%@”." = "無法重新命名「%@」。";
+"Could not duplicate “%@”." = "無法複製「%@」。";
+"Could not move “%@” to the Trash." = "無法將「%@」移至垃圾桶。";
+"Toggle Task Completion" = "切換任務完成狀態";
+"Task checkbox" = "任務核取方塊";
+"Insert Link" = "插入連結";
+"Inline Code" = "行內程式碼";
+"Find" = "尋找";
+"Body Text" = "內文";
+"Heading %d" = "標題 %d";
+"Language" = "語言";
+"A file named “%@” already exists." = "名稱為「%@」的檔案已經存在。";
+"The name can’t be empty or contain a slash." = "名稱不能為空，也不能包含斜線。";
+"Click to rename" = "點按以重新命名";

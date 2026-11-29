@@ -1,0 +1,86 @@
+/* Hi Markdown iOS UI strings. Generated alongside the macOS catalog;
+   shared keys reuse its translations. */
+
+"Bold" = "ബോൾഡ്";
+"Bulleted List" = "ബുള്ളറ്റ് ലിസ്റ്റ്";
+"Code" = "കോഡ്";
+"Couldn't export the document" = "ഡോക്യുമെന്റ് എക്സ്പോർട്ട് ചെയ്യാനായില്ല";
+"Couldn't open the document" = "ഡോക്യുമെന്റ് തുറക്കാനായില്ല";
+"Couldn't save the document" = "ഡോക്യുമെന്റ് സേവ് ചെയ്യാനായില്ല";
+"Export" = "എക്സ്പോർട്ട് ചെയ്യുക";
+"Find & Replace…" = "കണ്ടെത്തി മാറ്റുക…";
+"Heading" = "തലക്കെട്ട്";
+"Hide Keyboard" = "കീബോർഡ് മറയ്ക്കുക";
+"Italic" = "ഇറ്റാലിക്";
+"Larger Text" = "വലിയ ടെക്സ്റ്റ്";
+"Link" = "ലിങ്ക്";
+"Numbered List" = "നമ്പരിട്ട ലിസ്റ്റ്";
+"OK" = "ശരി";
+"Prefer Em Dashes" = "നീളമുള്ള ഡാഷുകൾ മുൻഗണന";
+"Quote" = "ഉദ്ധരണി";
+"Redo" = "വീണ്ടും ചെയ്യുക";
+"Reset Text Size" = "ടെക്സ്റ്റ് വലുപ്പം പുനഃസജ്ജമാക്കുക";
+"Share" = "പങ്കിടുക";
+"Share as HTML" = "HTML ആയി പങ്കിടുക";
+"Share as PDF" = "PDF ആയി പങ്കിടുക";
+"Smaller Text" = "ചെറിയ ടെക്സ്റ്റ്";
+"Strikethrough" = "സ്ട്രൈക്ക്ത്രൂ";
+"Task List" = "കർത്തവ്യ ലിസ്റ്റ്";
+"Text Size" = "ടെക്സ്റ്റ് വലുപ്പം";
+"Undo" = "പഴയപടിയാക്കുക";
+"Your latest edits may not be persisted. Check iCloud or device storage." = "നിങ്ങളുടെ ഏറ്റവും പുതിയ മാറ്റങ്ങൾ സേവ് ആയിട്ടില്ലായിരിക്കാം. iCloud അല്ലെങ്കിൽ ഉപകരണ സ്റ്റോറേജ് പരിശോധിക്കുക.";
+"Toggle Task Completion" = "ടാസ്‌ക് പൂർത്തിയാക്കൽ ടോഗിൾ ചെയ്യുക";
+"Insert Link" = "ലിങ്ക് ചേർക്കുക";
+"Inline Code" = "ഇൻലൈൻ കോഡ്";
+"Blockquote" = "ഉദ്ധരണി ബ്ലോക്ക്";
+"Find" = "കണ്ടെത്തുക";
+"Body Text" = "പ്രധാന വാചകം";
+"Heading %d" = "തലക്കെട്ട് %d";
+
+/* Ported from the macOS theme catalog. */
+"Theme" = "തീം";
+"Text" = "ടെക്സ്റ്റ്";
+"System" = "സിസ്റ്റം";
+"Daylight" = "ലൈറ്റ്";
+"Midnight" = "ഡാർക്ക്";
+"Sepia" = "സേപ്പിയ";
+"Solstice Light" = "Solstice ലൈറ്റ്";
+"Solstice Dark" = "Solstice ഡാർക്ക്";
+"High Contrast" = "ഉയർന്ന കോൺട്രാസ്റ്റ്";
+
+/* Reader settings sheet. */
+"Settings" = "ക്രമീകരണങ്ങൾ";
+"Settings…" = "ക്രമീകരണങ്ങൾ…";
+"Done" = "പൂർത്തിയായി";
+"Editing" = "എഡിറ്റിംഗ്";
+"About" = "കുറിച്ച്";
+"Version" = "പതിപ്പ്";
+"System follows your device's light or dark setting. Other themes set their own colors." = "“സിസ്റ്റം” തീം നിങ്ങളുടെ ഉപകരണത്തിന്റെ ലൈറ്റ് അല്ലെങ്കിൽ ഡാർക്ക് ക്രമീകരണം പിന്തുടരുന്നു. മറ്റ് തീമുകൾ സ്വന്തം നിറങ്ങൾ സജ്ജമാക്കുന്നു.";
+"Convert a typed double hyphen toward an em dash." = "ടൈപ്പ് ചെയ്ത രണ്ട് ഹൈഫനുകളെ നീളമുള്ള ഡാഷാക്കി മാറ്റുന്നു.";
+
+"Share as EPUB" = "EPUB ആയി പങ്കിടുക";
+"Highlight" = "ഹൈലൈറ്റ്";
+"Inline Math" = "ഇൻലൈൻ ഗണിതം";
+"Increase Indent" = "ഇൻഡന്റ് വർദ്ധിപ്പിക്കുക";
+"Decrease Indent" = "ഇൻഡന്റ് കുറയ്ക്കുക";
+"Code Block" = "കോഡ് ബ്ലോക്ക്";
+"Math Block" = "ഗണിത ബ്ലോക്ക്";
+"Clear Formatting" = "ഫോർമാറ്റിംഗ് മായ്ക്കുക";
+"Code block" = "കോഡ് ബ്ലോക്ക്";
+"%@ code block" = "%@ കോഡ് ബ്ലോക്ക്";
+"Mermaid diagram" = "Mermaid ഡയഗ്രം";
+"Math formula" = "ഗണിത സൂത്രവാക്യം";
+"Table, %1$d rows, %2$d columns" = "പട്ടിക, %1$d വരികൾ, %2$d നിരകൾ";
+"Row %d" = "വരി %d";
+"empty" = "ശൂന്യം";
+"Start writing in Markdown…" = "Markdown-ൽ എഴുതാൻ ആരംഭിക്കുക…";
+"Thematic Break" = "തീമാറ്റിക് ബ്രേക്ക്";
+"Toggle Comment" = "കമന്റ് ടോഗിൾ ചെയ്യുക";
+"Select" = "തിരഞ്ഞെടുക്കുക";
+"Move" = "നീക്കുക";
+"No items selected" = "ഇനങ്ങളൊന്നും തിരഞ്ഞെടുത്തിട്ടില്ല";
+"%d items selected" = "%d ഇനങ്ങൾ തിരഞ്ഞെടുത്തു";
+"Delete %d items?" = "%d ഇനങ്ങൾ ഇല്ലാതാക്കണോ?";
+"Deleted %d items" = "%d ഇനങ്ങൾ ഇല്ലാതാക്കി";
+"Some items could not be deleted." = "ചില ഇനങ്ങൾ ഇല്ലാതാക്കാൻ കഴിഞ്ഞില്ല.";
+"Copy as Plain Text" = "ലളിത ടെക്സ്റ്റായി പകർത്തുക";
