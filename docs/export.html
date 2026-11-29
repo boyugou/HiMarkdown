@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Export and print — Hi Markdown documentation</title>
+  <meta name="description" content="Export to HTML, PDF, Word, PNG, and RTF, and print — all rendered on-device. How each format behaves and how to customize exported styling.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <nav class="nav" aria-label="Primary">
+      <a class="brand" href="../index.html">
+        <img class="brand-mark" src="../assets/icon.svg" width="28" height="28" alt="">
+        <span class="brand-name">Hi Markdown</span>
+      </a>
+      <input type="checkbox" id="nav-toggle" class="nav-toggle-checkbox">
+      <label for="nav-toggle" class="nav-toggle-label" aria-label="Menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </label>
+      <div class="nav-right">
+        <ul class="nav-links">
+          <li><a href="../index.html#features">Features</a></li>
+          <li><a href="index.html" aria-current="page">Docs</a></li>
+          <li><a href="../changelog.html">Changelog</a></li>
+        </ul>
+
+        <a class="nav-github" href="https://github.com/boyugou/HiMarkdown" aria-label="View source on GitHub">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.221-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2z"/></svg>
+          <span class="nav-github-label">GitHub</span>
+        </a>
+      </div>
+    </nav>
+  </header>
+
+  <div class="docs-layout">
+    <nav class="docs-nav" aria-label="Documentation">
+      <div class="docs-nav-group">
+        <h2>Get started</h2>
+        <ul>
+          <li><a href="quick-start.html">Quick start</a></li>
+          <li><a href="markdown-reference.html">Markdown reference</a></li>
+          <li><a href="shortcuts.html">Keyboard shortcuts</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <h2>Authoring</h2>
+        <ul>
+          <li><a href="math.html">Math</a></li>
+          <li><a href="tables-and-diagrams.html">Tables and diagrams</a></li>
+          <li><a href="code-blocks.html">Code blocks</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <h2>Output and files</h2>
+        <ul>
+          <li><a href="export.html" aria-current="page">Export and print</a></li>
+          <li><a href="files-and-recovery.html">Files and recovery</a></li>
+        </ul>
+      </div>
+    </nav>
+
+    <main class="docs-main" id="main">
+      <p class="docs-breadcrumb"><a href="index.html">Documentation</a> / Export and print</p>
+      <h1>Export and print</h1>
+      <p class="docs-lede">Six export formats are produced entirely on-device, with
+         no external tools required. Each renders from Hi Markdown's own pipeline.
+         Reach them from <strong>File &rarr; Export</strong>.</p>
+
+      <div class="docs-table-wrap">
+      <table>
+        <thead><tr><th>Format</th><th>What it produces</th></tr></thead>
+        <tbody>
+          <tr><td>HTML</td><td>A standalone HTML5 document with the stylesheet inlined.</td></tr>
+          <tr><td>HTML (without styles)</td><td>The semantic body with no theme stylesheet, for a site or CMS to style.</td></tr>
+          <tr><td>PDF</td><td>A paginated document rendered through the system web engine.</td></tr>
+          <tr><td>Word (.docx)</td><td>An Office Open XML document via the native attributed-string serializer.</td></tr>
+          <tr><td>PNG</td><td>A full-height image of the rendered document.</td></tr>
+          <tr><td>RTF</td><td>Rich Text Format written natively.</td></tr>
+          <tr><td>EPUB</td><td>A valid EPUB 3 package, assembled in-process.</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <h2>HTML</h2>
+      <p>HTML export emits the markup and stylesheet inline, with no external CSS.
+         Math and diagrams are pre-rendered on-device to inline graphics, so the
+         page opens and renders with no network access. Headings carry
+         deduplicated slug anchors, and a <code>[toc]</code> directive expands to a
+         nested navigation list. Alert callouts gain a tinted background and a
+         colored label.</p>
+      <div class="note"><strong>Sanitized at the source.</strong> Dangerous URL
+        schemes (such as <code>javascript:</code> and non-image <code>data:</code>)
+        and raw-HTML event handlers and inline styles are stripped at the point of
+        emission.</div>
+
+      <h2>HTML without styles</h2>
+      <p>This variant writes the semantic HTML body inside a bare document with no
+         theme stylesheet, so the receiving site applies its own CSS. Math and
+         diagrams still inline as self-contained graphics.</p>
+
+      <h2>PDF</h2>
+      <p>PDF renders from the HTML output through the system web engine, so the
+         stylesheet's print rules apply: a page margin keeps content off the paper
+         edge, content uses the full page width, colors are forced paper-light so a
+         dark session does not print a dark background, and code blocks, tables,
+         blockquotes, images, math, and diagrams avoid splitting across page
+         boundaries.</p>
+
+      <h2>Word (.docx)</h2>
+      <p>Word export produces an Office Open XML document natively, with no external
+         engine. The document is rendered in its preview form &mdash; headings,
+         emphasis, lists, tables, code &mdash; with colors flattened to light so it
+         opens dark-on-light regardless of the app's appearance.</p>
+
+      <h2>PNG</h2>
+      <p>Image export writes a single PNG of the whole rendered document at a fixed
+         width, pinned to light appearance and independent of the editor's zoom
+         level.</p>
+
+      <h2>RTF</h2>
+      <p>RTF export writes Rich Text Format natively, for pasting into editors that
+         prefer styled text.</p>
+
+      <h2>EPUB</h2>
+      <p>EPUB export assembles a valid EPUB 3 package natively, with no external
+         engine: local images are bundled into the package, math is pre-rendered
+         to inline graphics so it displays in any reader, and a front-matter
+         cover image is supported. It is available on both platforms &mdash;
+         <strong>File &rarr; Export as EPUB&hellip;</strong> on macOS, and the
+         Share menu's <strong>Share as EPUB</strong> on iPad and iPhone.</p>
+
+      <h2>Print</h2>
+      <p><strong>File &rarr; Print</strong> prints the rendered document &mdash; not
+         the live editor surface &mdash; through the same paginated stylesheet the
+         PDF exporter uses, with colors pinned light for paper.</p>
+
+      <h2>Custom export CSS</h2>
+      <p>User-authored CSS under <strong>Settings &rarr; Themes</strong> is appended
+         after the default stylesheet of every HTML-based export &mdash; HTML, PDF,
+         PNG, and print &mdash; so its rules extend or override the defaults.
+         Exported code blocks are highlighted with theme-styled token classes that
+         this CSS can restyle.</p>
+
+      <div class="docs-pager">
+        <a href="code-blocks.html">&larr; Code blocks</a>
+        <span class="spacer"></span>
+        <a href="files-and-recovery.html">Files and recovery &rarr;</a>
+      </div>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand-col">
+        <div class="footer-brand">
+          <img class="brand-mark" src="../assets/icon.svg" width="24" height="24" alt="">
+          <span class="brand-name">Hi Markdown</span>
+        </div>
+        <p class="footer-note">A native Markdown editor for macOS, iPadOS, and iOS. Released under the
+           Apache License 2.0.</p>
+      </div>
+
+      <div class="footer-col">
+        <h3>Product</h3>
+        <ul>
+          <li><a href="../index.html#features">Features</a></li>
+          <li><a href="../index.html#how">How it works</a></li>
+          <li><a href="../index.html#export">Export</a></li>
+          <li><a href="../index.html#reliability">Reliability</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h3>Project</h3>
+        <ul>
+          <li><a href="index.html">Docs</a></li>
+          <li><a href="../changelog.html">Changelog</a></li>
+          <li><a href="https://github.com/boyugou/HiMarkdown">Source on GitHub</a></li>
+          <li><a href="../privacy.html">Privacy policy</a></li>
+          <li><a href="../support.html">Support</a></li>
+          <li><a href="https://github.com/boyugou/HiMarkdown/issues">Report an issue</a></li>
+          <li><a href="https://github.com/boyugou/HiMarkdown/blob/main/LICENSE">License (Apache 2.0)</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

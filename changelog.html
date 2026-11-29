@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Changelog — Hi Markdown</title>
+  <meta name="description" content="What's built so far in Hi Markdown, grouped by area: Markdown rendering, editing, workspace, export, the iPad/iPhone app, and reliability.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <nav class="nav" aria-label="Primary">
+      <a class="brand" href="index.html">
+        <img class="brand-mark" src="assets/icon.svg" width="28" height="28" alt="">
+        <span class="brand-name">Hi Markdown</span>
+      </a>
+      <input type="checkbox" id="nav-toggle" class="nav-toggle-checkbox">
+      <label for="nav-toggle" class="nav-toggle-label" aria-label="Menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </label>
+      <div class="nav-right">
+        <ul class="nav-links">
+          <li><a href="index.html#features">Features</a></li>
+          <li><a href="index.html#how">How it works</a></li>
+          <li><a href="index.html#export">Export</a></li>
+          <li><a href="index.html#reliability">Reliability</a></li>
+          <li><a href="docs/index.html">Docs</a></li>
+          <li><a href="changelog.html" aria-current="page">Changelog</a></li>
+        </ul>
+
+        <a class="nav-github" href="https://github.com/boyugou/HiMarkdown" aria-label="View source on GitHub">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.221-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2z"/></svg>
+          <span class="nav-github-label">GitHub</span>
+        </a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="section" style="padding-bottom: 0;">
+      <div class="section-head">
+        <span class="status-pill">v0.1.0 &middot; November 29, 2026</span>
+        <h2 style="font-size: clamp(32px, 6vw, 48px);">Changelog</h2>
+        <p style="max-width: 60ch;">Hi Markdown v0.1.0 is the initial release, grouped below by area.
+           Future versions will land here as dated entries above this one.</p>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top: clamp(20px, 3vw, 32px);">
+      <div class="changelog-entries">
+
+        <article class="cl-entry">
+          <span class="cl-badge">MARKDOWN &amp; RENDERING</span>
+          <h3 class="cl-title">A full Markdown implementation, rendered in place</h3>
+          <ul class="cl-items">
+            <li>The complete block and inline set &mdash; headings, lists, blockquotes, tables
+               with column alignment, footnotes, task lists, and alert callouts
+               (Note/Tip/Important/Warning/Caution) &mdash; renders directly over the source
+               text, with no separate preview pane.</li>
+            <li>Math via <code>$&hellip;$</code> and <code>$$&hellip;$$</code>, including full LaTeX
+               &mdash; fractions, matrices, chemistry, and physics notation &mdash; typeset entirely
+               on-device.</li>
+            <li>Diagrams from fenced Mermaid blocks: flowcharts, sequence, class, state,
+               Gantt, pie, and more, drawn inline in the editor.</li>
+            <li>Syntax-highlighted code blocks across a broad language set, including
+               Swift, Python, JavaScript/TypeScript, Go, Rust, SQL, and Kotlin.</li>
+            <li>Wikilinks, footnote references, emoji shortcodes, ruby annotations,
+               highlight (<code>==text==</code>), strikethrough, and sub/superscript.</li>
+            <li>Rendering and parsing stay linear-time, verified against 1, 5, and
+               10 MB documents so editing stays responsive at length.</li>
+          </ul>
+        </article>
+
+        <article class="cl-entry">
+          <span class="cl-badge">EDITING</span>
+          <h3 class="cl-title">Structured commands, not just a text field</h3>
+          <ul class="cl-items">
+            <li>Paired-delimiter typing for bold, italic, code, and links, with matching
+               auto-completion and deletion.</li>
+            <li>Full table editing: Tab/Shift-Tab cell navigation, insert and delete rows
+               and columns, per-column alignment, and sort by column.</li>
+            <li>Move Line Up/Down, Sort Lines, line-wise Cut/Copy, and Copy Code Block /
+               Copy as HTML.</li>
+            <li>Smart paste: content copied from a web page, Google Docs, or Notion
+               arrives as clean Markdown, not flattened plain text.</li>
+            <li>Every structured edit registers as its own named, non-coalescing undo
+               step.</li>
+          </ul>
+        </article>
+
+        <article class="cl-entry">
+          <span class="cl-badge">WORKSPACE &amp; THEMES</span>
+          <h3 class="cl-title">A calm surface for long writing sessions</h3>
+          <ul class="cl-items">
+            <li>User-editable color themes with JSON import and export; built-in themes
+               include Solarized, Sepia, High Contrast, Glacier, Dusk, and Typewriter.</li>
+            <li>Themes can auto-switch with the system's light/dark appearance.</li>
+            <li>Focus mode, typewriter mode, an outline sidebar, document statistics,
+               and a reading-time estimate.</li>
+            <li>Editor magnification through the View menu, keyboard shortcuts, or a
+               trackpad pinch gesture.</li>
+          </ul>
+        </article>
+
+        <article class="cl-entry">
+          <span class="cl-badge">EXPORT</span>
+          <h3 class="cl-title">Five formats, rendered entirely on-device</h3>
+          <ul class="cl-items">
+            <li>HTML, PDF, PNG, Word (.docx), and RTF export, with no external services
+               or network access required.</li>
+            <li>Math and Mermaid diagrams are pre-rendered to inline graphics, so
+               exports work fully offline.</li>
+            <li>PDF export uses print-aware layout: proper page margins, full page
+               width, and no content split mid-element across a page break.</li>
+          </ul>
+        </article>
+
+        <article class="cl-entry">
+          <span class="cl-badge">IPAD &amp; IPHONE</span>
+          <h3 class="cl-title">The same engine, built for touch</h3>
+          <ul class="cl-items">
+            <li>A dedicated touch app shares the same rendering and editing engine as
+               the Mac app.</li>
+            <li>In-place table editing by touch, a hardware-keyboard shortcut set on
+               iPad, and Handoff between devices.</li>
+            <li>Documents open in place through Files and iCloud Drive, with two
+               documents side by side in Split View on iPad.</li>
+          </ul>
+        </article>
+
+        <article class="cl-entry">
+          <span class="cl-badge">RELIABILITY &amp; SECURITY</span>
+          <h3 class="cl-title">Files stay yours, and stay intact</h3>
+          <ul class="cl-items">
+            <li>Crash-resilient autosave restores in-progress work after an unexpected
+               quit, and never resurrects edits you deliberately discarded.</li>
+            <li>File access is coordinated and runs through security-scoped bookmarks,
+               consistent with the macOS App Sandbox.</li>
+            <li>HTML export is sanitized at the point of emission: dangerous URL
+               schemes and inline event handlers are stripped from exported documents.</li>
+            <li>Existing line endings and byte-order-mark state are preserved on save,
+               and a Save As never silently mutates the original file.</li>
+          </ul>
+        </article>
+
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand-col">
+        <div class="footer-brand">
+          <img class="brand-mark" src="assets/icon.svg" width="24" height="24" alt="">
+          <span class="brand-name">Hi Markdown</span>
+        </div>
+        <p class="footer-note">A native Markdown editor for macOS, iPadOS, and iOS. Released under the
+           Apache License 2.0.</p>
+      </div>
+
+      <div class="footer-col">
+        <h3>Product</h3>
+        <ul>
+          <li><a href="index.html#features">Features</a></li>
+          <li><a href="index.html#how">How it works</a></li>
+          <li><a href="index.html#export">Export</a></li>
+          <li><a href="index.html#reliability">Reliability</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h3>Project</h3>
+        <ul>
+          <li><a href="docs/index.html">Docs</a></li>
+          <li><a href="changelog.html" aria-current="page">Changelog</a></li>
+          <li><a href="https://github.com/boyugou/HiMarkdown">Source on GitHub</a></li>
+          <li><a href="privacy.html">Privacy policy</a></li>
+          <li><a href="support.html">Support</a></li>
+          <li><a href="https://github.com/boyugou/HiMarkdown/issues">Report an issue</a></li>
+          <li><a href="https://github.com/boyugou/HiMarkdown/blob/main/LICENSE">License (Apache 2.0)</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Math — Hi Markdown documentation</title>
+  <meta name="description" content="Write inline and display math in TeX syntax. Hi Markdown typesets math on-device with environments, custom macros, chemistry, and physics support.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <nav class="nav" aria-label="Primary">
+      <a class="brand" href="../index.html">
+        <img class="brand-mark" src="../assets/icon.svg" width="28" height="28" alt="">
+        <span class="brand-name">Hi Markdown</span>
+      </a>
+      <input type="checkbox" id="nav-toggle" class="nav-toggle-checkbox">
+      <label for="nav-toggle" class="nav-toggle-label" aria-label="Menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </label>
+      <div class="nav-right">
+        <ul class="nav-links">
+          <li><a href="../index.html#features">Features</a></li>
+          <li><a href="index.html" aria-current="page">Docs</a></li>
+          <li><a href="../changelog.html">Changelog</a></li>
+        </ul>
+
+        <a class="nav-github" href="https://github.com/boyugou/HiMarkdown" aria-label="View source on GitHub">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.221-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2z"/></svg>
+          <span class="nav-github-label">GitHub</span>
+        </a>
+      </div>
+    </nav>
+  </header>
+
+  <div class="docs-layout">
+    <nav class="docs-nav" aria-label="Documentation">
+      <div class="docs-nav-group">
+        <h2>Get started</h2>
+        <ul>
+          <li><a href="quick-start.html">Quick start</a></li>
+          <li><a href="markdown-reference.html">Markdown reference</a></li>
+          <li><a href="shortcuts.html">Keyboard shortcuts</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <h2>Authoring</h2>
+        <ul>
+          <li><a href="math.html" aria-current="page">Math</a></li>
+          <li><a href="tables-and-diagrams.html">Tables and diagrams</a></li>
+          <li><a href="code-blocks.html">Code blocks</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <h2>Output and files</h2>
+        <ul>
+          <li><a href="export.html">Export and print</a></li>
+          <li><a href="files-and-recovery.html">Files and recovery</a></li>
+        </ul>
+      </div>
+    </nav>
+
+    <main class="docs-main" id="main">
+      <p class="docs-breadcrumb"><a href="index.html">Documentation</a> / Math</p>
+      <h1>Math</h1>
+      <p class="docs-lede">Hi Markdown renders TeX-syntax mathematics through a
+         bundled engine that runs entirely on-device, with no network access. The
+         <code>.md</code> source stays byte-for-byte intact while the rendered
+         output is shown in its place.</p>
+
+      <h2>Inline math</h2>
+      <p>Wrap an expression in single dollar signs to render it within the
+         surrounding line, baselined to the text. The Inline Math command
+         (<kbd>Ctrl</kbd>+<kbd>Cmd</kbd>+<kbd>M</kbd>) wraps the selection and
+         toggles off when invoked on already-wrapped text.</p>
+      <pre><code>The frequency is $f = \frac{2 \pi}{T}$ in this system.</code></pre>
+      <div class="note">Inline <code>$…$</code> parsing can be turned off under
+        <strong>Settings &rarr; Markdown</strong> so prose containing literal
+        dollar amounts is not misread as math.</div>
+
+      <h2>Display math</h2>
+      <p>Enclose an expression in <code>$$</code> markers for centered display
+         math. The delimiters may sit on their own lines with the body between
+         them. Typing <code>$$</code> and pressing <kbd>Return</kbd> creates a new
+         math block and enters its edit mode; the block renders when the caret
+         leaves it. The Math Block command (<kbd>Cmd</kbd>+<kbd>Opt</kbd>+<kbd>M</kbd>)
+         inserts a scaffold or wraps the selected lines.</p>
+      <pre><code>$$
+\begin{align*}
+y = y(x,t) &= A e^{i\theta} \\
+        &= A (\cos \theta + i \sin \theta)
+\end{align*}
+$$</code></pre>
+
+      <h2>Alternate delimiters</h2>
+      <p><code>\(…\)</code> for inline and <code>\[…\]</code> for display math are
+         recognized when the <strong>LaTeX math delimiters</strong> toggle is
+         enabled under <strong>Settings &rarr; Markdown</strong>. The toggle is off
+         by default because <code>\[…\]</code> also collides with a backslash-escaped
+         literal bracket.</p>
+
+      <h2>The <code>math</code> fenced block</h2>
+      <p>A fenced code block whose info string is <code>math</code> is treated as
+         display math rather than source code.</p>
+      <pre><code>```math
+E = mc^2
+```</code></pre>
+
+      <h2>Environments and macros</h2>
+      <p>Standard LaTeX math environments are supported inside block math,
+         including <code>align</code>, <code>align*</code>, <code>array</code>,
+         <code>gather</code>, <code>cases</code>, and the matrix family
+         (<code>matrix</code>, <code>pmatrix</code>, <code>bmatrix</code>, and
+         their relatives). Define custom commands inside a block with
+         <code>\def</code> or <code>\newcommand</code>.</p>
+      <pre><code>$$
+\def\bold#1{\mathbf{#1}}
+\bold{this\ is\ now\ bold}
+$$</code></pre>
+
+      <h2>Chemistry and physics</h2>
+      <p>The bundled engine ships the full package set. Chemistry expressions
+         render via <code>\ce{…}</code>, including the <code>\pu</code> unit macro
+         and arrow annotations. Physics macros such as bra-ket notation
+         (<code>\bra</code>, <code>\ket</code>, <code>\braket</code>) and
+         derivatives (<code>\dv</code>, <code>\pdv</code>) render without extra
+         configuration.</p>
+      <pre><code>$\ce{CH4 + 2 O2 -> CO2 + 2 H2O}$</code></pre>
+
+      <h2>Line breaks</h2>
+      <p><code>\\</code> breaks lines within math environments, and
+         <code>\displaylines{…}</code> lays out multiple centered lines of display
+         math outside any environment.</p>
+
+      <h2>Formatting inside math</h2>
+      <p>Inside a math expression, Bold, Italic, Underline, and Strikethrough wrap
+         the selection in the matching LaTeX command (<code>\mathbf{…}</code>,
+         <code>\mathit{…}</code>, <code>\underline{…}</code>, <code>\cancel{…}</code>)
+         instead of Markdown markup, which isn't valid LaTeX. Smart-punctuation
+         substitution and emphasis auto-pairing are suppressed while the caret is
+         inside math, so typed quotes, dashes, and asterisks stay literal.</p>
+
+      <h2>Equation numbering and cross references</h2>
+      <p>Every display math block is numbered automatically in document order,
+         shown as a right-aligned <code>(n)</code> beside the equation.
+         <code>\tag{…}</code> sets an explicit label in place of the automatic
+         number, and a block that opts out with <code>\nonumber</code> or a
+         starred environment (<code>align*</code>, <code>equation*</code>, …)
+         shows no overlay number. <code>\label{key}</code> binds an equation's
+         number; <code>\ref{key}</code> and <code>\eqref{key}</code> then refer
+         to it from anywhere in the document, bare or parenthesized.</p>
+      <pre><code>$$
+x+1\over\sqrt{1-x^2}\label{ref1}\tag{1}
+$$
+
+This is a reference: $\ref{ref1}$</code></pre>
+
+      <h2>Export</h2>
+      <p>Exported HTML renders all math &mdash; inline, block, and <code>math</code>
+         fenced blocks &mdash; with light and dark CSS, pre-rendered to inline
+         graphics so the file is self-contained. PDF and PNG export the rendered
+         math the same way. See <a href="export.html">Export and print</a>.</p>
+
+      <div class="docs-pager">
+        <a href="markdown-reference.html">&larr; Markdown reference</a>
+        <span class="spacer"></span>
+        <a href="tables-and-diagrams.html">Tables and diagrams &rarr;</a>
+      </div>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand-col">
+        <div class="footer-brand">
+          <img class="brand-mark" src="../assets/icon.svg" width="24" height="24" alt="">
+          <span class="brand-name">Hi Markdown</span>
+        </div>
+        <p class="footer-note">A native Markdown editor for macOS, iPadOS, and iOS. Released under the
+           Apache License 2.0.</p>
+      </div>
+
+      <div class="footer-col">
+        <h3>Product</h3>
+        <ul>
+          <li><a href="../index.html#features">Features</a></li>
+          <li><a href="../index.html#how">How it works</a></li>
+          <li><a href="../index.html#export">Export</a></li>
+          <li><a href="../index.html#reliability">Reliability</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h3>Project</h3>
+        <ul>
+          <li><a href="index.html">Docs</a></li>
+          <li><a href="../changelog.html">Changelog</a></li>
+          <li><a href="https://github.com/boyugou/HiMarkdown">Source on GitHub</a></li>
+          <li><a href="../privacy.html">Privacy policy</a></li>
+          <li><a href="../support.html">Support</a></li>
+          <li><a href="https://github.com/boyugou/HiMarkdown/issues">Report an issue</a></li>
+          <li><a href="https://github.com/boyugou/HiMarkdown/blob/main/LICENSE">License (Apache 2.0)</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

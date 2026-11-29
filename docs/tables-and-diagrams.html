@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tables and diagrams — Hi Markdown documentation</title>
+  <meta name="description" content="Author pipe tables with per-column alignment and in-place editing commands, and render diagrams from fenced text blocks.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <nav class="nav" aria-label="Primary">
+      <a class="brand" href="../index.html">
+        <img class="brand-mark" src="../assets/icon.svg" width="28" height="28" alt="">
+        <span class="brand-name">Hi Markdown</span>
+      </a>
+      <input type="checkbox" id="nav-toggle" class="nav-toggle-checkbox">
+      <label for="nav-toggle" class="nav-toggle-label" aria-label="Menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </label>
+      <div class="nav-right">
+        <ul class="nav-links">
+          <li><a href="../index.html#features">Features</a></li>
+          <li><a href="index.html" aria-current="page">Docs</a></li>
+          <li><a href="../changelog.html">Changelog</a></li>
+        </ul>
+
+        <a class="nav-github" href="https://github.com/boyugou/HiMarkdown" aria-label="View source on GitHub">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.221-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2z"/></svg>
+          <span class="nav-github-label">GitHub</span>
+        </a>
+      </div>
+    </nav>
+  </header>
+
+  <div class="docs-layout">
+    <nav class="docs-nav" aria-label="Documentation">
+      <div class="docs-nav-group">
+        <h2>Get started</h2>
+        <ul>
+          <li><a href="quick-start.html">Quick start</a></li>
+          <li><a href="markdown-reference.html">Markdown reference</a></li>
+          <li><a href="shortcuts.html">Keyboard shortcuts</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <h2>Authoring</h2>
+        <ul>
+          <li><a href="math.html">Math</a></li>
+          <li><a href="tables-and-diagrams.html" aria-current="page">Tables and diagrams</a></li>
+          <li><a href="code-blocks.html">Code blocks</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <h2>Output and files</h2>
+        <ul>
+          <li><a href="export.html">Export and print</a></li>
+          <li><a href="files-and-recovery.html">Files and recovery</a></li>
+        </ul>
+      </div>
+    </nav>
+
+    <main class="docs-main" id="main">
+      <p class="docs-breadcrumb"><a href="index.html">Documentation</a> / Tables and diagrams</p>
+      <h1>Tables and diagrams</h1>
+      <p class="docs-lede">Tables are a fully editable grid backed by plain pipe
+         syntax. Diagrams are drawn from the text inside a fenced block and
+         rendered both in the editor and on export.</p>
+
+      <h2>Pipe tables</h2>
+      <p>A table is a header row, a delimiter row of dashes, and zero or more
+         content rows, with cells separated by <code>|</code>. Leading and trailing
+         pipes are optional. A content row with too few or too many cells is padded
+         or truncated to the header's column count on render.</p>
+      <pre><code>| First Header | Second Header |
+| ------------ | ------------- |
+| Content one  | Content two   |
+| Content three| Content four  |</code></pre>
+
+      <h2>Column alignment</h2>
+      <p>Colons on the delimiter row set each column's alignment. The editing UI
+         writes these colons into the source when you change alignment.</p>
+      <div class="docs-table-wrap">
+      <table>
+        <thead><tr><th>Delimiter</th><th>Alignment</th></tr></thead>
+        <tbody>
+          <tr><td><code>---</code></td><td>Default (left)</td></tr>
+          <tr><td><code>:---</code></td><td>Left</td></tr>
+          <tr><td><code>---:</code></td><td>Right</td></tr>
+          <tr><td><code>:---:</code></td><td>Center</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <h2>Inline Markdown in cells</h2>
+      <p>Cell content is parsed as inline Markdown: emphasis, strong, inline code,
+         strikethrough, links, images, and math all render inside cells. A literal
+         pipe in cell text is written escaped as <code>\|</code>.</p>
+
+      <h2>Editing commands</h2>
+      <p>A table can be typed directly or modified through the Table menu and a
+         right-click context menu on a cell.</p>
+      <div class="docs-table-wrap">
+      <table>
+        <thead><tr><th>Command</th><th>Effect</th></tr></thead>
+        <tbody>
+          <tr><td>Insert Row / Column</td><td>Add an empty row below, or column beside, the current one.</td></tr>
+          <tr><td>Delete Row / Column</td><td>Remove the current row or column.</td></tr>
+          <tr><td>Align Left / Center / Right / Clear</td><td>Set or clear the current column's alignment.</td></tr>
+          <tr><td>Format Table</td><td>Align the raw pipes so columns line up, measuring width so wide CJK characters stay aligned in a monospaced font.</td></tr>
+          <tr><td>Sort Column</td><td>Reorder content rows by the current column, numerically when every cell is a number, otherwise case-insensitively.</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <h2>Keyboard navigation</h2>
+      <p>Inside a table, <kbd>Tab</kbd> moves to the next cell and
+         <kbd>Shift</kbd>+<kbd>Tab</kbd> to the previous one, wrapping across rows.
+         <kbd>Tab</kbd> in the last cell appends a new row. <kbd>Cmd</kbd>+<kbd>Return</kbd>
+         inserts a new row below the current one.</p>
+
+      <h2>Headerless tables</h2>
+      <p>As a lenient extension, a table whose first line is the delimiter row
+         &mdash; with no header above it &mdash; also renders, as a grid with a
+         blank header band, provided at least one data row follows.</p>
+      <pre><code>|---|---|---|
+| Content one | Content two | Content three |</code></pre>
+
+      <h2>Diagrams</h2>
+      <p>A fenced code block tagged with the <code>mermaid</code> language
+         identifier holds a diagram. The diagram type is set by the first keyword
+         of the block body. In the editor the diagram renders in place of the
+         concealed block; moving the caret into the block reveals the source.
+         Invalid diagram source shows an error message in place of the diagram
+         rather than failing silently.</p>
+      <pre><code>```mermaid
+graph LR
+    A[Start] --&gt; B(Process)
+    B --&gt; C{Decision}
+    C --&gt;|Yes| D[Done]
+    C --&gt;|No| B
+```</code></pre>
+      <p>Supported diagram types include flowchart, sequence, class, state,
+         entity-relationship, Gantt, pie, requirement, git graph, mindmap,
+         timeline, quadrant, journey, XY chart, sankey, block, packet, kanban,
+         architecture, radar, treemap, and more.</p>
+
+      <h2>Export</h2>
+      <p>On export, each diagram is pre-rendered on-device to an inline graphic, so
+         HTML, PDF, and PNG all carry diagrams without network access. See
+         <a href="export.html">Export and print</a>.</p>
+
+      <div class="docs-pager">
+        <a href="math.html">&larr; Math</a>
+        <span class="spacer"></span>
+        <a href="code-blocks.html">Code blocks &rarr;</a>
+      </div>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand-col">
+        <div class="footer-brand">
+          <img class="brand-mark" src="../assets/icon.svg" width="24" height="24" alt="">
+          <span class="brand-name">Hi Markdown</span>
+        </div>
+        <p class="footer-note">A native Markdown editor for macOS, iPadOS, and iOS. Released under the
+           Apache License 2.0.</p>
+      </div>
+
+      <div class="footer-col">
+        <h3>Product</h3>
+        <ul>
+          <li><a href="../index.html#features">Features</a></li>
+          <li><a href="../index.html#how">How it works</a></li>
+          <li><a href="../index.html#export">Export</a></li>
+          <li><a href="../index.html#reliability">Reliability</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h3>Project</h3>
+        <ul>
+          <li><a href="index.html">Docs</a></li>
+          <li><a href="../changelog.html">Changelog</a></li>
+          <li><a href="https://github.com/boyugou/HiMarkdown">Source on GitHub</a></li>
+          <li><a href="../privacy.html">Privacy policy</a></li>
+          <li><a href="../support.html">Support</a></li>
+          <li><a href="https://github.com/boyugou/HiMarkdown/issues">Report an issue</a></li>
+          <li><a href="https://github.com/boyugou/HiMarkdown/blob/main/LICENSE">License (Apache 2.0)</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Code blocks — Hi Markdown documentation</title>
+  <meta name="description" content="Fenced and indented code blocks, language identifiers, syntax highlighting for many languages, line numbers, long-line wrapping, and nested fences.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <nav class="nav" aria-label="Primary">
+      <a class="brand" href="../index.html">
+        <img class="brand-mark" src="../assets/icon.svg" width="28" height="28" alt="">
+        <span class="brand-name">Hi Markdown</span>
+      </a>
+      <input type="checkbox" id="nav-toggle" class="nav-toggle-checkbox">
+      <label for="nav-toggle" class="nav-toggle-label" aria-label="Menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </label>
+      <div class="nav-right">
+        <ul class="nav-links">
+          <li><a href="../index.html#features">Features</a></li>
+          <li><a href="index.html" aria-current="page">Docs</a></li>
+          <li><a href="../changelog.html">Changelog</a></li>
+        </ul>
+
+        <a class="nav-github" href="https://github.com/boyugou/HiMarkdown" aria-label="View source on GitHub">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.221-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2z"/></svg>
+          <span class="nav-github-label">GitHub</span>
+        </a>
+      </div>
+    </nav>
+  </header>
+
+  <div class="docs-layout">
+    <nav class="docs-nav" aria-label="Documentation">
+      <div class="docs-nav-group">
+        <h2>Get started</h2>
+        <ul>
+          <li><a href="quick-start.html">Quick start</a></li>
+          <li><a href="markdown-reference.html">Markdown reference</a></li>
+          <li><a href="shortcuts.html">Keyboard shortcuts</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <h2>Authoring</h2>
+        <ul>
+          <li><a href="math.html">Math</a></li>
+          <li><a href="tables-and-diagrams.html">Tables and diagrams</a></li>
+          <li><a href="code-blocks.html" aria-current="page">Code blocks</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <h2>Output and files</h2>
+        <ul>
+          <li><a href="export.html">Export and print</a></li>
+          <li><a href="files-and-recovery.html">Files and recovery</a></li>
+        </ul>
+      </div>
+    </nav>
+
+    <main class="docs-main" id="main">
+      <p class="docs-breadcrumb"><a href="index.html">Documentation</a> / Code blocks</p>
+      <h1>Code blocks</h1>
+      <p class="docs-lede">Code blocks preserve their content exactly and add
+         language-aware syntax highlighting, with optional line numbers and
+         long-line wrapping.</p>
+
+      <h2>Fenced code blocks</h2>
+      <p>Three or more backticks (or tildes) open and close a fenced block. An
+         optional language identifier follows the opening fence.</p>
+      <pre><code>```swift
+func greet(_ name: String) -&gt; String {
+    return "Hi, \(name)"
+}
+```</code></pre>
+
+      <h2>Indented code blocks</h2>
+      <p>A block indented by four spaces is also treated as code.</p>
+
+      <h2>Language identifier and highlighting</h2>
+      <p>When the identifier after the opening fence matches a supported language,
+         the block is syntax-highlighted. The supported set is:</p>
+      <p>Swift, Python, JavaScript / TypeScript, Go, C / C++, Java, Kotlin, C#,
+         PHP, Rust, SQL, Ruby, YAML, TOML, JSON, Bash, Markdown, HTML, and CSS.</p>
+      <p>Common aliases resolve to the canonical highlighter, matched
+         case-insensitively &mdash; for example <code>py</code> and
+         <code>python3</code> for Python; <code>js</code>, <code>ts</code>,
+         <code>jsx</code>, <code>tsx</code>, and <code>node</code> for
+         JavaScript / TypeScript; <code>sh</code>, <code>shell</code>, and
+         <code>zsh</code> for Bash; <code>yml</code> for YAML; <code>rs</code> for
+         Rust. A fence naming a language without a highlighter renders as plain,
+         unhighlighted code.</p>
+
+      <h2>Language autocomplete</h2>
+      <p>While typing the language identifier after an opening fence, a completion
+         list of matching language names appears, so you can pick a language
+         without remembering its exact spelling.</p>
+
+      <h2>Default code language</h2>
+      <p>A setting under <strong>Settings &rarr; Markdown &rarr; Code Blocks</strong>
+         can pre-assign a language, written into the opening fence of every new
+         code block inserted from the toolbar, context menu, or Format menu.
+         Fences you type yourself are left as you wrote them &mdash; the default
+         only applies to structured insertion, so hand-written source is never
+         rewritten out from under you.</p>
+
+      <h2>Line numbers and wrapping</h2>
+      <p>Line numbers and long-line wrapping are presentation options that can be
+         toggled from <strong>Appearance</strong> settings or the
+         <strong>View &rarr; Code Blocks</strong> menu. They affect display only;
+         the source text is unchanged.</p>
+
+      <h2>Indentation and copying</h2>
+      <p>Inside a code block, <kbd>Tab</kbd> and <kbd>Shift</kbd>+<kbd>Tab</kbd>
+         indent and outdent the selected lines. Copy Code Block copies the fenced
+         block at the caret without the surrounding fence lines.</p>
+
+      <h2>Nested fences</h2>
+      <p>To show a fenced block inside a fenced block &mdash; for example a code
+         sample that itself contains triple backticks &mdash; use a longer run of
+         backticks for the outer fence than for the inner one.</p>
+
+      <h2>The <code>math</code> and <code>mermaid</code> info strings</h2>
+      <p>Two info strings are handled specially rather than as source code: a
+         <code>math</code> block renders as display math (see <a href="math.html">Math</a>),
+         and a <code>mermaid</code> block renders as a diagram (see
+         <a href="tables-and-diagrams.html">Tables and diagrams</a>).</p>
+
+      <h2>Export</h2>
+      <p>Exported code blocks are syntax-highlighted too: tokens are wrapped in
+         theme-styled classes that can be overridden through Custom Export CSS. See
+         <a href="export.html">Export and print</a>.</p>
+
+      <div class="docs-pager">
+        <a href="tables-and-diagrams.html">&larr; Tables and diagrams</a>
+        <span class="spacer"></span>
+        <a href="export.html">Export and print &rarr;</a>
+      </div>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand-col">
+        <div class="footer-brand">
+          <img class="brand-mark" src="../assets/icon.svg" width="24" height="24" alt="">
+          <span class="brand-name">Hi Markdown</span>
+        </div>
+        <p class="footer-note">A native Markdown editor for macOS, iPadOS, and iOS. Released under the
+           Apache License 2.0.</p>
+      </div>
+
+      <div class="footer-col">
+        <h3>Product</h3>
+        <ul>
+          <li><a href="../index.html#features">Features</a></li>
+          <li><a href="../index.html#how">How it works</a></li>
+          <li><a href="../index.html#export">Export</a></li>
+          <li><a href="../index.html#reliability">Reliability</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h3>Project</h3>
+        <ul>
+          <li><a href="index.html">Docs</a></li>
+          <li><a href="../changelog.html">Changelog</a></li>
+          <li><a href="https://github.com/boyugou/HiMarkdown">Source on GitHub</a></li>
+          <li><a href="../privacy.html">Privacy policy</a></li>
+          <li><a href="../support.html">Support</a></li>
+          <li><a href="https://github.com/boyugou/HiMarkdown/issues">Report an issue</a></li>
+          <li><a href="https://github.com/boyugou/HiMarkdown/blob/main/LICENSE">License (Apache 2.0)</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
