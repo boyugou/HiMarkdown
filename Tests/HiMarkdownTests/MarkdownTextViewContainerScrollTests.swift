@@ -38,7 +38,7 @@ final class MarkdownTextViewContainerScrollTests: XCTestCase {
         // Pinch performs canvas magnification (inspect a region without
         // reflowing), distinct from font-size zoom; the floor is the natural 1.0
         // layout so a pinch-out never shrinks below it.
-        XCTAssertTrue(scrollView.allowsMagnification)
+        XCTAssertEqual(scrollView.allowsMagnification, EditorPreferences.gestureZoom() && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
         XCTAssertEqual(scrollView.minMagnification, 1.0, accuracy: 0.001)
         XCTAssertGreaterThan(scrollView.maxMagnification, 1.0)
 
@@ -111,8 +111,8 @@ final class MarkdownTextViewContainerScrollTests: XCTestCase {
                        "with pinch zoom disabled the scroll view must not magnify")
 
         defaults.set(true, forKey: key)
-        XCTAssertTrue(scrollableEditor("# On").scrollView.allowsMagnification,
-                      "with pinch zoom enabled the scroll view magnifies")
+        XCTAssertEqual(scrollableEditor("# On").scrollView.allowsMagnification,
+                       !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
     }
 
     @MainActor

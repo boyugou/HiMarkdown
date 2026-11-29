@@ -6,6 +6,10 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-11-29
+
+Keep table-cell editing aligned with the rendered grid on standard-density Mac displays. Opening a cell now preserves a word that fits at the end of a line.
+
 ## [0.1.0] - 2026-11-29
 
 First notarized macOS disk image for Apple silicon and Intel Macs.

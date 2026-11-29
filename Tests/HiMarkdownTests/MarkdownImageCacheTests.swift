@@ -78,14 +78,15 @@ final class MarkdownImageCacheTests: XCTestCase {
         try makePNGImage(size: NSSize(width: 10, height: 10), color: .systemGreen).write(to: secondURL)
         try makePNGImage(size: NSSize(width: 10, height: 10), color: .systemRed).write(to: thirdURL)
 
-        let cache = MarkdownImageCache(maxPixelCost: 800)
+        // The fixture measures ten pixels per side on both standard and Retina displays.
+        let cache = MarkdownImageCache(maxPixelCost: 200)
         let first = try XCTUnwrap(cache.image(at: firstURL))
         _ = try XCTUnwrap(cache.image(at: secondURL))
         _ = try XCTUnwrap(cache.image(at: thirdURL))
         let reloadedFirst = try XCTUnwrap(cache.image(at: firstURL))
 
         XCTAssertFalse(first === reloadedFirst)
-        XCTAssertLessThanOrEqual(cache.currentPixelCost, 800)
+        XCTAssertLessThanOrEqual(cache.currentPixelCost, 200)
     }
 
     func testCacheRefreshesRecencyWhenImageIsReused() throws {
@@ -101,7 +102,8 @@ final class MarkdownImageCacheTests: XCTestCase {
         try makePNGImage(size: NSSize(width: 10, height: 10), color: .systemGreen).write(to: secondURL)
         try makePNGImage(size: NSSize(width: 10, height: 10), color: .systemRed).write(to: thirdURL)
 
-        let cache = MarkdownImageCache(maxPixelCost: 800)
+        // The fixture measures ten pixels per side on both standard and Retina displays.
+        let cache = MarkdownImageCache(maxPixelCost: 200)
         let first = try XCTUnwrap(cache.image(at: firstURL))
         let second = try XCTUnwrap(cache.image(at: secondURL))
         XCTAssertTrue(first === cache.image(at: firstURL))
@@ -110,7 +112,7 @@ final class MarkdownImageCacheTests: XCTestCase {
 
         XCTAssertTrue(first === cache.image(at: firstURL))
         XCTAssertFalse(second === cache.image(at: secondURL))
-        XCTAssertLessThanOrEqual(cache.currentPixelCost, 800)
+        XCTAssertLessThanOrEqual(cache.currentPixelCost, 200)
     }
 
     func testRendererUsesCacheButStillFitsImagePerRenderWidth() throws {
@@ -185,14 +187,17 @@ final class MarkdownImageCacheTests: XCTestCase {
     }
 
     private func makePNGImage(size: NSSize, color: NSColor) throws -> Data {
-        let image = NSImage(size: size)
-        image.lockFocus()
+        let bitmap = try XCTUnwrap(NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: Int(size.width), pixelsHigh: Int(size.height),
+            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+        ))
+        let context = try XCTUnwrap(NSGraphicsContext(bitmapImageRep: bitmap))
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = context
         color.setFill()
         NSBezierPath(rect: NSRect(origin: .zero, size: size)).fill()
-        image.unlockFocus()
-
-        let tiff = try XCTUnwrap(image.tiffRepresentation)
-        let bitmap = try XCTUnwrap(NSBitmapImageRep(data: tiff))
+        NSGraphicsContext.restoreGraphicsState()
         return try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
     }
 }

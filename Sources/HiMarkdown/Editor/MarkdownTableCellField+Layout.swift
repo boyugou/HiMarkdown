@@ -8,6 +8,16 @@ extension MarkdownTableCellField {
         guard let cell = cell as? MarkdownTableCellFieldCell,
               let manager = editor.layoutManager,
               let container = editor.textContainer else { return }
+        if cell.wraps {
+            // AppKit snaps the field editor's frame to screen pixels. The grid
+            // lays out at its full column width, so a rounded-down editor can
+            // push a whole word to the next line on a 1x display.
+            let contentWidth = max(1, bounds.width - 2 * cell.textInset.width)
+            let scale = window?.backingScaleFactor ?? 1
+            let width = ceil(contentWidth * scale) / scale
+            container.widthTracksTextView = false
+            if container.size.width != width { container.size.width = width }
+        }
         manager.ensureLayout(for: container)
         let usedHeight = manager.usedRect(for: container).height
         let textHeight = usedHeight > 0 ? usedHeight : manager.defaultLineHeight(for: editor.font ?? .systemFont(ofSize: 15))

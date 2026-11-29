@@ -392,8 +392,9 @@ final class PackagingMetadataTests: XCTestCase {
         let shortVersion = try runScript(["script/read_plist_key.sh", "CFBundleShortVersionString"])
         let bundleVersion = try runScript(["script/read_plist_key.sh", "CFBundleVersion"])
 
-        XCTAssertEqual(shortVersion.trimmingCharacters(in: .whitespacesAndNewlines), "0.1.0")
-        XCTAssertEqual(bundleVersion.trimmingCharacters(in: .whitespacesAndNewlines), "1")
+        let plist = try readPlist("Packaging/Info.plist")
+        XCTAssertEqual(shortVersion.trimmingCharacters(in: .whitespacesAndNewlines), plist["CFBundleShortVersionString"] as? String)
+        XCTAssertEqual(bundleVersion.trimmingCharacters(in: .whitespacesAndNewlines), plist["CFBundleVersion"] as? String)
     }
 
     func testAppStorePreflightScriptRunsSubmissionReadinessGate() throws {

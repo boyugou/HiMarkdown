@@ -144,7 +144,7 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         manager.enumerateLineFragments(forGlyphRange: NSRange(location: 0, length: manager.numberOfGlyphs)) { _, _, _, glyphs, _ in
             gridStarts.append(manager.characterIndexForGlyph(at: glyphs.location))
         }
-        XCTAssertEqual(starts, gridStarts, "editing and reading wrap at the same words")
+        XCTAssertEqual(starts, gridStarts, "editing and reading wrap at the same words at display scale \(host.window.backingScaleFactor) and width \(width)")
         try capture(host, name: "word-wrap-editing")
     }
 
