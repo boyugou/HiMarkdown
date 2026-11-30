@@ -70,12 +70,4 @@ extension MarkdownTextView {
         guard let target, let range = textRange(forSourceRange: target) else { return nil }
         return UIAccessibilityCustomRotorItemResult(targetElement: self, targetRange: range)
     }
-
-    private func textRange(forSourceRange range: NSRange) -> UITextRange? {
-        guard let start = position(from: beginningOfDocument, offset: range.location),
-              let end = position(from: start, offset: range.length) else {
-            return nil
-        }
-        return textRange(from: start, to: end)
-    }
 }

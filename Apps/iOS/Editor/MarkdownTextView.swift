@@ -250,6 +250,48 @@ final class MarkdownTextView: UITextView {
     /// their carriers are short lines that repaint whole.
     var imagePreviewLayers: [CALayer] = []
 
+    func textRange(forSourceRange range: NSRange) -> UITextRange? {
+        guard let start = position(from: beginningOfDocument, offset: range.location),
+              let end = position(from: start, offset: range.length) else {
+            return nil
+        }
+        return textRange(from: start, to: end)
+    }
+
+    private weak var searchIndicator: UIView?
+
+    func clearSearchIndicator() {
+        searchIndicator?.removeFromSuperview()
+    }
+
+    /// Briefly mark the visible part of a workspace search hit without taking
+    /// the selection or writing highlight attributes into the document.
+    func flashSearchMatch(_ match: NSRange) {
+        clearSearchIndicator()
+        let containerBounds = bounds.offsetBy(dx: -textContainerInset.left, dy: -textContainerInset.top)
+        let glyphs = layoutManager.glyphRange(forBoundingRectWithoutAdditionalLayout: containerBounds, in: textContainer)
+        let characters = layoutManager.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
+        let visible = NSIntersectionRange(match, characters)
+        guard visible.length > 0, let range = textRange(forSourceRange: visible) else { return }
+        let indicator = UIView(frame: bounds)
+        indicator.bounds = bounds
+        indicator.isUserInteractionEnabled = false
+        indicator.accessibilityElementsHidden = true
+        for selection in selectionRects(for: range) {
+            let rect = selection.rect.intersection(bounds)
+            guard !rect.isEmpty else { continue }
+            let mark = UIView(frame: rect)
+            mark.backgroundColor = UIColor.systemYellow.withAlphaComponent(0.4)
+            mark.layer.cornerRadius = 3
+            indicator.addSubview(mark)
+        }
+        addSubview(indicator)
+        searchIndicator = indicator
+        UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.2, delay: 2,
+                       options: [.allowUserInteraction], animations: { indicator.alpha = 0 },
+                       completion: { _ in indicator.removeFromSuperview() })
+    }
+
     override func draw(_ rect: CGRect) {
         // Backgrounds first so the text paints over them, then the text, then
         // the foreground glyphs that replace concealed markup.
@@ -349,6 +391,7 @@ final class MarkdownTextView: UITextView {
         // centered gutters can move while the wrap width stays exactly the same.
         lastContentWidth = contentWidth
         lastTableCellViewportSize = bounds.size
+        if widthChanged || insetChanged { clearSearchIndicator() }
         if widthChanged { onContentWidthChange?() }
         if viewportChanged || widthChanged {
             onTableCellViewportChange?(widthChanged)

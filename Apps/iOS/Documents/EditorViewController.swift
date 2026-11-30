@@ -48,6 +48,8 @@ final class EditorViewController: UIViewController {
     }
 
     private var fileState = FileState.unopened
+    private var pendingSearchQuery: String?
+    private var hasAppeared = false
     private let openingIndicator = UIActivityIndicatorView(style: .medium)
 
     var canKeepOpen: Bool {
@@ -295,6 +297,22 @@ final class EditorViewController: UIViewController {
                 }
             }
         }
+        revealPendingSearchResult()
+    }
+
+    func revealSearchResult(matching query: String?) {
+        pendingSearchQuery = query
+        revealPendingSearchResult()
+    }
+
+    private func revealPendingSearchResult() {
+        guard isDocumentReady, hasAppeared, let query = pendingSearchQuery else { return }
+        pendingSearchQuery = nil
+        let source = controller.source
+        guard let match = MyFilesSearchEngine.match(query, in: source) else { return }
+        let range = NSRange(match, in: source)
+        controller.scrollToSourceLocation(range.location)
+        controller.textView.flashSearchMatch(range)
     }
 
     override func viewDidLayoutSubviews() {
@@ -304,11 +322,14 @@ final class EditorViewController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        hasAppeared = true
         adaptOutlineToWindow(restoringPreference: true)
+        revealPendingSearchResult()
     }
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
+        hasAppeared = false
         // Going away for good — dismissed (modal fallback), popped (compact
         // back), or removed from its parent (an editor replacement) — rather than
         // transiently detached during a split collapse/expand. `view.window ==
@@ -647,7 +668,7 @@ final class EditorViewController: UIViewController {
         textView.verticalScrollIndicatorInsets.bottom = overlap
         if controller.activeCellField != nil {
             controller.updateActiveCellEditorViewport()
-        } else if overlap > 0 {
+        } else if overlap > 0, textView.isFirstResponder {
             textView.scrollRangeToVisible(textView.selectedRange)
         }
     }

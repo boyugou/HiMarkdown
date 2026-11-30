@@ -58,6 +58,8 @@ final class MyFilesViewController: UIViewController {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
+    deinit { searchTask?.cancel() }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
@@ -163,7 +165,6 @@ final class MyFilesViewController: UIViewController {
         listRegistration = UICollectionView.CellRegistration<UICollectionViewListCell, MyFilesItem> { [weak self] cell, _, item in
             var content = cell.defaultContentConfiguration()
             content.text = item.displayName
-            content.secondaryText = self?.searchSecondaryText(for: item) ?? item.subtitle()
             content.image = UIImage(systemName: item.isDirectory ? "folder.fill" : "doc.text")
             content.imageProperties.tintColor = self?.accent ?? .tintColor
             content.imageProperties.maximumSize = CGSize(width: 28, height: 28)
@@ -171,6 +172,7 @@ final class MyFilesViewController: UIViewController {
             content.textProperties.font = .preferredFont(forTextStyle: .body)
             content.secondaryTextProperties.font = .preferredFont(forTextStyle: .caption1)
             content.secondaryTextProperties.color = .secondaryLabel
+            self?.configureSubtitle(for: item, in: &content)
             content.textToSecondaryTextVerticalPadding = 2
             cell.contentConfiguration = content
             if self?.newlyArrivedURLs.contains(item.url.standardizedFileURL) == true, !item.isDirectory {
@@ -251,9 +253,8 @@ final class MyFilesViewController: UIViewController {
     // MARK: - Data
 
     func reload(animated: Bool) {
-        // While a search is active it owns the list; an appearance/refresh reload
-        // must not replace the results with the folder listing.
-        guard !isSearching else { return }
+        if refreshSearchIfNeeded() { return }
+        searchResultMap = nil
         let items = store.items(in: directory, sort: sort, ascending: ascending)
         applyItems(items, emptySection: .emptyFolder, animated: animated)
         navigationItem.rightBarButtonItems?.last?.menu = makeSortMenu()
@@ -338,55 +339,67 @@ final class MyFilesViewController: UIViewController {
     }
 
     func item(at indexPath: IndexPath) -> MyFilesItem? { dataSource.itemIdentifier(for: indexPath) }
+
+    func openListedDocument(_ url: URL) {
+        let query = searchResultMap?[url]?.match?.query
+        navigationItem.searchController?.searchBar.searchTextField.resignFirstResponder()
+        openEditor(for: url, matching: query)
+    }
 }
 
 // MARK: - Search
 
 extension MyFilesViewController: UISearchResultsUpdating {
     func updateSearchResults(for searchController: UISearchController) {
-        let trimmed = (searchController.searchBar.text ?? "")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        // Supersede any in-flight search; a cancelled task discards stale results.
-        searchTask?.cancel()
+        reload(animated: false)
+    }
 
+    /// File changes and returning to My Files refresh the current query too.
+    @discardableResult
+    func refreshSearchIfNeeded() -> Bool {
+        let trimmed = (navigationItem.searchController?.searchBar.text ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        searchTask?.cancel()
         guard !trimmed.isEmpty else {
-            // Leaving search: restore the folder listing.
-            searchResultMap = nil
-            reload(animated: false)
-            return
+            searchTask = nil
+            return false
         }
 
         let root = directory
-        searchTask = Task { [weak self] in
-            // Debounce: a fresh keystroke cancels this before it runs.
-            try? await Task.sleep(nanoseconds: 200_000_000)
+        searchTask = Task.detached(priority: .userInitiated) { [weak self] in
+            try? await Task.sleep(for: .milliseconds(200))
             if Task.isCancelled { return }
-            // Walk + read files off the main actor so the list stays responsive.
-            let results = await Task.detached(priority: .userInitiated) {
-                MyFilesSearchEngine().search(trimmed, in: root)
-            }.value
-            if Task.isCancelled { return }
-            self?.applySearchResults(results, query: trimmed)
+            let results = MyFilesSearchEngine().search(trimmed, in: root, isCancelled: { Task.isCancelled })
+            await self?.applySearchResults(results, query: trimmed)
         }
+        return true
     }
 
     private func applySearchResults(_ results: [MyFilesSearchResult], query: String) {
+        guard !Task.isCancelled else { return }
         searchResultMap = Dictionary(results.map { ($0.item.url, $0) }, uniquingKeysWith: { first, _ in first })
         applyItems(results.map(\.item), emptySection: .noResults(query), animated: true)
     }
 
-    /// Secondary line for a row while searching: a content snippet when the hit
-    /// was in the document body, otherwise the item's location relative to the
-    /// searched folder (so a nested match shows where it lives). Returns nil when
-    /// not searching, so the normal subtitle is used.
-    private func searchSecondaryText(for item: MyFilesItem) -> String? {
-        guard let result = searchResultMap?[item.url] else { return nil }
-        if let snippet = result.snippet, !snippet.isEmpty { return snippet }
-        let parent = item.url.deletingLastPathComponent()
-        guard parent.path != directory.path else { return item.subtitle() }
-        let relative = parent.path
-            .replacingOccurrences(of: directory.path + "/", with: "")
-            .replacingOccurrences(of: "/", with: " \u{203A} ")
-        return relative.isEmpty ? item.subtitle() : relative
+    private func configureSubtitle(for item: MyFilesItem, in content: inout UIListContentConfiguration) {
+        guard let result = searchResultMap?[item.url] else {
+            content.secondaryText = item.subtitle()
+            return
+        }
+        if let match = result.match {
+            content.secondaryTextProperties.numberOfLines = 0
+            let snippet = NSMutableAttributedString(string: match.snippet)
+            let font = content.secondaryTextProperties.font
+            if let range = MyFilesSearchEngine.match(match.query, in: match.snippet),
+               let bold = font.fontDescriptor.withSymbolicTraits(.traitBold) {
+                snippet.addAttribute(.font, value: UIFont(descriptor: bold, size: 0),
+                                     range: NSRange(range, in: match.snippet))
+            }
+            content.secondaryAttributedText = snippet
+            return
+        }
+        let components = item.url.deletingLastPathComponent().standardizedFileURL.pathComponents
+            .dropFirst(directory.standardizedFileURL.pathComponents.count)
+        content.secondaryText = components.isEmpty ? item.subtitle() : components.joined(separator: " › ")
     }
 }

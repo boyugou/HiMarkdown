@@ -14,11 +14,16 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
     private var currentEditor: EditorViewController?
     private let makeDocument: (URL) -> MarkdownUIDocument
 
-    /// The URL most recently requested to open. A document's `close` is async,
+    private struct OpenRequest: Equatable {
+        let url: URL
+        let query: String?
+    }
+
+    /// The document most recently requested to open. A document's `close` is async,
     /// so a rapid switch (tap B while A is still closing) records B here and
     /// presents it once A's close completes — the editor and the persisted
     /// last-opened/selection never disagree.
-    private var pendingOpenURL: URL?
+    private var pendingOpen: OpenRequest?
     /// A flush-and-close → present transition is in flight.
     private var isTransitioningDocument = false
     private var actionsAfterClose: [(Bool) -> Void] = []
@@ -115,13 +120,14 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
     /// document already open there first. On a compact width this pushes the
     /// editor onto the browser's stack; on a regular width it fills the detail
     /// column beside the browser.
-    func openDocument(_ url: URL) {
+    func openDocument(_ url: URL, matching query: String? = nil) {
         browser.selectedURL = url
         if !isTransitioningDocument, isDocumentOpen(url), currentEditor?.canKeepOpen == true {
             show(.secondary)
+            currentEditor?.revealSearchResult(matching: query)
             return
         }
-        pendingOpenURL = url
+        pendingOpen = OpenRequest(url: url, query: query)
         transitionDocument()
     }
 
@@ -145,7 +151,7 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
             let actions = self.actionsAfterClose
             self.actionsAfterClose.removeAll()
             guard success else {
-                self.pendingOpenURL = nil
+                self.pendingOpen = nil
                 self.browser.selectedURL = editor.documentFileURL
                 self.isTransitioningDocument = false
                 self.show(.secondary)
@@ -156,17 +162,22 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
             for action in actions { action(true) }
             self.isTransitioningDocument = false
             self.presentDestination()
+            // On a wide iPad the browser stays visible across saves and never
+            // receives viewWillAppear. Refresh the search in its current folder.
+            let folder = self.browser.navigationController?.viewControllers.last { $0 is MyFilesViewController }
+            (folder as? MyFilesViewController)?.refreshSearchIfNeeded()
         }
     }
 
     private func presentDestination() {
-        guard let url = pendingOpenURL else {
+        guard let request = pendingOpen else {
             browser.selectedURL = nil
             setViewController(makePlaceholderNav(), for: .secondary)
             if isCollapsed { show(.primary) }
             return
         }
-        pendingOpenURL = nil
+        pendingOpen = nil
+        let url = request.url
         browser.selectedURL = url
         let editor = EditorViewController(document: makeDocument(url))
         editor.onDocumentOpened = { [weak self, weak editor] in
@@ -177,13 +188,14 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
             guard let self, let editor, self.currentEditor === editor else { return }
             self.closeCurrentDocument()
         }
+        editor.revealSearchResult(matching: request.query)
         currentEditor = editor
         setViewController(UINavigationController(rootViewController: editor), for: .secondary)
         show(.secondary)
     }
 
     func closeCurrentDocument() {
-        pendingOpenURL = nil
+        pendingOpen = nil
         transitionDocument()
     }
 
@@ -220,12 +232,13 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
     func changeFile(_ item: MyFilesItem, onCloseFailure: @escaping () -> Void = {}, perform change: @escaping () -> URL?) {
         let apply: (Bool) -> Void = { canProceed in
             guard canProceed else { onCloseFailure(); return }
-            let destination = self.pendingOpenURL
+            let destination = self.pendingOpen
             let newURL = change()
-            if let destination, self.pendingOpenURL == destination,
-               let relative = item.relativePath(to: destination) {
-                self.pendingOpenURL = newURL.map { root in
-                    relative.reduce(root) { $0.appendingPathComponent($1) }
+            if let destination, self.pendingOpen == destination,
+               let relative = item.relativePath(to: destination.url) {
+                self.pendingOpen = newURL.map { root in
+                    let url = relative.reduce(root) { $0.appendingPathComponent($1) }
+                    return OpenRequest(url: url, query: destination.query)
                 }
             }
         }
@@ -233,7 +246,7 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
             apply(true)
             return
         }
-        if !isTransitioningDocument { pendingOpenURL = open }
+        if !isTransitioningDocument { pendingOpen = OpenRequest(url: open, query: nil) }
         actionsAfterClose.append(apply)
         transitionDocument()
     }

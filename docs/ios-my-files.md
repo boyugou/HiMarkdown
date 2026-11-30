@@ -20,6 +20,22 @@ Deliberately out of scope: a custom Dropbox / Google Drive integration. Those
 mount as Files providers and are reachable through the system Files app
 already.
 
+## Searching a folder
+
+Search includes the current folder and its descendants. File and folder names
+appear first, followed by Markdown documents whose text contains the query.
+Matching ignores case and accents. Body results show a short excerpt around
+the first match. Tapping one takes you to that passage and briefly highlights
+the words. The editor keeps its selection, and the query stays in My Files
+when you return. If the document has changed, the editor looks for the words
+again in its current text. Closing or switching documents refreshes the
+results to reflect the saved edits.
+
+The browser searches up to 8,000 entries and returns up to 100 results. It
+reads the bodies of Markdown files up to 2,000,000 bytes, including UTF-8 files
+and UTF-16 or UTF-32 files with a byte-order mark. Larger files are searchable
+by name.
+
 ## The storage locations
 
 ```

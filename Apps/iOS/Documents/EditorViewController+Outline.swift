@@ -98,7 +98,7 @@ extension EditorViewController {
         container.addSubview(separator)
 
         let outline = DocumentOutlineViewController()
-        outline.onSelect = { [weak self] location in self?.controller.scrollToOutline(location: location) }
+        outline.onSelect = { [weak self] location in self?.controller.scrollToSourceLocation(location) }
         addChild(outline)
         outline.view.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(outline.view)
@@ -145,7 +145,7 @@ extension EditorViewController {
     private func presentOutlineSheet() {
         let outline = DocumentOutlineViewController()
         outline.onSelect = { [weak self] location in
-            self?.dismiss(animated: true) { self?.controller.scrollToOutline(location: location) }
+            self?.dismiss(animated: true) { self?.controller.scrollToSourceLocation(location) }
         }
         outline.navigationItem.rightBarButtonItem = UIBarButtonItem(
             systemItem: .done,

@@ -372,6 +372,17 @@ excludes speech playback. Run
 `MarkdownEditorTypingBenchmarkTests/testVoiceOverHeadingAndLinkNavigation`
 using the Release benchmark settings above.
 
+### My Files body search on iOS
+
+A folder search for a phrase on the last line of a 666,023-byte Markdown file
+took 26.0 ms on the baseline and 5.7 ms after reusing the first match to extract
+its preview. The file has 9,002 lines of mixed Chinese, English, and emoji.
+These are median wall times for five warm searches on an iPhone 17 Pro simulator
+running iOS 26.5 in Release. The measurement includes directory enumeration,
+file reads, decoding, matching, and snippet creation. Run
+`MyFilesSearchEngineTests/testSearchNearTheEndOfALongFileBenchmark` with
+the opt-in benchmark environment above.
+
 ### First styled document load on iOS
 
 Five fresh document and editor instances opened local files on the iPhone 17 Pro

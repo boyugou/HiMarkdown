@@ -142,7 +142,7 @@ final class DocumentOutlineNavigationTests: XCTestCase {
         list.layoutIfNeeded()
         await Task.yield()
         let target = (source as NSString).range(of: "# Section 65").location
-        controller.scrollToOutline(location: target)
+        controller.scrollToSourceLocation(target)
         XCTAssertEqual(controller.outlineLocation, target)
         let row = IndexPath(item: 65, section: 0)
         XCTAssertEqual(list.indexPathsForSelectedItems, [row])
@@ -186,7 +186,7 @@ final class DocumentOutlineNavigationTests: XCTestCase {
         for section in [651, 17, 629] {
             let start = (source as NSString).range(of: "Section \(section)\n").location
             let end = (source as NSString).range(of: "Section \(section + 1)\n").location
-            controller.scrollToOutline(location: start)
+            controller.scrollToSourceLocation(start)
             await Task.yield()
             view.layoutIfNeeded()
             XCTAssertEqual(view.layoutManager.allowsNonContiguousLayout, allowsGaps)
@@ -213,16 +213,16 @@ final class DocumentOutlineNavigationTests: XCTestCase {
         // The target is already visible at the bottom. Following it should bring
         // its paragraphs into view even when no scrolling is needed to see its title.
         view.contentOffset.y = headingY - 400
-        controller.scrollToOutline(location: target)
+        controller.scrollToSourceLocation(target)
         let distanceFromTop = view.caretRect(for: position).minY - view.bounds.minY - view.adjustedContentInset.top
         XCTAssertGreaterThanOrEqual(distanceFromTop, 0)
         XCTAssertLessThanOrEqual(distanceFromTop, 38)
         XCTAssertEqual(view.selectedRange, selection)
         XCTAssertFalse(view.isFirstResponder)
         XCTAssertEqual(controller.source, source)
-        controller.scrollToOutline(location: source.utf16.count + 100)
+        controller.scrollToSourceLocation(source.utf16.count + 100)
         XCTAssertEqual(view.contentOffset.y, view.contentSize.height - view.bounds.height + view.adjustedContentInset.bottom, accuracy: 1)
-        controller.scrollToOutline(location: -1)
+        controller.scrollToSourceLocation(-1)
         XCTAssertEqual(view.contentOffset.y, -view.adjustedContentInset.top, accuracy: 1)
     }
 }

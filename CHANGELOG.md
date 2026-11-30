@@ -6,6 +6,11 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- On iPhone and iPad, opening a My Files body search result brings the matching
+  passage into view and briefly highlights it. The editor keeps your insertion
+  point. My Files keeps your query and refreshes the results when you leave the
+  document. Previews include matches deep in long lines, and body
+  search now reads UTF-16 and UTF-32 documents with a byte-order mark.
 - On iPhone and iPad, autosave and the document outline wait for the input
   method to confirm a candidate. Closing or sharing a document commits the
   visible text.

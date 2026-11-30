@@ -2,6 +2,40 @@ import XCTest
 import UIKit
 
 final class BrowserFlowUITests: EditorUITestCase {
+    func testOpeningABodySearchResultLandsInTheMatchingSection() throws {
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        if isPad { XCUIDevice.shared.orientation = .landscapeLeft }
+        defer { if isPad { XCUIDevice.shared.orientation = .portrait } }
+        let app = application()
+        app.launchArguments += ["-himarkdown.didSeedWelcome", "NO"]
+        app.launchEnvironment["HIMARKDOWN_OPEN_BROWSER"] = "1"
+        app.launch()
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        search.typeText("language label")
+        let preview = app.collectionViews.staticTexts["Fenced blocks keep a monospaced style and a language label:"].firstMatch
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        capture("body-search-preview", app: app)
+        preview.tap()
+        let editor = app.textViews.firstMatch
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.keyboards.firstMatch.exists)
+        capture("opened-search-result", app: app)
+        app.buttons["Outline"].tap()
+        let code = app.collectionViews["document.outline"].cells["Code"]
+        XCTAssertTrue(code.waitForExistence(timeout: 5))
+        XCTAssertTrue(code.isSelected, "Open the section that supplied the preview")
+        if !isPad {
+            app.navigationBars["Outline"].buttons["Done"].tap()
+            app.navigationBars["Welcome"].buttons["Done"].tap()
+        } else {
+            app.buttons["Outline"].tap()
+        }
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(search.value as? String, "language label")
+    }
+
     func testEmptyFolderScrollsBelowSearchWhileEditingOnIPad() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
         XCUIDevice.shared.orientation = .landscapeLeft
@@ -44,6 +78,42 @@ final class BrowserFlowUITests: EditorUITestCase {
         XCTAssertTrue(app.staticTexts["No Results"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["No documents match “Missing notes”."].firstMatch.exists)
         XCTAssertFalse(app.staticTexts["No Documents Yet"].exists)
+    }
+
+    func testSavedEditRefreshesTheCurrentSearchResults() throws {
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        if isPad { XCUIDevice.shared.orientation = .landscapeLeft }
+        defer { if isPad { XCUIDevice.shared.orientation = .portrait } }
+        let app = application()
+        app.launchEnvironment["HIMARKDOWN_OPEN_BROWSER"] = "1"
+        app.launchEnvironment["HIMARKDOWN_SEED_DEMO"] = "1"
+        app.launchEnvironment["HIMARKDOWN_SEARCH_QUERY"] = "list"
+        app.launch()
+        let preview = app.collectionViews.staticTexts["Discuss the roadmap and a short list of next steps."].firstMatch
+        XCTAssertTrue(preview.waitForExistence(timeout: 10))
+        preview.tap()
+        let editor = app.textViews.firstMatch
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        textPoint(editor, x: 40, y: 46).tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        app.typeText("fresh list ")
+        let savedText = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value CONTAINS %@", "fresh list"), object: editor)
+        XCTAssertEqual(XCTWaiter.wait(for: [savedText], timeout: 5), .completed)
+        let edited = try XCTUnwrap(editor.value as? String)
+        let newHit = try XCTUnwrap(edited.range(of: "fresh list"))
+        let oldHit = try XCTUnwrap(edited.range(of: "short list"))
+        XCTAssertLessThan(newHit.lowerBound, oldHit.lowerBound)
+        if isPad {
+            dismissKeyboard(in: app)
+            app.collectionViews.staticTexts["Trip Plan"].firstMatch.tap()
+        } else {
+            app.navigationBars["Meeting Notes"].buttons["Done"].tap()
+        }
+        XCTAssertTrue(app.collectionViews.staticTexts["Grocery List"].firstMatch.waitForExistence(timeout: 5))
+        let updated = app.collectionViews.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "fresh list")).firstMatch
+        XCTAssertTrue(updated.waitForExistence(timeout: 5))
+        XCTAssertFalse(preview.exists)
+        XCTAssertEqual(app.searchFields.firstMatch.value as? String, "list")
     }
 
     func testSwitchingDocumentsKeepsEachFilesEdits() {

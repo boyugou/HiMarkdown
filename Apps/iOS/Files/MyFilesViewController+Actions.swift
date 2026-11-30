@@ -13,7 +13,7 @@ extension MyFilesViewController: UICollectionViewDelegate {
             let child = MyFilesViewController(directory: item.url, isRoot: false)
             navigationController?.pushViewController(child, animated: true)
         } else {
-            openEditor(for: item.url)
+            openListedDocument(item.url)
         }
     }
 
@@ -28,7 +28,7 @@ extension MyFilesViewController: UICollectionViewDelegate {
             let open = UIAction(title: NSLocalizedString("Open", comment: ""), image: UIImage(systemName: item.isDirectory ? "folder" : "doc.text")) { _ in
                 if item.isDirectory {
                     self.navigationController?.pushViewController(MyFilesViewController(directory: item.url, isRoot: false), animated: true)
-                } else { self.openEditor(for: item.url) }
+                } else { self.openListedDocument(item.url) }
             }
             let rename = UIAction(title: NSLocalizedString("Rename", comment: ""), image: UIImage(systemName: "pencil")) { _ in self.promptRename(item) }
             let move = UIAction(title: NSLocalizedString("Move to…", comment: ""), image: UIImage(systemName: "folder")) { _ in self.promptMove(item) }
@@ -41,7 +41,7 @@ extension MyFilesViewController: UICollectionViewDelegate {
 
     // MARK: - Open
 
-    func openEditor(for url: URL) {
+    func openEditor(for url: URL, matching query: String? = nil) {
         // Mark the row open in the sidebar (tap, create, import, and open-in all
         // route through here).
         selectedURL = url
@@ -50,13 +50,14 @@ extension MyFilesViewController: UICollectionViewDelegate {
         // The split coordinator owns the editor column and the open-document
         // lifecycle (flush/close on swap); route every open through it.
         if let split = splitViewController as? WorkspaceSplitViewController {
-            split.openDocument(url)
+            split.openDocument(url, matching: query)
             return
         }
         // Defensive fallback when not hosted in the split coordinator: present
         // the editor modally inside its own navigation controller.
         let document = MarkdownUIDocument(fileURL: url)
         let editor = EditorViewController(document: document)
+        editor.revealSearchResult(matching: query)
         let nav = UINavigationController(rootViewController: editor)
         nav.modalPresentationStyle = .fullScreen
         present(nav, animated: true)

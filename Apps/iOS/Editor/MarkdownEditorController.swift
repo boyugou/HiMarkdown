@@ -116,7 +116,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     }
 
     private enum OutlineAnchor {
-        case selection, viewport, heading(Int)
+        case selection, viewport, destination(Int)
     }
     private var outlineAnchor = OutlineAnchor.selection
 
@@ -125,7 +125,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     var outlineLocation: Int {
         switch outlineAnchor {
         case .selection: return textView.selectedRange.location
-        case .heading(let location): return location
+        case .destination(let location): return location
         case .viewport:
             let point = CGPoint(x: textView.textContainerInset.left,
                                 y: textView.bounds.minY + textView.adjustedContentInset.top + textView.textContainerInset.top)
@@ -134,7 +134,8 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         }
     }
 
-    func scrollToOutline(location: Int) {
+    func scrollToSourceLocation(_ location: Int) {
+        textView.clearSearchIndicator()
         let length = textView.textStorage.length
         guard length > 0 else { return }
         let target = min(max(0, location), length)
@@ -154,7 +155,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         let top = -inset.top
         let bottom = max(top, textView.contentSize.height - textView.bounds.height + inset.bottom)
         let offset = target == length ? bottom : line.minY - inset.top
-        outlineAnchor = .heading(target)
+        outlineAnchor = .destination(target)
         textView.setContentOffset(CGPoint(x: textView.contentOffset.x, y: min(bottom, max(top, offset))), animated: false)
         onOutlineChange?()
     }
@@ -311,6 +312,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
 
     func replaceSource(_ newValue: String, prepared: MarkdownOpeningParse? = nil) {
         guard !newValue.isLiterallyEqual(to: textView.textStorage.string) else { return }
+        textView.clearSearchIndicator()
         isReplacingSource = true
         outlineAnchor = .selection
         defer {
@@ -620,6 +622,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     }
 
     func textViewDidBeginEditing(_ textView: UITextView) {
+        self.textView.clearSearchIndicator()
         hasEditingFocus = true
         scheduleRender(delay: 0)
     }
@@ -630,6 +633,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     }
 
     func textViewDidChange(_ textView: UITextView) {
+        self.textView.clearSearchIndicator()
         guard !isApplyingRendering, !isReplacingSource, textView.markedTextRange == nil else { return }
         outlineAnchor = .selection
         onSourceChange?(textView.textStorage.string)
