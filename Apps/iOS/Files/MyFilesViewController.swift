@@ -10,13 +10,12 @@ final class MyFilesViewController: UIViewController {
     private let isRoot: Bool
     let store = MyFilesStore()
 
-    enum Section { case main }
+    enum Section: Hashable { case main, emptyFolder, noResults(String) }
     // Internal (not private), so `+MultiSelect.swift` can drive the same
     // collection view and data source rather than duplicating the list.
     var collectionView: UICollectionView!
     var dataSource: UICollectionViewDiffableDataSource<Section, MyFilesItem>!
     private var listRegistration: UICollectionView.CellRegistration<UICollectionViewListCell, MyFilesItem>!
-    private let emptyView = MyFilesEmptyView()
     /// The bottom batch-action bar shown only while selecting; see
     /// `MyFilesViewController+MultiSelect.swift`.
     var selectionToolbar: UIToolbar?
@@ -72,16 +71,6 @@ final class MyFilesViewController: UIViewController {
         NotificationCenter.default.addObserver(
             self, selector: #selector(accentDidChange), name: .himarkdownAccentChanged, object: nil
         )
-
-        emptyView.translatesAutoresizingMaskIntoConstraints = false
-        emptyView.isHidden = true
-        view.addSubview(emptyView)
-        NSLayoutConstraint.activate([
-            emptyView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            emptyView.centerYAnchor.constraint(equalTo: view.centerYAnchor, constant: -40),
-            emptyView.leadingAnchor.constraint(greaterThanOrEqualTo: view.leadingAnchor, constant: 32),
-            emptyView.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -32)
-        ])
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -144,10 +133,19 @@ final class MyFilesViewController: UIViewController {
             rename.backgroundColor = .systemGray
             return UISwipeActionsConfiguration(actions: [delete, rename])
         }
-        let layout = UICollectionViewCompositionalLayout.list(using: config)
+        let layout = UICollectionViewCompositionalLayout { [weak self] index, environment in
+            var sectionConfig = config
+            if let section = self?.dataSource?.sectionIdentifier(for: index), section != .main {
+                sectionConfig.headerMode = .supplementary
+            }
+            let list = NSCollectionLayoutSection.list(using: sectionConfig, layoutEnvironment: environment)
+            // A long empty-state message scrolls with its section.
+            for header in list.boundarySupplementaryItems { header.pinToVisibleBounds = false }
+            return list
+        }
 
         collectionView = UICollectionView(frame: view.bounds, collectionViewLayout: layout)
-        collectionView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        collectionView.translatesAutoresizingMaskIntoConstraints = false
         collectionView.backgroundColor = .clear
         collectionView.alwaysBounceVertical = true
         collectionView.delegate = self
@@ -155,6 +153,12 @@ final class MyFilesViewController: UIViewController {
         collectionView.dropDelegate = self
         collectionView.dragInteractionEnabled = true
         view.addSubview(collectionView)
+        NSLayoutConstraint.activate([
+            collectionView.topAnchor.constraint(equalTo: view.topAnchor),
+            collectionView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            collectionView.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)
+        ])
 
         listRegistration = UICollectionView.CellRegistration<UICollectionViewListCell, MyFilesItem> { [weak self] cell, _, item in
             var content = cell.defaultContentConfiguration()
@@ -191,6 +195,19 @@ final class MyFilesViewController: UIViewController {
             guard let self else { return nil }
             return collectionView.dequeueConfiguredReusableCell(using: self.listRegistration, for: indexPath, item: item)
         }
+        let emptyHeader = UICollectionView.SupplementaryRegistration<MyFilesEmptyView>(
+            elementKind: UICollectionView.elementKindSectionHeader
+        ) { [weak self] header, _, indexPath in
+            guard let self, let section = dataSource.sectionIdentifier(for: indexPath.section) else { return }
+            switch section {
+            case .noResults(let query): header.configureNoResults(query: query)
+            case .emptyFolder: header.configure(isRoot: isRoot)
+            case .main: break
+            }
+        }
+        dataSource.supplementaryViewProvider = { collection, _, indexPath in
+            collection.dequeueConfiguredReusableSupplementary(using: emptyHeader, for: indexPath)
+        }
     }
 
     /// Re-applies the open-document highlight after a reload (the snapshot apply
@@ -205,7 +222,10 @@ final class MyFilesViewController: UIViewController {
     }
 
     private func configureNavigationItems() {
-        navigationItem.largeTitleDisplayMode = .always
+        updateTitleDisplayMode()
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (browser: MyFilesViewController, _) in
+            browser.updateTitleDisplayMode()
+        }
 
         let add = UIBarButtonItem(systemItem: .add, menu: makeAddMenu())
         let sortButton = UIBarButtonItem(image: UIImage(systemName: "arrow.up.arrow.down"), menu: makeSortMenu())
@@ -221,6 +241,13 @@ final class MyFilesViewController: UIViewController {
         definesPresentationContext = true
     }
 
+    private func updateTitleDisplayMode() {
+        // Reserve room for the list below Search when the iPad keyboard is up.
+        let compactTitle = traitCollection.userInterfaceIdiom == .pad
+            && traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+        navigationItem.largeTitleDisplayMode = compactTitle ? .never : .always
+    }
+
     // MARK: - Data
 
     func reload(animated: Bool) {
@@ -228,9 +255,7 @@ final class MyFilesViewController: UIViewController {
         // must not replace the results with the folder listing.
         guard !isSearching else { return }
         let items = store.items(in: directory, sort: sort, ascending: ascending)
-        applyItems(items, animated: animated)
-        emptyView.isHidden = !items.isEmpty
-        emptyView.configure(isRoot: isRoot)
+        applyItems(items, emptySection: .emptyFolder, animated: animated)
         navigationItem.rightBarButtonItems?.last?.menu = makeSortMenu()
     }
 
@@ -238,14 +263,16 @@ final class MyFilesViewController: UIViewController {
     /// exists so its secondary line refreshes when only the content changed (a
     /// search snippet replacing the modified time, or vice versa) — diffable
     /// alone treats an identical `MyFilesItem` as unchanged and would not redraw.
-    func applyItems(_ items: [MyFilesItem], animated: Bool) {
-        let current = Set(dataSource.snapshot().itemIdentifiers)
+    private func applyItems(_ items: [MyFilesItem], emptySection: Section, animated: Bool) {
+        let previous = dataSource.snapshot()
+        let current = Set(previous.itemIdentifiers)
         var snapshot = NSDiffableDataSourceSnapshot<Section, MyFilesItem>()
-        snapshot.appendSections([.main])
-        snapshot.appendItems(items, toSection: .main)
+        snapshot.appendSections([items.isEmpty ? emptySection : .main])
+        snapshot.appendItems(items)
         let overlapping = items.filter { current.contains($0) }
         if !overlapping.isEmpty { snapshot.reconfigureItems(overlapping) }
-        dataSource.apply(snapshot, animatingDifferences: animated) { [weak self] in
+        let animateRows = animated && !items.isEmpty && previous.sectionIdentifiers == [.main]
+        dataSource.apply(snapshot, animatingDifferences: animateRows) { [weak self] in
             self?.applySelectionHighlight()
         }
     }
@@ -345,9 +372,7 @@ extension MyFilesViewController: UISearchResultsUpdating {
 
     private func applySearchResults(_ results: [MyFilesSearchResult], query: String) {
         searchResultMap = Dictionary(results.map { ($0.item.url, $0) }, uniquingKeysWith: { first, _ in first })
-        applyItems(results.map(\.item), animated: true)
-        emptyView.isHidden = !results.isEmpty
-        if results.isEmpty { emptyView.configureNoResults(query: query) }
+        applyItems(results.map(\.item), emptySection: .noResults(query), animated: true)
     }
 
     /// Secondary line for a row while searching: a content snippet when the hit

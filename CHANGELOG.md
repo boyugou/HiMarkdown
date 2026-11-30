@@ -22,6 +22,8 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - VoiceOver identifies heading levels and the current section in the outline.
   In the editor, its Headings and Links rotors move in both directions through
   the document, including links inside bold text and multiline headings.
+- In My Files, empty-folder and search messages wrap and scroll with the list.
+  You can read the last line above the iPad keyboard at the largest text size.
 - Pasting a spreadsheet or saving an edited table cell on iOS preserves the
   Markdown delimiter row even when another field has keyboard focus.
 
