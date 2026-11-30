@@ -250,10 +250,6 @@ final class EditorViewController: UIViewController {
     private func showOpenedDocument(prepared: MarkdownOpeningParse? = nil) {
         controller.replaceSource(document.source, prepared: prepared)
         onDocumentOpened?()
-        // The document loads asynchronously (after viewDidAppear
-        // restored the panel), and a programmatic source set doesn't
-        // fire the edit hook, so populate the outline now.
-        refreshOutlineIfVisible()
         // A new (empty) document opens ready to type; an existing
         // one waits for a deliberate tap so its content is read
         // first.
@@ -521,7 +517,7 @@ final class EditorViewController: UIViewController {
     /// Saves the latest edits, then presents the system share sheet for the
     /// document file so it can be sent to other apps or saved elsewhere.
     private func shareDocument() {
-        controller.commitActiveCellEditor()
+        controller.commitPendingInput()
         document.save(to: document.fileURL, for: .forOverwriting) { [weak self] success in
             MainActor.assumeIsolated {
                 guard let self, self.isDocumentReady else { return }
@@ -537,7 +533,7 @@ final class EditorViewController: UIViewController {
     /// Renders the current source through `makeFile` and presents the share
     /// sheet for the produced file.
     private func shareRendered(_ makeFile: @escaping @MainActor @Sendable (String, String, URL?) async throws -> URL) {
-        controller.commitActiveCellEditor()
+        controller.commitPendingInput()
         let title = document.fileURL.deletingPathExtension().lastPathComponent
         let source = controller.source
         let documentURL = document.fileURL
@@ -581,7 +577,7 @@ final class EditorViewController: UIViewController {
             opening = task
         case .ready:
             opening = nil
-            controller.commitActiveCellEditor()
+            controller.commitPendingInput()
             viewIfLoaded?.endEditing(true)
         }
 
@@ -657,7 +653,7 @@ final class EditorViewController: UIViewController {
             // Fold the live buffer into the document before resolving, so the
             // user's unsaved edits are part of the kept "current" version rather
             // than discarded in favor of the last autosave.
-            controller.commitActiveCellEditor()
+            controller.commitPendingInput()
             let source = controller.source
             if !document.source.isLiterallyEqual(to: source) {
                 document.source = source

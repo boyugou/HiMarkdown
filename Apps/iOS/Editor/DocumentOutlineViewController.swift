@@ -1,4 +1,5 @@
 import UIKit
+import MarkdownCore
 
 /// One heading in the document outline: its nesting level, display title, and the
 /// source character offset to scroll to. `id` is the source location, stable
@@ -9,6 +10,35 @@ struct OutlineEntry: Hashable {
     let title: String
 
     var id: Int { location }
+}
+
+/// Headings from one parse, ordered by their UTF-16 offsets.
+final class DocumentOutline {
+    let entries: [OutlineEntry]
+
+    init(_ parsed: MarkdownParseState) {
+        let source = parsed.document.source as NSString
+        entries = parsed.sourceOrderedBlocks.compactMap { block in
+            guard case .heading(let level) = block.kind else { return nil }
+            let content = block.contentRange
+            let range = content.location != NSNotFound && content.length > 0 ? content : block.sourceRange
+            guard range.location >= 0, NSMaxRange(range) <= source.length else { return nil }
+            var title = source.substring(with: range).trimmingCharacters(in: .whitespacesAndNewlines)
+            while title.hasPrefix("#") { title.removeFirst() }
+            title = title.trimmingCharacters(in: .whitespaces)
+            return OutlineEntry(location: block.sourceRange.location, level: max(1, level), title: title.isEmpty ? " " : title)
+        }
+    }
+
+    func entry(atOrBefore location: Int) -> OutlineEntry? {
+        var low = 0
+        var high = entries.count
+        while low < high {
+            let mid = low + (high - low) / 2
+            if entries[mid].location <= location { low = mid + 1 } else { high = mid }
+        }
+        return low > 0 ? entries[low - 1] : nil
+    }
 }
 
 /// The document outline panel — a heading navigator shown beside the editor (the
@@ -25,6 +55,7 @@ final class DocumentOutlineViewController: UIViewController {
     private var dataSource: UICollectionViewDiffableDataSource<Section, OutlineEntry>!
     private var registration: UICollectionView.CellRegistration<UICollectionViewListCell, OutlineEntry>!
     private let emptyLabel = UILabel()
+    private var outline: DocumentOutline?
     private var activeLocation: Int?
 
     override func viewDidLoad() {
@@ -89,29 +120,31 @@ final class DocumentOutlineViewController: UIViewController {
         ])
     }
 
-    /// Replaces the outline with the document's headings and highlights the one
-    /// containing `activeLocation` (the caret's heading). Cheap to call on every
-    /// render — the diff keeps unchanged rows in place.
-    func update(entries: [OutlineEntry], activeLocation: Int?) {
+    func update(outline: DocumentOutline, activeLocation: Int?) {
         self.activeLocation = activeLocation
+        let previous = self.outline
+        self.outline = outline
+        if previous === outline || previous?.entries == outline.entries {
+            highlightActiveEntry()
+            return
+        }
         var snapshot = NSDiffableDataSourceSnapshot<Section, OutlineEntry>()
         snapshot.appendSections([.main])
-        snapshot.appendItems(entries, toSection: .main)
+        snapshot.appendItems(outline.entries, toSection: .main)
         dataSource.apply(snapshot, animatingDifferences: false) { [weak self] in
-            self?.highlightActiveEntry(entries)
+            self?.highlightActiveEntry()
         }
-        emptyLabel.isHidden = !entries.isEmpty
-        collectionView.isHidden = entries.isEmpty
+        emptyLabel.isHidden = !outline.entries.isEmpty
+        collectionView.isHidden = outline.entries.isEmpty
     }
 
-    /// Selects the last heading at or before the caret — the section the reader is
-    /// currently in — so the outline tracks the editor.
-    private func highlightActiveEntry(_ entries: [OutlineEntry]) {
-        collectionView.indexPathsForSelectedItems?.forEach { collectionView.deselectItem(at: $0, animated: false) }
-        guard let activeLocation,
-              let current = entries.last(where: { $0.location <= activeLocation }),
-              let indexPath = dataSource.indexPath(for: current) else { return }
-        collectionView.selectItem(at: indexPath, animated: false, scrollPosition: [])
+    private func highlightActiveEntry() {
+        let selected = collectionView.indexPathsForSelectedItems?.first
+        let entry = activeLocation.flatMap { outline?.entry(atOrBefore: $0) }
+        let target = entry.flatMap { dataSource.indexPath(for: $0) }
+        guard selected != target else { return }
+        if let selected { collectionView.deselectItem(at: selected, animated: false) }
+        if let target { collectionView.selectItem(at: target, animated: false, scrollPosition: []) }
     }
 }
 

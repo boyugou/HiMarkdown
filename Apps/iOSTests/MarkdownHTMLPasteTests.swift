@@ -71,6 +71,33 @@ final class MarkdownHTMLPasteTests: XCTestCase {
         XCTAssertEqual(controller.source, "left\r\n| Key | Notes |\r\n| --- | --- |\r\n| 一 | a<br>b |\r\n\r\n right\r\nend")
     }
 
+    func testSpreadsheetPastePreservesDelimitersWhenAnotherViewOwnsTheKeyboard() async throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.keyWindow
+        let window = UIWindow(windowScene: scene)
+        let host = UIViewController()
+        let field = UITextField()
+        window.rootViewController = host
+        host.view.addSubview(field)
+        window.makeKeyAndVisible()
+        defer {
+            field.resignFirstResponder()
+            window.isHidden = true
+            previous?.makeKey()
+        }
+        XCTAssertTrue(field.becomeFirstResponder())
+        try await Task.sleep(for: .milliseconds(100))
+
+        let controller = makeController(source: "", caret: 0)
+        var published = [String]()
+        controller.onSourceChange = { published.append($0) }
+        UIPasteboard.general.string = "Name\tAge\nAl\t30"
+        controller.textView.paste(nil)
+        let expected = "| Name | Age |\n| --- | --- |\n| Al | 30 |\n"
+        XCTAssertEqual(controller.source, expected)
+        XCTAssertEqual(published, [expected])
+    }
+
     func testExplicitSpreadsheetFlavorCanPasteASingleRowAndCodeReceivesItsLiteralText() {
         let tsvID = "public.utf8-tab-separated-values-text"
         for (original, location, expected) in [("", 0, "| A | B |\n| --- | --- |\n"), ("Use `x`.", 5, "Use `A\tBx`.")] {

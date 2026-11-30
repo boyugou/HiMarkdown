@@ -49,6 +49,32 @@ final class MarkdownEditorTypingBenchmarkTests: XCTestCase {
         return byInstructions[byInstructions.count / 2]
     }
 
+    func testCaretMovementWithVisibleOutline() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["HIMARKDOWN_RUN_BENCHMARKS"] == "1", "benchmarks are opt-in")
+        let source = (0..<800).map { "# Section \($0)\n\nBody with **bold** and ordinary words.\n\n" }.joined()
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("Outline.md")
+        let host = EditorViewController(document: MarkdownUIDocument(fileURL: url))
+        host.loadViewIfNeeded()
+        host.view.frame = CGRect(x: 0, y: 0, width: 1024, height: 768)
+        host.view.layoutIfNeeded()
+        host.controller.source = source
+        let previous = EditorPreferenceStore.outlineVisible
+        defer { EditorPreferenceStore.outlineVisible = previous }
+        host.showOutlinePanel(animated: false)
+        let view = host.controller.textView
+        let start = (source as NSString).range(of: "ordinary").location
+        let samples = (0..<5).map { _ in
+            cost {
+                for offset in 0..<40 {
+                    view.selectedRange = NSRange(location: start + offset % 8, length: 0)
+                    host.refreshOutline()
+                }
+            }
+        }
+        let sample = median(samples)
+        print("OUTLINE_CARET headings=800 moves=40 cpu_ms=\(sample.milliseconds) instructions_m=\(sample.megaInstructions)")
+    }
+
     /// Opens a real UIDocument, installs its source through the editor host and
     /// lays out the first viewport. Each sample uses a fresh document and editor.
     func testOpeningDocumentCosts() async throws {

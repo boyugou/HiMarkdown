@@ -24,7 +24,10 @@ final class MarkdownEditorParseCache: NSObject {
     private let storage: NSTextStorage
     private var parser: MarkdownParser
     private let edits = MarkdownEditTracker()
-    private var state: MarkdownParseState?
+    private var state: MarkdownParseState? {
+        didSet { cachedOutline = nil }
+    }
+    private var cachedOutline: DocumentOutline?
     private(set) var renderIndex: MarkdownEditorRenderIndex?
     /// The last painted selection and all unpainted windows in current UTF-16 coordinates.
     /// Toolbar lookups may consume several parse windows before the renderer gets a turn.
@@ -114,6 +117,16 @@ final class MarkdownEditorParseCache: NSObject {
         parsedRevision = characterRevision
         edits.consume()
         return result
+    }
+
+    /// Build headings on demand. An open storage transaction can still change
+    /// before its revision advances, so only retain outlines from settled text.
+    func outline() -> DocumentOutline {
+        if storage.editedMask.contains(.editedCharacters) { return DocumentOutline(current()) }
+        if let cachedOutline, parsedRevision == characterRevision { return cachedOutline }
+        let outline = DocumentOutline(current())
+        cachedOutline = outline
+        return outline
     }
 
     /// Explicit-source callers may be inspecting another snapshot. Its ranges must

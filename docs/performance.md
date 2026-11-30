@@ -339,6 +339,21 @@ reduced it to 0.13–0.15 ms / 0.61 M. Native character storage and setting the
 new selection now take about 3 ms each. The benchmark excludes keyboard
 event delivery, on-disk autosave and screen presentation.
 
+### Caret movement with the iPad outline open
+
+With 800 headings in a document, moving the caret within one paragraph used
+to extract every heading and submit a new sidebar snapshot on each move.
+The editor now builds the outline on demand for each parse and uses a binary
+search to find the current heading. Each pane updates its rows when the
+headings change.
+
+On an iPad Pro 11-inch (M5) simulator running iPadOS 26.5, 40 caret moves
+with an explicit outline refresh took 295 ms of main-thread CPU time before
+the change and 0.92 ms after it. These are Release builds and the median of
+five batches by retired instruction count. Run
+`MarkdownEditorTypingBenchmarkTests/testCaretMovementWithVisibleOutline`
+with the benchmark environment described above to repeat the measurement.
+
 ### First styled document load on iOS
 
 Five fresh document and editor instances opened local files on the iPhone 17 Pro

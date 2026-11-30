@@ -196,6 +196,13 @@ A lone newline arriving through the text-change delegate is treated as Return
 (IME commits and accessibility input insert Return that way), except during
 paste: pasting a one-newline clipboard inserts exactly that newline.
 
+## Input method composition on iPhone and iPad
+
+On iPhone and iPad, native input methods keep their marked text and selection
+while the editor waits for the candidate. Confirming it updates the document
+and outline. Autosave during composition writes the last committed text.
+Closing or sharing the file commits the visible input first.
+
 ## Caret movement over concealed markup
 
 **Status:** Supported.

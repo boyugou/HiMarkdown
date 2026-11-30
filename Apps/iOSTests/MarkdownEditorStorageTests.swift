@@ -13,6 +13,136 @@ final class MarkdownEditorStorageTests: XCTestCase {
         return controller
     }
 
+    func testCompositionPublishesOnlyTheCommittedCandidate() {
+        let original = "# Notes\n\nDraft: 📝 "
+        let controller = editor(original)
+        let view = controller.textView
+        view.selectedRange = NSRange(location: original.utf16.count, length: 0)
+        var published: [String] = []
+        var outlineUpdates = 0
+        controller.onSourceChange = { published.append($0) }
+        controller.onCaretOrContentChange = { outlineUpdates += 1 }
+        for candidate in ["z", "zhong", "中文"] {
+            view.setMarkedText(candidate, selectedRange: NSRange(location: candidate.utf16.count, length: 0))
+            XCTAssertNotNil(view.markedTextRange)
+        }
+        XCTAssertTrue(published.isEmpty, "Autosave must not publish provisional input: \(published)")
+        XCTAssertEqual(outlineUpdates, 0, "The outline should wait for the candidate")
+        view.unmarkText()
+        XCTAssertEqual(published, [original + "中文"])
+        XCTAssertGreaterThan(outlineUpdates, 0)
+        XCTAssertEqual(view.selectedRange, NSRange(location: (original + "中文").utf16.count, length: 0))
+        view.insertText("。")
+        XCTAssertEqual(published.last, original + "中文。")
+    }
+
+    func testIMEReplacementAndRemoteReloadPublishOnlyLocalCommits() {
+        let controller = editor("📝 ")
+        let view = controller.textView
+        view.selectedRange = NSRange(location: view.textStorage.length, length: 0)
+        var published: [String] = []
+        controller.onSourceChange = { published.append($0) }
+        view.setMarkedText("ni", selectedRange: NSRange(location: 2, length: 0))
+        view.insertText("你")
+        XCTAssertNil(view.markedTextRange)
+        XCTAssertEqual(published, ["📝 你"])
+        view.setMarkedText("hao", selectedRange: NSRange(location: 3, length: 0))
+        var outlineTitles: [[String]] = []
+        controller.onCaretOrContentChange = { outlineTitles.append(controller.parseCache.outline().entries.map(\.title)) }
+        controller.replaceSource("# Synced 📝")
+        XCTAssertNil(view.markedTextRange)
+        XCTAssertEqual(controller.source, "# Synced 📝")
+        XCTAssertEqual(published, ["📝 你"], "Accepting an external version must not save the discarded composition")
+        XCTAssertEqual(outlineTitles, [["Synced 📝"]])
+        controller.onCaretOrContentChange = nil
+    }
+
+    func testOutlineTracksUTF16LocationsAndReadsInsideAStorageTransaction() throws {
+        let original = "Preamble 📝\n\n# First\n\n第二\n----\n\n## Third\n"
+        let controller = editor(original)
+        let view = controller.textView
+        let cache = controller.parseCache
+        let outline = cache.outline()
+        XCTAssertEqual(outline.entries.map(\.title), ["First", "第二", "Third"])
+        XCTAssertEqual(outline.entries.map(\.level), [1, 2, 2])
+        XCTAssertNil(outline.entry(atOrBefore: 0))
+        for entry in outline.entries {
+            view.selectedRange = NSRange(location: entry.location, length: 0)
+            XCTAssertIdentical(cache.outline(), outline)
+            XCTAssertEqual(outline.entry(atOrBefore: entry.location), entry)
+        }
+        let second = try XCTUnwrap(outline.entries.dropFirst().first)
+        XCTAssertEqual(outline.entry(atOrBefore: second.location - 1), outline.entries.first)
+        let storage = view.textStorage
+        storage.beginEditing()
+        storage.replaceCharacters(in: NSRange(location: 0, length: 0), with: "# 新\n\n")
+        XCTAssertEqual(cache.outline().entries.map(\.title), ["新", "First", "第二", "Third"])
+        storage.replaceCharacters(in: NSRange(location: 2, length: 1), with: "📝")
+        storage.endEditing()
+        let edited = cache.outline()
+        XCTAssertEqual(edited.entries.first?.title, "📝")
+        XCTAssertEqual(edited.entries[2].location, second.location + "# 📝\n\n".utf16.count)
+        XCTAssertIdentical(cache.outline(), edited)
+    }
+
+    func testCommittedInputKeepsNativeUndoAndRedoAfterReflow() async throws {
+        let original = "Draft 📝 "
+        let controller = editor(original)
+        let view = controller.textView
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.keyWindow
+        let window = UIWindow(windowScene: scene)
+        let host = UIViewController()
+        window.rootViewController = host
+        host.view.addSubview(view)
+        window.makeKeyAndVisible()
+        defer {
+            view.resignFirstResponder()
+            window.isHidden = true
+            previous?.makeKey()
+        }
+        XCTAssertTrue(view.becomeFirstResponder())
+        view.selectedRange = NSRange(location: original.utf16.count, length: 0)
+        // Start input, select the candidate and invoke Undo on separate keyboard events.
+        try await Task.sleep(for: .milliseconds(100))
+        view.setMarkedText("ni", selectedRange: NSRange(location: 2, length: 0))
+        try await Task.sleep(for: .milliseconds(120))
+        view.insertText("你")
+        try await Task.sleep(for: .milliseconds(120))
+        let selection = view.selectedRange
+        view.frame.size.width = 620
+        view.layoutIfNeeded()
+        XCTAssertEqual(view.selectedRange, selection)
+        let undo = try XCTUnwrap(view.undoManager)
+        undo.undo()
+        XCTAssertEqual(controller.source, original)
+        controller.applyRendering(preservingSelection: true)
+        undo.redo()
+        XCTAssertEqual(controller.source, original + "你")
+    }
+
+    func testOutlinePanelSelectsTheCurrentSectionAfterEditsAndCaretMoves() async throws {
+        let controller = editor("Intro\n\n# One\n\nBody\n\n## Two")
+        let panel = DocumentOutlineViewController()
+        panel.loadViewIfNeeded()
+        let list = try XCTUnwrap(panel.view.subviews.compactMap { $0 as? UICollectionView }.first)
+        var outline = controller.parseCache.outline()
+        panel.update(outline: outline, activeLocation: outline.entries[1].location)
+        await Task.yield()
+        XCTAssertEqual(list.numberOfItems(inSection: 0), 2)
+        XCTAssertEqual(list.indexPathsForSelectedItems?.first?.item, 1)
+        panel.update(outline: outline, activeLocation: outline.entries[0].location)
+        XCTAssertEqual(list.indexPathsForSelectedItems?.first?.item, 0)
+        panel.update(outline: outline, activeLocation: 0)
+        XCTAssertTrue(list.indexPathsForSelectedItems?.isEmpty ?? true)
+        controller.source = "# New\n\n" + controller.source
+        outline = controller.parseCache.outline()
+        panel.update(outline: outline, activeLocation: outline.entries[2].location)
+        await Task.yield()
+        XCTAssertEqual(list.numberOfItems(inSection: 0), 3)
+        XCTAssertEqual(list.indexPathsForSelectedItems?.first?.item, 2)
+    }
+
     func testOpeningFromEmptyInstallsCompleteStylesWithTheSource() {
         let source = "# Heading\r\n\r\n中文 e\u{301} with **bold**.\r\n\r\n| A | B |\r\n|---|---|\r\n| 1 | 2 |"
         let controller = editor("")

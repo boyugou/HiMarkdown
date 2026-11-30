@@ -23,6 +23,8 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     /// the text view (and its selection), which would otherwise re-enter the
     /// delegate callbacks and recurse.
     private var isApplyingRendering = false
+    private var isReplacingSource = false
+    private var literalReplacement: (range: NSRange, text: String)?
     private var hasEditingFocus = false
 
     let parseCache: MarkdownEditorParseCache
@@ -112,26 +114,6 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
             replacementString: markdown,
             selectedAfter: NSRange(location: range.location + 2, length: 0)
         )
-    }
-
-    /// The document's headings as outline entries, in source order — for the
-    /// outline navigator. Reuses the per-source parse memo, so calling it on
-    /// every caret move is cheap.
-    func outlineEntries() -> [OutlineEntry] {
-        let ns = textView.textStorage.string as NSString
-        return parsedDocument(for: ns as String).blocks.compactMap { block -> OutlineEntry? in
-            guard case .heading(let level) = block.kind else { return nil }
-            let range = block.contentRange.location != NSNotFound && block.contentRange.length > 0
-                ? block.contentRange : block.sourceRange
-            guard range.location >= 0, NSMaxRange(range) <= ns.length else { return nil }
-            var title = ns.substring(with: range).trimmingCharacters(in: .whitespacesAndNewlines)
-            // Defensive: contentRange should already exclude the markers, but a
-            // setext/edge case could leave a leading `#` run — strip it.
-            while title.hasPrefix("#") { title.removeFirst() }
-            title = title.trimmingCharacters(in: .whitespaces)
-            return OutlineEntry(location: block.sourceRange.location, level: max(1, level), title: title.isEmpty ? " " : title)
-        }
-        .sorted { $0.location < $1.location }
     }
 
     /// The caret's current source offset, for the outline's active-heading mark.
@@ -291,6 +273,11 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
 
     func replaceSource(_ newValue: String, prepared: MarkdownOpeningParse? = nil) {
         guard !newValue.isLiterallyEqual(to: textView.textStorage.string) else { return }
+        isReplacingSource = true
+        defer {
+            isReplacingSource = false
+            onCaretOrContentChange?()
+        }
         // A remote reload can land mid-interaction: an open cell editor
         // holds a context into the OLD document (committing it would land at
         // wrong offsets or overwrite the incoming content), and replacing
@@ -307,6 +294,12 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         }
         textView.textStorage.setAttributedString(NSAttributedString(string: newValue))
         applyRendering(preservingSelection: false)
+    }
+
+    /// Finish native input while the document is still accepting changes.
+    func commitPendingInput() {
+        commitActiveCellEditor()
+        if textView.markedTextRange != nil { textView.unmarkText() }
     }
 
     // MARK: - Rendering
@@ -480,6 +473,9 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     // MARK: - UITextViewDelegate
 
     func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
+        if let literalReplacement {
+            return range == literalReplacement.range && text.isLiterallyEqual(to: literalReplacement.text)
+        }
         guard !isApplyingRendering else { return true }
         // During IME composition every structured edit stands down: a
         // replace() mid-composition destroys the marked text the input
@@ -595,15 +591,14 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     }
 
     func textViewDidChange(_ textView: UITextView) {
-        guard !isApplyingRendering else { return }
-        // Persist immediately (cheap, non-disruptive); re-style on the debounce.
+        guard !isApplyingRendering, !isReplacingSource, textView.markedTextRange == nil else { return }
         onSourceChange?(textView.textStorage.string)
         scheduleRender()
         onCaretOrContentChange?()
     }
 
     func textViewDidChangeSelection(_ textView: UITextView) {
-        guard !isApplyingRendering else { return }
+        guard !isApplyingRendering, !isReplacingSource, textView.markedTextRange == nil else { return }
         // Reveal markup under the new caret position, debounced so caret moves
         // during typing don't each trigger a full re-render mid-input.
         scheduleRender()
@@ -690,8 +685,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
             text: source, selectedRange: textView.selectedRange, style: style
         ) {
             for replacement in multiLine.replacements.sorted(by: { $0.range.location > $1.range.location }) {
-                guard let textRange = textRange(for: replacement.range) else { continue }
-                textView.replace(textRange, withText: replacement.replacement)
+                replaceSourceCharacters(in: replacement.range, with: replacement.replacement)
             }
             textView.selectedRange = multiLine.selectedRangeAfterEdit
             applyRendering(preservingSelection: true)
@@ -919,8 +913,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         // version-dependent UIKit behavior. Commit the composition first so
         // the edit applies against settled text.
         if textView.markedTextRange != nil { textView.unmarkText() }
-        guard let textRange = textRange(for: replacementRange) else { return }
-        textView.replace(textRange, withText: replacementString)
+        guard replaceSourceCharacters(in: replacementRange, with: replacementString) else { return }
         // replace() fires textViewDidChange, which schedules a debounced
         // render; the synchronous render below makes it redundant.
         pendingRender?.cancel()
@@ -930,6 +923,19 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
             length: min(selectedAfter.length, max(0, length - min(selectedAfter.location, length)))
         )
         applyRendering(preservingSelection: true)
+    }
+
+    /// UIKit may propose smart punctuation inside a programmatic replacement,
+    /// even with smart dashes disabled if the keyboard belongs to another view.
+    /// Keep native undo and accept only the exact Markdown edit being applied.
+    @discardableResult
+    private func replaceSourceCharacters(in range: NSRange, with replacement: String) -> Bool {
+        guard let nativeRange = textRange(for: range) else { return false }
+        let previous = literalReplacement
+        literalReplacement = (range, replacement)
+        defer { literalReplacement = previous }
+        textView.replace(nativeRange, withText: replacement)
+        return true
     }
 
     private func textRange(for range: NSRange) -> UITextRange? {
@@ -1082,8 +1088,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
             caret: textView.selectedRange.location
         ) else { return }
         for replacement in result.replacements.sorted(by: { $0.range.location > $1.range.location }) {
-            guard let textRange = textRange(for: replacement.range) else { continue }
-            textView.replace(textRange, withText: replacement.replacement)
+            replaceSourceCharacters(in: replacement.range, with: replacement.replacement)
         }
         textView.selectedRange = NSRange(location: result.adjustedCaret, length: 0)
         applyRendering(preservingSelection: true)

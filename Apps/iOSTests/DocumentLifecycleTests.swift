@@ -96,6 +96,39 @@ final class DocumentLifecycleTests: XCTestCase {
         try await waitFor { completed == 2 }
     }
 
+    func testAutosaveKeepsCommittedTextAndCloseFinishesPendingInput() async throws {
+        let url = try file("标题\r\n原文")
+        let document = MarkdownUIDocument(fileURL: url)
+        let host = EditorViewController(document: document)
+        host.loadViewIfNeeded()
+        host.viewWillAppear(false)
+        let controller = host.controller
+        let view = controller.textView
+        try await waitFor { controller.source == "标题\n原文" }
+        view.selectedRange = NSRange(location: view.textStorage.length, length: 0)
+        view.insertText("📝")
+        view.setMarkedText("zhong", selectedRange: NSRange(location: 5, length: 0))
+        XCTAssertNotNil(view.markedTextRange)
+        let saved = await withCheckedContinuation { continuation in
+            document.autosave { continuation.resume(returning: $0) }
+        }
+        XCTAssertTrue(saved)
+        XCTAssertEqual(try Data(contentsOf: url), Data("标题\r\n原文📝".utf8))
+        XCTAssertNotNil(view.markedTextRange)
+        view.setMarkedText("中文", selectedRange: NSRange(location: 2, length: 0))
+        let closed = await withCheckedContinuation { continuation in
+            host.flushAndCloseDocument { continuation.resume(returning: $0) }
+        }
+        XCTAssertTrue(closed)
+        XCTAssertEqual(try Data(contentsOf: url), Data("标题\r\n原文📝中文".utf8))
+        let reopened = startOpening(url)
+        try await waitFor { reopened.controller.source == "标题\n原文📝中文" }
+        let closedAgain = await withCheckedContinuation { continuation in
+            reopened.flushAndCloseDocument { continuation.resume(returning: $0) }
+        }
+        XCTAssertTrue(closedAgain)
+    }
+
     func testClosingACellInABorderlessTablePreservesTheFileBytes() async throws {
         let source = "姓名| Status | 备注\r\n:---|---:|---\r\n𠀀👩🏽‍💻| old   | cafe\u{301}\\|研究\r\n\r\n正文"
         let url = try file(source)

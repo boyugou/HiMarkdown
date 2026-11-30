@@ -6,6 +6,14 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- On iPhone and iPad, autosave and the document outline wait for the input
+  method to confirm a candidate. Closing or sharing a document commits the
+  visible text.
+- Moving the caret with the outline open now reuses the heading list and
+  highlights the current section without rebuilding the sidebar.
+- Pasting a spreadsheet or saving an edited table cell on iOS preserves the
+  Markdown delimiter row even when another field has keyboard focus.
+
 ## [0.1.3] - 2026-11-29
 
 - Resize a Mac window while editing a table cell and the editor and toolbar

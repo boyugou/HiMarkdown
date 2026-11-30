@@ -49,10 +49,10 @@ extension EditorViewController {
     }
 
     func refreshOutline() {
-        let entries = controller.outlineEntries()
+        let outline = controller.parseCache.outline()
         let caret = controller.caretLocation
-        outlineVC?.update(entries: entries, activeLocation: caret)
-        presentedOutline?.update(entries: entries, activeLocation: caret)
+        outlineVC?.update(outline: outline, activeLocation: caret)
+        presentedOutline?.update(outline: outline, activeLocation: caret)
     }
 
     // MARK: - Inline panel (regular width)
@@ -132,7 +132,7 @@ extension EditorViewController {
         }
         present(nav, animated: true) { [weak self] in
             guard let self else { return }
-            outline.update(entries: self.controller.outlineEntries(), activeLocation: self.controller.caretLocation)
+            outline.update(outline: self.controller.parseCache.outline(), activeLocation: self.controller.caretLocation)
         }
     }
 }
