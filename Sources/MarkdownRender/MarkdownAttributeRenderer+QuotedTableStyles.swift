@@ -145,16 +145,11 @@ public extension MarkdownAttributeRenderer {
             // reads this flag to drive the skip.
             .hiMarkdownBlockImageGlyph: MarkdownBlockImageGlyph(image: image, drawSize: drawSize, alignment: .leading, caretSkipsBlock: true),
             .foregroundColor: PlatformColor.clear,
-            .font: PlatformFont.systemFont(ofSize: max(1, drawSize.height)),
+            .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize)),
             .paragraphStyle: anchor
         ], range: NSRange(location: carrierStart, length: 1))
-        // The line's paragraph style is taken from its FIRST character — here the
-        // concealed `>` marker, which carries the normal quote paragraph style. So
-        // apply the anchor (maximumLineHeight = image height) to the whole quote
-        // line; otherwise the line-height cap is ignored and the huge carrier font
-        // balloons the line ~1.15x past the image, adding a phantom gap below the
-        // table. (A top-level table's carrier IS the first character, so it never
-        // hit this.)
+        // The paragraph starts at the quote marker, before the carrier.
+        // Set the full header line's style so its fragment reserves the grid.
         let headerLine = NSIntersectionRange(blocks[start].sourceRange, NSRange(location: 0, length: full))
         if headerLine.length > 0 {
             attributed.addAttribute(.paragraphStyle, value: anchor, range: headerLine)

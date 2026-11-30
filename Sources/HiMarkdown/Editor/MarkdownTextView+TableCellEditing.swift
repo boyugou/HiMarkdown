@@ -7,18 +7,21 @@ extension MarkdownTextView {
     /// rendered view instead of dropping the whole table into raw pipe source.
     /// Returns true when the click landed on a grid cell (and was handled).
     ///
-    /// Only fires for a concealed table grid (caret outside the table); a table
-    /// the caret is already inside renders as editable source and is left to the
-    /// normal text path.
-    func handleTableCellClick(at point: NSPoint) -> Bool {
+    func handleTableCellClick(at point: NSPoint, clickCount: Int = 1) -> Bool {
         guard let context = tableCellEditContext(at: point) else { return false }
-        beginTableCellEditing(context, focusPoint: point)
+        if let field = activeTableCellField, let current = field.editContext,
+           current.carrierLocation == context.carrierLocation,
+           current.displayRow == context.displayRow, current.column == context.column {
+            field.placeCaret(forFocusPoint: point, in: self, clickCount: clickCount)
+        } else {
+            beginTableCellEditing(context, focusPoint: point, clickCount: clickCount)
+        }
         return true
     }
 
     /// Uses the geometry carried by the drawn grid to resolve the clicked cell.
     func tableCellEditContext(at point: NSPoint) -> TableCellEditContext? {
-        let hitRect = NSRect(x: point.x, y: point.y, width: 1, height: 1)
+        let hitRect = NSRect(x: textContainerOrigin.x, y: point.y, width: max(1, textContainer?.size.width ?? bounds.width), height: 1)
         for entry in blockImageGlyphDrawRects(in: hitRect) where entry.rect.contains(point) {
             guard let resolved = tableGrid(forCarrierAt: entry.carrierRange.location, gridRect: entry.rect) else {
                 return nil
@@ -164,10 +167,10 @@ extension MarkdownTextView {
     /// end. `selectAll` selects the existing text (used by Insert Table). The
     /// document's scroll origin is held across the focus handoff so focusing the
     /// overlay field doesn't yank the viewport.
-    private func beginTableCellEditing(_ target: TableCellEditContext, focusPoint: NSPoint? = nil, selectAll: Bool = false, caretAtStart: Bool = false) {
+    private func beginTableCellEditing(_ target: TableCellEditContext, focusPoint: NSPoint? = nil, clickCount: Int = 1, selectAll: Bool = false, caretAtStart: Bool = false) {
         var updatedCarrier: Int?
         if let field = activeTableCellField, let editing = field.editContext {
-            let edited = !field.stringValue.isLiterallyEqual(to: editing.initialText)
+            let edited = !field.editingText.isLiterallyEqual(to: editing.initialText)
             let oldLength = textStorage?.length ?? 0
             dismissTableCellEditor(commit: edited)
             if edited {
@@ -195,18 +198,18 @@ extension MarkdownTextView {
                 NSPoint(x: point.x + context.cellFrame.minX - target.cellFrame.minX,
                         y: point.y + context.cellFrame.minY - target.cellFrame.minY)
             }
-            host.installTableCellEditor(context, focusPoint: caretPoint, selectAll: selectAll, caretAtStart: caretAtStart)
+            host.installTableCellEditor(context, focusPoint: caretPoint, clickCount: clickCount, selectAll: selectAll, caretAtStart: caretAtStart)
         }
     }
 
-    private func installTableCellEditor(_ context: TableCellEditContext, focusPoint: NSPoint?, selectAll: Bool, caretAtStart: Bool) {
+    private func installTableCellEditor(_ context: TableCellEditContext, focusPoint: NSPoint?, clickCount: Int, selectAll: Bool, caretAtStart: Bool) {
         let scrollView = enclosingScrollView
         let preservedOrigin = scrollView?.contentView.bounds.origin
         let field = MarkdownTableCellField(frame: context.cellFrame)
         field.configure(host: self, context: context)
         addSubview(field)
         window?.makeFirstResponder(field)
-        field.placeCaret(forFocusPoint: focusPoint, in: self, caretAtStart: caretAtStart)
+        field.placeCaret(forFocusPoint: focusPoint, in: self, clickCount: clickCount, caretAtStart: caretAtStart)
         if selectAll { field.currentEditor()?.selectAll(nil) }
         // Becoming first responder can scroll the document to reveal the
         // overlay's host location; pin the viewport so opening a cell editor
@@ -228,7 +231,7 @@ extension MarkdownTextView {
     /// settles after a committing edit.
     func navigateTableCellEditor(_ navigation: TableCellNavigation, appendsRowPastEnd: Bool = true, caretAtStart: Bool = false) {
         guard let field = activeTableCellField, let context = field.editContext else { return }
-        let edited = !field.stringValue.isLiterallyEqual(to: context.initialText)
+        let edited = !field.editingText.isLiterallyEqual(to: context.initialText)
         let next = context.adjacentCell(navigation)
         // Commit on an actual edit, and always at the edge (appending a row, or
         // closing, needs the cell saved first).
@@ -251,7 +254,7 @@ extension MarkdownTextView {
         guard let field = activeTableCellField, let context = field.editContext else { return }
         let targetRow = context.displayRow + rowDelta
         guard targetRow >= 0, targetRow < context.displayRowCount else { return }
-        dismissTableCellEditor(commit: !field.stringValue.isLiterallyEqual(to: context.initialText))
+        dismissTableCellEditor(commit: !field.editingText.isLiterallyEqual(to: context.initialText))
         moveCellEditor(toDisplayRow: targetRow, displayColumn: context.column, carrierLocation: context.carrierLocation, caretAtStart: true)
     }
 
@@ -316,6 +319,7 @@ extension MarkdownTextView {
         if commit { field.commitEdit() } else { field.invalidateForForeignEdit() }
         field.reportPendingChanges(false)
         field.removeFromSuperview()
+        markdownContainer?.scheduleMarkdownRendering(preservingSelection: true)
         // The field was holding the toolbar visible; re-evaluate now that the
         // caret-driven path applies again (closing a field doesn't itself change
         // the text view's selection, so nothing else would refresh it).
@@ -441,6 +445,7 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
     /// foreign-edit seam) disarms it when stale coordinates must not commit.
     var didCommit = false
     private(set) var hasPendingChanges = false
+    var editingText: String { currentEditor()?.string ?? stringValue }
 
     func reportPendingChanges(_ pending: Bool) {
         guard hasPendingChanges != pending else { return }
@@ -473,15 +478,17 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
     /// click; otherwise it goes to the text end, or the start when `caretAtStart`
     /// (arrow-right / Up / Down into a cell land at its start, continuing the
     /// motion). Must run after `makeFirstResponder`, once the editor exists.
-    func placeCaret(forFocusPoint focusPoint: NSPoint?, in view: NSView, caretAtStart: Bool = false) {
+    func placeCaret(forFocusPoint focusPoint: NSPoint?, in view: NSView, clickCount: Int = 1, caretAtStart: Bool = false) {
         guard let editor = currentEditor() as? NSTextView else { return }
-        let end = (stringValue as NSString).length
+        let end = (editor.string as NSString).length
         var caret = caretAtStart ? 0 : end
         if let focusPoint {
             let pointInEditor = editor.convert(focusPoint, from: view)
             caret = min(editor.characterIndexForInsertion(at: pointInEditor), end)
         }
         editor.setSelectedRange(NSRange(location: caret, length: 0))
+        if clickCount == 2 { editor.selectWord(nil) }
+        if clickCount >= 3 { editor.selectParagraph(nil) }
     }
 
     /// Wraps the field editor's current selection in the inline style's
@@ -494,7 +501,7 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
     func wrapSelectionInStyle(_ style: MarkdownInlineStyle) -> Bool {
         guard let editor = currentEditor() as? NSTextView,
               let edit = MarkdownInlineEditor.edit(
-                text: stringValue,
+                text: editor.string,
                 selectedRange: editor.selectedRange(),
                 style: style
               ),
@@ -514,7 +521,7 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
             carrierLocation: editContext.carrierLocation,
             sourceRow: editContext.sourceRow,
             column: editContext.column,
-            newText: stringValue
+            newText: editingText
         )
     }
 
@@ -551,8 +558,7 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
         case #selector(NSResponder.moveRight(_:)):
             // At the cell's end, Right moves to the next cell; otherwise move the
             // caret within the cell text.
-            let end = (stringValue as NSString).length
-            guard let editor = currentEditor(), editor.selectedRange == NSRange(location: end, length: 0) else { return false }
+            guard textView.selectedRange() == NSRange(location: textView.string.utf16.count, length: 0) else { return false }
             host?.navigateTableCellEditor(.forward, appendsRowPastEnd: false, caretAtStart: true)
             return true
         case #selector(NSResponder.cancelOperation(_:)):

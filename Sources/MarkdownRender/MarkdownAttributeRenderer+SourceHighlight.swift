@@ -10,13 +10,20 @@ public extension MarkdownAttributeRenderer {
     /// than a flat wall of identical plain text.
     func renderSourceHighlighted(_ text: String, width: CGFloat) -> NSAttributedString {
         let gutterWidth = sourceLineNumberGutterWidth(for: text)
+        let attributed = sourceHighlighting(text, gutterWidth: gutterWidth)
+        applySourceLineNumbers(to: attributed, gutterWidth: gutterWidth)
+        return attributed
+    }
+
+    /// Native editors can draw numbers from their live text-storage line index
+    /// while highlighting is debounced.
+    func sourceHighlighting(_ text: String, gutterWidth: CGFloat) -> NSMutableAttributedString {
         let attributed = NSMutableAttributedString(string: text, attributes: sourceTypingAttributes(gutterWidth: gutterWidth))
         guard attributed.length > 0 else { return attributed }
 
         let document = parser.parse(text)
         applySourceBlockTint(document.blocks, to: attributed)
         applySourceSpanTint(document.spans, to: attributed)
-        applySourceLineNumbers(to: attributed, gutterWidth: gutterWidth)
         return attributed
     }
 
@@ -38,10 +45,21 @@ public extension MarkdownAttributeRenderer {
     /// Width reserved for the source-mode line-number gutter, sized to the digit
     /// count of the last line so the numbers right-align without clipping.
     func sourceLineNumberGutterWidth(for text: String) -> CGFloat {
-        let lineCount = max(1, (text as NSString).components(separatedBy: "\n").count)
+        let source = text as NSString
+        var lineCount = 1, start = 0
+        while start < source.length {
+            var end = 0, contentsEnd = 0
+            source.getLineStart(nil, end: &end, contentsEnd: &contentsEnd, for: NSRange(location: start, length: 0))
+            if end > contentsEnd { lineCount += 1 }
+            start = end
+        }
+        return sourceLineNumberGutterWidth(lineCount: lineCount)
+    }
+
+    func sourceLineNumberGutterWidth(lineCount: Int) -> CGFloat {
         let digits = max(2, String(lineCount).count)
         let digitWidth = ("0" as NSString)
-            .size(withAttributes: [.font: PlatformFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular)]).width
+            .size(withAttributes: [.font: PlatformFont.monospacedDigitSystemFont(ofSize: max(9, CGFloat(settings.bodyFontSize) - 6), weight: .regular)]).width
         return ceil(CGFloat(digits) * digitWidth) + 20
     }
 

@@ -124,7 +124,7 @@ final class OpenSourceReadinessTests: XCTestCase {
 
     func testDocumentationUsesNativeEllipsisForMenuLabels() throws {
         let documentedMenuPaths = try gitTrackedFiles().filter {
-            $0 == "README.md" || $0 == "CONTRIBUTING.md" || $0.hasPrefix("docs/")
+            $0 == "README.md" || $0 == "CONTRIBUTING.md" || ($0.hasPrefix("docs/") && $0.hasSuffix(".md"))
         }
         var staleMenuReferences: [String] = []
         let menuLabelPattern = try NSRegularExpression(

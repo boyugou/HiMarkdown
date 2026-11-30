@@ -5,6 +5,56 @@ import AppKit
 final class MarkdownTextStorage: NSTextStorage {
     private var backing = NSMutableAttributedString(string: "")
 
+    // Built on first use in source mode. An empty buffer and a trailing
+    // newline each have a real, glyphless line.
+    private var lineStarts: [Int] = []
+
+    var sourceLineStarts: [Int] {
+        if !lineStarts.isEmpty { return lineStarts }
+        let starts = [0] + lineBreakEnds(from: 0, through: length)
+        lineStarts = starts
+        return starts
+    }
+
+    private func lineBreakEnds(from start: Int, through limit: Int) -> [Int] {
+        var result: [Int] = []
+        let source = backing.mutableString
+        var position = start
+        while position < limit {
+            var end = 0, contentsEnd = 0
+            source.getLineStart(nil, end: &end, contentsEnd: &contentsEnd, for: NSRange(location: position, length: 0))
+            if end > contentsEnd { result.append(end) }
+            position = end
+        }
+        return result
+    }
+
+    static func sourceLineIndex(at offset: Int, in starts: [Int]) -> Int {
+        var low = 0, high = starts.count
+        while low < high {
+            let mid = low + (high - low) / 2
+            if starts[mid] <= offset { low = mid + 1 } else { high = mid }
+        }
+        return max(0, low - 1)
+    }
+
+    private func updateSourceLines(after range: NSRange, delta: Int) {
+        guard !lineStarts.isEmpty else { return }
+        // Include a neighbor on each side: the edit can join or split CRLF.
+        let first = Self.sourceLineIndex(at: max(0, range.location - 1), in: lineStarts)
+        let suffix = Self.sourceLineIndex(at: NSMaxRange(range) + 1, in: lineStarts) + 1
+        let hasSuffix = suffix < lineStarts.count
+        let end = hasSuffix ? lineStarts[suffix] + delta : length
+        var newBreaks = lineBreakEnds(from: lineStarts[first], through: end)
+        if hasSuffix {
+            newBreaks.removeLast() // The preserved suffix already begins here.
+            if delta != 0 {
+                for index in suffix..<lineStarts.count { lineStarts[index] += delta }
+            }
+        }
+        lineStarts.replaceSubrange((first + 1)..<suffix, with: newBreaks)
+    }
+
     override var string: String { backing.string }
     override var length: Int { backing.length }
 
@@ -29,7 +79,9 @@ final class MarkdownTextStorage: NSTextStorage {
 
     override func replaceCharacters(in range: NSRange, with str: String) {
         backing.replaceCharacters(in: range, with: str)
-        edited(.editedCharacters, range: range, changeInLength: (str as NSString).length - range.length)
+        let delta = (str as NSString).length - range.length
+        updateSourceLines(after: range, delta: delta)
+        edited(.editedCharacters, range: range, changeInLength: delta)
     }
 
     override func replaceCharacters(in range: NSRange, with attrString: NSAttributedString) {
@@ -39,7 +91,9 @@ final class MarkdownTextStorage: NSTextStorage {
         } else {
             backing.replaceCharacters(in: range, with: attrString)
         }
-        edited([.editedCharacters, .editedAttributes], range: range, changeInLength: replacementLength - range.length)
+        let delta = replacementLength - range.length
+        updateSourceLines(after: range, delta: delta)
+        edited([.editedCharacters, .editedAttributes], range: range, changeInLength: delta)
     }
 
     override func setAttributes(_ attrs: [NSAttributedString.Key: Any]?, range: NSRange) {
@@ -57,6 +111,7 @@ final class MarkdownTextStorage: NSTextStorage {
         // Unicode sequences that must remain distinct in the source buffer.
         let sourceMatches = oldLength == rendered.length
             && string.utf16.elementsEqual(rendered.string.utf16)
+        if !sourceMatches { lineStarts.removeAll() }
         var changedRange = NSRange(location: 0, length: oldLength)
         if sourceMatches, limitingAttributeInvalidation {
             guard let range = changedAttributesRange(comparedTo: rendered) else { return }

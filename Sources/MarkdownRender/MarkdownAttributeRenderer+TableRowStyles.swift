@@ -85,9 +85,8 @@ public extension MarkdownAttributeRenderer {
     ) {
         guard carrierRange.length > 0, NSMaxRange(carrierRange) <= attributed.length else { return }
         let drawSize = blockImageDrawSize(image: image, maxWidth: maxWidth > 0 ? maxWidth : 680)
-        // The carrier's first character reserves the grid's height via a tall
-        // clear font (mirrors the image-preview mechanism); the text view
-        // paints the grid over that line (see drawBlockImageGlyphs).
+        // Reserve the grid in the paragraph, keeping the carrier's text
+        // metrics independent of the number of rows in the table.
         // NSTextAttachment cannot be used — TextKit 2 strips attachments off
         // non-U+FFFC characters.
         let anchorParagraph = NSMutableParagraphStyle()
@@ -120,7 +119,7 @@ public extension MarkdownAttributeRenderer {
             // over it rather than crawling its concealed pipe source.
             .hiMarkdownBlockImageGlyph: MarkdownBlockImageGlyph(image: image, drawSize: drawSize, caretSkipsBlock: true, tableLayout: layout),
             .foregroundColor: PlatformColor.clear,
-            .font: PlatformFont.systemFont(ofSize: max(1, drawSize.height)),
+            .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize)),
             .paragraphStyle: anchorParagraph
         ], range: carrierGlyphRange)
 

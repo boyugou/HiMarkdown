@@ -229,7 +229,7 @@ public extension MarkdownAttributeRenderer {
         attributed.addAttributes([
             .hiMarkdownBlockImageGlyph: MarkdownBlockImageGlyph(image: image, drawSize: drawSize, alignment: .center),
             .foregroundColor: PlatformColor.clear,
-            .font: PlatformFont.systemFont(ofSize: max(1, drawSize.height)),
+            .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize)),
             .paragraphStyle: anchorParagraph
         ], range: NSRange(location: contentRange.location, length: 1))
 

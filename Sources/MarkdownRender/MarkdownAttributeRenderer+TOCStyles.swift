@@ -47,7 +47,7 @@ public extension MarkdownAttributeRenderer {
         attributed.addAttributes([
             .hiMarkdownTableOfContents: glyph,
             .foregroundColor: PlatformColor.clear,
-            .font: PlatformFont.systemFont(ofSize: max(1, listHeight)),
+            .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize)),
             .paragraphStyle: anchor
         ], range: NSRange(location: lineRange.location, length: 1))
 

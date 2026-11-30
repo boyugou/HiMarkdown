@@ -6,6 +6,17 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-11-30
+
+- On Mac, clicking repeatedly along a table divider keeps the edit inside the
+  grid. Double-click selects a word in the cell. Moving to another cell saves
+  the current draft and keeps the viewport in place.
+- The native insertion point stays text-sized on a rendered table of contents,
+  table grid, equation, or diagram. Long outlines keep their full height and
+  each heading remains clickable.
+- The Mac source gutter shows line 1 in an empty document and numbers a new
+  line immediately on Return, including consecutive blank lines.
+
 ## [0.1.4] - 2026-11-30
 
 - A folded Markdown mark is the new app icon on Mac, iPhone, and iPad. Its

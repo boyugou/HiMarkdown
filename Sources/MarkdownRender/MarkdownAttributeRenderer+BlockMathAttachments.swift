@@ -61,10 +61,7 @@ public extension MarkdownAttributeRenderer {
         let widthCap = width > 0 ? min(width, 680) : 680
         let fit = min(1, widthCap / max(1, uprightImage.size.width))
         let drawSize = CGSize(width: ceil(uprightImage.size.width * fit), height: ceil(uprightImage.size.height * fit))
-        // Reserve the math image's height on the carrier line via a tall clear
-        // font; the text view paints the image over it (see
-        // drawBlockImageGlyphs). NSTextAttachment cannot be used — TextKit 2
-        // strips attachments off non-U+FFFC characters.
+        // Keep the text metrics independent of the equation's display height.
         let anchorParagraph = NSMutableParagraphStyle()
         anchorParagraph.lineBreakMode = .byClipping
         anchorParagraph.maximumLineHeight = drawSize.height
@@ -80,7 +77,7 @@ public extension MarkdownAttributeRenderer {
                 equationNumberColor: settings.palette.color(.secondaryText).withAlphaComponent(0.82)
             ),
             .foregroundColor: PlatformColor.clear,
-            .font: PlatformFont.systemFont(ofSize: max(1, drawSize.height)),
+            .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize)),
             .paragraphStyle: anchorParagraph
         ], range: NSRange(location: contentRange.location, length: 1))
 

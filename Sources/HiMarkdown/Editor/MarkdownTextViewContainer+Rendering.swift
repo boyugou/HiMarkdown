@@ -31,7 +31,9 @@ extension MarkdownTextViewContainer {
         updateTextContainerInset()
 
         let selectedRanges = clampedSelectedRanges(textView.selectedRanges, for: textView.string)
-        let activeRanges = selectedRanges.map(\.rangeValue)
+        // The field editor owns selection while a cell is open. A background
+        // document selection must not expose pipe source under the live field.
+        let activeRanges = textView.activeTableCellField == nil ? selectedRanges.map(\.rangeValue) : []
         let imageBaseURL = documentURL?.deletingLastPathComponent()
         let renderWidth = currentTextColumnWidth()
         let snapshot = RenderSnapshot(
@@ -114,11 +116,7 @@ extension MarkdownTextViewContainer {
 
         if sourceCodeMode {
             guard length == 0 || textView.string.last?.isNewline == true else { return }
-            // Reuse the rendered gutter on long documents without recounting lines.
-            let style = length > 0
-                ? sourceTextStorage.attribute(.paragraphStyle, at: length - 1, effectiveRange: nil) as? NSParagraphStyle
-                : nil
-            let gutter = style?.headIndent ?? renderer.sourceLineNumberGutterWidth(for: "")
+            let gutter = renderer.sourceLineNumberGutterWidth(lineCount: sourceTextStorage.sourceLineStarts.count)
             textView.typingAttributes = renderer.sourceTypingAttributes(gutterWidth: gutter)
         } else if length == 0 || sourceTextStorage.attribute(.hiMarkdownParagraphSeparatorBlank, at: length - 1, effectiveRange: nil) != nil {
             textView.typingAttributes = renderer.bodyTypingAttributes
@@ -238,8 +236,9 @@ extension MarkdownTextViewContainer {
         previousSnapshot: RenderSnapshot?
     ) -> RenderOutput {
         if sourceCodeMode {
+            let gutter = renderer.sourceLineNumberGutterWidth(lineCount: sourceTextStorage.sourceLineStarts.count)
             return RenderOutput(
-                rendered: [RenderedWindow(window: nil, attributed: renderer.renderPlain(textView.string, width: snapshot.width))],
+                rendered: [RenderedWindow(window: nil, attributed: renderer.sourceHighlighting(textView.string, gutterWidth: gutter))],
                 document: nil,
                 reparseBlocks: nil,
                 sourceOrderedSpans: nil,

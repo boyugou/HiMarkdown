@@ -63,34 +63,43 @@ extension MarkdownTextView {
         }
     }
 
-    /// Draws whole-document line numbers in Source Code Mode. The numbers come
-    /// from per-line `hiMarkdownSourceLineNumbers` attributes the source-mode
-    /// renderer emits; each is right-aligned in the gutter the paragraph style
-    /// reserves on the left of the text column, beside the first visual row of
-    /// its (possibly soft-wrapped) logical line.
     func drawSourceCodeModeLineNumbers(in dirtyRect: NSRect) {
-        guard let textStorage,
-              let layoutManager,
-              textStorage.length > 0,
-              let scanRange = visibleCharacterRange(for: dirtyRect) else {
-            return
+        guard let container = markdownContainer, container.sourceCodeMode else { return }
+        let gutter = container.renderer.sourceLineNumberGutterWidth(lineCount: container.sourceTextStorage.sourceLineStarts.count)
+        let style = MarkdownCodeLineNumberStyle(color: container.renderer.codeLineNumberColor(), gutterWidth: gutter, lineNumber: 1)
+        enumerateSourceLineNumbers(in: dirtyRect) { number, rect, baseline in
+            drawCodeLineNumber(number, in: rect, textOrigin: textContainerOrigin, style: style, codePanelInset: 0, codeBaselineY: baseline)
         }
-        let origin = textContainerOrigin
+    }
 
-        // Each logical line carries one number over its whole range, so a run's
-        // start is its line start; align the number to the first visual row.
-        textStorage.enumerateAttribute(.hiMarkdownSourceLineNumbers, in: scanRange) { value, range, _ in
-            guard let style = value as? MarkdownCodeLineNumberStyle,
-                  let glyphRange = renderableGlyphRange(forCharacterRange: NSRange(location: range.location, length: 1)) else {
-                return
+    /// Number the first visual row of each live logical line, including
+    /// TextKit's glyphless extra line fragment immediately after Return.
+    func enumerateSourceLineNumbers(in dirtyRect: NSRect, draw: (Int, NSRect, CGFloat) -> Void) {
+        guard let container = markdownContainer, container.sourceCodeMode,
+              let layoutManager, let textContainer else { return }
+        let storage = container.sourceTextStorage
+        let starts = storage.sourceLineStarts
+        let origin = textContainerOrigin
+        let band = NSRect(x: origin.x, y: dirtyRect.minY, width: textContainer.size.width, height: dirtyRect.height)
+        if let visible = visibleCharacterRange(for: band) {
+            var index = MarkdownTextStorage.sourceLineIndex(at: visible.location, in: starts)
+            while index < starts.count, starts[index] < NSMaxRange(visible) {
+                let location = starts[index]
+                if location >= visible.location,
+                   let glyph = renderableGlyphRange(forCharacterRange: NSRange(location: location, length: 1))?.location {
+                    let rect = layoutManager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).offsetBy(dx: origin.x, dy: origin.y)
+                    if rect.intersects(band) { draw(index + 1, rect, rect.minY + layoutManager.location(forGlyphAt: glyph).y) }
+                }
+                index += 1
             }
-            var firstRowRect = layoutManager.lineFragmentRect(forGlyphAt: glyphRange.location, effectiveRange: nil)
-            firstRowRect.origin.x += origin.x
-            firstRowRect.origin.y += origin.y
-            guard firstRowRect.intersects(dirtyRect.insetBy(dx: -style.gutterWidth, dy: -2)) else { return }
-            let baselineY = firstRowRect.minY + layoutManager.location(forGlyphAt: glyphRange.location).y
-            drawCodeLineNumber(style.lineNumber, in: firstRowRect, textOrigin: origin, style: style, codePanelInset: 0, codeBaselineY: baselineY)
         }
+
+        guard starts.last == storage.length, layoutManager.extraLineFragmentTextContainer === textContainer else { return }
+        let rect = layoutManager.extraLineFragmentRect.offsetBy(dx: origin.x, dy: origin.y)
+        guard rect.intersects(band) else { return }
+        let font = container.renderer.codeFont(ofSize: CGFloat(container.renderSettings.bodyFontSize))
+        let baseline = rect.maxY - layoutManager.defaultLineHeight(for: font) + layoutManager.defaultBaselineOffset(for: font)
+        draw(starts.count, rect, baseline)
     }
 
     func drawCodeLineNumber(

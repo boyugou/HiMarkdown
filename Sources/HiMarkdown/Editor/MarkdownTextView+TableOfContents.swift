@@ -27,11 +27,8 @@ extension MarkdownTextView {
     /// is `glyph.rowHeight`; the title draws at the rect's origin and a click
     /// anywhere in the rect resolves to that heading.
     ///
-    /// The carrier rect is anchored to the line fragment, NOT the carrier glyph's
-    /// bounding box: `applyTableOfContents` reserves the list height with a tall
-    /// clear font, whose ink bounds overshoot the clamped line (and the overshoot
-    /// scales with the font size), so `boundingRect` would scatter the rows far
-    /// outside the reserved region. Mirrors `blockImageGlyphDrawRect`.
+    /// The carrier line fragment reserves the full list independently of the
+    /// text-sized insertion point. Use it for both painting and hit testing.
     func tableOfContentsRowDrawItems(in dirtyRect: NSRect = .infinite) -> [(rect: NSRect, entry: MarkdownTOCEntry)] {
         guard let textStorage, textStorage.length > 0 else { return [] }
         let fullRange = NSRange(location: 0, length: textStorage.length)
@@ -58,7 +55,8 @@ extension MarkdownTextView {
     /// The heading source location for a click at `point` (view coordinates) inside
     /// a rendered table of contents, or `nil` when the click is not on a TOC row.
     func tableOfContentsHeadingLocation(forClickAt point: NSPoint) -> Int? {
-        tableOfContentsRowDrawItems()
+        let band = NSRect(x: textContainerOrigin.x, y: point.y, width: max(1, textContainer?.size.width ?? bounds.width), height: 1)
+        return tableOfContentsRowDrawItems(in: band)
             .first { $0.rect.contains(point) }?
             .entry.sourceLocation
     }

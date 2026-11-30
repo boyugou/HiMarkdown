@@ -42,10 +42,11 @@ final class MarkdownTextView: NSTextView {
 
     override func didChangeText() {
         super.didChangeText()
-        // NSLayoutManager already invalidates the changed glyph ranges; the
-        // debounced render commit invalidates the rest. Overlay drawers
-        // (HR/blockquote/alert) read from `lastRenderedDocument` so they do
-        // not depend on textStorage attributes being current.
+        if let container = markdownContainer, container.sourceCodeMode {
+            let width = container.renderer.sourceLineNumberGutterWidth(lineCount: container.sourceTextStorage.sourceLineStarts.count)
+            let viewport = visibleRect
+            setNeedsDisplay(NSRect(x: textContainerOrigin.x, y: viewport.minY, width: width, height: viewport.height), avoidAdditionalLayout: true)
+        }
     }
 
     override func unmarkText() {
@@ -155,6 +156,12 @@ final class MarkdownTextView: NSTextView {
         markdownContainer?.commitInputMethodComposition()
 
         let point = convert(event.locationInWindow, from: nil)
+        let unmodified = event.modifierFlags.intersection([.shift, .option, .control, .command]).isEmpty
+        if unmodified, handleTableCellClick(at: point, clickCount: event.clickCount) { return }
+        if activeTableCellField != nil {
+            dismissTableCellEditor(commit: true)
+            window?.makeFirstResponder(self)
+        }
         let characterLocation = characterIndexForInsertion(at: point)
 
         if event.modifierFlags.contains(.command),
@@ -166,8 +173,7 @@ final class MarkdownTextView: NSTextView {
         // guard, a Shift-click (extend selection), an Option/Control-click, or
         // the second mouse-down of a double-click would flip the checkbox and
         // swallow the event instead of doing the modifier's normal job.
-        let isPlainPrimaryClick = event.clickCount == 1
-            && event.modifierFlags.intersection([.shift, .option, .control, .command]).isEmpty
+        let isPlainPrimaryClick = event.clickCount == 1 && unmodified
         if isPlainPrimaryClick,
            markdownContainer?.toggleTaskListCompletion(at: characterLocation) == true {
             return
@@ -195,7 +201,6 @@ final class MarkdownTextView: NSTextView {
         // a cell editor or seeding a caret at a glyph carrier.
         if isPlainPrimaryClick,
            handleCodeLanguageLabelClick(at: point)
-               || handleTableCellClick(at: point)
                || handleBlockImageGlyphClick(at: point) {
             return
         }

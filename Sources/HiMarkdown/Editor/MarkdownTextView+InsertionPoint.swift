@@ -4,11 +4,8 @@ extension MarkdownTextView {
     /// Draws the insertion point, clamped to a normal text height when the caret
     /// sits on a block-image carrier line.
     ///
-    /// A table grid / math / mermaid block reserves its full height on the
-    /// carrier character via a tall clear font, so AppKit's caret rect for that
-    /// position spans the whole block — a giant blinking bar down the block's
-    /// left edge (e.g. a margin click that lands the caret on the carrier). The
-    /// caret is clamped to the body line height so it reads as an ordinary caret.
+    /// The layout delegate supplies native caret geometry for presented
+    /// blocks. Also bound a legacy draw request on a block-image carrier.
     override func drawInsertionPoint(in rect: NSRect, color: NSColor, turnedOn: Bool) {
         super.drawInsertionPoint(in: clampedInsertionPointRect(rect), color: color, turnedOn: turnedOn)
     }

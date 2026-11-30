@@ -52,6 +52,31 @@ final class MarkdownSpellCheckLayoutDelegate: NSObject, NSLayoutManagerDelegate 
         let charRange = layoutManager.characterRange(forGlyphRange: glyphRange, actualGlyphRange: nil)
         guard charRange.length > 0, NSMaxRange(charRange) <= textStorage.length else { return false }
 
+        // Keep the full line fragment for the drawn block and hit testing.
+        // AppKit uses the *used* rect for its native insertion indicator and
+        // input-method geometry, including at the end of a concealed directive.
+        if lineFragmentUsedRect.pointee.height > 30 {
+            var carrierFont: NSFont?
+            textStorage.enumerateAttributes(in: charRange) { attributes, _, stop in
+                if attributes[.hiMarkdownTableOfContents] != nil || attributes[.hiMarkdownBlockImageGlyph] != nil {
+                    carrierFont = attributes[.font] as? NSFont
+                    stop.pointee = true
+                }
+            }
+            if let font = carrierFont, layoutManager.defaultLineHeight(for: font) < lineFragmentUsedRect.pointee.height {
+                let height = layoutManager.defaultLineHeight(for: font)
+                var used = lineFragmentUsedRect.pointee
+                // Only the terminal paragraph needs its used bottom edge to
+                // keep the last row reachable by scrolling to the document end.
+                let terminal = NSMaxRange(charRange) == textStorage.length
+                if terminal { used.origin.y = used.maxY - height }
+                used.size.height = height
+                lineFragmentUsedRect.pointee = used
+                baselineOffset.pointee = used.minY - lineFragmentRect.pointee.minY + layoutManager.defaultBaselineOffset(for: font)
+                return true
+            }
+        }
+
         // Grow a prose line that hosts taller-than-text inline content. Block
         // images already reserve their line height (the proposed rect is tall
         // enough), so this only affects a line with a tall inline element:
