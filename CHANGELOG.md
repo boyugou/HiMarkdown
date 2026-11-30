@@ -6,6 +6,15 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-11-29
+
+- Each untitled Mac document now has its own autosave and recovery draft. You
+  can switch between two new tabs and recover both documents independently.
+- Pressing Command-S in a table cell saves the visible text to the open file
+  and keeps your selection in the cell. Save All also includes pending cell edits.
+- Switching or closing a tab commits its edited cell before the document changes.
+  A queued cell editor can no longer take focus in the next document.
+
 ## [0.1.1] - 2026-11-29
 
 Keep table-cell editing aligned with the rendered grid on standard-density Mac displays. Opening a cell now preserves a word that fits at the end of a line.

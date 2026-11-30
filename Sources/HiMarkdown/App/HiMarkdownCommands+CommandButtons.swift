@@ -6,6 +6,7 @@ extension HiMarkdownCommands {
         let commandEnabled = command.isEnabled(
             workspaceFolderAvailable: workspaceFolderAvailable == true,
             editableEditorAvailable: editableEditorAvailable == true,
+            documentOpen: documentOpen == true,
             tableContextAvailable: tableContextAvailable == true,
             taskContextAvailable: taskContextAvailable == true,
             codeBlockContextAvailable: codeBlockContextAvailable == true,

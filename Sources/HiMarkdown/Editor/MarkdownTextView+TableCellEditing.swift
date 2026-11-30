@@ -172,11 +172,10 @@ extension MarkdownTextView {
         // event finishes. Creating it and grabbing first responder synchronously
         // inside mouseDown races the field-editor focus handoff and tears the
         // field out before the user can type.
-        DispatchQueue.main.async { [weak self, updatedCarrier] in
-            guard let self, self.window != nil else { return }
+        scheduleTableCellOpen { [updatedCarrier] host in
             let context: TableCellEditContext
             if let updatedCarrier {
-                guard let updated = self.makeTableCellContext(carrierLocation: updatedCarrier,
+                guard let updated = host.makeTableCellContext(carrierLocation: updatedCarrier,
                                                               displayRow: target.displayRow, displayColumn: target.column) else { return }
                 context = updated
             } else {
@@ -186,25 +185,29 @@ extension MarkdownTextView {
                 NSPoint(x: point.x + context.cellFrame.minX - target.cellFrame.minX,
                         y: point.y + context.cellFrame.minY - target.cellFrame.minY)
             }
-            let scrollView = self.enclosingScrollView
-            let preservedOrigin = scrollView?.contentView.bounds.origin
-            let field = MarkdownTableCellField(frame: context.cellFrame)
-            field.configure(host: self, context: context)
-            self.addSubview(field)
-            self.window?.makeFirstResponder(field)
-            field.placeCaret(forFocusPoint: caretPoint, in: self, caretAtStart: caretAtStart)
-            if selectAll { field.currentEditor()?.selectAll(nil) }
-            // Becoming first responder can scroll the document to reveal the
-            // overlay's host location; pin the viewport so opening a cell editor
-            // doesn't move the page.
-            if let scrollView, let preservedOrigin, scrollView.contentView.bounds.origin != preservedOrigin {
-                scrollView.contentView.scroll(to: preservedOrigin)
-                scrollView.reflectScrolledClipView(scrollView.contentView)
-            }
-            // Surface the structural toolbar for the grid being edited; the
-            // caret stays outside the table, so the selection-driven path won't.
-            self.updateTableToolbar()
+            host.installTableCellEditor(context, focusPoint: caretPoint, selectAll: selectAll, caretAtStart: caretAtStart)
         }
+    }
+
+    private func installTableCellEditor(_ context: TableCellEditContext, focusPoint: NSPoint?, selectAll: Bool, caretAtStart: Bool) {
+        let scrollView = enclosingScrollView
+        let preservedOrigin = scrollView?.contentView.bounds.origin
+        let field = MarkdownTableCellField(frame: context.cellFrame)
+        field.configure(host: self, context: context)
+        addSubview(field)
+        window?.makeFirstResponder(field)
+        field.placeCaret(forFocusPoint: focusPoint, in: self, caretAtStart: caretAtStart)
+        if selectAll { field.currentEditor()?.selectAll(nil) }
+        // Becoming first responder can scroll the document to reveal the
+        // overlay's host location; pin the viewport so opening a cell editor
+        // doesn't move the page.
+        if let scrollView, let preservedOrigin, scrollView.contentView.bounds.origin != preservedOrigin {
+            scrollView.contentView.scroll(to: preservedOrigin)
+            scrollView.reflectScrolledClipView(scrollView.contentView)
+        }
+        // Surface the structural toolbar for the grid being edited; the
+        // caret stays outside the table, so the selection-driven path won't.
+        updateTableToolbar()
     }
 
     /// Opens the editor on the adjacent cell in `navigation` (Tab forward,
@@ -245,14 +248,13 @@ extension MarkdownTextView {
     /// Opens the cell editor on a target display cell after the active one was
     /// dismissed, deferred so a committing edit's grid re-render settles first.
     private func moveCellEditor(toDisplayRow displayRow: Int, displayColumn: Int, carrierLocation: Int, caretAtStart: Bool) {
-        DispatchQueue.main.async { [weak self] in
-            guard let self,
-                  let nextContext = self.makeTableCellContext(
+        scheduleTableCellOpen { host in
+            guard let nextContext = host.makeTableCellContext(
                       carrierLocation: carrierLocation,
                       displayRow: displayRow,
                       displayColumn: displayColumn
                   ) else { return }
-            self.beginTableCellEditing(nextContext, caretAtStart: caretAtStart)
+            host.beginTableCellEditing(nextContext, caretAtStart: caretAtStart)
         }
     }
 
@@ -288,16 +290,8 @@ extension MarkdownTextView {
         )
         container.applyMarkdownRendering(preservingSelection: true)
         // The appended row is one display row past the old grid's last row.
-        let newDisplayRow = context.displayRowCount
-        DispatchQueue.main.async { [weak self] in
-            guard let self,
-                  let newContext = self.makeTableCellContext(
-                      carrierLocation: context.carrierLocation,
-                      displayRow: newDisplayRow,
-                      displayColumn: 0
-                  ) else { return }
-            self.beginTableCellEditing(newContext)
-        }
+        moveCellEditor(toDisplayRow: context.displayRowCount, displayColumn: 0,
+                       carrierLocation: context.carrierLocation, caretAtStart: false)
     }
 
     /// The active in-place cell editor, if any (a subview, so no stored state on
@@ -307,8 +301,10 @@ extension MarkdownTextView {
     }
 
     func dismissTableCellEditor(commit: Bool) {
+        cancelPendingTableCellOpen()
         guard let field = activeTableCellField else { return }
-        if commit { field.commitEdit() }
+        if commit { field.commitEdit() } else { field.invalidateForForeignEdit() }
+        field.reportPendingChanges(false)
         field.removeFromSuperview()
         // The field was holding the toolbar visible; re-evaluate now that the
         // caret-driven path applies again (closing a field doesn't itself change
@@ -434,77 +430,32 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
     /// One-shot commit latch; `invalidateForForeignEdit` (colocated
     /// foreign-edit seam) disarms it when stale coordinates must not commit.
     var didCommit = false
+    private(set) var hasPendingChanges = false
+
+    func reportPendingChanges(_ pending: Bool) {
+        guard hasPendingChanges != pending else { return }
+        hasPendingChanges = pending
+        NotificationCenter.default.post(name: .hiMarkdownTableCellDirtyStateChanged, object: self)
+    }
     func configure(host: MarkdownTextView, context: TableCellEditContext) {
         self.host = host
         self.editContext = context
-        // A cell that insets text by the grid's scaled padding and is borderless,
-        // so the editable text lines up with where the grid drew it instead of
-        // jumping by the bezel inset on open. The cell is identity-replaced so
-        // its inset/scroll config survives.
-        let scale = max(0.1, context.cellScale)
-        // The frame is outset by one scaled border on each side (see
-        // `makeTableCellContext`) so the opaque background covers the cell's grid
-        // lines; add that border to the text inset so the editable text still
-        // sits exactly where the grid drew the cell content.
-        let border = MarkdownTableGridLayout.defaultBorder * scale
         let padded = MarkdownTableCellFieldCell(textCell: context.initialText)
-        padded.textInset = NSSize(
-            width: MarkdownTableGridLayout.defaultCellPadX * scale + border,
-            height: MarkdownTableGridLayout.defaultCellPadY * scale + border
-        )
-        padded.isScrollable = true
-        padded.wraps = false
-        padded.isEditable = true
-        padded.isSelectable = true
-        padded.alignment = Self.textAlignment(for: context.alignment)
         cell = padded
         stringValue = context.initialText
         delegate = self
-        isBordered = false
-        isBezeled = false
-        // Keep a focus ring as the "this cell is being edited" affordance — it
-        // outlines the cell rect without insetting the text (so no jump).
-        focusRingType = .default
-        drawsBackground = true
-        // Opaque background matching the grid cell's own fill (themed header
-        // shade, zebra-striped data row, or plain canvas) so the editor blends
-        // into the grid instead of painting a system-colored block over a themed
-        // table; the rendered cell underneath can't bleed through as doubled text.
-        backgroundColor = host.tableCellFieldBackground(for: context)
-        // Match the grid's text size and weight (body font scaled by the image's
-        // on-screen scale; headers are semibold), so the glyphs are the same size
-        // and shape as the rendered cell — no size jump on open.
-        let bodyFontSize = CGFloat(host.markdownContainer?.renderSettings.bodyFontSize ?? 15)
-        font = host.markdownContainer?.renderer.bodyFont(
-            ofSize: bodyFontSize * scale,
-            weight: context.isHeader ? .semibold : .regular
-        ) ?? NSFont.systemFont(ofSize: bodyFontSize * scale)
-        textColor = host.markdownContainer?.renderSettings.palette.color(.text)
-        // A cell whose grid content wraps to multiple lines (its row is clearly
-        // taller than one text line) is edited as wrapping multi-line text — with
-        // the grid's word wrapping — so long content isn't truncated
-        // to a single line. A single-line cell stays single-line, vertically
-        // centered exactly as the grid drew it (no jump on open).
-        let resolvedFont = font ?? NSFont.systemFont(ofSize: bodyFontSize * scale)
-        let lineHeight = NSLayoutManager().defaultLineHeight(for: resolvedFont)
-        let contentHeight = context.cellFrame.height - 2 * (MarkdownTableGridLayout.defaultCellPadY * scale + border)
-        let wraps = contentHeight > lineHeight * 1.5
-        padded.wraps = wraps
-        padded.isScrollable = !wraps
-        // Explicit lines may be pasted or inserted even into a previously short cell.
-        usesSingleLineMode = false
-        lineBreakMode = wraps ? MarkdownTableGridLayout.cellLineBreakMode : .byTruncatingTail
-        setAccessibilityLabel(L("Edit table cell"))
+        applyGridAppearance(host: host, context: context, cell: padded)
     }
 
-    /// Mirrors `MarkdownTableImageRenderer`'s own mapping so the field's text
-    /// alignment matches how the grid image it overlays was drawn.
-    private static func textAlignment(for alignment: MarkdownColumnAlignment) -> NSTextAlignment {
-        switch alignment {
-        case .right: return .right
-        case .center: return .center
-        case .left, .none: return .left
-        }
+    func updateLayoutAfterSave(_ context: TableCellEditContext, editor: NSTextView) {
+        guard let host, let padded = cell as? MarkdownTableCellFieldCell else { return }
+        let old = editContext
+        editContext = context
+        reportPendingChanges(false)
+        guard old?.cellFrame != context.cellFrame || old?.cellScale != context.cellScale else { return }
+        frame = context.cellFrame
+        applyGridAppearance(host: host, context: context, cell: padded)
+        updateActiveFieldEditor(editor, for: padded)
     }
 
     /// Replaces the field editor's default focus selection (which selects the

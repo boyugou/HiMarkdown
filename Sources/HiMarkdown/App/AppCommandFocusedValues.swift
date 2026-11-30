@@ -8,6 +8,10 @@ private struct HiMarkdownEditableEditorAvailableKey: FocusedValueKey {
     typealias Value = Bool
 }
 
+private struct HiMarkdownDocumentOpenKey: FocusedValueKey {
+    typealias Value = Bool
+}
+
 private struct HiMarkdownTableContextAvailableKey: FocusedValueKey {
     typealias Value = Bool
 }
@@ -45,6 +49,11 @@ private struct HiMarkdownMultipleDocumentsAvailableKey: FocusedValueKey {
 }
 
 extension FocusedValues {
+    var hiMarkdownDocumentOpen: Bool? {
+        get { self[HiMarkdownDocumentOpenKey.self] }
+        set { self[HiMarkdownDocumentOpenKey.self] = newValue }
+    }
+
     var hiMarkdownWorkspaceFolderAvailable: Bool? {
         get { self[HiMarkdownWorkspaceFolderAvailableKey.self] }
         set { self[HiMarkdownWorkspaceFolderAvailableKey.self] = newValue }

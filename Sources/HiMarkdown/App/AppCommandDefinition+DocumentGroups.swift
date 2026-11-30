@@ -66,14 +66,14 @@ extension AppCommandDefinition {
             title: "Save",
             name: .saveHiMarkdownDocument,
             shortcut: AppCommandShortcut(key: "s", modifiers: .command),
-            availability: .editableEditor
+            availability: .openDocument
         ),
         .notification(
             id: "save-as",
             title: "Save As…",
             name: .saveHiMarkdownDocumentAs,
             shortcut: AppCommandShortcut(key: "s", modifiers: [.command, .shift]),
-            availability: .editableEditor,
+            availability: .openDocument,
             helpDescription: "Save this document to a new Markdown file."
         ),
         .notification(

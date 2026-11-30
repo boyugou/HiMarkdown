@@ -69,7 +69,7 @@ extension ContentView {
         )
         let scanner = ExternalChangeWorkspaceScanner(controller: controller)
         if let outcome = scanner.scan(documents: documents, warningState: &externalChangeWarningState) {
-            workspace.setActive(id: outcome.document.sessionID)
+            activateDocument(id: outcome.document.sessionID)
             if let alert = outcome.alert {
                 alertState.present(alert)
             } else if let error = outcome.error {

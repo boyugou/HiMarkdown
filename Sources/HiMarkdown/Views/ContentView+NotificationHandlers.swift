@@ -10,6 +10,23 @@ extension ContentView {
     /// comfortable bound.
     func applyingNotificationHandlers(_ content: some View) -> some View {
         applyingFileNotificationHandlers(applyingTabNotificationHandlers(content))
+            .onReceive(NotificationCenter.default.publisher(for: .hiMarkdownTableCellDirtyStateChanged)) { note in
+                guard hostingWindow.isFromHostedWindow(note), let field = note.object as? MarkdownTableCellField else { return }
+                pendingTableCellChanges = field.hasPendingChanges
+            }
+    }
+
+    func activateDocument(id: UUID) {
+        guard workspace.activeDocumentID != id else { return }
+        finishEditingActiveTab()
+        workspace.setActive(id: id)
+    }
+
+    func addDocument(_ newDocument: MarkdownDocument = .empty) {
+        finishEditingActiveTab()
+        workspace.addNew(newDocument)
+        documentSessionState.markEnteredEditor()
+        autoShowSidebarIfMultipleDocuments()
     }
 
     /// Tab lifecycle and switching observers.
@@ -19,17 +36,13 @@ extension ContentView {
                 guard hostingWindow.isCommandTargetWindow else { return }
                 // Multi-tab workspace: a new document always opens in a fresh tab
                 // alongside whatever the user already has open. No replace prompt.
-                workspace.addNew()
-                documentSessionState.markEnteredEditor()
-                autoShowSidebarIfMultipleDocuments()
+                addDocument()
             }
             .onReceive(NotificationCenter.default.publisher(for: .newHiMarkdownDocumentFromSelection)) { notification in
                 guard hostingWindow.isCommandTargetWindow else { return }
                 guard let text = notification.object as? String else { return }
                 PendingServicesText.shared.remove(text)
                 createDocument(fromServicesText: text)
-                documentSessionState.markEnteredEditor()
-                autoShowSidebarIfMultipleDocuments()
             }
             .onReceive(NotificationCenter.default.publisher(for: .closeHiMarkdownDocument)) { _ in
                 guard hostingWindow.isCommandTargetWindow else { return }
@@ -43,13 +56,13 @@ extension ContentView {
                 guard hostingWindow.isCommandTargetWindow else { return }
                 guard workspace.documents.count > 1 else { return }
                 let prev = (workspace.activeIndex + workspace.documents.count - 1) % workspace.documents.count
-                workspace.setActive(id: workspace.documents[prev].sessionID)
+                activateDocument(id: workspace.documents[prev].sessionID)
             }
             .onReceive(NotificationCenter.default.publisher(for: .switchToNextHiMarkdownTab)) { _ in
                 guard hostingWindow.isCommandTargetWindow else { return }
                 guard workspace.documents.count > 1 else { return }
                 let next = (workspace.activeIndex + 1) % workspace.documents.count
-                workspace.setActive(id: workspace.documents[next].sessionID)
+                activateDocument(id: workspace.documents[next].sessionID)
             }
     }
 

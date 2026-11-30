@@ -6,6 +6,7 @@ struct ContentView: View {
     @AppStorage(EditorPreferences.saveUntitledByDefaultKey) var saveUntitledByDefault = EditorPreferences.defaultSaveUntitledByDefault
 
     @State var workspace = MarkdownDocumentWorkspace()
+    @State var pendingTableCellChanges = false
     /// The folder browsed in the sidebar, or `nil` when no folder is open.
     @State var workspaceFolder: WorkspaceFolder?
     /// Watches the open folder so external file changes refresh the tree.
@@ -110,8 +111,9 @@ struct ContentView: View {
     var body: some View {
         let coreView = NavigationSplitView(columnVisibility: $sidebarVisibility) {
             SidebarView(
-                workspace: $workspace,
-                onAddDocument: { workspace.addNew() },
+                workspace: workspace,
+                onSelectDocument: activateDocument(id:),
+                onAddDocument: { addDocument() },
                 onCloseDocument: closeDocument(at:),
                 workspaceFolder: workspaceFolder,
                 onOpenFolder: openWorkspaceFolder,
@@ -151,7 +153,8 @@ struct ContentView: View {
         .focusedValue(\.hiMarkdownRecentlyClosedDocumentAvailable, !workspace.recentlyClosedDocuments.isEmpty)
         .focusedValue(\.hiMarkdownCloseableDocumentAvailable, !workspace.isLoneEmptyDefault)
         .focusedValue(\.hiMarkdownRevertableDocumentAvailable, workspace.canRevertActiveDocument)
-        .focusedValue(\.hiMarkdownSaveableDocumentsAvailable, workspace.hasSaveableDocuments)
+        .focusedSceneValue(\.hiMarkdownDocumentOpen, !documentSessionState.shouldShowWelcome(for: document))
+        .focusedSceneValue(\.hiMarkdownSaveableDocumentsAvailable, pendingTableCellChanges || workspace.hasSaveableDocuments)
         .focusedValue(\.hiMarkdownMultipleDocumentsAvailable, workspace.documents.count > 1)
         .sheet(isPresented: $quickOpenPresented) {
             QuickOpenView(

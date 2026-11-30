@@ -131,7 +131,11 @@ struct MarkdownDocument: Equatable, Sendable {
             lhs.comparesExternalChangesByDate == rhs.comparesExternalChangesByDate
     }
 
-    static let empty = MarkdownDocument(displayName: "Untitled.md", text: "", fileURL: nil, savedText: "", loadedFileModificationDate: nil, lineEnding: LineEnding.none, textEncoding: .utf8)
+    /// Each new tab needs its own session for selection, autosave and recovery.
+    static var empty: MarkdownDocument {
+        MarkdownDocument(displayName: "Untitled.md", text: "", fileURL: nil, savedText: "",
+                         loadedFileModificationDate: nil, lineEnding: LineEnding.none)
+    }
 
     static let sample = MarkdownDocument(
         displayName: "Welcome.md",

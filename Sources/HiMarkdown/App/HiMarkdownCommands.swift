@@ -18,6 +18,7 @@ struct HiMarkdownCommands: Commands {
     @AppStorage(EditorPreferences.smartPunctuationKey) private var smartPunctuation = EditorPreferences.defaultSmartPunctuation
     @FocusedValue(\.hiMarkdownWorkspaceFolderAvailable) var workspaceFolderAvailable
     @FocusedValue(\.hiMarkdownEditableEditorAvailable) var editableEditorAvailable
+    @FocusedValue(\.hiMarkdownDocumentOpen) var documentOpen
     /// Observed solely to rebuild the Theme menu when user themes change.
     @AppStorage(ThemeStore.userThemesRevisionKey) var userThemesRevision = 0
     @FocusedValue(\.hiMarkdownTableContextAvailable) var tableContextAvailable

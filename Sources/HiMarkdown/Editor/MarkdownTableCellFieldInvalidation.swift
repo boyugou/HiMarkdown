@@ -1,5 +1,28 @@
 import AppKit
 
+enum TableCellSaveOption {
+    static let continueEditing = "continueEditingTableCell"
+}
+
+extension MarkdownTextView {
+    func cancelPendingTableCellOpen() {
+        pendingTableCellOpen?.cancel()
+        pendingTableCellOpen = nil
+    }
+
+    /// Only the most recent click or keyboard move may take focus after layout.
+    func scheduleTableCellOpen(_ open: @escaping (MarkdownTextView) -> Void) {
+        cancelPendingTableCellOpen()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.window != nil else { return }
+            self.pendingTableCellOpen = nil
+            open(self)
+        }
+        pendingTableCellOpen = work
+        DispatchQueue.main.async(execute: work)
+    }
+}
+
 /// The cell-field invalidation seam: an open `MarkdownTableCellField` holds
 /// coordinates snapshotted at open time, so document mutations that do not
 /// originate from the field must either commit it first (same-document
@@ -27,8 +50,9 @@ extension MarkdownTextViewContainer {
     /// byte-identically (editedCharacters, delta 0) and a document swap
     /// dismisses explicitly — neither is foreign.
     func cancelTableCellEditorAfterForeignEdit() {
-        guard !isApplyingRendering, !isApplyingExternalUpdate,
-              let field = textView.activeTableCellField else { return }
+        guard !isApplyingRendering, !isApplyingExternalUpdate, !isSavingTableCell else { return }
+        textView.cancelPendingTableCellOpen()
+        guard let field = textView.activeTableCellField else { return }
         field.invalidateForForeignEdit()
         // Dismiss only the instance that was disarmed: a commit's own
         // storage edit fires this while its field is still installed, and
@@ -47,7 +71,34 @@ extension MarkdownTextViewContainer {
     /// close/quit dirty checks (pending cell text must reach the document
     /// before "unsaved changes?" is decided) and before opening the find
     /// bar (the field's editor otherwise swallows the find action).
-    @objc func commitPendingCellEdits() {
-        textView.dismissTableCellEditor(commit: true)
+    @objc func commitPendingCellEdits(_ notification: Notification) {
+        if let window = notification.object as? NSWindow {
+            guard textView.window === window else { return }
+        } else {
+            guard isCommandTargetWindow else { return }
+        }
+        if notification.userInfo?[TableCellSaveOption.continueEditing] as? Bool == true {
+            saveCurrentTableCell()
+        } else {
+            textView.dismissTableCellEditor(commit: true)
+        }
+    }
+
+    /// Keep the native field and its undo history through a manual save. If the
+    /// new text resizes the grid, move the same field to its updated cell.
+    private func saveCurrentTableCell() {
+        guard let field = textView.activeTableCellField, !field.didCommit, let context = field.editContext,
+              let editor = field.currentEditor() as? NSTextView,
+              !editor.string.isLiterallyEqual(to: context.initialText) else { return }
+        isSavingTableCell = true
+        defer { isSavingTableCell = false }
+        textView.applyTableCellEdit(carrierLocation: context.carrierLocation, sourceRow: context.sourceRow,
+                                    column: context.column, newText: editor.string)
+        guard let updated = textView.makeTableCellContext(carrierLocation: context.carrierLocation,
+                                                          displayRow: context.displayRow, displayColumn: context.column) else {
+            textView.dismissTableCellEditor(commit: false)
+            return
+        }
+        field.updateLayoutAfterSave(updated, editor: editor)
     }
 }

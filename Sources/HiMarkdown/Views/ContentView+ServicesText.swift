@@ -6,7 +6,7 @@ extension ContentView {
     /// warm-delivery notification handler and the cold-launch drain, so both
     /// build the document identically.
     func createDocument(fromServicesText text: String) {
-        workspace.addNew(MarkdownDocument(
+        addDocument(MarkdownDocument(
             displayName: "Untitled.md",
             text: text,
             fileURL: nil,

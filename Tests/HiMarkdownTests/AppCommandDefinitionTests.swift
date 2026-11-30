@@ -69,16 +69,16 @@ final class AppCommandDefinitionTests: XCTestCase {
         XCTAssertTrue(command?.isEnabled(workspaceFolderAvailable: false, saveableDocumentsAvailable: true) == true)
     }
 
-    func testSingleDocumentSaveCommandsRequireEditableEditorContext() {
+    func testSingleDocumentSaveCommandsStayAvailableWhileATableCellHasFocus() {
         let commands = AppCommandDefinition.documentSavingCommands.filter { ["save", "save-as"].contains($0.id) }
 
         XCTAssertEqual(commands.map(\.id), ["save", "save-as"])
-        XCTAssertTrue(commands.allSatisfy { $0.availability == .editableEditor })
+        XCTAssertTrue(commands.allSatisfy { $0.availability == .openDocument })
         XCTAssertTrue(commands.allSatisfy {
             !$0.isEnabled(workspaceFolderAvailable: true, editableEditorAvailable: false)
         })
         XCTAssertTrue(commands.allSatisfy {
-            $0.isEnabled(workspaceFolderAvailable: false, editableEditorAvailable: true)
+            $0.isEnabled(workspaceFolderAvailable: false, editableEditorAvailable: false, documentOpen: true)
         })
     }
 

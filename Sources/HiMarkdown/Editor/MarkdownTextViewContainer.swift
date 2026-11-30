@@ -10,6 +10,7 @@ final class MarkdownTextViewContainer: NSView {
     }
     var preferredLineEnding: LineEnding = .none
     var installedDocumentSessionID: UUID?
+    var isSavingTableCell = false
     var renderSettings: EditorRenderSettings = .default {
         didSet {
             guard renderSettings != oldValue else {

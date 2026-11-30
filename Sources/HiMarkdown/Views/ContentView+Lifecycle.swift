@@ -1,10 +1,22 @@
 import SwiftUI
 
 extension ContentView {
+    /// Commit while the editor binding still points at the outgoing tab. A
+    /// switch in this event can coalesce SwiftUI's active-document onChange.
+    func finishEditingActiveTab() {
+        guard let window = hostingWindow.window else { return }
+        let hadPendingChanges = pendingTableCellChanges
+        NotificationCenter.default.post(name: .commitHiMarkdownPendingCellEdits, object: window)
+        if hadPendingChanges {
+            requestAutoSave(for: document)
+            persistRecoveryDraft(for: document)
+        }
+    }
+
     func shouldCloseWindow() -> Bool {
         // Pending cell text must land in the document before the dirty
         // check, or "no changes" closes silently and the edit is lost.
-        NotificationCenter.default.post(name: .commitHiMarkdownPendingCellEdits, object: nil)
+        finishEditingActiveTab()
         let closeDecisionController = DocumentCloseDecisionController(
             promptForUnsavedChanges: promptForUnsavedChangesHoldingAutoSave,
             saveDocument: saveCurrentDocument,

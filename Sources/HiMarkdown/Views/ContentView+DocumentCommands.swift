@@ -12,6 +12,7 @@ extension ContentView {
     func openDocument(at url: URL) {
         let result = documentOpenController.open(url)
         if let openedDocument = result.document {
+            finishEditingActiveTab()
             // Open in a new tab (or focus the existing one if the same file is
             // already open). The workspace replaces its lone empty default
             // when the user opens their first file from the welcome state.
@@ -30,6 +31,9 @@ extension ContentView {
     /// app uses elsewhere — so closing never silently drops edits.
     func closeDocument(at index: Int) {
         guard workspace.documents.indices.contains(index) else { return }
+        if index == workspace.activeIndex || workspace.documents[index].needsUserSaveDecision {
+            finishEditingActiveTab()
+        }
         let target = workspace.documents[index]
         // Closing a BACKGROUND tab returns to the tab the user was on,
         // whatever the prompt outcome; closing the active tab falls to a
@@ -57,6 +61,8 @@ extension ContentView {
     }
 
     func reopenLastClosedDocument() {
+        guard !workspace.recentlyClosedDocuments.isEmpty else { return }
+        finishEditingActiveTab()
         guard workspace.reopenLastClosed() else { return }
         documentSessionState.markEnteredEditor()
         autoShowSidebarIfMultipleDocuments()
@@ -68,6 +74,10 @@ extension ContentView {
     }
 
     func saveDocument() {
+        if case .save = DocumentSaveDestinationPolicy().destination(for: document), let window = hostingWindow.window {
+            NotificationCenter.default.post(name: .commitHiMarkdownPendingCellEdits, object: window,
+                                            userInfo: [TableCellSaveOption.continueEditing: true])
+        }
         _ = saveCurrentDocument()
     }
 
@@ -91,6 +101,7 @@ extension ContentView {
 
     @discardableResult
     func saveDocumentAs() -> Bool {
+        finishEditingActiveTab()
         guard let selectedURL = saveDocumentPanelPresenter.selectedURL(for: document) else {
             return false
         }
@@ -108,12 +119,7 @@ extension ContentView {
 
     func finishSuccessfulSave(previousDocument: MarkdownDocument) {
         externalChangeWarningState.clear()
-        // Drop the debounced dirty snapshot BEFORE clearing the draft: for a
-        // Save All background tab no onChange re-queue follows, so a later
-        // flush would re-write the just-cleared draft and restore a phantom
-        // "Recovered" tab at next launch.
-        recoveryDraftScheduler.cancelPendingPersistence(for: previousDocument.sessionID)
-        if let alert = savedDocumentCleanupController.cleanupAfterSuccessfulSave(previousDocument: previousDocument) {
+        if let alert = clearSavedDraft(previousDocument) {
             alertState.present(alert)
         }
         // A save may have created a new file inside the browsed folder; rebuild

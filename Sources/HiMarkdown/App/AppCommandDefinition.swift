@@ -14,6 +14,7 @@ struct AppCommandDefinition: Identifiable {
         case always
         case workspaceFolder
         case editableEditor
+        case openDocument
         case tableContext
         case taskContext
         case codeBlockContext
@@ -49,6 +50,7 @@ struct AppCommandDefinition: Identifiable {
     func isEnabled(
         workspaceFolderAvailable: Bool,
         editableEditorAvailable: Bool = false,
+        documentOpen: Bool = false,
         tableContextAvailable: Bool = false,
         taskContextAvailable: Bool = false,
         codeBlockContextAvailable: Bool = false,
@@ -66,6 +68,8 @@ struct AppCommandDefinition: Identifiable {
             return workspaceFolderAvailable
         case .editableEditor:
             return editableEditorAvailable
+        case .openDocument:
+            return documentOpen
         case .tableContext:
             return tableContextAvailable
         case .taskContext:
@@ -219,9 +223,7 @@ struct AppCommandDefinition: Identifiable {
             }
             let menuItem = NSMenuItem()
             menuItem.tag = finderAction.rawValue
-            // An open cell field's editor would swallow the action (it
-            // responds but has no find bar); committing moves focus back to
-            // the text view so the document find bar opens.
+            // Route Find to the document when its table field owns focus.
             NotificationCenter.default.post(name: .commitHiMarkdownPendingCellEdits, object: nil)
             NSApp.sendAction(#selector(NSTextView.performTextFinderAction(_:)), to: nil, from: menuItem)
         case .responderAction:

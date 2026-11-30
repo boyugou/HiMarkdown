@@ -129,6 +129,8 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
     /// into tab B's document.
     func installDocumentSession(_ sessionID: UUID?) {
         guard installedDocumentSessionID != sessionID else { return }
+        // A different tab can have byte-identical text and bypass replaceFullText.
+        textView.dismissTableCellEditor(commit: false)
         installedDocumentSessionID = sessionID
         textView.undoManager?.removeAllActions()
     }

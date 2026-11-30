@@ -5,6 +5,7 @@ final class MarkdownTextView: NSTextView {
     /// Floating contextual toolbar shown above the table the caret is in (see
     /// MarkdownTextView+TableToolbar). Lazily created on first table entry.
     var tableToolbar: MarkdownTableToolbar?
+    var pendingTableCellOpen: DispatchWorkItem?
     /// The transient popover for choosing a fenced block's language. Held so it
     /// stays alive while shown and can be dismissed on selection (see
     /// MarkdownTextView+CodeLanguagePicker).
@@ -148,6 +149,7 @@ final class MarkdownTextView: NSTextView {
     }
 
     override func mouseDown(with event: NSEvent) {
+        cancelPendingTableCellOpen()
         // Most branches below handle the click themselves and never reach `super`,
         // which is where AppKit lets the input method commit its composition.
         markdownContainer?.commitInputMethodComposition()

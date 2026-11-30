@@ -562,6 +562,23 @@ final class MarkdownTableCellFieldLifecycleTests: XCTestCase {
         XCTAssertTrue(container.textView.string.contains("| saved | B |"),
                       "the pending cell text reaches the document before close decisions: \(container.textView.string)")
     }
+
+    func testFinishingOneWindowsTabLeavesOtherWindowsCellEditing() throws {
+        let first = makeEditorWithOpenField()
+        let second = makeEditorWithOpenField()
+        let firstInput = try XCTUnwrap(first.field.currentEditor() as? NSTextView)
+        firstInput.insertText("First window", replacementRange: firstInput.selectedRange())
+        let secondInput = try XCTUnwrap(second.field.currentEditor() as? NSTextView)
+        secondInput.insertText("Other draft", replacementRange: secondInput.selectedRange())
+
+        NotificationCenter.default.post(name: .commitHiMarkdownPendingCellEdits, object: first.window)
+
+        XCTAssertNil(first.container.textView.activeTableCellField)
+        XCTAssertTrue(first.container.textView.string.hasPrefix("| First window |"))
+        XCTAssertTrue(second.container.textView.activeTableCellField === second.field)
+        XCTAssertEqual(secondInput.string, "Other draft")
+        XCTAssertTrue(second.container.textView.string.hasPrefix("| A |"))
+    }
 }
 
 /// Drop-index redirection over concealed constructs, and grid-mode caret

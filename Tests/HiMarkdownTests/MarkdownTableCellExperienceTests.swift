@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
@@ -213,6 +214,75 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         XCTAssertTrue(field.canMoveVerticallyWithinCell(input, forward: false))
     }
 
+    func testDocumentSwitchCancelsAnOpenOrQueuedCellEvenWhenTabsHaveIdenticalText() throws {
+        let source = "| Name | Value |\n| --- | --- |\n| Alpha | 1 |\n\nAfter."
+        for fieldAlreadyOpen in [false, true] {
+            let host = try editor(source: source)
+            let view = host.container.textView
+            host.container.installDocumentSession(UUID())
+            if fieldAlreadyOpen {
+                let field = try openField(in: host, row: 1)
+                let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+                input.insertText("outgoing edit", replacementRange: NSRange(location: 0, length: 5))
+            } else {
+                view.openTableCellEditor(carrierLocation: 0, displayRow: 1, displayColumn: 0)
+            }
+            host.container.installDocumentSession(UUID())
+            host.container.updateTextDeferringRender(source)
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+            XCTAssertNil(view.activeTableCellField)
+            XCTAssertEqual(view.string, source)
+        }
+    }
+
+    func testSourceEditWhileTabNavigationIsPendingKeepsFocusOutOfTheStaleCell() throws {
+        let source = "| Name | Value |\n| --- | --- |\n| Alpha | 1 |\n\nAfter."
+        let host = try editor(source: source)
+        _ = try openField(in: host, row: 1)
+        let view = host.container.textView
+        view.navigateTableCellEditor(.forward)
+        host.container.apply(replacementString: "Changed", replacementRange: NSRange(location: 2, length: 4),
+                             selectedRangeAfterEdit: NSRange(location: 0, length: 0))
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        XCTAssertNil(view.activeTableCellField)
+        XCTAssertTrue(view.string.hasPrefix("| Changed |"))
+    }
+
+    func testSavingAFieldWritesItsVisibleTextAndPreservesTheSelectionForMoreTyping() throws {
+        let source = "| Name | Value |\n| --- | --- |\n| Alpha | 1 |\n\nAfter."
+        let host = try editor(source: source)
+        var document = MarkdownDocument.empty
+        document.text = source
+        let files = MarkdownFileService()
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".md")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try files.save(&document, to: url)
+        let coordinator = MarkdownEditorCoordinator(text: Binding(get: { document.text }, set: { document.text = $0 }))
+        host.container.textView.delegate = coordinator
+        let field = try openField(in: host, row: 1)
+        let editor = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        editor.insertText("Beta 📝", replacementRange: NSRange(location: 0, length: 5))
+        let selection = NSRange(location: 5, length: 2)
+        editor.setSelectedRange(selection)
+        XCTAssertTrue(field.hasPendingChanges)
+
+        NotificationCenter.default.post(name: .commitHiMarkdownPendingCellEdits, object: host.window,
+                                        userInfo: [TableCellSaveOption.continueEditing: true])
+        try files.save(&document, to: url)
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), source.replacingOccurrences(of: "Alpha", with: "Beta 📝"))
+        let savedField = try XCTUnwrap(host.container.textView.activeTableCellField)
+        let input = try XCTUnwrap(savedField.currentEditor() as? NSTextView)
+        XCTAssertTrue(input === editor)
+        XCTAssertTrue(host.window.firstResponder === input)
+        XCTAssertEqual(input.selectedRange(), selection)
+        XCTAssertFalse(savedField.hasPendingChanges)
+        XCTAssertTrue(input.undoManager?.canUndo == true)
+        input.insertText("again", replacementRange: input.selectedRange())
+        XCTAssertTrue(savedField.control(savedField, textView: input, doCommandBy: #selector(NSResponder.cancelOperation(_:))))
+        XCTAssertEqual(document.text, try String(contentsOf: url, encoding: .utf8))
+        withExtendedLifetime(coordinator) {}
+    }
+
     func testCellEditorKeepsTheRenderedFontAndGridTextInset() throws {
         let settings = EditorRenderSettings(bodyFontSize: 23, lineHeightMultiple: 1.18, bodyFontName: "Georgia", palette: ThemePalette(theme: .sepia))
         let host = try editor(source: "| Name | Value |\n| --- | --- |\n| Alpha | 1 |\n\nAfter.", settings: settings)
@@ -229,6 +299,34 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
             XCTAssertEqual(textOrigin.x + (input.textContainer?.lineFragmentPadding ?? 0), expectedX, accuracy: 0.5)
             host.container.textView.dismissTableCellEditor(commit: false)
         }
+    }
+
+    func testSavingExpandedCellReflowsTheSameFieldAndKeepsItsTypingUndo() throws {
+        let source = "| Name | Value |\n| --- | --- |\n| Alpha | 1 |\n\nAfter."
+        let host = try editor(source: source)
+        let field = try openField(in: host, row: 1)
+        let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        let originalHeight = field.frame.height
+        input.insertText(longCell, replacementRange: NSRange(location: 0, length: 5))
+
+        func saveCell() {
+            NotificationCenter.default.post(name: .commitHiMarkdownPendingCellEdits, object: host.window,
+                                            userInfo: [TableCellSaveOption.continueEditing: true])
+        }
+        saveCell()
+        let context = try XCTUnwrap(host.container.textView.makeTableCellContext(carrierLocation: 0, displayRow: 1, displayColumn: 0))
+        XCTAssertEqual(field.frame, context.cellFrame)
+        XCTAssertGreaterThan(field.frame.height, originalHeight)
+        let freshHost = try editor(source: host.container.textView.string)
+        let freshField = try openField(in: freshHost, row: 1)
+        let freshEditor = try XCTUnwrap(freshField.currentEditor() as? NSTextView)
+        XCTAssertEqual(try lineStarts(in: input), try lineStarts(in: freshEditor))
+        XCTAssertGreaterThan(try lineStarts(in: input).count, 1)
+        input.undoManager?.undo()
+        XCTAssertEqual(input.string, "Alpha")
+        saveCell()
+        XCTAssertEqual(host.container.textView.string, source)
+        XCTAssertEqual(field.frame.height, originalHeight, accuracy: 0.01)
     }
 
     func testShortCellRemainsVerticallyCenteredBesideAWrappedCell() throws {
@@ -255,7 +353,13 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
                 assertCentered()
                 try capture(host, name: name + "-editing")
                 input.insertText(headerless ? "12" : "12 34 56", replacementRange: NSRange(location: 0, length: input.string.utf16.count))
-                XCTAssertGreaterThan(try lineStarts(in: input).count, 1)
+                let freshHost = try editor(source: host.container.textView.string)
+        let freshField = try openField(in: freshHost, row: 1)
+        let freshEditor = try XCTUnwrap(freshField.currentEditor() as? NSTextView)
+        for (f, e) in [(field, input), (freshField, freshEditor)] {
+            print("CELLTEST", f.frame, f.cell?.wraps as Any, f.lineBreakMode.rawValue, e.frame, e.superview?.bounds as Any, e.textContainer?.size as Any, e.textContainer?.maximumNumberOfLines as Any, e.textContainer?.lineBreakMode.rawValue as Any, e.isHorizontallyResizable, e.maxSize, e.minSize, e.textContainerInset, e.defaultParagraphStyle?.lineBreakMode.rawValue as Any, e.textStorage?.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as Any)
+        }
+        XCTAssertGreaterThan(try lineStarts(in: input).count, 1)
                 assertCentered()
                 try capture(host, name: name + "-typing")
                 // Overflow may scroll the native field editor. Shrinking back

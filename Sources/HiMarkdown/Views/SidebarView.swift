@@ -6,7 +6,8 @@ import SwiftUI
 /// unsaved changes, and a hover-revealed close button. The "+" affordance at
 /// the top opens a new untitled tab.
 struct SidebarView: View {
-    @Binding var workspace: MarkdownDocumentWorkspace
+    let workspace: MarkdownDocumentWorkspace
+    let onSelectDocument: (UUID) -> Void
     let onAddDocument: () -> Void
     let onCloseDocument: (Int) -> Void
     var workspaceFolder: WorkspaceFolder?
@@ -91,7 +92,7 @@ struct SidebarView: View {
             get: { workspace.activeDocumentID },
             set: { newValue in
                 if let id = newValue {
-                    workspace.setActive(id: id)
+                    onSelectDocument(id)
                 }
             }
         )

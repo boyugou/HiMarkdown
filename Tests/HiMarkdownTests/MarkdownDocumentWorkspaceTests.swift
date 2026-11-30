@@ -29,6 +29,34 @@ final class MarkdownDocumentWorkspaceTests: XCTestCase {
         XCTAssertEqual(workspace.activeDocument.displayName, "B.md")
     }
 
+    func testNewUntitledTabsRecoverBothDraftsAndSwitchIndependently() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = CrashRecoveryStore(directory: directory)
+        var workspace = MarkdownDocumentWorkspace()
+        workspace.activeDocument.text = "First draft"
+        let first = workspace.activeDocument
+        workspace.addNew()
+        workspace.activeDocument.text = "Second draft"
+        let second = workspace.activeDocument
+
+        try store.storeRecoveryDraft(for: first)
+        try store.storeRecoveryDraft(for: second)
+        XCTAssertEqual(Set(try store.loadAllRecoveryDrafts().map(\.text)), ["First draft", "Second draft"])
+        workspace.setActive(id: first.sessionID)
+        XCTAssertEqual(workspace.activeDocument.text, "First draft")
+        workspace.setActive(id: second.sessionID)
+        XCTAssertEqual(workspace.activeDocument.text, "Second draft")
+    }
+
+    func testClosingTheLastTabAndOpeningAnotherWindowCreateFreshSessions() {
+        var workspace = MarkdownDocumentWorkspace()
+        let original = workspace.activeDocumentID
+        workspace.close(at: 0)
+        let secondWindow = MarkdownDocumentWorkspace()
+        XCTAssertEqual(Set([original, workspace.activeDocumentID, secondWindow.activeDocumentID]).count, 3)
+    }
+
     func testAddOrActivateReplacesLoneEmptyDefault() {
         var workspace = MarkdownDocumentWorkspace()
         let url = URL(fileURLWithPath: "/tmp/a.md")

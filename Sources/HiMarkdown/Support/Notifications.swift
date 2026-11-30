@@ -58,6 +58,7 @@ extension Notification.Name {
     /// opening the find bar: every container commits its open table cell
     /// field so pending cell text reaches the document first.
     static let commitHiMarkdownPendingCellEdits = Notification.Name("commitHiMarkdownPendingCellEdits")
+    static let hiMarkdownTableCellDirtyStateChanged = Notification.Name("hiMarkdownTableCellDirtyStateChanged")
     static let applyHiMarkdownStrikethrough = Notification.Name("applyHiMarkdownStrikethrough")
     static let applyHiMarkdownUnderline = Notification.Name("applyHiMarkdownUnderline")
     static let applyHiMarkdownHighlight = Notification.Name("applyHiMarkdownHighlight")

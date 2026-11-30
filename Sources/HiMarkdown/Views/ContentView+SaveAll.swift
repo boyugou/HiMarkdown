@@ -1,10 +1,18 @@
 import SwiftUI
 
 extension ContentView {
+    func clearSavedDraft(_ document: MarkdownDocument) -> AppAlertPresentation? {
+        // A background tab may never emit another change after a manual save.
+        autoSaveScheduler.cancelPendingAutoSave(for: document)
+        recoveryDraftScheduler.cancelPendingPersistence(for: document.sessionID)
+        return savedDocumentCleanupController.cleanupAfterSuccessfulSave(previousDocument: document)
+    }
+
     /// Saves every dirty file-backed tab. If an unsaved/untitled tab needs a
     /// destination, make it active and hand off to Save As so the user sees the
     /// same native save panel used by the regular Save command.
     func saveAllDocuments() {
+        finishEditingActiveTab()
         let originalActiveID = workspace.activeDocumentID
         var didSaveAnyDocument = false
         var firstCleanupAlert: AppAlertPresentation?
@@ -31,10 +39,8 @@ extension ContentView {
 
                 workspace.replaceDocument(sessionID: candidate.sessionID, with: savedDocument)
                 didSaveAnyDocument = true
-                if firstCleanupAlert == nil {
-                    firstCleanupAlert = savedDocumentCleanupController
-                        .cleanupAfterSuccessfulSave(previousDocument: candidate)
-                }
+                let alert = clearSavedDraft(candidate)
+                firstCleanupAlert = firstCleanupAlert ?? alert
             }
         }
 
