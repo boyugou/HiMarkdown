@@ -198,7 +198,8 @@ extension MarkdownParser {
         guard nextLocation < nsSource.length else { return 0 }
         let nextCharacter = nsSource.substring(with: NSRange(location: nextLocation, length: 1))
         if nextCharacter == "\n" { return 1 }
-        if nextCharacter == "\r", nextLocation + 1 < nsSource.length {
+        if nextCharacter == "\r" {
+            guard nextLocation + 1 < nsSource.length else { return 1 }
             let followingCharacter = nsSource.substring(with: NSRange(location: nextLocation + 1, length: 1))
             return followingCharacter == "\n" ? 2 : 1
         }

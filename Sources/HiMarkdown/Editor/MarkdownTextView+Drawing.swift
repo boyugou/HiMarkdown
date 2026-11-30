@@ -23,17 +23,13 @@ extension MarkdownTextView {
             return
         }
 
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.lineHeightMultiple = 1.2
         let attributes: [NSAttributedString.Key: Any] = [
-            // Track the editor's typing font size so the placeholder matches the
-            // body text at any zoom level rather than a fixed 17pt.
-            .font: NSFont.systemFont(ofSize: font?.pointSize ?? 17),
-            .foregroundColor: placeholderDrawingColor,
-            .paragraphStyle: paragraph
+            .font: typingAttributes[.font] ?? NSFont.systemFont(ofSize: 17),
+            .foregroundColor: placeholderDrawingColor
         ]
-        let inset = textContainerInset
-        let origin = NSPoint(x: inset.width + 2, y: inset.height + 1)
+        let style = typingAttributes[.paragraphStyle] as? NSParagraphStyle
+        let origin = NSPoint(x: textContainerOrigin.x + (style?.firstLineHeadIndent ?? 0),
+                             y: textContainerOrigin.y + 1)
         placeholderText.draw(at: origin, withAttributes: attributes)
     }
 

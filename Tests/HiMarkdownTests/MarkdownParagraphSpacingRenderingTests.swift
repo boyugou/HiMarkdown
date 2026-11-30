@@ -18,6 +18,31 @@ final class MarkdownParagraphSpacingRenderingTests: XCTestCase {
         XCTAssertEqual(rendered.string, source)
     }
 
+    func testTrailingSeparatorCollapsesBeforeTypingButExtraBlankLinesStayVisible() {
+        let renderer = MarkdownAttributeRenderer()
+        for newline in ["\n", "\r\n", "\r"] {
+            for suffix in ["", newline, "Next", newline + "Next"] {
+                let source = "Text" + newline + newline + suffix
+                let rendered = renderer.render(source, width: 700)
+                var separators: [NSRange] = []
+                rendered.enumerateAttribute(.hiMarkdownParagraphSeparatorBlank, in: NSRange(location: 0, length: rendered.length)) { value, range, _ in
+                    if value != nil { separators.append(range) }
+                }
+                XCTAssertEqual(separators, [NSRange(location: 4 + newline.utf16.count, length: newline.utf16.count)], source.debugDescription)
+            }
+        }
+    }
+
+    func testLeadingBlankLinesAndUnterminatedWhitespaceKeepTheirHeight() {
+        let renderer = MarkdownAttributeRenderer()
+        for source in ["\n\n", "\n\nText", "Text\n  "] {
+            let rendered = renderer.render(source, width: 700)
+            rendered.enumerateAttribute(.hiMarkdownParagraphSeparatorBlank, in: NSRange(location: 0, length: rendered.length)) { value, _, _ in
+                XCTAssertNil(value, source.debugDescription)
+            }
+        }
+    }
+
     func testSoftWrappedParagraphInteriorLinesDropTrailingGap() {
         // One logical paragraph written across three source lines, then a real
         // paragraph break, then another paragraph.

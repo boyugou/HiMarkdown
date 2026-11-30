@@ -6,6 +6,13 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-11-30
+
+- Pressing Return at the end of a paragraph keeps the insertion point on the
+  new line as you start typing.
+- In Mac source mode, the empty caret and placeholder start inside the text
+  column. Typing the first character keeps the same gutter and line height.
+
 - On iPhone and iPad, opening a My Files body search result brings the matching
   passage into view and briefly highlights it. The editor keeps your insertion
   point. My Files keeps your query and refreshes the results when you leave the

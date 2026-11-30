@@ -10,22 +10,7 @@ public extension MarkdownAttributeRenderer {
     /// than a flat wall of identical plain text.
     func renderSourceHighlighted(_ text: String, width: CGFloat) -> NSAttributedString {
         let gutterWidth = sourceLineNumberGutterWidth(for: text)
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.lineHeightMultiple = CGFloat(settings.lineHeightMultiple)
-        // Reserve the left gutter on every line (including soft-wrapped
-        // continuations) so the source text clears the line-number column.
-        paragraph.firstLineHeadIndent = gutterWidth
-        paragraph.headIndent = gutterWidth
-
-        let baseFont = codeFont(ofSize: CGFloat(settings.bodyFontSize))
-        let attributed = NSMutableAttributedString(
-            string: text,
-            attributes: [
-                .font: baseFont,
-                .foregroundColor: settings.palette.color(.text),
-                .paragraphStyle: paragraph
-            ]
-        )
+        let attributed = NSMutableAttributedString(string: text, attributes: sourceTypingAttributes(gutterWidth: gutterWidth))
         guard attributed.length > 0 else { return attributed }
 
         let document = parser.parse(text)
@@ -33,6 +18,21 @@ public extension MarkdownAttributeRenderer {
         applySourceSpanTint(document.spans, to: attributed)
         applySourceLineNumbers(to: attributed, gutterWidth: gutterWidth)
         return attributed
+    }
+
+    func sourceTypingAttributes(gutterWidth: CGFloat) -> [NSAttributedString.Key: Any] {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineHeightMultiple = CGFloat(settings.lineHeightMultiple)
+        // Reserve the left gutter on every line (including soft-wrapped
+        // continuations) so the source text clears the line-number column.
+        paragraph.firstLineHeadIndent = gutterWidth
+        paragraph.headIndent = gutterWidth
+
+        return [
+            .font: codeFont(ofSize: CGFloat(settings.bodyFontSize)),
+            .foregroundColor: settings.palette.color(.text),
+            .paragraphStyle: paragraph
+        ]
     }
 
     /// Width reserved for the source-mode line-number gutter, sized to the digit

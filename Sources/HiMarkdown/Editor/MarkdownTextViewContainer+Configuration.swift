@@ -127,6 +127,7 @@ extension MarkdownTextViewContainer {
         guard notification.object as? MarkdownTextView === textView else { return }
         guard !isApplyingRendering else { return }
         if textView.normalizeParagraphSeparatorCaretIfNeeded() { return }
+        updateEmptyLineTypingAttributes()
         renderAfterSelectionChange()
     }
 

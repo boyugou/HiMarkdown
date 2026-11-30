@@ -241,7 +241,7 @@ public extension MarkdownAttributeRenderer {
     private func paragraphSeparatorBlankRange(for block: MarkdownBlock, source: String, sourceLength: Int) -> NSRange? {
         let lineBreakLength = parser.lineBreakLength(after: block.sourceRange, in: source)
         let length = block.sourceRange.length + lineBreakLength
-        guard length > 0 else { return nil }
+        guard lineBreakLength > 0 else { return nil }
         let range = NSRange(location: block.sourceRange.location, length: length)
         guard NSMaxRange(range) <= sourceLength else { return nil }
         return range
@@ -262,7 +262,9 @@ public extension MarkdownAttributeRenderer {
                 return isVisibleParagraphSpacingNeighbor(block.kind)
             }
         }
-        return false
+        // The editable empty paragraph at EOF follows a trailing separator
+        // even before its first character produces a visible block.
+        return direction > 0
     }
 
     private func isVisibleParagraphSpacingNeighbor(_ kind: MarkdownBlock.Kind) -> Bool {

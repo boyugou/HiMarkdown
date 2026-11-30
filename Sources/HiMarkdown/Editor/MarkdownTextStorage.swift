@@ -47,7 +47,7 @@ final class MarkdownTextStorage: NSTextStorage {
         edited(.editedAttributes, range: range, changeInLength: 0)
     }
 
-    func setRenderedContent(_ rendered: NSAttributedString) {
+    func setRenderedContent(_ rendered: NSAttributedString, limitingAttributeInvalidation: Bool = false) {
         // Keep TextKit's selection adjustment inside an explicit transaction,
         // even though installing the backing buffer is a single operation.
         beginEditing()
@@ -57,10 +57,37 @@ final class MarkdownTextStorage: NSTextStorage {
         // Unicode sequences that must remain distinct in the source buffer.
         let sourceMatches = oldLength == rendered.length
             && string.utf16.elementsEqual(rendered.string.utf16)
+        var changedRange = NSRange(location: 0, length: oldLength)
+        if sourceMatches, limitingAttributeInvalidation {
+            guard let range = changedAttributesRange(comparedTo: rendered) else { return }
+            changedRange = range
+        }
         backing = NSMutableAttributedString(attributedString: rendered)
         let mask: NSTextStorageEditActions = sourceMatches
             ? .editedAttributes
             : [.editedCharacters, .editedAttributes]
-        edited(mask, range: NSRange(location: 0, length: oldLength), changeInLength: rendered.length - oldLength)
+        edited(mask, range: changedRange, changeInLength: rendered.length - oldLength)
+    }
+
+    /// A source-mode render can retint earlier lines (for example, when a fence
+    /// closes). Compare actual runs so unchanged layout above the edit stays
+    /// valid without guessing how far Markdown syntax can reach.
+    private func changedAttributesRange(comparedTo rendered: NSAttributedString) -> NSRange? {
+        var index = 0
+        var firstChange: Int?
+        var endOfChanges = 0
+        while index < rendered.length {
+            var oldRange = CFRange()
+            var newRange = CFRange()
+            let old = CFAttributedStringGetAttributes(backing, index, &oldRange)
+            let new = CFAttributedStringGetAttributes(rendered, index, &newRange)
+            let end = min(oldRange.location + oldRange.length, newRange.location + newRange.length)
+            if !CFEqual(old, new) {
+                if firstChange == nil { firstChange = index }
+                endOfChanges = end
+            }
+            index = end
+        }
+        return firstChange.map { NSRange(location: $0, length: endOfChanges - $0) }
     }
 }

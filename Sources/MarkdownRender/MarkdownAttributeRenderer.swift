@@ -103,7 +103,7 @@ public struct MarkdownAttributeRenderer {
         // On a partial render the caller only reads attributes inside
         // `restrictedTo`, so we only need to populate the base attributes there.
         // On a full render we populate the whole document.
-        attributed.addAttributes(baseAttributes(width: width), range: restrictedTo ?? fullRange)
+        attributed.addAttributes(bodyTypingAttributes, range: restrictedTo ?? fullRange)
 
         let tablePlan = applyBlockStyles(to: attributed, document: document, visibilityPolicy: visibilityPolicy, source: document.source, width: width, imageBaseURL: imageBaseURL, restrictedTo: restrictedTo, sourceOrderedBlocks: orderedBlocks, sourceOrderedBlockIndex: blockIndex, mermaidImageProvider: mermaidImageProvider)
         applyInlineStyles(
@@ -204,7 +204,7 @@ public struct MarkdownAttributeRenderer {
         renderSourceHighlighted(text, width: width)
     }
 
-    private func baseAttributes(width: CGFloat) -> [NSAttributedString.Key: Any] {
+    public var bodyTypingAttributes: [NSAttributedString.Key: Any] {
         return [
             .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize)),
             .foregroundColor: settings.palette.color(.text),

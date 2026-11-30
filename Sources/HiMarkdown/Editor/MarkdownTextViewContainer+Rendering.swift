@@ -93,12 +93,35 @@ extension MarkdownTextViewContainer {
             textView.selectedRanges = selectedRanges
         }
 
+        updateEmptyLineTypingAttributes()
+
         // A reveal can rewrap the caret's line (a long concealed URL tail
         // growing from 0.01 pt to full size), pushing the caret out of the
         // viewport AFTER AppKit's own key-press scroll already ran.
         if isSelectionDrivenRender, activeRanges.count == 1, activeRanges[0].length == 0,
            !caretIsVisibleInViewport() {
             textView.scrollRangeToVisible(activeRanges[0])
+        }
+    }
+
+    /// The extra line fragment at EOF has no character to carry the next
+    /// paragraph's attributes. Supply them before the first insertion so both
+    /// the native caret and the inserted text use the rendered line geometry.
+    func updateEmptyLineTypingAttributes() {
+        let length = sourceTextStorage.length
+        guard textView.selectedRanges.count == 1, textView.selectedRange() == NSRange(location: length, length: 0),
+              !textView.hasMarkedText() else { return }
+
+        if sourceCodeMode {
+            guard length == 0 || textView.string.last?.isNewline == true else { return }
+            // Reuse the rendered gutter on long documents without recounting lines.
+            let style = length > 0
+                ? sourceTextStorage.attribute(.paragraphStyle, at: length - 1, effectiveRange: nil) as? NSParagraphStyle
+                : nil
+            let gutter = style?.headIndent ?? renderer.sourceLineNumberGutterWidth(for: "")
+            textView.typingAttributes = renderer.sourceTypingAttributes(gutterWidth: gutter)
+        } else if length == 0 || sourceTextStorage.attribute(.hiMarkdownParagraphSeparatorBlank, at: length - 1, effectiveRange: nil) != nil {
+            textView.typingAttributes = renderer.bodyTypingAttributes
         }
     }
 

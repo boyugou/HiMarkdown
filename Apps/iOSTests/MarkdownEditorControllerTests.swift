@@ -86,6 +86,25 @@ final class MarkdownEditorControllerTests: XCTestCase {
         XCTAssertEqual(controller.source, "a paragraph\n\n")
     }
 
+    func testCaretStaysOnNewParagraphWhenTypingItsFirstCharacter() {
+        let controller = makeController(source: "First paragraph")
+        let view = controller.textView
+        view.frame = CGRect(x: 0, y: 0, width: 390, height: 500)
+        view.layoutIfNeeded()
+        view.selectedRange = NSRange(location: view.textStorage.length, length: 0)
+        XCTAssertFalse(controller.textView(view, shouldChangeTextIn: view.selectedRange, replacementText: "\n"))
+        XCTAssertEqual(controller.source, "First paragraph\n\n")
+        view.layoutIfNeeded()
+        let empty = view.caretRect(for: view.endOfDocument)
+        view.insertText("A")
+        controller.applyRendering(preservingSelection: true)
+        view.layoutIfNeeded()
+        let typed = view.caretRect(for: view.endOfDocument)
+        XCTAssertEqual(controller.source, "First paragraph\n\nA")
+        XCTAssertEqual(empty.minY, typed.minY, accuracy: 1)
+        XCTAssertEqual(empty.height, typed.height, accuracy: 1)
+    }
+
     func testReturnInLeadingFrontMatterTakesPlainNewline() {
         // A `- value` line inside YAML front matter is verbatim metadata, not a
         // Markdown bullet: Return must pass through as a plain newline rather

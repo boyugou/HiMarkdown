@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
@@ -29,6 +30,117 @@ final class MarkdownParagraphBreakReturnTests: XCTestCase {
     private func pressReturn(_ container: MarkdownTextViewContainer, at location: Int) -> Bool {
         container.textView.setSelectedRange(NSRange(location: location, length: 0))
         return container.handleReturnCommand(selectedRange: NSRange(location: location, length: 0))
+    }
+
+    private func caretRect(in editor: MarkdownTextViewFocusedEditor, at index: Int) -> NSRect {
+        editor.container.forceVisibleTextLayout()
+        let view = editor.container.textView
+        let rect = view.firstRect(forCharacterRange: NSRange(location: index, length: 0), actualRange: nil)
+        return view.convert(editor.window.convertFromScreen(rect), from: nil)
+    }
+
+    func testEmptyParagraphCaretStaysOnTheSameLineWhenTypingBegins() {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        let view = container.textView
+        var document = ""
+        let coordinator = MarkdownEditorCoordinator(text: Binding(get: { document }, set: { document = $0 }))
+        view.delegate = coordinator
+        defer { withExtendedLifetime(coordinator) {} }
+        editor.window.orderFront(nil)
+        defer { editor.window.orderOut(nil) }
+        editor.window.layoutIfNeeded()
+        let source = Array(repeating: "12312332", count: 9).joined(separator: "\n\n")
+        container.updateText(source)
+        view.setSelectedRange(NSRange(location: source.utf16.count, length: 0))
+        container.applyMarkdownRendering(preservingSelection: true)
+        let initial = caretRect(in: editor, at: view.selectedRange().location)
+        view.insertNewline(nil)
+        XCTAssertEqual(view.string, source + "\n\n")
+        let empty = caretRect(in: editor, at: view.selectedRange().location)
+        XCTAssertGreaterThan(empty.minY, initial.minY)
+        let origin = container.scrollView.contentView.bounds.origin
+        view.insertText("7", replacementRange: view.selectedRange())
+        let immediate = caretRect(in: editor, at: view.selectedRange().location)
+        container.applyMarkdownRendering(preservingSelection: true)
+        let typed = caretRect(in: editor, at: view.selectedRange().location)
+        XCTAssertEqual(empty.minY, immediate.minY, accuracy: 1)
+        XCTAssertEqual(empty.minY, typed.minY, accuracy: 1)
+        XCTAssertEqual(empty.height, typed.height, accuracy: 1)
+        XCTAssertEqual(origin.y, container.scrollView.contentView.bounds.minY, accuracy: 1)
+        XCTAssertEqual(view.string, source + "\n\n7")
+    }
+
+    func testTypingOnLastSourceLineKeepsItsViewportPosition() {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        let view = container.textView
+        editor.window.orderFront(nil)
+        defer { editor.window.orderOut(nil) }
+        editor.window.layoutIfNeeded()
+        container.sourceCodeMode = true
+        let source = String(repeating: "1234567890\n", count: 101)
+        container.updateText(source)
+        view.setSelectedRange(NSRange(location: view.string.utf16.count, length: 0))
+        container.applyMarkdownRendering(preservingSelection: true)
+        view.scrollRangeToVisible(view.selectedRange())
+        editor.window.displayIfNeeded()
+        let index = view.selectedRange().location
+        let empty = caretRect(in: editor, at: index)
+        let offset = container.scrollView.contentView.bounds.minY
+        XCTAssertGreaterThan(offset, 0)
+        view.insertText("A", replacementRange: view.selectedRange())
+        container.applyMarkdownRendering(preservingSelection: true)
+        editor.window.displayIfNeeded()
+        let typed = caretRect(in: editor, at: index)
+        XCTAssertEqual(empty.minX, typed.minX, accuracy: 1)
+        XCTAssertEqual(empty.minY, typed.minY, accuracy: 1)
+        XCTAssertEqual(empty.height, typed.height, accuracy: 1)
+        XCTAssertEqual(container.scrollView.contentView.bounds.minY, offset, accuracy: 1)
+    }
+
+    func testFirstSourceCharacterStartsWhereTheEmptyCaretWas() {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        let view = container.textView
+        editor.window.layoutIfNeeded()
+        container.sourceCodeMode = true
+        let empty = caretRect(in: editor, at: 0)
+        for character in ["a", "中"] {
+            view.insertText(character, replacementRange: view.selectedRange())
+            let immediate = caretRect(in: editor, at: 0)
+            container.applyMarkdownRendering(preservingSelection: true)
+            let styled = caretRect(in: editor, at: 0)
+            for rect in [immediate, styled] {
+                XCTAssertEqual(empty.minX, rect.minX, accuracy: 1)
+                XCTAssertEqual(empty.minY, rect.minY, accuracy: 1)
+                XCTAssertEqual(empty.height, rect.height, accuracy: 1)
+            }
+            view.selectAll(nil)
+            view.deleteBackward(nil)
+            XCTAssertEqual(view.string, "")
+            XCTAssertEqual(caretRect(in: editor, at: 0), empty)
+            container.applyMarkdownRendering(preservingSelection: true)
+            XCTAssertEqual(caretRect(in: editor, at: 0), empty)
+        }
+    }
+
+    func testStartingSourceCompositionKeepsTheEmptyCaretPosition() {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let view = editor.container.textView
+        editor.window.layoutIfNeeded()
+        editor.container.sourceCodeMode = true
+        let empty = caretRect(in: editor, at: 0)
+        view.setMarkedText("ni", selectedRange: NSRange(location: 2, length: 0),
+                           replacementRange: view.selectedRange())
+        editor.container.applyMarkdownRendering(preservingSelection: true)
+        XCTAssertTrue(view.hasMarkedText())
+        XCTAssertEqual(caretRect(in: editor, at: 0), empty)
+        view.insertText("你", replacementRange: view.markedRange())
+        editor.container.applyMarkdownRendering(preservingSelection: true)
+        XCTAssertFalse(view.hasMarkedText())
+        XCTAssertEqual(view.string, "你")
+        XCTAssertEqual(caretRect(in: editor, at: 0), empty)
     }
 
     func testReturnInParagraphCreatesParagraphBreak() {

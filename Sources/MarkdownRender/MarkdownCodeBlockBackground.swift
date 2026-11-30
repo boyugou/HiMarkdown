@@ -42,7 +42,7 @@ public final class MarkdownCodeBlockBackground {
 ///
 /// The attribute is attached to code content ranges, never inserted into the
 /// string, so source text, save, copy, and undo remain Markdown-only.
-public final class MarkdownCodeLineNumberStyle {
+public final class MarkdownCodeLineNumberStyle: Hashable {
     public let color: PlatformColor
     public let gutterWidth: CGFloat
     public let lineNumber: Int
@@ -51,6 +51,16 @@ public final class MarkdownCodeLineNumberStyle {
         self.color = color
         self.gutterWidth = gutterWidth
         self.lineNumber = lineNumber
+    }
+
+    public static func == (lhs: MarkdownCodeLineNumberStyle, rhs: MarkdownCodeLineNumberStyle) -> Bool {
+        lhs.lineNumber == rhs.lineNumber && lhs.gutterWidth == rhs.gutterWidth && lhs.color == rhs.color
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(lineNumber)
+        hasher.combine(gutterWidth)
+        hasher.combine(color)
     }
 }
 

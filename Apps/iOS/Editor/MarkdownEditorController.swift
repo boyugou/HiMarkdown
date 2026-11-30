@@ -465,6 +465,12 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         if textView.selectedRange != clamped {
             textView.selectedRange = clamped
         }
+        // The empty final paragraph has no character of its own. UIKit would
+        // otherwise inherit the tiny clear font of its Markdown separator.
+        if clamped == NSRange(location: length, length: 0),
+           length == 0 || textView.textStorage.attribute(.hiMarkdownParagraphSeparatorBlank, at: length - 1, effectiveRange: nil) != nil {
+            textView.typingAttributes = renderer.bodyTypingAttributes
+        }
         textView.bodyFontSize = CGFloat(renderSettings.bodyFontSize)
         textView.setNeedsOverlayRedraw()
     }

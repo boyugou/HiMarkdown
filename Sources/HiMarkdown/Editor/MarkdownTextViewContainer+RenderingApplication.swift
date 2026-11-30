@@ -47,7 +47,10 @@ extension MarkdownTextViewContainer {
                    "Renderer changed source text: a full-render apply would rewrite the document")
             withRenderingSpellCheckingSuppressed(when: true) {
                 assert(storage === sourceTextStorage)
-                sourceTextStorage.setRenderedContent(attributed)
+                sourceTextStorage.setRenderedContent(
+                    attributed,
+                    limitingAttributeInvalidation: snapshot.sourceCodeMode && previousSnapshot?.sourceCodeMode == true
+                )
             }
             return
         }
