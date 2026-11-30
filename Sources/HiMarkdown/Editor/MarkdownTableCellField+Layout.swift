@@ -98,6 +98,9 @@ extension MarkdownTableCellField {
     func updateActiveFieldEditor(_ editor: NSTextView, for cell: MarkdownTableCellFieldCell) {
         _ = cell.setUpFieldEditorAttributes(editor)
         editor.isHorizontallyResizable = !cell.wraps
+        if !cell.wraps {
+            editor.textContainer?.size.width = editor.maxSize.width
+        }
         // NSTextFieldCell applies its wrapping mode when editing begins. The
         // existing paragraph still clips if a save makes a short cell taller.
         let original = editor.typingAttributes[.paragraphStyle] as? NSParagraphStyle ?? .default

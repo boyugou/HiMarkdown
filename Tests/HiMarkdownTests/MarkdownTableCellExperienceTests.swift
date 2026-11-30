@@ -307,6 +307,7 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         let field = try openField(in: host, row: 1)
         let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
         let originalHeight = field.frame.height
+        let originalTypingWidth = try XCTUnwrap(input.textContainer).size.width
         input.insertText(longCell, replacementRange: NSRange(location: 0, length: 5))
 
         func saveCell() {
@@ -327,6 +328,7 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         saveCell()
         XCTAssertEqual(host.container.textView.string, source)
         XCTAssertEqual(field.frame.height, originalHeight, accuracy: 0.01)
+        XCTAssertEqual(try XCTUnwrap(input.textContainer).size.width, originalTypingWidth, accuracy: 0.5)
     }
 
     func testShortCellRemainsVerticallyCenteredBesideAWrappedCell() throws {
@@ -353,13 +355,7 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
                 assertCentered()
                 try capture(host, name: name + "-editing")
                 input.insertText(headerless ? "12" : "12 34 56", replacementRange: NSRange(location: 0, length: input.string.utf16.count))
-                let freshHost = try editor(source: host.container.textView.string)
-        let freshField = try openField(in: freshHost, row: 1)
-        let freshEditor = try XCTUnwrap(freshField.currentEditor() as? NSTextView)
-        for (f, e) in [(field, input), (freshField, freshEditor)] {
-            print("CELLTEST", f.frame, f.cell?.wraps as Any, f.lineBreakMode.rawValue, e.frame, e.superview?.bounds as Any, e.textContainer?.size as Any, e.textContainer?.maximumNumberOfLines as Any, e.textContainer?.lineBreakMode.rawValue as Any, e.isHorizontallyResizable, e.maxSize, e.minSize, e.textContainerInset, e.defaultParagraphStyle?.lineBreakMode.rawValue as Any, e.textStorage?.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as Any)
-        }
-        XCTAssertGreaterThan(try lineStarts(in: input).count, 1)
+                XCTAssertGreaterThan(try lineStarts(in: input).count, 1)
                 assertCentered()
                 try capture(host, name: name + "-typing")
                 // Overflow may scroll the native field editor. Shrinking back
