@@ -2,6 +2,59 @@ import XCTest
 import UIKit
 
 final class ReadingViewportUITests: EditorUITestCase {
+    func testReadASectionFromTheOutlineThenEditItsBody() throws {
+        let sections = (0..<12).map { index in
+            "# Section \(index)\n\n" + String(repeating: "A paragraph in section \(index).\n\n", count: index < 5 ? 125 : 12)
+        }
+        let source = sections.joined()
+        let app = try launchEditor(source: source, caret: 0)
+        dismissKeyboard(in: app)
+        app.buttons["Outline"].tap()
+        let title = app.staticTexts["Section 5"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        title.tap()
+        let editor = app.textViews.firstMatch
+        capture("outline-target", app: app)
+        XCTAssertFalse(app.keyboards.firstMatch.exists)
+        // A tap below the heading should edit a paragraph in the chosen section.
+        textPoint(editor, x: 50, y: 175).tap()
+        app.typeText("Q")
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            guard let result = editor.value as? String, let marker = result.firstIndex(of: "Q") else { return false }
+            let prefix = String(result[..<marker])
+            return prefix.range(of: "# Section 5\n") != nil && !prefix.contains("# Section 6\n")
+                && result.replacingOccurrences(of: "Q", with: "") == source
+        }, object: nil)
+        let outcome = XCTWaiter.wait(for: [expectation], timeout: 5)
+        let offset = ((editor.value as? String ?? "") as NSString).range(of: "Q").location
+        XCTAssertEqual(outcome, .completed, "Insertion at \(offset), expected inside \((source as NSString).range(of: sections[5]))")
+    }
+
+    func testOpenOutlineFollowsTheAvailableSpaceAcrossIPadRotation() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let app = try launchEditor(source: "# First\n\nNotes.\n\n# Second\n\nMore notes.", caret: 0)
+        dismissKeyboard(in: app)
+        let toggle = app.buttons["Outline"]
+        let row = app.staticTexts["Second"].firstMatch
+        let sheet = app.navigationBars["Outline"]
+        toggle.tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertFalse(sheet.exists)
+        XCUIDevice.shared.orientation = .portrait
+        let hidden = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: row)
+        XCTAssertEqual(XCTWaiter.wait(for: [hidden], timeout: 5), .completed)
+        toggle.tap()
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5))
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: sheet)
+        XCTAssertEqual(XCTWaiter.wait(for: [closed], timeout: 5), .completed)
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        XCTAssertFalse(app.keyboards.firstMatch.exists)
+    }
+
     func testReadingImageKeepsItsAspectRatioAcrossRotation() throws {
         let image = UIGraphicsImageRenderer(size: CGSize(width: 1000, height: 500)).image { context in
             UIColor(red: 0.25, green: 0.55, blue: 0.75, alpha: 1).setFill()

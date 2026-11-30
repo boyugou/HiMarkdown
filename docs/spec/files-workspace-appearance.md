@@ -23,6 +23,13 @@ editor to the corresponding heading. As the user edits or scrolls, the outline
 marks the heading of the section currently in view, keeping the active section
 highlighted. The panel scrolls the active heading into view as it changes. The outline is shown or hidden from the View menu.
 
+On iPhone and iPad, the Outline button opens a sheet when the editor is narrow.
+A wide iPad editor shows the outline alongside the document and remembers
+whether you opened it. Narrowing the window or opening My Files gives that space
+back to the text. Tapping a heading in the outline or the document's table of
+contents keeps your selection and brings the heading near the top of the page.
+While you scroll, the active outline row follows the section you are reading.
+
 ### Outline filter
 
 **Status:** Supported

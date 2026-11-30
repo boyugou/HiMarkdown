@@ -47,6 +47,7 @@ final class MarkdownEditorAccessoryView: UIView {
             accessibilityLabel: NSLocalizedString("Hide Keyboard", comment: ""),
             handler: dismiss
         )
+        dismissButton.accessibilityIdentifier = "editor.hideKeyboard"
         let dismissPill = Self.wrapInPill([dismissButton])
         dismissPill.translatesAutoresizingMaskIntoConstraints = false
         addSubview(dismissPill)

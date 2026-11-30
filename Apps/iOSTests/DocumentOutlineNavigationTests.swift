@@ -1,0 +1,147 @@
+import UIKit
+import XCTest
+@testable import HiMarkdowniOS
+
+@MainActor
+final class DocumentOutlineNavigationTests: XCTestCase {
+    func testNarrowingTheWindowRestoresWritingSpaceAndKeepsPendingInput() throws {
+        let saved = EditorPreferenceStore.outlineVisible
+        defer { EditorPreferenceStore.outlineVisible = saved }
+        let host = EditorViewController(document: MarkdownUIDocument(fileURL: URL(fileURLWithPath: "/unused.md")))
+        host.loadViewIfNeeded()
+        func resize(_ width: CGFloat, to sizeClass: UIUserInterfaceSizeClass) {
+            host.view.frame = CGRect(x: 0, y: 0, width: width, height: 660)
+            host.traitOverrides.horizontalSizeClass = sizeClass
+            host.updateTraitsIfNeeded()
+            host.view.layoutIfNeeded()
+        }
+        resize(900, to: .regular)
+        let view = host.controller.textView
+        host.controller.source = "# Title\n\nDraft 📝 "
+        host.showOutlinePanel(animated: false)
+        view.selectedRange = NSRange(location: view.textStorage.length, length: 0)
+        view.setMarkedText("zhong", selectedRange: NSRange(location: 5, length: 0))
+        let selection = view.selectedRange
+        resize(550, to: .regular)
+        XCTAssertFalse(host.isOutlineInlineShown, "The Files sidebar can narrow the editor without changing its size class")
+        XCTAssertEqual(view.bounds.width, 550, accuracy: 1)
+        resize(390, to: .compact)
+        XCTAssertFalse(host.isOutlineInlineShown)
+        XCTAssertEqual(view.bounds.width, host.view.safeAreaLayoutGuide.layoutFrame.width, accuracy: 1)
+        XCTAssertTrue(EditorPreferenceStore.outlineVisible)
+        XCTAssertNotNil(view.markedTextRange)
+        // Closing the outline in another document changes the default for new
+        // windows. Keep this window's own choice when it widens.
+        EditorPreferenceStore.outlineVisible = false
+        resize(900, to: .regular)
+        XCTAssertTrue(host.isOutlineInlineShown)
+        XCTAssertEqual(view.selectedRange, selection)
+        XCTAssertNotNil(view.markedTextRange)
+        view.insertText("中")
+        XCTAssertEqual(host.controller.source, "# Title\n\nDraft 📝 中")
+        host.hideOutlinePanel(animated: false)
+        resize(390, to: .compact)
+        resize(900, to: .regular)
+        XCTAssertFalse(host.isOutlineInlineShown)
+    }
+
+    func testReadingAndEditingSelectTheVisibleOutlineRowIndependently() async throws {
+        let saved = EditorPreferenceStore.outlineVisible
+        defer { EditorPreferenceStore.outlineVisible = saved }
+        let host = EditorViewController(document: MarkdownUIDocument(fileURL: URL(fileURLWithPath: "/unused.md")))
+        host.loadViewIfNeeded()
+        host.view.frame = CGRect(x: 0, y: 0, width: 900, height: 500)
+        let controller = host.controller
+        let view = controller.textView
+        let source = (0..<90).map { "# Section " + String($0) + "\n\nProse.\n\n" }.joined()
+        controller.source = source
+        host.showOutlinePanel(animated: false)
+        let pane = try XCTUnwrap(host.outlineVC)
+        let list = try XCTUnwrap(pane.view.subviews.compactMap { $0 as? UICollectionView }.first)
+        list.layoutIfNeeded()
+        await Task.yield()
+        let target = (source as NSString).range(of: "# Section 65").location
+        controller.scrollToOutline(location: target)
+        XCTAssertEqual(controller.outlineLocation, target)
+        let row = IndexPath(item: 65, section: 0)
+        XCTAssertEqual(list.indexPathsForSelectedItems, [row])
+        list.layoutIfNeeded()
+        XCTAssertTrue(list.indexPathsForVisibleItems.contains(row))
+        XCTAssertEqual(view.selectedRange, NSRange(location: 0, length: 0))
+
+        // Drag the document a full screen without changing the native selection.
+        controller.scrollViewWillBeginDragging(view)
+        view.contentOffset.y += 500
+        controller.scrollViewDidScroll(view)
+        let section = try XCTUnwrap(controller.parseCache.outline().entry(atOrBefore: controller.outlineLocation))
+        XCTAssertGreaterThan(section.location, target)
+        let active = try XCTUnwrap(list.indexPathsForSelectedItems?.first)
+        XCTAssertEqual(controller.parseCache.outline().entries[active.item], section)
+        XCTAssertEqual(view.selectedRange, NSRange(location: 0, length: 0))
+
+        let edit = (source as NSString).range(of: "Prose")
+        view.selectedRange = edit
+        XCTAssertEqual(controller.outlineLocation, edit.location)
+        XCTAssertEqual(list.indexPathsForSelectedItems?.first?.item, 0)
+    }
+
+    func testDistantHeadingJumpLandsInTheRequestedSectionOnFirstLayout() async throws {
+        let controller = MarkdownEditorController()
+        let view = controller.textView
+        view.frame = CGRect(x: 0, y: 0, width: 375, height: 600)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIViewController()
+        window.rootViewController?.view.addSubview(view)
+        window.isHidden = false
+        defer { window.isHidden = true }
+        let source = (0..<700).map { index in
+            let prose = String(repeating: "Some long prose 中文 📝. ", count: 1 + index % 7)
+            return "Section \(index)\n==========\n\n\(prose)\n\n"
+        }.joined()
+        controller.source = source
+        view.layoutIfNeeded()
+        let allowsGaps = view.layoutManager.allowsNonContiguousLayout
+        for section in [651, 17, 629] {
+            let start = (source as NSString).range(of: "Section \(section)\n").location
+            let end = (source as NSString).range(of: "Section \(section + 1)\n").location
+            controller.scrollToOutline(location: start)
+            await Task.yield()
+            view.layoutIfNeeded()
+            XCTAssertEqual(view.layoutManager.allowsNonContiguousLayout, allowsGaps)
+            let point = CGPoint(x: view.textContainerInset.left + 10,
+                                y: view.bounds.minY + view.adjustedContentInset.top + 60)
+            let position = try XCTUnwrap(view.closestPosition(to: point))
+            let offset = view.offset(from: view.beginningOfDocument, to: position)
+            XCTAssertTrue((start..<end).contains(offset), "Visible source offset \(offset) outside \(start)..<\(end)")
+        }
+    }
+
+    func testHeadingJumpBringsTheSectionToTheTopAndPreservesTheReadingSelection() throws {
+        let controller = MarkdownEditorController()
+        let view = controller.textView
+        view.frame = CGRect(x: 0, y: 0, width: 390, height: 500)
+        let source = (0..<80).map { "# Section " + String($0) + " 📝\n\nA paragraph below the heading.\n\n" }.joined()
+        controller.source = source
+        view.layoutIfNeeded()
+        let target = (source as NSString).range(of: "# Section 30").location
+        let selection = (source as NSString).range(of: "paragraph")
+        view.selectedRange = selection
+        let position = try XCTUnwrap(view.position(from: view.beginningOfDocument, offset: target))
+        let headingY = view.caretRect(for: position).minY
+        // The target is already visible at the bottom. Following it should bring
+        // its paragraphs into view even when no scrolling is needed to see its title.
+        view.contentOffset.y = headingY - 400
+        controller.scrollToOutline(location: target)
+        let distanceFromTop = view.caretRect(for: position).minY - view.bounds.minY - view.adjustedContentInset.top
+        XCTAssertGreaterThanOrEqual(distanceFromTop, 0)
+        XCTAssertLessThanOrEqual(distanceFromTop, 38)
+        XCTAssertEqual(view.selectedRange, selection)
+        XCTAssertFalse(view.isFirstResponder)
+        XCTAssertEqual(controller.source, source)
+        controller.scrollToOutline(location: source.utf16.count + 100)
+        XCTAssertEqual(view.contentOffset.y, view.contentSize.height - view.bounds.height + view.adjustedContentInset.bottom, accuracy: 1)
+        controller.scrollToOutline(location: -1)
+        XCTAssertEqual(view.contentOffset.y, -view.adjustedContentInset.top, accuracy: 1)
+    }
+}

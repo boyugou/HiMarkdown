@@ -11,6 +11,11 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   visible text.
 - Moving the caret with the outline open now reuses the heading list and
   highlights the current section without rebuilding the sidebar.
+- On iPhone and iPad, selecting a heading in the outline or table of contents
+  brings the section near the top and keeps your text selection. Scrolling
+  the document also highlights the section you are reading.
+- The iPad outline switches to a sheet when space is tight. A wide window
+  restores the sidebar if you had it open, including after resizing while typing.
 - Pasting a spreadsheet or saving an edited table cell on iOS preserves the
   Markdown delimiter row even when another field has keyboard focus.
 

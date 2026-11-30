@@ -43,9 +43,8 @@ final class DocumentOutline {
 
 /// The document outline panel — a heading navigator shown beside the editor (the
 /// trailing companion to the My Files sidebar). Each row is a heading, indented
-/// by level, that scrolls the editor to it; the heading the caret currently sits
-/// in is highlighted so the reader keeps their place. Purely presentational: it
-/// holds no editor state and talks back through `onSelect`.
+/// by level. The selected row follows the section the user is reading or editing.
+/// The host handles navigation through `onSelect`.
 final class DocumentOutlineViewController: UIViewController {
     /// Scrolls the editor to the chosen heading's source location.
     var onSelect: ((Int) -> Void)?
@@ -144,7 +143,10 @@ final class DocumentOutlineViewController: UIViewController {
         let target = entry.flatMap { dataSource.indexPath(for: $0) }
         guard selected != target else { return }
         if let selected { collectionView.deselectItem(at: selected, animated: false) }
-        if let target { collectionView.selectItem(at: target, animated: false, scrollPosition: []) }
+        if let target {
+            let visible = collectionView.indexPathsForVisibleItems.contains(target)
+            collectionView.selectItem(at: target, animated: false, scrollPosition: visible ? [] : .centeredVertically)
+        }
     }
 }
 

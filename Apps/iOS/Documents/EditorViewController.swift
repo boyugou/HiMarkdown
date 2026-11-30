@@ -37,6 +37,11 @@ final class EditorViewController: UIViewController {
     var outlineVC: DocumentOutlineViewController?
     var outlineContainer: UIView?
     var outlineWidthConstraint: NSLayoutConstraint?
+    var lastOutlineInlineAvailability: Bool?
+    // Each open document keeps its own layout when another window changes the default.
+    var wantsInlineOutline = EditorPreferenceStore.outlineVisible {
+        didSet { EditorPreferenceStore.outlineVisible = wantsInlineOutline }
+    }
 
     private enum FileState {
         case unopened, opening(Task<Bool, Never>), ready, closing(Task<Bool, Never>), closed
@@ -134,9 +139,8 @@ final class EditorViewController: UIViewController {
         // outline toggle nearest the content it reveals.
         navigationItem.rightBarButtonItems = [options, shareButton, outlineButton]
 
-        // Refresh the outline (entries + the heading the caret sits in) as the
-        // document or caret changes, but only while the panel is on screen.
-        controller.onCaretOrContentChange = { [weak self] in self?.refreshOutlineIfVisible() }
+        // Update visible heading rows as the user reads or edits the document.
+        controller.onOutlineChange = { [weak self] in self?.refreshOutlineIfVisible() }
         controller.onRequestImageInsertion = { [weak self] in self?.presentImagePicker() }
         // Document-level shortcuts fired from the editor text view (⌘N / ⌘⇧E)
         // route here so New/Export stay reachable while the editor holds focus.
@@ -203,6 +207,9 @@ final class EditorViewController: UIViewController {
         // A split collapse/expand (rotation, iPad multitasking) flips whether the
         // Done item belongs in the bar.
         updateLeadingItem()
+        if isViewLoaded, previousTraitCollection?.horizontalSizeClass != traitCollection.horizontalSizeClass {
+            adaptOutlineToWindow()
+        }
         // A live system text-size change (Settings or Control Center, app still
         // running) must re-scale the editor's body size — every other rendered
         // point size derives from it, so one re-render picks up the new size
@@ -290,12 +297,14 @@ final class EditorViewController: UIViewController {
         }
     }
 
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        adaptOutlineToWindow()
+    }
+
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        // Restore the outline panel's persisted open state (regular width only).
-        if traitCollection.horizontalSizeClass == .regular, EditorPreferenceStore.outlineVisible, !isOutlineInlineShown {
-            showOutlinePanel(animated: false)
-        }
+        adaptOutlineToWindow(restoringPreference: true)
     }
 
     override func viewDidDisappear(_ animated: Bool) {

@@ -7,11 +7,18 @@ import UIKit
 extension EditorViewController {
     private var outlinePanelWidth: CGFloat { 272 }
 
+    /// An iPad Files sidebar can narrow the editor column without changing
+    /// its size class. Leave at least a phone-width column for the document.
+    private var canShowInlineOutline: Bool {
+        traitCollection.horizontalSizeClass == .regular
+            && view.safeAreaLayoutGuide.layoutFrame.width >= outlinePanelWidth + 320
+    }
+
     /// Whether the inline (regular-width) outline panel is currently open.
     var isOutlineInlineShown: Bool { (outlineWidthConstraint?.constant ?? 0) > 0 }
 
     func toggleOutline() {
-        if traitCollection.horizontalSizeClass == .compact {
+        if !canShowInlineOutline {
             presentOutlineSheet()
         } else if isOutlineInlineShown {
             hideOutlinePanel(animated: true)
@@ -21,24 +28,43 @@ extension EditorViewController {
     }
 
     func showOutlinePanel(animated: Bool) {
-        ensureOutlinePanel()
-        refreshOutline()
-        EditorPreferenceStore.outlineVisible = true
-        view.layoutIfNeeded()
-        outlineWidthConstraint?.constant = outlinePanelWidth
-        let settle = { self.view.layoutIfNeeded() }
-        guard animated, !UIAccessibility.isReduceMotionEnabled else { settle(); return }
-        UIView.animate(withDuration: 0.3, delay: 0, usingSpringWithDamping: 0.92, initialSpringVelocity: 0.2, options: [.curveEaseOut]) { settle() }
+        wantsInlineOutline = true
+        setOutlinePanelVisible(true, animated: animated)
     }
 
     func hideOutlinePanel(animated: Bool) {
-        EditorPreferenceStore.outlineVisible = false
-        guard outlineContainer != nil else { return }
+        wantsInlineOutline = false
+        setOutlinePanelVisible(false, animated: animated)
+    }
+
+    /// Keep the wide-window preference while the compact layout uses a sheet.
+    func adaptOutlineToWindow(restoringPreference: Bool = false) {
+        guard view.bounds.width > 0 else { return }
+        let inline = canShowInlineOutline
+        guard restoringPreference || inline != lastOutlineInlineAvailability else { return }
+        lastOutlineInlineAvailability = inline
+        if inline, let sheet = presentedOutline, !sheet.isBeingDismissed,
+           sheet.navigationController?.isBeingDismissed == false {
+            sheet.dismiss(animated: false)
+            wantsInlineOutline = true
+        }
+        setOutlinePanelVisible(inline && wantsInlineOutline, animated: false)
+    }
+
+    private func setOutlinePanelVisible(_ visible: Bool, animated: Bool) {
+        guard visible != isOutlineInlineShown else { return }
+        if visible { ensureOutlinePanel() }
         view.layoutIfNeeded()
-        outlineWidthConstraint?.constant = 0
+        outlineWidthConstraint?.constant = visible ? outlinePanelWidth : 0
+        outlineContainer?.accessibilityElementsHidden = !visible
+        if visible { refreshOutline() }
         let settle = { self.view.layoutIfNeeded() }
         guard animated, !UIAccessibility.isReduceMotionEnabled else { settle(); return }
-        UIView.animate(withDuration: 0.24, delay: 0, options: [.curveEaseIn]) { settle() }
+        if visible {
+            UIView.animate(withDuration: 0.3, delay: 0, usingSpringWithDamping: 0.92, initialSpringVelocity: 0.2, options: [.curveEaseOut]) { settle() }
+        } else {
+            UIView.animate(withDuration: 0.24, delay: 0, options: [.curveEaseIn]) { settle() }
+        }
     }
 
     /// Rebuilds the outline entries and the active-heading mark, but only while a
@@ -50,9 +76,9 @@ extension EditorViewController {
 
     func refreshOutline() {
         let outline = controller.parseCache.outline()
-        let caret = controller.caretLocation
-        outlineVC?.update(outline: outline, activeLocation: caret)
-        presentedOutline?.update(outline: outline, activeLocation: caret)
+        let location = controller.outlineLocation
+        if isOutlineInlineShown { outlineVC?.update(outline: outline, activeLocation: location) }
+        presentedOutline?.update(outline: outline, activeLocation: location)
     }
 
     // MARK: - Inline panel (regular width)
@@ -130,9 +156,8 @@ extension EditorViewController {
             sheet.detents = [.medium(), .large()]
             sheet.prefersGrabberVisible = true
         }
-        present(nav, animated: true) { [weak self] in
-            guard let self else { return }
-            outline.update(outline: self.controller.parseCache.outline(), activeLocation: self.controller.caretLocation)
-        }
+        outline.loadViewIfNeeded()
+        outline.update(outline: controller.parseCache.outline(), activeLocation: controller.outlineLocation)
+        present(nav, animated: true)
     }
 }

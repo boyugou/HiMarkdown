@@ -85,9 +85,8 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     /// source — equal to what would be written to disk.
     var onSourceChange: ((String) -> Void)?
 
-    /// Fired after a content or caret change so a host (the document outline) can
-    /// refresh its entries and the heading the caret currently sits in.
-    var onCaretOrContentChange: (() -> Void)?
+    /// Refreshes visible outline rows when the document, caret or reading position changes.
+    var onOutlineChange: (() -> Void)?
 
     /// Asks the host (the editor view controller) to present an image picker; the
     /// controller itself is not a view controller, so it can't present.
@@ -116,14 +115,63 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         )
     }
 
-    /// The caret's current source offset, for the outline's active-heading mark.
-    var caretLocation: Int { textView.selectedRange.location }
+    private enum OutlineAnchor {
+        case selection, viewport, heading(Int)
+    }
+    private var outlineAnchor = OutlineAnchor.selection
 
-    /// Scrolls the editor to a heading's source location without moving the caret
-    /// (the same treatment as a tapped table-of-contents row).
+    /// The last deliberate navigation decides which section is active. Reading
+    /// a different section leaves the user's insertion point and selection intact.
+    var outlineLocation: Int {
+        switch outlineAnchor {
+        case .selection: return textView.selectedRange.location
+        case .heading(let location): return location
+        case .viewport:
+            let point = CGPoint(x: textView.textContainerInset.left,
+                                y: textView.bounds.minY + textView.adjustedContentInset.top + textView.textContainerInset.top)
+            guard let position = textView.closestPosition(to: point) else { return textView.selectedRange.location }
+            return textView.offset(from: textView.beginningOfDocument, to: position)
+        }
+    }
+
     func scrollToOutline(location: Int) {
-        let length = (textView.textStorage.string as NSString).length
-        textView.scrollRangeToVisible(NSRange(location: min(max(0, location), length), length: 0))
+        let length = textView.textStorage.length
+        guard length > 0 else { return }
+        let target = min(max(0, location), length)
+        let character = min(target, length - 1)
+        let manager = textView.layoutManager
+        // A fragment beyond the first layout gap has an estimated vertical
+        // position. UIKit can snap back to the old viewport when it fills the
+        // gap. Resolve that jump in document order, then resume lazy layout.
+        let crossesGap = manager.allowsNonContiguousLayout && character >= manager.firstUnlaidCharacterIndex()
+        if crossesGap { manager.allowsNonContiguousLayout = false }
+        defer { if crossesGap { manager.allowsNonContiguousLayout = true } }
+        manager.ensureLayout(forCharacterRange: NSRange(location: character, length: 1))
+        let glyph = manager.glyphIndexForCharacter(at: character)
+        let line = manager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
+        textView.layoutIfNeeded()
+        let inset = textView.adjustedContentInset
+        let top = -inset.top
+        let bottom = max(top, textView.contentSize.height - textView.bounds.height + inset.bottom)
+        let offset = target == length ? bottom : line.minY - inset.top
+        outlineAnchor = .heading(target)
+        textView.setContentOffset(CGPoint(x: textView.contentOffset.x, y: min(bottom, max(top, offset))), animated: false)
+        onOutlineChange?()
+    }
+
+    func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+        outlineAnchor = .viewport
+    }
+
+    func scrollViewShouldScrollToTop(_ scrollView: UIScrollView) -> Bool {
+        outlineAnchor = .viewport
+        return true
+    }
+
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        guard case .viewport = outlineAnchor, !isApplyingRendering, !isReplacingSource,
+              textView.markedTextRange == nil else { return }
+        onOutlineChange?()
     }
 
     /// Whether typed straight quotes / hyphens convert to curly quotes and
@@ -274,9 +322,10 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     func replaceSource(_ newValue: String, prepared: MarkdownOpeningParse? = nil) {
         guard !newValue.isLiterallyEqual(to: textView.textStorage.string) else { return }
         isReplacingSource = true
+        outlineAnchor = .selection
         defer {
             isReplacingSource = false
-            onCaretOrContentChange?()
+            onOutlineChange?()
         }
         // A remote reload can land mid-interaction: an open cell editor
         // holds a context into the OLD document (committing it would land at
@@ -592,18 +641,20 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
 
     func textViewDidChange(_ textView: UITextView) {
         guard !isApplyingRendering, !isReplacingSource, textView.markedTextRange == nil else { return }
+        outlineAnchor = .selection
         onSourceChange?(textView.textStorage.string)
         scheduleRender()
-        onCaretOrContentChange?()
+        onOutlineChange?()
     }
 
     func textViewDidChangeSelection(_ textView: UITextView) {
         guard !isApplyingRendering, !isReplacingSource, textView.markedTextRange == nil else { return }
+        outlineAnchor = .selection
         // Reveal markup under the new caret position, debounced so caret moves
         // during typing don't each trigger a full re-render mid-input.
         scheduleRender()
         accessoryToolbar?.setActiveKeys(activeFormatKeys())
-        onCaretOrContentChange?()
+        onOutlineChange?()
     }
 
     /// The block-format keys active for the line the caret sits on, so the

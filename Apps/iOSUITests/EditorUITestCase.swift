@@ -42,8 +42,9 @@ class EditorUITestCase: XCTestCase {
     }
 
     func dismissKeyboard(in app: XCUIApplication) {
-        let dismiss = app.buttons["Hide Keyboard"]
-        XCTAssertTrue(dismiss.waitForExistence(timeout: 5))
+        let dismiss = app.buttons["editor.hideKeyboard"]
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: dismiss)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 5), .completed)
         dismiss.tap()
         let hidden = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.keyboards.firstMatch)
         XCTAssertEqual(XCTWaiter.wait(for: [hidden], timeout: 5), .completed)

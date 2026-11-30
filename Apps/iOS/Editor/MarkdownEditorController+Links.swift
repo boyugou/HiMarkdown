@@ -161,8 +161,7 @@ extension MarkdownEditorController {
     /// (not selecting) keeps the heading's markup concealed.
     func scrollToTableOfContentsHeading(at point: CGPoint) -> Bool {
         guard let location = textView.tableOfContentsHeadingLocation(forTapAt: point) else { return false }
-        let length = (textView.textStorage.string as NSString).length
-        textView.scrollRangeToVisible(NSRange(location: min(location, length), length: 0))
+        scrollToOutline(location: location)
         return true
     }
 }

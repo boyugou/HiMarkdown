@@ -21,7 +21,7 @@ final class MarkdownEditorStorageTests: XCTestCase {
         var published: [String] = []
         var outlineUpdates = 0
         controller.onSourceChange = { published.append($0) }
-        controller.onCaretOrContentChange = { outlineUpdates += 1 }
+        controller.onOutlineChange = { outlineUpdates += 1 }
         for candidate in ["z", "zhong", "中文"] {
             view.setMarkedText(candidate, selectedRange: NSRange(location: candidate.utf16.count, length: 0))
             XCTAssertNotNil(view.markedTextRange)
@@ -48,13 +48,13 @@ final class MarkdownEditorStorageTests: XCTestCase {
         XCTAssertEqual(published, ["📝 你"])
         view.setMarkedText("hao", selectedRange: NSRange(location: 3, length: 0))
         var outlineTitles: [[String]] = []
-        controller.onCaretOrContentChange = { outlineTitles.append(controller.parseCache.outline().entries.map(\.title)) }
+        controller.onOutlineChange = { outlineTitles.append(controller.parseCache.outline().entries.map(\.title)) }
         controller.replaceSource("# Synced 📝")
         XCTAssertNil(view.markedTextRange)
         XCTAssertEqual(controller.source, "# Synced 📝")
         XCTAssertEqual(published, ["📝 你"], "Accepting an external version must not save the discarded composition")
         XCTAssertEqual(outlineTitles, [["Synced 📝"]])
-        controller.onCaretOrContentChange = nil
+        controller.onOutlineChange = nil
     }
 
     func testOutlineTracksUTF16LocationsAndReadsInsideAStorageTransaction() throws {
