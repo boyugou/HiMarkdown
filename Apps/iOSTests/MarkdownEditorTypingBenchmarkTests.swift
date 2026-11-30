@@ -49,6 +49,34 @@ final class MarkdownEditorTypingBenchmarkTests: XCTestCase {
         return byInstructions[byInstructions.count / 2]
     }
 
+    func testVoiceOverHeadingAndLinkNavigation() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["HIMARKDOWN_RUN_BENCHMARKS"] == "1", "benchmarks are opt-in")
+        let controller = MarkdownEditorController()
+        controller.source = (0..<200).map { "# Section \($0)\n\n[Details](https://example.com/\($0)) and **notes**.\n\n" }.joined()
+        let view = controller.textView
+        let rotors = try XCTUnwrap(view.accessibilityCustomRotors)
+        let heading = try XCTUnwrap(rotors.first { $0.systemRotorType == .heading })
+        let link = try XCTUnwrap(rotors.first { $0.systemRotorType == .link })
+        let predicate = UIAccessibilityCustomRotorSearchPredicate()
+        predicate.searchDirection = .next
+        let initial = UIAccessibilityCustomRotorItemResult(targetElement: view, targetRange: nil)
+        var found = 0
+        func advance() {
+            predicate.currentItem = initial
+            for _ in 0..<12 {
+                for rotor in [heading, link] {
+                    guard let next = rotor.itemSearchBlock(predicate) else { return }
+                    predicate.currentItem = next
+                    found += 1
+                }
+            }
+        }
+        let cold = cost(of: advance)
+        let warm = median((0..<3).map { _ in cost(of: advance) })
+        XCTAssertEqual(found, 4 * 24)
+        print("ROTOR_NAV headings=200 searches=24 cold_cpu_ms=\(cold.milliseconds) warm_cpu_ms=\(warm.milliseconds) warm_instructions_m=\(warm.megaInstructions)")
+    }
+
     func testCaretMovementWithVisibleOutline() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["HIMARKDOWN_RUN_BENCHMARKS"] == "1", "benchmarks are opt-in")
         let source = (0..<800).map { "# Section \($0)\n\nBody with **bold** and ordinary words.\n\n" }.joined()

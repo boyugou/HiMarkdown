@@ -1,73 +1,74 @@
 import UIKit
-import EditorKit
 import MarkdownCore
 
-/// VoiceOver's rotor lets a user jump element-to-element by category. This adds
-/// a "Headings" and a "Links" entry, reusing the same adjacency predicates
-/// (`MarkdownOutline.adjacentHeading` / `adjacentLink`) the macOS
-/// `NSAccessibilityCustomRotor` implementation and both platforms' keyboard
-/// jump-to-heading commands share, so "next"/"previous" agree everywhere. The
-/// link rotor exists because the renderer applies link color/underline
-/// directly rather than `.link`, so `UITextView`'s built-in link rotor finds
-/// nothing. `UITextView` has no override-point method the way `NSTextView`
-/// does — this overrides the settable `accessibilityCustomRotors` property
-/// instead, computing fresh on every VoiceOver query (mirrors the
-/// `accessibilityCustomActions` override in
-/// `MarkdownTextView+AccessibilityActions.swift`). Both rotors are
-/// navigation-only: they position the caret and let VoiceOver announce; the
-/// link rotor never opens the link.
+/// Rotor positions are the ranges returned to UIKit. In particular, the
+/// visible label of a link starts after its opening markup.
+struct DocumentRotorTargets {
+    let headings: [NSRange]
+    let links: [NSRange]
+
+    init(_ parsed: MarkdownParseState) {
+        headings = parsed.sourceOrderedBlocks.compactMap { block in
+            guard case .heading = block.kind else { return nil }
+            return block.contentRange.length > 0 ? block.contentRange : block.sourceRange
+        }
+        var ranges = Set<NSRange>()
+        for spans in [parsed.sourceOrderedSpans, parsed.sourceOrderedNestedLinks] {
+            for span in spans {
+                guard case .link = span.kind else { continue }
+                ranges.insert(span.contentRange.length > 0 ? span.contentRange : span.sourceRange)
+            }
+        }
+        links = ranges.sorted { $0.location < $1.location }
+    }
+
+    static func adjacent(in ranges: [NSRange], to anchor: Int, forward: Bool) -> NSRange? {
+        var low = 0
+        var high = ranges.count
+        while low < high {
+            let mid = low + (high - low) / 2
+            let location = ranges[mid].location
+            if location < anchor || (forward && location == anchor) {
+                low = mid + 1
+            } else {
+                high = mid
+            }
+        }
+        let next = forward ? low : low - 1
+        return ranges.indices.contains(next) ? ranges[next] : nil
+    }
+}
+
 extension MarkdownTextView {
     override var accessibilityCustomRotors: [UIAccessibilityCustomRotor]? {
         get {
-            let headingRotor = UIAccessibilityCustomRotor(systemType: .heading) { [weak self] predicate in
-                self?.headingRotorResult(for: predicate)
+            let headings = UIAccessibilityCustomRotor(systemType: .heading) { [weak self] predicate in
+                guard let self else { return nil }
+                return rotorResult(in: parseCache.rotorTargets().headings, for: predicate)
             }
-            let linkRotor = UIAccessibilityCustomRotor(systemType: .link) { [weak self] predicate in
-                self?.linkRotorResult(for: predicate)
+            let links = UIAccessibilityCustomRotor(systemType: .link) { [weak self] predicate in
+                guard let self else { return nil }
+                return rotorResult(in: parseCache.rotorTargets().links, for: predicate)
             }
-            return (super.accessibilityCustomRotors ?? []) + [headingRotor, linkRotor]
+            return (super.accessibilityCustomRotors ?? []) + [headings, links]
         }
         set { super.accessibilityCustomRotors = newValue }
     }
 
-    private func headingRotorResult(
-        for predicate: UIAccessibilityCustomRotorSearchPredicate
-    ) -> UIAccessibilityCustomRotorItemResult? {
-        let items = MarkdownOutline.items(for: text ?? "")
-        guard !items.isEmpty else { return nil }
-
-        let anchor = rotorAnchor(for: predicate)
+    private func rotorResult(in ranges: [NSRange], for predicate: UIAccessibilityCustomRotorSearchPredicate) -> UIAccessibilityCustomRotorItemResult? {
         let forward = predicate.searchDirection == .next
-        guard let heading = MarkdownOutline.adjacentHeading(in: items, anchorLocation: anchor, forward: forward),
-              let targetRange = textRange(forSourceRange: heading.sourceRange) else {
-            return nil
+        let target: NSRange?
+        if let item = predicate.currentItem as UIAccessibilityCustomRotorItemResult?, item.targetElement === self {
+            // Continue strictly past the previous landing. Starting from the
+            // editor itself includes a target beginning exactly at the caret.
+            let anchor = item.targetRange.map { offset(from: beginningOfDocument, to: $0.start) }
+                ?? selectedRange.location + (forward ? -1 : 1)
+            target = DocumentRotorTargets.adjacent(in: ranges, to: anchor, forward: forward)
+        } else {
+            target = forward ? ranges.first : ranges.last
         }
-        return UIAccessibilityCustomRotorItemResult(targetElement: self, targetRange: targetRange)
-    }
-
-    private func linkRotorResult(
-        for predicate: UIAccessibilityCustomRotorSearchPredicate
-    ) -> UIAccessibilityCustomRotorItemResult? {
-        let items = MarkdownOutline.linkItems(in: MarkdownParser().parse(text ?? ""))
-        guard !items.isEmpty else { return nil }
-
-        let anchor = rotorAnchor(for: predicate)
-        let forward = predicate.searchDirection == .next
-        guard let link = MarkdownOutline.adjacentLink(in: items, anchorLocation: anchor, forward: forward),
-              let targetRange = textRange(forSourceRange: link.contentRange) else {
-            return nil
-        }
-        return UIAccessibilityCustomRotorItemResult(targetElement: self, targetRange: targetRange)
-    }
-
-    /// The source offset a rotor search should continue from: where the rotor
-    /// last landed (`predicate.currentItem.targetRange`), or the caret on the
-    /// first search.
-    private func rotorAnchor(for predicate: UIAccessibilityCustomRotorSearchPredicate) -> Int {
-        if let currentRange = predicate.currentItem.targetRange {
-            return offset(from: beginningOfDocument, to: currentRange.start)
-        }
-        return selectedRange.location
+        guard let target, let range = textRange(forSourceRange: target) else { return nil }
+        return UIAccessibilityCustomRotorItemResult(targetElement: self, targetRange: range)
     }
 
     private func textRange(forSourceRange range: NSRange) -> UITextRange? {

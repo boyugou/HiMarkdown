@@ -29,6 +29,15 @@ whether you opened it. Narrowing the window or opening My Files gives that space
 back to the text. Tapping a heading in the outline or the document's table of
 contents keeps your selection and brings the heading near the top of the page.
 While you scroll, the active outline row follows the section you are reading.
+Rows display the heading's visible text, including link labels and inline code.
+An empty heading gets a localized label such as “Heading 2.” Rows wrap at the
+system text size. At accessibility sizes, the sheet opens at full height and
+nested headings use less indentation. On iPad, you can scroll to the last
+sidebar row with the keyboard open.
+
+VoiceOver exposes each row's heading level and marks the current row as selected.
+In the editor, the Headings and Links rotors move focus to heading text or link
+labels while preserving the insertion point.
 
 ### Outline filter
 

@@ -4,6 +4,76 @@ import XCTest
 
 @MainActor
 final class DocumentOutlineNavigationTests: XCTestCase {
+    func testOutlineTitlesUseRenderedInlineTextAndKeepLiteralPunctuation() {
+        let controller = MarkdownEditorController()
+        controller.source = """
+        # #Tag **中文** [Guide](https://example.com/path) `snake_case` 📝 ###
+
+        Read *this* and \\*literally\\*
+        ---------------------------
+
+        ######
+        """
+        let outline = controller.parseCache.outline()
+        XCTAssertEqual(outline.entries.map(\.title), ["#Tag 中文 Guide snake_case 📝", "Read this and *literally*", ""])
+        XCTAssertEqual(outline.entries.map(\.level), [1, 2, 6])
+    }
+
+    func testLongRowsRespondToLiveTextSizeAndExposeHeadingSemantics() async throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        let host = UIViewController()
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        let panel = DocumentOutlineViewController()
+        host.addChild(panel)
+        panel.view.frame = CGRect(x: 0, y: 0, width: 272, height: 800)
+        host.view.addSubview(panel.view)
+        panel.didMove(toParent: host)
+        let list = try XCTUnwrap(panel.view.subviews.compactMap { $0 as? UICollectionView }.first)
+        let controller = MarkdownEditorController()
+        let title = "阅读与编辑 Notes for the next revision of the accessibility guide"
+        controller.source = "###### " + title + "\n\n# Other"
+        let outline = controller.parseCache.outline()
+        panel.traitOverrides.preferredContentSizeCategory = .large
+        panel.updateTraitsIfNeeded()
+        panel.update(outline: outline, activeLocation: 0)
+        await Task.yield()
+        list.layoutIfNeeded()
+        let path = IndexPath(item: 0, section: 0)
+        func row() throws -> (UICollectionViewCell, UIListContentConfiguration) {
+            let cell = try XCTUnwrap(list.cellForItem(at: path))
+            return (cell, try XCTUnwrap(cell.contentConfiguration as? UIListContentConfiguration))
+        }
+        let (normalCell, normal) = try row()
+        let height = normalCell.bounds.height
+        panel.traitOverrides.preferredContentSizeCategory = .accessibilityExtraExtraExtraLarge
+        panel.updateTraitsIfNeeded()
+        panel.view.layoutIfNeeded()
+        await Task.yield()
+        list.layoutIfNeeded()
+        let (largeCell, large) = try row()
+        XCTAssertGreaterThan(large.textProperties.font.pointSize, normal.textProperties.font.pointSize * 1.5)
+        XCTAssertGreaterThan(largeCell.bounds.height, height)
+        let content = try XCTUnwrap(largeCell.contentView as? UIListContentView ?? largeCell.contentView.subviews.compactMap { $0 as? UIListContentView }.first)
+        let labelFrame = try XCTUnwrap(content.textLayoutGuide).layoutFrame
+        let needed = (title as NSString).boundingRect(
+            with: CGSize(width: labelFrame.width, height: .greatestFiniteMagnitude),
+            options: [.usesLineFragmentOrigin, .usesFontLeading],
+            attributes: [.font: large.textProperties.font], context: nil
+        )
+        XCTAssertGreaterThanOrEqual(labelFrame.height + 2, needed.height)
+        XCTAssertEqual(large.textProperties.numberOfLines, 0)
+        XCTAssertLessThan(large.directionalLayoutMargins.leading, normal.directionalLayoutMargins.leading)
+        XCTAssertEqual(largeCell.accessibilityLabel, title)
+        XCTAssertTrue(largeCell.accessibilityTraits.contains(.header))
+        XCTAssertTrue(largeCell.accessibilityTraits.contains(.selected))
+        XCTAssertEqual(largeCell.accessibilityAttributedLabel?.attribute(.accessibilityTextHeadingLevel, at: 0, effectiveRange: nil) as? Int, 6)
+        panel.update(outline: outline, activeLocation: outline.entries[1].location)
+        XCTAssertFalse(largeCell.accessibilityTraits.contains(.selected))
+    }
+
     func testNarrowingTheWindowRestoresWritingSpaceAndKeepsPendingInput() throws {
         let saved = EditorPreferenceStore.outlineVisible
         defer { EditorPreferenceStore.outlineVisible = saved }
@@ -49,8 +119,19 @@ final class DocumentOutlineNavigationTests: XCTestCase {
         let saved = EditorPreferenceStore.outlineVisible
         defer { EditorPreferenceStore.outlineVisible = saved }
         let host = EditorViewController(document: MarkdownUIDocument(fileURL: URL(fileURLWithPath: "/unused.md")))
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        let parent = UIViewController()
+        window.rootViewController = parent
+        window.isHidden = false
+        defer { window.isHidden = true }
+        parent.addChild(host)
         host.loadViewIfNeeded()
+        parent.view.addSubview(host.view)
         host.view.frame = CGRect(x: 0, y: 0, width: 900, height: 500)
+        host.traitOverrides.horizontalSizeClass = .regular
+        host.didMove(toParent: parent)
+        host.view.layoutIfNeeded()
         let controller = host.controller
         let view = controller.textView
         let source = (0..<90).map { "# Section " + String($0) + "\n\nProse.\n\n" }.joined()

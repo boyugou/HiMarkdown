@@ -23,8 +23,11 @@ final class MarkdownTextView: UITextView {
     /// here because `NSLayoutManager.delegate` is weak.
     private let inlineImageLayoutDelegate = MarkdownInlineImageLayoutDelegate()
 
-    init() {
+    let parseCache: MarkdownEditorParseCache
+
+    init(syntaxOptions: MarkdownSyntaxOptions = .default) {
         let textStorage = NSTextStorage()
+        parseCache = MarkdownEditorParseCache(storage: textStorage, syntaxOptions: syntaxOptions)
         let layoutManager = NSLayoutManager()
         let textContainer = NSTextContainer()
         textContainer.widthTracksTextView = true

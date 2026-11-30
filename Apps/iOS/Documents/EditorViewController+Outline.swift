@@ -127,7 +127,8 @@ extension EditorViewController {
             // would fight the zero-width container).
             outline.view.leadingAnchor.constraint(equalTo: separator.trailingAnchor),
             outline.view.topAnchor.constraint(equalTo: container.topAnchor),
-            outline.view.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+            // Every row must remain reachable while the docked keyboard is up.
+            outline.view.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
             outline.view.widthAnchor.constraint(equalToConstant: outlinePanelWidth - hairline)
         ])
 
@@ -154,6 +155,9 @@ extension EditorViewController {
         nav.overrideUserInterfaceStyle = EditorPreferenceStore.selectedThemeInterfaceStyle
         if let sheet = nav.sheetPresentationController {
             sheet.detents = [.medium(), .large()]
+            if traitCollection.preferredContentSizeCategory.isAccessibilityCategory {
+                sheet.selectedDetentIdentifier = .large
+            }
             sheet.prefersGrabberVisible = true
         }
         outline.loadViewIfNeeded()

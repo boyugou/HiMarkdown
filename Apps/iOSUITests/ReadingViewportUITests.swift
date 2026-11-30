@@ -2,6 +2,33 @@ import XCTest
 import UIKit
 
 final class ReadingViewportUITests: EditorUITestCase {
+    func testOutlineRowsExposeTheirRenderedTitlesAndCurrentSection() throws {
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        if isPad { XCUIDevice.shared.orientation = .landscapeLeft }
+        defer { if isPad { XCUIDevice.shared.orientation = .portrait } }
+        let title = "阅读与编辑 The accessibility guide for snake_case and long section names"
+        let source = "###### **阅读与编辑** The [accessibility guide](https://example.com/docs) for `snake_case` and long section names\n\nBody.\n\n##"
+        let app = try launchEditor(source: source, caret: 0)
+        app.buttons["Outline"].tap()
+        let list = app.collectionViews["document.outline"]
+        let row = list.cells[title]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.isSelected)
+        XCTAssertGreaterThan(row.frame.height, 44)
+        if isPad {
+            let keyboard = app.keyboards.firstMatch
+            XCTAssertTrue(keyboard.exists)
+            XCTAssertLessThanOrEqual(list.frame.maxY, keyboard.frame.minY + 1)
+        }
+        let unnamed = list.cells["Heading 2"]
+        capture("outline-accessible-titles", app: app)
+        if !unnamed.isHittable { list.swipeUp() }
+        XCTAssertTrue(unnamed.isHittable)
+        unnamed.tap()
+        if isPad { XCTAssertTrue(unnamed.isSelected) }
+        XCTAssertTrue(waitForValue(source, in: app.textViews.firstMatch))
+    }
+
     func testReadASectionFromTheOutlineThenEditItsBody() throws {
         let sections = (0..<12).map { index in
             "# Section \(index)\n\n" + String(repeating: "A paragraph in section \(index).\n\n", count: index < 5 ? 125 : 12)
@@ -10,7 +37,7 @@ final class ReadingViewportUITests: EditorUITestCase {
         let app = try launchEditor(source: source, caret: 0)
         dismissKeyboard(in: app)
         app.buttons["Outline"].tap()
-        let title = app.staticTexts["Section 5"].firstMatch
+        let title = app.collectionViews["document.outline"].cells["Section 5"].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         title.tap()
         let editor = app.textViews.firstMatch
@@ -37,7 +64,7 @@ final class ReadingViewportUITests: EditorUITestCase {
         let app = try launchEditor(source: "# First\n\nNotes.\n\n# Second\n\nMore notes.", caret: 0)
         dismissKeyboard(in: app)
         let toggle = app.buttons["Outline"]
-        let row = app.staticTexts["Second"].firstMatch
+        let row = app.collectionViews["document.outline"].cells["Second"].firstMatch
         let sheet = app.navigationBars["Outline"]
         toggle.tap()
         XCTAssertTrue(row.waitForExistence(timeout: 5))

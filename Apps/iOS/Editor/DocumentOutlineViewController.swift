@@ -1,5 +1,6 @@
 import UIKit
 import MarkdownCore
+import EditorKit
 
 /// One heading in the document outline: its nesting level, display title, and the
 /// source character offset to scroll to. `id` is the source location, stable
@@ -16,17 +17,11 @@ struct OutlineEntry: Hashable {
 final class DocumentOutline {
     let entries: [OutlineEntry]
 
-    init(_ parsed: MarkdownParseState) {
-        let source = parsed.document.source as NSString
+    init(_ parsed: MarkdownParseState, projection: MarkdownClipboardProjection) {
         entries = parsed.sourceOrderedBlocks.compactMap { block in
             guard case .heading(let level) = block.kind else { return nil }
-            let content = block.contentRange
-            let range = content.location != NSNotFound && content.length > 0 ? content : block.sourceRange
-            guard range.location >= 0, NSMaxRange(range) <= source.length else { return nil }
-            var title = source.substring(with: range).trimmingCharacters(in: .whitespacesAndNewlines)
-            while title.hasPrefix("#") { title.removeFirst() }
-            title = title.trimmingCharacters(in: .whitespaces)
-            return OutlineEntry(location: block.sourceRange.location, level: max(1, level), title: title.isEmpty ? " " : title)
+            let title = projection.text(in: block.contentRange).trimmingCharacters(in: .whitespacesAndNewlines)
+            return OutlineEntry(location: block.sourceRange.location, level: level, title: title)
         }
     }
 
@@ -41,6 +36,45 @@ final class DocumentOutline {
     }
 }
 
+private final class OutlineCell: UICollectionViewListCell {
+    var entry: OutlineEntry? {
+        didSet { setNeedsUpdateConfiguration() }
+    }
+
+    override func updateConfiguration(using state: UICellConfigurationState) {
+        super.updateConfiguration(using: state)
+        guard let entry else { return }
+        let level = entry.level
+        let title = entry.title.isEmpty
+            ? String.localizedStringWithFormat(NSLocalizedString("Heading %d", comment: ""), level)
+            : entry.title
+        var content = defaultContentConfiguration().updated(for: state)
+        content.text = title
+        content.textProperties.numberOfLines = 0
+        let traits = traitCollection
+        let step: CGFloat = traits.preferredContentSizeCategory.isAccessibilityCategory ? 4 : 12
+        content.directionalLayoutMargins.leading = 8 + CGFloat(level - 1) * step
+        let weight: UIFont.Weight = level == 1 ? .semibold : (level == 2 ? .medium : .regular)
+        let size: CGFloat = level == 1 ? 16 : (level == 2 ? 15 : 14)
+        content.textProperties.font = UIFontMetrics(forTextStyle: .body)
+            .scaledFont(for: .systemFont(ofSize: size, weight: weight), compatibleWith: traits)
+        content.textProperties.color = state.isSelected || level <= 2 ? .label : .secondaryLabel
+        contentConfiguration = content
+
+        isAccessibilityElement = true
+        accessibilityAttributedLabel = NSAttributedString(string: title, attributes: [.accessibilityTextHeadingLevel: level])
+    }
+
+    override var accessibilityTraits: UIAccessibilityTraits {
+        get {
+            var traits = super.accessibilityTraits.union([.header, .button])
+            if isSelected { traits.insert(.selected) } else { traits.remove(.selected) }
+            return traits
+        }
+        set { super.accessibilityTraits = newValue }
+    }
+}
+
 /// The document outline panel — a heading navigator shown beside the editor (the
 /// trailing companion to the My Files sidebar). Each row is a heading, indented
 /// by level. The selected row follows the section the user is reading or editing.
@@ -52,7 +86,7 @@ final class DocumentOutlineViewController: UIViewController {
     private enum Section { case main }
     private var collectionView: UICollectionView!
     private var dataSource: UICollectionViewDiffableDataSource<Section, OutlineEntry>!
-    private var registration: UICollectionView.CellRegistration<UICollectionViewListCell, OutlineEntry>!
+    private var registration: UICollectionView.CellRegistration<OutlineCell, OutlineEntry>!
     private let emptyLabel = UILabel()
     private var outline: DocumentOutline?
     private var activeLocation: Int?
@@ -77,21 +111,12 @@ final class DocumentOutlineViewController: UIViewController {
         collectionView = UICollectionView(frame: view.bounds, collectionViewLayout: layout)
         collectionView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         collectionView.backgroundColor = .clear
+        collectionView.accessibilityIdentifier = "document.outline"
         collectionView.delegate = self
         view.addSubview(collectionView)
 
-        registration = UICollectionView.CellRegistration<UICollectionViewListCell, OutlineEntry> { cell, _, entry in
-            var content = cell.defaultContentConfiguration()
-            content.text = entry.title
-            content.textProperties.numberOfLines = 2
-            // Depth reads as indentation plus a quieter, lighter style: a level-1
-            // heading is prominent; deeper headings recede.
-            content.directionalLayoutMargins.leading = 8 + CGFloat(max(0, entry.level - 1)) * 16
-            let weight: UIFont.Weight = entry.level <= 1 ? .semibold : (entry.level == 2 ? .medium : .regular)
-            let size: CGFloat = entry.level <= 1 ? 16 : (entry.level == 2 ? 15 : 14)
-            content.textProperties.font = .systemFont(ofSize: size, weight: weight)
-            content.textProperties.color = entry.level <= 2 ? .label : .secondaryLabel
-            cell.contentConfiguration = content
+        registration = UICollectionView.CellRegistration<OutlineCell, OutlineEntry> { cell, _, entry in
+            cell.entry = entry
         }
     }
 
@@ -105,7 +130,8 @@ final class DocumentOutlineViewController: UIViewController {
     private func configureEmptyState() {
         emptyLabel.text = NSLocalizedString("No headings yet", comment: "")
         emptyLabel.font = .preferredFont(forTextStyle: .subheadline)
-        emptyLabel.textColor = .tertiaryLabel
+        emptyLabel.adjustsFontForContentSizeCategory = true
+        emptyLabel.textColor = .secondaryLabel
         emptyLabel.textAlignment = .center
         emptyLabel.numberOfLines = 0
         emptyLabel.translatesAutoresizingMaskIntoConstraints = false

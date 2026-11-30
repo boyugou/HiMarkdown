@@ -354,6 +354,24 @@ five batches by retired instruction count. Run
 `MarkdownEditorTypingBenchmarkTests/testCaretMovementWithVisibleOutline`
 with the benchmark environment described above to repeat the measurement.
 
+### VoiceOver navigation on iOS
+
+On an iPhone 17 Pro simulator running iOS 26.5, a Release build navigated an
+open document with 200 headings and 200 links. Each batch alternated between
+UIKit's Headings and Links rotor callbacks for 24 searches.
+
+| Main-thread CPU time per batch | Before | After |
+| --- | ---: | ---: |
+| First navigation after opening | 119.72 ms | 0.088 ms |
+| Repeated navigation | 115.94 ms | 0.035 ms |
+
+The editor builds a position index on the first search and reuses it until
+the text or syntax settings change. The repeated result is the median of
+three batches by retired instruction count. This measures target lookup and
+excludes speech playback. Run
+`MarkdownEditorTypingBenchmarkTests/testVoiceOverHeadingAndLinkNavigation`
+using the Release benchmark settings above.
+
 ### First styled document load on iOS
 
 Five fresh document and editor instances opened local files on the iPhone 17 Pro

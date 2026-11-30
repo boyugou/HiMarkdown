@@ -1,5 +1,6 @@
 import UIKit
 import MarkdownCore
+import EditorKit
 
 /// Only immutable source and parser output cross the boundary to the editor.
 struct MarkdownOpeningParse: Sendable {
@@ -25,9 +26,13 @@ final class MarkdownEditorParseCache: NSObject {
     private var parser: MarkdownParser
     private let edits = MarkdownEditTracker()
     private var state: MarkdownParseState? {
-        didSet { cachedOutline = nil }
+        didSet {
+            cachedOutline = nil
+            cachedRotorTargets = nil
+        }
     }
     private var cachedOutline: DocumentOutline?
+    private var cachedRotorTargets: DocumentRotorTargets?
     private(set) var renderIndex: MarkdownEditorRenderIndex?
     /// The last painted selection and all unpainted windows in current UTF-16 coordinates.
     /// Toolbar lookups may consume several parse windows before the renderer gets a turn.
@@ -122,11 +127,39 @@ final class MarkdownEditorParseCache: NSObject {
     /// Build headings on demand. An open storage transaction can still change
     /// before its revision advances, so only retain outlines from settled text.
     func outline() -> DocumentOutline {
-        if storage.editedMask.contains(.editedCharacters) { return DocumentOutline(current()) }
-        if let cachedOutline, parsedRevision == characterRevision { return cachedOutline }
-        let outline = DocumentOutline(current())
-        cachedOutline = outline
+        let editing = storage.editedMask.contains(.editedCharacters)
+        if !editing, let cachedOutline, parsedRevision == characterRevision { return cachedOutline }
+        let parsed = current()
+        // Cross-line emphasis is collected across paragraph or quote runs.
+        // Heading titles use their indexed inline spans. Scanning every wrapped
+        // paragraph for each row would make a long outline quadratic.
+        let outline = DocumentOutline(parsed, projection: textProjection(for: parsed, includesParagraphEmphasis: false))
+        if !editing { cachedOutline = outline }
         return outline
+    }
+
+    func rotorTargets() -> DocumentRotorTargets {
+        let editing = storage.editedMask.contains(.editedCharacters)
+        if !editing, let cachedRotorTargets, parsedRevision == characterRevision { return cachedRotorTargets }
+        let targets = DocumentRotorTargets(current())
+        if !editing { cachedRotorTargets = targets }
+        return targets
+    }
+
+    func textProjection() -> MarkdownClipboardProjection {
+        textProjection(for: current(), includesParagraphEmphasis: true)
+    }
+
+    private func textProjection(for parsed: MarkdownParseState, includesParagraphEmphasis: Bool) -> MarkdownClipboardProjection {
+        // An open storage transaction has its own transient parse and source ranges.
+        let index = storage.editedMask.contains(.editedCharacters) ? nil : renderIndex
+        return MarkdownClipboardProjection(
+            document: parsed.document, options: parser.syntaxOptions,
+            orderedBlocks: parsed.sourceOrderedBlocks, blockIndex: index?.blockIndex,
+            orderedSpans: parsed.sourceOrderedSpans, spanIndex: index?.spanIndex,
+            nestedEmphasis: includesParagraphEmphasis ? parsed.nestedEmphasis : [],
+            multiLineRanges: includesParagraphEmphasis ? (index?.multiLineSpans ?? parsed.multiLineSpanRanges) : []
+        )
     }
 
     /// Explicit-source callers may be inspecting another snapshot. Its ranges must

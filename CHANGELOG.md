@@ -16,6 +16,12 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the document also highlights the section you are reading.
 - The iPad outline switches to a sheet when space is tight. A wide window
   restores the sidebar if you had it open, including after resizing while typing.
+- The mobile outline shows formatted heading titles as readable text. Long
+  titles wrap at your preferred text size, and the iPad sidebar scrolls above
+  the keyboard.
+- VoiceOver identifies heading levels and the current section in the outline.
+  In the editor, its Headings and Links rotors move in both directions through
+  the document, including links inside bold text and multiline headings.
 - Pasting a spreadsheet or saving an edited table cell on iOS preserves the
   Markdown delimiter row even when another field has keyboard focus.
 

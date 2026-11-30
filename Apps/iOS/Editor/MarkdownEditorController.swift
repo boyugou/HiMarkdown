@@ -27,7 +27,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     private var literalReplacement: (range: NSRange, text: String)?
     private var hasEditingFocus = false
 
-    let parseCache: MarkdownEditorParseCache
+    var parseCache: MarkdownEditorParseCache { textView.parseCache }
     /// Inputs that decide whether the last applied presentation can be reused.
     private var lastRender: (revision: UInt64, width: CGFloat, dark: Bool, imageBaseURL: URL?, revealsSelection: Bool)?
     /// The keyboard accessory bar, retained so its block-format buttons can be
@@ -191,8 +191,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
             syntaxOptions: syntaxOptions,
             remoteImageProvider: renderSettings.loadsRemoteImages ? { MarkdownRemoteImageLoader.shared.image(for: $0) } : nil
         )
-        self.textView = MarkdownTextView()
-        self.parseCache = MarkdownEditorParseCache(storage: textView.textStorage, syntaxOptions: syntaxOptions)
+        self.textView = MarkdownTextView(syntaxOptions: syntaxOptions)
         super.init()
         textView.backgroundColor = renderSettings.palette.color(.background)
         textView.delegate = self
@@ -294,16 +293,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         let range = textView.selectedRange
         guard textView.markedTextRange == nil, range.length > 0,
               MarkdownSelectionRangeValidator.isValid(range, sourceLength: textView.textStorage.length) else { return }
-        let state = parseCache.current()
-        // During an open storage edit, current() may return a transient parse.
-        let index = textView.textStorage.editedMask.contains(.editedCharacters) ? nil : parseCache.renderIndex
-        let projection = MarkdownClipboardProjection(
-            document: state.document, options: syntaxOptions,
-            orderedBlocks: state.sourceOrderedBlocks, blockIndex: index?.blockIndex,
-            orderedSpans: state.sourceOrderedSpans, spanIndex: index?.spanIndex,
-            nestedEmphasis: state.nestedEmphasis, multiLineRanges: index?.multiLineSpans ?? state.multiLineSpanRanges
-        )
-        let content = projection.clipboardContent(in: [range])
+        let content = parseCache.textProjection().clipboardContent(in: [range])
         if content.isTabular {
             UIPasteboard.general.items = [[UTType.utf8PlainText.identifier: content.text,
                                           UTType.utf8TabSeparatedText.identifier: Data(content.text.utf8)]]
