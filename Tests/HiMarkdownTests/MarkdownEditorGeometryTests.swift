@@ -159,6 +159,9 @@ final class MarkdownEditorGeometryTests: XCTestCase {
         XCTAssertTrue(view.activeTableCellField === field)
         let live = try XCTUnwrap(view.makeTableCellContext(carrierLocation: 0, displayRow: 3, displayColumn: 1))
         let adjacent = NSPoint(x: live.cellFrame.midX, y: live.cellFrame.minY + live.cellScale - 0.75)
+        let parent = try XCTUnwrap(view.superview)
+        let recipient = view.hitTest(parent.convert(adjacent, from: view))
+        XCTAssertTrue(recipient === view, "the active field's painted border must pass its neighbor's click to the grid")
         try click(2, at: adjacent)
         await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
         host.container.applyMarkdownRendering(preservingSelection: true)

@@ -447,6 +447,16 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
     private(set) var hasPendingChanges = false
     var editingText: String { currentEditor()?.string ?? stringValue }
 
+    // The field paints over both grid strokes, but their shared edge belongs
+    // to the grid's hit test. An active cell must not steal its neighbor's
+    // first pixel. AppKit passes hit-test points in the superview's coordinates.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        guard let context = editContext else { return super.hitTest(point) }
+        let border = MarkdownTableGridLayout.defaultBorder * context.cellScale
+        guard frame.insetBy(dx: border, dy: border).contains(point) else { return nil }
+        return super.hitTest(point)
+    }
+
     func reportPendingChanges(_ pending: Bool) {
         guard hasPendingChanges != pending else { return }
         hasPendingChanges = pending
