@@ -1,166 +1,113 @@
+<div align="center">
+
+<a href="https://boyugou.github.io/HiMarkdown/"><img src="docs/images/app-icon.png" alt="Hi Markdown website" width="72" height="72"></a>
+
 # Hi Markdown
 
-A native Markdown editor for macOS, iPadOS, and iOS that renders your writing as you type, directly over plain `.md` files.
+A native Markdown editor for Mac, iPad, and iPhone. Write on the formatted page and save an ordinary `.md` file.
 
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-![Platform: macOS and iOS/iPadOS](https://img.shields.io/badge/Platform-macOS%2015%2B%20%7C%20iOS%2FiPadOS%2018%2B-lightgrey.svg)
-![Open Source](https://img.shields.io/badge/Open%20Source-free-brightgreen.svg)
+**[Download for Mac](https://github.com/boyugou/HiMarkdown/releases/latest/download/Hi-Markdown.dmg)**<br>
+Apple silicon and Intel · macOS 15 or later · Signed and notarized
 
-Hi Markdown is open source and free. It is built with Swift, SwiftUI, AppKit, and TextKit, and it edits your documents as ordinary Markdown text files — no proprietary container, no account, no cloud lock-in. Your writing stays as plain `.md` on your disk, readable by any tool you already use.
+[User guide](https://boyugou.github.io/HiMarkdown/) · [Release notes](https://github.com/boyugou/HiMarkdown/releases/latest) · [Try the sample](Samples/tidepool-notebook.md)
 
-[Website and user guide](https://boyugou.github.io/HiMarkdown/) · [Download for Mac](https://github.com/boyugou/HiMarkdown/releases/latest/download/Hi-Markdown.dmg)
+</div>
 
-## Why Hi Markdown
+![Hi Markdown on Mac showing the Tidepool notebook with a formatted heading, field observations, a three-column table, and a checklist.](docs/images/mac-editor.webp)
 
-- **True WYSIWYG, one surface.** Headings, lists, tables, code, math, and inline styles render in place as you write. There is no separate preview pane to keep in sync — you edit the rendered document directly, and the markup reveals itself around the caret when you need it.
-- **Native and fast.** A genuine Mac app built on AppKit and TextKit, tuned to stay responsive on long, real-world documents.
-- **Open source and free.** Released under the Apache License 2.0. No subscription, no telemetry, no tracking.
+## Write directly on the page
 
-## See it in action
+Click a table cell to edit it. Check off a task in place. Move the caret into emphasized text to see its delimiters. Headings, links, and lists stay formatted around the passage you’re editing.
 
-Real sample documents live in [`Samples/`](Samples/). Open [`showcase.md`](Samples/showcase.md) in the editor for a guided tour of every feature, or open [`showcase.pdf`](Samples/showcase.pdf) — Hi Markdown's own PDF export of that document, with math and diagrams rendered offline — to see the output without building the app. The [User Guide](docs/user-guide.md) then walks through the app end to end.
+<details>
+<summary><strong>See the same notebook in Source Code Mode</strong></summary>
+
+Press <kbd>⌘</kbd> + <kbd>/</kbd> on Mac to switch views. The table above is three columns of pipe-delimited text. The checked task is a literal `- [x]` in the file.
+
+![The same Mac window in Source Code Mode. Line numbers, heading markers, table pipes, and task-list markers are visible.](docs/images/mac-source.webp)
+
+</details>
+
+## Take the notebook with you
+
+On iPad, browse files beside the page and jump between sections with the outline. On iPhone, open a search match directly at the passage or check off a task as you go. Both read and write the same Markdown files as the Mac app.
+
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/images/iphone-editor.webp">
+  <img src="docs/images/mobile-editors.webp" alt="The Tidepool notebook in the touch editor, with a formatted table and checklist. The wide view also shows the iPad file sidebar.">
+</picture>
 
 ## Features
 
+| When you want to… | What you can do |
+| --- | --- |
+| Write technical notes | Typeset LaTeX math, render Mermaid diagrams, and highlight fenced code. [Markdown reference](docs/markdown-feature-reference.md) |
+| Work through a long draft | Navigate by heading, search across a folder, or keep the current line centered in Typewriter Mode on Mac. [User guide](docs/user-guide.md) |
+| Share a finished document | Export HTML, PDF, or EPUB. On Mac, you can also export a PNG. [Open a PDF exported by Hi Markdown](Samples/showcase.pdf) |
+
+<details>
+<summary>More about the editor and file format</summary>
+
 ### Syntax and Rendering
 
-- CommonMark core: headings, paragraphs, emphasis, strong, strikethrough, inline code, links, images, lists (ordered, unordered, and task) that nest to any indentation depth, blockquotes, fenced and indented code blocks, thematic breaks, hard line breaks.
-- Extended Markdown features: tables with per-column alignment, task lists, autolinks, and alert/callout blocks (note, tip, important, warning, caution).
-- Extended spans: inline math and math blocks, highlight, footnotes (with hover tooltips), wikilinks, hashtags, subscript and superscript, HTML underline, and emoji shortcodes (`:smile:`).
-- Metadata blocks: YAML and TOML front matter, HTML comments, and reference link and image definitions, all rendered as visually de-emphasized metadata. Reference-style links and images, bare URL autolinking, escaped Markdown punctuation, and visible hard-line-break markers are supported.
-- A `[toc]` table-of-contents directive.
-- Inline image previews rendered from the source link; previews redraw on resize and stay scoped to the visible range.
-- Fenced code blocks with language-aware syntax highlighting for Swift, Python, JavaScript/TypeScript, Go, C/C++, Java, Kotlin, C#, PHP, Rust, SQL, Ruby, YAML, TOML, JSON, Bash, Markdown, HTML, and CSS. Common language aliases (`py`, `js`, `kt`, `cs`, `rb`, `node`, `jsonc`, `htm`, and others) resolve to their canonical highlighter, case-insensitively.
-- Optional LaTeX-style math delimiters `\(…\)` (inline) and `\[…\]` (display) in addition to `$`/`$$`, toggleable under Settings → Markdown.
-- Presentation-only code-block line numbers and long-line wrapping, available from Appearance settings and the View > Code Blocks menu.
+CommonMark paragraphs, headings, lists, blockquotes, and inline styles sit alongside tables, footnotes, callouts, front matter, and a table of contents. The [showcase document](Samples/showcase.md) contains examples you can edit.
 
 ### Editing
 
-- True WYSIWYG editing: markup is concealed or revealed contextually around the caret without rewriting the underlying source.
-- Paired delimiter typing for inline emphasis, code, brackets, and link scaffolds, with clean empty-pair deletion (forward and backward).
-- Heading shortcuts (Cmd+1 through Cmd+6) and heading promote/demote (Cmd+Opt+] / Cmd+Opt+[).
-- Table insertion (Cmd+Opt+T), Tab/Shift-Tab cell navigation, Cmd+Return for a new table row, and insert/delete row and column commands.
-- Clear Formatting (Cmd+\\), Source Code Mode toggle (Cmd+/), Select Word (Cmd+D), Select Line (Cmd+L).
-- Focus Mode (F8), Typewriter Mode (F9), and an optional active-line highlight.
-- Editor magnification through the View menu (Zoom In / Out / Actual Size), keyboard shortcuts, two-finger trackpad pinch, and Command + scroll-wheel — all sharing one clamped font-size preference so the level stays consistent across gestures.
-- Copy/Paste/Cut operate on the raw Markdown source; Cut/Copy with no selection act line-wise on the caret's line. Copy as Plain Text, Copy as HTML, Copy as HTML Code, Copy Code Block, and Paste as Plain Text are also available.
-- Smart HTML-to-Markdown paste: pasting from a web page converts the HTML payload to Markdown rather than dropping to flat text.
-- Image import via drag and drop or clipboard paste, inserted as Markdown image references with sanitized alt text. Pasting a URL over selected text creates a link.
-- Move Line Up/Down (Cmd+Opt+↑/↓), Duplicate Line (Cmd+Shift+D), Delete Line (Cmd+Shift+K), Sort Lines, and Tab/Shift-Tab indent and outdent inside code blocks.
-- Every structured edit registers as its own named undo step (Bold, Move Line, Insert Row, and so on) and never coalesces into adjacent typing.
+On Mac, press <kbd>⌘</kbd> + <kbd>⌥</kbd> + <kbd>T</kbd> to insert a table, use Tab to move between cells, or press <kbd>⌘</kbd> + Return to add a row. Typing Return in a prose paragraph starts the next paragraph.
 
 ### Workspace and Views
 
-- SwiftUI shell with an AppKit/TextKit editor bridge.
-- An outline sidebar for heading navigation that highlights the section containing the caret, with a filter field and an optional automatic section-numbering display (1, 1.1, 2 …) toggled from the row context menu.
-- An optional folder sidebar for navigating a working directory, with Quick Open (Cmd+Shift+O) for fuzzy file-name jumping and Find in Folder (Cmd+Shift+F) for content search across the folder's files, including case-sensitive, whole-word, and regular-expression matching.
-- A document status bar with word and character counts that exclude Markdown markup, a reading-time estimate, and a statistics popover (words, characters, sentences, paragraphs).
-- A welcome view for the empty editor state.
-- A settings panel with tabbed General, Editor, Markdown, Themes, and Appearance sections, including typography and code-block presentation controls.
-- User-editable color themes with JSON import/export, each declaring its appearance preference (System/Light/Dark). An optional "Match theme to system appearance" mode assigns separate light and dark themes that auto-switch with macOS.
-- Native Find and Replace through the system text finder.
-- An Open Recent submenu backed by a recent-documents store, with optional launch restore for the most recent document.
+Open a file or folder on Mac, switch between documents in tabs, and use Quick Open to find a file by name. Focus Mode dims the surrounding text.
 
 ### File Reliability
 
-- Plain `.md` files only; no proprietary container.
-- Coordinated file reads and writes, with security-scoped file access and persisted bookmarks for user-selected files.
-- Existing line endings and UTF-8 BOM state are preserved where supported.
-- External change detection with explicit prompts; Save As never silently mutates the original file.
-- Autosave and crash-recovery drafts that never resurrect discarded edits, with visible failure reporting.
-- Optional untitled-document autosave that writes plain `.md` files into an app-managed Application Support folder instead of a private database.
+The editor preserves the document’s line endings and encoding. Autosave, recovery drafts, and external-change detection help protect work in progress.
 
 ### Export
 
-- HTML export as a standalone HTML5 document with embedded CSS, sanitized at the emit site (dangerous URL schemes and raw-HTML event handlers and `style` attributes are stripped).
-- PDF export via WebKit rendering, with print-specific page rules (margins, full page width, paper-light colors, and `break-inside: avoid` on code blocks, tables, blockquotes, images, math, and diagrams).
-- PNG export as a full-height snapshot of the rendered document at a fixed width.
-- Word (`.docx`) and RTF export via native block-model generators that emit real document structure — heading styles, bulleted/ordered/nested lists, tables, and code — with no external tools.
-- Print uses the same paginated stylesheet as PDF.
-- Math renders fully offline in PDF and PNG: every expression is pre-rendered to inline SVG by the bundled JavaScriptCore math engine before the HTML reaches WebKit, so there is no network dependency or async-timing race.
-- EPUB export: a native EPUB 3 package assembled in-process (no external engine), with a heading-based table of contents, bundled local images, and offline-rendered math. Reachable from macOS (`Export as EPUB…`) and iOS (`Share as EPUB`).
+HTML exports carry their styles. PDF and EPUB exports include rendered math, and EPUB includes a heading-based table of contents.
 
-## Status
+</details>
 
-Active development. The editor surface, file handling, and rendering pipeline are usable day-to-day. The app is not yet submitted to the Mac App Store; submission metadata is staged under `Packaging/AppStoreMetadata.md` and is re-verified against the shipped binary before any submission.
+## Install
 
-## Roadmap
+**Mac.** Open the [disk image](https://github.com/boyugou/HiMarkdown/releases/latest/download/Hi-Markdown.dmg), drag **Hi Markdown** into **Applications**, and open it. Checksums accompany each [release](https://github.com/boyugou/HiMarkdown/releases/latest).
 
-- **macOS first.** The Mac editor gets first call on polish, and every product decision is judged against it.
-- **iPadOS and iOS, a full second surface.** The dedicated touch app lives in `Apps/iOS` (XcodeGen project over the same SwiftPM packages): WYSIWYG editing with the shared renderer, structured typing through the shared edit calculators, a native My Files document browser, an iPad split-view workspace, tap-to-toggle checkboxes, in-place table cell editing, system find & replace, hardware-keyboard shortcuts on iPad, Handoff between devices, and rendered HTML/PDF sharing.
-- **Windows and Linux, under consideration.** These are wanted longer term, but there is no good implementation approach yet that preserves the native feel. Suggestions and pull requests exploring them are welcome.
+**iPhone and iPad.** The touch app supports iOS and iPadOS 18 or later. Distribution currently runs through an invitation-only TestFlight group.
 
-## Install and Build
+## Build and contribute
 
-Download the notarized disk image for macOS 15 or later. Open it and drag **Hi Markdown** into **Applications**. [Download for Mac](https://github.com/boyugou/HiMarkdown/releases/latest/download/Hi-Markdown.dmg) · [Release notes and checksums](https://github.com/boyugou/HiMarkdown/releases/latest)
-
-Hi Markdown is a Swift Package Manager project. From the repository root, run the editor with:
-
-```sh
-swift run
-```
-
-For a staged local `.app` bundle that behaves like the shipping app, use the project script:
+Run these commands from the repository root.
 
 ```sh
 ./script/build_and_run.sh
-```
-
-To see the supported build and run modes:
-
-```sh
-./script/build_and_run.sh --help
-```
-
-The same script can verify the staged bundle without launching it (`--check-bundle`) or confirm that the app process launches (`--verify`).
-
-To stage and validate a release bundle without code-signing, run `./script/package_app.sh --check-bundle`. Detailed build, packaging, and distribution instructions live in [CONTRIBUTING.md](CONTRIBUTING.md), [docs/distribution.md](docs/distribution.md), and the [`docs/`](docs/) folder.
-
-## Testing
-
-Run the full Swift test suite:
-
-```sh
 swift test
 ```
 
-The normal suite skips the heavy long-document benchmarks. Run them explicitly with `./script/run_benchmarks.sh`, and inspect the current matrix without running the heavy suite with `./script/run_benchmarks.sh --list-plan`. The benchmark suite measures parse, render, redundant render, load, save, search, scroll, input, input render, live input render, edit invalidation, render application, delete, statistics, selection render, return key, open, live input render end, and typing sweep paths using deterministic 1 MB, 5 MB, and 10 MB Markdown documents.
+For the SwiftPM executable, use `swift run`. The [contribution guide](CONTRIBUTING.md) covers XcodeGen, the iOS project, and the development workflow.
 
-To keep a timestamped local log for comparison across changes, use `./script/capture_benchmarks.sh`; pass `./script/capture_benchmarks.sh --dry-run` to verify capture wiring without running the heavy suite, and scope a single workload with the same filters as the runner, for example `./script/capture_benchmarks.sh --size "5 MB" --operation "Input Render"`. Each capture records the current Git commit, whether the working tree was clean, the Swift toolchain, the macOS version, and the CPU architecture so comparisons stay traceable. Logs are written under `BenchmarkResults/`, which is ignored by Git.
+<details>
+<summary>Platform scope, release checks, and performance benchmarks</summary>
 
-Benchmark methodology and captured baselines are documented in [docs/performance.md](docs/performance.md).
+## Status
 
-## Continuous Integration
+The Mac app is available as a direct download. Both platforms have internal TestFlight builds. The [product specification](docs/spec/README.md) tracks supported and planned behavior.
 
-The hosted CI workflow defined in `.github/workflows/ci.yml` runs the macOS Swift Package Manager gate on pull requests and pushes to `main`. The workflow builds the package, runs `swift test`, and then runs the local App Store readiness gate.
+**iPadOS and iOS, a full second surface.** The dedicated touch app lives in `Apps/iOS` and uses the shared renderer and shared edit calculators with UIKit. The Mac editor uses AppKit and SwiftUI.
 
 ## Non-goals
 
-Hi Markdown deliberately does not include the following, and will not before the editor surface is excellent:
+No watchOS, CarPlay, or tvOS app is planned. The supported editing platforms are Mac, iPad, and iPhone.
 
-- No proprietary document database or note container; files stay as plain `.md` on disk.
-- No web shell or cross-platform UI toolkit; the app is native AppKit and SwiftUI.
-- No left/right source-and-preview split; editing happens in a single WYSIWYG surface.
-- No account system, cloud sync, collaboration, or server backend.
-- No AI features, knowledge-graph indexing, or plugin system in the first product version.
-- No third-party analytics or tracking.
-- No watchOS, CarPlay, or tvOS app. The product targets macOS, iPadOS, and iOS, and none of the others is an editing surface: a watch is too small for long-form WYSIWYG, CarPlay admits no text-editor category (and editing while driving is disallowed), and a TV has no text-entry use. These are permanent non-goals, not deferred work.
+## Continuous Integration
 
-## Documentation
+The [CI workflow](.github/workflows/ci.yml) builds the package, runs the test suite, and checks App Store readiness. To stage and validate a local release bundle, run `./script/package_app.sh --check-bundle`. [Distribution guide](docs/distribution.md)
 
-Full documentation lives in [`docs/`](docs/README.md), an index that routes you to the right place by what you need. Highlights:
+**Benchmarks.** Run `./script/run_benchmarks.sh --list-plan` to inspect the workloads or `./script/run_benchmarks.sh` to run them. The benchmark suite measures parse, render, redundant render, load, save, search, scroll, input, input render, live input render, edit invalidation, render application, delete, statistics, selection render, return key, open, live input render end, and typing sweep paths using deterministic 1 MB, 5 MB, and 10 MB Markdown documents.
 
-- [User Guide](docs/user-guide.md) — how to use the app, end to end, with a keyboard-shortcut reference.
-- [Markdown Feature Reference](docs/markdown-feature-reference.md) — every Markdown construct Hi Markdown understands today, with rendering notes.
-- [Product Specification](docs/spec/README.md) — the target set of Markdown syntax, rendering, editing, export, and workspace features, each tagged Supported / Partial / Planned.
-- [Architecture](docs/architecture.md) and [Performance](docs/performance.md) — how the editor is built, and how it stays responsive on long documents.
-- [Distribution](docs/distribution.md) and [App Store submission](docs/app-store-submission.md) — producing and releasing a build.
-- [CHANGELOG.md](CHANGELOG.md) — notable changes for the current pre-release cycle.
+Use `./script/capture_benchmarks.sh` to save a report or `./script/capture_benchmarks.sh --dry-run` to inspect the configuration. For a single workload, run `./script/capture_benchmarks.sh --size "5 MB" --operation "Input Render"`. Reports record the Git commit, whether the working tree was clean, the toolchain, and the system configuration. [Performance measurements](docs/performance.md) · [Architecture](docs/architecture.md)
 
-## Contributing
+</details>
 
-Contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers the development workflow, architecture boundaries, the source-to-rendering invariant, the three-touch pattern for adding new Markdown syntax, the hotspot policy, testing expectations, file-safety rules, and the pull request checklist.
-
-## License
-
-Hi Markdown is free and open source software, released under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution.
+Free and open source under the [Apache License 2.0](LICENSE). [Attributions](NOTICE)

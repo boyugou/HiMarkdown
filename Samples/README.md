@@ -4,6 +4,7 @@ Real Markdown documents that show what Hi Markdown renders. Open the `.md` files
 in the editor to see the features in place, or open the PDF to see exported
 output without building anything.
 
+- [Tidepool notebook](tidepool-notebook.md) is the field notebook pictured in the project README. Open it to edit the table and checklist or compare the rendered and source views.
 - **`showcase.md`** — a guided tour of everything the editor renders: headings,
   the full inline family, lists and deep nesting, tables, code with syntax
   highlighting, inline and block math, diagrams, callouts, front matter, and raw
