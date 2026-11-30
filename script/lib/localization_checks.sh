@@ -5,6 +5,23 @@
 # those at call time, so the single definition here stays in sync across both
 # scripts instead of drifting as two hand-maintained copies.
 
+# SwiftPM's native and Xcode build systems can produce flat and macOS-style
+# resource bundles respectively. Foundation supports both layouts at runtime.
+bundle_resource_root() {
+  local bundle="$1"
+  if [[ -d "$bundle/Contents/Resources" ]]; then
+    printf '%s\n' "$bundle/Contents/Resources"
+  else
+    printf '%s\n' "$bundle"
+  fi
+}
+
+check_renderer_resources() {
+  local bundles="$APP_BUNDLE/Contents/Resources"
+  check_file_exists "$(bundle_resource_root "$bundles/${APP_NAME}_MarkdownRender.bundle")/mathjax-svg.bundle.js"
+  check_file_exists "$(bundle_resource_root "$bundles/${APP_NAME}_${APP_NAME}.bundle")/mermaid.bundle.js"
+}
+
 find_lproj_dir() {
   local resource_root="$1"
   local localization="$2"
@@ -29,7 +46,8 @@ find_lproj_dir() {
 
 check_localizations() {
   local plist_path="$APP_BUNDLE/Contents/Info.plist"
-  local resource_root="$APP_BUNDLE/Contents/Resources/${APP_NAME}_${APP_NAME}.bundle/Contents/Resources"
+  local resource_root
+  resource_root="$(bundle_resource_root "$APP_BUNDLE/Contents/Resources/${APP_NAME}_${APP_NAME}.bundle")"
   local localizations
   localizations="$(/usr/libexec/PlistBuddy -c "Print :CFBundleLocalizations" "$plist_path" | /usr/bin/sed -n 's/^[[:space:]]*//; /^$/d; /Array {/d; /}/d; p')"
 

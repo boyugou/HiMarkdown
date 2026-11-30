@@ -186,13 +186,7 @@ check_bundle() {
   check_file_exists "$APP_BUNDLE/Contents/Resources/HiMarkdownIcon.icns"
   check_file_exists "$APP_BUNDLE/Contents/Resources/HiMarkdown.entitlements"
   check_file_exists "$APP_BUNDLE/Contents/Resources/PrivacyInfo.xcprivacy"
-  # MathJax loads from the MarkdownRender module bundle (MarkdownRenderResource);
-  # Mermaid loads from the executable bundle (VendoredResource). SwiftPM emits
-  # each bundle in the standard macOS layout, so verify each file where the
-  # Bundle lookup finds it, so a future resource move can't silently ship an app
-  # that can't find them.
-  check_file_exists "$APP_BUNDLE/Contents/Resources/${APP_NAME}_MarkdownRender.bundle/Contents/Resources/mathjax-svg.bundle.js"
-  check_file_exists "$APP_BUNDLE/Contents/Resources/${APP_NAME}_${APP_NAME}.bundle/Contents/Resources/mermaid.bundle.js"
+  check_renderer_resources
   /usr/bin/plutil -lint "$APP_BUNDLE/Contents/Info.plist" >/dev/null
   /usr/bin/plutil -lint "$APP_BUNDLE/Contents/Resources/HiMarkdown.entitlements" >/dev/null
   /usr/bin/plutil -lint "$APP_BUNDLE/Contents/Resources/PrivacyInfo.xcprivacy" >/dev/null

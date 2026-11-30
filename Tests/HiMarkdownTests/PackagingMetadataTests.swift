@@ -244,12 +244,7 @@ final class PackagingMetadataTests: XCTestCase {
         XCTAssertTrue(script.contains("Contents/Resources/HiMarkdownIcon.icns"))
         XCTAssertTrue(script.contains("Contents/Resources/HiMarkdown.entitlements"))
         XCTAssertTrue(script.contains("Contents/Resources/PrivacyInfo.xcprivacy"))
-        // MathJax is a MarkdownRender-module resource (loaded from that bundle),
-        // mermaid is a HiMarkdown-target resource; the staging check must look in
-        // the bundle SwiftPM actually emits each into, in its standard macOS
-        // layout (Contents/Resources inside the resource bundle).
-        XCTAssertTrue(script.contains("Contents/Resources/${APP_NAME}_MarkdownRender.bundle/Contents/Resources/mathjax-svg.bundle.js"))
-        XCTAssertTrue(script.contains("Contents/Resources/${APP_NAME}_${APP_NAME}.bundle/Contents/Resources/mermaid.bundle.js"))
+        XCTAssertTrue(script.contains("check_renderer_resources"))
     }
 
     func testBuildScriptVerifyChecksTheStagedExecutablePath() throws {
@@ -312,10 +307,7 @@ final class PackagingMetadataTests: XCTestCase {
         XCTAssertTrue(script.contains("check_bundle"))
         XCTAssertTrue(script.contains("check_file_exists \"$APP_BUNDLE/Contents/Info.plist\""))
         XCTAssertTrue(script.contains("check_file_exists \"$EXECUTABLE_PATH\""))
-        // MathJax loads from the MarkdownRender module bundle; Mermaid from the
-        // executable bundle. The check must verify each where its loader probes.
-        XCTAssertTrue(script.contains("Contents/Resources/${APP_NAME}_MarkdownRender.bundle/Contents/Resources/mathjax-svg.bundle.js"))
-        XCTAssertTrue(script.contains("Contents/Resources/${APP_NAME}_${APP_NAME}.bundle/Contents/Resources/mermaid.bundle.js"))
+        XCTAssertTrue(script.contains("check_renderer_resources"))
         XCTAssertTrue(script.contains("Release bundle check passed."))
     }
 
