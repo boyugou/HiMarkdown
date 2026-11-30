@@ -234,7 +234,7 @@ code {
   text-decoration: none;
   white-space: nowrap;
   box-shadow: 0 2px 9px rgb(var(--accent) / 0.3);
-  transition: background 160ms ease, box-shadow 160ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: box-shadow 160ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .nav-github:hover {
@@ -446,6 +446,7 @@ main { display: block; }
 .btn:active { transform: translateY(0); }
 
 .btn-primary {
+  transition-property: transform, box-shadow;
   background: rgb(var(--accent));
   border-color: rgb(var(--accent));
   color: rgb(var(--on-accent));
