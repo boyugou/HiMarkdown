@@ -11,8 +11,9 @@
   --panel: 255 255 255;
   --text-primary: 32 28 22;
   --text-secondary: 82 74 62;
-  --text-muted: 142 132 117;
+  --text-muted: 106 97 82;
   --accent: 31 111 120;
+  --on-accent: 255 255 255;
   --accent-hover: 25 89 96;
   --rule: 218 211 198;
 
@@ -46,6 +47,7 @@
     --text-secondary: 188 183 200;
     --text-muted: 140 135 154;
     --accent: 94 209 217;
+    --on-accent: 19 40 44;
     --accent-hover: 130 224 230;
     --rule: 58 55 68;
 
@@ -102,7 +104,7 @@ code {
   left: -999px;
   top: 8px;
   background: rgb(var(--accent));
-  color: #fff;
+  color: rgb(var(--on-accent));
   padding: 10px 16px;
   border-radius: 8px;
   z-index: 200;
@@ -165,89 +167,41 @@ code {
 /* ── Language switcher ─────────────────────────────── */
 
 .lang-switcher { position: relative; }
-
-.lang-switcher-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 11px;
-  font-size: 13.5px;
-  font-family: inherit;
-  white-space: nowrap;
+.lang-switcher select {
+  appearance: none;
+  min-height: 44px;
+  padding: 0 28px 0 12px;
+  font: inherit;
+  font-size: 0.9rem;
   color: rgb(var(--text-secondary));
   background: rgb(var(--panel));
-  border: 1px solid rgb(var(--rule) / 0.7);
+  border: 1px solid rgb(var(--rule));
   border-radius: 9px;
   cursor: pointer;
-  transition: border-color 160ms ease, color 160ms ease;
 }
-
-.lang-switcher-btn:hover {
-  color: rgb(var(--text-primary));
-  border-color: rgb(var(--accent) / 0.5);
-}
-
-.lang-chevron { transition: transform 180ms ease; }
-.lang-switcher-btn[aria-expanded="true"] .lang-chevron { transform: rotate(180deg); }
-
-.lang-switcher-menu {
+.lang-switcher svg { pointer-events: none; position: absolute; top: 50%; transform: translateY(-50%); }
+.lang-chevron { right: 9px; }
+.lang-globe { display: none; }
+.lang-error {
   position: absolute;
-  right: 0;
-  top: calc(100% + 8px);
-  width: min(340px, calc(100vw - 28px));
-  max-height: min(62vh, 440px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  list-style: none;
-  margin: 0;
-  padding: 6px;
-  background: rgb(var(--panel));
-  border: 1px solid rgb(var(--rule) / 0.7);
-  border-radius: 12px;
-  box-shadow: var(--shadow-lg);
-  display: none;
-  z-index: 120;
-}
-
-/* Two columns keep a long language list compact; the capped height above adds
-   a scroll affordance once the grid is taller than the viewport allows. */
-.lang-switcher-menu.is-open {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2px;
-  align-content: start;
-}
-
-.lang-option {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  font-size: 14px;
-  font-family: inherit;
-  text-align: left;
-  color: rgb(var(--text-secondary));
-  background: none;
-  border: none;
+  inset: calc(100% + 6px) 0 auto auto;
+  width: max-content;
+  max-width: min(24ch, 85vw);
+  padding: 10px 14px;
+  border: 1px solid rgb(var(--rule));
   border-radius: 8px;
-  cursor: pointer;
+  background: rgb(var(--panel));
+  font-size: 0.9rem;
 }
-
-.lang-option:hover { background: rgb(var(--accent) / 0.1); color: rgb(var(--text-primary)); }
-
-.lang-option.is-active {
-  color: rgb(var(--accent));
-  font-weight: 600;
-  background: rgb(var(--accent) / 0.08);
+.lang-switcher select:focus-visible, .nav-menu summary:focus-visible {
+  outline: 2px solid rgb(var(--accent));
+  outline-offset: 2px;
 }
-
-/* On phones the nav is tight; collapse the switcher button to its globe icon
-   (the menu still names and marks the active language), mirroring how the
-   GitHub label collapses below. */
 @media (max-width: 600px) {
-  .lang-current { display: none; }
+  .lang-switcher select { width: 44px; padding: 0; color: transparent; }
+  .lang-switcher option { color: CanvasText; background: Canvas; }
+  .lang-chevron { display: none; }
+  .lang-globe { display: block; left: 12px; }
 }
 
 .nav-links a {
@@ -274,7 +228,7 @@ code {
   border-radius: 9px;
   background: rgb(var(--accent));
   border: 1px solid rgb(var(--accent));
-  color: #fff;
+  color: rgb(var(--on-accent));
   font-size: 13.5px;
   font-weight: 600;
   text-decoration: none;
@@ -297,56 +251,51 @@ code {
   .nav-github { padding: 8px; }
 }
 
-.nav-toggle-checkbox {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.nav-toggle-label {
-  display: none;
+.nav-menu summary {
+  display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 8px;
   color: rgb(var(--text-secondary));
   cursor: pointer;
-  transition: background 140ms ease, color 140ms ease;
+  list-style: none;
 }
-
-.nav-toggle-label:hover { background: rgb(var(--accent) / 0.08); color: rgb(var(--text-primary)); }
-
-@media (max-width: 900px) {
-  .nav-toggle-label { display: inline-flex; }
-
-  .nav-right { position: static; }
-
-  .nav-links {
-    display: none;
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    flex-direction: column;
-    margin: 0;
-    padding: 6px clamp(16px, 4vw, 48px) 14px;
-    gap: 0;
-    background: rgb(var(--surface-0));
-    border-bottom: 1px solid rgb(var(--rule) / 0.5);
-    box-shadow: var(--shadow-md);
-  }
-
-  .nav-toggle-checkbox:checked ~ .nav-right .nav-links { display: flex; }
-
-  .nav-links a {
-    padding: 12px 4px;
-    border-bottom: 1px solid rgb(var(--rule) / 0.3);
-    font-size: 15px;
-  }
-
-  .nav-links li:last-child a { border-bottom: none; }
+.nav-menu summary::-webkit-details-marker { display: none; }
+.nav-menu summary:hover, .nav-menu[open]:not(.inline) summary {
+  background: rgb(var(--accent) / 0.08);
+  color: rgb(var(--text-primary));
 }
+.nav-menu.inline summary { display: none; }
+.nav-menu:not(.inline) .nav-links {
+  position: absolute;
+  top: 100%;
+  inset-inline: 0;
+  flex-direction: column;
+  gap: 0;
+  max-height: calc(100dvh - 75px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px clamp(16px, 4vw, 48px) 10px;
+  background: rgb(var(--surface-0));
+  border-bottom: 1px solid rgb(var(--rule) / 0.5);
+  box-shadow: var(--shadow-md);
+}
+.nav-menu:not(.inline) .nav-links a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 4px;
+  border-bottom: 1px solid rgb(var(--rule) / 0.3);
+  font-size: 1rem;
+}
+.nav-menu:not(.inline) .nav-links li:last-child a { border-bottom: none; }
+@media (max-width: 600px) {
+  .nav-right { gap: 6px; }
+  .nav-github { min-width: 44px; min-height: 44px; justify-content: center; }
+}
+:where(section[id], main[id]) { scroll-margin-top: 80px; }
 
 /* ── Layout primitives ─────────────────────────────── */
 
@@ -499,7 +448,7 @@ main { display: block; }
 .btn-primary {
   background: rgb(var(--accent));
   border-color: rgb(var(--accent));
-  color: #fff;
+  color: rgb(var(--on-accent));
   box-shadow: 0 3px 12px rgb(var(--accent) / 0.35);
 }
 
@@ -765,7 +714,7 @@ main { display: block; }
   top: 1px;
   width: 3px;
   height: 6px;
-  border: solid #fff;
+  border: solid rgb(var(--on-accent));
   border-width: 0 1.7px 1.7px 0;
   transform: rotate(45deg);
 }
@@ -1279,6 +1228,7 @@ main { display: block; }
   font-weight: 600;
 }
 
+.support-page { margin: 0 auto; padding: clamp(28px, 5vw, 64px) clamp(18px, 4vw, 44px); }
 .docs-main { min-width: 0; max-width: 76ch; }
 
 .docs-breadcrumb {
@@ -1289,6 +1239,8 @@ main { display: block; }
 
 .docs-breadcrumb a { color: rgb(var(--text-muted)); text-decoration: none; }
 .docs-breadcrumb a:hover { color: rgb(var(--accent)); }
+
+.support-page > .btn { margin-bottom: 16px; }
 
 .docs-main h1 {
   font-family: var(--font-serif);

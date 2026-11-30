@@ -18,44 +18,45 @@
   <meta name="twitter:description" content="A native Markdown editor for macOS, iPadOS, and iOS that renders headings, math, tables, and diagrams inline as you type, over a plain .md file.">
 
   <link rel="stylesheet" href="styles.css">
+  <script src="assets/navigation.js" defer></script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to main content</a>
+  <a class="skip-link" href="#main" data-i18n="nav.skip">Skip to main content</a>
 
   <header class="site-header">
-    <nav class="nav" aria-label="Primary">
+    <nav class="nav" data-i18n-aria-label="nav.primary" aria-label="Primary navigation">
       <a class="brand" href="#top">
         <img class="brand-mark" src="assets/icon.svg" width="28" height="28" alt="">
         <span class="brand-name">Hi Markdown</span>
       </a>
-      <input type="checkbox" id="nav-toggle" class="nav-toggle-checkbox">
-      <label for="nav-toggle" class="nav-toggle-label" aria-label="Menu">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-      </label>
       <div class="nav-right">
-        <ul class="nav-links">
-          <li><a href="#features" data-i18n="nav.features">Features</a></li>
-          <li><a href="#how" data-i18n="nav.how">How it works</a></li>
-          <li><a href="#export" data-i18n="nav.export">Export</a></li>
-          <li><a href="#reliability" data-i18n="nav.reliability">Reliability</a></li>
-          <li><a href="docs/index.html" data-i18n="nav.docs">Docs</a></li>
-          <li><a href="changelog.html" data-i18n="nav.changelog">Changelog</a></li>
-        </ul>
+        <details class="nav-menu">
+          <summary aria-label="Menu" data-i18n-aria-label="nav.menu">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </summary>
+          <ul class="nav-links">
+            <li><a href="#features" data-i18n="nav.features">Features</a></li>
+            <li><a href="#how" data-i18n="nav.how">How it works</a></li>
+            <li><a href="#export" data-i18n="nav.export">Export</a></li>
+            <li><a href="#reliability" data-i18n="nav.reliability">Reliability</a></li>
+            <li><a href="docs/index.html" data-i18n="nav.docs">Docs</a></li>
+            <li><a href="changelog.html" data-i18n="nav.changelog">Changelog</a></li>
+          </ul>
+        </details>
 
         <a class="nav-github" href="https://github.com/boyugou/HiMarkdown" data-i18n-aria-label="nav.github_aria" aria-label="View source on GitHub">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.221-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2z"/></svg>
           <span class="nav-github-label" data-i18n="nav.github">GitHub</span>
         </a>
 
-        <!-- Language switcher. Hidden until i18n.js registers more than one
-             locale, so a single-language build shows no empty control. -->
         <div class="lang-switcher" hidden>
-          <button class="lang-switcher-btn" type="button" aria-expanded="false" aria-haspopup="listbox" data-i18n-aria-label="nav.language">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-            <span class="lang-current"></span>
-            <svg class="lang-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-          </button>
-          <ul class="lang-switcher-menu" role="listbox" data-i18n-aria-label="nav.language"></ul>
+          <select aria-label="Choose language" data-i18n-aria-label="nav.language">
+            <option value="en" lang="en">English</option>
+            <option value="zh" lang="zh-Hans">简体中文</option>
+          </select>
+          <svg class="lang-globe" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2c5 5 5 15 0 20-5-5-5-15 0-20Z"/></svg>
+          <svg class="lang-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          <span class="lang-error" role="status" lang="zh-Hans" hidden>中文暂时无法加载，请再试一次。</span>
         </div>
       </div>
     </nav>
@@ -73,9 +74,10 @@
         </p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="https://github.com/boyugou/HiMarkdown/releases/latest/download/Hi-Markdown.dmg" data-i18n="download.mac_label">Download for Mac</a>
-          <a class="btn btn-ghost" href="docs/index.html" data-i18n="hero.cta_secondary">Read the docs</a>
+          <a class="btn btn-ghost" href="support.html#ios" data-i18n="hero.cta_secondary">iPhone and iPad</a>
         </div>
-        <p class="hero-meta" data-i18n-html="hero.meta"><a href="https://github.com/boyugou/HiMarkdown">Open source</a> &middot; <a href="https://github.com/boyugou/HiMarkdown/blob/main/LICENSE">Apache 2.0</a> &middot; macOS 15+</p>
+        <p class="hero-meta"><span data-i18n="hero.meta">macOS 15 or later · Apple silicon and Intel</span><br>
+          <a href="support.html#install" data-i18n="hero.install">How to install on Mac</a></p>
       </div>
 
       <div class="hero-art">
