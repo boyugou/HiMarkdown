@@ -114,7 +114,7 @@ Capture requirements:
 ## iOS / iPadOS App
 
 Working metadata for the iOS/iPadOS app (`Apps/iOS`, bundle id
-`com.himarkdown.ios`). Keep it accurate to the shipped build.
+`com.boyugou.himarkdown`, shared with the native macOS app). Keep it accurate to the shipped build.
 
 ### Subtitle
 

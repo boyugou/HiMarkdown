@@ -300,6 +300,7 @@ main() {
   check_bundle
 
   if [[ "$STAGE_APP_STORE" -eq 1 ]]; then
+    /usr/bin/plutil -replace ITSAppUsesNonExemptEncryption -bool NO "$APP_BUNDLE/Contents/Info.plist"
     embed_quicklook
     log "Staged for App Store signing: $APP_BUNDLE"
     return

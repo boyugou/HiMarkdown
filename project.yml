@@ -59,6 +59,7 @@ targets:
         CFBundleDisplayName: Hi Markdown
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}
         # iPad multitasking: two documents side by side, each in its own scene.
         # The scene delegate (UIKit lifecycle) owns each window's split view.
@@ -113,7 +114,7 @@ targets:
           - com.himarkdown.editing
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.himarkdown.ios
+        PRODUCT_BUNDLE_IDENTIFIER: com.boyugou.himarkdown
         PRODUCT_MODULE_NAME: HiMarkdowniOS
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # Brand accent (indigo) shared by app chrome and content link/accent
@@ -188,7 +189,7 @@ targets:
               ).@count == 1
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.himarkdown.ios.ShareExtension
+        PRODUCT_BUNDLE_IDENTIFIER: com.boyugou.himarkdown.ShareExtension
         PRODUCT_MODULE_NAME: HiMarkdownShareExtension
         SWIFT_VERSION: "6.0"
         CODE_SIGN_ENTITLEMENTS: Apps/ShareExtension/HiMarkdownShareExtension.entitlements
