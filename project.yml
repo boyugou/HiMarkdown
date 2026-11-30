@@ -16,7 +16,7 @@ packages:
 settings:
   base:
     MARKETING_VERSION: "0.1.4"
-    CURRENT_PROJECT_VERSION: 5
+    CURRENT_PROJECT_VERSION: 6
 
 targets:
   HiMarkdown-iOS:
@@ -25,6 +25,8 @@ targets:
     deploymentTarget: "18.0"
     sources:
       - path: Apps/iOS
+      - path: Packaging/HiMarkdownIcon.icon
+        buildPhase: resources
       # The Mermaid IIFE bundle, rendered in an offscreen WKWebView for in-editor
       # diagram previews (shared with the macOS app's copy, no CDN at runtime).
       - path: Sources/HiMarkdown/Resources/mermaid.bundle.js
@@ -116,7 +118,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.boyugou.himarkdown
         PRODUCT_MODULE_NAME: HiMarkdowniOS
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_APPICON_NAME: HiMarkdownIcon
         # Brand accent (indigo) shared by app chrome and content link/accent
         # cues, so the editor has one signature color instead of the generic
         # system blue. Defined in Assets.xcassets/AccentColor.colorset.

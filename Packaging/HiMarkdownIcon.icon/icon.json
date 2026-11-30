@@ -1,0 +1,59 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "extended-srgb:0.08,0.72,0.66,1",
+      "extended-srgb:0.01,0.31,0.42,1"
+    ]
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "name": "Fold",
+          "image-name": "Fold.svg",
+          "glass": true,
+          "fill-specializations": [
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "extended-srgb:0.0235,0.7137,0.6824,1.0000"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ribbon",
+          "image-name": "Ribbon.svg",
+          "glass": true,
+          "fill-specializations": [
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "extended-srgb:0.6941,1.0000,0.9255,1.0000"
+              }
+            }
+          ]
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.24
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": "shared"
+  },
+  "fill-specializations": [
+    {
+      "appearance": "dark",
+      "value": {
+        "automatic-gradient": "extended-srgb:0.01961,0.14510,0.17255,1.00000"
+      }
+    }
+  ]
+}

@@ -8,6 +8,8 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [0.1.4] - 2026-11-30
 
+- A folded Markdown mark is the new app icon on Mac, iPhone, and iPad. Its
+  layers adapt to the system’s light, dark, clear, and tinted appearances.
 - Pressing Return at the end of a paragraph keeps the insertion point on the
   new line as you start typing.
 - In Mac source mode, the empty caret and placeholder start inside the text

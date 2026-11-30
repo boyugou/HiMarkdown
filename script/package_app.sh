@@ -146,6 +146,7 @@ stage_bundle() {
 
   /bin/cp "$bin_dir/$APP_NAME" "$EXECUTABLE_PATH"
   /bin/cp "$PACKAGING_DIR/Info.plist" "$APP_BUNDLE/Contents/Info.plist"
+  "$ROOT_DIR/script/compile_app_icon.sh" "$APP_BUNDLE/Contents/Resources"
   /bin/cp "$PACKAGING_DIR/HiMarkdownIcon.icns" "$APP_BUNDLE/Contents/Resources/HiMarkdownIcon.icns"
   /bin/cp "$PACKAGING_DIR/PrivacyInfo.xcprivacy" "$APP_BUNDLE/Contents/Resources/PrivacyInfo.xcprivacy"
   # Keep a copy of the entitlements inside the bundle for inspection parity with
@@ -183,6 +184,7 @@ check_bundle() {
   check_file_exists "$APP_BUNDLE/Contents/Info.plist"
   check_file_exists "$EXECUTABLE_PATH"
   check_universal_binary "$EXECUTABLE_PATH"
+  check_file_exists "$APP_BUNDLE/Contents/Resources/Assets.car"
   check_file_exists "$APP_BUNDLE/Contents/Resources/HiMarkdownIcon.icns"
   check_file_exists "$APP_BUNDLE/Contents/Resources/HiMarkdown.entitlements"
   check_file_exists "$APP_BUNDLE/Contents/Resources/PrivacyInfo.xcprivacy"
