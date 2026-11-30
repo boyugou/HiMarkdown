@@ -26,7 +26,10 @@ extension MarkdownTextView {
         // Clamp into the text inset so it never hides under the title bar.
         let columnRight = textContainerOrigin.x + textContainer.size.width
         let tableRight = min(tableRect.maxX, columnRight)
-        let x = max(textContainerOrigin.x, tableRight - width)
+        // The strip can use the page margin when the writing column is narrow.
+        let preferredX = max(textContainerOrigin.x, tableRight - width)
+        let viewport = visibleRect
+        let x = max(viewport.minX, min(preferredX, viewport.maxX - width))
         // Prefer sitting just above the table. When there isn't room above it (a
         // table at the very top of the document), drop the strip just inside the
         // grid's top-right corner instead of clamping it over the block above or

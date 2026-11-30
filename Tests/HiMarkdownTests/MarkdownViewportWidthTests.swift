@@ -7,9 +7,10 @@ final class MarkdownViewportWidthTests: XCTestCase {
     private func editor(
         source: String = String(repeating: "A paragraph that wraps across the editor. ", count: 100),
         centered: Bool = false,
-        autohides: Bool = false
+        autohides: Bool = false,
+        renderScheduler: RenderScheduler = RenderScheduler()
     ) -> (window: NSWindow, container: MarkdownTextViewContainer) {
-        let container = MarkdownTextViewContainer()
+        let container = MarkdownTextViewContainer(renderScheduler: renderScheduler)
         container.scrollView.scrollerStyle = .legacy
         container.scrollView.autohidesScrollers = autohides
         container.applyLayoutOptions(EditorLayoutOptions(
@@ -171,24 +172,20 @@ final class MarkdownViewportWidthTests: XCTestCase {
         XCTAssertEqual(container.textView.textContainerInset, inset)
     }
 
-    func testScrollerStyleChangesRefreshCenteredLayoutWithoutAnEdit() async throws {
-        let fixture = editor(centered: true)
+    func testScrollerStyleChangesRefreshCenteredLayoutWithoutAnEdit() throws {
+        var scheduledRender: (() -> Void)?
+        let fixture = editor(centered: true, renderScheduler: RenderScheduler { scheduledRender = $0 })
         let container = fixture.container
-        // Drain the first-window render before changing style so it cannot
-        // accidentally stand in for the scroller-change update being tested.
-        await withCheckedContinuation { continuation in
-            DispatchQueue.main.async { continuation.resume() }
-        }
         for style: NSScroller.Style in [.overlay, .legacy, .overlay] {
+            scheduledRender = nil
             container.scrollView.scrollerStyle = style
             container.layoutSubtreeIfNeeded()
             let expected = container.textColumnWidth(for: container.scrollView.contentView.frame.width)
-            // Wait for the scheduled render, not a fixed delay that races the
-            // main queue when the full suite is also draining window work.
-            for _ in 0..<100 {
-                if let width = container.lastRenderedSnapshot?.width, abs(width - expected) <= 0.5 { break }
-                try await Task.sleep(for: .milliseconds(10))
-            }
+            XCTAssertEqual(container.scrollView.scrollerStyle, style)
+            XCTAssertNotEqual(try XCTUnwrap(container.lastRenderedSnapshot).width, expected)
+            // Drain the render requested by this geometry change before AppKit
+            // can deliver a different system scroller preference on the next turn.
+            try XCTUnwrap(scheduledRender)()
             XCTAssertEqual(try XCTUnwrap(container.lastRenderedSnapshot).width, expected, accuracy: 0.5)
             XCTAssertEqual(try XCTUnwrap(container.textView.textContainer).size.width, expected, accuracy: 0.5)
         }

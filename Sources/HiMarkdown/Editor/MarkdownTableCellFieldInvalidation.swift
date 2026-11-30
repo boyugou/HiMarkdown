@@ -39,6 +39,17 @@ extension MarkdownTableCellField {
 }
 
 extension MarkdownTextViewContainer {
+    /// The overlay follows the rendered grid while the native field retains
+    /// its draft, selected range, undo manager and input-method state.
+    func refreshActiveTableCellLayout(previousSettings: EditorRenderSettings?) {
+        guard !isSavingTableCell, !isDeferringWidthTracking,
+              let field = textView.activeTableCellField, !field.didCommit,
+              let current = field.editContext, let editor = field.currentEditor() as? NSTextView,
+              let updated = textView.relaidOutTableCell(current) else { return }
+        field.updateLayout(updated, editor: editor, refreshAppearance: previousSettings != renderSettings)
+        textView.updateTableToolbar()
+    }
+
     /// A character edit landed in the storage while a cell field is open.
     /// Every field-originated mutation dismisses the field BEFORE applying
     /// (commit, toolbar ops, click-away), so an edit observed here is
@@ -99,6 +110,8 @@ extension MarkdownTextViewContainer {
             textView.dismissTableCellEditor(commit: false)
             return
         }
-        field.updateLayoutAfterSave(updated, editor: editor)
+        field.updateLayout(updated, editor: editor, refreshAppearance: false)
+        textView.updateTableToolbar()
+        field.reportPendingChanges(false)
     }
 }

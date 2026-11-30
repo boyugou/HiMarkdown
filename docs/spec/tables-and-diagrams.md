@@ -58,7 +58,11 @@ on macOS, iOS, and iPadOS.
 On macOS, the cell editor keeps the grid's font, column alignment, horizontal
 padding, and row background. Text stays vertically centered when another cell
 makes the row taller, and recenters as typing changes its wrapped height. It
-uses the same wrapping policy as the grid.
+uses the same wrapping policy as the grid. When the window width changes, the
+cell editor and table toolbar follow the grid. A theme change updates the active
+cell's text, background, caret, and selection colors. Both operations keep the
+native editor open, preserving its draft, selection, undo history, and
+input-method composition.
 
 On iOS and iPadOS, tapping a cell opens a wrapping native text view with the
 grid's displayed font size, text color, padding, column alignment, and row shade.

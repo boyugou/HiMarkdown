@@ -52,29 +52,11 @@ extension MarkdownTextView {
     private func tableCellContext(entry: (carrierRange: NSRange, rect: NSRect),
                                   resolved: (table: MarkdownTableEditor.TableBlock, layout: MarkdownTableGridLayout),
                                   displayRow: Int, displayColumn: Int) -> TableCellEditContext? {
-        guard let cellRect = resolved.layout.cellRect(row: displayRow, column: displayColumn) else {
-            return nil
-        }
+        guard let placement = tableCellPlacement(in: entry.rect, layout: resolved.layout, row: displayRow, column: displayColumn) else { return nil }
         let table = resolved.table
         let sourceRow = MarkdownTableEditor.sourceRowIndex(forDisplayRow: displayRow, isHeaderless: table.isHeaderless)
         guard sourceRow < table.cells.count, displayColumn < resolved.layout.columnCount else { return nil }
 
-        let scale = entry.rect.width / max(1, resolved.layout.totalWidth)
-        // Outset the field by one (scaled) grid border on every side so its opaque
-        // background covers the cell's own bordering grid lines. A cell rect runs
-        // from one grid line's center to the next (it starts at `border/2`), so a
-        // field placed exactly on it leaves a half-line-wide sliver of the
-        // full-height border exposed beside the opaque field — read as a stray
-        // vertical line spanning the table (worst on the left column's outer
-        // border). The field's text area is unchanged: `configure` widens the
-        // text inset by the same border, so the outset is pure background.
-        let border = resolved.layout.border * scale
-        let screenRect = NSRect(
-            x: entry.rect.minX + cellRect.minX * scale - border,
-            y: entry.rect.minY + cellRect.minY * scale - border,
-            width: cellRect.width * scale + border * 2,
-            height: cellRect.height * scale + border * 2
-        )
         let rawText = displayColumn < table.cells[sourceRow].count
             ? MarkdownTableModel.editingText(
                 forSourceCell: table.cells[sourceRow][displayColumn].trimmingCharacters(in: .whitespaces),
@@ -100,9 +82,9 @@ extension MarkdownTextView {
             displayRow: displayRow,
             columnCount: resolved.layout.columnCount,
             displayRowCount: resolved.layout.rowCount,
-            cellFrame: screenRect,
+            cellFrame: placement.frame,
             initialText: rawText,
-            cellScale: scale,
+            cellScale: placement.scale,
             isHeader: !table.isHeaderless && displayRow == 0,
             alignment: alignment
         )
@@ -122,10 +104,37 @@ extension MarkdownTextView {
         return base
     }
 
+    private func tableCellPlacement(in grid: NSRect, layout: MarkdownTableGridLayout, row: Int, column: Int) -> (frame: NSRect, scale: CGFloat)? {
+        guard grid.width > 0, let cell = layout.cellRect(row: row, column: column) else { return nil }
+        let scale = grid.width / max(1, layout.totalWidth)
+        // Cover the bordering grid lines. The field adds the same border to
+        // its text inset, so the glyphs stay aligned with the drawn cell.
+        let border = layout.border * scale
+        let frame = NSRect(x: grid.minX + cell.minX * scale - border, y: grid.minY + cell.minY * scale - border,
+                           width: cell.width * scale + 2 * border, height: cell.height * scale + 2 * border)
+        return (frame, scale)
+    }
+
+    /// Reuse the rendered grid's measurements and keep the original editing
+    /// baseline. Relayout never needs to parse or decode the source cells.
+    func relaidOutTableCell(_ context: TableCellEditContext) -> TableCellEditContext? {
+        guard let grid = blockImageGlyphDrawRect(forCarrierAt: context.carrierLocation),
+              let layout = tableGridLayout(at: context.carrierLocation),
+              let placement = tableCellPlacement(in: grid.rect, layout: layout, row: context.displayRow, column: context.column) else { return nil }
+        var updated = context
+        updated.cellFrame = placement.frame
+        updated.cellScale = placement.scale
+        return updated
+    }
+
+    private func tableGridLayout(at carrierLocation: Int) -> MarkdownTableGridLayout? {
+        guard let textStorage, carrierLocation >= 0, carrierLocation < textStorage.length else { return nil }
+        let glyph = textStorage.attribute(.hiMarkdownBlockImageGlyph, at: carrierLocation, effectiveRange: nil) as? MarkdownBlockImageGlyph
+        return glyph?.tableLayout
+    }
+
     private func tableGrid(forCarrierAt carrierLocation: Int, gridRect: NSRect) -> (table: MarkdownTableEditor.TableBlock, layout: MarkdownTableGridLayout)? {
-        guard gridRect.width > 0, let textStorage, carrierLocation >= 0, carrierLocation < textStorage.length,
-              let glyph = textStorage.attribute(.hiMarkdownBlockImageGlyph, at: carrierLocation, effectiveRange: nil) as? MarkdownBlockImageGlyph,
-              let layout = glyph.tableLayout,
+        guard gridRect.width > 0, let layout = tableGridLayout(at: carrierLocation),
               let table = MarkdownTableEditor.parseTableBlock(text: string, cursorLocation: carrierLocation, allowHeaderless: true),
               table.blockRange.location == carrierLocation else { return nil }
         return (table, layout)
@@ -179,7 +188,8 @@ extension MarkdownTextView {
                                                               displayRow: target.displayRow, displayColumn: target.column) else { return }
                 context = updated
             } else {
-                context = target
+                guard let updated = host.relaidOutTableCell(target) else { return }
+                context = updated
             }
             let caretPoint = focusPoint.map { point in
                 NSPoint(x: point.x + context.cellFrame.minX - target.cellFrame.minX,
@@ -297,7 +307,7 @@ extension MarkdownTextView {
     /// The active in-place cell editor, if any (a subview, so no stored state on
     /// the text view is needed).
     var activeTableCellField: MarkdownTableCellField? {
-        subviews.compactMap { $0 as? MarkdownTableCellField }.first
+        subviews.first { $0 is MarkdownTableCellField } as? MarkdownTableCellField
     }
 
     func dismissTableCellEditor(commit: Bool) {
@@ -391,12 +401,12 @@ struct TableCellEditContext {
     let displayRow: Int
     let columnCount: Int
     let displayRowCount: Int
-    let cellFrame: NSRect
+    var cellFrame: NSRect
     let initialText: String
     /// The grid image's on-screen scale (drawn width / native width). The field
     /// matches the grid's visual text size by scaling the body font by this, so
     /// the cell text doesn't jump in size when the editor opens over it.
-    let cellScale: CGFloat
+    var cellScale: CGFloat
     /// Whether this is the header row, so the field matches the grid's header
     /// weight (semibold) rather than the body weight.
     let isHeader: Bool
@@ -447,12 +457,11 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
         applyGridAppearance(host: host, context: context, cell: padded)
     }
 
-    func updateLayoutAfterSave(_ context: TableCellEditContext, editor: NSTextView) {
+    func updateLayout(_ context: TableCellEditContext, editor: NSTextView, refreshAppearance: Bool) {
         guard let host, let padded = cell as? MarkdownTableCellFieldCell else { return }
         let old = editContext
         editContext = context
-        reportPendingChanges(false)
-        guard old?.cellFrame != context.cellFrame || old?.cellScale != context.cellScale else { return }
+        guard refreshAppearance || old?.cellFrame != context.cellFrame || old?.cellScale != context.cellScale else { return }
         frame = context.cellFrame
         applyGridAppearance(host: host, context: context, cell: padded)
         updateActiveFieldEditor(editor, for: padded)
@@ -591,7 +600,13 @@ final class MarkdownTableCellFieldCell: NSTextFieldCell {
         let editor = super.setUpFieldEditorAttributes(textObj)
         // The grid's TextKit container has no extra fragment padding; AppKit
         // otherwise adds two points inside the already-inset native editor.
-        (editor as? NSTextView)?.textContainer?.lineFragmentPadding = 0
+        if let view = editor as? NSTextView {
+            view.textContainer?.lineFragmentPadding = 0
+            if let host = controlView?.superview as? MarkdownTextView {
+                view.insertionPointColor = host.insertionPointColor
+                view.selectedTextAttributes = host.selectedTextAttributes
+            }
+        }
         return editor
     }
 

@@ -22,7 +22,11 @@ extension MarkdownTextViewContainer {
         guard !textView.hasMarkedText() else { return }
 
         isApplyingRendering = true
-        defer { isApplyingRendering = false }
+        let previousSnapshot = lastRenderedSnapshot
+        defer {
+            refreshActiveTableCellLayout(previousSettings: previousSnapshot?.renderSettings)
+            isApplyingRendering = false
+        }
 
         updateTextContainerInset()
 
@@ -56,7 +60,6 @@ extension MarkdownTextViewContainer {
             return
         }
 
-        let previousSnapshot = lastRenderedSnapshot
         // Selection-driven render (caret moved, text unchanged): AppKit just
         // scrolled the caret visible on the key press, so if the reveal's
         // rewrap pushes it out, restoring visibility afterward is safe.

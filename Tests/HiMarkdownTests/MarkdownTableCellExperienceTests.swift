@@ -301,6 +301,70 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         }
     }
 
+    func testWindowResizeKeepsTheActiveCellOverItsGridAndPreservesTheDraft() async throws {
+        let source = "| Name | Value |\n| --- | --- |\n| \(longCell) | Original |\n\nAfter."
+        let host = try editor(source: source)
+        let view = host.container.textView
+        view.openTableCellEditor(carrierLocation: 0, displayRow: 1, displayColumn: 1)
+        await withCheckedContinuation { continuation in
+            DispatchQueue.main.async { continuation.resume() }
+        }
+        let field = try XCTUnwrap(view.activeTableCellField)
+        let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        input.insertText("Draft 📝", replacementRange: NSRange(location: 0, length: 8))
+        let selection = NSRange(location: 6, length: 2)
+        input.setSelectedRange(selection)
+        let oldFrame = field.frame
+        let toolbar = try XCTUnwrap(view.tableToolbar)
+        let oldToolbarFrame = toolbar.frame
+        XCTAssertGreaterThanOrEqual(oldToolbarFrame.minX, view.visibleRect.minX)
+        XCTAssertLessThanOrEqual(oldToolbarFrame.maxX, view.visibleRect.maxX)
+        host.window.setContentSize(NSSize(width: 850, height: 700))
+        host.container.layoutSubtreeIfNeeded()
+        for _ in 0..<100 where host.container.isDeferringWidthTracking {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let context = try XCTUnwrap(view.makeTableCellContext(carrierLocation: 0, displayRow: 1, displayColumn: 1))
+        XCTAssertNotEqual(context.cellFrame, oldFrame)
+        XCTAssertEqual(field.frame, context.cellFrame)
+        XCTAssertNotEqual(toolbar.frame, oldToolbarFrame)
+        let positionedToolbar = toolbar.frame
+        view.updateTableToolbar()
+        XCTAssertEqual(toolbar.frame, positionedToolbar)
+        XCTAssertTrue(host.window.firstResponder === input)
+        XCTAssertEqual(input.selectedRange(), selection)
+        XCTAssertTrue(field.hasPendingChanges)
+        XCTAssertEqual(view.string, source)
+        input.undoManager?.undo()
+        XCTAssertEqual(input.string, "Original")
+    }
+
+    func testThemeChangeRecolorsTheActiveCellWithoutEndingComposition() throws {
+        let source = "| Name | Value |\n| --- | --- |\n| Alpha | 1 |\n\nAfter."
+        let settings = EditorRenderSettings(bodyFontSize: 17, lineHeightMultiple: 1.18, palette: ThemePalette(theme: .daylight))
+        let host = try editor(source: source, settings: settings)
+        let field = try openField(in: host, row: 1)
+        let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        input.setMarkedText("草稿", selectedRange: NSRange(location: 2, length: 0), replacementRange: NSRange(location: 0, length: 5))
+        let selection = input.selectedRange()
+        let night = EditorRenderSettings(bodyFontSize: 17, lineHeightMultiple: 1.18, palette: ThemePalette(theme: .midnight))
+        host.container.renderSettings = night
+        let view = host.container.textView
+        let context = try XCTUnwrap(view.makeTableCellContext(carrierLocation: 0, displayRow: 1, displayColumn: 0))
+        XCTAssertEqual(field.backgroundColor, view.tableCellFieldBackground(for: context))
+        XCTAssertEqual(field.textColor, night.palette.color(.text))
+        XCTAssertEqual(input.textStorage?.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor,
+                       night.palette.color(.text))
+        XCTAssertEqual(input.insertionPointColor, view.insertionPointColor)
+        XCTAssertEqual(input.selectedTextAttributes[.backgroundColor] as? NSColor,
+                       view.selectedTextAttributes[.backgroundColor] as? NSColor)
+        XCTAssertTrue(host.window.firstResponder === input)
+        XCTAssertTrue(input.hasMarkedText())
+        XCTAssertEqual(input.string, "草稿")
+        XCTAssertEqual(input.selectedRange(), selection)
+        XCTAssertEqual(view.string, source)
+    }
+
     func testSavingExpandedCellReflowsTheSameFieldAndKeepsItsTypingUndo() throws {
         let source = "| Name | Value |\n| --- | --- |\n| Alpha | 1 |\n\nAfter."
         let host = try editor(source: source)

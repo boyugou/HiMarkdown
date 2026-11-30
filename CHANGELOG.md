@@ -6,6 +6,13 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-11-29
+
+- Resize a Mac window while editing a table cell and the editor and toolbar
+  follow the grid. The cell keeps its draft, selection, and undo history.
+- Changing the writing theme updates the active cell's text, background, caret,
+  and selection colors, including during Chinese input.
+
 ## [0.1.2] - 2026-11-29
 
 - Each untitled Mac document now has its own autosave and recovery draft. You
