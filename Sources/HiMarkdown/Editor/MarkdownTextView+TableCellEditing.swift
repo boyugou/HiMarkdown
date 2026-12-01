@@ -225,6 +225,11 @@ extension MarkdownTextView {
             scrollToVisible(NSRect(x: context.cellFrame.minX, y: context.cellFrame.minY,
                                    width: context.cellFrame.width, height: height))
         }
+        // The handoff can finish pending layout in the clip view.
+        if let container = markdownContainer {
+            container.forceVisibleTextLayout()
+            container.refreshActiveTableCellLayout(previousSettings: container.renderSettings)
+        }
         // Surface the structural toolbar for the grid being edited; the
         // caret stays outside the table, so the selection-driven path won't.
         updateTableToolbar()
