@@ -218,6 +218,13 @@ extension MarkdownTextView {
             scrollView.contentView.scroll(to: preservedOrigin)
             scrollView.reflectScrolledClipView(scrollView.contentView)
         }
+        // Committing a growing row can move the next cell out of view.
+        // Reveal one line of the active field without centering the document.
+        if !visibleRect.intersects(context.cellFrame) {
+            let height = min(context.cellFrame.height, 24)
+            scrollToVisible(NSRect(x: context.cellFrame.minX, y: context.cellFrame.minY,
+                                   width: context.cellFrame.width, height: height))
+        }
         // Surface the structural toolbar for the grid being edited; the
         // caret stays outside the table, so the selection-driven path won't.
         updateTableToolbar()
