@@ -6,6 +6,19 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-01
+
+- Keep the insertion point visible while typing empty headings, quotes, code
+  fences, and horizontal rules. Closing inline code, quoted text, and underscore
+  emphasis preserves the Markdown you typed.
+- Tab and arrow navigation between Mac table cells transfers keyboard focus
+  immediately. Arrows stop at the outer edges. Return and Escape return focus
+  to the document.
+- Smart punctuation preserves Markdown table separators and quoted or indented
+  horizontal rules. In prose, double hyphens still produce a typographic dash.
+- Ordinary typing skips delimiter-matching work in long documents. Switching
+  between documents with identical text ends the outgoing input-method composition.
+
 ## [0.1.5] - 2026-11-30
 
 - On Mac, clicking repeatedly along a table divider keeps the edit inside the
