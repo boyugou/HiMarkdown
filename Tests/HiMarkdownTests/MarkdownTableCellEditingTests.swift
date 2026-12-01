@@ -206,6 +206,10 @@ final class MarkdownTableCellEditingTests: XCTestCase {
             let view = host.container.textView
             host.container.updateText(source)
             host.container.applyMarkdownRendering(preservingSelection: true)
+            host.window.layoutIfNeeded()
+            // Let the first in-window layout settle before synthesizing clicks.
+            await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+            host.container.forceVisibleTextLayout()
             let start = try XCTUnwrap(view.makeTableCellContext(carrierLocation: firstCarrier, displayRow: 1, displayColumn: 0))
             XCTAssertTrue(view.handleTableCellClick(at: NSPoint(x: start.cellFrame.midX, y: start.cellFrame.midY)))
             await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }

@@ -735,3 +735,4 @@
 "A file named “%@” already exists." = "“%@”이라는 이름의 파일이 이미 있습니다.";
 "The name can’t be empty or contain a slash." = "이름은 비워 둘 수 없으며 슬래시를 포함할 수 없습니다.";
 "Click to rename" = "클릭하여 이름 변경";
+"Privacy Policy" = "개인정보 처리방침";

@@ -648,3 +648,4 @@
 "A file named “%@” already exists." = "Файл с именем «%@» уже существует.";
 "The name can’t be empty or contain a slash." = "Имя не может быть пустым или содержать косую черту.";
 "Click to rename" = "Нажмите, чтобы переименовать";
+"Privacy Policy" = "Политика конфиденциальности";
