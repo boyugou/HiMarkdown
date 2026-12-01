@@ -2,14 +2,8 @@ import PlatformKit
 import MarkdownCore
 
 public extension MarkdownAttributeRenderer {
-    /// Styles a thematic break (`---` / `***`) as a frozen rule. The text view
-    /// paints a full-width rule from the cached block list
-    /// (`drawBlockListThematicBreaks`), so the rule is the visual identity and
-    /// the literal source never needs to show. It stays concealed regardless of
-    /// the caret — revealing it on caret entry popped the collapsed line to full
-    /// height (and dropped its margins), jolting the page on a click — and the
-    /// frozen-markup tag steps the caret out of the line. Edit the marker through
-    /// Source Code Mode.
+    /// The overlay paints the rule through the middle of a body-sized caret
+    /// line. Keep the same vertical band on focus changes and while typing.
     func applyThematicBreakStyle(
         to attributed: NSMutableAttributedString,
         block: MarkdownBlock,
@@ -17,13 +11,12 @@ public extension MarkdownAttributeRenderer {
     ) {
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineSpacing = 0
-        paragraph.maximumLineHeight = 1.2
-        paragraph.minimumLineHeight = 1.2
-        // Generous, font-scaled margins so the rule sits in a clear band with air
-        // above and below, instead of hugging the preceding block.
-        let scale = CGFloat(settings.bodyFontSize) / 17.0
-        paragraph.paragraphSpacingBefore = 18 * scale
-        paragraph.paragraphSpacing = 18 * scale
+        let bodySize = CGFloat(settings.bodyFontSize)
+        paragraph.minimumLineHeight = bodySize
+        paragraph.maximumLineHeight = bodySize
+        let margin = 10 * bodySize / 17.0
+        paragraph.paragraphSpacingBefore = margin
+        paragraph.paragraphSpacing = margin
 
         attributed.addAttributes([
             .paragraphStyle: paragraph,
@@ -114,6 +107,7 @@ public extension MarkdownAttributeRenderer {
         visibilityPolicy: MarkupVisibilityPolicy
     ) {
         let quoteMarker = MarkdownBlockquote.markerRun(atLineStart: block.sourceRange.location, in: source as NSString)
+        guard !visibilityPolicy.showsEmptyQuoteSource(block, marker: quoteMarker.range) else { return }
         attributed.addAttributes([
             .paragraphStyle: quoteParagraphStyle(depth: quoteMarker.depth),
             .foregroundColor: settings.palette.color(.secondaryText)

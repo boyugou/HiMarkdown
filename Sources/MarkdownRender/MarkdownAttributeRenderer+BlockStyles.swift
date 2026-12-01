@@ -127,15 +127,9 @@ public extension MarkdownAttributeRenderer {
                 // `[ ]` / `[x]` marker, regardless of caret position.
                 applyTaskCheckboxAttachment(in: attributed, block: block, source: document.source, isChecked: isCompleted)
             case .fencedCodeDelimiter:
-                // A closing fence may already carry an active diagram/math preview
-                // reservation: a source-ordered (partial) render installs the preview
-                // on this line BEFORE the fence is styled, whereas a parse-ordered
-                // (full) render styles the fence first. Capture any reserved paragraph
-                // spacing, apply the normal code indent + frozen-markup concealment
-                // (so the ``` sits inside the panel and its glyphs hide, matching the
-                // full render), then restore the reservation so the preview still
-                // clears the next block. Skipping the styling here left the closing
-                // fence visible at zero indent on the caret-enter partial render.
+                // Partial renders can install a diagram preview before styling its closing
+                // fence. Restore that space after applying the normal fence style so full
+                // and partial renders give the preview the same room.
                 let reservedPreviewSpacing: CGFloat? = (attributed.attribute(.hiMarkdownMathPreview, at: block.sourceRange.location, effectiveRange: nil) != nil)
                     ? (attributed.attribute(.paragraphStyle, at: block.sourceRange.location, effectiveRange: nil) as? NSParagraphStyle)?.paragraphSpacing
                     : nil
@@ -143,7 +137,17 @@ public extension MarkdownAttributeRenderer {
                 attributed.addAttributes([
                     .foregroundColor: settings.palette.color(.secondaryText)
                 ], range: block.sourceRange)
-                styleFrozenBlockMarkup(in: attributed, block: block, visibilityPolicy: visibilityPolicy)
+                // A fence being typed at EOF has no code body or language picker
+                // to edit yet. Leave its marker and info string at code font size.
+                let editingLoneOpener = NSMaxRange(block.sourceRange) == attributed.length
+                    && visibilityPolicy.visibility(for: block) == .revealed
+                    && document.blocks.contains { owner in
+                        guard case .fencedCodeBlock = owner.kind else { return false }
+                        return owner.markupRange == block.sourceRange && owner.trailingMarkupRange == nil
+                    }
+                if !editingLoneOpener {
+                    styleFrozenBlockMarkup(in: attributed, block: block, visibilityPolicy: visibilityPolicy)
+                }
                 if let reservedPreviewSpacing {
                     let para = (attributed.attribute(.paragraphStyle, at: block.sourceRange.location, effectiveRange: nil) as? NSParagraphStyle)
                         .flatMap { $0.mutableCopy() as? NSMutableParagraphStyle } ?? NSMutableParagraphStyle()

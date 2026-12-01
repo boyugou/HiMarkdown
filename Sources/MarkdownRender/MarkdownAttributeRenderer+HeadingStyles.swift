@@ -33,6 +33,7 @@ public extension MarkdownAttributeRenderer {
         source: String,
         visibilityPolicy: MarkupVisibilityPolicy
     ) {
+        guard !visibilityPolicy.showsEmptyHeadingSource(block) else { return }
         attributed.addAttributes([
             .font: bodyFont(ofSize: headingFontSize(forLevel: level), weight: weight),
             .foregroundColor: settings.palette.color(.heading),

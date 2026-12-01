@@ -46,6 +46,18 @@ public struct MarkupVisibilityPolicy {
         self.revealsSimpleBlockMarkupOnFocus = revealsSimpleBlockMarkupOnFocus
     }
 
+    /// Concealing the only glyphs on the line also collapses the insertion point.
+    /// Keep the source editable until a heading or quote has a body to display.
+    public func showsEmptyHeadingSource(_ block: MarkdownBlock) -> Bool {
+        guard case .heading = block.kind else { return false }
+        return block.contentRange.length == 0 && isActive(block.sourceRange)
+    }
+
+    public func showsEmptyQuoteSource(_ block: MarkdownBlock, marker: NSRange) -> Bool {
+        block.kind == .quote && NSMaxRange(marker) == NSMaxRange(block.sourceRange)
+            && isActive(block.sourceRange)
+    }
+
     public func visibility(for block: MarkdownBlock) -> MarkupVisibility {
         if revealClass(for: block) == .frozenPresentation {
             return .concealed

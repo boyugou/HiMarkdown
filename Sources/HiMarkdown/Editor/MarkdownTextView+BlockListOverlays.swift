@@ -351,6 +351,7 @@ extension MarkdownTextView {
         // Coalesce consecutive quote lines into a run and paint one continuous bar
         // per nesting level (spanning the contiguous lines that reach that depth),
         // so the rail reads as a single bar instead of per-line dashes with gaps.
+        let policy = currentVisibilityPolicy()
         var run: [(rect: NSRect, depth: Int)] = []
         func flushRun() {
             guard !run.isEmpty else { return }
@@ -384,7 +385,7 @@ extension MarkdownTextView {
 
         for block in blocks {
             if block.sourceRange.location > ctx.visibleCharacterRange.upperBound { break }
-            let markerDepth = MarkdownBlockquote.markerRun(atLineStart: block.sourceRange.location, in: source).depth
+            let marker = MarkdownBlockquote.markerRun(atLineStart: block.sourceRange.location, in: source)
             // Coalesce by quote MEMBERSHIP, not block kind: a quote that holds a
             // heading, list, table, code, or a nested alert is one continuous rail.
             // For a plain quote line every `>` level is a gray rail; for an
@@ -393,8 +394,8 @@ extension MarkdownTextView {
             // top-level alert (depth 1) gets none.
             let railDepth: Int
             switch block.kind {
-            case .quote: railDepth = markerDepth
-            case .alert: railDepth = markerDepth - 1
+            case .quote: railDepth = policy.showsEmptyQuoteSource(block, marker: marker.range) ? 0 : marker.depth
+            case .alert: railDepth = marker.depth - 1
             default: railDepth = 0
             }
             guard railDepth >= 1 else {
@@ -429,10 +430,12 @@ extension MarkdownTextView {
     func drawBlockListHeadingDividers(in dirtyRect: NSRect) {
         guard let ctx = overlayContext(in: dirtyRect),
               let blocks = visibleOverlayBlocks(in: ctx) else { return }
+        let policy = currentVisibilityPolicy()
         let dividerColor = headingDividerColor
         for block in blocks {
             if block.sourceRange.location > ctx.visibleCharacterRange.upperBound { break }
             guard blockCanAffectOverlay(block, in: ctx) else { continue }
+            guard !policy.showsEmptyHeadingSource(block) else { continue }
             let underHang: CGFloat
             switch block.kind {
             case .heading(level: 1): underHang = 8

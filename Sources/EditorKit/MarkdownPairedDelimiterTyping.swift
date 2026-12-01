@@ -128,6 +128,10 @@ public enum MarkdownPairedDelimiterTyping {
             )
         }
 
+        if delimiter == "`", hasUnclosedLeadingCodeRun(in: text[..<range.lowerBound]) {
+            return nil
+        }
+
         return MarkdownInlineEdit(
             replacementRange: selectedRange,
             replacementString: delimiter + closingDelimiter,
@@ -136,6 +140,24 @@ public enum MarkdownPairedDelimiterTyping {
                 length: 0
             )
         )
+    }
+
+    /// At line start we insert backticks literally so the user can type a fence.
+    /// If the line becomes inline code, its closing run must also be typed
+    /// literally. A shorter run inside double-backtick code is content.
+    private static func hasUnclosedLeadingCodeRun(in prefix: Substring) -> Bool {
+        let lineStart = prefix.lastIndex(where: \.isNewline).map { prefix.index(after: $0) } ?? prefix.startIndex
+        let line = prefix[lineStart...].drop { $0 == " " || $0 == "\t" }
+        let opener = line.prefix { $0 == "`" }
+        guard !opener.isEmpty, opener.count <= 2 else { return false }
+
+        var rest = line[opener.endIndex...]
+        while let start = rest.firstIndex(of: "`") {
+            let run = rest[start...].prefix { $0 == "`" }
+            if run.count == opener.count { return false }
+            rest = rest[run.endIndex...]
+        }
+        return true
     }
 
     private static func isMarkdownFenceTypingContext(

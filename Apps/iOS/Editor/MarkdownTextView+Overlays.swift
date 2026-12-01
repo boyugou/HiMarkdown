@@ -280,6 +280,7 @@ extension MarkdownTextView {
         let barWidth: CGFloat = 4
         let barX = textContainerInset.left + 6
 
+        let policy = MarkupVisibilityPolicy(activeRanges: [selectedRange])
         var run: [(rect: CGRect, depth: Int)] = []
         func flush() {
             guard !run.isEmpty else { return }
@@ -315,7 +316,9 @@ extension MarkdownTextView {
             // containing blockquote levels get a rail (a top-level alert gets none).
             let railDepth: Int
             switch block.kind {
-            case .quote: railDepth = MarkdownBlockquote.markerRun(atLineStart: block.sourceRange.location, in: source).depth
+            case .quote:
+                let marker = MarkdownBlockquote.markerRun(atLineStart: block.sourceRange.location, in: source)
+                railDepth = policy.showsEmptyQuoteSource(block, marker: marker.range) ? 0 : marker.depth
             case .alert: railDepth = MarkdownBlockquote.markerRun(atLineStart: block.sourceRange.location, in: source).depth - 1
             default: railDepth = 0
             }
@@ -357,8 +360,10 @@ extension MarkdownTextView {
         let left = textContainerInset.left
         let right = textContainerInset.left + textContainer.size.width
         guard right > left else { return [] }
+        let policy = MarkupVisibilityPolicy(activeRanges: [selectedRange])
         var rects: [CGRect] = []
         for block in overlayBlocks(in: rect) {
+            guard !policy.showsEmptyHeadingSource(block) else { continue }
             let underHang: CGFloat
             switch block.kind {
             case .heading(level: 1): underHang = 8

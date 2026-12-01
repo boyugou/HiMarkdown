@@ -1,0 +1,97 @@
+import AppKit
+import SwiftUI
+import XCTest
+@testable import HiMarkdown
+@testable import MarkdownRender
+
+@MainActor
+final class MarkdownLivePrefixTypingTests: XCTestCase {
+    func testMarkerRemainsEditableUntilFirstContentAndReturnsAfterBackspace() throws {
+        for prefix in ["# ", "## ", "###### ", "> ", "> > "] {
+            let editor = makeMarkdownTextViewFocusedEditor()
+            editor.window.orderFront(nil)
+            defer { editor.window.orderOut(nil) }
+            editor.window.layoutIfNeeded()
+            let container = editor.container
+            let view = container.textView
+            var source = ""
+            let coordinator = MarkdownEditorCoordinator(text: Binding(get: { source }, set: { source = $0 }))
+            view.delegate = coordinator
+            let storage = try XCTUnwrap(view.textStorage)
+
+            func checkPrefix() throws {
+                container.applyMarkdownRendering(preservingSelection: true)
+                let last = storage.length - 1
+                guard last >= 0 else { return XCTFail("lost prefix") }
+                XCTAssertEqual(view.selectedRange(), NSRange(location: storage.length, length: 0))
+                view.layoutManager?.ensureLayout(for: try XCTUnwrap(view.textContainer))
+                let caret = view.firstRect(forCharacterRange: view.selectedRange(), actualRange: nil)
+                XCTAssertGreaterThan(caret.height, 8, storage.string)
+                let font = try XCTUnwrap(storage.attribute(.font, at: last, effectiveRange: nil) as? NSFont)
+                XCTAssertGreaterThan(font.pointSize, 5, storage.string)
+                XCTAssertNotEqual(storage.attribute(.foregroundColor, at: last, effectiveRange: nil) as? NSColor, .clear)
+                XCTAssertNil(storage.attribute(.hiMarkdownFrozenBlockMarkup, at: last, effectiveRange: nil))
+            }
+            for character in prefix {
+                view.insertText(String(character), replacementRange: view.selectedRange())
+                try checkPrefix()
+            }
+            view.insertText("字", replacementRange: view.selectedRange())
+            container.applyMarkdownRendering(preservingSelection: true)
+            XCTAssertEqual(source, prefix + "字")
+            XCTAssertNotNil(storage.attribute(.hiMarkdownFrozenBlockMarkup, at: 0, effectiveRange: nil))
+            view.deleteBackward(nil)
+            XCTAssertEqual(source, prefix)
+            try checkPrefix()
+        }
+    }
+
+    func testTypingLineLeadingCodeDoesNotAddAnExtraClosingBacktick() {
+        for sample in ["`code`", "` 中文 `", "``a`b``", "Use `code`"] {
+            let editor = makeMarkdownTextViewFocusedEditor()
+            editor.window.orderFront(nil)
+            defer { editor.window.orderOut(nil) }
+            editor.window.layoutIfNeeded()
+            let view = editor.container.textView
+            for character in sample {
+                view.insertText(String(character), replacementRange: view.selectedRange())
+                editor.container.applyMarkdownRendering(preservingSelection: true)
+            }
+            XCTAssertEqual(view.string, sample)
+            XCTAssertEqual(view.selectedRange(), NSRange(location: sample.utf16.count, length: 0))
+        }
+    }
+
+    func testTypingFromBlankPreservesSourceAndMeasurableInsertionPoint() {
+        let ordinary = ["# Title", "##Title", "> quote", "- [ ] task", "**bold**",
+                        "~sub~", "^up^", "==mark==", "$x$", "`code`", "---", "[link](url)", "[toc]"]
+        var samples = ordinary.map { (input: $0, expected: $0, caret: $0.utf16.count) }
+        samples += [
+            ("- one\ntwo\n\n", "- one\n- two\n", 12),
+            ("1. one\ntwo\n\n", "1. one\n2. two\n", 14),
+            ("```swift\nx\n", "```swift\nx\n\n```", 11)
+        ]
+        for sample in samples {
+            let editor = makeMarkdownTextViewFocusedEditor()
+            editor.window.orderFront(nil)
+            defer { editor.window.orderOut(nil) }
+            editor.window.layoutIfNeeded()
+            let view = editor.container.textView
+            var source = ""
+            let coordinator = MarkdownEditorCoordinator(text: Binding(get: { source }, set: { source = $0 }))
+            view.delegate = coordinator
+            for character in sample.input {
+                if character.isNewline {
+                    view.insertNewline(nil)
+                } else {
+                    view.insertText(String(character), replacementRange: NSRange(location: NSNotFound, length: 0))
+                }
+                editor.container.applyMarkdownRendering(preservingSelection: true)
+                let rect = view.firstRect(forCharacterRange: view.selectedRange(), actualRange: nil)
+                XCTAssertGreaterThan(rect.height, 8, "Collapsed caret while typing \(source.debugDescription)")
+            }
+            XCTAssertEqual(source, sample.expected)
+            XCTAssertEqual(view.selectedRange(), NSRange(location: sample.caret, length: 0), source)
+        }
+    }
+}
