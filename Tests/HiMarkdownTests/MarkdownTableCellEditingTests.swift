@@ -221,6 +221,11 @@ final class MarkdownTableCellEditingTests: XCTestCase {
             let target = try XCTUnwrap(view.makeTableCellContext(carrierLocation: carrier, displayRow: row, displayColumn: 0))
             XCTAssertTrue(view.handleTableCellClick(at: NSPoint(x: target.cellFrame.minX + 4, y: target.cellFrame.midY)))
             await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+            // AppKit may reconcile its scroll-view frame on the first display
+            // pass after focus changes. Compare both frames after that pass.
+            host.window.layoutIfNeeded()
+            host.container.forceVisibleTextLayout()
+            host.container.applyMarkdownRendering(preservingSelection: true)
             let next = try XCTUnwrap(view.activeTableCellField)
             let updatedCarrier = targetTable == table ? firstCarrier : (view.string as NSString).range(of: second).location
             let updated = try XCTUnwrap(view.makeTableCellContext(carrierLocation: updatedCarrier, displayRow: row, displayColumn: 0))
