@@ -763,10 +763,10 @@ final class OpenSourceReadinessTests: XCTestCase {
         let pairedTyping = try readTextFile("Sources/EditorKit/MarkdownPairedDelimiterTyping.swift")
 
         XCTAssertContains(inlineEditor, "MarkdownPairedDelimiterTyping.edit")
-        XCTAssertFalse(inlineEditor.contains("shouldPairTypedDelimiter"))
+        XCTAssertFalse(inlineEditor.contains("func isWordCharacter"))
         XCTAssertFalse(inlineEditor.contains("pairedTypingDelimiters"))
         XCTAssertContains(pairedTyping, "enum MarkdownPairedDelimiterTyping")
-        XCTAssertContains(pairedTyping, "shouldPairTypedDelimiter")
+        XCTAssertContains(pairedTyping, "func isWordCharacter")
         XCTAssertLessThanOrEqual(inlineEditor.split(separator: "\n").count, 800)
     }
 
