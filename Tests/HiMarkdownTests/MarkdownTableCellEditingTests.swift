@@ -269,7 +269,9 @@ final class MarkdownTableCellEditingTests: XCTestCase {
         let undo = try XCTUnwrap(view.undoManager)
         undo.undo()
         XCTAssertEqual(Data(view.string.utf8), Data(source.utf8))
+        XCTAssertEqual(view.selectedRange().length, 0, "Typing after undo must not overwrite a table row")
         undo.redo()
+        XCTAssertEqual(view.selectedRange().length, 0)
         document.text = view.string
         try files.save(&document, to: url)
         XCTAssertEqual(try Data(contentsOf: url), bom + Data(expected.utf8))

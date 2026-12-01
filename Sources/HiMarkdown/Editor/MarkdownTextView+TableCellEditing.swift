@@ -358,6 +358,10 @@ extension MarkdownTextView {
         // `insertText` and `setSelectedRange` scroll their target into view. For
         // a table low in a long document that yanks the viewport away. Holding
         // the origin keeps the grid where the user left it.
+        // Native text undo selects the entire replaced source row. Keep a
+        // document caret on both undo and redo so the next key cannot erase it.
+        let manager = undoManager
+        manager?.beginUndoGrouping()
         container.apply(
             replacementString: edit.replacementString,
             replacementRange: edit.replacementRange,
@@ -369,6 +373,9 @@ extension MarkdownTextView {
             // full-document reparse on every cell commit.
             rewritesExistingLinesInPlace: true
         )
+        let caret = [NSValue(range: outsideTable)]
+        container.registerStructuredSelectionUndo(from: caret, to: caret)
+        manager?.endUndoGrouping()
         // Re-render synchronously rather than waiting for the debounced pass.
         // Changing the table content invalidates its rendered grid
         // glyph; if the next click (e.g. on another cell) arrives before the

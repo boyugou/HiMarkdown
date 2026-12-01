@@ -13,7 +13,8 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   emphasis preserves the Markdown you typed.
 - Tab and arrow navigation between Mac table cells transfers keyboard focus
   immediately. Arrows stop at the outer edges. Return and Escape return focus
-  to the document.
+  to the document. Undoing a cell edit leaves a caret so the next keystroke
+  cannot overwrite the entire row.
 - Smart punctuation preserves Markdown table separators and quoted or indented
   horizontal rules. In prose, double hyphens still produce a typographic dash.
 - Ordinary typing skips delimiter-matching work in long documents. Switching
