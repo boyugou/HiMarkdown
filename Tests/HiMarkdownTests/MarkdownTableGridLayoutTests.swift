@@ -91,6 +91,26 @@ final class MarkdownTableGridLayoutTests: XCTestCase {
         XCTAssertNotNil(MarkdownTableGridLayout.measure(rows: short, targetWidth: 0))
     }
 
+    func testSharedDividersAndOuterHalfBordersMatchCellFrames() throws {
+        let layout = try XCTUnwrap(MarkdownTableGridLayout.measure(rows: grid(), targetWidth: 333))
+        for row in 0..<layout.rowCount {
+            for column in 0..<layout.columnCount {
+                let cell = try XCTUnwrap(layout.cellRect(row: row, column: column))
+                for point in [cell.origin, CGPoint(x: cell.maxX.nextDown, y: cell.maxY.nextDown)] {
+                    let hit = try XCTUnwrap(layout.cell(at: point))
+                    XCTAssertEqual(hit.row, row)
+                    XCTAssertEqual(hit.column, column)
+                }
+            }
+        }
+        XCTAssertEqual(layout.cell(at: .zero)?.row, 0)
+        let last = try XCTUnwrap(layout.cell(at: CGPoint(x: layout.totalWidth.nextDown, y: layout.totalHeight.nextDown)))
+        XCTAssertEqual(last.row, layout.rowCount - 1)
+        XCTAssertEqual(last.column, layout.columnCount - 1)
+        XCTAssertNil(layout.cell(at: CGPoint(x: layout.totalWidth, y: 0)))
+        XCTAssertNil(layout.cell(at: CGPoint(x: 0, y: layout.totalHeight)))
+    }
+
     func testPointHitTestResolvesToContainingCell() throws {
         let layout = try XCTUnwrap(MarkdownTableGridLayout.measure(rows: grid(), targetWidth: 0))
         let target = try XCTUnwrap(layout.cellRect(row: 1, column: 1))

@@ -52,8 +52,8 @@ extension MarkdownTextView {
         return tableCellContext(entry: entry, resolved: resolved, displayRow: displayRow, displayColumn: displayColumn)
     }
 
-    private func tableCellContext(entry: (carrierRange: NSRange, rect: NSRect),
-                                  resolved: (table: MarkdownTableEditor.TableBlock, layout: MarkdownTableGridLayout),
+    func tableCellContext(entry: (carrierRange: NSRange, rect: NSRect),
+                                  resolved: ResolvedTableGrid,
                                   displayRow: Int, displayColumn: Int) -> TableCellEditContext? {
         guard let placement = tableCellPlacement(in: entry.rect, layout: resolved.layout, row: displayRow, column: displayColumn) else { return nil }
         let table = resolved.table
@@ -66,18 +66,6 @@ extension MarkdownTextView {
                 syntaxOptions: markdownContainer?.syntaxOptions ?? .default
               )
             : ""
-        // The separator row (source index 1) carries the column's alignment as
-        // colon markers (`:---:` center, `---:` right, `:---`/`---` left). The
-        // grid image already renders cells this way (MarkdownTableImageRenderer's
-        // own textAlignment(for:) mapping); without matching it here, the field's
-        // NSTextField default (left) visibly snaps a center/right cell's text to
-        // the left the instant the editor opens over it.
-        let alignment: MarkdownColumnAlignment = {
-            guard table.cells.count > 1 else { return .none }
-            let separatorLine = "|" + table.cells[1].joined(separator: "|") + "|"
-            let alignments = MarkdownParser().parseColumnAlignments(separatorLine)
-            return displayColumn < alignments.count ? alignments[displayColumn] : .none
-        }()
         return TableCellEditContext(
             carrierLocation: entry.carrierRange.location,
             sourceRow: sourceRow,
@@ -89,7 +77,7 @@ extension MarkdownTextView {
             initialText: rawText,
             cellScale: placement.scale,
             isHeader: !table.isHeaderless && displayRow == 0,
-            alignment: alignment
+            alignment: resolved.alignments.indices.contains(displayColumn) ? resolved.alignments[displayColumn] : .none
         )
     }
 
@@ -136,11 +124,20 @@ extension MarkdownTextView {
         return glyph?.tableLayout
     }
 
-    private func tableGrid(forCarrierAt carrierLocation: Int, gridRect: NSRect) -> (table: MarkdownTableEditor.TableBlock, layout: MarkdownTableGridLayout)? {
+    struct ResolvedTableGrid {
+        let table: MarkdownTableEditor.TableBlock
+        let layout: MarkdownTableGridLayout
+        let alignments: [MarkdownColumnAlignment]
+    }
+
+    func tableGrid(forCarrierAt carrierLocation: Int, gridRect: NSRect) -> ResolvedTableGrid? {
         guard gridRect.width > 0, let layout = tableGridLayout(at: carrierLocation),
               let table = MarkdownTableEditor.parseTableBlock(text: string, cursorLocation: carrierLocation, allowHeaderless: true),
               table.blockRange.location == carrierLocation else { return nil }
-        return (table, layout)
+        let alignments = table.cells.count > 1
+            ? MarkdownParser().parseColumnAlignments("|" + table.cells[1].joined(separator: "|") + "|")
+            : []
+        return ResolvedTableGrid(table: table, layout: layout, alignments: alignments)
     }
 
     /// Opens the in-place editor on a specific display cell, building its context
@@ -149,7 +146,17 @@ extension MarkdownTextView {
     /// header immediately (a frozen grid would otherwise hide the inserted
     /// scaffold text under the rendered image). `selectAll` selects the cell's
     /// existing text on open, so typing replaces a placeholder in one keystroke.
-    func openTableCellEditor(carrierLocation: Int, displayRow: Int, displayColumn: Int, selectAll: Bool = false) {
+    @discardableResult
+    func openTableCellEditor(carrierLocation: Int, displayRow: Int, displayColumn: Int, selectAll: Bool = false) -> Bool {
+        guard let window else { return false }
+        // Assistive clients may press the original virtual control again while
+        // its native editor is open. Keep the live draft, selection and IME.
+        if let field = activeTableCellField, let cell = field.editContext,
+           cell.carrierLocation == carrierLocation, cell.displayRow == displayRow, cell.column == displayColumn {
+            if field.currentEditor() == nil, !window.makeFirstResponder(field) { return false }
+            if selectAll { field.currentEditor()?.selectAll(nil) }
+            return true
+        }
         if let layoutManager, let textContainer {
             layoutManager.ensureLayout(for: textContainer)
         }
@@ -157,8 +164,9 @@ extension MarkdownTextView {
             carrierLocation: carrierLocation,
             displayRow: displayRow,
             displayColumn: displayColumn
-        ) else { return }
+        ) else { return false }
         beginTableCellEditing(context, selectAll: selectAll)
+        return true
     }
 
     /// Opens an in-place editor over `context`'s cell. `focusPoint` (a click, in

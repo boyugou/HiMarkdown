@@ -93,7 +93,45 @@ final class MarkdownTextViewBlockAccessibilityElementsTests: XCTestCase {
         let opened = expectation(description: "cell editor opens")
         DispatchQueue.main.async { opened.fulfill() }
         wait(for: [opened], timeout: 2)
-        XCTAssertNotNil(textView.activeTableCellField, "pressing the cell element opened the in-place editor")
+        let field = try XCTUnwrap(textView.activeTableCellField)
+        let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        input.insertText("draft", replacementRange: NSRange(location: 0, length: 1))
+        let children = try XCTUnwrap(textView.accessibilityChildren())
+        XCTAssertEqual(children.filter { ($0 as AnyObject) === field }.count, 1)
+        XCTAssertEqual(field.accessibilityValue() as? String, "draft")
+        input.setSelectedRange(NSRange(location: 1, length: 2))
+        XCTAssertTrue(cell.accessibilityPerformPress())
+        XCTAssertTrue(textView.activeTableCellField === field)
+        XCTAssertEqual(input.selectedRange(), NSRange(location: 1, length: 2))
+        XCTAssertEqual(cellElements(container).count, 3, "Only inactive cells need virtual controls")
+        XCTAssertFalse(cellElements(container).contains { $0.accessibilityValue() as? String == "A" })
+
+    }
+
+    func testOldCellActionCannotEditANewTabWithIdenticalText() throws {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        let source = "| A | B |\n| - | - |\n| 1 | 2 |\n\naway\n"
+        container.updateText(source)
+        container.textView.setSelectedRange(NSRange(location: source.utf16.count, length: 0))
+        container.applyMarkdownRendering(preservingSelection: true)
+        container.installDocumentSession(UUID())
+        let old = try XCTUnwrap(cellElements(container).first)
+        container.installDocumentSession(UUID())
+        XCTAssertFalse(old.accessibilityPerformPress())
+        XCTAssertTrue(try XCTUnwrap(cellElements(container).first).accessibilityPerformPress())
+        container.textView.cancelPendingTableCellOpen()
+    }
+
+    func testEnumeratingALargeTablePreservesReadingOrderAndCellFrames() throws {
+        let rows = (1...45).map { row in (1...6).map { "R\(row)C\($0)" }.joined(separator: "|") }
+        let source = (["a|b|c|d|e|f", "-|-|-|-|-|-"] + rows + ["", "away"]).joined(separator: "\n")
+        let container = renderedContainer(source)
+        let cells = cellElements(container)
+        XCTAssertEqual(cells.count, 276)
+        XCTAssertEqual(cells.last?.accessibilityValue() as? String, "R45C6")
+        let last = try XCTUnwrap(container.textView.makeTableCellContext(carrierLocation: 0, displayRow: 45, displayColumn: 5))
+        XCTAssertEqual(cells.last?.accessibilityFrameInParentSpace(), last.cellFrame)
     }
 
     // MARK: - Math / diagram blocks

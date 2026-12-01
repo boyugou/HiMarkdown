@@ -74,10 +74,20 @@ extension MarkdownTextView {
         // Reconstruct the grid geometry the same way click hit-testing does. Cells
         // are addressed by display row/column; the header band is display row 0 and
         // the separator source row is dropped, matching the drawn grid.
-        guard let firstCell = makeTableCellContext(carrierLocation: carrierLocation, displayRow: 0, displayColumn: 0) else { return }
-        for row in 0..<firstCell.displayRowCount {
-            for column in 0..<firstCell.columnCount {
-                guard let context = makeTableCellContext(carrierLocation: carrierLocation, displayRow: row, displayColumn: column) else { continue }
+        guard let entry = blockImageGlyphDrawRect(forCarrierAt: carrierLocation),
+              let grid = tableGrid(forCarrierAt: carrierLocation, gridRect: entry.rect),
+              let container = markdownContainer else { return }
+        let field = activeTableCellField
+        let version = container.textVersion
+        let session = container.installedDocumentSessionID
+        for row in 0..<grid.layout.rowCount {
+            for column in 0..<grid.layout.columnCount {
+                if let field, let editing = field.editContext, editing.carrierLocation == carrierLocation,
+                   editing.displayRow == row, editing.column == column {
+                    if !children.contains(where: { ($0 as AnyObject) === field }) { children.append(field) }
+                    continue
+                }
+                guard let context = tableCellContext(entry: entry, resolved: grid, displayRow: row, displayColumn: column) else { continue }
                 let element = MarkdownPressableAccessibilityElement()
                 element.setAccessibilityParent(self)
                 element.setAccessibilityRole(.textField)
@@ -85,9 +95,9 @@ extension MarkdownTextView {
                 element.setAccessibilityValue(context.initialText)
                 element.setAccessibilityFrameInParentSpace(context.cellFrame)
                 element.performPress = { [weak self] in
-                    guard let self else { return false }
-                    self.openTableCellEditor(carrierLocation: carrierLocation, displayRow: row, displayColumn: column)
-                    return true
+                    guard let self, let current = self.markdownContainer,
+                          current.textVersion == version, current.installedDocumentSessionID == session else { return false }
+                    return self.openTableCellEditor(carrierLocation: carrierLocation, displayRow: row, displayColumn: column)
                 }
                 children.append(element)
             }

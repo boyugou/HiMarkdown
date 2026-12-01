@@ -12,14 +12,16 @@ import MarkdownCore
 public struct MarkdownTableGridLayout {
     public let columnWidths: [CGFloat]
     public let rowHeights: [CGFloat]
+    private let columnEnds: [CGFloat]
+    private let rowEnds: [CGFloat]
     public let border: CGFloat
     public let cellPadX: CGFloat
     public let cellPadY: CGFloat
 
     public var columnCount: Int { columnWidths.count }
     public var rowCount: Int { rowHeights.count }
-    public var totalWidth: CGFloat { columnWidths.reduce(0, +) + border }
-    public var totalHeight: CGFloat { rowHeights.reduce(0, +) + border }
+    public var totalWidth: CGFloat { (columnEnds.last ?? 0) + border }
+    public var totalHeight: CGFloat { (rowEnds.last ?? 0) + border }
 
     public static let defaultCellPadX: CGFloat = 11
     public static let defaultCellPadY: CGFloat = 8
@@ -86,6 +88,8 @@ public struct MarkdownTableGridLayout {
         let layout = MarkdownTableGridLayout(
             columnWidths: columnWidths,
             rowHeights: rowHeights,
+            columnEnds: cumulativeEnds(of: columnWidths),
+            rowEnds: cumulativeEnds(of: rowHeights),
             border: border,
             cellPadX: cellPadX,
             cellPadY: cellPadY
@@ -163,48 +167,41 @@ public struct MarkdownTableGridLayout {
         return mutable
     }
 
+    private static func cumulativeEnds(of sizes: [CGFloat]) -> [CGFloat] {
+        var end: CGFloat = 0
+        return sizes.map { size in
+            end += size
+            return end
+        }
+    }
+
     /// Rect of the display cell at (`row`, `column`) in native image coords, or
     /// nil if out of range. Matches the image draw loop, which starts each axis
     /// at `border / 2`.
     public func cellRect(row: Int, column: Int) -> CGRect? {
         guard row >= 0, row < rowCount, column >= 0, column < columnCount else { return nil }
-        let x = border / 2 + columnWidths[0..<column].reduce(0, +)
-        let y = border / 2 + rowHeights[0..<row].reduce(0, +)
+        let x = border / 2 + (column == 0 ? 0 : columnEnds[column - 1])
+        let y = border / 2 + (row == 0 ? 0 : rowEnds[row - 1])
         return CGRect(x: x, y: y, width: columnWidths[column], height: rowHeights[row])
     }
 
     /// The display (row, column) containing `point` (native image coords), or
     /// nil when the point is outside the grid.
     public func cell(at point: CGPoint) -> (row: Int, column: Int)? {
-        guard point.x >= 0, point.y >= 0 else { return nil }
+        guard point.x >= 0, point.x < totalWidth, point.y >= 0, point.y < totalHeight else { return nil }
+        return (band(at: point.y, ends: rowEnds), band(at: point.x, ends: columnEnds))
+    }
 
-        var row = -1
-        var y = border / 2
-        for r in 0..<rowCount {
-            let next = y + rowHeights[r]
-            if point.y >= y, point.y < next { row = r; break }
-            y = next
+    /// Shared dividers belong to the cell below or to the right. Both outer
+    /// half-borders belong to their nearest cell.
+    private func band(at position: CGFloat, ends: [CGFloat]) -> Int {
+        let offset = position - border / 2
+        var low = 0
+        var high = ends.count
+        while low < high {
+            let middle = low + (high - low) / 2
+            if offset < ends[middle] { high = middle } else { low = middle + 1 }
         }
-
-        var column = -1
-        var x = border / 2
-        for c in 0..<columnCount {
-            let next = x + columnWidths[c]
-            if point.x >= x, point.x < next { column = c; break }
-            x = next
-        }
-
-        // A point inside the outer half-border (the bands start at
-        // border/2) belongs to the adjacent edge cell, not to no cell: the
-        // sub-point dead zone fell through to the carrier-caret click path.
-        // Points beyond the grid's bounds still resolve to nil.
-        if row < 0, point.y < totalHeight {
-            if point.y < border { row = 0 } else if point.y >= y { row = rowCount - 1 }
-        }
-        if column < 0, point.x < totalWidth {
-            if point.x < border { column = 0 } else if point.x >= x { column = columnCount - 1 }
-        }
-        guard row >= 0, column >= 0 else { return nil }
-        return (row, column)
+        return min(low, ends.count - 1)
     }
 }

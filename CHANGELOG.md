@@ -6,6 +6,11 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- On Mac, assistive tools can read the current table cell draft. Reopening
+  its control keeps the selection, and a control from a previous tab cannot
+  open a cell in the new document. Larger tables expose their cells with a
+  single table parse per accessibility query.
+
 ## [0.1.6] - 2026-12-01
 
 - Keep the insertion point visible while typing empty headings, quotes, code
