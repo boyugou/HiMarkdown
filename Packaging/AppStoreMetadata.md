@@ -8,33 +8,32 @@ Hi Markdown
 
 ## Subtitle
 
-Native Markdown editor
+Write and edit Markdown
 
 ## Promotional Text
 
-Write and edit plain Markdown files in a focused, native macOS Markdown editor built for fast reading, direct editing, and careful file handling.
+Edit Markdown as it renders. Click to edit table cells, jump to a heading, or
+switch to source whenever you want to see the syntax.
 
 ## Description
 
-Hi Markdown is a native macOS Markdown editor for writers, developers, and researchers who want a clean writing surface without giving up control of their files.
+Hi Markdown is a native Markdown editor for Mac. Open a .md file and edit its
+rendered headings, lists, and tables directly. Switch to source view at any time
+to work with the underlying Markdown.
 
-The app is designed around plain Markdown files, user-selected file access, and a responsive editor built on Apple-native technologies. It focuses on the core loop that matters most: open a Markdown file, read it comfortably, edit it directly, and save it safely.
+- Write in a rendered editor or a syntax-highlighted source view with line numbers.
+- Click a table cell to edit it in place. Use Tab to move through the grid.
+- Navigate long documents with an outline, search, and a clickable table of contents.
+- Render math and Mermaid diagrams on your Mac.
+- Work with existing Markdown files and folders. Keep your files in Markdown and
+  export to PDF, HTML, or Word when you need another format.
 
-Planned submission copy should be reviewed against the exact shipped build before release. Do not claim iCloud sync, collaboration, AI features, or mobile support until those features are implemented, tested, and included in the submitted binary.
-
-Key points for the first public release:
-
-- Native Mac app experience.
-- Direct editing of plain Markdown files.
-- Sandboxed access to user-selected files.
-- No account requirement.
-- No tracking.
-- No third-party analytics.
-- Document safety checks for unsaved changes, recovery drafts, and coordinated saves.
+Hi Markdown needs no account and includes no advertising or analytics. The editor
+runs locally. Opening links or loading linked images can contact their hosts.
 
 ## Keywords
 
-markdown, editor, writing, notes, plain text, developer, documents, mac, native, text
+markdown,md,editor,writing,notes,plain text,wysiwyg,tables,mermaid,latex,outline
 
 ## Category
 
@@ -54,21 +53,17 @@ Diagnostics are local only. Hi Markdown uses Apple unified logging for coarse li
 
 Hi Markdown is a sandboxed macOS Markdown editor.
 
-The submitted build should include:
+Reviewers can use the editor as soon as it launches. To exercise the native Mac
+workflow, open a Markdown file or paste the [Tidepool Notebook sample](../Samples/tidepool-notebook.md)
+into a new document. Change a cell in the rendered table, use Tab to move to the
+next cell, and switch to Source Code Mode with the toolbar. Save to a folder
+you choose, then reopen the file. The Help menu links to the privacy policy.
+The embedded Quick Look extensions preview Markdown files in Finder.
 
-- `Contents/Info.plist` with Markdown document type declarations.
-- `Contents/Resources/HiMarkdown.entitlements` with app sandbox, user-selected read-write access, and app-scoped bookmarks.
-- `Contents/Resources/PrivacyInfo.xcprivacy` declaring no tracking and no collected data.
-
-Reviewer workflow:
-
-1. Launch Hi Markdown.
-2. Open or create a `.md` file from a user-selected location.
-3. Edit Markdown content in the main editor.
-4. Save the file.
-5. Quit and reopen the app to confirm the document opens through the granted file access path.
-
-Reviewers can use the editor without signing in.
+Attach a short recording made using the native Mac candidate to the version’s
+**App Review Information** section. Use sample documents and capture the app
+window to keep private desktop and document content out of the recording. Check
+that App Store Connect has finished processing the attachment before submitting.
 
 ## Support URL
 
@@ -84,13 +79,9 @@ https://boyugou.github.io/HiMarkdown/privacy.html
 
 ## Screenshot Plan
 
-Required screenshot set before submission:
-
-- Main editor with a realistic Markdown document.
-- Inline editing and rendered Markdown styling in the same document.
-- Open document workflow for a user-selected Markdown file.
-- Unsaved changes or recovery-safe document state.
-- Settings window showing focused, native macOS controls.
+Capture the rendered editor, source mode, and a different document showing
+navigation, math, or a diagram. Use a consistent 16:10 size from [Apple’s Mac
+screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/).
 
 Capture requirements:
 
