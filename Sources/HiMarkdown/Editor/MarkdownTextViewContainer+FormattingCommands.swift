@@ -180,6 +180,10 @@ extension MarkdownTextViewContainer {
     }
 
     @objc func applyUnderlineStyle() {
+        if isCommandTargetWindow, let field = textView.activeTableCellField {
+            field.applyInlineEdit(MarkdownUnderlineEditor.edit)
+            return
+        }
         guard isActiveEditor, let selectedRange = singleSelectedRange() else { return }
 
         // Inside math, underline is `\underline{…}` (core LaTeX) rather than the
@@ -205,7 +209,8 @@ extension MarkdownTextViewContainer {
         // responder, so the document-level commands below would silently no-op
         // (their `isActiveEditor` guard requires the text view). Route the format
         // to the field instead, so ⌘B/⌘I/code/etc. work inside a cell.
-        if isCommandTargetWindow, let field = textView.activeTableCellField, field.wrapSelectionInStyle(style) {
+        if isCommandTargetWindow, let field = textView.activeTableCellField {
+            field.applyInlineEdit { MarkdownInlineEditor.edit(text: $0, selectedRange: $1, style: style) }
             return
         }
 

@@ -204,6 +204,29 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         XCTAssertTrue(host.container.textView.activeTableCellField === field)
     }
 
+    func testInlineFormattingTargetsTheCellDraftAndAcceptsComposition() throws {
+        let source = "| Name | Value |\n| --- | --- |\n| Alpha | 1 |\n\nAfter."
+        let host = try editor(source: source)
+        let field = try openField(in: host, row: 1)
+        let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        input.setSelectedRange(NSRange(location: 0, length: 5))
+        host.container.applyUnderlineStyle()
+        XCTAssertEqual(input.string, "<u>Alpha</u>")
+        host.container.applyUnderlineStyle()
+        XCTAssertEqual(input.string, "Alpha")
+        input.setMarkedText("中文", selectedRange: NSRange(location: 2, length: 0),
+                            replacementRange: NSRange(location: 0, length: 5))
+        XCTAssertTrue(input.hasMarkedText())
+        host.container.applyStrongStyle()
+        XCTAssertFalse(input.hasMarkedText())
+        XCTAssertEqual(input.string, "中文****")
+        input.insertText("好", replacementRange: NSRange(location: NSNotFound, length: 0))
+        XCTAssertEqual(input.string, "中文**好**")
+        XCTAssertEqual(host.container.textView.string, source)
+        input.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        XCTAssertEqual(host.container.textView.string, source.replacingOccurrences(of: "Alpha", with: "中文**好**"))
+    }
+
     func testNavigationAndCommitKeysLeaveInputMethodCompositionToTheSystem() throws {
         let source = "| Name | Value |\n| --- | --- |\n| Alpha | 1 |\n\nAfter."
         let host = try editor(source: source)

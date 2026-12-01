@@ -523,27 +523,17 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
         if clickCount >= 3 { editor.selectParagraph(nil) }
     }
 
-    /// Wraps the field editor's current selection in the inline style's
-    /// delimiters (`**`, `*`, `` ` ``, …), so ⌘B/⌘I/etc. format a cell while it
-    /// is being edited. The container's inline-format commands no-op while a cell
-    /// field owns first responder (their `isActiveEditor` guard requires the text
-    /// view), so the field handles them itself, reusing the same edit core the
-    /// document uses. Returns false when there is no field editor or the edit
-    /// does not apply, so the caller can fall back to the document path.
-    func wrapSelectionInStyle(_ style: MarkdownInlineStyle) -> Bool {
-        guard let editor = currentEditor() as? NSTextView,
-              let edit = MarkdownInlineEditor.edit(
-                text: editor.string,
-                selectedRange: editor.selectedRange(),
-                style: style
-              ),
-              editor.shouldChangeText(in: edit.replacementRange, replacementString: edit.replacementString) else {
-            return false
-        }
+    /// Format the live field, keeping its draft private until the cell is saved.
+    /// An explicit format action accepts visible IME text before editing its range,
+    /// just as a document-level structured edit does.
+    func applyInlineEdit(_ makeEdit: (String, NSRange) -> MarkdownInlineEdit?) {
+        guard let editor = currentEditor() as? NSTextView else { return }
+        if editor.hasMarkedText() { editor.unmarkText() }
+        guard let edit = makeEdit(editor.string, editor.selectedRange()),
+              editor.shouldChangeText(in: edit.replacementRange, replacementString: edit.replacementString) else { return }
         editor.replaceCharacters(in: edit.replacementRange, with: edit.replacementString)
         editor.didChangeText()
         editor.setSelectedRange(edit.selectedRangeAfterEdit)
-        return true
     }
 
     func commitEdit() {
