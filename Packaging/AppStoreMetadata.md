@@ -17,7 +17,7 @@ switch to source whenever you want to see the syntax.
 
 ## Description
 
-Hi Markdown is a native Markdown editor for Mac. Open a .md file and edit its
+Hi Markdown is a native macOS Markdown editor. Open a .md file and edit its
 rendered headings, lists, and tables directly. Switch to source view at any time
 to work with the underlying Markdown.
 
