@@ -190,7 +190,7 @@ extension MarkdownTextViewContainer {
     }
 
     func applyPairedDelimiterTypingEdit(delimiter: String, replacementRange: NSRange) -> Bool {
-        guard EditorPreferences.autoPairDelimiters() else {
+        guard MarkdownPairedDelimiterTyping.handles(delimiter), EditorPreferences.autoPairDelimiters() else {
             return false
         }
         let sourceLength = (textView.string as NSString).length

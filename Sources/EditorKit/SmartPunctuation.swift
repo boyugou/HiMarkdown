@@ -31,14 +31,7 @@ public enum SmartPunctuation {
         guard character == "\"" || character == "'" || character == "-",
               caret >= 0, caret <= source.length else { return nil }
         let start = caret > 0 ? source.rangeOfComposedCharacterSequence(at: max(0, caret - 2)).location : 0
-        let preceding = source.substring(with: NSRange(location: start, length: caret - start))
-        return substitution(forTyped: character, precedingText: preceding, preferEmDashes: preferEmDashes)
-    }
-
-    /// - Parameter preferEmDashes: when true, `--` converts straight to an em
-    ///   dash (`—`) instead of an en dash, skipping the intermediate en-dash
-    ///   step. A third hyphen then has nothing to upgrade and is left alone.
-    public static func substitution(forTyped character: String, precedingText: String, preferEmDashes: Bool = false) -> Substitution? {
+        let precedingText = source.substring(with: NSRange(location: start, length: caret - start))
         switch character {
         case "\"":
             return Substitution(replacement: opensQuote(after: precedingText) ? "\u{201C}" : "\u{201D}", replaceLengthBeforeCaret: 0)
@@ -59,18 +52,37 @@ public enum SmartPunctuation {
             // third hyphen (`---` thematic break) and never at line start
             // (list/setext markers).
             if precedingText.hasSuffix("-"), !precedingText.hasSuffix("--") {
-                let beforeHyphen = precedingText.dropLast()
-                // Suppress at a line start (list/setext markers) for any line
-                // ending: Swift folds CRLF into one grapheme, so `last != "\n"`
-                // missed `\r\n`-terminated lines — isNewline covers LF/CR/CRLF.
-                if let last = beforeHyphen.last, !last.isNewline {
-                    return Substitution(replacement: preferEmDashes ? "\u{2014}" : "\u{2013}", replaceLengthBeforeCaret: 1)
-                }
+                guard !isMarkdownMarkerLine(before: caret - 1, in: source) else { return nil }
+                return Substitution(replacement: preferEmDashes ? "\u{2014}" : "\u{2013}", replaceLengthBeforeCaret: 1)
             }
             return nil
         default:
             return nil
         }
+    }
+
+    public static func substitution(forTyped character: String, precedingText: String, preferEmDashes: Bool = false) -> Substitution? {
+        let source = precedingText as NSString
+        return substitution(forTyped: character, in: source, at: source.length, preferEmDashes: preferEmDashes)
+    }
+
+    /// While a line can still be a table separator or a (possibly quoted)
+    /// thematic break, a second hyphen is Markdown syntax. Prose almost
+    /// always ends this scan at the first non-space character.
+    private static func isMarkdownMarkerLine(before offset: Int, in source: NSString) -> Bool {
+        var index = offset
+        while index > 0 {
+            index -= 1
+            switch source.character(at: index) {
+            case 0x20, 0x09, 0x3E, 0x7C, 0x3A, 0x2D: // space, tab, >, |, :, -
+                continue
+            case 0x0A, 0x0D, 0x85, 0x2028, 0x2029:
+                return true
+            default:
+                return false
+            }
+        }
+        return true
     }
 
     private static func opensQuote(after precedingText: String) -> Bool {

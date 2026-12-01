@@ -131,6 +131,7 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
         guard installedDocumentSessionID != sessionID else { return }
         // A different tab can have byte-identical text and bypass replaceFullText.
         textView.dismissTableCellEditor(commit: false)
+        commitInputMethodComposition()
         installedDocumentSessionID = sessionID
         textView.undoManager?.removeAllActions()
     }
@@ -164,10 +165,7 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
         // binding. Likewise an IME composition's marked range would point
         // into the new document; abort it before the storage swap.
         textView.dismissTableCellEditor(commit: false)
-        if textView.hasMarkedText() {
-            textView.inputContext?.discardMarkedText()
-            textView.unmarkText()
-        }
+        commitInputMethodComposition()
         isApplyingExternalUpdate = true
         defer { isApplyingExternalUpdate = false }
         clearRenderInvalidationState()

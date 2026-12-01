@@ -32,6 +32,23 @@ final class MarkdownAutoPairQuotePrecedenceTests: XCTestCase {
     private let leftDouble = "\u{201C}"
     private let rightDouble = "\u{201D}"
 
+    func testSmartDashesPreserveMarkdownSeparatorsAsTheyAreTyped() {
+        UserDefaults.standard.set(true, forKey: smartKey)
+        for line in ["| :--- | ---: |", "  ---", "> ---", "Answer -- yes"] {
+            let host = makeMarkdownTextViewFocusedEditor()
+            let view = host.container.textView
+            for character in line {
+                view.insertText(String(character), replacementRange: view.selectedRange())
+                host.container.applyMarkdownRendering(preservingSelection: true)
+            }
+            if line.hasPrefix("Answer") {
+                XCTAssertTrue(["Answer – yes", "Answer — yes"].contains(view.string))
+            } else {
+                XCTAssertEqual(view.string, line)
+            }
+        }
+    }
+
     func testSmartPunctuationOnTypesCurlyQuoteInProseNotStraightPair() {
         UserDefaults.standard.set(true, forKey: smartKey)
         let editor = makeMarkdownTextViewFocusedEditor()

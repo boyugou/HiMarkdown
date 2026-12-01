@@ -12,6 +12,12 @@ public enum MarkdownPairedDelimiterTyping {
         "(": ")"
     ]
 
+    /// Check the typed key before fetching the document or converting its selection.
+    private static let typedDelimiters = Set(delimiters.keys).union(delimiters.values)
+    public static func handles(_ key: String) -> Bool {
+        key.utf8.count == 1 && typedDelimiters.contains(key)
+    }
+
     /// Wraps `selectedText` in an emphasis delimiter, hoisting leading/trailing
     /// spaces and tabs outside the pair so the delimiters stay flanking. Returns
     /// nil when there is no edge whitespace (the plain wrap is already correct) or
@@ -105,10 +111,6 @@ public enum MarkdownPairedDelimiterTyping {
             )
         }
 
-        guard shouldPairTypedDelimiter(delimiter, in: text, selectedRange: selectedRange) else {
-            return nil
-        }
-
         // Skip past an identical next character only for SYMMETRIC delimiters
         // (closing == opening, e.g. `*`, `` ` ``, `"`): typing the second copy of
         // something already present should glide over it. An asymmetric opener
@@ -128,6 +130,14 @@ public enum MarkdownPairedDelimiterTyping {
             )
         }
 
+        if delimiter == "_" || delimiter == "'" {
+            // Word boundaries govern opening a pair. An existing closing marker
+            // can still be typed over immediately after its contents.
+            let caret = range.lowerBound
+            let before = caret == text.startIndex ? nil : text[text.index(before: caret)]
+            let after = caret == text.endIndex ? nil : text[caret]
+            if isWordCharacter(before) || isWordCharacter(after) { return nil }
+        }
         if delimiter == "`", hasUnclosedLeadingCodeRun(in: text[..<range.lowerBound]) {
             return nil
         }
@@ -225,42 +235,12 @@ public enum MarkdownPairedDelimiterTyping {
         return NSRange(location: lineRange.location, length: length)
     }
 
-    private static func shouldPairTypedDelimiter(
-        _ delimiter: String,
-        in text: String,
-        selectedRange: NSRange
-    ) -> Bool {
-        guard delimiter == "_" || delimiter == "'" else {
-            return true
-        }
-
-        // `_` and `'` double as word characters (snake_case, don't, Bob's), so a
-        // pair opens only when neither neighbor belongs to a word.
-        return !isWordLikeCharacter(before: selectedRange.location, in: text) &&
-            !isWordLikeCharacter(at: selectedRange.location, in: text)
-    }
-
     private static func closingDelimiterToSkip(for delimiter: String) -> String? {
         delimiters.first { $0.value == delimiter && $0.key != delimiter }?.value
     }
 
-    private static func isWordLikeCharacter(before location: Int, in text: String) -> Bool {
-        guard location > 0 else {
-            return false
-        }
-
-        return isWordLikeCharacter(at: location - 1, in: text)
-    }
-
-    private static func isWordLikeCharacter(at location: Int, in text: String) -> Bool {
-        let source = text as NSString
-        guard location >= 0, location < source.length else {
-            return false
-        }
-
-        let unit = source.character(at: location)
-        if unit == 95 { return true }
-        guard let scalar = Unicode.Scalar(unit) else { return false }
-        return CharacterSet.alphanumerics.contains(scalar)
+    private static func isWordCharacter(_ character: Character?) -> Bool {
+        guard let character else { return false }
+        return character == "_" || character.isLetter || character.isNumber
     }
 }

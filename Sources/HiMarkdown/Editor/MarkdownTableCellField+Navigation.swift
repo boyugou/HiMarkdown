@@ -27,3 +27,19 @@ extension MarkdownTableCellField {
         return line.location > 0
     }
 }
+
+extension MarkdownTextView {
+    /// A keyboard dismissal returns focus to the document. A mouse dismissal
+    /// leaves focus to the clicked control. Preserve the viewport through the
+    /// responder change because the document selection can be offscreen.
+    func finishTableCellKeyboardEditing(commit: Bool) {
+        let scrollView = enclosingScrollView
+        let origin = scrollView?.contentView.bounds.origin
+        dismissTableCellEditor(commit: commit)
+        window?.makeFirstResponder(self)
+        if let scrollView, let origin, scrollView.contentView.bounds.origin != origin {
+            scrollView.contentView.scroll(to: origin)
+            scrollView.reflectScrolledClipView(scrollView.contentView)
+        }
+    }
+}

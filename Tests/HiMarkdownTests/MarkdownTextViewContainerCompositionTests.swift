@@ -21,6 +21,55 @@ final class MarkdownTextViewContainerCompositionTests: XCTestCase {
     }
 
     @MainActor
+    func testHeadingCandidateReplacementSurvivesRenderingUndoAndRedo() throws {
+        let host = makeMarkdownTextViewFocusedEditor()
+        let container = host.container
+        let view = container.textView
+        container.updateText("# ")
+        let insertion = NSRange(location: 2, length: 0)
+        view.setSelectedRange(insertion)
+        for candidate in ["n", "ni", "你好"] {
+            view.setMarkedText(candidate, selectedRange: NSRange(location: candidate.utf16.count, length: 0),
+                               replacementRange: NSRange(location: NSNotFound, length: 0))
+            container.applyMarkdownRendering(preservingSelection: true)
+            XCTAssertTrue(view.hasMarkedText())
+            XCTAssertEqual(view.string, "# " + candidate)
+            XCTAssertEqual(view.markedRange(), NSRange(location: 2, length: candidate.utf16.count))
+        }
+        view.insertText("你好", replacementRange: NSRange(location: NSNotFound, length: 0))
+        container.applyMarkdownRendering(preservingSelection: true)
+        XCTAssertFalse(view.hasMarkedText())
+        XCTAssertEqual(view.string, "# 你好")
+        XCTAssertEqual(view.selectedRange(), NSRange(location: 4, length: 0))
+        let undo = try XCTUnwrap(view.undoManager)
+        undo.undo()
+        container.applyMarkdownRendering(preservingSelection: true)
+        XCTAssertEqual(view.string, "# ")
+        undo.redo()
+        container.applyMarkdownRendering(preservingSelection: true)
+        XCTAssertEqual(view.string, "# 你好")
+        XCTAssertFalse(view.hasMarkedText())
+    }
+
+    @MainActor
+    func testSameTextDocumentSwitchEndsTheOutgoingComposition() {
+        let host = makeMarkdownTextViewFocusedEditor()
+        let container = host.container
+        let session = UUID()
+        container.installDocumentSession(session)
+        let view = container.textView
+        view.setMarkedText("ni", selectedRange: NSRange(location: 2, length: 0),
+                           replacementRange: NSRange(location: 0, length: 0))
+        container.installDocumentSession(session)
+        XCTAssertTrue(view.hasMarkedText())
+        container.installDocumentSession(UUID())
+        container.updateTextDeferringRender("ni")
+        XCTAssertFalse(view.hasMarkedText())
+        view.insertText("好", replacementRange: NSRange(location: NSNotFound, length: 0))
+        XCTAssertEqual(view.string, "ni好")
+    }
+
+    @MainActor
     func testStructuredEditAcceptsAnOpenCompositionFirst() {
         let container = containerComposing(in: "- [ ] task\n", at: 10)
         XCTAssertTrue(container.textView.hasMarkedText())

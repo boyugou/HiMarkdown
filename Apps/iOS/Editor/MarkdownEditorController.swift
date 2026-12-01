@@ -598,11 +598,9 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
 
         // Paired delimiters: insert a matching pair at the caret, wrap the
         // selection, or glide over an auto-inserted closer (`)`/`]`/`*`…).
-        // Every single character routes through the calculator, like macOS —
-        // a fixed opener set missed the closing-skip and `()` became `())`.
         // Auto-pairing the emphasis characters inside math is suppressed
         // (LaTeX never uses `**`; the closer was an unwanted extra char).
-        if text.count == 1,
+        if MarkdownPairedDelimiterTyping.handles(text),
            !("*_".contains(text) && typingRegion(at: range.location) == .math),
            let edit = MarkdownInlineEditor.pairedDelimiterTypingEdit(text: source, selectedRange: range, delimiter: text) {
             apply(replacementRange: edit.replacementRange,

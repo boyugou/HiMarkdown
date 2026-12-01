@@ -239,23 +239,22 @@ extension MarkdownTextView {
     /// Shift-Tab backward), or appends/closes at the grid edge. The current cell
     /// is committed only when its text actually changed; an unchanged cell skips
     /// the commit (and its synchronous grid re-render) so pure traversal doesn't
-    /// flicker. The next cell's field opens on the next tick so the grid geometry
-    /// settles after a committing edit.
-    func navigateTableCellEditor(_ navigation: TableCellNavigation, appendsRowPastEnd: Bool = true, caretAtStart: Bool = false) {
+    /// flicker. Finish keyboard focus transfer before the next key arrives.
+    func navigateTableCellEditor(_ navigation: TableCellNavigation, isArrowKey: Bool = false, caretAtStart: Bool = false) {
         guard let field = activeTableCellField, let context = field.editContext else { return }
         let edited = !field.editingText.isLiterallyEqual(to: context.initialText)
         let next = context.adjacentCell(navigation)
-        // Commit on an actual edit, and always at the edge (appending a row, or
-        // closing, needs the cell saved first).
-        dismissTableCellEditor(commit: edited || next == nil)
+        if isArrowKey, next == nil { return }
         guard let next else {
-            // Tab past the table's last cell appends a new row and edits its
-            // first cell, so a grid grows by Tab the way raw source grows via
-            // ⌘-Return. (Shift-Tab before the first cell just closes.) Arrow-key
-            // traversal does not append — it stops at the grid's edge.
-            if navigation == .forward, appendsRowPastEnd { appendTableRowAndEdit(context: context) }
+            if navigation == .forward {
+                dismissTableCellEditor(commit: edited)
+                appendTableRowAndEdit(context: context)
+            } else {
+                finishTableCellKeyboardEditing(commit: edited)
+            }
             return
         }
+        dismissTableCellEditor(commit: edited)
         moveCellEditor(toDisplayRow: next.displayRow, displayColumn: next.displayColumn, carrierLocation: context.carrierLocation, caretAtStart: caretAtStart)
     }
 
@@ -271,16 +270,12 @@ extension MarkdownTextView {
     }
 
     /// Opens the cell editor on a target display cell after the active one was
-    /// dismissed, deferred so a committing edit's grid re-render settles first.
+    /// dismissed. Cell commits and row insertion have already rendered the grid.
+    /// Keyboard navigation can take focus immediately, unlike a mouse-down handoff.
     private func moveCellEditor(toDisplayRow displayRow: Int, displayColumn: Int, carrierLocation: Int, caretAtStart: Bool) {
-        scheduleTableCellOpen { host in
-            guard let nextContext = host.makeTableCellContext(
-                      carrierLocation: carrierLocation,
-                      displayRow: displayRow,
-                      displayColumn: displayColumn
-                  ) else { return }
-            host.beginTableCellEditing(nextContext, caretAtStart: caretAtStart)
-        }
+        guard window != nil,
+              let context = makeTableCellContext(carrierLocation: carrierLocation, displayRow: displayRow, displayColumn: displayColumn) else { return }
+        installTableCellEditor(context, focusPoint: nil, clickCount: 1, selectAll: false, caretAtStart: caretAtStart)
     }
 
     /// Appends an empty row below the table's last row and opens its first cell
@@ -552,7 +547,7 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
         switch commandSelector {
         case #selector(NSResponder.insertNewline(_:)):
             // Return commits and closes (predictable "done"); Tab moves on.
-            host?.dismissTableCellEditor(commit: true)
+            host?.finishTableCellKeyboardEditing(commit: true)
             return true
         case #selector(NSResponder.insertLineBreak(_:)), #selector(NSResponder.insertNewlineIgnoringFieldEditor(_:)):
             textView.insertText("\n", replacementRange: textView.selectedRange())
@@ -575,17 +570,16 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
             // At the cell's start, Left moves to the previous cell; otherwise let
             // the field editor move the caret within the cell text.
             guard let editor = currentEditor(), editor.selectedRange == NSRange(location: 0, length: 0) else { return false }
-            host?.navigateTableCellEditor(.backward)
+            host?.navigateTableCellEditor(.backward, isArrowKey: true)
             return true
         case #selector(NSResponder.moveRight(_:)):
             // At the cell's end, Right moves to the next cell; otherwise move the
             // caret within the cell text.
             guard textView.selectedRange() == NSRange(location: textView.string.utf16.count, length: 0) else { return false }
-            host?.navigateTableCellEditor(.forward, appendsRowPastEnd: false, caretAtStart: true)
+            host?.navigateTableCellEditor(.forward, isArrowKey: true, caretAtStart: true)
             return true
         case #selector(NSResponder.cancelOperation(_:)):
-            didCommit = true // suppress commit on cancel
-            host?.dismissTableCellEditor(commit: false)
+            host?.finishTableCellKeyboardEditing(commit: false)
             return true
         default:
             return false

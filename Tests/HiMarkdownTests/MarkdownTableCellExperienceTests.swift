@@ -73,6 +73,51 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         }
     }
 
+    func testFinishingACellReturnsKeyboardFocusToTheDocument() throws {
+        for command in [#selector(NSResponder.insertNewline(_:)), #selector(NSResponder.cancelOperation(_:)),
+                        #selector(NSResponder.insertBacktab(_:))] {
+            let host = try editor(source: "| Name | Value |\n| --- | --- |\n| Alpha | 1 |\n\nAfter.")
+            let field = try openField(in: host, row: 0)
+            let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+            input.doCommand(by: command)
+            XCTAssertNil(host.container.textView.activeTableCellField)
+            XCTAssertTrue(host.window.firstResponder === host.container.textView, NSStringFromSelector(command))
+        }
+    }
+
+    func testImmediateTypingAfterTabReachesTheNextCell() throws {
+        let host = try editor(source: "| Name | Value |\n| --- | --- |\n| Alpha | 1 |\n\nAfter.")
+        let view = host.container.textView
+        let field = try openField(in: host, row: 1)
+        let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        input.insertText("Edited", replacementRange: NSRange(location: 0, length: 5))
+        input.doCommand(by: #selector(NSResponder.insertTab(_:)))
+        let next = try XCTUnwrap(view.activeTableCellField)
+        let nextInput = try XCTUnwrap(next.currentEditor() as? NSTextView)
+        XCTAssertTrue(host.window.firstResponder === nextInput)
+        XCTAssertEqual(next.editContext?.column, 1)
+        nextInput.insertText("2", replacementRange: nextInput.selectedRange())
+        nextInput.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        XCTAssertTrue(view.string.contains("| Edited | 12 |"), view.string)
+    }
+
+    func testHorizontalArrowsAtOuterGridEdgesKeepEditingTheSameCell() throws {
+        let source = "| Name | Value |\n| --- | --- |\n| Alpha | 1 |\n\nAfter."
+        for (row, column, position, command) in [
+            (0, 0, 0, #selector(NSResponder.moveLeft(_:))),
+            (1, 1, 1, #selector(NSResponder.moveRight(_:)))
+        ] {
+            let host = try editor(source: source)
+            let field = try openField(in: host, row: row, column: column)
+            let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+            input.setSelectedRange(NSRange(location: position, length: 0))
+            input.doCommand(by: command)
+            XCTAssertTrue(host.container.textView.activeTableCellField === field)
+            XCTAssertTrue(host.window.firstResponder === input)
+            XCTAssertEqual(host.container.textView.string, source)
+        }
+    }
+
     func testVerticalArrowsStayWithinWrappedCellUntilItsVisualEdge() throws {
         for (command, line): (Selector, Int) in [(#selector(NSResponder.moveDown(_:)), 0), (#selector(NSResponder.moveUp(_:)), 1)] {
             let source = "| Name | Value |\n| --- | --- |\n| \(longCell) | 1 |\n| Next | 2 |\n\nAfter."

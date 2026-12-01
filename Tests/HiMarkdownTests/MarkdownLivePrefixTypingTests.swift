@@ -64,7 +64,7 @@ final class MarkdownLivePrefixTypingTests: XCTestCase {
 
     func testTypingFromBlankPreservesSourceAndMeasurableInsertionPoint() {
         let ordinary = ["# Title", "##Title", "> quote", "- [ ] task", "**bold**",
-                        "~sub~", "^up^", "==mark==", "$x$", "`code`", "---", "[link](url)", "[toc]"]
+                        "_word_", "'word'", "__bold__", "𠀀_name", "~sub~", "^up^", "==mark==", "$x$", "`code`", "---", "[link](url)", "[toc]"]
         var samples = ordinary.map { (input: $0, expected: $0, caret: $0.utf16.count) }
         samples += [
             ("- one\ntwo\n\n", "- one\n- two\n", 12),
