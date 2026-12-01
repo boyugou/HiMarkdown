@@ -178,6 +178,7 @@ struct MarkdownSettingsView: View {
                 Spacer()
                 Text(Self.appVersion).foregroundStyle(.secondary)
             }
+            Link(L("Privacy Policy"), destination: URL(string: "https://boyugou.github.io/HiMarkdown/privacy.html")!)
         } header: {
             Text(L("About"))
         }
