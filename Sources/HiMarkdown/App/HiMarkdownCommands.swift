@@ -112,6 +112,8 @@ struct HiMarkdownCommands: Commands {
         topLevelMenus
 
         CommandGroup(after: .help) {
+            Link(L("Privacy Policy"), destination: URL(string: "https://boyugou.github.io/HiMarkdown/privacy.html")!)
+
             Button(L("Acknowledgements…")) {
                 openWindow(id: "acknowledgements")
             }
