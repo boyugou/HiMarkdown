@@ -10,6 +10,10 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   including underline. Formatting accepts the current input-method candidate
   and keeps the edit in the cell until it is saved.
 
+- On iPhone and iPad, the arrows above the keyboard move between table cells
+  and save the current edit. A plus button in the last cell appends a row.
+  Reloading the document after navigating closes the previous cell editor.
+
 - On Mac, assistive tools can read the current table cell draft. Reopening
   its control keeps the selection, and a control from a previous tab cannot
   open a cell in the new document. Larger tables expose their cells with a

@@ -85,3 +85,6 @@
 "Some items could not be deleted." = "一部の項目を削除できませんでした。";
 "Copy as Plain Text" = "プレーンテキストとしてコピー";
 "Privacy Policy" = "プライバシーポリシー";
+"Previous Cell" = "前のセル";
+"Next Cell" = "次のセル";
+"Insert Row Below" = "下に行を挿入";

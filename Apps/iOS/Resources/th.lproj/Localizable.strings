@@ -85,3 +85,6 @@
 "Some items could not be deleted." = "ไม่สามารถลบบางรายการได้";
 "Copy as Plain Text" = "คัดลอกเป็นข้อความธรรมดา";
 "Privacy Policy" = "นโยบายความเป็นส่วนตัว";
+"Previous Cell" = "เซลล์ก่อนหน้า";
+"Next Cell" = "เซลล์ถัดไป";
+"Insert Row Below" = "แทรกแถวด้านล่าง";

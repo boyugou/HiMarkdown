@@ -40,8 +40,7 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
         let field = try XCTUnwrap(controller.activeCellField)
         XCTAssertEqual(field.text, "第一行\nsecond")
         field.selectedRange = NSRange(location: field.text.utf16.count, length: 0)
-        let command = try XCTUnwrap(field.keyCommands?.first { $0.input == "\r" && $0.modifierFlags == .shift })
-        field.perform(command.action)
+        XCTAssertTrue(field.handleCellKey(.keyboardReturnOrEnter, modifiers: .shift))
         field.insertText("third")
         XCTAssertEqual(field.text, "第一行\nsecond\nthird")
         field.onCommit?(field)
@@ -226,6 +225,95 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
         }
     }
 
+    func testNavigatingThenReplacingTheDocumentLeavesTheNewTableClosed() async throws {
+        let (controller, field) = try editor()
+        field.insertText(" edited")
+        controller.navigateActiveCellEditor(forward: true)
+        let incoming = "| Header | Second |\n| --- | --- |\n| Different | Document |"
+        controller.source = incoming
+        await withCheckedContinuation { continuation in
+            DispatchQueue.main.async { continuation.resume() }
+        }
+        XCTAssertNil(controller.activeCellField)
+        XCTAssertFalse(controller.textView.subviews.contains { $0 is TableCellField })
+        XCTAssertEqual(controller.source, incoming)
+    }
+
+    func testRapidTabAndBacktabKeepTheDraftAndIgnoreDismissedFieldActions() throws {
+        let (controller, field) = try editor()
+        let original = controller.source
+        field.text = "路线\nA | B"
+        XCTAssertFalse(field.handleCellKey(.keyboardTab, modifiers: .command))
+        XCTAssertTrue(controller.activeCellField === field)
+        XCTAssertTrue(field.handleCellKey(.keyboardTab, modifiers: []))
+        let second = try XCTUnwrap(controller.activeCellField)
+        XCTAssertEqual(second.text, "1")
+        let saved = original.replacingOccurrences(of: detail, with: "路线<br>A \\| B")
+        XCTAssertEqual(controller.source, saved)
+        field.onNavigate?(true)
+        field.onCancel?()
+        XCTAssertTrue(controller.activeCellField === second)
+        XCTAssertTrue(second.handleCellKey(.keyboardTab, modifiers: .shift))
+        XCTAssertEqual(controller.activeCellField?.text, "路线\nA | B")
+        controller.commitPendingInput()
+        XCTAssertNil(controller.activeCellField)
+        XCTAssertEqual(controller.source, saved)
+    }
+
+    func testExplicitNextAcceptsMarkedTextAndUndoRestoresTheOriginalCell() throws {
+        let (controller, field) = try editor()
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        let host = UIViewController()
+        window.rootViewController = host
+        host.view.addSubview(controller.textView)
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        XCTAssertTrue(field.becomeFirstResponder())
+        let original = controller.source
+        var changes = 0
+        controller.onSourceChange = { _ in changes += 1 }
+        field.setMarkedText("中文", selectedRange: NSRange(location: 2, length: 0))
+        XCTAssertNotNil(field.markedTextRange)
+        let toolbar = try XCTUnwrap(field.inputAccessoryView?.subviews.compactMap { $0 as? UIToolbar }.first)
+        let action = try XCTUnwrap(toolbar.items?.first { $0.accessibilityIdentifier == "table-cell.next" }?.primaryAction)
+        let button = UIButton(primaryAction: action)
+        button.sendActions(for: .primaryActionTriggered)
+        XCTAssertEqual(controller.activeCellField?.text, "1")
+        XCTAssertEqual(changes, 1)
+        XCTAssertEqual(controller.source, original.replacingOccurrences(of: detail, with: detail + "中文"))
+        controller.commitPendingInput()
+        let undo = try XCTUnwrap(controller.textView.undoManager)
+        XCTAssertTrue(undo.canUndo)
+        undo.undo()
+        XCTAssertEqual(controller.source, original)
+    }
+
+    func testNavigationAppendsOneEditableRowAcrossTableStyles() throws {
+        for (prefix, lastRow) in [("| A | B |\n| --- | --- |", 0),
+                                  ("| --- | --- |\n| A | B |", 0),
+                                  ("A | B\n--- | ---\nC | D", 1)] {
+            let controller = MarkdownEditorController()
+            controller.textView.frame = CGRect(x: 0, y: 0, width: 390, height: 700)
+            let suffix = "\n\nFollowing paragraph."
+            controller.source = prefix + suffix
+            controller.textView.layoutIfNeeded()
+            controller.applyRendering(preservingSelection: false)
+            let cell = try XCTUnwrap(controller.tableCellContext(carrierLocation: 0, displayRow: lastRow, displayColumn: 1), prefix)
+            XCTAssertTrue(controller.beginTableCellEdit(at: CGPoint(x: cell.cellRect.midX, y: cell.cellRect.midY)))
+            controller.navigateActiveCellEditor(forward: true)
+            let newField = try XCTUnwrap(controller.activeCellField, prefix)
+            XCTAssertEqual(newField.context?.displayRow, lastRow + 1)
+            XCTAssertEqual(newField.context?.displayColumn, 0)
+            XCTAssertEqual(newField.text, "")
+            newField.insertText("new")
+            controller.commitActiveCellEditor()
+            XCTAssertTrue(controller.source.hasSuffix(suffix))
+            let saved = try XCTUnwrap(controller.tableCellContext(carrierLocation: 0, displayRow: lastRow + 1, displayColumn: 0))
+            XCTAssertEqual(saved.displayText, "new")
+            XCTAssertEqual(saved.displayRowCount, lastRow + 2)
+        }
+    }
+
     func testDocumentKeyboardCommandsStandDownWhileCellHasFocus() throws {
         let (controller, field) = try editor()
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
@@ -243,10 +331,9 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
     func testCompositionOwnsReturnAndTabUntilCommitted() throws {
         let (controller, field) = try editor()
         let before = controller.source
-        let commit = try XCTUnwrap(field.keyCommands?.first { $0.input == "\r" && $0.modifierFlags.isEmpty })
         field.setMarkedText("中文", selectedRange: NSRange(location: 2, length: 0))
         XCTAssertNotNil(field.markedTextRange)
-        _ = field.perform(commit.action)
+        XCTAssertFalse(field.handleCellKey(.keyboardReturnOrEnter, modifiers: []))
         controller.navigateActiveCellEditor(forward: true)
         XCTAssertTrue(controller.activeCellField === field)
         XCTAssertEqual(controller.source, before)
@@ -255,7 +342,7 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
         XCTAssertNotNil(field.markedTextRange, "viewport changes cannot discard composition")
         field.unmarkText()
         XCTAssertNil(field.markedTextRange)
-        _ = field.perform(commit.action)
+        XCTAssertTrue(field.handleCellKey(.keyboardReturnOrEnter, modifiers: []))
         XCTAssertNil(controller.activeCellField)
         XCTAssertEqual(controller.source, before.replacingOccurrences(of: detail, with: detail + "中文"))
     }
@@ -285,20 +372,17 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
         XCTAssertEqual(Array(controller.source.utf8), before)
     }
 
-    func testCachedHardwareCommandsLeaveCompositionToTheInputMethod() throws {
+    func testHardwareTabAndEscapeLeaveCompositionToTheInputMethod() throws {
         let (controller, field) = try editor()
-        let commands = try XCTUnwrap(field.keyCommands)
-        let tab = try XCTUnwrap(commands.first { $0.input == "\t" })
-        let escape = try XCTUnwrap(commands.first { $0.input == UIKeyCommand.inputEscape })
         let before = controller.source
         field.setMarkedText("中文", selectedRange: NSRange(location: 2, length: 0))
-        _ = field.perform(tab.action)
-        _ = field.perform(escape.action)
+        XCTAssertFalse(field.handleCellKey(.keyboardTab, modifiers: []))
+        XCTAssertFalse(field.handleCellKey(.keyboardEscape, modifiers: []))
         XCTAssertTrue(controller.activeCellField === field)
         XCTAssertNotNil(field.markedTextRange)
         XCTAssertEqual(controller.source, before)
         field.unmarkText()
-        _ = field.perform(escape.action)
+        XCTAssertTrue(field.handleCellKey(.keyboardEscape, modifiers: []))
         XCTAssertNil(controller.activeCellField)
         XCTAssertEqual(controller.source, before)
     }

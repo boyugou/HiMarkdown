@@ -73,6 +73,9 @@ draft, selection, and input-method composition. Tapping within the editor places
 the native caret without reopening the cell.
 
 On the onscreen keyboard, **Return** starts a new line inside the cell.
+Use the arrows above the keyboard to save the visible text and move to the
+previous or next cell. They wrap across rows. In the last cell, the forward
+arrow becomes a plus button that adds a row and opens its first cell.
 **Done** saves the cell and **Cancel** discards the draft. Tapping another cell
 saves the draft and opens the cell that was tapped, even when the row grows.
 Typed and pasted line breaks are stored as `<br>` within the same Markdown row.

@@ -85,3 +85,6 @@
 "Some items could not be deleted." = "Joitakin kohteita ei voitu poistaa.";
 "Copy as Plain Text" = "Kopioi pelkkänä tekstinä";
 "Privacy Policy" = "Tietosuojakäytäntö";
+"Previous Cell" = "Edellinen solu";
+"Next Cell" = "Seuraava solu";
+"Insert Row Below" = "Lisää rivi alapuolelle";

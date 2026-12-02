@@ -85,3 +85,6 @@
 "Some items could not be deleted." = "Impossibile eliminare alcuni elementi.";
 "Copy as Plain Text" = "Copia come testo semplice";
 "Privacy Policy" = "Informativa sulla privacy";
+"Previous Cell" = "Cella precedente";
+"Next Cell" = "Cella successiva";
+"Insert Row Below" = "Inserisci riga sotto";

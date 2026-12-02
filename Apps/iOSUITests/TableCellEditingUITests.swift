@@ -1,6 +1,40 @@
 import XCTest
 
 final class TableCellEditingUITests: EditorUITestCase {
+    func testToolbarAndHardwareKeysNavigateEditAndAppendRows() throws {
+        let source = "| Item | Status |\n| --- | --- |\n| Alpha | Ready |\n\nAfter."
+        let spoken = "Table, 1 rows, 2 columns. Row 1: Item: Alpha, Status: Ready\n\nAfter."
+        let app = try launchEditor(source: source, caret: source.utf16.count, spokenValue: spoken)
+        dismissKeyboard(in: app)
+        let editor = app.textViews.firstMatch
+        textPoint(editor, x: 48, y: 80).tap()
+        let field = app.textViews["table-cell.editor"]
+        let previous = app.buttons["table-cell.previous"]
+        let next = app.buttons["table-cell.next"]
+        XCTAssertTrue(waitForValue("Alpha", in: field))
+        previous.tap()
+        XCTAssertTrue(waitForValue("Status", in: field))
+        previous.tap()
+        XCTAssertTrue(waitForValue("Item", in: field))
+        XCTAssertFalse(previous.isEnabled)
+        field.typeKey("\t", modifierFlags: [])
+        XCTAssertTrue(waitForValue("Status", in: field))
+        next.tap()
+        XCTAssertTrue(waitForValue("Alpha", in: field))
+        field.typeText("X")
+        next.tap()
+        XCTAssertTrue(waitForValue("Ready", in: field))
+        XCTAssertEqual(next.label, "Insert Row Below")
+        next.tap()
+        field.typeText("Delta")
+        next.tap()
+        field.typeText("Done")
+        app.buttons["table-cell.done"].tap()
+        XCTAssertFalse(field.exists)
+        XCTAssertTrue(waitForValue("Table, 2 rows, 2 columns. Row 1: Item: AlphaX, Status: Ready. Row 2: Item: Delta, Status: Done\n\nAfter.", in: editor))
+        capture("table-after-row-navigation", app: app)
+    }
+
     func testTouchReturnThenTapTheNextRow() throws {
         let source = "| Item | Status |\n| --- | --- |\n| Alpha | Ready |\n| Next | Safe |\n\nAfter."
         let spoken = "Table, 2 rows, 2 columns. Row 1: Item: Alpha, Status: Ready. Row 2: Item: Next, Status: Safe\n\nAfter."
@@ -141,7 +175,8 @@ final class TableCellEditingUITests: EditorUITestCase {
         XCTAssertTrue(safeFrame.contains(app.buttons["table-cell.done"].frame))
         // On iPad, the hardware-keyboard accessory spans the entire split view.
         // A cell action belongs to the document pane, including when Files is open.
-        for action in ["table-cell.cancel", "table-cell.done"] {
+        for action in ["table-cell.previous", "table-cell.next", "table-cell.cancel", "table-cell.done"] {
+            XCTAssertTrue(safeFrame.contains(app.buttons[action].frame))
             XCTAssertGreaterThanOrEqual(app.buttons[action].frame.minX, textView.frame.minX)
             XCTAssertLessThanOrEqual(app.buttons[action].frame.maxX, textView.frame.maxX)
         }

@@ -85,3 +85,6 @@
 "Some items could not be deleted." = "Не удалось удалить некоторые элементы.";
 "Copy as Plain Text" = "Скопировать как обычный текст";
 "Privacy Policy" = "Политика конфиденциальности";
+"Previous Cell" = "Предыдущая ячейка";
+"Next Cell" = "Следующая ячейка";
+"Insert Row Below" = "Вставить строку ниже";

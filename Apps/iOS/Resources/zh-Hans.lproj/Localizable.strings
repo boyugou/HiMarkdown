@@ -85,3 +85,6 @@
 "Some items could not be deleted." = "部分项目无法删除。";
 "Copy as Plain Text" = "拷贝为纯文本";
 "Privacy Policy" = "隐私政策";
+"Previous Cell" = "上一个单元格";
+"Next Cell" = "下一个单元格";
+"Insert Row Below" = "在下方插入行";

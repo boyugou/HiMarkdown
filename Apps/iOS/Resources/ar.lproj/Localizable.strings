@@ -85,3 +85,6 @@
 "Some items could not be deleted." = "تعذّر حذف بعض العناصر.";
 "Copy as Plain Text" = "نسخ كنص عادي";
 "Privacy Policy" = "سياسة الخصوصية";
+"Previous Cell" = "الخلية السابقة";
+"Next Cell" = "الخلية التالية";
+"Insert Row Below" = "إدراج صف للأسفل";

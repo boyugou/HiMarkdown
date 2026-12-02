@@ -85,3 +85,6 @@
 "Some items could not be deleted." = "Néhány elemet nem sikerült törölni.";
 "Copy as Plain Text" = "Másolás egyszerű szövegként";
 "Privacy Policy" = "Adatvédelmi szabályzat";
+"Previous Cell" = "Előző cella";
+"Next Cell" = "Következő cella";
+"Insert Row Below" = "Sor beszúrása alá";

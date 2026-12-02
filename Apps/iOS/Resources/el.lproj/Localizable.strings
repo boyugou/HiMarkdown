@@ -85,3 +85,6 @@
 "Some items could not be deleted." = "Ορισμένα στοιχεία δεν διαγράφηκαν.";
 "Copy as Plain Text" = "Αντιγραφή ως απλό κείμενο";
 "Privacy Policy" = "Πολιτική απορρήτου";
+"Previous Cell" = "Προηγούμενο κελί";
+"Next Cell" = "Επόμενο κελί";
+"Insert Row Below" = "Εισαγωγή γραμμής κάτω";

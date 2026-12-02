@@ -85,3 +85,6 @@
 "Some items could not be deleted." = "部分項目無法刪除。";
 "Copy as Plain Text" = "拷貝為純文字";
 "Privacy Policy" = "隱私權政策";
+"Previous Cell" = "上一個儲存格";
+"Next Cell" = "下一個儲存格";
+"Insert Row Below" = "在下方插入列";

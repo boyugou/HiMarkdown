@@ -85,3 +85,6 @@
 "Some items could not be deleted." = "Nogle elementer kunne ikke slettes.";
 "Copy as Plain Text" = "Kopiér som ren tekst";
 "Privacy Policy" = "Anonymitetspolitik";
+"Previous Cell" = "Forrige celle";
+"Next Cell" = "Næste celle";
+"Insert Row Below" = "Indsæt række nedenunder";

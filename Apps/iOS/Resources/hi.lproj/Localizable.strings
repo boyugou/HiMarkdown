@@ -85,3 +85,6 @@
 "Some items could not be deleted." = "कुछ आइटम हटाए नहीं जा सके।";
 "Copy as Plain Text" = "सादे टेक्स्ट के रूप में कॉपी करें";
 "Privacy Policy" = "गोपनीयता नीति";
+"Previous Cell" = "पिछला सेल";
+"Next Cell" = "अगला सेल";
+"Insert Row Below" = "नीचे पंक्ति डालें";

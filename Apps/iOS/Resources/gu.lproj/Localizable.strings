@@ -85,3 +85,6 @@
 "Some items could not be deleted." = "કેટલીક આઇટમ ડિલીટ કરી શકાઈ નથી.";
 "Copy as Plain Text" = "સાદા ટેક્સ્ટ તરીકે નકલ કરો";
 "Privacy Policy" = "ગોપનીયતા નીતિ";
+"Previous Cell" = "પહેલાનો કોષ";
+"Next Cell" = "આગળનો કોષ";
+"Insert Row Below" = "નીચે પંક્તિ દાખલ કરો";

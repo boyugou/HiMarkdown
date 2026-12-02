@@ -85,3 +85,6 @@
 "Some items could not be deleted." = "일부 항목을 삭제하지 못했습니다.";
 "Copy as Plain Text" = "일반 텍스트로 복사";
 "Privacy Policy" = "개인정보 처리방침";
+"Previous Cell" = "이전 셀";
+"Next Cell" = "다음 셀";
+"Insert Row Below" = "아래에 행 삽입";

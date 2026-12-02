@@ -59,46 +59,38 @@ final class TableCellField: UITextView, UITextViewDelegate {
         replace(selection, withText: MarkdownTablePaste.sanitizeForSingleCell(plain))
     }
 
-    override var keyCommands: [UIKeyCommand]? {
-        guard markedTextRange == nil else { return super.keyCommands }
-        let tab = UIKeyCommand(action: #selector(tabForward), input: "\t")
-        let backtab = UIKeyCommand(action: #selector(tabBackward), input: "\t", modifierFlags: .shift)
-        tab.wantsPriorityOverSystemBehavior = true
-        backtab.wantsPriorityOverSystemBehavior = true
-        let escape = UIKeyCommand(action: #selector(cancelEditing), input: UIKeyCommand.inputEscape)
-        let commit = UIKeyCommand(action: #selector(commitEditing), input: "\r")
-        commit.wantsPriorityOverSystemBehavior = true
-        let lineBreak = UIKeyCommand(action: #selector(insertCellBreak), input: "\r", modifierFlags: .shift)
-        lineBreak.wantsPriorityOverSystemBehavior = true
-        return [tab, backtab, escape, commit, lineBreak] + (super.keyCommands ?? [])
+    override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        let remaining = presses.filter { press in
+            guard let key = press.key else { return true }
+            return !handleCellKey(key.keyCode, modifiers: key.modifierFlags)
+        }
+        if !remaining.isEmpty { super.pressesBegan(remaining, with: event) }
     }
 
-    @objc private func commitEditing() {
-        guard markedTextRange == nil else { return }
-        onCommit?(self)
+    /// Resolve the physical key together with its modifiers. Shift+Tab and
+    /// Shift+Return share a character with their unmodified shortcuts.
+    func handleCellKey(_ key: UIKeyboardHIDUsage, modifiers: UIKeyModifierFlags) -> Bool {
+        let flags = modifiers.subtracting(.alphaShift)
+        guard markedTextRange == nil, flags.isEmpty || flags == .shift else { return false }
+        switch key {
+        case .keyboardTab:
+            onNavigate?(flags.isEmpty)
+        case .keyboardReturnOrEnter, .keypadEnter:
+            if flags.isEmpty {
+                onCommit?(self)
+            } else if let selection = selectedTextRange {
+                replace(selection, withText: "\n")
+            }
+        case .keyboardEscape where flags.isEmpty:
+            onCancel?()
+        default:
+            return false
+        }
+        return true
     }
 
-    @objc private func insertCellBreak() {
-        guard markedTextRange == nil, let selection = selectedTextRange else { return }
-        replace(selection, withText: "\n")
-    }
-
-    @objc private func tabForward() {
-        guard markedTextRange == nil else { return }
-        onNavigate?(true)
-    }
-
-    @objc private func tabBackward() {
-        guard markedTextRange == nil else { return }
-        onNavigate?(false)
-    }
-
-    @objc private func cancelEditing() {
-        guard markedTextRange == nil else { return }
-        onCancel?()
-    }
-
-    init(frame: CGRect) {
+    init(context: MarkdownEditorController.TableCellContext) {
+        self.context = context
         let storage = NSTextStorage()
         let manager = NSLayoutManager()
         let container = NSTextContainer()
@@ -107,7 +99,7 @@ final class TableCellField: UITextView, UITextViewDelegate {
         container.lineBreakMode = MarkdownTableGridLayout.cellLineBreakMode
         manager.addTextContainer(container)
         storage.addLayoutManager(manager)
-        super.init(frame: frame, textContainer: container)
+        super.init(frame: context.cellRect.insetBy(dx: 1, dy: 1), textContainer: container)
         delegate = self
         textContainerInset = .zero
         contentInsetAdjustmentBehavior = .never
@@ -127,12 +119,35 @@ final class TableCellField: UITextView, UITextViewDelegate {
             self.onCommit?(self)
         })
         done.accessibilityIdentifier = "table-cell.done"
-        inputAccessoryView = TableCellAccessoryView(cancel: cancel, done: done)
+        let previous = navigationItem(forward: false, symbol: "chevron.backward", label: NSLocalizedString("Previous Cell", comment: ""))
+        previous.isEnabled = context.displayRow > 0 || context.displayColumn > 0
+        let atEnd = context.displayRow == context.displayRowCount - 1 && context.displayColumn == context.columnCount - 1
+        let next = navigationItem(forward: true, symbol: atEnd ? "plus" : "chevron.forward",
+                                  label: atEnd ? NSLocalizedString("Insert Row Below", comment: "") : NSLocalizedString("Next Cell", comment: ""))
+        inputAccessoryView = TableCellAccessoryView(previous: previous, next: next, cancel: cancel, done: done)
+    }
+
+    private func navigationItem(forward: Bool, symbol: String, label: String) -> UIBarButtonItem {
+        let item = UIBarButtonItem(image: UIImage(systemName: symbol), primaryAction: UIAction { [weak self] _ in
+            guard let self else { return }
+            // An explicit toolbar tap accepts the visible candidate, like Done.
+            // Hardware Tab belongs to the input method while it is composing.
+            if self.markedTextRange != nil { self.unmarkText() }
+            self.onNavigate?(forward)
+        })
+        item.accessibilityIdentifier = forward ? "table-cell.next" : "table-cell.previous"
+        item.accessibilityLabel = label
+        return item
     }
 
     required init?(coder: NSCoder) { fatalError("unused") }
 
     override func removeFromSuperview() {
+        // Resigning first responder can synchronously send didEndEditing.
+        // Dismissed buttons and key commands must also lose their target.
+        onCommit = nil
+        onNavigate = nil
+        onCancel = nil
         readingMask.removeFromSuperview()
         super.removeFromSuperview()
     }
@@ -152,15 +167,15 @@ final class TableCellField: UITextView, UITextViewDelegate {
 /// Native toolbar buttons can extend beyond a 44pt toolbar on current iOS.
 /// Give them room above the screen edge when a hardware keyboard is connected.
 private final class TableCellAccessoryView: UIView {
-    init(cancel: UIBarButtonItem, done: UIBarButtonItem) {
+    init(previous: UIBarButtonItem, next: UIBarButtonItem, cancel: UIBarButtonItem, done: UIBarButtonItem) {
         super.init(frame: CGRect(x: 0, y: 0, width: 320, height: 64))
         autoresizingMask = .flexibleWidth
         let toolbar = UIToolbar()
         let space = UIBarButtonItem(systemItem: .flexibleSpace)
         func placeActions(for width: UIUserInterfaceSizeClass) {
-            // The accessory can span both iPad panes. Keep its two cell actions
-            // together on the document side of the split in a regular width.
-            toolbar.items = width == .regular ? [space, cancel, done] : [cancel, space, done]
+            // On iPad the accessory spans both panes. Keep the actions together
+            // on the document side when the Files sidebar is visible.
+            toolbar.items = width == .regular ? [space, previous, next, cancel, done] : [previous, next, space, cancel, done]
         }
         placeActions(for: traitCollection.horizontalSizeClass)
         registerForTraitChanges([UITraitHorizontalSizeClass.self]) { (view: TableCellAccessoryView, _: UITraitCollection) in

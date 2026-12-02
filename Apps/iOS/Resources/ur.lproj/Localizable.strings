@@ -85,3 +85,6 @@
 "Some items could not be deleted." = "کچھ آئٹمز حذف نہیں ہو سکیں۔";
 "Copy as Plain Text" = "بطور سادہ متن کاپی کریں";
 "Privacy Policy" = "رازداری کی پالیسی";
+"Previous Cell" = "پچھلا سیل";
+"Next Cell" = "اگلا سیل";
+"Insert Row Below" = "نیچے قطار داخل کریں";

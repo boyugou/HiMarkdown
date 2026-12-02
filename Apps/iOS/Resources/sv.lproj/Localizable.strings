@@ -85,3 +85,6 @@
 "Some items could not be deleted." = "Vissa objekt kunde inte tas bort.";
 "Copy as Plain Text" = "Kopiera som oformaterad text";
 "Privacy Policy" = "Integritetspolicy";
+"Previous Cell" = "Föregående cell";
+"Next Cell" = "Nästa cell";
+"Insert Row Below" = "Infoga rad nedanför";

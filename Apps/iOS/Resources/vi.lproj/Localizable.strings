@@ -85,3 +85,6 @@
 "Some items could not be deleted." = "Không thể xóa một số mục.";
 "Copy as Plain Text" = "Sao chép dưới dạng văn bản thuần";
 "Privacy Policy" = "Chính sách quyền riêng tư";
+"Previous Cell" = "Ô trước";
+"Next Cell" = "Ô tiếp theo";
+"Insert Row Below" = "Chèn hàng phía dưới";

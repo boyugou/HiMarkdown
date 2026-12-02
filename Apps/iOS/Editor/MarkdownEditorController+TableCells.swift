@@ -73,19 +73,26 @@ extension MarkdownEditorController {
         // Capture the cell under the finger while the user can still see it.
         // A commit can reflow both axes and shift later tables in the source.
         guard let hit = textView.tableCellHit(at: point) else { return false }
-        let carrier = commitActiveCellEditor(preservingLocation: hit.carrierLocation)
-        guard let context = tableCellContext(carrierLocation: carrier, displayRow: hit.row, displayColumn: hit.column) else { return true }
-        presentCellEditor(for: context)
+        let oldLength = textView.textStorage.length
+        let oldCarrier = activeCellField?.context?.carrierLocation
+        func openTarget() {
+            var carrier = hit.carrierLocation
+            if let oldCarrier, carrier > oldCarrier { carrier += textView.textStorage.length - oldLength }
+            reopenCellEditor(carrierLocation: carrier, displayRow: hit.row, displayColumn: hit.column)
+        }
+        if let field = activeCellField { commitCellEditor(field, then: openTarget) }
+        else { openTarget() }
         return true
     }
 
-    /// Tab/Shift-Tab (hardware keyboards): commit if edited, then open the
-    /// adjacent cell — wrapping rows, skipping nothing; Tab past the table's
-    /// last cell appends a data row and edits its first cell, the way the
-    /// macOS grid grows. Shift-Tab before the first cell just closes.
+    /// Move in reading order and grow the table at its end. A hardware
+    /// Shift-Tab before the first cell commits and closes the editor.
     func navigateActiveCellEditor(forward: Bool) {
         guard let field = activeCellField, field.markedTextRange == nil, let context = field.context else { return }
-        commitCellEditor(field)
+        commitCellEditor(field) { openAdjacentCell(to: context, forward: forward) }
+    }
+
+    private func openAdjacentCell(to context: TableCellContext, forward: Bool) {
         var row = context.displayRow
         var column = context.displayColumn + (forward ? 1 : -1)
         if column >= context.columnCount { row += 1; column = 0 }
@@ -117,22 +124,15 @@ extension MarkdownEditorController {
         reopenCellEditor(carrierLocation: context.carrierLocation, displayRow: context.displayRowCount, displayColumn: 0)
     }
 
-    /// Reopens the editor on a target cell on the next runloop turn, so a
-    /// committing edit's re-render (and any grid geometry change) settles
-    /// before the new field is placed.
+    /// Commit and row insertion render synchronously. Resolve the updated grid
+    /// now so a later tap, document close, or reload always wins focus.
     private func reopenCellEditor(carrierLocation: Int, displayRow: Int, displayColumn: Int) {
-        DispatchQueue.main.async { [weak self] in
-            guard let self,
-                  let context = self.tableCellContext(
-                    carrierLocation: carrierLocation, displayRow: displayRow, displayColumn: displayColumn
-                  ) else { return }
-            self.presentCellEditor(for: context)
-        }
+        guard let context = tableCellContext(carrierLocation: carrierLocation, displayRow: displayRow, displayColumn: displayColumn) else { return }
+        presentCellEditor(for: context)
     }
 
     private func presentCellEditor(for context: TableCellContext) {
-        let field = TableCellField(frame: context.cellRect.insetBy(dx: 1, dy: 1))
-        field.context = context
+        let field = TableCellField(context: context)
         field.text = context.displayText
         let style = tableCellEditorStyle(for: context)
         field.font = style.font.withSize(style.font.pointSize * context.scale)
@@ -225,33 +225,24 @@ extension MarkdownEditorController {
     /// document source is being replaced wholesale (a remote/iCloud reload). The
     /// field's context points into the OLD source, so committing it would land at
     /// wrong offsets or overwrite the incoming content. The caller re-renders the
-    /// new source. `onCommit` is detached first so the resign-first-responder that
-    /// `removeFromSuperview` triggers does not fire a commit.
+    /// new source.
     func cancelActiveCellEditor() {
         guard let field = activeCellField else { return }
-        field.onCommit = nil
         field.removeFromSuperview()
         if activeCellField === field { activeCellField = nil }
     }
 
-    private func commitCellEditor(_ field: TableCellField) {
-        // Detach the commit callback BEFORE removing the field: removal
-        // resigns first responder, which fires textViewDidEndEditing → onCommit and
-        // re-entered this method, applying the same replacement twice.
-        field.onCommit = nil
+    private func commitCellEditor(_ field: TableCellField, then openNext: () -> Void = {}) {
+        guard field === activeCellField else { return }
         field.unmarkText()
-        // Clear the active-field guard FIRST: apply()'s synchronous render is
-        // suppressed while a cell editor is registered, and a deferred clear
-        // left the old grid bitmap on screen until the debounce fired.
-        field.removeFromSuperview()
-        if activeCellField === field { activeCellField = nil }
+        activeCellField = nil
         defer {
-            // Render suppression ends with the field: events that arrived
-            // during the edit (image arrivals, appearance flips, settings
-            // changes) cleared lastRender and were swallowed by the
-            // activeCellField guard; repaint now. The identical-inputs skip
-            // makes this free when nothing happened.
+            // Rebuild the table before resolving the destination. Hand off first
+            // responder directly before detaching the old input, so UIKit can
+            // keep the keyboard and accessory at their current height.
             applyRendering(preservingSelection: true)
+            openNext()
+            field.removeFromSuperview()
         }
         guard let context = field.context else { return }
         let newText = field.text ?? ""

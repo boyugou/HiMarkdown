@@ -85,3 +85,6 @@
 "Some items could not be deleted." = "కొన్ని అంశాలను తొలగించలేకపోయాము.";
 "Copy as Plain Text" = "సాదా వచనంగా కాపీ చేయి";
 "Privacy Policy" = "గోప్యతా విధానం";
+"Previous Cell" = "మునుపటి గడి";
+"Next Cell" = "తదుపరి గడి";
+"Insert Row Below" = "కింద వరుసను చొప్పించు";

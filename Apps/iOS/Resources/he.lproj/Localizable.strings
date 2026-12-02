@@ -85,3 +85,6 @@
 "Some items could not be deleted." = "לא ניתן היה למחוק חלק מהפריטים.";
 "Copy as Plain Text" = "העתקה כטקסט רגיל";
 "Privacy Policy" = "מדיניות פרטיות";
+"Previous Cell" = "התא הקודם";
+"Next Cell" = "התא הבא";
+"Insert Row Below" = "הוספת שורה מתחת";
