@@ -81,6 +81,8 @@ Another path reaches the same mismatch: type `- Alpha`, Return, `Beta`, move to 
 
 Observed in the isolated 0.1.8 (13) test instance. This is an interchange and visual hierarchy mismatch. Whether limiting indentation or changing how the editor represents this case would be preferable remains a product decision.
 
+An ordered-list case requires only one Tab. Create `1. One`, press Return and type `Two`, press Return and type `Three`; then place the caret at the end of `Two` and press Tab. Hi Markdown displays `Two` indented under `One` and renumbers `Three` as `2.`. Source mode shows `1. One`, `  2. Two`, `2. Three` on successive lines. Pandoc CommonMark renders all three as top-level ordered-list items: the two leading spaces do not create the nested list displayed by the editor. This was observed once, then the source and formatted views were toggled to verify the same text and visual hierarchy.
+
 ## Leaving a blockquote has the same source/view mismatch
 
 1. In an empty formatted document, type `> a`, press Return twice, and type `b`.
