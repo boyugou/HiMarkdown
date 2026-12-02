@@ -124,6 +124,8 @@ The same boundary behavior was observed with `\frac{1}{2}`: after closing the bl
 
 Repeated in two disposable documents in Hi Markdown 0.1.8 (13). The text was not lost, but the visible caret on the rendered rule does not explain that typing will edit its hidden Markdown delimiter and turn the rule into text. The same caret-on-line appearance was visible immediately after typing the third hyphen, before pressing Return.
 
+In one follow-up, Command-Z restored the rule after typing `x`. Backspace at the restored caret removed one hidden hyphen and displayed `--`. After undoing again, placing the caret at the beginning of `Bottom` and pressing Backspace joined it to the rule's source, displaying `---Bottom`. Command-Z restored the rule and text, but the resulting selection visually highlighted most of the rule; accessibility identified the selected content as the newline. These deletion and selection observations were each made once.
+
 ## Table toolbar briefly carries over to a new document
 
 1. In formatted view, reveal the floating toolbar by clicking near the top-left of a rendered table.
