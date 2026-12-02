@@ -355,6 +355,26 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         withExtendedLifetime(coordinator) {}
     }
 
+    func testSourceModeCommitIsNotReplacedByAnOlderViewSnapshot() throws {
+        let source = "| Name | Value |\n| --- | --- |\n| Alpha | 1 |\n\nAfter."
+        let host = try editor(source: source)
+        var document = source
+        let coordinator = MarkdownEditorCoordinator(text: Binding(get: { document }, set: { document = $0 }))
+        host.container.textView.delegate = coordinator
+        let field = try openField(in: host, row: 1)
+        let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        input.insertText("Beta", replacementRange: NSRange(location: 0, length: 5))
+
+        // Applying behavior is synchronous and commits the field. The SwiftUI
+        // view's pre-update source snapshot must not be reinstalled afterwards.
+        host.container.applyBehaviorOptions(EditorBehaviorOptions(sourceCodeMode: true, typewriterMode: false,
+                                                                   focusMode: false, activeLineHighlight: false))
+        host.container.updateTextDeferringRender(coordinator.currentText)
+        XCTAssertEqual(document, source.replacingOccurrences(of: "Alpha", with: "Beta"))
+        XCTAssertEqual(host.container.textView.string, document)
+        withExtendedLifetime(coordinator) {}
+    }
+
     func testCellEditorKeepsTheRenderedFontAndGridTextInset() throws {
         let settings = EditorRenderSettings(bodyFontSize: 23, lineHeightMultiple: 1.18, bodyFontName: "Georgia", palette: ThemePalette(theme: .sepia))
         let host = try editor(source: "| Name | Value |\n| --- | --- |\n| Alpha | 1 |\n\nAfter.", settings: settings)

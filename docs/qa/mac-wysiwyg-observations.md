@@ -1,6 +1,12 @@
 # Mac WYSIWYG observations
 
-Manual testing on 2026-12-01 using Hi Markdown 0.1.8 (13) from TestFlight on macOS 27.2.1. Typora was tested with its existing user preferences, which include enabled Markdown extensions. Observations use disposable untitled documents.
+Manual testing on 2026-12-01 using Hi Markdown 0.1.8 (13) from TestFlight on macOS 27.2.1. The reference editor was tested with its existing user preferences, which include enabled Markdown extensions. Observations use disposable untitled documents.
+
+## Repair verification on the Mac development build
+
+- Indenting the middle bullet reproduced the wrong-item insertion through AppKit. The same typing sequence now stays in the intended item for bullets, task items and outdent.
+- The workspace now rejects writes to another document session. A native editor regression test commits a changed cell during a source-mode switch and checks that its new text survives the view update. The original two-tab autosave reproduction still needs a packaged-app retest with disposable files.
+- Editing a heading more than 5,000 characters away now updates its rendered contents entry and the jump offset for the following heading. The editor invalidates the contents directive alongside the edited paragraph.
 
 ## Switching to source mode while a table cell is open overwrites another document
 
@@ -69,7 +75,7 @@ Repeated once with the same result. The displayed selection gives no indication 
 
 The same result occurs with an ordered list: typing `1. a`, Return, `b`, Return twice and `c` leaves `1. a\n2. b\nc` in source mode. Pandoc CommonMark renders `c` inside item 2, while Hi Markdown displays it outside.
 
-Observed on Hi Markdown 0.1.8 (13). The Typora comparison is inconclusive because the automated Return events did not consistently create a new list item during the comparison.
+Observed on Hi Markdown 0.1.8 (13). The the reference editor comparison is inconclusive because the automated Return events did not consistently create a new list item during the comparison.
 
 Another path reaches the same mismatch: type `- Alpha`, Return, `Beta`, move to the beginning of `Beta` with Command-Left, and press Backspace. Hi Markdown removes the second bullet and shows `Beta` outside the list, but its source is `- Alpha` followed immediately by `Beta`; Pandoc CommonMark renders that as one list item, `Alpha Beta`. A second Backspace merged the text into `- AlphaBeta`; one Command-Z restored both original list items in this fast automated sequence. The grouping of the two deletions may depend on timing and has not been tested with manual typing.
 
@@ -120,7 +126,7 @@ While checking the picker, automated single clicks on visible `swift` and `pytho
 
 Repeated using `x` and `a` in Hi Markdown 0.1.8 (13). The source remains a valid fenced block, but the initial caret does not indicate where the next character will appear. The line number also appears only when content is present. The same displacement happens on an empty second line of a nonempty code block: after typing `a` and pressing Return, the caret is outside the block and line 2 has no number. Typing `b` puts the text and caret inside the block and reveals line number 2.
 
-In Typora with the user’s line-number setting enabled, creating the same empty fenced block showed line number 1 and the caret inside the block before typing. The first character appeared at that caret without a corresponding horizontal jump.
+In the reference editor with the user’s line-number setting enabled, creating the same empty fenced block showed line number 1 and the caret inside the block before typing. The first character appeared at that caret without a corresponding horizontal jump.
 
 In one separate Python block, Tab inserted a tab before `pass`; Return preserved that indentation for the next line. Shift-Tab removed the indentation from that next line, and Command-Z restored it. After undo, the restored line was visibly selected. This does not cover multi-line selection, indentation settings, or the distinct hidden-fence selection after undoing a language change described above.
 
@@ -196,7 +202,7 @@ Observed once during the table-selection test. The residual toolbar can obscure 
 
 ## Comparison coverage
 
-A heading followed by two list items was entered in each app. Both rendered a heading and continued the list on Return. Hi Markdown's accessibility representation included bold markup for heading text, while source mode visually showed the expected `# h`; the accessibility value should not be treated as proof that extra Markdown was inserted. In Typora, double-clicking the corresponding blank area just above and left of the same rendered table showed its table controls without tinting the grid blue. Typora exposed individual table rows and cells in its accessibility tree, while Hi Markdown exposed the document as one text area during the same initial view.
+A heading followed by two list items was entered in each app. Both rendered a heading and continued the list on Return. Hi Markdown's accessibility representation included bold markup for heading text, while source mode visually showed the expected `# h`; the accessibility value should not be treated as proof that extra Markdown was inserted. In the reference editor, double-clicking the corresponding blank area just above and left of the same rendered table showed its table controls without tinting the grid blue. The reference editor exposed individual table rows and cells in its accessibility tree, while Hi Markdown exposed the document as one text area during the same initial view.
 
 ## Checks without a reproduced failure
 
@@ -216,7 +222,7 @@ Separately, `swift test --filter MarkdownTablePasteTests` on the local checkout 
 
 `swift test --filter MarkdownTableCellExperienceTests` on checkout `2eecae7` passed 20 tests. This suite exercises AppKit cell-editor behaviors including focus and navigation, but does not establish that the TestFlight binary's reported mode-switch overwrite is fixed.
 
-On the same build, clicking within a Markdown link revealed the full destination inline and shifted the following text. Editing the link label and undoing the edit restored it. Typora with the current preferences similarly revealed the destination inline when clicked, shifting the following text. Selecting a word, applying Command-B, typing at the end of the selected text, and undoing twice restored both the original word and its unformatted selection in Hi Markdown. These are limited checks, not exhaustive coverage of links, formatting, or undo.
+On the same build, clicking within a Markdown link revealed the full destination inline and shifted the following text. Editing the link label and undoing the edit restored it. The reference editor with the current preferences similarly revealed the destination inline when clicked, shifting the following text. Selecting a word, applying Command-B, typing at the end of the selected text, and undoing twice restored both the original word and its unformatted selection in Hi Markdown. These are limited checks, not exhaustive coverage of links, formatting, or undo.
 
 Typing `Before $x$ after` rendered the inline expression and left a visible caret after the following text; clicking the expression revealed its delimiters for editing. In a separate document, `Before $\frac{1}{2}$ after` rendered a fraction between the surrounding words, and switching to source mode showed the original expression and surrounding text. This is a narrow check of two inline examples, not a general validation of mathematical editing or layout.
 

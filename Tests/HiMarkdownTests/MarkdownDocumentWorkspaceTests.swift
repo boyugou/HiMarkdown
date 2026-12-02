@@ -158,6 +158,24 @@ final class MarkdownDocumentWorkspaceTests: XCTestCase {
         XCTAssertEqual(workspace.documents, before)
     }
 
+    func testLateDocumentUpdateCannotReplaceAnotherSessionOrResurrectClosedTab() {
+        var workspace = MarkdownDocumentWorkspace(initial: sampleDocument(named: "A.md", text: "original"))
+        workspace.addNew(sampleDocument(named: "Draft", text: "table"))
+        var draft = workspace.activeDocument
+        draft.text = "edited table"
+        let fileID = workspace.documents[0].sessionID
+        workspace.setActive(id: fileID)
+
+        XCTAssertFalse(workspace.replaceDocument(sessionID: fileID, with: draft))
+        XCTAssertTrue(workspace.replaceDocument(sessionID: draft.sessionID, with: draft))
+        XCTAssertEqual(workspace.activeDocument.text, "original")
+        XCTAssertEqual(workspace.documents[1].text, "edited table")
+
+        workspace.close(at: 1)
+        XCTAssertFalse(workspace.replaceDocument(sessionID: draft.sessionID, with: draft))
+        XCTAssertEqual(workspace.activeDocument.text, "original")
+    }
+
     func testApplyAutoSavedRoutesToOriginatingTabNotActiveTab() {
         // Untitled tab A schedules an autosave; the user switches to tab B; the
         // autosave then completes. The saved file URL/identity must land on tab

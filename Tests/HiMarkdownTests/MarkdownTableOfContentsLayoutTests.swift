@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
@@ -11,6 +12,25 @@ import XCTest
 /// reserved region and all but one row vanished. These lay out the real editor
 /// stack and assert every row stays inside the reserved carrier line.
 final class MarkdownTableOfContentsLayoutTests: XCTestCase {
+    @MainActor
+    func testHeadingEditsRefreshDistantTOCAndHeadingOffsets() throws {
+        var source = "[toc]\n\n" + String(repeating: "Body text.\n\n", count: 500) + "# Alpha\n\n# Beta"
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let coordinator = MarkdownEditorCoordinator(text: Binding(get: { source }, set: { source = $0 }))
+        let view = editor.container.textView
+        view.delegate = coordinator
+        editor.container.updateText(source)
+        editor.container.applyMarkdownRendering(preservingSelection: true)
+
+        let alpha = (source as NSString).range(of: "Alpha")
+        view.insertText("Longer title", replacementRange: alpha)
+        editor.container.applyMarkdownRendering(preservingSelection: true)
+        let storage = try XCTUnwrap(view.textStorage)
+        let glyph = try XCTUnwrap(storage.attribute(.hiMarkdownTableOfContents, at: 0, effectiveRange: nil) as? MarkdownTableOfContentsGlyph)
+        XCTAssertEqual(glyph.entries.map(\.title), ["Longer title", "Beta"])
+        XCTAssertEqual(glyph.entries.last?.sourceLocation, (source as NSString).range(of: "# Beta").location)
+        withExtendedLifetime(coordinator) {}
+    }
     /// A `[toc]` followed by `count` `## ` headings, enough that the old
     /// bounding-box overshoot (font size ~= list height) pushes rows off the line.
     private func manyHeadingSource(count: Int) -> String {

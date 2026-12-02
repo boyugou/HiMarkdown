@@ -44,7 +44,8 @@ struct MarkdownDocumentWorkspace: Equatable {
     /// All. Returns false when the target tab is no longer open.
     @discardableResult
     mutating func replaceDocument(sessionID: UUID, with document: MarkdownDocument) -> Bool {
-        guard let index = documents.firstIndex(where: { $0.sessionID == sessionID }) else {
+        guard document.sessionID == sessionID,
+              let index = documents.firstIndex(where: { $0.sessionID == sessionID }) else {
             return false
         }
         documents[index] = document

@@ -40,14 +40,14 @@ struct ContentView: View {
         nonmutating set { workspace.activeDocument = newValue }
     }
 
-    /// Binding handed to the editor so typing edits the active tab in place.
+    /// The binding remains tied to its session across tab changes.
     private var activeDocumentBinding: Binding<MarkdownDocument> {
-        Binding(
-            get: { workspace.activeDocument },
-            set: { workspace.activeDocument = $0 }
+        let snapshot = workspace.activeDocument
+        return Binding(
+            get: { workspace.documents.first { $0.sessionID == snapshot.sessionID } ?? snapshot },
+            set: { workspace.replaceDocument(sessionID: snapshot.sessionID, with: $0) }
         )
     }
-
     let documentAccessService = DocumentAccessService()
     let unsavedChangesPrompt = UnsavedChangesPrompt()
     let documentRevertPrompt = DocumentRevertPrompt()

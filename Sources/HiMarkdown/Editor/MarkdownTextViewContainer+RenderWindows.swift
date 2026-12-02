@@ -51,6 +51,13 @@ extension MarkdownTextViewContainer {
             let pending = pendingReparseRange.clamped(to: fullRange)
             guard pending.length < fullRange.length else { return nil }
             pieces.append(source.paragraphRange(for: pending))
+            // A TOC displays titles and stores jump offsets from the entire
+            // document, including headings outside the edited paragraph.
+            if let expansionDocument {
+                for block in expansionDocument.blocks where block.kind == .tableOfContents {
+                    pieces.append(block.sourceRange)
+                }
+            }
             // An unchanged selection away from the edit needs no restyle.
             if previousSnapshot.activeRanges == snapshot.activeRanges {
                 activeRanges = snapshot.activeRanges.filter {

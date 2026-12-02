@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
@@ -8,6 +9,28 @@ import XCTest
 /// caret on the new item, all as a single undo step.
 @MainActor
 final class MarkdownOrderedListRenumberIntegrationTests: XCTestCase {
+    func testIndentingMiddleBulletKeepsTypingInThatItem() {
+        let cases: [(String, MarkdownBlockIndentationDirection, String)] = [
+            ("- One\n- Two\n- Three", .indent, "- One\n  - Twox\n- Three"),
+            ("- [ ] One\n- [ ] Two\n- [ ] Three", .indent, "- [ ] One\n  - [ ] Twox\n- [ ] Three"),
+            ("- One\n  - Two\n  - Three", .outdent, "- One\n- Twox\n  - Three")
+        ]
+        for (initial, direction, expected) in cases {
+            let editor = makeMarkdownTextViewFocusedEditor()
+            var source = initial
+            let coordinator = MarkdownEditorCoordinator(text: Binding(get: { source }, set: { source = $0 }))
+            editor.container.textView.delegate = coordinator
+            editor.container.updateText(source)
+            editor.container.applyMarkdownRendering(preservingSelection: false)
+            let end = NSMaxRange((source as NSString).range(of: "Two"))
+            editor.container.textView.setSelectedRange(NSRange(location: end, length: 0))
+
+            XCTAssertTrue(editor.container.applyIndentationEdit(direction))
+            editor.container.textView.insertText("x", replacementRange: editor.container.textView.selectedRange())
+            XCTAssertEqual(editor.container.textView.string, expected)
+            withExtendedLifetime(coordinator) {}
+        }
+    }
     func testReturnMidListRenumbersFollowingItemsAndPlacesCaret() {
         let editor = makeMarkdownTextViewFocusedEditor()
         editor.container.updateText("1. a\n2. b\n3. c")

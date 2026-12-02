@@ -125,7 +125,11 @@ extension MarkdownTextViewContainer {
 
     @objc private func handleTextViewSelectionDidChange(_ notification: Notification) {
         guard notification.object as? MarkdownTextView === textView else { return }
-        guard !isApplyingRendering else { return }
+        // A structured edit installs its final selection against newly edited
+        // source while the attributes still describe the previous layout.
+        // Normalizing or re-rendering that intermediate selection can send the
+        // caret into a different item before the scheduled reparse runs.
+        guard !isApplyingRendering, !isApplyingStructuredEdit else { return }
         if textView.normalizeParagraphSeparatorCaretIfNeeded() { return }
         updateEmptyLineTypingAttributes()
         renderAfterSelectionChange()

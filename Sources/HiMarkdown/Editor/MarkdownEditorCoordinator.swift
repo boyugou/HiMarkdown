@@ -14,6 +14,12 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
         self.text = text
     }
 
+    func installTextBinding(_ text: Binding<String>) {
+        self.text = text
+    }
+
+    var currentText: String { text.wrappedValue }
+
     func textDidChange(_ notification: Notification) {
         guard let textView = notification.object as? NSTextView else {
             return
@@ -44,7 +50,8 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
         }
 
         guard !container.isApplyingRendering,
-              !container.isApplyingExternalUpdate else {
+              !container.isApplyingExternalUpdate,
+              !container.isApplyingStructuredEdit else {
             return
         }
 
