@@ -6,8 +6,8 @@
 
 A native Markdown editor for Mac, iPad, and iPhone. Write on the formatted page and save an ordinary `.md` file.
 
-**[Download for Mac](https://github.com/boyugou/HiMarkdown/releases/latest/download/Hi-Markdown.dmg)**<br>
-Apple silicon · macOS 15 Sequoia or later · Signed and notarized
+**[Download for Mac](https://github.com/boyugou/HiMarkdown/releases/latest/download/Hi-Markdown.dmg)** · **[Get it for iPhone and iPad](https://apps.apple.com/app/id6840929017)**<br>
+Apple silicon · macOS 15 Sequoia or later · iOS and iPadOS 18 or later
 
 [User guide](https://boyugou.github.io/HiMarkdown/) · [Release notes](https://github.com/boyugou/HiMarkdown/releases/latest) · [Try the sample](Samples/tidepool-notebook.md)
 
@@ -74,7 +74,7 @@ HTML exports carry their styles. PDF and EPUB exports include rendered math, and
 
 **Mac.** Open the [disk image](https://github.com/boyugou/HiMarkdown/releases/latest/download/Hi-Markdown.dmg), drag **Hi Markdown** into **Applications**, and open it. Checksums accompany each [release](https://github.com/boyugou/HiMarkdown/releases/latest).
 
-**iPhone and iPad.** The touch app supports iOS and iPadOS 18 or later. Distribution currently runs through an invitation-only TestFlight group.
+**iPhone and iPad.** Install Hi Markdown from the App Store on iOS or iPadOS 18 or later. [App Store listing](https://apps.apple.com/app/id6840929017)
 
 ## Build and contribute
 
