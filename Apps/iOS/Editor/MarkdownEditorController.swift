@@ -1056,7 +1056,8 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     }
 
     private func backwardDeletionEdit(source: String, caret: NSRange) -> MarkdownBlockEdit? {
-        if let edit = MarkdownBlockEditor.hardLineBreakBackwardDeletionEdit(text: source, selectedRange: caret) {
+        if let edit = MarkdownBlockEditor.hardLineBreakBackwardDeletionEdit(text: source, selectedRange: caret),
+           !parseCache.current().document.overlapsLiteralSource(edit.replacementRange) {
             return edit
         }
         if typingRegion(at: caret.location) != .codeBlock,
@@ -1070,10 +1071,12 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
                 selectedRangeAfterEdit: pair.selectedRangeAfterEdit
             )
         }
-        if let edit = MarkdownBlockEditor.listMarkerBackspaceEdit(text: source, selectedRange: caret) {
+        if let edit = MarkdownBlockEditor.listMarkerBackspaceEdit(text: source, selectedRange: caret),
+           !parseCache.current().document.overlapsLiteralSource(edit.replacementRange) {
             return edit
         }
-        if let edit = MarkdownBlockEditor.quoteOrHeadingMarkerBackspaceEdit(text: source, selectedRange: caret) {
+        if let edit = MarkdownBlockEditor.quoteOrHeadingMarkerBackspaceEdit(text: source, selectedRange: caret),
+           !parseCache.current().document.overlapsLiteralSource(edit.replacementRange) {
             return edit
         }
         return MarkdownParagraphMerge.backwardDeletionEdit(

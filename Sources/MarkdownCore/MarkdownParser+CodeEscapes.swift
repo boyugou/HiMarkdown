@@ -4,15 +4,7 @@ extension MarkdownParser {
 
     /// The block regions whose backticks are structural for inline pairing.
     static func structuralCodeExclusions(in blocks: [MarkdownBlock]) -> [NSRange] {
-        blocks.compactMap { block in
-            switch block.kind {
-            case .fencedCodeBlock, .fencedCodeDelimiter, .indentedCodeBlock,
-                 .mathBlock, .mathBlockDelimiter, .frontMatter, .htmlComment, .htmlBlock:
-                return block.sourceRange
-            default:
-                return nil
-            }
-        }
+        blocks.compactMap { $0.kind.containsLiteralSource ? $0.sourceRange : nil }
     }
 
     /// `structuralExclusions`: regions whose backtick runs are STRUCTURAL

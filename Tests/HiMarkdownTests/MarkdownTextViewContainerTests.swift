@@ -1374,6 +1374,43 @@ final class MarkdownTextViewContainerTests: XCTestCase {
     }
 
     @MainActor
+    func testBackspaceDeletesOneCharacterInLiteralMarkdownExamples() {
+        let cases = [
+            ("```markdown\n- item\n```", "item"),
+            ("```sh\n# comment\n```", "comment"),
+            ("$$\n> value\n$$", "value"),
+            ("---\nitems:\n- first\n---", "first"),
+            ("<div>\n> quoted\n</div>", "quoted"),
+            ("<!--\n1. example\n-->", "example"),
+            ("```\nvalue  \nnext\n```", "next")
+        ]
+        let container = MarkdownTextViewContainer()
+        var source = ""
+        let coordinator = MarkdownEditorCoordinator(text: Binding(get: { source }, set: { source = $0 }))
+        container.textView.delegate = coordinator
+        for (sample, target) in cases {
+            source = sample
+            container.updateText(source)
+            container.applyMarkdownRendering(preservingSelection: false)
+            let location = (source as NSString).range(of: target).location
+            let expected = (source as NSString).replacingCharacters(in: NSRange(location: location - 1, length: 1), with: "")
+            container.textView.setSelectedRange(NSRange(location: location, length: 0))
+            container.textView.doCommand(by: #selector(NSResponder.deleteBackward(_:)))
+            XCTAssertEqual(container.textView.string, expected, sample)
+        }
+        withExtendedLifetime(coordinator) {}
+    }
+
+    @MainActor
+    func testSourceModeBackspaceDeletesOnlyTheNewlineAfterTrailingSpaces() {
+        let container = MarkdownTextViewContainer()
+        container.sourceCodeMode = true
+        container.updateText("one  \ntwo")
+        container.textView.setSelectedRange(NSRange(location: 6, length: 0))
+        XCTAssertFalse(container.applyHardLineBreakBackwardDeletionEdit())
+    }
+
+    @MainActor
     func testBackspaceAtHardLineBreakContinuationRemovesWholeBreak() {
         let container = MarkdownTextViewContainer()
         container.updateText("- First item  \n  second")

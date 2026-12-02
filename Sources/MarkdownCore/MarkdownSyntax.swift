@@ -91,6 +91,29 @@ public struct MarkdownBlock: Equatable, Sendable {
     }
 }
 
+extension MarkdownBlock.Kind {
+    var containsLiteralSource: Bool {
+        switch self {
+        case .fencedCodeBlock, .fencedCodeDelimiter, .indentedCodeBlock,
+             .mathBlock, .mathBlockDelimiter, .frontMatter, .htmlComment, .htmlBlock:
+            return true
+        default:
+            return false
+        }
+    }
+}
+
+extension ParsedMarkdown {
+    /// A line may look like a heading or list inside code, HTML or metadata.
+    /// Inspect the characters a structural deletion would actually remove.
+    public func overlapsLiteralSource(_ range: NSRange) -> Bool {
+        blocks.contains { $0.kind.containsLiteralSource && NSIntersectionRange($0.sourceRange, range).length > 0 }
+            || spans.contains {
+                ($0.kind == .code || $0.kind == .inlineMath) && NSIntersectionRange($0.sourceRange, range).length > 0
+            }
+    }
+}
+
 public struct MarkdownSpan: Equatable, Sendable {
     public enum Kind: Equatable, Sendable {
         case strong

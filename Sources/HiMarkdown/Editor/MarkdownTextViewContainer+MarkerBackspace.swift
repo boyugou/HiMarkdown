@@ -12,7 +12,7 @@ extension MarkdownTextViewContainer {
               let edit = MarkdownBlockEditor.quoteOrHeadingMarkerBackspaceEdit(
                 text: textView.string,
                 selectedRange: selectedRange
-              ) else {
+              ), !currentParsedDocument(source: textView.string).overlapsLiteralSource(edit.replacementRange) else {
             return false
         }
 

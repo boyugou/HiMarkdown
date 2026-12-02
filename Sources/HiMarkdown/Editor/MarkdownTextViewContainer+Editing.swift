@@ -144,11 +144,12 @@ extension MarkdownTextViewContainer {
     }
 
     func applyHardLineBreakBackwardDeletionEdit() -> Bool {
-        guard let selectedRange = singleSelectedRange(),
+        guard !sourceCodeMode,
+              let selectedRange = singleSelectedRange(),
               let edit = MarkdownBlockEditor.hardLineBreakBackwardDeletionEdit(
                 text: textView.string,
                 selectedRange: selectedRange
-              ) else {
+              ), !currentParsedDocument(source: textView.string).overlapsLiteralSource(edit.replacementRange) else {
             return false
         }
 
@@ -167,7 +168,7 @@ extension MarkdownTextViewContainer {
               let edit = MarkdownBlockEditor.listMarkerBackspaceEdit(
                 text: textView.string,
                 selectedRange: selectedRange
-              ) else {
+              ), !currentParsedDocument(source: textView.string).overlapsLiteralSource(edit.replacementRange) else {
             return false
         }
 
