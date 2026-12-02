@@ -11,7 +11,7 @@
   "hero.eyebrow": "面向 macOS、iPadOS 与 iOS 的原生 Markdown 编辑器",
   "hero.title": "书写 Markdown。<br>看见文档。",
   "hero.lede": "Hi Markdown 在你输入的同时就地渲染标题、公式、表格与图表——在纯 <code>.md</code> 文件之上提供单一的编辑界面，没有源码与预览的分栏，也没有专有格式。",
-  "hero.cta_secondary": "iPhone 与 iPad",
+  "hero.cta_secondary": "下载 iPhone 和 iPad 版",
   "hero.meta": "Apple 芯片 · macOS 15 Sequoia 或更高版本",
   "download.mac_label": "下载 Mac 版",
   "features.heading": "一个界面，承载整篇文档",
@@ -90,7 +90,7 @@
   "support.launch": "从“应用程序”打开 <strong>Hi Markdown</strong>。",
   "support.release": "版本说明与 SHA-256 校验值",
   "support.mobile": "iPhone 与 iPad",
-  "support.mobile_build": "iPhone 与 iPad 版目前提供源码，支持 iOS 或 iPadOS 18 及更高版本。要在 Mac 上用模拟器体验，请先安装 Xcode 和 XcodeGen。",
+  "support.mobile_build": "需要 iOS 18 或 iPadOS 18 及以上版本。",
   "support.source": "查看 iPhone 与 iPad 版源码构建说明",
   "support.using": "使用编辑器",
   "support.guides": "<a href=\"docs/quick-start.html\">快速入门（英文）</a>介绍如何打开、编辑和保存 Markdown 文件。<a href=\"docs/index.html\">使用手册（英文）</a>还介绍了表格、数学公式和导出功能。",
@@ -98,6 +98,5 @@
   "support.issue": "遇到问题时，可以<a href=\"https://github.com/boyugou/HiMarkdown/issues/new/choose\">在 GitHub 提交反馈</a>。请注明应用版本、系统版本，并附上能复现问题的简短示例。反馈会公开显示，请先移除文件和截图中的个人信息。",
   "support.security": "如果涉及安全漏洞，请<a href=\"https://github.com/boyugou/HiMarkdown/security/advisories/new\">提交私密漏洞报告</a>。",
   "hero.install": "Mac 安装步骤",
-  "support.generate": "克隆 <a href=\"https://github.com/boyugou/HiMarkdown\">Hi Markdown 仓库</a>，在仓库根目录运行 <code>xcodegen generate</code>，然后打开 <code>HiMarkdown.xcodeproj</code>。",
-  "support.simulator": "在 Xcode 中选择 <strong>HiMarkdown-iOS</strong> 和一台 iPhone 或 iPad 模拟器，按 <strong>Command-R</strong> 运行应用。"
+  "support.mobile_store": "在 App Store 下载"
 }
