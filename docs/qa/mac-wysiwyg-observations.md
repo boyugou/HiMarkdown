@@ -106,6 +106,14 @@ Repeated with two distinct heading edits in the isolated 0.1.8 (13) instance. Th
 
 In a further check, adding `## n` at the end of the document immediately added `n` to the outline sidebar but did not add it to `[toc]`. Typing another character updated the heading and sidebar to `nw` while the new entry remained absent. Creating the new heading did refresh an earlier stale `x Second` entry to `x Seconzd`, so the invalidation behavior depends on the edit and should not be described as a fixed one-edit delay.
 
+## Closing a display formula hides the insertion position
+
+1. In a new formatted document, type `$$`, press Return, type `a`, press Return, then type `$$` to close the display formula.
+2. The source immediately becomes a centered rendered `a`. In the captured frame, no insertion caret or other indication of the active insertion position is visible, even though the editor retains focus. This was observed in two disposable documents. A single captured frame does not establish whether a caret is continuously hidden or merely in its blink-off phase.
+3. Without moving the insertion point, type `b`. The editor returns to showing the formula source and inserts the character immediately after the closing delimiter, producing `$$b` on that line. In a separate repetition, pressing Return instead and typing `b` produced a paragraph below the rendered formula.
+
+Observed in the isolated Hi Markdown 0.1.8 (13) instance. The immediate transition to a rendered formula leaves the next insertion position unclear and can make subsequent typing unexpectedly reopen or alter the formula syntax. This is an interaction observation, not a claim that the source text was lost.
+
 ## Table toolbar briefly carries over to a new document
 
 1. In formatted view, reveal the floating toolbar by clicking near the top-left of a rendered table.
