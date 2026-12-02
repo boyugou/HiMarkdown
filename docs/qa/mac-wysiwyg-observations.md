@@ -99,6 +99,8 @@ Observed in two disposable documents on Hi Markdown 0.1.8 (13), once with the fi
 
 The same sequence with three ordinary bullet items also moved the caret from the end of `Two` to the beginning of `Three`, and typing `x` changed the third item to `xThree`. In one ordered-list check, however, indenting `Two` and typing `x` produced `Twox`; the caret stayed in the intended item. Other caret positions and nesting configurations remain untested.
 
+One outdent check showed the same wrong-item input: create a bullet `One` with nested sibling bullets `Two` and `Three`, place the caret at the end of `Two`, and press Shift-Tab. `Two` moves to the top level; typing `x` then inserts it before `Three` rather than after `Two`. This outdent variant was observed once.
+
 ## Caret jumps into an empty fenced code block after the first character
 
 1. In a blank formatted document, type three backticks and press Return. Hi Markdown inserts a closing fence and displays an empty code block.
