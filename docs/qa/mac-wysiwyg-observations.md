@@ -104,6 +104,8 @@ In Typora with the user’s line-number setting enabled, creating the same empty
 
 Repeated with two distinct heading edits in the isolated 0.1.8 (13) instance. The stale label makes document navigation inconsistent with both the heading and outline until a full view-mode refresh.
 
+In a further check, adding `## n` at the end of the document immediately added `n` to the outline sidebar but did not add it to `[toc]`. Typing another character updated the heading and sidebar to `nw` while the new entry remained absent. Creating the new heading did refresh an earlier stale `x Second` entry to `x Seconzd`, so the invalidation behavior depends on the edit and should not be described as a fixed one-edit delay.
+
 ## Table toolbar briefly carries over to a new document
 
 1. In formatted view, reveal the floating toolbar by clicking near the top-left of a rendered table.
