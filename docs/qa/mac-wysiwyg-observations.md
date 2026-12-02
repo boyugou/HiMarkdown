@@ -147,3 +147,5 @@ On the same build, clicking within a Markdown link revealed the full destination
 Typing `Before $x$ after` rendered the inline expression and left a visible caret after the following text; clicking the expression revealed its delimiters for editing. In a separate document, `Before $\frac{1}{2}$ after` rendered a fraction between the surrounding words, and switching to source mode showed the original expression and surrounding text. This is a narrow check of two inline examples, not a general validation of mathematical editing or layout.
 
 Pasting `A👩🏽‍💻B`, moving left once from the end, and pressing Backspace removed the whole combined emoji while preserving `AB`. Command-Z restored the full emoji and selected it. This checks one pasted grapheme cluster and one undo path; it does not test emoji picker input or IME composition.
+
+Pasting `中文测试段落`, selecting `测试`, and applying Command-B produced `中文**测试**段落` as visually verified in source mode. After returning to formatted mode and moving the caret past the closing delimiter, typing `x` placed it before `段落`. This does not exercise Chinese input-method composition or verify a saved file.
