@@ -210,9 +210,11 @@ In one two-column table check, editing `apple` to `applex` and pressing Tab comm
 
 In the same disposable table, adding `|z` inside a cell and pressing Tab committed it as `\|z` in Markdown source. After leaving cell editing, switching to source mode and back showed the literal pipe in the same cell and preserved the other column. This checks one pipe insertion, not arbitrary Markdown or escape sequences in tables.
 
-Separately, `swift test --filter MarkdownTablePasteTests` on the local checkout at `d431ac9` passed 19 tests with one benchmark skipped, including model-level pipe and backslash-pipe round trips. Those tests exercise the current checkout's helper/model behavior, not the TestFlight build's full native cell-editing workflow or the pending repeat-edit check.
+In a separate document initialized with `apple\|z` in source, opening that cell showed `apple|z`; appending `y` and committing produced `apple\|zy` without an extra escape. Another cell was changed to the literal text `a\|b` (one backslash followed by a pipe): after Tab committed it, reopening the cell showed the same literal text and the adjacent `beta` cell remained intact. These were individual UI checks on the isolated 0.1.8 (13) build.
 
-`swift test --filter MarkdownTableCellExperienceTests` on checkout `2eecae7` passed 20 tests. This suite exercises AppKit cell-editor behaviors including focus and navigation, but does not establish that the TestFlight binary's reported mode-switch overwrite is fixed or validate the pending repeat-edit case.
+Separately, `swift test --filter MarkdownTablePasteTests` on the local checkout at `d431ac9` passed 19 tests with one benchmark skipped, including model-level pipe and backslash-pipe round trips. Those tests exercise the current checkout's helper/model behavior, not the TestFlight build's full native cell-editing workflow.
+
+`swift test --filter MarkdownTableCellExperienceTests` on checkout `2eecae7` passed 20 tests. This suite exercises AppKit cell-editor behaviors including focus and navigation, but does not establish that the TestFlight binary's reported mode-switch overwrite is fixed.
 
 On the same build, clicking within a Markdown link revealed the full destination inline and shifted the following text. Editing the link label and undoing the edit restored it. Typora with the current preferences similarly revealed the destination inline when clicked, shifting the following text. Selecting a word, applying Command-B, typing at the end of the selected text, and undoing twice restored both the original word and its unformatted selection in Hi Markdown. These are limited checks, not exhaustive coverage of links, formatting, or undo.
 
