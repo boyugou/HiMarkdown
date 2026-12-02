@@ -71,6 +71,8 @@ The same result occurs with an ordered list: typing `1. a`, Return, `b`, Return 
 
 Observed on Hi Markdown 0.1.8 (13). The Typora comparison is inconclusive because the automated Return events did not consistently create a new list item during the comparison.
 
+Another path reaches the same mismatch: type `- Alpha`, Return, `Beta`, move to the beginning of `Beta` with Command-Left, and press Backspace. Hi Markdown removes the second bullet and shows `Beta` outside the list, but its source is `- Alpha` followed immediately by `Beta`; Pandoc CommonMark renders that as one list item, `Alpha Beta`. A second Backspace merged the text into `- AlphaBeta`; one Command-Z restored both original list items in this fast automated sequence. The grouping of the two deletions may depend on timing and has not been tested with manual typing.
+
 ## Repeated Tab can display a nesting level absent from the Markdown structure
 
 1. In a blank formatted document type `- a`, Return, Tab, `b`, Return twice, `c`, Return, Tab twice, `d`.
