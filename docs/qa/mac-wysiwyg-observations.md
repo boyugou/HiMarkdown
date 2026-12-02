@@ -101,6 +101,17 @@ The same sequence with three ordinary bullet items also moved the caret from the
 
 One outdent check showed the same wrong-item input: create a bullet `One` with nested sibling bullets `Two` and `Three`, place the caret at the end of `Two`, and press Shift-Tab. `Two` moves to the top level; typing `x` then inserts it before `Three` rather than after `Two`. This outdent variant was observed once.
 
+## Undoing a code language change leaves the hidden opening fence selected
+
+1. In a blank formatted document, create a fenced Python block by typing three backticks followed by `python`, pressing Return, and typing `data`.
+2. Click the `PYTHON` language label, type `swift` in the language picker, and press Return. The label changes to `SWIFT`.
+3. Press Command-Z. The label returns to `PYTHON` and the code still appears in the block, but the opening fence and language are selected in the underlying text; no corresponding selection is visible in the rendered block.
+4. Type `x` without clicking elsewhere. The hidden opening fence is replaced, leaving `x`, `data`, and the closing backticks on separate lines. The code block disappears visually. Accessibility exposed the selected opening fence after undo, and the resulting text confirmed what the next character replaced.
+
+Repeated in two disposable documents on Hi Markdown 0.1.8 (13), with Python-to-Swift and Swift-to-Python language changes. The code content remained present in these examples, but an apparently harmless continuation after undo removes the block's opening Markdown syntax.
+
+While checking the picker, automated single clicks on visible `swift` and `python` rows did not change the selection in two attempts, whereas typing a language and pressing Return or using Down arrows and Return did. The individual rows were exposed as one accessibility text element, so manual mouse verification is needed before treating this as a general pointer-input defect.
+
 ## Caret jumps into an empty fenced code block after the first character
 
 1. In a blank formatted document, type three backticks and press Return. Hi Markdown inserts a closing fence and displays an empty code block.
