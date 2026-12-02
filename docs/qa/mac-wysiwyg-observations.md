@@ -97,7 +97,7 @@ An ordered-list case requires only one Tab. Create `1. One`, press Return and ty
 
 Observed in two disposable documents on Hi Markdown 0.1.8 (13), once with the first task checked and once with all three unchecked. The unexpected focus change directs subsequent typing into a different task.
 
-The same sequence with three ordinary bullet items also moved the caret from the end of `Two` to the beginning of `Three`, and typing `x` changed the third item to `xThree`. In one ordered-list check, however, indenting `Two` and typing `x` produced `Twox`; the caret stayed in the intended item. Other caret positions and nesting configurations remain untested.
+The same sequence with three ordinary bullet items also moved the caret from the end of `Two` to the beginning of `Three`, and typing `x` changed the third item to `xThree`. Clicking within the middle of the second item's text before pressing Tab likewise caused the next typed `x` to appear at the beginning of the third item. In a two-item bullet list, indenting the last item and typing `x` appended it to that item as expected. In one ordered-list check, indenting `Two` and typing `x` also produced `Twox`; the caret stayed in the intended item. These are individual boundary checks, not exhaustive coverage of nesting configurations.
 
 One outdent check showed the same wrong-item input: create a bullet `One` with nested sibling bullets `Two` and `Three`, place the caret at the end of `Two`, and press Shift-Tab. `Two` moves to the top level; typing `x` then inserts it before `Three` rather than after `Two`. This outdent variant was observed once.
 
