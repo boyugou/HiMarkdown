@@ -119,6 +119,8 @@ In Typora with the user’s line-number setting enabled, creating the same empty
 
 Repeated with two different characters in the isolated 0.1.8 (13) instance. The position suggests an insertion point in or near the displayed contents, but the keystroke edits the hidden marker and disables the generated block. The caret seen in this short example was text-sized; this check does not reproduce or rule out the separately reported giant-caret case in a longer contents block.
 
+In a separate document with `[toc]` followed by 15 headings, switching from source mode at the start of the document showed a text-sized caret beside the first contents entry. Several Right-arrow presses eventually placed a text-sized caret in the first heading below the contents. The reported giant caret did not appear in these captured frames; this does not cover every insertion path, heading mix, or blink frame.
+
 ## Table of contents remains stale after editing a heading
 
 1. In a formatted document containing `# First`, `[toc]`, `## Second`, text, and `## Third`, click the table-of-contents entry for `Second`. The caret moves to that heading.
