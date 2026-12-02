@@ -114,6 +114,8 @@ In a further check, adding `## n` at the end of the document immediately added `
 
 Observed in the isolated Hi Markdown 0.1.8 (13) instance. The immediate transition to a rendered formula leaves the next insertion position unclear and can make subsequent typing unexpectedly reopen or alter the formula syntax. This is an interaction observation, not a claim that the source text was lost.
 
+The same boundary behavior was observed with `\frac{1}{2}`: after closing the block, the fraction rendered with no visible caret in the captured frames. Pressing Left exposed the source and placed the caret between the two closing dollar signs; pressing Right rendered the fraction again and left no caret visible in the next captured frame. This provides a keyboard-navigation reproduction in addition to the initial typing case; the captured frames alone do not prove the caret is absent throughout its blink cycle.
+
 ## Table toolbar briefly carries over to a new document
 
 1. In formatted view, reveal the floating toolbar by clicking near the top-left of a rendered table.
