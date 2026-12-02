@@ -31,12 +31,7 @@ public extension MarkdownBlockEditor {
                 selectedRangeAfterEdit: NSRange(location: selectedRange.location - removal, length: 0)
             )
         }
-        // Top level: drop the marker run -> plain line.
-        return MarkdownBlockEdit(
-            replacementRange: NSRange(location: lineRange.location, length: markerLength),
-            replacementString: "",
-            selectedRangeAfterEdit: NSRange(location: lineRange.location, length: 0)
-        )
+        return paragraphAfterRemovingMarker(in: source, lineRange: lineRange, markerLength: markerLength)
     }
 
     private static func listMarkerPrefixLength(in line: String) -> Int? {

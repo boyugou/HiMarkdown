@@ -104,6 +104,10 @@ public extension MarkdownBlockEditor {
                 )
             }
 
+            if outdentEmpty {
+                return paragraphAfterRemovingMarker(in: source, lineRange: lineRange, markerLength: markerRange.length)
+            }
+
             return MarkdownBlockEdit(
                 replacementRange: NSRange(location: lineRange.location, length: markerRange.length),
                 replacementString: "",
@@ -125,6 +129,23 @@ public extension MarkdownBlockEditor {
                 location: selectedRange.location + (replacement as NSString).length,
                 length: 0
             )
+        )
+    }
+
+    /// A paragraph immediately after a list item or quote can be read as its
+    /// lazy continuation. Keep a blank line at the boundary when exiting.
+    internal static func paragraphAfterRemovingMarker(in source: NSString, lineRange: NSRange, markerLength: Int) -> MarkdownBlockEdit {
+        var separator = ""
+        if lineRange.location > 0 {
+            let previous = source.lineRange(for: NSRange(location: lineRange.location - 1, length: 0))
+            if !source.substring(with: previous).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                separator = inferredNewline(in: source, lineRange: previous, insertionLocation: lineRange.location)
+            }
+        }
+        return MarkdownBlockEdit(
+            replacementRange: NSRange(location: lineRange.location, length: markerLength),
+            replacementString: separator,
+            selectedRangeAfterEdit: NSRange(location: lineRange.location + separator.utf16.count, length: 0)
         )
     }
 

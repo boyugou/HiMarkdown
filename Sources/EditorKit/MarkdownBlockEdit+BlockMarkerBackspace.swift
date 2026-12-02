@@ -16,10 +16,13 @@ public extension MarkdownBlockEditor {
         guard selectedRange.location <= source.length else { return nil }
         let lineRange = source.lineRange(for: NSRange(location: selectedRange.location, length: 0))
 
-        if let run = quoteMarkerRun(in: source, lineRange: lineRange),
-           selectedRange.location == NSMaxRange(run.range) {
+        if let run = quoteContinuationRun(in: source.substring(with: lineRange)),
+           selectedRange.location == lineRange.location + NSMaxRange(run.range) {
+            if run.depth == 1 {
+                return paragraphAfterRemovingMarker(in: source, lineRange: lineRange, markerLength: run.range.length)
+            }
             let removal = NSRange(
-                location: run.lastLevelStart,
+                location: lineRange.location + run.lastLevelStart,
                 length: NSMaxRange(run.range) - run.lastLevelStart
             )
             return MarkdownBlockEdit(
@@ -39,40 +42,6 @@ public extension MarkdownBlockEditor {
         }
 
         return nil
-    }
-
-    /// The CommonMark blockquote marker run: up to three leading spaces, then
-    /// `>` markers each optionally followed by one space. `lastLevelStart` is
-    /// the final `>`'s index, so a backspace can remove one nesting level.
-    /// Scans the same form as `MarkdownBlockquote.markerRun` but also reports
-    /// the last level's start, which that API does not expose.
-    private static func quoteMarkerRun(
-        in source: NSString,
-        lineRange: NSRange
-    ) -> (range: NSRange, lastLevelStart: Int)? {
-        let limit = NSMaxRange(lineRange)
-        var index = lineRange.location
-        var leadingSpaces = 0
-        while index < limit, leadingSpaces < 3, source.character(at: index) == 0x20 {
-            index += 1
-            leadingSpaces += 1
-        }
-
-        var depth = 0
-        var end = lineRange.location
-        var lastLevelStart = index
-        while index < limit, source.character(at: index) == 0x3E {
-            lastLevelStart = index
-            depth += 1
-            index += 1
-            if index < limit, source.character(at: index) == 0x20 {
-                index += 1
-            }
-            end = index
-        }
-
-        guard depth > 0 else { return nil }
-        return (NSRange(location: lineRange.location, length: end - lineRange.location), lastLevelStart)
     }
 
     /// Length of an ATX heading prefix (`#{1,6}` plus its following

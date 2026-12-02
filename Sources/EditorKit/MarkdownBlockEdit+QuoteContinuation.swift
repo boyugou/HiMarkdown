@@ -56,6 +56,9 @@ public extension MarkdownBlockEditor {
         let content = remainder.trimmingCharacters(in: .whitespacesAndNewlines)
         if content.isEmpty {
             // Outdent one level per press; removing the last level exits.
+            if run.depth == 1 {
+                return paragraphAfterRemovingMarker(in: source, lineRange: lineRange, markerLength: run.range.length)
+            }
             let removalStart = lineRange.location + run.lastLevelStart
             return MarkdownBlockEdit(
                 replacementRange: NSRange(location: removalStart, length: run.range.length - run.lastLevelStart),
@@ -94,9 +97,9 @@ public extension MarkdownBlockEditor {
     /// is the matched run verbatim so continuation preserves the author's
     /// marker style; `lastLevelStart` is the final `>`'s offset, used to peel
     /// one nesting level. Offsets are line-relative.
-    private static func quoteContinuationRun(
+    internal static func quoteContinuationRun(
         in line: String
-    ) -> (range: NSRange, text: String, lastLevelStart: Int)? {
+    ) -> (range: NSRange, text: String, lastLevelStart: Int, depth: Int)? {
         let nsLine = line as NSString
         func isHorizontalWhitespace(_ c: unichar) -> Bool { c == 0x20 || c == 0x09 }
         // At most three leading SPACES, matching the parser and the
@@ -123,7 +126,7 @@ public extension MarkdownBlockEditor {
 
         guard depth > 0 else { return nil }
         let range = NSRange(location: 0, length: end)
-        return (range, nsLine.substring(with: range), lastLevelStart)
+        return (range, nsLine.substring(with: range), lastLevelStart, depth)
     }
 
     /// A list marker directly after the quote run. Task is checked before

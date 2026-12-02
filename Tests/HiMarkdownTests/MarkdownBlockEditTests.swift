@@ -110,8 +110,8 @@ struct MarkdownBlockEditTests {
         ))
 
         #expect(result.replacementRange == NSRange(location: 9, length: 3))
-        #expect(result.replacementString == "")
-        #expect(result.selectedRangeAfterEdit == NSRange(location: 9, length: 0))
+        #expect(result.replacementString == "\n")
+        #expect(result.selectedRangeAfterEdit == NSRange(location: 10, length: 0))
     }
 
     @Test("Exits empty unordered list item on a later line on return")
@@ -123,8 +123,33 @@ struct MarkdownBlockEditTests {
         ))
 
         #expect(result.replacementRange == NSRange(location: 8, length: 2))
-        #expect(result.replacementString == "")
-        #expect(result.selectedRangeAfterEdit == NSRange(location: 8, length: 0))
+        #expect(result.replacementString == "\n")
+        #expect(result.selectedRangeAfterEdit == NSRange(location: 9, length: 0))
+    }
+
+    @Test("Exiting a rich-text container puts the next keystroke in a separate Markdown paragraph")
+    func paragraphBoundariesAfterContainerExit() throws {
+        for ending in ["\n", "\r\n", "\r"] {
+            for marker in ["- ", "1. ", "- [ ] ", "> ", "  >\t"] {
+                let preceding = marker + "First" + ending
+                let empty = preceding + marker
+                let caret = NSRange(location: empty.utf16.count, length: 0)
+                let enter = try #require(MarkdownBlockEditor.returnEdit(text: empty, selectedRange: caret))
+                let typed = NSMutableString(string: empty)
+                typed.replaceCharacters(in: enter.replacementRange, with: enter.replacementString)
+                typed.insert("Next", at: enter.selectedRangeAfterEdit.location)
+                #expect(typed as String == preceding + ending + "Next")
+
+                let filled = empty + "Next"
+                let backspace = try #require(
+                    MarkdownBlockEditor.listMarkerBackspaceEdit(text: filled, selectedRange: caret)
+                    ?? MarkdownBlockEditor.quoteOrHeadingMarkerBackspaceEdit(text: filled, selectedRange: caret)
+                )
+                let unmarked = (filled as NSString).replacingCharacters(in: backspace.replacementRange, with: backspace.replacementString)
+                #expect(unmarked == preceding + ending + "Next")
+                #expect(backspace.selectedRangeAfterEdit == enter.selectedRangeAfterEdit)
+            }
+        }
     }
 
     @Test("Outdents empty nested list item on a later line on return")
