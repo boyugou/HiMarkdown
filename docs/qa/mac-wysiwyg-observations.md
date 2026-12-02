@@ -33,6 +33,8 @@ Repeated once with the same result. The displayed selection gives no indication 
 
 3. Rendering that source with `pandoc -f commonmark -t html` places `c` inside the second list item, producing `<li>b c</li>`. The formatted editor view thus differs from the CommonMark interpretation of its own source. A reader using another Markdown renderer may see the paragraph merged into the list item.
 
+The same result occurs with an ordered list: typing `1. a`, Return, `b`, Return twice and `c` leaves `1. a\n2. b\nc` in source mode. Pandoc CommonMark renders `c` inside item 2, while Hi Markdown displays it outside.
+
 Observed on Hi Markdown 0.1.8 (13). The Typora comparison is inconclusive because the automated Return events did not consistently create a new list item during the comparison.
 
 ## Leaving a blockquote has the same source/view mismatch
