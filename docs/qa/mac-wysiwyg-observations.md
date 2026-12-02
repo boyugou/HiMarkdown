@@ -122,6 +122,8 @@ Repeated using `x` and `a` in Hi Markdown 0.1.8 (13). The source remains a valid
 
 In Typora with the user’s line-number setting enabled, creating the same empty fenced block showed line number 1 and the caret inside the block before typing. The first character appeared at that caret without a corresponding horizontal jump.
 
+In one separate Python block, Tab inserted a tab before `pass`; Return preserved that indentation for the next line. Shift-Tab removed the indentation from that next line, and Command-Z restored it. After undo, the restored line was visibly selected. This does not cover multi-line selection, indentation settings, or the distinct hidden-fence selection after undoing a language change described above.
+
 ## Typing after moving into the table of contents edits its hidden marker
 
 1. Create a formatted document with `# First`, `[toc]`, and `## Second` as separate blocks, plus another heading such as `## Third`.
