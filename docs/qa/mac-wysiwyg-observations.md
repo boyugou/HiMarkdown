@@ -111,6 +111,14 @@ Repeated using `x` and `a` in Hi Markdown 0.1.8 (13). The source remains a valid
 
 In Typora with the user’s line-number setting enabled, creating the same empty fenced block showed line number 1 and the caret inside the block before typing. The first character appeared at that caret without a corresponding horizontal jump.
 
+## Typing after moving into the table of contents edits its hidden marker
+
+1. Create a formatted document with `# First`, `[toc]`, and `## Second` as separate blocks, plus another heading such as `## Third`.
+2. Click the `Second` heading, press Command-Left to move to its beginning, then press Up. The caret appears at the beginning of the rendered contents, adjacent to its first entry; the `[toc]` marker is not visible.
+3. Type `x`. The rendered contents disappears and the document shows `x[toc]` as ordinary text. The headings remain intact. Command-Z restored the rendered contents in this test.
+
+Repeated with two different characters in the isolated 0.1.8 (13) instance. The position suggests an insertion point in or near the displayed contents, but the keystroke edits the hidden marker and disables the generated block. The caret seen in this short example was text-sized; this check does not reproduce or rule out the separately reported giant-caret case in a longer contents block.
+
 ## Table of contents remains stale after editing a heading
 
 1. In a formatted document containing `# First`, `[toc]`, `## Second`, text, and `## Third`, click the table-of-contents entry for `Second`. The caret moves to that heading.
