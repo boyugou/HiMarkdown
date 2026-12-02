@@ -87,6 +87,14 @@ Observed in the isolated 0.1.8 (13) test instance. This is an interchange and vi
 2. Hi Markdown displays `a` in a blockquote and `b` as an ordinary paragraph outside it. Its source is `> a` followed immediately by `b` on the next line, with no blank line between them.
 3. `pandoc -f commonmark -t html` renders both lines together inside the blockquote as a single paragraph. The text remains present, but its apparent block structure changes when the file is rendered elsewhere.
 
+## Indenting a task moves the caret into the next task
+
+1. In a blank formatted document, create three unchecked tasks named `One`, `Two`, and `Three`, using `- [ ] One` and Return to continue the list.
+2. Click the second task and press Command-Right to place the caret at the end of `Two`. Press Tab to indent that task.
+3. `Two` moves under `One`, but the caret jumps to the beginning of `Three`. Typing `x` changes the third task to `xThree` rather than appending to `Two`. Source mode confirms the resulting text is `- [ ] One`, `  - [ ] Two`, `- [ ] xThree` on successive lines.
+
+Observed in two disposable documents on Hi Markdown 0.1.8 (13), once with the first task checked and once with all three unchecked. The unexpected focus change directs subsequent typing into a different task; the observations do not establish whether other list types or caret positions behave the same way.
+
 ## Caret jumps into an empty fenced code block after the first character
 
 1. In a blank formatted document, type three backticks and press Return. Hi Markdown inserts a closing fence and displays an empty code block.
