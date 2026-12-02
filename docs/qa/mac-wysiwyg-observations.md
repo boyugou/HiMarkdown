@@ -17,6 +17,12 @@ Clicking the source-mode toolbar button with a changed table cell also switched 
 
 Two controls in the same isolated session did not overwrite the second temporary file: switching modes in an untitled ordinary-text document, and opening a table cell without changing its text before switching modes. Both untitled documents remained in the sidebar and the second file retained its original checksum. These single runs narrow the observed trigger to a pending table-cell change in this scenario, but do not establish that other paths are safe.
 
+Code paths to inspect, based on the 0.1.8 source rather than an instrumented trace:
+
+- `ContentView.activeDocumentBinding` reads and writes `workspace.activeDocument`; the workspace setter replaces the current active array slot. `EditorWorkspaceView` passes `$document.text` into the editor.
+- `MarkdownEditorCoordinator.textDidChange` writes the text view's whole string through its stored binding. `MarkdownEditorView.updateNSView` installs the document session and applies changed behavior options, including source mode. `ContentView` requests autosave when the active document changes.
+- `finishEditingActiveTab()` posts a pending-cell commit before a tab switch. The code paths above are potential points to instrument for session identity and callback ordering. Their presence does not establish which callback caused the observed state transition.
+
 The trigger and overwrite were observed, but the underlying implementation cause remains unverified. Use only disposable files to reproduce, and investigate document ownership and pending cell commits during the view-mode change.
 
 ## Undo in a second table cell discards its draft and undoes the first cell
