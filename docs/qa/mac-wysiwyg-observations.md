@@ -20,6 +20,21 @@ Manual testing on 2026-12-01 using Hi Markdown 0.1.8 (13) from TestFlight on mac
 
 Repeated once with the same result. The displayed selection gives no indication that it corresponds to a Markdown separator, and competes visually with the active cell's selection and focus ring. On a second disposable table, Backspace removed the selected leading `|` from the header while the rendered table remained visually intact. After undoing, repeating the double-click and typing `x` replaced that separator with `x`, changing the first header cell from `A` to `x A`. The visible whole-table selection therefore does not communicate what an edit will replace.
 
+## Leaving a list produces a paragraph that other Markdown renderers include in the list
+
+1. In a new formatted document, type `- a`, press Return, type `b`, press Return twice, then type `c`.
+2. Hi Markdown shows `c` as a separate paragraph outside the list. Switch to source mode. The actual Markdown is:
+
+   ```markdown
+   - a
+   - b
+   c
+   ```
+
+3. Rendering that source with `pandoc -f commonmark -t html` places `c` inside the second list item, producing `<li>b c</li>`. The formatted editor view thus differs from the CommonMark interpretation of its own source. A reader using another Markdown renderer may see the paragraph merged into the list item.
+
+Observed on Hi Markdown 0.1.8 (13). The Typora comparison is inconclusive because the automated Return events did not consistently create a new list item during the comparison.
+
 ## Table toolbar briefly carries over to a new document
 
 1. In formatted view, reveal the floating toolbar by clicking near the top-left of a rendered table.
