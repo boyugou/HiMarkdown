@@ -68,3 +68,5 @@ A heading followed by two list items was entered in each app. Both rendered a he
 ## Checks without a reproduced failure
 
 In a fresh formatted document, typing `#` and then a space left a visible insertion point. Pressing Return showed a text-sized caret below the empty heading. In a separate checklist, clicking an unchecked box checked it. Source mode showed `[x] One` without adding strike markers to the file. These observations do not cover all cursor positions or input methods.
+
+On the same build, clicking within a Markdown link revealed the full destination inline and shifted the following text. Editing the link label and undoing the edit restored it. Typora with the current preferences similarly revealed the destination inline when clicked, shifting the following text. Selecting a word, applying Command-B, typing at the end of the selected text, and undoing twice restored both the original word and its unformatted selection in Hi Markdown. These are limited checks, not exhaustive coverage of links, formatting, or undo.
