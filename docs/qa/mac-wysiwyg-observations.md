@@ -11,6 +11,8 @@ Manual testing on 2026-12-01 using Hi Markdown 0.1.8 (13) from TestFlight on mac
 
 Reproduced twice in 0.1.8 (13), including once using single key presses. A user trying to undo the most recent character can lose the active cell's draft and undo an earlier cell instead. The active field's draft is not reflected in the document accessibility value until cell navigation commits it. This is a data-loss issue and warrants priority.
 
+A related first-edit case needs no preceding cell edit. Paste a complete table into a new document, click `apple`, type `x` so the field reads `appxle`, and press Command-Z. The entire pasted table disappears and the active draft is lost. Command-Shift-Z restores the table as originally pasted, with `apple` and no `x`. This was observed once in a separate disposable document. Undo affected the preceding document-level paste rather than the active field edit.
+
 ## Table selection extends over the whole rendered grid
 
 1. In source mode, paste the following into an empty document, then switch to the formatted view.
