@@ -150,6 +150,8 @@ In one follow-up, Command-Z restored the rule after typing `x`. Backspace at the
 
 Observed on Hi Markdown 0.1.8 (13). The initial top-of-document view occurred in two separate disposable documents; the follow-up character and jump were checked in the second. In a different check at the end of a 35-paragraph document, pressing Return and typing a new paragraph kept the caret visible without a comparable large jump; that does not rule out the user's reported Return issue in other circumstances.
 
+The same long-paste sequence in source mode also initially showed the top of the document with the insertion point offscreen. Typing `x` appended it to the last line and moved the viewport to the bottom. This source-mode variant was observed once.
+
 ## Shift-Return creates the same structure as Return
 
 1. In a blank formatted document, type `Alpha`, press Shift-Return, and type `Beta`. The editor shows the two lines in the same way as when using Return. Source mode shows `Alpha`, an empty line, then `Beta`: two Markdown paragraphs, rather than a line break within one paragraph.
