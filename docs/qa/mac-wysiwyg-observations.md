@@ -152,6 +152,8 @@ Observed on Hi Markdown 0.1.8 (13). The initial top-of-document view occurred in
 
 The same long-paste sequence in source mode also initially showed the top of the document with the insertion point offscreen. Typing `x` appended it to the last line and moved the viewport to the bottom. This source-mode variant was observed once.
 
+The source-mode behavior also occurred when inserting into existing content: in a 35-paragraph document, place the caret after paragraph 5 and paste 25 more paragraphs. The viewport stays around the beginning of the insertion, while typing `x` appends it to the end of the inserted text and scrolls there, above the original paragraph 6. This was observed once and does not depend on the pasted text ending the document.
+
 ## Shift-Return creates the same structure as Return
 
 1. In a blank formatted document, type `Alpha`, press Shift-Return, and type `Beta`. The editor shows the two lines in the same way as when using Return. Source mode shows `Alpha`, an empty line, then `Beta`: two Markdown paragraphs, rather than a line break within one paragraph.
