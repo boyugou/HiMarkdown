@@ -95,6 +95,15 @@ Repeated using `x` and `a` in Hi Markdown 0.1.8 (13). The source remains a valid
 
 In Typora with the user’s line-number setting enabled, creating the same empty fenced block showed line number 1 and the caret inside the block before typing. The first character appeared at that caret without a corresponding horizontal jump.
 
+## Table of contents remains stale after editing a heading
+
+1. In a formatted document containing `# First`, `[toc]`, `## Second`, text, and `## Third`, click the table-of-contents entry for `Second`. The caret moves to that heading.
+2. Type `x ` at the beginning of `Second`. The heading and the outline sidebar update to `x Second`, but the rendered `[toc]` entry still says `Second`. Click the paragraph below the heading; the entry remains stale.
+3. Toggle source mode on and off. The rendered table of contents updates to `x Second`.
+4. Click inside that heading and insert `z`, producing `x Seconzd`. The sidebar updates immediately while the rendered contents entry remains `x Second`, including after clicking the following paragraph. Clicking the stale entry still moved the caret to the changed heading in this short example.
+
+Repeated with two distinct heading edits in the isolated 0.1.8 (13) instance. The stale label makes document navigation inconsistent with both the heading and outline until a full view-mode refresh.
+
 ## Table toolbar briefly carries over to a new document
 
 1. In formatted view, reveal the floating toolbar by clicking near the top-left of a rendered table.
