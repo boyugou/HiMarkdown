@@ -6,6 +6,10 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Mac table cells support the inline formatting menu and its keyboard shortcuts,
+  including underline. Formatting accepts the current input-method candidate
+  and keeps the edit in the cell until it is saved.
+
 - On Mac, assistive tools can read the current table cell draft. Reopening
   its control keeps the selection, and a control from a previous tab cannot
   open a cell in the new document. Larger tables expose their cells with a

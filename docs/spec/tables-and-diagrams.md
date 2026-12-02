@@ -42,8 +42,8 @@ heading, a fence) terminate a table during parsing.
 In the WYSIWYG view a table is *frozen-presentation*: it always renders as a grid
 image and never reverts to raw pipe source when the caret moves into it. Editing
 happens in place — clicking a cell opens an editor over it, **Tab** /
-**Shift+Tab** move between cells. On macOS, inline formatting commands (⌘B, ⌘I,
-code) apply to the cell being edited, and the table toolbar and Table menu perform
+**Shift+Tab** move between cells. On macOS, inline formatting commands such as bold (⌘B),
+italic (⌘I), and underline (⌘U) apply to the cell being edited, and the table toolbar and Table menu perform
 structural changes. Raw pipe source for a table is reached through Source Code Mode. A table
 too large to rasterize (past the grid renderer's size cap) is the one exception:
 it stays as editable pipe source. Headerless tables are frozen and in-place

@@ -14,7 +14,7 @@ struct MarkdownEditorView: NSViewRepresentable {
     var onTableContextAvailabilityChanged: (Bool) -> Void = { _ in }
     var onTaskContextAvailabilityChanged: (Bool) -> Void = { _ in }
     var onCodeBlockContextAvailabilityChanged: (Bool) -> Void = { _ in }
-    var onEditorFocusChanged: (Bool) -> Void = { _ in }
+    var onEditorFocusChanged: (MarkdownEditorFocus) -> Void = { _ in }
 
     func makeNSView(context: Context) -> MarkdownTextViewContainer {
         let view = MarkdownTextViewContainer()

@@ -14,6 +14,7 @@ struct AppCommandDefinition: Identifiable {
         case always
         case workspaceFolder
         case editableEditor
+        case inlineFormatting
         case openDocument
         case tableContext
         case taskContext
@@ -38,18 +39,10 @@ struct AppCommandDefinition: Identifiable {
     let behaviorPreferenceTarget: EditorBehaviorPreferenceToggle.Target?
     let helpDescription: String?
 
-    var helpText: String {
-        let base = L(helpDescription ?? AppCommandHelpText.description(for: id) ?? title)
-        return shortcut.map { "\(base) (\($0.displayDescription))" } ?? base
-    }
-
-    var accessibilityLabel: String {
-        L(title)
-    }
-
     func isEnabled(
         workspaceFolderAvailable: Bool,
         editableEditorAvailable: Bool = false,
+        tableCellEditorAvailable: Bool = false,
         documentOpen: Bool = false,
         tableContextAvailable: Bool = false,
         taskContextAvailable: Bool = false,
@@ -66,6 +59,8 @@ struct AppCommandDefinition: Identifiable {
             return true
         case .workspaceFolder:
             return workspaceFolderAvailable
+        case .inlineFormatting:
+            return editableEditorAvailable || tableCellEditorAvailable
         case .editableEditor:
             return editableEditorAvailable
         case .openDocument:

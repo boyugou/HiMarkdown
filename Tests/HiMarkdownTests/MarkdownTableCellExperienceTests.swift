@@ -88,6 +88,8 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
     func testImmediateTypingAfterTabReachesTheNextCell() throws {
         let host = try editor(source: "| Name | Value |\n| --- | --- |\n| Alpha | 1 |\n\nAfter.")
         let view = host.container.textView
+        var focus: MarkdownEditorFocus?
+        host.container.editorFocusChanged = { focus = $0 }
         let field = try openField(in: host, row: 1)
         let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
         input.insertText("Edited", replacementRange: NSRange(location: 0, length: 5))
@@ -96,9 +98,11 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         let nextInput = try XCTUnwrap(next.currentEditor() as? NSTextView)
         XCTAssertTrue(host.window.firstResponder === nextInput)
         XCTAssertEqual(next.editContext?.column, 1)
+        XCTAssertEqual(focus, .tableCell)
         nextInput.insertText("2", replacementRange: nextInput.selectedRange())
         nextInput.doCommand(by: #selector(NSResponder.insertNewline(_:)))
         XCTAssertTrue(view.string.contains("| Edited | 12 |"), view.string)
+        XCTAssertEqual(focus, .document)
     }
 
     func testHorizontalArrowsAtOuterGridEdgesKeepEditingTheSameCell() throws {

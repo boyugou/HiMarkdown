@@ -205,10 +205,6 @@ extension MarkdownTextViewContainer {
     }
 
     private func applyInlineStyle(_ style: MarkdownInlineStyle) {
-        // While a table cell is being edited, the in-place field owns first
-        // responder, so the document-level commands below would silently no-op
-        // (their `isActiveEditor` guard requires the text view). Route the format
-        // to the field instead, so ⌘B/⌘I/code/etc. work inside a cell.
         if isCommandTargetWindow, let field = textView.activeTableCellField {
             field.applyInlineEdit { MarkdownInlineEditor.edit(text: $0, selectedRange: $1, style: style) }
             return

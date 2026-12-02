@@ -214,7 +214,10 @@ final class AppCommandDefinitionTests: XCTestCase {
             AppCommandDefinition.alertCommands
 
         XCTAssertFalse(mutatingCommands.isEmpty)
-        XCTAssertTrue(mutatingCommands.allSatisfy { $0.availability == .editableEditor })
+        let cellCommands = mutatingCommands.filter {
+            $0.isEnabled(workspaceFolderAvailable: false, tableCellEditorAvailable: true)
+        }
+        XCTAssertEqual(Set(cellCommands.map(\.id)), ["bold", "italic", "underline", "strikethrough", "highlight", "code", "inline-math"])
         XCTAssertTrue(mutatingCommands.allSatisfy {
             !$0.isEnabled(workspaceFolderAvailable: true, editableEditorAvailable: false)
         })

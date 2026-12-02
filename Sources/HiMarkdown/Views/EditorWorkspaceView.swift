@@ -50,7 +50,7 @@ struct EditorWorkspaceView: View {
     /// Editor-first-responder tracking for the ⇧↩/⌘↩ menu equivalents: while
     /// the find bar or a table cell field editor has focus, those menu items
     /// disable so their key equivalents reach the focused field.
-    @State private var editorFocused = true
+    @State private var editorFocus: MarkdownEditorFocus = .document
     @State private var showingStatistics = false
     /// Debounced document statistics for the status bar and accessibility
     /// label. `DocumentStatistics.compute` is a full parse plus several
@@ -150,7 +150,7 @@ struct EditorWorkspaceView: View {
                     documentStatistics = computed
                 }
             }
-            .focusedValue(\.hiMarkdownEditableEditorAvailable, editorFocused)
+            .focusedValue(\.hiMarkdownEditorFocus, editorFocus)
             .focusedValue(\.hiMarkdownTableContextAvailable, tableContextAvailable)
             .focusedValue(\.hiMarkdownTaskContextAvailable, taskContextAvailable)
             .focusedValue(\.hiMarkdownCodeBlockContextAvailable, codeBlockContextAvailable)
@@ -170,7 +170,7 @@ struct EditorWorkspaceView: View {
             onTableContextAvailabilityChanged: { tableContextAvailable = $0 },
             onTaskContextAvailabilityChanged: { taskContextAvailable = $0 },
             onCodeBlockContextAvailabilityChanged: { codeBlockContextAvailable = $0 },
-            onEditorFocusChanged: { editorFocused = $0 }
+            onEditorFocusChanged: { editorFocus = $0 }
         )
         .background(Color(nsColor: renderSettings.palette.color(.background)))
     }

@@ -137,3 +137,14 @@ enum AppCommandHelpText {
         Array(descriptions.values)
     }
 }
+
+extension AppCommandDefinition {
+    var helpText: String {
+        let base = L(helpDescription ?? AppCommandHelpText.description(for: id) ?? title)
+        return shortcut.map { "\(base) (\($0.displayDescription))" } ?? base
+    }
+
+    var accessibilityLabel: String {
+        L(title)
+    }
+}

@@ -9,13 +9,13 @@ extension MarkdownTextView {
     // responder state instead of mere window membership.
     override func becomeFirstResponder() -> Bool {
         let became = super.becomeFirstResponder()
-        if became { markdownContainer?.editorFocusChanged?(true) }
+        if became { markdownContainer?.editorFocusChanged?(.document) }
         return became
     }
 
     override func resignFirstResponder() -> Bool {
         let resigned = super.resignFirstResponder()
-        if resigned { markdownContainer?.editorFocusChanged?(false) }
+        if resigned { markdownContainer?.editorFocusChanged?(.elsewhere) }
         return resigned
     }
 }

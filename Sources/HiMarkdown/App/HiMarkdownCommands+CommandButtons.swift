@@ -5,7 +5,8 @@ extension HiMarkdownCommands {
     func commandButton(_ command: AppCommandDefinition) -> some View {
         let commandEnabled = command.isEnabled(
             workspaceFolderAvailable: workspaceFolderAvailable == true,
-            editableEditorAvailable: editableEditorAvailable == true,
+            editableEditorAvailable: editorFocus == .document,
+            tableCellEditorAvailable: editorFocus == .tableCell,
             documentOpen: documentOpen == true,
             tableContextAvailable: tableContextAvailable == true,
             taskContextAvailable: taskContextAvailable == true,

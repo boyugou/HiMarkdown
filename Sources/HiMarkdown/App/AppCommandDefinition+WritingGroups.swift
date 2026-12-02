@@ -15,7 +15,7 @@ extension AppCommandDefinition {
             title: "Code",
             name: .applyHiMarkdownCode,
             shortcut: AppCommandShortcut(key: "`", modifiers: .command),
-            availability: .editableEditor
+            availability: .inlineFormatting
         ),
         .notification(
             id: "code-block",
@@ -30,7 +30,7 @@ extension AppCommandDefinition {
             name: .applyHiMarkdownInlineMath,
             // Not command-M: that is the system-standard Window > Minimize.
             shortcut: AppCommandShortcut(key: "m", modifiers: [.command, .control]),
-            availability: .editableEditor
+            availability: .inlineFormatting
         ),
         .notification(
             id: "math-block",
@@ -153,35 +153,35 @@ extension AppCommandDefinition {
             title: "Bold",
             name: .applyHiMarkdownStrong,
             shortcut: AppCommandShortcut(key: "b", modifiers: .command),
-            availability: .editableEditor
+            availability: .inlineFormatting
         ),
         .notification(
             id: "italic",
             title: "Italic",
             name: .applyHiMarkdownEmphasis,
             shortcut: AppCommandShortcut(key: "i", modifiers: .command),
-            availability: .editableEditor
+            availability: .inlineFormatting
         ),
         .notification(
             id: "underline",
             title: "Underline",
             name: .applyHiMarkdownUnderline,
             shortcut: AppCommandShortcut(key: "u", modifiers: .command),
-            availability: .editableEditor
+            availability: .inlineFormatting
         ),
         .notification(
             id: "strikethrough",
             title: "Strikethrough",
             name: .applyHiMarkdownStrikethrough,
             shortcut: AppCommandShortcut(key: "x", modifiers: [.command, .shift]),
-            availability: .editableEditor
+            availability: .inlineFormatting
         ),
         .notification(
             id: "highlight",
             title: "Highlight",
             name: .applyHiMarkdownHighlight,
             shortcut: AppCommandShortcut(key: "h", modifiers: [.command, .shift]),
-            availability: .editableEditor
+            availability: .inlineFormatting
         ),
         .notification(
             id: "clear-formatting",

@@ -216,7 +216,9 @@ extension MarkdownTextView {
         let field = MarkdownTableCellField(frame: context.cellFrame)
         field.configure(host: self, context: context)
         addSubview(field)
-        window?.makeFirstResponder(field)
+        if window?.makeFirstResponder(field) == true, field.currentEditor() != nil {
+            markdownContainer?.editorFocusChanged?(.tableCell)
+        }
         field.placeCaret(forFocusPoint: focusPoint, in: self, clickCount: clickCount, caretAtStart: caretAtStart)
         if selectAll { field.currentEditor()?.selectAll(nil) }
         // Becoming first responder can scroll the document to reveal the
@@ -334,6 +336,7 @@ extension MarkdownTextView {
         if commit { field.commitEdit() } else { field.invalidateForForeignEdit() }
         field.reportPendingChanges(false)
         field.removeFromSuperview()
+        markdownContainer?.editorFocusChanged?(window?.firstResponder === self ? .document : .elsewhere)
         markdownContainer?.scheduleMarkdownRendering(preservingSelection: true)
         // The field was holding the toolbar visible; re-evaluate now that the
         // caret-driven path applies again (closing a field doesn't itself change

@@ -195,7 +195,7 @@ final class MarkdownTextViewContainer: NSView {
     var pendingStructuredUndoSelection: [NSValue]?
     var tableContextAvailable = false
     var tableContextAvailabilityChanged: ((Bool) -> Void)?
-    var editorFocusChanged: ((Bool) -> Void)?
+    var editorFocusChanged: ((MarkdownEditorFocus) -> Void)?
     var taskContextAvailable = false
     var taskContextAvailabilityChanged: ((Bool) -> Void)?
     var codeBlockContextAvailable = false
