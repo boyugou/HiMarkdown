@@ -124,6 +124,10 @@ final class MarkdownEditorGeometryTests: XCTestCase {
 
     func testRepeatedMouseClicksAtTableDividersKeepTheGridAndDraft() async throws {
         let host = makeMarkdownTextViewFocusedEditor()
+        // Mouse events can change AppKit's automatic scrollbar style. Keep the
+        // replay's screen coordinates in a single viewport throughout the run.
+        host.container.scrollView.scrollerStyle = .legacy
+        host.container.scrollView.autohidesScrollers = false
         let view = host.container.textView
         let rows = (1...14).map { "| Row \($0) | Note \($0) |" }
         let source = (["| Key | Detail |", "| --- | --- |"] + rows + ["", "End"]).joined(separator: "\n")

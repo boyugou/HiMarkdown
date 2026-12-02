@@ -172,6 +172,36 @@ final class MarkdownViewportWidthTests: XCTestCase {
         XCTAssertEqual(container.textView.textContainerInset, inset)
     }
 
+    func testChangingScrollerStyleKeepsAnOpenCellOnItsDisplayedGrid() async throws {
+        let source = "| Name | Value |\n| --- | --- |\n" + String(repeating: "| One | Two |\n", count: 30)
+        let fixture = editor(source: source, renderScheduler: RenderScheduler { _ in })
+        let container = fixture.container
+        container.scrollView.scrollerStyle = .overlay
+        container.scrollView.tile()
+        fixture.window.layoutIfNeeded()
+        let view = container.textView
+        container.applyLayoutOptions(EditorLayoutOptions(preferredLineWidth: 720, centersTextColumn: false, usesFullWidth: true))
+        container.applyMarkdownRendering(preservingSelection: true)
+        let cell = try XCTUnwrap(view.makeTableCellContext(carrierLocation: 0, displayRow: 3, displayColumn: 1))
+        XCTAssertTrue(view.handleTableCellClick(at: NSPoint(x: cell.cellFrame.midX, y: cell.cellFrame.midY)))
+        await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
+        let field = try XCTUnwrap(view.activeTableCellField)
+        let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        input.insertText("Draft", replacementRange: NSRange(location: 0, length: 3))
+        let selection = input.selectedRange()
+        for style: NSScroller.Style in [.legacy, .overlay] {
+            container.scrollView.scrollerStyle = style
+            container.scrollView.tile()
+            fixture.window.layoutIfNeeded()
+            let live = try XCTUnwrap(view.makeTableCellContext(carrierLocation: 0, displayRow: 3, displayColumn: 1))
+            if style == .legacy { XCTAssertNotEqual(live.cellFrame, cell.cellFrame) }
+            XCTAssertEqual(field.frame, live.cellFrame)
+            XCTAssertEqual(input.selectedRange(), selection)
+            XCTAssertEqual(input.string, "Draft")
+            XCTAssertEqual(view.string, source)
+        }
+    }
+
     func testScrollerStyleChangesRefreshCenteredLayoutWithoutAnEdit() throws {
         var scheduledRender: (() -> Void)?
         let fixture = editor(centered: true, renderScheduler: RenderScheduler { scheduledRender = $0 })

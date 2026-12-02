@@ -6,6 +6,9 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- On Mac, an open table cell stays aligned with its grid when the vertical
+  scrollbar changes width. Its draft and text selection stay in place.
+
 ## [0.1.7] - 2026-12-01
 
 - Mac table cells support the inline formatting menu and its keyboard shortcuts,
