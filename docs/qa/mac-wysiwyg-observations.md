@@ -71,6 +71,14 @@ The same result occurs with an ordered list: typing `1. a`, Return, `b`, Return 
 
 Observed on Hi Markdown 0.1.8 (13). The Typora comparison is inconclusive because the automated Return events did not consistently create a new list item during the comparison.
 
+## Repeated Tab can display a nesting level absent from the Markdown structure
+
+1. In a blank formatted document type `- a`, Return, Tab, `b`, Return twice, `c`, Return, Tab twice, `d`.
+2. Hi Markdown displays `b` as a hollow-bullet child of `a`, `c` as a top-level item, and `d` as a square-bullet item two levels below `c`.
+3. The source is `- a`, `  - b`, `- c`, `    - d` on successive lines. `pandoc -f commonmark -t html` renders `d` as a direct child of `c`, at the same nested depth as `b`; there is no intermediate list item under `c` to create the extra level displayed by Hi Markdown.
+
+Observed in the isolated 0.1.8 (13) test instance. This is an interchange and visual hierarchy mismatch. Whether limiting indentation or changing how the editor represents this case would be preferable remains a product decision.
+
 ## Leaving a blockquote has the same source/view mismatch
 
 1. In an empty formatted document, type `> a`, press Return twice, and type `b`.
