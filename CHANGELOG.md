@@ -6,6 +6,11 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.10] - 2026-12-02
+
+- On Mac, pasting several screens of text now brings the end of the paste into view in both formatted and source modes.
+- Empty lines inside fenced code blocks now keep their indentation and gutter number before you type. On Mac, a wrapped code line shows its number beside its first visual row.
+
 ## [0.1.9] - 2026-12-02
 
 - On Mac, switching to source mode while editing a table cell now saves the draft to its own tab. This fixes a case where another open file could be overwritten.
