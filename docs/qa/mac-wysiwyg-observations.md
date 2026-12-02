@@ -49,7 +49,9 @@ Observed on Hi Markdown 0.1.8 (13). The Typora comparison is inconclusive becaus
 2. The insertion caret is drawn immediately to the left of the block's border, aligned with the ordinary paragraph margin. Type one character. The character and caret appear inside the code block, after the line-number gutter, significantly to the right of the original caret.
 3. Delete that character. The caret returns to the position outside the block. Typing another character moves it inside again.
 
-Repeated using `x` and `a` in Hi Markdown 0.1.8 (13). The source remains a valid fenced block, but the initial caret does not indicate where the next character will appear. The line number also appears only when content is present.
+Repeated using `x` and `a` in Hi Markdown 0.1.8 (13). The source remains a valid fenced block, but the initial caret does not indicate where the next character will appear. The line number also appears only when content is present. The same displacement happens on an empty second line of a nonempty code block: after typing `a` and pressing Return, the caret is outside the block and line 2 has no number. Typing `b` puts the text and caret inside the block and reveals line number 2.
+
+In Typora with the user’s line-number setting enabled, creating the same empty fenced block showed line number 1 and the caret inside the block before typing. The first character appeared at that caret without a corresponding horizontal jump.
 
 ## Table toolbar briefly carries over to a new document
 
