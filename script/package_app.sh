@@ -136,7 +136,7 @@ app_version() {
 
 build_release() {
   log "Building release binary"
-  /usr/bin/swift build --package-path "$ROOT_DIR" -c release --product "$APP_NAME" --arch arm64 -j 4
+  /usr/bin/swift build --package-path "$ROOT_DIR" -c release --product "$APP_NAME" --arch arm64 -j "${BUILD_JOBS:-4}"
 }
 
 stage_bundle() {

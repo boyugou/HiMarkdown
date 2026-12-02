@@ -33,7 +33,7 @@ if [[ "$platform" == ios ]]; then
         -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
   xcodegen generate
   xcodebuild -project HiMarkdown.xcodeproj -scheme HiMarkdown-iOS \
-    -configuration Release -destination 'generic/platform=iOS' \
+    -jobs "${BUILD_JOBS:-4}" -configuration Release -destination 'generic/platform=iOS' \
     -archivePath "$out/HiMarkdown.xcarchive" "${auth[@]}" \
     DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic archive
   options="$out/ExportOptions.plist"

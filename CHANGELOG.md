@@ -6,6 +6,13 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.9] - 2026-12-02
+
+- On Mac, switching to source mode while editing a table cell now saves the draft to its own tab. This fixes a case where another open file could be overwritten.
+- Undo and Redo stay in the active table cell. Changing a code block’s language and undoing it returns the selection to the code.
+- Indenting a list item keeps the caret in that item. Leaving a list or quote creates a separate paragraph in the saved Markdown.
+- The table of contents updates when a distant heading changes. Backspace preserves literal Markdown examples inside code, formulas, HTML and front matter.
+
 ## [0.1.8] - 2026-12-01
 
 - Mac downloads now target Apple silicon and require macOS 15 Sequoia or later.
