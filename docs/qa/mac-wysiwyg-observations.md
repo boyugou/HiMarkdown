@@ -2,6 +2,12 @@
 
 Manual testing on 2026-12-01 using Hi Markdown 0.1.8 (13) from TestFlight on macOS 27.2.1. Typora was tested with its existing user preferences, which include enabled Markdown extensions. Observations use disposable untitled documents.
 
+## Untitled table appeared under an existing file and was written to disk (observed once)
+
+During a test with multiple untitled documents and `Coastal Survey.md` open, an untitled table had been pasted, edited, undone and redone. After clicking its `apple` cell and inserting `z`, pressing Command-/ switched to source view. Immediately afterwards, the window and sidebar showed only `Coastal Survey.md`, while the editor contained the untitled table with `apzple`. Reading the file from disk showed those same table bytes, replacing the original demo content.
+
+This was observed once in 0.1.8 (13) while several app windows and other agents were active, so the precise cause and whether the view-switch shortcut alone triggers it are unconfirmed. Do not reproduce using a valuable file. The test demo was restored from the iOS demo copy, which matched the original text observed before testing. The overwritten bytes were retained in a local temporary evidence file. Investigate tab identity, automatic saving, and editing-session ownership using disposable files before assigning a root cause.
+
 ## Undo in a second table cell discards its draft and undoes the first cell
 
 1. Create a formatted table with a body row containing `Apple` and `First`.
