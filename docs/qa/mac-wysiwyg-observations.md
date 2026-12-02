@@ -2,11 +2,18 @@
 
 Manual testing on 2026-12-01 using Hi Markdown 0.1.8 (13) from TestFlight on macOS 27.2.1. Typora was tested with its existing user preferences, which include enabled Markdown extensions. Observations use disposable untitled documents.
 
-## Untitled table appeared under an existing file and was written to disk (observed once)
+## Switching to source mode while a table cell is open overwrites another document
 
-During a test with multiple untitled documents and `Coastal Survey.md` open, an untitled table had been pasted, edited, undone and redone. After clicking its `apple` cell and inserting `z`, pressing Command-/ switched to source view. Immediately afterwards, the window and sidebar showed only `Coastal Survey.md`, while the editor contained the untitled table with `apzple`. Reading the file from disk showed those same table bytes, replacing the original demo content.
+**Data loss, reproduced with disposable files.** An isolated copy of the TestFlight 0.1.8 (13) app was given its own bundle identifier and preferences, so it opened no existing personal documents. The original app and the isolated copy ran simultaneously.
 
-This was observed once in 0.1.8 (13) while several app windows and other agents were active, so the precise cause and whether the view-switch shortcut alone triggers it are unconfirmed. Do not reproduce using a valuable file. The test demo was restored from the iOS demo copy, which matched the original text observed before testing. The overwritten bytes were retained in a local temporary evidence file. Investigate tab identity, automatic saving, and editing-session ownership using disposable files before assigning a root cause.
+1. Create a disposable file `hi-md-session-a.md` containing `# FILE A` and `Original A content.` Open it in the isolated app.
+2. Press Command-N to create an untitled document. Paste a Markdown table with two columns and an `apple` cell.
+3. Click `apple`, type `z` so the active cell reads `apzple`, and press Command-/ to switch to source mode while the cell remains active.
+4. The untitled document disappears from the sidebar. The window switches to `hi-md-session-a.md`, but its editor displays the untitled table with `apzple`. The existing file on disk is automatically overwritten with those table bytes. Its original contents are lost.
+
+The file's SHA-256 changed from `f898df00f9ce1e11bf6c94d174f39228cca84fc52ae0c85e4a4b203bb9e5377c` to `68c3902fa7c043076c3e3af3dff6e634b17ec0c116003f97b1a7d9770c6d9dc5`. A second unopened temporary file retained its original checksum. This controlled reproduction corroborates the earlier observation in which `Coastal Survey.md` was overwritten. That demo was restored from the iOS demo copy, matching the original text observed before testing.
+
+The trigger and overwrite were observed, but the underlying implementation cause remains unverified. Use only disposable files to reproduce, and investigate document ownership and pending cell commits during the view-mode change.
 
 ## Undo in a second table cell discards its draft and undoes the first cell
 
