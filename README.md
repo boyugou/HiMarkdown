@@ -7,7 +7,7 @@
 A native Markdown editor for Mac, iPad, and iPhone. Write on the formatted page and save an ordinary `.md` file.
 
 **[Download for Mac](https://github.com/boyugou/HiMarkdown/releases/latest/download/Hi-Markdown.dmg)**<br>
-Apple silicon and Intel · macOS 15 or later · Signed and notarized
+Apple silicon · macOS 15 Sequoia or later · Signed and notarized
 
 [User guide](https://boyugou.github.io/HiMarkdown/) · [Release notes](https://github.com/boyugou/HiMarkdown/releases/latest) · [Try the sample](Samples/tidepool-notebook.md)
 

@@ -5,7 +5,7 @@
 # headless build can prove and what needs the live system:
 #
 #   1. Build + structure (always, hard-asserted): both .appex build via
-#      xcodebuild, are universal (arm64 + x86_64), link no non-system dynamic
+#      xcodebuild, target Apple silicon, link no non-system dynamic
 #      frameworks (the SwiftPM products are statically linked, so each bundle is
 #      self-contained and drops into the swift-build-staged app), and carry the
 #      correct Quick Look Info.plist wiring.
@@ -45,9 +45,8 @@ check_appex () {
   local ok=1
 
   [ -d "$appex" ] || { echo "  $name: bundle missing"; return 1; }
-  # Universal binary.
   local archs; archs="$(/usr/bin/lipo -archs "$bin" 2>/dev/null)"
-  [[ "$archs" == *arm64* && "$archs" == *x86_64* ]] || { echo "  $name: not universal (archs=$archs)"; ok=0; }
+  [[ "$archs" == arm64 ]] || { echo "  $name: expected arm64, found $archs"; ok=0; }
   # Self-contained: no non-system @rpath framework dependencies.
   local rpath_frameworks; rpath_frameworks="$(/usr/bin/otool -L "$bin" | /usr/bin/grep -E '@rpath/.*\.framework' || true)"
   [ -z "$rpath_frameworks" ] || { echo "  $name: has non-system framework deps:"; echo "$rpath_frameworks"; ok=0; }
@@ -57,7 +56,7 @@ check_appex () {
   local got_type; got_type="$(/usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionAttributes:QLSupportedContentTypes:0' "$plist" 2>/dev/null)"
   [ "$got_type" = "net.daringfireball.markdown" ] || { echo "  $name: supported type '$got_type' != markdown"; ok=0; }
 
-  [ "$ok" -eq 1 ] && echo "  $name: universal, self-contained, $point"
+  [ "$ok" -eq 1 ] && echo "  $name: arm64, self-contained, $point"
   return $((1 - ok))
 }
 

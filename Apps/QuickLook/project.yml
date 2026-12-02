@@ -24,8 +24,9 @@ packages:
 
 settings:
   base:
-    MARKETING_VERSION: "0.1.7"
-    CURRENT_PROJECT_VERSION: 12
+    ARCHS: arm64
+    MARKETING_VERSION: "0.1.8"
+    CURRENT_PROJECT_VERSION: 13
 
 targets:
   QuickLookPreview:

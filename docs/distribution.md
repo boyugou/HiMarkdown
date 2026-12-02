@@ -9,7 +9,8 @@ people** to run outside the Mac App Store. It is distinct from two other flows:
   validated by App Store Connect).
 
 The Developer ID path here yields a signed, notarizable `.app` wrapped in a
-`.dmg` that any modern macOS machine can install and launch.
+`.dmg` for Apple silicon Macs running macOS 15 Sequoia or later. The app and both
+Finder Quick Look extensions ship as arm64 executables.
 
 ## One command
 
@@ -42,7 +43,7 @@ DMG creation, notarization, or stapling.
 ## What the pipeline does
 
 ```
-swift build -c release
+swift build -c release --arch arm64
    │
    ▼
 assemble Hi Markdown.app   ── binary, Info.plist, icon, privacy manifest,

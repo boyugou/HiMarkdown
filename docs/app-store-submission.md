@@ -31,7 +31,7 @@ From the release checkout, run each platform separately.
 ./script/testflight.sh macos upload
 ```
 
-Each command exports a signed package under `dist/testflight/`, validates it with Apple, and uploads it. Use `export` in place of `upload` to produce the signed package locally. The Mac command signs the two Quick Look extensions and the universal app, then signs and verifies the installer package. The public website distributes the separately [notarized DMG](distribution.md).
+Each command exports a signed package under `dist/testflight/`, validates it with Apple, and uploads it. Use `export` in place of `upload` to produce the signed package locally. The Mac command signs the two Quick Look extensions and the arm64 app, then signs and verifies the installer package. The public website distributes the separately [notarized DMG](distribution.md).
 
 After uploading, check that each platform shows **Testing**, the build is available to the internal group, and the intended testers show **Invited**, **Accepted**, or **Installed**. Add platform-specific notes under **What to Test**. A successful upload alone only confirms delivery to Apple.
 

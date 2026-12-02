@@ -50,9 +50,10 @@ quicklook_build() {
     return 1
   fi
   xcodegen generate --spec "$QL_SPEC" >&2 || return 1
+  # Set ARCHS on the invocation so it also applies to Swift package dependencies.
   /usr/bin/xcodebuild -project "$QL_PROJECT" -scheme "$QL_SCHEME" \
     -configuration "$config" -destination 'generic/platform=macOS' \
-    -derivedDataPath "$derived_data" CODE_SIGNING_ALLOWED=NO build >&2 || return 1
+    -derivedDataPath "$derived_data" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build >&2 || return 1
   printf '%s' "$derived_data/Build/Products/$config"
 }
 

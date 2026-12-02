@@ -68,12 +68,12 @@ stop_running_app() {
 }
 
 build_app() {
-  /usr/bin/swift build --package-path "$ROOT_DIR" -c debug
+  /usr/bin/swift build --package-path "$ROOT_DIR" -c debug --arch arm64
 }
 
 stage_bundle() {
   local bin_dir
-  bin_dir="$(/usr/bin/swift build --package-path "$ROOT_DIR" -c debug --show-bin-path)"
+  bin_dir="$(/usr/bin/swift build --package-path "$ROOT_DIR" -c debug --arch arm64 --show-bin-path)"
   local binary_path="$bin_dir/$APP_NAME"
   local resource_bundle="$bin_dir/${APP_NAME}_${APP_NAME}.bundle"
 

@@ -43,7 +43,7 @@ it in a signed DMG. Set NOTARY_PROFILE to notarize and staple the DMG.
 Options:
   --check-bundle  Build and stage the release .app, then verify required bundle
                   resources and metadata without signing or creating a DMG.
-  --stage-app-store  Stage the universal app and extensions for store signing.
+  --stage-app-store  Stage the Apple silicon app and extensions for store signing.
   -h, --help      Show this help
 USAGE
 }
@@ -95,9 +95,13 @@ check_file_exists() {
   fi
 }
 
-check_universal_binary() {
-  /usr/bin/lipo "$1" -verify_arch arm64
-  /usr/bin/lipo "$1" -verify_arch x86_64
+check_arm64_binary() {
+  local archs
+  archs="$(/usr/bin/lipo -archs "$1")"
+  if [[ "$archs" != arm64 ]]; then
+    echo "Expected arm64 in $1, found $archs" >&2
+    exit 1
+  fi
 }
 
 check_plist_value() {
@@ -132,13 +136,13 @@ app_version() {
 
 build_release() {
   log "Building release binary"
-  /usr/bin/swift build --package-path "$ROOT_DIR" -c release --product "$APP_NAME" --arch arm64 --arch x86_64 -j 4
+  /usr/bin/swift build --package-path "$ROOT_DIR" -c release --product "$APP_NAME" --arch arm64 -j 4
 }
 
 stage_bundle() {
   log "Assembling $DISPLAY_NAME.app"
   local bin_dir
-  bin_dir="$(/usr/bin/swift build --package-path "$ROOT_DIR" -c release --arch arm64 --arch x86_64 --show-bin-path)"
+  bin_dir="$(/usr/bin/swift build --package-path "$ROOT_DIR" -c release --arch arm64 --show-bin-path)"
 
   /bin/rm -rf "$APP_BUNDLE"
   /bin/mkdir -p "$APP_BUNDLE/Contents/MacOS"
@@ -183,7 +187,7 @@ source "$ROOT_DIR/script/lib/quicklook.sh"
 check_bundle() {
   check_file_exists "$APP_BUNDLE/Contents/Info.plist"
   check_file_exists "$EXECUTABLE_PATH"
-  check_universal_binary "$EXECUTABLE_PATH"
+  check_arm64_binary "$EXECUTABLE_PATH"
   check_file_exists "$APP_BUNDLE/Contents/Resources/Assets.car"
   check_file_exists "$APP_BUNDLE/Contents/Resources/HiMarkdownIcon.icns"
   check_file_exists "$APP_BUNDLE/Contents/Resources/HiMarkdown.entitlements"
@@ -215,7 +219,7 @@ embed_quicklook() {
   quicklook_embed "$APP_BUNDLE" "$products"
   local ext
   for ext in "${QL_EXTENSIONS[@]}"; do
-    check_universal_binary "$APP_BUNDLE/Contents/PlugIns/$ext.appex/Contents/MacOS/$ext"
+    check_arm64_binary "$APP_BUNDLE/Contents/PlugIns/$ext.appex/Contents/MacOS/$ext"
   done
 }
 

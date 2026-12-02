@@ -6,6 +6,10 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.8] - 2026-12-01
+
+- Mac downloads now target Apple silicon and require macOS 15 Sequoia or later.
+
 - On Mac, an open table cell stays aligned with its grid when the vertical
   scrollbar changes width. Its draft and text selection stay in place.
 
