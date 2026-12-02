@@ -116,6 +116,14 @@ Observed in the isolated Hi Markdown 0.1.8 (13) instance. The immediate transiti
 
 The same boundary behavior was observed with `\frac{1}{2}`: after closing the block, the fraction rendered with no visible caret in the captured frames. Pressing Left exposed the source and placed the caret between the two closing dollar signs; pressing Right rendered the fraction again and left no caret visible in the next captured frame. This provides a keyboard-navigation reproduction in addition to the initial typing case; the captured frames alone do not prove the caret is absent throughout its blink cycle.
 
+## Typing at the horizontal rule caret changes hidden syntax
+
+1. In a blank formatted document, type `Top`, press Return, type `---`, press Return, and type `Bottom`.
+2. With the caret at the end of `Bottom`, press Up. The caret appears over the rendered horizontal line; the Markdown hyphens are not shown.
+3. Type `x`. The horizontal rule disappears and the line becomes the visible text `---x`. The surrounding paragraphs remain present.
+
+Repeated in two disposable documents in Hi Markdown 0.1.8 (13). The text was not lost, but the visible caret on the rendered rule does not explain that typing will edit its hidden Markdown delimiter and turn the rule into text. The same caret-on-line appearance was visible immediately after typing the third hyphen, before pressing Return.
+
 ## Table toolbar briefly carries over to a new document
 
 1. In formatted view, reveal the floating toolbar by clicking near the top-left of a rendered table.
