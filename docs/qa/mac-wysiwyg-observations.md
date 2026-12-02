@@ -2,6 +2,15 @@
 
 Manual testing on 2026-12-01 using Hi Markdown 0.1.8 (13) from TestFlight on macOS 27.2.1. Typora was tested with its existing user preferences, which include enabled Markdown extensions. Observations use disposable untitled documents.
 
+## Undo in a second table cell discards its draft and undoes the first cell
+
+1. Create a formatted table with a body row containing `Apple` and `First`.
+2. Click `Apple`, insert `x` within it, and press Tab. The first cell saves as `Apxple` and focus moves to `First`.
+3. Type `y` in the second cell. Its active field displays `Firsty`. Press Command-Z before leaving that cell.
+4. The cell editor closes. The first cell reverts to `Apple` and the second shows `First`. Command-Shift-Z restores `Apxple`, but the `y` draft remains lost.
+
+Reproduced twice in 0.1.8 (13), including once using single key presses. A user trying to undo the most recent character can lose the active cell's draft and undo an earlier cell instead. The active field's draft is not reflected in the document accessibility value until cell navigation commits it. This is a data-loss issue and warrants priority.
+
 ## Table selection extends over the whole rendered grid
 
 1. In source mode, paste the following into an empty document, then switch to the formatted view.
