@@ -11,6 +11,7 @@ Manual testing on 2026-12-01 using Hi Markdown 0.1.8 (13) from TestFlight on mac
 - Editing a heading more than 5,000 characters away now updates its rendered contents entry and the jump offset for the following heading. The editor invalidates the contents directive alongside the edited paragraph.
 - Leaving a top-level list, task or quote with Return or Backspace now preserves a paragraph boundary in the saved Markdown. Edit tests check the next typed character and caret with LF, CRLF and CR endings. Pandoc’s CommonMark reader verified the following paragraph renders outside the container in all ten LF and CRLF examples.
 - AppKit Backspace tests reproduced seven cases where literal text lost a whole Markdown marker or trailing spaces. Code samples, formulas, YAML, raw HTML and HTML comments now retain the other characters. In source mode, deleting a newline after two spaces also preserves those spaces.
+- A 35-paragraph paste left the caret below a 480-point viewport in all four native reproductions. The clipboard edit now reveals its final selection after layout in formatted and source modes, both at EOF and in the middle of a document. Changing tabs cancels that pending scroll.
 
 ## Switching to source mode while a table cell is open overwrites another document
 

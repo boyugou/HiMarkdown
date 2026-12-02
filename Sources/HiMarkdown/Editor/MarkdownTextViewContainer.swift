@@ -9,6 +9,7 @@ final class MarkdownTextViewContainer: NSView {
         }
     }
     var preferredLineEnding: LineEnding = .none
+    var pendingPasteReveal: (version: Int, selection: NSRange)?
     var installedDocumentSessionID: UUID?
     var isSavingTableCell = false
     var renderSettings: EditorRenderSettings = .default {

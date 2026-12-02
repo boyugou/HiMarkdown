@@ -132,6 +132,7 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
         // A different tab can have byte-identical text and bypass replaceFullText.
         textView.dismissTableCellEditor(commit: false)
         commitInputMethodComposition()
+        pendingPasteReveal = nil
         installedDocumentSessionID = sessionID
         textView.undoManager?.removeAllActions()
     }

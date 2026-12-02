@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
@@ -189,6 +190,63 @@ final class MarkdownClipboardIntegrationTests: XCTestCase {
         NotificationCenter.default.post(name: .copyHiMarkdownAsPlainText, object: nil)
 
         XCTAssertEqual(pasteboard.string(forType: .string), "one\ntwo")
+    }
+
+    @MainActor
+    func testLongPasteRevealsFinalCaretInSourceAndFormattedViews() throws {
+        let pasted = (1...35).map { "Pasted paragraph \($0)" }.joined(separator: "\n\n")
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        pasteboard.setString(pasted, forType: .string)
+        for sourceMode in [false, true] {
+            for initial in ["", "Start\n\nEnd"] {
+                let editor = makeFocusedEditor()
+                let container = editor.container
+                let view = container.textView
+                var source = initial
+                let coordinator = MarkdownEditorCoordinator(text: Binding(get: { source }, set: { source = $0 }))
+                view.delegate = coordinator
+                defer { withExtendedLifetime(coordinator) {} }
+                container.sourceCodeMode = sourceMode
+                editor.window.layoutIfNeeded()
+                container.updateText(initial)
+                let insertion = initial.isEmpty ? 0 : 7
+                view.setSelectedRange(NSRange(location: insertion, length: 0))
+                XCTAssertTrue(container.pastePlainText(from: pasteboard))
+                container.applyMarkdownRendering(preservingSelection: true)
+                editor.window.layoutIfNeeded()
+
+                let caret = view.selectedRange()
+                XCTAssertEqual(caret, NSRange(location: insertion + pasted.utf16.count, length: 0))
+                let manager = try XCTUnwrap(view.layoutManager)
+                manager.ensureLayout(for: try XCTUnwrap(view.textContainer))
+                let glyph = manager.glyphIndexForCharacter(at: caret.location - 1)
+                let line = manager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
+                let caretY = view.textContainerOrigin.y + line.midY
+                XCTAssertEqual(source, (initial as NSString).replacingCharacters(in: NSRange(location: insertion, length: 0), with: pasted))
+                XCTAssertGreaterThan(caretY, container.bounds.height)
+                XCTAssertGreaterThan(view.visibleRect.minY, 0, "source mode \(sourceMode), insertion \(insertion), viewport \(view.visibleRect), caret \(caretY)")
+                XCTAssertGreaterThan(line.height, 0)
+                XCTAssertGreaterThanOrEqual(caretY, view.visibleRect.minY)
+                XCTAssertLessThanOrEqual(caretY, view.visibleRect.maxY, "source mode \(sourceMode), insertion \(insertion), viewport \(view.visibleRect)")
+            }
+        }
+    }
+
+    @MainActor
+    func testDeferredPasteRevealDoesNotScrollAnotherTabWithIdenticalText() {
+        let editor = makeFocusedEditor()
+        let container = editor.container
+        container.installDocumentSession(UUID())
+        editor.window.layoutIfNeeded()
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        pasteboard.setString(String(repeating: "paragraph\n\n", count: 35), forType: .string)
+        XCTAssertTrue(container.pastePlainText(from: pasteboard))
+        container.installDocumentSession(UUID())
+        container.scrollView.contentView.scroll(to: .zero)
+        container.applyMarkdownRendering(preservingSelection: true)
+        XCTAssertEqual(container.scrollView.contentView.bounds.minY, 0, accuracy: 1)
     }
 
     @MainActor
