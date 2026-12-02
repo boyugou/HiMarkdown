@@ -172,3 +172,5 @@ Typing `Before $x$ after` rendered the inline expression and left a visible care
 Pasting `A👩🏽‍💻B`, moving left once from the end, and pressing Backspace removed the whole combined emoji while preserving `AB`. Command-Z restored the full emoji and selected it. This checks one pasted grapheme cluster and one undo path; it does not test emoji picker input or IME composition.
 
 Pasting `中文测试段落`, selecting `测试`, and applying Command-B produced `中文**测试**段落` as visually verified in source mode. After returning to formatted mode and moving the caret past the closing delimiter, typing `x` placed it before `段落`. This does not exercise Chinese input-method composition or verify a saved file.
+
+In one mixed-block selection containing a heading, a paragraph, and a bullet, Command-A followed by Command-B produced separate bold delimiters around each block's text; source mode retained the heading and bullet markers outside those delimiters. In a separate two-paragraph document, pressing Command-B twice on the selection returned both paragraphs to unformatted text. These checks do not cover partial cross-block selections or every inline style.
