@@ -165,9 +165,14 @@ public extension MarkdownAttributeRenderer {
                 if editingDiagram
                     || !applyFencedBlockImageIfNeeded(to: attributed, block: block, language: language, source: source, width: width, mermaidImageProvider: mermaidImageProvider) {
                     let blockBackground = codeBlockBackground(blockOriginID: block.sourceRange.location, language: language)
-                    attributed.addAttributes(codeBlockAttributes(isBody: true, background: blockBackground), range: block.contentRange)
+                    // The last code row owns its line ending for layout. In an
+                    // empty row that newline is its only glyph and carries both
+                    // the insertion indent and its gutter number.
+                    var bodyRows = block.contentRange
+                    bodyRows.length += parser.lineBreakLength(after: bodyRows, in: source)
+                    attributed.addAttributes(codeBlockAttributes(isBody: true, background: blockBackground), range: bodyRows)
                     applySyntaxHighlighting(to: attributed, contentRange: block.contentRange, language: language, source: source)
-                    applyCodeLineNumberAttributes(to: attributed, range: block.contentRange, source: source as NSString, language: language)
+                    applyCodeLineNumberAttributes(to: attributed, range: bodyRows, source: source as NSString, language: language)
                     if editingDiagram {
                         applyActiveFencedDiagramPreview(to: attributed, block: block, language: language?.lowercased(), source: source, mermaidImageProvider: mermaidImageProvider)
                     }

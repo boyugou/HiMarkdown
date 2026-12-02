@@ -11,6 +11,40 @@ final class MarkdownEditorGeometryTests: XCTestCase {
         return rows
     }
 
+    func testEmptyFencedCodeRowsKeepTheirNumberAndInsertionColumn() throws {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        let view = container.textView
+        container.renderSettings = EditorRenderSettings(bodyFontSize: 17, lineHeightMultiple: 1.18, showsCodeBlockLineNumbers: true)
+        editor.window.layoutIfNeeded()
+        let manager = try XCTUnwrap(view.layoutManager)
+        let textContainer = try XCTUnwrap(view.textContainer)
+        for newline in ["\n", "\r\n"] {
+            for number in [1, 2] {
+                let prefix = "```swift" + newline + (number == 2 ? "alpha" + newline : "")
+                let offset = prefix.utf16.count
+                let sample = prefix + newline + "```"
+                container.updateText(sample)
+                view.setSelectedRange(NSRange(location: offset, length: 0))
+                container.applyMarkdownRendering(preservingSelection: true)
+                func insertionColumn() -> CGFloat {
+                    manager.ensureLayout(for: textContainer)
+                    let glyph = manager.glyphIndexForCharacter(at: offset)
+                    return manager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).minX
+                        + manager.location(forGlyphAt: glyph).x
+                }
+                let emptyX = insertionColumn()
+                var gutterNumbers: [Int] = []
+                view.enumerateCodeBlockLineNumbers(in: view.bounds) { style, _, _ in gutterNumbers.append(style.lineNumber) }
+                XCTAssertEqual(gutterNumbers, Array(1...number))
+                view.insertText("x", replacementRange: NSRange(location: offset, length: 0))
+                container.applyMarkdownRendering(preservingSelection: true)
+                XCTAssertEqual(emptyX, insertionColumn(), accuracy: 1, "empty and filled line \(number)")
+                XCTAssertEqual(view.string, prefix + "x" + newline + "```")
+            }
+        }
+    }
+
     func testSourceGutterTracksEmptyLinesBeforeHighlighting() throws {
         let editor = makeMarkdownTextViewFocusedEditor()
         let view = editor.container.textView

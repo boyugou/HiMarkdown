@@ -5,60 +5,32 @@ extension MarkdownTextView {
     /// part of `NSTextStorage`; they are derived from line-number attributes
     /// emitted by the renderer over code block body ranges.
     func drawCodeBlockLineNumbers(in dirtyRect: NSRect) {
-        guard let textStorage,
-              let layoutManager,
-              let textContainer,
-              textStorage.length > 0 else {
-            return
+        enumerateCodeBlockLineNumbers(in: dirtyRect) { style, row, baseline in
+            drawCodeLineNumber(style.lineNumber, in: row, textOrigin: textContainerOrigin, style: style, codeBaselineY: baseline)
         }
+    }
 
-        // Bound to the viewport (plus margin) so a document with large numbered
-        // code blocks doesn't pay a per-line `boundingRect` over every off-screen
-        // code line on each repaint (perf invariant).
-        let scanRect = dirtyRect.insetBy(dx: 0, dy: -Self.codeBlockScanMargin)
-        guard let scanRange = visibleCharacterRange(for: scanRect) else { return }
-
+    func enumerateCodeBlockLineNumbers(
+        in dirtyRect: NSRect,
+        draw: (MarkdownCodeLineNumberStyle, NSRect, CGFloat) -> Void
+    ) {
+        guard let textStorage, let layoutManager, let textContainer else { return }
         let origin = textContainerOrigin
-        let nsSource = textStorage.string as NSString
-
+        let band = NSRect(x: origin.x, y: dirtyRect.minY, width: textContainer.size.width, height: dirtyRect.height)
+        guard let scanRange = visibleCharacterRange(for: band) else { return }
+        let source = textStorage.string as NSString
         textStorage.enumerateAttribute(.hiMarkdownCodeLineNumbers, in: scanRange) { value, range, _ in
             guard let style = value as? MarkdownCodeLineNumberStyle else { return }
             let visibleRun = NSIntersectionRange(range, scanRange)
             guard visibleRun.length > 0 else { return }
-
-            var location = visibleRun.location
-            let upperBound = NSMaxRange(visibleRun)
-            while location < upperBound {
-                var lineRange = nsSource.lineRange(for: NSRange(location: location, length: 0))
-                lineRange = NSIntersectionRange(lineRange, visibleRun)
-                guard lineRange.length > 0 else { break }
-
-                guard let glyphRange = renderableGlyphRange(forCharacterRange: lineRange) else {
-                    location = NSMaxRange(lineRange)
-                    continue
-                }
-
-                var lineRect = layoutManager.boundingRect(forGlyphRange: glyphRange, in: textContainer)
-                lineRect.origin.x += origin.x
-                lineRect.origin.y += origin.y
-                // Align the number to the FIRST visual row of the (possibly
-                // soft-wrapped) logical line, so a wrapped line shows one number
-                // beside its first row rather than centered over all its rows.
-                var firstRowRect = layoutManager.lineFragmentRect(forGlyphAt: glyphRange.location, effectiveRange: nil)
-                firstRowRect.origin.x += origin.x
-                firstRowRect.origin.y += origin.y
-                if lineRect.intersects(dirtyRect.insetBy(dx: -style.gutterWidth, dy: -2)) {
-                    let baselineY = firstRowRect.minY + layoutManager.location(forGlyphAt: glyphRange.location).y
-                    drawCodeLineNumber(
-                        style.lineNumber,
-                        in: firstRowRect,
-                        textOrigin: origin,
-                        style: style,
-                        codeBaselineY: baselineY
-                    )
-                }
-
-                location = NSMaxRange(lineRange)
+            // Each run is numbered per logical line. A repaint starting on a
+            // wrapped continuation must not paint a second number beside it.
+            let start = source.lineRange(for: NSRange(location: visibleRun.location, length: 0)).location
+            guard start >= scanRange.location,
+                  let glyph = renderableGlyphRange(forCharacterRange: NSRange(location: start, length: 1))?.location else { return }
+            let row = layoutManager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).offsetBy(dx: origin.x, dy: origin.y)
+            if row.intersects(band) {
+                draw(style, row, row.minY + layoutManager.location(forGlyphAt: glyph).y)
             }
         }
     }
