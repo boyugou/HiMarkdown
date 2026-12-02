@@ -212,6 +212,8 @@ In the same disposable table, adding `|z` inside a cell and pressing Tab committ
 
 Separately, `swift test --filter MarkdownTablePasteTests` on the local checkout at `d431ac9` passed 19 tests with one benchmark skipped, including model-level pipe and backslash-pipe round trips. Those tests exercise the current checkout's helper/model behavior, not the TestFlight build's full native cell-editing workflow or the pending repeat-edit check.
 
+`swift test --filter MarkdownTableCellExperienceTests` on checkout `2eecae7` passed 20 tests. This suite exercises AppKit cell-editor behaviors including focus and navigation, but does not establish that the TestFlight binary's reported mode-switch overwrite is fixed or validate the pending repeat-edit case.
+
 On the same build, clicking within a Markdown link revealed the full destination inline and shifted the following text. Editing the link label and undoing the edit restored it. Typora with the current preferences similarly revealed the destination inline when clicked, shifting the following text. Selecting a word, applying Command-B, typing at the end of the selected text, and undoing twice restored both the original word and its unformatted selection in Hi Markdown. These are limited checks, not exhaustive coverage of links, formatting, or undo.
 
 Typing `Before $x$ after` rendered the inline expression and left a visible caret after the following text; clicking the expression revealed its delimiters for editing. In a separate document, `Before $\frac{1}{2}$ after` rendered a fraction between the surrounding words, and switching to source mode showed the original expression and surrounding text. This is a narrow check of two inline examples, not a general validation of mathematical editing or layout.
