@@ -18,7 +18,7 @@ Manual testing on 2026-12-01 using Hi Markdown 0.1.8 (13) from TestFlight on mac
 2. Click the paragraph below the table, then double-click the blank area just above and to the left of the table's top-left corner.
 3. The complete rendered grid becomes blue as if selected. Accessibility reports that the selected text is the single source character `|`. The floating table toolbar also appears. Double-clicking the first row boundary afterwards opens the Alpha cell while the grid remains highlighted.
 
-Repeated once with the same result. The displayed selection gives no indication that it corresponds to a Markdown separator, and competes visually with the active cell's selection and focus ring. Test whether typing or deleting while this selection is active modifies the source unexpectedly before assigning a data-loss severity.
+Repeated once with the same result. The displayed selection gives no indication that it corresponds to a Markdown separator, and competes visually with the active cell's selection and focus ring. On a second disposable table, Backspace removed the selected leading `|` from the header while the rendered table remained visually intact. After undoing, repeating the double-click and typing `x` replaced that separator with `x`, changing the first header cell from `A` to `x A`. The visible whole-table selection therefore does not communicate what an edit will replace.
 
 ## Table toolbar briefly carries over to a new document
 
@@ -31,3 +31,7 @@ Observed once during the table-selection test. The residual toolbar can obscure 
 ## Comparison coverage
 
 A heading followed by two list items was entered in each app. Both rendered a heading and continued the list on Return. Hi Markdown's accessibility representation included bold markup for heading text, while source mode visually showed the expected `# h`; the accessibility value should not be treated as proof that extra Markdown was inserted. In Typora, double-clicking the corresponding blank area just above and left of the same rendered table showed its table controls without tinting the grid blue. Typora exposed individual table rows and cells in its accessibility tree, while Hi Markdown exposed the document as one text area during the same initial view.
+
+## Checks without a reproduced failure
+
+In a fresh formatted document, typing `#` and then a space left a visible insertion point. Pressing Return showed a text-sized caret below the empty heading. In a separate checklist, clicking an unchecked box checked it. Source mode showed `[x] One` without adding strike markers to the file. These observations do not cover all cursor positions or input methods.
