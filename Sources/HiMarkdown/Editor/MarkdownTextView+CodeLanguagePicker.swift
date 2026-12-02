@@ -86,7 +86,7 @@ extension MarkdownTextView {
         popover.show(relativeTo: anchor, of: self, preferredEdge: .maxY)
     }
 
-    private func applyPickedCodeLanguage(forOpeningFenceAt location: Int, language: String) {
+    func applyPickedCodeLanguage(forOpeningFenceAt location: Int, language: String) {
         guard let edit = MarkdownBlockEditor.setFencedCodeLanguageEdit(
             text: string,
             openingFenceLineLocation: location,
@@ -94,6 +94,24 @@ extension MarkdownTextView {
         ) else {
             return
         }
-        markdownContainer?.apply(edit, actionName: "Set Code Language")
+        // Editing the label leaves the user's position in the body intact.
+        // The structured replacement also restores the selection on undo/redo.
+        let fence = edit.replacementRange
+        let bodyStart = NSMaxRange((string as NSString).lineRange(for: fence))
+        let delta = edit.replacementString.utf16.count - fence.length
+        func mapped(_ offset: Int) -> Int {
+            if offset < fence.location { return offset }
+            if offset <= NSMaxRange(fence) { return bodyStart + delta }
+            return offset + delta
+        }
+
+        let selection = selectedRange()
+        let start = mapped(selection.location)
+        let end = mapped(NSMaxRange(selection))
+        markdownContainer?.applyStructuredReplacements(
+            [(range: fence, replacement: edit.replacementString)],
+            selectedRangeAfterEdit: NSRange(location: start, length: end - start),
+            actionName: "Set Code Language"
+        )
     }
 }

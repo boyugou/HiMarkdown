@@ -89,6 +89,22 @@ final class MarkdownCodeLanguagePickerTests: XCTestCase {
         XCTAssertNil(textView.codeBlockLanguageHitZone(at: NSPoint(x: panel.rect.midX, y: panel.rect.midY)))
     }
 
+    func testTypingAfterLanguageUndoOrRedoStillEditsTheCodeBody() {
+        for redo in [false, true] {
+            let host = makeMarkdownTextViewFocusedEditor()
+            let source = "~~~python\r\ncode 📝\r\n~~~"
+            host.container.updateText(source)
+            let view = host.container.textView
+            let bodyEnd = NSMaxRange((source as NSString).range(of: "code 📝"))
+            view.setSelectedRange(NSRange(location: bodyEnd, length: 0))
+            view.applyPickedCodeLanguage(forOpeningFenceAt: 0, language: "js")
+            view.undoManager?.undo()
+            if redo { view.undoManager?.redo() }
+            view.insertText("!", replacementRange: view.selectedRange())
+            XCTAssertEqual(view.string, redo ? "~~~js\r\ncode 📝!\r\n~~~" : "~~~python\r\ncode 📝!\r\n~~~")
+        }
+    }
+
     func testPickedLanguageRewritesInfoStringInPlace() throws {
         let source = "Intro paragraph.\n\n```swift\nlet x = 1\n```\n\nAfter."
         let openingFence = (source as NSString).range(of: "```swift").location

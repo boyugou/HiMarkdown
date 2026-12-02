@@ -73,6 +73,25 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         }
     }
 
+    func testResponderChainUndoAndRedoTargetTheFocusedCellDraft() throws {
+        let source = "| Name | Value |\n| --- | --- |\n| Alpha | 1 |"
+        let host = try editor(source: source)
+        let first = try openField(in: host, row: 1)
+        let input = try XCTUnwrap(first.currentEditor() as? NSTextView)
+        input.insertText("Beta", replacementRange: NSRange(location: 0, length: 5))
+        input.doCommand(by: #selector(NSResponder.insertTab(_:)))
+        let second = try XCTUnwrap(host.container.textView.activeTableCellField)
+        let draft = try XCTUnwrap(second.currentEditor() as? NSTextView)
+        let committed = host.container.textView.string
+        draft.insertText("2", replacementRange: NSRange(location: 1, length: 0))
+        for (action, expected) in [("undo:", "1"), ("redo:", "12")] {
+            XCTAssertTrue(host.window.firstResponder?.tryToPerform(NSSelectorFromString(action), with: nil) == true)
+            XCTAssertEqual(draft.string, expected)
+            XCTAssertTrue(host.window.firstResponder === draft)
+            XCTAssertEqual(host.container.textView.string, committed)
+        }
+    }
+
     func testFinishingACellReturnsKeyboardFocusToTheDocument() throws {
         for command in [#selector(NSResponder.insertNewline(_:)), #selector(NSResponder.cancelOperation(_:)),
                         #selector(NSResponder.insertBacktab(_:))] {

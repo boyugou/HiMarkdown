@@ -672,6 +672,20 @@ private final class MarkdownTableNativeFieldEditor: NSTextView {
     private let typingUndoManager = UndoManager()
     override var undoManager: UndoManager? { typingUndoManager }
 
+    // The window handles undo: by default and uses its document undo manager.
+    // A cell draft has a separate history until it commits. Handle both menu
+    // actions here, including when that history is empty.
+    @objc(undo:) func undoDraft(_ sender: Any?) { typingUndoManager.undo() }
+    @objc(redo:) func redoDraft(_ sender: Any?) { typingUndoManager.redo() }
+
+    override func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        switch menuItem.action {
+        case #selector(undoDraft(_:)): return typingUndoManager.canUndo
+        case #selector(redoDraft(_:)): return typingUndoManager.canRedo
+        default: return super.validateMenuItem(menuItem)
+        }
+    }
+
     override func paste(_ sender: Any?) {
         let board = NSPasteboard.general
         guard let plain = board.string(forType: .string) ?? MarkdownClipboardCommands.tabularText(from: board) else {

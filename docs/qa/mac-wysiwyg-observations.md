@@ -5,7 +5,9 @@ Manual testing on 2026-12-01 using Hi Markdown 0.1.8 (13) from TestFlight on mac
 ## Repair verification on the Mac development build
 
 - Indenting the middle bullet reproduced the wrong-item insertion through AppKit. The same typing sequence now stays in the intended item for bullets, task items and outdent.
-- The workspace now rejects writes to another document session. A native editor regression test commits a changed cell during a source-mode switch and checks that its new text survives the view update. The original two-tab autosave reproduction still needs a packaged-app retest with disposable files.
+- The workspace now rejects writes to another document session. A native editor regression test commits a changed cell during a source-mode switch and checks that its new text survives the view update. An isolated sandboxed Mac app kept both tabs during the original two-tab reproduction. Both the shortcut and toolbar switch committed the visible draft to the untitled tab. The named file retained its original bytes.
+- Command-Z in the second cell now undoes its typing and keeps focus there. Command-Shift-Z restores its draft. Both shortcuts were exercised in the packaged Mac app with a committed edit in the preceding cell.
+- Undoing or redoing a code-language change now restores the code-body selection. An AppKit regression types after each action and verifies the fence and code survive.
 - Editing a heading more than 5,000 characters away now updates its rendered contents entry and the jump offset for the following heading. The editor invalidates the contents directive alongside the edited paragraph.
 
 ## Switching to source mode while a table cell is open overwrites another document
