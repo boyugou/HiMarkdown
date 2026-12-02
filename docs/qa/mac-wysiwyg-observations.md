@@ -142,6 +142,14 @@ Repeated in two disposable documents in Hi Markdown 0.1.8 (13). The text was not
 
 In one follow-up, Command-Z restored the rule after typing `x`. Backspace at the restored caret removed one hidden hyphen and displayed `--`. After undoing again, placing the caret at the beginning of `Bottom` and pressing Backspace joined it to the rule's source, displaying `---Bottom`. Command-Z restored the rule and text, but the resulting selection visually highlighted most of the rule; accessibility identified the selected content as the newline. These deletion and selection observations were each made once.
 
+## Pasting a long document leaves the caret offscreen until the next keystroke
+
+1. In a blank formatted document, paste 35 short numbered paragraphs separated by blank lines, enough to exceed the editor viewport.
+2. The viewport remains at the top and shows the first paragraphs, with no caret visible there. The accessibility value contains all 35 paragraphs and the text editor retains focus.
+3. Type `x` without clicking or moving the caret. The viewport jumps to the end and `x` appears after paragraph 35, indicating the insertion point was at the end while the view was showing the beginning.
+
+Observed on Hi Markdown 0.1.8 (13). The initial top-of-document view occurred in two separate disposable documents; the follow-up character and jump were checked in the second. In a different check at the end of a 35-paragraph document, pressing Return and typing a new paragraph kept the caret visible without a comparable large jump; that does not rule out the user's reported Return issue in other circumstances.
+
 ## Shift-Return creates the same structure as Return
 
 1. In a blank formatted document, type `Alpha`, press Shift-Return, and type `Beta`. The editor shows the two lines in the same way as when using Return. Source mode shows `Alpha`, an empty line, then `Beta`: two Markdown paragraphs, rather than a line break within one paragraph.
