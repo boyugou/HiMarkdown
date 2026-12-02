@@ -140,6 +140,13 @@ Repeated in two disposable documents in Hi Markdown 0.1.8 (13). The text was not
 
 In one follow-up, Command-Z restored the rule after typing `x`. Backspace at the restored caret removed one hidden hyphen and displayed `--`. After undoing again, placing the caret at the beginning of `Bottom` and pressing Backspace joined it to the rule's source, displaying `---Bottom`. Command-Z restored the rule and text, but the resulting selection visually highlighted most of the rule; accessibility identified the selected content as the newline. These deletion and selection observations were each made once.
 
+## Shift-Return creates the same structure as Return
+
+1. In a blank formatted document, type `Alpha`, press Shift-Return, and type `Beta`. The editor shows the two lines in the same way as when using Return. Source mode shows `Alpha`, an empty line, then `Beta`: two Markdown paragraphs, rather than a line break within one paragraph.
+2. In a separate formatted document, type `- Alpha` and press Shift-Return. The editor creates a second empty bullet, just as Return does.
+
+Observed on Hi Markdown 0.1.8 (13). The Paragraph menu did not show a line-break command in this check. Users accustomed to Shift-Return for a line break within a paragraph or list item have no visible distinction from the paragraph/list-item action in these examples. This observation does not establish whether another shortcut or source-mode syntax can create a line break.
+
 ## Table toolbar briefly carries over to a new document
 
 1. In formatted view, reveal the floating toolbar by clicking near the top-left of a rendered table.
