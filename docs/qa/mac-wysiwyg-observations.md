@@ -43,6 +43,14 @@ Observed on Hi Markdown 0.1.8 (13). The Typora comparison is inconclusive becaus
 2. Hi Markdown displays `a` in a blockquote and `b` as an ordinary paragraph outside it. Its source is `> a` followed immediately by `b` on the next line, with no blank line between them.
 3. `pandoc -f commonmark -t html` renders both lines together inside the blockquote as a single paragraph. The text remains present, but its apparent block structure changes when the file is rendered elsewhere.
 
+## Caret jumps into an empty fenced code block after the first character
+
+1. In a blank formatted document, type three backticks and press Return. Hi Markdown inserts a closing fence and displays an empty code block.
+2. The insertion caret is drawn immediately to the left of the block's border, aligned with the ordinary paragraph margin. Type one character. The character and caret appear inside the code block, after the line-number gutter, significantly to the right of the original caret.
+3. Delete that character. The caret returns to the position outside the block. Typing another character moves it inside again.
+
+Repeated using `x` and `a` in Hi Markdown 0.1.8 (13). The source remains a valid fenced block, but the initial caret does not indicate where the next character will appear. The line number also appears only when content is present.
+
 ## Table toolbar briefly carries over to a new document
 
 1. In formatted view, reveal the floating toolbar by clicking near the top-left of a rendered table.
