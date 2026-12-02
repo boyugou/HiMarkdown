@@ -145,7 +145,9 @@ In one follow-up, Command-Z restored the rule after typing `x`. Backspace at the
 1. In a blank formatted document, type `Alpha`, press Shift-Return, and type `Beta`. The editor shows the two lines in the same way as when using Return. Source mode shows `Alpha`, an empty line, then `Beta`: two Markdown paragraphs, rather than a line break within one paragraph.
 2. In a separate formatted document, type `- Alpha` and press Shift-Return. The editor creates a second empty bullet, just as Return does.
 
-Observed on Hi Markdown 0.1.8 (13). The Paragraph menu did not show a line-break command in this check. Users accustomed to Shift-Return for a line break within a paragraph or list item have no visible distinction from the paragraph/list-item action in these examples. This observation does not establish whether another shortcut or source-mode syntax can create a line break.
+Observed on Hi Markdown 0.1.8 (13). The Paragraph menu did not show a line-break command in this check. Users accustomed to Shift-Return for a line break within a paragraph or list item have no visible distinction from the paragraph/list-item action in these examples. Another shortcut was not established.
+
+As a source-mode control, entering `Alpha` followed by two spaces, one newline, and `Beta` displayed the two lines closer together in formatted view. Switching back to source mode preserved the two trailing spaces and single newline. This confirms the existing hard-break syntax can be entered in source mode; it does not establish a formatted-mode shortcut.
 
 ## Table toolbar briefly carries over to a new document
 
