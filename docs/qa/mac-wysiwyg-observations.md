@@ -35,6 +35,12 @@ Repeated once with the same result. The displayed selection gives no indication 
 
 Observed on Hi Markdown 0.1.8 (13). The Typora comparison is inconclusive because the automated Return events did not consistently create a new list item during the comparison.
 
+## Leaving a blockquote has the same source/view mismatch
+
+1. In an empty formatted document, type `> a`, press Return twice, and type `b`.
+2. Hi Markdown displays `a` in a blockquote and `b` as an ordinary paragraph outside it. Its source is `> a` followed immediately by `b` on the next line, with no blank line between them.
+3. `pandoc -f commonmark -t html` renders both lines together inside the blockquote as a single paragraph. The text remains present, but its apparent block structure changes when the file is rendered elsewhere.
+
 ## Table toolbar briefly carries over to a new document
 
 1. In formatted view, reveal the floating toolbar by clicking near the top-left of a rendered table.
