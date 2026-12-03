@@ -725,7 +725,7 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(returnContinuations, "static func continuationReturnEdit")
         XCTAssertContains(returnContinuations, "MarkdownBlockMarkerParser.taskListMarker")
         XCTAssertContains(returnContinuations, "MarkdownBlockMarkerParser.blockquoteMarker")
-        XCTAssertContains(returnContinuations, "func outdentRemovalLength")
+        XCTAssertContains(returnContinuations, "MarkdownListIndentation.edit")
         XCTAssertLessThanOrEqual(blockEditor.split(separator: "\n").count, 330)
     }
 
@@ -1302,7 +1302,8 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(tableStyles, "func applyTableCellAlignment")
         XCTAssertContains(tableStyles, "func tableCellRanges")
         XCTAssertContains(tableStyles, "func textAlignment")
-        XCTAssertLessThanOrEqual(blockStyles.split(separator: "\n").count, 295)
+        XCTAssertContains(blockStyles, "MarkdownListIndent.DepthResolver")
+        XCTAssertLessThanOrEqual(blockStyles.split(separator: "\n").count, 297)
         XCTAssertLessThanOrEqual(mathBlockStyles.split(separator: "\n").count, 102)
         XCTAssertLessThanOrEqual(blockMarkupStyles.split(separator: "\n").count, 80)
         XCTAssertLessThanOrEqual(blockStructureStyles.split(separator: "\n").count, 160)

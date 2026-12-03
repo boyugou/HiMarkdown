@@ -2,53 +2,46 @@ import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
 
-/// Indent and outdent snap list/quote indentation to the 2-space grid, so they
-/// are clean inverses and a stray off-grid indent is normalized rather than
-/// nudged one column at a time.
 final class MarkdownIndentationGridTests: XCTestCase {
     private func edited(_ text: String, _ direction: MarkdownBlockIndentationDirection) -> String? {
-        MarkdownBlockEditor.indentationEdit(
-            text: text,
-            selectedRange: NSRange(location: (text as NSString).length, length: 0),
-            direction: direction
-        )?.replacementString
+        let source = text as NSString
+        guard let edit = MarkdownBlockEditor.indentationEdit(
+            text: text, selectedRange: NSRange(location: source.length, length: 0), direction: direction
+        ) else { return nil }
+        return source.replacingCharacters(in: edit.replacementRange, with: edit.replacementString)
     }
 
-    func testOutdentFromOffGridThreeSpacesSnapsToTwo() {
-        XCTAssertEqual(edited("   - x", .outdent), "  - x", "3 spaces outdents to the grid column at 2, not 1")
+    func testIndentAndOutdentRoundTripWithAPrecedingSibling() {
+        let original = "- root\n- item"
+        let nested = "- root\n  - item"
+        XCTAssertEqual(edited(original, .indent), nested)
+        XCTAssertEqual(edited(nested, .outdent), original)
     }
 
-    func testIndentFromOffGridOneSpaceSnapsToTwo() {
-        XCTAssertEqual(edited(" - x", .indent), "  - x", "1 space indents up to the grid column at 2, not 3")
+    func testOutdentUsesTheParentColumnInsteadOfTheNearestEvenColumn() {
+        XCTAssertEqual(edited("- root\n   - item", .outdent), "- root\n- item")
+        XCTAssertEqual(edited("1. root\n   - parent\n     - item", .outdent), "1. root\n   - parent\n   - item")
     }
 
-    func testIndentFromOffGridThreeSpacesSnapsToFour() {
-        XCTAssertEqual(edited("   - x", .indent), "    - x")
+    func testAChildWithoutAPrecedingSiblingStaysAtItsLevel() {
+        XCTAssertNil(edited("- root\n  - first child", .indent))
     }
 
-    func testCleanIndentOutdentRoundTrips() {
-        let indented = edited("- x", .indent)
-        XCTAssertEqual(indented, "  - x")
-        XCTAssertEqual(edited("  - x", .outdent), "- x", "outdent undoes indent on the grid")
+    func testAFirstItemCannotBeIndented() {
+        XCTAssertNil(edited("- item", .indent))
+        XCTAssertNil(edited(" - item", .indent))
     }
 
-    func testOutdentTwoSpacesGoesToZero() {
-        XCTAssertEqual(edited("  - x", .outdent), "- x")
-    }
-
-    func testOutdentFourSpacesGoesToTwo() {
-        XCTAssertEqual(edited("    - x", .outdent), "  - x")
+    func testOutdentNormalizesAnOrphanItemToTheLeftMargin() {
+        XCTAssertEqual(edited("    - item", .outdent), "- item")
+        XCTAssertEqual(edited("   1. item", .outdent), "1. item")
     }
 
     func testOutdentAtColumnZeroIsNoChange() {
-        XCTAssertNil(edited("- x", .outdent), "nothing to outdent at the left margin")
+        XCTAssertNil(edited("- item", .outdent))
     }
 
-    func testBlockquoteSnapsToGridToo() {
+    func testBlockquoteKeepsItsOwnIndentationPolicy() {
         XCTAssertEqual(edited("   > q", .outdent), "  > q")
-    }
-
-    func testOrderedItemSnapsToGrid() {
-        XCTAssertEqual(edited("   1. x", .outdent), "  1. x")
     }
 }

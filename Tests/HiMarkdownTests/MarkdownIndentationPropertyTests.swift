@@ -2,12 +2,7 @@ import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
 
-/// Property sweep for whole-selection indent/outdent across multi-line
-/// documents. Two invariants the grid-snap logic must hold:
-/// 1. Inverse: for grid-aligned content, outdent(indent(doc)) == doc.
-/// 2. Content preservation: (out)dent only rewrites a line's leading
-///    whitespace — the trimmed text of every line is unchanged, and lines that
-///    are not list/quote items are untouched entirely.
+/// Selection-level invariants for list indentation and its inverse.
 final class MarkdownIndentationPropertyTests: XCTestCase {
     /// Applies a whole-document (out)dent and returns the new text, or the input
     /// unchanged when the edit is a no-op.
@@ -35,11 +30,26 @@ final class MarkdownIndentationPropertyTests: XCTestCase {
         "no list here\njust text\n",              // nothing indentable
     ]
 
-    func testIndentThenOutdentRoundTripsForGridAlignedContent() {
-        for doc in documents {
-            let indented = applyAll(doc, .indent)
-            let restored = applyAll(indented, .outdent)
-            XCTAssertEqual(restored, doc, "outdent(indent(x)) != x for \(doc.debugDescription)")
+    func testIndentThenOutdentRoundTripsForSelectedItemsWithAParent() {
+        let samples = [
+            ("- root\n- item", "item"),
+            ("- root\n  - sibling\n  - item", "item"),
+            ("99. root\r\n- item\r\n  - child", "item"),
+            ("- [ ] root\n- [x] item", "item"),
+        ]
+        for (source, item) in samples {
+            let anchor = NSRange(location: (source as NSString).range(of: item).upperBound, length: 0)
+            guard let move = MarkdownBlockEditor.indentationEdit(text: source, selectedRange: anchor, direction: .indent) else {
+                XCTFail("Missing indent edit for \(source.debugDescription)")
+                continue
+            }
+            let nested = (source as NSString).replacingCharacters(in: move.replacementRange, with: move.replacementString)
+            guard let undo = MarkdownBlockEditor.indentationEdit(text: nested, selectedRange: move.selectedRangeAfterEdit, direction: .outdent) else {
+                XCTFail("Missing outdent edit for \(nested.debugDescription)")
+                continue
+            }
+            XCTAssertEqual((nested as NSString).replacingCharacters(in: undo.replacementRange, with: undo.replacementString), source)
+            XCTAssertEqual(undo.selectedRangeAfterEdit, anchor)
         }
     }
 

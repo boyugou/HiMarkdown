@@ -1217,14 +1217,14 @@ final class MarkdownTextViewContainerTests: XCTestCase {
     func testIndentMenuNotificationAppliesIndentationEdit() {
         let editor = makeMarkdownTextViewFocusedEditor()
         let container = editor.container
-        let source = "- Alpha"
+        let source = "- Parent\n- Alpha"
         container.updateText(source)
-        container.textView.setSelectedRange(NSRange(location: 0, length: 0))
+        container.textView.setSelectedRange(NSRange(location: 11, length: 0))
 
         NotificationCenter.default.post(name: .increaseHiMarkdownIndent, object: nil)
 
-        XCTAssertEqual(container.textView.string, "  - Alpha")
-        XCTAssertEqual(container.textView.selectedRange(), NSRange(location: 2, length: 0))
+        XCTAssertEqual(container.textView.string, "- Parent\n  - Alpha")
+        XCTAssertEqual(container.textView.selectedRange(), NSRange(location: 13, length: 0))
     }
 
     @MainActor

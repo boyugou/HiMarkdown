@@ -18,16 +18,15 @@ final class MarkdownBulletRenderingTests: XCTestCase {
         XCTAssertEqual(glyph?.depth, 0)
     }
 
-    func testTwoSpaceIndentedUnorderedMarkerProducesDepthOneBullet() {
-        // Two leading spaces -> depth 1.
-        let source = "  - 123\nPlain"
+    func testChildUnderAWideOrderedMarkerProducesDepthOneBullet() {
+        let source = "99. Parent\n    - 123\n\nPlain"
         let paragraphLocation = (source as NSString).range(of: "Plain").location
         let rendered = MarkdownAttributeRenderer().render(
             source,
             width: 800,
             activeRanges: [NSRange(location: paragraphLocation, length: 0)]
         )
-        let markerLocation = 2
+        let markerLocation = (source as NSString).range(of: "- 123").location
         let glyph = rendered.attribute(.hiMarkdownBulletGlyph, at: markerLocation, effectiveRange: nil) as? MarkdownBulletGlyph
 
         XCTAssertNotNil(glyph)
