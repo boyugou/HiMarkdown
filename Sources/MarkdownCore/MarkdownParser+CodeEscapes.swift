@@ -167,23 +167,30 @@ extension MarkdownParser {
     /// Expands only parsed HTML hard breaks for presentation in a cell field
     /// or its accessible reading. Verbatim code and escaped tags stay literal.
     public func textWithInlineHTMLBreaks(_ text: String) -> String {
-        guard text.utf8.contains(0x3C) else { return text }
-        let source = text as NSString
-        let breaks = parseInlineSpans(text).filter {
-            $0.kind == .hardLineBreak && source.character(at: $0.sourceRange.location) == 0x3C
-        }
-        guard !breaks.isEmpty else { return text }
+        let replacements = inlineHTMLBreakReplacements(in: text)
+        guard !replacements.isEmpty else { return text }
         let result = NSMutableString(string: text)
-        for span in breaks.reversed() {
+        for (range, replacement) in replacements.reversed() {
+            result.replaceCharacters(in: range, with: replacement)
+        }
+        return result as String
+    }
+
+    /// Source ranges of the visual break tokens, including any backslashes
+    /// decoded with them. Table editing uses these ranges to retain tag spelling.
+    package func inlineHTMLBreakReplacements(in text: String) -> [(range: NSRange, replacement: String)] {
+        guard text.utf8.contains(0x3C) else { return [] }
+        let source = text as NSString
+        return parseInlineSpans(text).compactMap { span in
             let marker = span.sourceRange
+            guard span.kind == .hardLineBreak, source.character(at: marker.location) == 0x3C else { return nil }
             var start = marker.location
             while start > 0, source.character(at: start - 1) == 0x5C { start -= 1 }
             // A recognized tag follows an even run of slash escapes. Show
             // each pair as the literal backslash that precedes the line break.
             let slashes = String(repeating: "\\", count: (marker.location - start) / 2)
-            result.replaceCharacters(in: NSRange(location: start, length: NSMaxRange(marker) - start), with: slashes + "\n")
+            return (NSRange(location: start, length: NSMaxRange(marker) - start), slashes + "\n")
         }
-        return result as String
     }
 
     func hardLineBreakSpan(markerRange: NSRange) -> MarkdownSpan {

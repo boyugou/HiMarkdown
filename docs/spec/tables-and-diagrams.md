@@ -108,6 +108,11 @@ row rather than showing a permanently-blank header. No header is synthesized int
 the visible grid or written back to the source, so the table stays headerless
 through the UI; a header line is added only by typing one in Source Code Mode.
 
+An explicit header row remains editable if all its cells are cleared. A
+headerless table also keeps its grid when its first data row is empty. The
+separator row confirms the table in both cases. Columns declared in that row
+remain available for editing when a data row has fewer cells.
+
 ### Separator row and column alignment
 
 **Status:** Supported

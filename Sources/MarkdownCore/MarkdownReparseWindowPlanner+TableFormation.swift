@@ -48,9 +48,8 @@ extension MarkdownReparseWindowPlanner {
             return trimmed.hasPrefix("<!--")
         }
 
-        // Gather the touched lines plus context on each side — hopping over
-        // run-transparent container lines (HTML comments), which the
-        // parser's table runs continue across.
+        // Gather context on both sides of nearby comments. Removing a comment
+        // can make a separator and another pipe line physically adjacent.
         var involved: [(range: NSRange, text: String)] = []
         var location = touchedRange.location
         var aboveProbe = nsSource.lineRange(for: NSRange(location: location, length: 0)).location - 1

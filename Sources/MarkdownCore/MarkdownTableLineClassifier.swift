@@ -15,15 +15,9 @@ public enum MarkdownTableLineClassifier {
         return shape.sawUnescapedPipe && shape.sawCellContent
     }
 
-    /// Whether `line` may CONTINUE an already-open table (one whose header and
-    /// separator have been recognized): like `isTableLine`, but also admitting a
-    /// content-free pipe row (`|  |  |`, `| |`, `||`) as an empty-cell data row.
-    /// A content-free pipe row must NOT start a table or be absorbed standalone
-    /// (that is the prose-absorption corruption `isTableLine` guards) — but once
-    /// a table is open, an empty row is a valid, editable data row, which is how
-    /// the editor inserts a blank row and how GFM treats it. Block and
-    /// indentation precedence still apply (a heading/quote/list/fence/indented
-    /// line never continues a table).
+    /// Whether `line` can be a row when a separator confirms the table.
+    /// This includes empty cells, so clearing a header or data row keeps the
+    /// table editable. The caller checks the separator and header width.
     public static func isTableContinuationLine(_ line: String) -> Bool {
         guard let shape = pipeRowShape(line) else { return false }
         return shape.sawUnescapedPipe

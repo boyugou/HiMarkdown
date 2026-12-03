@@ -63,24 +63,6 @@ public enum MarkdownTableModel {
         MarkdownParser(syntaxOptions: syntaxOptions).textWithInlineHTMLBreaks(displayText(forSourceCell: cell))
     }
 
-    /// A pipe table has one physical source line per row. Keep explicit visual
-    /// breaks in a cell as Markdown-compatible inline HTML.
-    public static func sourceCell(forEditingText text: String) -> String {
-        let lines = text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
-        guard lines.count > 1 else { return sourceCell(forDisplayText: text) }
-        var display = ""
-        for (index, line) in lines.enumerated() {
-            display += line
-            if index + 1 < lines.count {
-                // Protect the generated tag from the line's literal terminal
-                // backslashes. Table-level pipe escaping is applied afterward.
-                let trailingSlashes = line.utf8.reversed().prefix { $0 == 0x5C }.count
-                display += String(repeating: "\\", count: trailingSlashes) + "<br>"
-            }
-        }
-        return sourceCell(forDisplayText: display)
-    }
-
     /// The inverse of `displayText`: turns a cell's DISPLAY text back into source
     /// for storage. A pipe is escaped (an unescaped `|` would split the cell); a
     /// backslash is escaped only when leaving it single would let `displayText`
@@ -118,9 +100,8 @@ public enum MarkdownTableModel {
         // all-empty `|  |  |` row (e.g. a freshly inserted blank row, or a
         // cleared single-content cell) is a valid data row WITHIN a table, so the
         // scan must span it rather than stop — otherwise the block excludes the
-        // rows past it. A lone empty row that is not part of a real table still
-        // fails the `lines.count >= 2` + separator validation below and returns
-        // nil. This mirrors the parser's `appendDataRows`, keeping the editing
+        // rows past it. The separator validation below confirms table identity.
+        // This mirrors the parser, keeping the editing
         // model and the rendered block in lockstep (`MarkdownTableLineParityTests`).
         guard MarkdownTableLineClassifier.isTableContinuationLine(source.substring(with: cursorLineRange)) else { return nil }
 
@@ -148,11 +129,8 @@ public enum MarkdownTableModel {
         // A pipe in preceding prose does not make it the header. Match the
         // parser's first valid header/separator pair or delimiter-first table.
         for start in 0..<(lines.count - 1) {
-            let headed = isSeparatorCells(cells[start + 1])
-                && cells[start].count == cells[start + 1].count
-                && MarkdownTableLineClassifier.isTableLine(lines[start])
-            let headerless = !headed && isSeparatorCells(cells[start])
-                && MarkdownTableLineClassifier.isTableLine(lines[start + 1])
+            let headed = isSeparatorCells(cells[start + 1]) && cells[start].count == cells[start + 1].count
+            let headerless = !headed && isSeparatorCells(cells[start]) && !cells[start + 1].isEmpty
             guard headed || headerless else { continue }
             guard !headerless || allowHeaderless, cursorLineRange.location >= ranges[start].location,
                   let current = ranges.firstIndex(of: cursorLineRange) else { return nil }

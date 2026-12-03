@@ -369,7 +369,7 @@ extension MarkdownTextView {
         // `insertText` and `setSelectedRange` scroll their target into view. For
         // a table low in a long document that yanks the viewport away. Holding
         // the origin keeps the grid where the user left it.
-        // Native text undo selects the entire replaced source row. Keep a
+        // Native text undo selects the replaced source range. Keep a
         // document caret on both undo and redo so the next key cannot erase it.
         let manager = undoManager
         manager?.beginUndoGrouping()

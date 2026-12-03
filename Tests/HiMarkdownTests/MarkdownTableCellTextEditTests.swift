@@ -30,6 +30,45 @@ final class MarkdownTableCellTextEditTests: XCTestCase {
         XCTAssertEqual(Array(cells[2][0].utf8), Array("\u{20000}\u{1F469}\u{200D}\u{1F4BB}".utf8))
     }
 
+    func testOrdinaryCellEditTargetsOnlyItsContentRange() throws {
+        let source = "A | B\r\n--- | :---\r\n👩🏽‍💻 \\| draft |  old  "
+        let edit = try XCTUnwrap(MarkdownTableEditor.setCellTextEdit(
+            text: source, selectedRange: NSRange(location: 0, length: 0), row: 2, column: 1, newText: "new"
+        ))
+        let content = (source as NSString).range(of: "old")
+        XCTAssertEqual(edit.replacementRange, content)
+        XCTAssertEqual(edit.replacementString, "new")
+        XCTAssertEqual(edit.selectedRangeAfterEdit, NSRange(location: content.location, length: 0))
+    }
+
+    func testCellRangeUsesRowFallbackAcrossComposedCharacters() throws {
+        let prefix = "A|B\n---|---\n"
+        for (row, value) in [("a|\u{301}b", "new"), ("a|b", "\u{301}new")] {
+            let edit = try XCTUnwrap(MarkdownTableEditor.setCellTextEdit(
+                text: prefix + row, selectedRange: NSRange(location: 0, length: 0), row: 2, column: 1, newText: value
+            ))
+            XCTAssertEqual(edit.replacementRange, NSRange(location: prefix.utf16.count, length: row.utf16.count))
+            XCTAssertEqual(edit.replacementString, "a|" + value)
+            let expectedCaret = prefix.utf16.count + (value.hasPrefix("\u{301}") ? 3 : 2)
+            XCTAssertEqual(edit.selectedRangeAfterEdit, NSRange(location: expectedCaret, length: 0))
+        }
+    }
+
+    func testClearingTheLastNonemptyCellKeepsTheTableIdentity() throws {
+        for (source, row, column, headerless) in [
+            ("| Name | |\n|---|---|\n| One | Two |", 0, 0, false),
+            ("|---|---|\n| One | |", 2, 0, true)
+        ] {
+            let edited = try XCTUnwrap(apply(source, cursor: 0, row: row, column: column, newText: ""))
+            let document = MarkdownParser().parse(edited)
+            XCTAssertEqual(document.blocks.contains { $0.kind == .tableHeaderRow }, !headerless)
+            XCTAssertTrue(document.blocks.contains { $0.kind == .tableDataRow })
+            let model = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(text: edited, cursorLocation: 0, allowHeaderless: true))
+            XCTAssertEqual(model.isHeaderless, headerless)
+            XCTAssertEqual(model.cells[row], ["", ""])
+        }
+    }
+
     func testBorderlessColumnsRoundTripBetweenCaretAndCommands() throws {
         let note = "A | B | C\r\n--- | --- | ---\r\n一\\|二 | \u{20000} | cafe\u{301}"
         for (column, value) in ["一", "\u{20000}", "cafe"].enumerated() {
@@ -51,7 +90,21 @@ final class MarkdownTableCellTextEditTests: XCTestCase {
         let row = try XCTUnwrap(MarkdownTableModel.parseTableBlock(text: result, cursorLocation: 0)?.cells.last)
         XCTAssertEqual(row.count, 2)
         XCTAssertEqual(MarkdownTableModel.editingText(forSourceCell: row[0]), visible + "\n新行")
+        XCTAssertEqual(row[0], cell + "<br>新行")
         XCTAssertTrue(result.hasSuffix("|neighbor"))
+    }
+
+    func testEditingMultilineTextKeepsAuthoredBreakSpellings() throws {
+        let original = "one<BR />two<br/>three"
+        let source = "A|B\n---|---\n" + original + "|neighbor"
+        for (typed, encoded) in [
+            ("updated\ntwo\nthree", "updated<BR />two<br/>three"),
+            ("new\none\ntwo\nthree", "new<br>one<BR />two<br/>three"),
+            ("one\nthree", "one<BR />three")
+        ] {
+            let result = try XCTUnwrap(apply(source, cursor: 0, row: 2, column: 0, newText: typed))
+            XCTAssertEqual(result, "A|B\n---|---\n" + encoded + "|neighbor")
+        }
     }
 
     func testEditableLineEndingInBackslashesKeepsItsLiteralValueAndLineBreak() throws {

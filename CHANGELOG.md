@@ -6,6 +6,11 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.15] - 2026-12-03
+
+- Editing a table cell keeps neighboring Markdown intact and retains the original spelling of hard breaks during ordinary text edits.
+- Clearing the last text in a table header or the first row of a headerless table keeps its grid and cell positions.
+
 ## [0.1.14] - 2026-12-03
 
 - The empty line after a Mac display equation uses the document’s body typing style, including when it is the final line.

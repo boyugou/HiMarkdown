@@ -67,8 +67,8 @@ adjustments.
 
 Markdown pipe tables with a separator row. Column alignment follows the separator
 colons (`:---` left, `:---:` center, `---:` right). A delimiter row at the very
-start (no header text above it) renders as a table with an empty header band —
-a lenient Markdown extension, common in generated Markdown. Edit with
+start (with no header row above it) renders the data rows without a header band.
+A table with an explicit header keeps that row editable when its cells are empty. Edit with
 Tab/Shift+Tab cell navigation, Cmd+Return for a new row, the Table menu, or a
 right-click context menu: insert / delete row and column, set the cursor
 column's alignment (left, center, right, or clear), Format Table to align

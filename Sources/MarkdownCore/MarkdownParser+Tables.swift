@@ -31,8 +31,9 @@ extension MarkdownParser {
             let separatorIndex = index + 1
 
             // Standard table: pipe header row followed by a separator row.
-            if isPipeRow(line),
+            if MarkdownTableLineClassifier.isTableContinuationLine(line),
                separatorIndex < blocks.count,
+               rowsAreAdjacent(block, blocks[separatorIndex], in: nsSource),
                case let separatorLine = nsSource.substring(with: blocks[separatorIndex].sourceRange),
                isSeparatorRow(separatorLine),
                tableCells(line).count == parseColumnAlignments(separatorLine).count {
@@ -47,7 +48,9 @@ extension MarkdownParser {
             // Headerless table: a separator row directly above a data row.
             if isSeparatorRow(line),
                separatorIndex < blocks.count,
-               isDataRow(blocks[separatorIndex], nsSource: nsSource) {
+               rowsAreAdjacent(block, blocks[separatorIndex], in: nsSource),
+               isContinuationRow(blocks[separatorIndex], nsSource: nsSource),
+               !tableCells(nsSource.substring(with: blocks[separatorIndex].sourceRange)).isEmpty {
                 let alignments = parseColumnAlignments(line)
                 tableBlocks.append(block.asTableBlock(kind: .tableSeparatorRow, columnAlignments: alignments))
                 index = appendDataRows(from: blocks, startingAt: separatorIndex,
@@ -61,23 +64,22 @@ extension MarkdownParser {
         return tableBlocks
     }
 
-    /// Whether `block` is a content-bearing pipe row eligible to START a table
-    /// (used for the headerless `separator`-then-data shape): a paragraph/blank
-    /// line whose trimmed cells are not all empty.
-    private func isDataRow(_ block: MarkdownBlock, nsSource: NSString) -> Bool {
-        guard block.kind == .paragraph || block.kind == .blank else { return false }
-        return isPipeRow(nsSource.substring(with: block.sourceRange))
-    }
-
-    /// Whether `block` CONTINUES an already-open table: like `isDataRow` but also
-    /// admitting an all-empty `|  |  |` row as an empty-cell data row. A
-    /// content-free pipe row cannot start or seed a table (above), but once a
-    /// header + separator have opened one it is a valid data row — matching how
-    /// the editor inserts a blank row, and kept in lockstep with the editing
-    /// model's extent scan (`MarkdownTableModel.parseTableBlock`).
+    /// Whether `block` is a data row, including an all-empty `|  |  |` row.
+    /// A separator establishes the table even when its first data row is empty.
     private func isContinuationRow(_ block: MarkdownBlock, nsSource: NSString) -> Bool {
         guard block.kind == .paragraph || block.kind == .blank else { return false }
         return MarkdownTableLineClassifier.isTableContinuationLine(nsSource.substring(with: block.sourceRange))
+    }
+
+    // The raw block list can omit a comment or another absorbed container.
+    // Tables span physically adjacent source lines, like the cell model.
+    private func rowsAreAdjacent(_ row: MarkdownBlock, _ next: MarkdownBlock, in source: NSString) -> Bool {
+        let end = NSMaxRange(row.sourceRange)
+        let separatorLength = next.sourceRange.location - end
+        guard (1...2).contains(separatorLength) else { return false }
+        let first = source.character(at: end)
+        if separatorLength == 1 { return first == 0x0A || first == 0x0D }
+        return first == 0x0D && source.character(at: end + 1) == 0x0A
     }
 
     /// Appends contiguous `.tableDataRow` blocks starting at `start`, stopping at
@@ -90,22 +92,12 @@ extension MarkdownParser {
         into tableBlocks: inout [MarkdownBlock]
     ) -> Int {
         var index = start
-        while index < blocks.count, isContinuationRow(blocks[index], nsSource: nsSource) {
+        while index < blocks.count, rowsAreAdjacent(blocks[index - 1], blocks[index], in: nsSource),
+              isContinuationRow(blocks[index], nsSource: nsSource) {
             tableBlocks.append(blocks[index].asTableBlock(kind: .tableDataRow, columnAlignments: alignments))
             index += 1
         }
         return index
-    }
-
-    private func isPipeRow(_ line: String) -> Bool {
-        // Delegate to the shared classifier: block precedence (a list/
-        // quote/heading/fence line is never a table row, pipes
-        // notwithstanding), indented-code precedence, the unescaped-pipe
-        // rule, and the non-empty-cell rule all live there, pinned against
-        // this parser by the parity suite. A private near-copy here let the
-        // two drift (`- |--` was claimed as a separator under a header even
-        // though the classifier — and the list parser — own that line).
-        MarkdownTableLineClassifier.isTableLine(line)
     }
 
     /// Markdown per-cell rule (`:?-+:?` per cell), matching
@@ -116,7 +108,7 @@ extension MarkdownParser {
     private func isSeparatorRow(_ line: String) -> Bool {
         // A separator must first be a valid table line at all (block and
         // indentation precedence included).
-        guard isPipeRow(line) else { return false }
+        guard MarkdownTableLineClassifier.isTableLine(line) else { return false }
         let trimmed = line.trimmingCharacters(in: .whitespaces)
         guard trimmed.contains("|"), trimmed.contains("-") else { return false }
         let cells = tableCells(trimmed)

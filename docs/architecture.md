@@ -156,6 +156,10 @@ Inactive markup is made effectively invisible while the source text is fully pre
 
 ## Table Cell Field Lifecycle
 
+The shared cell commit planner targets the cell content range when the row
+structure permits it. Inserting missing pipes or columns uses a wider edit.
+Native edit ranges and the restored caret respect composed character boundaries.
+
 The in-place table cell editor holds coordinates snapshotted at open time
 (carrier location, source row, column), so every document mutation must
 fall into one of three classes — enforced by the invalidation seam in

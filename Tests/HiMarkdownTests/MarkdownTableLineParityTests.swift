@@ -9,8 +9,7 @@ import XCTest
 /// continuation predicate, so this also pins model and parser in lockstep — a
 /// divergence is the source-corruption class the classifier exists to prevent
 /// (the model absorbing adjacent prose, or excluding rows the parser kept).
-/// A content-free pipe row (`| |`, `|||`) continues a table but must NOT start
-/// one; `testContentFreeRowsContinueButDoNotStartATable` pins that asymmetry.
+/// An empty pipe row needs a confirming separator to start a table.
 final class MarkdownTableLineParityTests: XCTestCase {
     private let parser = MarkdownParser()
 
@@ -56,19 +55,14 @@ final class MarkdownTableLineParityTests: XCTestCase {
         }
     }
 
-    func testContentFreeRowsContinueButDoNotStartATable() {
-        // The leniency is asymmetric: a content-free pipe row continues an open
-        // table but must never START one (else a stray `| |` or `||` line, or a
-        // blank-ish pipe line, would seed a spurious table and absorb neighbors).
+    func testEmptyPipeHeaderRequiresAMatchingSeparator() {
         for line in ["| |", "|||", "|  |  |"] {
-            XCTAssertTrue(MarkdownTableLineClassifier.isTableContinuationLine(line), "\(line) continues")
-            XCTAssertFalse(MarkdownTableLineClassifier.isTableLine(line), "\(line) must not start a table")
-            // As a header above a separator, no table forms.
-            let blocks = parser.parse("\(line)\n| --- | --- |\n| a | b |\n").blocks
-            XCTAssertFalse(
-                blocks.contains { $0.kind == .tableHeaderRow },
-                "\(line.debugDescription) as a header wrongly formed a table"
-            )
+            let count = MarkdownTableLineClassifier.cells(in: line).count
+            XCTAssertFalse(parser.parse("\(line)\nProse").blocks.contains { $0.kind == .tableHeaderRow })
+            let matching = "|" + String(repeating: "---|", count: count)
+            XCTAssertTrue(parser.parse("\(line)\n\(matching)").blocks.contains { $0.kind == .tableHeaderRow })
+            let mismatched = matching + "---|"
+            XCTAssertFalse(parser.parse("\(line)\n\(mismatched)").blocks.contains { $0.kind == .tableHeaderRow })
         }
     }
 }

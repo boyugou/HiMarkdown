@@ -197,6 +197,50 @@ final class MarkdownTableCellEditingTests: XCTestCase {
         XCTAssertFalse(NSLocationInRange(caret, table.blockRange), "caret should be outside the rewritten table block")
     }
 
+    func testClearingTheOnlyHeaderCellKeepsItsGridAndReopensTheSameCell() async throws {
+        let host = makeMarkdownTextViewFocusedEditor()
+        let container = host.container
+        let view = container.textView
+        func headerHeight() throws -> CGFloat {
+            let grid = try XCTUnwrap(view.textStorage?.attribute(.hiMarkdownBlockImageGlyph, at: 0, effectiveRange: nil) as? MarkdownBlockImageGlyph)
+            return try XCTUnwrap(grid.tableLayout?.rowHeights.first)
+        }
+        container.updateText("| Name | |\n|---|---|\n| Example | Ready |")
+        let header = try XCTUnwrap(view.makeTableCellContext(carrierLocation: 0, displayRow: 0, displayColumn: 0))
+        let heightBefore = try headerHeight()
+        XCTAssertTrue(view.handleTableCellClick(at: NSPoint(x: header.cellFrame.midX, y: header.cellFrame.midY)))
+        await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+        let field = try XCTUnwrap(view.activeTableCellField)
+        let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        input.selectAll(nil)
+        input.insertText("", replacementRange: input.selectedRange())
+        input.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+
+        XCTAssertEqual(view.blockImageGlyphDrawRects().count, 1)
+        let newHeader = try XCTUnwrap(view.makeTableCellContext(carrierLocation: 0, displayRow: 0, displayColumn: 0))
+        XCTAssertTrue(newHeader.isHeader)
+        XCTAssertEqual(newHeader.initialText, "")
+        let body = try XCTUnwrap(view.makeTableCellContext(carrierLocation: 0, displayRow: 1, displayColumn: 0))
+        XCTAssertEqual(body.initialText, "Example")
+        XCTAssertEqual(try headerHeight(), heightBefore, accuracy: 1)
+    }
+
+    func testRaggedHeaderlessGridExposesTheColumnsDeclaredByItsSeparator() throws {
+        let host = makeMarkdownTextViewFocusedEditor()
+        let view = host.container.textView
+        host.container.updateText("|---|:---|\n| |")
+
+        let empty = try XCTUnwrap(view.makeTableCellContext(carrierLocation: 0, displayRow: 0, displayColumn: 1))
+        XCTAssertEqual(empty.columnCount, 2)
+        XCTAssertEqual(empty.initialText, "")
+        view.applyTableCellEdit(carrierLocation: 0, sourceRow: empty.sourceRow, column: 1, newText: "Filled")
+
+        let filled = try XCTUnwrap(view.makeTableCellContext(carrierLocation: 0, displayRow: 0, displayColumn: 1))
+        XCTAssertEqual(filled.columnCount, 2)
+        XCTAssertEqual(filled.initialText, "Filled")
+        XCTAssertTrue(view.string.hasPrefix("|---|:---|\n"))
+    }
+
     func testClickingAnotherCellAfterAMultilineEditUsesItsNewFrameAndSourceOffset() async throws {
         let second = "| Label | Value |\n| --- | --- |\n| Other | Keep |"
         let source = "Intro.\n\n" + table + "\n\n" + second + "\n\nAfter."
@@ -242,7 +286,7 @@ final class MarkdownTableCellEditingTests: XCTestCase {
     }
 
     func testEditingUndoingAndSavingABorderlessTablePreservesOriginalFileBytes() async throws {
-        let source = "Intro\r\n\r\n姓名|状态\r\n:---|---:\n𠀀👩🏽‍💻 cafe\u{301}\\|备注|  old  \r\n\r\nAfter"
+        let source = "Intro\r\n\r\n姓名|状态\r\n:---|---:\n𠀀👩🏽‍💻 cafe\u{301}\\|备注|  old<BR />note  \r\n\r\nAfter"
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".md")
         defer { try? FileManager.default.removeItem(at: url) }
         let bom = Data([0xEF, 0xBB, 0xBF])
@@ -261,8 +305,8 @@ final class MarkdownTableCellEditingTests: XCTestCase {
             DispatchQueue.main.async { continuation.resume() }
         }
         let field = try XCTUnwrap(view.activeTableCellField)
-        XCTAssertEqual(field.stringValue, "old")
-        field.stringValue = "完成"
+        XCTAssertEqual(field.stringValue, "old\nnote")
+        field.stringValue = "完成\nnote"
         view.dismissTableCellEditor(commit: true)
         let expected = source.replacingOccurrences(of: "old", with: "完成")
         XCTAssertEqual(Data(view.string.utf8), Data(expected.utf8))

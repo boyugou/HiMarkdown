@@ -947,10 +947,9 @@ final class OpenSourceReadinessTests: XCTestCase {
         let tableParsing = try readTextFile("Sources/MarkdownCore/MarkdownParser+Tables.swift")
 
         XCTAssertContains(blockParsing, "parseTableBlocks(from: blocks, source: source)")
-        XCTAssertFalse(blockParsing.contains("func isPipeRow"))
         XCTAssertFalse(blockParsing.contains("func isSeparatorRow"))
         XCTAssertContains(tableParsing, "func parseTableBlocks")
-        XCTAssertContains(tableParsing, "func isPipeRow")
+        XCTAssertContains(tableParsing, "MarkdownTableLineClassifier.isTableContinuationLine")
         XCTAssertContains(tableParsing, "func isSeparatorRow")
         XCTAssertLessThanOrEqual(blockParsing.split(separator: "\n").count, 800)
     }

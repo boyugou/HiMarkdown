@@ -23,7 +23,7 @@ public extension MarkdownAttributeRenderer {
             return (cached.image, layout)
         }
 
-        let sourceRows = isHeaderless ? Array(cells.dropFirst(2)) : [cells[0]] + cells.dropFirst(2)
+        let sourceRows = tableDisplayRows(cells, isHeaderless: isHeaderless)
         guard !sourceRows.isEmpty else { return nil }
         // A normal grid's rasterizer checks the geometry as it lays out the
         // cells. Keep the cheap text-size gate for math, which can otherwise
@@ -32,9 +32,7 @@ public extension MarkdownAttributeRenderer {
            !canRenderTableGrid(cells: cells, alignments: alignments, contentWidth: contentWidth, isHeaderless: isHeaderless) {
             return nil
         }
-        let rows = sourceRows.enumerated().map { rowIndex, row in
-            row.map { styledTableCell($0, isHeader: !isHeaderless && rowIndex == 0, renderMath: true) }
-        }
+        let rows = styledTableGridRows(sourceRows, isHeaderless: isHeaderless, renderMath: true)
         let style = MarkdownTableImageRenderer.Style(
             gridColor: tableGridLineColor(),
             headerFill: tableHeaderFillColor(),
@@ -70,14 +68,12 @@ public extension MarkdownAttributeRenderer {
     /// coverage decision cheap enough to run for every concealed table.
     func canRenderTableGrid(cells: [[String]], alignments: [MarkdownColumnAlignment], contentWidth: CGFloat, isHeaderless: Bool = false) -> Bool {
         guard cells.count >= 2, MarkdownTableGridLayout.canFitRows(cells.count - (isHeaderless ? 2 : 1)) else { return false }
-        let sourceRows = isHeaderless ? Array(cells.dropFirst(2)) : [cells[0]] + cells.dropFirst(2)
+        let sourceRows = tableDisplayRows(cells, isHeaderless: isHeaderless)
         guard !sourceRows.isEmpty else { return false }
         // Cheap pass: measure with math as code-text. Comfortably under the
         // 5000pt cap, typeset math (which only adds a little width/height) can't
         // flip the decision, so this is the answer for the common small table.
-        let textRows = sourceRows.enumerated().map { rowIndex, row in
-            row.map { styledTableCell($0, isHeader: !isHeaderless && rowIndex == 0) }
-        }
+        let textRows = styledTableGridRows(sourceRows, isHeaderless: isHeaderless, renderMath: false)
         guard let layout = MarkdownTableGridLayout.measure(rows: textRows, targetWidth: contentWidth) else {
             return false
         }
@@ -85,10 +81,27 @@ public extension MarkdownAttributeRenderer {
         // Near the cap: re-measure with math typeset so the gate agrees with the
         // raster (which renders math), avoiding a "passed the gate but the image
         // is nil → blank void" mismatch for a near-cap table with wide/tall math.
-        let mathRows = sourceRows.enumerated().map { rowIndex, row in
-            row.map { styledTableCell($0, isHeader: !isHeaderless && rowIndex == 0, renderMath: true) }
-        }
+        let mathRows = styledTableGridRows(sourceRows, isHeaderless: isHeaderless, renderMath: true)
         return MarkdownTableGridLayout.measure(rows: mathRows, targetWidth: contentWidth) != nil
+    }
+
+    private func tableDisplayRows(_ cells: [[String]], isHeaderless: Bool) -> [[String]] {
+        guard isHeaderless else { return [cells[0]] + cells.dropFirst(2) }
+        var rows = Array(cells.dropFirst(2))
+        // The delimiter declares editable columns even when every data row is ragged.
+        if let first = rows.first, first.count < cells[1].count {
+            rows[0].append(contentsOf: repeatElement("", count: cells[1].count - first.count))
+        }
+        return rows
+    }
+
+    private func styledTableGridRows(_ rows: [[String]], isHeaderless: Bool, renderMath: Bool) -> [[NSAttributedString]] {
+        rows.enumerated().map { index, row in
+            (row.isEmpty ? [""] : row).map { cell in
+                // A zero-width space gives an emptied row its normal text height.
+                styledTableCell(cell.isEmpty ? "\u{200B}" : cell, isHeader: !isHeaderless && index == 0, renderMath: renderMath)
+            }
+        }
     }
 
     /// Lays out one table cell's text with its inline markdown rendered (bold,

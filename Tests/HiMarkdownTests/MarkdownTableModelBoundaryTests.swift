@@ -41,6 +41,34 @@ final class MarkdownTableModelBoundaryTests: XCTestCase {
         XCTAssertFalse(MarkdownTableModel.isTableRow("price is 5 \\| 6"))
         XCTAssertFalse(MarkdownTableModel.isTableRow("| |"))
     }
+
+    func testCommentKeepsTheHeaderSeparateFromTheFollowingTable() throws {
+        for newline in ["\n", "\r\n"] {
+            let text = ["| | |", "<!-- Note -->", "|---|---|", "| a | b |"].joined(separator: newline)
+            let blocks = MarkdownParser().parse(text).blocks
+            XCTAssertFalse(blocks.contains { $0.kind == .tableHeaderRow })
+            let separator = try XCTUnwrap(blocks.first { $0.kind == .tableSeparatorRow })
+            let table = try XCTUnwrap(MarkdownTableModel.parseTableBlock(
+                text: text, cursorLocation: separator.sourceRange.location, allowHeaderless: true
+            ))
+            XCTAssertTrue(table.isHeaderless)
+            XCTAssertEqual(table.blockRange.location, separator.sourceRange.location)
+        }
+    }
+
+    func testCommentInterruptsADataRun() throws {
+        let text = "| H | I |\n|---|---|\n| a | b |\n<!-- Note -->\n| c | d |"
+        let rows = MarkdownParser().parse(text).blocks.filter { $0.kind == .tableDataRow }
+        XCTAssertEqual(rows.count, 1)
+        let table = try XCTUnwrap(MarkdownTableModel.parseTableBlock(text: text, cursorLocation: 0))
+        XCTAssertEqual(table.cells.last, ["a", "b"])
+    }
+
+    func testBarePipeCannotSeedAHeaderlessTable() {
+        let text = "|---|---|\n|\nPath is foo | bar"
+        XCTAssertFalse(MarkdownParser().parse(text).blocks.contains { $0.kind == .tableSeparatorRow })
+        XCTAssertNil(MarkdownTableModel.parseTableBlock(text: text, cursorLocation: 0, allowHeaderless: true))
+    }
 }
 
 /// A caret landing among a frozen table's concealed rows (click right of
