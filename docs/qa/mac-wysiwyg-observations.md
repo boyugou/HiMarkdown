@@ -20,6 +20,7 @@ Manual testing on 2026-12-01 using Hi Markdown 0.1.8 (13) from TestFlight on mac
 - When ordered numbering crosses a digit boundary, the item’s body moves with the new content column. Tests cover growth and shrinkage with children, continuation lines, a native caret, and a multi-line selection.
 - Typing the final `$` in a standalone closing fence now leaves the caret on the following editable line. AppKit tests type prose immediately afterwards with LF and CRLF, at the end of the file and before existing text. The extra line at the end of the file now uses the body typing font. Reaching the end of an existing fence by navigation keeps the equation editable until the caret leaves that line. Clicking the rendered equation restores keyboard focus from the search field.
 - Changing tabs clears the previous table’s toolbar and command context, including when both tabs have the same source. The native test also verifies an empty replacement followed by switching to source mode.
+- Deleting toward a rendered table, table of contents, or rule selects the visible block first. Native tests verify that a second press removes the block, preserves the surrounding paragraphs, and behaves the same with LF and CRLF. Replacing a table with prose clears the old grid target before a subsequent delete command can select it.
 
 ## Switching to source mode while a table cell is open overwrites another document
 

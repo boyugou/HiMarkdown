@@ -6,7 +6,11 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.14] - 2026-12-03
+
 - The empty line after a Mac display equation uses the document’s body typing style, including when it is the final line.
+- On Mac, deleting toward a rendered table, contents list, or horizontal rule selects the block first. A second press removes the block and keeps the surrounding paragraphs separate.
+- The Mac arrow keys use the rendered grid’s boundaries to pass over tables, including headerless tables and tables in quotes.
 
 ## [0.1.13] - 2026-12-03
 

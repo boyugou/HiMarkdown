@@ -91,18 +91,22 @@ extension MarkdownTextView {
         return editableCaret(beside: line, in: source, forward: forward)
     }
 
-    private func hasGeneratedBlockLine(at index: Int) -> Bool {
+    func hasGeneratedBlockLine(at index: Int) -> Bool {
         guard let storage = textStorage, index >= 0, index < storage.length else { return false }
         return storage.attribute(.hiMarkdownGeneratedBlockLine, at: index, effectiveRange: nil) != nil
     }
 
-    private func editableCaret(beside line: NSRange, in source: NSString, forward: Bool) -> Int? {
+    private func editableCaret(beside line: NSRange, in source: NSString, forward: Bool, allowsOppositeDirection: Bool = true) -> Int? {
         guard let storage = textStorage else { return nil }
         func boundary(forward: Bool) -> Int? {
             var cursor = forward ? NSMaxRange(line) : line.location
             while forward ? cursor < source.length : cursor > 0 {
                 let neighbor = source.lineRange(for: NSRange(location: forward ? cursor : cursor - 1, length: 0))
                 let start = neighbor.location
+                if let table = frozenTableBlock(containing: start) {
+                    cursor = forward ? NSMaxRange(source.lineRange(for: table)) : table.location
+                    continue
+                }
                 if !hasGeneratedBlockLine(at: start),
                    storage.attribute(.hiMarkdownParagraphSeparatorBlank, at: start, effectiveRange: nil) == nil {
                     if forward {
@@ -120,7 +124,7 @@ extension MarkdownTextView {
             }
             return nil
         }
-        return boundary(forward: forward) ?? boundary(forward: !forward)
+        return boundary(forward: forward) ?? (allowsOppositeDirection ? boundary(forward: !forward) : nil)
     }
 
     override func selectionRange(forProposedRange proposed: NSRange, granularity: NSSelectionGranularity) -> NSRange {
@@ -162,34 +166,42 @@ extension MarkdownTextView {
               let table = frozenTableBlock(containing: selectedRange().location) else {
             return false
         }
-        let target = forward ? NSMaxRange(table) : table.location
-        setSelectedRange(NSRange(location: min(max(0, target), (string as NSString).length), length: 0))
+        let source = string as NSString
+        let lines = source.lineRange(for: table)
+        let target = editableCaret(beside: lines, in: source, forward: forward, allowsOppositeDirection: false)
+            ?? (forward ? NSMaxRange(table) : table.location)
+        let range = NSRange(location: target, length: 0)
+        guard range != selectedRange() else { return false }
+        setSelectedRange(range)
+        scrollRangeToVisible(range)
         return true
     }
 
-    /// The source range of a rendered frozen table (a `caretSkipsBlock` carrier
-    /// glyph at its start) that contains `location`, or nil when the caret is not
-    /// inside such a table. Tries a top-level pipe table first, then a quoted
-    /// (blockquote) table — the latter parses differently and is detected in
-    /// `frozenQuotedTableBlock`.
-    private func frozenTableBlock(containing location: Int) -> NSRange? {
-        if let top = frozenTopLevelTableBlock(containing: location) { return top }
-        return frozenQuotedTableBlock(containing: location)
-    }
-
-    private func frozenTopLevelTableBlock(containing location: Int) -> NSRange? {
-        guard let textStorage, location >= 0, location <= textStorage.length, textStorage.length > 0,
-              let table = MarkdownTableEditor.parseTableBlock(
-                text: string,
-                cursorLocation: min(location, textStorage.length - 1)
-              ),
-              NSLocationInRange(location, table.blockRange) || location == NSMaxRange(table.blockRange),
-              table.blockRange.location < textStorage.length,
-              let glyph = textStorage.attribute(.hiMarkdownBlockImageGlyph, at: table.blockRange.location, effectiveRange: nil) as? MarkdownBlockImageGlyph,
-              glyph.caretSkipsBlock else {
+    /// Source shown as one grid. The renderer marks both ordinary and quoted
+    /// tables, so repeated arrow keys never reparse rows to find the carrier.
+    func frozenTableBlock(containing location: Int) -> NSRange? {
+        guard let storage = textStorage, (0...storage.length).contains(location) else { return nil }
+        let probe: Int
+        if location < storage.length, storage.attribute(.hiMarkdownRenderedTable, at: location, effectiveRange: nil) != nil {
+            probe = location
+        } else if location > 0, storage.attribute(.hiMarkdownRenderedTable, at: location - 1, effectiveRange: nil) != nil {
+            probe = location - 1
+        } else {
             return nil
         }
-        return table.blockRange
+        var range = NSRange(location: 0, length: 0)
+        _ = storage.attribute(.hiMarkdownRenderedTable, at: probe, longestEffectiveRange: &range,
+                              in: NSRange(location: 0, length: storage.length))
+        return range
+    }
+
+    func renderedBlockRange(at location: Int) -> NSRange? {
+        if hasGeneratedBlockLine(at: location) {
+            let source = string as NSString
+            let line = source.lineRange(for: NSRange(location: location, length: 0))
+            return MarkdownBlockEditor.lineContentRange(in: source, lineRange: line)
+        }
+        return frozenTableBlock(containing: location)
     }
 
     /// After a horizontal caret move, advances past a contiguous run of concealed
@@ -327,26 +339,10 @@ extension MarkdownTextView {
         guard caret.length == 0 else { return false }
         // The block's first line is the visible carrier; only a caret PAST
         // that line's end (among collapsed rows) is invisible and unsafe.
-        guard let storage = textStorage, storage.length > 0, caret.location > 0 else { return false }
-        let lineStart = (string as NSString).lineRange(for: NSRange(location: min(caret.location, storage.length - 1), length: 0)).location
-        guard lineStart < storage.length,
-              isConcealedTableInterior(lineStart: lineStart) else { return false }
+        guard let table = frozenTableBlock(containing: caret.location) else { return false }
+        let firstRow = (string as NSString).lineRange(for: NSRange(location: table.location, length: 0))
+        guard caret.location >= NSMaxRange(firstRow) else { return false }
         return jumpOverFrozenTableIfInside(forward: true)
-    }
-
-    /// Whether the line starting at `lineStart` is a concealed (non-carrier)
-    /// row of a frozen table: collapsed to near-zero height with no block
-    /// image glyph of its own.
-    private func isConcealedTableInterior(lineStart: Int) -> Bool {
-        guard let storage = textStorage else { return false }
-        guard storage.attribute(.hiMarkdownBlockImageGlyph, at: lineStart, effectiveRange: nil) == nil else {
-            return false
-        }
-        let font = storage.attribute(.font, at: lineStart, effectiveRange: nil) as? NSFont
-        guard (font?.pointSize ?? 100) < 1 else { return false }
-        return MarkdownTableModel.isTableRow(
-            (string as NSString).substring(with: (string as NSString).lineRange(for: NSRange(location: lineStart, length: 0)))
-        )
     }
 }
 

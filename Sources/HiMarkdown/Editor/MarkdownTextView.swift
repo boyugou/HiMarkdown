@@ -109,10 +109,11 @@ final class MarkdownTextView: NSTextView {
         drawCodeBlockPanels(in: dirtyRect)
         drawCodeBlockLineNumbers(in: dirtyRect)
         drawSourceCodeModeLineNumbers(in: dirtyRect)
-        drawBlockListThematicBreaks(in: dirtyRect)
         drawBlockListHeadingDividers(in: dirtyRect)
         drawInlineCodeBackgrounds(in: dirtyRect)
         super.draw(dirtyRect)
+        drawGeneratedBlockSelection(in: dirtyRect)
+        drawBlockListThematicBreaks(in: dirtyRect)
         drawImagePreviews(in: dirtyRect)
         // Rendered glyphs over concealed source markup, painted after super.draw
         // so they sit above the (concealed, clear) literal text. NSTextAttachment

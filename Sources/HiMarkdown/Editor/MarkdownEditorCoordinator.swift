@@ -201,7 +201,8 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
         }
 
         if commandSelector == #selector(NSResponder.deleteBackward(_:)) {
-            return container.applyHardLineBreakBackwardDeletionEdit()
+            return container.handleRenderedBlockDeletion(forward: false)
+                || container.applyHardLineBreakBackwardDeletionEdit()
                 || container.applyEmptyMarkupPairDeletionEdit()
                 || container.applyListMarkerBackspaceEdit()
                 || container.applyQuoteOrHeadingMarkerBackspaceEdit()
@@ -209,8 +210,17 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
         }
 
         if commandSelector == #selector(NSResponder.deleteForward(_:)) {
-            return container.applyEmptyMarkupPairForwardDeletionEdit()
+            return container.handleRenderedBlockDeletion(forward: true)
+                || container.applyEmptyMarkupPairForwardDeletionEdit()
                 || container.applyParagraphMergeForwardDeletionEdit()
+        }
+
+        if commandSelector == #selector(NSResponder.deleteWordBackward(_:)) {
+            return container.handleRenderedBlockDeletion(forward: false)
+        }
+
+        if commandSelector == #selector(NSResponder.deleteWordForward(_:)) {
+            return container.handleRenderedBlockDeletion(forward: true)
         }
 
         return false

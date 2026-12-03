@@ -25,6 +25,9 @@ public extension MarkdownAttributeRenderer {
         // attachment (see applyTableHeaderRow/applyTableSeparatorRow) and each
         // other row collapses itself (see applyTableRowConcealment).
         let tablePlan = tableGridPlan(blocks: orderedBlocks, source: source, visibilityPolicy: visibilityPolicy, restrictedTo: restrictedTo, width: width)
+        for range in tablePlan.renderedRanges {
+            attributed.addAttribute(.hiMarkdownRenderedTable, value: true, range: range)
+        }
         // Source ranges of math constructs the caret is inside.
         let activeMathRanges = activeMathRanges(in: orderedBlocks, visibilityPolicy: visibilityPolicy)
         var equationNumbers = MarkdownLazyEquationBlockNumbers(blocks: orderedBlocks)

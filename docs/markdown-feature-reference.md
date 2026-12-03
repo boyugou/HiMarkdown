@@ -80,6 +80,10 @@ column parses as a number; otherwise case-insensitive lexicographic).
 
 `---`, `***`, or `___` on their own line render as a horizontal rule.
 
+On Mac, Backspace or Forward Delete from the edge of neighboring text selects
+a rendered rule, table, or table of contents. Press Delete again to remove the
+selected block. This also works with Option-Delete.
+
 ### Math blocks
 
 `$$ … $$` (delimiters on their own lines or inline). Bodies composed of

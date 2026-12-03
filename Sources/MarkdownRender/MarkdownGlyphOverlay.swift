@@ -154,6 +154,9 @@ public extension NSAttributedString.Key {
     /// Marks a rendered source line with no editable text, such as a generated
     /// contents list or a horizontal rule.
     static let hiMarkdownGeneratedBlockLine = NSAttributedString.Key("HiMarkdownGeneratedBlockLine")
+    /// Covers the source of a table currently presented as a grid, including
+    /// the row separators. The editor uses this range for block navigation.
+    static let hiMarkdownRenderedTable = NSAttributedString.Key("HiMarkdownRenderedTable")
     /// Marks a permanently-concealed leading block-marker run (ATX heading
     /// `# `, bullet/task marker, blockquote `> ` run). These runs never reveal
     /// — the rendered glyph is the construct's visual identity — so a caret

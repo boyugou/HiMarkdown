@@ -102,12 +102,16 @@ public extension MarkdownAttributeRenderer {
         guard end - start >= 2 else { return }
         let tableRange = NSRange(location: blocks[start].sourceRange.location,
                                  length: NSMaxRange(blocks[end - 1].sourceRange) - blocks[start].sourceRange.location)
-        // Reveal the editable source instead of the frozen grid while the
-        // caret/selection is inside — exactly how a math block or Mermaid
-        // diagram reveals its source on caret entry. Leaving concealment
-        // untouched here means the block stays whatever `.quote` styling the
-        // main loop already applied (plain, visibly-editable quoted text).
-        guard !visibilityPolicy.isRangeActive(tableRange) else { return }
+        // A caret or partial selection enters the quoted source. A selection
+        // covering the entire table acts on the rendered grid as one block.
+        let editsSource = visibilityPolicy.activeRanges.contains { selection in
+            if selection.length == 0 {
+                return NSLocationInRange(selection.location, tableRange)
+            }
+            let overlap = NSIntersectionRange(selection, tableRange).length
+            return overlap > 0 && overlap < tableRange.length
+        }
+        guard !editsSource else { return }
         if let restrictedTo, !MarkdownRenderRange.intersects(tableRange, restrictedTo) { return }
         var stripped = ""
         var separatorLine: String?
@@ -138,11 +142,11 @@ public extension MarkdownAttributeRenderer {
         anchor.headIndent = quoteIndent
         anchor.firstLineHeadIndent = quoteIndent
         anchor.paragraphSpacingBefore = CGFloat(settings.bodyFontSize) * 0.5
+        attributed.addAttribute(.hiMarkdownRenderedTable, value: true, range: tableRange)
         attributed.addAttributes([
             // Frozen like a top-level table grid: the caret steps over the whole
             // quoted table in one arrow press instead of trapping among its
-            // concealed `>`-prefixed rows. The editor's `frozenQuotedTableBlock`
-            // reads this flag to drive the skip.
+            // concealed `>`-prefixed rows.
             .hiMarkdownBlockImageGlyph: MarkdownBlockImageGlyph(image: image, drawSize: drawSize, alignment: .leading, caretSkipsBlock: true),
             .foregroundColor: PlatformColor.clear,
             .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize)),

@@ -1,0 +1,79 @@
+import AppKit
+
+extension MarkdownTextViewContainer {
+    private static let nonWhitespace = CharacterSet.whitespacesAndNewlines.inverted
+
+    /// The first delete command selects the rendered block. Its selection
+    /// covers the visible block only, so the adjoining paragraphs stay clear.
+    func handleRenderedBlockDeletion(forward: Bool) -> Bool {
+        guard !sourceCodeMode, let selection = singleSelectedRange() else { return false }
+        let source = sourceTextStorage.string as NSString
+
+        if selection.length > 0 {
+            guard currentRenderedBlock(at: selection.location, selection: selection) == selection else { return false }
+            let removal = removalRange(for: selection, in: source)
+            textView.breakUndoCoalescing()
+            apply(MarkdownBlockEdit(
+                replacementRange: removal,
+                replacementString: "",
+                selectedRangeAfterEdit: NSRange(location: removal.location, length: 0)
+            ))
+            textView.breakUndoCoalescing()
+            return true
+        }
+
+        let adjacent = forward ? selection.location : selection.location - 1
+        guard (0..<source.length).contains(adjacent) else { return false }
+        let character = source.character(at: adjacent)
+        guard character == 0x0A || character == 0x0D else { return false }
+        let searchRange = forward
+            ? NSRange(location: adjacent, length: source.length - adjacent)
+            : NSRange(location: 0, length: adjacent + 1)
+        let nextContent = source.rangeOfCharacter(
+            from: Self.nonWhitespace, options: forward ? [] : .backwards, range: searchRange
+        )
+        guard nextContent.location != NSNotFound,
+              let block = currentRenderedBlock(at: nextContent.location, selection: selection),
+              forward ? selection.location < block.location : NSMaxRange(block) < selection.location else { return false }
+        textView.setSelectedRange(block)
+        return true
+    }
+
+    private func currentRenderedBlock(at location: Int, selection: NSRange) -> NSRange? {
+        guard let candidate = textView.renderedBlockRange(at: location) else { return nil }
+        guard lastRenderedTextVersion != textVersion else { return candidate }
+        // TextKit can inherit a grid's attributes while replacing its source.
+        // Resolve this boundary against the current presentation.
+        applyMarkdownRendering(preservingSelection: true)
+        guard lastRenderedTextVersion == textVersion, singleSelectedRange() == selection else { return nil }
+        return textView.renderedBlockRange(at: location)
+    }
+
+    /// Reuse the blank separator on either side. When each side has a single
+    /// terminator, leave both so the two paragraphs remain separate.
+    private func removalRange(for block: NSRange, in source: NSString) -> NSRange {
+        let before = source.rangeOfCharacter(
+            from: Self.nonWhitespace, options: .backwards, range: NSRange(location: 0, length: block.location)
+        )
+        let after = source.rangeOfCharacter(
+            from: Self.nonWhitespace, range: NSRange(location: NSMaxRange(block), length: source.length - NSMaxRange(block))
+        )
+        let followingStart = after.location == NSNotFound ? source.length : source.lineRange(for: after).location
+        guard before.location != NSNotFound else {
+            return NSRange(location: block.location, length: followingStart - block.location)
+        }
+        let precedingLine = source.lineRange(for: before)
+        if after.location == NSNotFound {
+            let precedingContent = MarkdownBlockEditor.lineContentRange(in: source, lineRange: precedingLine)
+            return NSRange(location: NSMaxRange(precedingContent), length: NSMaxRange(block) - NSMaxRange(precedingContent))
+        }
+        if NSMaxRange(precedingLine) < block.location {
+            return NSRange(location: block.location, length: followingStart - block.location)
+        }
+        if NSMaxRange(source.lineRange(for: block)) < followingStart {
+            let precedingContent = MarkdownBlockEditor.lineContentRange(in: source, lineRange: precedingLine)
+            return NSRange(location: NSMaxRange(precedingContent), length: NSMaxRange(block) - NSMaxRange(precedingContent))
+        }
+        return block
+    }
+}

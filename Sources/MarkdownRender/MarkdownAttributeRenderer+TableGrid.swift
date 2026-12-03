@@ -16,6 +16,7 @@ public extension MarkdownAttributeRenderer {
     struct TableGridPlan {
         var attachmentByHeaderLocation: [Int: (fullRange: NSRange, image: PlatformImage, layout: MarkdownTableGridLayout, displayWidth: CGFloat)] = [:]
         var coveredRowLocations: Set<Int> = []
+        var renderedRanges: [NSRange] = []
     }
 
     /// `width` is the text column width the table should fill; pass `0` (the
@@ -108,6 +109,7 @@ public extension MarkdownAttributeRenderer {
             plan.attachmentByHeaderLocation[carrier.sourceRange.location] = (table.blockRange, raster.image, raster.layout, displayWidth)
         }
 
+        plan.renderedRanges.append(table.blockRange)
         // Collapse the data rows only once the grid is known to fit.
         for block in rows where block.sourceRange.location != carrier.sourceRange.location {
             plan.coveredRowLocations.insert(block.sourceRange.location)

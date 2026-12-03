@@ -133,6 +133,21 @@ final class MarkdownConcealedCaretSkipTests: XCTestCase {
         )
     }
 
+    func testArrowsMoveToTheIntendedDocumentEdgeWhenATableIsFirstOrLast() throws {
+        let table = "| A | B |\n| --- | --- |\n| One | Two |"
+        let trailing = "Before\n\n" + table
+        let trailingView = try laidOut(trailing, renderCaret: 0)
+        trailingView.setSelectedRange(NSRange(location: "Before\n\n".utf16.count, length: 0))
+        trailingView.moveRight(nil)
+        XCTAssertEqual(trailingView.selectedRange().location, trailing.utf16.count)
+
+        let leading = table + "\n\nAfter"
+        let leadingView = try laidOut(leading, renderCaret: leading.utf16.count)
+        leadingView.setSelectedRange(NSRange(location: 2, length: 0))
+        leadingView.moveLeft(nil)
+        XCTAssertEqual(leadingView.selectedRange().location, 0)
+    }
+
     func testArrowRightSkipsOverAFrozenQuotedTable() throws {
         // A quoted (blockquote) table grids the same way a top-level one does, so
         // an arrow press inside it must step over the whole frozen block rather
@@ -155,7 +170,7 @@ final class MarkdownConcealedCaretSkipTests: XCTestCase {
         let textView = try laidOut(source, renderCaret: 0)
         let ns = source as NSString
         let inside = ns.range(of: "x | y").location
-        let block = try XCTUnwrap(textView.frozenQuotedTableBlock(containing: inside))
+        let block = try XCTUnwrap(textView.frozenTableBlock(containing: inside))
         XCTAssertEqual(block.location, ns.range(of: "> | H | I |").location, "block starts at the first quoted row")
         XCTAssertEqual(NSMaxRange(block), NSMaxRange(ns.range(of: "| x | y |")), "block ends at the last row's content")
     }
@@ -164,7 +179,7 @@ final class MarkdownConcealedCaretSkipTests: XCTestCase {
         let source = "> just a quote, not a table\n\nafter"
         let textView = try laidOut(source, renderCaret: 0)
         let loc = (source as NSString).range(of: "quote").location
-        XCTAssertNil(textView.frozenQuotedTableBlock(containing: loc),
+        XCTAssertNil(textView.frozenTableBlock(containing: loc),
                      "a quoted paragraph has no carrier glyph, so it is not skipped")
     }
 

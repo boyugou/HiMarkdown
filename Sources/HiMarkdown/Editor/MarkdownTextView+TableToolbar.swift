@@ -47,8 +47,13 @@ extension MarkdownTextView {
         if let context = activeTableCellField?.editContext {
             return markdownContainer?.tableContextRange(at: context.carrierLocation)
         }
-        let caret = selectedRange().location
+        let selection = selectedRange()
+        let caret = selection.location
         guard caret != NSNotFound else {
+            return nil
+        }
+        if selection.length > 0, let grid = frozenTableBlock(containing: caret),
+           NSIntersectionRange(grid, selection) == grid {
             return nil
         }
         return markdownContainer?.tableContextRange(at: caret)
