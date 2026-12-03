@@ -57,57 +57,51 @@ extension MarkdownTextViewContainer {
         guard !activeRanges.isEmpty else { return [] }
         let lowerBound = activeRanges.map(\.location).min() ?? 0
         let upperBound = activeRanges.map(NSMaxRange).max() ?? 0
+        let policy = MarkupVisibilityPolicy(activeRanges: activeRanges)
         var ranges: [NSRange] = []
         for block in blocks where blockTogglesActivePreview(block) {
             if block.sourceRange.location > upperBound { break }
             if NSMaxRange(block.sourceRange) < lowerBound { continue }
-            if activeRanges.contains(where: { touchesCaret($0, in: block.sourceRange) }) {
+            let isActive = block.kind == .mathBlock
+                ? policy.isDisplayMathEditing(block.sourceRange)
+                : policy.isRangeActive(block.sourceRange)
+            if isActive {
                 ranges.append(block.sourceRange)
             }
         }
         return ranges
     }
 
-    /// Escape inside an active math block parks the caret just past the block,
-    /// re-concealing it to the rendered equation — the same dismiss gesture
-    /// the table cell editor offers, so the two structured surfaces agree.
-    /// The caret lands AT the block's upper bound, which the half-open
-    /// activeness test already counts as outside. Returns false (Escape keeps
-    /// its default meaning) when the caret is not inside a math block or the
-    /// rendered block model is stale.
-    func exitActiveMathBlockOnEscape() -> Bool {
-        guard !sourceCodeMode,
-              lastRenderedContainsMathBlock,
-              lastRenderedTextVersion == textVersion,
-              let blocks = lastRenderedReparseBlocks,
-              let selectedRange = singleSelectedRange(),
-              selectedRange.length == 0 else {
-            return false
-        }
-
-        for block in blocks where block.kind == .mathBlock {
-            if block.sourceRange.location > selectedRange.location { break }
-            if NSLocationInRange(selectedRange.location, block.sourceRange) {
-                textView.setSelectedRange(NSRange(location: NSMaxRange(block.sourceRange), length: 0))
-                return true
-            }
-        }
-        return false
+    func applyClosingDisplayMathDollar(replacing replacementRange: NSRange) -> Bool {
+        guard !sourceCodeMode, !isApplyingStructuredEdit, let selection = singleSelectedRange() else { return false }
+        let range = replacementRange.location == NSNotFound ? selection : replacementRange
+        guard range == selection else { return false }
+        let source = textView.string
+        guard let edit = MarkdownBlockEditor.displayMathClosingDollarEdit(text: source, selectedRange: range, document: {
+            self.currentParsedDocument(source: source)
+        }) else { return false }
+        apply(edit)
+        return true
     }
 
-    private func touchesCaret(_ active: NSRange, in block: NSRange) -> Bool {
-        if active.length == 0 {
-            // Must match the renderer's activeness test exactly
-            // (`MarkupVisibilityPolicy.isRangeActive`, which is half-open and does
-            // NOT count a caret at the block's upper bound as inside it). If this
-            // counted the upper-bound caret as active but the renderer did not,
-            // moving the caret from inside the math to just past it would swap the
-            // live preview for the concealed equation image WITHOUT this reporting
-            // a toggle — so the full repaint that clears the old preview never
-            // fired and both the preview and the image stayed on screen (the math
-            // "double render"). Half-open here keeps the two in agreement.
-            return NSLocationInRange(active.location, block)
+    /// Escape leaves a closed equation at an editable point on the next line.
+    /// Reuse its existing terminator, or add one if the equation ends the file.
+    func exitActiveMathBlockOnEscape() -> Bool {
+        guard !sourceCodeMode,
+              let selectedRange = singleSelectedRange(), selectedRange.length == 0 else { return false }
+        let source = textView.string
+        let lastKnownMath = lastRenderedTextVersion == textVersion && lastRenderedContainsMathBlock
+        guard lastKnownMath || (lastRenderedTextVersion != textVersion && source.contains("$$")) else { return false }
+        let policy = MarkupVisibilityPolicy(activeRanges: [selectedRange])
+        guard let closing = currentParsedDocument(source: source).blocks.first(where: {
+            $0.kind == .mathBlock && $0.trailingMarkupRange != nil && policy.isDisplayMathEditing($0.sourceRange)
+        })?.trailingMarkupRange else { return false }
+        let edit = MarkdownBlockEditor.exitClosedDisplayMathEdit(in: source as NSString, closingRange: closing)
+        if edit.replacementString.isEmpty {
+            textView.setSelectedRange(edit.selectedRangeAfterEdit)
+        } else {
+            apply(edit, actionName: "Finish Block")
         }
-        return NSIntersectionRange(active, block).length > 0
+        return true
     }
 }

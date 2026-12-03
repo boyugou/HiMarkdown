@@ -57,7 +57,7 @@ public extension MarkdownAttributeRenderer {
         // everything below a stray `$$` — paste a lone `$$` and the rest of
         // the document vanishes. Render it as visible source instead;
         // concealment stays reserved for blocks with a real closing fence.
-        if visibilityPolicy.isRangeActive(block.sourceRange) || block.trailingMarkupRange == nil {
+        if visibilityPolicy.isDisplayMathEditing(block.sourceRange) || block.trailingMarkupRange == nil {
             // Active block: keep the editable source visible. Its rendered
             // preview is attached to the closing fence and the whole source
             // construct shares one rounded panel.

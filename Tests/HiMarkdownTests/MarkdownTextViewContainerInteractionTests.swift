@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
@@ -72,6 +73,58 @@ final class MarkdownTextViewContainerInteractionTests: XCTestCase {
     }
 
     @MainActor
+    func testTypingTheClosingDisplayMathFenceMovesToAnEditableParagraph() {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        let view = container.textView
+        var source = ""
+        let coordinator = MarkdownEditorCoordinator(text: Binding(get: { source }, set: { source = $0 }))
+        view.delegate = coordinator
+        defer { withExtendedLifetime(coordinator) {} }
+        for ending in ["\n", "\r\n"] {
+            let unclosed = "$$" + ending + "x+y" + ending + "$"
+            for following in ["", "Following paragraph"] {
+                source = following.isEmpty ? unclosed : unclosed + ending + following
+                container.updateText(source)
+                view.setSelectedRange(NSRange(location: unclosed.utf16.count, length: 0))
+                view.insertText("$", replacementRange: NSRange(location: NSNotFound, length: 0))
+                container.applyMarkdownRendering(preservingSelection: true)
+                let closed = unclosed + "$" + ending
+                XCTAssertEqual(source, closed + following)
+                XCTAssertEqual(view.selectedRange(), NSRange(location: closed.utf16.count, length: 0))
+                view.insertText("After ", replacementRange: NSRange(location: NSNotFound, length: 0))
+                XCTAssertEqual(source, closed + "After " + following)
+            }
+        }
+    }
+
+    @MainActor
+    func testDisplayMathTypingFromAnEmptyDocument() {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let view = editor.container.textView
+        var source = ""
+        let coordinator = MarkdownEditorCoordinator(text: Binding(get: { source }, set: { source = $0 }))
+        view.delegate = coordinator
+        defer { withExtendedLifetime(coordinator) {} }
+        let insertion = NSRange(location: NSNotFound, length: 0)
+
+        view.insertText("$", replacementRange: insertion)
+        view.insertText("$", replacementRange: insertion)
+        view.insertNewline(nil)
+        view.insertText("a", replacementRange: insertion)
+        view.insertNewline(nil)
+        view.insertText("$", replacementRange: insertion)
+        view.insertText("$", replacementRange: insertion)
+
+        XCTAssertEqual(source, "$$\na\n$$\n")
+        XCTAssertEqual(view.selectedRange(), NSRange(location: source.utf16.count, length: 0))
+        editor.container.applyMarkdownRendering(preservingSelection: true)
+        XCTAssertEqual(view.blockImageGlyphDrawRects().count, 1)
+        view.insertText("b", replacementRange: insertion)
+        XCTAssertEqual(source, "$$\na\n$$\nb")
+    }
+
+    @MainActor
     func testEscapeInsideMathBlockParksCaretPastTheBlock() {
         let container = MarkdownTextViewContainer()
         let source = "$$\nx+y\n$$\nafter text\n"
@@ -82,10 +135,37 @@ final class MarkdownTextViewContainerInteractionTests: XCTestCase {
         XCTAssertTrue(container.exitActiveMathBlockOnEscape())
         XCTAssertEqual(
             container.textView.selectedRange(),
-            NSRange(location: ("$$\nx+y\n$$" as NSString).length, length: 0),
-            "the caret lands at the block's upper bound, which renders concealed"
+            NSRange(location: (source as NSString).range(of: "after text").location, length: 0),
+            "the caret lands on the following editable line"
         )
         XCTAssertFalse(container.exitActiveMathBlockOnEscape(), "outside the block Escape keeps its default meaning")
+    }
+
+    @MainActor
+    func testEscapeAtDisplayMathEndKeepsATextInsertionPosition() {
+        let container = MarkdownTextViewContainer()
+        let source = "$$\r\na+b\r\n$$"
+        container.updateText(source)
+        container.textView.setSelectedRange(NSRange(location: source.utf16.count, length: 0))
+        container.applyMarkdownRendering(preservingSelection: true)
+
+        XCTAssertTrue(container.exitActiveMathBlockOnEscape())
+        XCTAssertEqual(container.textView.string, source + "\r\n")
+        XCTAssertEqual(container.textView.selectedRange().location, source.utf16.count + 2)
+        XCTAssertFalse(container.exitActiveMathBlockOnEscape())
+    }
+
+    @MainActor
+    func testClosingDollarInVerbatimAndSourceViewsStaysLiteral() {
+        let container = MarkdownTextViewContainer()
+        for source in ["```md\n$$\nx+y\n$\n```", "$$\nx+y\n$"] {
+            container.sourceCodeMode = !source.hasPrefix("```")
+            container.updateText(source)
+            let location = (source as NSString).range(of: "\n$", options: .backwards).upperBound
+            container.textView.setSelectedRange(NSRange(location: location, length: 0))
+            container.textView.insertText("$", replacementRange: NSRange(location: NSNotFound, length: 0))
+            XCTAssertEqual(container.textView.string, (source as NSString).replacingCharacters(in: NSRange(location: location, length: 0), with: "$"))
+        }
     }
 
     @MainActor

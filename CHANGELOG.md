@@ -6,6 +6,8 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- On Mac, typing a standalone closing `$$` or pressing Escape in a finished equation puts the caret on the following line. Clicking a rendered equation focuses its source for editing.
+
 ## [0.1.12] - 2026-12-03
 
 - On Mac, Tab nests a list item under the preceding item only when a valid parent exists. Indenting an item moves its children and indented body with it.

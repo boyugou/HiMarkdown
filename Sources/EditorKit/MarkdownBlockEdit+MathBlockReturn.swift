@@ -2,6 +2,45 @@ import Foundation
 import MarkdownCore
 
 public extension MarkdownBlockEditor {
+    /// Completes a manually typed closing fence as a single edit. The parser
+    /// confirms that the partial delimiter belongs to an unclosed equation.
+    static func displayMathClosingDollarEdit(
+        text: String, selectedRange: NSRange, document: () -> ParsedMarkdown
+    ) -> MarkdownBlockEdit? {
+        let source = text as NSString
+        guard selectedRange.length == 0, selectedRange.location > 0,
+              isValidSelectionRange(selectedRange, in: source),
+              source.character(at: selectedRange.location - 1) == 0x24 else { return nil }
+        let line = source.lineRange(for: selectedRange)
+        let content = lineContentRange(in: source, lineRange: line)
+        guard selectedRange.location == NSMaxRange(content),
+              source.substring(with: content).trimmingCharacters(in: .whitespaces) == "$",
+              document().blocks.contains(where: {
+                  $0.kind == .mathBlock && $0.trailingMarkupRange == nil
+                      && $0.contentRange.location <= line.location
+                      && NSMaxRange($0.sourceRange) >= selectedRange.location
+              }) else { return nil }
+
+        let exit = finishEditAfterBlockLine(content, in: source)
+        let replacement = "$" + exit.replacement
+        return MarkdownBlockEdit(
+            replacementRange: selectedRange,
+            replacementString: replacement,
+            selectedRangeAfterEdit: NSRange(location: exit.location + replacement.utf16.count, length: 0)
+        )
+    }
+
+    /// The next editing position is on the line after the fence. A caret at the
+    /// last delimiter character's end still belongs to the fence's source line.
+    static func exitClosedDisplayMathEdit(in source: NSString, closingRange: NSRange) -> MarkdownBlockEdit {
+        let exit = finishEditAfterBlockLine(closingRange, in: source)
+        return MarkdownBlockEdit(
+            replacementRange: NSRange(location: exit.location, length: 0),
+            replacementString: exit.replacement,
+            selectedRangeAfterEdit: NSRange(location: exit.location + exit.replacement.utf16.count, length: 0)
+        )
+    }
+
     static func mathBlockExitEdit(
         source: NSString,
         selectedRange: NSRange,
@@ -25,22 +64,7 @@ public extension MarkdownBlockEditor {
             return nil
         }
 
-        let closingLineEnd = NSMaxRange(closingContentRange)
-        let nextInsertionLocation = NSMaxRange(closingLineRange)
-        if nextInsertionLocation > closingLineEnd {
-            return MarkdownBlockEdit(
-                replacementRange: NSRange(location: nextInsertionLocation, length: 0),
-                replacementString: "",
-                selectedRangeAfterEdit: NSRange(location: nextInsertionLocation, length: 0)
-            )
-        }
-
-        let newline = inferredNewline(in: source, lineRange: lineRange, insertionLocation: selectedRange.location)
-        return MarkdownBlockEdit(
-            replacementRange: NSRange(location: closingLineEnd, length: 0),
-            replacementString: newline,
-            selectedRangeAfterEdit: NSRange(location: closingLineEnd + (newline as NSString).length, length: 0)
-        )
+        return exitClosedDisplayMathEdit(in: source, closingRange: closingContentRange)
     }
 
     static func mathBlockContentReturnEdit(

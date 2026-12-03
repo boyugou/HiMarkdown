@@ -15,7 +15,7 @@ public extension MarkdownAttributeRenderer {
         for block in orderedBlocks where block.kind == .mathBlock {
             if block.sourceRange.location > probeUpperBound { break }
             if NSMaxRange(block.sourceRange) < probeLowerBound { continue }
-            guard visibilityPolicy.isRangeActive(block.sourceRange) else { continue }
+            guard visibilityPolicy.isDisplayMathEditing(block.sourceRange) else { continue }
             ranges.append(block.sourceRange)
         }
         return ranges

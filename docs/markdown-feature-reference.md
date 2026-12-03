@@ -109,7 +109,9 @@ While editing a multi-line `$$` block, Return inside non-empty TeX source
 inserts a literal newline. Return on an empty line before an existing closing
 `$$` exits after the block; Return on an empty line in an unclosed block inserts
 the closing `$$` delimiter and exits. The edit preserves the document's current
-line-ending style.
+line-ending style. On Mac, typing the closing `$$` on its own line also exits
+to the following line. Escape exits a closed equation, and clicking a rendered
+equation focuses its source for editing.
 
 HTML entity references in prose — named (`&copy;`), decimal (`&#8212;`), and
 hex (`&#x2014;`) — are preserved on HTML export so the browser renders the

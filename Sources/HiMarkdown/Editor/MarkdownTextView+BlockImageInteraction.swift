@@ -9,6 +9,7 @@ extension MarkdownTextView {
     /// drag-select and click-to-reposition inside an open math/table block.
     func handleBlockImageGlyphClick(at point: NSPoint) -> Bool {
         guard let carrierRange = blockImageGlyphCarrierRange(containing: point) else { return false }
+        window?.makeFirstResponder(self)
         setSelectedRange(NSRange(location: carrierRange.location, length: 0))
         return true
     }

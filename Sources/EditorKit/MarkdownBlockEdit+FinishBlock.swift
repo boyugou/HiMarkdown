@@ -40,7 +40,7 @@ public extension MarkdownBlockEditor {
         NSLocationInRange(location, range) || location == NSMaxRange(range)
     }
 
-    private static func finishEditAfterBlockLine(_ range: NSRange, in source: NSString) -> (location: Int, replacement: String) {
+    internal static func finishEditAfterBlockLine(_ range: NSRange, in source: NSString) -> (location: Int, replacement: String) {
         guard range.location != NSNotFound, range.length > 0 else {
             return (range.location, "")
         }

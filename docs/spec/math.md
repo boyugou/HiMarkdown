@@ -53,6 +53,8 @@ $$
 
 Typing `$$` and pressing Return creates a new math block and enters its edit mode. Return inside non-empty TeX source inserts a literal newline. Return on an empty line before a closing `$$` exits after the block; if the block has no closing delimiter yet, the editor inserts `$$` using the document's current line ending and exits after it. The block is rendered when the caret leaves it. The Math Block command (⌘⌥M) inserts a `$$ … $$` scaffold or wraps the selected lines.
 
+On Mac, typing a standalone closing `$$` in an open equation moves the caret to the next line. Escape also moves the caret to the next line from a closed equation. Both actions reuse the next line when it exists and preserve the document's line endings when adding one. Clicking the rendered equation returns keyboard focus to its source.
+
 ### Alternate LaTeX delimiters (`\(…\)`, `\[…\]`)
 
 **Status:** Supported (opt-in)

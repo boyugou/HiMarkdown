@@ -44,6 +44,11 @@ extension MarkdownTextView {
         // corrupt the composition (a hazard for CJK and dead-key input), so they
         // are suppressed until composition finishes — super handles the commit.
         if !hasMarkedText() {
+            if insertString as? String == "$", !isPerformingPaste,
+               markdownContainer?.applyClosingDisplayMathDollar(replacing: replacementRange) == true {
+                return
+            }
+
             if markdownContainer?.isApplyingStructuredEdit != true,
                let delimiter = insertString as? String,
                markdownContainer?.applyPairedDelimiterTypingEdit(

@@ -205,14 +205,20 @@ final class MarkdownSelectionMathRenderingTests: XCTestCase {
         let inlineSentence = ns.range(of: "display block")
         let closingFence = ns.range(of: "$$", options: .backwards)
 
-        let container = MarkdownTextViewContainer(frame: NSRect(x: 0, y: 0, width: 1_450, height: 900))
-        container.textView.frame = NSRect(x: 0, y: 0, width: 1_450, height: 900)
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        editor.window.setContentSize(NSSize(width: 1_450, height: 900))
         container.textView.textContainer?.size = NSSize(width: 1_360, height: 1_000_000)
         container.updateText(source)
 
+        let field = NSTextField(string: "Find")
+        container.addSubview(field)
+        XCTAssertTrue(editor.window.makeFirstResponder(field))
+        XCTAssertFalse(editor.window.firstResponder === container.textView)
         let renderedRect = try XCTUnwrap(container.textView.blockImageGlyphDrawRects().first?.rect)
         let renderedPoint = NSPoint(x: renderedRect.midX, y: renderedRect.midY)
         XCTAssertTrue(container.textView.handleBlockImageGlyphClick(at: renderedPoint))
+        XCTAssertTrue(editor.window.firstResponder === container.textView)
         container.applyMarkdownRendering(preservingSelection: true)
         var storage = try XCTUnwrap(container.textView.textStorage)
         XCTAssertNotNil(storage.attribute(.hiMarkdownMathPreview, at: closingFence.location, effectiveRange: nil))
@@ -226,14 +232,7 @@ final class MarkdownSelectionMathRenderingTests: XCTestCase {
     }
 
     @MainActor
-    func testCaretAtMathBlockUpperBoundRegistersAsToggle() throws {
-        // Regression for the math "double render" ghost. The renderer's
-        // `isRangeActive` is half-open: a caret exactly at a display-math block's
-        // upper bound is INACTIVE, so the render swaps the live preview for the
-        // concealed equation image. The active-math toggle detector must agree, or
-        // that swap fires no full repaint and the old preview stays painted beside
-        // the new image. Before the fix, `touchesCaret` counted the upper-bound
-        // caret as active, so this transition was (wrongly) reported as "no toggle".
+    func testClosingFenceEndStillEditsAndFollowingLineConcealsTheFormula() throws {
         let source = "Intro.\n\n$$\n\\frac{1}{2}\n$$\n\nAfter."
         let container = MarkdownTextViewContainer(frame: NSRect(x: 0, y: 0, width: 600, height: 400))
         container.renderSettings = EditorRenderSettings(
@@ -251,16 +250,16 @@ final class MarkdownSelectionMathRenderingTests: XCTestCase {
         let inside = snapshot(caret: mathBlock.sourceRange.location + 1)
         let atUpperBound = snapshot(caret: NSMaxRange(mathBlock.sourceRange))
 
-        XCTAssertTrue(
+        XCTAssertFalse(
             container.activeMathSetDidToggle(
                 previousSnapshot: inside, snapshot: atUpperBound,
                 document: document, sourceOrderedBlocks: document.blocks),
-            "caret leaving the math body to its upper bound must register as a toggle")
-        XCTAssertFalse(
+            "the end of the fence still belongs to the equation’s editable source")
+        XCTAssertTrue(
             container.activeMathSetDidToggle(
-                previousSnapshot: inside,
-                snapshot: snapshot(caret: mathBlock.sourceRange.location + 2),
+                previousSnapshot: atUpperBound,
+                snapshot: snapshot(caret: NSMaxRange(mathBlock.sourceRange) + 1),
                 document: document, sourceOrderedBlocks: document.blocks),
-            "caret staying inside the math body is not a toggle")
+            "leaving the fence’s physical line must clear the old live preview")
     }
 }

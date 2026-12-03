@@ -169,7 +169,7 @@ public struct MarkupVisibilityPolicy {
     }
 
     /// Whether the caret/selection overlaps `range` — used to decide if a
-    /// frozen-presentation construct (a whole table, display math, Mermaid)
+    /// frozen-presentation construct (a whole table, fenced math, Mermaid)
     /// should reveal its source. Uses a HALF-OPEN test: a zero-length caret
     /// exactly at `range.upperBound` is NOT inside. That boundary is shared with
     /// whatever follows the block, so a click in the spacing gap just below the
@@ -177,6 +177,11 @@ public struct MarkupVisibilityPolicy {
     /// block back to raw source.
     public func isRangeActive(_ range: NSRange) -> Bool {
         isActive(range, includingUpperBoundCaret: false)
+    }
+
+    /// The position at the end of a display fence still edits that source line.
+    public func isDisplayMathEditing(_ range: NSRange) -> Bool {
+        isActive(range)
     }
 
     private func isActive(_ sourceRange: NSRange, includingUpperBoundCaret: Bool = true) -> Bool {
