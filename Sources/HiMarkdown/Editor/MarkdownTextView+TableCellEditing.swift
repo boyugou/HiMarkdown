@@ -497,6 +497,9 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
         applyGridAppearance(host: host, context: context, cell: padded)
         _ = padded.setUpFieldEditorAttributes(editor)
         alignEditorContent(editor)
+        if old?.cellFrame.size != context.cellFrame.size || old?.cellScale != context.cellScale {
+            revealInsertionLineAfterReflow(in: editor)
+        }
     }
 
     /// Replaces the field editor's default focus selection (which selects the

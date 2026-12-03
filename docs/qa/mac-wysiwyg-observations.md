@@ -26,6 +26,7 @@ Manual testing on 2026-12-01 using Hi Markdown 0.1.8 (13) from TestFlight on mac
 - Clicking an already visible contents entry immediately after inserting a paragraph jumps to the heading’s new offset. The offscreen AppKit test clicks before the scheduled render can run.
 - In a short viewport, Tab could open a wrapped cell with the insertion line more than 300 points below the visible area. The Mac now uses the native field’s insertion line to reveal the keyboard destination. The AppKit regression also covers the empty cell in an appended row and a triple-click that selects a wrapped paragraph without leaving the clicked area.
 - A cell that started with one line previously scrolled long prose horizontally until commit, when the grid wrapped it. The AppKit editor now wraps at the displayed column width. Native tests verify that draft growth leaves the surrounding grid in place, keeps the insertion line inside the cell, and commits the same Markdown.
+- Narrowing the window from 720 to 340 points hid the insertion line in a long table draft. The editor now reveals it inside the cell after rewrapping. The AppKit test verifies the draft, source, caret offset, and first responder.
 
 ## Switching to source mode while a table cell is open overwrites another document
 

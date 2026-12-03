@@ -607,6 +607,57 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         XCTAssertEqual(input.string, "Original")
     }
 
+    func testNarrowingWindowKeepsOverflowingDraftInsertionLineVisible() async throws {
+        let paragraphs = (1...28).map { "Paragraph \($0) below the table." }.joined(separator: "\n\n")
+        let source = "| Name | Value |\n| --- | --- |\n| Compact | Another cell |\n\n" + paragraphs
+        let host = try editor(source: source)
+        let view = host.container.textView
+        host.window.setContentSize(NSSize(width: 720, height: 700))
+        host.container.layoutSubtreeIfNeeded()
+        host.container.finalizeDeferredWidthTracking()
+        let field = try openField(in: host, row: 1)
+        let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        let draft = String(repeating: " A phrase with several words.", count: 16)
+        input.setSelectedRange(NSRange(location: input.string.utf16.count, length: 0))
+        input.insertText(draft, replacementRange: input.selectedRange())
+        let originalWidth = field.frame.width
+        let originalLines = try lineStarts(in: input).count
+
+        host.window.setContentSize(NSSize(width: 340, height: 700))
+        host.container.layoutSubtreeIfNeeded()
+        host.container.finalizeDeferredWidthTracking()
+        await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+
+        XCTAssertLessThan(field.frame.width, originalWidth)
+        XCTAssertGreaterThan(try lineStarts(in: input).count, originalLines)
+        XCTAssertTrue(host.window.firstResponder === input)
+        XCTAssertEqual(input.string, "Compact" + draft)
+        let caret = input.selectedRange().location
+        XCTAssertEqual(caret, input.string.utf16.count)
+        guard caret > 0 else { return XCTFail("Expected the insertion point at the end of the draft") }
+        let manager = try XCTUnwrap(input.layoutManager)
+        let glyph = manager.glyphIndexForCharacter(at: caret - 1)
+        let fragment = manager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
+            .offsetBy(dx: input.textContainerOrigin.x, dy: input.textContainerOrigin.y)
+        let line = view.convert(fragment, from: input)
+        XCTAssertGreaterThan(line.height, 0)
+        XCTAssertGreaterThanOrEqual(line.minY, field.frame.minY - 1)
+        XCTAssertLessThanOrEqual(line.maxY, field.frame.maxY + 1)
+        XCTAssertLessThanOrEqual(fragment.maxY, input.visibleRect.maxY + 1)
+        XCTAssertEqual(view.string, source)
+
+        let fieldClip = try XCTUnwrap(input.superview as? NSClipView)
+        fieldClip.scroll(to: .zero)
+        let documentClip = host.container.scrollView.contentView
+        documentClip.scroll(to: NSPoint(x: 0, y: 12))
+        let documentY = documentClip.bounds.minY
+        XCTAssertGreaterThan(documentY, 0)
+        XCTAssertGreaterThan(fragment.maxY, input.visibleRect.maxY)
+        field.revealInsertionLineAfterReflow(in: input)
+        XCTAssertLessThanOrEqual(fragment.maxY, input.visibleRect.maxY + 1)
+        XCTAssertEqual(documentClip.bounds.minY, documentY, accuracy: 1)
+    }
+
     func testThemeChangeRecolorsTheActiveCellWithoutEndingComposition() throws {
         let source = "| Name | Value |\n| --- | --- |\n| Alpha | 1 |\n\nAfter."
         let settings = EditorRenderSettings(bodyFontSize: 17, lineHeightMultiple: 1.18, palette: ThemePalette(theme: .daylight))

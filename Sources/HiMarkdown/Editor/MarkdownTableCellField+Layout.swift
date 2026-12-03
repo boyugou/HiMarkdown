@@ -85,7 +85,20 @@ extension MarkdownTableCellField {
         if container.size.width != width { container.size.width = width }
         manager.ensureLayout(for: container)
         let usedHeight = manager.usedRect(for: container).height
-        let textHeight = usedHeight > 0 ? usedHeight : manager.defaultLineHeight(for: editor.font ?? .systemFont(ofSize: 15))
+        let lineHeight = manager.defaultLineHeight(for: editor.font ?? .systemFont(ofSize: 15))
+        let textHeight = usedHeight > 0 ? usedHeight : lineHeight
+        // A compact rendered row can have less than one native line of space
+        // after padding and AppKit's pixel snapping. Give that line room
+        // inside the existing row, with one physical pixel at each edge.
+        if let clip = editor.superview as? NSClipView, clip.superview === self {
+            let height = min(bounds.height, lineHeight + 2 / scale)
+            if clip.frame.height < height {
+                var frame = clip.frame
+                frame.origin.y = max(bounds.minY, min(frame.midY - height / 2, bounds.maxY - height))
+                frame.size.height = height
+                clip.frame = frame
+            }
+        }
         let availableHeight = bounds.height - cell.textInset.height * 2
         // NSTextView floors the origin to whole points. Round explicitly so a
         // fractional grid scale does not bias every edited cell upward.

@@ -19,14 +19,30 @@ extension MarkdownTableCellField {
     /// Keep the insertion line in the document viewport after a focus handoff.
     /// A wrapped cell can start on screen while its caret is several lines below it.
     func revealInsertionLine(in host: MarkdownTextView) {
-        guard let editor = currentEditor() as? NSTextView, let line = insertionLine(in: editor) else { return }
-        let rect = host.convert(line.rect.offsetBy(dx: editor.textContainerOrigin.x, dy: editor.textContainerOrigin.y), from: editor)
+        guard let editor = currentEditor() as? NSTextView, let line = insertionLineRect(in: editor) else { return }
+        let rect = host.convert(line, from: editor)
         let visible = host.visibleRect
-        guard rect.height > 0, visible.height > 0 else { return }
-        // Text in a cell can wrap beyond its first line. Scroll vertically only,
-        // by the amount needed to show the selected line.
+        guard rect.height > 0, !visible.isEmpty else { return }
+        // Reveal one line without pulling the document horizontally.
         let band = NSRect(x: visible.midX, y: rect.minY, width: 1, height: min(rect.height, visible.height))
         if !visible.contains(band) { host.scrollToVisible(band) }
+    }
+
+    /// Rewrapping a draft can move its insertion line beyond the field's clip.
+    /// Scroll only the native field's clip while keeping the selection and marked text.
+    func revealInsertionLineAfterReflow(in editor: NSTextView) {
+        let selection = editor.selectedRange()
+        guard selection.length == 0, !editor.hasMarkedText(),
+              let clip = editor.superview as? NSClipView, let line = insertionLineRect(in: editor) else { return }
+        let viewport = editor.convert(clip.bounds, from: clip)
+        guard line.height > 0, viewport.height > 0 else { return }
+        if line.minY < viewport.minY || line.maxY > viewport.maxY {
+            editor.scrollRangeToVisible(selection)
+        }
+    }
+
+    private func insertionLineRect(in editor: NSTextView) -> NSRect? {
+        insertionLine(in: editor)?.rect.offsetBy(dx: editor.textContainerOrigin.x, dy: editor.textContainerOrigin.y)
     }
 
     private func insertionLine(in editor: NSTextView) -> InsertionLine? {
