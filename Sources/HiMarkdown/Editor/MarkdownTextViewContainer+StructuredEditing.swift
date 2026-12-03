@@ -134,20 +134,12 @@ extension MarkdownTextViewContainer {
             return $0.range.location < $1.range.location
         }
 
-        guard sourceOrderedReplacements.allSatisfy({ validStructuredReplacementRange($0.range, sourceLength: sourceLength) }),
+        guard sourceOrderedReplacements.allSatisfy({ MarkdownSelectionRangeValidator.isValid($0.range, sourceLength: sourceLength) }),
               !containsOverlappingStructuredReplacementRanges(sourceOrderedReplacements.map(\.range)) else {
             return nil
         }
 
         return sourceOrderedReplacements.reversed()
-    }
-
-    private func validStructuredReplacementRange(_ range: NSRange, sourceLength: Int) -> Bool {
-        range.location != NSNotFound &&
-            range.location >= 0 &&
-            range.location <= sourceLength &&
-            range.length >= 0 &&
-            range.location + range.length <= sourceLength
     }
 
     private func containsOverlappingStructuredReplacementRanges(_ ranges: [NSRange]) -> Bool {

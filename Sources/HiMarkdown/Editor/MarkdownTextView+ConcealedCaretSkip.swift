@@ -82,23 +82,29 @@ extension MarkdownTextView {
     /// presentation in place while navigation passes over its hidden source.
     func generatedBlockCaretRedirect(at location: Int, forward: Bool = true) -> Int? {
         guard let storage = textStorage, location >= 0, location <= storage.length else { return nil }
-        func has(_ key: NSAttributedString.Key, at index: Int) -> Bool {
-            index >= 0 && index < storage.length && storage.attribute(key, at: index, effectiveRange: nil) != nil
-        }
         // Most positions are ordinary text. Check the attributes before
         // retrieving the source string or scanning across line boundaries.
-        guard has(.hiMarkdownGeneratedBlockLine, at: location)
-              || has(.hiMarkdownGeneratedBlockLine, at: location - 1) else { return nil }
+        guard hasGeneratedBlockLine(at: location) || hasGeneratedBlockLine(at: location - 1) else { return nil }
         let source = storage.string as NSString
         let line = source.lineRange(for: NSRange(location: location, length: 0))
-        guard has(.hiMarkdownGeneratedBlockLine, at: line.location) else { return nil }
+        guard hasGeneratedBlockLine(at: line.location) else { return nil }
+        return editableCaret(beside: line, in: source, forward: forward)
+    }
 
+    private func hasGeneratedBlockLine(at index: Int) -> Bool {
+        guard let storage = textStorage, index >= 0, index < storage.length else { return false }
+        return storage.attribute(.hiMarkdownGeneratedBlockLine, at: index, effectiveRange: nil) != nil
+    }
+
+    private func editableCaret(beside line: NSRange, in source: NSString, forward: Bool) -> Int? {
+        guard let storage = textStorage else { return nil }
         func boundary(forward: Bool) -> Int? {
             var cursor = forward ? NSMaxRange(line) : line.location
             while forward ? cursor < source.length : cursor > 0 {
                 let neighbor = source.lineRange(for: NSRange(location: forward ? cursor : cursor - 1, length: 0))
                 let start = neighbor.location
-                if !has(.hiMarkdownGeneratedBlockLine, at: start), !has(.hiMarkdownParagraphSeparatorBlank, at: start) {
+                if !hasGeneratedBlockLine(at: start),
+                   storage.attribute(.hiMarkdownParagraphSeparatorBlank, at: start, effectiveRange: nil) == nil {
                     if forward {
                         return frozenBlockMarkupCaretRedirect(forCharacterIndex: start) ?? start
                     }
@@ -115,6 +121,20 @@ extension MarkdownTextView {
             return nil
         }
         return boundary(forward: forward) ?? boundary(forward: !forward)
+    }
+
+    override func selectionRange(forProposedRange proposed: NSRange, granularity: NSSelectionGranularity) -> NSRange {
+        let range = super.selectionRange(forProposedRange: proposed, granularity: granularity)
+        // Clicks inside a rendered grid open a native cell field. In its
+        // margins, AppKit can select a single pipe under the image and paint a
+        // highlight over the entire grid. Give that click an editable caret.
+        guard granularity != .selectByCharacter, range.location != NSNotFound,
+              let table = frozenTableBlock(containing: range.location), NSLocationInRange(range.location, table),
+              NSMaxRange(range) <= NSMaxRange(table) else { return range }
+        let source = string as NSString
+        let lines = source.lineRange(for: table)
+        guard let caret = editableCaret(beside: lines, in: source, forward: true) else { return table }
+        return NSRange(location: caret, length: 0)
     }
 
     /// Snaps a plain caret that landed inside a frozen block-marker run to its

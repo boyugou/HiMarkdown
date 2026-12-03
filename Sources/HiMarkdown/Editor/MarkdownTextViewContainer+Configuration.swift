@@ -1,6 +1,15 @@
 import AppKit
 
 extension MarkdownTextViewContainer {
+    func refreshRenderer() {
+        renderer = MarkdownAttributeRenderer(
+            settings: renderSettings,
+            syntaxOptions: syntaxOptions,
+            remoteImageProvider: remoteImageProvider()
+        )
+        applyThemedTextViewColors()
+    }
+
     func configureTextView() {
         textView.isRichText = false
         textView.importsGraphics = false

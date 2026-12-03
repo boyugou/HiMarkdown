@@ -325,15 +325,6 @@ final class MarkdownTextViewContainer: NSView {
         configureCommandObservers()
     }
 
-    private func refreshRenderer() {
-        renderer = MarkdownAttributeRenderer(
-            settings: renderSettings,
-            syntaxOptions: syntaxOptions,
-            remoteImageProvider: remoteImageProvider()
-        )
-        applyThemedTextViewColors()
-    }
-
     func updateTableContextAvailability(_ isAvailable: Bool) {
         guard tableContextAvailable != isAvailable else { return }
         tableContextAvailable = isAvailable
@@ -351,7 +342,4 @@ final class MarkdownTextViewContainer: NSView {
         codeBlockContextAvailable = isAvailable
         codeBlockContextAvailabilityChanged?(isAvailable)
     }
-
-    // Visibility loosened from `private` to `internal` so the split extension
-    // (MarkdownTextViewContainer+Configuration.swift) can call it.
 }

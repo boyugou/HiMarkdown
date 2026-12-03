@@ -67,8 +67,8 @@ final class MarkdownLivePrefixTypingTests: XCTestCase {
                         "_word_", "'word'", "__bold__", "𠀀_name", "~sub~", "^up^", "==mark==", "$x$", "`code`", "---", "[link](url)", "[toc]"]
         var samples = ordinary.map { (input: $0, expected: $0, caret: $0.utf16.count) }
         samples += [
-            ("- one\ntwo\n\n", "- one\n- two\n", 12),
-            ("1. one\ntwo\n\n", "1. one\n2. two\n", 14),
+            ("- one\ntwo\n\n", "- one\n- two\n\n", 13),
+            ("1. one\ntwo\n\n", "1. one\n2. two\n\n", 15),
             ("```swift\nx\n", "```swift\nx\n\n```", 11)
         ]
         for sample in samples {

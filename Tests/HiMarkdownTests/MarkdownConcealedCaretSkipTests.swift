@@ -97,6 +97,24 @@ final class MarkdownConcealedCaretSkipTests: XCTestCase {
         XCTAssertNil(noHeadings.generatedBlockCaretRedirect(at: 2), "An unrendered directive still edits like text")
     }
 
+    func testWordAndParagraphSelectionCannotSelectTheFrozenTableCarrier() throws {
+        let source = "Top\n\n| Name | Note |\n| --- | --- |\n| Alpha | One |\n\nBottom"
+        let sourceText = source as NSString
+        let carrier = sourceText.range(of: "| Name").location
+        let below = sourceText.range(of: "Bottom").location
+        for granularity: NSSelectionGranularity in [.selectByWord, .selectByParagraph] {
+            let view = try laidOut(source, renderCaret: sourceText.length)
+            let range = view.selectionRange(
+                forProposedRange: NSRange(location: carrier, length: 0),
+                granularity: granularity
+            )
+            XCTAssertEqual(range, NSRange(location: below, length: 0))
+            view.setSelectedRange(range)
+            view.insertText("x", replacementRange: view.selectedRange())
+            XCTAssertEqual(view.string, source.replacingOccurrences(of: "Bottom", with: "xBottom"))
+        }
+    }
+
     func testArrowRightSkipsOverAFrozenTable() throws {
         let source = "ab\n\n| H | I |\n| --- | --- |\n| x | y |\n\ncd"
         let textView = try laidOut(source, renderCaret: 0) // caret outside → table frozen, carrier glyph present

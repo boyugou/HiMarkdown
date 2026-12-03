@@ -15,6 +15,7 @@ Manual testing on 2026-12-01 using Hi Markdown 0.1.8 (13) from TestFlight on mac
 - In a fenced code block, typing the first character on an empty line used to shift it 56 points to the right. Native layout and gutter drawing checks now give empty lines 1 and 2 their number and their final insertion column before typing, with LF and CRLF documents.
 - A native Shift-Return event now uses the Writing menu’s hard-line-break edit. Paragraphs, list items and quotes keep their structure, and fenced code receives a plain newline.
 - Arrow keys now pass through generated contents and horizontal rules to editable text. A plain click outside a contents link also targets the surrounding text. Tests verify navigation in both directions, consecutive generated blocks and end-of-document positions while preserving the original markers.
+- Native word and paragraph selection over the hidden table carrier now lands in the adjoining body text when available. In both tests, typing next preserves every table row and inserts into the following paragraph.
 
 ## Switching to source mode while a table cell is open overwrites another document
 
