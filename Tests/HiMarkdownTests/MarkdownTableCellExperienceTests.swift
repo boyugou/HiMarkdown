@@ -180,7 +180,7 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         input.insertText("Third", replacementRange: input.selectedRange())
         XCTAssertEqual(input.string, "First\n第二行\nThird")
         XCTAssertTrue(field.control(field, textView: input, doCommandBy: #selector(NSResponder.insertNewline(_:))))
-        XCTAssertEqual(host.container.textView.string, source.replacingOccurrences(of: "First<BR />第二行", with: "First<br>第二行<br>Third"))
+        XCTAssertEqual(host.container.textView.string, source.replacingOccurrences(of: "第二行", with: "第二行<br>Third"))
         host.container.textView.undoManager?.undo()
         XCTAssertEqual(host.container.textView.string, source)
     }
