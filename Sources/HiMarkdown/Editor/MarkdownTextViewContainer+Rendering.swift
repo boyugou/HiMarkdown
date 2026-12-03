@@ -126,9 +126,22 @@ extension MarkdownTextViewContainer {
             guard length == 0 || textView.string.last?.isNewline == true else { return }
             let gutter = renderer.sourceLineNumberGutterWidth(lineCount: sourceTextStorage.sourceLineStarts.count)
             textView.typingAttributes = renderer.sourceTypingAttributes(gutterWidth: gutter)
-        } else if length == 0 || sourceTextStorage.attribute(.hiMarkdownParagraphSeparatorBlank, at: length - 1, effectiveRange: nil) != nil {
+        } else if length == 0
+            || sourceTextStorage.attribute(.hiMarkdownParagraphSeparatorBlank, at: length - 1, effectiveRange: nil) != nil
+            || finalEmptyLineFollowsDisplayMath() {
             textView.typingAttributes = renderer.bodyTypingAttributes
         }
+    }
+
+    private func finalEmptyLineFollowsDisplayMath() -> Bool {
+        guard lastRenderedTextVersion == textVersion,
+              let mathRange = lastRenderedMathBlockRanges?.last,
+              (1...2).contains(sourceTextStorage.length - NSMaxRange(mathRange)) else { return false }
+        let source = sourceTextStorage.string as NSString
+        var contentsEnd = 0
+        source.getLineStart(nil, end: nil, contentsEnd: &contentsEnd, for: NSRange(location: source.length - 1, length: 0))
+        guard contentsEnd == NSMaxRange(mathRange) else { return false }
+        return lastRenderedReparseBlocks?.last(where: { $0.sourceRange == mathRange && $0.kind == .mathBlock })?.trailingMarkupRange != nil
     }
 
     /// Whether the caret's line fragment intersects the visible rect.

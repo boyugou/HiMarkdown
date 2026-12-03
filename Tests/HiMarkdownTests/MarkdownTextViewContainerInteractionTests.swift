@@ -73,7 +73,7 @@ final class MarkdownTextViewContainerInteractionTests: XCTestCase {
     }
 
     @MainActor
-    func testTypingTheClosingDisplayMathFenceMovesToAnEditableParagraph() {
+    func testTypingTheClosingDisplayMathFenceMovesToAnEditableParagraph() throws {
         let editor = makeMarkdownTextViewFocusedEditor()
         let container = editor.container
         let view = container.textView
@@ -81,6 +81,7 @@ final class MarkdownTextViewContainerInteractionTests: XCTestCase {
         let coordinator = MarkdownEditorCoordinator(text: Binding(get: { source }, set: { source = $0 }))
         view.delegate = coordinator
         defer { withExtendedLifetime(coordinator) {} }
+        let bodyFont = try XCTUnwrap(container.renderer.bodyTypingAttributes[.font] as? NSFont)
         for ending in ["\n", "\r\n"] {
             let unclosed = "$$" + ending + "x+y" + ending + "$"
             for following in ["", "Following paragraph"] {
@@ -92,6 +93,10 @@ final class MarkdownTextViewContainerInteractionTests: XCTestCase {
                 let closed = unclosed + "$" + ending
                 XCTAssertEqual(source, closed + following)
                 XCTAssertEqual(view.selectedRange(), NSRange(location: closed.utf16.count, length: 0))
+                if following.isEmpty {
+                    let insertionFont = try XCTUnwrap(view.typingAttributes[.font] as? NSFont)
+                    XCTAssertEqual(insertionFont.pointSize, bodyFont.pointSize, accuracy: 0.01)
+                }
                 view.insertText("After ", replacementRange: NSRange(location: NSNotFound, length: 0))
                 XCTAssertEqual(source, closed + "After " + following)
             }
@@ -99,7 +104,7 @@ final class MarkdownTextViewContainerInteractionTests: XCTestCase {
     }
 
     @MainActor
-    func testDisplayMathTypingFromAnEmptyDocument() {
+    func testDisplayMathTypingFromAnEmptyDocument() throws {
         let editor = makeMarkdownTextViewFocusedEditor()
         let view = editor.container.textView
         var source = ""
@@ -120,6 +125,9 @@ final class MarkdownTextViewContainerInteractionTests: XCTestCase {
         XCTAssertEqual(view.selectedRange(), NSRange(location: source.utf16.count, length: 0))
         editor.container.applyMarkdownRendering(preservingSelection: true)
         XCTAssertEqual(view.blockImageGlyphDrawRects().count, 1)
+        let bodyFont = try XCTUnwrap(editor.container.renderer.bodyTypingAttributes[.font] as? NSFont)
+        let insertionFont = try XCTUnwrap(view.typingAttributes[.font] as? NSFont)
+        XCTAssertEqual(insertionFont.pointSize, bodyFont.pointSize, accuracy: 0.01)
         view.insertText("b", replacementRange: insertion)
         XCTAssertEqual(source, "$$\na\n$$\nb")
     }

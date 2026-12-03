@@ -6,6 +6,8 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- The empty line after a Mac display equation uses the document’s body typing style, including when it is the final line.
+
 ## [0.1.13] - 2026-12-03
 
 - On Mac, typing a standalone closing `$$` or pressing Escape in a finished equation puts the caret on the following line. Clicking a rendered equation focuses its source for editing.
