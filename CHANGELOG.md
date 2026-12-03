@@ -6,7 +6,10 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.13] - 2026-12-03
+
 - On Mac, typing a standalone closing `$$` or pressing Escape in a finished equation puts the caret on the following line. Clicking a rendered equation focuses its source for editing.
+- Switching documents on Mac clears the previous table’s toolbar and command context.
 
 ## [0.1.12] - 2026-12-03
 

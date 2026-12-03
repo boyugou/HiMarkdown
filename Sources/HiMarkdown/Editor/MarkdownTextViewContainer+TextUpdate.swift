@@ -130,8 +130,7 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
     func installDocumentSession(_ sessionID: UUID?) {
         guard installedDocumentSessionID != sessionID else { return }
         // A different tab can have byte-identical text and bypass replaceFullText.
-        textView.dismissTableCellEditor(commit: false)
-        commitInputMethodComposition()
+        finishOutgoingDocumentInteraction()
         pendingPasteReveal = nil
         installedDocumentSessionID = sessionID
         textView.undoManager?.removeAllActions()
@@ -165,8 +164,7 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
         // Cancel it — committing here would route the change into the new
         // binding. Likewise an IME composition's marked range would point
         // into the new document; abort it before the storage swap.
-        textView.dismissTableCellEditor(commit: false)
-        commitInputMethodComposition()
+        finishOutgoingDocumentInteraction()
         isApplyingExternalUpdate = true
         defer { isApplyingExternalUpdate = false }
         clearRenderInvalidationState()
@@ -198,5 +196,19 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
 
     private func shouldDeferInitialRender(for text: String) -> Bool {
         (text as NSString).length > 64_000
+    }
+
+    private func finishOutgoingDocumentInteraction() {
+        textView.dismissTableCellEditor(commit: false)
+        commitInputMethodComposition()
+        textView.tableToolbar?.isHidden = true
+        guard tableContextAvailable else { return }
+        tableContextAvailable = false
+        // SwiftUI can be installing a new binding and availability callback.
+        // Update its menu after that transaction, unless a table has since gained focus.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, !tableContextAvailable else { return }
+            tableContextAvailabilityChanged?(false)
+        }
     }
 }

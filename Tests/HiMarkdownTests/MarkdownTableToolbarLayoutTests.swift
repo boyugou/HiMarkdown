@@ -13,6 +13,42 @@ import XCTest
 final class MarkdownTableToolbarLayoutTests: XCTestCase {
 
     @MainActor
+    func testToolbarClearsWhenTheEditorChangesDocument() async throws {
+        let container = MarkdownTextViewContainer(frame: NSRect(x: 0, y: 0, width: 900, height: 500))
+        let view = container.textView
+        let source = "Before\n\n| A | B |\n| --- | --- |\n| One | Two |\n\nAfter"
+        let session = UUID()
+        container.installDocumentSession(session)
+        container.updateText(source)
+        view.setSelectedRange(NSRange(location: (source as NSString).range(of: "One").location, length: 0))
+        view.updateTableToolbar()
+        let toolbar = try XCTUnwrap(view.tableToolbar)
+        XCTAssertFalse(toolbar.isHidden)
+        XCTAssertTrue(container.tableContextAvailable)
+
+        container.installDocumentSession(session)
+        XCTAssertFalse(toolbar.isHidden)
+
+        container.installDocumentSession(UUID())
+        container.updateTextDeferringRender(source)
+        XCTAssertTrue(toolbar.isHidden, "an identical document has its own table interaction")
+        XCTAssertFalse(container.tableContextAvailable)
+        var incomingAvailability: Bool?
+        container.tableContextAvailabilityChanged = { incomingAvailability = $0 }
+        await withCheckedContinuation { continuation in
+            DispatchQueue.main.async { continuation.resume() }
+        }
+        XCTAssertEqual(incomingAvailability, false)
+
+        view.updateTableToolbar()
+        XCTAssertFalse(toolbar.isHidden)
+        container.updateTextDeferringRender("")
+        container.sourceCodeMode = true
+        XCTAssertTrue(toolbar.isHidden, "replacing the source clears the toolbar without waiting for typing")
+        XCTAssertFalse(container.tableContextAvailable)
+    }
+
+    @MainActor
     func testFittingWidthDoesNotForceLayoutPass() {
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 400, height: 200),

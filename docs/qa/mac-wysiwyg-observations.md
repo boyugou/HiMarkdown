@@ -19,6 +19,7 @@ Manual testing on 2026-12-01 using Hi Markdown 0.1.8 (13) from TestFlight on mac
 - Tab now nests selected list items under a preceding sibling at its actual content column, starts a new ordered sublist at one, and carries child items and indented continuation lines along. The native event test checks the resulting Markdown, the next typed character, and a second Tab where there is no new parent. Renderer and independent CommonMark checks agree on the tested parent and child levels.
 - When ordered numbering crosses a digit boundary, the item’s body moves with the new content column. Tests cover growth and shrinkage with children, continuation lines, a native caret, and a multi-line selection.
 - Typing the final `$` in a standalone closing fence now leaves the caret on the following editable line. AppKit tests type prose immediately afterwards with LF and CRLF, at the end of the file and before existing text. Reaching the end of an existing fence by navigation keeps the equation editable until the caret leaves that line. Clicking the rendered equation restores keyboard focus from the search field.
+- Changing tabs clears the previous table’s toolbar and command context, including when both tabs have the same source. The native test also verifies an empty replacement followed by switching to source mode.
 
 ## Switching to source mode while a table cell is open overwrites another document
 
