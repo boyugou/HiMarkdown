@@ -149,8 +149,8 @@ extension MarkdownTextView {
     /// the carrier glyph's bounding box: the renderer reserves the list height
     /// with a tall clear font whose ink bounds overshoot the clamped line, so
     /// `boundingRect` would scatter the rows outside the reserved region.
-    func tableOfContentsRowDrawItems(in rect: CGRect = .infinite) -> [(rect: CGRect, entry: MarkdownTOCEntry)] {
-        var items: [(rect: CGRect, entry: MarkdownTOCEntry)] = []
+    func tableOfContentsRowDrawItems(in rect: CGRect = .infinite) -> [(rect: CGRect, entry: MarkdownTOCEntry, carrierRange: NSRange)] {
+        var items: [(rect: CGRect, entry: MarkdownTOCEntry, carrierRange: NSRange)] = []
         enumerateOverlay(.hiMarkdownTableOfContents, in: rect) { value, charRange in
             guard let glyph = value as? MarkdownTableOfContentsGlyph,
                   let carrierRect = self.tableOfContentsCarrierRect(carrierRange: charRange) else { return }
@@ -160,17 +160,15 @@ extension MarkdownTextView {
                 let x = baseX + CGFloat(max(0, entry.level - 1)) * glyph.indentPerLevel
                 let y = carrierRect.minY + pad + CGFloat(index) * glyph.rowHeight
                 let row = CGRect(x: x, y: y, width: max(0, carrierRect.maxX - x), height: glyph.rowHeight)
-                if row.intersects(rect) { items.append((row, entry)) }
+                if row.intersects(rect) { items.append((row, entry, charRange)) }
             }
         }
         return items
     }
 
-    /// The heading source location for a tap at `point` (view coordinates) on a
-    /// rendered TOC row, or nil when the tap is not on a row.
-    func tableOfContentsHeadingLocation(forTapAt point: CGPoint) -> Int? {
+    func tableOfContentsRow(at point: CGPoint) -> (rect: CGRect, entry: MarkdownTOCEntry, carrierRange: NSRange)? {
         let probe = CGRect(origin: point, size: CGSize(width: 1, height: 1))
-        return tableOfContentsRowDrawItems(in: probe).first { $0.rect.contains(point) }?.entry.sourceLocation
+        return tableOfContentsRowDrawItems(in: probe).first { $0.rect.contains(point) }
     }
 
     /// The reserved carrier-line rect (view coordinates) for a `[toc]` glyph,

@@ -6,6 +6,9 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Clicking a table cell or moving with Tab reuses the rendered grid’s cell data. The editor refreshes stale tables before opening a cell.
+- Clicking a table-of-contents entry immediately after an edit jumps to the heading’s current position.
+
 ## [0.1.15] - 2026-12-03
 
 - Editing a table cell keeps neighboring Markdown intact and retains the original spelling of hard breaks during ordinary text edits.

@@ -156,11 +156,18 @@ extension MarkdownEditorController {
     }
 
     /// Scrolls to the heading a tapped `[toc]` row points at, without moving the
-    /// caret — the row carries a glyph-baked source offset that can outlive an
-    /// edit shrinking the document, so it is clamped before use, and scrolling
-    /// (not selecting) keeps the heading's markup concealed.
+    /// caret. After an edit, refresh the painted offsets before navigating.
     func scrollToTableOfContentsHeading(at point: CGPoint) -> Bool {
-        guard let location = textView.tableOfContentsHeadingLocation(forTapAt: point) else { return false }
+        guard !textView.textStorage.editedMask.contains(.editedCharacters),
+              let hit = textView.tableOfContentsRow(at: point) else { return false }
+        var location = hit.entry.sourceLocation
+        if !hasCurrentRenderedSource {
+            applyRendering(preservingSelection: true)
+            guard hasCurrentRenderedSource else { return true }
+            textView.layoutManager.ensureLayout(forCharacterRange: hit.carrierRange)
+            guard let current = textView.tableOfContentsRow(at: point) else { return true }
+            location = current.entry.sourceLocation
+        }
         scrollToSourceLocation(location)
         return true
     }

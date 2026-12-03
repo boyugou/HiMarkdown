@@ -13,6 +13,27 @@ import XCTest
 /// stack and assert every row stays inside the reserved carrier line.
 final class MarkdownTableOfContentsLayoutTests: XCTestCase {
     @MainActor
+    func testClickBeforeDebouncedRenderNavigatesToTheCurrentHeadingOffset() throws {
+        let host = makeMarkdownTextViewFocusedEditor()
+        let container = host.container
+        let view = container.textView
+        let source = "[toc]\n\n# Alpha\n\nBody text.\n\n## Beta\n\nMore text."
+        container.updateText(source)
+        container.layoutSubtreeIfNeeded()
+        let row = try XCTUnwrap(view.tableOfContentsRowDrawItems().last)
+        let point = NSPoint(x: row.rect.midX, y: row.rect.midY)
+        let oldLocation = (source as NSString).range(of: "## Beta").location
+        XCTAssertEqual(view.tableOfContentsHeadingLocation(forClickAt: point), oldLocation)
+        let insertion = "An inserted paragraph.\n\n"
+        container.sourceTextStorage.replaceCharacters(in: NSRange(location: oldLocation, length: 0), with: insertion)
+        XCTAssertNotEqual(container.lastRenderedTextVersion, container.textVersion)
+
+        XCTAssertTrue(view.handleTableOfContentsClick(at: point))
+        XCTAssertEqual(view.selectedRange(), NSRange(location: oldLocation + insertion.utf16.count, length: 0))
+        XCTAssertEqual(container.lastRenderedTextVersion, container.textVersion)
+    }
+
+    @MainActor
     func testHeadingEditsRefreshDistantTOCAndHeadingOffsets() throws {
         var source = "[toc]\n\n" + String(repeating: "Body text.\n\n", count: 500) + "# Alpha\n\n# Beta"
         let editor = makeMarkdownTextViewFocusedEditor()

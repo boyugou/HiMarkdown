@@ -427,7 +427,7 @@ extension MarkdownTextView: UIGestureRecognizerDelegate {
         // (there is no selection-snap to evict it afterwards). The handler then
         // opens the editor for a real cell and no-ops for a dead-zone tap.
         return checkboxGlyphIndex(at: point) != nil
-            || tableOfContentsHeadingLocation(forTapAt: point) != nil
+            || tableOfContentsRow(at: point) != nil
             || tableGlyphFrame(at: point) != nil
             || linkTapGate?(point) == true
     }

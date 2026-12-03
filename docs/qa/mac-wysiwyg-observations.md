@@ -22,6 +22,8 @@ Manual testing on 2026-12-01 using Hi Markdown 0.1.8 (13) from TestFlight on mac
 - Changing tabs clears the previous table’s toolbar and command context, including when both tabs have the same source. The native test also verifies an empty replacement followed by switching to source mode.
 - Deleting toward a rendered table, table of contents, or rule selects the visible block first. Native tests verify that a second press removes the block, preserves the surrounding paragraphs, and behaves the same with LF and CRLF. Replacing a table with prose clears the old grid target before a subsequent delete command can select it.
 - A native borderless-table edit preserves the original break tag, neighboring cell text, mixed line endings, and UTF-8 BOM through save and undo. Clearing a header cell with Return keeps the empty header available at the same grid position.
+- Cell clicks, Tab and VoiceOver read cell data from the rendered grid. Offscreen AppKit tests verify a click before the scheduled render opens the updated cell, restored source bytes leave the grid interactive, and edits above a table keep its cell targets aligned.
+- Clicking an already visible contents entry immediately after inserting a paragraph jumps to the heading’s new offset. The offscreen AppKit test clicks before the scheduled render can run.
 
 ## Switching to source mode while a table cell is open overwrites another document
 

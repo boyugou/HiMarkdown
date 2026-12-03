@@ -29,7 +29,7 @@ extension MarkdownTextView {
     ///
     /// The carrier line fragment reserves the full list independently of the
     /// text-sized insertion point. Use it for both painting and hit testing.
-    func tableOfContentsRowDrawItems(in dirtyRect: NSRect = .infinite) -> [(rect: NSRect, entry: MarkdownTOCEntry)] {
+    func tableOfContentsRowDrawItems(in dirtyRect: NSRect = .infinite) -> [(rect: NSRect, entry: MarkdownTOCEntry, carrierRange: NSRange)] {
         guard let textStorage, textStorage.length > 0 else { return [] }
         let fullRange = NSRange(location: 0, length: textStorage.length)
         let scanRange = dirtyRect.isInfinite ? fullRange : visibleCharacterRange(for: dirtyRect).map {
@@ -37,7 +37,7 @@ extension MarkdownTextView {
         }
         guard let scanRange, scanRange.length > 0 else { return [] }
 
-        var items: [(rect: NSRect, entry: MarkdownTOCEntry)] = []
+        var items: [(rect: NSRect, entry: MarkdownTOCEntry, carrierRange: NSRange)] = []
         textStorage.enumerateAttribute(.hiMarkdownTableOfContents, in: scanRange) { value, charRange, _ in
             guard let glyph = value as? MarkdownTableOfContentsGlyph,
                   let carrierRect = tableOfContentsCarrierRect(carrierRange: charRange) else { return }
@@ -46,7 +46,7 @@ extension MarkdownTextView {
             for (index, entry) in glyph.entries.enumerated() {
                 let x = baseX + CGFloat(max(0, entry.level - 1)) * glyph.indentPerLevel
                 let y = carrierRect.minY + pad + CGFloat(index) * glyph.rowHeight
-                items.append((NSRect(x: x, y: y, width: max(0, carrierRect.maxX - x), height: glyph.rowHeight), entry))
+                items.append((NSRect(x: x, y: y, width: max(0, carrierRect.maxX - x), height: glyph.rowHeight), entry, charRange))
             }
         }
         return items
@@ -55,10 +55,28 @@ extension MarkdownTextView {
     /// The heading source location for a click at `point` (view coordinates) inside
     /// a rendered table of contents, or `nil` when the click is not on a TOC row.
     func tableOfContentsHeadingLocation(forClickAt point: NSPoint) -> Int? {
+        tableOfContentsRow(at: point)?.entry.sourceLocation
+    }
+
+    func handleTableOfContentsClick(at point: NSPoint) -> Bool {
+        guard let container = markdownContainer,
+              textStorage?.editedMask.contains(.editedCharacters) != true,
+              let hit = tableOfContentsRow(at: point) else { return false }
+        var location = hit.entry.sourceLocation
+        if container.lastRenderedTextVersion != container.textVersion {
+            container.applyMarkdownRendering(preservingSelection: true)
+            guard container.lastRenderedTextVersion == container.textVersion else { return true }
+            layoutManager?.ensureLayout(forCharacterRange: hit.carrierRange)
+            guard let current = tableOfContentsHeadingLocation(forClickAt: point) else { return true }
+            location = current
+        }
+        container.scrollToRange(NSRange(location: location, length: 0))
+        return true
+    }
+
+    private func tableOfContentsRow(at point: NSPoint) -> (rect: NSRect, entry: MarkdownTOCEntry, carrierRange: NSRange)? {
         let band = NSRect(x: textContainerOrigin.x, y: point.y, width: max(1, textContainer?.size.width ?? bounds.width), height: 1)
-        return tableOfContentsRowDrawItems(in: band)
-            .first { $0.rect.contains(point) }?
-            .entry.sourceLocation
+        return tableOfContentsRowDrawItems(in: band).first { $0.rect.contains(point) }
     }
 
     /// The reserved carrier-line rect (view coordinates) for a `[toc]` glyph,

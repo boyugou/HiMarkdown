@@ -31,15 +31,7 @@ extension MarkdownTextView {
             return
         }
 
-        // A click on a rendered `[toc]` row scrolls to that heading. Route
-        // through the container's clamping navigation: the heading offset is
-        // baked into the rendered glyph and can outlive an edit that shrank the
-        // document (rendering is debounced), so an unclamped setSelectedRange
-        // would throw NSRangeException.
-        if isPlainPrimaryClick, let headingLocation = tableOfContentsHeadingLocation(forClickAt: point) {
-            markdownContainer?.scrollToRange(NSRange(location: headingLocation, length: 0))
-            return
-        }
+        if isPlainPrimaryClick, handleTableOfContentsClick(at: point) { return }
 
         if isPlainPrimaryClick, let target = generatedBlockCaretRedirect(at: characterLocation) {
             window?.makeFirstResponder(self)
