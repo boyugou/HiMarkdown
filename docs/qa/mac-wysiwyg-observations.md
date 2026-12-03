@@ -24,6 +24,7 @@ Manual testing on 2026-12-01 using Hi Markdown 0.1.8 (13) from TestFlight on mac
 - A native borderless-table edit preserves the original break tag, neighboring cell text, mixed line endings, and UTF-8 BOM through save and undo. Clearing a header cell with Return keeps the empty header available at the same grid position.
 - Cell clicks, Tab and VoiceOver read cell data from the rendered grid. Offscreen AppKit tests verify a click before the scheduled render opens the updated cell, restored source bytes leave the grid interactive, and edits above a table keep its cell targets aligned.
 - Clicking an already visible contents entry immediately after inserting a paragraph jumps to the heading’s new offset. The offscreen AppKit test clicks before the scheduled render can run.
+- In a short viewport, Tab could open a wrapped cell with the insertion line more than 300 points below the visible area. The Mac now uses the native field’s insertion line to reveal the keyboard destination. The AppKit regression also covers the empty cell in an appended row and a triple-click that selects a wrapped paragraph without leaving the clicked area.
 
 ## Switching to source mode while a table cell is open overwrites another document
 

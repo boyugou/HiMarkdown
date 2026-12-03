@@ -44,11 +44,12 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
 
     /// Optional component captures use the actual AppKit view hierarchy; they
     /// are not screenshots of a visible application window.
-    private func capture(_ host: MarkdownTextViewFocusedEditor, name: String) throws {
+    private func capture(_ host: MarkdownTextViewFocusedEditor, name: String, visibleOnly: Bool = false) throws {
         guard let path = ProcessInfo.processInfo.environment["HIMARKDOWN_CAPTURE_TABLE_CELLS"] else { return }
         let view = host.container.textView
         let grid = try XCTUnwrap(view.blockImageGlyphDrawRect(forCarrierAt: 0))
-        let rect = NSRect(x: 0, y: 0, width: view.bounds.width, height: min(view.bounds.height, grid.rect.maxY + 50))
+        let rect = visibleOnly ? view.visibleRect
+            : NSRect(x: 0, y: 0, width: view.bounds.width, height: min(view.bounds.height, grid.rect.maxY + 50))
         let image = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: rect))
         view.cacheDisplay(in: rect, to: image)
         let directory = URL(fileURLWithPath: path, isDirectory: true)
@@ -122,6 +123,102 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         nextInput.doCommand(by: #selector(NSResponder.insertNewline(_:)))
         XCTAssertTrue(view.string.contains("| Edited | 12 |"), view.string)
         XCTAssertEqual(focus, .document)
+    }
+
+    func testTabIntoAPartlyVisibleTallCellRevealsItsInsertionLine() throws {
+        let lines = (1...24).map { "Entry \($0)" }
+        let source = "| Name | Value |\n| --- | --- |\n| " + lines.joined(separator: "<br>") + " | 1 |\n\nAfter."
+        let host = try editor(source: source)
+        host.window.setContentSize(NSSize(width: 380, height: 235))
+        host.container.layoutSubtreeIfNeeded()
+        let view = host.container.textView
+        let header = try openField(in: host, row: 0, column: 1)
+        host.container.scrollView.contentView.scroll(to: .zero)
+        let initialX = view.visibleRect.minX
+        let target = try XCTUnwrap(view.makeTableCellContext(carrierLocation: 0, displayRow: 1, displayColumn: 0))
+        XCTAssertTrue(view.visibleRect.intersects(target.cellFrame))
+        XCTAssertGreaterThan(target.cellFrame.maxY, view.visibleRect.maxY + 40)
+
+        let input = try XCTUnwrap(header.currentEditor() as? NSTextView)
+        input.doCommand(by: #selector(NSResponder.insertTab(_:)))
+
+        let field = try XCTUnwrap(view.activeTableCellField)
+        XCTAssertEqual(field.editContext?.displayRow, 1)
+        XCTAssertEqual(field.editContext?.column, 0)
+        let active = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        let selection = active.selectedRange()
+        XCTAssertEqual(selection, NSRange(location: lines.joined(separator: "\n").utf16.count, length: 0))
+        let manager = try XCTUnwrap(active.layoutManager)
+        manager.ensureLayout(for: try XCTUnwrap(active.textContainer))
+        let lastGlyph = manager.glyphIndexForCharacter(at: selection.location - 1)
+        let line = manager.lineFragmentRect(forGlyphAt: lastGlyph, effectiveRange: nil)
+            .offsetBy(dx: active.textContainerOrigin.x, dy: active.textContainerOrigin.y)
+        let documentLine = view.convert(line, from: active)
+        XCTAssertGreaterThan(documentLine.height, 0)
+        XCTAssertGreaterThanOrEqual(documentLine.minY, view.visibleRect.minY - 1)
+        XCTAssertLessThanOrEqual(documentLine.maxY, view.visibleRect.maxY + 1)
+        XCTAssertEqual(view.visibleRect.minX, initialX)
+        XCTAssertEqual(view.string, source)
+        try capture(host, name: "tab-into-tall-cell", visibleOnly: true)
+    }
+
+    func testTabToAnAppendedRowRevealsTheEmptyCell() throws {
+        let rows = (1...12).map { "| Row \($0) | Value \($0) |" }
+        let source = "| Name | Value |\n| --- | --- |\n" + rows.joined(separator: "\n")
+        let host = try editor(source: source)
+        host.window.setContentSize(NSSize(width: 380, height: 235))
+        host.container.layoutSubtreeIfNeeded()
+        let view = host.container.textView
+        let field = try openField(in: host, row: rows.count, column: 1)
+        let clip = host.container.scrollView.contentView
+        clip.scroll(to: NSPoint(x: 0, y: field.frame.maxY - clip.bounds.height))
+
+        let current = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        current.doCommand(by: #selector(NSResponder.insertTab(_:)))
+
+        let next = try XCTUnwrap(view.activeTableCellField)
+        XCTAssertEqual(next.editContext?.displayRow, rows.count + 1)
+        XCTAssertEqual(next.editContext?.column, 0)
+        let entry = try XCTUnwrap(next.currentEditor() as? NSTextView)
+        XCTAssertEqual(entry.string, "")
+        let manager = try XCTUnwrap(entry.layoutManager)
+        let line = manager.extraLineFragmentRect.offsetBy(dx: entry.textContainerOrigin.x, dy: entry.textContainerOrigin.y)
+        let documentLine = view.convert(line, from: entry)
+        XCTAssertGreaterThan(documentLine.height, 0)
+        XCTAssertGreaterThanOrEqual(documentLine.minY, view.visibleRect.minY - 1)
+        XCTAssertLessThanOrEqual(documentLine.maxY, view.visibleRect.maxY + 1)
+        XCTAssertTrue(view.string.hasPrefix(source))
+    }
+
+    func testTripleClickNearBottomOfTallCellKeepsTheClickedLineInView() async throws {
+        let text = String(repeating: "A phrase with several words. ", count: 42) + "End."
+        let source = "| Name | Value |\n| --- | --- |\n| \(text) | 1 |\n\nAfter."
+        let host = try editor(source: source)
+        host.window.setContentSize(NSSize(width: 380, height: 235))
+        host.container.layoutSubtreeIfNeeded()
+        let view = host.container.textView
+        view.setSelectedRange(NSRange(location: 0, length: 0))
+        host.container.applyMarkdownRendering(preservingSelection: true)
+        await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+        let cell = try XCTUnwrap(view.makeTableCellContext(carrierLocation: 0, displayRow: 1, displayColumn: 0))
+        let clip = host.container.scrollView.contentView
+        clip.scroll(to: NSPoint(x: 0, y: cell.cellFrame.maxY - clip.bounds.height + 12))
+        host.container.forceVisibleTextLayout()
+        let point = NSPoint(x: cell.cellFrame.minX + 20, y: cell.cellFrame.maxY - 14)
+        let initialX = clip.bounds.origin.x
+        XCTAssertTrue(view.visibleRect.contains(point))
+        XCTAssertLessThan(cell.cellFrame.minY, view.visibleRect.minY)
+
+        XCTAssertTrue(view.handleTableCellClick(at: point, clickCount: 3))
+        await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+
+        let field = try XCTUnwrap(view.activeTableCellField)
+        let active = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        XCTAssertEqual(active.selectedRange(), NSRange(location: 0, length: text.utf16.count))
+        XCTAssertEqual(clip.bounds.origin.x, initialX, accuracy: 1)
+        XCTAssertLessThan(cell.cellFrame.minY, view.visibleRect.minY)
+        XCTAssertTrue(view.visibleRect.contains(point))
+        XCTAssertEqual(view.string, source)
     }
 
     func testHorizontalArrowsAtOuterGridEdgesKeepEditingTheSameCell() throws {

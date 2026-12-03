@@ -217,24 +217,19 @@ extension MarkdownTextView {
         }
         field.placeCaret(forFocusPoint: focusPoint, in: self, clickCount: clickCount, caretAtStart: caretAtStart)
         if selectAll { field.currentEditor()?.selectAll(nil) }
-        // Becoming first responder can scroll the document to reveal the
-        // overlay's host location; pin the viewport so opening a cell editor
-        // doesn't move the page.
+        if let container = markdownContainer {
+            container.forceVisibleTextLayout()
+            container.refreshActiveTableCellLayout(previousSettings: container.renderSettings)
+        }
+        // Focus and its resulting layout can both scroll the document.
+        // Restore the viewport after the handoff, then reveal an offscreen
+        // keyboard destination by its insertion line.
         if let scrollView, let preservedOrigin, scrollView.contentView.bounds.origin != preservedOrigin {
             scrollView.contentView.scroll(to: preservedOrigin)
             scrollView.reflectScrolledClipView(scrollView.contentView)
         }
-        // Committing a growing row can move the next cell out of view.
-        // Reveal one line of the active field without centering the document.
-        if !visibleRect.intersects(context.cellFrame) {
-            let height = min(context.cellFrame.height, 24)
-            scrollToVisible(NSRect(x: context.cellFrame.minX, y: context.cellFrame.minY,
-                                   width: context.cellFrame.width, height: height))
-        }
-        // The handoff can finish pending layout in the clip view.
-        if let container = markdownContainer {
-            container.forceVisibleTextLayout()
-            container.refreshActiveTableCellLayout(previousSettings: container.renderSettings)
+        if focusPoint == nil || !visibleRect.intersects(field.frame) {
+            field.revealInsertionLine(in: self)
         }
         // Surface the structural toolbar for the grid being edited; the
         // caret stays outside the table, so the selection-driven path won't.
