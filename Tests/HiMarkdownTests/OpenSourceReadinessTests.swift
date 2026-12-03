@@ -1303,7 +1303,8 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(tableStyles, "func tableCellRanges")
         XCTAssertContains(tableStyles, "func textAlignment")
         XCTAssertContains(blockStyles, "MarkdownListIndent.DepthResolver")
-        XCTAssertLessThanOrEqual(blockStyles.split(separator: "\n").count, 297)
+        // The block pass also installs the grid ranges from its existing plan.
+        XCTAssertLessThanOrEqual(blockStyles.split(separator: "\n").count, 300)
         XCTAssertLessThanOrEqual(mathBlockStyles.split(separator: "\n").count, 102)
         XCTAssertLessThanOrEqual(blockMarkupStyles.split(separator: "\n").count, 80)
         XCTAssertLessThanOrEqual(blockStructureStyles.split(separator: "\n").count, 160)
