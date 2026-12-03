@@ -50,20 +50,11 @@ extension MarkdownTableCellField {
             weight: context.isHeader ? .semibold : .regular
         ) ?? NSFont.systemFont(ofSize: bodyFontSize * scale)
         textColor = host.markdownContainer?.renderSettings.palette.color(.text)
-        // A cell whose grid content wraps to multiple lines (its row is clearly
-        // taller than one text line) is edited as wrapping multi-line text — with
-        // the grid's word wrapping — so long content isn't truncated
-        // to a single line. A single-line cell stays single-line, vertically
-        // centered exactly as the grid drew it (no jump on open).
-        let resolvedFont = font ?? NSFont.systemFont(ofSize: bodyFontSize * scale)
-        let lineHeight = NSLayoutManager().defaultLineHeight(for: resolvedFont)
-        let contentHeight = context.cellFrame.height - 2 * (MarkdownTableGridLayout.defaultCellPadY * scale + border)
-        let wraps = contentHeight > lineHeight * 1.5
-        padded.wraps = wraps
-        padded.isScrollable = !wraps
-        // Explicit lines may be pasted or inserted even into a previously short cell.
+        // Match the grid even when the saved cell fits on one line. The native
+        // editor scrolls a longer draft within the fixed row until it is saved.
+        padded.wraps = true
         usesSingleLineMode = false
-        lineBreakMode = wraps ? MarkdownTableGridLayout.cellLineBreakMode : .byTruncatingTail
+        lineBreakMode = MarkdownTableGridLayout.cellLineBreakMode
         setAccessibilityLabel(L("Edit table cell"))
     }
 
@@ -84,16 +75,14 @@ extension MarkdownTableCellField {
         guard let cell = cell as? MarkdownTableCellFieldCell,
               let manager = editor.layoutManager,
               let container = editor.textContainer else { return }
-        if cell.wraps {
-            // AppKit snaps the field editor's frame to screen pixels. The grid
-            // lays out at its full column width, so a rounded-down editor can
-            // push a whole word to the next line on a 1x display.
-            let contentWidth = max(1, bounds.width - 2 * cell.textInset.width)
-            let scale = window?.backingScaleFactor ?? 1
-            let width = ceil(contentWidth * scale) / scale
-            container.widthTracksTextView = false
-            if container.size.width != width { container.size.width = width }
-        }
+        // AppKit snaps the field editor's frame to screen pixels. The grid
+        // lays out at its full column width, so a rounded-down editor can
+        // push a whole word to the next line on a 1x display.
+        let contentWidth = max(1, bounds.width - 2 * cell.textInset.width)
+        let scale = window?.backingScaleFactor ?? 1
+        let width = ceil(contentWidth * scale) / scale
+        container.widthTracksTextView = false
+        if container.size.width != width { container.size.width = width }
         manager.ensureLayout(for: container)
         let usedHeight = manager.usedRect(for: container).height
         let textHeight = usedHeight > 0 ? usedHeight : manager.defaultLineHeight(for: editor.font ?? .systemFont(ofSize: 15))
@@ -108,24 +97,5 @@ extension MarkdownTableCellField {
         guard let editor = currentEditor() as? NSTextView, let editContext else { return }
         alignEditorContent(editor)
         reportPendingChanges(!editor.string.isLiterallyEqual(to: editContext.initialText))
-    }
-
-    func updateActiveFieldEditor(_ editor: NSTextView, for cell: MarkdownTableCellFieldCell) {
-        _ = cell.setUpFieldEditorAttributes(editor)
-        editor.isHorizontallyResizable = !cell.wraps
-        if !cell.wraps {
-            editor.textContainer?.size.width = editor.maxSize.width
-        }
-        // NSTextFieldCell applies its wrapping mode when editing begins. The
-        // existing paragraph still clips if a save makes a short cell taller.
-        let original = editor.typingAttributes[.paragraphStyle] as? NSParagraphStyle ?? .default
-        let style = NSMutableParagraphStyle()
-        style.setParagraphStyle(original)
-        style.lineBreakMode = cell.wraps ? MarkdownTableGridLayout.cellLineBreakMode : .byClipping
-        editor.typingAttributes[.paragraphStyle] = style
-        if let storage = editor.textStorage {
-            storage.addAttribute(.paragraphStyle, value: style, range: NSRange(location: 0, length: storage.length))
-        }
-        alignEditorContent(editor)
     }
 }

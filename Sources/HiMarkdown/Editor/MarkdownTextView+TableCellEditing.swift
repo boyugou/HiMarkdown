@@ -495,7 +495,8 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
         guard refreshAppearance || old?.cellFrame != context.cellFrame || old?.cellScale != context.cellScale else { return }
         frame = context.cellFrame
         applyGridAppearance(host: host, context: context, cell: padded)
-        updateActiveFieldEditor(editor, for: padded)
+        _ = padded.setUpFieldEditorAttributes(editor)
+        alignEditorContent(editor)
     }
 
     /// Replaces the field editor's default focus selection (which selects the
