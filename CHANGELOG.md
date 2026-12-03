@@ -6,6 +6,12 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.12] - 2026-12-03
+
+- On Mac, Tab nests a list item under the preceding item only when a valid parent exists. Indenting an item moves its children and indented body with it.
+- Numbered sublists start at one when created by indenting. Changing the width of a list number keeps the body attached, and renumbering preserves the selection.
+- List rendering and exports use the parent item's marker width to determine its children's level.
+
 ## [0.1.11] - 2026-12-03
 
 - On Mac, Shift-Return inserts a line break within a paragraph, list item, or quote. Inside fenced code, it inserts a regular newline.
