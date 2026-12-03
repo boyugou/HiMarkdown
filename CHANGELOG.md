@@ -6,6 +6,12 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.11] - 2026-12-03
+
+- On Mac, Shift-Return inserts a line break within a paragraph, list item, or quote. Inside fenced code, it inserts a regular newline.
+- The caret passes over rendered contents lists and horizontal rules when you move with the arrow keys.
+- Word and paragraph selection at the edge of a rendered table now places the caret in adjacent text when available.
+
 ## [0.1.10] - 2026-12-02
 
 - On Mac, pasting several screens of text now brings the end of the paste into view in both formatted and source modes.
