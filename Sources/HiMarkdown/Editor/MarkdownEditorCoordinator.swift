@@ -59,6 +59,11 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
             return
         }
 
+        if let editor = textView as? MarkdownTextView, !editor.isAdjustingCaretAcrossConcealedRuns,
+           editor.jumpOverGeneratedBlockIfInside(forward: true) {
+            return
+        }
+
         if (textView as? MarkdownTextView)?.normalizeFrozenBlockMarkupCaretIfNeeded() == true {
             return
         }

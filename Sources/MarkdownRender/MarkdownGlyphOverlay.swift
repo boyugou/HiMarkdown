@@ -151,6 +151,9 @@ public extension NSAttributedString.Key {
     /// spacing. Click handling uses this to keep the caret on visible content
     /// boundaries instead of inside a hidden separator newline.
     static let hiMarkdownParagraphSeparatorBlank = NSAttributedString.Key("HiMarkdownParagraphSeparatorBlank")
+    /// Marks a rendered source line with no editable text, such as a generated
+    /// contents list or a horizontal rule.
+    static let hiMarkdownGeneratedBlockLine = NSAttributedString.Key("HiMarkdownGeneratedBlockLine")
     /// Marks a permanently-concealed leading block-marker run (ATX heading
     /// `# `, bullet/task marker, blockquote `> ` run). These runs never reveal
     /// — the rendered glyph is the construct's visual identity — so a caret

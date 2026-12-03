@@ -51,6 +51,52 @@ final class MarkdownConcealedCaretSkipTests: XCTestCase {
         XCTAssertEqual(textView.selectedRange().location, 4)
     }
 
+    func testVerticalMovementCrossesRenderedBlocksWithoutEditingTheirMarkers() throws {
+        for newline in ["\n", "\r\n"] {
+            for marker in ["[toc]", "---"] {
+                let before = "## Above"
+                let after = "Below"
+                let separator = newline + newline
+                let source = before + separator + marker + separator + after
+                let textView = try laidOut(source, renderCaret: source.utf16.count)
+                let ns = source as NSString
+                textView.setSelectedRange(NSRange(location: ns.range(of: after).location, length: 0))
+                textView.moveUp(nil)
+                XCTAssertLessThanOrEqual(textView.selectedRange().location, before.utf16.count, "Up across \(marker)")
+                textView.setSelectedRange(NSRange(location: before.utf16.count, length: 0))
+                textView.moveDown(nil)
+                XCTAssertGreaterThanOrEqual(textView.selectedRange().location, ns.range(of: after).location, "Down across \(marker)")
+                textView.insertText("x", replacementRange: textView.selectedRange())
+                XCTAssertTrue(textView.string.contains(separator + marker + separator))
+            }
+        }
+    }
+
+    func testGeneratedBlocksAreSkippedInBothDirectionsAndAtDocumentEdges() throws {
+        let source = "## Above\n\n[toc]\n\n---\n\nBelow"
+        let view = try laidOut(source, renderCaret: 0)
+        let toc = (source as NSString).range(of: "[toc]")
+        let rule = (source as NSString).range(of: "---")
+        let below = (source as NSString).range(of: "Below").location
+        XCTAssertEqual(view.generatedBlockCaretRedirect(at: toc.location), below)
+        XCTAssertEqual(view.generatedBlockCaretRedirect(at: rule.upperBound, forward: false), 8)
+        view.setSelectedRange(NSRange(location: toc.location, length: 0))
+        view.moveRight(nil)
+        XCTAssertEqual(view.selectedRange().location, below)
+        view.setSelectedRange(NSRange(location: rule.upperBound, length: 0))
+        view.moveLeft(nil)
+        XCTAssertEqual(view.selectedRange().location, 8)
+
+        for ending in ["", "\n"] {
+            let trailing = "## Above\n\n[toc]" + ending
+            let trailingView = try laidOut(trailing, renderCaret: 0)
+            XCTAssertEqual(trailingView.generatedBlockCaretRedirect(at: 11), ending.isEmpty ? 8 : trailing.utf16.count)
+        }
+
+        let noHeadings = try laidOut("[toc]", renderCaret: 0)
+        XCTAssertNil(noHeadings.generatedBlockCaretRedirect(at: 2), "An unrendered directive still edits like text")
+    }
+
     func testArrowRightSkipsOverAFrozenTable() throws {
         let source = "ab\n\n| H | I |\n| --- | --- |\n| x | y |\n\ncd"
         let textView = try laidOut(source, renderCaret: 0) // caret outside → table frozen, carrier glyph present

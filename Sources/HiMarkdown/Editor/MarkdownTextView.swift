@@ -189,6 +189,12 @@ final class MarkdownTextView: NSTextView {
             return
         }
 
+        if isPlainPrimaryClick, let target = generatedBlockCaretRedirect(at: characterLocation) {
+            window?.makeFirstResponder(self)
+            setSelectedRange(NSRange(location: target, length: 0))
+            return
+        }
+
         // Double-clicking a rendered image opens it in a full-window lightbox.
         // A single click still falls through to place the caret for editing.
         if event.clickCount == 2, let preview = imagePreview(at: point) {

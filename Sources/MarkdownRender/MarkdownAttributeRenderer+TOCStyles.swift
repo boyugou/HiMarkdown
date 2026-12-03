@@ -30,6 +30,7 @@ public extension MarkdownAttributeRenderer {
             return
         }
 
+        attributed.addAttribute(.hiMarkdownGeneratedBlockLine, value: true, range: lineRange)
         let listHeight = tocRowHeight * CGFloat(entries.count) + tocVerticalPadding * 2
         let drawWidth = width > 0 ? width : 600
         let glyph = MarkdownTableOfContentsGlyph(

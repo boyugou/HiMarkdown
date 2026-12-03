@@ -21,6 +21,7 @@ public extension MarkdownAttributeRenderer {
         attributed.addAttributes([
             .paragraphStyle: paragraph,
             .foregroundColor: PlatformColor.clear,
+            .hiMarkdownGeneratedBlockLine: true,
             .hiMarkdownFrozenBlockMarkup: true
         ], range: block.sourceRange)
     }

@@ -24,6 +24,7 @@ extension MarkdownTextView {
         isAdjustingCaretAcrossConcealedRuns = true
         defer { isAdjustingCaretAcrossConcealedRuns = false }
         super.moveRight(sender)
+        if jumpOverGeneratedBlockIfInside(forward: true) { return }
         if jumpOverFrozenTableIfInside(forward: true) { return }
         skipConcealedMarkup(forward: true)
     }
@@ -32,6 +33,7 @@ extension MarkdownTextView {
         isAdjustingCaretAcrossConcealedRuns = true
         defer { isAdjustingCaretAcrossConcealedRuns = false }
         super.moveLeft(sender)
+        if jumpOverGeneratedBlockIfInside(forward: false) { return }
         if jumpOverFrozenTableIfInside(forward: false) { return }
         skipConcealedMarkup(forward: false)
         stepBeforeFrozenBlockMarkupIfNeeded()
@@ -46,6 +48,7 @@ extension MarkdownTextView {
         isAdjustingCaretAcrossConcealedRuns = true
         defer { isAdjustingCaretAcrossConcealedRuns = false }
         super.moveUp(sender)
+        if jumpOverGeneratedBlockIfInside(forward: false) { return }
         if jumpOverFrozenTableIfInside(forward: false) { return }
         // A vertical move should land on the line it moved to, at the content
         // start — not cross BACK over a line-start marker to the previous line
@@ -59,9 +62,59 @@ extension MarkdownTextView {
         isAdjustingCaretAcrossConcealedRuns = true
         defer { isAdjustingCaretAcrossConcealedRuns = false }
         super.moveDown(sender)
+        if jumpOverGeneratedBlockIfInside(forward: true) { return }
         if jumpOverFrozenTableIfInside(forward: true) { return }
         skipConcealedMarkup(forward: true)
         snapCaretPastFrozenBlockMarkup()
+    }
+
+    func jumpOverGeneratedBlockIfInside(forward: Bool) -> Bool {
+        let caret = selectedRange()
+        guard caret.length == 0, !hasMarkedText(),
+              let target = generatedBlockCaretRedirect(at: caret.location, forward: forward) else { return false }
+        let range = NSRange(location: target, length: 0)
+        setSelectedRange(range)
+        scrollRangeToVisible(range)
+        return true
+    }
+
+    /// Find editable text on either side of a generated line. Keep its full
+    /// presentation in place while navigation passes over its hidden source.
+    func generatedBlockCaretRedirect(at location: Int, forward: Bool = true) -> Int? {
+        guard let storage = textStorage, location >= 0, location <= storage.length else { return nil }
+        func has(_ key: NSAttributedString.Key, at index: Int) -> Bool {
+            index >= 0 && index < storage.length && storage.attribute(key, at: index, effectiveRange: nil) != nil
+        }
+        // Most positions are ordinary text. Check the attributes before
+        // retrieving the source string or scanning across line boundaries.
+        guard has(.hiMarkdownGeneratedBlockLine, at: location)
+              || has(.hiMarkdownGeneratedBlockLine, at: location - 1) else { return nil }
+        let source = storage.string as NSString
+        let line = source.lineRange(for: NSRange(location: location, length: 0))
+        guard has(.hiMarkdownGeneratedBlockLine, at: line.location) else { return nil }
+
+        func boundary(forward: Bool) -> Int? {
+            var cursor = forward ? NSMaxRange(line) : line.location
+            while forward ? cursor < source.length : cursor > 0 {
+                let neighbor = source.lineRange(for: NSRange(location: forward ? cursor : cursor - 1, length: 0))
+                let start = neighbor.location
+                if !has(.hiMarkdownGeneratedBlockLine, at: start), !has(.hiMarkdownParagraphSeparatorBlank, at: start) {
+                    if forward {
+                        return frozenBlockMarkupCaretRedirect(forCharacterIndex: start) ?? start
+                    }
+                    return NSMaxRange(MarkdownBlockEditor.lineContentRange(in: source, lineRange: neighbor))
+                }
+                cursor = forward ? NSMaxRange(neighbor) : start
+            }
+            // A trailing newline provides an editable empty line after the
+            // block, even though it has no character to carry attributes.
+            if forward, source.length > 0 {
+                let last = source.character(at: source.length - 1)
+                if last == 0x0A || last == 0x0D { return source.length }
+            }
+            return nil
+        }
+        return boundary(forward: forward) ?? boundary(forward: !forward)
     }
 
     /// Snaps a plain caret that landed inside a frozen block-marker run to its
