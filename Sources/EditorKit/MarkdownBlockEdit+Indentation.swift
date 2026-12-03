@@ -17,6 +17,9 @@ public extension MarkdownBlockEditor {
         let affectedRange = affectedLineRange(in: source, selectedRange: selectedRange)
         let affectedText = source.substring(with: affectedRange)
         let lines = splitLinesPreservingEndings(affectedText)
+        if let listEdit = MarkdownListIndentation.edit(in: source, affectedLines: affectedRange, selection: selectedRange, direction: direction) {
+            return listEdit
+        }
         var editedLines: [String] = []
         var changedLineCount = 0
 
@@ -51,6 +54,12 @@ public extension MarkdownBlockEditor {
                 delta: delta
             )
         )
+    }
+
+    static func isListIndentationPosition(in text: String, selectedRange: NSRange) -> Bool {
+        let source = text as NSString
+        return isValidSelectionRange(selectedRange, in: source)
+            && MarkdownListIndentation.isListItem(in: source, at: selectedRange.location)
     }
 
     private static func indentationEditedLine(
@@ -127,8 +136,6 @@ public extension MarkdownBlockEditor {
             in: source,
             lineRange: NSRange(location: 0, length: source.length)
         ))
-        return MarkdownBlockMarkerParser.unorderedListMarker(in: lineWithoutEnding) != nil
-            || MarkdownBlockMarkerParser.orderedListMarker(in: lineWithoutEnding) != nil
-            || MarkdownBlockMarkerParser.blockquoteMarker(in: lineWithoutEnding) != nil
+        return MarkdownBlockMarkerParser.blockquoteMarker(in: lineWithoutEnding) != nil
     }
 }

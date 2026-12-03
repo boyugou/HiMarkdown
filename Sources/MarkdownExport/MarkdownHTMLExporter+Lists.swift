@@ -187,11 +187,4 @@ extension MarkdownHTMLExporter {
         }
         return html
     }
-
-    /// Indent depth of a list item from the leading whitespace of its markup
-    /// (two spaces per level), matching the editor's `listDepth`.
-    static func listDepth(forMarkup markupRange: NSRange?, in nsSource: NSString) -> Int {
-        MarkdownListIndent.depth(of: markupRange, in: nsSource)
-    }
-
 }

@@ -1102,15 +1102,14 @@ struct MarkdownBlockEditTests {
 
     @Test("Outdents empty nested ordered list item one level on return")
     func outdentsEmptyNestedOrderedListItemOnReturn() throws {
-        let text = "   1. "
+        let text = "1. Parent\n   1. "
+        let expected = "1. Parent\n1. "
         let result = try #require(MarkdownBlockEditor.returnEdit(
             text: text,
-            selectedRange: NSRange(location: 6, length: 0)
+            selectedRange: NSRange(location: text.utf16.count, length: 0)
         ))
-
-        #expect(result.replacementRange == NSRange(location: 0, length: 2))
-        #expect(result.replacementString == "")
-        #expect(result.selectedRangeAfterEdit == NSRange(location: 4, length: 0))
+        #expect((text as NSString).replacingCharacters(in: result.replacementRange, with: result.replacementString) == expected)
+        #expect(result.selectedRangeAfterEdit == NSRange(location: expected.utf16.count, length: 0))
     }
 
     @Test("Outdents empty nested task list item one level on return")
@@ -1150,82 +1149,87 @@ struct MarkdownBlockEditTests {
         #expect(result == nil)
     }
 
-    @Test("Indent leaves the caret put when the first selected line is not indentable")
+    @Test("Indent starts a valid ordered sublist and preserves the caret, text and line endings")
+    func indentUsesTheParentMarkerWidth() throws {
+        let before = "99. Parent\r\n100. 子項\r\n101. Next"
+        let expected = "99. Parent\r\n    1. 子項\r\n101. Next"
+        let caret = (before as NSString).range(of: "子項").upperBound
+        let edit = try #require(MarkdownBlockEditor.indentationEdit(
+            text: before, selectedRange: NSRange(location: caret, length: 0), direction: .indent
+        ))
+        #expect((before as NSString).replacingCharacters(in: edit.replacementRange, with: edit.replacementString) == expected)
+        #expect(edit.selectedRangeAfterEdit.location == (expected as NSString).range(of: "子項").upperBound)
+        #expect(MarkdownBlockEditor.indentationEdit(text: expected, selectedRange: edit.selectedRangeAfterEdit, direction: .indent) == nil)
+    }
+
+    @Test("Indent moves an item's descendants and body together")
+    func indentMovesTheEntireListItem() throws {
+        let before = "- Parent\n- Item\n  wrapped\n  - Child\n    grandchild text\n- Next"
+        let expected = "- Parent\n  - Item\n    wrapped\n    - Child\n      grandchild text\n- Next"
+        let caret = (before as NSString).range(of: "Item").upperBound
+        let edit = try #require(MarkdownBlockEditor.indentationEdit(
+            text: before, selectedRange: NSRange(location: caret, length: 0), direction: .indent
+        ))
+        #expect((before as NSString).replacingCharacters(in: edit.replacementRange, with: edit.replacementString) == expected)
+        #expect(edit.selectedRangeAfterEdit.location == (expected as NSString).range(of: "Item").upperBound)
+    }
+
+    @Test("List indent leaves the selection start put on a preceding blank line")
     func indentDoesNotShiftCaretWhenFirstLineNotIndentable() throws {
-        // "Para" is a plain paragraph (not indentable); only "- Item" indents,
-        // so the caret at the selection start must not move by the indent width.
-        let text = "Para\n- Item"
+        let text = "- Parent\n\n- Item"
         let result = try #require(MarkdownBlockEditor.indentationEdit(
             text: text,
-            selectedRange: NSRange(location: 0, length: 8),
+            selectedRange: NSRange(location: 9, length: 7),
             direction: .indent
         ))
-        #expect(result.replacementString == "Para\n  - Item")
-        #expect(result.selectedRangeAfterEdit.location == 0)
+        #expect((text as NSString).replacingCharacters(in: result.replacementRange, with: result.replacementString) == "- Parent\n\n  - Item")
+        #expect(result.selectedRangeAfterEdit.location == 9)
     }
 
-    @Test("Indents list item at insertion point")
-    func indentsListItemAtInsertionPoint() throws {
-        let text = "- Parent"
-        let result = try #require(MarkdownBlockEditor.indentationEdit(
-            text: text,
-            selectedRange: NSRange(location: 3, length: 0),
-            direction: .indent
-        ))
-
-        #expect(result.replacementRange == NSRange(location: 0, length: 8))
-        #expect(result.replacementString == "  - Parent")
-        #expect(result.selectedRangeAfterEdit == NSRange(location: 5, length: 0))
+    @Test("A first list item cannot become a child without a preceding sibling")
+    func firstItemHasNoIndentTarget() {
+        #expect(MarkdownBlockEditor.indentationEdit(
+            text: "- Parent", selectedRange: NSRange(location: 3, length: 0), direction: .indent
+        ) == nil)
     }
 
-    @Test("Outdents indented list item at insertion point")
+    @Test("Outdents a list item to its parent's marker column")
     func outdentsListItemAtInsertionPoint() throws {
-        let text = "  - Child"
+        let text = "99. Parent\n    1. Child"
+        let expected = "99. Parent\n1. Child"
         let result = try #require(MarkdownBlockEditor.indentationEdit(
             text: text,
-            selectedRange: NSRange(location: 5, length: 0),
+            selectedRange: NSRange(location: text.utf16.count, length: 0),
             direction: .outdent
         ))
-
-        #expect(result.replacementRange == NSRange(location: 0, length: 9))
-        #expect(result.replacementString == "- Child")
-        #expect(result.selectedRangeAfterEdit == NSRange(location: 3, length: 0))
+        #expect((text as NSString).replacingCharacters(in: result.replacementRange, with: result.replacementString) == expected)
+        #expect(result.selectedRangeAfterEdit == NSRange(location: expected.utf16.count, length: 0))
     }
 
-    @Test("Indents selected list items together")
+    @Test("Indent moves selected siblings under their preceding item")
     func indentsSelectedListItemsTogether() throws {
-        let text = "- One\n- Two"
+        let text = "- Root\n- One\n- Two"
+        let expected = "- Root\n  - One\n  - Two"
         let result = try #require(MarkdownBlockEditor.indentationEdit(
             text: text,
-            selectedRange: NSRange(location: 0, length: 11),
+            selectedRange: NSRange(location: 7, length: 11),
             direction: .indent
         ))
-
-        #expect(result.replacementRange == NSRange(location: 0, length: 11))
-        #expect(result.replacementString == "  - One\n  - Two")
-        // Start moves past the first line's new indent (2); the selection then
-        // runs to the end of the now-15-char text, i.e. length 13 — not 15,
-        // which would extend two characters past the text end.
-        #expect(result.selectedRangeAfterEdit == NSRange(location: 2, length: 13))
+        #expect((text as NSString).replacingCharacters(in: result.replacementRange, with: result.replacementString) == expected)
+        #expect(result.selectedRangeAfterEdit == NSRange(location: 9, length: 13))
     }
 
     @Test("Indenting a selection that ends mid-line does not bleed into following text")
     func indentSelectionEndingMidLineDoesNotOverExtend() throws {
-        // Select from "One" through mid-"Two" (a third item follows). After
-        // indenting the two covered lines, the selection must still end inside
-        // "Two", not run two characters past it into the third item.
-        let text = "- One\n- Two\n- Three"
+        let text = "- Root\n- One\n- Two\n- Three"
         let result = try #require(MarkdownBlockEditor.indentationEdit(
             text: text,
-            selectedRange: NSRange(location: 2, length: 7), // "One\n- T"
+            selectedRange: NSRange(location: 9, length: 7),
             direction: .indent
         ))
-        #expect(result.replacementString == "  - One\n  - Two\n")
-        #expect(result.selectedRangeAfterEdit == NSRange(location: 4, length: 9))
         let edited = (text as NSString).replacingCharacters(in: result.replacementRange, with: result.replacementString) as NSString
-        let selected = edited.substring(with: result.selectedRangeAfterEdit)
-        #expect(selected == "One\n  - T")
-        #expect(!selected.contains("Three"), "the selection must not bleed into the third item")
+        #expect(edited.substring(with: result.selectedRangeAfterEdit) == "One\n  - T")
+        #expect(edited.hasSuffix("- Three"))
     }
 
     @Test("Indents blockquote at insertion point")
@@ -1258,16 +1262,15 @@ struct MarkdownBlockEditTests {
 
     @Test("Indents selected CRLF list items without changing line endings")
     func indentsSelectedCRLFListItems() throws {
-        let text = "- One\r\n- Two"
+        let text = "- Root\r\n- One\r\n- Two"
+        let expected = "- Root\r\n  - One\r\n  - Two"
         let result = try #require(MarkdownBlockEditor.indentationEdit(
             text: text,
-            selectedRange: NSRange(location: 0, length: 12),
+            selectedRange: NSRange(location: 8, length: 12),
             direction: .indent
         ))
-
-        #expect(result.replacementRange == NSRange(location: 0, length: 12))
-        #expect(result.replacementString == "  - One\r\n  - Two")
-        #expect(result.selectedRangeAfterEdit == NSRange(location: 2, length: 14))
+        #expect((text as NSString).replacingCharacters(in: result.replacementRange, with: result.replacementString) == expected)
+        #expect(result.selectedRangeAfterEdit == NSRange(location: 10, length: 14))
     }
 
     @Test("Converts paragraph line to heading")

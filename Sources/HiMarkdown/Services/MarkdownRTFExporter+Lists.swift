@@ -13,6 +13,7 @@ extension MarkdownRTFExporter.Renderer {
     /// nested code) attach to the current item as further indented paragraphs.
     func renderListRun(_ source: NSString, _ ordered: [MarkdownBlock], from index: Int) -> (rtf: String, runEnd: Int) {
         var output = String()
+        var listDepths = MarkdownListIndent.DepthResolver(source: source)
         var counters: [Int: Int] = [:]   // depth -> next ordinal
         var lastItemDepth = 0
         var i = index
@@ -20,7 +21,7 @@ extension MarkdownRTFExporter.Renderer {
             let block = ordered[i]
             switch block.kind {
             case .unorderedListItem, .orderedListItem, .taskListItem:
-                let depth = MarkdownRTFExporter.listDepth(forMarkup: block.markupRange, in: source)
+                let depth = listDepths.depth(of: block.markupRange)
                 // Clamp the left indent: a very deeply nested list could push the
                 // twip value past signed-16-bit (32767) and wrap negative in
                 // strict RTF readers.
@@ -79,13 +80,4 @@ extension MarkdownRTFExporter.Renderer {
         let digits = markup.drop { $0 == " " || $0 == "\t" }.prefix { $0.isNumber }
         return Int(digits)
     }
-}
-
-extension MarkdownRTFExporter {
-    /// Indent depth of a list item from the leading whitespace of its markup
-    /// (two spaces per level), matching the editor's `listDepth`.
-    static func listDepth(forMarkup markupRange: NSRange?, in source: NSString) -> Int {
-        MarkdownListIndent.depth(of: markupRange, in: source)
-    }
-
 }

@@ -3,8 +3,8 @@ import MarkdownCore
 
 public enum MarkdownBlockMarkerParser {
     // The removal-prefix family accepts UNBOUNDED indent, matching the
-    // parser's nesting (and the editor's own 2-space Tab grid, which
-    // reaches 4+ spaces at depth 2). A 3-space cap made deep lines
+    // parser's nesting. Child items are aligned with the parent's content
+    // and can sit more than three spaces in. A 3-space cap made deep lines
     // unrecognizable to the toggles, flipping whole selections to ADD and
     // double-marking already-marked lines.
     public static func orderedListRemovalPrefixLength(in line: String) -> Int? {

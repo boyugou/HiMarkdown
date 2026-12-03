@@ -2,11 +2,7 @@ import PlatformKit
 import MarkdownCore
 
 public extension MarkdownAttributeRenderer {
-    /// Number of nesting levels for a list block, derived the same way the
-    /// bullet glyph depth is (leading-whitespace columns before the marker in
-    /// `markupRange`, divided by 2). A top-level item is depth 0. Unlike the
-    /// bullet glyph the value is not clamped, so indentation keeps stepping in
-    /// at deeper levels.
+    /// Number of enclosing list items that contain this marker's column.
     func listDepth(for block: MarkdownBlock, source: String) -> Int {
         MarkdownListIndent.depth(of: block.markupRange, in: source as NSString)
     }
@@ -26,8 +22,8 @@ public extension MarkdownAttributeRenderer {
     /// Paragraph indent for a list item: the single-level `base` plus one
     /// `step` per nesting level, so nested items visually step in and wrapped
     /// lines align under the item text.
-    func listIndent(base: CGFloat, for block: MarkdownBlock, source: String, step: CGFloat = MarkdownAttributeRenderer.listIndentStep) -> CGFloat {
-        base + CGFloat(listDepth(for: block, source: source)) * step
+    func listIndent(base: CGFloat, depth: Int, step: CGFloat = MarkdownAttributeRenderer.listIndentStep) -> CGFloat {
+        base + CGFloat(depth) * step
     }
 
     /// The full source line of a list item — the marker prefix joined with the
@@ -127,8 +123,8 @@ public extension MarkdownAttributeRenderer {
     /// (`headIndent`) both start at `base + column`, left-aligned across the list.
     /// Right-aligned ordered-list paragraph style for `block`, resolving its
     /// nesting base indent and the rendered width of its own number marker.
-    func orderedListParagraphStyle(for block: MarkdownBlock, source: String) -> NSParagraphStyle {
-        let base = listIndent(base: listBaseIndent, for: block, source: source)
+    func orderedListParagraphStyle(for block: MarkdownBlock, source: String, depth: Int) -> NSParagraphStyle {
+        let base = listIndent(base: listBaseIndent, depth: depth)
         let markerWidth = orderedMarkerWidth(orderedMarkerText(for: block, source: source))
         return orderedListParagraphStyle(base: base, markerWidth: markerWidth)
     }

@@ -40,6 +40,7 @@ public extension MarkdownAttributeRenderer {
         let blocksForStyling = restrictedTo == nil ? document.blocks : orderedBlocks
         let stylingIndices = restrictedTo.flatMap { sourceOrderedBlockIndex?.candidateIndices(touching: $0) }
             ?? blocksForStyling.indices
+        var listDepths = MarkdownListIndent.DepthResolver(source: source as NSString)
         for index in stylingIndices {
             let block = blocksForStyling[index]
             if let restrictedTo {
@@ -74,6 +75,7 @@ public extension MarkdownAttributeRenderer {
                 guard unorderedMarkerIsCommitted(block, source: source) else {
                     break
                 }
+                let depth = listDepths.depth(of: block.markupRange)
                 // The paragraph style must span the whole line, not just the
                 // content: TextKit takes a paragraph's indent from its first
                 // character, which sits in the concealed marker prefix. Applied
@@ -82,16 +84,16 @@ public extension MarkdownAttributeRenderer {
                 attributed.addAttributes([
                     // Hang wrapped lines under the item text (past the bullet box)
                     // rather than back under the bullet itself.
-                    .paragraphStyle: listParagraphStyle(indent: listIndent(base: listBaseIndent, for: block, source: source), hangingExtra: bulletBoxWidth)
+                    .paragraphStyle: listParagraphStyle(indent: listIndent(base: listBaseIndent, depth: depth), hangingExtra: bulletBoxWidth)
                 ], range: listLineParagraphRange(block))
                 // Frozen render: the bullet glyph always replaces the literal
                 // `-`/`*`/`+` marker, even when the caret is on the line, so
                 // editing a list item never flips it back to raw source.
                 styleFrozenBlockMarkup(in: attributed, block: block, visibilityPolicy: visibilityPolicy)
-                applyBulletAttachment(to: attributed, block: block, source: source)
+                applyBulletAttachment(to: attributed, block: block, source: source, resolvedDepth: depth)
             case .orderedListItem:
                 attributed.addAttributes([
-                    .paragraphStyle: orderedListParagraphStyle(for: block, source: source)
+                    .paragraphStyle: orderedListParagraphStyle(for: block, source: source, depth: listDepths.depth(of: block.markupRange))
                 ], range: listLineParagraphRange(block))
                 styleReadableBlockMarkup(in: attributed, block: block, visibilityPolicy: visibilityPolicy)
                 if let markup = block.markupRange, markup.length > 0,
@@ -113,7 +115,7 @@ public extension MarkdownAttributeRenderer {
             case .taskListItem(isCompleted: let isCompleted):
                 attributed.addAttribute(
                     .paragraphStyle, // hangingExtra: hang wrapped lines under the text, past the checkbox
-                    value: listParagraphStyle(indent: listIndent(base: listBaseIndent, for: block, source: source), hangingExtra: checkboxBoxWidth),
+                    value: listParagraphStyle(indent: listIndent(base: listBaseIndent, depth: listDepths.depth(of: block.markupRange)), hangingExtra: checkboxBoxWidth),
                     range: listLineParagraphRange(block)
                 )
                 if isCompleted {

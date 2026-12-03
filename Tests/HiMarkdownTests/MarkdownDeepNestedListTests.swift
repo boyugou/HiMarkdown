@@ -2,10 +2,8 @@ import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
 
-/// Lists must nest to arbitrary depth in 2-space increments (the step the
-/// editor's Tab key produces) without deeply-indented markers being
-/// misclassified as indented code blocks, while genuine marker-less indented
-/// lines remain indented code.
+/// Nested items follow the actual ancestry of their markers, including
+/// variable-width numbered parents. Marker-less code retains its classification.
 final class MarkdownDeepNestedListTests: XCTestCase {
     private func orderedBlocks(_ source: String) -> [MarkdownBlock] {
         MarkdownParser().parse(source).blocks.sorted { $0.sourceRange.location < $1.sourceRange.location }
@@ -31,6 +29,20 @@ final class MarkdownDeepNestedListTests: XCTestCase {
 
         XCTAssertEqual(blocks.map(\.kind), [.orderedListItem, .orderedListItem, .orderedListItem])
         XCTAssertFalse(blocks.contains { $0.kind == .indentedCodeBlock })
+    }
+
+    func testDisplayDepthFollowsParentsInsteadOfCountingSpaces() {
+        let renderer = MarkdownAttributeRenderer()
+        let examples = [
+            ("99. a\n    1. b\n       1. c", [0, 1, 2]),
+            ("- a\n  - b\n- c\n    - d", [0, 1, 0, 1]),
+            ("1. a\n  2. b", [0, 0]),
+            ("- [ ] a\n  - [ ] b", [0, 1]),
+        ]
+        for (source, expected) in examples {
+            let blocks = orderedBlocks(source)
+            XCTAssertEqual(blocks.map { renderer.listDepth(for: $0, source: source) }, expected, source)
+        }
     }
 
     func testPlainFourSpaceLineStaysIndentedCode() {

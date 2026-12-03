@@ -815,11 +815,10 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         applyBlockEdit { MarkdownBlockEditor.blockquoteEdit(text: $0, selectedRange: $1) }
     }
 
-    /// Indents or outdents the lines the selection touches by one two-space unit,
-    /// the keyboard counterpart (command-] / command-[) of the Mac editor's
-    /// indentation commands.
+    /// Moves selected list items one level using the same structure as the Mac editor.
     func indentSelection(_ direction: MarkdownBlockIndentationDirection) {
-        applyBlockEdit { MarkdownBlockEditor.indentationEdit(text: $0, selectedRange: $1, direction: direction) }
+        guard typingRegion(at: textView.selectedRange.location) != .codeBlock else { return }
+        applyRenumberedBlockEdit { MarkdownBlockEditor.indentationEdit(text: $0, selectedRange: $1, direction: direction) }
     }
 
     /// Wraps the selection (or inserts an empty scaffold) in a fenced code block.

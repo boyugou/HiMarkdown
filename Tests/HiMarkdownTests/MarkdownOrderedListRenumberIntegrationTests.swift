@@ -31,6 +31,24 @@ final class MarkdownOrderedListRenumberIntegrationTests: XCTestCase {
             withExtendedLifetime(coordinator) {}
         }
     }
+    func testTabUsesRealOrderedListIndentAndStopsWithoutAnotherParent() {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        let view = container.textView
+        var source = "99. One\n100. Two\n101. Three"
+        let coordinator = MarkdownEditorCoordinator(text: Binding(get: { source }, set: { source = $0 }))
+        view.delegate = coordinator
+        defer { withExtendedLifetime(coordinator) {} }
+        container.updateText(source)
+        view.setSelectedRange(NSRange(location: (source as NSString).range(of: "Two").upperBound, length: 0))
+        view.doCommand(by: #selector(NSResponder.insertTab(_:)))
+        XCTAssertEqual(source, "99. One\n    1. Two\n100. Three")
+        view.doCommand(by: #selector(NSResponder.insertTab(_:)))
+        XCTAssertEqual(source, "99. One\n    1. Two\n100. Three")
+        view.insertText("x", replacementRange: view.selectedRange())
+        XCTAssertEqual(source, "99. One\n    1. Twox\n100. Three")
+    }
+
     func testReturnMidListRenumbersFollowingItemsAndPlacesCaret() {
         let editor = makeMarkdownTextViewFocusedEditor()
         editor.container.updateText("1. a\n2. b\n3. c")

@@ -95,7 +95,9 @@ extension MarkdownTextViewContainer {
     }
 
     func applyIndentationEdit(_ direction: MarkdownBlockIndentationDirection) -> Bool {
-        guard let selectedRange = singleSelectedRange(),
+        guard !sourceCodeMode,
+              let selectedRange = singleSelectedRange(),
+              !caretIsInLiteralTypingContext(selectedRange.location),
               let edit = MarkdownBlockEditor.indentationEdit(
                 text: textView.string,
                 selectedRange: selectedRange,

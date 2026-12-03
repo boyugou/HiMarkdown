@@ -4,6 +4,13 @@ extension MarkdownTextViewContainer {
     func handleTabCommand(isBackward: Bool) -> Bool {
         applyTableTabNavigation(isBackward: isBackward)
             || applyIndentationEdit(isBackward ? .outdent : .indent)
+            || caretIsOnListWithoutIndentTarget()
+    }
+
+    private func caretIsOnListWithoutIndentTarget() -> Bool {
+        guard !sourceCodeMode, let selection = singleSelectedRange(),
+              !caretIsInLiteralTypingContext(selection.location) else { return false }
+        return MarkdownBlockEditor.isListIndentationPosition(in: textView.string, selectedRange: selection)
     }
 
     func handleReturnCommand(selectedRange: NSRange) -> Bool {
@@ -39,12 +46,12 @@ extension MarkdownTextViewContainer {
 
     func handleDirectTabCommand(selectionSpansMultipleLines: Bool) -> Bool {
         guard !isApplyingStructuredEdit,
-              !textView.hasMarkedText(),
-              selectionSpansMultipleLines else {
+              !textView.hasMarkedText() else {
             return false
         }
 
-        return applyCodeBlockIndentEdit(.indent)
+        return handleTabCommand(isBackward: false)
+            || (selectionSpansMultipleLines && applyCodeBlockIndentEdit(.indent))
     }
 
     func handleDirectBacktabCommand() -> Bool {
@@ -52,7 +59,7 @@ extension MarkdownTextViewContainer {
             return false
         }
 
-        return applyIndentationEdit(.outdent)
+        return handleTabCommand(isBackward: true)
             || applyCodeBlockIndentEdit(.outdent)
     }
 }

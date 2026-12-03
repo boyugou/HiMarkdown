@@ -91,17 +91,7 @@ public extension MarkdownBlockEditor {
         if content.isEmpty {
             let leadingWhitespaceLength = leadingHorizontalWhitespaceLength(in: source, lineRange: lineRange)
             if outdentEmpty, leadingWhitespaceLength > 0 {
-                let removalLength = outdentRemovalLength(
-                    in: source,
-                    indentStart: lineRange.location,
-                    indentLength: leadingWhitespaceLength
-                )
-                let cursor = markerEnd - removalLength
-                return MarkdownBlockEdit(
-                    replacementRange: NSRange(location: lineRange.location, length: removalLength),
-                    replacementString: "",
-                    selectedRangeAfterEdit: NSRange(location: cursor, length: 0)
-                )
+                return MarkdownListIndentation.edit(in: source, affectedLines: lineRange, selection: selectedRange, direction: .outdent)
             }
 
             if outdentEmpty {
@@ -163,19 +153,6 @@ public extension MarkdownBlockEditor {
             }
         }
         return length
-    }
-
-    private static func outdentRemovalLength(in source: NSString, indentStart: Int, indentLength: Int) -> Int {
-        guard indentLength > 0 else {
-            return 0
-        }
-
-        if indentLength >= 2,
-           source.substring(with: NSRange(location: indentStart, length: 2)) == "  " {
-            return 2
-        }
-
-        return 1
     }
 
     private static func followingHorizontalWhitespaceLengthToConsume(

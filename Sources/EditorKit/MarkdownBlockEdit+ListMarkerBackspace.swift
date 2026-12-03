@@ -23,13 +23,7 @@ public extension MarkdownBlockEditor {
 
         let leading = leadingWhitespaceLength(line)
         if leading > 0 {
-            // Nested: outdent one level (mirrors the empty-item Return outdent).
-            let removal = (leading >= 2 && line.hasPrefix("  ")) ? 2 : 1
-            return MarkdownBlockEdit(
-                replacementRange: NSRange(location: lineRange.location, length: removal),
-                replacementString: "",
-                selectedRangeAfterEdit: NSRange(location: selectedRange.location - removal, length: 0)
-            )
+            return MarkdownListIndentation.edit(in: source, affectedLines: lineRange, selection: selectedRange, direction: .outdent)
         }
         return paragraphAfterRemovingMarker(in: source, lineRange: lineRange, markerLength: markerLength)
     }

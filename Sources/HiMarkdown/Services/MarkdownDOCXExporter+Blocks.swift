@@ -11,6 +11,7 @@ extension MarkdownDOCXExporter.DocumentBuilder {
     /// body paragraphs that visually belong to the item.
     func listRun(from start: Int) -> (String, Int) {
         var output = ""
+        var listDepths = MarkdownListIndent.DepthResolver(source: nsSource)
         var index = start
         // One `w:num` instance per run, allocated on the run's first ordered
         // item, so a later separate list restarts instead of continuing this
@@ -21,12 +22,12 @@ extension MarkdownDOCXExporter.DocumentBuilder {
             let block = blocks[index]
             switch block.kind {
             case .unorderedListItem, .taskListItem:
-                output += listItemParagraph(block, numID: 1)
+                output += listItemParagraph(block, numID: 1, depth: listDepths.depth(of: block.markupRange))
                 index += 1
             case .orderedListItem:
                 let numID = orderedNumID ?? beginOrderedListInstance(start: orderedMarkerNumber(of: block) ?? 1)
                 orderedNumID = numID
-                output += listItemParagraph(block, numID: numID)
+                output += listItemParagraph(block, numID: numID, depth: listDepths.depth(of: block.markupRange))
                 index += 1
             case .blank:
                 // A blank only stays inside the run when a further list item
@@ -63,10 +64,10 @@ extension MarkdownDOCXExporter.DocumentBuilder {
         }
     }
 
-    private func listItemParagraph(_ block: MarkdownBlock, numID: Int) -> String {
+    private func listItemParagraph(_ block: MarkdownBlock, numID: Int, depth: Int) -> String {
         // The abstractNum defines levels 0-8; a deeper indent must clamp to 8 or
         // w:ilvl references a w:lvl that does not exist (invalid OOXML).
-        let level = min(listDepth(forMarkup: block.markupRange), 8)
+        let level = min(depth, 8)
         var prefix = ""
         if case .taskListItem(let isCompleted) = block.kind {
             prefix = MarkdownDOCXExporter.run(isCompleted ? "\u{2611} " : "\u{2610} ", style: RunStyle())

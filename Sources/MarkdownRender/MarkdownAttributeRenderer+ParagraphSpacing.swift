@@ -29,27 +29,29 @@ public extension MarkdownAttributeRenderer {
         restrictedTo: NSRange?
     ) {
         let ns = source as NSString
-        var pendingContentIndent: CGFloat?
+        var listDepths = MarkdownListIndent.DepthResolver(source: ns)
+        var pendingItem: MarkdownBlock?
         for block in orderedBlocks {
             switch block.kind {
             case .unorderedListItem, .orderedListItem, .taskListItem:
-                pendingContentIndent = listIndent(base: listBaseIndent, for: block, source: source) + bulletBoxWidth
+                pendingItem = block
             case .blank:
                 break // a single blank still allows a loose continuation
             case .paragraph:
                 let loc = block.sourceRange.location
                 let indented = loc < ns.length && (ns.character(at: loc) == 0x20 || ns.character(at: loc) == 0x09)
-                guard let indent = pendingContentIndent, indented else {
-                    pendingContentIndent = nil
+                guard let item = pendingItem, indented else {
+                    pendingItem = nil
                     continue
                 }
                 if restrictedTo.map({ MarkdownRenderRange.intersects(block.sourceRange, $0) }) ?? true {
+                    let indent = listIndent(base: listBaseIndent, depth: listDepths.depth(of: item.markupRange)) + bulletBoxWidth
                     attributed.addAttribute(.paragraphStyle,
                                             value: listParagraphStyle(indent: indent, hangingExtra: 0),
                                             range: listLineParagraphRange(block))
                 }
             default:
-                pendingContentIndent = nil
+                pendingItem = nil
             }
         }
     }

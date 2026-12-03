@@ -91,6 +91,11 @@ table-aware bindings track the editing surface below.
 | Indent | Command+] / Tab |
 | Outdent | Command+[ / Shift+Tab |
 
+In formatted lists, Tab nests selected items under their preceding sibling.
+Shift-Tab moves them up one level. These commands keep child items and
+indented continuation lines attached to the item. A list item without a
+preceding sibling stays at its current level when you press Tab.
+
 ### Format shortcuts
 
 **Status:** Supported — strong, emphasis, underline, code, strikethrough,

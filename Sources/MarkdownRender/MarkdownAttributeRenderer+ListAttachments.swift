@@ -5,13 +5,14 @@ public extension MarkdownAttributeRenderer {
     func applyBulletAttachment(
         to attributed: NSMutableAttributedString,
         block: MarkdownBlock,
-        source: String
+        source: String,
+        resolvedDepth: Int? = nil
     ) {
         guard let marker = blockMarkerRangeAndIndent(block: block, source: source) else {
             return
         }
 
-        let rawDepth = max(0, marker.leadingWhitespace) / 2
+        let rawDepth = resolvedDepth ?? max(0, marker.leadingWhitespace) / 2
         // Cycle the marker shape every three levels (disc/ring/square, the
         // common nested-list convention) instead of clamping to a square for all
         // deep levels, so a 4th/5th nesting level is visually distinct.

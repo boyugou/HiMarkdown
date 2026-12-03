@@ -27,6 +27,7 @@ extension MarkdownHTMLExporter.Renderer {
             if case .fencedCodeBlock = block.kind { return block.sourceRange }
             return nil
         })
+        var listDepths = MarkdownListIndent.DepthResolver(source: nsSource)
         var entries: [MarkdownHTMLExporter.ListEntry] = []
         var pendingBlank = false
         var quoteLines: [String] = []   // accumulates consecutive `>` lines under the current item
@@ -164,20 +165,15 @@ extension MarkdownHTMLExporter.Renderer {
             }
             if let marker = MarkdownHTMLExporter.listMarker(for: block, in: nsSource) {
                 flushPendingBlocks()
-                // `markupRange` already covers the leading indent plus the
-                // marker and its trailing space, so the content column equals
-                // the markup length. (Adding the leading-whitespace count on
-                // top of it would double-count for nested items, leaving the
-                // entry's `contentIndent` too large and breaking
-                // continuation-paragraph absorption for nested sublists.)
-                let markupLen = block.markupRange?.length ?? 0
+                let contentColumn = MarkdownListMarkerGeometry(in: nsSource, line: block.sourceRange)?.contentColumn
+                    ?? (block.markupRange?.length ?? 0)
                 entries.append(MarkdownHTMLExporter.ListEntry(
-                    depth: MarkdownHTMLExporter.listDepth(forMarkup: block.markupRange, in: nsSource),
+                    depth: listDepths.depth(of: block.markupRange),
                     marker: marker,
                     contentHTML: renderInline(in: block.contentRange),
                     orderedStart: MarkdownHTMLExporter.orderedStart(forMarkup: block.markupRange, in: nsSource),
                     precededByBlank: pendingBlank,
-                    contentIndent: markupLen
+                    contentIndent: contentColumn
                 ))
                 pendingBlank = false
             } else if case .blank = block.kind {
