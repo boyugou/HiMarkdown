@@ -49,6 +49,21 @@ final class MarkdownOrderedListRenumberIntegrationTests: XCTestCase {
         XCTAssertEqual(source, "99. One\n    1. Twox\n100. Three")
     }
 
+    func testIndentKeepsAnOrderedListSelectionWhileRenumbering() {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        let view = container.textView
+        let before = "99. First\n100. Second\n101. Third\n102. Fourth"
+        let expected = "99. First\n    1. Second\n    2. Third\n100. Fourth"
+        container.updateText(before)
+        let source = before as NSString
+        view.setSelectedRange(NSUnionRange(source.range(of: "Second"), source.range(of: "Third")))
+        XCTAssertTrue(container.applyIndentationEdit(.indent))
+        XCTAssertEqual(view.string, expected)
+        let edited = expected as NSString
+        XCTAssertEqual(view.selectedRange(), NSUnionRange(edited.range(of: "Second"), edited.range(of: "Third")))
+    }
+
     func testReturnMidListRenumbersFollowingItemsAndPlacesCaret() {
         let editor = makeMarkdownTextViewFocusedEditor()
         editor.container.updateText("1. a\n2. b\n3. c")

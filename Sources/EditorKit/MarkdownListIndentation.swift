@@ -118,6 +118,13 @@ enum MarkdownListIndentation {
         }
     }
 
+    static func bodyRange(in source: NSString, itemAt location: Int) -> NSRange? {
+        let item = Line(in: source, at: location)
+        guard let marker = item.marker else { return nil }
+        let end = endOfItem(item, marker: marker, in: source)
+        return NSRange(location: item.end, length: end - item.end)
+    }
+
     private static func endOfItem(_ item: Line, marker: MarkdownListMarkerGeometry, in source: NSString) -> Int {
         var cursor = item.end
         while cursor < source.length {

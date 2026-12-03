@@ -1136,12 +1136,12 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         guard let result = MarkdownOrderedListRenumber.renumber(
             text: text as NSString,
             blocks: parsedDocument(for: text).blocks,
-            caret: textView.selectedRange.location
+            selection: textView.selectedRange
         ) else { return }
         for replacement in result.replacements.sorted(by: { $0.range.location > $1.range.location }) {
             replaceSourceCharacters(in: replacement.range, with: replacement.replacement)
         }
-        textView.selectedRange = NSRange(location: result.adjustedCaret, length: 0)
+        textView.selectedRange = result.adjustedSelection
         applyRendering(preservingSelection: true)
         onSourceChange?(textView.textStorage.string)
     }

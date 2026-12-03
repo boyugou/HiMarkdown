@@ -17,6 +17,7 @@ Manual testing on 2026-12-01 using Hi Markdown 0.1.8 (13) from TestFlight on mac
 - Arrow keys now pass through generated contents and horizontal rules to editable text. A plain click outside a contents link also targets the surrounding text. Tests verify navigation in both directions, consecutive generated blocks and end-of-document positions while preserving the original markers.
 - Native word and paragraph selection over the hidden table carrier now lands in the adjoining body text when available. In both tests, typing next preserves every table row and inserts into the following paragraph.
 - Tab now nests selected list items under a preceding sibling at its actual content column, starts a new ordered sublist at one, and carries child items and indented continuation lines along. The native event test checks the resulting Markdown, the next typed character, and a second Tab where there is no new parent. Renderer and independent CommonMark checks agree on the tested parent and child levels.
+- When ordered numbering crosses a digit boundary, the item’s body moves with the new content column. Tests cover growth and shrinkage with children, continuation lines, a native caret, and a multi-line selection.
 
 ## Switching to source mode while a table cell is open overwrites another document
 

@@ -19,7 +19,8 @@ import MarkdownRender
 public enum MarkdownOrderedListRenumber {
     public struct Result: Equatable {
         public let replacements: [Replacement]
-        public let adjustedCaret: Int
+        public let adjustedSelection: NSRange
+        public var adjustedCaret: Int { adjustedSelection.location }
     }
 
     public struct Replacement: Equatable {
@@ -48,19 +49,74 @@ public enum MarkdownOrderedListRenumber {
     /// - Returns: the renumbering edits and the caret mapped across them, or nil
     ///   when every ordered run is already sequential.
     public static func renumber(text: NSString, blocks: [MarkdownBlock], caret: Int) -> Result? {
+        renumber(text: text, blocks: blocks, selection: NSRange(location: caret, length: 0))
+    }
+
+    public static func renumber(text: NSString, blocks: [MarkdownBlock], selection: NSRange) -> Result? {
         let runs = segmentRuns(text: text, blocks: blocks)
         var replacements: [Replacement] = []
+        var columnChanges: [Int: Int] = [:]
         for run in runs {
             guard let start = run.first?.number else { continue }
             for (offset, item) in run.enumerated() {
                 let target = start + offset
-                if target != item.number {
-                    replacements.append(Replacement(range: item.numberRange, replacement: String(target)))
+                guard target != item.number else { continue }
+                let digits = String(target)
+                replacements.append(Replacement(range: item.numberRange, replacement: digits))
+                if item.quoteDepth == 0, digits.utf16.count != item.numberRange.length,
+                   let shift = contentColumnShift(for: item, newDigits: digits, in: text), shift != 0,
+                   let body = MarkdownListIndentation.bodyRange(in: text, itemAt: item.numberRange.location),
+                   body.length > 0 {
+                    columnChanges[body.location, default: 0] += shift
+                    columnChanges[NSMaxRange(body), default: 0] -= shift
                 }
             }
         }
         guard !replacements.isEmpty else { return nil }
-        return Result(replacements: replacements, adjustedCaret: mappedCaret(caret, across: replacements))
+        replacements.append(contentsOf: bodyIndentReplacements(in: text, columnChanges: columnChanges))
+        replacements.sort { $0.range.location < $1.range.location }
+        let start = mappedCaret(selection.location, across: replacements)
+        let end = selection.length == 0 ? start : mappedCaret(NSMaxRange(selection), across: replacements)
+        return Result(replacements: replacements, adjustedSelection: NSRange(location: start, length: end - start))
+    }
+
+    private static func contentColumnShift(for item: Item, newDigits: String, in source: NSString) -> Int? {
+        let line = source.lineRange(for: item.numberRange)
+        let content = MarkdownBlockEditor.lineContentRange(in: source, lineRange: line)
+        guard let old = MarkdownListMarkerGeometry(in: source, line: content) else { return nil }
+        let original = source.substring(with: content) as NSString
+        let edited = original.replacingCharacters(
+            in: NSRange(location: item.numberRange.location - line.location, length: item.numberRange.length),
+            with: newDigits
+        ) as NSString
+        return MarkdownListMarkerGeometry(in: edited, line: NSRange(location: 0, length: edited.length))
+            .map { $0.contentColumn - old.contentColumn }
+    }
+
+    /// A digit-width change translates the owned body. When both a parent
+    /// and a child's digits change, their offsets add on the shared lines.
+    private static func bodyIndentReplacements(in source: NSString, columnChanges: [Int: Int]) -> [Replacement] {
+        let boundaries = columnChanges.keys.sorted()
+        var offset = 0
+        var edits: [Replacement] = []
+        for (start, end) in zip(boundaries, boundaries.dropFirst()) {
+            offset += columnChanges[start, default: 0]
+            guard offset != 0 else { continue }
+            var cursor = start
+            while cursor < end {
+                let line = source.lineRange(for: NSRange(location: cursor, length: 0))
+                let content = MarkdownBlockEditor.lineContentRange(in: source, lineRange: line)
+                let leading = MarkdownListMarkerGeometry.leadingIndent(in: source, line: content)
+                if leading.length < content.length {
+                    edits.append(Replacement(
+                        range: NSRange(location: cursor, length: leading.length),
+                        replacement: String(repeating: " ", count: max(0, leading.column + offset))
+                    ))
+                }
+                cursor = NSMaxRange(line)
+            }
+        }
+        return edits
     }
 
     private static func segmentRuns(text: NSString, blocks: [MarkdownBlock]) -> [[Item]] {
@@ -170,15 +226,16 @@ public enum MarkdownOrderedListRenumber {
     }
 
     private static func mappedCaret(_ caret: Int, across replacements: [Replacement]) -> Int {
-        var adjusted = caret
-        for replacement in replacements.sorted(by: { $0.range.location < $1.range.location }) {
-            let delta = (replacement.replacement as NSString).length - replacement.range.length
-            if NSMaxRange(replacement.range) <= caret {
-                adjusted += delta
-            } else if replacement.range.location < caret {
-                adjusted = max(replacement.range.location, adjusted + delta)
+        var shift = 0
+        for replacement in replacements {
+            let range = replacement.range
+            guard caret >= range.location else { break }
+            let newLength = replacement.replacement.utf16.count
+            if caret < NSMaxRange(range) {
+                return range.location + shift + min(caret - range.location, newLength)
             }
+            shift += newLength - range.length
         }
-        return adjusted
+        return caret + shift
     }
 }
