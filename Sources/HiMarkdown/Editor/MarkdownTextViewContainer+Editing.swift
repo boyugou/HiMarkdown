@@ -131,7 +131,8 @@ extension MarkdownTextViewContainer {
     }
 
     func applyHardLineBreakEdit() -> Bool {
-        guard let selectedRange = singleSelectedRange(),
+        guard !isApplyingStructuredEdit, !textView.hasMarkedText(),
+              let selectedRange = singleSelectedRange(),
               let edit = MarkdownBlockEditor.hardLineBreakEdit(
                 text: textView.string,
                 selectedRange: selectedRange

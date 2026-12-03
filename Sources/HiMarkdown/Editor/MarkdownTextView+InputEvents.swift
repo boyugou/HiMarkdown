@@ -24,6 +24,18 @@ extension MarkdownTextView {
         }
     }
 
+    override func keyDown(with event: NSEvent) {
+        // AppKit can map Shift-Return to insertNewline: when the menu
+        // equivalent does not claim it. Handle the modifier before that
+        // mapping so this path and the Writing menu perform the same edit.
+        let modifiers = event.modifierFlags.intersection([.command, .shift, .option, .control])
+        if modifiers == .shift, event.charactersIgnoringModifiers == "\r",
+           markdownContainer?.applyHardLineBreakEdit() == true {
+            return
+        }
+        super.keyDown(with: event)
+    }
+
     override func insertText(_ insertString: Any, replacementRange: NSRange) {
         // While an input method is composing (marked text present), the system
         // can route a commit through insertText before the marked text is

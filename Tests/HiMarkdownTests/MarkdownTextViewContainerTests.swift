@@ -1289,6 +1289,37 @@ final class MarkdownTextViewContainerTests: XCTestCase {
     }
 
     @MainActor
+    func testShiftReturnUsesTheMarkdownHardBreakFromTheKeyboard() throws {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        let view = container.textView
+        var source = ""
+        let coordinator = MarkdownEditorCoordinator(text: Binding(get: { source }, set: { source = $0 }))
+        view.delegate = coordinator
+        defer { withExtendedLifetime(coordinator) {} }
+        let cases = [
+            ("Alpha", "Alpha  \nBeta"),
+            ("- Alpha", "- Alpha  \n  Beta"),
+            ("> Alpha", "> Alpha  \n> Beta"),
+            ("```sh\nalpha\n```", "```sh\nalpha\nBeta\n```"),
+        ]
+        let event = try XCTUnwrap(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: .shift, timestamp: 0,
+            windowNumber: editor.window.windowNumber, context: nil, characters: "\r",
+            charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: 36
+        ))
+        for (initial, expected) in cases {
+            source = initial
+            container.updateText(initial)
+            let offset = initial.hasPrefix("```") ? initial.utf16.count - 4 : initial.utf16.count
+            view.setSelectedRange(NSRange(location: offset, length: 0))
+            view.keyDown(with: event)
+            view.insertText("Beta", replacementRange: view.selectedRange())
+            XCTAssertEqual(source, expected)
+        }
+    }
+
+    @MainActor
     func testHardLineBreakCommandInsertsMarkdownHardBreak() {
         let container = MarkdownTextViewContainer()
         container.updateText("First line")
