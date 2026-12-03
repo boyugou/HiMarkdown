@@ -1,5 +1,20 @@
 import AppKit
 
+extension MarkdownTextView {
+    /// Match the grid's header, alternating row tint, or plain canvas. Source
+    /// row indices include the separator and the synthetic header of a
+    /// headerless table, so data rows always start at 2.
+    func tableCellFieldBackground(for context: TableCellEditContext) -> NSColor {
+        guard let palette = markdownContainer?.renderSettings.palette else { return backgroundColor }
+        if context.isHeader { return palette.color(.codeBackground) }
+        let base = palette.color(.background)
+        if context.sourceRow >= 2, (context.sourceRow - 2) % 2 == 1 {
+            return base.blended(withFraction: 0.45, of: palette.color(.codeBackground)) ?? base
+        }
+        return base
+    }
+}
+
 extension MarkdownTableCellField {
     func applyGridAppearance(host: MarkdownTextView, context: TableCellEditContext, cell padded: MarkdownTableCellFieldCell) {
         let scale = max(0.1, context.cellScale)

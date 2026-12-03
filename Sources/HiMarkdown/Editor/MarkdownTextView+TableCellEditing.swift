@@ -91,20 +91,6 @@ extension MarkdownTextView {
         )
     }
 
-    /// The opaque fill for the in-place cell editor, matching the grid cell it
-    /// covers: the themed header shade, the zebra tint on alternating data rows,
-    /// or the plain canvas. Source row indices include the separator and the
-    /// synthetic header of a headerless table, so data rows always start at 2.
-    func tableCellFieldBackground(for context: TableCellEditContext) -> NSColor {
-        guard let palette = markdownContainer?.renderSettings.palette else { return backgroundColor }
-        if context.isHeader { return palette.color(.codeBackground) }
-        let base = palette.color(.background)
-        if context.sourceRow >= 2, (context.sourceRow - 2) % 2 == 1 {
-            return base.blended(withFraction: 0.45, of: palette.color(.codeBackground)) ?? base
-        }
-        return base
-    }
-
     private func tableCellPlacement(in grid: NSRect, layout: MarkdownTableGridLayout, row: Int, column: Int) -> (frame: NSRect, scale: CGFloat)? {
         guard grid.width > 0, let cell = layout.cellRect(row: row, column: column) else { return nil }
         let scale = grid.width / max(1, layout.totalWidth)
