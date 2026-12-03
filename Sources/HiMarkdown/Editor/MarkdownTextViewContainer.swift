@@ -35,9 +35,6 @@ final class MarkdownTextViewContainer: NSView {
     var sourceCodeMode: Bool = false {
         didSet {
             guard sourceCodeMode != oldValue else { return }
-            // The restyle replaces the grid with pipe rows; commit any open
-            // cell field (same document, coordinates valid at commit time).
-            textView.dismissTableCellEditor(commit: true)
             applyRenderingPreservingViewportAnchor()
         }
     }

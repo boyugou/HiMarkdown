@@ -7,6 +7,208 @@ import XCTest
 /// than the viewport) document: structural edits must not yank the viewport,
 /// and outline navigation should anchor its target near the top.
 final class MarkdownTextViewContainerScrollTests: XCTestCase {
+    @MainActor
+    private func readingPositionFixture() async throws -> (MarkdownTextViewFocusedEditor, String, Int) {
+        let body = String(repeating: "Text whose lines wrap differently at narrow widths. ", count: 6)
+        let source = (1...38).map { "## Section \($0)\n\n\(body)" }.joined(separator: "\n\n")
+        let host = await modeToggleEditor(source)
+        let location = (source as NSString).range(of: "Section 19").location
+        let lineY = try documentLineTop(at: location, in: host.container.textView)
+        let clip = host.container.scrollView.contentView
+        clip.scroll(to: NSPoint(x: 0, y: lineY + 2))
+        XCTAssertGreaterThan(clip.bounds.minY, clip.bounds.height, "the insertion point is offscreen")
+        XCTAssertEqual(clip.bounds.minY, lineY + 2, accuracy: 1)
+        return (host, source, location)
+    }
+
+    @MainActor
+    private func modeToggleEditor(_ source: String) async -> MarkdownTextViewFocusedEditor {
+        let host = makeMarkdownTextViewFocusedEditor()
+        host.window.setContentSize(NSSize(width: 760, height: 280))
+        host.container.scrollView.scrollerStyle = .overlay
+        host.container.layoutSubtreeIfNeeded()
+        host.container.updateText(source)
+        host.container.textView.setSelectedRange(NSRange(location: 0, length: 0))
+        await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+        host.container.applyMarkdownRendering(preservingSelection: true)
+        host.container.ensureFullDocumentLayout()
+        return host
+    }
+
+    @MainActor
+    private func documentLineTop(at location: Int, in view: MarkdownTextView) throws -> CGFloat {
+        let manager = try XCTUnwrap(view.layoutManager)
+        manager.ensureLayout(forCharacterRange: NSRange(location: location, length: 1))
+        let glyph = manager.glyphIndexForCharacter(at: location)
+        return manager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).minY + view.textContainerOrigin.y
+    }
+
+    @MainActor
+    func testTogglingSourceModeKeepsTheVisibleSectionWhenCaretIsOffscreen() async throws {
+        let (host, source, location) = try await readingPositionFixture()
+        let container = host.container
+        let view = container.textView
+        let clip = container.scrollView.contentView
+        for sourceMode in [true, false] {
+            container.sourceCodeMode = sourceMode
+            container.ensureFullDocumentLayout()
+            let lineY = try documentLineTop(at: location, in: view)
+            XCTAssertEqual(lineY - clip.bounds.minY, -2, accuracy: 2)
+            XCTAssertEqual(view.selectedRange(), NSRange(location: 0, length: 0))
+            XCTAssertEqual(view.string, source)
+        }
+    }
+
+    @MainActor
+    func testTogglingSourceModeDuringResizeKeepsTheVisibleSection() async throws {
+        let (host, _, location) = try await readingPositionFixture()
+        let container = host.container
+        let view = container.textView
+        let clip = container.scrollView.contentView
+        let originalWidth = container.currentTextColumnWidth()
+        host.window.setContentSize(NSSize(width: 410, height: 280))
+        container.layoutSubtreeIfNeeded()
+        XCTAssertTrue(container.isDeferringWidthTracking)
+
+        container.sourceCodeMode = true
+        container.ensureFullDocumentLayout()
+
+        XCTAssertFalse(container.isDeferringWidthTracking)
+        XCTAssertLessThan(container.currentTextColumnWidth(), originalWidth)
+        XCTAssertEqual(try documentLineTop(at: location, in: view) - clip.bounds.minY, -2, accuracy: 2)
+    }
+
+    @MainActor
+    func testTogglingSourceModeKeepsAnUpstreamCaretOnTheSameVisualLine() async throws {
+        let (host, source, location) = try await readingPositionFixture()
+        let container = host.container
+        let view = container.textView
+        let clip = container.scrollView.contentView
+        let paragraph = (source as NSString).range(
+            of: "Text whose", options: [], range: NSRange(location: location, length: source.utf16.count - location)
+        )
+        let manager = try XCTUnwrap(view.layoutManager)
+        let firstGlyph = manager.glyphIndexForCharacter(at: paragraph.location)
+        var firstLine = NSRange()
+        _ = manager.lineFragmentRect(forGlyphAt: firstGlyph, effectiveRange: &firstLine)
+        let boundary = manager.characterIndexForGlyph(at: NSMaxRange(firstLine))
+        XCTAssertGreaterThan(boundary, paragraph.location)
+        let selection = NSRange(location: boundary, length: 0)
+        view.setSelectedRange(selection, affinity: .upstream, stillSelecting: false)
+        XCTAssertEqual(view.selectionAffinity, .upstream)
+        let original = try documentLineTop(at: boundary - 1, in: view) - clip.bounds.minY
+        XCTAssertGreaterThan(original, 0)
+        XCTAssertLessThan(original, clip.bounds.height)
+
+        container.sourceCodeMode = true
+        container.ensureFullDocumentLayout()
+
+        XCTAssertEqual(try documentLineTop(at: boundary - 1, in: view) - clip.bounds.minY, original, accuracy: 2)
+        XCTAssertEqual(view.selectedRange(), selection)
+        XCTAssertEqual(view.string, source)
+    }
+
+    @MainActor
+    func testSwitchingFromInsideTheContentsListShowsItsSourceMarker() async throws {
+        let headings = (1...34).map { "## Heading \($0)\n\nA paragraph." }.joined(separator: "\n\n")
+        let source = "# Contents\n\n[toc]\n\n" + headings
+        let host = await modeToggleEditor(source)
+        let container = host.container
+        let view = container.textView
+        let clip = container.scrollView.contentView
+        let entries = view.tableOfContentsRowDrawItems()
+        let entry = try XCTUnwrap(entries.dropFirst(17).first)
+        clip.scroll(to: NSPoint(x: 0, y: entry.rect.minY + 2))
+        XCTAssertEqual(clip.bounds.minY, entry.rect.minY + 2, accuracy: 1)
+
+        container.sourceCodeMode = true
+        container.ensureFullDocumentLayout()
+
+        let marker = (source as NSString).range(of: "[toc]").location
+        XCTAssertEqual(try documentLineTop(at: marker, in: view) - clip.bounds.minY, 0, accuracy: 2)
+        XCTAssertEqual(view.selectedRange(), NSRange(location: 0, length: 0))
+        XCTAssertEqual(view.string, source)
+    }
+
+    @MainActor
+    func testTogglingSourceModeKeepsTheVisibleTableRow() async throws {
+        let intro = "# Introduction\n\n"
+        let rows = (1...34).map { "| Entry \($0) | Value \($0) |" }.joined(separator: "\n")
+        let cases = [
+            ("| Name | Value |\n", "", ""), ("", "", ""),
+            ("| Name | Value |\n", "> ", ""), ("", "> ", ""),
+            ("| Name | Value |\n", "> ", "> A pipe | in prose\n")
+        ]
+        for (header, prefix, lead) in cases {
+            let rawGrid = header + "| --- | --- |\n" + rows
+            let grid = rawGrid.components(separatedBy: "\n").map { prefix + $0 }.joined(separator: "\n")
+            let source = intro + lead + grid + "\n\nAfter the table."
+            let host = await modeToggleEditor(source)
+            let container = host.container
+            let view = container.textView
+            let clip = container.scrollView.contentView
+            let row = 17 - (header.isEmpty ? 1 : 0)
+            let carrier = (intro + lead + prefix).utf16.count
+            if !lead.isEmpty {
+                XCTAssertNil(container.sourceTextStorage.attribute(.hiMarkdownRenderedTable, at: intro.utf16.count, effectiveRange: nil))
+            }
+            func rowTop() throws -> CGFloat {
+                let glyph = try XCTUnwrap(container.sourceTextStorage.attribute(
+                    .hiMarkdownBlockImageGlyph, at: carrier, effectiveRange: nil
+                ) as? MarkdownBlockImageGlyph)
+                let layout = try XCTUnwrap(glyph.tableLayout)
+                let frame = try XCTUnwrap(view.blockImageGlyphDrawRect(forCarrierAt: carrier)?.rect)
+                let cell = try XCTUnwrap(layout.cellRect(row: row, column: 0))
+                if !prefix.isEmpty { XCTAssertNil(glyph.tableCells, "quoted table cells use source editing") }
+                return frame.minY + cell.minY * frame.width / layout.totalWidth
+            }
+            let top = try rowTop()
+            clip.scroll(to: NSPoint(x: 0, y: top + 2))
+            XCTAssertEqual(clip.bounds.minY, top + 2, accuracy: 1)
+            container.sourceCodeMode = true
+            container.ensureFullDocumentLayout()
+            let sourceLocation = (source as NSString).range(of: "Entry 17").location
+            XCTAssertEqual(try documentLineTop(at: sourceLocation, in: view) - clip.bounds.minY, -2, accuracy: 2)
+
+            container.sourceCodeMode = false
+            container.ensureFullDocumentLayout()
+            XCTAssertEqual(try rowTop() - clip.bounds.minY, -2, accuracy: 2)
+            XCTAssertEqual(view.selectedRange(), NSRange(location: 0, length: 0))
+            XCTAssertEqual(view.string, source)
+        }
+    }
+
+    @MainActor
+    func testSwitchingToSourceCommitsTheDraftAndKeepsTheVisibleRow() async throws {
+        let intro = "# Introduction\n\n"
+        let rows = (1...34).map { "| Entry \($0) | Value \($0) |" }.joined(separator: "\n")
+        let source = intro + "| Name | Value |\n| --- | --- |\n" + rows + "\n\nAfter the table."
+        let host = await modeToggleEditor(source)
+        let container = host.container
+        let view = container.textView
+        let carrier = intro.utf16.count
+        XCTAssertTrue(view.openTableCellEditor(carrierLocation: carrier, displayRow: 15, displayColumn: 0))
+        await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+        let field = try XCTUnwrap(view.activeTableCellField)
+        let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        input.selectAll(nil)
+        let replacement = "Revised entry with emoji 👩‍💻"
+        input.insertText(replacement, replacementRange: input.selectedRange())
+        let next = try XCTUnwrap(view.makeTableCellContext(carrierLocation: carrier, displayRow: 17, displayColumn: 0))
+        let clip = container.scrollView.contentView
+        clip.scroll(to: NSPoint(x: 0, y: next.cellFrame.minY + next.cellScale + 2))
+        XCTAssertEqual(view.string, source, "the draft is still local before switching modes")
+
+        container.sourceCodeMode = true
+        container.ensureFullDocumentLayout()
+
+        let expected = source.replacingOccurrences(of: "| Entry 15 |", with: "| \(replacement) |")
+        XCTAssertEqual(view.string, expected)
+        XCTAssertNil(view.activeTableCellField)
+        let sourceLocation = (expected as NSString).range(of: "Entry 17").location
+        XCTAssertEqual(try documentLineTop(at: sourceLocation, in: view) - clip.bounds.minY, -2, accuracy: 2)
+    }
+
     /// Builds a container in a real window with a tall document so the scroll
     /// view actually scrolls, lays it out, and returns it ready for assertions.
     @MainActor

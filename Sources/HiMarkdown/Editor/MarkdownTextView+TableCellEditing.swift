@@ -106,7 +106,7 @@ extension MarkdownTextView {
     /// baseline. Relayout never needs to parse or decode the source cells.
     func relaidOutTableCell(_ context: TableCellEditContext) -> TableCellEditContext? {
         guard let grid = blockImageGlyphDrawRect(forCarrierAt: context.carrierLocation),
-              let layout = tableGridGlyph(at: context.carrierLocation)?.tableLayout,
+              let glyph = tableGridGlyph(at: context.carrierLocation), glyph.tableCells != nil, let layout = glyph.tableLayout,
               let placement = tableCellPlacement(in: grid.rect, layout: layout, row: context.displayRow, column: context.column) else { return nil }
         var updated = context
         updated.cellFrame = placement.frame

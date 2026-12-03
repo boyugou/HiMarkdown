@@ -15,8 +15,9 @@ extension MarkdownTextView {
         let band = CGRect(origin: point, size: CGSize(width: 1, height: 1))
         var hit: (Int, CGRect, MarkdownTableGridLayout)?
         enumerateOverlay(.hiMarkdownBlockImageGlyph, in: band) { value, carrier in
-            // Quoted tables use source editing and carry no editable grid layout.
-            guard hit == nil, let glyph = value as? MarkdownBlockImageGlyph, let layout = glyph.tableLayout,
+            // Quoted tables offer source editing without a cell field.
+            guard hit == nil, let glyph = value as? MarkdownBlockImageGlyph, glyph.tableCells != nil,
+                  let layout = glyph.tableLayout,
                   let rect = blockImageGlyphDrawRect(glyph: glyph, carrierRange: carrier), rect.contains(point) else { return }
             hit = (carrier.location, rect, layout)
         }
@@ -51,7 +52,7 @@ extension MarkdownTextView {
     func tableGlyphFrame(forCarrierAt carrierLocation: Int) -> CGRect? {
         guard carrierLocation >= 0, carrierLocation < textStorage.length,
               let glyph = textStorage.attribute(.hiMarkdownBlockImageGlyph, at: carrierLocation, effectiveRange: nil) as? MarkdownBlockImageGlyph,
-              glyph.tableLayout != nil else {
+              glyph.tableCells != nil, glyph.tableLayout != nil else {
             return nil
         }
         return blockImageGlyphDrawRect(glyph: glyph, carrierRange: NSRange(location: carrierLocation, length: 0))

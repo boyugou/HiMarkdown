@@ -100,8 +100,28 @@ public extension MarkdownAttributeRenderer {
         visibilityPolicy: MarkupVisibilityPolicy, restrictedTo: NSRange?
     ) {
         guard end - start >= 2 else { return }
-        let tableRange = NSRange(location: blocks[start].sourceRange.location,
-                                 length: NSMaxRange(blocks[end - 1].sourceRange) - blocks[start].sourceRange.location)
+        let sourceEnd = NSMaxRange(blocks[end - 1].sourceRange)
+        let candidate = NSRange(location: blocks[start].sourceRange.location, length: sourceEnd - blocks[start].sourceRange.location)
+        if let restrictedTo, !MarkdownRenderRange.intersects(candidate, restrictedTo) { return }
+
+        var rows: [String] = []
+        var rowStarts: [Int] = []
+        var offset = 0
+        for index in start..<end {
+            guard let inner = quotedTableInnerRange(blocks[index], ns) else { return }
+            let row = ns.substring(with: inner)
+            rows.append(row)
+            rowStarts.append(offset)
+            offset += row.utf16.count + 1
+        }
+        // A quote line with a pipe can precede the real table. Let the shared
+        // parser find the header or separator, then use that source block.
+        guard let lastRow = rowStarts.last,
+              let table = MarkdownTableModel.parseTableBlock(text: rows.joined(separator: "\n"),
+                                                             cursorLocation: lastRow, allowHeaderless: true),
+              let firstRow = rowStarts.firstIndex(of: table.blockRange.location) else { return }
+        let firstBlock = blocks[start + firstRow]
+        let tableRange = NSRange(location: firstBlock.sourceRange.location, length: sourceEnd - firstBlock.sourceRange.location)
         // A caret or partial selection enters the quoted source. A selection
         // covering the entire table acts on the rendered grid as one block.
         let editsSource = visibilityPolicy.activeRanges.contains { selection in
@@ -113,28 +133,18 @@ public extension MarkdownAttributeRenderer {
         }
         guard !editsSource else { return }
         if let restrictedTo, !MarkdownRenderRange.intersects(tableRange, restrictedTo) { return }
-        var stripped = ""
-        var separatorLine: String?
-        for idx in start..<end {
-            guard let inner = quotedTableInnerRange(blocks[idx], ns) else { return }
-            let line = ns.substring(with: inner)
-            stripped += (idx > start ? "\n" : "") + line
-            if separatorLine == nil, MarkdownTableLineClassifier.isSeparatorShaped(line) { separatorLine = line }
-        }
-        guard let separator = separatorLine,
-              let table = MarkdownTableModel.parseTableBlock(text: stripped, cursorLocation: 0, allowHeaderless: true) else { return }
-        let alignments = parser.parseColumnAlignments(separator)
-        let depth = MarkdownBlockquote.markerRun(atLineStart: blocks[start].sourceRange.location, in: ns).depth
+        let alignments = parser.parseColumnAlignments(rows[firstRow + (table.isHeaderless ? 0 : 1)])
+        let depth = MarkdownBlockquote.markerRun(atLineStart: firstBlock.sourceRange.location, in: ns).depth
         let quoteIndent = MarkdownAttributeRenderer.quoteIndentStep * CGFloat(max(1, depth))
         let target = max(200, width - quoteIndent - 16)
-        guard let image = tableGridImage(cells: table.cells, alignments: alignments, contentWidth: target,
-                                         isHeaderless: table.isHeaderless) else { return }
-        guard let carrier = quotedTableInnerRange(blocks[start], ns), carrier.length > 0 else { return }
+        guard let raster = tableGridRaster(cells: table.cells, alignments: alignments, contentWidth: target,
+                                           isHeaderless: table.isHeaderless) else { return }
+        guard let carrier = quotedTableInnerRange(firstBlock, ns), carrier.length > 0 else { return }
         let full = attributed.length
         let carrierStart = carrier.location
         guard carrierStart < full else { return }
 
-        let drawSize = blockImageDrawSize(image: image, maxWidth: target)
+        let drawSize = blockImageDrawSize(image: raster.image, maxWidth: target)
         let anchor = NSMutableParagraphStyle()
         anchor.lineBreakMode = .byClipping
         anchor.maximumLineHeight = drawSize.height
@@ -147,14 +157,17 @@ public extension MarkdownAttributeRenderer {
             // Frozen like a top-level table grid: the caret steps over the whole
             // quoted table in one arrow press instead of trapping among its
             // concealed `>`-prefixed rows.
-            .hiMarkdownBlockImageGlyph: MarkdownBlockImageGlyph(image: image, drawSize: drawSize, alignment: .leading, caretSkipsBlock: true),
+            .hiMarkdownBlockImageGlyph: MarkdownBlockImageGlyph(
+                image: raster.image, drawSize: drawSize, caretSkipsBlock: true,
+                tableLayout: raster.layout, tableCells: nil, isHeaderlessTable: table.isHeaderless
+            ),
             .foregroundColor: PlatformColor.clear,
             .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize)),
             .paragraphStyle: anchor
         ], range: NSRange(location: carrierStart, length: 1))
         // The paragraph starts at the quote marker, before the carrier.
         // Set the full header line's style so its fragment reserves the grid.
-        let headerLine = NSIntersectionRange(blocks[start].sourceRange, NSRange(location: 0, length: full))
+        let headerLine = NSIntersectionRange(firstBlock.sourceRange, NSRange(location: 0, length: full))
         if headerLine.length > 0 {
             attributed.addAttribute(.paragraphStyle, value: anchor, range: headerLine)
         }

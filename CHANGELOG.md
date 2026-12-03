@@ -6,8 +6,12 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.17] - 2026-12-03
+
+- On Mac, switching Source Code Mode keeps the visible reading position when the caret is offscreen. Table rows keep their position across both views, including quoted tables and an open cell with a pending draft.
 - On Mac, long drafts wrap inside a table cell at its displayed width. The active line stays visible inside the cell while you type, and the table reflows when you save the draft.
 - Resizing the Mac editor keeps the insertion line of a rewrapped table draft visible inside its cell.
+- A quoted table renders when a preceding line of quoted prose contains a pipe.
 
 ## [0.1.16] - 2026-12-03
 

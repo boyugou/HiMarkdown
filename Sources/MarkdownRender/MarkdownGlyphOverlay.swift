@@ -84,8 +84,10 @@ public final class MarkdownBlockImageGlyph: NSObject {
     /// carrier line. False for blocks whose source the caret reveals for editing
     /// (math, mermaid), which the caret enters normally.
     public let caretSkipsBlock: Bool
-    /// Native point geometry of the drawn table, shared by touch and keyboard navigation.
+    /// Native geometry of a drawn grid, including grids inside block quotes.
     public let tableLayout: MarkdownTableGridLayout?
+    public let isHeaderlessTable: Bool
+    /// Editable cell data. Quoted grids provide geometry and use source editing.
     public let tableCells: TableCells?
 
     public convenience init(
@@ -110,7 +112,8 @@ public final class MarkdownBlockImageGlyph: NSObject {
         equationNumberColor: PlatformColor? = nil,
         caretSkipsBlock: Bool,
         tableLayout: MarkdownTableGridLayout?,
-        tableCells: TableCells?
+        tableCells: TableCells?,
+        isHeaderlessTable: Bool = false
     ) {
         self.image = image
         self.drawSize = drawSize
@@ -120,6 +123,7 @@ public final class MarkdownBlockImageGlyph: NSObject {
         self.caretSkipsBlock = caretSkipsBlock
         self.tableLayout = tableLayout
         self.tableCells = tableCells
+        self.isHeaderlessTable = tableCells?.isHeaderless ?? isHeaderlessTable
     }
 }
 
