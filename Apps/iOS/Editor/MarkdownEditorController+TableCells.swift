@@ -27,16 +27,14 @@ extension MarkdownEditorController {
 
     func tableCellContext(carrierLocation: Int, displayRow: Int, displayColumn: Int) -> TableCellContext? {
         let storage = textView.textStorage
-        guard let frame = textView.tableGlyphFrame(forCarrierAt: carrierLocation), frame.width > 0,
+        guard hasCurrentRenderedSource,
+              let frame = textView.tableGlyphFrame(forCarrierAt: carrierLocation), frame.width > 0,
               let glyph = storage.attribute(.hiMarkdownBlockImageGlyph, at: carrierLocation, effectiveRange: nil) as? MarkdownBlockImageGlyph,
               let layout = glyph.tableLayout, let nativeCellRect = layout.cellRect(row: displayRow, column: displayColumn),
-              let table = MarkdownTableEditor.parseTableBlock(text: storage.string, cursorLocation: carrierLocation, allowHeaderless: true),
-              table.blockRange.location == carrierLocation else { return nil }
+              let table = glyph.tableCells else { return nil }
         let scale = frame.width / max(1, layout.totalWidth)
         let sourceRow = MarkdownTableEditor.sourceRowIndex(forDisplayRow: displayRow, isHeaderless: table.isHeaderless)
-        guard sourceRow < table.cells.count else { return nil }
-        let sourceCells = table.cells[sourceRow]
-        let sourceText = displayColumn < sourceCells.count ? sourceCells[displayColumn] : ""
+        guard let sourceText = table.sourceText(row: sourceRow, column: displayColumn) else { return nil }
         let viewRect = CGRect(
             x: frame.minX + nativeCellRect.minX * scale,
             y: frame.minY + nativeCellRect.minY * scale,
@@ -54,16 +52,17 @@ extension MarkdownEditorController {
             columnCount: layout.columnCount,
             horizontalPadding: layout.cellPadX * scale,
             scale: scale,
-            textAlignment: cellTextAlignment(in: table, column: displayColumn),
+            textAlignment: cellTextAlignment(table.alignment(at: displayColumn)),
             isHeaderless: table.isHeaderless
         )
     }
 
-    private func cellTextAlignment(in table: MarkdownTableEditor.TableBlock, column: Int) -> NSTextAlignment {
-        guard table.cells.count > 1, column < table.cells[1].count else { return .left }
-        let marker = table.cells[1][column].trimmingCharacters(in: .whitespaces)
-        guard marker.hasSuffix(":") else { return .left }
-        return marker.hasPrefix(":") ? .center : .right
+    private func cellTextAlignment(_ alignment: MarkdownColumnAlignment) -> NSTextAlignment {
+        switch alignment {
+        case .center: .center
+        case .right: .right
+        case .left, .none: .left
+        }
     }
 
     /// Opens the in-place editor for the tapped cell. Returns false when the
@@ -72,7 +71,12 @@ extension MarkdownEditorController {
     func beginTableCellEdit(at point: CGPoint) -> Bool {
         // Capture the cell under the finger while the user can still see it.
         // A commit can reflow both axes and shift later tables in the source.
-        guard let hit = textView.tableCellHit(at: point) else { return false }
+        guard var hit = textView.tableCellHit(at: point) else { return false }
+        if !hasCurrentRenderedSource {
+            applyRendering(preservingSelection: true)
+            guard hasCurrentRenderedSource, let refreshed = textView.tableCellHit(at: point) else { return false }
+            hit = refreshed
+        }
         let oldLength = textView.textStorage.length
         let oldCarrier = activeCellField?.context?.carrierLocation
         func openTarget() {

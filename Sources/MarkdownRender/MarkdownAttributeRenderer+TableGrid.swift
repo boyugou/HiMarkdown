@@ -14,7 +14,15 @@ public extension MarkdownAttributeRenderer {
     /// `canRenderTableGrid`). A table grid depends only on the table's own rows,
     /// so it never goes stale relative to the rest of the document.
     struct TableGridPlan {
-        var attachmentByHeaderLocation: [Int: (fullRange: NSRange, image: PlatformImage, layout: MarkdownTableGridLayout, displayWidth: CGFloat)] = [:]
+        struct Attachment {
+            let fullRange: NSRange
+            let image: PlatformImage
+            let layout: MarkdownTableGridLayout
+            let displayWidth: CGFloat
+            let cells: MarkdownBlockImageGlyph.TableCells
+        }
+
+        var attachmentByHeaderLocation: [Int: Attachment] = [:]
         var coveredRowLocations: Set<Int> = []
         var renderedRanges: [NSRange] = []
     }
@@ -106,7 +114,10 @@ public extension MarkdownAttributeRenderer {
             // the actual text column. A zero width requests the intrinsic size.
             let availableWidth = width > 0 ? width - 8 : raster.image.size.width
             let displayWidth = min(availableWidth, raster.image.size.width)
-            plan.attachmentByHeaderLocation[carrier.sourceRange.location] = (table.blockRange, raster.image, raster.layout, displayWidth)
+            plan.attachmentByHeaderLocation[carrier.sourceRange.location] = TableGridPlan.Attachment(
+                fullRange: table.blockRange, image: raster.image, layout: raster.layout, displayWidth: displayWidth,
+                cells: MarkdownBlockImageGlyph.TableCells(rows: table.cells, alignments: alignments, isHeaderless: table.isHeaderless)
+            )
         }
 
         plan.renderedRanges.append(table.blockRange)

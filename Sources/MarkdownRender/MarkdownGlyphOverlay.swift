@@ -56,6 +56,24 @@ public enum MarkdownBlockImageAlignment {
 }
 
 public final class MarkdownBlockImageGlyph: NSObject {
+    /// Parsed cell values from the same table that produced the raster. The
+    /// carrier's storage range supplies its current position in the document.
+    public struct TableCells {
+        let rows: [[String]]
+        let alignments: [MarkdownColumnAlignment]
+        public let isHeaderless: Bool
+
+        public func sourceText(row: Int, column: Int) -> String? {
+            guard rows.indices.contains(row), column >= 0 else { return nil }
+            let cells = rows[row]
+            return cells.indices.contains(column) ? cells[column] : ""
+        }
+
+        public func alignment(at column: Int) -> MarkdownColumnAlignment {
+            alignments.indices.contains(column) ? alignments[column] : .none
+        }
+    }
+
     public let image: PlatformImage
     public let drawSize: CGSize
     public let alignment: MarkdownBlockImageAlignment
@@ -68,7 +86,9 @@ public final class MarkdownBlockImageGlyph: NSObject {
     public let caretSkipsBlock: Bool
     /// Native point geometry of the drawn table, shared by touch and keyboard navigation.
     public let tableLayout: MarkdownTableGridLayout?
-    public init(
+    public let tableCells: TableCells?
+
+    public convenience init(
         image: PlatformImage,
         drawSize: CGSize,
         alignment: MarkdownBlockImageAlignment = .leading,
@@ -77,6 +97,21 @@ public final class MarkdownBlockImageGlyph: NSObject {
         caretSkipsBlock: Bool = false,
         tableLayout: MarkdownTableGridLayout? = nil
     ) {
+        self.init(image: image, drawSize: drawSize, alignment: alignment, equationNumber: equationNumber,
+                  equationNumberColor: equationNumberColor, caretSkipsBlock: caretSkipsBlock,
+                  tableLayout: tableLayout, tableCells: nil)
+    }
+
+    init(
+        image: PlatformImage,
+        drawSize: CGSize,
+        alignment: MarkdownBlockImageAlignment = .leading,
+        equationNumber: Int? = nil,
+        equationNumberColor: PlatformColor? = nil,
+        caretSkipsBlock: Bool,
+        tableLayout: MarkdownTableGridLayout?,
+        tableCells: TableCells?
+    ) {
         self.image = image
         self.drawSize = drawSize
         self.alignment = alignment
@@ -84,6 +119,7 @@ public final class MarkdownBlockImageGlyph: NSObject {
         self.equationNumberColor = equationNumberColor
         self.caretSkipsBlock = caretSkipsBlock
         self.tableLayout = tableLayout
+        self.tableCells = tableCells
     }
 }
 

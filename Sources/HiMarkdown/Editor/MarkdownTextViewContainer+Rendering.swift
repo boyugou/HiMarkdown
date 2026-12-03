@@ -199,10 +199,9 @@ extension MarkdownTextViewContainer {
             return true
         }
 
-        guard lastRenderedTextVersion == textVersion else {
-            return !snapshot.text.isLiterallyEqual(to: previous.text)
-        }
-        return false
+        // Editing can drop native attributes even if a second edit restores
+        // the same source bytes before the next paint.
+        return lastRenderedTextVersion != textVersion
     }
 
     private struct RenderOutput {

@@ -30,6 +30,9 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     var parseCache: MarkdownEditorParseCache { textView.parseCache }
     /// Inputs that decide whether the last applied presentation can be reused.
     private var lastRender: (revision: UInt64, width: CGFloat, dark: Bool, imageBaseURL: URL?, revealsSelection: Bool)?
+    var hasCurrentRenderedSource: Bool {
+        lastRender?.revision == parseCache.characterRevision && !textView.textStorage.editedMask.contains(.editedCharacters)
+    }
     /// The keyboard accessory bar, retained so its block-format buttons can be
     /// highlighted for the line the caret sits in.
     private weak var accessoryToolbar: MarkdownEditorAccessoryView?

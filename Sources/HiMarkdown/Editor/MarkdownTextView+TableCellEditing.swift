@@ -8,7 +8,7 @@ extension MarkdownTextView {
     /// Returns true when the click landed on a grid cell (and was handled).
     ///
     func handleTableCellClick(at point: NSPoint, clickCount: Int = 1) -> Bool {
-        guard let context = tableCellEditContext(at: point) else { return false }
+        guard let context = tableCellEditContext(at: point, refreshingStaleGrid: true) else { return false }
         if let field = activeTableCellField, let current = field.editContext,
            current.carrierLocation == context.carrierLocation,
            current.displayRow == context.displayRow, current.column == context.column {
@@ -20,11 +20,25 @@ extension MarkdownTextView {
     }
 
     /// Uses the geometry carried by the drawn grid to resolve the clicked cell.
-    func tableCellEditContext(at point: NSPoint) -> TableCellEditContext? {
+    func tableCellEditContext(at point: NSPoint, refreshingStaleGrid: Bool = false) -> TableCellEditContext? {
+        guard textStorage?.editedMask.contains(.editedCharacters) != true else { return nil }
         let hitRect = NSRect(x: textContainerOrigin.x, y: point.y, width: max(1, textContainer?.size.width ?? bounds.width), height: 1)
         for entry in blockImageGlyphDrawRects(in: hitRect) where entry.rect.contains(point) {
             guard let resolved = tableGrid(forCarrierAt: entry.carrierRange.location, gridRect: entry.rect) else {
                 return nil
+            }
+            if !hasCurrentTableGridSource {
+                // Only a click on an old grid can force a render. Re-hit the
+                // new frame before opening an editor for its source.
+                guard refreshingStaleGrid else { return nil }
+                markdownContainer?.applyMarkdownRendering(preservingSelection: true)
+                guard hasCurrentTableGridSource else { return nil }
+                // Replacing render attributes invalidates TextKit's layout.
+                // Lay out this carrier before asking which glyphs occupy y.
+                if let textStorage, NSMaxRange(entry.carrierRange) <= textStorage.length {
+                    layoutManager?.ensureLayout(forCharacterRange: entry.carrierRange)
+                }
+                return tableCellEditContext(at: point)
             }
             let scale = entry.rect.width / max(1, resolved.layout.totalWidth)
             // Clamp the click into the grid interior so a click on the table
@@ -47,7 +61,8 @@ extension MarkdownTextView {
     /// carrier glyph is at `carrierLocation`. Shared by click hit-testing and
     /// Tab/Shift-Tab navigation so both place the field from the same geometry.
     func makeTableCellContext(carrierLocation: Int, displayRow: Int, displayColumn: Int) -> TableCellEditContext? {
-        guard let entry = blockImageGlyphDrawRect(forCarrierAt: carrierLocation),
+        guard hasCurrentTableGridSource,
+              let entry = blockImageGlyphDrawRect(forCarrierAt: carrierLocation),
               let resolved = tableGrid(forCarrierAt: carrierLocation, gridRect: entry.rect) else { return nil }
         return tableCellContext(entry: entry, resolved: resolved, displayRow: displayRow, displayColumn: displayColumn)
     }
@@ -58,14 +73,9 @@ extension MarkdownTextView {
         guard let placement = tableCellPlacement(in: entry.rect, layout: resolved.layout, row: displayRow, column: displayColumn) else { return nil }
         let table = resolved.table
         let sourceRow = MarkdownTableEditor.sourceRowIndex(forDisplayRow: displayRow, isHeaderless: table.isHeaderless)
-        guard sourceRow < table.cells.count, displayColumn < resolved.layout.columnCount else { return nil }
-
-        let rawText = displayColumn < table.cells[sourceRow].count
-            ? MarkdownTableModel.editingText(
-                forSourceCell: table.cells[sourceRow][displayColumn].trimmingCharacters(in: .whitespaces),
-                syntaxOptions: markdownContainer?.syntaxOptions ?? .default
-              )
-            : ""
+        guard let sourceText = table.sourceText(row: sourceRow, column: displayColumn) else { return nil }
+        let rawText = MarkdownTableModel.editingText(forSourceCell: sourceText,
+                                                     syntaxOptions: markdownContainer?.syntaxOptions ?? .default)
         return TableCellEditContext(
             carrierLocation: entry.carrierRange.location,
             sourceRow: sourceRow,
@@ -77,7 +87,7 @@ extension MarkdownTextView {
             initialText: rawText,
             cellScale: placement.scale,
             isHeader: !table.isHeaderless && displayRow == 0,
-            alignment: resolved.alignments.indices.contains(displayColumn) ? resolved.alignments[displayColumn] : .none
+            alignment: table.alignment(at: displayColumn)
         )
     }
 
@@ -110,7 +120,7 @@ extension MarkdownTextView {
     /// baseline. Relayout never needs to parse or decode the source cells.
     func relaidOutTableCell(_ context: TableCellEditContext) -> TableCellEditContext? {
         guard let grid = blockImageGlyphDrawRect(forCarrierAt: context.carrierLocation),
-              let layout = tableGridLayout(at: context.carrierLocation),
+              let layout = tableGridGlyph(at: context.carrierLocation)?.tableLayout,
               let placement = tableCellPlacement(in: grid.rect, layout: layout, row: context.displayRow, column: context.column) else { return nil }
         var updated = context
         updated.cellFrame = placement.frame
@@ -118,26 +128,26 @@ extension MarkdownTextView {
         return updated
     }
 
-    private func tableGridLayout(at carrierLocation: Int) -> MarkdownTableGridLayout? {
+    var hasCurrentTableGridSource: Bool {
+        guard textStorage?.editedMask.contains(.editedCharacters) != true else { return false }
+        guard let container = markdownContainer else { return true }
+        return container.lastRenderedTextVersion == container.textVersion
+    }
+
+    private func tableGridGlyph(at carrierLocation: Int) -> MarkdownBlockImageGlyph? {
         guard let textStorage, carrierLocation >= 0, carrierLocation < textStorage.length else { return nil }
-        let glyph = textStorage.attribute(.hiMarkdownBlockImageGlyph, at: carrierLocation, effectiveRange: nil) as? MarkdownBlockImageGlyph
-        return glyph?.tableLayout
+        return textStorage.attribute(.hiMarkdownBlockImageGlyph, at: carrierLocation, effectiveRange: nil) as? MarkdownBlockImageGlyph
     }
 
     struct ResolvedTableGrid {
-        let table: MarkdownTableEditor.TableBlock
+        let table: MarkdownBlockImageGlyph.TableCells
         let layout: MarkdownTableGridLayout
-        let alignments: [MarkdownColumnAlignment]
     }
 
     func tableGrid(forCarrierAt carrierLocation: Int, gridRect: NSRect) -> ResolvedTableGrid? {
-        guard gridRect.width > 0, let layout = tableGridLayout(at: carrierLocation),
-              let table = MarkdownTableEditor.parseTableBlock(text: string, cursorLocation: carrierLocation, allowHeaderless: true),
-              table.blockRange.location == carrierLocation else { return nil }
-        let alignments = table.cells.count > 1
-            ? MarkdownParser().parseColumnAlignments("|" + table.cells[1].joined(separator: "|") + "|")
-            : []
-        return ResolvedTableGrid(table: table, layout: layout, alignments: alignments)
+        guard gridRect.width > 0, let glyph = tableGridGlyph(at: carrierLocation),
+              let layout = glyph.tableLayout, let table = glyph.tableCells else { return nil }
+        return ResolvedTableGrid(table: table, layout: layout)
     }
 
     /// Opens the in-place editor on a specific display cell, building its context

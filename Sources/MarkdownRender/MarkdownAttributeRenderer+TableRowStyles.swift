@@ -18,7 +18,8 @@ public extension MarkdownAttributeRenderer {
         plan: TableGridPlan
     ) {
         if let grid = plan.attachmentByHeaderLocation[block.sourceRange.location] {
-            applyTableGridAttachment(to: attributed, carrierRange: grid.fullRange, image: grid.image, layout: grid.layout, maxWidth: grid.displayWidth)
+            applyTableGridAttachment(to: attributed, carrierRange: grid.fullRange, image: grid.image,
+                                     layout: grid.layout, maxWidth: grid.displayWidth, cells: grid.cells)
         } else if plan.coveredRowLocations.contains(block.sourceRange.location) {
             applyTableRowConcealment(to: attributed, range: block.sourceRange)
         } else {
@@ -41,7 +42,8 @@ public extension MarkdownAttributeRenderer {
         plan: TableGridPlan
     ) {
         if let grid = plan.attachmentByHeaderLocation[block.sourceRange.location] {
-            applyTableGridAttachment(to: attributed, carrierRange: grid.fullRange, image: grid.image, layout: grid.layout, maxWidth: grid.displayWidth)
+            applyTableGridAttachment(to: attributed, carrierRange: grid.fullRange, image: grid.image,
+                                     layout: grid.layout, maxWidth: grid.displayWidth, cells: grid.cells)
         } else if plan.coveredRowLocations.contains(block.sourceRange.location) {
             applyTableRowConcealment(to: attributed, range: block.sourceRange)
         } else {
@@ -83,6 +85,18 @@ public extension MarkdownAttributeRenderer {
         layout: MarkdownTableGridLayout,
         maxWidth: CGFloat
     ) {
+        applyTableGridAttachment(to: attributed, carrierRange: carrierRange, image: image,
+                                 layout: layout, maxWidth: maxWidth, cells: nil)
+    }
+
+    private func applyTableGridAttachment(
+        to attributed: NSMutableAttributedString,
+        carrierRange: NSRange,
+        image: PlatformImage,
+        layout: MarkdownTableGridLayout,
+        maxWidth: CGFloat,
+        cells: MarkdownBlockImageGlyph.TableCells?
+    ) {
         guard carrierRange.length > 0, NSMaxRange(carrierRange) <= attributed.length else { return }
         let drawSize = blockImageDrawSize(image: image, maxWidth: maxWidth > 0 ? maxWidth : 680)
         // Reserve the grid in the paragraph, keeping the carrier's text
@@ -117,7 +131,9 @@ public extension MarkdownAttributeRenderer {
         attributed.addAttributes([
             // A headed table is frozen and edited by clicking, so the caret steps
             // over it rather than crawling its concealed pipe source.
-            .hiMarkdownBlockImageGlyph: MarkdownBlockImageGlyph(image: image, drawSize: drawSize, caretSkipsBlock: true, tableLayout: layout),
+            .hiMarkdownBlockImageGlyph: MarkdownBlockImageGlyph(
+                image: image, drawSize: drawSize, caretSkipsBlock: true, tableLayout: layout, tableCells: cells
+            ),
             .foregroundColor: PlatformColor.clear,
             .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize)),
             .paragraphStyle: anchorParagraph

@@ -44,6 +44,77 @@ final class MarkdownTableCellEditingTests: XCTestCase {
         XCTAssertFalse(makeContextBody.contains("blockImageGlyphDrawRects().first"))
     }
 
+    func testClickRefreshesGridAfterUnpaintedSourceEdit() async throws {
+        let host = makeMarkdownTextViewFocusedEditor()
+        let container = host.container
+        let view = container.textView
+        container.updateText(table)
+        container.layoutSubtreeIfNeeded()
+        let original = try XCTUnwrap(view.makeTableCellContext(carrierLocation: 0, displayRow: 1, displayColumn: 1))
+        let point = NSPoint(x: original.cellFrame.midX, y: original.cellFrame.midY)
+        XCTAssertEqual(view.tableCellEditContext(at: point)?.initialText, "10")
+        let score = (table as NSString).range(of: "10")
+
+        container.sourceTextStorage.replaceCharacters(in: score, with: "11")
+        XCTAssertNotEqual(container.lastRenderedTextVersion, container.textVersion)
+        XCTAssertNil(view.tableCellEditContext(at: point), "hover must not open or render stale table data")
+        XCTAssertNil(view.makeTableCellContext(carrierLocation: 0, displayRow: 1, displayColumn: 1))
+
+        let handled = view.handleTableCellClick(at: point)
+        let updated = view.makeTableCellContext(carrierLocation: 0, displayRow: 1, displayColumn: 1)
+        XCTAssertTrue(handled, "Clicked \(point), updated cell frame \(String(describing: updated?.cellFrame))")
+        XCTAssertEqual(container.lastRenderedTextVersion, container.textVersion)
+        await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+        XCTAssertEqual(view.activeTableCellField?.editContext?.initialText, "11")
+        XCTAssertEqual(view.activeTableCellField?.editContext?.alignment, .right)
+        XCTAssertEqual(view.string, (table as NSString).replacingCharacters(in: score, with: "11"))
+    }
+
+    func testGridBecomesCurrentWhenEditsRestoreOriginalSourceBeforeRendering() throws {
+        let host = makeMarkdownTextViewFocusedEditor()
+        let container = host.container
+        let storage = container.sourceTextStorage
+        container.updateText(table)
+        let score = (table as NSString).range(of: "10")
+
+        storage.beginEditing()
+        storage.replaceCharacters(in: score, with: "11")
+        XCTAssertFalse(container.textView.hasCurrentTableGridSource)
+        storage.endEditing()
+        storage.replaceCharacters(in: score, with: "10")
+        XCTAssertNotEqual(container.lastRenderedTextVersion, container.textVersion)
+
+        container.applyMarkdownRendering(preservingSelection: true)
+        XCTAssertEqual(container.lastRenderedTextVersion, container.textVersion)
+        let context = container.textView.makeTableCellContext(carrierLocation: 0, displayRow: 1, displayColumn: 1)
+        XCTAssertEqual(context?.initialText, "10")
+    }
+
+    func testRenderedCellFollowsCarrierShiftAfterEditingAboveTable() throws {
+        let host = makeMarkdownTextViewFocusedEditor()
+        let container = host.container
+        let view = container.textView
+        let prefix = "Intro.\n\n"
+        container.updateText(prefix + table)
+        let originalCarrier = prefix.utf16.count
+        let originalGlyph = try XCTUnwrap(container.sourceTextStorage.attribute(.hiMarkdownBlockImageGlyph, at: originalCarrier,
+                                                                                effectiveRange: nil) as? MarkdownBlockImageGlyph)
+        let inserted = "Another paragraph.\n\n"
+        container.sourceTextStorage.replaceCharacters(in: NSRange(location: 0, length: 0), with: inserted)
+        container.applyMarkdownRendering(preservingSelection: true)
+
+        let carrier = originalCarrier + inserted.utf16.count
+        let shiftedGlyph = try XCTUnwrap(container.sourceTextStorage.attribute(.hiMarkdownBlockImageGlyph, at: carrier,
+                                                                               effectiveRange: nil) as? MarkdownBlockImageGlyph)
+        XCTAssertEqual(originalGlyph.tableCells?.sourceText(row: 3, column: 0), "Beta")
+        XCTAssertEqual(shiftedGlyph.tableCells?.sourceText(row: 3, column: 0), "Beta")
+        let cell = try XCTUnwrap(view.makeTableCellContext(carrierLocation: carrier, displayRow: 2, displayColumn: 0))
+        let point = NSPoint(x: cell.cellFrame.midX, y: cell.cellFrame.midY)
+        XCTAssertEqual(view.tableCellEditContext(at: point)?.carrierLocation, carrier)
+        XCTAssertEqual(view.tableCellEditContext(at: point)?.initialText, "Beta")
+        XCTAssertEqual(cell.sourceRow, 3)
+    }
+
     func testTableToolbarUsesCarrierLookupInsteadOfAllGlyphRects() throws {
         let source = try readSourceFile("Sources/HiMarkdown/Editor/MarkdownTextView+TableToolbar.swift")
         let rectStart = try XCTUnwrap(source.range(of: "private func activeTableScreenRect"))
