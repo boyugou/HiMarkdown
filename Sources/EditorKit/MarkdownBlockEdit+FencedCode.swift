@@ -51,11 +51,9 @@ public extension MarkdownBlockEditor {
         )
     }
 
-    /// Rewrites the info string (language) of the fenced-code opening line that
-    /// contains `openingFenceLineLocation`, preserving the leading indent and the
-    /// fence run (``` or ~~~). The whole info string is replaced with `language`
-    /// (trimmed; the syntax highlighter only reads the first token anyway), so an
-    /// empty `language` clears it. Returns nil if that line is not a fence line.
+    /// Replaces the language token on a fenced-code opening line, preserving
+    /// the fence, spacing, and any options. Clearing a language leaves `text`
+    /// when options follow, so the first option cannot become the language.
     ///
     /// This is the source-edit core of the rendered-view language picker: a click
     /// on the code block's language label resolves the opening fence line and
@@ -66,26 +64,17 @@ public extension MarkdownBlockEditor {
         language: String
     ) -> MarkdownBlockEdit? {
         let source = text as NSString
-        guard openingFenceLineLocation >= 0, openingFenceLineLocation <= source.length else {
-            return nil
-        }
-        let lineRange = source.lineRange(for: NSRange(location: openingFenceLineLocation, length: 0))
-        let contentRange = lineContentRange(in: source, lineRange: lineRange)
-        let line = source.substring(with: contentRange)
-        guard let marker = MarkdownFenceMarkerParser.marker(in: line) else {
-            return nil
-        }
-
-        let indent = String(line.prefix { $0 == " " || $0 == "\t" })
+        guard let token = CodeFenceLanguageCompletion.languageToken(in: source, at: openingFenceLineLocation, allowingQuote: true) else { return nil }
+        let tokenEnd = NSMaxRange(token.range)
+        let options = source.substring(with: NSRange(location: tokenEnd, length: NSMaxRange(token.line) - tokenEnd))
         let trimmedLanguage = language.trimmingCharacters(in: .whitespacesAndNewlines)
-        let newLine = "\(indent)\(marker.text)\(trimmedLanguage)"
-        guard newLine != line else {
-            return nil
-        }
+        let replacement = trimmedLanguage.isEmpty && options.contains(where: { !$0.isWhitespace })
+            ? CodeFenceLanguageCompletion.explicitPlainTextLanguage : trimmedLanguage
+        guard replacement != source.substring(with: token.range) else { return nil }
         return MarkdownBlockEdit(
-            replacementRange: contentRange,
-            replacementString: newLine,
-            selectedRangeAfterEdit: NSRange(location: contentRange.location + (newLine as NSString).length, length: 0)
+            replacementRange: token.range,
+            replacementString: replacement,
+            selectedRangeAfterEdit: NSRange(location: token.range.location + replacement.utf16.count, length: 0)
         )
     }
 

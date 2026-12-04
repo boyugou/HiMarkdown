@@ -92,7 +92,10 @@ public extension MarkdownAttributeRenderer {
                 tintSource(.heading, block.contentRange, in: attributed)
                 applySourceTrait(.bold, block.contentRange, in: attributed)
                 tintMarkup(block.markupRange, in: attributed)
-            case .fencedCodeBlock, .indentedCodeBlock, .mathBlock:
+            case .fencedCodeBlock:
+                tintSource(.codeText, block.sourceRange, in: attributed)
+                attributed.addAttribute(.hiMarkdownSourceFenceOrigin, value: block.sourceRange.location, range: block.sourceRange)
+            case .indentedCodeBlock, .mathBlock:
                 tintSource(.codeText, block.sourceRange, in: attributed)
             case .fencedCodeDelimiter, .mathBlockDelimiter, .thematicBreak,
                  .frontMatter, .htmlComment, .htmlBlock, .referenceDefinition,

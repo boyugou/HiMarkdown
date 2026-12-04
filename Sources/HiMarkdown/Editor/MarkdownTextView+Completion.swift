@@ -6,8 +6,9 @@ extension MarkdownTextView {
     /// applies, so AppKit's default (spelling) completion takes over.
     private func activeMarkupCompletion() -> (range: NSRange, matches: [String])? {
         let caret = selectedRange().location
-        if let fence = CodeFenceLanguageCompletion.infoStringContext(in: string, caretLocation: caret) {
-            return (fence.range, CodeFenceLanguageCompletion.matches(forPrefix: fence.prefix))
+        if let fence = fenceLanguageCompletion(at: caret) {
+            let prefixRange = NSRange(location: fence.range.location, length: caret - fence.range.location)
+            return (prefixRange, CodeFenceLanguageCompletion.matches(forPrefix: fence.prefix))
         }
         // `:shortcode:` stays literal inside code or math (it never renders as an
         // emoji there), so offering an emoji completion in those regions would
@@ -18,6 +19,42 @@ extension MarkdownTextView {
             return (emoji.range, EmojiShortcodeCompletion.matches(forPrefix: emoji.prefix))
         }
         return nil
+    }
+
+    private func fenceLanguageCompletion(at caret: Int) -> (range: NSRange, prefix: String)? {
+        guard let context = CodeFenceLanguageCompletion.infoStringContext(in: string, caretLocation: caret),
+              let container = markdownContainer else { return nil }
+        let line = (string as NSString).lineRange(for: NSRange(location: caret, length: 0))
+        let origin = renderedFenceOrigin(at: line.location)
+        if let origin, origin != line.location { return nil }
+        if origin == nil, container.lastRenderedTextVersion == container.textVersion, !container.sourceCodeMode {
+            return nil
+        }
+        return context
+    }
+
+    private func renderedFenceOrigin(at location: Int) -> Int? {
+        guard let container = markdownContainer,
+              container.lastRenderedTextVersion == container.textVersion
+              || container.reparseTracker.firstUnparsedEditLocation.map({ $0 >= location }) == true else { return nil }
+        if container.sourceCodeMode {
+            guard let textStorage, location < textStorage.length else { return nil }
+            return textStorage.attribute(.hiMarkdownSourceFenceOrigin, at: location, effectiveRange: nil) as? Int
+        }
+        guard let blocks = container.lastRenderedReparseBlocks, let index = container.lastRenderedBlockIndex else { return nil }
+        let point = NSRange(location: location, length: 0)
+        for candidate in index.candidateIndices(touching: point) {
+            let block = blocks[candidate]
+            if case .fencedCodeBlock = block.kind, NSLocationInRange(location, block.sourceRange) {
+                return block.markupRange?.location
+            }
+        }
+        return nil
+    }
+
+    private func isFenceOpening(_ block: MarkdownBlock, at location: Int) -> Bool {
+        guard case .fencedCodeBlock = block.kind else { return false }
+        return block.markupRange?.location == location
     }
 
     /// Whether the caret sits in a code or math region — places where a
@@ -68,29 +105,75 @@ extension MarkdownTextView {
         movement: Int,
         isFinal: Bool
     ) {
-        let intoBody = Self.shouldEnterBodyAfterFenceCompletion(
-            movement: movement,
-            isFinal: isFinal,
-            caretInFenceInfoString: CodeFenceLanguageCompletion.infoStringContext(
-                in: string, caretLocation: selectedRange().location
-            ) != nil
-        )
+        let acceptsCompletion = isFinal && movement != NSTextMovement.cancel.rawValue
+        let fence = acceptsCompletion ? fenceBeingCompleted(in: charRange) : nil
+        let selectionBefore = selectedRanges
+        let textVersionBefore = markdownContainer?.textVersion
+        let undo = fence == nil ? nil : undoManager
+        if let undo {
+            breakUndoCoalescing()
+            undo.beginUndoGrouping()
+        }
+        defer {
+            if let undo {
+                if markdownContainer?.textVersion != textVersionBefore {
+                    markdownContainer?.registerStructuredSelectionUndo(from: selectionBefore, to: selectedRanges)
+                    undo.setActionName(L("Set Code Language"))
+                }
+                undo.endUndoGrouping()
+            }
+        }
+        if let fence, NSMaxRange(fence.token) > NSMaxRange(selectedRange()) {
+            // AppKit replaces from the partial range's start through the
+            // current insertion point. Include any untouched token suffix.
+            setSelectedRange(NSRange(location: NSMaxRange(fence.token), length: 0))
+        }
         super.insertCompletion(word, forPartialWordRange: charRange, movement: movement, isFinal: isFinal)
-        if intoBody {
+        guard let fence, movement == NSTextMovement.return.rawValue else { return }
+        let updated = string as NSString
+        var end = 0
+        var contentEnd = 0
+        updated.getLineStart(nil, end: &end, contentsEnd: &contentEnd, for: NSRange(location: fence.lineStart, length: 0))
+        if end == contentEnd {
+            setSelectedRange(NSRange(location: contentEnd, length: 0))
             insertNewline(nil)
+        } else if fence.closerFollowsOpeningLine {
+            let lineEnding = updated.substring(with: NSRange(location: contentEnd, length: end - contentEnd))
+            markdownContainer?.applyStructuredReplacements(
+                [(range: NSRange(location: end, length: 0), replacement: lineEnding)],
+                selectedRangeAfterEdit: NSRange(location: end, length: 0),
+                recordsSelectionUndo: false
+            )
+        } else {
+            let body = NSRange(location: end, length: 0)
+            setSelectedRange(body)
+            scrollRangeToVisible(body)
         }
     }
 
-    /// True when a completion accepted via Return lands on a fence info-string —
-    /// the case where the user wants the caret to drop into the code body rather
-    /// than sit at the end of the (now complete) language token. Pure so the
-    /// AppKit override stays a thin wrapper.
-    static func shouldEnterBodyAfterFenceCompletion(
-        movement: Int,
-        isFinal: Bool,
-        caretInFenceInfoString: Bool
-    ) -> Bool {
-        isFinal && caretInFenceInfoString && movement == NSTextMovement.return.rawValue
+    private func fenceBeingCompleted(in range: NSRange) -> (token: NSRange, lineStart: Int, closerFollowsOpeningLine: Bool)? {
+        let caret = selectedRange().location
+        guard let context = CodeFenceLanguageCompletion.infoStringContext(in: string, caretLocation: caret),
+              context.range.location == range.location,
+              let container = markdownContainer else { return nil }
+        let source = string as NSString
+        var start = 0
+        var end = 0
+        var contentEnd = 0
+        source.getLineStart(&start, end: &end, contentsEnd: &contentEnd, for: NSRange(location: caret, length: 0))
+        if let origin = renderedFenceOrigin(at: start) {
+            guard origin == start else { return nil }
+            // Edits in the opener can shift or alter the closing delimiter.
+            // Check the next line in the live source before inserting space.
+            var followingEnd = end
+            source.getLineStart(nil, end: nil, contentsEnd: &followingEnd, for: NSRange(location: end, length: 0))
+            let opening = source.substring(with: NSRange(location: start, length: contentEnd - start))
+            let following = source.substring(with: NSRange(location: end, length: max(0, followingEnd - end)))
+            let closes = MarkdownParser.fenceOpener(inLine: opening).map { MarkdownParser.isFenceCloser(following, forOpener: $0) } ?? false
+            return (context.range, start, closes)
+        }
+        guard let fence = container.currentParsedDocument(source: string).blocks.first(where: { isFenceOpening($0, at: start) }) else { return nil }
+        return (context.range, start, fence.trailingMarkupRange?.location == end)
     }
 
     /// Auto-shows the completion list while typing a fence language or a
@@ -101,7 +184,7 @@ extension MarkdownTextView {
     func autoCompleteMarkupTokenIfNeeded() {
         guard !hasMarkedText() else { return }
         let caret = selectedRange().location
-        let fencePrefix = CodeFenceLanguageCompletion.infoStringContext(in: string, caretLocation: caret)?.prefix
+        let fencePrefix = fenceLanguageCompletion(at: caret)?.prefix
         let emojiPrefix = (EditorPreferences.emojiAutocomplete() && !caretIsInLiteralContext(at: caret))
             ? EmojiShortcodeCompletion.context(in: string, caretLocation: caret)?.prefix
             : nil

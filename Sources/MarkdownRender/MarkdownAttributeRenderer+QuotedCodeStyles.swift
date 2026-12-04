@@ -157,8 +157,8 @@ public extension MarkdownAttributeRenderer {
         while i + ticks < end, ns.character(at: i + ticks) == 0x60 { ticks += 1 }
         guard ticks >= 3 else { return (false, "") }
         let langStart = i + ticks
-        let language = ns.substring(with: NSRange(location: langStart, length: end - langStart))
-            .trimmingCharacters(in: .whitespaces)
+        let info = ns.substring(with: NSRange(location: langStart, length: end - langStart))
+        let language = info.split(whereSeparator: \.isWhitespace).first.map(String.init) ?? ""
         return (true, language)
     }
 }

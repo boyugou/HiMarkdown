@@ -33,6 +33,18 @@ final class MarkdownFencedCodeLanguageEditTests: XCTestCase {
         XCTAssertEqual(applied(text, location: 2, language: "ts"), "  ~~~ts\n  code\n  ~~~")
     }
 
+    func testChangesOnlyTheLanguageInAnOpeningFenceWithMetadata() {
+        let source = "\u{FEFF}  ~~~~  python\t title=\"示例 📝\" #example  \r\ncode\r\n~~~~"
+        XCTAssertEqual(applied(source, location: 0, language: "swift"),
+                       source.replacingOccurrences(of: "python", with: "swift"))
+    }
+
+    func testClearingLanguageKeepsMetadataWithAnExplicitPlainTextLanguage() {
+        let source = "```swift json title=\"An example\"\nlet x = 1\n```"
+        XCTAssertEqual(applied(source, location: 0, language: ""),
+                       "```text json title=\"An example\"\nlet x = 1\n```")
+    }
+
     func testReturnsNilOnNonFenceLine() {
         let text = "Just a paragraph."
         XCTAssertNil(MarkdownBlockEditor.setFencedCodeLanguageEdit(text: text, openingFenceLineLocation: 0, language: "swift"))

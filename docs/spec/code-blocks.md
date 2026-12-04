@@ -78,6 +78,13 @@ A fence with no info string, or with an info string whose first token names no
 known language, renders as a plain unhighlighted code block. The info string is
 never reinterpreted as Markdown.
 
+On Mac, changing the language from the rendered block replaces only the first
+token. It preserves spacing and options such as `title="Example"`. Choosing
+Plain clears the token when there are no options and uses `text` when options
+follow. Accepting a language suggestion with Return takes the caret to the
+first line of code while preserving the existing code and options. For an empty
+block it leaves a blank line ready to type into.
+
 ### Highlighted languages
 
 **Status:** Supported

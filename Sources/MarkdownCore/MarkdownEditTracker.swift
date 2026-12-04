@@ -24,6 +24,9 @@ public final class MarkdownEditTracker {
     /// must see this composite edit, never the latest edit alone.
     private var composite: (range: NSRange, delta: Int)?
 
+    /// The unchanged prefix ends here in both the parsed and current source.
+    public var firstUnparsedEditLocation: Int? { composite?.range.location }
+
     public init() {}
 
     /// What the last parse describes, for planning the window of an edit.

@@ -105,6 +105,40 @@ final class MarkdownCodeLanguagePickerTests: XCTestCase {
         }
     }
 
+    func testChoosingLanguagePreservesOptionsAndSelectionThroughUndoAndRedo() {
+        let host = makeMarkdownTextViewFocusedEditor()
+        let source = "~~~  python\t title=\"Example 📝\"\r\ncode\r\n~~~"
+        host.container.updateText(source)
+        let view = host.container.textView
+        let selection = (source as NSString).range(of: "thon\t title=\"Example 📝\"")
+        view.setSelectedRange(selection)
+        view.applyPickedCodeLanguage(forOpeningFenceAt: 0, language: "js")
+        let expected = source.replacingOccurrences(of: "python", with: "js")
+        let adjusted = (expected as NSString).range(of: "\t title=\"Example 📝\"")
+        XCTAssertEqual(view.string, expected)
+        XCTAssertEqual(view.selectedRange(), adjusted)
+        view.undoManager?.undo()
+        XCTAssertEqual(view.string, source)
+        XCTAssertEqual(view.selectedRange(), selection)
+        view.undoManager?.redo()
+        XCTAssertEqual(view.string, expected)
+        XCTAssertEqual(view.selectedRange(), adjusted)
+    }
+
+    func testQuotedCodeLabelAndPickerUseTheSameLanguageToken() throws {
+        let host = makeMarkdownTextViewFocusedEditor()
+        let source = "Intro.\n\n> > ```python title=Example\n> > value = 1\n> > ```"
+        host.container.updateText(source)
+        let view = host.container.textView
+        host.container.layoutSubtreeIfNeeded()
+        host.container.finalizeDeferredWidthTracking()
+        view.layoutManager?.ensureLayout(for: try XCTUnwrap(view.textContainer))
+        let panel = try XCTUnwrap(view.codeBlockPanels().first)
+        XCTAssertEqual(panel.style.language, "python")
+        view.applyPickedCodeLanguage(forOpeningFenceAt: panel.style.blockOriginID, language: "js")
+        XCTAssertEqual(view.string, source.replacingOccurrences(of: "python", with: "js"))
+    }
+
     func testPickedLanguageRewritesInfoStringInPlace() throws {
         let source = "Intro paragraph.\n\n```swift\nlet x = 1\n```\n\nAfter."
         let openingFence = (source as NSString).range(of: "```swift").location

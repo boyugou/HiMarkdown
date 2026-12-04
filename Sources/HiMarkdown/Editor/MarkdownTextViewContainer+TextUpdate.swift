@@ -202,6 +202,7 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
     private func finishOutgoingDocumentInteraction() {
         cancelTypewriterRecenter()
         preservesTypewriterReadingPosition = false
+        textView.dismissCodeLanguagePicker()
         textView.dismissTableCellEditor(commit: false)
         textView.commitInputMethodComposition()
         textView.tableToolbar?.isHidden = true

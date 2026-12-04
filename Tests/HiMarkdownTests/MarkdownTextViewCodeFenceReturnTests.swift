@@ -583,23 +583,6 @@ final class MarkdownTextViewCodeFenceReturnTests: XCTestCase {
         XCTAssertEqual(container.textView.selectedRange(), NSRange(location: 14, length: 0))
     }
 
-    func testShouldEnterBodyAfterFenceCompletionOnlyForReturnInFenceInfoString() {
-        let ret = NSTextMovement.return.rawValue
-        let tab = NSTextMovement.tab.rawValue
-        // Return accepting a fence language → drop into the body.
-        XCTAssertTrue(MarkdownTextView.shouldEnterBodyAfterFenceCompletion(
-            movement: ret, isFinal: true, caretInFenceInfoString: true))
-        // Tab (or any non-Return movement) accepts without a newline.
-        XCTAssertFalse(MarkdownTextView.shouldEnterBodyAfterFenceCompletion(
-            movement: tab, isFinal: true, caretInFenceInfoString: true))
-        // An emoji / prose completion (not a fence info-string) keeps accept-only.
-        XCTAssertFalse(MarkdownTextView.shouldEnterBodyAfterFenceCompletion(
-            movement: ret, isFinal: true, caretInFenceInfoString: false))
-        // Arrow-key navigation through the list (not final) never newlines.
-        XCTAssertFalse(MarkdownTextView.shouldEnterBodyAfterFenceCompletion(
-            movement: ret, isFinal: false, caretInFenceInfoString: true))
-    }
-
     @MainActor
     func testReturnAcceptingFenceLanguageCompletionDropsIntoCodeBody() {
         // Regression: the auto-shown language completion panel swallowed the
@@ -638,6 +621,97 @@ final class MarkdownTextViewCodeFenceReturnTests: XCTestCase {
             ),
             "Caret should no longer sit in the fence info-string"
         )
+    }
+
+    @MainActor
+    func testAcceptingALanguageInAnExistingFencePreservesOptionsAndMovesToItsBody() {
+        let host = makeMarkdownTextViewFocusedEditor()
+        let container = host.container
+        let view = container.textView
+        let source = "```pyzz title=\"示例\"\r\nvalue = 1\r\n```"
+        container.updateText(source)
+        view.setSelectedRange(NSRange(location: 5, length: 0))
+        let range = view.rangeForUserCompletion
+        XCTAssertEqual(range, NSRange(location: 3, length: 2))
+
+        view.insertCompletion("python", forPartialWordRange: range,
+                              movement: NSTextMovement.return.rawValue, isFinal: true)
+
+        let expected = source.replacingOccurrences(of: "pyzz", with: "python")
+        XCTAssertEqual(view.string, expected)
+        let bodyStart = (expected as NSString).range(of: "value").location
+        XCTAssertEqual(view.selectedRange(), NSRange(location: bodyStart, length: 0))
+    }
+
+    @MainActor
+    func testNativeCompletionPreviewCanBeCancelledOrAcceptedWithoutLosingOptions() {
+        for movement: NSTextMovement in [.cancel, .tab] {
+            let host = makeMarkdownTextViewFocusedEditor()
+            let view = host.container.textView
+            let source = "~~~  pyzz title=Sample\nvalue = 1\n~~~"
+            host.container.updateText(source)
+            let prefix = (source as NSString).range(of: "py")
+            view.setSelectedRange(NSRange(location: NSMaxRange(prefix), length: 0))
+            XCTAssertEqual(view.rangeForUserCompletion, prefix)
+            view.insertCompletion("python", forPartialWordRange: prefix,
+                                  movement: NSTextMovement.down.rawValue, isFinal: false)
+            XCTAssertEqual(view.selectedRange(), NSRange(location: NSMaxRange(prefix), length: 4))
+            view.insertCompletion(movement == .cancel ? "py" : "python", forPartialWordRange: prefix,
+                                  movement: movement.rawValue, isFinal: true)
+            XCTAssertEqual(view.string, movement == .cancel ? source : source.replacingOccurrences(of: "pyzz", with: "python"))
+        }
+    }
+
+    @MainActor
+    func testAcceptingALanguageBeforeAnImmediateCloserUsesTheExistingLineEnding() {
+        let host = makeMarkdownTextViewFocusedEditor()
+        let view = host.container.textView
+        let source = "~~~py title=Sample\r\n~~~"
+        host.container.updateText(source)
+        let prefix = (source as NSString).range(of: "py")
+        view.setSelectedRange(NSRange(location: NSMaxRange(prefix), length: 0))
+        view.insertCompletion("python", forPartialWordRange: prefix,
+                              movement: NSTextMovement.return.rawValue, isFinal: true)
+        let firstLine = "~~~python title=Sample\r\n"
+        XCTAssertEqual(view.string, firstLine + "\r\n~~~")
+        XCTAssertEqual(view.selectedRange(), NSRange(location: firstLine.utf16.count, length: 0))
+        view.undoManager?.undo()
+        XCTAssertEqual(view.string, source)
+        XCTAssertEqual(view.selectedRange(), NSRange(location: NSMaxRange(prefix), length: 0))
+        view.undoManager?.redo()
+        XCTAssertEqual(view.string, firstLine + "\r\n~~~")
+        XCTAssertEqual(view.selectedRange(), NSRange(location: firstLine.utf16.count, length: 0))
+    }
+
+    @MainActor
+    func testFenceLikeTextInsideALongerFenceKeepsOrdinaryCompletion() {
+        let host = makeMarkdownTextViewFocusedEditor()
+        let container = host.container
+        let view = container.textView
+        let source = "````markdown\n```sw\n````"
+        container.updateText(source)
+        let token = (source as NSString).range(of: "sw")
+        view.setSelectedRange(NSRange(location: NSMaxRange(token), length: 0))
+        view.insertCompletion("swift", forPartialWordRange: token,
+                              movement: NSTextMovement.return.rawValue, isFinal: true)
+        XCTAssertEqual(view.string, source.replacingOccurrences(of: "```sw", with: "```swift"))
+    }
+
+    @MainActor
+    func testSourceModeDoesNotOfferFenceLanguagesInsideAnExistingFenceDuringDebounce() {
+        let host = makeMarkdownTextViewFocusedEditor()
+        let container = host.container
+        let view = container.textView
+        container.sourceCodeMode = true
+        let source = "````markdown\n```t\n````"
+        container.updateText(source)
+        let prefix = (source as NSString).range(of: "```t")
+        container.sourceTextStorage.replaceCharacters(in: NSRange(location: NSMaxRange(prefix), length: 0), with: "s")
+        view.setSelectedRange(NSRange(location: NSMaxRange(prefix) + 1, length: 0))
+        XCTAssertNotEqual(container.lastRenderedTextVersion, container.textVersion)
+        var selectedItem = 0
+        let answers = view.completions(forPartialWordRange: view.rangeForUserCompletion, indexOfSelectedItem: &selectedItem)
+        XCTAssertFalse(answers?.contains("tsx") ?? false)
     }
 
     @MainActor

@@ -114,7 +114,9 @@ struct CodeLanguagePickerView: View {
     }
 
     private func isCurrent(_ candidate: CodeLanguageFilter.Candidate) -> Bool {
-        if candidate.isPlain { return currentKey?.isEmpty ?? true }
+        if candidate.isPlain {
+            return (currentKey?.isEmpty ?? true) || currentKey == CodeFenceLanguageCompletion.explicitPlainTextLanguage
+        }
         return candidate.language.lowercased() == currentKey
     }
 }

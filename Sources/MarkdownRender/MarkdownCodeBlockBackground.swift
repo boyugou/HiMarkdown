@@ -67,6 +67,8 @@ public final class MarkdownCodeLineNumberStyle: Hashable {
 public extension NSAttributedString.Key {
     static let hiMarkdownCodeBlock = NSAttributedString.Key("HiMarkdownCodeBlock")
     static let hiMarkdownCodeLineNumbers = NSAttributedString.Key("HiMarkdownCodeLineNumbers")
+    /// The parsed opening offset carried by a fence in Source Code Mode.
+    static let hiMarkdownSourceFenceOrigin = NSAttributedString.Key("HiMarkdownSourceFenceOrigin")
     /// Per-line gutter number for the whole document in Source Code Mode (reuses
     /// `MarkdownCodeLineNumberStyle`); kept distinct from the code-block key so
     /// the two gutters draw with their own positioning.

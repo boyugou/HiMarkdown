@@ -15,7 +15,13 @@ extension MarkdownTextView {
     /// string in place via `setFencedCodeLanguageEdit` — the raw fence is never
     /// revealed. Returns true when the click was on a language zone (and handled).
     func handleCodeLanguageLabelClick(at point: NSPoint) -> Bool {
-        guard let hit = codeBlockLanguageHitZone(at: point) else { return false }
+        guard let container = markdownContainer, var hit = codeBlockLanguageHitZone(at: point) else { return false }
+        if container.lastRenderedTextVersion != container.textVersion {
+            container.applyMarkdownRendering(preservingSelection: true)
+            guard container.lastRenderedTextVersion == container.textVersion,
+                  let currentHit = codeBlockLanguageHitZone(at: point) else { return false }
+            hit = currentHit
+        }
         presentCodeLanguagePicker(forOpeningFenceAt: hit.blockOriginID, anchor: hit.zone, current: hit.language)
         return true
     }
@@ -57,18 +63,24 @@ extension MarkdownTextView {
     }
 
     private func presentCodeLanguagePicker(forOpeningFenceAt location: Int, anchor: NSRect, current: String?) {
-        codeLanguagePickerPopover?.performClose(nil)
+        guard let container = markdownContainer else { return }
+        dismissCodeLanguagePicker()
+        let sessionID = container.installedDocumentSessionID
+        let textVersion = container.textVersion
 
         let picker = CodeLanguagePickerView(
             allLanguages: SyntaxHighlightDispatcher.allLanguages,
             popularLanguages: Self.popularCodeLanguages,
             currentLanguage: current,
-            onSelect: { [weak self] language in
-                self?.codeLanguagePickerPopover?.performClose(nil)
-                self?.applyPickedCodeLanguage(forOpeningFenceAt: location, language: language)
+            onSelect: { [weak self, weak container] language in
+                guard let self else { return }
+                self.dismissCodeLanguagePicker()
+                guard let container, self.markdownContainer === container,
+                      container.installedDocumentSessionID == sessionID, container.textVersion == textVersion else { return }
+                self.applyPickedCodeLanguage(forOpeningFenceAt: location, language: language)
             },
             onCancel: { [weak self] in
-                self?.codeLanguagePickerPopover?.performClose(nil)
+                self?.dismissCodeLanguagePicker()
             }
         )
 
@@ -86,6 +98,11 @@ extension MarkdownTextView {
         popover.show(relativeTo: anchor, of: self, preferredEdge: .maxY)
     }
 
+    func dismissCodeLanguagePicker() {
+        codeLanguagePickerPopover?.performClose(nil)
+        codeLanguagePickerPopover = nil
+    }
+
     func applyPickedCodeLanguage(forOpeningFenceAt location: Int, language: String) {
         guard let edit = MarkdownBlockEditor.setFencedCodeLanguageEdit(
             text: string,
@@ -97,12 +114,12 @@ extension MarkdownTextView {
         // Editing the label leaves the user's position in the body intact.
         // The structured replacement also restores the selection on undo/redo.
         let fence = edit.replacementRange
-        let bodyStart = NSMaxRange((string as NSString).lineRange(for: fence))
-        let delta = edit.replacementString.utf16.count - fence.length
+        let newLength = edit.replacementString.utf16.count
+        let delta = newLength - fence.length
         func mapped(_ offset: Int) -> Int {
             if offset < fence.location { return offset }
-            if offset <= NSMaxRange(fence) { return bodyStart + delta }
-            return offset + delta
+            if offset >= NSMaxRange(fence) { return offset + delta }
+            return fence.location + min(offset - fence.location, newLength)
         }
 
         let selection = selectedRange()
