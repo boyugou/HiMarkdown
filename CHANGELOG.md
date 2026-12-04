@@ -10,6 +10,7 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - On Mac, Return in a table at the end of a document opens a new paragraph below it. Undo restores the cell and paragraph break together, reopening the cell when there is no surrounding text.
 - On iPhone and iPad, Done prepares a new paragraph below the last table, and hardware Return moves the caret there to continue writing. Undo and Redo handle the cell and paragraph break together.
+- In iPhone and iPad build 29, Done and hardware Return also find the next editable text in the middle of a document. They leave table rows, quote and list prefixes, and code fences intact.
 
 ## [0.1.22] - 2026-12-03
 

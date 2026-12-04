@@ -153,7 +153,7 @@ extension MarkdownEditorController {
               selectedAfter: selectedAfter)
     }
 
-    private func offsetAfterTableEdit(_ offset: Int, edit: MarkdownBlockEdit, movesAtInsertion: Bool = false) -> Int {
+    func offsetAfterTableEdit(_ offset: Int, edit: MarkdownBlockEdit, movesAtInsertion: Bool = false) -> Int {
         let range = edit.replacementRange
         if offset < range.location || (offset == range.location && (range.length > 0 || !movesAtInsertion)) {
             return offset
@@ -298,7 +298,6 @@ extension MarkdownEditorController {
             if sourceIsCurrent { openNext(appliedEdit) }
             field.removeFromSuperview()
             if finishedTable, reason == .done { textView.resignFirstResponder() }
-            if finishedTable { textView.scrollRangeToVisible(textView.selectedRange) }
         }
         guard let context, sourceIsCurrent else { return }
         let newText = field.text ?? ""
@@ -307,7 +306,7 @@ extension MarkdownEditorController {
             MarkdownTableEditor.setCellTextEdit(text: source, selectedRange: carrier, row: row,
                                               column: context.displayColumn, newText: newText, syntaxOptions: syntaxOptions)
         }
-        if reason != .editingEnded, finishTerminalTable(context, cellEdit: edit, keepsKeyboard: reason == .returnKey) {
+        if reason != .editingEnded, finishTableCell(context, cellEdit: edit, keepsKeyboard: reason == .returnKey) {
             finishedTable = true
             return
         }

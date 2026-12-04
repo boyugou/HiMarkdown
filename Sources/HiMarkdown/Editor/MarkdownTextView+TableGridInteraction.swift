@@ -52,7 +52,7 @@ extension MarkdownTextView {
             return
         }
 
-        guard let edit = MarkdownTableEditor.finishTerminalTableEdit(in: string as NSString, cell: cell, paragraph: paragraph) else { return }
+        guard let edit = MarkdownTableEditor.finishTableEdit(in: string as NSString, cell: cell, paragraph: paragraph) else { return }
         let selection = edit.selectedRangeAfterEdit
         let preceding = editableCaretBesideFrozenTable(table, forward: false).flatMap { $0 < table.location ? $0 : nil }
         let undoCaret = preceding ?? (paragraph.replacementString.isEmpty ? paragraph.replacementRange.location : nil)

@@ -201,6 +201,9 @@ public extension NSAttributedString.Key {
     /// Covers the source of a table currently presented as a grid, including
     /// the row separators. The editor uses this range for block navigation.
     static let hiMarkdownRenderedTable = NSAttributedString.Key("HiMarkdownRenderedTable")
+    /// Identifies parsed quote rows as a table independently of the grid
+    /// presentation, including when a document caret has revealed its source.
+    static let hiMarkdownQuotedTableSource = NSAttributedString.Key("HiMarkdownQuotedTableSource")
     /// Covers a table temporarily showing literal source for Find and editing.
     static let hiMarkdownLiteralTable = NSAttributedString.Key("HiMarkdownLiteralTable")
     /// Marks a permanently-concealed leading block-marker run (ATX heading

@@ -11,21 +11,39 @@ extension MarkdownEditorController {
 
     /// Explicit Done and hardware Return resolve the live grid to a document
     /// insertion point. Focus loss and document closing only save the cell.
-    func finishTerminalTable(_ context: TableCellContext, cellEdit: MarkdownBlockEdit?, keepsKeyboard: Bool) -> Bool {
+    func finishTableCell(_ context: TableCellContext, cellEdit: MarkdownBlockEdit?, keepsKeyboard: Bool) -> Bool {
         let source = textView.textStorage.string as NSString
-        guard let paragraph = MarkdownTableEditor.paragraphAfterTerminalTable(in: source, tableRange: context.tableRange),
-              let edit = MarkdownTableEditor.finishTerminalTableEdit(in: source, cell: cellEdit, paragraph: paragraph) else { return false }
+        let terminalParagraph = MarkdownTableEditor.paragraphAfterTerminalTable(in: source, tableRange: context.tableRange)
+        let edit: MarkdownBlockEdit?
+        let before: TableUndoSelection
+        let destination: Int
+        if terminalParagraph == nil,
+           let caret = editableCaretBesideTable(context.tableRange, forward: true) {
+            edit = cellEdit
+            destination = cellEdit.map { offsetAfterTableEdit(caret, edit: $0, movesAtInsertion: true) } ?? caret
+            // Undo keeps the caret in that same content with its original offset.
+            before = TableUndoSelection(location: caret)
+        } else {
+            guard let paragraph = terminalParagraph
+                ?? MarkdownTableEditor.paragraphAfterTableBeforeFollowingBlock(in: source, tableRange: context.tableRange),
+                  let completion = MarkdownTableEditor.finishTableEdit(in: source, cell: cellEdit, paragraph: paragraph) else { return false }
+            edit = cellEdit == nil && paragraph.replacementString.isEmpty ? nil : completion
+            destination = completion.selectedRangeAfterEdit.location
+            let safeCaret = editableCaretBesideTable(context.tableRange, forward: false)
+                ?? (paragraph.replacementString.isEmpty ? paragraph.selectedRangeAfterEdit.location : nil)
+            before = safeCaret.map { TableUndoSelection(location: $0) }
+                ?? TableUndoSelection(location: NSMaxRange(context.tableRange), cell: context)
+        }
 
         if keepsKeyboard { textView.becomeFirstResponder() }
-        let after = TableUndoSelection(location: edit.selectedRangeAfterEdit.location)
-        if edit.replacementRange.length == 0, edit.replacementString.isEmpty {
-            textView.selectedRange = edit.selectedRangeAfterEdit
-        } else {
-            let safeCaret = editableCaretBeforeTable(context.tableRange) ?? (paragraph.replacementString.isEmpty ? source.length : nil)
-            let before = safeCaret.map { TableUndoSelection(location: $0) }
-                ?? TableUndoSelection(location: NSMaxRange(context.tableRange), cell: context)
+        if let edit {
             performTableCompletion(range: edit.replacementRange, replacement: edit.replacementString,
-                                   from: before, to: after, manager: textView.undoManager)
+                                   from: before, to: TableUndoSelection(location: destination), manager: textView.undoManager,
+                                   revealSelection: keepsKeyboard)
+        } else {
+            let selection = NSRange(location: destination, length: 0)
+            textView.selectedRange = selection
+            if keepsKeyboard { textView.scrollRangeToVisible(selection) }
         }
         if cellEdit != nil { Haptics.created() }
         return true
@@ -34,7 +52,8 @@ extension MarkdownEditorController {
     /// Own the inverse and its caret together. UITextView's default inverse
     /// selects the replaced range after its Undo notification has already fired.
     private func performTableCompletion(range: NSRange, replacement: String,
-                                        from before: TableUndoSelection, to after: TableUndoSelection, manager: UndoManager?) {
+                                        from before: TableUndoSelection, to after: TableUndoSelection, manager: UndoManager?,
+                                        revealSelection: Bool = true) {
         let source = textView.textStorage.string as NSString
         guard MarkdownSelectionRangeValidator.isValid(range, sourceLength: source.length) else { return }
         let previous = source.substring(with: range)
@@ -56,30 +75,71 @@ extension MarkdownEditorController {
         }
         restoredTableCell = after.cell.map { ($0, parseCache.characterRevision) }
         if textView.isFirstResponder { reopenRestoredTableCell() }
-        if activeCellField == nil { textView.scrollRangeToVisible(selection) }
+        if revealSelection, activeCellField == nil { textView.scrollRangeToVisible(selection) }
     }
 
-    /// Use real parsed content before the table for Undo. A hidden delimiter
-    /// such as a code fence or setext underline is never an insertion point.
-    private func editableCaretBeforeTable(_ table: NSRange) -> Int? {
-        guard hasCurrentRenderedSource, let index = parseCache.renderIndex, table.location > 0 else { return nil }
-        let preceding = NSRange(location: 0, length: table.location)
+    /// Put the caret in parsed content, away from generated blocks and
+    /// structural markers such as opening code fences and setext underlines.
+    private func editableCaretBesideTable(_ table: NSRange, forward: Bool) -> Int? {
+        guard hasCurrentRenderedSource, let index = parseCache.renderIndex else { return nil }
         let storage = textView.textStorage
-        for candidate in index.blockIndex.candidateIndices(touching: preceding).reversed() {
+        let boundary = forward ? NSMaxRange(table) : table.location
+        let search = forward ? NSRange(location: boundary, length: storage.length - boundary)
+            : NSRange(location: 0, length: boundary)
+        guard search.length > 0 else { return nil }
+        let candidates = index.blockIndex.candidateIndices(touching: search)
+        let source = storage.string as NSString
+        func resolve(_ candidate: Int) -> Int? {
             let block = index.blocks[candidate]
-            guard NSMaxRange(block.sourceRange) <= table.location,
-                  NSLocationInRange(block.sourceRange.location, preceding), block.contentRange.length > 0,
-                  storage.attribute(.hiMarkdownRenderedTable, at: block.sourceRange.location, effectiveRange: nil) == nil else { continue }
-            switch block.kind {
-            case .paragraph, .heading, .quote, .unorderedListItem, .orderedListItem, .taskListItem, .indentedCodeBlock:
-                return NSMaxRange(block.contentRange)
-            case .fencedCodeBlock(let language) where language?.lowercased() != "mermaid" && language?.lowercased() != "math":
-                return NSMaxRange(block.contentRange)
-            default:
-                continue
-            }
+            let start = block.sourceRange.location
+            guard NSLocationInRange(start, search), NSMaxRange(block.sourceRange) <= NSMaxRange(search),
+                  block.contentRange.length > 0,
+                  storage.attribute(.hiMarkdownRenderedTable, at: start, effectiveRange: nil) == nil,
+                  storage.attribute(.hiMarkdownQuotedTableSource, at: start, effectiveRange: nil) == nil,
+                  storage.attribute(.hiMarkdownLiteralTable, at: start, effectiveRange: nil) == nil,
+                  storage.attribute(.hiMarkdownGeneratedBlockLine, at: start, effectiveRange: nil) == nil,
+                  let content = editableTableNeighborContent(block, in: source) else { return nil }
+            return forward ? content.location : NSMaxRange(content)
         }
-        return nil
+        return forward ? candidates.lazy.compactMap(resolve).first : candidates.reversed().lazy.compactMap(resolve).first
+    }
+
+    private func editableTableNeighborContent(_ block: MarkdownBlock, in source: NSString) -> NSRange? {
+        switch block.kind {
+        case .paragraph, .heading, .unorderedListItem, .orderedListItem, .taskListItem, .indentedCodeBlock:
+            return block.contentRange
+        case .quote:
+            return editableQuotedNeighborContent(block, in: source)
+        case .fencedCodeBlock(let language) where language?.lowercased() != "mermaid" && language?.lowercased() != "math":
+            return block.contentRange
+        default:
+            return nil
+        }
+    }
+
+    /// The quote parser carries one marker in its block range. Resolve the
+    /// same full marker run the renderer uses, then any structure inside it.
+    private func editableQuotedNeighborContent(_ block: MarkdownBlock, in source: NSString) -> NSRange? {
+        let marker = MarkdownBlockquote.markerRun(atLineStart: block.sourceRange.location, in: source)
+        let end = NSMaxRange(block.contentRange)
+        var start = NSMaxRange(marker.range)
+        while start < end, source.character(at: start) == 0x20 || source.character(at: start) == 0x09 { start += 1 }
+        guard start < end else { return nil }
+        let inner = NSRange(location: start, length: end - start)
+        let line = source.substring(with: inner)
+        guard !MarkdownBlockMarkerParser.isFenceLine(line) else { return nil }
+        if textView.textStorage.attribute(.hiMarkdownCodeBlock, at: start, effectiveRange: nil) != nil { return inner }
+        if line.hasPrefix("[!"), let closing = line.firstIndex(of: "]"),
+           MarkdownBlock.AlertKind(rawValue: line[line.index(line.startIndex, offsetBy: 2)..<closing].lowercased()) != nil { return nil }
+        if let heading = MarkdownBlockMarkerParser.headingMarker(in: line) {
+            let content = heading.contentRange
+            return content.length > 0 ? NSRange(location: start + content.location, length: content.length) : nil
+        }
+        let prefix = MarkdownBlockMarkerParser.taskListRemovalPrefixLength(in: line)
+            ?? MarkdownBlockMarkerParser.taskListCheckbox(in: line).map { NSMaxRange($0.checkboxRange) }
+            ?? MarkdownBlockMarkerParser.orderedListRemovalPrefixLength(in: line)
+            ?? MarkdownBlockMarkerParser.unorderedListRemovalPrefixLength(in: line) ?? 0
+        return prefix < inner.length ? NSRange(location: start + prefix, length: inner.length - prefix) : nil
     }
 
     /// A touch Undo can run with the keyboard hidden. Leave a collapsed

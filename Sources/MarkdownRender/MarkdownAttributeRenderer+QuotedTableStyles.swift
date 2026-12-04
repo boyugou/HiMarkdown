@@ -123,6 +123,7 @@ public extension MarkdownAttributeRenderer {
         let firstBlock = blocks[start + firstRow]
         let tableRange = NSRange(location: firstBlock.sourceRange.location, length: sourceEnd - firstBlock.sourceRange.location)
         if let restrictedTo, !MarkdownRenderRange.intersects(tableRange, restrictedTo) { return }
+        attributed.addAttribute(.hiMarkdownQuotedTableSource, value: true, range: tableRange)
         if visibilityPolicy.showsLiteralTable(tableRange) {
             attributed.addAttribute(.hiMarkdownLiteralTable, value: true, range: tableRange)
             return
