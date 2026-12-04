@@ -15,24 +15,30 @@ final class MarkdownTableCellPresentationTests: XCTestCase {
         return (controller, try XCTUnwrap(controller.activeCellField))
     }
 
-    func testTapNearTheBottomOfATallScrolledGridHitsTheDrawnCell() throws {
-        let editor = MarkdownEditorController()
-        let view = editor.textView
-        view.frame = CGRect(x: 0, y: 0, width: 320, height: 200)
-        let prefix = String(repeating: "Text before the grid.\n\n", count: 25)
-        let rows = (1...25).map { "Cell \($0)|Value \($0)" }
-        editor.source = prefix + (["Name|Value", "---|---"] + rows).joined(separator: "\n") + "\n\nAfter"
-        view.layoutIfNeeded()
-        editor.applyRendering(preservingSelection: false)
-        let cell = try XCTUnwrap(editor.tableCellContext(carrierLocation: prefix.utf16.count, displayRow: 24, displayColumn: 1))
-        view.layoutManager.ensureLayout(for: view.textContainer)
-        view.setNeedsLayout()
-        view.layoutIfNeeded()
-        view.scrollRectToVisible(cell.cellRect, animated: false)
-        let point = CGPoint(x: cell.cellRect.midX, y: cell.cellRect.midY)
-        XCTAssertTrue(view.bounds.contains(point), "Cell center \(point), viewport \(view.bounds), content \(view.contentSize)")
-        XCTAssertTrue(editor.beginTableCellEdit(at: point))
-        XCTAssertEqual(editor.activeCellField?.text, "Value 24")
+    func testTapNearTheBottomOfAScrolledGridHitsTheDrawnCell() throws {
+        for rowCount in [25, 215] {
+            let editor = MarkdownEditorController()
+            let view = editor.textView
+            view.frame = CGRect(x: 0, y: 0, width: 320, height: 200)
+            let prefix = String(repeating: "Text before the grid.\n\n", count: 25)
+            let rows = (1...rowCount).map { "Cell \($0)|Value \($0)" }
+            editor.source = prefix + (["Name|Value", "---|---"] + rows).joined(separator: "\n") + "\n\nAfter"
+            view.layoutIfNeeded()
+            editor.applyRendering(preservingSelection: false)
+            let carrier = prefix.utf16.count
+            let targetRow = rowCount - 1
+            let grid = try XCTUnwrap(view.tableGlyphFrame(forCarrierAt: carrier))
+            XCTAssertEqual(grid.height > 5_000, rowCount == 215)
+            let cell = try XCTUnwrap(editor.tableCellContext(carrierLocation: carrier, displayRow: targetRow, displayColumn: 1))
+            view.layoutManager.ensureLayout(for: view.textContainer)
+            view.setNeedsLayout()
+            view.layoutIfNeeded()
+            view.scrollRectToVisible(cell.cellRect, animated: false)
+            let point = CGPoint(x: cell.cellRect.midX, y: cell.cellRect.midY)
+            XCTAssertTrue(view.bounds.contains(point))
+            XCTAssertTrue(editor.beginTableCellEdit(at: point))
+            XCTAssertEqual(editor.activeCellField?.text, "Value \(targetRow)")
+        }
     }
 
     func testCellEditingKeepsTheRenderedFontAndTextColor() throws {

@@ -6,17 +6,16 @@ public extension MarkdownAttributeRenderer {
     /// attachment, and which separator/data rows their grid covers.
     ///
     /// A table is frozen-presentation: in WYSIWYG it always renders as a grid
-    /// image (built by `MarkdownTableImageRenderer`), regardless of caret
+    /// (painted in slices if tall), regardless of caret
     /// position. Cells are edited in place (click a cell, Tab between cells, Tab
     /// past the last cell appends a row) and structure is changed via the table
-    /// toolbar. An exact partial selection or a table too large to rasterize
+    /// toolbar. An exact partial selection or an over-wide table
     /// uses editable pipe source. A table grid depends only on its own rows,
     /// so it never goes stale relative to the rest of the document.
     struct TableGridPlan {
         struct Attachment {
             let fullRange: NSRange
-            let image: PlatformImage
-            let layout: MarkdownTableGridLayout
+            let content: MarkdownTableGridContent
             let displayWidth: CGFloat
             let cells: MarkdownBlockImageGlyph.TableCells
         }
@@ -120,14 +119,14 @@ public extension MarkdownAttributeRenderer {
             guard canRenderTableGrid(cells: table.cells, alignments: alignments, contentWidth: target,
                                      isHeaderless: table.isHeaderless) else { return }
         } else {
-            guard let raster = tableGridRaster(cells: table.cells, alignments: alignments, contentWidth: target,
-                                             isHeaderless: table.isHeaderless) else { return }
-            // The raster has a quality floor, but the displayed grid still fits
+            guard let content = tableGridContent(cells: table.cells, alignments: alignments, contentWidth: target,
+                                                 isHeaderless: table.isHeaderless) else { return }
+            // The layout has a quality floor, but the displayed grid still fits
             // the actual text column. A zero width requests the intrinsic size.
-            let availableWidth = width > 0 ? width - 8 : raster.image.size.width
-            let displayWidth = min(availableWidth, raster.image.size.width)
+            let availableWidth = width > 0 ? width - 8 : content.size.width
+            let displayWidth = min(availableWidth, content.size.width)
             plan.attachmentByHeaderLocation[carrier.sourceRange.location] = TableGridPlan.Attachment(
-                fullRange: table.blockRange, image: raster.image, layout: raster.layout, displayWidth: displayWidth,
+                fullRange: table.blockRange, content: content, displayWidth: displayWidth,
                 cells: MarkdownBlockImageGlyph.TableCells(rows: table.cells, alignments: alignments, isHeaderless: table.isHeaderless)
             )
         }

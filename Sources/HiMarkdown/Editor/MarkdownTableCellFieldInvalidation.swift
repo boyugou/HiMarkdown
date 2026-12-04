@@ -55,8 +55,8 @@ extension MarkdownTextViewContainer {
               let field = textView.activeTableCellField, !field.didCommit,
               let current = field.editContext, let editor = field.currentEditor() as? NSTextView else { return }
         guard let updated = textView.relaidOutTableCell(current) else {
-            // A width change can take the grid past the raster limit. Finish
-            // the draft outside the render transaction if the grid is gone.
+            // A width change can leave too little room to lay out the grid.
+            // Finish the draft outside the render transaction if it is gone.
             DispatchQueue.main.async { [weak self, weak field] in
                 guard let self, let field, textView.activeTableCellField === field,
                       !field.didCommit, textView.relaidOutTableCell(current) == nil else { return }

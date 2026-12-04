@@ -35,13 +35,8 @@ extension MarkdownTextView {
     }
 
     func tableCellHit(at point: CGPoint) -> (carrierLocation: Int, row: Int, column: Int)? {
-        guard let hit = tableGlyph(at: point), hit.rect.width > 0 else { return nil }
-        let scale = hit.rect.width / max(1, hit.layout.totalWidth)
-        let nativePoint = CGPoint(
-            x: min(max(0, (point.x - hit.rect.minX) / scale), max(0, hit.layout.totalWidth - 1)),
-            y: min(max(0, (point.y - hit.rect.minY) / scale), max(0, hit.layout.totalHeight - 1))
-        )
-        guard let cell = hit.layout.cell(at: nativePoint) else { return nil }
+        guard let hit = tableGlyph(at: point),
+              let cell = hit.layout.cell(at: point, in: hit.rect) else { return nil }
         return (hit.carrierLocation, cell.row, cell.column)
     }
 
@@ -51,7 +46,7 @@ extension MarkdownTextView {
               let glyph = textStorage.attribute(.hiMarkdownBlockImageGlyph, at: carrierLocation, effectiveRange: nil) as? MarkdownBlockImageGlyph else {
             return nil
         }
-        return glyph.image.size.width
+        return glyph.tableLayout?.totalWidth
     }
 }
 

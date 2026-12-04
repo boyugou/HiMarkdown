@@ -338,9 +338,10 @@ final class MarkdownTableGridRenderingTests: XCTestCase {
         let firstGrid = try XCTUnwrap(tableAttachments(in: first).first)
         let secondGrid = try XCTUnwrap(tableAttachments(in: second).first)
         let layout = try XCTUnwrap(secondGrid.tableLayout)
-        XCTAssertTrue(firstGrid.image === secondGrid.image)
-        XCTAssertEqual(layout.totalWidth, secondGrid.image.size.width)
-        XCTAssertEqual(layout.totalHeight, secondGrid.image.size.height)
+        let image = try XCTUnwrap(secondGrid.image)
+        XCTAssertTrue(firstGrid.image === image)
+        XCTAssertEqual(layout.totalWidth, image.size.width)
+        XCTAssertEqual(layout.totalHeight, image.size.height)
         XCTAssertEqual(layout.columnWidths, firstGrid.tableLayout?.columnWidths)
         XCTAssertEqual(layout.rowHeights, firstGrid.tableLayout?.rowHeights)
     }
@@ -461,47 +462,30 @@ final class MarkdownTableGridRenderingTests: XCTestCase {
         }
     }
 
-    func testTableExceedingSizeCapStaysAsEditableSource() {
-        // A table tall enough to exceed the grid renderer's size cap cannot be
-        // rasterized. It must stay as normal editable pipe source (no grid
-        // glyph, no zero-height row concealment) rather than collapsing every
-        // row to an invisible void under a missing image.
-        var lines = ["| Name | Score |", "|------|------|"]
-        for index in 0..<400 {
-            lines.append("| Row \(index) | \(index) |")
+    func testTallTablesKeepTheirGridAndConcealDeepRowsOnPartialRender() throws {
+        let rows = (1...320).map { "| Row \($0) | `value\($0)` |" }
+        for prefix in ["", "> > "] {
+            let table = (["| Name | Score |", "| --- | --- |"] + rows).map { prefix + $0 }.joined(separator: "\n")
+            let source = "Intro paragraph.\n\n" + table + "\n\nAfter."
+            let renderer = MarkdownAttributeRenderer()
+            let document = renderer.parse(source)
+            let full = renderer.render(source, width: 620, activeRanges: [])
+            let grid = try XCTUnwrap(tableAttachments(in: full).first)
+            XCTAssertEqual(tableAttachments(in: full).count, 1)
+            XCTAssertEqual(grid.tableLayout?.rowCount, 321)
+            XCTAssertGreaterThan(grid.drawSize.height, 5_000)
+            XCTAssertNil(grid.image, "no full-height bitmap")
+            XCTAssertEqual(full.string, source)
+
+            let line = (source as NSString).range(of: prefix + "| Row 249 | `value249` |")
+            let restricted = renderer.render(document: document, width: 620, activeRanges: [], restrictedTo: line)
+            let value = (source as NSString).range(of: "value249").location
+            for styled in [full, restricted] {
+                let paragraph = try XCTUnwrap(styled.attribute(.paragraphStyle, at: value, effectiveRange: nil) as? NSParagraphStyle)
+                XCTAssertEqual(paragraph.maximumLineHeight, 0.01)
+                XCTAssertNil(styled.attribute(.hiMarkdownInlineCode, at: value, effectiveRange: nil))
+            }
         }
-        let bigTable = lines.joined(separator: "\n")
-        let source = "Intro paragraph.\n\n\(bigTable)\n\nAfter."
-        // Caret in the intro paragraph — outside the table, so a small table
-        // here would conceal into a grid.
-        let rendered = MarkdownAttributeRenderer().render(
-            source, width: 800, activeRanges: [NSRange(location: 0, length: 0)]
-        )
-
-        XCTAssertTrue(
-            tableAttachments(in: rendered).isEmpty,
-            "an over-cap table installs no grid block-image glyph"
-        )
-        XCTAssertEqual(rendered.string, source, "source fidelity preserved")
-
-        // A data row deep in the table must not be collapsed: row concealment
-        // sets a ~0.01pt maximumLineHeight and a clear foreground; an unconcealed
-        // row keeps a visible foreground and no near-zero line cap.
-        let ns = source as NSString
-        let dataRowLocation = ns.range(of: "| Row 200 | 200 |").location
-        XCTAssertNotEqual(dataRowLocation, NSNotFound)
-        let paragraph = rendered.attribute(.paragraphStyle, at: dataRowLocation, effectiveRange: nil) as? NSParagraphStyle
-        let lineCap = paragraph?.maximumLineHeight ?? 0
-        XCTAssertFalse(
-            lineCap > 0 && lineCap < 1,
-            "an over-cap table's rows are not collapsed to near-zero height (got \(lineCap))"
-        )
-        let foreground = rendered.attribute(.foregroundColor, at: dataRowLocation, effectiveRange: nil) as? NSColor
-        XCTAssertNotEqual(
-            foreground,
-            NSColor.clear,
-            "an over-cap table's row text stays visible rather than concealed"
-        )
     }
 
     func testCaretAtTableTrailingBoundaryKeepsTheGrid() {

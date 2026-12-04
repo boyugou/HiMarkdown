@@ -18,8 +18,8 @@ public extension MarkdownAttributeRenderer {
         plan: TableGridPlan
     ) {
         if let grid = plan.attachmentByHeaderLocation[block.sourceRange.location] {
-            applyTableGridAttachment(to: attributed, carrierRange: grid.fullRange, image: grid.image,
-                                     layout: grid.layout, maxWidth: grid.displayWidth, cells: grid.cells)
+            applyTableGridAttachment(to: attributed, carrierRange: grid.fullRange, content: grid.content,
+                                     maxWidth: grid.displayWidth, cells: grid.cells)
         } else if plan.coveredRowLocations.contains(block.sourceRange.location) {
             applyTableRowConcealment(to: attributed, range: block.sourceRange)
         } else {
@@ -42,8 +42,8 @@ public extension MarkdownAttributeRenderer {
         plan: TableGridPlan
     ) {
         if let grid = plan.attachmentByHeaderLocation[block.sourceRange.location] {
-            applyTableGridAttachment(to: attributed, carrierRange: grid.fullRange, image: grid.image,
-                                     layout: grid.layout, maxWidth: grid.displayWidth, cells: grid.cells)
+            applyTableGridAttachment(to: attributed, carrierRange: grid.fullRange, content: grid.content,
+                                     maxWidth: grid.displayWidth, cells: grid.cells)
         } else if plan.coveredRowLocations.contains(block.sourceRange.location) {
             applyTableRowConcealment(to: attributed, range: block.sourceRange)
         } else {
@@ -85,20 +85,19 @@ public extension MarkdownAttributeRenderer {
         layout: MarkdownTableGridLayout,
         maxWidth: CGFloat
     ) {
-        applyTableGridAttachment(to: attributed, carrierRange: carrierRange, image: image,
-                                 layout: layout, maxWidth: maxWidth, cells: nil)
+        applyTableGridAttachment(to: attributed, carrierRange: carrierRange, content: .raster(image, layout),
+                                 maxWidth: maxWidth, cells: nil)
     }
 
     private func applyTableGridAttachment(
         to attributed: NSMutableAttributedString,
         carrierRange: NSRange,
-        image: PlatformImage,
-        layout: MarkdownTableGridLayout,
+        content: MarkdownTableGridContent,
         maxWidth: CGFloat,
         cells: MarkdownBlockImageGlyph.TableCells?
     ) {
         guard carrierRange.length > 0, NSMaxRange(carrierRange) <= attributed.length else { return }
-        let drawSize = blockImageDrawSize(image: image, maxWidth: maxWidth > 0 ? maxWidth : 680)
+        let drawSize = blockImageDrawSize(size: content.size, maxWidth: maxWidth > 0 ? maxWidth : 680)
         // Reserve the grid in the paragraph, keeping the carrier's text
         // metrics independent of the number of rows in the table.
         // NSTextAttachment cannot be used — TextKit 2 strips attachments off
@@ -132,7 +131,7 @@ public extension MarkdownAttributeRenderer {
             // A headed table is frozen and edited by clicking, so the caret steps
             // over it rather than crawling its concealed pipe source.
             .hiMarkdownBlockImageGlyph: MarkdownBlockImageGlyph(
-                image: image, drawSize: drawSize, caretSkipsBlock: true, tableLayout: layout, tableCells: cells
+                table: content, drawSize: drawSize, cells: cells
             ),
             .foregroundColor: PlatformColor.clear,
             .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize)),

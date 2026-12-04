@@ -97,6 +97,81 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         }
     }
 
+    func testTallGridPaintsAndEditsTheVisibleRowsNearTheEnd() async throws {
+        let rows = (1...215).map { "| Row \($0) | **Ready** \($0) |" }
+        let source = (["| Item | Status |", "| --- | --- |"] + rows).joined(separator: "\n")
+        for theme: EditorTheme in [.daylight, .midnight] {
+            let settings = EditorRenderSettings(bodyFontSize: 17, lineHeightMultiple: 1.18, palette: ThemePalette(theme: theme))
+            let host = try editor(source: source, settings: settings)
+            let view = host.container.textView
+            let cell = try XCTUnwrap(view.makeTableCellContext(carrierLocation: 0, displayRow: 213, displayColumn: 1))
+            let grid = try XCTUnwrap(view.blockImageGlyphDrawRect(forCarrierAt: 0)).rect
+            XCTAssertGreaterThan(grid.height, 5_000)
+            view.scrollToVisible(cell.cellFrame)
+            let hit = CGPoint(x: cell.cellFrame.midX, y: cell.cellFrame.midY)
+            XCTAssertTrue(view.visibleRect.contains(hit))
+            XCTAssertEqual(view.tableCellEditContext(at: hit)?.displayRow, 213)
+            try capture(host, name: "tall-table-lower-rows-" + theme.name.lowercased(), visibleOnly: true)
+
+            XCTAssertTrue(view.handleTableCellClick(at: hit))
+            await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+            let field = try XCTUnwrap(view.activeTableCellField)
+            let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+            input.insertText("Reviewed", replacementRange: NSRange(location: 0, length: input.string.utf16.count))
+            input.doCommand(by: #selector(NSResponder.insertTab(_:)))
+
+            XCTAssertEqual(view.string, source.replacingOccurrences(of: "**Ready** 213", with: "Reviewed"))
+            let next = try XCTUnwrap(view.activeTableCellField)
+            XCTAssertEqual(next.editContext?.displayRow, 214)
+            XCTAssertEqual(next.editContext?.column, 0)
+            XCTAssertTrue(host.window.firstResponder === next.currentEditor())
+            let target = try XCTUnwrap(next.editContext?.cellFrame)
+            XCTAssertTrue(view.visibleRect.intersects(target))
+            try capture(host, name: "tall-table-edit-" + theme.name.lowercased(), visibleOnly: true)
+        }
+    }
+
+    func testNarrowingATablePastTheBitmapHeightKeepsTheDraftAndFocus() async throws {
+        let rows = (1...115).map { "| Row \($0) | Recently reviewed by the release team and ready for the next revision. |" }
+        let source = (["| Item | Status |", "| --- | --- |"] + rows).joined(separator: "\n")
+        let host = try editor(source: source)
+        let view = host.container.textView
+        func resize(to width: CGFloat) async {
+            host.window.setContentSize(NSSize(width: width, height: 700))
+            host.container.layoutSubtreeIfNeeded()
+            host.container.finalizeDeferredWidthTracking()
+            await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+        }
+
+        await resize(to: 860)
+        let before = try XCTUnwrap(view.textStorage?.attribute(.hiMarkdownBlockImageGlyph, at: 0, effectiveRange: nil) as? MarkdownBlockImageGlyph)
+        XCTAssertLessThan(before.drawSize.height, 5_000)
+        XCTAssertNotNil(before.image)
+        XCTAssertTrue(view.openTableCellEditor(carrierLocation: 0, displayRow: 81, displayColumn: 1))
+        await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+        let field = try XCTUnwrap(view.activeTableCellField)
+        let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        input.insertText("Draft", replacementRange: NSRange(location: 0, length: input.string.utf16.count))
+        let selection = input.selectedRange()
+        let originalOffset = field.frame.minY - view.visibleRect.minY
+        XCTAssertTrue(view.visibleRect.intersects(field.frame))
+
+        await resize(to: 340)
+        let after = try XCTUnwrap(view.textStorage?.attribute(.hiMarkdownBlockImageGlyph, at: 0, effectiveRange: nil) as? MarkdownBlockImageGlyph)
+        XCTAssertGreaterThan(after.drawSize.height, 5_000)
+        XCTAssertNil(after.image)
+        XCTAssertTrue(view.activeTableCellField === field)
+        XCTAssertTrue(host.window.firstResponder === input)
+        XCTAssertEqual(input.string, "Draft")
+        XCTAssertEqual(input.selectedRange(), selection)
+        XCTAssertEqual(view.string, source)
+        let target = try XCTUnwrap(view.makeTableCellContext(carrierLocation: 0, displayRow: 81, displayColumn: 1))
+        XCTAssertEqual(field.frame, target.cellFrame)
+        XCTAssertTrue(view.visibleRect.intersects(field.frame))
+        XCTAssertEqual(field.frame.minY - view.visibleRect.minY, originalOffset, accuracy: 2)
+        try capture(host, name: "tall-table-focused-after-narrowing", visibleOnly: true)
+    }
+
     func testFinishingACellReturnsKeyboardFocusToTheDocument() throws {
         for command in [#selector(NSResponder.insertNewline(_:)), #selector(NSResponder.cancelOperation(_:)),
                         #selector(NSResponder.insertBacktab(_:))] {

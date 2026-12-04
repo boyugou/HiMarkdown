@@ -6,14 +6,7 @@ extension MarkdownTextView {
         textStorage.enumerateAttribute(.hiMarkdownBlockImageGlyph, in: range) { value, carrierRange, _ in
             guard let glyph = value as? MarkdownBlockImageGlyph,
                   let drawRect = blockImageGlyphDrawRect(glyph: glyph, carrierRange: carrierRange) else { return }
-            glyph.image.draw(
-                in: drawRect,
-                from: NSRect(origin: .zero, size: glyph.image.size),
-                operation: .sourceOver,
-                fraction: 1.0,
-                respectFlipped: true,
-                hints: nil
-            )
+            glyph.draw(in: drawRect, clippedTo: dirtyRect)
             if let number = glyph.equationNumber {
                 drawEquationNumber(number, glyph: glyph, beside: drawRect, textContainer: textContainer)
             }

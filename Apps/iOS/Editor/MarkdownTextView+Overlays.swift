@@ -201,7 +201,7 @@ extension MarkdownTextView {
         enumerateOverlay(.hiMarkdownBlockImageGlyph, in: rect) { value, carrierRange in
             guard let glyph = value as? MarkdownBlockImageGlyph,
                   let drawRect = blockImageGlyphDrawRect(glyph: glyph, carrierRange: carrierRange) else { return }
-            glyph.image.draw(in: drawRect)
+            traitCollection.performAsCurrent { glyph.draw(in: drawRect, clippedTo: rect) }
             if let number = glyph.equationNumber {
                 drawEquationNumber(number, glyph: glyph, beside: drawRect)
             }

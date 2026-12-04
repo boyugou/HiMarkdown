@@ -60,9 +60,8 @@ public extension MarkdownAttributeRenderer {
             // dedup guard keeps only that anchoring (mirrors `addGrid`), so a
             // standard table parsed from the same spot is not double-covered.
             if run.allowHeaderless, table.blockRange.location != run.carrier.sourceRange.location { continue }
-            // A table that cannot be rasterized as a grid stays as editable pipe
-            // source (see `addGrid`); concealing its rows here would leave a
-            // blank void with no grid image to draw over them.
+            // Rows stay editable when the grid cannot be laid out. Use the
+            // same geometry limits as the carrier so no source disappears.
             guard canRenderTableGrid(
                 cells: table.cells,
                 alignments: run.carrier.columnAlignments ?? [],

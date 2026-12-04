@@ -76,7 +76,7 @@ Step 3: Find and verify selectors
         )
         let entry = plan.attachmentByHeaderLocation.values.first
         XCTAssertNotNil(entry, "grid image was not produced")
-        guard let image = entry?.image else { return }
+        guard let image = entry?.content.image else { return }
         // 7 rendered rows; even after width-scale-down to 680, the image must be
         // tall enough that each row gets at least ~8 vertical points.
         XCTAssertGreaterThan(image.size.height, 56, "image height \(image.size.height) too short for 7 rows; width=\(image.size.width)")

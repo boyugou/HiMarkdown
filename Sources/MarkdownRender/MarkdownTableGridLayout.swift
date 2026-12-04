@@ -34,6 +34,10 @@ public struct MarkdownTableGridLayout {
         rowCount > 0 && CGFloat(rowCount) * (2 * defaultCellPadY) + defaultBorder < rasterDimensionLimit
     }
 
+    var fitsRaster: Bool {
+        totalWidth < Self.rasterDimensionLimit && totalHeight < Self.rasterDimensionLimit
+    }
+
     /// Keep words whole when they fit; native layout breaks longer tokens as
     /// needed. The cell editor shares this mode with measurement and drawing.
     public static let cellLineBreakMode: NSLineBreakMode = .byWordWrapping
@@ -47,7 +51,11 @@ public struct MarkdownTableGridLayout {
     /// already be dropped (these are display rows, the same the image draws).
     /// Returns nil for an empty or degenerate table.
     public static func measure(rows: [[NSAttributedString]], targetWidth: CGFloat) -> MarkdownTableGridLayout? {
-        guard canFitRows(rows.count), let header = rows.first, !header.isEmpty else { return nil }
+        measure(rows: rows, targetWidth: targetWidth, allowsTallGrid: false)
+    }
+
+    static func measure(rows: [[NSAttributedString]], targetWidth: CGFloat, allowsTallGrid: Bool) -> MarkdownTableGridLayout? {
+        guard allowsTallGrid || canFitRows(rows.count), let header = rows.first, !header.isEmpty else { return nil }
         let columnCount = rows.map(\.count).max() ?? header.count
         guard CGFloat(columnCount) * (2 * defaultCellPadX) + defaultBorder < rasterDimensionLimit else { return nil }
 
@@ -94,8 +102,9 @@ public struct MarkdownTableGridLayout {
             cellPadX: cellPadX,
             cellPadY: cellPadY
         )
-        guard layout.totalWidth > 0, layout.totalHeight > 0,
-              layout.totalWidth < rasterDimensionLimit, layout.totalHeight < rasterDimensionLimit else {
+        guard layout.totalWidth > 0, layout.totalWidth < rasterDimensionLimit,
+              layout.totalHeight > 0, layout.totalHeight.isFinite,
+              allowsTallGrid || layout.fitsRaster else {
             return nil
         }
         return layout
@@ -190,6 +199,31 @@ public struct MarkdownTableGridLayout {
     public func cell(at point: CGPoint) -> (row: Int, column: Int)? {
         guard point.x >= 0, point.x < totalWidth, point.y >= 0, point.y < totalHeight else { return nil }
         return (band(at: point.y, ends: rowEnds), band(at: point.x, ends: columnEnds))
+    }
+
+    /// The draw rect can round each axis independently for TextKit. Map both
+    /// edges using that actual rect so a tall grid's lower rows stay aligned.
+    public func cellRect(row: Int, column: Int, in grid: CGRect) -> CGRect? {
+        guard let cell = cellRect(row: row, column: column) else { return nil }
+        let scaleX = grid.width / totalWidth
+        let scaleY = grid.height / totalHeight
+        return CGRect(x: grid.minX + cell.minX * scaleX, y: grid.minY + cell.minY * scaleY,
+                      width: cell.width * scaleX, height: cell.height * scaleY)
+    }
+
+    public func cell(at point: CGPoint, in grid: CGRect) -> (row: Int, column: Int)? {
+        guard grid.contains(point), !grid.isEmpty else { return nil }
+        let x = min(totalWidth.nextDown, (point.x - grid.minX) * totalWidth / grid.width)
+        let y = min(totalHeight.nextDown, (point.y - grid.minY) * totalHeight / grid.height)
+        return cell(at: CGPoint(x: x, y: y))
+    }
+
+    /// Rows that can paint into a visible slice, including lines on its edges.
+    func rowsIntersecting(_ rect: CGRect) -> Range<Int> {
+        guard rect.maxY > 0, rect.minY < totalHeight else { return 0..<0 }
+        let first = band(at: max(0, rect.minY - border), ends: rowEnds)
+        let last = band(at: min(totalHeight, rect.maxY + border), ends: rowEnds)
+        return first..<(last + 1)
     }
 
     /// Shared dividers belong to the cell below or to the right. Both outer

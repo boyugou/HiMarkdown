@@ -40,18 +40,7 @@ extension MarkdownTextView {
                 }
                 return tableCellEditContext(at: point)
             }
-            let scale = entry.rect.width / max(1, resolved.layout.totalWidth)
-            // Clamp the click into the grid interior so a click on the table
-            // image's edge (its border, or the bottom row's last pixel) still
-            // resolves to a cell. Otherwise an edge click misses every row/column,
-            // `tableCellEditContext` returns nil, and the click falls through to
-            // the block-image handler — which seeds a caret inside the table and
-            // reverts the whole grid to pipe source.
-            let nativePoint = NSPoint(
-                x: min(max(0, (point.x - entry.rect.minX) / scale), max(0, resolved.layout.totalWidth - 1)),
-                y: min(max(0, (point.y - entry.rect.minY) / scale), max(0, resolved.layout.totalHeight - 1))
-            )
-            guard let cell = resolved.layout.cell(at: nativePoint) else { return nil }
+            guard let cell = resolved.layout.cell(at: point, in: entry.rect) else { return nil }
             return tableCellContext(entry: entry, resolved: resolved, displayRow: cell.row, displayColumn: cell.column)
         }
         return nil
@@ -93,14 +82,12 @@ extension MarkdownTextView {
     }
 
     private func tableCellPlacement(in grid: NSRect, layout: MarkdownTableGridLayout, row: Int, column: Int) -> (frame: NSRect, scale: CGFloat)? {
-        guard grid.width > 0, let cell = layout.cellRect(row: row, column: column) else { return nil }
-        let scale = grid.width / max(1, layout.totalWidth)
-        // Cover the bordering grid lines. The field adds the same border to
-        // its text inset, so the glyphs stay aligned with the drawn cell.
-        let border = layout.border * scale
-        let frame = NSRect(x: grid.minX + cell.minX * scale - border, y: grid.minY + cell.minY * scale - border,
-                           width: cell.width * scale + 2 * border, height: cell.height * scale + 2 * border)
-        return (frame, scale)
+        guard !grid.isEmpty, let cell = layout.cellRect(row: row, column: column, in: grid) else { return nil }
+        let scale = grid.width / layout.totalWidth
+        // Cover the bordering grid lines using the same scale as painting.
+        let horizontalBorder = layout.border * scale
+        let verticalBorder = layout.border * grid.height / layout.totalHeight
+        return (cell.insetBy(dx: -horizontalBorder, dy: -verticalBorder), scale)
     }
 
     /// Reuse the rendered grid's measurements and keep the original editing
@@ -442,6 +429,16 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
         hasPendingChanges = pending
         NotificationCenter.default.post(name: .hiMarkdownTableCellDirtyStateChanged, object: self)
     }
+    override func draw(_ dirtyRect: NSRect) {
+        // AppKit's cell draws inside the text inset. Cover the full overlay so
+        // a rewrapped grid cannot show slivers of the saved text beside a draft.
+        if let backgroundColor {
+            backgroundColor.setFill()
+            NSBezierPath(rect: bounds.intersection(dirtyRect)).fill()
+        }
+        super.draw(dirtyRect)
+    }
+
     func configure(host: MarkdownTextView, context: TableCellEditContext) {
         self.host = host
         self.editContext = context

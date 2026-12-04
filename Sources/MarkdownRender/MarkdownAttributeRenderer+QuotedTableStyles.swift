@@ -140,14 +140,14 @@ public extension MarkdownAttributeRenderer {
         let quoteIndent = MarkdownAttributeRenderer.quoteIndentStep * CGFloat(max(1, depth))
         let target = width - quoteIndent - 16
         guard target > 0,
-              let raster = tableGridRaster(cells: table.cells, alignments: alignments, contentWidth: target,
+              let content = tableGridContent(cells: table.cells, alignments: alignments, contentWidth: target,
                                            isHeaderless: table.isHeaderless) else { return }
         guard let carrier = quotedTableRow(firstBlock, ns)?.body, carrier.length > 0 else { return }
         let full = attributed.length
         let carrierStart = carrier.location
         guard carrierStart < full else { return }
 
-        let drawSize = blockImageDrawSize(image: raster.image, maxWidth: target)
+        let drawSize = blockImageDrawSize(size: content.size, maxWidth: target)
         let anchor = NSMutableParagraphStyle()
         anchor.lineBreakMode = .byClipping
         anchor.maximumLineHeight = drawSize.height
@@ -162,8 +162,7 @@ public extension MarkdownAttributeRenderer {
             // quoted table in one arrow press instead of trapping among its
             // concealed `>`-prefixed rows.
             .hiMarkdownBlockImageGlyph: MarkdownBlockImageGlyph(
-                image: raster.image, drawSize: drawSize, caretSkipsBlock: true,
-                tableLayout: raster.layout, tableCells: editableCells, isHeaderlessTable: table.isHeaderless
+                table: content, drawSize: drawSize, cells: editableCells
             ),
             .foregroundColor: PlatformColor.clear,
             .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize)),

@@ -39,15 +39,17 @@ heading, a fence) terminate a table during parsing.
 
 **Status:** Supported
 
-In the WYSIWYG view a table is *frozen-presentation*: it always renders as a grid
-image and never reverts to raw pipe source when the caret moves into it. Editing
-happens in place — clicking a cell opens an editor over it, **Tab** /
-**Shift+Tab** move between cells. On macOS, inline formatting commands such as bold (⌘B),
-italic (⌘I), and underline (⌘U) apply to the cell being edited, and the table toolbar and Table menu perform
-structural changes. Raw pipe source for a table is reached through Source Code Mode. A table
-too large to rasterize (past the grid renderer's size cap) is the one exception:
-it stays as editable pipe source. Headerless tables are frozen and in-place
-editable on the same terms, with one difference in presentation — see below.
+In WYSIWYG, the grid stays visible as the caret moves. Clicking or tapping a cell
+opens its in-place editor. **Tab** and **Shift+Tab** move between cells. On macOS,
+inline formatting shortcuts apply to the cell being edited, and the table toolbar
+and Table menu make structural changes.
+
+Long tables paint the rows visible in the editor, using the same geometry for
+drawing, hit testing, and placing the cell editor. The height of the table can
+grow without revealing pipe source. Source Code Mode shows the underlying
+Markdown. The editor also shows pipe source for an exact match inside the table
+or when the columns exceed the supported grid width. Headerless tables follow
+the same editing rules.
 
 In narrow columns, text wraps at word boundaries when each word fits. A token
 wider than the column, such as a long URL, breaks as needed without overflowing.
@@ -194,8 +196,7 @@ Within a table, **Tab** moves to the next cell and **Shift+Tab** to the previous
 cell, wrapping across row boundaries. Pressing **Tab** in the last cell of the
 last row appends a new empty row and opens it. New rows are otherwise added
 through the toolbar / Table menu Insert Row command; **Cmd+Return** inserts a row
-below the current one when editing pipe source directly (an over-cap table that
-stays as raw source). Delete-row is also reachable through the delete-line /
+below the current one when editing pipe source directly. Delete-row is also reachable through the delete-line /
 delete-row keyboard commands in addition to the menu and context menu.
 
 On Mac, Tab in the final cell saves the draft and adds the next row as one

@@ -34,17 +34,11 @@ extension MarkdownEditorController {
               let tableRange = textView.renderedTableRange(forCarrierAt: carrierLocation),
               let frame = textView.tableGlyphFrame(forCarrierAt: carrierLocation), frame.width > 0,
               let glyph = storage.attribute(.hiMarkdownBlockImageGlyph, at: carrierLocation, effectiveRange: nil) as? MarkdownBlockImageGlyph,
-              let layout = glyph.tableLayout, let nativeCellRect = layout.cellRect(row: displayRow, column: displayColumn),
+              let layout = glyph.tableLayout, let viewRect = layout.cellRect(row: displayRow, column: displayColumn, in: frame),
               let table = glyph.tableCells else { return nil }
         let scale = frame.width / max(1, layout.totalWidth)
         let sourceRow = MarkdownTableEditor.sourceRowIndex(forDisplayRow: displayRow, isHeaderless: table.isHeaderless)
         guard let sourceText = table.sourceText(row: sourceRow, column: displayColumn) else { return nil }
-        let viewRect = CGRect(
-            x: frame.minX + nativeCellRect.minX * scale,
-            y: frame.minY + nativeCellRect.minY * scale,
-            width: nativeCellRect.width * scale,
-            height: nativeCellRect.height * scale
-        )
         return TableCellContext(
             carrierLocation: carrierLocation,
             sourceRevision: parseCache.characterRevision,

@@ -7,82 +7,70 @@ public extension MarkdownAttributeRenderer {
     /// `isHeaderless`, the synthesized empty header (`cells[0]`) is dropped too:
     /// the grid draws data rows only, with no header band.
     func tableGridImage(cells: [[String]], alignments: [MarkdownColumnAlignment], contentWidth: CGFloat = 660, isHeaderless: Bool = false) -> PlatformImage? {
-        tableGridRaster(cells: cells, alignments: alignments, contentWidth: contentWidth, isHeaderless: isHeaderless)?.image
+        tableGridContent(cells: cells, alignments: alignments, contentWidth: contentWidth,
+                         isHeaderless: isHeaderless, allowsTallGrid: false)?.image
     }
 
-    internal func tableGridRaster(cells: [[String]], alignments: [MarkdownColumnAlignment], contentWidth: CGFloat,
-                                  isHeaderless: Bool) -> (image: PlatformImage, layout: MarkdownTableGridLayout)? {
-        guard cells.count >= 2, MarkdownTableGridLayout.canFitRows(cells.count - (isHeaderless ? 2 : 1)) else { return nil }
-        let cacheKey = MarkdownTableGridImageCache.Key(cells: cells, alignments: alignments, contentWidth: contentWidth, scaleMultiplier: settings.imageRasterScaleMultiplier, isHeaderless: isHeaderless)
-        if let cached = tableGridImageCache.raster(for: cacheKey), let layout = cached.layout {
-            // Nearby widths can share a bitmap, but a different wrap width can
-            // cross the raster's size cap. Check that exact width before reuse.
-            guard cached.width == cacheKey.rasterWidth ||
-                    canRenderTableGrid(cells: cells, alignments: alignments, contentWidth: contentWidth, isHeaderless: isHeaderless)
-            else { return nil }
-            return (cached.image, layout)
+    internal func tableGridContent(cells: [[String]], alignments: [MarkdownColumnAlignment], contentWidth: CGFloat,
+                          isHeaderless: Bool, allowsTallGrid: Bool = true) -> MarkdownTableGridContent? {
+        guard cells.count >= 2 else { return nil }
+        let key = MarkdownTableGridImageCache.Key(cells: cells, alignments: alignments, contentWidth: contentWidth,
+                                                  scaleMultiplier: settings.imageRasterScaleMultiplier, isHeaderless: isHeaderless)
+        if let cached = tableGridImageCache.raster(for: key), let layout = cached.layout,
+           cached.width == key.rasterWidth || canRenderTableGrid(cells: cells, alignments: alignments,
+               contentWidth: contentWidth, isHeaderless: isHeaderless, allowsTallGrid: false) {
+            return .raster(cached.image, layout)
         }
+        if allowsTallGrid, let cached = tableGridImageCache.tallDrawing(for: key) { return .drawing(cached) }
+        guard allowsTallGrid || MarkdownTableGridLayout.canFitRows(cells.count - (isHeaderless ? 2 : 1)) else { return nil }
 
         let sourceRows = tableDisplayRows(cells, isHeaderless: isHeaderless)
         guard !sourceRows.isEmpty else { return nil }
-        // A normal grid's rasterizer checks the geometry as it lays out the
-        // cells. Keep the cheap text-size gate for math, which can otherwise
-        // typeset many expressions only to discover the table is too large.
-        if syntaxOptions.inlineMath, sourceRows.contains(where: { row in row.contains { $0.utf8.contains(UInt8(ascii: "$")) } }),
-           !canRenderTableGrid(cells: cells, alignments: alignments, contentWidth: contentWidth, isHeaderless: isHeaderless) {
-            return nil
-        }
+        let hasMath = containsInlineMath(sourceRows)
+        // Before typesetting math, rule out widths (or raster heights) that
+        // cannot be laid out even with the formulas shown as code text.
+        if hasMath, !canRenderTableGrid(cells: cells, alignments: alignments, contentWidth: contentWidth,
+                                       isHeaderless: isHeaderless, allowsTallGrid: allowsTallGrid) { return nil }
         let rows = styledTableGridRows(sourceRows, isHeaderless: isHeaderless, renderMath: true)
         let style = MarkdownTableImageRenderer.Style(
-            gridColor: tableGridLineColor(),
-            headerFill: tableHeaderFillColor(),
-            zebraFill: tableZebraFillColor()
+            gridColor: tableGridLineColor(), headerFill: tableHeaderFillColor(), zebraFill: tableZebraFillColor()
         )
-        // Raster at the caller's exact requested width (the cache key buckets
-        // only for reuse) and at the captured backing scale, so the image draws
-        // 1:1 at its native point size with no resample. `contentWidth` is the
-        // text column the table sits in; a table narrower than the column
-        // expands its columns to fill it. A wider-than-column table is scaled to
-        // fit when drawn (blockImageDrawSize caps at the image's own width).
-        guard let raster = MarkdownTableImageRenderer.raster(
-            rows: rows,
-            alignments: alignments,
-            style: style,
-            targetWidth: cacheKey.rasterWidth,
-            scale: cacheKey.scale,
-            hasHeader: !isHeaderless
-        ) else {
-            return nil
+        guard let drawing = MarkdownTableDrawing(rows: rows, alignments: alignments, style: style,
+                                                  targetWidth: key.rasterWidth, hasHeader: !isHeaderless,
+                                                  allowsTallGrid: allowsTallGrid) else { return nil }
+        // Zoom can multiply the bitmap's area even when the grid fits in
+        // points. Keep editor grid bitmaps below 64 MiB of RGBA pixel data.
+        let rasterPixels = drawing.size.width * drawing.size.height * key.scale * key.scale
+        if (!allowsTallGrid || rasterPixels <= 16_777_216),
+           let image = MarkdownTableImageRenderer.image(of: drawing, scale: key.scale) {
+            tableGridImageCache.insert(image, for: key, layout: drawing.layout)
+            return .raster(image, drawing.layout)
         }
-        tableGridImageCache.insert(raster.image, for: cacheKey, layout: raster.layout)
-        return raster
+        guard allowsTallGrid else { return nil }
+        tableGridImageCache.insertTallDrawing(drawing, for: key)
+        return .drawing(drawing)
     }
 
-    /// Whether the table's rows can be laid out into a grid image at all (its
-    /// measured geometry is within `MarkdownTableGridLayout`'s size cap). A
-    /// table that fails this check is left as editable pipe source rather than
-    /// concealed, so it never collapses to a blank void under a missing image.
-    ///
-    /// This measures the same styled rows `tableGridImage` rasterizes, so the
-    /// two agree, but it stops at layout (no offscreen raster), keeping the
-    /// coverage decision cheap enough to run for every concealed table.
-    func canRenderTableGrid(cells: [[String]], alignments: [MarkdownColumnAlignment], contentWidth: CGFloat, isHeaderless: Bool = false) -> Bool {
-        guard cells.count >= 2, MarkdownTableGridLayout.canFitRows(cells.count - (isHeaderless ? 2 : 1)) else { return false }
+    /// The coverage-only pass decides whether rows stay concealed without
+    /// allocating a bitmap. Use the same width and size rules as the carrier.
+    func canRenderTableGrid(cells: [[String]], alignments: [MarkdownColumnAlignment], contentWidth: CGFloat,
+                            isHeaderless: Bool = false, allowsTallGrid: Bool = true) -> Bool {
+        guard cells.count >= 2 else { return false }
         let sourceRows = tableDisplayRows(cells, isHeaderless: isHeaderless)
         guard !sourceRows.isEmpty else { return false }
-        // Cheap pass: measure with math as code-text. Comfortably under the
-        // 5000pt cap, typeset math (which only adds a little width/height) can't
-        // flip the decision, so this is the answer for the common small table.
         let textRows = styledTableGridRows(sourceRows, isHeaderless: isHeaderless, renderMath: false)
-        guard let layout = MarkdownTableGridLayout.measure(rows: textRows, targetWidth: contentWidth) else {
-            return false
-        }
-        guard layout.totalWidth > 3800 || layout.totalHeight > 3800 else { return true }
-        // Near the cap: re-measure with math typeset so the gate agrees with the
-        // raster (which renders math), avoiding a "passed the gate but the image
-        // is nil → blank void" mismatch for a near-cap table with wide/tall math.
+        guard let layout = MarkdownTableGridLayout.measure(rows: textRows, targetWidth: contentWidth,
+                                                           allowsTallGrid: allowsTallGrid) else { return false }
+        // Only dimensions near an actual size limit can change the decision
+        // when the inline math is typeset.
+        guard layout.totalWidth > 3800 || (!allowsTallGrid && layout.totalHeight > 3800),
+              containsInlineMath(sourceRows) else { return true }
         let mathRows = styledTableGridRows(sourceRows, isHeaderless: isHeaderless, renderMath: true)
-        return MarkdownTableGridLayout.measure(rows: mathRows, targetWidth: contentWidth) != nil
+        return MarkdownTableGridLayout.measure(rows: mathRows, targetWidth: contentWidth, allowsTallGrid: allowsTallGrid) != nil
+    }
+
+    private func containsInlineMath(_ rows: [[String]]) -> Bool {
+        syntaxOptions.inlineMath && rows.contains { row in row.contains { $0.utf8.contains(UInt8(ascii: "$")) } }
     }
 
     private func tableDisplayRows(_ cells: [[String]], isHeaderless: Bool) -> [[String]] {
@@ -225,13 +213,17 @@ public extension MarkdownAttributeRenderer {
     }
 
     func blockImageDrawSize(image: PlatformImage, maxWidth: CGFloat) -> CGSize {
+        blockImageDrawSize(size: image.size, maxWidth: maxWidth)
+    }
+
+    func blockImageDrawSize(size: CGSize, maxWidth: CGFloat) -> CGSize {
         // Respect `maxWidth` as a hard cap so a block (table / math / image) in a
         // column narrower than 120pt scales DOWN to fit instead of overflowing
         // and clipping; only guard against a zero/negative width. The scale is
         // capped at 1, so a small image is never upscaled.
         let available = max(1, maxWidth)
-        let scale = min(1, available / max(1, image.size.width))
-        return CGSize(width: ceil(image.size.width * scale), height: ceil(image.size.height * scale))
+        let scale = min(1, available / max(1, size.width))
+        return CGSize(width: ceil(size.width * scale), height: ceil(size.height * scale))
     }
 
     private func applyFontTrait(

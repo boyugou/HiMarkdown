@@ -1,9 +1,8 @@
 import PlatformKit
 import MarkdownCore
 
-/// Caches rendered table grid images keyed by their content (cells +
-/// alignments), the column width they fill, and the backing scale they were
-/// rasterized at.
+/// Caches compact grid images by cells, alignment, column width and scale.
+/// Also retains the most recent tall layout for repeated rendering passes.
 ///
 /// Cross-display limitation: the backing scale is a snapshot of the main
 /// screen taken when a key is built. Moving the window to a display with a
@@ -82,6 +81,17 @@ public final class MarkdownTableGridImageCache {
     }
 
     private let storage: LRUCache<Key, Raster>
+    // Keep the most recent tall layout for repeated paint passes at the same width.
+    private var tallGrid: (key: Key, drawing: MarkdownTableDrawing)?
+
+    func tallDrawing(for key: Key) -> MarkdownTableDrawing? {
+        guard let tallGrid, tallGrid.key == key, tallGrid.key.rasterWidth == key.rasterWidth else { return nil }
+        return tallGrid.drawing
+    }
+
+    func insertTallDrawing(_ drawing: MarkdownTableDrawing, for key: Key) {
+        tallGrid = (key, drawing)
+    }
 
     public init(capacity: Int = 96) {
         self.storage = LRUCache(capacity: capacity)
@@ -106,5 +116,6 @@ public final class MarkdownTableGridImageCache {
     /// re-raster in the new appearance's colors.
     public func removeAll() {
         storage.removeAll()
+        tallGrid = nil
     }
 }

@@ -11,16 +11,6 @@ final class MarkdownTableAlignmentTests: XCTestCase {
         }
     }
 
-    /// Builds a table tall enough to exceed the grid rasterizer's size cap, so it
-    /// renders as visible editable pipe source rather than a concealed grid. This
-    /// is the one path where per-column paragraph alignment is applied to the
-    /// source text (a normal table encodes alignment in its rendered grid image).
-    private func overCapSource(header: String, separator: String, sampleRow: String) -> String {
-        var lines = [header, separator]
-        for _ in 0..<400 { lines.append(sampleRow) }
-        return lines.joined(separator: "\n")
-    }
-
     func testSeparatorColonsParseToAlignments() {
         let source = "| Left | Center | Right |\n| :--- | :---: | ---: |\n| a | b | c |"
         let header = tableBlocks(source).first { $0.kind == .tableHeaderRow }
@@ -79,9 +69,9 @@ final class MarkdownTableAlignmentTests: XCTestCase {
 
     func testCenterColumnGetsCenterParagraphAlignment() {
         // Per-column paragraph alignment styles the editable pipe source, shown
-        // for an over-cap table (a normal table encodes alignment in its grid).
-        let source = overCapSource(header: "| L | C | R |", separator: "| :-- | :-: | --: |", sampleRow: "| a | bb | c |")
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800)
+        // when the grid cannot fit its available width.
+        let source = "| L | C | R |\n| :-- | :-: | --: |\n| a | bb | c |"
+        let rendered = MarkdownAttributeRenderer().render(source, width: 5008)
         let centerLocation = (source as NSString).range(of: "bb").location
 
         let style = rendered.attribute(
@@ -93,8 +83,8 @@ final class MarkdownTableAlignmentTests: XCTestCase {
     func testNoneColumnStaysNaturalAndDoesNotInheritNeighbors() {
         // Left, none, right: the middle column has no colons and must default
         // to natural rather than inheriting the left column's alignment.
-        let source = overCapSource(header: "| L | M | R |", separator: "| :-- | --- | --: |", sampleRow: "| a | mid | c |")
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800)
+        let source = "| L | M | R |\n| :-- | --- | --: |\n| a | mid | c |"
+        let rendered = MarkdownAttributeRenderer().render(source, width: 5008)
         let midLocation = (source as NSString).range(of: "mid").location
 
         let style = rendered.attribute(

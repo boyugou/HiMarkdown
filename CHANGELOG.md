@@ -6,6 +6,11 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.34] - 2026-12-04
+
+- Long tables stay rendered as grids, including inside block quotes. The editor draws their visible rows and uses the same geometry for clicking and editing cells.
+- On Mac, narrowing the window keeps the active table cell in view with its draft and selection. The editing field covers the saved text across the whole cell.
+
 ## [0.1.33] - 2026-12-04
 
 - On iPhone and iPad, Tab or the keyboard accessory’s plus button in the last cell saves the draft and adds the next row as one edit. The keyboard stays with the new cell. Undo restores the original cell and Redo returns to the new row.

@@ -78,7 +78,8 @@ public final class MarkdownBlockImageGlyph: NSObject {
         }
     }
 
-    public let image: PlatformImage
+    public let image: PlatformImage?
+    private let tableDrawing: MarkdownTableDrawing?
     public let drawSize: CGSize
     public let alignment: MarkdownBlockImageAlignment
     public let equationNumber: Int?
@@ -108,8 +109,15 @@ public final class MarkdownBlockImageGlyph: NSObject {
                   tableLayout: tableLayout, tableCells: nil)
     }
 
+    convenience init(table: MarkdownTableGridContent, drawSize: CGSize, cells: TableCells?) {
+        let drawing: MarkdownTableDrawing?
+        if case let .drawing(value) = table { drawing = value } else { drawing = nil }
+        self.init(image: table.image, drawSize: drawSize, caretSkipsBlock: true, tableLayout: table.layout,
+                  tableCells: cells, tableDrawing: drawing)
+    }
+
     init(
-        image: PlatformImage,
+        image: PlatformImage?,
         drawSize: CGSize,
         alignment: MarkdownBlockImageAlignment = .leading,
         equationNumber: Int? = nil,
@@ -117,9 +125,10 @@ public final class MarkdownBlockImageGlyph: NSObject {
         caretSkipsBlock: Bool,
         tableLayout: MarkdownTableGridLayout?,
         tableCells: TableCells?,
-        isHeaderlessTable: Bool = false
+        tableDrawing: MarkdownTableDrawing? = nil
     ) {
         self.image = image
+        self.tableDrawing = tableDrawing
         self.drawSize = drawSize
         self.alignment = alignment
         self.equationNumber = equationNumber
@@ -127,7 +136,39 @@ public final class MarkdownBlockImageGlyph: NSObject {
         self.caretSkipsBlock = caretSkipsBlock
         self.tableLayout = tableLayout
         self.tableCells = tableCells
-        self.isHeaderlessTable = tableCells?.isHeaderless ?? isHeaderlessTable
+        self.isHeaderlessTable = tableCells?.isHeaderless ?? false
+    }
+
+    /// Draws image-backed blocks and viewport-sized slices of tall grids in the
+    /// same flipped coordinate space as their editor hit targets.
+    public func draw(in rect: CGRect, clippedTo dirtyRect: CGRect) {
+        let visible = rect.intersection(dirtyRect)
+        guard !visible.isEmpty else { return }
+        if let image {
+            #if canImport(AppKit)
+            image.draw(in: rect, from: CGRect(origin: .zero, size: image.size), operation: .sourceOver,
+                       fraction: 1, respectFlipped: true, hints: nil)
+            #else
+            image.draw(in: rect)
+            #endif
+            return
+        }
+        #if canImport(AppKit)
+        let context = NSGraphicsContext.current?.cgContext
+        #else
+        let context = UIGraphicsGetCurrentContext()
+        #endif
+        guard let drawing = tableDrawing, let context else { return }
+        let scaleX = rect.width / drawing.size.width
+        let scaleY = rect.height / drawing.size.height
+        context.saveGState()
+        defer { context.restoreGState() }
+        context.clip(to: visible)
+        context.translateBy(x: rect.minX, y: rect.minY)
+        context.scaleBy(x: scaleX, y: scaleY)
+        let clip = CGRect(x: (visible.minX - rect.minX) / scaleX, y: (visible.minY - rect.minY) / scaleY,
+                          width: visible.width / scaleX, height: visible.height / scaleY)
+        drawing.draw(clip: clip, pixelScale: max(1, hypot(context.ctm.a, context.ctm.b)))
     }
 }
 

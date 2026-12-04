@@ -62,11 +62,32 @@ extension MarkdownTextViewContainer {
     /// `syncTextContainerWidthToMagnification`'s pin and let the wrap width
     /// snap back to the magnified clip view's shrunk bounds).
     func finalizeDeferredWidthTracking() {
+        let field = textView.activeTableCellField
+        let viewport = textView.visibleRect
+        let cellOffset: CGFloat?
+        if let field, let editor = field.currentEditor(), textView.window?.firstResponder === editor,
+           viewport.intersects(field.frame) {
+            cellOffset = field.frame.minY - viewport.minY
+        } else {
+            cellOffset = nil
+        }
+
         isDeferringWidthTracking = false
         restoreTextContainerWidthTrackingIfNotMagnified(relayout: false)
         updateTextContainerInset()
         applyMarkdownRendering(preservingSelection: true)
         forceVisibleTextLayout()
+        if let field, let cellOffset, textView.activeTableCellField === field {
+            // Rewrapping the rows above can move this cell by several screens.
+            // Keep the visible cell at its prior offset, then reveal its caret.
+            let clip = scrollView.contentView
+            let y = field.frame.minY - cellOffset
+            if abs(y - clip.bounds.minY) > 0.5 {
+                clip.scroll(to: NSPoint(x: clip.bounds.minX, y: y))
+                scrollView.reflectScrolledClipView(clip)
+            }
+            field.revealInsertionLine(in: textView)
+        }
         invalidateVisibleEditorDisplay()
         scrollView.contentView.setNeedsDisplay(scrollView.contentView.bounds)
     }
