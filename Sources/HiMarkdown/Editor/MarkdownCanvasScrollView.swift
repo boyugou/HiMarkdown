@@ -8,6 +8,15 @@ final class MarkdownCanvasScrollView: NSScrollView {
     var onMagnificationDidChange: (() -> Void)?
     private(set) var isChangingMagnification = false
 
+    func setTypewriterMode(_ enabled: Bool) {
+        guard let clip = contentView as? MarkdownWritingClipView,
+              clip.centersEditingLine != enabled else { return }
+        clip.centersEditingLine = enabled
+        let bounds = clip.constrainBoundsRect(clip.bounds)
+        if clip.bounds.origin != bounds.origin { clip.scroll(to: bounds.origin) }
+        reflectScrolledClipView(clip)
+    }
+
     override var magnification: CGFloat {
         get { super.magnification }
         set {
@@ -33,5 +42,29 @@ final class MarkdownCanvasScrollView: NSScrollView {
         }
         onMagnificationWillChange?(min(maxMagnification, max(minMagnification, value)))
         apply()
+    }
+}
+
+/// Typewriter scrolling can center the first and last lines without adding
+/// height to the text view, changing wrapping, or storing blank content.
+final class MarkdownWritingClipView: NSClipView {
+    var centersEditingLine = false
+
+    override var documentRect: NSRect {
+        let document = super.documentRect
+        guard let vertical = verticalScrollExtent(forViewportHeight: bounds.height) else { return document }
+        return NSRect(x: document.minX, y: vertical.minY, width: document.width, height: vertical.height)
+    }
+
+    override func constrainBoundsRect(_ proposedBounds: NSRect) -> NSRect {
+        var bounds = super.constrainBoundsRect(proposedBounds)
+        guard let vertical = verticalScrollExtent(forViewportHeight: bounds.height) else { return bounds }
+        bounds.origin.y = min(max(proposedBounds.minY, vertical.minY), vertical.maxY - bounds.height)
+        return bounds
+    }
+
+    private func verticalScrollExtent(forViewportHeight height: CGFloat) -> NSRect? {
+        guard centersEditingLine, let documentView, height > 0 else { return nil }
+        return documentView.frame.insetBy(dx: 0, dy: -height / 2)
     }
 }

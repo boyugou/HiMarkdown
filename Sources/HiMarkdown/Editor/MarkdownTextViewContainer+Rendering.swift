@@ -72,7 +72,11 @@ extension MarkdownTextViewContainer {
             if let reveal = pendingPasteReveal {
                 pendingPasteReveal = nil
                 if reveal.version == textVersion, textView.selectedRange() == reveal.selection, isActiveEditor {
-                    textView.scrollRangeToVisible(reveal.selection)
+                    if typewriterMode {
+                        recenterCursorIfNeeded()
+                    } else {
+                        textView.scrollRangeToVisible(reveal.selection)
+                    }
                 }
             }
         }
@@ -119,6 +123,7 @@ extension MarkdownTextViewContainer {
         // Edits/resizes are excluded — no pre-apply layout is ever forced.
         let isSelectionDrivenRender = textVersion == lastRenderedTextVersion
             && previousSnapshot?.activeRanges != snapshot.activeRanges
+        let followsTypewriterCaret = !isApplyingExternalUpdate && typewriterInsertionIsCentered()
         let renderOutput = buildRenderedTextStorage(
             snapshot: snapshot,
             activeRanges: activeRanges,
@@ -152,8 +157,15 @@ extension MarkdownTextViewContainer {
         // A reveal can rewrap the caret's line (a long concealed URL tail
         // growing from 0.01 pt to full size), pushing the caret out of the
         // viewport AFTER AppKit's own key-press scroll already ran.
-        if isSelectionDrivenRender, activeRanges.count == 1, activeRanges[0].length == 0,
-           !caretIsVisibleInViewport() {
+        if followsTypewriterCaret {
+            // A global restyle can invalidate the line placements in the
+            // entire viewport. Reconcile that band before finding the caret.
+            if previousSnapshot?.renderSettings != snapshot.renderSettings {
+                forceVisibleTextLayout()
+            }
+            recenterCursorIfNeeded()
+        } else if !typewriterMode, isSelectionDrivenRender, activeRanges.count == 1, activeRanges[0].length == 0,
+                  !caretIsVisibleInViewport() {
             textView.scrollRangeToVisible(activeRanges[0])
         }
     }

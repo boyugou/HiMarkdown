@@ -345,8 +345,10 @@ again" option.
 
 **Status:** Supported.
 
-Typewriter mode (F9) keeps the active editing line vertically centered in the
-window as the user types. A first-run notice explains the mode.
+Typewriter mode (F9) centers the insertion line as you type, including the first
+and last lines of the document. Centering keeps the canvas's horizontal position
+when magnified. You can scroll away from the insertion line to read before
+resuming typing. A first-run notice explains the mode.
 
 ## Clipboard
 

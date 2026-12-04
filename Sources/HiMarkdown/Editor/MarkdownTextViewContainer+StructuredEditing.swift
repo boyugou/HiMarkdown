@@ -58,6 +58,7 @@ extension MarkdownTextViewContainer {
             }
         }
         if let preservedScrollOrigin {
+            cancelTypewriterRecenter()
             scrollView.contentView.scroll(to: preservedScrollOrigin)
             scrollView.reflectScrolledClipView(scrollView.contentView)
         }

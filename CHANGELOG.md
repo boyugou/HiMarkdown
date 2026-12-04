@@ -6,6 +6,11 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.40] - 2026-12-04
+
+- Mac Typewriter Mode centers the actual insertion line from the first line to the last, including wrapped and empty lines. It keeps horizontal panning when zoomed and keeps the writing position after Markdown restyles the document.
+- Typewriter Mode lets you scroll away to read and waits for input-method composition to finish before centering.
+
 ## [0.1.39] - 2026-12-04
 
 - On Mac, right-click a rendered table cell to act on its row or column, including padded cells in short rows. The cell editor adds the same Table actions to its native context menu. Opening the menu keeps the current draft and viewport in place.

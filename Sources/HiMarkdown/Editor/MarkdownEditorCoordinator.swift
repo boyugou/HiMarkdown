@@ -44,7 +44,7 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
         guard !container.isApplyingStructuredEdit else { return }
         text.wrappedValue = textView.string
         container.renderAfterTextChange(at: editLocation)
-        container.recenterCursorIfNeeded()
+        container.scheduleTypewriterRecenter()
         container.updateTaskContextAvailabilityForCurrentSelection()
         container.updateCodeBlockContextAvailabilityForCurrentSelection()
     }
@@ -52,7 +52,7 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
     func structuredEditDidFinish(in textView: NSTextView, textChanged: Bool) {
         guard let container = textView.hiMarkdownContainer else { return }
         if textChanged { text.wrappedValue = textView.string }
-        if container.textView.activeTableCellField == nil { container.recenterCursorIfNeeded() }
+        if container.textView.activeTableCellField == nil { container.scheduleTypewriterRecenter() }
         container.updateTaskContextAvailabilityForCurrentSelection()
         container.updateCodeBlockContextAvailabilityForCurrentSelection()
         publishSelection(in: textView)
@@ -90,7 +90,7 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
         // Selection-change rendering is owned by the container's own
         // didChangeSelection observer; scheduling it here too rendered twice
         // per caret move (twice SYNCHRONOUSLY on the math-block path).
-        container.recenterCursorIfNeeded()
+        container.scheduleTypewriterRecenter()
         (textView as? MarkdownTextView)?.updateTableToolbar()
         container.updateTaskContextAvailabilityForCurrentSelection()
         container.updateCodeBlockContextAvailabilityForCurrentSelection()

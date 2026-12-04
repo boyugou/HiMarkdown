@@ -1,28 +1,51 @@
 import AppKit
 
 extension MarkdownTextViewContainer {
-    /// Scrolls the enclosing scroll view so the line containing the current
-    /// insertion point sits approximately at the vertical center of the
-    /// visible viewport. No-op when typewriter mode is disabled or when
-    /// required layout state (selection, layout manager, text container,
-    /// enclosing scroll view) is unavailable.
+    /// Selection delegates run inside NSTextView's input transaction.
+    /// Scroll once after the native selection and viewport have settled.
+    func scheduleTypewriterRecenter() {
+        guard typewriterMode, pendingTypewriterRecenter == nil else { return }
+        let update = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            pendingTypewriterRecenter = nil
+            if isActiveEditor { recenterCursorIfNeeded() }
+        }
+        pendingTypewriterRecenter = update
+        DispatchQueue.main.async(execute: update)
+    }
+
+    func cancelTypewriterRecenter() {
+        pendingTypewriterRecenter?.cancel()
+        pendingTypewriterRecenter = nil
+    }
+
+    /// Center the visible insertion line while leaving horizontal panning
+    /// and the source selection under AppKit's control.
     func recenterCursorIfNeeded() {
-        guard typewriterMode,
-              let selectedRange = singleSelectedRange(),
-              let layoutManager = textView.layoutManager,
-              let textContainer = textView.textContainer else { return }
-        let glyphRange = layoutManager.glyphRange(
-            forCharacterRange: NSRange(location: selectedRange.location, length: 0),
-            actualCharacterRange: nil
-        )
-        let lineRect = layoutManager.boundingRect(forGlyphRange: glyphRange, in: textContainer)
-        let inset = textView.textContainerInset
-        let lineY = lineRect.midY + inset.height
-        guard let scrollView = textView.enclosingScrollView else { return }
-        let visibleHeight = scrollView.contentView.bounds.height
-        let targetOriginY = max(0, lineY - visibleHeight / 2)
-        scrollView.contentView.scroll(to: NSPoint(x: 0, y: targetOriginY))
-        scrollView.reflectScrolledClipView(scrollView.contentView)
+        let clip = scrollView.contentView
+        let viewport = clip.bounds
+        guard !viewport.isEmpty, let line = typewriterInsertionLine() else { return }
+        let requested = viewport.offsetBy(dx: 0, dy: line.midY - viewport.midY)
+        let target = clip.constrainBoundsRect(requested).origin
+        guard abs(target.y - viewport.minY) > 0.5 else { return }
+        clip.scroll(to: target)
+        scrollView.reflectScrolledClipView(clip)
+    }
+
+    /// A styled render can move the insertion line after a keyboard event.
+    /// Preserve an existing writing position. A reader who has scrolled away
+    /// from it keeps their viewport.
+    func typewriterInsertionIsCentered() -> Bool {
+        let viewport = scrollView.contentView.bounds
+        guard typewriterMode, isActiveEditor, !viewport.isEmpty,
+              let line = typewriterInsertionLine() else { return false }
+        return abs(line.midY - viewport.midY) <= 1
+    }
+
+    private func typewriterInsertionLine() -> NSRect? {
+        guard typewriterMode, textView.activeTableCellField == nil, !textView.hasMarkedText(),
+              let insertion = singleSelectedRange(), insertion.length == 0 else { return nil }
+        return editorLineRect(at: insertion.location, affinity: textView.selectionAffinity)
     }
 
     private struct ModeViewportAnchor {
@@ -95,7 +118,7 @@ extension MarkdownTextViewContainer {
         } else {
             location = visible.location
             affinity = .downstream
-            guard let line = modeLineRect(at: location, affinity: affinity) else { return nil }
+            guard let line = editorLineRect(at: location, affinity: affinity) else { return nil }
             rect = line
         }
 
@@ -119,7 +142,7 @@ extension MarkdownTextViewContainer {
                 let physicalRow = anchor.sourceLine - grid.firstSourceLine
                 line = grid.rowRect(max(0, physicalRow - 1))
             } else {
-                line = modeLineRect(at: location, affinity: anchor.affinity)
+                line = editorLineRect(at: location, affinity: anchor.affinity)
             }
             guard let line else { return nil }
             // A large rendered block can collapse to one source line. Show its
@@ -142,26 +165,32 @@ extension MarkdownTextViewContainer {
 
     private func visibleModeCaretRect(at location: Int, source: NSRange, viewport: NSRect) -> NSRect? {
         // TextKit represents a wrapped-line boundary with a single UTF-16 offset.
-        let probe = modeCaretProbeLocation(at: location, affinity: textView.selectionAffinity)
+        let probe = lineProbeLocation(at: location, affinity: textView.selectionAffinity)
         guard NSLocationInRange(probe, source) ||
                 location == sourceTextStorage.length && location == NSMaxRange(source),
-              let line = modeLineRect(at: location, affinity: textView.selectionAffinity),
+              let line = editorLineRect(at: location, affinity: textView.selectionAffinity),
               (viewport.minY..<viewport.maxY).contains(line.midY) else { return nil }
         return line
     }
 
-    private func modeCaretProbeLocation(at location: Int, affinity: NSSelectionAffinity) -> Int {
-        guard affinity == .upstream, location > 0 else { return location }
-        let starts = sourceTextStorage.sourceLineStarts
-        let line = MarkdownTextStorage.sourceLineIndex(at: location, in: starts)
-        return location > starts[line] ? location - 1 : location
+    private func lineProbeLocation(at location: Int, affinity: NSSelectionAffinity) -> Int {
+        guard affinity == .upstream, location > 0,
+              !sourceTextStorage.isSourceLineBreak(at: location - 1) else { return location }
+        return location - 1
     }
 
-    private func modeLineRect(at location: Int, affinity: NSSelectionAffinity) -> NSRect? {
+    /// The TextKit line fragment for an insertion offset, including a trailing
+    /// empty line and both sides of a visual wrap boundary.
+    private func editorLineRect(at location: Int, affinity: NSSelectionAffinity) -> NSRect? {
         let length = sourceTextStorage.length
-        guard length > 0, (0...length).contains(location),
+        guard (0...length).contains(location),
               let manager = textView.layoutManager, let textContainer = textView.textContainer else { return nil }
-        let probeLocation = modeCaretProbeLocation(at: location, affinity: affinity)
+        let origin = textView.textContainerOrigin
+        if length == 0 {
+            let font = textView.typingAttributes[.font] as? NSFont ?? NSFont.systemFont(ofSize: NSFont.systemFontSize)
+            return NSRect(origin: origin, size: NSSize(width: textContainer.size.width, height: manager.defaultLineHeight(for: font)))
+        }
+        let probeLocation = lineProbeLocation(at: location, affinity: affinity)
         let probe = NSRange(location: min(probeLocation, length - 1), length: 1)
         manager.ensureLayout(forCharacterRange: probe)
         let line: NSRect
@@ -171,7 +200,7 @@ extension MarkdownTextViewContainer {
             guard let glyph = textView.renderableGlyphRange(forCharacterRange: probe) else { return nil }
             line = manager.lineFragmentRect(forGlyphAt: glyph.location, effectiveRange: nil)
         }
-        return line.offsetBy(dx: textView.textContainerOrigin.x, dy: textView.textContainerOrigin.y)
+        return line.offsetBy(dx: origin.x, dy: origin.y)
     }
 
     private func modeTableGrid(at location: Int, lineStarts: [Int]) -> ModeTableGrid? {

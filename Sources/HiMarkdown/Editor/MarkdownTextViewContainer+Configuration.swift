@@ -54,6 +54,7 @@ extension MarkdownTextViewContainer {
     }
 
     func configureScrollView() {
+        scrollView.contentView = MarkdownWritingClipView()
         scrollView.drawsBackground = false
         scrollView.hasVerticalScroller = true
         scrollView.hasHorizontalScroller = false
@@ -76,6 +77,12 @@ extension MarkdownTextViewContainer {
         // once at settle through `canvasMagnificationDidSettle`.
         scrollView.wantsLayer = true
         scrollView.documentView = textView
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleScrollViewWillStartLiveScroll(_:)),
+            name: NSScrollView.willStartLiveScrollNotification,
+            object: scrollView
+        )
         scrollView.onMagnificationWillChange = { [weak self] magnification in
             if magnification > 1 { self?.pinCanvasWidth() }
         }
@@ -145,6 +152,10 @@ extension MarkdownTextViewContainer {
         if textView.normalizeParagraphSeparatorCaretIfNeeded() { return }
         updateEmptyLineTypingAttributes()
         renderAfterSelectionChange()
+    }
+
+    @objc private func handleScrollViewWillStartLiveScroll(_ notification: Notification) {
+        cancelTypewriterRecenter()
     }
 
     @objc private func handleScrollViewDidEndLiveMagnify(_ notification: Notification) {

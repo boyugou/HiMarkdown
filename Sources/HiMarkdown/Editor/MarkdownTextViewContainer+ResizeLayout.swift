@@ -12,8 +12,10 @@ extension MarkdownTextViewContainer {
     /// forced layout wraps and generates glyphs at the real column width. This
     /// mirrors the async render the resize path already relies on.
     func renderFirstInWindowPass() {
+        let initialOrigin = scrollView.contentView.bounds.origin
         DispatchQueue.main.async { [weak self] in
             guard let self, window != nil else { return }
+            let shouldCenterOnOpen = isActiveEditor && scrollView.contentView.bounds.origin == initialOrigin
             // Attach the spell-check layout delegate before the first forced
             // layout and draw. Assigning `layoutManager.delegate` invalidates
             // TextKit's cached glyph state; doing it lazily inside the first
@@ -34,6 +36,7 @@ extension MarkdownTextViewContainer {
             // it is paid only on open, never per keystroke.
             ensureFullDocumentLayout()
             refreshActiveTableCellLayout(previousSettings: renderSettings)
+            if shouldCenterOnOpen { recenterCursorIfNeeded() }
             invalidateVisibleEditorDisplay()
         }
     }

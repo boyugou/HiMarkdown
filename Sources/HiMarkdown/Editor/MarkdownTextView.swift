@@ -51,7 +51,9 @@ final class MarkdownTextView: NSTextView {
     }
 
     override func unmarkText() {
+        let wasComposing = hasMarkedText()
         super.unmarkText()
+        if wasComposing { markdownContainer?.scheduleTypewriterRecenter() }
         markdownContainer?.scheduleMarkdownRendering(preservingSelection: true)
     }
 
