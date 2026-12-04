@@ -160,30 +160,130 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         }
     }
 
-    func testFinishingAnIsolatedTableKeepsTheCellAsTheTypingTarget() throws {
+    func testEscapeAndBacktabInAnIsolatedTableKeepTheCellFocused() throws {
         let source = "| Name | Value |\n| --- | --- |\n| Alpha | 1 |"
         let host = try editor(source: source)
         let view = host.container.textView
         let field = try openField(in: host, row: 0)
         let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
-        input.insertText("Item", replacementRange: NSRange(location: 0, length: 4))
-
-        input.doCommand(by: #selector(NSResponder.insertNewline(_:)))
-        let saved = source.replacingOccurrences(of: "Name", with: "Item")
-        XCTAssertEqual(view.string, saved)
-        XCTAssertEqual(field.editContext?.initialText, "Item")
-        XCTAssertTrue(host.window.firstResponder === input)
 
         input.insertText(" draft", replacementRange: NSRange(location: 4, length: 0))
         input.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
-        XCTAssertEqual(input.string, "Item")
+        XCTAssertEqual(input.string, "Name")
         XCTAssertTrue(host.window.firstResponder === input)
 
         input.insertText(" #", replacementRange: NSRange(location: 4, length: 0))
         input.doCommand(by: #selector(NSResponder.insertBacktab(_:)))
-        XCTAssertEqual(view.string, saved.replacingOccurrences(of: "Item", with: "Item #"))
+        XCTAssertEqual(view.string, source.replacingOccurrences(of: "Name", with: "Name #"))
         XCTAssertTrue(host.window.firstResponder === input)
         XCTAssertTrue(view.activeTableCellField === field)
+    }
+
+    func testReturnAddsAParagraphAfterTheLastTableInOneUndoStep() throws {
+        for (suffix, additional) in [("", "\r\n\r\n"), ("\r\n", "\r\n"), ("\r\n\r\n", ""), ("\r\n  ", "\r\n")] {
+            let source = "Before\r\n\r\n| Name | Value |\r\n| --- | --- |\r\n| Alpha | 1 |" + suffix
+            let host = try editor(source: source)
+            let view = host.container.textView
+            let carrier = (source as NSString).range(of: "| Name").location
+            let field = try openField(in: host, row: 1, carrier: carrier)
+            let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+            input.insertText("茶🍵", replacementRange: NSRange(location: 0, length: 5))
+
+            input.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+
+            let expected = source.replacingOccurrences(of: "Alpha", with: "茶🍵") + additional
+            guard host.window.firstResponder === view else {
+                XCTFail("Return must focus the paragraph after the table")
+                continue
+            }
+            XCTAssertNil(view.activeTableCellField)
+            XCTAssertEqual(Array(view.string.utf8), Array(expected.utf8))
+            XCTAssertEqual(view.selectedRange(), NSRange(location: expected.utf16.count, length: 0))
+
+            let undo = try XCTUnwrap(view.undoManager)
+            undo.undo()
+            XCTAssertEqual(Array(view.string.utf8), Array(source.utf8))
+            XCTAssertEqual(view.selectedRange(), NSRange(location: "Before".utf16.count, length: 0))
+            undo.redo()
+            XCTAssertEqual(Array(view.string.utf8), Array(expected.utf8))
+            XCTAssertEqual(view.selectedRange(), NSRange(location: expected.utf16.count, length: 0))
+
+            view.insertText("Next | prose", replacementRange: NSRange(location: NSNotFound, length: 0))
+            XCTAssertEqual(Array(view.string.utf8), Array((expected + "Next | prose").utf8))
+            host.container.applyMarkdownRendering(preservingSelection: true)
+            let rendered = try XCTUnwrap(view.frozenTableBlock(containing: carrier))
+            XCTAssertLessThan(NSMaxRange(rendered), (view.string as NSString).range(of: "Next | prose").location)
+        }
+    }
+
+    func testTerminalReturnPublishesTheCompletedEditOnce() throws {
+        let source = "| Name | Value |\n| --- | --- |\n| Alpha | 1 |"
+        let host = try editor(source: source)
+        let view = host.container.textView
+        var document = source
+        var writes: [String] = []
+        let coordinator = MarkdownEditorCoordinator(text: Binding(get: { document }, set: { value in
+            document = value
+            writes.append(value)
+        }))
+        view.delegate = coordinator
+        let field = try openField(in: host, row: 1)
+        let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        input.insertText("Edited", replacementRange: NSRange(location: 0, length: 5))
+
+        input.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+
+        XCTAssertEqual(writes, [source.replacingOccurrences(of: "Alpha", with: "Edited") + "\n\n"])
+        withExtendedLifetime(coordinator) {}
+    }
+
+    func testTerminalReturnRevealsTheBlankParagraphBelowTheGrid() throws {
+        let source = "| Name | Value |\n| --- | --- |\n| Alpha | 1 |"
+        for theme: EditorTheme in [.daylight, .midnight] {
+            let settings = EditorRenderSettings(bodyFontSize: 17, lineHeightMultiple: 1.18, palette: ThemePalette(theme: theme))
+            let host = try editor(source: source, settings: settings)
+            let view = host.container.textView
+            let field = try openField(in: host, row: 1)
+            let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+
+            input.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+
+            let grid = try XCTUnwrap(view.blockImageGlyphDrawRect(forCarrierAt: 0)).rect
+            let screen = view.firstRect(forCharacterRange: view.selectedRange(), actualRange: nil)
+            let caret = view.convert(host.window.convertFromScreen(screen), from: nil)
+            XCTAssertEqual(view.string, source + "\n\n")
+            XCTAssertEqual(view.selectedRange(), NSRange(location: source.utf16.count + 2, length: 0))
+            XCTAssertGreaterThan(caret.height, 8)
+            XCTAssertGreaterThanOrEqual(caret.minY, grid.maxY)
+            XCTAssertTrue(view.visibleRect.contains(caret))
+            try capture(host, name: "terminal-table-return-" + theme.name.lowercased())
+        }
+    }
+
+    func testRedoRevealsTheParagraphAfterUndoRestoresAnOffscreenCell() throws {
+        let source = "| Name | Value |\n| --- | --- |\n"
+            + (1...16).map { "| Row \($0) | \($0) |" }.joined(separator: "\n")
+        let host = try editor(source: source)
+        let view = host.container.textView
+        host.window.setContentSize(NSSize(width: 380, height: 245))
+        host.container.layoutSubtreeIfNeeded()
+        host.container.finalizeDeferredWidthTracking()
+        let field = try openField(in: host, row: 0)
+        let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        input.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        let undo = try XCTUnwrap(view.undoManager)
+        undo.undo()
+        let restored = try XCTUnwrap(view.activeTableCellField?.currentEditor() as? NSTextView)
+        XCTAssertTrue(host.window.firstResponder === restored)
+
+        XCTAssertTrue(restored.tryToPerform(NSSelectorFromString("redo:"), with: nil))
+
+        let screen = view.firstRect(forCharacterRange: view.selectedRange(), actualRange: nil)
+        let caret = view.convert(host.window.convertFromScreen(screen), from: nil)
+        XCTAssertEqual(view.string, source + "\n\n")
+        XCTAssertTrue(host.window.firstResponder === view)
+        XCTAssertGreaterThan(caret.height, 8)
+        XCTAssertTrue(view.visibleRect.contains(caret))
     }
 
     func testExitingATableBesideCodePreservesTheFenceDelimiters() throws {
@@ -494,7 +594,7 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         input.insertText("Third", replacementRange: input.selectedRange())
         XCTAssertEqual(input.string, "First\n第二行\nThird")
         XCTAssertTrue(field.control(field, textView: input, doCommandBy: #selector(NSResponder.insertNewline(_:))))
-        XCTAssertEqual(host.container.textView.string, source.replacingOccurrences(of: "第二行", with: "第二行<br>Third"))
+        XCTAssertEqual(host.container.textView.string, source.replacingOccurrences(of: "第二行", with: "第二行<br>Third") + "\n")
         host.container.textView.undoManager?.undo()
         XCTAssertEqual(host.container.textView.string, source)
     }

@@ -6,6 +6,19 @@ struct TableCellVerticalArrival {
 }
 
 extension MarkdownTableCellField {
+    var documentHistoryWhenClean: UndoManager? {
+        guard restoresDocumentHistory, !didCommit, !hasPendingChanges, let editor = currentEditor() as? NSTextView,
+              !editor.hasMarkedText(), let host = superview as? MarkdownTextView else { return nil }
+        return host.undoManager
+    }
+
+    func performDocumentHistory(redo: Bool) {
+        guard let manager = documentHistoryWhenClean, redo ? manager.canRedo : manager.canUndo,
+              let host = superview as? MarkdownTextView else { return }
+        host.finishTableCellKeyboardEditing(commit: false)
+        if redo { manager.redo() } else { manager.undo() }
+    }
+
     /// Accept or discard an isolated grid's draft in place so subsequent
     /// typing stays in the visible cell.
     func finishDraftInPlace(commit: Bool) {
@@ -151,22 +164,26 @@ extension MarkdownTextView {
     /// grid. Document commands use the existing document selection policy.
     func finishTableCellKeyboardEditing(commit: Bool, towardFollowingText: Bool? = nil) {
         var destination: Int?
+        var paragraph: MarkdownBlockEdit?
         if let towardFollowingText, let field = activeTableCellField, let context = field.editContext,
            let table = frozenTableBlock(containing: context.carrierLocation) {
-            guard let caret = editableCaretBesideFrozenTable(table, forward: towardFollowingText) else {
+            if commit, towardFollowingText {
+                paragraph = MarkdownTableEditor.paragraphAfterTerminalTable(in: string as NSString, tableRange: table)
+            }
+            destination = paragraph == nil ? editableCaretBesideFrozenTable(table, forward: towardFollowingText) : nil
+            if paragraph == nil, destination == nil {
                 field.finishDraftInPlace(commit: commit)
                 return
             }
-            destination = caret
         }
         let scrollView = enclosingScrollView
         let origin = scrollView?.contentView.bounds.origin
-        dismissTableCellEditor(commit: commit, documentCaret: destination)
+        dismissTableCellEditor(commit: commit, documentCaret: destination, paragraphAfterTable: paragraph)
         window?.makeFirstResponder(self)
         if let scrollView, let origin, scrollView.contentView.bounds.origin != origin {
             scrollView.contentView.scroll(to: origin)
             scrollView.reflectScrolledClipView(scrollView.contentView)
         }
-        if destination != nil { scrollRangeToVisible(selectedRange()) }
+        if destination != nil || paragraph != nil { scrollRangeToVisible(selectedRange()) }
     }
 }

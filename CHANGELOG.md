@@ -6,6 +6,10 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.23] - 2026-12-03
+
+- On Mac, Return in a table at the end of a document opens a new paragraph below it. Undo restores the cell and paragraph break together, reopening the cell when there is no surrounding text.
+
 ## [0.1.22] - 2026-12-03
 
 - On Mac, Return after editing a table cell moves the caret to nearby editable text, skipping rendered blocks and keeping code fences intact. Escape discards the draft and uses the same caret destination.

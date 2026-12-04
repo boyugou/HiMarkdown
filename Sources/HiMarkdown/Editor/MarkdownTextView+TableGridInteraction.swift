@@ -32,6 +32,49 @@ extension MarkdownTextView {
         return NSRange(location: caret + delta, length: 0)
     }
 
+    func tableCellSourceEdit(at carrier: Int, row: Int, column: Int, draft: String, quotedSourceRange: NSRange?) -> MarkdownBlockEdit? {
+        guard let container = markdownContainer else { return nil }
+        return editRenderedTable(at: carrier, quotedSourceRange: quotedSourceRange) { text, caret in
+            MarkdownTableEditor.setCellTextEdit(text: text, selectedRange: caret, row: row, column: column,
+                                                newText: draft, syntaxOptions: container.syntaxOptions)
+        }
+    }
+
+    /// Publish the draft and the paragraph as a single native source change.
+    /// The suffix between the edited cell and EOF keeps its authored spelling.
+    func commitTableCellAndParagraph(_ context: TableCellEditContext, draft: String, paragraph: MarkdownBlockEdit) {
+        guard let container = markdownContainer,
+              let table = frozenTableBlock(containing: context.carrierLocation) else { return }
+        let cell = tableCellSourceEdit(at: context.carrierLocation, row: context.sourceRow, column: context.column,
+                                       draft: draft, quotedSourceRange: context.quotedSourceRange)
+        if cell == nil, paragraph.replacementString.isEmpty {
+            setSelectedRange(paragraph.selectedRangeAfterEdit)
+            return
+        }
+
+        let end = paragraph.replacementRange.location
+        let start = cell?.replacementRange.location ?? end
+        let suffixStart = cell.map { NSMaxRange($0.replacementRange) } ?? end
+        guard suffixStart <= end else { return }
+        let suffix = (string as NSString).substring(with: NSRange(location: suffixStart, length: end - suffixStart))
+        let replacement = (cell?.replacementString ?? "") + suffix + paragraph.replacementString
+        let selection = NSRange(location: start + replacement.utf16.count, length: 0)
+        let preceding = editableCaretBesideFrozenTable(table, forward: false).flatMap { $0 < table.location ? $0 : nil }
+        let undoCaret = preceding ?? (paragraph.replacementString.isEmpty ? end : nil)
+        // A whole-grid selection clears any partial source reveal left by
+        // native Undo before the cell field takes focus again.
+        let before = undoCaret.map { NSRange(location: $0, length: 0) } ?? table
+        let manager = undoManager
+        manager?.beginUndoGrouping()
+        container.apply(replacementString: replacement,
+                        replacementRange: NSRange(location: start, length: end - start),
+                        selectedRangeAfterEdit: selection, actionName: "Edit Table Cell", preservesScrollOrigin: true)
+        container.registerStructuredSelectionUndo(from: [NSValue(range: before)], to: [NSValue(range: selection)],
+                                                  restoringTableCell: undoCaret == nil ? context : nil)
+        manager?.endUndoGrouping()
+        container.applyMarkdownRendering(preservingSelection: true)
+    }
+
     func quoteTableRange(at carrierLocation: Int) -> NSRange? {
         guard let table = frozenTableBlock(containing: carrierLocation),
               MarkdownBlockquote.markerRun(atLineStart: table.location, in: string as NSString).depth > 0 else { return nil }

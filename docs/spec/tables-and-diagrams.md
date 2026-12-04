@@ -185,13 +185,15 @@ In the macOS cell editor, **Up** and **Down** move the caret between wrapped
 text lines. At the first or last visual line they move to the adjacent table
 row in the same column, retaining the horizontal insertion position. At the
 table edge they stay in the cell. An active text selection keeps native caret
-movement. **Return** commits the cell and **Escape** discards its draft. Both
-place the document caret in the nearest editable text after the grid when
-available, then fall back to text before it. **Shift+Tab** from the first cell
-prefers text before the grid. A grid with no surrounding editable text keeps its
-cell focused so typing stays visible. Undo in a focused cell uses its own typing
-history. While an input method is composing text, it handles these keys so
-choosing a candidate cannot prematurely commit the cell.
+movement. **Return** commits the cell and prefers editable text after the grid.
+At the end of the document it opens a new paragraph below the table, reusing any
+existing blank line. A single Undo restores the cell edit and the paragraph
+break together. If the original grid had no nearby editable text, Undo reopens
+the cell. **Escape** discards the draft and prefers text after the grid.
+**Shift+Tab** from the first cell prefers text before the grid. A grid with no
+surrounding editable text keeps the cell focused on Escape or Shift+Tab.
+While an input method is composing text, it handles these keys so choosing a
+candidate cannot prematurely commit the cell.
 
 ### Tables inside blockquotes
 

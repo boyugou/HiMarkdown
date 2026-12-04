@@ -208,11 +208,12 @@ extension MarkdownTextView {
     }
 
     private func installTableCellEditor(_ context: TableCellEditContext, focusPoint: NSPoint?, clickCount: Int, selectAll: Bool, caretAtStart: Bool,
-                                        verticalArrival: TableCellVerticalArrival? = nil) {
+                                        verticalArrival: TableCellVerticalArrival? = nil, restoresDocumentHistory: Bool = false) {
         let scrollView = enclosingScrollView
         let preservedOrigin = scrollView?.contentView.bounds.origin
         let field = MarkdownTableCellField(frame: context.cellFrame)
         field.configure(host: self, context: context)
+        field.restoresDocumentHistory = restoresDocumentHistory
         addSubview(field)
         if window?.makeFirstResponder(field) == true, field.currentEditor() != nil {
             if selectedRanges.count > 1 || selectedRange().length > 0 {
@@ -280,11 +281,11 @@ extension MarkdownTextView {
     /// dismissed. Cell commits and row insertion have already rendered the grid.
     /// Keyboard navigation can take focus immediately, unlike a mouse-down handoff.
     func moveCellEditor(toDisplayRow displayRow: Int, displayColumn: Int, carrierLocation: Int, caretAtStart: Bool,
-                        verticalArrival: TableCellVerticalArrival? = nil) {
+                        verticalArrival: TableCellVerticalArrival? = nil, restoresDocumentHistory: Bool = false) {
         guard window != nil,
               let context = makeTableCellContext(carrierLocation: carrierLocation, displayRow: displayRow, displayColumn: displayColumn) else { return }
         installTableCellEditor(context, focusPoint: nil, clickCount: 1, selectAll: false, caretAtStart: caretAtStart,
-                               verticalArrival: verticalArrival)
+                               verticalArrival: verticalArrival, restoresDocumentHistory: restoresDocumentHistory)
     }
 
     /// Appends an empty row below the table's last row and opens its first cell
@@ -321,11 +322,12 @@ extension MarkdownTextView {
         subviews.first { $0 is MarkdownTableCellField } as? MarkdownTableCellField
     }
 
-    func dismissTableCellEditor(commit: Bool, documentCaret: Int? = nil) {
+    func dismissTableCellEditor(commit: Bool, documentCaret: Int? = nil, paragraphAfterTable: MarkdownBlockEdit? = nil) {
         cancelPendingTableCellOpen()
         guard let field = activeTableCellField else { return }
         if let documentCaret { setSelectedRange(NSRange(location: documentCaret, length: 0)) }
-        if commit { field.commitEdit(documentCaret: documentCaret) } else { field.invalidateForForeignEdit() }
+        if commit { field.commitEdit(documentCaret: documentCaret, paragraphAfterTable: paragraphAfterTable) }
+        else { field.invalidateForForeignEdit() }
         field.reportPendingChanges(false)
         field.removeFromSuperview()
         markdownContainer?.editorFocusChanged?(window?.firstResponder === self ? .document : .elsewhere)
@@ -342,12 +344,8 @@ extension MarkdownTextView {
     func applyTableCellEdit(carrierLocation: Int, sourceRow: Int, column: Int, newText: String,
                             quotedSourceRange: NSRange? = nil, documentCaret: Int? = nil) {
         guard let container = markdownContainer,
-              let edit = editRenderedTable(at: carrierLocation, quotedSourceRange: quotedSourceRange, using: { text, caret in
-                  MarkdownTableEditor.setCellTextEdit(text: text, selectedRange: caret, row: sourceRow, column: column,
-                                                      newText: newText, syntaxOptions: container.syntaxOptions)
-              }) else {
-            return
-        }
+              let edit = tableCellSourceEdit(at: carrierLocation, row: sourceRow, column: column,
+                                             draft: newText, quotedSourceRange: quotedSourceRange) else { return }
         let caret = documentCaret ?? documentCaretBeforeTable(carrierLocation: carrierLocation).location
         let previousCaret = NSRange(location: caret, length: 0)
         let outsideTable = tableDocumentSelection(at: caret, after: edit)
@@ -455,6 +453,7 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
     /// One-shot commit latch; `invalidateForForeignEdit` (colocated
     /// foreign-edit seam) disarms it when stale coordinates must not commit.
     var didCommit = false
+    var restoresDocumentHistory = false
     private(set) var hasPendingChanges = false
 
     // The field paints over both grid strokes, but their shared edge belongs
@@ -529,13 +528,17 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
         editor.setSelectedRange(edit.selectedRangeAfterEdit)
     }
 
-    func commitEdit(documentCaret: Int? = nil) {
+    func commitEdit(documentCaret: Int? = nil, paragraphAfterTable: MarkdownBlockEdit? = nil) {
         guard !didCommit, let editContext, let host else { return }
         didCommit = true
         let version = host.markdownContainer?.textVersion
         let draft = acceptEditingText(in: currentEditor() as? NSTextView)
         guard host.activeTableCellField === self, host.markdownContainer?.textVersion == version,
-              !draft.isLiterallyEqual(to: editContext.initialText) else { return }
+              paragraphAfterTable != nil || !draft.isLiterallyEqual(to: editContext.initialText) else { return }
+        if let paragraphAfterTable {
+            host.commitTableCellAndParagraph(editContext, draft: draft, paragraph: paragraphAfterTable)
+            return
+        }
         host.applyTableCellEdit(carrierLocation: editContext.carrierLocation, sourceRow: editContext.sourceRow,
                                 column: editContext.column, newText: draft,
                                 quotedSourceRange: editContext.quotedSourceRange, documentCaret: documentCaret)

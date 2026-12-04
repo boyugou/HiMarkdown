@@ -124,7 +124,7 @@ final class MarkdownQuotedTableEditingTests: XCTestCase {
         XCTAssertEqual(active.editContext?.displayRow, 1)
         XCTAssertEqual(input.string, "second")
         input.insertText("new ", replacementRange: NSRange(location: NSNotFound, length: 0))
-        input.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        host.container.saveCurrentTableCell()
         XCTAssertEqual(view.string, "> | Key |\n> | --- |\n> | new second |\n> | first |")
         try moveActiveRowUp(in: view)
         let unchanged = try XCTUnwrap(view.activeTableCellField)
@@ -147,21 +147,58 @@ final class MarkdownQuotedTableEditingTests: XCTestCase {
         XCTAssertEqual(view.string, first + "> | Key |\n> | --- |\n> | new second |\n\nNext After")
     }
 
-    func testReturnAndEscapeKeepTypingInsideAnIsolatedQuotedGrid() async throws {
+    func testReturnContinuesBelowAnIsolatedQuotedGrid() async throws {
         let source = "> | Key |\n> | --- |\n> | value |"
         let host = try editor(for: source)
         let view = host.container.textView
         let input = try await field(in: view, carrier: 2, row: 1, column: 0)
+        input.insertText(" draft", replacementRange: NSRange(location: 5, length: 0))
+        input.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
+        XCTAssertEqual(input.string, "value")
+        XCTAssertEqual(view.string, source)
+        XCTAssertTrue(host.window.firstResponder === input)
+
         input.insertText(" saved", replacementRange: NSRange(location: 5, length: 0))
         input.doCommand(by: #selector(NSResponder.insertNewline(_:)))
-        XCTAssertEqual(view.string, source.replacingOccurrences(of: "value", with: "value saved"))
-        XCTAssertEqual(view.activeTableCellField?.editContext?.initialText, "value saved")
-        XCTAssertTrue(host.window.firstResponder === input)
-        input.insertText(" draft", replacementRange: NSRange(location: 11, length: 0))
-        input.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
-        XCTAssertEqual(input.string, "value saved")
-        XCTAssertTrue(host.window.firstResponder === input)
+        let saved = source.replacingOccurrences(of: "value", with: "value saved") + "\n\n"
+        XCTAssertEqual(view.string, saved)
+        XCTAssertTrue(host.window.firstResponder === view)
+        XCTAssertNil(view.activeTableCellField)
         XCTAssertNotNil(view.blockImageGlyphDrawRect(forCarrierAt: 2))
+        view.setSelectedRange((saved as NSString).range(of: "value saved"))
+        host.container.applyMarkdownRendering(preservingSelection: true)
+        XCTAssertNil(view.blockImageGlyphDrawRect(forCarrierAt: 2), "simulate a literal table revealed by Find before Undo")
+        let undo = try XCTUnwrap(view.undoManager)
+        undo.undo()
+        XCTAssertEqual(view.string, source)
+        let restored = try XCTUnwrap(view.activeTableCellField?.currentEditor() as? NSTextView)
+        XCTAssertTrue(host.window.firstResponder === restored)
+        XCTAssertTrue(restored.tryToPerform(NSSelectorFromString("redo:"), with: nil))
+        XCTAssertEqual(view.string, saved)
+        XCTAssertTrue(host.window.firstResponder === view)
+        XCTAssertEqual(view.selectedRange(), NSRange(location: saved.utf16.count, length: 0))
+        view.insertText("Outside the quote", replacementRange: NSRange(location: NSNotFound, length: 0))
+        XCTAssertEqual(view.string, saved + "Outside the quote")
+    }
+
+    func testUndoOfTerminalReturnRestoresAnEditableHeaderlessCell() async throws {
+        let source = "| --- | --- |\n| ragged |"
+        let host = try editor(for: source)
+        let view = host.container.textView
+        let input = try await field(in: view, carrier: 0, row: 0, column: 1)
+        XCTAssertEqual(input.string, "")
+        input.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        XCTAssertEqual(view.string, source + "\n\n")
+
+        try XCTUnwrap(view.undoManager).undo()
+
+        let cell = try XCTUnwrap(view.activeTableCellField)
+        let restored = try XCTUnwrap(cell.currentEditor() as? NSTextView)
+        XCTAssertTrue(host.window.firstResponder === restored)
+        XCTAssertEqual(cell.editContext?.column, 1)
+        restored.insertText("new", replacementRange: NSRange(location: NSNotFound, length: 0))
+        XCTAssertEqual(restored.string, "new")
+        XCTAssertEqual(view.string, source)
     }
 
     func testNarrowingPastTheGridLimitCommitsTheQuotedDraft() async throws {

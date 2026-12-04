@@ -1,5 +1,10 @@
 import AppKit
 
+struct MarkdownStructuredUndoSelection {
+    let ranges: [NSValue]
+    let tableCell: (carrier: Int, row: Int, column: Int)?
+}
+
 extension MarkdownTextViewContainer {
     func configureStructuredSelectionUndo() {
         for name in [Notification.Name.NSUndoManagerDidUndoChange, .NSUndoManagerDidRedoChange] {
@@ -9,7 +14,13 @@ extension MarkdownTextViewContainer {
         }
     }
 
-    func registerStructuredSelectionUndo(from before: [NSValue], to after: [NSValue]) {
+    func registerStructuredSelectionUndo(from before: [NSValue], to after: [NSValue], restoringTableCell: TableCellEditContext? = nil) {
+        let cell = restoringTableCell.map { ($0.carrierLocation, $0.displayRow, $0.column) }
+        registerStructuredSelectionUndo(from: MarkdownStructuredUndoSelection(ranges: before, tableCell: cell),
+                                        to: MarkdownStructuredUndoSelection(ranges: after, tableCell: nil))
+    }
+
+    private func registerStructuredSelectionUndo(from before: MarkdownStructuredUndoSelection, to after: MarkdownStructuredUndoSelection) {
         textView.undoManager?.registerUndo(withTarget: self) { container in
             // Native text undo also updates the selection. Restore ours only
             // after the whole group, when all source ranges are valid again.
@@ -21,8 +32,13 @@ extension MarkdownTextViewContainer {
     @objc private func restoreStructuredUndoSelection(_ notification: Notification) {
         guard let manager = notification.object as? UndoManager,
               manager === textView.undoManager,
-              let ranges = pendingStructuredUndoSelection else { return }
+              let selection = pendingStructuredUndoSelection else { return }
         pendingStructuredUndoSelection = nil
-        textView.selectedRanges = ranges
+        textView.selectedRanges = selection.ranges
+        if let cell = selection.tableCell, textView.window?.firstResponder === textView {
+            applyMarkdownRendering(preservingSelection: true)
+            textView.moveCellEditor(toDisplayRow: cell.row, displayColumn: cell.column,
+                                    carrierLocation: cell.carrier, caretAtStart: false, restoresDocumentHistory: true)
+        }
     }
 }

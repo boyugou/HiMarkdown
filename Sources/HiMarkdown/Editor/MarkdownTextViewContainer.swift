@@ -190,7 +190,7 @@ final class MarkdownTextViewContainer: NSView {
     // Internal (not fileprivate) so the split extension files that write the
     // flag and `MarkdownTextView` (which reads it) can access it across files.
     var isApplyingStructuredEdit = false
-    var pendingStructuredUndoSelection: [NSValue]?
+    var pendingStructuredUndoSelection: MarkdownStructuredUndoSelection?
     var tableContextAvailable = false
     var tableContextAvailabilityChanged: ((Bool) -> Void)?
     var editorFocusChanged: ((MarkdownEditorFocus) -> Void)?

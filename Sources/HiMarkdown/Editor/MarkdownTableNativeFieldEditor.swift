@@ -52,13 +52,20 @@ final class MarkdownTableNativeFieldEditor: NSTextView {
     // The window handles undo: by default and uses its document undo manager.
     // A cell draft has a separate history until it commits. Handle both menu
     // actions here, including when that history is empty.
-    @objc(undo:) func undoDraft(_ sender: Any?) { typingUndoManager.undo() }
-    @objc(redo:) func redoDraft(_ sender: Any?) { typingUndoManager.redo() }
+    @objc(undo:) func undoDraft(_ sender: Any?) {
+        if typingUndoManager.canUndo { typingUndoManager.undo() }
+        else { owningCell?.performDocumentHistory(redo: false) }
+    }
+
+    @objc(redo:) func redoDraft(_ sender: Any?) {
+        if typingUndoManager.canRedo { typingUndoManager.redo() }
+        else { owningCell?.performDocumentHistory(redo: true) }
+    }
 
     override func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         switch menuItem.action {
-        case #selector(undoDraft(_:)): return typingUndoManager.canUndo
-        case #selector(redoDraft(_:)): return typingUndoManager.canRedo
+        case #selector(undoDraft(_:)): return typingUndoManager.canUndo || owningCell?.documentHistoryWhenClean?.canUndo == true
+        case #selector(redoDraft(_:)): return typingUndoManager.canRedo || owningCell?.documentHistoryWhenClean?.canRedo == true
         default: return super.validateMenuItem(menuItem)
         }
     }
