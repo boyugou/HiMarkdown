@@ -32,9 +32,8 @@ extension MarkdownTableCellField {
         padded.alignment = Self.textAlignment(for: context.alignment)
         isBordered = false
         isBezeled = false
-        // Keep a focus ring as the "this cell is being edited" affordance — it
-        // outlines the cell rect without insetting the text (so no jump).
-        focusRingType = .default
+        // The field draws its own outline in the grid's border area.
+        focusRingType = .none
         drawsBackground = true
         // Opaque background matching the grid cell's own fill (themed header
         // shade, zebra-striped data row, or plain canvas) so the editor blends

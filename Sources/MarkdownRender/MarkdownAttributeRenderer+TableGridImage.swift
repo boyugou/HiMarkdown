@@ -198,9 +198,13 @@ public extension MarkdownAttributeRenderer {
             guard styled else { continue }
             let markup = [span.openingMarkupRange, span.closingMarkupRange].filter(inBounds)
             if let draftSelection {
-                // A caret in the visible label keeps its layout. Entering or
-                // selecting a delimiter exposes that construct's Markdown.
-                if span.kind == .inlineMath || markup.contains(where: { touchesMarkup(draftSelection, $0) }) { continue }
+                // Both edges of the rendered content are valid insertion
+                // points. Crossing into a delimiter reveals the source.
+                let caretIsOnContent = draftSelection.length == 0
+                    && draftSelection.location >= content.location
+                    && draftSelection.location <= NSMaxRange(content)
+                if span.kind == .inlineMath
+                    || (!caretIsOnContent && markup.contains(where: { touchesMarkup(draftSelection, $0) })) { continue }
             }
             for range in markup {
                 result.addAttributes([.font: PlatformFont.systemFont(ofSize: 0.1 * scale), .foregroundColor: PlatformColor.clear], range: range)

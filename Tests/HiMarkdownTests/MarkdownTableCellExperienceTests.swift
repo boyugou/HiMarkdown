@@ -242,8 +242,12 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
                 try XCTUnwrap(storage.attribute(.font, at: index, effectiveRange: nil) as? NSFont)
             }
 
-            input.setSelectedRange(NSRange(location: label + 1, length: 0))
-            await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+            for offset in [label, label + 3, label + 1] {
+                input.setSelectedRange(NSRange(location: offset, length: 0))
+                await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+                XCTAssertLessThan(try font(at: destination).pointSize, 1, "a label edge must keep the destination concealed")
+                XCTAssertEqual(input.selectedRange(), NSRange(location: offset, length: 0))
+            }
             XCTAssertTrue(try font(at: bold).fontDescriptor.symbolicTraits.contains(.bold))
             XCTAssertTrue(try font(at: code).isFixedPitch)
             XCTAssertEqual(storage.attribute(.foregroundColor, at: label, effectiveRange: nil) as? NSColor, settings.palette.color(.link))

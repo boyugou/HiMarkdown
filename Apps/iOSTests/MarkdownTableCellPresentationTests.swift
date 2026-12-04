@@ -92,7 +92,7 @@ final class MarkdownTableCellPresentationTests: XCTestCase {
         controller.source = source
         controller.textView.layoutIfNeeded()
         controller.applyRendering(preservingSelection: false)
-        let label = (draft as NSString).range(of: "map").location + 1
+        let label = NSMaxRange((draft as NSString).range(of: "map"))
         let destination = (draft as NSString).range(of: "https").location + 2
         controller.reopenCellEditor(carrierLocation: 0, displayRow: 1, displayColumn: 0, editingOffset: label)
         let field = try XCTUnwrap(controller.activeCellField)
@@ -104,7 +104,7 @@ final class MarkdownTableCellPresentationTests: XCTestCase {
         XCTAssertEqual(field.selectedRange, NSRange(location: label, length: 0))
         XCTAssertTrue(try font(at: 2).fontDescriptor.symbolicTraits.contains(.traitBold))
         XCTAssertLessThan(try font(at: destination).pointSize, 1)
-        XCTAssertEqual(field.textStorage.attribute(.foregroundColor, at: label, effectiveRange: nil) as? UIColor,
+        XCTAssertEqual(field.textStorage.attribute(.foregroundColor, at: label - 1, effectiveRange: nil) as? UIColor,
                        EditorRenderSettings.default.palette.color(.link))
         field.selectedRange = NSRange(location: destination, length: 0)
         field.textViewDidChangeSelection(field)
