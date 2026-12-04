@@ -6,6 +6,11 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.21] - 2026-12-03
+
+- On Mac, Up and Down enter the nearest line of the next table cell and keep the caret aligned through short cells and wrapped lines.
+- On Mac, the toolbar for a table at the start of the document sits above its header so every cell remains clickable.
+
 ## [0.1.20] - 2026-12-03
 
 - On Mac, clicking blank space beside a rendered table places the caret in the nearby paragraph. If the table has no nearby text, the click opens the table for editing.

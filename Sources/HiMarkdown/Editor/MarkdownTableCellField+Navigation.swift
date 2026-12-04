@@ -1,5 +1,10 @@
 import AppKit
 
+struct TableCellVerticalArrival {
+    let column: CGFloat?
+    let forward: Bool
+}
+
 extension MarkdownTableCellField {
     /// An isolated quote grid has no document insertion point. Accept or
     /// discard its draft in place so subsequent typing stays in the visible cell.
@@ -20,8 +25,8 @@ extension MarkdownTableCellField {
 
     private struct InsertionLine {
         let rect: NSRect
-        let hasPreviousLine: Bool
-        let hasFollowingLine: Bool
+        let start: Int
+        let followingLineStart: Int?
     }
 
     /// Wrapped cell text keeps native vertical caret movement. Only the first
@@ -30,7 +35,49 @@ extension MarkdownTableCellField {
     func canMoveVerticallyWithinCell(_ editor: NSTextView, forward: Bool) -> Bool {
         guard editor.selectedRange().length == 0 else { return true }
         guard let line = insertionLine(in: editor) else { return false }
-        return forward ? line.hasFollowingLine : line.hasPreviousLine
+        return forward ? line.followingLineStart != nil : line.start > 0
+    }
+
+    func insertionColumn(in editor: NSTextView) -> CGFloat? {
+        if let preferred = (editor as? MarkdownTableNativeFieldEditor)?.preferredVerticalColumn { return preferred }
+        guard let window else { return nil }
+        let caret = editor.firstRect(forCharacterRange: editor.selectedRange(), actualRange: nil)
+        guard caret.height > 0, caret.minX.isFinite else { return nil }
+        return convert(window.convertFromScreen(caret).origin, from: nil).x
+    }
+
+    /// Enter the nearest visual line from the neighboring row. Hit-test the
+    /// native field after it has laid out so wrapping and alignment decide the
+    /// destination just as they do for a mouse click.
+    func placeVerticalCaret(_ arrival: TableCellVerticalArrival) {
+        guard let editor = currentEditor() as? NSTextView else { return }
+        let end = editor.textStorage?.length ?? 0
+        let edge = arrival.forward ? 0 : end
+        editor.setSelectedRange(NSRange(location: edge, length: 0), affinity: .downstream, stillSelecting: false)
+        if let column = arrival.column, let native = editor as? MarkdownTableNativeFieldEditor {
+            keepVerticalColumn(column, in: native)
+        }
+        revealInsertionLineAfterReflow(in: editor)
+    }
+
+    /// The native editor chooses the visual line. Restore the intended x on
+    /// that line after a short row or fragment temporarily clamps the caret.
+    func keepVerticalColumn(_ column: CGFloat, in editor: MarkdownTableNativeFieldEditor) {
+        defer { editor.rememberVerticalColumn(column) }
+        guard let line = insertionLine(in: editor) else { return }
+        let x = editor.convert(NSPoint(x: column, y: 0), from: self).x
+        let y = line.rect.midY + editor.textContainerOrigin.y
+        let hit = editor.characterIndexForInsertion(at: NSPoint(x: x, y: y))
+        let next = line.followingLineStart
+        let breakStart = next.flatMap { hardLineBreakStart(before: $0, in: editor.string as NSString) }
+        let end = breakStart ?? next ?? editor.textStorage?.length ?? 0
+        let selection = NSRange(location: max(line.start, min(hit, end)), length: 0)
+        // A soft wrap shares one offset between both visual lines. Keep a
+        // caret reached at the right edge of the first line on that line.
+        let affinity: NSSelectionAffinity = selection.location == next ? .upstream : .downstream
+        if selection != editor.selectedRange() || affinity != editor.selectionAffinity {
+            editor.setSelectedRange(selection, affinity: affinity, stillSelecting: false)
+        }
     }
 
     /// Keep the insertion line in the document viewport after a focus handoff.
@@ -63,7 +110,10 @@ extension MarkdownTableCellField {
     }
 
     private func insertionLine(in editor: NSTextView) -> InsertionLine? {
-        let location = editor.selectedRange().location
+        insertionLine(in: editor, at: editor.selectedRange().location, affinity: editor.selectionAffinity)
+    }
+
+    private func insertionLine(in editor: NSTextView, at location: Int, affinity: NSSelectionAffinity) -> InsertionLine? {
         let length = editor.textStorage?.length ?? 0
         guard location != NSNotFound, let manager = editor.layoutManager,
               let container = editor.textContainer else { return nil }
@@ -72,15 +122,29 @@ extension MarkdownTableCellField {
         // A trailing newline has an insertion line without a glyph. At a soft
         // wrap, affinity identifies which side of the shared offset owns it.
         if caret == length, manager.extraLineFragmentTextContainer === container {
-            return InsertionLine(rect: manager.extraLineFragmentRect, hasPreviousLine: length > 0, hasFollowingLine: false)
+            return InsertionLine(rect: manager.extraLineFragmentRect, start: length, followingLineStart: nil)
         }
         guard length > 0 else { return nil }
-        let probe = caret > 0 && (caret == length || editor.selectionAffinity == .upstream) ? caret - 1 : caret
+        let upstreamWrap = affinity == .upstream && hardLineBreakStart(before: caret, in: editor.string as NSString) == nil
+        let probe = caret > 0 && (caret == length || upstreamWrap) ? caret - 1 : caret
         let glyph = manager.glyphIndexForCharacter(at: min(probe, length - 1))
         var line = NSRange()
         let rect = manager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: &line)
-        return InsertionLine(rect: rect, hasPreviousLine: line.location > 0,
-                             hasFollowingLine: NSMaxRange(line) < manager.numberOfGlyphs || manager.extraLineFragmentTextContainer === container)
+        let nextGlyph = NSMaxRange(line)
+        let nextStart: Int?
+        if nextGlyph < manager.numberOfGlyphs {
+            nextStart = manager.characterIndexForGlyph(at: nextGlyph)
+        } else {
+            nextStart = manager.extraLineFragmentTextContainer === container ? length : nil
+        }
+        return InsertionLine(rect: rect, start: manager.characterIndexForGlyph(at: line.location), followingLineStart: nextStart)
+    }
+
+    private func hardLineBreakStart(before offset: Int, in source: NSString) -> Int? {
+        guard offset > 0, let scalar = UnicodeScalar(source.character(at: offset - 1)),
+              CharacterSet.newlines.contains(scalar) else { return nil }
+        if scalar == "\n", offset > 1, source.character(at: offset - 2) == 0x0D { return offset - 2 }
+        return offset - 1
     }
 }
 

@@ -165,6 +165,10 @@ to original UTF-16 ranges. Structural commands carry row origins so moved rows
 keep their quote markers and endings.
 Editing a lower row invalidates the grid carrier on the first row.
 
+On Mac, Up and Down navigate visual lines in the native cell field, then cross
+into the neighboring row only at the edge. Both movements use its laid-out
+text to retain the horizontal insertion position, including across short cells.
+
 In formatted view, Mac keyboard and pointer selections expand to the source
 boundaries of a rendered table, contents list, or horizontal rule that they
 partially cover. Copy, cut, and replacement observe the same native selection.

@@ -13,6 +13,29 @@ import XCTest
 final class MarkdownTableToolbarLayoutTests: XCTestCase {
 
     @MainActor
+    func testToolbarForTheFirstGridFitsInTheTopInset() async throws {
+        for (source, carrier) in [("| Item | Value |\n| --- | --- |\n| One | 1 |", 0),
+                                  ("> | Item | Value |\n> | --- | --- |\n> | One | 1 |", 2)] {
+            let host = makeMarkdownTextViewFocusedEditor()
+            let container = host.container
+            let view = container.textView
+            host.window.layoutIfNeeded()
+            container.updateText(source)
+            container.applyMarkdownRendering(preservingSelection: true)
+            XCTAssertTrue(view.openTableCellEditor(carrierLocation: carrier, displayRow: 1, displayColumn: 0))
+            await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
+
+            let grid = try XCTUnwrap(view.blockImageGlyphDrawRect(forCarrierAt: carrier)).rect
+            let toolbar = try XCTUnwrap(view.tableToolbar)
+            XCTAssertFalse(toolbar.isHidden)
+            XCTAssertGreaterThanOrEqual(toolbar.frame.minY, view.bounds.minY)
+            XCTAssertLessThanOrEqual(toolbar.frame.maxY, grid.minY - 4)
+            let header = try XCTUnwrap(view.makeTableCellContext(carrierLocation: carrier, displayRow: 0, displayColumn: 0))
+            XCTAssertFalse(toolbar.frame.contains(NSPoint(x: header.cellFrame.midX, y: header.cellFrame.midY)))
+        }
+    }
+
+    @MainActor
     func testToolbarClearsWhenTheEditorChangesDocument() async throws {
         let container = MarkdownTextViewContainer(frame: NSRect(x: 0, y: 0, width: 900, height: 500))
         let view = container.textView

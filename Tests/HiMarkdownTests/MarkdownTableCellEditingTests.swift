@@ -446,7 +446,7 @@ final class MarkdownTableCellEditingTests: XCTestCase {
         // Arrow-down from the last row is at the grid's bottom edge: it stops there
         // (the editor stays open, the source is untouched) rather than moving off.
         let before = textView.string
-        textView.navigateTableCellEditorToRow(rowDelta: 1)
+        textView.navigateTableCellEditorToRow(TableCellVerticalArrival(column: nil, forward: true))
         XCTAssertNotNil(textView.activeTableCellField, "arrow-down at the bottom edge keeps the cell editor open")
         XCTAssertEqual(textView.string, before, "no movement means no edit to the source")
     }

@@ -39,12 +39,12 @@ extension MarkdownTextView {
         let preferredX = max(textContainerOrigin.x, tableRight - width)
         let viewport = visibleRect
         let x = max(viewport.minX, min(preferredX, viewport.maxX - width))
-        // Prefer sitting just above the table. When there isn't room above it (a
-        // table at the very top of the document), drop the strip just inside the
-        // grid's top-right corner instead of clamping it over the block above or
-        // under the title bar.
+        // A table that opens the document can use the empty inset above its
+        // header. This is inside the scroll view, so the toolbar scrolls out
+        // with the grid and leaves the editable header exposed.
         let aboveY = tableRect.minY - height - 4
-        let y = aboveY >= textContainerOrigin.y ? aboveY : tableRect.minY + 4
+        let minimumY = tableRange.location == 0 ? bounds.minY : textContainerOrigin.y
+        let y = aboveY >= minimumY ? aboveY : tableRect.minY + 4
         toolbar.frame = NSRect(x: x, y: y, width: width, height: height)
         toolbar.isHidden = false
     }

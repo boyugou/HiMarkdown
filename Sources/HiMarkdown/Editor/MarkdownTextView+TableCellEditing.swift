@@ -206,7 +206,8 @@ extension MarkdownTextView {
         }
     }
 
-    private func installTableCellEditor(_ context: TableCellEditContext, focusPoint: NSPoint?, clickCount: Int, selectAll: Bool, caretAtStart: Bool) {
+    private func installTableCellEditor(_ context: TableCellEditContext, focusPoint: NSPoint?, clickCount: Int, selectAll: Bool, caretAtStart: Bool,
+                                        verticalArrival: TableCellVerticalArrival? = nil) {
         let scrollView = enclosingScrollView
         let preservedOrigin = scrollView?.contentView.bounds.origin
         let field = MarkdownTableCellField(frame: context.cellFrame)
@@ -224,6 +225,7 @@ extension MarkdownTextView {
             container.forceVisibleTextLayout()
             container.refreshActiveTableCellLayout(previousSettings: container.renderSettings)
         }
+        if let verticalArrival { field.placeVerticalCaret(verticalArrival) }
         // Focus and its resulting layout can both scroll the document.
         // Restore the viewport after the handoff, then reveal an offscreen
         // keyboard destination by its insertion line.
@@ -264,21 +266,24 @@ extension MarkdownTextView {
     /// Opens the cell `rowDelta` rows away in the same column (Up = -1, Down = +1),
     /// or no-ops at the grid's top/bottom edge. Like the horizontal navigation, an
     /// unchanged cell skips the commit/re-render so traversal doesn't flicker.
-    func navigateTableCellEditorToRow(rowDelta: Int) {
+    func navigateTableCellEditorToRow(_ arrival: TableCellVerticalArrival) {
         guard let context = activeTableCellField?.editContext else { return }
-        let targetRow = context.displayRow + rowDelta
+        let targetRow = context.displayRow + (arrival.forward ? 1 : -1)
         guard targetRow >= 0, targetRow < context.displayRowCount else { return }
         dismissTableCellEditor(commit: true)
-        moveCellEditor(toDisplayRow: targetRow, displayColumn: context.column, carrierLocation: context.carrierLocation, caretAtStart: true)
+        moveCellEditor(toDisplayRow: targetRow, displayColumn: context.column, carrierLocation: context.carrierLocation,
+                       caretAtStart: arrival.forward, verticalArrival: arrival)
     }
 
     /// Opens the cell editor on a target display cell after the active one was
     /// dismissed. Cell commits and row insertion have already rendered the grid.
     /// Keyboard navigation can take focus immediately, unlike a mouse-down handoff.
-    func moveCellEditor(toDisplayRow displayRow: Int, displayColumn: Int, carrierLocation: Int, caretAtStart: Bool) {
+    func moveCellEditor(toDisplayRow displayRow: Int, displayColumn: Int, carrierLocation: Int, caretAtStart: Bool,
+                        verticalArrival: TableCellVerticalArrival? = nil) {
         guard window != nil,
               let context = makeTableCellContext(carrierLocation: carrierLocation, displayRow: displayRow, displayColumn: displayColumn) else { return }
-        installTableCellEditor(context, focusPoint: nil, clickCount: 1, selectAll: false, caretAtStart: caretAtStart)
+        installTableCellEditor(context, focusPoint: nil, clickCount: 1, selectAll: false, caretAtStart: caretAtStart,
+                               verticalArrival: verticalArrival)
     }
 
     /// Appends an empty row below the table's last row and opens its first cell
@@ -496,10 +501,11 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
     /// whole cell text) with a zero-length caret. With `focusPoint` (a click in
     /// `view`'s coordinates) the caret lands at the nearest insertion point to the
     /// click; otherwise it goes to the text end, or the start when `caretAtStart`
-    /// (arrow-right / Up / Down into a cell land at its start, continuing the
-    /// motion). Must run after `makeFirstResponder`, once the editor exists.
+    /// (Right into the next cell starts at its first insertion point). Must run
+    /// after `makeFirstResponder`, once the editor exists.
     func placeCaret(forFocusPoint focusPoint: NSPoint?, in view: NSView, clickCount: Int = 1, caretAtStart: Bool = false) {
         guard let editor = currentEditor() as? NSTextView else { return }
+        (editor as? MarkdownTableNativeFieldEditor)?.forgetVerticalColumn()
         let end = (editor.string as NSString).length
         var caret = caretAtStart ? 0 : end
         if let focusPoint {
@@ -553,13 +559,10 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
                 host?.navigateTableCellEditor(.backward)
             }
             return true
-        case #selector(NSResponder.moveUp(_:)):
-            guard !canMoveVerticallyWithinCell(textView, forward: false) else { return false }
-            host?.navigateTableCellEditorToRow(rowDelta: -1)
-            return true
-        case #selector(NSResponder.moveDown(_:)):
-            guard !canMoveVerticallyWithinCell(textView, forward: true) else { return false }
-            host?.navigateTableCellEditorToRow(rowDelta: 1)
+        case #selector(NSResponder.moveUp(_:)), #selector(NSResponder.moveDown(_:)):
+            let forward = commandSelector == #selector(NSResponder.moveDown(_:))
+            guard !canMoveVerticallyWithinCell(textView, forward: forward) else { return false }
+            host?.navigateTableCellEditorToRow(TableCellVerticalArrival(column: insertionColumn(in: textView), forward: forward))
             return true
         case #selector(NSResponder.moveLeft(_:)):
             // At the cell's start, Left moves to the previous cell; otherwise let
@@ -603,7 +606,7 @@ final class MarkdownTableCellFieldCell: NSTextFieldCell {
 
     // AppKit's shared field editor otherwise records keystrokes on the window's
     // document undo manager. Those ranges become invalid when the field closes.
-    private lazy var cellEditor: NSTextView = {
+    private lazy var cellEditor: MarkdownTableNativeFieldEditor = {
         let editor = MarkdownTableNativeFieldEditor(frame: .zero)
         editor.isFieldEditor = true
         editor.isRichText = false
@@ -611,7 +614,10 @@ final class MarkdownTableCellFieldCell: NSTextFieldCell {
         return editor
     }()
 
-    override func fieldEditor(for controlView: NSView) -> NSTextView? { cellEditor }
+    override func fieldEditor(for controlView: NSView) -> NSTextView? {
+        cellEditor.owningCell = controlView as? MarkdownTableCellField
+        return cellEditor
+    }
 
     override func setUpFieldEditorAttributes(_ textObj: NSText) -> NSText {
         let editor = super.setUpFieldEditorAttributes(textObj)
@@ -652,33 +658,5 @@ final class MarkdownTableCellFieldCell: NSTextFieldCell {
     override func select(withFrame rect: NSRect, in controlView: NSView, editor: NSText, delegate: Any?, start: Int, length: Int) {
         super.select(withFrame: contentRect(in: rect), in: controlView, editor: editor, delegate: delegate, start: start, length: length)
         if let editor = editor as? NSTextView { (controlView as? MarkdownTableCellField)?.alignEditorContent(editor) }
-    }
-}
-
-private final class MarkdownTableNativeFieldEditor: NSTextView {
-    private let typingUndoManager = UndoManager()
-    override var undoManager: UndoManager? { typingUndoManager }
-
-    // The window handles undo: by default and uses its document undo manager.
-    // A cell draft has a separate history until it commits. Handle both menu
-    // actions here, including when that history is empty.
-    @objc(undo:) func undoDraft(_ sender: Any?) { typingUndoManager.undo() }
-    @objc(redo:) func redoDraft(_ sender: Any?) { typingUndoManager.redo() }
-
-    override func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
-        switch menuItem.action {
-        case #selector(undoDraft(_:)): return typingUndoManager.canUndo
-        case #selector(redoDraft(_:)): return typingUndoManager.canRedo
-        default: return super.validateMenuItem(menuItem)
-        }
-    }
-
-    override func paste(_ sender: Any?) {
-        let board = NSPasteboard.general
-        guard let plain = board.string(forType: .string) ?? MarkdownClipboardCommands.tabularText(from: board) else {
-            super.paste(sender)
-            return
-        }
-        insertText(MarkdownTablePaste.sanitizeForSingleCell(plain), replacementRange: selectedRange())
     }
 }
