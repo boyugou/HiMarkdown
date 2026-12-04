@@ -6,12 +6,11 @@ struct TableCellVerticalArrival {
 }
 
 extension MarkdownTableCellField {
-    /// An isolated quote grid has no document insertion point. Accept or
-    /// discard its draft in place so subsequent typing stays in the visible cell.
-    func finishIsolatedQuotedCell(in editor: NSTextView, commit: Bool) -> Bool {
+    /// Accept or discard an isolated grid's draft in place so subsequent
+    /// typing stays in the visible cell.
+    func finishDraftInPlace(commit: Bool) {
         guard let host = superview as? MarkdownTextView, let context = editContext,
-              let range = host.quoteTableRange(at: context.carrierLocation),
-              host.editableCaretBesideFrozenTable(range, forward: true) == nil else { return false }
+              let editor = currentEditor() as? NSTextView else { return }
         if commit {
             host.markdownContainer?.saveCurrentTableCell()
         } else {
@@ -20,7 +19,6 @@ extension MarkdownTableCellField {
             editor.setSelectedRange(NSRange(location: editor.string.utf16.count, length: 0))
             reportPendingChanges(false)
         }
-        return true
     }
 
     private struct InsertionLine {
@@ -149,17 +147,26 @@ extension MarkdownTableCellField {
 }
 
 extension MarkdownTextView {
-    /// A keyboard dismissal returns focus to the document. A mouse dismissal
-    /// leaves focus to the clicked control. Preserve the viewport through the
-    /// responder change because the document selection can be offscreen.
-    func finishTableCellKeyboardEditing(commit: Bool) {
+    /// Cell commands resume writing at a visible insertion point beside the
+    /// grid. Document commands use the existing document selection policy.
+    func finishTableCellKeyboardEditing(commit: Bool, towardFollowingText: Bool? = nil) {
+        var destination: Int?
+        if let towardFollowingText, let field = activeTableCellField, let context = field.editContext,
+           let table = frozenTableBlock(containing: context.carrierLocation) {
+            guard let caret = editableCaretBesideFrozenTable(table, forward: towardFollowingText) else {
+                field.finishDraftInPlace(commit: commit)
+                return
+            }
+            destination = caret
+        }
         let scrollView = enclosingScrollView
         let origin = scrollView?.contentView.bounds.origin
-        dismissTableCellEditor(commit: commit)
+        dismissTableCellEditor(commit: commit, documentCaret: destination)
         window?.makeFirstResponder(self)
         if let scrollView, let origin, scrollView.contentView.bounds.origin != origin {
             scrollView.contentView.scroll(to: origin)
             scrollView.reflectScrolledClipView(scrollView.contentView)
         }
+        if destination != nil { scrollRangeToVisible(selectedRange()) }
     }
 }

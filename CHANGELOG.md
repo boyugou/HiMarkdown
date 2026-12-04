@@ -6,6 +6,11 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.22] - 2026-12-03
+
+- On Mac, Return after editing a table cell moves the caret to nearby editable text, skipping rendered blocks and keeping code fences intact. Escape discards the draft and uses the same caret destination.
+- On Mac, a quoted table cell saves its draft if narrowing the window switches the grid to literal Markdown.
+
 ## [0.1.21] - 2026-12-03
 
 - On Mac, Up and Down enter the nearest line of the next table cell and keep the caret aligned through short cells and wrapped lines.

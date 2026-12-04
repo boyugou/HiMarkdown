@@ -187,6 +187,8 @@ fall into one of three classes — enforced by the invalidation seam in
   input-method text and latches the field before writing the draft back.
   Manual Save also accepts the composition, then updates the same field and
   its source baseline while preserving focus and its undo history.
+  A quoted cell records its table's source range when it opens so a later
+  viewport change can commit the draft even if the grid no longer fits.
 - **Same-document flows that keep the field's text meaningful**
   (close/quit dirty checks, the find commands, source-code mode): commit
   the field first, via the `commitHiMarkdownPendingCellEdits`

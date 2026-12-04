@@ -5,9 +5,10 @@ extension MarkdownTextView {
     /// commands operate on the row bodies and keep the surrounding markers.
     func editRenderedTable(
         at carrierLocation: Int,
+        quotedSourceRange: NSRange? = nil,
         using makeEdit: (String, NSRange) -> MarkdownBlockEdit?
     ) -> MarkdownBlockEdit? {
-        if let table = quoteTableRange(at: carrierLocation) {
+        if let table = quotedSourceRange ?? quoteTableRange(at: carrierLocation) {
             return MarkdownTableEditor.editQuotedTable(text: string, tableRange: table, caret: carrierLocation, using: makeEdit)
         }
         return makeEdit(string, NSRange(location: carrierLocation, length: 0))
@@ -18,7 +19,12 @@ extension MarkdownTextView {
         let nearby = quoteTableRange(at: carrierLocation).flatMap {
             editableCaretBesideFrozenTable($0, forward: false)
         }
-        let caret = nearby ?? visibleCaretLocationBeforeBlock(at: start)
+        return tableDocumentSelection(at: nearby ?? visibleCaretLocationBeforeBlock(at: start), after: edit)
+    }
+
+    /// The caret belongs to the document and lies outside the replaced table
+    /// text. Account for UTF-16 changes when the writing destination follows it.
+    func tableDocumentSelection(at caret: Int, after edit: MarkdownBlockEdit?) -> NSRange {
         guard let edit, caret > edit.replacementRange.location, caret >= NSMaxRange(edit.replacementRange) else {
             return NSRange(location: caret, length: 0)
         }

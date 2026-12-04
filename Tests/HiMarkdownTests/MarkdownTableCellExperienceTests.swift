@@ -105,6 +105,147 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         }
     }
 
+    func testReturnContinuesInFollowingProseWhetherTheCellChangedOrNot() throws {
+        let source = "Before\r\n\r\n| Name | Value |\r\n| --- | --- |\r\n| Alpha | 1 |\r\n\r\nAfter."
+        let carrier = (source as NSString).range(of: "| Name").location
+        for changeCell in [false, true] {
+            let host = try editor(source: source)
+            let view = host.container.textView
+            view.setSelectedRange(NSRange(location: 0, length: 0))
+            let field = try openField(in: host, row: 1, carrier: carrier)
+            let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+            if changeCell { input.insertText("茶🍵", replacementRange: NSRange(location: 0, length: 5)) }
+
+            input.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+            XCTAssertTrue(host.window.firstResponder === view)
+            XCTAssertNil(view.activeTableCellField)
+            let saved = changeCell ? source.replacingOccurrences(of: "Alpha", with: "茶🍵") : source
+            XCTAssertEqual(Array(view.string.utf8), Array(saved.utf8))
+            let following = NSRange(location: (saved as NSString).range(of: "After.").location, length: 0)
+            XCTAssertEqual(view.selectedRange(), following)
+
+            if changeCell {
+                let undo = try XCTUnwrap(view.undoManager)
+                undo.undo()
+                XCTAssertEqual(Array(view.string.utf8), Array(source.utf8))
+                XCTAssertEqual(view.selectedRange().location, (source as NSString).range(of: "After.").location)
+                undo.redo()
+                XCTAssertEqual(Array(view.string.utf8), Array(saved.utf8))
+                XCTAssertEqual(view.selectedRange(), following)
+            }
+
+            view.insertText("Next ", replacementRange: NSRange(location: NSNotFound, length: 0))
+            XCTAssertEqual(Array(view.string.utf8), Array(saved.replacingOccurrences(of: "After.", with: "Next After.").utf8))
+        }
+    }
+
+    func testEscapeAndBacktabFindVisibleProseWithoutEditingTheTable() throws {
+        let source = "Before\n\n| Name | Value |\n| --- | --- |\n| Alpha | 1 |\n\nAfter."
+        let carrier = (source as NSString).range(of: "| Name").location
+        for (command, expected) in [(#selector(NSResponder.cancelOperation(_:)), (source as NSString).range(of: "After.").location),
+                                    (#selector(NSResponder.insertBacktab(_:)), "Before".utf16.count)] {
+            let host = try editor(source: source)
+            let view = host.container.textView
+            let field = try openField(in: host, row: 0, carrier: carrier)
+            let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+            if command == #selector(NSResponder.cancelOperation(_:)) {
+                input.insertText("Draft", replacementRange: NSRange(location: 0, length: input.string.utf16.count))
+            }
+
+            input.doCommand(by: command)
+
+            XCTAssertTrue(host.window.firstResponder === view)
+            XCTAssertEqual(view.selectedRange(), NSRange(location: expected, length: 0))
+            XCTAssertEqual(view.string, source)
+        }
+    }
+
+    func testFinishingAnIsolatedTableKeepsTheCellAsTheTypingTarget() throws {
+        let source = "| Name | Value |\n| --- | --- |\n| Alpha | 1 |"
+        let host = try editor(source: source)
+        let view = host.container.textView
+        let field = try openField(in: host, row: 0)
+        let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        input.insertText("Item", replacementRange: NSRange(location: 0, length: 4))
+
+        input.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        let saved = source.replacingOccurrences(of: "Name", with: "Item")
+        XCTAssertEqual(view.string, saved)
+        XCTAssertEqual(field.editContext?.initialText, "Item")
+        XCTAssertTrue(host.window.firstResponder === input)
+
+        input.insertText(" draft", replacementRange: NSRange(location: 4, length: 0))
+        input.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
+        XCTAssertEqual(input.string, "Item")
+        XCTAssertTrue(host.window.firstResponder === input)
+
+        input.insertText(" #", replacementRange: NSRange(location: 4, length: 0))
+        input.doCommand(by: #selector(NSResponder.insertBacktab(_:)))
+        XCTAssertEqual(view.string, saved.replacingOccurrences(of: "Item", with: "Item #"))
+        XCTAssertTrue(host.window.firstResponder === input)
+        XCTAssertTrue(view.activeTableCellField === field)
+    }
+
+    func testExitingATableBesideCodePreservesTheFenceDelimiters() throws {
+        let table = "| Name | Value |\n| --- | --- |\n| Alpha | 1 |"
+        let code = "```swift\nlet value = 1\n```"
+        for forward in [true, false] {
+            let source = forward ? table + "\n" + code : code + "\n" + table
+            let host = try editor(source: source)
+            let view = host.container.textView
+            let field = try openField(in: host, row: 0, carrier: (source as NSString).range(of: "| Name").location)
+            let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+            input.doCommand(by: forward ? #selector(NSResponder.insertNewline(_:)) : #selector(NSResponder.insertBacktab(_:)))
+
+            XCTAssertTrue(host.window.firstResponder === view)
+            view.insertText("X", replacementRange: NSRange(location: NSNotFound, length: 0))
+            XCTAssertEqual(view.string, source.replacingOccurrences(of: "let value = 1", with: forward ? "Xlet value = 1" : "let value = 1X"))
+        }
+    }
+
+    func testReturningFromATableSkipsRenderedMathAndTypesInFollowingProse() throws {
+        let source = "| Name | Value |\n| --- | --- |\n| Alpha | 1 |\n\n$$\nx^2\n$$\n\nAfter."
+        let host = try editor(source: source)
+        let view = host.container.textView
+        let field = try openField(in: host, row: 1)
+        let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+
+        input.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        view.insertText("Next ", replacementRange: NSRange(location: NSNotFound, length: 0))
+
+        XCTAssertEqual(view.string, source.replacingOccurrences(of: "After.", with: "Next After."))
+    }
+
+    func testReturnRevealsAnOffscreenDestinationBeforeTheNextKeystroke() throws {
+        let source = "| Name | Value |\n| --- | --- |\n"
+            + (1...16).map { "| Row \($0) | \($0) |\n" }.joined() + "\nAfter."
+        for theme: EditorTheme in [.daylight, .midnight] {
+            let settings = EditorRenderSettings(bodyFontSize: 17, lineHeightMultiple: 1.18, palette: ThemePalette(theme: theme))
+            let host = try editor(source: source, settings: settings)
+            let view = host.container.textView
+            host.window.setContentSize(NSSize(width: 380, height: 245))
+            host.container.layoutSubtreeIfNeeded()
+            host.container.applyMarkdownRendering(preservingSelection: true)
+            let field = try openField(in: host, row: 0)
+            let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+            let beginning = host.container.scrollView.contentView.bounds.origin.y
+            let target = NSRange(location: (source as NSString).range(of: "After.").location, length: 0)
+            func caretFrame() -> CGRect {
+                let screen = view.firstRect(forCharacterRange: target, actualRange: nil)
+                return view.convert(host.window.convertFromScreen(screen), from: nil)
+            }
+            XCTAssertFalse(view.visibleRect.contains(caretFrame()))
+
+            input.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+
+            XCTAssertTrue(host.window.firstResponder === view)
+            XCTAssertEqual(view.selectedRange(), target)
+            XCTAssertTrue(view.visibleRect.contains(caretFrame()))
+            XCTAssertGreaterThan(host.container.scrollView.contentView.bounds.origin.y, beginning)
+            try capture(host, name: "table-exit-" + theme.name.lowercased(), visibleOnly: true)
+        }
+    }
+
     func testFinishingCellForDocumentCommandRestoresItsResponder() throws {
         let source = "| Name | Value |\n| --- | --- |\n| Alpha | 1 |\n\nAfter."
         let host = try editor(source: source)

@@ -164,6 +164,29 @@ final class MarkdownQuotedTableEditingTests: XCTestCase {
         XCTAssertNotNil(view.blockImageGlyphDrawRect(forCarrierAt: 2))
     }
 
+    func testNarrowingPastTheGridLimitCommitsTheQuotedDraft() async throws {
+        let prefix = String(repeating: ">", count: 18) + " "
+        let source = ["| Item | Status |", "| --- | --- |", "| One | Ready |"]
+            .map { prefix + $0 }.joined(separator: "\r\n") + "\r\n\r\nAfter"
+        let host = try editor(for: source)
+        host.window.setContentSize(NSSize(width: 820, height: 480))
+        host.container.layoutSubtreeIfNeeded()
+        host.container.finalizeDeferredWidthTracking()
+        let view = host.container.textView
+        let carrier = prefix.utf16.count
+        let input = try await field(in: view, carrier: carrier, row: 1, column: 1)
+        input.insertText("Reviewed", replacementRange: NSRange(location: 0, length: 5))
+
+        host.window.setContentSize(NSSize(width: 246, height: 480))
+        host.container.layoutSubtreeIfNeeded()
+        host.container.finalizeDeferredWidthTracking()
+        await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
+
+        XCTAssertNil(view.blockImageGlyphDrawRect(forCarrierAt: carrier))
+        XCTAssertNil(view.activeTableCellField)
+        XCTAssertEqual(Array(view.string.utf8), Array(source.replacingOccurrences(of: "Ready", with: "Reviewed").utf8))
+    }
+
     func testQuotedRowInsertionAndDeletionKeepTheOtherRowsEnvelopes() throws {
         let quoted = "> > | H |\r\n>>| --- |\n >>| first |\r\n>> | second |\n> > | third |"
         let source = quoted + "\n\nAfter"

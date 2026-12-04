@@ -103,12 +103,25 @@ extension MarkdownTextView {
             while forward ? cursor < source.length : cursor > 0 {
                 let neighbor = source.lineRange(for: NSRange(location: forward ? cursor : cursor - 1, length: 0))
                 let start = neighbor.location
-                if let table = frozenTableBlock(containing: start) {
+                if let table = frozenTableBlock(containing: start), NSLocationInRange(start, table) {
                     cursor = forward ? NSMaxRange(source.lineRange(for: table)) : table.location
                     continue
                 }
                 if !hasGeneratedBlockLine(at: start),
                    storage.attribute(.hiMarkdownParagraphSeparatorBlank, at: start, effectiveRange: nil) == nil {
+                    if let block = structuredCaretNeighbor(at: start) {
+                        switch block.kind {
+                        case .heading:
+                            return forward ? block.contentRange.location : NSMaxRange(block.contentRange)
+                        case .fencedCodeBlock(let language)
+                            where language?.lowercased() != "mermaid" && language?.lowercased() != "math" && block.contentRange.length > 0:
+                            return forward ? block.contentRange.location : NSMaxRange(block.contentRange)
+                        default:
+                            cursor = forward ? NSMaxRange(source.lineRange(for: block.sourceRange)) : block.sourceRange.location
+                            continue
+                        }
+                    }
+                    if let codeContent = codeFenceContentRedirect(forCharacterIndex: start) { return codeContent }
                     if forward {
                         return frozenBlockMarkupCaretRedirect(forCharacterIndex: start) ?? start
                     }
@@ -125,6 +138,27 @@ extension MarkdownTextView {
             return nil
         }
         return boundary(forward: forward) ?? (allowsOppositeDirection ? boundary(forward: !forward) : nil)
+    }
+
+    /// A neighboring line can be a delimiter in a larger block. Use the
+    /// parsed content boundaries for editable blocks and skip rendered objects
+    /// or metadata whose source would be changed by ordinary typing here.
+    private func structuredCaretNeighbor(at location: Int) -> MarkdownBlock? {
+        guard hasCurrentTableGridSource,
+              let blocks = markdownContainer?.lastRenderedReparseBlocks,
+              let index = markdownContainer?.lastRenderedBlockIndex else { return nil }
+        let probe = NSRange(location: location, length: 0)
+        for candidate in index.candidateIndices(touching: probe) {
+            let block = blocks[candidate]
+            guard NSLocationInRange(location, block.sourceRange) else { continue }
+            switch block.kind {
+            case .heading, .fencedCodeBlock, .mathBlock, .frontMatter, .htmlComment:
+                return block
+            default:
+                continue
+            }
+        }
+        return nil
     }
 
     override func selectionRange(forProposedRange proposed: NSRange, granularity: NSSelectionGranularity) -> NSRange {
@@ -281,7 +315,7 @@ extension MarkdownTextView {
         while firstContent < NSMaxRange(blockRange), isLineBreak(firstContent) {
             firstContent += 1
         }
-        guard firstContent < NSMaxRange(blockRange) else { return nil } // fences only, no body
+        guard firstContent < NSMaxRange(blockRange), !isConcealedMarkup(at: firstContent) else { return nil }
         if clamped < firstContent {
             return firstContent
         }

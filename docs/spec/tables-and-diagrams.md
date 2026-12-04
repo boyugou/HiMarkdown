@@ -183,29 +183,25 @@ delete-row keyboard commands in addition to the menu and context menu.
 
 In the macOS cell editor, **Up** and **Down** move the caret between wrapped
 text lines. At the first or last visual line they move to the adjacent table
-row in the same column, committing changed text; at the table edge they stay in
-the cell. An active text selection keeps native caret movement. **Return**
-commits and closes the cell, and **Escape** cancels it. While an input method is
-composing text, these keys and cell traversal remain with the system so choosing
-or dismissing a candidate cannot prematurely commit the cell.
+row in the same column, retaining the horizontal insertion position. At the
+table edge they stay in the cell. An active text selection keeps native caret
+movement. **Return** commits the cell and **Escape** discards its draft. Both
+place the document caret in the nearest editable text after the grid when
+available, then fall back to text before it. **Shift+Tab** from the first cell
+prefers text before the grid. A grid with no surrounding editable text keeps its
+cell focused so typing stays visible. Undo in a focused cell uses its own typing
+history. While an input method is composing text, it handles these keys so
+choosing a candidate cannot prematurely commit the cell.
 
 ### Tables inside blockquotes
 
 **Status:** Supported
 
-A pipe table written inside a blockquote (`> | a | b |`) renders as a grid
-image inset past the quote bar, keeping the quote's own indent and rail — the
-same rasterized presentation as a top-level table, but with one difference in
-behavior: it is **not** always frozen. While the caret is elsewhere in the
-document, it renders as the grid and an arrow key steps over the whole table
-in one press rather than trapping among its concealed rows. Once the caret
-moves into the table, it reveals its editable pipe source (the `> | a | b |`
-lines, styled as normal quoted text) instead of the grid, and re-freezes back
-to the grid when the caret leaves — the same reveal-on-caret-entry behavior a
-math block or Mermaid diagram already has, rather than the always-frozen,
-in-place-cell-editing model a top-level table uses. A quoted table therefore
-has no in-place cell editor; edits are made directly in the revealed pipe
-source.
+A pipe table inside a blockquote (`> | a | b |`) renders as a grid inset past
+the quote bar. Click or tap a cell to edit it in place on Mac, iPhone, or iPad.
+Edits preserve the quote markers and line endings on other rows. On Mac, the
+document caret steps over the grid, and Source Code Mode exposes the literal
+pipe syntax.
 
 ### Focus toolbar
 
