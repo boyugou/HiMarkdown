@@ -583,7 +583,7 @@ final class MarkdownTableCellEditingTests: XCTestCase {
                        "with no click point the caret lands at the end of the cell text")
     }
 
-    func testCellEditorExposesKeyboardFocusAndAccessibilityLabel() {
+    func testCellEditorDrawsItsKeyboardFocusAndExposesAnAccessibilityLabel() throws {
         let editor = makeMarkdownTextViewFocusedEditor()
         let textView = editor.container.textView
         let context = TableCellEditContext(
@@ -602,9 +602,18 @@ final class MarkdownTableCellEditingTests: XCTestCase {
         let field = MarkdownTableCellField(frame: context.cellFrame)
 
         field.configure(host: textView, context: context)
-
-        XCTAssertNotEqual(field.focusRingType, .none)
+        textView.addSubview(field)
+        XCTAssertTrue(editor.window.makeFirstResponder(field))
+        XCTAssertTrue(editor.window.firstResponder === field.currentEditor())
         XCTAssertEqual(field.accessibilityLabel(), "Edit table cell")
+
+        let bitmap = try XCTUnwrap(field.bitmapImageRepForCachingDisplay(in: field.bounds))
+        field.cacheDisplay(in: field.bounds, to: bitmap)
+        let stroke = try XCTUnwrap(bitmap.colorAt(x: bitmap.pixelsWide / 2, y: 0)?.usingColorSpace(.sRGB))
+        let accent = try XCTUnwrap(editor.container.renderSettings.palette.color(.accent).usingColorSpace(.sRGB))
+        XCTAssertEqual(stroke.redComponent, accent.redComponent, accuracy: 0.08)
+        XCTAssertEqual(stroke.greenComponent, accent.greenComponent, accuracy: 0.08)
+        XCTAssertEqual(stroke.blueComponent, accent.blueComponent, accuracy: 0.08)
     }
 
     private func readSourceFile(_ relativePath: String) throws -> String {
