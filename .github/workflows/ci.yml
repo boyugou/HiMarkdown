@@ -22,7 +22,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
         with:
-          ref: fe5f5628965ecdcde9d85f59a4270956ee434910
+          ref: 08f89c72df98eb08029062b797bacd05878428cf
 
       - name: Check repository hygiene
         run: ./script/static_checks.sh
