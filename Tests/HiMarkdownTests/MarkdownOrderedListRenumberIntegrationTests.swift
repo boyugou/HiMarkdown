@@ -92,6 +92,60 @@ final class MarkdownOrderedListRenumberIntegrationTests: XCTestCase {
                        "one undo reverts both the inserted item and the renumber")
     }
 
+    func testReturnUndoAndRedoPublishOnlyTheirFinalSourceAndSelection() throws {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        let view = container.textView
+        let before = "8. First\n9. Second\n10. Third"
+        let after = "8. First\n9. \n10. Second\n11. Third"
+        let originalCaret = NSRange(location: (before as NSString).range(of: "First").upperBound, length: 0)
+        let nextCaret = NSRange(location: originalCaret.location + 4, length: 0)
+        var source = before
+        var published: [String] = []
+        var selections: [NSRange] = []
+        let coordinator = MarkdownEditorCoordinator(text: Binding(get: { source }, set: {
+            source = $0
+            published.append($0)
+            selections.append(view.selectedRange())
+        }))
+        view.delegate = coordinator
+        defer { withExtendedLifetime(coordinator) {} }
+        container.updateText(source)
+        container.applyMarkdownRendering(preservingSelection: false)
+        view.setSelectedRange(originalCaret)
+        let undoManager = try XCTUnwrap(container.undoManager)
+        var reportedLocations: [Int] = []
+        let observer = NotificationCenter.default.addObserver(forName: .hiMarkdownSelectionDidChange, object: view, queue: nil) { note in
+            if let location = note.userInfo?[SelectionNotificationKey.location] as? NSNumber {
+                MainActor.assumeIsolated { reportedLocations.append(location.intValue) }
+            }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+
+        view.insertNewline(nil)
+        XCTAssertEqual(published, [after])
+        XCTAssertEqual(selections, [nextCaret])
+        XCTAssertEqual(reportedLocations, [nextCaret.location])
+
+        published.removeAll()
+        selections.removeAll()
+        reportedLocations.removeAll()
+        undoManager.undo()
+        XCTAssertEqual(view.string, before)
+        XCTAssertEqual(published, [before])
+        XCTAssertEqual(selections, [originalCaret])
+        XCTAssertEqual(reportedLocations, [originalCaret.location])
+
+        published.removeAll()
+        selections.removeAll()
+        reportedLocations.removeAll()
+        undoManager.redo()
+        XCTAssertEqual(view.string, after)
+        XCTAssertEqual(published, [after])
+        XCTAssertEqual(selections, [nextCaret])
+        XCTAssertEqual(reportedLocations, [nextCaret.location])
+    }
+
     func testReturnPreservesAuthoredNumbersInOtherRunsThroughUndoAndRedo() {
         let editor = makeMarkdownTextViewFocusedEditor()
         let container = editor.container

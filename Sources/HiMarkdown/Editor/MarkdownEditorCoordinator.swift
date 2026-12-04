@@ -25,25 +25,37 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
             return
         }
 
-        text.wrappedValue = textView.string
-
-        if let container = textView.hiMarkdownContainer {
-            if let pendingAffectedRange {
-                container.recordPendingSourceEdit(affectedRange: pendingAffectedRange)
-            }
-            if pendingInsertSpansLines {
-                container.recordPendingFullReparse()
-            }
-            let editLocation = pendingAffectedRange?.location ?? textView.selectedRange().location
-            pendingAffectedRange = nil
-            pendingInsertSpansLines = false
-            if !container.isApplyingStructuredEdit {
-                container.renderAfterTextChange(at: editLocation)
-            }
-            container.recenterCursorIfNeeded()
-            container.updateTaskContextAvailabilityForCurrentSelection()
-            container.updateCodeBlockContextAvailabilityForCurrentSelection()
+        guard let container = textView.hiMarkdownContainer else {
+            text.wrappedValue = textView.string
+            return
         }
+        if let pendingAffectedRange {
+            container.recordPendingSourceEdit(affectedRange: pendingAffectedRange)
+        }
+        if pendingInsertSpansLines {
+            container.recordPendingFullReparse()
+        }
+        let editLocation = pendingAffectedRange?.location ?? textView.selectedRange().location
+        pendingAffectedRange = nil
+        pendingInsertSpansLines = false
+
+        // Keep reparse bookkeeping for every native mutation. The enclosing
+        // command publishes the final source and selection together.
+        guard !container.isApplyingStructuredEdit else { return }
+        text.wrappedValue = textView.string
+        container.renderAfterTextChange(at: editLocation)
+        container.recenterCursorIfNeeded()
+        container.updateTaskContextAvailabilityForCurrentSelection()
+        container.updateCodeBlockContextAvailabilityForCurrentSelection()
+    }
+
+    func structuredEditDidFinish(in textView: NSTextView, textChanged: Bool) {
+        guard let container = textView.hiMarkdownContainer else { return }
+        if textChanged { text.wrappedValue = textView.string }
+        container.recenterCursorIfNeeded()
+        container.updateTaskContextAvailabilityForCurrentSelection()
+        container.updateCodeBlockContextAvailabilityForCurrentSelection()
+        publishSelection(in: textView)
     }
 
     func textViewDidChangeSelection(_ notification: Notification) {
@@ -82,7 +94,10 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
         (textView as? MarkdownTextView)?.updateTableToolbar()
         container.updateTaskContextAvailabilityForCurrentSelection()
         container.updateCodeBlockContextAvailabilityForCurrentSelection()
+        publishSelection(in: textView)
+    }
 
+    private func publishSelection(in textView: NSTextView) {
         let selectionLocation = MarkdownSelectedRangeResolver.notificationLocation(
             from: textView.selectedRanges.map(\.rangeValue),
             sourceLength: (textView.string as NSString).length

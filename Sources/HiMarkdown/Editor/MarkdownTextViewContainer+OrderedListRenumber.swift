@@ -4,20 +4,23 @@ extension MarkdownTextViewContainer {
     /// Applies the structural edit and any required sibling renumbering in one
     /// undo step, with the selection restored in both directions.
     func applyRenumberedEdit(_ edit: MarkdownBlockEdit, actionName: String? = nil, renumbersInSourceMode: Bool = true) {
+        textView.commitInputMethodComposition()
         let previousSource = textView.string
         let previousDocument = sourceCodeMode && !renumbersInSourceMode ? nil : currentParsedDocument(source: previousSource)
         let selectionBefore = textView.selectedRanges
         let versionBefore = textVersion
-        let undoManager = textView.undoManager
-        undoManager?.beginUndoGrouping()
-        defer { undoManager?.endUndoGrouping() }
+        withStructuredEdit {
+            let undoManager = textView.undoManager
+            undoManager?.beginUndoGrouping()
+            defer { undoManager?.endUndoGrouping() }
 
-        apply(edit, actionName: actionName)
-        guard textVersion != versionBefore else { return }
-        if let previousDocument {
-            renumberOrderedLists(after: edit, previousSource: previousSource, previousDocument: previousDocument)
+            apply(edit, actionName: actionName)
+            guard textVersion != versionBefore else { return }
+            if let previousDocument {
+                renumberOrderedLists(after: edit, previousSource: previousSource, previousDocument: previousDocument)
+            }
+            registerStructuredSelectionUndo(from: selectionBefore, to: textView.selectedRanges)
         }
-        registerStructuredSelectionUndo(from: selectionBefore, to: textView.selectedRanges)
     }
 
     private func renumberOrderedLists(after edit: MarkdownBlockEdit, previousSource: String, previousDocument: ParsedMarkdown) {

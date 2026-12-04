@@ -192,9 +192,9 @@ final class MarkdownTextViewContainer: NSView {
     }
     var isApplyingExternalUpdate = false
     var isApplyingRendering = false
-    // Internal (not fileprivate) so the split extension files that write the
-    // flag and `MarkdownTextView` (which reads it) can access it across files.
-    var isApplyingStructuredEdit = false
+    var structuredEditStart: (version: Int, selection: [NSValue])?
+    var isApplyingStructuredEdit: Bool { structuredEditStart != nil }
+    weak var structuredHistoryManager: UndoManager?
     var pendingStructuredUndoSelection: MarkdownStructuredUndoSelection?
     var tableContextAvailable = false
     var tableContextAvailabilityChanged: ((Bool) -> Void)?

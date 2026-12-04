@@ -644,22 +644,18 @@ final class MarkdownTextViewCodeFenceReturnTests: XCTestCase {
     func testStructuredEditNewlineDoesNotReenterReturnCommandHandling() {
         let container = MarkdownTextViewContainer()
         container.updateText("- ")
-        container.isApplyingStructuredEdit = true
-        defer {
-            container.isApplyingStructuredEdit = false
-        }
         let coordinator = MarkdownEditorCoordinator(text: Binding(
             get: { container.textView.string },
             set: { _ in }
         ))
 
-        let shouldAllowNativeChange = coordinator.textView(
-            container.textView,
-            shouldChangeTextIn: NSRange(location: 2, length: 0),
-            replacementString: "\n"
-        )
-
-        XCTAssertTrue(shouldAllowNativeChange)
+        container.withStructuredEdit {
+            XCTAssertTrue(coordinator.textView(
+                container.textView,
+                shouldChangeTextIn: NSRange(location: 2, length: 0),
+                replacementString: "\n"
+            ))
+        }
         XCTAssertEqual(container.textView.string, "- ")
     }
 }

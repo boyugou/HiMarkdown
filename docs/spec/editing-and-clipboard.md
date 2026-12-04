@@ -250,6 +250,10 @@ caret on the immediate next line, at the equivalent body position when both
 lines are numbered items. A shorter destination clamps the caret to the end
 of its content.
 
+On Mac, a structural command publishes the document and selection together
+after all its replacements are done. Undo and Redo do the same after restoring
+the selection, so the outline and status bar see the final location.
+
 ## Paragraph break and merge
 
 **Status:** Supported.

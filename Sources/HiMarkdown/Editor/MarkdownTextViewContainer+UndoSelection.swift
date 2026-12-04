@@ -7,11 +7,22 @@ struct MarkdownStructuredUndoSelection {
 
 extension MarkdownTextViewContainer {
     func configureStructuredSelectionUndo() {
+        for name in [Notification.Name.NSUndoManagerWillUndoChange, .NSUndoManagerWillRedoChange] {
+            NotificationCenter.default.addObserver(
+                self, selector: #selector(beginStructuredHistoryEdit(_:)), name: name, object: nil
+            )
+        }
         for name in [Notification.Name.NSUndoManagerDidUndoChange, .NSUndoManagerDidRedoChange] {
             NotificationCenter.default.addObserver(
                 self, selector: #selector(restoreStructuredUndoSelection(_:)), name: name, object: nil
             )
         }
+    }
+
+    @objc private func beginStructuredHistoryEdit(_ notification: Notification) {
+        guard let manager = notification.object as? UndoManager,
+              manager === textView.undoManager, beginStructuredEdit() else { return }
+        structuredHistoryManager = manager
     }
 
     func registerStructuredSelectionUndo(from before: [NSValue], to after: [NSValue], restoringTableCell: TableCellEditContext? = nil) {
@@ -31,8 +42,14 @@ extension MarkdownTextViewContainer {
 
     @objc private func restoreStructuredUndoSelection(_ notification: Notification) {
         guard let manager = notification.object as? UndoManager,
-              manager === textView.undoManager,
-              let selection = pendingStructuredUndoSelection else { return }
+              manager === textView.undoManager || manager === structuredHistoryManager else { return }
+        defer {
+            if manager === structuredHistoryManager {
+                structuredHistoryManager = nil
+                finishStructuredEdit()
+            }
+        }
+        guard let selection = pendingStructuredUndoSelection else { return }
         pendingStructuredUndoSelection = nil
         textView.selectedRanges = selection.ranges
         if let cell = selection.tableCell, !sourceCodeMode, textView.window?.firstResponder === textView {

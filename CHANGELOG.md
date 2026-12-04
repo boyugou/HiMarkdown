@@ -6,6 +6,10 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.31] - 2026-12-04
+
+- On Mac, a structural edit such as continuing an ordered list updates the document and caret together. Undo and Redo restore the source and selection together, so the outline and status bar follow the finished edit.
+
 ## [0.1.30] - 2026-12-04
 
 - A numbered list keeps its starting number when its first item is removed or moved. On Mac, deleting a line keeps the caret on the following line at the matching position in the item's text, even when the marker width changes.

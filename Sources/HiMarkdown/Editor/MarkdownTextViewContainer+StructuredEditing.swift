@@ -1,6 +1,33 @@
 import AppKit
 
 extension MarkdownTextViewContainer {
+    /// Holds source publication and caret feedback until all native replacements
+    /// in one command, including a nested numbering repair, are complete.
+    func withStructuredEdit(_ edit: () -> Void) {
+        let ownsEdit = beginStructuredEdit()
+        defer { if ownsEdit { finishStructuredEdit() } }
+        edit()
+    }
+
+    func beginStructuredEdit() -> Bool {
+        guard structuredEditStart == nil else { return false }
+        structuredEditStart = (textVersion, textView.selectedRanges)
+        return true
+    }
+
+    func finishStructuredEdit() {
+        guard let start = structuredEditStart else { return }
+        if start.version != textVersion {
+            renderAfterTextChange(at: textView.selectedRange().location)
+        } else if start.selection != textView.selectedRanges {
+            renderAfterSelectionChange()
+        }
+        structuredEditStart = nil
+        let textChanged = start.version != textVersion
+        guard textChanged || start.selection != textView.selectedRanges else { return }
+        (textView.delegate as? MarkdownEditorCoordinator)?.structuredEditDidFinish(in: textView, textChanged: textChanged)
+    }
+
     func apply(_ edit: MarkdownInlineEdit, actionName: String? = nil) {
         apply(
             replacementString: edit.replacementString,
@@ -40,32 +67,27 @@ extension MarkdownTextViewContainer {
             return
         }
 
-        isApplyingStructuredEdit = true
-        defer { isApplyingStructuredEdit = false }
-
-        recordPendingSourceEdit(affectedRange: replacementRange, editApplied: false)
-        if Self.multilineEditNeedsFullReparse(replacement: replacementString, replacedText: source.substring(with: replacementRange), rewritesExistingLinesInPlace: rewritesExistingLinesInPlace) {
-            recordPendingFullReparse()
-        }
-        if actionName != nil {
-            // Explicit name -> break typing coalescing and label the entry, so
-            // this structured edit is its own undo step (e.g. "Undo Move Line"
-            // doesn't pull in adjacent typing). Edits without a name (return
-            // auto-continuation, paired-delimiter typing, hard line break, ...)
-            // intentionally inherit typing's coalescing; they are typing flow.
-            textView.breakUndoCoalescing()
-        }
         let preservedScrollOrigin = preservesScrollOrigin ? scrollView.contentView.bounds.origin : nil
-        textView.insertText(replacementString, replacementRange: replacementRange)
-        textView.setSelectedRange(selectedRangeAfterEdit)
+        withStructuredEdit {
+            recordPendingSourceEdit(affectedRange: replacementRange, editApplied: false)
+            if Self.multilineEditNeedsFullReparse(replacement: replacementString, replacedText: source.substring(with: replacementRange), rewritesExistingLinesInPlace: rewritesExistingLinesInPlace) {
+                recordPendingFullReparse()
+            }
+            if actionName != nil {
+                // Named commands get their own undo step. Typing commands such
+                // as list continuation and auto-pairing inherit typing's coalescing.
+                textView.breakUndoCoalescing()
+            }
+            textView.insertText(replacementString, replacementRange: replacementRange)
+            textView.setSelectedRange(selectedRangeAfterEdit)
+            if let actionName {
+                textView.undoManager?.setActionName(L(actionName))
+            }
+        }
         if let preservedScrollOrigin {
             scrollView.contentView.scroll(to: preservedScrollOrigin)
             scrollView.reflectScrolledClipView(scrollView.contentView)
         }
-        if let actionName {
-            textView.undoManager?.setActionName(L(actionName))
-        }
-        renderAfterTextChange(at: selectedRangeAfterEdit.location)
     }
 
     func applyStructuredReplacements(
@@ -80,46 +102,40 @@ extension MarkdownTextViewContainer {
             return
         }
 
-        isApplyingStructuredEdit = true
-        defer { isApplyingStructuredEdit = false }
+        withStructuredEdit {
+            // Individual approval calls preserve native undo and veto semantics.
+            guard orderedReplacements.allSatisfy({
+                textView.shouldChangeText(in: $0.range, replacementString: $0.replacement)
+            }) else { return }
 
-        // SINGULAR calls by design: test-pinned undo/rejection semantics.
-        guard orderedReplacements.allSatisfy({
-            textView.shouldChangeText(in: $0.range, replacementString: $0.replacement)
-        }) else {
-            return
-        }
-
-        let selectionBeforeEdit = textView.selectedRanges
-        recordPendingSourceEdits(orderedReplacements.map(\.range))
-        if orderedReplacements.contains(where: { Self.insertSpansMultipleLines($0.replacement) }) {
-            recordPendingFullReparse()
-        }
-        textView.undoManager?.beginUndoGrouping()
-        defer {
-            // Same rule as `apply`: only name (and thereby separate) when the
-            // caller asked for it; otherwise stay within the typing flow.
-            if let actionName {
-                textView.undoManager?.setActionName(L(actionName))
+            let selectionBeforeEdit = textView.selectedRanges
+            recordPendingSourceEdits(orderedReplacements.map(\.range))
+            if orderedReplacements.contains(where: { Self.insertSpansMultipleLines($0.replacement) }) {
+                recordPendingFullReparse()
             }
-            textView.undoManager?.endUndoGrouping()
-        }
+            textView.undoManager?.beginUndoGrouping()
+            defer {
+                if let actionName {
+                    textView.undoManager?.setActionName(L(actionName))
+                }
+                textView.undoManager?.endUndoGrouping()
+            }
 
-        for replacement in orderedReplacements {
-            textView.textStorage?.replaceCharacters(in: replacement.range, with: replacement.replacement)
-            textView.didChangeText()
-        }
+            for replacement in orderedReplacements {
+                textView.textStorage?.replaceCharacters(in: replacement.range, with: replacement.replacement)
+                textView.didChangeText()
+            }
 
-        if let selectedRangeAfterEdit {
-            textView.setSelectedRange(selectedRangeAfterEdit)
-            if revealPastedSelection {
-                pendingPasteReveal = (textVersion, selectedRangeAfterEdit)
+            if let selectedRangeAfterEdit {
+                textView.setSelectedRange(selectedRangeAfterEdit)
+                if revealPastedSelection {
+                    pendingPasteReveal = (textVersion, selectedRangeAfterEdit)
+                }
+            }
+            if recordsSelectionUndo {
+                registerStructuredSelectionUndo(from: selectionBeforeEdit, to: textView.selectedRanges)
             }
         }
-        if recordsSelectionUndo {
-            registerStructuredSelectionUndo(from: selectionBeforeEdit, to: textView.selectedRanges)
-        }
-        renderAfterTextChange(at: textView.selectedRange().location)
     }
 
     private func validatedStructuredReplacements(

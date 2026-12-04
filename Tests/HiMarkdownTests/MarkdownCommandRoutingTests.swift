@@ -22,10 +22,9 @@ final class MarkdownCommandRoutingTests: XCTestCase {
         let source = "- item"
         container.updateText(source)
         container.textView.setSelectedRange(NSRange(location: (source as NSString).length, length: 0))
-        container.isApplyingStructuredEdit = true
-        defer { container.isApplyingStructuredEdit = false }
-
-        XCTAssertFalse(container.handleDirectReturnCommand(selectedRange: container.textView.selectedRange()))
+        container.withStructuredEdit {
+            XCTAssertFalse(container.handleDirectReturnCommand(selectedRange: container.textView.selectedRange()))
+        }
         XCTAssertEqual(container.textView.string, source)
     }
 
