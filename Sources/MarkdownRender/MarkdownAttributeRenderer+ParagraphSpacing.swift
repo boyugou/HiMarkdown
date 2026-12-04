@@ -33,7 +33,9 @@ public extension MarkdownAttributeRenderer {
         var pendingItem: MarkdownBlock?
         for block in orderedBlocks {
             switch block.kind {
-            case .unorderedListItem, .orderedListItem, .taskListItem:
+            case .unorderedListItem, .orderedListItem:
+                pendingItem = listMarkerIsCommitted(block, source: ns) ? block : nil
+            case .taskListItem:
                 pendingItem = block
             case .blank:
                 break // a single blank still allows a loose continuation

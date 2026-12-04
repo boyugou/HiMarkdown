@@ -202,6 +202,7 @@ public extension NSAttributedString.Key {
     static let hiMarkdownThematicBreakLine = NSAttributedString.Key("HiMarkdownThematicBreakLine")
     /// Carries whether a rendered ATX heading already has a title.
     static let hiMarkdownATXHeadingHasTitle = NSAttributedString.Key("HiMarkdownATXHeadingHasTitle")
+    static let hiMarkdownOrderedListDelimiter = NSAttributedString.Key("HiMarkdownOrderedListDelimiter")
     /// Covers the source of a table currently presented as a grid, including
     /// the row separators. The editor uses this range for block navigation.
     static let hiMarkdownRenderedTable = NSAttributedString.Key("HiMarkdownRenderedTable")

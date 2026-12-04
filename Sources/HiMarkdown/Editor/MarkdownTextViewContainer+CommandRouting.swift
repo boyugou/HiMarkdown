@@ -3,8 +3,17 @@ import AppKit
 extension MarkdownTextViewContainer {
     func handleTabCommand(isBackward: Bool) -> Bool {
         applyTableTabNavigation(isBackward: isBackward)
+            || (!isBackward && commitOrderedListMarkerWithTab())
             || applyIndentationEdit(isBackward ? .outdent : .indent)
             || caretIsOnListWithoutIndentTarget()
+    }
+
+    private func commitOrderedListMarkerWithTab() -> Bool {
+        guard !sourceCodeMode, let selection = singleSelectedRange(), selection.length == 0,
+              let marker = orderedListMarker(endingAt: selection.location, in: sourceTextStorage.string as NSString),
+              !marker.hasSeparatingWhitespace else { return false }
+        textView.insertText("\t", replacementRange: selection)
+        return true
     }
 
     private func caretIsOnListWithoutIndentTarget() -> Bool {

@@ -147,45 +147,21 @@ public extension MarkdownAttributeRenderer {
     ) {
         let lineEnd = NSMaxRange(lineRange)
         guard innerStart >= 0, innerStart < lineEnd, lineEnd <= source.length else { return }
-        var i = innerStart
-        while i < lineEnd, source.character(at: i) == 0x20 || source.character(at: i) == 0x09 { i += 1 }
-        var digitsEnd = i
-        while digitsEnd < lineEnd, source.character(at: digitsEnd) >= 0x30, source.character(at: digitsEnd) <= 0x39 { digitsEnd += 1 }
-        guard digitsEnd > i, digitsEnd < lineEnd else { return }
-        let separator = source.character(at: digitsEnd)
-        guard separator == 0x2E || separator == 0x29 else { return } // . or )
-        let afterSeparator = digitsEnd + 1
-        let afterMarker: Int
-        if afterSeparator == lineEnd {
-            afterMarker = afterSeparator
-        } else {
-            guard source.character(at: afterSeparator) == 0x20 || source.character(at: afterSeparator) == 0x09 else { return }
-            afterMarker = afterSeparator + 1
-        }
-        guard afterMarker <= lineEnd, NSMaxRange(lineRange) <= attributed.length else { return }
-        // `markupRange` starts at `innerStart`, matching the unordered/task
-        // cases: `orderedMarkerText`/`listDepth` both derive the marker text
-        // and nesting depth from leading whitespace WITHIN `markupRange`.
-        let block = MarkdownBlock(
-            kind: .orderedListItem,
-            sourceRange: NSRange(location: innerStart, length: lineEnd - innerStart),
-            markupRange: NSRange(location: innerStart, length: afterMarker - innerStart),
-            contentRange: NSRange(location: afterMarker, length: lineEnd - afterMarker)
-        )
+        let inner = NSRange(location: innerStart, length: lineEnd - innerStart)
+        guard let marker = MarkdownListMarkerGeometry(in: source, line: inner),
+              let numberRange = marker.numberRange, marker.hasSeparatingWhitespace,
+              lineEnd <= attributed.length else { return }
         let quoteBase = (attributed.attribute(.paragraphStyle, at: lineRange.location, effectiveRange: nil) as? NSParagraphStyle)?.headIndent ?? 0
-        let depth = max(0, i - innerStart) / 2
+        let depth = marker.leadingLength / 2
         let base = quoteBase + MarkdownAttributeRenderer.listIndentStep * CGFloat(depth)
-        let markerText = orderedMarkerText(for: block, source: source as String)
+        let markerText = source.substring(with: marker.prefixRange)
         attributed.addAttribute(
             .paragraphStyle,
             value: orderedListParagraphStyle(base: base, markerWidth: orderedMarkerWidth(markerText)),
             range: lineRange
         )
-        let markerRange = NSRange(location: i, length: afterMarker - i)
-        if markerRange.length > 0, NSMaxRange(markerRange) <= attributed.length {
-            attributed.addAttribute(.font, value: orderedMarkerFont(), range: markerRange)
-            attributed.addAttribute(.kern, value: orderedMarkerTrailingKern, range: NSRange(location: afterMarker - 1, length: 1))
-        }
+        let numberAndSeparator = NSRange(location: numberRange.location, length: NSMaxRange(marker.prefixRange) - numberRange.location)
+        applyOrderedListMarkerStyle(in: attributed, range: numberAndSeparator)
     }
 
     /// Steps a quoted list item's indent in per nesting level, on top of

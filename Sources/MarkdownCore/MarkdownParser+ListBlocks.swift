@@ -24,7 +24,7 @@ extension MarkdownParser {
         let markerLine = line[markerStart...]
         // CommonMark: one to nine ASCII digits; anything longer is plain text.
         let digits = markerLine.prefix { ("0"..."9").contains($0) }
-        guard !digits.isEmpty, digits.count <= 9 else { return nil }
+        guard !digits.isEmpty, digits.count <= MarkdownListMarkerGeometry.maximumOrderedDigits else { return nil }
         let separatorIndex = line.index(markerStart, offsetBy: digits.count)
         guard separatorIndex < line.endIndex,
               line[separatorIndex] == "." || line[separatorIndex] == ")" else { return nil }

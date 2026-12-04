@@ -18,11 +18,42 @@ extension MarkdownTextViewContainer {
 
     func renderAfterTextChange(at location: Int) {
         guard !sourceCodeMode, !textView.hasMarkedText(),
-              renderer.needsImmediateATXHeadingRender(at: location, in: sourceTextStorage) else {
+              renderer.needsImmediateATXHeadingRender(at: location, in: sourceTextStorage)
+                || (!isApplyingStructuredEdit && orderedListCommitmentChanged(at: location)) else {
             scheduleMarkdownRendering(preservingSelection: true)
             return
         }
         applyMarkdownRendering(preservingSelection: true)
+    }
+
+    private func orderedListCommitmentChanged(at location: Int) -> Bool {
+        let storage = sourceTextStorage
+        guard location > 0, location <= storage.length else { return false }
+        let delimiter = location - 1
+        let character = storage.character(at: delimiter)
+        guard character == 0x2E || character == 0x29 else { return false }
+        let wasCommitted = storage.attribute(.hiMarkdownOrderedListDelimiter, at: delimiter, effectiveRange: nil) != nil
+        let next = location < storage.length ? storage.character(at: location) : 0
+        let hasSeparatorSpace = next == 0x20 || next == 0x09
+        guard wasCommitted != hasSeparatorSpace else { return false }
+        if wasCommitted { return true }
+        return orderedListMarker(endingAt: location, in: storage.string as NSString) != nil
+    }
+
+    func orderedListMarker(endingAt location: Int, in source: NSString) -> MarkdownListMarkerGeometry? {
+        guard location > 0, location <= source.length else { return nil }
+        let delimiter = location - 1
+        let character = source.character(at: delimiter)
+        guard character == 0x2E || character == 0x29, !caretIsInLiteralTypingContext(location) else { return nil }
+        var start = 0
+        var end = 0
+        source.getLineStart(&start, end: nil, contentsEnd: &end, for: NSRange(location: delimiter, length: 0))
+        let quote = MarkdownBlockquote.markerRun(atLineStart: start, in: source)
+        let markerStart = NSMaxRange(quote.range)
+        guard markerStart < end,
+              let marker = MarkdownListMarkerGeometry(in: source, line: NSRange(location: markerStart, length: end - markerStart)),
+              marker.numberRange.map(NSMaxRange) == delimiter else { return nil }
+        return marker
     }
 
     func applyMarkdownRendering(preservingSelection: Bool, restoringTableCell: Bool = false) {

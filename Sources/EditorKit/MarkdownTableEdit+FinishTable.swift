@@ -53,16 +53,13 @@ public extension MarkdownTableEditor {
         let insertion = before ?? rowEnd
         let firstAfter = blankLineEnd(at: insertion)
         let secondAfter = firstAfter.flatMap { blankLineEnd(at: $0) }
-        // Keep an inserted line ending distinct from both authored neighbors.
-        // In mixed files, a bare CR and LF can otherwise fuse across the edit.
-        let joinsPrevious = inferredNewline == "\n" && source.character(at: insertion - 1) == 0x0D
-        let joinsFollowing = inferredNewline == "\r" && insertion < source.length && source.character(at: insertion) == 0x0A
-        let newline = joinsPrevious || joinsFollowing ? "\r\n" : inferredNewline
+        let replacementRange = NSRange(location: insertion, length: 0)
+        let newline = MarkdownLineEndingInference.separatedNewline(inferredNewline, in: source, replacing: replacementRange)
         let prefix = before == nil ? newline : ""
         let missingAfter = secondAfter != nil ? 0 : firstAfter != nil ? 1 : 2
         let suffix = String(repeating: newline, count: missingAfter)
         return MarkdownBlockEdit(
-            replacementRange: NSRange(location: insertion, length: 0),
+            replacementRange: replacementRange,
             replacementString: prefix + suffix,
             selectedRangeAfterEdit: NSRange(location: insertion + prefix.utf16.count, length: 0)
         )

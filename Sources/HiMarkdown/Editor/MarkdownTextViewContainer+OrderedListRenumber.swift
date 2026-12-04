@@ -6,10 +6,15 @@ extension MarkdownTextViewContainer {
     /// Undo even when it both edits structure and renumbers siblings. The renumber
     /// is a no-op when every ordered run is already sequential.
     func withOrderedListRenumber(_ structuralEdit: () -> Void) {
+        let selectionBefore = textView.selectedRanges
+        let versionBefore = textVersion
         let undoManager = textView.undoManager
         undoManager?.beginUndoGrouping()
         structuralEdit()
         renumberOrderedListsIfNeeded()
+        if textVersion != versionBefore {
+            registerStructuredSelectionUndo(from: selectionBefore, to: textView.selectedRanges)
+        }
         undoManager?.endUndoGrouping()
     }
 
@@ -19,7 +24,7 @@ extension MarkdownTextViewContainer {
     /// they must be normalized after an insert, exit, or re-indent. Parses the
     /// live text (the cache is stale until the debounced render runs) so the run
     /// boundaries reflect the post-edit document.
-    func renumberOrderedListsIfNeeded() {
+    private func renumberOrderedListsIfNeeded() {
         let source = textView.string
         let text = source as NSString
         let document = currentParsedDocument(source: source)
@@ -28,7 +33,8 @@ extension MarkdownTextViewContainer {
         }
         applyStructuredReplacements(
             result.replacements.map { (range: $0.range, replacement: $0.replacement) },
-            selectedRangeAfterEdit: result.adjustedSelection
+            selectedRangeAfterEdit: result.adjustedSelection,
+            recordsSelectionUndo: false
         )
     }
 }

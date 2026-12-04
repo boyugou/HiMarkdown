@@ -72,7 +72,8 @@ extension MarkdownTextViewContainer {
         _ replacements: [(range: NSRange, replacement: String)],
         selectedRangeAfterEdit: NSRange?,
         actionName: String? = nil,
-        revealPastedSelection: Bool = false
+        revealPastedSelection: Bool = false,
+        recordsSelectionUndo: Bool = true
     ) {
         textView.commitInputMethodComposition()
         guard let orderedReplacements = validatedStructuredReplacements(replacements) else {
@@ -115,7 +116,9 @@ extension MarkdownTextViewContainer {
                 pendingPasteReveal = (textVersion, selectedRangeAfterEdit)
             }
         }
-        registerStructuredSelectionUndo(from: selectionBeforeEdit, to: textView.selectedRanges)
+        if recordsSelectionUndo {
+            registerStructuredSelectionUndo(from: selectionBeforeEdit, to: textView.selectedRanges)
+        }
         renderAfterTextChange(at: textView.selectedRange().location)
     }
 

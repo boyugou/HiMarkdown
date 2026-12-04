@@ -4,11 +4,25 @@ import Foundation
 /// The task checkbox belongs to the item's content, so it does not widen the
 /// Markdown indentation needed for a child list.
 public struct MarkdownListMarkerGeometry {
+    static let maximumOrderedDigits = 9
+    private static let maximumOrderedNumber = 999_999_999
+
+    /// Lists can start at zero. After the highest representable marker,
+    /// continue with one so subsequent items remain valid Markdown.
+    public static func orderedNumber(at offset: Int, startingAt start: Int) -> Int {
+        let remaining = maximumOrderedNumber - start
+        if offset <= remaining { return start + offset }
+        return 1 + (offset - remaining - 1) % maximumOrderedNumber
+    }
+
     public let indent: Int
     public let leadingLength: Int
     public let contentColumn: Int
     public let numberRange: NSRange?
     public let delimiter: unichar
+    /// Includes the marker and its first separating space, when present.
+    public let prefixRange: NSRange
+    public let hasSeparatingWhitespace: Bool
 
     public init?(in source: NSString, line: NSRange) {
         let start = line.location
@@ -21,7 +35,7 @@ public struct MarkdownListMarkerGeometry {
             cursor += 1
         }
         let digits = cursor - marker
-        guard cursor < end, digits <= 9 else { return nil }
+        guard cursor < end, digits <= Self.maximumOrderedDigits else { return nil }
         let delimiter = source.character(at: cursor)
         if digits > 0 {
             guard delimiter == 0x2E || delimiter == 0x29 else { return nil }
@@ -30,6 +44,9 @@ public struct MarkdownListMarkerGeometry {
         }
         cursor += 1
         guard cursor == end || Self.isHorizontalWhitespace(source.character(at: cursor)) else { return nil }
+        let hasSeparatingWhitespace = cursor < end
+        self.hasSeparatingWhitespace = hasSeparatingWhitespace
+        self.prefixRange = NSRange(location: start, length: cursor - start + (hasSeparatingWhitespace ? 1 : 0))
 
         let markerEndColumn = leading.column + digits + 1
         var contentColumn = markerEndColumn

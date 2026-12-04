@@ -76,6 +76,13 @@ public enum MarkdownLineEndingInference {
         return "\n"
     }
 
+    /// Keep the inserted break distinct from both authored neighbors.
+    static func separatedNewline(_ newline: String, in source: NSString, replacing range: NSRange) -> String {
+        let joinsPrevious = newline == "\n" && range.location > 0 && source.character(at: range.location - 1) == 0x0D
+        let joinsFollowing = newline == "\r" && NSMaxRange(range) < source.length && source.character(at: NSMaxRange(range)) == 0x0A
+        return joinsPrevious || joinsFollowing ? "\r\n" : newline
+    }
+
     public static func hasTrailingLineEnding(_ text: String) -> Bool {
         let source = text as NSString
         guard source.length > 0 else {

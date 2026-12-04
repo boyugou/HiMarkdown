@@ -186,6 +186,11 @@ Shift+Tab indent and outdent items. Definition lists continue with another
 `: ` description line on Return from a non-empty description, and Return on an
 empty description removes the marker and exits.
 
+On Mac, `1.` and `1)` stay at the surrounding text's indent while you type the
+marker. Space or Tab starts the list. Return puts the caret in the final layout
+of the new item or paragraph, and Undo restores the selection from before
+the edit. A prefix with more than nine digits remains text.
+
 Toggling a task checkbox recognizes both `[x]` and `[X]` as completed and
 writes lowercase `[x]` when completing. An authored capital `[X]` therefore
 becomes `[x]` after a toggle round-trip: the unchecked form `[ ]` carries no

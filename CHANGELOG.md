@@ -6,6 +6,11 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.27] - 2026-12-04
+
+- On Mac, ordered lists wait for Space or Tab before changing the indent. Return puts the caret in its final position immediately, whether it continues the list or starts a paragraph. Undo and Redo restore the selection with the text.
+- List editing preserves long numeric references and keeps numbered items on opposite sides of a rendered block in separate runs. Exiting an empty list item preserves neighboring line endings in mixed Markdown files.
+
 ## [0.1.26] - 2026-12-03
 
 - On Mac, line numbers in Source Code Mode appear immediately on Return. Empty rows keep their numbers aligned before and after typing. Adding another digit to the line count keeps the caret, text column and wrapping steady.

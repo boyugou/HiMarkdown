@@ -85,6 +85,15 @@ public extension MarkdownAttributeRenderer {
         PlatformFont.monospacedDigitSystemFont(ofSize: CGFloat(settings.bodyFontSize), weight: .regular)
     }
 
+    func applyOrderedListMarkerStyle(in attributed: NSMutableAttributedString, range: NSRange) {
+        guard range.length >= 3, NSMaxRange(range) <= attributed.length else { return }
+        attributed.addAttribute(.font, value: orderedMarkerFont(), range: range)
+        attributed.addAttribute(.kern, value: orderedMarkerTrailingKern, range: NSRange(location: NSMaxRange(range) - 1, length: 1))
+        // Remember the rendered delimiter so deleting its space can restore
+        // the prose layout during the edit that removes the commitment.
+        attributed.addAttribute(.hiMarkdownOrderedListDelimiter, value: true, range: NSRange(location: NSMaxRange(range) - 2, length: 1))
+    }
+
     /// Rendered width of an ordered-list marker string (`"12. "`) in the
     /// tabular-figures marker font, including the trailing-space kern.
     func orderedMarkerWidth(_ marker: String) -> CGFloat {

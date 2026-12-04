@@ -8,14 +8,7 @@ public enum MarkdownBlockMarkerParser {
     // unrecognizable to the toggles, flipping whole selections to ADD and
     // double-marking already-marked lines.
     public static func orderedListRemovalPrefixLength(in line: String) -> Int? {
-        let source = line as NSString
-        let pattern = #"^[ \t]*[0-9]+[.)][ \t]"#
-        guard let regex = MarkdownRegexCache.regex(pattern),
-              let match = regex.firstMatch(in: line, range: NSRange(location: 0, length: source.length)) else {
-            return nil
-        }
-
-        return match.range.length
+        committedOrderedMarker(in: line as NSString)?.prefixRange.length
     }
 
     public static func unorderedListRemovalPrefixLength(in line: String) -> Int? {
@@ -101,17 +94,19 @@ public enum MarkdownBlockMarkerParser {
 
     public static func orderedListMarker(in line: String) -> (range: NSRange, nextPrefix: String)? {
         let source = line as NSString
-        let pattern = #"^([ \t]*)([0-9]+)([.)])[ \t]"#
-        guard let regex = MarkdownRegexCache.regex(pattern),
-              let match = regex.firstMatch(in: line, range: NSRange(location: 0, length: source.length)) else {
-            return nil
-        }
+        guard let marker = committedOrderedMarker(in: source), let numberRange = marker.numberRange,
+              let number = Int(source.substring(with: numberRange)) else { return nil }
+        let indentation = source.substring(to: marker.leadingLength)
+        let separator = marker.delimiter == 0x29 ? ")" : "."
+        let nextNumber = MarkdownListMarkerGeometry.orderedNumber(at: 1, startingAt: number)
+        return (marker.prefixRange, "\(indentation)\(nextNumber)\(separator) ")
+    }
 
-        let indentation = source.substring(with: match.range(at: 1))
-        let numberText = source.substring(with: match.range(at: 2))
-        let separator = source.substring(with: match.range(at: 3))
-        let nextNumber = (Int(numberText) ?? 0) + 1
-        return (match.range, "\(indentation)\(nextNumber)\(separator) ")
+    private static func committedOrderedMarker(in source: NSString) -> MarkdownListMarkerGeometry? {
+        let range = NSRange(location: 0, length: source.length)
+        guard let marker = MarkdownListMarkerGeometry(in: source, line: range),
+              marker.hasSeparatingWhitespace, marker.numberRange != nil else { return nil }
+        return marker
     }
 
     public static func headingMarker(in line: String) -> (range: NSRange, contentRange: NSRange)? {

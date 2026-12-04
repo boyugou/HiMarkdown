@@ -41,7 +41,8 @@ public extension MarkdownAttributeRenderer {
         let blocksForStyling = restrictedTo == nil ? document.blocks : orderedBlocks
         let stylingIndices = restrictedTo.flatMap { sourceOrderedBlockIndex?.candidateIndices(touching: $0) }
             ?? blocksForStyling.indices
-        var listDepths = MarkdownListIndent.DepthResolver(source: source as NSString)
+        let nsSource = source as NSString
+        var listDepths = MarkdownListIndent.DepthResolver(source: nsSource)
         for index in stylingIndices {
             let block = blocksForStyling[index]
             if let restrictedTo {
@@ -73,7 +74,7 @@ public extension MarkdownAttributeRenderer {
                 // user continue to `---`, `-5`, etc.) until the space arrives.
                 // CommonMark still treats a lone `-` as an empty item on export;
                 // this is a live-editing affordance only.
-                guard unorderedMarkerIsCommitted(block, source: source) else {
+                guard listMarkerIsCommitted(block, source: nsSource) else {
                     break
                 }
                 let depth = listDepths.depth(of: block.markupRange)
@@ -93,25 +94,13 @@ public extension MarkdownAttributeRenderer {
                 styleFrozenBlockMarkup(in: attributed, block: block, visibilityPolicy: visibilityPolicy)
                 applyBulletAttachment(to: attributed, block: block, source: source, resolvedDepth: depth)
             case .orderedListItem:
+                guard listMarkerIsCommitted(block, source: nsSource) else { break }
                 attributed.addAttributes([
                     .paragraphStyle: orderedListParagraphStyle(for: block, source: source, depth: listDepths.depth(of: block.markupRange))
                 ], range: listLineParagraphRange(block))
                 styleReadableBlockMarkup(in: attributed, block: block, visibilityPolicy: visibilityPolicy)
-                if let markup = block.markupRange, markup.length > 0,
-                   NSMaxRange(markup) <= attributed.length {
-                    // Tabular figures so every number's left edge aligns under the
-                    // right-aligned column (the body font's proportional `1` is
-                    // narrower than `2`/`3`, which shifted each marker). Matches
-                    // the width math in `orderedMarkerWidth`.
-                    attributed.addAttribute(.font, value: orderedMarkerFont(), range: markup)
-                    // Widen the gap after the number (e.g. `1.`) by kerning its
-                    // trailing space; a single source space reads as too tight next
-                    // to the digits, so the content gets a bit more breathing room.
-                    attributed.addAttribute(
-                        .kern,
-                        value: CGFloat(settings.bodyFontSize) * 0.42,
-                        range: NSRange(location: NSMaxRange(markup) - 1, length: 1)
-                    )
+                if let markup = block.markupRange {
+                    applyOrderedListMarkerStyle(in: attributed, range: markup)
                 }
             case .taskListItem(isCompleted: let isCompleted):
                 attributed.addAttribute(

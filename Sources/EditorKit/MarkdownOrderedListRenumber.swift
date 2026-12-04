@@ -53,13 +53,13 @@ public enum MarkdownOrderedListRenumber {
     }
 
     public static func renumber(text: NSString, blocks: [MarkdownBlock], selection: NSRange) -> Result? {
-        let runs = segmentRuns(text: text, blocks: blocks)
+        let runs = segmentRuns(text: text, blocks: MarkdownReparseWindowPlanner.sourceOrderedBlocks(blocks))
         var replacements: [Replacement] = []
         var columnChanges: [Int: Int] = [:]
         for run in runs {
             guard let start = run.first?.number else { continue }
             for (offset, item) in run.enumerated() {
-                let target = start + offset
+                let target = MarkdownListMarkerGeometry.orderedNumber(at: offset, startingAt: start)
                 guard target != item.number else { continue }
                 let digits = String(target)
                 replacements.append(Replacement(range: item.numberRange, replacement: digits))
@@ -183,8 +183,6 @@ public enum MarkdownOrderedListRenumber {
         return completed
     }
 
-    private static let orderedMarkerPattern = #"^([ \t]*)([0-9]+)([.)])(?=[ \t]|$)"#
-
     /// `markerOffset` skips a leading prefix (a blockquote marker run) before
     /// matching the ordered marker; the offset counts toward `indent` so
     /// quote depth participates in run nesting like indentation does.
@@ -193,20 +191,14 @@ public enum MarkdownOrderedListRenumber {
         guard lineRange.location >= 0, NSMaxRange(lineRange) <= text.length,
               markerOffset <= lineRange.length else { return nil }
         let scanRange = NSRange(location: lineRange.location + markerOffset, length: lineRange.length - markerOffset)
-        let line = text.substring(with: scanRange) as NSString
-        guard let regex = MarkdownRegexCache.regex(orderedMarkerPattern),
-              let match = regex.firstMatch(in: line as String, range: NSRange(location: 0, length: line.length)) else {
-            return nil
-        }
-        let indent = markerOffset + match.range(at: 1).length
-        let numberRange = match.range(at: 2)
-        let separator = (line.substring(with: match.range(at: 3)) as String).first ?? "."
-        guard let number = Int(line.substring(with: numberRange)) else { return nil }
+        guard let marker = MarkdownListMarkerGeometry(in: text, line: scanRange),
+              let numberRange = marker.numberRange,
+              let number = Int(text.substring(with: numberRange)) else { return nil }
         return Item(
-            indent: indent,
-            separator: separator,
+            indent: markerOffset + marker.leadingLength,
+            separator: marker.delimiter == 0x29 ? ")" : ".",
             number: number,
-            numberRange: NSRange(location: scanRange.location + numberRange.location, length: numberRange.length)
+            numberRange: numberRange
         )
     }
 

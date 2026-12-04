@@ -13,24 +13,15 @@ extension MarkdownTextViewContainer {
             return false
         }
 
-        // A continuation that inserts a marker the renderer conceals — a `> `
-        // rail, a bullet (`-`/`*`/`+`), or a `- [ ] ` checkbox, each replaced by a
-        // glyph — flashes the raw marker on the new line on the debounced path, so
-        // render it immediately (a single Return is a cheap local render). The
-        // ordered-list `1.` marker stays visible text and a code-fence
-        // continuation isn't concealed, so those keep the debounced path.
         let source = textView.string as NSString
         let lineRange = source.lineRange(for: NSRange(location: min(selectedRange.location, source.length), length: 0))
-        let isQuoteContinuation = MarkdownBlockquote.markerRun(atLineStart: lineRange.location, in: source).depth > 0
+        let quoteRun = MarkdownBlockquote.markerRun(atLineStart: lineRange.location, in: source)
         let lineText = source.substring(with: lineRange)
-        let trimmed = lineText.drop { $0 == " " || $0 == "\t" }
-        let isBulletOrTaskContinuation = trimmed.first.map("-*+".contains) == true && trimmed.dropFirst().first == " "
         // Continuing or exiting an ordered item shifts the numbers of the items
         // below it; renumber the run so the literal markers stay sequential, with
         // the structural edit and the renumber as one undo step. A quoted
         // ordered item (`> 1.`) counts: the quote continuation maintains the
         // list and the renumber pass understands quote prefixes.
-        let quoteRun = MarkdownBlockquote.markerRun(atLineStart: lineRange.location, in: source)
         let unquotedLine = quoteRun.depth > 0
             ? source.substring(with: NSRange(
                 location: NSMaxRange(quoteRun.range),
@@ -39,18 +30,21 @@ extension MarkdownTextViewContainer {
             : lineText
         let isOrderedContext = MarkdownBlockMarkerParser.orderedListMarker(in: unquotedLine) != nil
 
-        let applyContinuation = {
-            self.apply(edit)
-            if isQuoteContinuation || isBulletOrTaskContinuation {
-                // Full reparse styles the new empty marker at once (an incremental pass races the edit and leaves a literal `- `).
-                self.recordPendingFullReparse()
-                self.applyMarkdownRendering(preservingSelection: true)
-            }
-        }
         if isOrderedContext {
-            withOrderedListRenumber(applyContinuation)
+            withOrderedListRenumber { apply(edit) }
         } else {
-            applyContinuation()
+            apply(edit)
+        }
+
+        // The caret needs the new marker or paragraph style as soon as Return
+        // finishes, after any sibling numbers and offsets have been updated.
+        let isBulletContext = MarkdownBlockMarkerParser.unorderedListMarker(in: unquotedLine) != nil
+        if !sourceCodeMode, quoteRun.depth > 0 || isBulletContext || isOrderedContext {
+            if quoteRun.depth > 0 || isBulletContext {
+                recordPendingFullReparse()
+            }
+            applyMarkdownRendering(preservingSelection: true)
+            textView.scrollRangeToVisible(textView.selectedRange())
         }
         return true
     }
