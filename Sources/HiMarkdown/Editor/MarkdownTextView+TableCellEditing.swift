@@ -457,6 +457,12 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
             NSBezierPath(rect: bounds.intersection(dirtyRect)).fill()
         }
         super.draw(dirtyRect)
+        guard let context = editContext, let palette = host?.markdownContainer?.renderSettings.palette else { return }
+        let border = max(1, MarkdownTableGridLayout.defaultBorder * context.cellScale)
+        let outline = NSBezierPath(rect: bounds.insetBy(dx: border / 2, dy: border / 2))
+        outline.lineWidth = border
+        palette.color(.accent).setStroke()
+        outline.stroke()
     }
 
     func configure(host: MarkdownTextView, context: TableCellEditContext) {
