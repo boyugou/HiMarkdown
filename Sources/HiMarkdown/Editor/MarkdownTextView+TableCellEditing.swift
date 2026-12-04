@@ -174,10 +174,10 @@ extension MarkdownTextView {
     private func beginTableCellEditing(_ target: TableCellEditContext, focusPoint: NSPoint? = nil, clickCount: Int = 1, selectAll: Bool = false, caretAtStart: Bool = false) {
         var updatedCarrier: Int?
         if let field = activeTableCellField, let editing = field.editContext {
-            let edited = !field.editingText.isLiterallyEqual(to: editing.initialText)
+            let oldVersion = markdownContainer?.textVersion
             let oldLength = textStorage?.length ?? 0
-            dismissTableCellEditor(commit: edited)
-            if edited {
+            dismissTableCellEditor(commit: true)
+            if markdownContainer?.textVersion != oldVersion {
                 // A click identifies the visible cell before commit. Its new frame
                 // and, for a later table, its source offset can both move.
                 let delta = target.carrierLocation > editing.carrierLocation ? (textStorage?.length ?? 0) - oldLength : 0
@@ -242,20 +242,19 @@ extension MarkdownTextView {
     /// the commit (and its synchronous grid re-render) so pure traversal doesn't
     /// flicker. Finish keyboard focus transfer before the next key arrives.
     func navigateTableCellEditor(_ navigation: TableCellNavigation, isArrowKey: Bool = false, caretAtStart: Bool = false) {
-        guard let field = activeTableCellField, let context = field.editContext else { return }
-        let edited = !field.editingText.isLiterallyEqual(to: context.initialText)
+        guard let context = activeTableCellField?.editContext else { return }
         let next = context.adjacentCell(navigation)
         if isArrowKey, next == nil { return }
         guard let next else {
             if navigation == .forward {
-                dismissTableCellEditor(commit: edited)
+                dismissTableCellEditor(commit: true)
                 appendTableRowAndEdit(context: context)
             } else {
-                finishTableCellKeyboardEditing(commit: edited)
+                finishTableCellKeyboardEditing(commit: true)
             }
             return
         }
-        dismissTableCellEditor(commit: edited)
+        dismissTableCellEditor(commit: true)
         moveCellEditor(toDisplayRow: next.displayRow, displayColumn: next.displayColumn, carrierLocation: context.carrierLocation, caretAtStart: caretAtStart)
     }
 
@@ -263,10 +262,10 @@ extension MarkdownTextView {
     /// or no-ops at the grid's top/bottom edge. Like the horizontal navigation, an
     /// unchanged cell skips the commit/re-render so traversal doesn't flicker.
     func navigateTableCellEditorToRow(rowDelta: Int) {
-        guard let field = activeTableCellField, let context = field.editContext else { return }
+        guard let context = activeTableCellField?.editContext else { return }
         let targetRow = context.displayRow + rowDelta
         guard targetRow >= 0, targetRow < context.displayRowCount else { return }
-        dismissTableCellEditor(commit: !field.editingText.isLiterallyEqual(to: context.initialText))
+        dismissTableCellEditor(commit: true)
         moveCellEditor(toDisplayRow: targetRow, displayColumn: context.column, carrierLocation: context.carrierLocation, caretAtStart: true)
     }
 
@@ -461,7 +460,6 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
     /// foreign-edit seam) disarms it when stale coordinates must not commit.
     var didCommit = false
     private(set) var hasPendingChanges = false
-    var editingText: String { currentEditor()?.string ?? stringValue }
 
     // The field paints over both grid strokes, but their shared edge belongs
     // to the grid's hit test. An active cell must not steal its neighbor's
@@ -526,8 +524,8 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
     /// just as a document-level structured edit does.
     func applyInlineEdit(_ makeEdit: (String, NSRange) -> MarkdownInlineEdit?) {
         guard let editor = currentEditor() as? NSTextView else { return }
-        if editor.hasMarkedText() { editor.unmarkText() }
-        guard let edit = makeEdit(editor.string, editor.selectedRange()),
+        let draft = acceptEditingText(in: editor)
+        guard let edit = makeEdit(draft, editor.selectedRange()),
               editor.shouldChangeText(in: edit.replacementRange, replacementString: edit.replacementString) else { return }
         editor.replaceCharacters(in: edit.replacementRange, with: edit.replacementString)
         editor.didChangeText()
@@ -537,12 +535,12 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
     func commitEdit() {
         guard !didCommit, let editContext, let host else { return }
         didCommit = true
-        host.applyTableCellEdit(
-            carrierLocation: editContext.carrierLocation,
-            sourceRow: editContext.sourceRow,
-            column: editContext.column,
-            newText: editingText
-        )
+        let version = host.markdownContainer?.textVersion
+        let draft = acceptEditingText(in: currentEditor() as? NSTextView)
+        guard host.activeTableCellField === self, host.markdownContainer?.textVersion == version,
+              !draft.isLiterallyEqual(to: editContext.initialText) else { return }
+        host.applyTableCellEdit(carrierLocation: editContext.carrierLocation, sourceRow: editContext.sourceRow,
+                                column: editContext.column, newText: draft)
     }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {

@@ -6,6 +6,8 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Saving a Mac table cell while composing text with an input method keeps the cell focused. Subsequent typing continues at the caret without replacing the saved characters.
+
 ## [0.1.17] - 2026-12-03
 
 - On Mac, switching Source Code Mode keeps the visible reading position when the caret is offscreen. Table rows keep their position across both views, including quoted tables and an open cell with a pending draft.

@@ -29,6 +29,15 @@ extension MarkdownTextView {
 /// flows) or disarm it (foreign/stale flows) before its focus-loss commit
 /// can write through stale offsets.
 extension MarkdownTableCellField {
+    /// Accept the visible input-method text before using it for an explicit
+    /// editor command. The next keystroke then uses the caret and cannot
+    /// replace a candidate that has already been saved or formatted.
+    func acceptEditingText(in editor: NSTextView?) -> String {
+        guard let editor else { return stringValue }
+        editor.commitInputMethodComposition()
+        return editor.string
+    }
+
     /// Disarms the pending commit: a foreign storage mutation (Replace All,
     /// image drop, undo of an earlier change) invalidated this field's
     /// snapshotted coordinates. The field is removed on the next runloop
@@ -107,13 +116,16 @@ extension MarkdownTextViewContainer {
     /// Keep the native field and its undo history through a manual save. If the
     /// new text resizes the grid, move the same field to its updated cell.
     private func saveCurrentTableCell() {
-        guard let field = textView.activeTableCellField, !field.didCommit, let context = field.editContext,
-              let editor = field.currentEditor() as? NSTextView,
-              !editor.string.isLiterallyEqual(to: context.initialText) else { return }
+        guard !isSavingTableCell, let field = textView.activeTableCellField, !field.didCommit,
+              let context = field.editContext, let editor = field.currentEditor() as? NSTextView else { return }
+        let version = textVersion
+        let draft = field.acceptEditingText(in: editor)
+        guard textVersion == version, textView.activeTableCellField === field, !field.didCommit,
+              !draft.isLiterallyEqual(to: context.initialText) else { return }
         isSavingTableCell = true
         defer { isSavingTableCell = false }
         textView.applyTableCellEdit(carrierLocation: context.carrierLocation, sourceRow: context.sourceRow,
-                                    column: context.column, newText: editor.string)
+                                    column: context.column, newText: draft)
         guard let updated = textView.makeTableCellContext(carrierLocation: context.carrierLocation,
                                                           displayRow: context.displayRow, displayColumn: context.column) else {
             textView.dismissTableCellEditor(commit: false)

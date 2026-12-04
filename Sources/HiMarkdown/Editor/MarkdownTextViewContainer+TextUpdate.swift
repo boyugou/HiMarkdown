@@ -200,7 +200,7 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
 
     private func finishOutgoingDocumentInteraction() {
         textView.dismissTableCellEditor(commit: false)
-        commitInputMethodComposition()
+        textView.commitInputMethodComposition()
         textView.tableToolbar?.isHidden = true
         guard tableContextAvailable else { return }
         tableContextAvailable = false

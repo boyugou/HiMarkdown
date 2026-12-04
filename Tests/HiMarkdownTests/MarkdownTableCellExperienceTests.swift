@@ -714,6 +714,54 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(input.textContainer).size.width, originalTypingWidth, accuracy: 0.5)
     }
 
+    func testSavingDuringCompositionKeepsTheCellAndContinuesAtTheCaret() throws {
+        let source = "| Name | Value |\n| --- | --- |\n| Alpha | 1 |\n\nAfter."
+        let host = try editor(source: source)
+        let view = host.container.textView
+        let field = try openField(in: host, row: 1)
+        let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        input.setMarkedText("草稿", selectedRange: NSRange(location: 2, length: 0),
+                            replacementRange: NSRange(location: 0, length: 5))
+        XCTAssertTrue(input.hasMarkedText())
+        XCTAssertEqual(view.string, source)
+
+        NotificationCenter.default.post(name: .commitHiMarkdownPendingCellEdits, object: host.window,
+                                        userInfo: [TableCellSaveOption.continueEditing: true])
+
+        XCTAssertEqual(view.string, source.replacingOccurrences(of: "Alpha", with: "草稿"))
+        XCTAssertTrue(view.activeTableCellField === field)
+        XCTAssertTrue(host.window.firstResponder === input)
+        XCTAssertFalse(input.hasMarkedText())
+        XCTAssertEqual(input.selectedRange(), NSRange(location: 2, length: 0))
+        input.insertText("x", replacementRange: NSRange(location: NSNotFound, length: 0))
+        XCTAssertEqual(input.string, "草稿x")
+        input.doCommand(by: #selector(NSResponder.insertTab(_:)))
+        XCTAssertEqual(view.string, source.replacingOccurrences(of: "Alpha", with: "草稿x"))
+        XCTAssertEqual(view.activeTableCellField?.editContext?.column, 1)
+    }
+
+    func testSavingACompositionMatchingTheOriginalCellSkipsTheDocumentEdit() throws {
+        let source = "| Name | Value |\n| --- | --- |\n| 原文 | 1 |\n\nAfter."
+        let host = try editor(source: source)
+        let field = try openField(in: host, row: 1)
+        let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        let version = host.container.textVersion
+        input.setMarkedText("原文", selectedRange: NSRange(location: 2, length: 0),
+                            replacementRange: NSRange(location: 0, length: 2))
+        XCTAssertTrue(input.hasMarkedText())
+
+        NotificationCenter.default.post(name: .commitHiMarkdownPendingCellEdits, object: host.window,
+                                        userInfo: [TableCellSaveOption.continueEditing: true])
+
+        XCTAssertFalse(input.hasMarkedText())
+        XCTAssertTrue(host.window.firstResponder === input)
+        XCTAssertEqual(host.container.textVersion, version)
+        input.doCommand(by: #selector(NSResponder.insertTab(_:)))
+        XCTAssertEqual(host.container.textView.activeTableCellField?.editContext?.column, 1)
+        XCTAssertEqual(host.container.textVersion, version)
+        XCTAssertEqual(host.container.textView.string, source)
+    }
+
     func testShortCellRemainsVerticallyCenteredBesideAWrappedCell() throws {
         for theme: EditorTheme in [.daylight, .midnight, .sepia] {
             for headerless in [false, true] {

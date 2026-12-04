@@ -5,7 +5,7 @@ extension MarkdownTextView {
         cancelPendingTableCellOpen()
         // Most branches below handle the click themselves and never reach `super`,
         // which is where AppKit lets the input method commit its composition.
-        markdownContainer?.commitInputMethodComposition()
+        commitInputMethodComposition()
 
         let point = convert(event.locationInWindow, from: nil)
         let unmodified = event.modifierFlags.intersection([.shift, .option, .control, .command]).isEmpty

@@ -29,7 +29,7 @@ extension MarkdownTextViewContainer {
     ///   only the lines `replacementRange` spans (e.g. a table cell edit), keeping
     ///   the incremental path — see `multilineEditNeedsFullReparse`.
     func apply(replacementString: String, replacementRange: NSRange, selectedRangeAfterEdit: NSRange, actionName: String? = nil, preservesScrollOrigin: Bool = false, rewritesExistingLinesInPlace: Bool = false) {
-        commitInputMethodComposition()
+        textView.commitInputMethodComposition()
         let source = textView.string as NSString
         guard MarkdownSelectionRangeValidator.isValid(replacementRange, in: source) else {
             return
@@ -74,7 +74,7 @@ extension MarkdownTextViewContainer {
         actionName: String? = nil,
         revealPastedSelection: Bool = false
     ) {
-        commitInputMethodComposition()
+        textView.commitInputMethodComposition()
         guard let orderedReplacements = validatedStructuredReplacements(replacements) else {
             return
         }
