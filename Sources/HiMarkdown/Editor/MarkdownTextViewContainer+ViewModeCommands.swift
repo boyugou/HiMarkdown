@@ -175,18 +175,9 @@ extension MarkdownTextViewContainer {
     }
 
     private func modeTableGrid(at location: Int, lineStarts: [Int]) -> ModeTableGrid? {
-        guard let range = textView.frozenTableBlock(containing: location), NSLocationInRange(location, range) else { return nil }
+        guard let range = textView.frozenTableBlock(containing: location), NSLocationInRange(location, range),
+              let rendered = textView.renderedGrid(in: range), let layout = rendered.glyph.tableLayout else { return nil }
         let firstLine = MarkdownTextStorage.sourceLineIndex(at: range.location, in: lineStarts)
-        let end = lineStarts.indices.contains(firstLine + 1) ? lineStarts[firstLine + 1] : NSMaxRange(range)
-        let header = NSRange(location: range.location, length: end - range.location)
-        var result: ModeTableGrid?
-        // The carrier may be after a quote prefix. Only scan its first line.
-        sourceTextStorage.enumerateAttribute(.hiMarkdownBlockImageGlyph, in: header) { value, carrier, stop in
-            guard let image = value as? MarkdownBlockImageGlyph, let layout = image.tableLayout,
-                  let frame = textView.blockImageGlyphDrawRect(forCarrierAt: carrier.location), !frame.rect.isEmpty else { return }
-            result = ModeTableGrid(firstSourceLine: firstLine, layout: layout, isHeaderless: image.isHeaderlessTable, rect: frame.rect)
-            stop.pointee = true
-        }
-        return result
+        return ModeTableGrid(firstSourceLine: firstLine, layout: layout, isHeaderless: rendered.glyph.isHeaderlessTable, rect: rendered.rect)
     }
 }

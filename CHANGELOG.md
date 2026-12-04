@@ -6,6 +6,8 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- On Mac, clicking blank space beside a rendered table places the caret in the nearby paragraph. If the table has no nearby text, the click opens the table for editing.
+
 ## [0.1.19] - 2026-12-03
 
 - On Mac, a Find match inside a table is visible before the editor scrolls to it, including literal Markdown at table edges. Replace the match and keep typing in place. Moving the caret out restores the grid.

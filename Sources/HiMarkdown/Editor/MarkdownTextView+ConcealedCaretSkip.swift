@@ -129,16 +129,18 @@ extension MarkdownTextView {
 
     override func selectionRange(forProposedRange proposed: NSRange, granularity: NSSelectionGranularity) -> NSRange {
         let range = super.selectionRange(forProposedRange: proposed, granularity: granularity)
-        // Clicks inside a rendered grid open a native cell field. In its
-        // margins, AppKit can select a single pipe under the image and paint a
-        // highlight over the entire grid. Give that click an editable caret.
+        // Word or paragraph selection over the concealed carrier should never
+        // select only a pipe and highlight a different extent on screen.
         guard granularity != .selectByCharacter, range.location != NSNotFound,
               let table = frozenTableBlock(containing: range.location), NSLocationInRange(range.location, table),
               NSMaxRange(range) <= NSMaxRange(table) else { return range }
-        let source = string as NSString
-        let lines = source.lineRange(for: table)
-        guard let caret = editableCaret(beside: lines, in: source, forward: true) else { return table }
+        guard let caret = editableCaretBesideFrozenTable(table, forward: true) else { return table }
         return NSRange(location: caret, length: 0)
+    }
+
+    func editableCaretBesideFrozenTable(_ table: NSRange, forward: Bool) -> Int? {
+        let source = string as NSString
+        return editableCaret(beside: source.lineRange(for: table), in: source, forward: forward)
     }
 
     /// Snaps a plain caret that landed inside a frozen block-marker run to its

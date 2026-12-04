@@ -58,6 +58,23 @@ extension MarkdownTextView {
         return (effectiveRange, rect)
     }
 
+    /// Find the drawn geometry from its source block. Quoted grids carry the
+    /// image after the quote prefix, and a glyph lookup at the margin can see
+    /// only the collapsed source rows.
+    func renderedGrid(in table: NSRange) -> (carrierRange: NSRange, rect: NSRect, glyph: MarkdownBlockImageGlyph)? {
+        guard let textStorage else { return nil }
+        let firstLine = (textStorage.string as NSString).lineRange(for: NSRange(location: table.location, length: 0))
+        let header = NSIntersectionRange(firstLine, table)
+        var result: (carrierRange: NSRange, rect: NSRect, glyph: MarkdownBlockImageGlyph)?
+        textStorage.enumerateAttribute(.hiMarkdownBlockImageGlyph, in: header) { value, carrier, stop in
+            guard let glyph = value as? MarkdownBlockImageGlyph, glyph.tableLayout != nil,
+                  let rect = blockImageGlyphDrawRect(glyph: glyph, carrierRange: carrier), !rect.isEmpty else { return }
+            result = (carrier, rect, glyph)
+            stop.pointee = true
+        }
+        return result
+    }
+
     private func blockImageGlyphDrawRect(glyph: MarkdownBlockImageGlyph, carrierRange: NSRange) -> NSRect? {
         guard let layoutManager, let textContainer,
               let glyphRange = renderableGlyphRange(forCharacterRange: NSRange(location: carrierRange.location, length: 1)) else { return nil }

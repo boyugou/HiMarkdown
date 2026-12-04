@@ -68,8 +68,15 @@ extension MarkdownTextView {
             return
         }
 
+        let textVersion = markdownContainer?.textVersion
+        var marginCarrier: Int?
         withRenderedBlockSelection(.pointer) {
+            // This gesture has already refreshed pending character renders.
+            if unmodified { marginCarrier = renderedTableCarrierBeside(point) }
             super.mouseDown(with: event)
+        }
+        if let marginCarrier, markdownContainer?.textVersion == textVersion {
+            finishTableMarginClick(at: point, carrierLocation: marginCarrier, clickCount: event.clickCount)
         }
     }
 }

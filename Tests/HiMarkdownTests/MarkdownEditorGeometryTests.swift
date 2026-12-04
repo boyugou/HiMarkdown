@@ -156,6 +156,96 @@ final class MarkdownEditorGeometryTests: XCTestCase {
         }
     }
 
+    func testTableMarginCaretUsesTheNearbyParagraph() throws {
+        let host = makeMarkdownTextViewFocusedEditor()
+        let view = host.container.textView
+        let prefix = "Before\n\n"
+        let source = prefix + "| A | B |\n| --- | --- |\n| C | D |\n\nAfter"
+        host.window.layoutIfNeeded()
+        host.container.updateText(source)
+        view.setSelectedRange(NSRange(location: 0, length: 0))
+        host.container.applyMarkdownRendering(preservingSelection: true)
+        try XCTUnwrap(view.layoutManager).ensureLayout(for: try XCTUnwrap(view.textContainer))
+        let carrier = prefix.utf16.count
+        let grid = try XCTUnwrap(view.blockImageGlyphDrawRect(forCarrierAt: carrier))
+        for below in [false, true] {
+            let margin = NSPoint(x: grid.rect.maxX + 8, y: grid.rect.midY + (below ? 6 : -6))
+            let proposed = view.characterIndexForInsertion(at: margin)
+            let table = try XCTUnwrap(view.frozenTableBlock(containing: proposed))
+            XCTAssertTrue(NSLocationInRange(proposed, table))
+            XCTAssertNil(view.tableCellEditContext(at: margin))
+            let hit = try XCTUnwrap(view.renderedTableCarrierBeside(margin))
+            view.setSelectedRange(NSRange(location: proposed, length: 0))
+            view.finishTableMarginClick(at: margin, carrierLocation: hit, clickCount: 1)
+            let expected = below ? (source as NSString).range(of: "After").location : "Before".utf16.count
+            XCTAssertEqual(view.selectedRange(), NSRange(location: expected, length: 0))
+        }
+        view.insertText("Typed ", replacementRange: view.selectedRange())
+        XCTAssertEqual(view.string, source.replacingOccurrences(of: "After", with: "Typed After"))
+    }
+
+    func testTableOnlyMarginOpensTheAdjacentCellWithoutReplacingTheGrid() async throws {
+        let source = "| A | B |\n| --- | --- |\n| C | D |"
+        for initialSelection in [NSRange(location: 0, length: 0), NSRange(location: 0, length: source.utf16.count)] {
+            let host = makeMarkdownTextViewFocusedEditor()
+            let view = host.container.textView
+            host.window.layoutIfNeeded()
+            host.container.updateText(source)
+            view.setSelectedRange(initialSelection)
+            host.container.applyMarkdownRendering(preservingSelection: true)
+            try XCTUnwrap(view.layoutManager).ensureLayout(for: try XCTUnwrap(view.textContainer))
+            let grid = try XCTUnwrap(view.blockImageGlyphDrawRect(forCarrierAt: 0)).rect
+            let header = try XCTUnwrap(view.makeTableCellContext(carrierLocation: 0, displayRow: 0, displayColumn: 1))
+            let margin = NSPoint(x: grid.maxX + 8, y: header.cellFrame.midY)
+            let proposed = view.characterIndexForInsertion(at: margin)
+            let hit = try XCTUnwrap(view.renderedTableCarrierBeside(margin))
+            if initialSelection.length > 0 {
+                view.finishTableMarginClick(at: margin, carrierLocation: hit, clickCount: 1)
+                XCTAssertEqual(view.selectedRange(), initialSelection, "a native range drag must keep its selection")
+                XCTAssertNil(view.pendingTableCellOpen)
+            }
+            view.setSelectedRange(NSRange(location: proposed, length: 0))
+            view.finishTableMarginClick(at: margin, carrierLocation: hit, clickCount: 1)
+            await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
+            let field = try XCTUnwrap(view.activeTableCellField)
+            let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+            XCTAssertEqual(field.editContext?.displayRow, 0)
+            XCTAssertEqual(field.editContext?.column, 1)
+            XCTAssertTrue(host.window.firstResponder === input)
+            XCTAssertEqual(view.selectedRange().length, 0, "the grid must not remain highlighted behind the cell editor")
+            XCTAssertEqual(view.string, source)
+            input.insertText("Typed", replacementRange: NSRange(location: NSNotFound, length: 0))
+            view.finishTableCellKeyboardEditing(commit: true)
+            XCTAssertEqual(view.string, source.replacingOccurrences(of: "| B |", with: "| BTyped |"))
+        }
+    }
+
+    func testQuotedTableMarginUsesCurrentGeometryBeforeNativeTracking() throws {
+        let host = makeMarkdownTextViewFocusedEditor()
+        let view = host.container.textView
+        let source = "Before\n\n> | A | B |\n> | --- | --- |\n> | C | D |\n\nAfter"
+        host.window.layoutIfNeeded()
+        host.container.updateText(source)
+        view.setSelectedRange(NSRange(location: 0, length: 0))
+        host.container.applyMarkdownRendering(preservingSelection: true)
+        try XCTUnwrap(view.layoutManager).ensureLayout(for: try XCTUnwrap(view.textContainer))
+        let carrier = (source as NSString).range(of: "| A").location
+        let grid = try XCTUnwrap(view.blockImageGlyphDrawRect(forCarrierAt: carrier)).rect
+        let margin = NSPoint(x: grid.maxX + 8, y: grid.midY + 6)
+
+        view.insertText("New ", replacementRange: view.selectedRange())
+        XCTAssertFalse(view.hasCurrentTableGridSource)
+        var hit: Int?
+        view.withRenderedBlockSelection(.pointer) {
+            hit = view.renderedTableCarrierBeside(margin)
+        }
+        let refreshedCarrier = try XCTUnwrap(hit)
+        XCTAssertEqual(refreshedCarrier, carrier + "New ".utf16.count)
+        view.finishTableMarginClick(at: margin, carrierLocation: refreshedCarrier, clickCount: 1)
+        let next = (view.string as NSString).range(of: "After").location
+        XCTAssertEqual(view.selectedRange(), NSRange(location: next, length: 0))
+    }
+
     func testRepeatedMouseClicksAtTableDividersKeepTheGridAndDraft() async throws {
         let host = makeMarkdownTextViewFocusedEditor()
         // Mouse events can change AppKit's automatic scrollbar style. Keep the
