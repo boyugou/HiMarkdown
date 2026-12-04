@@ -14,20 +14,15 @@
 #   4. Verify the signature and run a Gatekeeper assessment.
 #   5. Build a DMG containing the app plus an /Applications drop target, and
 #      sign the DMG.
-#   6. If a notarization profile is supplied (NOTARY_PROFILE), submit the DMG to
-#      Apple's notary service. The app is notarized and stapled before it is
-#      copied into the image, then the signed DMG receives its own ticket.
-#      Without notarization the app still runs, but recipients who download it
-#      must right-click -> Open once to clear Gatekeeper.
+#   6. Notarize and staple the app before copying it into the disk image, then
+#      notarize and staple the signed DMG. Local packaging can opt out explicitly.
 #
 # Environment overrides:
 #   DIST_DIR         Packaging output directory (default: dist).
 #   SIGN_IDENTITY    Signing identity (default: the Developer ID Application
 #                    identity found in the keychain).
-#   NOTARY_PROFILE   notarytool keychain profile name. When set, the script
-#                    notarizes and staples. Create one with:
-#                      xcrun notarytool store-credentials <name> \
-#                        --apple-id <id> --team-id <team> --password <app-pwd>
+#   NOTARY_PROFILE   notarytool keychain profile for distribution builds.
+#   HIMARKDOWN_BUILD_COMMIT  Source commit to record inside the signed bundle.
 #
 # Output: dist/Hi Markdown.app and dist/Hi-Markdown-<version>.dmg
 
@@ -35,21 +30,23 @@ set -euo pipefail
 
 usage() {
   cat <<'USAGE'
-Usage: ./script/package_app.sh [--check-bundle | --stage-app-store]
+Usage: ./script/package_app.sh [--check-bundle | --stage-app-store | --no-notarize]
 
 Builds a release Hi Markdown.app bundle, signs it with Developer ID, and wraps
-it in a signed DMG. Set NOTARY_PROFILE to notarize and staple the DMG.
+it in a signed, notarized DMG using the NOTARY_PROFILE keychain profile.
 
 Options:
   --check-bundle  Build and stage the release .app, then verify required bundle
                   resources and metadata without signing or creating a DMG.
   --stage-app-store  Stage the Apple silicon app and extensions for store signing.
+  --no-notarize     Build a local-only signed DMG without contacting Apple.
   -h, --help      Show this help
 USAGE
 }
 
 STAGE_APP_STORE=0
 CHECK_BUNDLE_ONLY=0
+NOTARIZE=1
 for arg in "$@"; do
   case "$arg" in
     --check-bundle)
@@ -57,6 +54,9 @@ for arg in "$@"; do
       ;;
     --stage-app-store)
       STAGE_APP_STORE=1
+      ;;
+    --no-notarize)
+      NOTARIZE=0
       ;;
     -h|--help)
       usage
@@ -69,6 +69,18 @@ for arg in "$@"; do
       ;;
   esac
 done
+
+if (( STAGE_APP_STORE + CHECK_BUNDLE_ONLY + 1 - NOTARIZE > 1 )); then
+  echo "Choose one of --check-bundle, --stage-app-store, or --no-notarize." >&2
+  exit 64
+fi
+if (( NOTARIZE && !STAGE_APP_STORE && !CHECK_BUNDLE_ONLY )); then
+  : "${NOTARY_PROFILE:?Set NOTARY_PROFILE for distribution, or use --no-notarize for a local DMG}"
+fi
+if [[ -n "${HIMARKDOWN_BUILD_COMMIT:-}" && ! "$HIMARKDOWN_BUILD_COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+  echo "HIMARKDOWN_BUILD_COMMIT must be a full Git commit SHA." >&2
+  exit 64
+fi
 
 APP_NAME="HiMarkdown"
 DISPLAY_NAME="Hi Markdown"
@@ -124,10 +136,8 @@ resolve_identity() {
   # First Developer ID Application identity in the keychain, resolved to its
   # SHA-1 hash so duplicate certificates with the same display name (which would
   # make codesign report an ambiguous match) are disambiguated.
-  security find-identity -v -p codesigning \
-    | grep "Developer ID Application" \
-    | head -n 1 \
-    | sed -E 's/^[[:space:]]*[0-9]+\)[[:space:]]+([0-9A-F]+)[[:space:]]+".*"$/\1/'
+  security find-identity -v -p codesigning |
+    awk '/Developer ID Application/ && !found { print $2; found = 1 }'
 }
 
 app_version() {
@@ -150,6 +160,9 @@ stage_bundle() {
 
   /bin/cp "$bin_dir/$APP_NAME" "$EXECUTABLE_PATH"
   /bin/cp "$PACKAGING_DIR/Info.plist" "$APP_BUNDLE/Contents/Info.plist"
+  if [[ -n "${HIMARKDOWN_BUILD_COMMIT:-}" ]]; then
+    /usr/bin/plutil -insert HiMarkdownBuildCommit -string "$HIMARKDOWN_BUILD_COMMIT" "$APP_BUNDLE/Contents/Info.plist"
+  fi
   "$ROOT_DIR/script/compile_app_icon.sh" "$APP_BUNDLE/Contents/Resources"
   /bin/cp "$PACKAGING_DIR/HiMarkdownIcon.icns" "$APP_BUNDLE/Contents/Resources/HiMarkdownIcon.icns"
   /bin/cp "$PACKAGING_DIR/PrivacyInfo.xcprivacy" "$APP_BUNDLE/Contents/Resources/PrivacyInfo.xcprivacy"
@@ -301,6 +314,11 @@ notarize() {
 }
 
 main() {
+  local identity
+  if (( !STAGE_APP_STORE && !CHECK_BUNDLE_ONLY )); then
+    identity="$(resolve_identity)"
+    [[ -n "$identity" ]] || { echo "Set SIGN_IDENTITY or install a Developer ID Application certificate." >&2; exit 1; }
+  fi
   build_release
   stage_bundle
   check_bundle
@@ -317,18 +335,10 @@ main() {
     return
   fi
 
-  local identity
-  identity="$(resolve_identity)"
-  if [[ -z "$identity" ]]; then
-    echo "No Developer ID Application signing identity found." >&2
-    echo "Set SIGN_IDENTITY or install a Developer ID certificate." >&2
-    exit 1
-  fi
-
   embed_quicklook
   sign_bundle "$identity"
   verify_bundle
-  if [[ -n "${NOTARY_PROFILE:-}" ]]; then
+  if (( NOTARIZE )); then
     local archive="$DIST_DIR/$APP_NAME-notary.zip"
     /usr/bin/ditto -c -k --keepParent "$APP_BUNDLE" "$archive"
     notarize "$archive" "$DIST_DIR/app-notarization.json"
@@ -340,16 +350,13 @@ main() {
   local dmg_path
   dmg_path="$(build_dmg "$identity")"
 
-  if [[ -n "${NOTARY_PROFILE:-}" ]]; then
+  if (( NOTARIZE )); then
     notarize "$dmg_path" "$DIST_DIR/dmg-notarization.json"
     /usr/bin/xcrun stapler staple "$dmg_path"
     /usr/bin/xcrun stapler validate "$dmg_path"
     /usr/sbin/spctl --assess --type open --context context:primary-signature --verbose=4 "$dmg_path"
   else
-    log "Skipping notarization (NOTARY_PROFILE not set)"
-    echo "The signed app and DMG are ready, but not notarized. To notarize:" >&2
-    echo "  xcrun notarytool store-credentials <profile> --apple-id <id> --team-id <team-id> --password <app-pwd>" >&2
-    echo "  NOTARY_PROFILE=<profile> ./script/package_app.sh" >&2
+    log "Created a local-only DMG (--no-notarize)"
   fi
 
   log "Done"

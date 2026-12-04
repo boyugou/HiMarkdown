@@ -8,14 +8,39 @@ people** to run outside the Mac App Store. It is distinct from two other flows:
 - `docs/app-store-submission.md` covers the **App Store** path (a signed `.pkg`
   validated by App Store Connect).
 
-The Developer ID path here yields a signed, notarizable `.app` wrapped in a
+The Developer ID path here yields a signed, notarized `.app` wrapped in a
 `.dmg` for Apple silicon Macs running macOS 15 Sequoia or later. The app and both
 Finder Quick Look extensions ship as arm64 executables.
 
-## One command
+## Publish a GitHub release
+
+Make the version and build agree in `Packaging/Info.plist`, `project.yml`, and
+`Apps/QuickLook/project.yml`. Add the version as the first numbered section
+in [CHANGELOG.md](../CHANGELOG.md). Commit and push the release source, then
+check that macOS CI passes for that commit.
 
 ```bash
-./script/package_app.sh
+NOTARY_PROFILE=hi-markdown-notary ./script/publish_release.sh --dry-run
+NOTARY_PROFILE=hi-markdown-notary ./script/publish_release.sh
+```
+
+The dry run checks the source, version, GitHub access, CI, and Apple keychain
+profile and prints the release notes. The publish command builds with one
+compiler job by default, checks the stapled disk image and mounted app,
+creates the GitHub release, then downloads the versioned DMG, stable download,
+and checksum without credentials and compares them with the local files.
+
+The script retains its artifacts in `dist/releases/v<version>/`. To finish an
+interrupted run from the same commit, repeat the publish command with
+`--resume`. It verifies the saved DMG and uploads any missing draft assets.
+The checksum and notarization receipts remain alongside the DMG. If an upload
+left an unfinished placeholder on the draft, remove that placeholder from
+the draft before resuming. The published download is immutable to the script.
+
+## Package without publishing
+
+```bash
+NOTARY_PROFILE=hi-markdown-notary ./script/package_app.sh
 ```
 
 This produces:
@@ -58,13 +83,13 @@ codesign  ── Developer ID Application identity
 verify    ── codesign --verify --deep --strict
    │          spctl assessment (reports "rejected: Unnotarized" until notarized)
    ▼
-notarize app (with NOTARY_PROFILE) ── submit ZIP, staple and validate the app
+notarize app ── submit ZIP, staple and validate the app
    │
    ▼
 build DMG ── hdiutil UDZO, then sign the DMG
    │
    ▼
-notarize DMG (with NOTARY_PROFILE) ── submit, staple, validate and assess the image
+notarize DMG ── submit, staple, validate and assess the image
 ```
 
 ### Entitlements
@@ -79,33 +104,24 @@ of any hardened-runtime-loosening entitlements.
 
 ## Notarization
 
-Signing alone is not enough for frictionless distribution: a downloaded,
-un-notarized Developer ID app trips Gatekeeper, and the recipient must
-right-click → **Open** once to run it. Notarization removes that friction.
-
-Notarization needs Apple credentials, so it is opt-in. Create a keychain
-profile once:
+A distribution build requires a notarization profile. Create one interactively
+and store its credentials in the keychain.
 
 ```bash
-xcrun notarytool store-credentials hi-markdown-notary \
-  --apple-id you@example.com \
-  --team-id <your-team-id> \
-  --password <app-specific-password>
+xcrun notarytool store-credentials hi-markdown-notary
 ```
 
-Then run the pipeline with the profile name:
+For a local-only signed disk image, explicitly opt out of notarization.
 
 ```bash
-NOTARY_PROFILE=hi-markdown-notary ./script/package_app.sh
+./script/package_app.sh --no-notarize
 ```
 
 The script submits the signed app in a ZIP and waits for Apple to accept it.
 It staples the ticket to the app before copying it into the DMG. It then signs
 and submits the DMG, staples the DMG ticket, and checks both with Gatekeeper.
 
-The app-specific password is generated at <https://account.apple.com> under
-Sign-In and Security → App-Specific Passwords. The team ID must match the
-Developer ID certificate used to sign the app.
+Use a profile for the Apple Developer team that owns the signing certificate.
 
 ## Installing the result
 
@@ -113,13 +129,10 @@ Developer ID certificate used to sign the app.
 2. Drag **Hi Markdown** onto the **Applications** shortcut.
 3. Launch from Applications.
 
-If the build was not notarized and was downloaded from the internet, the first
-launch needs a right-click → **Open** (or **System Settings → Privacy &
-Security → Open Anyway**). A notarized build launches directly.
-
 ## Overrides
 
 | Variable | Effect |
 | --- | --- |
 | `SIGN_IDENTITY` | Use a specific signing identity instead of the first Developer ID Application identity in the keychain. Accepts a name or SHA-1 hash. |
-| `NOTARY_PROFILE` | `notarytool` keychain profile name. When set, the build is notarized and stapled. |
+| `NOTARY_PROFILE` | `notarytool` keychain profile name for notarization and stapling. |
+| `BUILD_JOBS` | Number of local build jobs. The publication script defaults to one. |
