@@ -25,27 +25,12 @@ extension MarkdownTextView {
         markdownContainer?.updateTableContextAvailability(true)
 
         let toolbar = installedTableToolbar()
-        let width = toolbar.fittingWidth()
-        let height: CGFloat = 28
-        // Right-aligned to the table's right edge, sitting just above its top.
-        // `tableRect` is the real grid/source rect (not the carrier glyph's
-        // oversized clear-font bounding rect, which ballooned and made the strip
-        // appear detached) so the toolbar tracks the actual table. Source mode
-        // reserves a gap above the first row (reserveActiveTableToolbarSpace).
-        // Clamp into the text inset so it never hides under the title bar.
-        let columnRight = textContainerOrigin.x + textContainer.size.width
-        let tableRight = min(tableRect.maxX, columnRight)
-        // The strip can use the page margin when the writing column is narrow.
-        let preferredX = max(textContainerOrigin.x, tableRight - width)
-        let viewport = visibleRect
-        let x = max(viewport.minX, min(preferredX, viewport.maxX - width))
-        // A table that opens the document can use the empty inset above its
-        // header. This is inside the scroll view, so the toolbar scrolls out
-        // with the grid and leaves the editable header exposed.
-        let aboveY = tableRect.minY - height - 4
+        if let palette = markdownContainer?.renderSettings.palette { toolbar.updatePalette(palette) }
+        let tableRight = min(tableRect.maxX, textContainerOrigin.x + textContainer.size.width)
+        let aboveY = tableRect.minY - MarkdownTableToolbar.height - 4
         let minimumY = tableRange.location == 0 ? bounds.minY : textContainerOrigin.y
         let y = aboveY >= minimumY ? aboveY : tableRect.minY + 4
-        toolbar.frame = NSRect(x: x, y: y, width: width, height: height)
+        toolbar.position(anchor: NSPoint(x: tableRight, y: y), within: visibleRect.isEmpty ? bounds : visibleRect)
         toolbar.isHidden = false
     }
 

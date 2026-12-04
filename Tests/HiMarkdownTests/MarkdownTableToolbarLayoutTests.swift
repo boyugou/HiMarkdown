@@ -1,15 +1,10 @@
 import AppKit
+import MarkdownRender
 import XCTest
 @testable import HiMarkdown
 
-/// The contextual table toolbar is repositioned on every selection change that
-/// lands in a table (`updateTableToolbar()` runs from the text view's
-/// `didChangeSelection` delegate callback). Measuring its width there must not
-/// force a `layoutSubtreeIfNeeded()` pass: the strip is an Auto Layout subtree
-/// inside the springs-and-struts text view, and forcing its layout from that
-/// callback could re-enter AppKit's in-flight window constraint update and drive
-/// the runaway `_postWindowNeedsUpdateConstraints` recursion that crashed the app
-/// during rapid clicking around a table/thematic-break region.
+/// Keep geometry measurement out of the native layout pass during selection
+/// changes, and verify the table commands remain available through resizing.
 final class MarkdownTableToolbarLayoutTests: XCTestCase {
 
     @MainActor
@@ -115,18 +110,120 @@ final class MarkdownTableToolbarLayoutTests: XCTestCase {
     }
 
     @MainActor
-    func testTableButtonsUseTheMenuCommandLabelsAndHelp() throws {
+    func testTableActionsStayReachableWhenTheToolbarShrinks() throws {
         let toolbar = MarkdownTableToolbar(frame: .zero)
-        let stack = try XCTUnwrap(toolbar.subviews.first as? NSStackView)
-        let buttons = stack.arrangedSubviews.compactMap { $0 as? NSButton }
-        XCTAssertEqual(buttons.count, 13)
-        for button in buttons {
-            let command = try XCTUnwrap(AppCommandDefinition.tableCommands.first {
-                $0.notificationName?.rawValue == button.identifier?.rawValue
-            })
+        let regularViewport = NSRect(x: 0, y: 0, width: 620, height: 200)
+        let narrowViewport = NSRect(x: 149, y: 0, width: 108, height: 200)
+        let anchor = NSPoint(x: 280, y: 14)
+        let allIDs = Set(AppCommandDefinition.tableCommands.map(\.id))
+        toolbar.position(anchor: anchor, within: regularViewport)
+        let regularButtons = toolbar.subviews.compactMap { $0 as? NSButton }.filter { !$0.isHidden }
+        let direct = regularButtons.filter { $0.identifier?.rawValue != "table-actions" }
+        XCTAssertEqual(direct.count, 4)
+        for button in direct {
+            let command = try XCTUnwrap(AppCommandDefinition.tableCommands.first { $0.id == button.identifier?.rawValue })
             XCTAssertEqual(button.accessibilityLabel(), command.accessibilityLabel)
             XCTAssertEqual(button.toolTip, command.helpText)
         }
+        let regularMenu = toolbar.makeActionsMenu().items.compactMap { $0.representedObject as? String }
+        XCTAssertEqual(Set(regularMenu).union(direct.compactMap { $0.identifier?.rawValue }), allIDs)
+        XCTAssertTrue(Set(regularMenu).isDisjoint(with: direct.compactMap { $0.identifier?.rawValue }))
+
+        toolbar.updateViewport(narrowViewport)
+        toolbar.layoutSubtreeIfNeeded()
+        let visible = toolbar.subviews.compactMap { $0 as? NSButton }.filter { !$0.isHidden }
+        XCTAssertEqual(visible.compactMap { $0.identifier?.rawValue }, ["table-actions"])
+        XCTAssertTrue(narrowViewport.contains(toolbar.frame))
+        XCTAssertTrue(toolbar.bounds.contains(try XCTUnwrap(visible.first).frame))
+        XCTAssertEqual(Set(toolbar.makeActionsMenu().items.compactMap { $0.representedObject as? String }), allIDs)
+        try captureAffordance(toolbar, rect: toolbar.bounds, name: "table-toolbar-narrow")
+
+        toolbar.updateViewport(regularViewport)
+        XCTAssertEqual(toolbar.subviews.compactMap { $0 as? NSButton }.filter { !$0.isHidden }.count, 5)
+    }
+
+    @MainActor
+    func testToolbarStaysLegibleWithAnIndependentlyThemedCodeSurface() throws {
+        let toolbar = MarkdownTableToolbar(frame: .zero)
+        let theme = EditorTheme(id: UUID(), name: "High Contrast Code", prefersDarkAppearance: false, colors: [
+            "background": "#FFFFFF", "text": "#16181B", "codeBackground": "#141518", "codeText": "#FFFFFF"
+        ])
+        toolbar.updatePalette(ThemePalette(theme: theme))
+        let fill = try XCTUnwrap(toolbar.layer?.backgroundColor.flatMap { NSColor(cgColor: $0)?.usingColorSpace(.sRGB) })
+        let button = try XCTUnwrap(toolbar.subviews.compactMap { $0 as? NSButton }.first)
+        let ink = try XCTUnwrap(button.contentTintColor?.usingColorSpace(.sRGB))
+        XCTAssertGreaterThan(fill.redComponent - ink.redComponent, 0.5)
+    }
+
+    @MainActor
+    func testSourceToolbarFollowsTheTableAfterTheColumnWidthSettles() throws {
+        let host = makeMarkdownTextViewFocusedEditor()
+        let container = host.container
+        let view = container.textView
+        let source = String(repeating: "A long paragraph before the table. ", count: 11)
+            + "\n\n| Key | Value |\n| --- | --- |\n| Example | 1 |"
+        container.sourceCodeMode = true
+        container.updateText(source)
+        container.layoutSubtreeIfNeeded()
+        container.finalizeDeferredWidthTracking()
+        let originalWidth = try XCTUnwrap(view.textContainer).size.width
+        view.setSelectedRange(NSRange(location: (source as NSString).range(of: "Example").location, length: 0))
+        view.updateTableToolbar()
+        let toolbar = try XCTUnwrap(view.tableToolbar)
+        XCTAssertFalse(toolbar.isHidden)
+        let previous = toolbar.frame
+
+        // Narrow the editor's text column at finalization, without relying
+        // on the offscreen window to resize an NSClipView's document frame.
+        container.isDeferringWidthTracking = true
+        container.applyLayoutOptions(EditorLayoutOptions(
+            preferredLineWidth: 220, centersTextColumn: true, usesFullWidth: false
+        ))
+        container.finalizeDeferredWidthTracking()
+        XCTAssertLessThan(try XCTUnwrap(view.textContainer).size.width, originalWidth)
+        let settled = toolbar.frame
+        XCTAssertFalse(toolbar.isHidden)
+        XCTAssertNotEqual(settled, previous)
+        view.updateTableToolbar()
+        XCTAssertEqual(toolbar.frame, settled, "the settled toolbar is already anchored to the table in its new column")
+    }
+
+    @MainActor
+    func testThemeAndOverflowCommandKeepTheActiveCellAsTheirTarget() async throws {
+        let host = makeMarkdownTextViewFocusedEditor()
+        let container = host.container
+        let view = container.textView
+        container.renderSettings = EditorRenderSettings(bodyFontSize: 17, lineHeightMultiple: 1.18, palette: ThemePalette(theme: .daylight))
+        container.updateText("| Key | Value |\n| --- | --- |\n| Old | 1 |\n| Other | 2 |\n\nAfter.")
+        XCTAssertTrue(view.openTableCellEditor(carrierLocation: 0, displayRow: 1, displayColumn: 0))
+        await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
+        let toolbar = try XCTUnwrap(view.tableToolbar)
+        let field = try XCTUnwrap(view.activeTableCellField)
+        let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        input.selectAll(nil)
+        input.insertText("Draft", replacementRange: input.selectedRange())
+        let daylight = try XCTUnwrap(toolbar.layer?.backgroundColor)
+        let crop = toolbar.frame.insetBy(dx: -8, dy: -4)
+        try captureAffordance(view, rect: crop, name: "table-toolbar-daylight")
+
+        container.renderSettings = EditorRenderSettings(bodyFontSize: 17, lineHeightMultiple: 1.18, palette: ThemePalette(theme: .midnight))
+        let midnight = try XCTUnwrap(toolbar.layer?.backgroundColor)
+        XCTAssertNotEqual(daylight, midnight)
+        XCTAssertTrue(toolbar.effectiveAppearance.isDark)
+        XCTAssertTrue(view.activeTableCellField === field)
+        XCTAssertEqual(input.string, "Draft")
+        try captureAffordance(view, rect: crop, name: "table-toolbar-midnight")
+        let menu = toolbar.makeActionsMenu()
+        let insert = try XCTUnwrap(menu.items.first { ($0.representedObject as? String) == "table-insert-row-above" })
+        XCTAssertEqual(insert.title, L("Insert Row Above"))
+        XCTAssertTrue(host.window.firstResponder === input)
+        _ = insert.target?.perform(insert.action, with: insert)
+        XCTAssertTrue(view.string.contains("Draft"))
+        let lines = view.string.components(separatedBy: "\n")
+        let savedRow = try XCTUnwrap(lines.firstIndex { $0.contains("Draft") })
+        XCTAssertEqual(savedRow, 3)
+        XCTAssertTrue(lines[2].contains("|"))
+        XCTAssertFalse(lines[2].contains("Draft"))
     }
 
     /// A button used to permanently `refusesFirstResponder`, which kept the
@@ -148,8 +245,7 @@ final class MarkdownTableToolbarLayoutTests: XCTestCase {
         let toolbar = MarkdownTableToolbar(frame: .zero)
         textView.addSubview(toolbar)
 
-        let stack = try XCTUnwrap(toolbar.subviews.first as? NSStackView)
-        let button = try XCTUnwrap(stack.arrangedSubviews.compactMap { $0 as? NSButton }.first)
+        let button = try XCTUnwrap(toolbar.subviews.compactMap { $0 as? NSButton }.first)
 
         XCTAssertTrue(button.acceptsFirstResponder, "a toolbar button must be Tab-reachable under Full Keyboard Access")
 

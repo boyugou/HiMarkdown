@@ -67,6 +67,9 @@ final class MarkdownTableOfContentsLayoutTests: XCTestCase {
             view.mouseMoved(with: motion)
             XCTAssertEqual(view.tableOfContentsHoverRect, plan.rect)
             XCTAssertEqual(view.tableOfContentsHeadingLocation(forClickAt: point), plan.entry.sourceLocation)
+            let titleRedraw = plan.rect.insetBy(dx: -2, dy: -2)
+            XCTAssertTrue(view.tableOfContentsRowDrawItems(in: titleRedraw).contains { $0.rect == plan.rect })
+            try captureAffordance(view, rect: titleRedraw, name: "contents-hover-title-\(theme.name.lowercased())")
             try captureAffordance(view, rect: captureRect, name: "contents-hover-\(theme.name.lowercased())")
 
             let clip = host.container.scrollView.contentView
@@ -84,6 +87,38 @@ final class MarkdownTableOfContentsLayoutTests: XCTestCase {
             XCTAssertEqual(view.selectedRange(), selection)
             XCTAssertEqual(view.string, source)
         }
+    }
+
+    @MainActor
+    func testStationaryPointerPicksUpAnExpandedTitleAndClearsWhenWindowResigns() async throws {
+        let host = makeMarkdownTextViewFocusedEditor()
+        let container = host.container
+        let view = container.textView
+        container.updateText("[toc]\n\n# Short")
+        container.layoutSubtreeIfNeeded()
+        container.finalizeDeferredWidthTracking()
+        let initial = try XCTUnwrap(view.tableOfContentsRowDrawItems().first)
+        let point = NSPoint(x: initial.rect.maxX + 20, y: initial.rect.midY)
+        XCTAssertTrue(view.visibleRect.contains(point))
+        let windowPoint = view.convert(point, to: nil)
+        view.updateTableOfContentsHover(windowPoint: windowPoint)
+        XCTAssertNil(view.tableOfContentsHoverRect)
+
+        container.sourceTextStorage.replaceCharacters(in: NSRange(location: view.string.utf16.count, length: 0),
+                                                       with: " title with a longer ending")
+        container.applyMarkdownRendering(preservingSelection: true)
+        await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
+        let expanded = try XCTUnwrap(view.tableOfContentsRowDrawItems().first)
+        let stationaryPoint = view.convert(windowPoint, from: nil)
+        XCTAssertTrue(expanded.rect.contains(stationaryPoint), "\(stationaryPoint) must be inside \(expanded.rect)")
+        XCTAssertEqual(view.tableOfContentsHeadingLocation(forClickAt: stationaryPoint), expanded.entry.sourceLocation)
+        XCTAssertFalse(container.isDeferringWidthTracking)
+        XCTAssertEqual(view.tableOfContentsPointerInWindow, windowPoint)
+        XCTAssertEqual(view.tableOfContentsHoverRect, expanded.rect)
+
+        NotificationCenter.default.post(name: NSWindow.didResignKeyNotification, object: host.window)
+        XCTAssertNil(view.tableOfContentsHoverRect)
+        XCTAssertNil(view.tableOfContentsPointerInWindow)
     }
 
     @MainActor

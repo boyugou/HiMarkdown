@@ -6,6 +6,12 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.38] - 2026-12-04
+
+- On Mac, a contents title underlines under the pointer, even when scrolling or editing brings it into place. The underline clears when you leave the editor or switch windows.
+- Task checkboxes sit at the visual center of the task text across fonts and line spacing.
+- The Mac table toolbar keeps column alignment and Insert Row Below at hand. Other actions are in the More menu, which holds every action in especially narrow panes. The toolbar follows the table after a resize and uses the editor's canvas colors.
+
 ## [0.1.37] - 2026-12-04
 
 - Table cells keep their inline formatting while you edit, including across line breaks. The caret can sit at either edge of a link label without exposing its destination. A deletion aimed at concealed markup reveals it before editing.

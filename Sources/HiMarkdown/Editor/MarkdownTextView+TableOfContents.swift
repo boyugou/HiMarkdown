@@ -30,19 +30,37 @@ extension MarkdownTextView {
         refreshTableOfContentsHover()
     }
 
+    /// Attribute edits can leave the text view's visible geometry unsettled
+    /// until the current render finishes. Check once after the completed render.
+    func scheduleTableOfContentsHoverRefresh() {
+        guard tableOfContentsPointerInWindow != nil, !tableOfContentsHoverRefreshPending else { return }
+        tableOfContentsHoverRefreshPending = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            tableOfContentsHoverRefreshPending = false
+            refreshTableOfContentsHover()
+        }
+    }
+
     /// Re-evaluate under a stationary pointer after scrolling or reflow.
     func refreshTableOfContentsHover() {
         guard tableOfContentsPointerInWindow != nil || tableOfContentsHoverRect != nil else { return }
         let previousRect = tableOfContentsHoverRect
         let nextRect = tableOfContentsPointerInWindow.flatMap { windowPoint -> NSRect? in
             let point = convert(windowPoint, from: nil)
-            guard visibleRect.contains(point), markdownContainer?.isDeferringWidthTracking != true else { return nil }
+            guard ownsEditorPointer(at: point), markdownContainer?.isDeferringWidthTracking != true else { return nil }
             return tableOfContentsRow(at: point)?.rect
         }
         guard previousRect != nextRect else { return }
         tableOfContentsHoverRect = nextRect
         if let previousRect { setNeedsDisplay(previousRect.insetBy(dx: -2, dy: -2)) }
         if let nextRect { setNeedsDisplay(nextRect.insetBy(dx: -2, dy: -2)) }
+        if let pointer = tableOfContentsPointerInWindow, window?.isKeyWindow == true {
+            let point = convert(pointer, from: nil)
+            if ownsEditorPointer(at: point), !setPointingHandIfNeeded(at: point, modifiers: NSEvent.modifierFlags) {
+                NSCursor.iBeam.set()
+            }
+        }
     }
 
     /// Row rects (view coordinates) for every rendered `[toc]` row whose carrier is
@@ -54,8 +72,16 @@ extension MarkdownTextView {
     func tableOfContentsRowDrawItems(in dirtyRect: NSRect = .infinite) -> [ContentsRow] {
         guard let textStorage, textStorage.length > 0 else { return [] }
         let fullRange = NSRange(location: 0, length: textStorage.length)
-        let scanRange = dirtyRect.isInfinite ? fullRange : visibleCharacterRange(for: dirtyRect).map {
-            NSIntersectionRange($0, fullRange)
+        let scanRange: NSRange?
+        if dirtyRect.isInfinite {
+            scanRange = fullRange
+        } else {
+            // Hover redraws only the title. A deeply indented title's dirty
+            // rect can entirely miss the hidden carrier at the column's edge.
+            let left = min(dirtyRect.minX, textContainerOrigin.x)
+            let right = max(dirtyRect.maxX, textContainerOrigin.x + (textContainer?.size.width ?? bounds.width))
+            let band = NSRect(x: left, y: dirtyRect.minY, width: right - left, height: dirtyRect.height)
+            scanRange = visibleCharacterRange(for: band).map { NSIntersectionRange($0, fullRange) }
         }
         guard let scanRange, scanRange.length > 0 else { return [] }
 

@@ -9,11 +9,33 @@ extension MarkdownTextView {
         super.resetCursorRects()
     }
 
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        if let window {
+            NotificationCenter.default.removeObserver(self, name: NSWindow.didResignKeyNotification, object: window)
+        }
+        clearTableOfContentsPointer()
+        if let newWindow {
+            NotificationCenter.default.addObserver(
+                self, selector: #selector(contentsWindowDidResignKey(_:)),
+                name: NSWindow.didResignKeyNotification, object: newWindow
+            )
+        }
+        super.viewWillMove(toWindow: newWindow)
+    }
+
+    @objc private func contentsWindowDidResignKey(_ notification: Notification) {
+        clearTableOfContentsPointer()
+    }
+
+    private func clearTableOfContentsPointer() {
+        updateTableOfContentsHover(windowPoint: nil)
+    }
+
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
         guard tableOfContentsTrackingArea == nil else { return }
         let tracking = NSTrackingArea(
-            rect: .zero, options: [.inVisibleRect, .activeInKeyWindow, .mouseMoved, .mouseEnteredAndExited],
+            rect: .zero, options: [.inVisibleRect, .activeInKeyWindow, .mouseMoved, .mouseEnteredAndExited, .cursorUpdate],
             owner: self, userInfo: nil
         )
         addTrackingArea(tracking)
@@ -32,7 +54,7 @@ extension MarkdownTextView {
 
     override func mouseExited(with event: NSEvent) {
         super.mouseExited(with: event)
-        if event.trackingArea === tableOfContentsTrackingArea { updateTableOfContentsHover(windowPoint: nil) }
+        if event.trackingArea === tableOfContentsTrackingArea { clearTableOfContentsPointer() }
     }
 
     private func trackTableOfContentsPointer(_ event: NSEvent) {
@@ -53,17 +75,32 @@ extension MarkdownTextView {
     /// the cursor live in `cursorUpdate` is independent of cursor-rect rebuild
     /// timing. Falls back to the text view's normal cursor everywhere else.
     override func cursorUpdate(with event: NSEvent) {
+        // AppKit can refresh the cursor on entering the editor before sending a
+        // movement event. Resolve the entry there too, using the same link hit.
+        if event.type == .cursorUpdate, tableOfContentsPointerInWindow != event.locationInWindow {
+            updateTableOfContentsHover(windowPoint: event.locationInWindow)
+        }
         let point = convert(event.locationInWindow, from: nil)
-        if tableOfContentsHoverRect?.contains(point) == true || cachedPointIsOverClickableGlyph(point) {
-            NSCursor.pointingHand.set()
-        } else if event.modifierFlags.contains(.command), pointIsOverLinkTarget(point) {
-            // Cmd-click opens links; with Command held the pointing hand makes
-            // that discoverable. A plain hover keeps the I-beam (a plain click
-            // places the caret, so the hand would promise the wrong action).
-            NSCursor.pointingHand.set()
-        } else {
+        // This tracking area also covers child controls. Let the cell field
+        // editor and toolbar keep their own native cursors.
+        guard ownsEditorPointer(at: point) else { return }
+        if !setPointingHandIfNeeded(at: point, modifiers: event.modifierFlags) {
             super.cursorUpdate(with: event)
         }
+    }
+
+    func ownsEditorPointer(at point: NSPoint) -> Bool {
+        visibleRect.contains(point) && hitTest(convert(point, to: superview)) === self
+    }
+
+    func setPointingHandIfNeeded(at point: NSPoint, modifiers: NSEvent.ModifierFlags) -> Bool {
+        // A plain hover on an ordinary link keeps the I-beam, because plain
+        // click places the caret. Command-click opens the link.
+        guard tableOfContentsHoverRect?.contains(point) == true
+            || cachedPointIsOverClickableGlyph(point)
+            || (modifiers.contains(.command) && pointIsOverLinkTarget(point)) else { return false }
+        NSCursor.pointingHand.set()
+        return true
     }
 
     /// Re-resolves the cursor when Command is pressed or released while the
@@ -72,10 +109,8 @@ extension MarkdownTextView {
         super.flagsChanged(with: event)
         guard let window, window.isKeyWindow else { return }
         let point = convert(event.locationInWindow, from: nil)
-        guard bounds.contains(point) else { return }
-        if event.modifierFlags.contains(.command), pointIsOverLinkTarget(point) {
-            NSCursor.pointingHand.set()
-        } else if tableOfContentsHoverRect?.contains(point) != true, !cachedPointIsOverClickableGlyph(point) {
+        guard ownsEditorPointer(at: point) else { return }
+        if !setPointingHandIfNeeded(at: point, modifiers: event.modifierFlags) {
             NSCursor.iBeam.set()
         }
     }

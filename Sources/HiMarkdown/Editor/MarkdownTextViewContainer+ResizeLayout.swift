@@ -88,6 +88,9 @@ extension MarkdownTextViewContainer {
             }
             field.revealInsertionLine(in: textView)
         }
+        if let toolbar = textView.tableToolbar, !toolbar.isHidden {
+            textView.updateTableToolbar()
+        }
         textView.refreshTableOfContentsHover()
         invalidateVisibleEditorDisplay()
         scrollView.contentView.setNeedsDisplay(scrollView.contentView.bounds)

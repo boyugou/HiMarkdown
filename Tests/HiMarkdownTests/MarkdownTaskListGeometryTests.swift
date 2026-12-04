@@ -29,7 +29,9 @@ final class MarkdownTaskListGeometryTests: XCTestCase {
                 let fragment = layoutManager.lineFragmentRect(forGlyphAt: titleGlyph, effectiveRange: nil)
                 let baseline = view.textContainerOrigin.y + fragment.minY + layoutManager.location(forGlyphAt: titleGlyph).y
                 let font = try XCTUnwrap(storage.attribute(.font, at: titleIndex, effectiveRange: nil) as? NSFont)
-                XCTAssertEqual(placement.rect.midY, baseline - font.xHeight / 2, accuracy: 0.25)
+                let lowercaseCenter = baseline - font.xHeight / 2
+                let capitalCenter = baseline - font.capHeight / 2
+                XCTAssertEqual(placement.rect.midY, (lowercaseCenter + capitalCenter) / 2, accuracy: 0.25)
                 let strike = storage.attribute(.strikethroughStyle, at: titleIndex, effectiveRange: nil) as? Int ?? 0
                 XCTAssertEqual(strike, glyph.isChecked ? NSUnderlineStyle.single.rawValue : 0)
                 placed.append(placement.rect)

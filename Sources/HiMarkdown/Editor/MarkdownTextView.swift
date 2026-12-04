@@ -31,6 +31,7 @@ final class MarkdownTextView: NSTextView {
     var tableOfContentsTrackingArea: NSTrackingArea?
     var tableOfContentsPointerInWindow: NSPoint?
     var tableOfContentsHoverRect: NSRect?
+    var tableOfContentsHoverRefreshPending = false
     var cursorAffordanceCache: (
         point: NSPoint,
         visibleRect: NSRect,

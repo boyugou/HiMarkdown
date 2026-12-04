@@ -42,8 +42,8 @@ extension MarkdownTextView {
         checkboxPlacement(glyph, markerRange: markerRange)?.rect.insetBy(dx: -2, dy: -2)
     }
 
-    /// Use the text baseline and x-height so extra line leading or a different
-    /// body font cannot lift the checkbox away from the words it belongs to.
+    /// Center the checkbox against the visible body of a mixed-case label.
+    /// Extra line spacing and font descenders do not move that center.
     func checkboxPlacement(_ glyph: MarkdownCheckboxGlyph, markerRange: NSRange) -> (image: NSImage, rect: NSRect)? {
         guard let textStorage, let layoutManager,
               let glyphRange = renderableGlyphRange(forCharacterRange: markerRange),
@@ -52,7 +52,8 @@ extension MarkdownTextView {
               let image = MarkdownCheckboxImageCache.image(isChecked: glyph.isChecked, pointSize: font.pointSize * 0.88, color: glyph.color) else { return nil }
         let fragment = layoutManager.lineFragmentRect(forGlyphAt: glyphRange.location, effectiveRange: nil)
         let baseline = textContainerOrigin.y + fragment.minY + layoutManager.location(forGlyphAt: glyphRange.location).y
-        let center = baseline - font.xHeight / 2
+        let mixedCaseHeight = (font.xHeight + font.capHeight) / 2
+        let center = baseline - mixedCaseHeight / 2
         let rect = NSRect(x: box.minX, y: center - image.size.height / 2, width: image.size.width, height: image.size.height)
         return (image, rect)
     }

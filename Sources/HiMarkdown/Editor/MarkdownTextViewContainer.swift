@@ -20,6 +20,7 @@ final class MarkdownTextViewContainer: NSView {
             }
 
             refreshRenderer()
+            textView.tableToolbar?.updatePalette(renderSettings.palette)
             applyMarkdownRendering(preservingSelection: true)
             textView.invalidateSourceLineNumbers()
         }

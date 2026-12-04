@@ -41,8 +41,10 @@ heading, a fence) terminate a table during parsing.
 
 In WYSIWYG, the grid stays visible as the caret moves. Clicking or tapping a cell
 opens its in-place editor. **Tab** and **Shift+Tab** move between cells. On macOS,
-inline formatting shortcuts apply to the cell being edited, and the table toolbar
-and Table menu make structural changes.
+inline formatting shortcuts apply to the cell being edited. The table toolbar
+offers column alignment and Insert Row Below. Its Table actions menu includes
+row and column changes, formatting, and sorting. In a narrow editor the menu
+holds every command.
 
 Long tables paint the rows visible in the editor, using the same geometry for
 drawing, hit testing, and placing the cell editor. The height of the table can
