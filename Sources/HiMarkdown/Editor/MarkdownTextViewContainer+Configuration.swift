@@ -146,6 +146,9 @@ extension MarkdownTextViewContainer {
         // Normalizing or re-rendering that intermediate selection can send the
         // caret into a different item before the scheduled reparse runs.
         guard !isApplyingRendering, !isApplyingStructuredEdit else { return }
+        if let headingViewportAnchor, headingViewportAnchor.selection != singleSelectedRange() {
+            self.headingViewportAnchor = nil
+        }
         if let pair = pendingEmphasisPair, singleSelectedRange() != pair.caret {
             pendingEmphasisPair = nil
         }
@@ -155,6 +158,7 @@ extension MarkdownTextViewContainer {
     }
 
     @objc private func handleScrollViewWillStartLiveScroll(_ notification: Notification) {
+        headingViewportAnchor = nil
         guard typewriterMode else { return }
         cancelTypewriterRecenter()
         preservesTypewriterReadingPosition = true
@@ -169,6 +173,7 @@ extension MarkdownTextViewContainer {
 
     @objc private func handleScrollViewWillStartLiveMagnify(_ notification: Notification) {
         guard scrollView.allowsMagnification else { return }
+        headingViewportAnchor = nil
         isLiveMagnifying = true
         pinCanvasWidth()
     }

@@ -11,6 +11,7 @@ extension MarkdownTextView {
         guard event.modifierFlags.contains(.command),
               !event.hasPreciseScrollingDeltas,
               EditorPreferences.gestureZoom() else {
+            markdownContainer?.headingViewportAnchor = nil
             super.scrollWheel(with: event)
             return
         }
@@ -25,6 +26,7 @@ extension MarkdownTextView {
     }
 
     override func keyDown(with event: NSEvent) {
+        markdownContainer?.headingViewportAnchor = nil
         // AppKit can map Shift-Return to insertNewline: when the menu
         // equivalent does not claim it. Handle the modifier before that
         // mapping so this path and the Writing menu perform the same edit.

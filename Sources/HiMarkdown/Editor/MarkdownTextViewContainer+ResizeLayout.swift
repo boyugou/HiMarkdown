@@ -40,7 +40,7 @@ extension MarkdownTextViewContainer {
             refreshActiveTableCellLayout(previousSettings: renderSettings)
             // A heading jump or scroll can land before the queued initial pass.
             // Restore its position after the delegate and full layout settle.
-            if let readingAnchor {
+            if let readingAnchor = currentHeadingViewportAnchor() ?? readingAnchor {
                 restoreModeViewportAnchor(readingAnchor)
             } else if shouldCenterOnOpen {
                 recenterCursorIfNeeded()

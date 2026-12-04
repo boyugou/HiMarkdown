@@ -108,12 +108,14 @@ extension MarkdownTextViewContainer {
         // within the debounce window), proceed so the parse actually runs;
         // otherwise the pending work is silently dropped and the block cache
         // left stale.
+        let headingAnchor = currentHeadingViewportAnchor()
         let hasPendingReparseWork = pendingReparseRange != nil || pendingForceFullReparse
         guard renderSnapshotChanged(snapshot, comparedTo: lastRenderedSnapshot) || hasPendingReparseWork else {
             if textView.selectedRanges != selectedRanges {
                 textView.selectedRanges = selectedRanges
             }
             consumePendingReparseRange()
+            if let headingAnchor { restoreModeViewportAnchor(headingAnchor) }
             return
         }
 
@@ -133,7 +135,7 @@ extension MarkdownTextViewContainer {
         // visible source line across that render just as for a global restyle.
         let keepsReadingAnchor = typewriterMode && !followsTypewriterCaret && !isApplyingExternalUpdate
             && (globalReflow || preservesTypewriterReadingPosition)
-        let readingAnchor = keepsReadingAnchor ? captureModeViewportAnchor(prefersInsertion: false) : nil
+        let readingAnchor = headingAnchor ?? (keepsReadingAnchor ? captureModeViewportAnchor(prefersInsertion: false) : nil)
         let renderOutput = buildRenderedTextStorage(
             snapshot: snapshot,
             activeRanges: activeRanges,
@@ -167,11 +169,11 @@ extension MarkdownTextViewContainer {
         // A reveal can rewrap the caret's line (a long concealed URL tail
         // growing from 0.01 pt to full size), pushing the caret out of the
         // viewport AFTER AppKit's own key-press scroll already ran.
-        if followsTypewriterCaret {
+        if let readingAnchor {
+            restoreModeViewportAnchor(readingAnchor, afterGlobalReflow: globalReflow)
+        } else if followsTypewriterCaret {
             if globalReflow { ensureLayoutThroughSourceLocation(textView.selectedRange().location) }
             recenterCursorIfNeeded()
-        } else if let readingAnchor {
-            restoreModeViewportAnchor(readingAnchor, afterGlobalReflow: globalReflow)
         } else if !typewriterMode, isSelectionDrivenRender, activeRanges.count == 1, activeRanges[0].length == 0,
                   !caretIsVisibleInViewport() {
             textView.scrollRangeToVisible(activeRanges[0])

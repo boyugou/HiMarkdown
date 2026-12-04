@@ -191,6 +191,7 @@ extension MarkdownTextViewContainer {
         let originalLength = sourceTextStorage.length
         guard MarkdownSelectionRangeValidator.isValid(range, sourceLength: originalLength) else { return }
         let session = installedDocumentSessionID
+        headingViewportAnchor = nil
         let preferredX = scrollView.contentView.bounds.minX
         let table = textView.activeTableCellField?.editContext
         let tableBeforeHeading = table.map { $0.carrierLocation < range.location } == true
@@ -228,9 +229,10 @@ extension MarkdownTextViewContainer {
         let x = text.maxX > preferredX && text.minX < preferredX + visible.width ? preferredX : text.minX - 16
         let starts = sourceTextStorage.sourceLineStarts
         let line = MarkdownTextStorage.sourceLineIndex(at: heading.location, in: starts)
-        restoreModeViewportAnchor(ModeViewportAnchor(sourceLine: line, offsetInLine: heading.location - starts[line],
-                                                      affinity: .downstream, yInViewport: Self.headingNavigationTopInset,
-                                                      horizontalOrigin: x))
+        let anchor = ModeViewportAnchor(sourceLine: line, offsetInLine: heading.location - starts[line],
+                                        affinity: .downstream, yInViewport: 4, horizontalOrigin: x)
+        headingViewportAnchor = (textVersion, textView.selectedRange(), anchor)
+        restoreModeViewportAnchor(anchor)
     }
 
     private func endOfHeadingTitle(in range: NSRange) -> Int {

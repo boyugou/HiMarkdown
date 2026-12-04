@@ -38,16 +38,19 @@ final class MarkdownTextViewContainer: NSView {
     var sourceCodeMode: Bool = false {
         didSet {
             guard sourceCodeMode != oldValue else { return }
+            headingViewportAnchor = nil
             applyRenderingPreservingViewportAnchor()
             textView.needsDisplay = true
         }
     }
     var pendingTypewriterRecenter: DispatchWorkItem?
     var preservesTypewriterReadingPosition = false
+    var headingViewportAnchor: (version: Int, selection: NSRange, anchor: ModeViewportAnchor)?
     var typewriterMode: Bool = false {
         didSet {
             guard typewriterMode != oldValue else { return }
             cancelTypewriterRecenter()
+            headingViewportAnchor = nil
             preservesTypewriterReadingPosition = false
             scrollView.setTypewriterMode(typewriterMode)
             recenterCursorIfNeeded()
