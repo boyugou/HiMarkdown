@@ -94,11 +94,11 @@ public extension MarkdownAttributeRenderer {
                 styleFrozenBlockMarkup(in: attributed, block: block, visibilityPolicy: visibilityPolicy)
                 applyBulletAttachment(to: attributed, block: block, source: source, resolvedDepth: depth)
             case .orderedListItem:
+                styleReadableBlockMarkup(in: attributed, block: block, visibilityPolicy: visibilityPolicy)
                 guard listMarkerIsCommitted(block, source: nsSource) else { break }
                 attributed.addAttributes([
                     .paragraphStyle: orderedListParagraphStyle(for: block, source: source, depth: listDepths.depth(of: block.markupRange))
                 ], range: listLineParagraphRange(block))
-                styleReadableBlockMarkup(in: attributed, block: block, visibilityPolicy: visibilityPolicy)
                 if let markup = block.markupRange {
                     applyOrderedListMarkerStyle(in: attributed, range: markup)
                 }
