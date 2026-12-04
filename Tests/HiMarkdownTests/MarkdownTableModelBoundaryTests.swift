@@ -124,5 +124,14 @@ final class MarkdownTableFindMatchPresentationTests: XCTestCase {
         let plan = self.plan(for: source, activeRange: through)
         XCTAssertFalse(plan.attachmentByHeaderLocation.isEmpty, "drag-through keeps the frozen grid")
     }
+
+    func testMatchAtEitherTableBoundaryPresentsSource() {
+        let table = "| A | B |\n|---|---|\n| One | Two |"
+        let source = table + "\n\nAfter"
+        for location in [0, table.utf16.count - 1] {
+            let match = NSRange(location: location, length: 1)
+            XCTAssertTrue(plan(for: source, activeRange: match).renderedRanges.isEmpty)
+        }
+    }
 }
 

@@ -9,9 +9,8 @@ public extension MarkdownAttributeRenderer {
     /// image (built by `MarkdownTableImageRenderer`), regardless of caret
     /// position. Cells are edited in place (click a cell, Tab between cells, Tab
     /// past the last cell appends a row) and structure is changed via the table
-    /// toolbar; raw pipe source is reached through Source Code Mode. The only
-    /// case left as editable pipe source is a table too large to rasterize (see
-    /// `canRenderTableGrid`). A table grid depends only on the table's own rows,
+    /// toolbar. An exact partial selection or a table too large to rasterize
+    /// uses editable pipe source. A table grid depends only on its own rows,
     /// so it never goes stale relative to the rest of the document.
     struct TableGridPlan {
         struct Attachment {
@@ -25,6 +24,7 @@ public extension MarkdownAttributeRenderer {
         var attachmentByHeaderLocation: [Int: Attachment] = [:]
         var coveredRowLocations: Set<Int> = []
         var renderedRanges: [NSRange] = []
+        var literalTableRanges: [NSRange] = []
     }
 
     /// `width` is the text column width the table should fill; pass `0` (the
@@ -94,7 +94,10 @@ public extension MarkdownAttributeRenderer {
         // the grid: NSTextFinder reports "1 of N" for a selection the user
         // cannot see, and typing replaces hidden source. Present the table
         // as styled source while such a selection is inside it.
-        if visibilityPolicy.containsInteriorSelection(in: table.blockRange) { return }
+        if visibilityPolicy.showsLiteralTable(table.blockRange) {
+            plan.literalTableRanges.append(table.blockRange)
+            return
+        }
 
         // Fill the text column the table sits in (with a small margin so it does
         // not touch the edge); a small floor keeps very narrow editors usable.

@@ -164,6 +164,10 @@ In formatted view, Mac keyboard and pointer selections expand to the source
 boundaries of a rendered table, contents list, or horizontal rule that they
 partially cover. Copy, cut, and replacement observe the same native selection.
 Programmatic find ranges and Source Code Mode retain literal source boundaries.
+A partial table match switches only that table to literal source before the
+search UI locates the result. Matches within the same table share the same
+layout. Replacing a match keeps the source visible at the insertion point,
+and leaving the table restores its grid before the next search scroll.
 
 The in-place table cell editor holds coordinates snapshotted at open time
 (carrier location, source row, column), so every document mutation must

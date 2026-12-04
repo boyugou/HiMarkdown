@@ -108,6 +108,9 @@ extension MarkdownTextViewContainer {
         }
         if notification.userInfo?[TableCellSaveOption.continueEditing] as? Bool == true {
             saveCurrentTableCell()
+        } else if let cellEditor = textView.activeTableCellField?.currentEditor(),
+                  textView.window?.firstResponder === cellEditor {
+            textView.finishTableCellKeyboardEditing(commit: true)
         } else {
             textView.dismissTableCellEditor(commit: true)
         }

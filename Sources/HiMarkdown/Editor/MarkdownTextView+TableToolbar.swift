@@ -6,8 +6,17 @@ extension MarkdownTextView {
     /// selection and text changes. The toolbar is a text-view subview, so it
     /// scrolls with the document.
     func updateTableToolbar() {
+        let tableRange = activeTableRange
+        if let tableRange, let storage = textStorage, (0..<storage.length).contains(tableRange.location),
+           storage.attribute(.hiMarkdownLiteralTable, at: tableRange.location, effectiveRange: nil) != nil {
+            // A search result needs all its lines unobstructed. Table menu
+            // commands can still act on the exact source selection.
+            tableToolbar?.isHidden = true
+            markdownContainer?.updateTableContextAvailability(true)
+            return
+        }
         guard let layoutManager, let textContainer,
-              let tableRange = activeTableRange,
+              let tableRange,
               let tableRect = activeTableScreenRect(for: tableRange, layoutManager: layoutManager, textContainer: textContainer) else {
             tableToolbar?.isHidden = true
             markdownContainer?.updateTableContextAvailability(false)

@@ -28,6 +28,9 @@ public extension MarkdownAttributeRenderer {
         for range in tablePlan.renderedRanges {
             attributed.addAttribute(.hiMarkdownRenderedTable, value: true, range: range)
         }
+        for range in tablePlan.literalTableRanges {
+            attributed.addAttribute(.hiMarkdownLiteralTable, value: true, range: range)
+        }
         // Source ranges of math constructs the caret is inside.
         let activeMathRanges = activeMathRanges(in: orderedBlocks, visibilityPolicy: visibilityPolicy)
         var equationNumbers = MarkdownLazyEquationBlockNumbers(blocks: orderedBlocks)

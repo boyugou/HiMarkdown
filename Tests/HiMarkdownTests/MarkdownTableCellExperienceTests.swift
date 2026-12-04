@@ -105,6 +105,22 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         }
     }
 
+    func testFinishingCellForDocumentCommandRestoresItsResponder() throws {
+        let source = "| Name | Value |\n| --- | --- |\n| Alpha | 1 |\n\nAfter."
+        let host = try editor(source: source)
+        let view = host.container.textView
+        let field = try openField(in: host, row: 1)
+        let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        input.insertText("Beta", replacementRange: NSRange(location: 0, length: 5))
+        XCTAssertTrue(host.window.firstResponder === input)
+
+        NotificationCenter.default.post(name: .commitHiMarkdownPendingCellEdits, object: host.window)
+
+        XCTAssertTrue(host.window.firstResponder === view)
+        XCTAssertNil(view.activeTableCellField)
+        XCTAssertEqual(view.string, source.replacingOccurrences(of: "Alpha", with: "Beta"))
+    }
+
     func testImmediateTypingAfterTabReachesTheNextCell() throws {
         let host = try editor(source: "| Name | Value |\n| --- | --- |\n| Alpha | 1 |\n\nAfter.")
         let view = host.container.textView

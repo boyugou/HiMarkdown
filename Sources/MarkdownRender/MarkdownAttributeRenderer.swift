@@ -82,12 +82,15 @@ public struct MarkdownAttributeRenderer {
         sourceOrderedSpans: [MarkdownSpan]? = nil,
         sourceOrderedBlockIndex: MarkdownSourceRangeIndex? = nil,
         sourceOrderedSpanIndex: MarkdownSourceRangeIndex? = nil,
-        mermaidImageProvider: ((String) -> PlatformImage?)? = nil
+        mermaidImageProvider: ((String) -> PlatformImage?)? = nil,
+        literalTableCaret: Int? = nil
     ) -> NSAttributedString {
         let attributed = NSMutableAttributedString(string: document.source)
         let fullRange = NSRange(location: 0, length: attributed.length)
         let activeRanges = sanitizedActiveRanges(activeRanges, sourceLength: fullRange.length)
-        let visibilityPolicy = MarkupVisibilityPolicy(activeRanges: activeRanges, revealsSimpleBlockMarkupOnFocus: settings.revealsSimpleBlockMarkupOnFocus)
+        let visibilityPolicy = MarkupVisibilityPolicy(activeRanges: activeRanges,
+                                                       revealsSimpleBlockMarkupOnFocus: settings.revealsSimpleBlockMarkupOnFocus,
+                                                       literalTableCaret: literalTableCaret)
         let orderedBlocks = sourceOrderedBlocks ?? MarkdownReparseWindowPlanner.sourceOrderedBlocks(document.blocks)
         let orderedSpans = sourceOrderedSpans ?? (restrictedTo == nil
             ? document.spans : MarkdownReparseWindowPlanner.sourceOrderedSpans(document.spans))
@@ -180,6 +183,9 @@ public struct MarkdownAttributeRenderer {
         // and leaks a badge across the code panel (per-line pills -> stripes).
         stripInlineCodeInsideCodePanels(to: attributed, restrictedTo: restrictedTo)
         reapplyQuotedTableConcealment(to: attributed, document: document, width: width, visibilityPolicy: visibilityPolicy, restrictedTo: restrictedTo, sourceOrderedBlocks: sourceOrderedBlocks)
+        if literalTableCaret != nil || activeRanges.contains(where: { $0.length > 0 }) {
+            applyTableSourceSelectionPresentation(to: attributed, source: document.source, restrictedTo: restrictedTo)
+        }
 
         if focusMode, !activeRanges.isEmpty {
             applyFocusModeDimming(

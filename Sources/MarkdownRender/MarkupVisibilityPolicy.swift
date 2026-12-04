@@ -40,10 +40,12 @@ public struct MarkupVisibilityPolicy {
     /// markers) reveals while the caret is on the line, for in-place source
     /// editing. Off by default — the rendered glyph is the identity.
     public var revealsSimpleBlockMarkupOnFocus: Bool = false
+    private let literalTableCaret: Int?
 
-    public init(activeRanges: [NSRange], revealsSimpleBlockMarkupOnFocus: Bool = false) {
+    public init(activeRanges: [NSRange], revealsSimpleBlockMarkupOnFocus: Bool = false, literalTableCaret: Int? = nil) {
         self.activeRanges = activeRanges
         self.revealsSimpleBlockMarkupOnFocus = revealsSimpleBlockMarkupOnFocus
+        self.literalTableCaret = literalTableCaret
     }
 
     /// Concealing the only glyphs on the line also collapses the insertion point.
@@ -226,16 +228,15 @@ private extension NSRange {
 }
 
 public extension MarkupVisibilityPolicy {
-    /// Whether some active range is a NON-ZERO selection lying entirely
-    /// inside `range` — the shape of a find match landed inside a frozen
-    /// construct. A drag-through selection extends beyond the construct and
-    /// deliberately does not count, so ordinary selection keeps the frozen
-    /// presentation (uniform tint over the grid).
-    func containsInteriorSelection(in range: NSRange) -> Bool {
-        activeRanges.contains { active in
-            active.length > 0
-                && active.location > range.location
-                && NSMaxRange(active) < NSMaxRange(range)
-        }
+    /// An exact partial selection needs visible source. Keep that presentation
+    /// while its caret is editing the table, including the end of the last row.
+    func showsLiteralTable(_ range: NSRange) -> Bool {
+        if let literalTableCaret, (range.location...NSMaxRange(range)).contains(literalTableCaret) { return true }
+        return activeRanges.contains { Self.isPartialSelection($0, of: range) }
+    }
+
+    static func isPartialSelection(_ selection: NSRange, of range: NSRange) -> Bool {
+        let overlap = NSIntersectionRange(selection, range).length
+        return overlap > 0 && overlap < range.length
     }
 }

@@ -76,23 +76,18 @@ extension MarkdownTextViewContainer {
             }
         }
 
-        // A rendered table is a run of table-row blocks (not one block); widen to
-        // the whole run so all rows re-conceal together.
-        if let tableRange = renderedTableRange(
-            containing: probeRange,
-            document: document,
-            sourceOrderedBlocks: sourceOrderedBlocks
-        )?.clamped(to: fullRange) {
-            expansion = NSUnionRange(expansion, tableRange)
-        }
-
-        // A quoted table is a run of quote blocks, so the table-row widening above
-        // does not see it; its first row carries the grid image and must re-conceal
-        // with the rest when the caret leaves from any row.
-        if let blocks, let quotedTable = renderer.quotedTableRange(
-            containing: probeRange, orderedBlocks: blocks, source: source
-        ) {
-            expansion = NSUnionRange(expansion, quotedTable.clamped(to: fullRange))
+        // An exact range can partially cover a table at either endpoint. Any
+        // table between those endpoints is already inside the paragraph window.
+        let tableProbes = probeRange.length > 1
+            ? [NSRange(location: probeRange.location, length: 1), NSRange(location: probeRange.upperBound - 1, length: 1)]
+            : [probeRange]
+        for probe in tableProbes {
+            if let tableRange = renderedTableRange(containing: probe, document: document, sourceOrderedBlocks: sourceOrderedBlocks) {
+                expansion = NSUnionRange(expansion, tableRange.clamped(to: fullRange))
+            }
+            if let blocks, let quotedTable = renderer.quotedTableRange(containing: probe, orderedBlocks: blocks, source: source) {
+                expansion = NSUnionRange(expansion, quotedTable.clamped(to: fullRange))
+            }
         }
 
         // An inline span that crosses a soft line break (multi-line emphasis

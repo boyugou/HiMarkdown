@@ -9,7 +9,7 @@ extension MarkdownTextViewContainer {
 
     func renderAfterSelectionChange() {
         guard !isApplyingRendering else { return }
-        if selectionChangeTouchesMathBlock() {
+        if tableSelectionChangesPresentation() || selectionChangeTouchesMathBlock() {
             applyMarkdownRendering(preservingSelection: true)
         } else {
             scheduleMarkdownRendering(preservingSelection: true)
@@ -282,6 +282,7 @@ extension MarkdownTextViewContainer {
         // — it tracks the live text, so it can't live on the long-lived renderer
         // instance. localImageURL reads it to resolve `/`-rooted image paths.
         renderer.imageRootURL = MarkdownImageRootURL.resolved(forSource: textView.string, documentBaseURL: imageBaseURL)
+        let literalTableCaret = self.literalTableCaret(in: activeRanges)
         func render(window: NSRange?) -> NSAttributedString {
             renderer.render(
                 document: resolution.document,
@@ -301,7 +302,8 @@ extension MarkdownTextViewContainer {
                 sourceOrderedSpans: resolution.sourceOrderedSpans,
                 sourceOrderedBlockIndex: resolution.blockIndex,
                 sourceOrderedSpanIndex: resolution.spanIndex,
-                mermaidImageProvider: mermaidImageProvider()
+                mermaidImageProvider: mermaidImageProvider(),
+                literalTableCaret: literalTableCaret
             )
         }
         // One render per window, or one over everything when the windows cover nearly all of it;

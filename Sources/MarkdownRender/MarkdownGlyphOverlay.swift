@@ -197,6 +197,8 @@ public extension NSAttributedString.Key {
     /// Covers the source of a table currently presented as a grid, including
     /// the row separators. The editor uses this range for block navigation.
     static let hiMarkdownRenderedTable = NSAttributedString.Key("HiMarkdownRenderedTable")
+    /// Covers a table temporarily showing literal source for Find and editing.
+    static let hiMarkdownLiteralTable = NSAttributedString.Key("HiMarkdownLiteralTable")
     /// Marks a permanently-concealed leading block-marker run (ATX heading
     /// `# `, bullet/task marker, blockquote `> ` run). These runs never reveal
     /// — the rendered glyph is the construct's visual identity — so a caret

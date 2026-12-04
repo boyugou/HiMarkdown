@@ -122,17 +122,15 @@ public extension MarkdownAttributeRenderer {
               let firstRow = rowStarts.firstIndex(of: table.blockRange.location) else { return }
         let firstBlock = blocks[start + firstRow]
         let tableRange = NSRange(location: firstBlock.sourceRange.location, length: sourceEnd - firstBlock.sourceRange.location)
-        // A caret or partial selection enters the quoted source. A selection
-        // covering the entire table acts on the rendered grid as one block.
-        let editsSource = visibilityPolicy.activeRanges.contains { selection in
-            if selection.length == 0 {
-                return NSLocationInRange(selection.location, tableRange)
-            }
-            let overlap = NSIntersectionRange(selection, tableRange).length
-            return overlap > 0 && overlap < tableRange.length
-        }
-        guard !editsSource else { return }
         if let restrictedTo, !MarkdownRenderRange.intersects(tableRange, restrictedTo) { return }
+        if visibilityPolicy.showsLiteralTable(tableRange) {
+            attributed.addAttribute(.hiMarkdownLiteralTable, value: true, range: tableRange)
+            return
+        }
+        // A caret can also enter a quoted table's pipe source.
+        guard !visibilityPolicy.activeRanges.contains(where: {
+            $0.length == 0 && NSLocationInRange($0.location, tableRange)
+        }) else { return }
         let alignments = parser.parseColumnAlignments(rows[firstRow + (table.isHeaderless ? 0 : 1)])
         let depth = MarkdownBlockquote.markerRun(atLineStart: firstBlock.sourceRange.location, in: ns).depth
         let quoteIndent = MarkdownAttributeRenderer.quoteIndentStep * CGFloat(max(1, depth))

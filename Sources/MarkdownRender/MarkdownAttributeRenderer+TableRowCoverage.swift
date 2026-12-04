@@ -2,6 +2,24 @@ import PlatformKit
 import MarkdownCore
 
 public extension MarkdownAttributeRenderer {
+    /// The source view for an exact table match keeps every character visible.
+    /// In particular, quote prefixes and inline image/formatting syntax must
+    /// have real glyphs for the native Find indicator to measure.
+    func applyTableSourceSelectionPresentation(to attributed: NSMutableAttributedString, source: String, restrictedTo: NSRange?) {
+        let whole = NSRange(location: 0, length: attributed.length)
+        let scan = restrictedTo.map { NSIntersectionRange($0, whole) } ?? whole
+        guard scan.length > 0 else { return }
+        let source = source as NSString
+        attributed.enumerateAttribute(.hiMarkdownLiteralTable, in: scan) { value, range, _ in
+            guard value != nil else { return }
+            let row = source.lineRange(for: NSRange(location: range.location, length: 0))
+            let depth = MarkdownBlockquote.markerRun(atLineStart: row.location, in: source).depth
+            var attributes = sourceTypingAttributes(gutterWidth: CGFloat(depth) * Self.quoteIndentStep)
+            attributes[.hiMarkdownLiteralTable] = true
+            attributed.setAttributes(attributes, range: range)
+        }
+    }
+
     /// Row-only concealment coverage for partial renders. Unlike
     /// `TableGridPlan`, this never builds grid images; it only answers which
     /// already-rendered table rows need to stay collapsed after inline styling.
@@ -37,8 +55,7 @@ public extension MarkdownAttributeRenderer {
             ) else {
                 continue
             }
-            // Every table is frozen-presentation (always concealed to its grid in
-            // WYSIWYG; see `addGrid`), so its coverage never depends on the caret.
+            guard !visibilityPolicy.showsLiteralTable(table.blockRange) else { continue }
             // For a headerless run the parse anchors on the separator carrier; the
             // dedup guard keeps only that anchoring (mirrors `addGrid`), so a
             // standard table parsed from the same spot is not double-covered.
