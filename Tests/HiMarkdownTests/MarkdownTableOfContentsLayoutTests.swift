@@ -51,7 +51,7 @@ final class MarkdownTableOfContentsLayoutTests: XCTestCase {
             let plan = try XCTUnwrap(rows.dropFirst().first)
             let compare = try XCTUnwrap(rows.dropFirst(2).first)
             let selection = view.selectedRange()
-            let captureRect = rows.reduce(NSRect.null) { $0.union($1.rect) }.insetBy(dx: -12, dy: -8)
+            let captureRect = rows.reduce(NSRect.null) { $0.union($1.rect) }.insetBy(dx: -24, dy: -8)
             try captureAffordance(view, rect: captureRect, name: "contents-resting-\(theme.name.lowercased())")
 
             let settledRows = view.tableOfContentsRowDrawItems()
@@ -73,13 +73,37 @@ final class MarkdownTableOfContentsLayoutTests: XCTestCase {
             clip.scroll(to: NSPoint(x: clip.bounds.minX, y: clip.bounds.minY + plan.rect.height))
             view.refreshTableOfContentsHover()
             XCTAssertEqual(view.tableOfContentsHoverRect, compare.rect)
-            view.updateTableOfContentsHover(windowPoint: view.convert(.zero, to: nil))
+            let blankPoint = NSPoint(x: compare.rect.maxX + 20, y: compare.rect.midY)
+            XCTAssertTrue(view.visibleRect.contains(blankPoint))
+            view.updateTableOfContentsHover(windowPoint: view.convert(blankPoint, to: nil))
             XCTAssertNil(view.tableOfContentsHoverRect)
+            XCTAssertNil(view.tableOfContentsHeadingLocation(forClickAt: blankPoint))
+            XCTAssertFalse(view.handleTableOfContentsClick(at: blankPoint))
             view.updateTableOfContentsHover(windowPoint: nil)
             XCTAssertNil(view.tableOfContentsHoverRect)
             XCTAssertEqual(view.selectedRange(), selection)
             XCTAssertEqual(view.string, source)
         }
+    }
+
+    @MainActor
+    func testLongContentsTitleFitsItsLinkBounds() throws {
+        let host = makeMarkdownTextViewFocusedEditor()
+        let view = host.container.textView
+        let title = String(repeating: "海岸调查 — Tide window ", count: 8).trimmingCharacters(in: .whitespaces)
+        host.container.updateText("[toc]\n\n## \(title)")
+        host.container.layoutSubtreeIfNeeded()
+        host.container.finalizeDeferredWidthTracking()
+        view.layoutManager?.ensureLayout(for: try XCTUnwrap(view.textContainer))
+        let row = try XCTUnwrap(view.tableOfContentsRowDrawItems().first)
+        let fullWidth = (title as NSString).size(withAttributes: [.font: row.font]).width
+        XCTAssertEqual(row.entry.title, title)
+        XCTAssertLessThan(row.rect.width, fullWidth)
+        XCTAssertLessThanOrEqual(row.rect.maxX, view.bounds.maxX)
+        let point = NSPoint(x: row.rect.maxX - 4, y: row.rect.midY)
+        XCTAssertEqual(view.tableOfContentsHeadingLocation(forClickAt: point), row.entry.sourceLocation)
+        view.updateTableOfContentsHover(windowPoint: view.convert(point, to: nil))
+        try captureAffordance(view, rect: row.rect.insetBy(dx: -16, dy: -8), name: "contents-long-title")
     }
 
     @MainActor

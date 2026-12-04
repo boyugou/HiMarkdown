@@ -1,5 +1,6 @@
 import Foundation
 import MarkdownCore
+import MarkdownRender
 
 public extension MarkdownBlockEditor {
     static func taskListCompletionEdit(text: String, characterLocation: Int) -> MarkdownBlockEdit? {
@@ -25,13 +26,15 @@ public extension MarkdownBlockEditor {
             for: NSRange(location: min(characterLocation, max(0, source.length - 1)), length: 0)
         )
         let contentRange = lineContentRange(in: source, lineRange: lineRange)
-        let line = source.substring(with: contentRange)
+        let quote = MarkdownBlockquote.markerRun(atLineStart: contentRange.location, in: source)
+        let taskStart = min(NSMaxRange(quote.range), NSMaxRange(contentRange))
+        let line = source.substring(with: NSRange(location: taskStart, length: NSMaxRange(contentRange) - taskStart))
         guard let marker = MarkdownBlockMarkerParser.taskListCheckbox(in: line) else {
             return nil
         }
 
         let checkboxRange = NSRange(
-            location: contentRange.location + marker.checkboxRange.location,
+            location: taskStart + marker.checkboxRange.location,
             length: marker.checkboxRange.length
         )
         guard !requiresCheckboxHit || NSLocationInRange(characterLocation, checkboxRange) else {
@@ -39,7 +42,7 @@ public extension MarkdownBlockEditor {
         }
 
         let stateRange = NSRange(
-            location: contentRange.location + marker.stateRange.location,
+            location: taskStart + marker.stateRange.location,
             length: marker.stateRange.length
         )
         let nextState = marker.isCompleted ? " " : "x"

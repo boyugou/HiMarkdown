@@ -1,4 +1,5 @@
 import AppKit
+import MarkdownRender
 
 extension MarkdownTextView {
     func drawCheckboxGlyphs(in dirtyRect: NSRect) {
@@ -15,6 +16,30 @@ extension MarkdownTextView {
                 hints: nil
             )
         }
+    }
+
+    func checkboxLocation(at point: NSPoint) -> Int? {
+        let viewport = visibleRect
+        let band = NSRect(x: viewport.minX, y: point.y, width: viewport.width, height: 1)
+        guard viewport.contains(point), let textStorage,
+              let range = visibleCharacterRange(for: band) else { return nil }
+        var location: Int?
+        textStorage.enumerateAttribute(.hiMarkdownCheckboxGlyph, in: range) { value, markerRange, stop in
+            guard let glyph = value as? MarkdownCheckboxGlyph,
+                  let rect = checkboxTarget(glyph, markerRange: markerRange), rect.contains(point) else { return }
+            location = markerRange.location
+            stop.pointee = true
+        }
+        return location
+    }
+
+    func handleTaskCheckboxClick(at point: NSPoint) -> Bool {
+        guard let location = checkboxLocation(at: point) else { return false }
+        return markdownContainer?.toggleTaskListCompletion(at: location) == true
+    }
+
+    func checkboxTarget(_ glyph: MarkdownCheckboxGlyph, markerRange: NSRange) -> NSRect? {
+        checkboxPlacement(glyph, markerRange: markerRange)?.rect.insetBy(dx: -2, dy: -2)
     }
 
     /// Use the text baseline and x-height so extra line leading or a different

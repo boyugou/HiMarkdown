@@ -2,26 +2,26 @@ import AppKit
 import MarkdownRender
 
 extension MarkdownTextView {
+    typealias ContentsRow = (rect: NSRect, entry: MarkdownTOCEntry, carrierRange: NSRange, font: NSFont)
+
     /// Paints a rendered `[toc]` table of contents — a nested heading list — in the
     /// height reserved on its carrier line by `applyTableOfContents`. Each row is
-    /// indented by heading level and drawn in the accent color; a click on a row
-    /// scrolls to that heading (see `tableOfContentsHeadingLocation`).
+    /// indented by heading level and drawn in the accent color; clicking the
+    /// title scrolls to that heading (see `tableOfContentsHeadingLocation`).
     func drawTableOfContents(in dirtyRect: NSRect) {
         let titleColor = tableOfContentsPalette()?.color(.accent) ?? NSColor.linkColor
-        let bodySize = CGFloat(markdownContainer?.renderSettings.bodyFontSize ?? 16)
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineBreakMode = .byTruncatingTail
         for item in tableOfContentsRowDrawItems(in: dirtyRect) {
-            // Slightly smaller, lighter for deeper levels so the hierarchy reads.
-            // The floor scales with the body size so deep rows shrink with zoom.
-            let levelDepth = CGFloat(min(3, max(0, item.entry.level - 1)))
-            let size = max(bodySize - 1 - levelDepth, bodySize * 0.65)
             var attributes: [NSAttributedString.Key: Any] = [
-                .font: NSFont.systemFont(ofSize: size, weight: item.entry.level <= 1 ? .semibold : .regular),
-                .foregroundColor: titleColor
+                .font: item.font,
+                .foregroundColor: titleColor,
+                .paragraphStyle: paragraph
             ]
             if item.rect == tableOfContentsHoverRect {
                 attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue
             }
-            (item.entry.title as NSString).draw(at: item.rect.origin, withAttributes: attributes)
+            (item.entry.title as NSString).draw(in: item.rect, withAttributes: attributes)
         }
     }
 
@@ -46,13 +46,12 @@ extension MarkdownTextView {
     }
 
     /// Row rects (view coordinates) for every rendered `[toc]` row whose carrier is
-    /// within `dirtyRect` (`.infinite` scans the whole document). Each row's height
-    /// is `glyph.rowHeight`; the title draws at the rect's origin and a click
-    /// anywhere in the rect resolves to that heading.
+    /// within `dirtyRect` (`.infinite` scans the whole document). The title's
+    /// width bounds both the drawing and the link target in each row.
     ///
     /// The carrier line fragment reserves the full list independently of the
     /// text-sized insertion point. Use it for both painting and hit testing.
-    func tableOfContentsRowDrawItems(in dirtyRect: NSRect = .infinite) -> [(rect: NSRect, entry: MarkdownTOCEntry, carrierRange: NSRange)] {
+    func tableOfContentsRowDrawItems(in dirtyRect: NSRect = .infinite) -> [ContentsRow] {
         guard let textStorage, textStorage.length > 0 else { return [] }
         let fullRange = NSRange(location: 0, length: textStorage.length)
         let scanRange = dirtyRect.isInfinite ? fullRange : visibleCharacterRange(for: dirtyRect).map {
@@ -60,7 +59,8 @@ extension MarkdownTextView {
         }
         guard let scanRange, scanRange.length > 0 else { return [] }
 
-        var items: [(rect: NSRect, entry: MarkdownTOCEntry, carrierRange: NSRange)] = []
+        let bodySize = CGFloat(markdownContainer?.renderSettings.bodyFontSize ?? 16)
+        var items: [ContentsRow] = []
         textStorage.enumerateAttribute(.hiMarkdownTableOfContents, in: scanRange) { value, charRange, _ in
             guard let glyph = value as? MarkdownTableOfContentsGlyph,
                   let carrierRect = tableOfContentsCarrierRect(carrierRange: charRange) else { return }
@@ -80,7 +80,12 @@ extension MarkdownTextView {
                 let entry = glyph.entries[index]
                 let x = baseX + CGFloat(max(0, entry.level - 1)) * glyph.indentPerLevel
                 let y = top + CGFloat(index) * glyph.rowHeight
-                items.append((NSRect(x: x, y: y, width: max(0, carrierRect.maxX - x), height: glyph.rowHeight), entry, charRange))
+                let depth = CGFloat(min(3, max(0, entry.level - 1)))
+                let size = max(bodySize - 1 - depth, bodySize * 0.65)
+                let font = NSFont.systemFont(ofSize: size, weight: entry.level <= 1 ? .semibold : .regular)
+                let titleWidth = ceil((entry.title as NSString).size(withAttributes: [.font: font]).width)
+                let width = min(titleWidth, max(0, carrierRect.maxX - x))
+                items.append((NSRect(x: x, y: y, width: width, height: glyph.rowHeight), entry, charRange, font))
             }
         }
         return items
@@ -108,7 +113,7 @@ extension MarkdownTextView {
         return true
     }
 
-    private func tableOfContentsRow(at point: NSPoint) -> (rect: NSRect, entry: MarkdownTOCEntry, carrierRange: NSRange)? {
+    private func tableOfContentsRow(at point: NSPoint) -> ContentsRow? {
         let band = NSRect(x: textContainerOrigin.x, y: point.y, width: max(1, textContainer?.size.width ?? bounds.width), height: 1)
         return tableOfContentsRowDrawItems(in: band).first { $0.rect.contains(point) }
     }

@@ -35,7 +35,7 @@ extension MarkdownTextView {
         let fullRange = NSRange(location: 0, length: textStorage.length)
         textStorage.enumerateAttribute(.hiMarkdownCheckboxGlyph, in: fullRange) { value, markerRange, _ in
             guard let glyph = value as? MarkdownCheckboxGlyph,
-                  let rect = glyphRect(forCharacterRange: markerRange) else { return }
+                  let rect = checkboxTarget(glyph, markerRange: markerRange) else { return }
             let element = MarkdownPressableAccessibilityElement()
             element.setAccessibilityParent(self)
             element.setAccessibilityRole(.checkBox)

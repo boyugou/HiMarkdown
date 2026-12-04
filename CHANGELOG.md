@@ -6,6 +6,11 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.36] - 2026-12-04
+
+- On Mac, a contents title underlines on hover and responds to clicks over the title. Long titles fit the editor width.
+- On Mac, task checkboxes share one target for the pointer, click, and VoiceOver. Task checkboxes inside block quotes can be toggled.
+
 ## [0.1.35] - 2026-12-04
 
 - Clicking or tapping formatted table text puts the caret at that text in the Markdown draft. This works across links, code, formulas, and line breaks, even when the draft wraps differently.

@@ -26,10 +26,7 @@ extension MarkdownTextView {
         // the second mouse-down of a double-click would flip the checkbox and
         // swallow the event instead of doing the modifier's normal job.
         let isPlainPrimaryClick = event.clickCount == 1 && unmodified
-        if isPlainPrimaryClick,
-           markdownContainer?.toggleTaskListCompletion(at: characterLocation) == true {
-            return
-        }
+        if isPlainPrimaryClick, handleTaskCheckboxClick(at: point) { return }
 
         if isPlainPrimaryClick, handleTableOfContentsClick(at: point) { return }
 

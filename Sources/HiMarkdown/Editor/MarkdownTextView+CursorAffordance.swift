@@ -124,17 +124,7 @@ extension MarkdownTextView {
     }
 
     private func pointIsOverClickableGlyph(_ point: NSPoint, includeCodeLanguageLabels: Bool) -> Bool {
-        if let textStorage, textStorage.length > 0, let range = visibleCharacterRange(for: visibleRect) {
-            var hit = false
-            textStorage.enumerateAttribute(.hiMarkdownCheckboxGlyph, in: range) { value, markerRange, stop in
-                guard value != nil, let rect = self.glyphRect(forCharacterRange: markerRange) else { return }
-                if rect.contains(point) {
-                    hit = true
-                    stop.pointee = true
-                }
-            }
-            if hit { return true }
-        }
+        if checkboxLocation(at: point) != nil { return true }
         // A rendered inline image is double-click-to-zoom and a rendered table
         // cell is click-to-edit; without a cursor change the I-beam gives no hint
         // either is interactive. `tableCellEditContext` is non-nil only over a

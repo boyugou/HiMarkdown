@@ -39,6 +39,27 @@ final class MarkdownTaskListGeometryTests: XCTestCase {
             try captureAffordance(view, rect: capture, name: "task-list-\(theme.name.lowercased())")
         }
     }
+
+    func testCheckboxMouseClickUsesPaintedPositionInsideAQuote() throws {
+        let host = makeMarkdownTextViewFocusedEditor()
+        let view = host.container.textView
+        let source = "> - [ ] Pack the hand lens"
+        host.container.updateText(source)
+        host.container.layoutSubtreeIfNeeded()
+        view.layoutManager?.ensureLayout(for: try XCTUnwrap(view.textContainer))
+
+        let index = (source as NSString).range(of: "[ ]").location
+        let range = NSRange(location: index, length: 1)
+        let glyph = try XCTUnwrap(view.textStorage?.attribute(.hiMarkdownCheckboxGlyph, at: index, effectiveRange: nil) as? MarkdownCheckboxGlyph)
+        let target = try XCTUnwrap(view.checkboxTarget(glyph, markerRange: range))
+        let point = NSPoint(x: target.maxX - 0.5, y: target.midY)
+        XCTAssertEqual(view.checkboxLocation(at: point), index)
+        XCTAssertNil(view.checkboxLocation(at: NSPoint(x: target.maxX + 1, y: target.midY)))
+        let selection = view.selectedRange()
+        XCTAssertTrue(view.handleTaskCheckboxClick(at: point))
+        XCTAssertEqual(view.string, "> - [x] Pack the hand lens")
+        XCTAssertEqual(view.selectedRange(), selection)
+    }
 }
 
 @MainActor
