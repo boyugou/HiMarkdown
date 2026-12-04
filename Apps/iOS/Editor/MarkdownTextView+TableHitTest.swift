@@ -1,7 +1,20 @@
 import UIKit
+import MarkdownCore
 import MarkdownRender
 
 extension MarkdownTextView {
+    /// The source interval that produced this grid, including the quote markers.
+    func quotedTableRange(forCarrierAt carrier: Int) -> NSRange? {
+        let full = NSRange(location: 0, length: textStorage.length)
+        guard NSLocationInRange(carrier, full) else { return nil }
+        var table = NSRange()
+        guard textStorage.attribute(.hiMarkdownRenderedTable, at: carrier, longestEffectiveRange: &table, in: full) != nil,
+              MarkdownBlockquote.markerRun(atLineStart: table.location, in: textStorage.string as NSString).depth > 0 else {
+            return nil
+        }
+        return table
+    }
+
     /// The frozen table grid glyph whose drawn rect contains `point`, with
     /// that rect in view coordinates — the same math the draw pass uses.
     /// Math/mermaid glyphs (caret-enterable) are excluded; only
@@ -15,7 +28,6 @@ extension MarkdownTextView {
         let band = CGRect(origin: point, size: CGSize(width: 1, height: 1))
         var hit: (Int, CGRect, MarkdownTableGridLayout)?
         enumerateOverlay(.hiMarkdownBlockImageGlyph, in: band) { value, carrier in
-            // Quoted tables offer source editing without a cell field.
             guard hit == nil, let glyph = value as? MarkdownBlockImageGlyph, glyph.tableCells != nil,
                   let layout = glyph.tableLayout,
                   let rect = blockImageGlyphDrawRect(glyph: glyph, carrierRange: carrier), rect.contains(point) else { return }

@@ -135,7 +135,8 @@ extension EditorViewController: UIDropInteractionDelegate {
             let ext = url.pathExtension.isEmpty ? "png" : url.pathExtension.lowercased()
             DispatchQueue.main.async {
                 guard let self, self.canKeepOpen else { return }
-                self.controller.textView.selectedRange = self.clampedCaret(location)
+                let target = self.controller.commitActiveCellEditor(preservingLocation: location)
+                self.controller.textView.selectedRange = self.clampedCaret(target)
                 self.writeAndInsertImage(data: data, fileExtension: ext)
             }
         }
@@ -178,7 +179,8 @@ extension EditorViewController: UIDropInteractionDelegate {
     /// loader so the routing is unit-testable with a known location.
     @discardableResult
     func insertDroppedLink(title: String, destination: String, at location: Int) -> Bool {
-        controller.insertLink(title: title, destination: destination, at: clampedCaret(location).location)
+        let target = controller.commitActiveCellEditor(preservingLocation: location)
+        return controller.insertLink(title: title, destination: destination, at: clampedCaret(target).location)
     }
 
     private func clampedCaret(_ location: Int) -> NSRange {

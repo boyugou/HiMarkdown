@@ -10,6 +10,8 @@ import EditorKit
 extension MarkdownEditorController {
     struct TableCellContext {
         let carrierLocation: Int
+        let sourceRevision: UInt64
+        let quotedTableRange: NSRange?
         let displayRow: Int
         let displayColumn: Int
         let cellRect: CGRect
@@ -43,6 +45,8 @@ extension MarkdownEditorController {
         )
         return TableCellContext(
             carrierLocation: carrierLocation,
+            sourceRevision: parseCache.characterRevision,
+            quotedTableRange: textView.quotedTableRange(forCarrierAt: carrierLocation),
             displayRow: displayRow,
             displayColumn: displayColumn,
             cellRect: viewRect,
@@ -77,15 +81,12 @@ extension MarkdownEditorController {
             guard hasCurrentRenderedSource, let refreshed = textView.tableCellHit(at: point) else { return false }
             hit = refreshed
         }
-        let oldLength = textView.textStorage.length
-        let oldCarrier = activeCellField?.context?.carrierLocation
-        func openTarget() {
-            var carrier = hit.carrierLocation
-            if let oldCarrier, carrier > oldCarrier { carrier += textView.textStorage.length - oldLength }
+        func openTarget(after edit: MarkdownBlockEdit?) {
+            let carrier = edit.map { offsetAfterTableEdit(hit.carrierLocation, edit: $0) } ?? hit.carrierLocation
             reopenCellEditor(carrierLocation: carrier, displayRow: hit.row, displayColumn: hit.column)
         }
         if let field = activeCellField { commitCellEditor(field, then: openTarget) }
-        else { openTarget() }
+        else { openTarget(after: nil) }
         return true
     }
 
@@ -93,7 +94,7 @@ extension MarkdownEditorController {
     /// Shift-Tab before the first cell commits and closes the editor.
     func navigateActiveCellEditor(forward: Bool) {
         guard let field = activeCellField, field.markedTextRange == nil, let context = field.context else { return }
-        commitCellEditor(field) { openAdjacentCell(to: context, forward: forward) }
+        commitCellEditor(field) { _ in openAdjacentCell(to: context, forward: forward) }
     }
 
     private func openAdjacentCell(to context: TableCellContext, forward: Bool) {
@@ -111,21 +112,50 @@ extension MarkdownEditorController {
     }
 
     private func appendRowAndEditFirstCell(after context: TableCellContext) {
-        let source = textView.textStorage.string as NSString
-        // Anchor inside the table's LAST line: the carrier starts the block;
-        // walk display rows to the final data row's line.
-        guard let table = MarkdownTableEditor.parseTableBlock(text: source as String, cursorLocation: context.carrierLocation, allowHeaderless: true) else { return }
-        let lastLineProbe = max(table.blockRange.location, NSMaxRange(table.blockRange) - 1)
-        let lastLineRange = source.lineRange(for: NSRange(location: lastLineProbe, length: 0))
-        guard let edit = MarkdownTableEditor.insertRowEdit(
-            text: source as String,
-            selectedRange: NSRange(location: lastLineRange.location, length: 0),
-            below: true
-        ) else { return }
+        guard let grid = tableCellContext(carrierLocation: context.carrierLocation,
+                                          displayRow: context.displayRow, displayColumn: context.displayColumn),
+              let edit = editRenderedTable(grid, using: { source, carrier in
+            MarkdownTableEditor.appendRowEdit(text: source, containing: carrier.location)
+        }) else { return }
+        applyTableFieldEdit(edit)
+        reopenCellEditor(carrierLocation: context.carrierLocation, displayRow: context.displayRowCount, displayColumn: 0)
+    }
+
+    private func editRenderedTable(
+        _ context: TableCellContext, using makeEdit: (String, NSRange) -> MarkdownBlockEdit?
+    ) -> MarkdownBlockEdit? {
+        let source = textView.textStorage.string
+        let carrier = context.carrierLocation
+        if let quotedTable = context.quotedTableRange {
+            return MarkdownTableEditor.editQuotedTable(text: source, tableRange: quotedTable, caret: carrier, using: makeEdit)
+        }
+        return makeEdit(source, NSRange(location: carrier, length: 0))
+    }
+
+    /// The cell field owns its caret. Keep the document selection anchored to
+    /// the same text even when the edit changes the number of UTF-16 units.
+    private func applyTableFieldEdit(_ edit: MarkdownBlockEdit) {
+        let selection = textView.selectedRange
+        let range = edit.replacementRange
+        let selectedAfter: NSRange
+        if MarkdownSelectionRangeValidator.isValid(selection, sourceLength: textView.textStorage.length) {
+            let start = offsetAfterTableEdit(selection.location, edit: edit, movesAtInsertion: selection.length == 0)
+            let end = offsetAfterTableEdit(NSMaxRange(selection), edit: edit, movesAtInsertion: selection.length == 0)
+            selectedAfter = NSRange(location: start, length: end - start)
+        } else {
+            selectedAfter = NSRange(location: range.location, length: 0)
+        }
         apply(replacementRange: edit.replacementRange,
               replacementString: edit.replacementString,
-              selectedAfter: edit.selectedRangeAfterEdit)
-        reopenCellEditor(carrierLocation: context.carrierLocation, displayRow: context.displayRowCount, displayColumn: 0)
+              selectedAfter: selectedAfter)
+    }
+
+    private func offsetAfterTableEdit(_ offset: Int, edit: MarkdownBlockEdit, movesAtInsertion: Bool = false) -> Int {
+        let range = edit.replacementRange
+        if offset < range.location || (offset == range.location && (range.length > 0 || !movesAtInsertion)) {
+            return offset
+        }
+        return range.location + edit.replacementString.utf16.count + max(0, offset - NSMaxRange(range))
     }
 
     /// Commit and row insertion render synchronously. Resolve the updated grid
@@ -173,14 +203,9 @@ extension MarkdownEditorController {
 
     /// Keep a tall cell editable inside the keyboard's visible viewport. The
     /// reading content stays frozen until commit; overflow scrolls inside the cell
-    /// of placing its caret below the keyboard or covering another table row.
-    func updateActiveCellEditorViewport(rebuildGeometry: Bool = false) {
-        guard let field = activeCellField, var context = field.context else { return }
-        if rebuildGeometry {
-            guard let resized = tableCellContext(carrierLocation: context.carrierLocation, displayRow: context.displayRow, displayColumn: context.displayColumn) else { return }
-            context = resized
-        }
-        field.context = context
+    /// instead of placing its caret below the keyboard or covering another table row.
+    func updateActiveCellEditorViewport() {
+        guard let field = activeCellField, let context = field.context else { return }
         let style = tableCellEditorStyle(for: context)
         let font = style.font.withSize(style.font.pointSize * context.scale)
         if field.font != font { field.font = font }
@@ -197,7 +222,12 @@ extension MarkdownEditorController {
     }
 
     func reflowActiveCellEditorAfterResize(contentWidthChanged: Bool) {
-        guard let field = activeCellField else { return }
+        guard let field = activeCellField, let context = field.context else { return }
+        guard isCurrentCellSource(context) else {
+            cancelActiveCellEditor()
+            applyRendering(preservingSelection: true)
+            return
+        }
         // Width changes need a new grid raster. Only attributes are rebuilt;
         // the field keeps its draft, native selection, and marked text while
         // the unchanged source supplies the new cell geometry.
@@ -206,7 +236,14 @@ extension MarkdownEditorController {
             applyRendering(preservingSelection: true)
             activeCellField = field
         }
-        updateActiveCellEditorViewport(rebuildGeometry: true)
+        if let resized = tableCellContext(carrierLocation: context.carrierLocation, displayRow: context.displayRow, displayColumn: context.displayColumn) {
+            field.context = resized
+            updateActiveCellEditorViewport()
+        } else if contentWidthChanged {
+            // A narrower column can leave a table in source form. Write the
+            // draft into its captured source interval before closing the field.
+            commitCellEditor(field)
+        }
     }
 
     /// Commits and dismisses the active cell editor (no-op when none).
@@ -216,13 +253,14 @@ extension MarkdownEditorController {
     }
 
     /// Keep an already hit-tested document target across the source replacement.
-    /// A table carrier stays anchored. Targets after the edited table move by
-    /// the replacement's UTF-16 length difference.
+    /// A table carrier stays anchored. Other targets follow the actual edit.
     func commitActiveCellEditor(preservingLocation location: Int) -> Int {
-        guard let field = activeCellField, let editing = field.context else { return location }
-        let oldLength = textView.textStorage.length
-        commitCellEditor(field)
-        return location > editing.carrierLocation ? location + (textView.textStorage.length - oldLength) : location
+        guard let field = activeCellField else { return location }
+        var adjusted = location
+        commitCellEditor(field) { edit in
+            if let edit { adjusted = offsetAfterTableEdit(location, edit: edit) }
+        }
+        return adjusted
     }
 
     /// Dismisses the active cell editor WITHOUT writing its text back — for when the
@@ -236,32 +274,35 @@ extension MarkdownEditorController {
         if activeCellField === field { activeCellField = nil }
     }
 
-    private func commitCellEditor(_ field: TableCellField, then openNext: () -> Void = {}) {
+    private func isCurrentCellSource(_ context: TableCellContext) -> Bool {
+        parseCache.characterRevision == context.sourceRevision && !textView.textStorage.editedMask.contains(.editedCharacters)
+    }
+
+    private func commitCellEditor(_ field: TableCellField, then openNext: (MarkdownBlockEdit?) -> Void = { _ in }) {
         guard field === activeCellField else { return }
         field.unmarkText()
         activeCellField = nil
+        let context = field.context
+        let sourceIsCurrent = context.map(isCurrentCellSource) == true
+        var appliedEdit: MarkdownBlockEdit?
         defer {
             // Rebuild the table before resolving the destination. Hand off first
             // responder directly before detaching the old input, so UIKit can
             // keep the keyboard and accessory at their current height.
             applyRendering(preservingSelection: true)
-            openNext()
+            if sourceIsCurrent { openNext(appliedEdit) }
             field.removeFromSuperview()
         }
-        guard let context = field.context else { return }
+        guard let context, sourceIsCurrent else { return }
         let newText = field.text ?? ""
         guard !newText.isLiterallyEqual(to: context.displayText) else { return }
-        let source = textView.textStorage.string
-        guard let edit = MarkdownTableEditor.setCellTextEdit(
-            text: source,
-            selectedRange: NSRange(location: context.carrierLocation, length: 0),
-            row: MarkdownTableEditor.sourceRowIndex(forDisplayRow: context.displayRow, isHeaderless: context.isHeaderless),
-            column: context.displayColumn,
-            newText: newText, syntaxOptions: syntaxOptions
-        ) else { return }
-        apply(replacementRange: edit.replacementRange,
-              replacementString: edit.replacementString,
-              selectedAfter: edit.selectedRangeAfterEdit)
+        let row = MarkdownTableEditor.sourceRowIndex(forDisplayRow: context.displayRow, isHeaderless: context.isHeaderless)
+        guard let edit = editRenderedTable(context, using: { source, carrier in
+            MarkdownTableEditor.setCellTextEdit(text: source, selectedRange: carrier, row: row,
+                                              column: context.displayColumn, newText: newText, syntaxOptions: syntaxOptions)
+        }) else { return }
+        applyTableFieldEdit(edit)
+        appliedEdit = edit
         Haptics.created()
     }
 }

@@ -168,7 +168,7 @@ extension MarkdownEditorController {
             guard let current = textView.tableOfContentsRow(at: point) else { return true }
             location = current.entry.sourceLocation
         }
-        scrollToSourceLocation(location)
+        scrollToSourceLocation(commitActiveCellEditor(preservingLocation: location))
         return true
     }
 }

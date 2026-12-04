@@ -109,6 +109,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     /// caret left in the alt-text brackets. The image file is written by the host
     /// beside the document, so the relative path resolves against it.
     func insertImageReference(named fileName: String) {
+        commitActiveCellEditor()
         let range = textView.selectedRange
         let markdown = "![](\(fileName))"
         apply(
@@ -938,6 +939,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     /// pasted "*" or "- " stays literal instead of auto-pairing or continuing a
     /// list. Tab/LF/CR are preserved.
     func pasteSanitized(_ raw: String) {
+        commitActiveCellEditor()
         let sanitized = MarkdownPasteSanitizer.stripInvisibleControlCharacters(raw)
         let range = textView.selectedRange
         apply(
@@ -952,8 +954,9 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     /// where it was released. Clamps the location into range, then runs the same
     /// invisible-control-byte sanitizer `pasteSanitized(_:)` applies.
     func pasteSanitizedAtDropLocation(_ raw: String, at location: NSRange) {
+        let offset = commitActiveCellEditor(preservingLocation: location.location)
         let length = (textView.textStorage.string as NSString).length
-        let clamped = NSRange(location: min(max(0, location.location), length), length: 0)
+        let clamped = NSRange(location: min(max(0, offset), length), length: 0)
         textView.selectedRange = clamped
         pasteSanitized(raw)
     }

@@ -159,9 +159,10 @@ Inactive markup is made effectively invisible while the source text is fully pre
 The shared cell commit planner targets the cell content range when the row
 structure permits it. Inserting missing pipes or columns uses a wider edit.
 Native edit ranges and the restored caret respect composed character boundaries.
-On Mac, quoted grids use the same cell editor. Table commands operate on the
-row bodies and translate their edits back to original UTF-16 ranges. Structural
-commands carry row origins so moved rows keep their quote markers and endings.
+On Mac, iPhone, and iPad, quoted grids use the same cell editor as top-level
+grids. Table commands operate on the row bodies and translate their edits back
+to original UTF-16 ranges. Structural commands carry row origins so moved rows
+keep their quote markers and endings.
 Editing a lower row invalidates the grid carrier on the first row.
 
 In formatted view, Mac keyboard and pointer selections expand to the source
@@ -198,11 +199,14 @@ fall into one of three classes — enforced by the invalidation seam in
 The iOS app reaches the same invariants differently: renders are
 suppressed while its overlay field is open, and every tap/command path
 commits the editor before acting (see `MarkdownEditorController+TableCells`).
-The wrapping cell uses its own TextKit 1 view and input accessory. Viewport
-resize is the rendering exception: it rebuilds attributes over the unchanged
-source, then relocates the existing field without replacing its draft or marked
-text. A cell-sized opaque mask conceals the frozen reading text when the editor
-is shortened to fit above the keyboard. The field and mask are removed together.
+The wrapping cell uses its own TextKit 1 view and input accessory. A cell
+commit uses the source revision and quoted block range captured when the field
+opened, then rebases the document selection through that edit. Resizing rebuilds
+attributes over unchanged source and relocates the field with its draft and
+marked text. If the grid can no longer fit, the draft is committed before the
+field closes. A cell-sized opaque mask conceals the frozen reading text when
+the editor is shortened to fit above the keyboard. The field and mask are removed
+together.
 
 ## Math Rendering
 

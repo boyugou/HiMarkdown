@@ -128,7 +128,8 @@ public extension MarkdownAttributeRenderer {
             return
         }
         #if !os(macOS)
-        // Platforms without an in-place cell field for quoted tables enter source.
+        // A caret in the document text view still reveals the quoted source.
+        // The in-place cell editor manages its own selection.
         guard !visibilityPolicy.activeRanges.contains(where: {
             $0.length == 0 && NSLocationInRange($0.location, tableRange)
         }) else { return }
@@ -136,8 +137,9 @@ public extension MarkdownAttributeRenderer {
         let alignments = parser.parseColumnAlignments(rows[firstRow + (table.isHeaderless ? 0 : 1)])
         let depth = MarkdownBlockquote.markerRun(atLineStart: firstBlock.sourceRange.location, in: ns).depth
         let quoteIndent = MarkdownAttributeRenderer.quoteIndentStep * CGFloat(max(1, depth))
-        let target = max(200, width - quoteIndent - 16)
-        guard let raster = tableGridRaster(cells: table.cells, alignments: alignments, contentWidth: target,
+        let target = width - quoteIndent - 16
+        guard target > 0,
+              let raster = tableGridRaster(cells: table.cells, alignments: alignments, contentWidth: target,
                                            isHeaderless: table.isHeaderless) else { return }
         guard let carrier = quotedTableRow(firstBlock, ns)?.body, carrier.length > 0 else { return }
         let full = attributed.length
@@ -152,11 +154,7 @@ public extension MarkdownAttributeRenderer {
         anchor.headIndent = quoteIndent
         anchor.firstLineHeadIndent = quoteIndent
         anchor.paragraphSpacingBefore = CGFloat(settings.bodyFontSize) * 0.5
-        #if os(macOS)
         let editableCells = MarkdownBlockImageGlyph.TableCells(rows: table.cells, alignments: alignments, isHeaderless: table.isHeaderless)
-        #else
-        let editableCells: MarkdownBlockImageGlyph.TableCells? = nil
-        #endif
         attributed.addAttribute(.hiMarkdownRenderedTable, value: true, range: tableRange)
         attributed.addAttributes([
             // Frozen like a top-level table grid: the caret steps over the whole
