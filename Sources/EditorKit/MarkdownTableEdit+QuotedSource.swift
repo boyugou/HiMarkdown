@@ -17,6 +17,15 @@ public extension MarkdownTableEditor {
               let edit = makeEdit(projection.markdown, NSRange(location: plainCaret, length: 0)) else { return nil }
         return projection.translate(edit)
     }
+
+    static func quotedTableDisplayCell(text: String, tableRange: NSRange, caret: Int) -> (row: Int, column: Int)? {
+        guard let projection = QuotedTableSource(text: text, range: tableRange),
+              let offset = projection.projectedOffset(at: caret),
+              let table = parseTableBlock(text: projection.markdown, cursorLocation: offset, allowHeaderless: true),
+              table.rowIndex != 1 else { return nil }
+        let row = table.rowIndex == 0 ? 0 : table.rowIndex - (table.isHeaderless ? 2 : 1)
+        return (row, table.columnIndex)
+    }
 }
 
 private struct QuotedTableSource {

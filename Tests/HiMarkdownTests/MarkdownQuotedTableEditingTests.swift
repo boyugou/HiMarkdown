@@ -98,6 +98,11 @@ final class MarkdownQuotedTableEditingTests: XCTestCase {
         let view = host.container.textView
         let carrier = (source as NSString).range(of: "| Key").location
         _ = try await field(in: view, carrier: carrier, row: 2, column: 0)
+        try moveActiveRowUp(in: view)
+        XCTAssertEqual(view.string, "Before\n\n> > | Key | Value |\r\n>>| --- | --- |\n> > | second | 2 |\n >>| first | 1 |\r\n\nAfter")
+    }
+
+    private func moveActiveRowUp(in view: MarkdownTextView) throws {
         let toolbar = try XCTUnwrap(view.tableToolbar)
         XCTAssertFalse(toolbar.isHidden)
         let stack = try XCTUnwrap(toolbar.subviews.first as? NSStackView)
@@ -105,7 +110,41 @@ final class MarkdownQuotedTableEditingTests: XCTestCase {
             $0.identifier?.rawValue == Notification.Name.moveHiMarkdownTableRowUp.rawValue
         })
         button.performClick(nil)
-        XCTAssertEqual(view.string, "Before\n\n> > | Key | Value |\r\n>>| --- | --- |\n> > | second | 2 |\n >>| first | 1 |\r\n\nAfter")
+    }
+
+    func testToolbarReopensTheMovedCellInAnIsolatedQuote() async throws {
+        let source = "> | Key |\n> | --- |\n> | first |\n> | second |"
+        let host = try editor(for: source)
+        let view = host.container.textView
+        _ = try await field(in: view, carrier: 2, row: 2, column: 0)
+        try moveActiveRowUp(in: view)
+        let active = try XCTUnwrap(view.activeTableCellField)
+        let input = try XCTUnwrap(active.currentEditor() as? NSTextView)
+        XCTAssertTrue(host.window.firstResponder === input)
+        XCTAssertEqual(active.editContext?.displayRow, 1)
+        XCTAssertEqual(input.string, "second")
+        input.insertText("new ", replacementRange: NSRange(location: NSNotFound, length: 0))
+        input.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        XCTAssertEqual(view.string, "> | Key |\n> | --- |\n> | new second |\n> | first |")
+        try moveActiveRowUp(in: view)
+        let unchanged = try XCTUnwrap(view.activeTableCellField)
+        XCTAssertEqual(unchanged.editContext?.displayRow, 1)
+        XCTAssertTrue(host.window.firstResponder === unchanged.currentEditor())
+    }
+
+    func testFinishingAQuotedCellSkipsThePreviousGridOnTheWayToProse() async throws {
+        let first = "| Key |\n| --- |\n| first |\n\n"
+        let source = first + "> | Key |\n> | --- |\n> | second |\n\nAfter"
+        let host = try editor(for: source)
+        let view = host.container.textView
+        let input = try await field(in: view, carrier: first.utf16.count + 2, row: 1, column: 0)
+        input.insertText("new ", replacementRange: NSRange(location: 0, length: 0))
+        input.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        XCTAssertTrue(host.window.firstResponder === view)
+        let after = (view.string as NSString).range(of: "After").location
+        XCTAssertEqual(view.selectedRange(), NSRange(location: after, length: 0))
+        view.insertText("Next ", replacementRange: view.selectedRange())
+        XCTAssertEqual(view.string, first + "> | Key |\n> | --- |\n> | new second |\n\nNext After")
     }
 
     func testReturnAndEscapeKeepTypingInsideAnIsolatedQuotedGrid() async throws {

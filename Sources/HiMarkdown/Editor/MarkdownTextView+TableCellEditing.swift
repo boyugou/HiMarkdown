@@ -275,7 +275,7 @@ extension MarkdownTextView {
     /// Opens the cell editor on a target display cell after the active one was
     /// dismissed. Cell commits and row insertion have already rendered the grid.
     /// Keyboard navigation can take focus immediately, unlike a mouse-down handoff.
-    private func moveCellEditor(toDisplayRow displayRow: Int, displayColumn: Int, carrierLocation: Int, caretAtStart: Bool) {
+    func moveCellEditor(toDisplayRow displayRow: Int, displayColumn: Int, carrierLocation: Int, caretAtStart: Bool) {
         guard window != nil,
               let context = makeTableCellContext(carrierLocation: carrierLocation, displayRow: displayRow, displayColumn: displayColumn) else { return }
         installTableCellEditor(context, focusPoint: nil, clickCount: 1, selectAll: false, caretAtStart: caretAtStart)
@@ -295,7 +295,7 @@ extension MarkdownTextView {
         // Keep the caret outside the table and hold the viewport, mirroring a
         // committed cell edit, then re-render synchronously so the new row's
         // grid cell exists before the field editor opens over it.
-        let outsideTable = documentCaretBeforeTable(carrierLocation: context.carrierLocation)
+        let outsideTable = documentCaretBeforeTable(carrierLocation: context.carrierLocation, after: edit)
         container.apply(
             replacementString: edit.replacementString,
             replacementRange: edit.replacementRange,
@@ -345,7 +345,8 @@ extension MarkdownTextView {
         // source, which would defeat editing-in-the-rendered-grid. If the table
         // follows a paragraph separator blank, land at the previous paragraph's
         // visible end instead of inside that hidden separator.
-        let outsideTable = documentCaretBeforeTable(carrierLocation: carrierLocation)
+        let previousCaret = documentCaretBeforeTable(carrierLocation: carrierLocation)
+        let outsideTable = documentCaretBeforeTable(carrierLocation: carrierLocation, after: edit)
         // Pin the scroll origin: the post-edit caret lands just before the table
         // block, which is not necessarily where the user is looking, and both
         // `insertText` and `setSelectedRange` scroll their target into view. For
@@ -366,8 +367,7 @@ extension MarkdownTextView {
             // full-document reparse on every cell commit.
             rewritesExistingLinesInPlace: true
         )
-        let caret = [NSValue(range: outsideTable)]
-        container.registerStructuredSelectionUndo(from: caret, to: caret)
+        container.registerStructuredSelectionUndo(from: [NSValue(range: previousCaret)], to: [NSValue(range: outsideTable)])
         manager?.endUndoGrouping()
         // Re-render synchronously rather than waiting for the debounced pass.
         // Changing the table content invalidates its rendered grid

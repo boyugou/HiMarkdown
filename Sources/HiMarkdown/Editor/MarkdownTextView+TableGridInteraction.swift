@@ -13,20 +13,31 @@ extension MarkdownTextView {
         return makeEdit(string, NSRange(location: carrierLocation, length: 0))
     }
 
-    func documentCaretBeforeTable(carrierLocation: Int) -> NSRange {
+    func documentCaretBeforeTable(carrierLocation: Int, after edit: MarkdownBlockEdit? = nil) -> NSRange {
         let start = frozenTableBlock(containing: carrierLocation)?.location ?? carrierLocation
-        let before = visibleCaretLocationBeforeBlock(at: start)
-        if before == start, let table = quoteTableRange(at: carrierLocation),
-           let nearby = editableCaretBesideFrozenTable(table, forward: true) {
-            return NSRange(location: nearby, length: 0)
+        let nearby = quoteTableRange(at: carrierLocation).flatMap {
+            editableCaretBesideFrozenTable($0, forward: false)
         }
-        return NSRange(location: before, length: 0)
+        let caret = nearby ?? visibleCaretLocationBeforeBlock(at: start)
+        guard let edit, caret > edit.replacementRange.location, caret >= NSMaxRange(edit.replacementRange) else {
+            return NSRange(location: caret, length: 0)
+        }
+        let delta = edit.replacementString.utf16.count - edit.replacementRange.length
+        return NSRange(location: caret + delta, length: 0)
     }
 
     func quoteTableRange(at carrierLocation: Int) -> NSRange? {
         guard let table = frozenTableBlock(containing: carrierLocation),
               MarkdownBlockquote.markerRun(atLineStart: table.location, in: string as NSString).depth > 0 else { return nil }
         return table
+    }
+
+    func resumeEditingQuotedTable(at location: Int) {
+        guard let table = quoteTableRange(at: location),
+              let rendered = renderedGrid(in: table),
+              let cell = MarkdownTableEditor.quotedTableDisplayCell(text: string, tableRange: table, caret: location) else { return }
+        moveCellEditor(toDisplayRow: cell.row, displayColumn: cell.column,
+                       carrierLocation: rendered.carrierRange.location, caretAtStart: true)
     }
 
     func makeRenderedTableCellEdit(

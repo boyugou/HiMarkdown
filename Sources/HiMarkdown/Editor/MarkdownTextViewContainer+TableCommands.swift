@@ -115,14 +115,28 @@ extension MarkdownTextViewContainer {
     private func applyTableEdit(_ actionName: String, _ makeEdit: (String, NSRange) -> MarkdownBlockEdit?) {
         if let context = textView.activeTableCellField?.editContext, isCommandTargetWindow {
             textView.dismissTableCellEditor(commit: true)
-            guard let edit = textView.makeRenderedTableCellEdit(context, using: makeEdit) else { return }
+            let returnsToCell = textView.quoteTableRange(at: context.carrierLocation).map {
+                textView.editableCaretBesideFrozenTable($0, forward: true) == nil
+            } ?? false
+            guard let edit = textView.makeRenderedTableCellEdit(context, using: makeEdit) else {
+                if returnsToCell {
+                    textView.moveCellEditor(toDisplayRow: context.displayRow, displayColumn: context.column,
+                                            carrierLocation: context.carrierLocation, caretAtStart: false)
+                }
+                return
+            }
             apply(
                 replacementString: edit.replacementString,
                 replacementRange: edit.replacementRange,
-                selectedRangeAfterEdit: textView.documentCaretBeforeTable(carrierLocation: context.carrierLocation),
+                selectedRangeAfterEdit: textView.documentCaretBeforeTable(carrierLocation: context.carrierLocation, after: edit),
                 actionName: actionName,
                 preservesScrollOrigin: true
             )
+            if returnsToCell {
+                applyMarkdownRendering(preservingSelection: true)
+                forceVisibleTextLayout()
+                textView.resumeEditingQuotedTable(at: edit.selectedRangeAfterEdit.location)
+            }
         } else if isActiveEditor, let range = singleSelectedRange(),
                   let edit = makeEdit(textView.string, range) {
             apply(edit, actionName: actionName)
