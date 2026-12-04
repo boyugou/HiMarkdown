@@ -6,6 +6,10 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.41] - 2026-12-04
+
+- On Mac, changing a code block’s language preserves its fence options and spacing. Accepting a language suggestion with Return moves to the code without splitting the options or adding a blank line before existing code.
+
 ## [0.1.40] - 2026-12-04
 
 - Mac Typewriter Mode centers the actual insertion line from the first line to the last, including wrapped and empty lines. It keeps horizontal panning when zoomed and keeps the writing position after Markdown restyles the document.
