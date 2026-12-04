@@ -16,7 +16,7 @@ extension MarkdownTextViewContainer {
         }
     }
 
-    func applyMarkdownRendering(preservingSelection: Bool) {
+    func applyMarkdownRendering(preservingSelection: Bool, restoringTableCell: Bool = false) {
         guard !isApplyingRendering else { return }
         guard !isApplyingExternalUpdate || preservingSelection else { return }
         guard !textView.hasMarkedText() else { return }
@@ -41,7 +41,9 @@ extension MarkdownTextViewContainer {
         let selectedRanges = clampedSelectedRanges(textView.selectedRanges, for: textView.string)
         // The field editor owns selection while a cell is open. A background
         // document selection must not expose pipe source under the live field.
-        let activeRanges = textView.activeTableCellField == nil ? selectedRanges.map(\.rangeValue) : []
+        // On Undo, paint the grid before opening the restored field as well.
+        let drawsDocumentSelection = textView.activeTableCellField == nil && !restoringTableCell
+        let activeRanges = drawsDocumentSelection ? selectedRanges.map(\.rangeValue) : []
         let imageBaseURL = documentURL?.deletingLastPathComponent()
         let renderWidth = currentTextColumnWidth()
         let snapshot = RenderSnapshot(

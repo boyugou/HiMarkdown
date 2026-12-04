@@ -64,6 +64,11 @@ cell's text, background, caret, and selection colors. Both operations keep the
 native editor open, preserving its draft, selection, undo history, and
 input-method composition.
 
+On macOS, **Return** saves the cell and continues in the first editable text
+after the table, past rendered blocks and Markdown markers. If no editable
+text follows, it opens a writing line below the grid. **Escape** and
+**Shift+Tab** from the first cell can reuse an existing blank paragraph.
+
 On iOS and iPadOS, tapping a cell opens a wrapping native text view with the
 grid's displayed font size, text color, padding, column alignment, and row shade.
 Short text stays vertically centered; overflow scrolls inside the cell. Very

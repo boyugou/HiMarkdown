@@ -47,9 +47,13 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
     private func capture(_ host: MarkdownTextViewFocusedEditor, name: String, visibleOnly: Bool = false) throws {
         guard let path = ProcessInfo.processInfo.environment["HIMARKDOWN_CAPTURE_TABLE_CELLS"] else { return }
         let view = host.container.textView
-        let grid = try XCTUnwrap(view.blockImageGlyphDrawRect(forCarrierAt: 0))
-        let rect = visibleOnly ? view.visibleRect
-            : NSRect(x: 0, y: 0, width: view.bounds.width, height: min(view.bounds.height, grid.rect.maxY + 50))
+        let rect: NSRect
+        if visibleOnly {
+            rect = view.visibleRect
+        } else {
+            let grid = try XCTUnwrap(view.blockImageGlyphDrawRect(forCarrierAt: 0))
+            rect = NSRect(x: 0, y: 0, width: view.bounds.width, height: min(view.bounds.height, grid.rect.maxY + 50))
+        }
         let image = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: rect))
         view.cacheDisplay(in: rect, to: image)
         let directory = URL(fileURLWithPath: path, isDirectory: true)
@@ -300,6 +304,125 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
             XCTAssertTrue(host.window.firstResponder === view)
             view.insertText("X", replacementRange: NSRange(location: NSNotFound, length: 0))
             XCTAssertEqual(view.string, source.replacingOccurrences(of: "let value = 1", with: forward ? "Xlet value = 1" : "let value = 1X"))
+        }
+    }
+
+    func testLeavingATableBesideQuotedCodeKeepsTheQuoteAndBothFences() throws {
+        let table = "| Name | Value |\n| --- | --- |\n| Alpha | 1 |"
+        let code = "> > ```swift\n> > let value = 1\n> > ```"
+        for forward in [true, false] {
+            let source = forward ? table + "\n\n" + code : code + "\n\n" + table
+            let host = try editor(source: source)
+            let view = host.container.textView
+            let carrier = (source as NSString).range(of: "| Name").location
+            let field = try openField(in: host, row: 0, carrier: carrier)
+            let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+            input.doCommand(by: forward ? #selector(NSResponder.insertNewline(_:)) : #selector(NSResponder.insertBacktab(_:)))
+
+            XCTAssertTrue(host.window.firstResponder === view)
+            view.insertText("X", replacementRange: NSRange(location: NSNotFound, length: 0))
+            XCTAssertEqual(view.string, source.replacingOccurrences(of: "let value = 1", with: forward ? "Xlet value = 1" : "let value = 1X"))
+        }
+    }
+
+    func testReturnCreatesAParagraphBeforeTheNextRuleWhenNoTextFollows() throws {
+        let table = "| Name | Value |\r\n| --- | --- |\r\n| Alpha | 1 |"
+        let appearances: [(EditorTheme, String)] = [(.daylight, ""), (.midnight, "Before\r\n\r\n")]
+        for (theme, priorText) in appearances {
+            let source = priorText + table + "\r\n\r\n***"
+            let settings = EditorRenderSettings(bodyFontSize: 17, lineHeightMultiple: 1.18, palette: ThemePalette(theme: theme))
+            let host = try editor(source: source, settings: settings)
+            let view = host.container.textView
+            let carrier = priorText.utf16.count
+            let field = try openField(in: host, row: 1, carrier: carrier)
+            let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+            input.insertText("茶🍵", replacementRange: NSRange(location: 0, length: 5))
+            input.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+
+            let savedTable = priorText + table.replacingOccurrences(of: "Alpha", with: "茶🍵")
+            let saved = savedTable + "\r\n\r\n\r\n\r\n***"
+            guard host.window.firstResponder === view else {
+                XCTFail("Return must open a paragraph after the table")
+                continue
+            }
+            let destination = NSRange(location: savedTable.utf16.count + 4, length: 0)
+            XCTAssertEqual(Array(view.string.utf8), Array(saved.utf8))
+            XCTAssertEqual(view.selectedRange(), destination)
+            let undo = try XCTUnwrap(view.undoManager)
+            undo.undo()
+            XCTAssertEqual(Array(view.string.utf8), Array(source.utf8))
+            if priorText.isEmpty {
+                let restored = try XCTUnwrap(view.activeTableCellField?.currentEditor() as? NSTextView)
+                XCTAssertTrue(host.window.firstResponder === restored)
+                XCTAssertTrue(restored.tryToPerform(NSSelectorFromString("redo:"), with: nil))
+            } else {
+                XCTAssertEqual(view.selectedRange().location, "Before".utf16.count)
+                undo.redo()
+            }
+            XCTAssertEqual(view.selectedRange(), destination)
+            XCTAssertTrue(view.tableToolbar?.isHidden ?? true)
+            let screen = view.firstRect(forCharacterRange: destination, actualRange: nil)
+            let caret = view.convert(host.window.convertFromScreen(screen), from: nil)
+            let grid = try XCTUnwrap(view.blockImageGlyphDrawRect(forCarrierAt: carrier)).rect
+            XCTAssertGreaterThan(caret.height, 8)
+            XCTAssertGreaterThanOrEqual(caret.minY, grid.maxY)
+            XCTAssertTrue(view.visibleRect.contains(caret))
+
+            view.insertText("Between", replacementRange: NSRange(location: NSNotFound, length: 0))
+            XCTAssertEqual(view.string, savedTable + "\r\n\r\nBetween\r\n\r\n***")
+            XCTAssertNotEqual(host.container.textVersion, host.container.lastRenderedTextVersion)
+            let typingScreen = view.firstRect(forCharacterRange: view.selectedRange(), actualRange: nil)
+            let typingCaret = view.convert(host.window.convertFromScreen(typingScreen), from: nil)
+            let rule = try XCTUnwrap(view.thematicBreakRuleRects(in: view.visibleRect).first)
+            XCTAssertGreaterThan(rule.minY, typingCaret.maxY, "The old rule offset must never cross newly typed prose")
+            host.container.applyMarkdownRendering(preservingSelection: true)
+            try capture(host, name: "table-before-rule-" + theme.name.lowercased(), visibleOnly: true)
+        }
+    }
+
+    func testReturningFromATableKeepsMixedLineEndingsOutsideTheWritingLine() throws {
+        let table = "| Name | Value |\n| --- | --- |\n| Alpha | 1 |"
+        let fixtures = [
+            (following: "\n\r***", beforeCaret: "\n\r", afterCaret: "\r\n\r\n***"),
+            (following: "\r \n\n---", beforeCaret: "\r \n", afterCaret: "\r\n\n---"),
+        ]
+        for fixture in fixtures {
+            let host = try editor(source: table + fixture.following)
+            let view = host.container.textView
+            let field = try openField(in: host, row: 1)
+            let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+            input.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+
+            XCTAssertTrue(host.window.firstResponder === view)
+            let beforeCaret = table + fixture.beforeCaret
+            XCTAssertEqual(view.selectedRange(), NSRange(location: beforeCaret.utf16.count, length: 0))
+            XCTAssertEqual(Array(view.string.utf8), Array((beforeCaret + fixture.afterCaret).utf8))
+            view.insertText("Between", replacementRange: NSRange(location: NSNotFound, length: 0))
+            XCTAssertEqual(view.string, beforeCaret + "Between" + fixture.afterCaret)
+
+            host.container.applyMarkdownRendering(preservingSelection: true)
+            let rule = try XCTUnwrap(view.string.last.map { String(repeating: String($0), count: 3) })
+            let ruleRange = (view.string as NSString).range(of: rule, options: .backwards)
+            XCTAssertTrue(view.hasGeneratedBlockLine(at: ruleRange.location))
+        }
+    }
+
+    func testEscapeAndBacktabCanReuseAnExistingBlankParagraph() throws {
+        let table = "| Name | Value |\n| --- | --- |\n| Alpha | 1 |"
+        for (suffix, additionalBeforeCaret) in [("\n\n", 2), ("\n\n\n\n***", 2)] {
+            for action in [#selector(NSResponder.cancelOperation(_:)), #selector(NSResponder.insertBacktab(_:))] {
+                let source = table + suffix
+                let host = try editor(source: source)
+                let view = host.container.textView
+                let field = try openField(in: host, row: 0)
+                let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+                input.doCommand(by: action)
+
+                XCTAssertTrue(host.window.firstResponder === view)
+                XCTAssertNil(view.activeTableCellField)
+                XCTAssertEqual(view.selectedRange(), NSRange(location: table.utf16.count + additionalBeforeCaret, length: 0))
+                XCTAssertEqual(view.string, source)
+            }
         }
     }
 

@@ -22,6 +22,7 @@ public extension MarkdownAttributeRenderer {
             .paragraphStyle: paragraph,
             .foregroundColor: PlatformColor.clear,
             .hiMarkdownGeneratedBlockLine: true,
+            .hiMarkdownThematicBreakLine: true,
             .hiMarkdownFrozenBlockMarkup: true
         ], range: block.sourceRange)
     }

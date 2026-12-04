@@ -40,8 +40,16 @@ extension MarkdownTextView {
         }
     }
 
+    func writingCaretBesideTable(_ table: NSRange, forward: Bool) -> Int? {
+        guard hasCurrentTableGridSource, let storage = textStorage,
+              let container = markdownContainer, let blocks = container.lastRenderedReparseBlocks,
+              let index = container.lastRenderedBlockIndex else { return nil }
+        return MarkdownTableEditor.writingCaret(beside: table, forward: forward, in: storage,
+                                                orderedBlocks: blocks, blockIndex: index)
+    }
+
     /// Publish the draft and the paragraph as a single native source change.
-    /// The suffix between the edited cell and EOF keeps its authored spelling.
+    /// The text between the cell and the paragraph keeps its authored spelling.
     func commitTableCellAndParagraph(_ context: TableCellEditContext, draft: String, paragraph: MarkdownBlockEdit) {
         guard let container = markdownContainer,
               let table = frozenTableBlock(containing: context.carrierLocation) else { return }
@@ -54,11 +62,11 @@ extension MarkdownTextView {
 
         guard let edit = MarkdownTableEditor.finishTableEdit(in: string as NSString, cell: cell, paragraph: paragraph) else { return }
         let selection = edit.selectedRangeAfterEdit
-        let preceding = editableCaretBesideFrozenTable(table, forward: false).flatMap { $0 < table.location ? $0 : nil }
-        let undoCaret = preceding ?? (paragraph.replacementString.isEmpty ? paragraph.replacementRange.location : nil)
-        // A whole-grid selection clears any partial source reveal left by
-        // native Undo before the cell field takes focus again.
-        let before = undoCaret.map { NSRange(location: $0, length: 0) } ?? table
+        let undoCaret = writingCaretBesideTable(table, forward: false)
+            ?? (paragraph.replacementString.isEmpty ? paragraph.selectedRangeAfterEdit.location : nil)
+        // Undo can reopen the cell when the document has focus. Keep the
+        // background selection collapsed even when reopening is unavailable.
+        let before = NSRange(location: undoCaret ?? NSMaxRange(table), length: 0)
         let manager = undoManager
         manager?.beginUndoGrouping()
         container.apply(replacementString: edit.replacementString,

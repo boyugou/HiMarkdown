@@ -198,6 +198,8 @@ public extension NSAttributedString.Key {
     /// Marks a rendered source line with no editable text, such as a generated
     /// contents list or a horizontal rule.
     static let hiMarkdownGeneratedBlockLine = NSAttributedString.Key("HiMarkdownGeneratedBlockLine")
+    /// Identifies a thematic rule while live text storage shifts its range.
+    static let hiMarkdownThematicBreakLine = NSAttributedString.Key("HiMarkdownThematicBreakLine")
     /// Covers the source of a table currently presented as a grid, including
     /// the row separators. The editor uses this range for block navigation.
     static let hiMarkdownRenderedTable = NSAttributedString.Key("HiMarkdownRenderedTable")

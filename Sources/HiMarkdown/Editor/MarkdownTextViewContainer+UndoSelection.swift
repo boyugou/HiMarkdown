@@ -35,10 +35,11 @@ extension MarkdownTextViewContainer {
               let selection = pendingStructuredUndoSelection else { return }
         pendingStructuredUndoSelection = nil
         textView.selectedRanges = selection.ranges
-        if let cell = selection.tableCell, textView.window?.firstResponder === textView {
-            applyMarkdownRendering(preservingSelection: true)
+        if let cell = selection.tableCell, !sourceCodeMode, textView.window?.firstResponder === textView {
+            applyMarkdownRendering(preservingSelection: true, restoringTableCell: true)
             textView.moveCellEditor(toDisplayRow: cell.row, displayColumn: cell.column,
                                     carrierLocation: cell.carrier, caretAtStart: false, restoresDocumentHistory: true)
+            if textView.activeTableCellField == nil { scheduleMarkdownRendering(preservingSelection: true) }
         }
     }
 }

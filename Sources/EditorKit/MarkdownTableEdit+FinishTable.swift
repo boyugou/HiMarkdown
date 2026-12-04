@@ -37,13 +37,13 @@ public extension MarkdownTableEditor {
         let lastRow = source.lineRange(for: NSRange(location: NSMaxRange(tableRange) - 1, length: 0))
         let rowEnd = NSMaxRange(lastRow)
         guard rowEnd < source.length else { return nil }
-        let newline = MarkdownLineEndingInference.inferredNewline(in: source, lineRange: lastRow, insertionLocation: rowEnd)
+        let inferredNewline = MarkdownLineEndingInference.inferredNewline(in: source, lineRange: lastRow, insertionLocation: rowEnd)
+        let nonWhitespace = CharacterSet(charactersIn: " \t").inverted
 
         func blankLineEnd(at start: Int) -> Int? {
             guard start < source.length else { return nil }
             let line = source.lineRange(for: NSRange(location: start, length: 0))
             let content = MarkdownBlockEditor.lineContentRange(in: source, lineRange: line)
-            let nonWhitespace = CharacterSet(charactersIn: " \t").inverted
             guard NSMaxRange(content) < NSMaxRange(line),
                   source.rangeOfCharacter(from: nonWhitespace, options: [], range: content).location == NSNotFound else { return nil }
             return NSMaxRange(line)
@@ -53,8 +53,14 @@ public extension MarkdownTableEditor {
         let insertion = before ?? rowEnd
         let firstAfter = blankLineEnd(at: insertion)
         let secondAfter = firstAfter.flatMap { blankLineEnd(at: $0) }
+        // Keep an inserted line ending distinct from both authored neighbors.
+        // In mixed files, a bare CR and LF can otherwise fuse across the edit.
+        let joinsPrevious = inferredNewline == "\n" && source.character(at: insertion - 1) == 0x0D
+        let joinsFollowing = inferredNewline == "\r" && insertion < source.length && source.character(at: insertion) == 0x0A
+        let newline = joinsPrevious || joinsFollowing ? "\r\n" : inferredNewline
         let prefix = before == nil ? newline : ""
-        let suffix = secondAfter != nil ? "" : firstAfter != nil ? newline : newline + newline
+        let missingAfter = secondAfter != nil ? 0 : firstAfter != nil ? 1 : 2
+        let suffix = String(repeating: newline, count: missingAfter)
         return MarkdownBlockEdit(
             replacementRange: NSRange(location: insertion, length: 0),
             replacementString: prefix + suffix,

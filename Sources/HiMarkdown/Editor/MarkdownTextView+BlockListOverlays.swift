@@ -184,33 +184,41 @@ extension MarkdownTextView {
         )
     }
 
-    /// Paints a full-width horizontal rule for each `.thematicBreak` block
-    /// whose source is concealed (caret outside the marker line). Reads from
-    /// the cached block list, which is only updated at render commit, so the
-    /// rule's existence stays stable across the window between a keystroke's
-    /// immediate `edited(.editedCharacters)` and the debounced render commit
-    /// — periods in which an attribute-keyed overlay would briefly drop rules
-    /// outside the typed line.
-    func drawBlockListThematicBreaks(in dirtyRect: NSRect) {
-        guard let ctx = overlayContext(in: dirtyRect),
-              let blocks = visibleOverlayBlocks(in: ctx) else { return }
+    /// Use the rendered blocks when their offsets are current. Between a
+    /// character edit and the next render, text storage has already shifted
+    /// the rule's attributes to its live line, while cached offsets still
+    /// point at the previous text.
+    func thematicBreakRuleRects(in dirtyRect: NSRect) -> [NSRect] {
+        guard let ctx = overlayContext(in: dirtyRect) else { return [] }
         let policy = currentVisibilityPolicy()
-        let ruleColor = blockListRuleColor
-        for block in blocks where block.kind == .thematicBreak {
-            if block.sourceRange.location > ctx.visibleCharacterRange.upperBound { break }
-            guard blockCanAffectOverlay(block, in: ctx) else { continue }
-            guard policy.visibility(for: block) == .concealed else { continue }
-            guard let rect = blockBoundingRect(for: block.sourceRange, in: ctx) else { continue }
-            guard rect.intersects(dirtyRect) else { continue }
-            // A solid, deliberately heavier bar than the hairline heading
-            // divider, so a manual `---` rule reads as an intentional section
-            // break rather than another heading underline.
+        var rules: [NSRect] = []
+        func appendRule(for block: MarkdownBlock) {
+            guard blockCanAffectOverlay(block, in: ctx), policy.visibility(for: block) == .concealed,
+                  let rect = blockBoundingRect(for: block.sourceRange, in: ctx), rect.intersects(dirtyRect) else { return }
+            // Keep the rule heavier than a heading's hairline divider.
             let thickness: CGFloat = 2.5
             let y = (rect.midY - thickness / 2).rounded()
-            let bar = NSRect(x: ctx.left, y: y, width: ctx.right - ctx.left, height: thickness)
-            ruleColor.setFill()
-            bar.fill()
+            rules.append(NSRect(x: ctx.left, y: y, width: ctx.right - ctx.left, height: thickness))
         }
+        if let container = markdownContainer, container.lastRenderedTextVersion != container.textVersion {
+            ctx.textStorage.enumerateAttribute(.hiMarkdownThematicBreakLine, in: ctx.visibleCharacterRange) { value, range, _ in
+                guard value != nil else { return }
+                appendRule(for: MarkdownBlock(kind: .thematicBreak, sourceRange: range, markupRange: nil, contentRange: range))
+            }
+        } else if let blocks = visibleOverlayBlocks(in: ctx) {
+            for block in blocks where block.kind == .thematicBreak {
+                if block.sourceRange.location > ctx.visibleCharacterRange.upperBound { break }
+                appendRule(for: block)
+            }
+        }
+        return rules
+    }
+
+    func drawBlockListThematicBreaks(in dirtyRect: NSRect) {
+        let rules = thematicBreakRuleRects(in: dirtyRect)
+        guard !rules.isEmpty else { return }
+        blockListRuleColor.setFill()
+        for rule in rules { rule.fill() }
     }
 
     /// Stroke/fill color for the thematic-break rule. Stronger than the heading

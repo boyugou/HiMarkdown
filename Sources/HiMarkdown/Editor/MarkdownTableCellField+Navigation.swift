@@ -17,6 +17,7 @@ extension MarkdownTableCellField {
               let host = superview as? MarkdownTextView else { return }
         host.finishTableCellKeyboardEditing(commit: false)
         if redo { manager.redo() } else { manager.undo() }
+        if host.activeTableCellField == nil { host.updateTableToolbar() }
     }
 
     /// Accept or discard an isolated grid's draft in place so subsequent
@@ -167,10 +168,28 @@ extension MarkdownTextView {
         var paragraph: MarkdownBlockEdit?
         if let towardFollowingText, let field = activeTableCellField, let context = field.editContext,
            let table = frozenTableBlock(containing: context.carrierLocation) {
+            let source = string as NSString
+            let terminalParagraph = MarkdownTableEditor.paragraphAfterTerminalTable(in: source, tableRange: table)
             if commit, towardFollowingText {
-                paragraph = MarkdownTableEditor.paragraphAfterTerminalTable(in: string as NSString, tableRange: table)
+                paragraph = terminalParagraph
+                if paragraph == nil {
+                    destination = writingCaretBesideTable(table, forward: true)
+                    if destination == nil {
+                        paragraph = MarkdownTableEditor.paragraphAfterTableBeforeFollowingBlock(in: source, tableRange: table)
+                    }
+                }
+            } else {
+                func followingCaret() -> Int? {
+                    if let caret = writingCaretBesideTable(table, forward: true) { return caret }
+                    let existing = terminalParagraph
+                        ?? MarkdownTableEditor.paragraphAfterTableBeforeFollowingBlock(in: source, tableRange: table)
+                    guard let existing, existing.replacementString.isEmpty else { return nil }
+                    return existing.selectedRangeAfterEdit.location
+                }
+                destination = towardFollowingText
+                    ? followingCaret() ?? writingCaretBesideTable(table, forward: false)
+                    : writingCaretBesideTable(table, forward: false) ?? followingCaret()
             }
-            destination = paragraph == nil ? editableCaretBesideFrozenTable(table, forward: towardFollowingText) : nil
             if paragraph == nil, destination == nil {
                 field.finishDraftInPlace(commit: commit)
                 return

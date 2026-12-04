@@ -6,6 +6,11 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.24] - 2026-12-03
+
+- On Mac, Return moves from a table into the next editable text, including quoted code, and preserves its Markdown markers. If only rendered blocks follow, it opens a paragraph below the table. Undo and Redo keep the cell edit and paragraph together.
+- Horizontal rules keep their position below newly typed text while the next render updates.
+
 ## [0.1.23] - 2026-12-03
 
 - On Mac, Return in a table at the end of a document opens a new paragraph below it. Undo restores the cell and paragraph break together, reopening the cell when there is no surrounding text.
