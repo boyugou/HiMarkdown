@@ -84,11 +84,11 @@ public extension MarkdownAttributeRenderer {
     ) {
         var j = runStart
         while j < runEnd {
-            guard let inner = quotedTableInnerRange(blocks[j], ns),
-                  MarkdownTableModel.isTableRow(ns.substring(with: inner)) else { j += 1; continue }
+            guard let row = quotedTableRow(blocks[j], ns),
+                  MarkdownTableLineClassifier.isTableContinuationLine(ns.substring(with: row.body)) else { j += 1; continue }
             var k = j
-            while k < runEnd, let innerK = quotedTableInnerRange(blocks[k], ns),
-                  MarkdownTableModel.isTableRow(ns.substring(with: innerK)) { k += 1 }
+            while k < runEnd, let next = quotedTableRow(blocks[k], ns), next.depth == row.depth,
+                  MarkdownTableLineClassifier.isTableContinuationLine(ns.substring(with: next.body)) { k += 1 }
             applyQuotedTable(blocks, start: j, end: k, attributed: attributed, source: ns, width: width, visibilityPolicy: visibilityPolicy, restrictedTo: restrictedTo)
             j = k
         }
@@ -108,8 +108,8 @@ public extension MarkdownAttributeRenderer {
         var rowStarts: [Int] = []
         var offset = 0
         for index in start..<end {
-            guard let inner = quotedTableInnerRange(blocks[index], ns) else { return }
-            let row = ns.substring(with: inner)
+            guard let content = quotedTableRow(blocks[index], ns) else { return }
+            let row = ns.substring(with: content.body)
             rows.append(row)
             rowStarts.append(offset)
             offset += row.utf16.count + 1
@@ -127,17 +127,19 @@ public extension MarkdownAttributeRenderer {
             attributed.addAttribute(.hiMarkdownLiteralTable, value: true, range: tableRange)
             return
         }
-        // A caret can also enter a quoted table's pipe source.
+        #if !os(macOS)
+        // Platforms without an in-place cell field for quoted tables enter source.
         guard !visibilityPolicy.activeRanges.contains(where: {
             $0.length == 0 && NSLocationInRange($0.location, tableRange)
         }) else { return }
+        #endif
         let alignments = parser.parseColumnAlignments(rows[firstRow + (table.isHeaderless ? 0 : 1)])
         let depth = MarkdownBlockquote.markerRun(atLineStart: firstBlock.sourceRange.location, in: ns).depth
         let quoteIndent = MarkdownAttributeRenderer.quoteIndentStep * CGFloat(max(1, depth))
         let target = max(200, width - quoteIndent - 16)
         guard let raster = tableGridRaster(cells: table.cells, alignments: alignments, contentWidth: target,
                                            isHeaderless: table.isHeaderless) else { return }
-        guard let carrier = quotedTableInnerRange(firstBlock, ns), carrier.length > 0 else { return }
+        guard let carrier = quotedTableRow(firstBlock, ns)?.body, carrier.length > 0 else { return }
         let full = attributed.length
         let carrierStart = carrier.location
         guard carrierStart < full else { return }
@@ -150,6 +152,11 @@ public extension MarkdownAttributeRenderer {
         anchor.headIndent = quoteIndent
         anchor.firstLineHeadIndent = quoteIndent
         anchor.paragraphSpacingBefore = CGFloat(settings.bodyFontSize) * 0.5
+        #if os(macOS)
+        let editableCells = MarkdownBlockImageGlyph.TableCells(rows: table.cells, alignments: alignments, isHeaderless: table.isHeaderless)
+        #else
+        let editableCells: MarkdownBlockImageGlyph.TableCells? = nil
+        #endif
         attributed.addAttribute(.hiMarkdownRenderedTable, value: true, range: tableRange)
         attributed.addAttributes([
             // Frozen like a top-level table grid: the caret steps over the whole
@@ -157,19 +164,12 @@ public extension MarkdownAttributeRenderer {
             // concealed `>`-prefixed rows.
             .hiMarkdownBlockImageGlyph: MarkdownBlockImageGlyph(
                 image: raster.image, drawSize: drawSize, caretSkipsBlock: true,
-                tableLayout: raster.layout, tableCells: nil, isHeaderlessTable: table.isHeaderless
+                tableLayout: raster.layout, tableCells: editableCells, isHeaderlessTable: table.isHeaderless
             ),
             .foregroundColor: PlatformColor.clear,
             .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize)),
             .paragraphStyle: anchor
         ], range: NSRange(location: carrierStart, length: 1))
-        // The paragraph starts at the quote marker, before the carrier.
-        // Set the full header line's style so its fragment reserves the grid.
-        let headerLine = NSIntersectionRange(firstBlock.sourceRange, NSRange(location: 0, length: full))
-        if headerLine.length > 0 {
-            attributed.addAttribute(.paragraphStyle, value: anchor, range: headerLine)
-        }
-
         let restStart = carrierStart + 1
         let restEnd = min(NSMaxRange(blocks[end - 1].sourceRange), full)
         if restStart < restEnd {
@@ -194,6 +194,12 @@ public extension MarkdownAttributeRenderer {
                 .paragraphStyle: collapsed
             ], range: rest)
         }
+        // Give TextKit one paragraph style from the first quote marker through
+        // the line terminator. The collapsed characters after the carrier still
+        // share this line; giving them a second style moves the grid on relayout.
+        let headerLine = ns.lineRange(for: NSRange(location: firstBlock.sourceRange.location, length: 0))
+        attributed.addAttribute(.paragraphStyle, value: anchor,
+                                range: NSIntersectionRange(headerLine, NSRange(location: 0, length: full)))
     }
 
     /// The source range of the quoted pipe table (two or more table rows inside one quote
@@ -214,9 +220,10 @@ public extension MarkdownAttributeRenderer {
     }
 
     private func quotedTableRange(around index: Int, in blocks: [MarkdownBlock], source ns: NSString) -> NSRange? {
+        guard let row = quotedTableRow(blocks[index], ns) else { return nil }
         func isTableRow(_ i: Int) -> Bool {
-            guard let inner = quotedTableInnerRange(blocks[i], ns) else { return false }
-            return MarkdownTableModel.isTableRow(ns.substring(with: inner))
+            guard let adjacent = quotedTableRow(blocks[i], ns), adjacent.depth == row.depth else { return false }
+            return MarkdownTableLineClassifier.isTableContinuationLine(ns.substring(with: adjacent.body))
         }
         guard isTableRow(index) else { return nil }
         var first = index
@@ -230,13 +237,12 @@ public extension MarkdownAttributeRenderer {
         )
     }
 
-    private func quotedTableInnerRange(_ block: MarkdownBlock, _ ns: NSString) -> NSRange? {
-
+    private func quotedTableRow(_ block: MarkdownBlock, _ ns: NSString) -> (body: NSRange, depth: Int)? {
         guard block.kind == .quote else { return nil }
         let marker = MarkdownBlockquote.markerRun(atLineStart: block.sourceRange.location, in: ns)
         let innerStart = NSMaxRange(marker.range)
         let lineEnd = NSMaxRange(block.sourceRange)
         guard innerStart <= lineEnd, lineEnd <= ns.length else { return nil }
-        return NSRange(location: innerStart, length: lineEnd - innerStart)
+        return (NSRange(location: innerStart, length: lineEnd - innerStart), marker.depth)
     }
 }

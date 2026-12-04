@@ -51,16 +51,29 @@ public enum MarkdownTableEditor {
         // Insert before the existing terminator. This also covers a header-only
         // table: the final source row is its delimiter, which must follow the header.
         let insertion = block.map { NSMaxRange($0.blockRange) } ?? lineRange.location + row.contentEnd
-        let lastRange = source.lineRange(for: NSRange(location: max(0, insertion - 1), length: 0))
-        let newline = MarkdownLineEndingInference.inferredNewline(in: source, lineRange: lastRange, insertionLocation: insertion)
         let indent = block?.leadingIndent ?? String(line.prefix { $0 == " " || $0 == "\t" })
         let count = block?.cells.map(\.count).max() ?? row.cellRanges.count
-        let newRow = indent + "|" + Array(repeating: "    |", count: count).joined()
-        return .insertEdit(MarkdownBlockEdit(
+        return .insertEdit(appendKeyboardRow(in: source, at: insertion, indent: indent, columnCount: count))
+    }
+
+    /// Appends a row at the end of an existing grid, including one whose last
+    /// displayed cell is empty because the source row is shorter.
+    public static func appendRowEdit(text: String, containing location: Int) -> MarkdownBlockEdit? {
+        guard let block = parseTableBlock(text: text, cursorLocation: location, allowHeaderless: true),
+              let count = block.cells.map(\.count).max(), count > 0 else { return nil }
+        return appendKeyboardRow(in: text as NSString, at: NSMaxRange(block.blockRange),
+                                 indent: block.leadingIndent, columnCount: count)
+    }
+
+    private static func appendKeyboardRow(in source: NSString, at insertion: Int, indent: String, columnCount: Int) -> MarkdownBlockEdit {
+        let lastRange = source.lineRange(for: NSRange(location: max(0, insertion - 1), length: 0))
+        let newline = MarkdownLineEndingInference.inferredNewline(in: source, lineRange: lastRange, insertionLocation: insertion)
+        let newRow = indent + "|" + Array(repeating: "    |", count: columnCount).joined()
+        return MarkdownBlockEdit(
             replacementRange: NSRange(location: insertion, length: 0),
             replacementString: newline + newRow,
             selectedRangeAfterEdit: NSRange(location: insertion + (newline + indent + "| ").utf16.count, length: 0)
-        ))
+        )
     }
 
     /// Reports whether `location` lies on a row of a valid Markdown pipe table (a contiguous

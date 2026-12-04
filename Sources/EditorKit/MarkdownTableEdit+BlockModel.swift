@@ -37,10 +37,14 @@ public extension MarkdownTableEditor {
         table: TableBlock,
         rows: [[String]],
         cursorRow: Int,
-        cursorColumn: Int
+        cursorColumn: Int,
+        rowOrigins: [Int?]? = nil
     ) -> MarkdownBlockEdit {
         var rows = rows
         var cursorRow = cursorRow
+        let firstPhysicalRow = table.isHeaderless ? 1 : 0
+        let origins = (rowOrigins ?? rows.indices.map(Optional.some)).dropFirst(firstPhysicalRow)
+            .map { $0.map { $0 - firstPhysicalRow } }
         if table.isHeaderless {
             if !rows.isEmpty { rows.removeFirst() }
             cursorRow -= 1
@@ -61,7 +65,8 @@ public extension MarkdownTableEditor {
         return MarkdownBlockEdit(
             replacementRange: table.blockRange,
             replacementString: replacement,
-            selectedRangeAfterEdit: NSRange(location: cursorOffset, length: 0)
+            selectedRangeAfterEdit: NSRange(location: cursorOffset, length: 0),
+            tableRowOrigins: origins
         )
     }
 

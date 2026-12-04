@@ -214,8 +214,7 @@ extension MarkdownTextView {
         addSubview(field)
         if window?.makeFirstResponder(field) == true, field.currentEditor() != nil {
             if selectedRanges.count > 1 || selectedRange().length > 0 {
-                let caret = visibleCaretLocationBeforeBlock(at: context.carrierLocation)
-                setSelectedRange(NSRange(location: caret, length: 0))
+                setSelectedRange(documentCaretBeforeTable(carrierLocation: context.carrierLocation))
             }
             markdownContainer?.editorFocusChanged?(.tableCell)
         }
@@ -288,23 +287,15 @@ extension MarkdownTextView {
     /// just-typed text; the new row is inserted below the committed last row.
     private func appendTableRowAndEdit(context: TableCellEditContext) {
         guard let container = markdownContainer,
-              let location = MarkdownTableEditor.cellCursorLocation(
-                  text: string,
-                  containing: context.carrierLocation,
-                  row: context.sourceRow,
-                  column: context.column
-              ),
-              let edit = MarkdownTableEditor.insertRowEdit(
-                  text: string,
-                  selectedRange: NSRange(location: location, length: 0),
-                  below: true
-              ) else {
+              let edit = editRenderedTable(at: context.carrierLocation, using: { text, caret in
+                  MarkdownTableEditor.appendRowEdit(text: text, containing: caret.location)
+              }) else {
             return
         }
         // Keep the caret outside the table and hold the viewport, mirroring a
         // committed cell edit, then re-render synchronously so the new row's
         // grid cell exists before the field editor opens over it.
-        let outsideTable = NSRange(location: visibleCaretLocationBeforeBlock(at: edit.replacementRange.location), length: 0)
+        let outsideTable = documentCaretBeforeTable(carrierLocation: context.carrierLocation)
         container.apply(
             replacementString: edit.replacementString,
             replacementRange: edit.replacementRange,
@@ -343,13 +334,10 @@ extension MarkdownTextView {
     /// resolves the right block.
     func applyTableCellEdit(carrierLocation: Int, sourceRow: Int, column: Int, newText: String) {
         guard let container = markdownContainer,
-              let edit = MarkdownTableEditor.setCellTextEdit(
-                  text: string,
-                  selectedRange: NSRange(location: carrierLocation, length: 0),
-                  row: sourceRow,
-                  column: column,
-                  newText: newText, syntaxOptions: container.syntaxOptions
-              ) else {
+              let edit = editRenderedTable(at: carrierLocation, using: { text, caret in
+                  MarkdownTableEditor.setCellTextEdit(text: text, selectedRange: caret, row: sourceRow, column: column,
+                                                      newText: newText, syntaxOptions: container.syntaxOptions)
+              }) else {
             return
         }
         // Land the caret before the table rather than inside it (where
@@ -357,7 +345,7 @@ extension MarkdownTextView {
         // source, which would defeat editing-in-the-rendered-grid. If the table
         // follows a paragraph separator blank, land at the previous paragraph's
         // visible end instead of inside that hidden separator.
-        let outsideTable = NSRange(location: visibleCaretLocationBeforeBlock(at: carrierLocation), length: 0)
+        let outsideTable = documentCaretBeforeTable(carrierLocation: carrierLocation)
         // Pin the scroll origin: the post-edit caret lands just before the table
         // block, which is not necessarily where the user is looking, and both
         // `insertText` and `setSelectedRange` scroll their target into view. For
@@ -552,7 +540,7 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
         switch commandSelector {
         case #selector(NSResponder.insertNewline(_:)):
             // Return commits and closes (predictable "done"); Tab moves on.
-            host?.finishTableCellKeyboardEditing(commit: true)
+            if !finishIsolatedQuotedCell(in: textView, commit: true) { host?.finishTableCellKeyboardEditing(commit: true) }
             return true
         case #selector(NSResponder.insertLineBreak(_:)), #selector(NSResponder.insertNewlineIgnoringFieldEditor(_:)):
             textView.insertText("\n", replacementRange: textView.selectedRange())
@@ -561,7 +549,9 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
             host?.navigateTableCellEditor(.forward)
             return true
         case #selector(NSResponder.insertBacktab(_:)):
-            host?.navigateTableCellEditor(.backward)
+            if editContext?.adjacentCell(.backward) != nil || !finishIsolatedQuotedCell(in: textView, commit: true) {
+                host?.navigateTableCellEditor(.backward)
+            }
             return true
         case #selector(NSResponder.moveUp(_:)):
             guard !canMoveVerticallyWithinCell(textView, forward: false) else { return false }
@@ -584,7 +574,7 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
             host?.navigateTableCellEditor(.forward, isArrowKey: true, caretAtStart: true)
             return true
         case #selector(NSResponder.cancelOperation(_:)):
-            host?.finishTableCellKeyboardEditing(commit: false)
+            if !finishIsolatedQuotedCell(in: textView, commit: false) { host?.finishTableCellKeyboardEditing(commit: false) }
             return true
         default:
             return false

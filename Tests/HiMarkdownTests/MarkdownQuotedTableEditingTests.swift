@@ -1,0 +1,147 @@
+import AppKit
+import XCTest
+@testable import HiMarkdown
+@testable import MarkdownRender
+
+@MainActor
+final class MarkdownQuotedTableEditingTests: XCTestCase {
+    private func editor(for source: String, theme: EditorTheme = .daylight) throws -> MarkdownTextViewFocusedEditor {
+        let host = makeMarkdownTextViewFocusedEditor()
+        host.window.layoutIfNeeded()
+        let container = host.container
+        container.renderSettings = EditorRenderSettings(bodyFontSize: 17, lineHeightMultiple: 1.18, palette: ThemePalette(theme: theme))
+        let view = container.textView
+        container.updateText(source)
+        view.setSelectedRange(NSRange(location: 0, length: 0))
+        container.applyMarkdownRendering(preservingSelection: true)
+        try XCTUnwrap(view.layoutManager).ensureLayout(for: try XCTUnwrap(view.textContainer))
+        return host
+    }
+
+    private func field(in view: MarkdownTextView, carrier: Int, row: Int, column: Int) async throws -> NSTextView {
+        XCTAssertTrue(view.openTableCellEditor(carrierLocation: carrier, displayRow: row, displayColumn: column))
+        await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
+        return try XCTUnwrap(view.activeTableCellField?.currentEditor() as? NSTextView)
+    }
+
+    private func captureIfRequested(source: String, carrier: Int) async throws {
+        guard let path = ProcessInfo.processInfo.environment["HIMARKDOWN_CAPTURE_TABLE_CELLS"] else { return }
+        let directory = URL(fileURLWithPath: path, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        for theme: EditorTheme in [.daylight, .midnight] {
+            let host = try editor(for: source, theme: theme)
+            let view = host.container.textView
+            // Let the initial in-window layout finish before opening the cell,
+            // as it normally does before a pointer event.
+            await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
+            let input = try await field(in: view, carrier: carrier, row: 1, column: 1)
+            let active = try XCTUnwrap(view.activeTableCellField)
+            let current = try XCTUnwrap(view.makeTableCellContext(carrierLocation: carrier, displayRow: 1, displayColumn: 1))
+            XCTAssertEqual(active.frame, current.cellFrame)
+            XCTAssertTrue(active.frame.contains(view.convert(input.visibleRect, from: input)))
+            let grid = try XCTUnwrap(view.blockImageGlyphDrawRect(forCarrierAt: carrier)).rect
+            let rect = NSRect(x: 0, y: 0, width: view.bounds.width, height: min(view.bounds.height, grid.maxY + 50))
+            let image = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: rect))
+            view.cacheDisplay(in: rect, to: image)
+            try XCTUnwrap(image.representation(using: .png, properties: [:]))
+                .write(to: directory.appendingPathComponent("quoted-" + theme.name.lowercased() + ".png"), options: .atomic)
+            view.dismissTableCellEditor(commit: false)
+        }
+    }
+
+    func testEditingNestedQuoteCellKeepsItsOriginalPrefixesAndLineEndings() async throws {
+        let source = "Before\r\n\r\n> > | Key | Note |\r\n>>| --- | ---: |\n >> | 茶 | brew<br />now |\r\n\r\nAfter"
+        let host = try editor(for: source)
+        let view = host.container.textView
+        let carrier = (source as NSString).range(of: "| Key").location
+        let grid = try XCTUnwrap(view.blockImageGlyphDrawRect(forCarrierAt: carrier))
+        let layout = try XCTUnwrap((view.textStorage?.attribute(.hiMarkdownBlockImageGlyph, at: carrier, effectiveRange: nil)
+            as? MarkdownBlockImageGlyph)?.tableLayout)
+        let cell = try XCTUnwrap(layout.cellRect(row: 1, column: 1))
+        let scale = grid.rect.width / layout.totalWidth
+        let point = NSPoint(x: grid.rect.minX + cell.midX * scale, y: grid.rect.minY + cell.midY * scale)
+        XCTAssertTrue(view.handleTableCellClick(at: point))
+        await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
+        let field = try XCTUnwrap(view.activeTableCellField)
+        let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        XCTAssertEqual(input.string, "brew\nnow")
+        input.insertText("茶|new", replacementRange: NSRange(location: 0, length: 4))
+        input.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        let edited = source.replacingOccurrences(of: "brew<br />now", with: "茶\\|new<br />now")
+        XCTAssertEqual(view.string, edited)
+        XCTAssertNotNil(view.blockImageGlyphDrawRect(forCarrierAt: carrier))
+        XCTAssertTrue(host.window.firstResponder === view)
+        view.undoManager?.undo()
+        XCTAssertEqual(view.string, source)
+        view.undoManager?.redo()
+        XCTAssertEqual(view.string, edited)
+        try await captureIfRequested(source: source, carrier: carrier)
+    }
+
+    func testTabFromTheLastVirtualCellAppendsWithoutReserializingAHeaderlessQuote() async throws {
+        let source = ">>|---|---|\r\n> > | one |\n\nAfter"
+        let host = try editor(for: source)
+        let view = host.container.textView
+        let input = try await field(in: view, carrier: 2, row: 0, column: 1)
+        XCTAssertEqual(input.string, "")
+        XCTAssertTrue(view.tableToolbar?.isHidden ?? true)
+        input.doCommand(by: #selector(NSResponder.insertTab(_:)))
+        let appended = try XCTUnwrap(view.activeTableCellField)
+        XCTAssertEqual(appended.editContext?.displayRow, 1)
+        XCTAssertEqual(appended.editContext?.column, 0)
+        XCTAssertEqual(view.string, ">>|---|---|\r\n> > | one |\n> > |    |    |\n\nAfter")
+    }
+
+    func testToolbarMovesQuotedRowsWithTheirOriginalPrefixAndEnding() async throws {
+        let source = "Before\n\n> > | Key | Value |\r\n>>| --- | --- |\n >>| first | 1 |\r\n> > | second | 2 |\n\nAfter"
+        let host = try editor(for: source)
+        let view = host.container.textView
+        let carrier = (source as NSString).range(of: "| Key").location
+        _ = try await field(in: view, carrier: carrier, row: 2, column: 0)
+        let toolbar = try XCTUnwrap(view.tableToolbar)
+        XCTAssertFalse(toolbar.isHidden)
+        let stack = try XCTUnwrap(toolbar.subviews.first as? NSStackView)
+        let button = try XCTUnwrap(stack.arrangedSubviews.compactMap { $0 as? NSButton }.first {
+            $0.identifier?.rawValue == Notification.Name.moveHiMarkdownTableRowUp.rawValue
+        })
+        button.performClick(nil)
+        XCTAssertEqual(view.string, "Before\n\n> > | Key | Value |\r\n>>| --- | --- |\n> > | second | 2 |\n >>| first | 1 |\r\n\nAfter")
+    }
+
+    func testReturnAndEscapeKeepTypingInsideAnIsolatedQuotedGrid() async throws {
+        let source = "> | Key |\n> | --- |\n> | value |"
+        let host = try editor(for: source)
+        let view = host.container.textView
+        let input = try await field(in: view, carrier: 2, row: 1, column: 0)
+        input.insertText(" saved", replacementRange: NSRange(location: 5, length: 0))
+        input.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        XCTAssertEqual(view.string, source.replacingOccurrences(of: "value", with: "value saved"))
+        XCTAssertEqual(view.activeTableCellField?.editContext?.initialText, "value saved")
+        XCTAssertTrue(host.window.firstResponder === input)
+        input.insertText(" draft", replacementRange: NSRange(location: 11, length: 0))
+        input.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
+        XCTAssertEqual(input.string, "value saved")
+        XCTAssertTrue(host.window.firstResponder === input)
+        XCTAssertNotNil(view.blockImageGlyphDrawRect(forCarrierAt: 2))
+    }
+
+    func testQuotedRowInsertionAndDeletionKeepTheOtherRowsEnvelopes() throws {
+        let quoted = "> > | H |\r\n>>| --- |\n >>| first |\r\n>> | second |\n> > | third |"
+        let source = quoted + "\n\nAfter"
+        let caret = (source as NSString).range(of: "second").location
+        let table = NSRange(location: 0, length: quoted.utf16.count)
+        let insertion = try XCTUnwrap(MarkdownTableEditor.editQuotedTable(text: source, tableRange: table, caret: caret) {
+            MarkdownTableEditor.insertRowEdit(text: $0, selectedRange: $1, below: true)
+        })
+        let inserted = (source as NSString).replacingCharacters(in: insertion.replacementRange, with: insertion.replacementString)
+        XCTAssertEqual(inserted, "> > | H |\r\n>>| --- |\n >>| first |\r\n>> | second |\n>> |  |\n> > | third |\n\nAfter")
+        XCTAssertEqual((inserted as NSString).substring(to: insertion.selectedRangeAfterEdit.location).suffix(5), ">> | ")
+
+        let deletion = try XCTUnwrap(MarkdownTableEditor.editQuotedTable(text: source, tableRange: table, caret: caret) {
+            MarkdownTableEditor.deleteRowEdit(text: $0, selectedRange: $1)
+        })
+        let deleted = (source as NSString).replacingCharacters(in: deletion.replacementRange, with: deletion.replacementString)
+        XCTAssertEqual(deleted, "> > | H |\r\n>>| --- |\n >>| first |\r\n> > | third |\n\nAfter")
+        XCTAssertEqual((deleted as NSString).substring(with: NSRange(location: deletion.selectedRangeAfterEdit.location, length: 5)), "third")
+    }
+}

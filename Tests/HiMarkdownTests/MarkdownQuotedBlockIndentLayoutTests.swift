@@ -56,6 +56,10 @@ final class MarkdownQuotedBlockIndentLayoutTests: XCTestCase {
         let para = try XCTUnwrap(storage.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle)
         XCTAssertEqual(para.maximumLineHeight, table.rect.height, accuracy: 1.0,
                        "the quoted table's first line is capped to the image height, not left at the normal quote line height")
+        let line = (source as NSString).lineRange(for: NSRange(location: 0, length: 0))
+        for index in line.location..<NSMaxRange(line) {
+            XCTAssertEqual(storage.attribute(.paragraphStyle, at: index, effectiveRange: nil) as? NSParagraphStyle, para)
+        }
     }
 
     @MainActor

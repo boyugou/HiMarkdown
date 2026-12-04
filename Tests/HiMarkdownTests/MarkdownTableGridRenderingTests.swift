@@ -269,7 +269,7 @@ final class MarkdownTableGridRenderingTests: XCTestCase {
         XCTAssertEqual(rendered.string, source, "source fidelity preserved")
     }
 
-    func testCaretInsideQuotedTableRevealsEditableSourceInsteadOfTheGrid() {
+    func testCaretInsideQuotedTableKeepsTheEditableGrid() {
         let source = """
         Intro paragraph.
 
@@ -283,8 +283,8 @@ final class MarkdownTableGridRenderingTests: XCTestCase {
         let rendered = MarkdownAttributeRenderer().render(
             source, width: 800, activeRanges: [NSRange(location: bodyLocation, length: 0)]
         )
-        XCTAssertTrue(tableAttachments(in: rendered).isEmpty, "an active caret reveals source instead of the frozen grid")
-        XCTAssertNotEqual(rendered.attribute(.foregroundColor, at: bodyLocation, effectiveRange: nil) as? NSColor, NSColor.clear)
+        XCTAssertFalse(tableAttachments(in: rendered).isEmpty, "a caret alone must not reveal quoted table source")
+        XCTAssertEqual(rendered.attribute(.foregroundColor, at: bodyLocation, effectiveRange: nil) as? NSColor, NSColor.clear)
         XCTAssertEqual(rendered.string, source, "source fidelity preserved")
     }
 

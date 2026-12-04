@@ -118,7 +118,7 @@ extension MarkdownTextViewContainer {
 
     /// Keep the native field and its undo history through a manual save. If the
     /// new text resizes the grid, move the same field to its updated cell.
-    private func saveCurrentTableCell() {
+    func saveCurrentTableCell() {
         guard !isSavingTableCell, let field = textView.activeTableCellField, !field.didCommit,
               let context = field.editContext, let editor = field.currentEditor() as? NSTextView else { return }
         let version = textVersion

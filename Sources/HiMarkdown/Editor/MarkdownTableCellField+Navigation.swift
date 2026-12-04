@@ -1,6 +1,23 @@
 import AppKit
 
 extension MarkdownTableCellField {
+    /// An isolated quote grid has no document insertion point. Accept or
+    /// discard its draft in place so subsequent typing stays in the visible cell.
+    func finishIsolatedQuotedCell(in editor: NSTextView, commit: Bool) -> Bool {
+        guard let host = superview as? MarkdownTextView, let context = editContext,
+              let range = host.quoteTableRange(at: context.carrierLocation),
+              host.editableCaretBesideFrozenTable(range, forward: true) == nil else { return false }
+        if commit {
+            host.markdownContainer?.saveCurrentTableCell()
+        } else {
+            editor.string = context.initialText
+            editor.undoManager?.removeAllActions()
+            editor.setSelectedRange(NSRange(location: editor.string.utf16.count, length: 0))
+            reportPendingChanges(false)
+        }
+        return true
+    }
+
     private struct InsertionLine {
         let rect: NSRect
         let hasPreviousLine: Bool

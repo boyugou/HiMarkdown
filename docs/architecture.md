@@ -159,6 +159,10 @@ Inactive markup is made effectively invisible while the source text is fully pre
 The shared cell commit planner targets the cell content range when the row
 structure permits it. Inserting missing pipes or columns uses a wider edit.
 Native edit ranges and the restored caret respect composed character boundaries.
+On Mac, quoted grids use the same cell editor. Table commands operate on the
+row bodies and translate their edits back to original UTF-16 ranges. Structural
+commands carry row origins so moved rows keep their quote markers and endings.
+Editing a lower row invalidates the grid carrier on the first row.
 
 In formatted view, Mac keyboard and pointer selections expand to the source
 boundaries of a rendered table, contents list, or horizontal rule that they

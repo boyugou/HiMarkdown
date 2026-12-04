@@ -19,7 +19,9 @@ public extension MarkdownTableEditor {
         let target = up ? table.rowIndex - 1 : table.rowIndex + 1
         guard target >= 2, target < rows.count else { return nil }
         rows.swapAt(table.rowIndex, target)
-        return rebuildEdit(table: table, rows: rows, cursorRow: target, cursorColumn: table.columnIndex)
+        var origins = table.cells.indices.map(Optional.some)
+        origins.swapAt(table.rowIndex, target)
+        return rebuildEdit(table: table, rows: rows, cursorRow: target, cursorColumn: table.columnIndex, rowOrigins: origins)
     }
 
     /// Swaps the cursor's column with the adjacent column across every row.
@@ -56,11 +58,11 @@ public extension MarkdownTableEditor {
             (column < row.count ? row[column] : "").trimmingCharacters(in: .whitespaces)
         }
 
-        let dataRows = Array(table.cells[2...])
-        let numeric = dataRows.allSatisfy { Double(cell($0)) != nil }
+        let dataRows = table.cells.indices.dropFirst(2)
+        let numeric = dataRows.allSatisfy { Double(cell(table.cells[$0])) != nil }
         let sorted = dataRows.sorted { lhs, rhs in
-            let left = cell(lhs)
-            let right = cell(rhs)
+            let left = cell(table.cells[lhs])
+            let right = cell(table.cells[rhs])
             if numeric, let l = Double(left), let r = Double(right) {
                 return ascending ? l < r : l > r
             }
@@ -69,7 +71,9 @@ public extension MarkdownTableEditor {
         }
 
         var rows = table.cells
-        rows.replaceSubrange(2..., with: sorted)
-        return rebuildEdit(table: table, rows: rows, cursorRow: min(max(0, table.rowIndex), rows.count - 1), cursorColumn: column)
+        rows.replaceSubrange(2..., with: sorted.map { table.cells[$0] })
+        let origins = ([0, 1] + sorted).map(Optional.some)
+        return rebuildEdit(table: table, rows: rows, cursorRow: min(max(0, table.rowIndex), rows.count - 1),
+                           cursorColumn: column, rowOrigins: origins)
     }
 }

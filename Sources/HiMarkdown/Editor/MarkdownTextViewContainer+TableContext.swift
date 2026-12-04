@@ -14,6 +14,12 @@ extension MarkdownTextViewContainer {
         if lastRenderedTextVersion == textVersion,
            lastRenderedDocument != nil || lastRenderedReparseBlocks != nil,
            let ranges = lastRenderedTableBlockRanges {
+            // A quoted grid is drawn over quote blocks and has no table rows
+            // in the parser's top-level table index.
+            if textView.activeTableCellField?.editContext?.carrierLocation == characterLocation,
+               let range = textView.frozenTableBlock(containing: characterLocation) {
+                return range
+            }
             return tableContextRange(in: ranges, characterLocation: characterLocation)
         }
 

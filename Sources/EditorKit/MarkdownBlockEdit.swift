@@ -5,11 +5,24 @@ public struct MarkdownBlockEdit: Equatable {
     public let replacementRange: NSRange
     public let replacementString: String
     public let selectedRangeAfterEdit: NSRange
+    /// Original physical row indices when an edit rebuilds a pipe table.
+    let tableRowOrigins: [Int?]?
 
     public init(replacementRange: NSRange, replacementString: String, selectedRangeAfterEdit: NSRange) {
+        self.init(replacementRange: replacementRange, replacementString: replacementString,
+                  selectedRangeAfterEdit: selectedRangeAfterEdit, tableRowOrigins: nil)
+    }
+
+    init(replacementRange: NSRange, replacementString: String, selectedRangeAfterEdit: NSRange, tableRowOrigins: [Int?]?) {
         self.replacementRange = replacementRange
         self.replacementString = replacementString
         self.selectedRangeAfterEdit = selectedRangeAfterEdit
+        self.tableRowOrigins = tableRowOrigins
+    }
+
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.replacementRange == rhs.replacementRange && lhs.replacementString == rhs.replacementString
+            && lhs.selectedRangeAfterEdit == rhs.selectedRangeAfterEdit
     }
 }
 

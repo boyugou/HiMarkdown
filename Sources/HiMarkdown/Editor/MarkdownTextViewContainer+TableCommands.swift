@@ -113,57 +113,19 @@ extension MarkdownTextViewContainer {
     }
 
     private func applyTableEdit(_ actionName: String, _ makeEdit: (String, NSRange) -> MarkdownBlockEdit?) {
-        let cameFromGridEdit = textView.activeTableCellField != nil
-        guard let selectedRange = tableCommandSelection(),
-              let edit = makeEdit(textView.string, selectedRange) else {
-            return
-        }
-        guard cameFromGridEdit else {
-            apply(edit, actionName: actionName)
-            return
-        }
-        // From grid-edit mode, the calculator's caret (inside the table)
-        // would reveal the pipe source — the asymmetry with Tab-past-end,
-        // which appends and STAYS in grid mode. Park the caret before the
-        // table BLOCK (the helper expects the block start; the edit's own
-        // range can sit mid-table for row/column inserts).
-        let blockStart = MarkdownTableEditor.parseTableBlock(
-            text: textView.string, cursorLocation: selectedRange.location, allowHeaderless: true
-        )?.blockRange.location ?? edit.replacementRange.location
-        let outside = NSRange(
-            location: textView.visibleCaretLocationBeforeBlock(at: blockStart),
-            length: 0
-        )
-        apply(
-            replacementString: edit.replacementString,
-            replacementRange: edit.replacementRange,
-            selectedRangeAfterEdit: outside,
-            actionName: actionName,
-            preservesScrollOrigin: true
-        )
-    }
-
-    /// The source range a table structural command should act on.
-    ///
-    /// When a rendered cell is being edited in the grid, the caret sits *outside*
-    /// the table block (so the grid stays concealed), and `isActiveEditor` is
-    /// false because the overlay field — not the text view — holds first
-    /// responder. In that case commit the in-progress cell edit, then target the
-    /// cell that was being edited directly, so structural commands operate on the
-    /// expected row/column instead of no-opping. Otherwise act on the caret,
-    /// gated on this being the active editor (so background windows don't react).
-    private func tableCommandSelection() -> NSRange? {
         if let context = textView.activeTableCellField?.editContext, isCommandTargetWindow {
             textView.dismissTableCellEditor(commit: true)
-            guard let location = MarkdownTableEditor.cellCursorLocation(
-                text: textView.string,
-                containing: context.carrierLocation,
-                row: context.sourceRow,
-                column: context.column
-            ) else { return nil }
-            return NSRange(location: location, length: 0)
+            guard let edit = textView.makeRenderedTableCellEdit(context, using: makeEdit) else { return }
+            apply(
+                replacementString: edit.replacementString,
+                replacementRange: edit.replacementRange,
+                selectedRangeAfterEdit: textView.documentCaretBeforeTable(carrierLocation: context.carrierLocation),
+                actionName: actionName,
+                preservesScrollOrigin: true
+            )
+        } else if isActiveEditor, let range = singleSelectedRange(),
+                  let edit = makeEdit(textView.string, range) {
+            apply(edit, actionName: actionName)
         }
-        guard isActiveEditor, let range = singleSelectedRange() else { return nil }
-        return range
     }
 }

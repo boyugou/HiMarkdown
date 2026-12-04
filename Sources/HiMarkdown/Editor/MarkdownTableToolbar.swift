@@ -95,16 +95,9 @@ final class MarkdownTableToolbar: NSView {
 
     private func makeButton(_ item: Item, command: AppCommandDefinition) -> NSButton {
         let image = NSImage(systemSymbolName: item.symbol, accessibilityDescription: command.accessibilityLabel)
-        let button = NSButton(image: image ?? NSImage(), target: self, action: #selector(buttonTapped(_:)))
+        let button = TableToolbarButton(image: image ?? NSImage(), target: self, action: #selector(buttonTapped(_:)))
         button.bezelStyle = .accessoryBar
         button.isBordered = false
-        // Deliberately NOT `refusesFirstResponder = true`: that would also make
-        // the button permanently unreachable via Tab under Full Keyboard Access,
-        // not just on a click. `buttonTapped(_:)` instead restores the editor's
-        // first responder before posting the command, so the click/Tab+Space
-        // distinction doesn't matter — either way the command's isActiveEditor
-        // gate (which requires the TEXT VIEW, not this button, to hold focus)
-        // still passes.
         button.imageScaling = .scaleProportionallyDown
         button.toolTip = command.helpText
         button.setAccessibilityLabel(command.accessibilityLabel)
@@ -127,15 +120,17 @@ final class MarkdownTableToolbar: NSView {
 
     @objc private func buttonTapped(_ sender: NSButton) {
         guard let raw = sender.identifier?.rawValue else { return }
-        // The button becomes first responder to receive this action (a click,
-        // or — under Full Keyboard Access — Tab followed by Space/Return);
-        // hand first responder back to the enclosing text view before posting,
-        // so the table-command notification's `isActiveEditor` gate still
-        // finds the editor focused, not this button.
-        if let textView = superview as? NSTextView, window?.firstResponder !== textView {
+        // The command commits the active draft and resolves its cell. Moving
+        // focus first would close the draft and lose the command's target.
+        let textView = superview as? NSTextView
+        let editor = textView as? MarkdownTextView
+        if let textView, editor?.activeTableCellField == nil, window?.firstResponder !== textView {
             window?.makeFirstResponder(textView)
         }
         NotificationCenter.default.post(name: Notification.Name(raw), object: nil)
+        if let textView, editor?.activeTableCellField == nil, window?.firstResponder !== textView {
+            window?.makeFirstResponder(textView)
+        }
     }
 
     /// Intrinsic width of the button strip.
@@ -150,5 +145,13 @@ final class MarkdownTableToolbar: NSView {
     /// the construction-time measurement came back empty.
     func fittingWidth() -> CGFloat {
         measuredContentWidth > 0 ? measuredContentWidth : stack.fittingSize.width
+    }
+}
+
+private final class TableToolbarButton: NSButton {
+    override var acceptsFirstResponder: Bool {
+        // Keep mouse actions on the current cell field. Keyboard access can
+        // still focus the button itself.
+        NSApp.currentEvent?.type != .leftMouseDown && super.acceptsFirstResponder
     }
 }

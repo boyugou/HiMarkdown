@@ -72,7 +72,8 @@ public extension MarkdownTableEditor {
         return MarkdownBlockEdit(
             replacementRange: table.blockRange,
             replacementString: replacement,
-            selectedRangeAfterEdit: NSRange(location: cursorOffset, length: 0)
+            selectedRangeAfterEdit: NSRange(location: cursorOffset, length: 0),
+            tableRowOrigins: renderedRows.indices.map(Optional.some)
         )
     }
 

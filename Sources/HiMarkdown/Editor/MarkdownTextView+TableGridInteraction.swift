@@ -1,6 +1,46 @@
 import AppKit
 
 extension MarkdownTextView {
+    /// Use the grid's block range as the authority for quoted rows. The table
+    /// commands operate on the row bodies and keep the surrounding markers.
+    func editRenderedTable(
+        at carrierLocation: Int,
+        using makeEdit: (String, NSRange) -> MarkdownBlockEdit?
+    ) -> MarkdownBlockEdit? {
+        if let table = quoteTableRange(at: carrierLocation) {
+            return MarkdownTableEditor.editQuotedTable(text: string, tableRange: table, caret: carrierLocation, using: makeEdit)
+        }
+        return makeEdit(string, NSRange(location: carrierLocation, length: 0))
+    }
+
+    func documentCaretBeforeTable(carrierLocation: Int) -> NSRange {
+        let start = frozenTableBlock(containing: carrierLocation)?.location ?? carrierLocation
+        let before = visibleCaretLocationBeforeBlock(at: start)
+        if before == start, let table = quoteTableRange(at: carrierLocation),
+           let nearby = editableCaretBesideFrozenTable(table, forward: true) {
+            return NSRange(location: nearby, length: 0)
+        }
+        return NSRange(location: before, length: 0)
+    }
+
+    func quoteTableRange(at carrierLocation: Int) -> NSRange? {
+        guard let table = frozenTableBlock(containing: carrierLocation),
+              MarkdownBlockquote.markerRun(atLineStart: table.location, in: string as NSString).depth > 0 else { return nil }
+        return table
+    }
+
+    func makeRenderedTableCellEdit(
+        _ context: TableCellEditContext,
+        using makeEdit: (String, NSRange) -> MarkdownBlockEdit?
+    ) -> MarkdownBlockEdit? {
+        editRenderedTable(at: context.carrierLocation) { text, carrier in
+            guard let cell = MarkdownTableEditor.cellCursorLocation(
+                text: text, containing: carrier.location, row: context.sourceRow, column: context.column
+            ) else { return nil }
+            return makeEdit(text, NSRange(location: cell, length: 0))
+        }
+    }
+
     /// Find the drawn geometry from its source block. Quoted grids carry the
     /// image after the quote prefix, and a glyph lookup at the margin can see
     /// only the collapsed source rows.
@@ -38,18 +78,11 @@ extension MarkdownTextView {
             setSelectedRange(NSRange(location: caret, length: 0))
             return
         }
-        // A grid with no nearby paragraph has insertion points in its edge
-        // cells. Quoted tables use the same source editor as a grid click.
+        // A grid with no nearby paragraph has insertion points in its edge cells.
         let nearestCellPoint = NSPoint(
             x: min(max(point.x, grid.minX), grid.maxX.nextDown),
             y: min(max(point.y, grid.minY), grid.maxY.nextDown)
         )
-        if tableGrid(forCarrierAt: carrierLocation, gridRect: grid) == nil {
-            window?.makeFirstResponder(self)
-            setSelectedRange(NSRange(location: carrierLocation, length: 0))
-            markdownContainer?.applyMarkdownRendering(preservingSelection: true)
-        } else {
-            _ = handleTableCellClick(at: nearestCellPoint, clickCount: clickCount)
-        }
+        _ = handleTableCellClick(at: nearestCellPoint, clickCount: clickCount)
     }
 }

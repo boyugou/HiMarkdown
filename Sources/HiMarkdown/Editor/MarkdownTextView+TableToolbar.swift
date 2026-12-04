@@ -54,6 +54,10 @@ extension MarkdownTextView {
     /// is inside. Nil when neither applies.
     private var activeTableRange: NSRange? {
         if let context = activeTableCellField?.editContext {
+            if let grid = tableGrid(forCarrierAt: context.carrierLocation, gridRect: context.cellFrame),
+               !grid.table.containsSourceCell(row: context.sourceRow, column: context.column) {
+                return nil
+            }
             return markdownContainer?.tableContextRange(at: context.carrierLocation)
         }
         let selection = selectedRange()
@@ -79,6 +83,9 @@ extension MarkdownTextView {
     ) -> NSRect? {
         if let grid = blockImageGlyphDrawRect(forCarrierAt: tableRange.location) {
             return grid.rect
+        }
+        if let quotedGrid = renderedGrid(in: tableRange) {
+            return quotedGrid.rect
         }
         guard let glyphRange = renderableGlyphRange(forCharacterRange: tableRange) else { return nil }
         var rect = layoutManager.boundingRect(forGlyphRange: glyphRange, in: textContainer)

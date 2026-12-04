@@ -7,6 +7,7 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 - On Mac, clicking blank space beside a rendered table places the caret in the nearby paragraph. If the table has no nearby text, the click opens the table for editing.
+- On Mac, edit cells directly in quoted tables, including nested quotes. Tab creates a quoted row at the end, and cell edits keep the original quote markers and line endings.
 
 ## [0.1.19] - 2026-12-03
 

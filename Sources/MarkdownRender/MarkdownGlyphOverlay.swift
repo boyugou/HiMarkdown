@@ -69,6 +69,10 @@ public final class MarkdownBlockImageGlyph: NSObject {
             return cells.indices.contains(column) ? cells[column] : ""
         }
 
+        public func containsSourceCell(row: Int, column: Int) -> Bool {
+            rows.indices.contains(row) && rows[row].indices.contains(column)
+        }
+
         public func alignment(at column: Int) -> MarkdownColumnAlignment {
             alignments.indices.contains(column) ? alignments[column] : .none
         }
@@ -87,7 +91,7 @@ public final class MarkdownBlockImageGlyph: NSObject {
     /// Native geometry of a drawn grid, including grids inside block quotes.
     public let tableLayout: MarkdownTableGridLayout?
     public let isHeaderlessTable: Bool
-    /// Editable cell data. Quoted grids provide geometry and use source editing.
+    /// Editable cell data on platforms that provide an in-place cell editor.
     public let tableCells: TableCells?
 
     public convenience init(

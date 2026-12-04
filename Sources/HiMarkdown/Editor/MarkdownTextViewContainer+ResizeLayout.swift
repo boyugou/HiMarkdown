@@ -33,6 +33,7 @@ extension MarkdownTextViewContainer {
             // width. A one-time full layout pins those positions from first paint;
             // it is paid only on open, never per keystroke.
             ensureFullDocumentLayout()
+            refreshActiveTableCellLayout(previousSettings: renderSettings)
             invalidateVisibleEditorDisplay()
         }
     }

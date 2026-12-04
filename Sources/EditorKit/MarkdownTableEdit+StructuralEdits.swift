@@ -29,7 +29,9 @@ public extension MarkdownTableEditor {
 
         var rows = table.cells
         rows.insert(Array(repeating: "", count: table.cells[0].count), at: insertIndex)
-        return rebuildEdit(table: table, rows: rows, cursorRow: insertIndex, cursorColumn: 0)
+        var origins = table.cells.indices.map(Optional.some)
+        origins.insert(nil, at: insertIndex)
+        return rebuildEdit(table: table, rows: rows, cursorRow: insertIndex, cursorColumn: 0, rowOrigins: origins)
     }
 
     /// Inserts a new empty column to the left or right of the cursor's column.
@@ -69,7 +71,8 @@ public extension MarkdownTableEditor {
         // deleted), never on the separator at index 1 — that row isn't editable.
         // With no data rows left, land on the header.
         let cursorRow = rows.count <= 2 ? 0 : min(table.rowIndex, rows.count - 1)
-        return rebuildEdit(table: table, rows: rows, cursorRow: cursorRow, cursorColumn: 0)
+        let origins = table.cells.indices.filter { $0 != table.rowIndex }.map(Optional.some)
+        return rebuildEdit(table: table, rows: rows, cursorRow: cursorRow, cursorColumn: 0, rowOrigins: origins)
     }
 
     /// Deletes the column the cursor is in from every row of the table.

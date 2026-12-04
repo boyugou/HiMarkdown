@@ -159,7 +159,7 @@ final class MarkdownTextViewContainerScrollTests: XCTestCase {
                 let layout = try XCTUnwrap(glyph.tableLayout)
                 let frame = try XCTUnwrap(view.blockImageGlyphDrawRect(forCarrierAt: carrier)?.rect)
                 let cell = try XCTUnwrap(layout.cellRect(row: row, column: 0))
-                if !prefix.isEmpty { XCTAssertNil(glyph.tableCells, "quoted table cells use source editing") }
+                XCTAssertNotNil(glyph.tableCells)
                 return frame.minY + cell.minY * frame.width / layout.totalWidth
             }
             let top = try rowTop()
