@@ -43,10 +43,12 @@ final class MarkdownTextViewContainer: NSView {
         }
     }
     var pendingTypewriterRecenter: DispatchWorkItem?
+    var preservesTypewriterReadingPosition = false
     var typewriterMode: Bool = false {
         didSet {
             guard typewriterMode != oldValue else { return }
             cancelTypewriterRecenter()
+            preservesTypewriterReadingPosition = false
             scrollView.setTypewriterMode(typewriterMode)
             recenterCursorIfNeeded()
         }

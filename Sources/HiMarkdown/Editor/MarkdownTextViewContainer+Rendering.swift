@@ -123,13 +123,17 @@ extension MarkdownTextViewContainer {
         // Edits/resizes are excluded — no pre-apply layout is ever forced.
         let isSelectionDrivenRender = textVersion == lastRenderedTextVersion
             && previousSnapshot?.activeRanges != snapshot.activeRanges
-        let followsTypewriterCaret = !isApplyingExternalUpdate && typewriterInsertionIsCentered()
+        let followsTypewriterCaret = !isApplyingExternalUpdate && !preservesTypewriterReadingPosition
+            && typewriterInsertionIsCentered()
         let globalReflow = previousSnapshot.map {
             $0.sourceCodeMode == snapshot.sourceCodeMode
                 && ($0.width != snapshot.width || $0.renderSettings != snapshot.renderSettings)
         } ?? false
-        let readingAnchor = typewriterMode && globalReflow && !followsTypewriterCaret && !isApplyingExternalUpdate
-            ? captureModeViewportAnchor(prefersInsertion: false) : nil
+        // A read scroll can overtake an edit's debounced render. Hold the
+        // visible source line across that render just as for a global restyle.
+        let keepsReadingAnchor = typewriterMode && !followsTypewriterCaret && !isApplyingExternalUpdate
+            && (globalReflow || preservesTypewriterReadingPosition)
+        let readingAnchor = keepsReadingAnchor ? captureModeViewportAnchor(prefersInsertion: false) : nil
         let renderOutput = buildRenderedTextStorage(
             snapshot: snapshot,
             activeRanges: activeRanges,
@@ -167,7 +171,7 @@ extension MarkdownTextViewContainer {
             if globalReflow { ensureLayoutThroughSourceLocation(textView.selectedRange().location) }
             recenterCursorIfNeeded()
         } else if let readingAnchor {
-            restoreModeViewportAnchor(readingAnchor, afterGlobalReflow: true)
+            restoreModeViewportAnchor(readingAnchor, afterGlobalReflow: globalReflow)
         } else if !typewriterMode, isSelectionDrivenRender, activeRanges.count == 1, activeRanges[0].length == 0,
                   !caretIsVisibleInViewport() {
             textView.scrollRangeToVisible(activeRanges[0])

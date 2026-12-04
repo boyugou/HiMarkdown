@@ -155,7 +155,9 @@ extension MarkdownTextViewContainer {
     }
 
     @objc private func handleScrollViewWillStartLiveScroll(_ notification: Notification) {
+        guard typewriterMode else { return }
         cancelTypewriterRecenter()
+        preservesTypewriterReadingPosition = true
     }
 
     @objc private func handleScrollViewDidEndLiveMagnify(_ notification: Notification) {

@@ -4,7 +4,9 @@ extension MarkdownTextViewContainer {
     /// Selection delegates run inside NSTextView's input transaction.
     /// Scroll once after the native selection and viewport have settled.
     func scheduleTypewriterRecenter() {
-        guard typewriterMode, pendingTypewriterRecenter == nil else { return }
+        guard typewriterMode, !textView.hasMarkedText() else { return }
+        preservesTypewriterReadingPosition = false
+        guard pendingTypewriterRecenter == nil else { return }
         let update = DispatchWorkItem { [weak self] in
             guard let self else { return }
             pendingTypewriterRecenter = nil
@@ -24,7 +26,8 @@ extension MarkdownTextViewContainer {
     func recenterCursorIfNeeded() {
         let clip = scrollView.contentView
         let viewport = clip.bounds
-        guard !viewport.isEmpty, let line = typewriterInsertionLine() else { return }
+        guard !preservesTypewriterReadingPosition, !viewport.isEmpty,
+              let line = typewriterInsertionLine() else { return }
         let requested = viewport.offsetBy(dx: 0, dy: line.midY - viewport.midY)
         let target = clip.constrainBoundsRect(requested).origin
         guard abs(target.y - viewport.minY) > 0.5 else { return }

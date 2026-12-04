@@ -129,10 +129,15 @@ final class MarkdownTypewriterModeTests: XCTestCase {
         XCTAssertEqual(view.selectedRange(), NSRange(location: source.utf16.count, length: 0))
 
         view.insertText("i", replacementRange: view.selectedRange())
+        XCTAssertNotNil(container.pendingTypewriterRecenter)
         NotificationCenter.default.post(name: NSScrollView.willStartLiveScrollNotification, object: container.scrollView)
-        clip.scroll(to: NSPoint(x: clip.bounds.minX, y: 60))
+        XCTAssertNil(container.pendingTypewriterRecenter)
+        let readingLine = try lineRect(in: view, at: 0)
+        clip.scroll(to: NSPoint(x: clip.bounds.minX, y: readingLine.midY))
+        let readingOffset = readingLine.minY - clip.bounds.minY
+        container.applyMarkdownRendering(preservingSelection: true)
         await finishNativeInput()
-        XCTAssertEqual(clip.bounds.minY, 60, accuracy: 1)
+        XCTAssertEqual(try lineRect(in: view, at: 0).minY - clip.bounds.minY, readingOffset, accuracy: 1)
         XCTAssertTrue(source.hasSuffix("\nhi"))
     }
 
