@@ -52,7 +52,7 @@ jobs:
         run: swift build
 
       - name: Test
-        run: swift test --filter "MarkdownHeadingNavigationExperienceTests|MarkdownTypewriterModeTests|MarkdownTextViewContainerScrollTests"
+        run: swift test
         env:
           HIMARKDOWN_CAPTURE_AFFORDANCES: ${{ runner.temp }}/editor-affordances
 
