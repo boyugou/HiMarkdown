@@ -25,6 +25,15 @@ public extension MarkdownAttributeRenderer {
         var coveredRowLocations: Set<Int> = []
         var renderedRanges: [NSRange] = []
         var literalTableRanges: [NSRange] = []
+
+        func applyPresentationMarkers(to attributed: NSMutableAttributedString) {
+            for range in renderedRanges {
+                attributed.addAttribute(.hiMarkdownRenderedTable, value: true, range: range)
+            }
+            for range in literalTableRanges {
+                attributed.addAttribute(.hiMarkdownLiteralTable, value: true, range: range)
+            }
+        }
     }
 
     /// `width` is the text column width the table should fill; pass `0` (the

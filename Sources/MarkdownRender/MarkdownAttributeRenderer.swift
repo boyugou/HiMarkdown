@@ -203,13 +203,6 @@ public struct MarkdownAttributeRenderer {
         return attributed
     }
 
-    /// Source Code Mode rendering: the raw Markdown shown as syntax-tinted
-    /// monospace text (see `renderSourceHighlighted`). The text stays byte-for-byte
-    /// the document source; only color and font traits are layered over it.
-    public func renderPlain(_ text: String, width: CGFloat) -> NSAttributedString {
-        renderSourceHighlighted(text, width: width)
-    }
-
     public var bodyTypingAttributes: [NSAttributedString.Key: Any] {
         return [
             .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize)),

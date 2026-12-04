@@ -2,6 +2,11 @@ import PlatformKit
 import MarkdownCore
 
 public extension MarkdownAttributeRenderer {
+    /// Source Code Mode presents the original Markdown with syntax colors.
+    func renderPlain(_ text: String, width: CGFloat) -> NSAttributedString {
+        renderSourceHighlighted(text, width: width)
+    }
+
     /// Renders the Markdown source for Source Code Mode as lightly syntax-tinted
     /// monospace text. Every character stays literally visible (source fidelity —
     /// the string equals the bytes on disk); only color and font traits change,
