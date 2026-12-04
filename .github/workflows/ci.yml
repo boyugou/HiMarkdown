@@ -22,7 +22,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
         with:
-          ref: ee286a292a29346cb523f327e6ed681af2501cf7
+          ref: 6f155e922d8b0cb9461a1bc6ac239f79bbf18e6f
 
       - name: Check repository hygiene
         run: ./script/static_checks.sh
@@ -54,7 +54,7 @@ jobs:
       - name: Test
         run: swift test
         env:
-          HIMARKDOWN_CAPTURE_TABLE_CELLS: ${{ runner.temp }}/editor-affordances
+          HIMARKDOWN_CAPTURE_AFFORDANCES: ${{ runner.temp }}/editor-affordances
 
       - name: Save native editor captures
         if: always()
