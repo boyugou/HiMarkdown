@@ -68,6 +68,8 @@ extension MarkdownTextView {
             return
         }
 
-        super.mouseDown(with: event)
+        withRenderedBlockSelection(.pointer) {
+            super.mouseDown(with: event)
+        }
     }
 }

@@ -17,6 +17,7 @@ final class MarkdownTextView: NSTextView {
     /// normalizer must not snap the intermediate positions back, or the walk
     /// converges on its own start and the key press becomes a no-op.
     var isAdjustingCaretAcrossConcealedRuns = false
+    var renderedBlockSelectionGesture: RenderedBlockSelectionGesture?
     /// True for the duration of `paste(_:)`. A lone "\n" reaching the change
     /// delegate is normally treated as Return (IME commits insert it that
     /// way), but a PASTED newline must insert literally — see the coordinator.

@@ -160,14 +160,20 @@ The shared cell commit planner targets the cell content range when the row
 structure permits it. Inserting missing pipes or columns uses a wider edit.
 Native edit ranges and the restored caret respect composed character boundaries.
 
+In formatted view, Mac keyboard and pointer selections expand to the source
+boundaries of a rendered table, contents list, or horizontal rule that they
+partially cover. Copy, cut, and replacement observe the same native selection.
+Programmatic find ranges and Source Code Mode retain literal source boundaries.
+
 The in-place table cell editor holds coordinates snapshotted at open time
 (carrier location, source row, column), so every document mutation must
 fall into one of three classes — enforced by the invalidation seam in
 `MarkdownTableCellFieldInvalidation.swift`:
 
-- **Field-originated** (commit, Tab navigation, toolbar structural ops,
-  click-away): dismisses the field BEFORE mutating, so the storage edit
-  observed afterwards finds no open field.
+- **Field-originated** (commit, Tab navigation, click-away): accepts marked
+  input-method text and latches the field before writing the draft back.
+  Manual Save also accepts the composition, then updates the same field and
+  its source baseline while preserving focus and its undo history.
 - **Same-document flows that keep the field's text meaningful**
   (close/quit dirty checks, the find commands, source-code mode): commit
   the field first, via the `commitHiMarkdownPendingCellEdits`

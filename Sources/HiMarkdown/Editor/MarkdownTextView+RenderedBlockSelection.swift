@@ -1,0 +1,87 @@
+import AppKit
+
+extension MarkdownTextView {
+    enum RenderedBlockSelectionGesture {
+        case keyboard(original: NSRange?)
+        case pointer
+    }
+
+    override func doCommand(by selector: Selector) {
+        // AppKit uses this suffix for native range-extension commands,
+        // including word, paragraph, and document movement.
+        guard NSStringFromSelector(selector).hasSuffix("AndModifySelection:") else {
+            super.doCommand(by: selector)
+            return
+        }
+        let original = selectedRanges.count == 1 ? selectedRange() : nil
+        withRenderedBlockSelection(.keyboard(original: original)) {
+            super.doCommand(by: selector)
+        }
+    }
+
+    func withRenderedBlockSelection(_ gesture: RenderedBlockSelectionGesture, perform action: () -> Void) {
+        if let container = markdownContainer, !container.sourceCodeMode,
+           container.lastRenderedTextVersion != container.textVersion {
+            // Native selection needs the bounds of the current projection, even
+            // when a preceding edit has only queued its Markdown render.
+            container.applyMarkdownRendering(preservingSelection: true)
+        }
+        let previous = renderedBlockSelectionGesture
+        renderedBlockSelectionGesture = gesture
+        defer { renderedBlockSelectionGesture = previous }
+        action()
+    }
+
+    override func setSelectedRanges(_ ranges: [NSValue], affinity: NSSelectionAffinity, stillSelecting: Bool) {
+        guard let gesture = renderedBlockSelectionGesture, !hasMarkedText(),
+              let container = markdownContainer, !container.sourceCodeMode,
+              !container.isApplyingRendering, !container.isApplyingExternalUpdate, !container.isApplyingStructuredEdit,
+              container.lastRenderedTextVersion == container.textVersion else {
+            super.setSelectedRanges(ranges, affinity: affinity, stillSelecting: stillSelecting)
+            return
+        }
+        let original: NSRange? = switch gesture {
+        case .keyboard(let selection): selection
+        case .pointer: nil
+        }
+        let proposed = ranges.map(\.rangeValue)
+        let normalized = proposed.map { selectionIncludingRenderedBlocks($0, reversing: original) }
+        guard proposed != normalized else {
+            super.setSelectedRanges(ranges, affinity: affinity, stillSelecting: stillSelecting)
+            return
+        }
+        var updated: [NSRange] = []
+        for range in normalized.sorted(by: { $0.location < $1.location }) {
+            if let last = updated.last, NSMaxRange(last) >= range.location {
+                updated[updated.count - 1] = NSUnionRange(last, range)
+            } else {
+                updated.append(range)
+            }
+        }
+        super.setSelectedRanges(updated.map { NSValue(range: $0) }, affinity: affinity, stillSelecting: stillSelecting)
+    }
+
+    /// Extend the source selection to match each visible block at its edges.
+    /// Reversing a keyboard selection over an already-selected block drops it
+    /// at once. Pointer tracking is based on the position of the pointer.
+    private func selectionIncludingRenderedBlocks(_ range: NSRange, reversing original: NSRange?) -> NSRange {
+        guard range.location != NSNotFound, range.length > 0 else { return range }
+        var start = range.location
+        var end = NSMaxRange(range)
+        if let block = renderedBlockRange(at: start), NSLocationInRange(start, block), start > block.location {
+            if let original, NSMaxRange(original) == end, original.location <= block.location, end >= NSMaxRange(block) {
+                start = NSMaxRange(block)
+            } else {
+                start = block.location
+            }
+        }
+        if let block = renderedBlockRange(at: end - 1), end > block.location, end < NSMaxRange(block) {
+            if let original, original.location == start, NSMaxRange(original) >= NSMaxRange(block), start <= block.location {
+                end = block.location
+            } else {
+                end = NSMaxRange(block)
+            }
+        }
+        return NSRange(location: start, length: end - start)
+    }
+}

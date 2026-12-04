@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
@@ -113,6 +114,117 @@ final class MarkdownConcealedCaretSkipTests: XCTestCase {
             view.insertText("x", replacementRange: view.selectedRange())
             XCTAssertEqual(view.string, source.replacingOccurrences(of: "Bottom", with: "xBottom"))
         }
+    }
+
+    func testShiftArrowNeverPartiallySelectsAnOpaqueBlock() throws {
+        let table = "| A | B |\n| --- | --- |\n| One | Two |"
+        for block in [table, table.split(separator: "\n").map { "> " + $0 }.joined(separator: "\n"), "[toc]", "***"] {
+            for forward in [true, false] {
+                let prefix = "## Before\n\n"
+                let suffix = "\n\nAfter"
+                let source = prefix + block + suffix
+                let editor = makeMarkdownTextViewFocusedEditor()
+                let view = editor.container.textView
+                let coordinator = MarkdownEditorCoordinator(text: .constant(source))
+                view.delegate = coordinator
+                defer { withExtendedLifetime(coordinator) {} }
+                editor.container.updateText(source)
+                let start = forward ? "## Before".utf16.count : (source as NSString).range(of: "After").location
+                view.setSelectedRange(NSRange(location: start, length: 0))
+                editor.container.applyMarkdownRendering(preservingSelection: true)
+                let blockRange = (source as NSString).range(of: block)
+                XCTAssertEqual(view.renderedBlockRange(at: blockRange.location), blockRange)
+                let command = forward ? #selector(NSResponder.moveRightAndModifySelection(_:))
+                    : #selector(NSResponder.moveLeftAndModifySelection(_:))
+
+                for _ in 0..<6 {
+                    view.doCommand(by: command)
+                    if NSIntersectionRange(view.selectedRange(), blockRange).length > 0 { break }
+                }
+
+                let selection = view.selectedRange()
+                XCTAssertEqual(NSIntersectionRange(selection, blockRange), blockRange, "\(block), forward: \(forward)")
+                editor.container.applyMarkdownRendering(preservingSelection: true)
+                XCTAssertEqual(view.renderedBlockRange(at: blockRange.location), blockRange)
+                let reverse = forward ? #selector(NSResponder.moveLeftAndModifySelection(_:))
+                    : #selector(NSResponder.moveRightAndModifySelection(_:))
+                view.doCommand(by: reverse)
+                XCTAssertEqual(NSIntersectionRange(view.selectedRange(), blockRange).length, 0, "\(block), forward: \(forward)")
+                view.doCommand(by: command)
+                XCTAssertEqual(view.selectedRange(), selection)
+
+                view.insertText("x", replacementRange: NSRange(location: NSNotFound, length: 0))
+                XCTAssertEqual(view.string, forward ? "## Beforex\n\nAfter" : "## Before\n\nxAfter")
+            }
+        }
+    }
+
+    func testDragAcrossRenderedBlocksUsesWholeBlocksAndCanShrink() throws {
+        let source = "## Before\n\n[toc]\n\n| A | B |\n| --- | --- |\n| One | Two |\n\nAfter"
+        let view = try laidOut(source, renderCaret: 0)
+        let ns = source as NSString
+        let toc = ns.range(of: "[toc]")
+        let table = ns.range(of: "| A | B |\n| --- | --- |\n| One | Two |")
+        let middleOfTOC = toc.location + 1
+        let middleOfTable = ns.range(of: "One").location
+
+        view.withRenderedBlockSelection(.pointer) {
+            view.setSelectedRanges([NSValue(range: NSRange(location: middleOfTOC, length: middleOfTable - middleOfTOC))],
+                                   affinity: .downstream, stillSelecting: true)
+            XCTAssertEqual(view.selectedRange(), NSUnionRange(toc, table))
+            view.setSelectedRanges([NSValue(range: NSRange(location: middleOfTOC, length: 1))],
+                                   affinity: .downstream, stillSelecting: false)
+        }
+        XCTAssertEqual(view.selectedRange(), toc)
+
+        let findRange = ns.range(of: "One")
+        view.setSelectedRange(findRange)
+        XCTAssertEqual(view.selectedRange(), findRange, "Programmatic find selections keep their exact range")
+    }
+
+    func testReverseOrderPointerRangesKeepUnselectedTextBetweenThem() throws {
+        let table = "| A | B |\n| --- | --- |\n| One | Two |"
+        let source = "Before\n\n" + table + "\n\nAfter"
+        let view = try laidOut(source, renderCaret: 0)
+        let ns = source as NSString
+        let before = ns.range(of: "Before")
+        let cell = ns.range(of: "Two")
+        view.withRenderedBlockSelection(.pointer) {
+            view.setSelectedRanges([NSValue(range: cell), NSValue(range: before)],
+                                   affinity: .downstream, stillSelecting: false)
+        }
+        XCTAssertEqual(view.selectedRanges.map(\.rangeValue), [before, ns.range(of: table)])
+    }
+
+    func testSourceModeSelectionCanSelectASingleLiteralTableCharacter() throws {
+        let source = "| A | B |\n| --- | --- |\n| One | Two |"
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        let view = container.textView
+        container.updateText(source)
+        container.sourceCodeMode = true
+        view.setSelectedRange(NSRange(location: 0, length: 0))
+        view.doCommand(by: #selector(NSResponder.moveRightAndModifySelection(_:)))
+        XCTAssertEqual(view.selectedRange(), NSRange(location: 0, length: 1))
+    }
+
+    func testShiftArrowRefreshesAnEditedProjectionBeforeSelectingItsTable() throws {
+        let table = "| A | B |\n| --- | --- |\n| One | Two |"
+        let source = "Before\n\n" + table + "\n\nAfter"
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let view = editor.container.textView
+        editor.container.updateText(source)
+        view.setSelectedRange(NSRange(location: "Before".utf16.count, length: 0))
+        editor.container.applyMarkdownRendering(preservingSelection: true)
+
+        view.insertText("!", replacementRange: view.selectedRange())
+        XCTAssertNotEqual(editor.container.lastRenderedTextVersion, editor.container.textVersion)
+        let block = (view.string as NSString).range(of: table)
+        for _ in 0..<6 {
+            view.doCommand(by: #selector(NSResponder.moveRightAndModifySelection(_:)))
+            if NSIntersectionRange(view.selectedRange(), block).length > 0 { break }
+        }
+        XCTAssertEqual(NSIntersectionRange(view.selectedRange(), block), block)
     }
 
     func testArrowRightSkipsOverAFrozenTable() throws {

@@ -1,25 +1,42 @@
 import AppKit
 
 extension MarkdownTextView {
+    private var focusedSelectionTint: NSColor? {
+        guard let window, window.isKeyWindow, window.firstResponder === self else { return nil }
+        return selectedTextAttributes[.backgroundColor] as? NSColor
+    }
+
     /// The system selection stripe covers the invisible source glyphs of a
     /// rule or contents list. Replace that stripe with a full-width highlight
     /// before painting the visible rule and links.
     func drawGeneratedBlockSelection(in dirtyRect: NSRect) {
-        let selection = selectedRange()
-        guard selection.length > 0,
-              hasGeneratedBlockLine(at: selection.location),
-              renderedBlockRange(at: selection.location) == selection,
-              let tint = selectedTextAttributes[.backgroundColor] as? NSColor,
-              let layoutManager, let glyphs = renderableGlyphRange(forCharacterRange: selection) else { return }
-        var rect = layoutManager.lineFragmentRect(forGlyphAt: glyphs.location, effectiveRange: nil)
-        rect.origin.x += textContainerOrigin.x
-        rect.origin.y += textContainerOrigin.y
-        rect = rect.intersection(dirtyRect)
-        guard !rect.isEmpty else { return }
-        editorCanvasBackgroundColor.setFill()
-        rect.fill()
-        tint.setFill()
-        rect.fill(using: .sourceOver)
+        let selections = selectedRanges.map(\.rangeValue).filter { $0.length > 0 }
+        guard !selections.isEmpty,
+              let textStorage, let layoutManager, let visible = visibleCharacterRange(for: dirtyRect) else { return }
+        let tint = focusedSelectionTint ?? .unemphasizedSelectedTextBackgroundColor
+        let source = textStorage.string as NSString
+        for selection in selections {
+            let scan = NSIntersectionRange(selection, visible)
+            guard scan.length > 0 else { continue }
+            textStorage.enumerateAttribute(.hiMarkdownGeneratedBlockLine, in: scan) { value, run, _ in
+                guard value != nil else { return }
+                var cursor = run.location
+                while cursor < NSMaxRange(run) {
+                    let line = source.lineRange(for: NSRange(location: cursor, length: 0))
+                    cursor = NSMaxRange(line)
+                    let block = MarkdownBlockEditor.lineContentRange(in: source, lineRange: line)
+                    guard NSIntersectionRange(selection, block) == block,
+                          let glyphs = renderableGlyphRange(forCharacterRange: NSRange(location: line.location, length: 1)) else { continue }
+                    let rect = layoutManager.lineFragmentRect(forGlyphAt: glyphs.location, effectiveRange: nil)
+                        .offsetBy(dx: textContainerOrigin.x, dy: textContainerOrigin.y).intersection(dirtyRect)
+                    guard !rect.isEmpty else { continue }
+                    editorCanvasBackgroundColor.setFill()
+                    rect.fill()
+                    tint.setFill()
+                    rect.fill(using: .sourceOver)
+                }
+            }
+        }
     }
 
     /// Tints a block-image construct (table/mermaid/block-math) with the selection
@@ -28,13 +45,19 @@ extension MarkdownTextView {
     /// without this the image reads as un-selected with a band beside it; the tint
     /// makes the whole block one uniformly selected rectangle.
     func drawBlockImageSelectionTint(in dirtyRect: NSRect) {
-        let selection = selectedRange()
-        guard selection.length > 0,
-              let tint = selectedTextAttributes[.backgroundColor] as? NSColor else { return }
+        let selections = selectedRanges.map(\.rangeValue).filter { $0.length > 0 }
+        guard !selections.isEmpty else { return }
+        // Let the existing grid text show through the inactive selection.
+        let tint = focusedSelectionTint ?? NSColor.labelColor.withAlphaComponent(0.13)
         tint.setFill()
-        for entry in blockImageGlyphDrawRects(in: dirtyRect)
-        where NSIntersectionRange(selection, entry.carrierRange).length > 0 {
-            entry.rect.fill(using: .sourceOver)
+        for entry in blockImageGlyphDrawRects(in: dirtyRect) {
+            if let table = frozenTableBlock(containing: entry.carrierRange.location) {
+                if selections.contains(where: { NSIntersectionRange($0, table) == table }) {
+                    entry.rect.fill(using: .sourceOver)
+                }
+            } else if selections.contains(where: { NSIntersectionRange($0, entry.carrierRange).length > 0 }) {
+                entry.rect.fill(using: .sourceOver)
+            }
         }
     }
 }
