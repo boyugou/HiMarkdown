@@ -35,6 +35,7 @@ final class MarkdownHeadingNavigationExperienceTests: XCTestCase {
         let heading = row.entry.sourceLocation
 
         XCTAssertTrue(view.handleTableOfContentsClick(at: NSPoint(x: row.rect.midX, y: row.rect.midY)))
+        try assertNearViewportTop(heading, in: container)
         await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
         container.applyMarkdownRendering(preservingSelection: true)
         try assertNearViewportTop(heading, in: container)
