@@ -8,7 +8,7 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [0.1.37] - 2026-12-04
 
-- Table cells keep their inline formatting while you edit. The caret can sit at either edge of a link label without exposing its destination. Move into the markup to edit it.
+- Table cells keep their inline formatting while you edit, including across line breaks. The caret can sit at either edge of a link label without exposing its destination. A deletion aimed at concealed markup reveals it before editing.
 - On Mac, a thin outline marks the active table cell without shifting its text. Inline formulas use editable LaTeX inside the cell editor.
 
 ## [0.1.36] - 2026-12-04

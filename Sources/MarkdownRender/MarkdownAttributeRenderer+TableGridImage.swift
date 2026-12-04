@@ -111,17 +111,20 @@ public extension MarkdownAttributeRenderer {
     }
 
     /// Styles an editable cell without changing its UTF-16 positions.
-    func styledTableCellDraft(_ draft: String, isHeader: Bool, selection: NSRange, scale: CGFloat) -> NSAttributedString {
-        tableCellPresentation(draft, isHeader: isHeader, renderMath: false, draftSelection: selection, scale: scale).text
+    internal func styledTableCellDraft(
+        _ draft: String, isHeader: Bool, syntax: MarkdownTableDraftSyntax, revealedSpans: Set<Int>, scale: CGFloat
+    ) -> NSAttributedString {
+        tableCellPresentation(draft, isHeader: isHeader, renderMath: false, draft: (syntax, revealedSpans), scale: scale).text
     }
 
     private func tableCellPresentation(
-        _ sourceText: String, isHeader: Bool, renderMath: Bool, draftSelection: NSRange? = nil, scale: CGFloat = 1
+        _ sourceText: String, isHeader: Bool, renderMath: Bool,
+        draft: (syntax: MarkdownTableDraftSyntax, revealedSpans: Set<Int>)? = nil, scale: CGFloat = 1
     ) -> MarkdownTableCellPresentation {
         // Render the cell with its `\|` / `\\` escapes resolved so the grid shows
         // a literal `|` rather than the source backslash. Inline parsing then runs
         // over the same display text the in-place editor presents.
-        let text = draftSelection == nil ? MarkdownTableModel.displayText(forSourceCell: sourceText) : sourceText
+        let text = draft == nil ? MarkdownTableModel.displayText(forSourceCell: sourceText) : sourceText
         let size = CGFloat(settings.bodyFontSize) * scale
         let baseFont = bodyFont(ofSize: size, weight: isHeader ? .semibold : .regular)
         // Use the theme palette's concrete colors, not dynamic system colors:
@@ -140,9 +143,9 @@ public extension MarkdownAttributeRenderer {
         // until the styling pass completes, then spliced back-to-front so each
         // replacement leaves the earlier (lower-location) ranges valid.
         var replacements: [(range: NSRange, value: NSAttributedString)] = []
-        let spans = parser.parseInlineSpans(text)
-        for span in spans {
-            if draftSelection == nil, span.kind == .hardLineBreak, inBounds(span.sourceRange),
+        let spans = draft?.syntax.spans ?? parser.parseInlineSpans(text)
+        for (index, span) in spans.enumerated() {
+            if draft == nil, span.kind == .hardLineBreak, inBounds(span.sourceRange),
                (text as NSString).character(at: span.sourceRange.location) == 0x3C {
                 let attributes = result.attributes(at: span.sourceRange.location, effectiveRange: nil)
                 replacements.append((span.sourceRange, NSAttributedString(string: "\n", attributes: attributes)))
@@ -197,20 +200,15 @@ public extension MarkdownAttributeRenderer {
             }
             guard styled else { continue }
             let markup = [span.openingMarkupRange, span.closingMarkupRange].filter(inBounds)
-            if let draftSelection {
-                // Both edges of the rendered content are valid insertion
-                // points. Crossing into a delimiter reveals the source.
-                let caretIsOnContent = draftSelection.length == 0
-                    && draftSelection.location >= content.location
-                    && draftSelection.location <= NSMaxRange(content)
-                if span.kind == .inlineMath
-                    || (!caretIsOnContent && markup.contains(where: { touchesMarkup(draftSelection, $0) })) { continue }
-            }
-            for range in markup {
-                result.addAttributes([.font: PlatformFont.systemFont(ofSize: 0.1 * scale), .foregroundColor: PlatformColor.clear], range: range)
-            }
+            if let draft, span.kind == .inlineMath || draft.revealedSpans.contains(index) { continue }
+            var concealed: [NSAttributedString.Key: Any] = [
+                .font: PlatformFont.systemFont(ofSize: Self.concealedMarkupFontSize * scale),
+                .foregroundColor: PlatformColor.clear
+            ]
+            if draft != nil { concealed[.hiMarkdownTableDraftDelimiter] = true }
+            for range in markup { result.addAttributes(concealed, range: range) }
         }
-        if draftSelection != nil { return MarkdownTableCellPresentation(text: result) }
+        if draft != nil { return MarkdownTableCellPresentation(text: result) }
         let sortedReplacements = replacements.sorted { $0.range.location < $1.range.location }
         for replacement in sortedReplacements.reversed() {
             result.replaceCharacters(in: replacement.range, with: replacement.value)
@@ -222,13 +220,6 @@ public extension MarkdownAttributeRenderer {
             MarkdownTableCellPresentation.Replacement(range: $0.range, length: $0.replacement.utf16.count)
         }
         return MarkdownTableCellPresentation(text: result, renderedEdits: renderedEdits, draftEdits: draftEdits)
-    }
-
-    private func touchesMarkup(_ selection: NSRange, _ marker: NSRange) -> Bool {
-        if selection.length == 0 {
-            return selection.location >= marker.location && selection.location <= NSMaxRange(marker)
-        }
-        return NSIntersectionRange(selection, marker).length > 0
     }
 
     /// A one-character attributed string carrying the typeset inline-math image

@@ -118,6 +118,30 @@ final class MarkdownTableCellPresentationTests: XCTestCase {
         XCTAssertEqual(controller.source, source)
     }
 
+    func testDeletionAtALinkLabelEdgeRevealsTheDelimiterFirst() throws {
+        let controller = MarkdownEditorController()
+        controller.textView.frame = CGRect(x: 0, y: 0, width: 390, height: 600)
+        let draft = "[map](https://example.invalid/trail)"
+        let source = "| Notes |\n| --- |\n| \(draft) |"
+        controller.source = source
+        controller.textView.layoutIfNeeded()
+        controller.applyRendering(preservingSelection: false)
+        controller.reopenCellEditor(carrierLocation: 0, displayRow: 1, displayColumn: 0)
+        let field = try XCTUnwrap(controller.activeCellField)
+        let label = (draft as NSString).range(of: "map")
+        XCTAssertEqual(field.selectedRange.location, draft.utf16.count)
+        XCTAssertLessThan(try XCTUnwrap(field.textStorage.attribute(.font, at: NSMaxRange(label), effectiveRange: nil) as? UIFont).pointSize, 1)
+
+        field.selectedRange = NSRange(location: label.location, length: 0)
+        field.deleteBackward()
+        XCTAssertEqual(field.text, draft)
+        XCTAssertEqual(field.selectedRange, NSRange(location: label.location - 1, length: 1))
+        XCTAssertGreaterThan(try XCTUnwrap(field.textStorage.attribute(.font, at: label.location - 1, effectiveRange: nil) as? UIFont).pointSize, 1)
+        field.deleteBackward()
+        XCTAssertEqual(field.text, String(draft.dropFirst()))
+        XCTAssertEqual(controller.source, source)
+    }
+
     func testCellEditingKeepsTheRenderedFontAndTextColor() throws {
         for settings in [EditorRenderSettings.default,
                          EditorRenderSettings(bodyFontSize: 23, lineHeightMultiple: 1.18, bodyFontName: "Georgia", palette: ThemePalette(theme: .sepia))] {

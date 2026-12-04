@@ -58,9 +58,10 @@ characters together. Row heights and cell hit targets follow the wrapped text
 on macOS, iOS, and iPadOS.
 
 Formatting such as bold, links, and code stays visible while editing a cell.
-The start and end of the visible text stay formatted. Move the caret inside
-a Markdown delimiter to reveal the source for that construct. Inline formulas
-show editable LaTeX while the cell is open.
+The start and end of the visible text stay formatted. Move into the Markdown
+syntax or select a delimiter to reveal it. The first Delete or Backspace on a
+concealed delimiter reveals and selects it, so a second press can remove it.
+Inline formulas show editable LaTeX while the cell is open.
 
 On macOS, the cell editor keeps the grid's font, column alignment, horizontal
 padding, and row background. Text stays vertically centered when another cell

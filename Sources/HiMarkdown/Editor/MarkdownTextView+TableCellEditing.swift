@@ -1,5 +1,6 @@
 import AppKit
 import MarkdownCore
+import MarkdownRender
 
 extension MarkdownTextView {
     /// Maps a click on a concealed table's rendered grid to a single cell and
@@ -497,9 +498,8 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
             storage, renderer: renderer, selection: editor.selectedRange(), isHeader: context.isHeader,
             scale: context.cellScale, alignment: alignment, undoManager: editor.undoManager
         )
-        var typing = editor.typingAttributes
-        typing[.font] = font
-        typing[.foregroundColor] = textColor
+        let typing = MarkdownTableDraftStyler.typingAttributes(editor.typingAttributes, in: storage,
+                                                              at: editor.selectedRange(), font: font, color: textColor)
         if !NSDictionary(dictionary: typing).isEqual(NSDictionary(dictionary: editor.typingAttributes)) { editor.typingAttributes = typing }
         if changed {
             alignEditorContent(editor)

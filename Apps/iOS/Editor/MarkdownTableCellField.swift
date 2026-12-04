@@ -62,9 +62,8 @@ final class TableCellField: UITextView, UITextViewDelegate {
         let font = renderer.bodyFont(ofSize: CGFloat(renderer.settings.bodyFontSize) * context.scale,
                                      weight: context.isHeader ? .semibold : .regular)
         baseFont = font
-        var typing = typingAttributes
-        typing[.font] = font
-        typing[.foregroundColor] = renderer.settings.palette.color(.text)
+        let typing = MarkdownTableDraftStyler.typingAttributes(typingAttributes, in: textStorage, at: selectedRange,
+                                                              font: font, color: renderer.settings.palette.color(.text))
         if !NSDictionary(dictionary: typing).isEqual(NSDictionary(dictionary: typingAttributes)) { typingAttributes = typing }
         if changed {
             revealCaretAfterEdit = true
@@ -227,6 +226,19 @@ final class TableCellField: UITextView, UITextViewDelegate {
     override func tintColorDidChange() {
         super.tintColorDidChange()
         inputAccessoryView?.tintColor = tintColor
+    }
+
+    func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
+        guard text.isEmpty, markedTextRange == nil, !isSettingMarkedText, range.length > 0 else { return true }
+        refreshDraftAppearance()
+        let selection = selectedRange
+        let forward = range.location == selection.location
+        guard range == MarkdownTableDraftStyler.concealedDeletion(in: textStorage, at: selection, forward: forward) else {
+            return true
+        }
+        selectedRange = range
+        refreshDraftAppearance()
+        return false
     }
 
     func textViewDidChange(_ textView: UITextView) {

@@ -1,12 +1,15 @@
 import PlatformKit
 import MarkdownCore
 
+extension NSAttributedString.Key {
+    static let hiMarkdownTableDraftDelimiter = Self("HiMarkdownTableDraftDelimiter")
+}
+
 /// Applies the cell's preview styling to its editable source. Character edits
 /// and selection stay with the native field's input and undo systems.
 public final class MarkdownTableDraftStyler {
     private struct Snapshot: Equatable {
         let source: String
-        let selection: NSRange
         let settings: EditorRenderSettings
         let syntaxOptions: MarkdownSyntaxOptions
         let isHeader: Bool
@@ -14,13 +17,15 @@ public final class MarkdownTableDraftStyler {
         let alignment: NSTextAlignment
 
         static func == (lhs: Snapshot, rhs: Snapshot) -> Bool {
-            lhs.selection == rhs.selection && lhs.settings == rhs.settings && lhs.syntaxOptions == rhs.syntaxOptions
+            lhs.settings == rhs.settings && lhs.syntaxOptions == rhs.syntaxOptions
                 && lhs.isHeader == rhs.isHeader && lhs.scale == rhs.scale && lhs.alignment == rhs.alignment
                 && lhs.source.isLiterallyEqual(to: rhs.source)
         }
     }
 
     private var previous: Snapshot?
+    private var syntax: MarkdownTableDraftSyntax?
+    private var previousReveal: Set<Int> = []
 
     public init() {}
 
@@ -32,11 +37,19 @@ public final class MarkdownTableDraftStyler {
         isHeader: Bool, scale: CGFloat, alignment: NSTextAlignment, undoManager: UndoManager?
     ) -> Bool {
         guard !storage.editedMask.contains(.editedCharacters) else { return false }
-        let snapshot = Snapshot(source: storage.string, selection: selection, settings: renderer.settings,
-                                syntaxOptions: renderer.syntaxOptions, isHeader: isHeader, scale: scale, alignment: alignment)
-        guard snapshot != previous else { return false }
+        let snapshot = Snapshot(source: storage.string, settings: renderer.settings, syntaxOptions: renderer.syntaxOptions,
+                                isHeader: isHeader, scale: scale, alignment: alignment)
+        if syntax == nil || previous?.source.isLiterallyEqual(to: snapshot.source) != true
+            || previous?.syntaxOptions != snapshot.syntaxOptions {
+            syntax = MarkdownTableDraftSyntax(source: snapshot.source, parser: renderer.parser)
+        }
+        guard let syntax else { return false }
+        let revealed = syntax.revealedSpans(at: selection)
+        guard snapshot != previous || revealed != previousReveal else { return false }
         previous = snapshot
-        let draft = renderer.styledTableCellDraft(snapshot.source, isHeader: isHeader, selection: selection, scale: scale)
+        previousReveal = revealed
+        let draft = renderer.styledTableCellDraft(snapshot.source, isHeader: isHeader, syntax: syntax,
+                                                 revealedSpans: revealed, scale: scale)
         let styled = MarkdownTableGridLayout.wrappedCell(draft, alignment: alignment)
         guard styled.length == storage.length, !styled.isEqual(to: storage) else { return false }
 
@@ -49,5 +62,40 @@ public final class MarkdownTableDraftStyler {
         storage.endEditing()
         if managesUndo { undoManager?.enableUndoRegistration() }
         return true
+    }
+
+    /// Select the concealed character targeted by a native delete so a first
+    /// press reveals it and the next press can delete the visible selection.
+    public static func concealedDeletion(in storage: NSTextStorage, at selection: NSRange, forward: Bool) -> NSRange? {
+        guard selection.length == 0, selection.location != NSNotFound else { return nil }
+        let index = selection.location - (forward ? 0 : 1)
+        guard index >= 0, index < storage.length,
+              storage.attribute(.hiMarkdownTableDraftDelimiter, at: index, effectiveRange: nil) != nil else { return nil }
+        return (storage.string as NSString).rangeOfComposedCharacterSequence(at: index)
+    }
+
+    /// Use the style on both sides of an insertion point while composing text
+    /// inside a run. Start from the body style at boundaries and in markup.
+    public static func typingAttributes(
+        _ current: [NSAttributedString.Key: Any], in storage: NSTextStorage, at selection: NSRange,
+        font: PlatformFont?, color: PlatformColor?
+    ) -> [NSAttributedString.Key: Any] {
+        var typing = current
+        let keys: [NSAttributedString.Key] = [
+            .font, .foregroundColor, .backgroundColor, .baselineOffset, .underlineStyle, .strikethroughStyle
+        ]
+        for key in keys { typing.removeValue(forKey: key) }
+        typing[.font] = font
+        typing[.foregroundColor] = color
+        let index = selection.location
+        guard selection.length == 0, index > 0, index < storage.length,
+              storage.attribute(.hiMarkdownTableDraftDelimiter, at: index - 1, effectiveRange: nil) == nil,
+              storage.attribute(.hiMarkdownTableDraftDelimiter, at: index, effectiveRange: nil) == nil else { return typing }
+        let left = storage.attributes(at: index - 1, effectiveRange: nil)
+        let right = storage.attributes(at: index, effectiveRange: nil)
+        for key in keys {
+            if let value = left[key] as? NSObject, value.isEqual(right[key]) { typing[key] = value }
+        }
+        return typing
     }
 }

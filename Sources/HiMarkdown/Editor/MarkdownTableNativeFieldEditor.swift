@@ -48,6 +48,25 @@ final class MarkdownTableNativeFieldEditor: NSTextView {
         }
     }
 
+    override func deleteBackward(_ sender: Any?) {
+        if !revealBeforeDeleting(forward: false) { super.deleteBackward(sender) }
+    }
+
+    override func deleteForward(_ sender: Any?) {
+        if !revealBeforeDeleting(forward: true) { super.deleteForward(sender) }
+    }
+
+    private func revealBeforeDeleting(forward: Bool) -> Bool {
+        guard !hasMarkedText(), !isSettingMarkedText, let textStorage else { return false }
+        refreshDraftAppearance()
+        guard let target = MarkdownTableDraftStyler.concealedDeletion(in: textStorage, at: selectedRange(), forward: forward) else {
+            return false
+        }
+        setSelectedRange(target)
+        refreshDraftAppearance()
+        return true
+    }
+
     override func setSelectedRanges(_ ranges: [NSValue], affinity: NSSelectionAffinity, stillSelecting: Bool) {
         super.setSelectedRanges(ranges, affinity: affinity, stillSelecting: stillSelecting)
         if !stillSelecting { scheduleDraftUpdate() }

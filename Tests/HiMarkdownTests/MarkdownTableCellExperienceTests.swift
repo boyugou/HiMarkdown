@@ -267,6 +267,58 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         }
     }
 
+    func testTabEntryAndDeletionKeepConcealedLinkSyntaxSafe() async throws {
+        let draft = "[map](https://example.invalid/a/long/destination)"
+        let source = "| Notes |\n| --- |\n| \(draft) |"
+        for forward in [false, true] {
+            let host = try editor(source: source)
+            let view = host.container.textView
+            XCTAssertTrue(view.openTableCellEditor(carrierLocation: 0, displayRow: 1, displayColumn: 0))
+            await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+            let input = try XCTUnwrap(view.activeTableCellField?.currentEditor() as? NSTextView)
+            let label = (draft as NSString).range(of: "map")
+            let target = NSRange(location: forward ? NSMaxRange(label) : label.location - 1, length: 1)
+            let storage = try XCTUnwrap(input.textStorage)
+            XCTAssertEqual(input.selectedRange().location, draft.utf16.count)
+            XCTAssertLessThan(try XCTUnwrap(storage.attribute(.font, at: target.location, effectiveRange: nil) as? NSFont).pointSize, 1)
+            input.setSelectedRange(NSRange(location: forward ? NSMaxRange(label) : label.location, length: 0))
+            if forward { input.deleteForward(nil) } else { input.deleteBackward(nil) }
+            XCTAssertEqual(input.string, draft)
+            XCTAssertEqual(input.selectedRange(), target)
+            XCTAssertGreaterThan(try XCTUnwrap(storage.attribute(.font, at: target.location, effectiveRange: nil) as? NSFont).pointSize, 1)
+            if forward { input.deleteForward(nil) } else { input.deleteBackward(nil) }
+            XCTAssertEqual(input.string, (draft as NSString).replacingCharacters(in: target, with: ""))
+            XCTAssertEqual(view.string, source)
+        }
+    }
+
+    func testHardBreaksPreserveInlineFormattingAndCompositionStyleInTheDraft() async throws {
+        let source = "| Notes |\n| --- |\n| ~~first<br>second~~ **中文示例** |"
+        let host = try editor(source: source)
+        let view = host.container.textView
+        XCTAssertTrue(view.openTableCellEditor(carrierLocation: 0, displayRow: 1, displayColumn: 0))
+        await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+        let input = try XCTUnwrap(view.activeTableCellField?.currentEditor() as? NSTextView)
+        XCTAssertEqual(input.string, "~~first\nsecond~~ **中文示例**")
+        let draft = input.string as NSString
+        let storage = try XCTUnwrap(input.textStorage)
+        for word in ["first", "second"] {
+            let index = draft.range(of: word).location
+            XCTAssertEqual(storage.attribute(.strikethroughStyle, at: index, effectiveRange: nil) as? Int,
+                           NSUnderlineStyle.single.rawValue)
+        }
+        let insertion = NSRange(location: draft.range(of: "中文示例").location + 2, length: 0)
+        input.setSelectedRange(insertion)
+        await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+        let typingFont = try XCTUnwrap(input.typingAttributes[.font] as? NSFont)
+        XCTAssertTrue(typingFont.fontDescriptor.symbolicTraits.contains(.bold))
+        input.setMarkedText("语", selectedRange: NSRange(location: 1, length: 0), replacementRange: insertion)
+        XCTAssertTrue(input.hasMarkedText())
+        XCTAssertEqual(input.string, "~~first\nsecond~~ **中文语示例**")
+        input.unmarkText()
+        XCTAssertEqual(view.string, source)
+    }
+
     func testFinishingACellReturnsKeyboardFocusToTheDocument() throws {
         for command in [#selector(NSResponder.insertNewline(_:)), #selector(NSResponder.cancelOperation(_:)),
                         #selector(NSResponder.insertBacktab(_:))] {
