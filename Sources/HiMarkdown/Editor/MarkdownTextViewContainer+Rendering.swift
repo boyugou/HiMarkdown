@@ -135,8 +135,7 @@ extension MarkdownTextViewContainer {
 
         if sourceCodeMode {
             guard length == 0 || textView.string.last?.isNewline == true else { return }
-            let gutter = renderer.sourceLineNumberGutterWidth(lineCount: sourceTextStorage.sourceLineStarts.count)
-            textView.typingAttributes = renderer.sourceTypingAttributes(gutterWidth: gutter)
+            textView.typingAttributes = renderer.sourceTypingAttributes(gutterWidth: 0)
         } else if length == 0
             || sourceTextStorage.attribute(.hiMarkdownParagraphSeparatorBlank, at: length - 1, effectiveRange: nil) != nil
             || finalEmptyLineFollowsDisplayMath() {
@@ -267,9 +266,8 @@ extension MarkdownTextViewContainer {
         previousSnapshot: RenderSnapshot?
     ) -> RenderOutput {
         if sourceCodeMode {
-            let gutter = renderer.sourceLineNumberGutterWidth(lineCount: sourceTextStorage.sourceLineStarts.count)
             return RenderOutput(
-                rendered: [RenderedWindow(window: nil, attributed: renderer.sourceHighlighting(textView.string, gutterWidth: gutter))],
+                rendered: [RenderedWindow(window: nil, attributed: renderer.sourceHighlighting(textView.string, gutterWidth: 0))],
                 document: nil,
                 reparseBlocks: nil,
                 sourceOrderedSpans: nil,

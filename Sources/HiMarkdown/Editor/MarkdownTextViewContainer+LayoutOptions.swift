@@ -2,6 +2,7 @@ import AppKit
 
 extension MarkdownTextViewContainer {
     static let defaultTextInset = NSSize(width: 44, height: 36)
+    private static let minimumTextColumnWidth: CGFloat = 120
     static let elasticColumnGrowthFactor: CGFloat = 0.42
     static let maximumElasticColumnExpansion: CGFloat = 520
 
@@ -30,11 +31,11 @@ extension MarkdownTextViewContainer {
 
     func currentTextColumnWidth() -> CGFloat {
         if isDeferringWidthTracking, let textContainer = textView.textContainer {
-            return max(120, textContainer.size.width)
+            return max(Self.minimumTextColumnWidth, textContainer.size.width)
         }
         let viewportWidth = isCanvasMagnified || canvasWidthPin != nil
             ? naturalViewportWidth ?? availableViewportWidth() : availableViewportWidth()
-        return max(120, textColumnWidth(for: viewportWidth))
+        return max(Self.minimumTextColumnWidth, textColumnWidth(for: viewportWidth))
     }
 
     /// Use the clip view's actual gutter, including legacy scrollers. During
@@ -59,21 +60,26 @@ extension MarkdownTextViewContainer {
     }
 
     private func textContainerInset(for containerWidth: CGFloat) -> NSSize {
+        // The source gutter lives inside the view's margin. Reserve space for
+        // six digits where there is room, leaving the native wrap column
+        // usable when the editor sits between two sidebars.
+        let sourceInset = sourceCodeMode
+            ? min(renderer.sourceLineNumberGutterWidth(lineCount: 999_999), (containerWidth - Self.minimumTextColumnWidth) / 2)
+            : 0
+        let minimumInset = max(Self.defaultTextInset.width, sourceInset)
         let horizontalInset: CGFloat
-        if layoutOptions.usesFullWidth {
-            horizontalInset = Self.defaultTextInset.width
-        } else if layoutOptions.centersTextColumn {
-            let columnWidth = centeredTextColumnWidth(for: containerWidth)
-            horizontalInset = max(Self.defaultTextInset.width, (containerWidth - columnWidth) / 2)
+        if layoutOptions.usesFullWidth || !layoutOptions.centersTextColumn {
+            horizontalInset = minimumInset
         } else {
-            horizontalInset = Self.defaultTextInset.width
+            let columnWidth = centeredTextColumnWidth(for: containerWidth, minimumInset: minimumInset)
+            horizontalInset = max(minimumInset, (containerWidth - columnWidth) / 2)
         }
 
         return NSSize(width: horizontalInset, height: Self.defaultTextInset.height)
     }
 
-    private func centeredTextColumnWidth(for containerWidth: CGFloat) -> CGFloat {
-        let availableWidth = max(0, containerWidth - 2 * Self.defaultTextInset.width)
+    private func centeredTextColumnWidth(for containerWidth: CGFloat, minimumInset: CGFloat) -> CGFloat {
+        let availableWidth = max(0, containerWidth - 2 * minimumInset)
         let preferredWidth = CGFloat(layoutOptions.preferredLineWidth)
         guard availableWidth > preferredWidth else {
             return availableWidth

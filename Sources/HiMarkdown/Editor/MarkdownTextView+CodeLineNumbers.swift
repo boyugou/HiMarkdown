@@ -1,12 +1,20 @@
 import AppKit
 
 extension MarkdownTextView {
+    func invalidateSourceLineNumbers() {
+        guard markdownContainer?.sourceCodeMode == true else { return }
+        let viewport = visibleRect
+        let gutter = NSRect(x: bounds.minX, y: viewport.minY, width: textContainerOrigin.x - bounds.minX, height: viewport.height)
+        setNeedsDisplay(gutter, avoidAdditionalLayout: true)
+    }
+
     /// Draws code line numbers in the presentation gutter. The numbers are not
     /// part of `NSTextStorage`; they are derived from line-number attributes
     /// emitted by the renderer over code block body ranges.
     func drawCodeBlockLineNumbers(in dirtyRect: NSRect) {
-        enumerateCodeBlockLineNumbers(in: dirtyRect) { style, row, baseline in
-            drawCodeLineNumber(style.lineNumber, in: row, textOrigin: textContainerOrigin, style: style, codeBaselineY: baseline)
+        enumerateCodeBlockLineNumbers(in: dirtyRect) { style, _, baseline in
+            let rightEdge = textContainerOrigin.x + 16 + style.gutterWidth - Self.lineNumberTextGap
+            drawCodeLineNumber(style.lineNumber, rightEdge: rightEdge, color: style.color, baseline: baseline)
         }
     }
 
@@ -37,12 +45,15 @@ extension MarkdownTextView {
 
     func drawSourceCodeModeLineNumbers(in dirtyRect: NSRect) {
         guard let container = markdownContainer, container.sourceCodeMode else { return }
-        let gutter = container.renderer.sourceLineNumberGutterWidth(lineCount: container.sourceTextStorage.sourceLineStarts.count)
-        let style = MarkdownCodeLineNumberStyle(color: container.renderer.codeLineNumberColor(), gutterWidth: gutter, lineNumber: 1)
-        enumerateSourceLineNumbers(in: dirtyRect) { number, rect, baseline in
-            drawCodeLineNumber(number, in: rect, textOrigin: textContainerOrigin, style: style, codePanelInset: 0, codeBaselineY: baseline)
+        let rightEdge = textContainerOrigin.x - Self.lineNumberTextGap
+        let availableWidth = max(1, rightEdge - bounds.minX - 6)
+        let color = container.renderer.codeLineNumberColor()
+        enumerateSourceLineNumbers(in: dirtyRect) { number, _, baseline in
+            drawCodeLineNumber(number, rightEdge: rightEdge, color: color, baseline: baseline, availableWidth: availableWidth)
         }
     }
+
+    private static let lineNumberTextGap: CGFloat = 10
 
     /// Number the first visual row of each live logical line, including
     /// TextKit's glyphless extra line fragment immediately after Return.
@@ -53,6 +64,8 @@ extension MarkdownTextView {
         let starts = storage.sourceLineStarts
         let origin = textContainerOrigin
         let band = NSRect(x: origin.x, y: dirtyRect.minY, width: textContainer.size.width, height: dirtyRect.height)
+        let font = container.renderer.codeFont(ofSize: CGFloat(container.renderSettings.bodyFontSize))
+        let descent = layoutManager.defaultLineHeight(for: font) - layoutManager.defaultBaselineOffset(for: font)
         if let visible = visibleCharacterRange(for: band) {
             var index = MarkdownTextStorage.sourceLineIndex(at: visible.location, in: starts)
             while index < starts.count, starts[index] < NSMaxRange(visible) {
@@ -60,7 +73,14 @@ extension MarkdownTextView {
                 if location >= visible.location,
                    let glyph = renderableGlyphRange(forCharacterRange: NSRange(location: location, length: 1))?.location {
                     let rect = layoutManager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).offsetBy(dx: origin.x, dy: origin.y)
-                    if rect.intersects(band) { draw(index + 1, rect, rect.minY + layoutManager.location(forGlyphAt: glyph).y) }
+                    if rect.intersects(band) {
+                        // A newline glyph sits at the bottom of its fragment.
+                        // Use the code font's baseline for both kinds of empty row.
+                        let baseline = storage.isSourceLineBreak(at: location)
+                            ? rect.maxY - descent
+                            : rect.minY + layoutManager.location(forGlyphAt: glyph).y
+                        draw(index + 1, rect, baseline)
+                    }
                 }
                 index += 1
             }
@@ -69,36 +89,38 @@ extension MarkdownTextView {
         guard starts.last == storage.length, layoutManager.extraLineFragmentTextContainer === textContainer else { return }
         let rect = layoutManager.extraLineFragmentRect.offsetBy(dx: origin.x, dy: origin.y)
         guard rect.intersects(band) else { return }
-        let font = container.renderer.codeFont(ofSize: CGFloat(container.renderSettings.bodyFontSize))
-        let baseline = rect.maxY - layoutManager.defaultLineHeight(for: font) + layoutManager.defaultBaselineOffset(for: font)
-        draw(starts.count, rect, baseline)
+        draw(starts.count, rect, rect.maxY - descent)
     }
 
-    func drawCodeLineNumber(
+    private func drawCodeLineNumber(
         _ number: Int,
-        in lineRect: NSRect,
-        textOrigin: NSPoint,
-        style: MarkdownCodeLineNumberStyle,
-        codePanelInset: CGFloat = 16,
-        codeBaselineY: CGFloat? = nil
+        rightEdge: CGFloat,
+        color: NSColor,
+        baseline: CGFloat,
+        availableWidth: CGFloat = .infinity
     ) {
         // Track the body size so the gutter number scales with zoom rather than
         // riding a fixed point size against larger code glyphs (11pt at body 17).
         let bodyFontSize = CGFloat(markdownContainer?.renderSettings.bodyFontSize ?? 17)
-        let font = NSFont.monospacedDigitSystemFont(ofSize: max(9, bodyFontSize - 6), weight: .regular)
+        var font = NSFont.monospacedDigitSystemFont(ofSize: max(9, bodyFontSize - 6), weight: .regular)
         let string = "\(number)" as NSString
-        let attributes: [NSAttributedString.Key: Any] = [
+        var attributes: [NSAttributedString.Key: Any] = [
             .font: font,
-            .foregroundColor: style.color
+            .foregroundColor: color
         ]
-        let size = string.size(withAttributes: attributes)
-        let x = textOrigin.x + codePanelInset + style.gutterWidth - size.width - 10
+        var size = string.size(withAttributes: attributes)
+        if size.width > availableWidth {
+            font = NSFont.monospacedDigitSystemFont(ofSize: font.pointSize * availableWidth / size.width, weight: .regular)
+            attributes[.font] = font
+            size = string.size(withAttributes: attributes)
+        }
+        let x = rightEdge - size.width
         // Baseline-align the number to its code line rather than centering its
         // (smaller-font) box in the line fragment: centering two different-sized
         // boxes leaves their baselines apart, so the 11pt number rode visibly
         // high above the larger code glyphs. `draw(at:)` takes the text's top in
         // this flipped view, so subtract the ascender to seat the baseline.
-        let y = codeBaselineY.map { $0 - font.ascender } ?? (lineRect.midY - size.height / 2)
+        let y = baseline - font.ascender
         string.draw(at: NSPoint(x: x, y: y), withAttributes: attributes)
     }
 }

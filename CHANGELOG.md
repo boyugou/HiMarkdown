@@ -6,6 +6,10 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.26] - 2026-12-03
+
+- On Mac, line numbers in Source Code Mode appear immediately on Return. Empty rows keep their numbers aligned before and after typing. Adding another digit to the line count keeps the caret, text column and wrapping steady.
+
 ## [0.1.25] - 2026-12-03
 
 - Empty ATX headings keep their Markdown markers visible, including in quotes and after the caret moves away. Adding the first title character or deleting the last one updates the heading and the caret together.

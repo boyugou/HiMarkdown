@@ -43,11 +43,7 @@ final class MarkdownTextView: NSTextView {
 
     override func didChangeText() {
         super.didChangeText()
-        if let container = markdownContainer, container.sourceCodeMode {
-            let width = container.renderer.sourceLineNumberGutterWidth(lineCount: container.sourceTextStorage.sourceLineStarts.count)
-            let viewport = visibleRect
-            setNeedsDisplay(NSRect(x: textContainerOrigin.x, y: viewport.minY, width: width, height: viewport.height), avoidAdditionalLayout: true)
-        }
+        invalidateSourceLineNumbers()
     }
 
     override func unmarkText() {

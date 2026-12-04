@@ -139,7 +139,10 @@ fullscreen are specified with the workspace surface and are Planned here.
 | Next Tab | Command+Shift+] |
 
 Source Code Mode is also available in the window toolbar. Its toggle remains
-selected while the editor displays raw Markdown source.
+selected while the editor displays raw Markdown source. On Mac, line numbers
+appear as soon as a line is created, including on an empty document. Wrapped
+continuations share the original line's number. The number of digits in the
+gutter does not change where the source text wraps or where typing starts.
 
 ### Inline preview / autocomplete trigger
 

@@ -20,6 +20,7 @@ final class MarkdownTextViewContainer: NSView {
 
             refreshRenderer()
             applyMarkdownRendering(preservingSelection: true)
+            textView.invalidateSourceLineNumbers()
         }
     }
     var syntaxOptions: MarkdownSyntaxOptions = .default {
@@ -36,6 +37,7 @@ final class MarkdownTextViewContainer: NSView {
         didSet {
             guard sourceCodeMode != oldValue else { return }
             applyRenderingPreservingViewportAnchor()
+            textView.needsDisplay = true
         }
     }
     var typewriterMode: Bool = false {

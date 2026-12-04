@@ -58,6 +58,15 @@ final class MarkdownTextStorage: NSTextStorage {
     override var string: String { backing.string }
     override var length: Int { backing.length }
 
+    func isSourceLineBreak(at location: Int) -> Bool {
+        // The caller already has a UTF-16 line start from Foundation. Check
+        // one code unit without rebuilding or scanning the source string.
+        switch backing.mutableString.character(at: location) {
+        case 0x0A, 0x0D, 0x85, 0x2028, 0x2029: true
+        default: false
+        }
+    }
+
     override func attributes(at location: Int, effectiveRange range: NSRangePointer?) -> [NSAttributedString.Key: Any] {
         backing.attributes(at: location, effectiveRange: range)
     }
