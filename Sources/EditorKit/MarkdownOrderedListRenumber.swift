@@ -6,7 +6,7 @@ import MarkdownRender
 /// render as their literal source text (`1.`, `2.`, …) rather than a computed
 /// sequence, inserting, removing, or re-indenting an item leaves the source
 /// numbers out of order on screen. This pass rewrites affected ordered-list runs so
-/// its markers count up sequentially from the run's first number, returning only
+/// its markers count up sequentially from the run's authored start, returning only
 /// the digit edits that actually change plus the caret mapped across them.
 ///
 /// Runs are segmented from parsed blocks (not raw regex) so `1.` lines inside a
@@ -14,8 +14,8 @@ import MarkdownRender
 /// keyed by indentation: items at the same indentation and separator form one
 /// run; a deeper item opens a nested run; a non-list, non-blank line ends every
 /// run indented at least as far as that line (blank lines never end a run, so
-/// loose lists stay one list). A run keeps its first item's number as the start,
-/// so a list that begins at `3.` renumbers to `3. 4. 5.`.
+/// loose lists stay one list). Removing or moving the first item of a run keeps
+/// the run's starting number when its remaining items still form that list.
 public enum MarkdownOrderedListRenumber {
     public struct Result: Equatable {
         public let replacements: [Replacement]
@@ -46,6 +46,8 @@ public enum MarkdownOrderedListRenumber {
         public var items: [Item]
     }
 
+    private typealias NumberedRun = (items: [Item], start: Int)
+
     /// - Returns: the renumbering edits and the caret mapped across them, or nil
     ///   when every ordered run is already sequential.
     public static func renumber(text: NSString, blocks: [MarkdownBlock], caret: Int) -> Result? {
@@ -53,7 +55,8 @@ public enum MarkdownOrderedListRenumber {
     }
 
     public static func renumber(text: NSString, blocks: [MarkdownBlock], selection: NSRange) -> Result? {
-        renumber(text: text, runs: segmentRuns(text: text, blocks: blocks), selection: selection)
+        let runs = segmentRuns(text: text, blocks: blocks).map { (items: $0, start: $0[0].number) }
+        return renumber(text: text, runs: runs, selection: selection)
     }
 
     /// Repairs runs that gained, lost, or moved items in this source edit. A
@@ -77,11 +80,8 @@ public enum MarkdownOrderedListRenumber {
               text.substring(with: inserted).isLiterallyEqual(to: edit.replacementString),
               !previousText.substring(with: removed).isLiterallyEqual(to: edit.replacementString) else { return nil }
 
-        let currentRuns = segmentRuns(text: text, blocks: blocks).filter { run in
-            let start = run[0].number
-            return run.enumerated().contains { offset, item in
-                item.number != MarkdownListMarkerGeometry.orderedNumber(at: offset, startingAt: start)
-            }
+        let currentRuns = segmentRuns(text: text, blocks: blocks).sorted {
+            $0[0].numberRange.location < $1[0].numberRange.location
         }
         guard !currentRuns.isEmpty else { return nil }
         let previousRuns = segmentRuns(text: previousText, blocks: previousBlocks)
@@ -94,8 +94,10 @@ public enum MarkdownOrderedListRenumber {
             }
         }
 
-        let affectedRuns = currentRuns.filter { run in
-            let previousMembers = run.map { item -> Int? in
+        var affectedRuns: [NumberedRun] = []
+        var encounteredRuns: Set<Int> = []
+        for run in currentRuns {
+            let previousMembers = run.map { item -> (run: Int, item: Item)? in
                 let digits = item.numberRange
                 let previousLocation: Int
                 if digits.upperBound <= inserted.location {
@@ -103,23 +105,36 @@ public enum MarkdownOrderedListRenumber {
                 } else if digits.location >= inserted.upperBound {
                     previousLocation = digits.location - delta
                 } else {
-                    return nil
+                    guard !edit.sourceLineOrigins.isEmpty else { return nil }
+                    let lineStart = text.lineRange(for: digits).location
+                    guard let origin = edit.sourceLineOrigins[lineStart] else { return nil }
+                    previousLocation = origin + digits.location - lineStart
                 }
                 guard let previous = previousMembership[previousLocation],
                       previous.item.indent == item.indent,
                       previous.item.separator == item.separator,
                       previous.item.quoteDepth == item.quoteDepth else { return nil }
-                return previous.run
+                return previous
             }
-            if let previousRun = previousMembers[0],
-               previousRuns[previousRun].count == run.count,
-               previousMembers.allSatisfy({ $0 == previousRun }) {
-                return false
+
+            let predecessors = Set(previousMembers.compactMap { $0?.run })
+            let headOrigin = previousMembers[0]?.run
+            // Only the leading surviving fragment inherits an old run's start.
+            // A newly authored first marker or a merged run uses its own start.
+            let originalRun = headOrigin.flatMap { index in
+                predecessors.count == 1 && !encounteredRuns.contains(index) ? previousRuns[index] : nil
             }
+            encounteredRuns.formUnion(predecessors)
             // A parse change can expose list syntax far away (e.g. deleting a
             // fence). Repair only runs with an old or new span at the edit.
-            return touches(run, range: inserted, in: text)
-                || previousMembers.contains { $0.map(touchedPreviousRuns.contains) ?? false }
+            guard touches(run, range: inserted, in: text) || !predecessors.isDisjoint(with: touchedPreviousRuns) else {
+                continue
+            }
+            if let originalRun, originalRun.count == run.count,
+               zip(originalRun, previousMembers).allSatisfy({ $0.numberRange == $1?.item.numberRange }) {
+                continue
+            }
+            affectedRuns.append((items: run, start: originalRun?[0].number ?? run[0].number))
         }
         return renumber(text: text, runs: affectedRuns, selection: selection)
     }
@@ -131,11 +146,10 @@ public enum MarkdownOrderedListRenumber {
         return start < range.upperBound && range.location < end
     }
 
-    private static func renumber(text: NSString, runs: [[Item]], selection: NSRange) -> Result? {
+    private static func renumber(text: NSString, runs: [NumberedRun], selection: NSRange) -> Result? {
         var replacements: [Replacement] = []
         var columnChanges: [Int: Int] = [:]
-        for run in runs {
-            guard let start = run.first?.number else { continue }
+        for (run, start) in runs {
             for (offset, item) in run.enumerated() {
                 let target = MarkdownListMarkerGeometry.orderedNumber(at: offset, startingAt: start)
                 guard target != item.number else { continue }

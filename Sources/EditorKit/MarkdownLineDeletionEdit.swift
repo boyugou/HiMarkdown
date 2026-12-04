@@ -1,8 +1,9 @@
 import Foundation
 import MarkdownCore
+import MarkdownRender
 
 public enum MarkdownLineDeletionEdit {
-    public static func edit(text: String, selectedRange: NSRange) -> MarkdownBlockEdit? {
+    public static func edit(text: String, selectedRange: NSRange, preservesOrderedItemOffset: Bool = false) -> MarkdownBlockEdit? {
         let source = text as NSString
         guard source.length > 0,
               MarkdownSelectionRangeValidator.isValid(selectedRange, in: source) else {
@@ -15,7 +16,8 @@ public enum MarkdownLineDeletionEdit {
             selectedRange: selectedRange,
             touchedRange: touchedRange,
             deletionRange: deletionRange,
-            sourceLength: source.length
+            source: source,
+            preservesOrderedItemOffset: preservesOrderedItemOffset
         )
 
         return MarkdownBlockEdit(
@@ -45,17 +47,43 @@ public enum MarkdownLineDeletionEdit {
         selectedRange: NSRange,
         touchedRange: NSRange,
         deletionRange: NSRange,
-        sourceLength: Int
+        source: NSString,
+        preservesOrderedItemOffset: Bool
     ) -> Int {
-        let editedLength = sourceLength - deletionRange.length
+        let editedLength = source.length - deletionRange.length
         guard selectedRange.length == 0,
               deletionRange == touchedRange,
-              touchedRange.upperBound < sourceLength else {
+              touchedRange.upperBound < source.length else {
             return min(deletionRange.location, editedLength)
         }
 
-        let selectionOffset = selectedRange.location - touchedRange.location
-        return min(deletionRange.location + selectionOffset, editedLength)
+        let nextLine = source.lineRange(for: NSRange(location: touchedRange.upperBound, length: 0))
+        let nextContent = MarkdownBlockEditor.lineContentRange(in: source, lineRange: nextLine)
+        var destination = nextLine.location + selectedRange.location - touchedRange.location
+        if preservesOrderedItemOffset,
+           let originalStart = orderedContentStart(in: source, line: touchedRange),
+           let nextStart = orderedContentStart(in: source, line: nextLine),
+           selectedRange.location >= originalStart {
+            destination = nextStart + selectedRange.location - originalStart
+        }
+        // Keep the caret on the immediate next line. Its content can be shorter
+        // than the old column or have a composed character spanning that column.
+        if destination >= nextContent.upperBound {
+            destination = nextContent.upperBound
+        } else {
+            destination = source.rangeOfComposedCharacterSequence(at: destination).location
+        }
+        return destination - deletionRange.length
+    }
+
+    private static func orderedContentStart(in source: NSString, line: NSRange) -> Int? {
+        let content = MarkdownBlockEditor.lineContentRange(in: source, lineRange: line)
+        let quote = MarkdownBlockquote.markerRun(atLineStart: content.location, in: source)
+        let start = quote.range.upperBound
+        let body = NSRange(location: start, length: content.upperBound - start)
+        guard let marker = MarkdownListMarkerGeometry(in: source, line: body),
+              marker.numberRange != nil, marker.hasSeparatingWhitespace else { return nil }
+        return marker.prefixRange.upperBound
     }
 
     private static func deletionRange(for touchedRange: NSRange, in source: NSString) -> NSRange {

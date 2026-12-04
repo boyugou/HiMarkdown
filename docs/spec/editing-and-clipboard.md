@@ -243,6 +243,13 @@ authored in separate runs are preserved verbatim on both platforms. A quote at
 the list's own indentation separates the runs around it, while a quote nested
 under an item can continue that item.
 
+The starting number belongs to the list. When its first item is removed or
+reordered, the surviving list keeps that start. If an edit splits a list, the
+new fragment begins at its own first marker. On Mac, Delete Line keeps the
+caret on the immediate next line, at the equivalent body position when both
+lines are numbered items. A shorter destination clamps the caret to the end
+of its content.
+
 ## Paragraph break and merge
 
 **Status:** Supported.
@@ -566,6 +573,9 @@ whole lines and reorder them with a case-insensitive localized compare;
 already-sorted text is a no-op. Within tables, Sort Column Ascending/Descending
 reorders by a column, choosing numeric comparison when every cell parses as a
 number and case-insensitive lexicographic comparison otherwise.
+
+In Source Code Mode, moving, duplicating, deleting, and sorting lines preserve
+the literal numbers on the remaining lines.
 
 ## Heading navigation
 

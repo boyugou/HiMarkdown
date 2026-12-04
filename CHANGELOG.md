@@ -6,6 +6,11 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.30] - 2026-12-04
+
+- A numbered list keeps its starting number when its first item is removed or moved. On Mac, deleting a line keeps the caret on the following line at the matching position in the item's text, even when the marker width changes.
+- On Mac, line commands in Source Code Mode preserve literal list markers. On iPhone and iPad, a structured list edit updates the document and caret together.
+
 ## [0.1.29] - 2026-12-04
 
 - Continuing, moving, indenting, or removing a numbered item updates the affected list and preserves the numbers you wrote in other lists. Editing a nested list keeps its parent numbering. A top-level quoted list separates the lists around it.

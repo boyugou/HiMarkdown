@@ -1137,15 +1137,42 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         )
     }
 
-    /// Repairs the ordered-list runs changed by this edit. UITextView
-    /// coalesces the input-system replacements into the same undo group.
+    /// Applies the structural replacement and its numbering repairs before
+    /// presenting the final source and caret to the view and its observers.
     private func applyRenumbering(_ edit: MarkdownBlockEdit) {
+        if textView.markedTextRange != nil { textView.unmarkText() }
         let previousSource = textView.textStorage.string
         let previousDocument = parsedDocument(for: previousSource)
-        apply(replacementRange: edit.replacementRange,
-              replacementString: edit.replacementString,
-              selectedAfter: edit.selectedRangeAfterEdit)
-        renumberOrderedLists(after: edit, previousSource: previousSource, previousDocument: previousDocument)
+        isReplacingSource = true
+        let didReplace = replaceSourceCharacters(in: edit.replacementRange, with: edit.replacementString)
+        defer {
+            isReplacingSource = false
+            if didReplace {
+                onSourceChange?(textView.textStorage.string)
+                onOutlineChange?()
+            }
+        }
+        guard didReplace else { return }
+
+        let updatedSource = textView.textStorage.string
+        var selection = edit.selectedRangeAfterEdit
+        if let result = MarkdownOrderedListRenumber.renumberAfterEdit(
+            edit,
+            previousText: previousSource as NSString,
+            previousBlocks: previousDocument.blocks,
+            text: updatedSource as NSString,
+            blocks: parsedDocument(for: updatedSource).blocks,
+            selection: selection
+        ) {
+            for replacement in result.replacements.reversed() {
+                replaceSourceCharacters(in: replacement.range, with: replacement.replacement)
+            }
+            selection = result.adjustedSelection
+        }
+        pendingRender?.cancel()
+        outlineAnchor = .selection
+        textView.selectedRange = selection.clamped(to: NSRange(location: 0, length: textView.textStorage.length))
+        applyRendering(preservingSelection: true)
     }
 
     /// Whether `location` sits inside a leading front-matter block — verbatim
@@ -1163,24 +1190,6 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         guard !locationIsInLeadingFrontMatter(textView.selectedRange.location, in: source) else { return }
         guard let edit = make(source, textView.selectedRange) else { return }
         applyRenumbering(edit)
-    }
-
-    private func renumberOrderedLists(after edit: MarkdownBlockEdit, previousSource: String, previousDocument: ParsedMarkdown) {
-        let text = textView.textStorage.string
-        guard let result = MarkdownOrderedListRenumber.renumberAfterEdit(
-            edit,
-            previousText: previousSource as NSString,
-            previousBlocks: previousDocument.blocks,
-            text: text as NSString,
-            blocks: parsedDocument(for: text).blocks,
-            selection: textView.selectedRange
-        ) else { return }
-        for replacement in result.replacements.sorted(by: { $0.range.location > $1.range.location }) {
-            replaceSourceCharacters(in: replacement.range, with: replacement.replacement)
-        }
-        textView.selectedRange = result.adjustedSelection
-        applyRendering(preservingSelection: true)
-        onSourceChange?(textView.textStorage.string)
     }
 
     // MARK: - Checkbox taps

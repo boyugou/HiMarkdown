@@ -26,29 +26,42 @@ public enum MarkdownLineSortEdit {
         // splitting that way tore a control character INTERIOR to a line out of
         // its line and replaced it with a newline (silent content corruption).
         // Each element keeps its ending; sort on the ending-stripped content.
-        let coreLines = MarkdownBlockEditor.splitLinesPreservingEndings(blockText).map(strippedOfLineEnding)
+        var lineStart = blockRange.location
+        let lines = MarkdownBlockEditor.splitLinesPreservingEndings(blockText).map { line in
+            let origin = lineStart
+            lineStart += line.utf16.count
+            return (text: strippedOfLineEnding(line), origin: origin)
+        }
         let lastUnit = blockRange.length > 0
             ? source.substring(with: NSRange(location: NSMaxRange(blockRange) - 1, length: 1))
             : ""
         let hasTrailingNewline = lastUnit == "\n" || lastUnit == "\r"
-        guard coreLines.count >= 2 else { return nil }
+        guard lines.count >= 2 else { return nil }
 
-        let sortedCore = coreLines.sorted { lhs, rhs in
-            let order = lhs.localizedCaseInsensitiveCompare(rhs)
+        let sortedLines = lines.sorted { lhs, rhs in
+            let order = lhs.text.localizedCaseInsensitiveCompare(rhs.text)
             return ascending ? order == .orderedAscending : order == .orderedDescending
         }
         // Already sorted — return nil so the command is a no-op rather than
         // registering an empty edit on the undo stack.
-        guard sortedCore != coreLines else { return nil }
+        let sortedCore = sortedLines.map(\.text)
+        guard sortedCore != lines.map(\.text) else { return nil }
 
         var replacement = sortedCore.joined(separator: separator)
         if hasTrailingNewline { replacement += separator }
         let selectionLength = (replacement as NSString).length - (hasTrailingNewline ? (separator as NSString).length : 0)
+        var destination = blockRange.location
+        var lineOrigins: [Int: Int] = [:]
+        for line in sortedLines {
+            lineOrigins[destination] = line.origin
+            destination += line.text.utf16.count + separator.utf16.count
+        }
 
         return MarkdownBlockEdit(
             replacementRange: blockRange,
             replacementString: replacement,
-            selectedRangeAfterEdit: NSRange(location: blockRange.location, length: selectionLength)
+            selectedRangeAfterEdit: NSRange(location: blockRange.location, length: selectionLength),
+            sourceLineOrigins: lineOrigins
         )
     }
 

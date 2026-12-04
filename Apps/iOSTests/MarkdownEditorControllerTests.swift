@@ -263,6 +263,24 @@ final class MarkdownEditorControllerParityTests: XCTestCase {
         XCTAssertEqual(controller.source, "1. one\n2. \n3. two\n")
     }
 
+    func testRenumberingPublishesOnlyTheFinishedSourceAndCaret() {
+        let source = "8. First\n9. Second\n10. Third"
+        let controller = makeController(source: source)
+        let caret = NSRange(location: (source as NSString).range(of: "First").upperBound, length: 0)
+        controller.textView.selectedRange = caret
+        var published: [String] = []
+        var selections: [NSRange] = []
+        controller.onSourceChange = { [weak controller] source in
+            published.append(source)
+            if let controller { selections.append(controller.textView.selectedRange) }
+        }
+
+        XCTAssertFalse(controller.textView(controller.textView, shouldChangeTextIn: caret, replacementText: "\n"))
+
+        XCTAssertEqual(published, ["8. First\n9. \n10. Second\n11. Third"])
+        XCTAssertEqual(selections, [NSRange(location: caret.location + 4, length: 0)])
+    }
+
     func testStructuralReturnPreservesAuthoredNumbersInOtherRuns() {
         let suffix = "\n\n10. authored\n42. authored too\n"
         let source = "1. one\n2. two\n\n> note" + suffix
@@ -277,6 +295,18 @@ final class MarkdownEditorControllerParityTests: XCTestCase {
         controller.textView.selectedRange = listCaret
         XCTAssertFalse(controller.textView(controller.textView, shouldChangeTextIn: listCaret, replacementText: "\n"))
         XCTAssertEqual(controller.source, "1. one\n2. \n3. two\n\n> note\n> " + suffix)
+    }
+
+    func testReturnOnEmptyFirstItemRestartsSurvivingItemsAtTheAuthoredNumber() {
+        let source = "9) \n10) Second\n11) Third"
+        let controller = makeController(source: source)
+        let caret = NSRange(location: 3, length: 0)
+        controller.textView.selectedRange = caret
+
+        XCTAssertFalse(controller.textView(controller.textView, shouldChangeTextIn: caret, replacementText: "\n"))
+
+        XCTAssertEqual(controller.source, "\n9) Second\n10) Third")
+        XCTAssertEqual(controller.textView.selectedRange, NSRange(location: 0, length: 0))
     }
 
     func testBackspaceRemovesQuoteMarker() {

@@ -36,17 +36,22 @@ extension MarkdownTextViewContainer {
             return
         }
 
-        applyRenumberedEdit(edit, actionName: "Duplicate Line")
+        applyRenumberedEdit(edit, actionName: "Duplicate Line", renumbersInSourceMode: false)
     }
 
     @objc func deleteCurrentLine() {
         guard isActiveEditor,
-              let range = singleSelectedRange(),
-              let edit = MarkdownLineDeletionEdit.edit(text: textView.string, selectedRange: range) else {
+              let range = singleSelectedRange() else { return }
+        let preservesItemOffset = range.length == 0 && !sourceCodeMode && !caretIsInLiteralTypingContext(range.location)
+        guard let edit = MarkdownLineDeletionEdit.edit(
+            text: textView.string,
+            selectedRange: range,
+            preservesOrderedItemOffset: preservesItemOffset
+        ) else {
             return
         }
 
-        applyRenumberedEdit(edit, actionName: "Delete Line")
+        applyRenumberedEdit(edit, actionName: "Delete Line", renumbersInSourceMode: false)
     }
 
     @objc func moveCurrentLineUp() {
@@ -105,7 +110,7 @@ extension MarkdownTextViewContainer {
             return
         }
 
-        applyRenumberedEdit(edit, actionName: ascending ? "Sort Ascending" : "Sort Descending")
+        applyRenumberedEdit(edit, actionName: ascending ? "Sort Ascending" : "Sort Descending", renumbersInSourceMode: false)
     }
 
     private func applyLineMove(_ direction: MarkdownLineMoveDirection) {
@@ -119,7 +124,7 @@ extension MarkdownTextViewContainer {
             return
         }
 
-        applyRenumberedEdit(edit, actionName: direction == .up ? "Move Line Up" : "Move Line Down")
+        applyRenumberedEdit(edit, actionName: direction == .up ? "Move Line Up" : "Move Line Down", renumbersInSourceMode: false)
     }
 
     @objc func handleMoveSectionUp(_ notification: Notification) {

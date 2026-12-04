@@ -185,6 +185,100 @@ final class MarkdownOrderedListRenumberIntegrationTests: XCTestCase {
                        "deleting item 2 renumbers c from 3 to 2")
     }
 
+    func testDeletingFirstItemKeepsTheAuthoredStartAndSelection() {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        let view = container.textView
+        let source = "9. First\n10. Second\n    - Child\n11. Third"
+        let expected = "9. Second\n   - Child\n10. Third"
+        container.updateText(source)
+        let selection = NSRange(location: (source as NSString).range(of: "First").location, length: 0)
+        view.setSelectedRange(selection)
+
+        container.deleteCurrentLine()
+
+        XCTAssertEqual(view.string, expected)
+        XCTAssertEqual(view.selectedRange(), selection)
+        container.undoManager?.undo()
+        XCTAssertEqual(view.string, source)
+        XCTAssertEqual(view.selectedRange(), selection)
+        container.undoManager?.redo()
+        view.insertText("Ready: ", replacementRange: view.selectedRange())
+        XCTAssertEqual(view.string, "9. Ready: Second\n   - Child\n10. Third")
+    }
+
+    func testMovingFirstItemInTwoItemListKeepsItsStart() {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        let view = container.textView
+        let source = "9. First\r\n10. Second"
+        let expected = "9. Second\r\n10. First"
+        container.updateText(source)
+        let selection = (source as NSString).range(of: "First")
+        let moved = (expected as NSString).range(of: "First")
+        view.setSelectedRange(selection)
+
+        container.moveCurrentLineDown()
+
+        XCTAssertEqual(view.string, expected)
+        XCTAssertEqual(view.selectedRange(), moved)
+        container.undoManager?.undo()
+        XCTAssertEqual(view.string, source)
+        XCTAssertEqual(view.selectedRange(), selection)
+        container.undoManager?.redo()
+        XCTAssertEqual(view.string, expected)
+        XCTAssertEqual(view.selectedRange(), moved)
+    }
+
+    func testSortingAWholeOrderedRunKeepsItsAuthoredStart() {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        let source = "7) First\n8) Second\n9) Third"
+        container.updateText(source)
+        container.textView.setSelectedRange(NSRange(location: 0, length: (source as NSString).length))
+
+        container.sortSelectedLinesDescending()
+
+        XCTAssertEqual(container.textView.string, "7) Third\n8) Second\n9) First")
+    }
+
+    func testSourceModeLineCommandsKeepLiteralListMarkers() {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        let view = container.textView
+        let source = "7. First\n8. Second\n9. Third"
+        container.sourceCodeMode = true
+        container.updateText(source)
+        view.setSelectedRange((source as NSString).range(of: "First"))
+
+        container.moveCurrentLineDown()
+        XCTAssertEqual(view.string, "8. Second\n7. First\n9. Third")
+
+        container.duplicateCurrentLine()
+        XCTAssertEqual(view.string, "8. Second\n7. First\n7. First\n9. Third")
+
+        view.setSelectedRange(NSRange(location: 0, length: 0))
+        container.deleteCurrentLine()
+        XCTAssertEqual(view.string, "7. First\n7. First\n9. Third")
+
+        view.setSelectedRange(NSRange(location: 0, length: (view.string as NSString).length))
+        container.sortSelectedLinesDescending()
+        XCTAssertEqual(view.string, "9. Third\n7. First\n7. First")
+    }
+
+    func testSplittingAListKeepsTheNumberAtTheStartOfTheNewRun() {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        let source = "7. First\n8. Second\n9. Third\n10. Fourth"
+        container.updateText(source)
+        let caret = (source as NSString).range(of: "Second").location
+        container.textView.setSelectedRange(NSRange(location: caret, length: 0))
+
+        XCTAssertTrue(container.applyListMarkerBackspaceEdit())
+
+        XCTAssertEqual(container.textView.string, "7. First\n\nSecond\n9. Third\n10. Fourth")
+    }
+
     func testDeletingAnItemRepairsItsSurvivingSiblingsAcrossBlankLines() {
         let editor = makeMarkdownTextViewFocusedEditor()
         let container = editor.container

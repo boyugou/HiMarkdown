@@ -21,6 +21,12 @@ public enum MarkdownLineMoveEdit {
         let blockRange = touchedLineRange(for: selectedRange, in: source)
         let blockText = source.substring(with: blockRange)
         let selectionOffset = selectedRange.location - blockRange.location
+        var blockLineStarts: [Int] = []
+        var lineStart = blockRange.location
+        while lineStart < blockRange.upperBound {
+            blockLineStarts.append(lineStart)
+            lineStart = source.lineRange(for: NSRange(location: lineStart, length: 0)).upperBound
+        }
 
         switch direction {
         case .up:
@@ -29,9 +35,11 @@ public enum MarkdownLineMoveEdit {
             let previousLineText = source.substring(with: previousLineRange)
             let replacementString: String
             let movedSelectionLocation: Int
+            let previousLineDestination: Int
             if MarkdownLineEndingInference.hasTrailingLineEnding(blockText) {
                 replacementString = blockText + previousLineText
                 movedSelectionLocation = selectedRange.location - previousLineRange.length
+                previousLineDestination = previousLineRange.location + blockRange.length
             } else {
                 // The block is the terminator-less last line. A naive
                 // `blockText + previousLineText` would merge them onto one line,
@@ -44,6 +52,7 @@ public enum MarkdownLineMoveEdit {
                 let previousWithoutNewline = MarkdownLineEndingInference.removingTrailingLineEnding(from: previousLineText)
                 replacementString = blockText + separator + previousWithoutNewline
                 movedSelectionLocation = previousLineRange.location + selectionOffset
+                previousLineDestination = previousLineRange.location + blockRange.length + separator.utf16.count
             }
             return MarkdownBlockEdit(
                 replacementRange: NSRange(
@@ -54,6 +63,10 @@ public enum MarkdownLineMoveEdit {
                 selectedRangeAfterEdit: NSRange(
                     location: movedSelectionLocation,
                     length: selectedRange.length
+                ),
+                sourceLineOrigins: lineOrigins(
+                    blockLineStarts, shift: previousLineRange.location - blockRange.location,
+                    adjacentStart: previousLineRange.location, adjacentDestination: previousLineDestination
                 )
             )
 
@@ -86,9 +99,19 @@ public enum MarkdownLineMoveEdit {
                 selectedRangeAfterEdit: NSRange(
                     location: movedSelectionLocation,
                     length: clampedLength
+                ),
+                sourceLineOrigins: lineOrigins(
+                    blockLineStarts, shift: nextLineRange.length + separator.utf16.count,
+                    adjacentStart: nextLineRange.location, adjacentDestination: blockRange.location
                 )
             )
         }
+    }
+
+    private static func lineOrigins(_ starts: [Int], shift: Int, adjacentStart: Int, adjacentDestination: Int) -> [Int: Int] {
+        var origins = [adjacentDestination: adjacentStart]
+        for start in starts { origins[start + shift] = start }
+        return origins
     }
 
     private static func touchedLineRange(for selectedRange: NSRange, in source: NSString) -> NSRange {

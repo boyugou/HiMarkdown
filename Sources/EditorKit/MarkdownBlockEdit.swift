@@ -7,17 +7,21 @@ public struct MarkdownBlockEdit: Equatable {
     public let selectedRangeAfterEdit: NSRange
     /// Original physical row indices when an edit rebuilds a pipe table.
     let tableRowOrigins: [Int?]?
+    /// From edited UTF-16 line starts to original starts for line reordering.
+    let sourceLineOrigins: [Int: Int]
 
     public init(replacementRange: NSRange, replacementString: String, selectedRangeAfterEdit: NSRange) {
         self.init(replacementRange: replacementRange, replacementString: replacementString,
                   selectedRangeAfterEdit: selectedRangeAfterEdit, tableRowOrigins: nil)
     }
 
-    init(replacementRange: NSRange, replacementString: String, selectedRangeAfterEdit: NSRange, tableRowOrigins: [Int?]?) {
+    init(replacementRange: NSRange, replacementString: String, selectedRangeAfterEdit: NSRange,
+         tableRowOrigins: [Int?]? = nil, sourceLineOrigins: [Int: Int] = [:]) {
         self.replacementRange = replacementRange
         self.replacementString = replacementString
         self.selectedRangeAfterEdit = selectedRangeAfterEdit
         self.tableRowOrigins = tableRowOrigins
+        self.sourceLineOrigins = sourceLineOrigins
     }
 
     public static func == (lhs: Self, rhs: Self) -> Bool {

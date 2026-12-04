@@ -18,6 +18,20 @@ struct MarkdownLineDeletionEditTests {
         #expect(edit.selectedRangeAfterEdit == NSRange(location: 8, length: 0))
     }
 
+    @Test("Deleting a long line keeps the caret on the immediately following short line")
+    func clampsColumnToNextLine() throws {
+        let text = "Longer line\r\n👩🏽‍💻\r\nLater"
+        let ns = text as NSString
+        let image = ns.range(of: "👩🏽‍💻")
+        for (column, expected) in [(1, 0), (11, image.length)] {
+            let edit = try #require(MarkdownLineDeletionEdit.edit(
+                text: text,
+                selectedRange: NSRange(location: column, length: 0)
+            ))
+            #expect(edit.selectedRangeAfterEdit == NSRange(location: expected, length: 0))
+        }
+    }
+
     @Test("Deletes selected line range")
     func deletesTouchedLinesForMultilineSelection() throws {
         let text = "Alpha\nBeta\nGamma\nDelta"
