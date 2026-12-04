@@ -105,11 +105,10 @@ final class MarkdownQuotedTableEditingTests: XCTestCase {
     private func moveActiveRowUp(in view: MarkdownTextView) throws {
         let toolbar = try XCTUnwrap(view.tableToolbar)
         XCTAssertFalse(toolbar.isHidden)
-        let stack = try XCTUnwrap(toolbar.subviews.first as? NSStackView)
-        let button = try XCTUnwrap(stack.arrangedSubviews.compactMap { $0 as? NSButton }.first {
-            $0.identifier?.rawValue == Notification.Name.moveHiMarkdownTableRowUp.rawValue
-        })
-        button.performClick(nil)
+        let menu = toolbar.makeActionsMenu()
+        let item = try XCTUnwrap(menu.items.first { ($0.representedObject as? String) == "table-move-row-up" })
+        let action = try XCTUnwrap(item.action)
+        XCTAssertTrue(NSApp.sendAction(action, to: item.target, from: item))
     }
 
     func testToolbarReopensTheMovedCellInAnIsolatedQuote() async throws {
