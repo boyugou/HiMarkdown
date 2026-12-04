@@ -35,6 +35,34 @@ final class TableCellEditingUITests: EditorUITestCase {
         capture("table-after-row-navigation", app: app)
     }
 
+    func testHardwareReturnWritesBelowTheTableAndUndoRestoresTheCell() throws {
+        let source = "| Item | Status |\n| --- | --- |\n| Alpha | Ready |"
+        let spoken = "Table, 1 rows, 2 columns. Row 1: Item: Alpha, Status: Ready"
+        let app = try launchEditor(source: source, caret: source.utf16.count, spokenValue: spoken)
+        dismissKeyboard(in: app)
+        let editor = app.textViews.firstMatch
+        textPoint(editor, x: 48, y: 80).tap()
+        let field = app.textViews["table-cell.editor"]
+        XCTAssertTrue(waitForValue("Alpha", in: field))
+        field.typeText("X")
+        field.typeKey("\n", modifierFlags: [])
+        XCTAssertFalse(field.exists)
+        XCTAssertTrue(waitForValue(spoken.replacingOccurrences(of: "Alpha", with: "AlphaX") + "\n\n", in: editor))
+        capture("table-return-to-prose", app: app)
+
+        editor.typeKey("z", modifierFlags: .command)
+        XCTAssertTrue(waitForValue("Alpha", in: field))
+        app.buttons["table-cell.redo"].tap()
+        XCTAssertFalse(field.exists)
+        editor.typeKey("z", modifierFlags: .command)
+        XCTAssertTrue(waitForValue("Alpha", in: field))
+        field.typeKey("z", modifierFlags: [.command, .shift])
+        XCTAssertFalse(field.exists)
+        editor.typeText("Next paragraph")
+        XCTAssertTrue(waitForValue(spoken.replacingOccurrences(of: "Alpha", with: "AlphaX") + "\n\nNext paragraph", in: editor))
+        capture("table-followed-by-prose", app: app)
+    }
+
     func testTouchReturnThenTapTheNextRow() throws {
         let source = "| Item | Status |\n| --- | --- |\n| Alpha | Ready |\n| Next | Safe |\n\nAfter."
         let spoken = "Table, 2 rows, 2 columns. Row 1: Item: Alpha, Status: Ready. Row 2: Item: Next, Status: Safe\n\nAfter."

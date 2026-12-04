@@ -1,15 +1,13 @@
 import UIKit
-import MarkdownCore
 import MarkdownRender
 
 extension MarkdownTextView {
-    /// The source interval that produced this grid, including the quote markers.
-    func quotedTableRange(forCarrierAt carrier: Int) -> NSRange? {
+    /// The source interval that produced this grid, including any quote markers.
+    func renderedTableRange(forCarrierAt carrier: Int) -> NSRange? {
         let full = NSRange(location: 0, length: textStorage.length)
         guard NSLocationInRange(carrier, full) else { return nil }
         var table = NSRange()
-        guard textStorage.attribute(.hiMarkdownRenderedTable, at: carrier, longestEffectiveRange: &table, in: full) != nil,
-              MarkdownBlockquote.markerRun(atLineStart: table.location, in: textStorage.string as NSString).depth > 0 else {
+        guard textStorage.attribute(.hiMarkdownRenderedTable, at: carrier, longestEffectiveRange: &table, in: full) != nil else {
             return nil
         }
         return table

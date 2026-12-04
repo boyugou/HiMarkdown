@@ -43,7 +43,7 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
         XCTAssertTrue(field.handleCellKey(.keyboardReturnOrEnter, modifiers: .shift))
         field.insertText("third")
         XCTAssertEqual(field.text, "第一行\nsecond\nthird")
-        field.onCommit?(field)
+        field.onCommit?(field, .done)
         XCTAssertTrue(controller.source.contains("| A | 第一行<br>second<br>third |"))
     }
 
@@ -354,7 +354,7 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
         controller.onSourceChange = { _ in changes += 1 }
         field.setMarkedText("中文", selectedRange: NSRange(location: 2, length: 0))
         XCTAssertNotNil(field.markedTextRange)
-        field.onCommit?(field)
+        field.onCommit?(field, .done)
         XCTAssertNil(controller.activeCellField)
         XCTAssertNil(field.readingMask.superview)
         XCTAssertEqual(changes, 1)

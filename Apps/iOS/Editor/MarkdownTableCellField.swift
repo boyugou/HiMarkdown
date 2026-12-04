@@ -6,10 +6,14 @@ import MarkdownRender
 /// Keeps the grid's text inset while editing. Its accessory actions target the
 /// cell; inheriting the document toolbar would format the underlying caret.
 final class TableCellField: UITextView, UITextViewDelegate {
+    enum CommitReason { case editingEnded, done, returnKey }
+
     var context: MarkdownEditorController.TableCellContext?
-    var onCommit: ((TableCellField) -> Void)?
+    var onCommit: ((TableCellField, CommitReason) -> Void)?
     var onCancel: (() -> Void)?
     var onNavigate: ((Bool) -> Void)?
+    private var onDocumentHistory: ((TableCellField, Bool) -> Bool)?
+    private var redoItem: UIBarButtonItem?
     /// Covers the frozen reading text outside a viewport-limited editor.
     let readingMask = UIView()
     var horizontalTextInset: CGFloat = 0 { didSet { setNeedsLayout() } }
@@ -71,13 +75,16 @@ final class TableCellField: UITextView, UITextViewDelegate {
     /// Shift+Return share a character with their unmodified shortcuts.
     func handleCellKey(_ key: UIKeyboardHIDUsage, modifiers: UIKeyModifierFlags) -> Bool {
         let flags = modifiers.subtracting(.alphaShift)
+        if key == .keyboardZ, flags == .command || flags == [.command, .shift] {
+            return onDocumentHistory?(self, flags.contains(.shift)) == true
+        }
         guard markedTextRange == nil, flags.isEmpty || flags == .shift else { return false }
         switch key {
         case .keyboardTab:
             onNavigate?(flags.isEmpty)
         case .keyboardReturnOrEnter, .keypadEnter:
             if flags.isEmpty {
-                onCommit?(self)
+                onCommit?(self, .returnKey)
             } else if let selection = selectedTextRange {
                 replace(selection, withText: "\n")
             }
@@ -116,7 +123,7 @@ final class TableCellField: UITextView, UITextViewDelegate {
         cancel.accessibilityIdentifier = "table-cell.cancel"
         let done = UIBarButtonItem(systemItem: .done, primaryAction: UIAction { [weak self] _ in
             guard let self else { return }
-            self.onCommit?(self)
+            self.onCommit?(self, .done)
         })
         done.accessibilityIdentifier = "table-cell.done"
         let previous = navigationItem(forward: false, symbol: "chevron.backward", label: NSLocalizedString("Previous Cell", comment: ""))
@@ -125,6 +132,18 @@ final class TableCellField: UITextView, UITextViewDelegate {
         let next = navigationItem(forward: true, symbol: atEnd ? "plus" : "chevron.forward",
                                   label: atEnd ? NSLocalizedString("Insert Row Below", comment: "") : NSLocalizedString("Next Cell", comment: ""))
         inputAccessoryView = TableCellAccessoryView(previous: previous, next: next, cancel: cancel, done: done)
+    }
+
+    func installDocumentHistory(_ action: @escaping (TableCellField, Bool) -> Bool) {
+        onDocumentHistory = action
+        let redo = UIBarButtonItem(image: UIImage(systemName: "arrow.uturn.forward"), primaryAction: UIAction { [weak self] _ in
+            guard let self, self.markedTextRange == nil else { return }
+            if self.onDocumentHistory?(self, true) != true { self.undoManager?.redo() }
+        })
+        redo.accessibilityIdentifier = "table-cell.redo"
+        redo.accessibilityLabel = NSLocalizedString("Redo", comment: "")
+        redoItem = redo
+        (inputAccessoryView as? TableCellAccessoryView)?.redoItem = redo
     }
 
     private func navigationItem(forward: Bool, symbol: String, label: String) -> UIBarButtonItem {
@@ -148,6 +167,7 @@ final class TableCellField: UITextView, UITextViewDelegate {
         onCommit = nil
         onNavigate = nil
         onCancel = nil
+        onDocumentHistory = nil
         readingMask.removeFromSuperview()
         super.removeFromSuperview()
     }
@@ -158,28 +178,36 @@ final class TableCellField: UITextView, UITextViewDelegate {
     }
 
     func textViewDidChange(_ textView: UITextView) {
+        if let redoItem, let context {
+            redoItem.isEnabled = text.isLiterallyEqual(to: context.displayText) || undoManager?.canRedo == true
+        }
         revealCaretAfterEdit = true
         setNeedsLayout()
     }
-    func textViewDidEndEditing(_ textView: UITextView) { onCommit?(self) }
+    func textViewDidEndEditing(_ textView: UITextView) { onCommit?(self, .editingEnded) }
 }
 
 /// Native toolbar buttons can extend beyond a 44pt toolbar on current iOS.
 /// Give them room above the screen edge when a hardware keyboard is connected.
 private final class TableCellAccessoryView: UIView {
+    private let toolbar = UIToolbar()
+    private let space = UIBarButtonItem(systemItem: .flexibleSpace)
+    private let previous: UIBarButtonItem
+    private let nextButton: UIBarButtonItem
+    private let cancel: UIBarButtonItem
+    private let done: UIBarButtonItem
+    var redoItem: UIBarButtonItem? { didSet { placeActions() } }
+
     init(previous: UIBarButtonItem, next: UIBarButtonItem, cancel: UIBarButtonItem, done: UIBarButtonItem) {
+        self.previous = previous
+        self.nextButton = next
+        self.cancel = cancel
+        self.done = done
         super.init(frame: CGRect(x: 0, y: 0, width: 320, height: 64))
         autoresizingMask = .flexibleWidth
-        let toolbar = UIToolbar()
-        let space = UIBarButtonItem(systemItem: .flexibleSpace)
-        func placeActions(for width: UIUserInterfaceSizeClass) {
-            // On iPad the accessory spans both panes. Keep the actions together
-            // on the document side when the Files sidebar is visible.
-            toolbar.items = width == .regular ? [space, previous, next, cancel, done] : [previous, next, space, cancel, done]
-        }
-        placeActions(for: traitCollection.horizontalSizeClass)
+        placeActions()
         registerForTraitChanges([UITraitHorizontalSizeClass.self]) { (view: TableCellAccessoryView, _: UITraitCollection) in
-            placeActions(for: view.traitCollection.horizontalSizeClass)
+            view.placeActions()
         }
         toolbar.translatesAutoresizingMaskIntoConstraints = false
         addSubview(toolbar)
@@ -192,5 +220,15 @@ private final class TableCellAccessoryView: UIView {
     }
 
     required init?(coder: NSCoder) { fatalError("unused") }
+    private func placeActions() {
+        // On iPad the accessory spans both panes. Keep the actions together
+        // on the document side when the Files sidebar is visible.
+        var navigation = [previous, nextButton]
+        if let redoItem { navigation.append(redoItem) }
+        toolbar.items = traitCollection.horizontalSizeClass == .regular
+            ? [space] + navigation + [cancel, done]
+            : navigation + [space, cancel, done]
+    }
+
     override var intrinsicContentSize: CGSize { CGSize(width: UIView.noIntrinsicMetric, height: 64) }
 }

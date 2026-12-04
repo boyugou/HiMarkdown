@@ -29,4 +29,21 @@ public extension MarkdownTableEditor {
             selectedRangeAfterEdit: NSRange(location: end + replacement.utf16.count, length: 0)
         )
     }
+
+    /// Keep the cell and its following paragraph in one native change. The
+    /// untouched suffix stays byte-for-byte identical even with mixed endings.
+    static func finishTerminalTableEdit(in source: NSString, cell: MarkdownBlockEdit?, paragraph: MarkdownBlockEdit) -> MarkdownBlockEdit? {
+        let end = source.length
+        guard paragraph.replacementRange == NSRange(location: end, length: 0),
+              cell.map({ isValidSelectionRange($0.replacementRange, in: source) }) ?? true else { return nil }
+        let start = cell?.replacementRange.location ?? end
+        let suffixStart = cell.map { NSMaxRange($0.replacementRange) } ?? end
+        let suffix = source.substring(with: NSRange(location: suffixStart, length: end - suffixStart))
+        let replacement = (cell?.replacementString ?? "") + suffix + paragraph.replacementString
+        return MarkdownBlockEdit(
+            replacementRange: NSRange(location: start, length: end - start),
+            replacementString: replacement,
+            selectedRangeAfterEdit: NSRange(location: start + replacement.utf16.count, length: 0)
+        )
+    }
 }

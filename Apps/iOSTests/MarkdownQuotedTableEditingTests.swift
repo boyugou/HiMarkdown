@@ -38,7 +38,7 @@ final class MarkdownQuotedTableEditingTests: XCTestCase {
         XCTAssertEqual(field.text, "brew\nnow")
         field.selectedRange = NSRange(location: 0, length: 4)
         field.insertText("茶|new")
-        field.onCommit?(field)
+        field.onCommit?(field, .done)
 
         let edited = source.replacingOccurrences(of: "brew<br />now", with: "茶\\|new<br />now")
         XCTAssertEqual(Array(controller.source.utf8), Array(edited.utf8))
@@ -110,7 +110,7 @@ final class MarkdownQuotedTableEditingTests: XCTestCase {
         field.text = "Reviewed"
         let inserted = "> | First | Table |\n> | --- | --- |\n> | New | Draft |\n\n"
         controller.textView.textStorage.replaceCharacters(in: NSRange(location: 0, length: 0), with: inserted)
-        field.onCommit?(field)
+        field.onCommit?(field, .done)
 
         XCTAssertNil(controller.activeCellField)
         XCTAssertEqual(controller.source, inserted + source)

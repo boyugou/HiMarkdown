@@ -84,6 +84,13 @@ On a hardware keyboard, **Return** saves, **Shift+Return** inserts a line break,
 and **Escape** discards the draft. **Tab** and **Shift+Tab** save and move
 between cells. The input method handles these keys during text composition.
 
+At the end of a document, **Done** prepares a blank paragraph below the table
+and dismisses the keyboard. Hardware **Return** moves the caret into that
+paragraph with the keyboard still available. The cell edit and any inserted
+line endings are one Undo step. Undo returns to existing prose or the original
+cell when the table has no editable neighbor. Tapping away or closing the
+document saves the cell alone.
+
 #### Headerless tables
 
 **Status:** Supported

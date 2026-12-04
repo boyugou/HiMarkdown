@@ -52,22 +52,17 @@ extension MarkdownTextView {
             return
         }
 
-        let end = paragraph.replacementRange.location
-        let start = cell?.replacementRange.location ?? end
-        let suffixStart = cell.map { NSMaxRange($0.replacementRange) } ?? end
-        guard suffixStart <= end else { return }
-        let suffix = (string as NSString).substring(with: NSRange(location: suffixStart, length: end - suffixStart))
-        let replacement = (cell?.replacementString ?? "") + suffix + paragraph.replacementString
-        let selection = NSRange(location: start + replacement.utf16.count, length: 0)
+        guard let edit = MarkdownTableEditor.finishTerminalTableEdit(in: string as NSString, cell: cell, paragraph: paragraph) else { return }
+        let selection = edit.selectedRangeAfterEdit
         let preceding = editableCaretBesideFrozenTable(table, forward: false).flatMap { $0 < table.location ? $0 : nil }
-        let undoCaret = preceding ?? (paragraph.replacementString.isEmpty ? end : nil)
+        let undoCaret = preceding ?? (paragraph.replacementString.isEmpty ? paragraph.replacementRange.location : nil)
         // A whole-grid selection clears any partial source reveal left by
         // native Undo before the cell field takes focus again.
         let before = undoCaret.map { NSRange(location: $0, length: 0) } ?? table
         let manager = undoManager
         manager?.beginUndoGrouping()
-        container.apply(replacementString: replacement,
-                        replacementRange: NSRange(location: start, length: end - start),
+        container.apply(replacementString: edit.replacementString,
+                        replacementRange: edit.replacementRange,
                         selectedRangeAfterEdit: selection, actionName: "Edit Table Cell", preservesScrollOrigin: true)
         container.registerStructuredSelectionUndo(from: [NSValue(range: before)], to: [NSValue(range: selection)],
                                                   restoringTableCell: undoCaret == nil ? context : nil)

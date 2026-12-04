@@ -45,6 +45,8 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     private var pendingRender: DispatchWorkItem?
     /// The in-place table cell editor currently presented, if any.
     var activeCellField: TableCellField?
+    var restoredTableCell: (context: TableCellContext, revision: UInt64)?
+    var tableUndoEpoch: UInt64 = 0
     /// Backing for the link-resolution document URL (see +Links).
     var linkDocumentURL: URL?
 
@@ -316,6 +318,8 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
 
     func replaceSource(_ newValue: String, prepared: MarkdownOpeningParse? = nil) {
         guard !newValue.isLiterallyEqual(to: textView.textStorage.string) else { return }
+        tableUndoEpoch &+= 1
+        restoredTableCell = nil
         textView.clearSearchIndicator()
         isReplacingSource = true
         outlineAnchor = .selection
@@ -633,6 +637,9 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         self.textView.clearSearchIndicator()
         hasEditingFocus = true
         scheduleRender(delay: 0)
+        if restoredTableCell != nil {
+            DispatchQueue.main.async { [weak self] in self?.reopenRestoredTableCell() }
+        }
     }
 
     func textViewDidEndEditing(_ textView: UITextView) {

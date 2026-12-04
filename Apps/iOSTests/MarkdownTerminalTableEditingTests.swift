@@ -1,0 +1,129 @@
+import UIKit
+import XCTest
+@testable import HiMarkdowniOS
+
+@MainActor
+final class MarkdownTerminalTableEditingTests: XCTestCase {
+    private func editor(source: String, width: CGFloat) -> (MarkdownEditorController, UIWindow) {
+        let controller = MarkdownEditorController()
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: width, height: 700))
+        window.windowScene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        window.frame = CGRect(x: 0, y: 0, width: width, height: 700)
+        let host = UIViewController()
+        window.rootViewController = host
+        controller.textView.frame = window.bounds
+        host.view.addSubview(controller.textView)
+        window.makeKeyAndVisible()
+        controller.source = source
+        controller.textView.layoutIfNeeded()
+        controller.applyRendering(preservingSelection: false)
+        return (controller, window)
+    }
+
+    private func tapCell(in controller: MarkdownEditorController, carrier: Int, row: Int, column: Int) throws -> TableCellField {
+        let context = try XCTUnwrap(controller.tableCellContext(carrierLocation: carrier, displayRow: row, displayColumn: column))
+        XCTAssertTrue(controller.beginTableCellEdit(at: CGPoint(x: context.cellRect.midX, y: context.cellRect.midY)))
+        return try XCTUnwrap(controller.activeCellField)
+    }
+
+    func testDoneSavesTheDraftAndCreatesTheSmallestParagraphBreak() throws {
+        for (suffix, added) in [("", "\r\n\r\n"), ("\r\n", "\r\n"), ("\r\n\r\n", ""), ("\r\n  ", "\r\n")] {
+            let source = "Before\r\n\r\n| Item | Status |\r\n| --- | --- |\r\n| One | Ready |" + suffix
+            let (controller, window) = editor(source: source, width: 390)
+            defer { window.isHidden = true }
+            let view = controller.textView
+            let carrier = (source as NSString).range(of: "| Item").location
+            let field = try tapCell(in: controller, carrier: carrier, row: 1, column: 1)
+            var publications: [String] = []
+            controller.onSourceChange = { publications.append($0) }
+            field.selectedRange = NSRange(location: 0, length: 5)
+            field.insertText("茶🍵")
+
+            field.onCommit?(field, .done)
+
+            let saved = source.replacingOccurrences(of: "Ready", with: "茶🍵") + added
+            XCTAssertEqual(Array(controller.source.utf8), Array(saved.utf8))
+            XCTAssertEqual(publications, [saved])
+            XCTAssertNil(controller.activeCellField)
+            XCTAssertFalse(view.isFirstResponder)
+            XCTAssertEqual(view.selectedRange, NSRange(location: saved.utf16.count, length: 0))
+            let undo = try XCTUnwrap(view.undoManager)
+            undo.undo()
+            XCTAssertEqual(Array(controller.source.utf8), Array(source.utf8))
+            XCTAssertEqual(view.selectedRange, NSRange(location: "Before".utf16.count, length: 0))
+            undo.redo()
+            XCTAssertEqual(Array(controller.source.utf8), Array(saved.utf8))
+            XCTAssertEqual(view.selectedRange.location, saved.utf16.count)
+            XCTAssertTrue(view.becomeFirstResponder())
+            view.insertText("Next | prose")
+            XCTAssertEqual(controller.source, saved + "Next | prose")
+        }
+    }
+
+    func testHardwareReturnTransfersFocusAndUndoCanReopenAQuotedCell() throws {
+        let source = "> > | Key | Note |\r\n>>| --- | ---: |\n >> | 茶 | brew<br />now |"
+        let (controller, window) = editor(source: source, width: 820)
+        defer { window.isHidden = true }
+        let view = controller.textView
+        let field = try tapCell(in: controller, carrier: 4, row: 1, column: 1)
+        XCTAssertTrue(field.isFirstResponder)
+        field.selectedRange = NSRange(location: 0, length: 4)
+        field.insertText("茶|new")
+
+        XCTAssertTrue(field.handleCellKey(.keyboardReturnOrEnter, modifiers: []))
+        let saved = source.replacingOccurrences(of: "brew<br />now", with: "茶\\|new<br />now") + "\n\n"
+        XCTAssertEqual(Array(controller.source.utf8), Array(saved.utf8))
+        XCTAssertTrue(view.isFirstResponder)
+        XCTAssertEqual(view.selectedRange.location, saved.utf16.count)
+
+        let undo = try XCTUnwrap(view.undoManager)
+        undo.undo()
+        XCTAssertEqual(Array(controller.source.utf8), Array(source.utf8))
+        let restored = try XCTUnwrap(controller.activeCellField)
+        XCTAssertTrue(restored.isFirstResponder)
+        XCTAssertEqual(restored.text, "brew\nnow")
+        XCTAssertTrue(restored.handleCellKey(.keyboardZ, modifiers: [.command, .shift]))
+        XCTAssertTrue(view.isFirstResponder)
+        XCTAssertEqual(Array(controller.source.utf8), Array(saved.utf8))
+        XCTAssertEqual(view.selectedRange.location, saved.utf16.count)
+    }
+
+    func testUndoAfterDoneKeepsAnIsolatedTableSafeWithTheKeyboardHidden() throws {
+        let source = "| Item | Status |\n| --- | --- |\n| One | Ready |"
+        let (controller, window) = editor(source: source, width: 390)
+        defer { window.isHidden = true }
+        let view = controller.textView
+        let field = try tapCell(in: controller, carrier: 0, row: 1, column: 1)
+        field.text = "Saved"
+        field.onCommit?(field, .done)
+        let undo = try XCTUnwrap(view.undoManager)
+
+        undo.undo()
+
+        XCTAssertFalse(view.isFirstResponder)
+        XCTAssertNil(controller.activeCellField)
+        XCTAssertEqual(view.selectedRange, NSRange(location: source.utf16.count, length: 0))
+        XCTAssertEqual(controller.source, source)
+
+        XCTAssertTrue(view.becomeFirstResponder())
+        let resumed = expectation(description: "Restore the editing cell on focus")
+        DispatchQueue.main.async { resumed.fulfill() }
+        wait(for: [resumed], timeout: 2)
+        let restored = try XCTUnwrap(controller.activeCellField)
+        XCTAssertTrue(restored.isFirstResponder)
+        restored.insertText(" again")
+        restored.onCommit?(restored, .done)
+        XCTAssertEqual(controller.source, source.replacingOccurrences(of: "Ready", with: "Ready again") + "\n\n")
+    }
+
+    func testClosingTheDocumentCommitsWithoutAddingABlankLine() throws {
+        let source = "| Item | Status |\n| --- | --- |\n| One | Ready |"
+        let (controller, window) = editor(source: source, width: 390)
+        defer { window.isHidden = true }
+        let field = try tapCell(in: controller, carrier: 0, row: 1, column: 1)
+        field.text = "Saved"
+        controller.commitPendingInput()
+        XCTAssertEqual(controller.source, source.replacingOccurrences(of: "Ready", with: "Saved"))
+        XCTAssertNil(controller.activeCellField)
+    }
+}
