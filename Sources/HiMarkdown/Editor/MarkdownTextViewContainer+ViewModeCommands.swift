@@ -1,6 +1,8 @@
 import AppKit
 
 extension MarkdownTextViewContainer {
+    static let headingNavigationTopInset: CGFloat = 4
+
     /// Selection delegates run inside NSTextView's input transaction.
     /// Scroll once after the native selection and viewport have settled.
     func scheduleTypewriterRecenter() {
@@ -101,10 +103,12 @@ extension MarkdownTextViewContainer {
         let affinity: NSSelectionAffinity
         let rect: NSRect
 
-        // Use a visible insertion caret. A selection or an offscreen caret
-        // leaves the viewport anchored to what the reader is looking at.
-        if prefersInsertion, textView.activeTableCellField == nil, let selection = singleSelectedRange(), selection.length == 0,
-           let caret = visibleModeCaretRect(at: selection.location, source: visible, viewport: viewport) {
+        // A caret on the first visible line is also a reading anchor. After a
+        // heading jump, TextKit's viewport range may include the preceding
+        // paragraph break. Anchor the heading itself through the next render.
+        if textView.activeTableCellField == nil, let selection = singleSelectedRange(), selection.length == 0,
+           let caret = visibleModeCaretRect(at: selection.location, source: visible, viewport: viewport),
+           prefersInsertion || caret.minY <= viewport.minY + Self.headingNavigationTopInset + 1 {
             location = selection.location
             affinity = textView.selectionAffinity
             rect = caret

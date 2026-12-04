@@ -229,7 +229,8 @@ extension MarkdownTextViewContainer {
         let starts = sourceTextStorage.sourceLineStarts
         let line = MarkdownTextStorage.sourceLineIndex(at: heading.location, in: starts)
         restoreModeViewportAnchor(ModeViewportAnchor(sourceLine: line, offsetInLine: heading.location - starts[line],
-                                                      affinity: .downstream, yInViewport: 4, horizontalOrigin: x))
+                                                      affinity: .downstream, yInViewport: Self.headingNavigationTopInset,
+                                                      horizontalOrigin: x))
     }
 
     private func endOfHeadingTitle(in range: NSRange) -> Int {
