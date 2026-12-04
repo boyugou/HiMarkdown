@@ -6,7 +6,10 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-- On Mac, a Find match inside a table is visible before the editor scrolls to it, including literal Markdown at table edges. Starting Find from a cell saves its draft and routes the command to the document.
+## [0.1.19] - 2026-12-03
+
+- On Mac, a Find match inside a table is visible before the editor scrolls to it, including literal Markdown at table edges. Replace the match and keep typing in place. Moving the caret out restores the grid.
+- Starting Find from a Mac table cell saves its draft and opens document search.
 
 ## [0.1.18] - 2026-12-03
 
