@@ -52,7 +52,7 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
     func structuredEditDidFinish(in textView: NSTextView, textChanged: Bool) {
         guard let container = textView.hiMarkdownContainer else { return }
         if textChanged { text.wrappedValue = textView.string }
-        container.recenterCursorIfNeeded()
+        if container.textView.activeTableCellField == nil { container.recenterCursorIfNeeded() }
         container.updateTaskContextAvailabilityForCurrentSelection()
         container.updateCodeBlockContextAvailabilityForCurrentSelection()
         publishSelection(in: textView)

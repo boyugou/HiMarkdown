@@ -194,6 +194,10 @@ below the current one when editing pipe source directly (an over-cap table that
 stays as raw source). Delete-row is also reachable through the delete-line /
 delete-row keyboard commands in addition to the menu and context menu.
 
+On Mac, Tab in the final cell saves the draft and adds the next row as one
+edit. Undo returns to the previous cell with the original source. Redo restores
+the saved draft and row, with focus in the new row's first cell.
+
 In the macOS cell editor, **Up** and **Down** move the caret between wrapped
 text lines. At the first or last visual line they move to the adjacent table
 row in the same column, retaining the horizontal insertion position. At the

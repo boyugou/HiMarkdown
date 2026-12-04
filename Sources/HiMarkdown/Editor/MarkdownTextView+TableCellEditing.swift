@@ -249,13 +249,12 @@ extension MarkdownTextView {
     /// the commit (and its synchronous grid re-render) so pure traversal doesn't
     /// flicker. Finish keyboard focus transfer before the next key arrives.
     func navigateTableCellEditor(_ navigation: TableCellNavigation, isArrowKey: Bool = false, caretAtStart: Bool = false) {
-        guard let context = activeTableCellField?.editContext else { return }
+        guard let field = activeTableCellField, let context = field.editContext else { return }
         let next = context.adjacentCell(navigation)
         if isArrowKey, next == nil { return }
         guard let next else {
             if navigation == .forward {
-                dismissTableCellEditor(commit: true)
-                appendTableRowAndEdit(context: context)
+                appendTableRowAndEdit(from: field, context: context)
             } else {
                 finishTableCellKeyboardEditing(commit: true, towardFollowingText: false)
             }
@@ -286,34 +285,6 @@ extension MarkdownTextView {
               let context = makeTableCellContext(carrierLocation: carrierLocation, displayRow: displayRow, displayColumn: displayColumn) else { return }
         installTableCellEditor(context, focusPoint: nil, clickCount: 1, selectAll: false, caretAtStart: caretAtStart,
                                verticalArrival: verticalArrival, restoresDocumentHistory: restoresDocumentHistory)
-    }
-
-    /// Appends an empty row below the table's last row and opens its first cell
-    /// for editing. Used when Tab advances past the grid's last cell. The current
-    /// cell has already been committed by the caller, so the source reflects the
-    /// just-typed text; the new row is inserted below the committed last row.
-    private func appendTableRowAndEdit(context: TableCellEditContext) {
-        guard let container = markdownContainer,
-              let edit = editRenderedTable(at: context.carrierLocation, using: { text, caret in
-                  MarkdownTableEditor.appendRowEdit(text: text, containing: caret.location)
-              }) else {
-            return
-        }
-        // Keep the caret outside the table and hold the viewport, mirroring a
-        // committed cell edit, then re-render synchronously so the new row's
-        // grid cell exists before the field editor opens over it.
-        let outsideTable = documentCaretBeforeTable(carrierLocation: context.carrierLocation, after: edit)
-        container.apply(
-            replacementString: edit.replacementString,
-            replacementRange: edit.replacementRange,
-            selectedRangeAfterEdit: outsideTable,
-            actionName: "Insert Row",
-            preservesScrollOrigin: true
-        )
-        container.applyMarkdownRendering(preservingSelection: true)
-        // The appended row is one display row past the old grid's last row.
-        moveCellEditor(toDisplayRow: context.displayRowCount, displayColumn: 0,
-                       carrierLocation: context.carrierLocation, caretAtStart: false)
     }
 
     /// The active in-place cell editor, if any (a subview, so no stored state on

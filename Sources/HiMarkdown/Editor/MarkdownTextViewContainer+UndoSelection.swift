@@ -31,7 +31,7 @@ extension MarkdownTextViewContainer {
                                         to: MarkdownStructuredUndoSelection(ranges: after, tableCell: nil))
     }
 
-    private func registerStructuredSelectionUndo(from before: MarkdownStructuredUndoSelection, to after: MarkdownStructuredUndoSelection) {
+    func registerStructuredSelectionUndo(from before: MarkdownStructuredUndoSelection, to after: MarkdownStructuredUndoSelection) {
         textView.undoManager?.registerUndo(withTarget: self) { container in
             // Native text undo also updates the selection. Restore ours only
             // after the whole group, when all source ranges are valid again.

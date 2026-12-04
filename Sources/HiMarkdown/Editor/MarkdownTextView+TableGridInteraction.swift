@@ -60,7 +60,7 @@ extension MarkdownTextView {
             return
         }
 
-        guard let edit = MarkdownTableEditor.finishTableEdit(in: string as NSString, cell: cell, paragraph: paragraph) else { return }
+        guard let edit = MarkdownTableEditor.finishTableEdit(in: string as NSString, cell: cell, inserting: paragraph) else { return }
         let selection = edit.selectedRangeAfterEdit
         let undoCaret = writingCaretBesideTable(table, forward: false)
             ?? (paragraph.replacementString.isEmpty ? paragraph.selectedRangeAfterEdit.location : nil)

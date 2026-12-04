@@ -65,11 +65,11 @@ public extension MarkdownTableEditor {
         )
     }
 
-    /// Keep the cell and its following paragraph in one native change. The
-    /// source between them stays byte-for-byte identical even with mixed endings.
-    static func finishTableEdit(in source: NSString, cell: MarkdownBlockEdit?, paragraph: MarkdownBlockEdit) -> MarkdownBlockEdit? {
-        let insertion = paragraph.replacementRange.location
-        guard paragraph.replacementRange.length == 0, isValidSelectionRange(paragraph.replacementRange, in: source),
+    /// Keep the cell and the following row or paragraph in one native change.
+    /// The source between them stays byte-for-byte identical with mixed endings.
+    static func finishTableEdit(in source: NSString, cell: MarkdownBlockEdit?, inserting edit: MarkdownBlockEdit) -> MarkdownBlockEdit? {
+        let insertion = edit.replacementRange.location
+        guard edit.replacementRange.length == 0, isValidSelectionRange(edit.replacementRange, in: source),
               cell.map({ isValidSelectionRange($0.replacementRange, in: source) && NSMaxRange($0.replacementRange) <= insertion }) ?? true
         else { return nil }
         let start = cell?.replacementRange.location ?? insertion
@@ -79,8 +79,8 @@ public extension MarkdownTableEditor {
         let delta = cellReplacement.utf16.count - (cell?.replacementRange.length ?? 0)
         return MarkdownBlockEdit(
             replacementRange: NSRange(location: start, length: insertion - start),
-            replacementString: cellReplacement + preserved + paragraph.replacementString,
-            selectedRangeAfterEdit: NSRange(location: paragraph.selectedRangeAfterEdit.location + delta, length: 0)
+            replacementString: cellReplacement + preserved + edit.replacementString,
+            selectedRangeAfterEdit: NSRange(location: edit.selectedRangeAfterEdit.location + delta, length: 0)
         )
     }
 }

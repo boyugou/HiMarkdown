@@ -65,6 +65,24 @@ public enum MarkdownTableEditor {
                                  indent: block.leadingIndent, columnCount: count)
     }
 
+    /// Plans both changes against the same table so its row and cell offsets
+    /// stay valid even when the draft changes the source's UTF-16 length.
+    public static func appendRowSavingCellEdit(
+        text: String, selectedRange: NSRange, row: Int, column: Int, draft: String,
+        syntaxOptions: MarkdownSyntaxOptions = .default
+    ) -> MarkdownBlockEdit? {
+        let source = text as NSString
+        guard isValidSelectionRange(selectedRange, in: source),
+              let block = parseTableBlock(text: text, cursorLocation: selectedRange.location, allowHeaderless: true),
+              block.cells.indices.contains(row), row != 1,
+              let count = block.cells.map(\.count).max(), (0..<count).contains(column) else { return nil }
+        let insertion = appendKeyboardRow(in: source, at: NSMaxRange(block.blockRange),
+                                          indent: block.leadingIndent, columnCount: count)
+        let cell = setCellTextEdit(text: text, selectedRange: selectedRange, row: row, column: column,
+                                   newText: draft, syntaxOptions: syntaxOptions)
+        return finishTableEdit(in: source, cell: cell, inserting: insertion)
+    }
+
     private static func appendKeyboardRow(in source: NSString, at insertion: Int, indent: String, columnCount: Int) -> MarkdownBlockEdit {
         let lastRange = source.lineRange(for: NSRange(location: max(0, insertion - 1), length: 0))
         let newline = MarkdownLineEndingInference.inferredNewline(in: source, lineRange: lastRange, insertionLocation: insertion)

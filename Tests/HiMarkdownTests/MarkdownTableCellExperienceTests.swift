@@ -241,6 +241,95 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         withExtendedLifetime(coordinator) {}
     }
 
+    func testTabFromLastCellPublishesDraftAndNewRowAsOneUndoStep() throws {
+        let examples = [
+            ("Before\n\n| Name | Value |\n| --- | --- |\n| Alpha | 1 |", "\n|    |    |", "\n\nAfter."),
+            ("Before\r\n\r\n>> | Name | Value |\n> > | --- | --- |\r\n>> | Alpha | 1 |", "\r\n>> |    |    |", "\r\n\r\nAfter.")
+        ]
+        for (table, appendedRow, suffix) in examples {
+            let source = table + suffix
+            let expected = table.replacingOccurrences(of: "Alpha | 1", with: "Alpha | 茶🍵") + appendedRow + suffix
+            let host = try editor(source: source)
+            let view = host.container.textView
+            let carrier = (source as NSString).range(of: "| Name").location
+            var document = source
+            var writes: [String] = []
+            let coordinator = MarkdownEditorCoordinator(text: Binding(get: { document }, set: { value in
+                document = value
+                writes.append(value)
+            }))
+            view.delegate = coordinator
+            defer { withExtendedLifetime(coordinator) {} }
+            let field = try openField(in: host, row: 1, column: 1, carrier: carrier)
+            let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+            input.insertText("茶🍵", replacementRange: NSRange(location: 0, length: 1))
+
+            input.doCommand(by: #selector(NSResponder.insertTab(_:)))
+
+            XCTAssertEqual(Array(view.string.utf8), Array(expected.utf8))
+            XCTAssertEqual(writes, [expected])
+            let appended = try XCTUnwrap(view.activeTableCellField)
+            XCTAssertEqual(appended.editContext?.displayRow, 2)
+            XCTAssertEqual(appended.editContext?.column, 0)
+            XCTAssertTrue(host.window.firstResponder === appended.currentEditor())
+
+            writes.removeAll()
+            XCTAssertTrue(host.window.firstResponder?.tryToPerform(NSSelectorFromString("undo:"), with: nil) == true)
+            XCTAssertEqual(Array(view.string.utf8), Array(source.utf8))
+            XCTAssertEqual(writes, [source])
+            let previous = try XCTUnwrap(view.activeTableCellField)
+            XCTAssertEqual(previous.editContext?.displayRow, 1)
+            XCTAssertEqual(previous.editContext?.column, 1)
+            XCTAssertTrue(host.window.firstResponder === previous.currentEditor())
+
+            writes.removeAll()
+            XCTAssertTrue(host.window.firstResponder?.tryToPerform(NSSelectorFromString("redo:"), with: nil) == true)
+            XCTAssertEqual(Array(view.string.utf8), Array(expected.utf8))
+            XCTAssertEqual(writes, [expected])
+            let redone = try XCTUnwrap(view.activeTableCellField)
+            XCTAssertEqual(redone.editContext?.displayRow, 2)
+            XCTAssertEqual(redone.editContext?.column, 0)
+            XCTAssertTrue(host.window.firstResponder === redone.currentEditor())
+        }
+    }
+
+    func testVetoedLastCellTabKeepsTheDraftInTheFocusedCell() throws {
+        let source = "| Name | Value |\n| --- | --- |\n| Alpha | 1 |"
+        let host = try editor(source: source)
+        let view = host.container.textView
+        let rejected = MarkdownTextViewDenyingChangeDelegate(deniedRange: (source as NSString).range(of: "1 |"))
+        view.delegate = rejected
+        defer { withExtendedLifetime(rejected) {} }
+        let field = try openField(in: host, row: 1, column: 1)
+        let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        input.insertText("Draft", replacementRange: NSRange(location: 0, length: 1))
+
+        input.doCommand(by: #selector(NSResponder.insertTab(_:)))
+
+        XCTAssertEqual(view.string, source)
+        XCTAssertTrue(view.activeTableCellField === field)
+        XCTAssertTrue(host.window.firstResponder === input)
+        XCTAssertEqual(input.string, "Draft")
+        XCTAssertTrue(input.undoManager?.canUndo == true)
+    }
+
+    func testTabAppendsARowAfterSavingAVirtualCellInAHeaderlessTable() throws {
+        let source = "| --- | --- |\n| Alpha |"
+        let host = try editor(source: source)
+        let view = host.container.textView
+        let field = try openField(in: host, row: 0, column: 1)
+        let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        input.insertText("Tea | coffee\nWater", replacementRange: NSRange(location: 0, length: 0))
+
+        input.doCommand(by: #selector(NSResponder.insertTab(_:)))
+
+        XCTAssertEqual(view.string, "| --- | --- |\n| Alpha | Tea \\| coffee<br>Water |\n|    |    |")
+        let appended = try XCTUnwrap(view.activeTableCellField)
+        XCTAssertEqual(appended.editContext?.displayRow, 1)
+        XCTAssertEqual(appended.editContext?.column, 0)
+        XCTAssertTrue(host.window.firstResponder === appended.currentEditor())
+    }
+
     func testTerminalReturnRevealsTheBlankParagraphBelowTheGrid() throws {
         let source = "| Name | Value |\n| --- | --- |\n| Alpha | 1 |"
         for theme: EditorTheme in [.daylight, .midnight] {

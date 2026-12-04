@@ -26,7 +26,7 @@ extension MarkdownEditorController {
         } else {
             guard let paragraph = terminalParagraph
                 ?? MarkdownTableEditor.paragraphAfterTableBeforeFollowingBlock(in: source, tableRange: context.tableRange),
-                  let completion = MarkdownTableEditor.finishTableEdit(in: source, cell: cellEdit, paragraph: paragraph) else { return false }
+                  let completion = MarkdownTableEditor.finishTableEdit(in: source, cell: cellEdit, inserting: paragraph) else { return false }
             edit = cellEdit == nil && paragraph.replacementString.isEmpty ? nil : completion
             destination = completion.selectedRangeAfterEdit.location
             let safeCaret = editableCaretBesideTable(context.tableRange, forward: false)
