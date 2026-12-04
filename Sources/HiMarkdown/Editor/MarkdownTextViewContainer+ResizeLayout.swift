@@ -15,9 +15,7 @@ extension MarkdownTextViewContainer {
         let initialOrigin = scrollView.contentView.bounds.origin
         DispatchQueue.main.async { [weak self] in
             guard let self, window != nil else { return }
-            let viewportMoved = scrollView.contentView.bounds.origin != initialOrigin
-            let shouldCenterOnOpen = isActiveEditor && !viewportMoved
-            let readingAnchor = viewportMoved ? captureModeViewportAnchor() : nil
+            let shouldCenterOnOpen = isActiveEditor && scrollView.contentView.bounds.origin == initialOrigin
             // Attach the spell-check layout delegate before the first forced
             // layout and draw. Assigning `layoutManager.delegate` invalidates
             // TextKit's cached glyph state; doing it lazily inside the first
@@ -38,9 +36,9 @@ extension MarkdownTextViewContainer {
             // it is paid only on open, never per keystroke.
             ensureFullDocumentLayout()
             refreshActiveTableCellLayout(previousSettings: renderSettings)
-            // A heading jump or scroll can land before the queued initial pass.
-            // Restore its position after the delegate and full layout settle.
-            if let readingAnchor = currentHeadingViewportAnchor() ?? readingAnchor {
+            // A heading jump can land before the queued initial pass. Restore
+            // its destination after the delegate and full layout settle.
+            if let readingAnchor = currentHeadingViewportAnchor() {
                 restoreModeViewportAnchor(readingAnchor)
             } else if shouldCenterOnOpen {
                 recenterCursorIfNeeded()
