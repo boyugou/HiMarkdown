@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 4d0141dbb2f7168089b97fce4e8e61772e94945f
+          ref: fe30b0d4073ede18a7d9a398eda82f84529ba737
       - name: Prepare the iOS test project
         run: |
           command -v xcodegen > /dev/null || brew install xcodegen
