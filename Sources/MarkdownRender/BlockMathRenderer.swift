@@ -2,7 +2,7 @@ import PlatformKit
 import MarkdownCore
 
 /// Result of attempting to lay out a block-math body.
-public enum BlockMathLayout:  Sendable {
+public enum BlockMathLayout {
     /// A cleanly laid-out drawing the caller can place via an attachment.
     case rendered(PlatformImage)
     /// The body contains a construct this renderer does not lay out cleanly;
@@ -53,13 +53,13 @@ public enum BlockMathRenderer {
         // as monospace so a blank `$$ $$` does not show a stray attachment.
         guard !latex.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return .fallback }
         guard Thread.isMainThread else { return .fallback }
-        return MainActor.assumeIsolated {
-            guard let svg = MathJaxSVGRenderer.shared.svg(forLatex: latex, display: true),
-                  let image = MathJaxSVGImage.image(fromSVG: svg, pointSize: pointSize, color: color) else {
-                return .fallback
-            }
-            return .rendered(image)
+        let svg = MainActor.assumeIsolated {
+            MathJaxSVGRenderer.shared.svg(forLatex: latex, display: true)
         }
+        guard let svg, let image = MathJaxSVGImage.image(fromSVG: svg, pointSize: pointSize, color: color) else {
+            return .fallback
+        }
+        return .rendered(image)
     }
 
     /// The native AppKit drawing path: scalar fraction/symbol/script runs and
