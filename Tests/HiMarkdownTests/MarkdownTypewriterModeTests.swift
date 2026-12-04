@@ -229,9 +229,12 @@ final class MarkdownTypewriterModeTests: XCTestCase {
         XCTAssertGreaterThan(clip.bounds.minY, original + 30)
         XCTAssertEqual(clip.bounds.midY, try lineRect(in: view, at: location).midY, accuracy: 1)
 
-        clip.scroll(to: NSPoint(x: clip.bounds.minX, y: 60))
-        container.renderSettings = EditorRenderSettings(bodyFontSize: 23, lineHeightMultiple: 1.72)
-        XCTAssertEqual(clip.bounds.minY, 60, accuracy: 1)
+        let readingLocation = (source as NSString).range(of: "Writing position 8.").location
+        let readingLine = try lineRect(in: view, at: readingLocation)
+        clip.scroll(to: NSPoint(x: clip.bounds.minX, y: readingLine.midY))
+        let visibleOffset = readingLine.minY - clip.bounds.minY
+        container.renderSettings = EditorRenderSettings(bodyFontSize: 23, lineHeightMultiple: 1.6)
+        XCTAssertEqual(try lineRect(in: view, at: readingLocation).minY - clip.bounds.minY, visibleOffset, accuracy: 1)
         XCTAssertEqual(view.selectedRange(), NSRange(location: location, length: 0))
     }
 

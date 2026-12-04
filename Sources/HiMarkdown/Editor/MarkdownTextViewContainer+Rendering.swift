@@ -124,6 +124,12 @@ extension MarkdownTextViewContainer {
         let isSelectionDrivenRender = textVersion == lastRenderedTextVersion
             && previousSnapshot?.activeRanges != snapshot.activeRanges
         let followsTypewriterCaret = !isApplyingExternalUpdate && typewriterInsertionIsCentered()
+        let globalReflow = previousSnapshot.map {
+            $0.sourceCodeMode == snapshot.sourceCodeMode
+                && ($0.width != snapshot.width || $0.renderSettings != snapshot.renderSettings)
+        } ?? false
+        let readingAnchor = typewriterMode && globalReflow && !followsTypewriterCaret && !isApplyingExternalUpdate
+            ? captureModeViewportAnchor(prefersInsertion: false) : nil
         let renderOutput = buildRenderedTextStorage(
             snapshot: snapshot,
             activeRanges: activeRanges,
@@ -158,18 +164,10 @@ extension MarkdownTextViewContainer {
         // growing from 0.01 pt to full size), pushing the caret out of the
         // viewport AFTER AppKit's own key-press scroll already ran.
         if followsTypewriterCaret {
-            if let previous = previousSnapshot,
-               previous.width != snapshot.width || previous.renderSettings != snapshot.renderSettings {
-                // On a column-width or style change, TextKit has only an
-                // estimate for the height before the caret. Lay out that
-                // prefix once before centering. Typing keeps the bounded
-                // one-line layout path.
-                let end = min(sourceTextStorage.length, textView.selectedRange().location + 1)
-                if end > 0 {
-                    textView.layoutManager?.ensureLayout(forCharacterRange: NSRange(location: 0, length: end))
-                }
-            }
+            if globalReflow { ensureLayoutThroughSourceLocation(textView.selectedRange().location) }
             recenterCursorIfNeeded()
+        } else if let readingAnchor {
+            restoreModeViewportAnchor(readingAnchor, afterGlobalReflow: true)
         } else if !typewriterMode, isSelectionDrivenRender, activeRanges.count == 1, activeRanges[0].length == 0,
                   !caretIsVisibleInViewport() {
             textView.scrollRangeToVisible(activeRanges[0])

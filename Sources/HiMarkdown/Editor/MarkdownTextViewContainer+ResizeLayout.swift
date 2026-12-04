@@ -52,6 +52,15 @@ extension MarkdownTextViewContainer {
         layoutManager.ensureLayout(forCharacterRange: NSRange(location: 0, length: length))
     }
 
+    /// A width or style change can invalidate the preceding visual rows.
+    /// Materialize that prefix once when restoring a viewport anchor.
+    func ensureLayoutThroughSourceLocation(_ location: Int) {
+        let end = min(sourceTextStorage.length, location + 1)
+        if end > 0 {
+            textView.layoutManager?.ensureLayout(forCharacterRange: NSRange(location: 0, length: end))
+        }
+    }
+
     /// Completes the one-shot TextKit width thaw after a resize burst.
     ///
     /// During split-view and window resize animations the text container is

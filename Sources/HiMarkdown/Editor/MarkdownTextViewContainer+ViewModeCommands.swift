@@ -48,7 +48,7 @@ extension MarkdownTextViewContainer {
         return editorLineRect(at: insertion.location, affinity: textView.selectionAffinity)
     }
 
-    private struct ModeViewportAnchor {
+    struct ModeViewportAnchor {
         let sourceLine: Int
         let offsetInLine: Int
         let affinity: NSSelectionAffinity
@@ -90,7 +90,7 @@ extension MarkdownTextViewContainer {
         restoreModeViewportAnchor(anchor)
     }
 
-    private func captureModeViewportAnchor() -> ModeViewportAnchor? {
+    func captureModeViewportAnchor(prefersInsertion: Bool = true) -> ModeViewportAnchor? {
         let viewport = scrollView.contentView.bounds
         guard let visible = textView.visibleCharacterRange(for: viewport) else { return nil }
         let starts = sourceTextStorage.sourceLineStarts
@@ -100,7 +100,7 @@ extension MarkdownTextViewContainer {
 
         // Use a visible insertion caret. A selection or an offscreen caret
         // leaves the viewport anchored to what the reader is looking at.
-        if textView.activeTableCellField == nil, let selection = singleSelectedRange(), selection.length == 0,
+        if prefersInsertion, textView.activeTableCellField == nil, let selection = singleSelectedRange(), selection.length == 0,
            let caret = visibleModeCaretRect(at: selection.location, source: visible, viewport: viewport) {
             location = selection.location
             affinity = textView.selectionAffinity
@@ -127,7 +127,7 @@ extension MarkdownTextViewContainer {
                                   yInViewport: rect.minY - viewport.minY, horizontalOrigin: viewport.minX)
     }
 
-    private func restoreModeViewportAnchor(_ anchor: ModeViewportAnchor) {
+    func restoreModeViewportAnchor(_ anchor: ModeViewportAnchor, afterGlobalReflow: Bool = false) {
         let starts = sourceTextStorage.sourceLineStarts
         guard starts.indices.contains(anchor.sourceLine) else { return }
         let start = starts[anchor.sourceLine]
@@ -135,6 +135,7 @@ extension MarkdownTextViewContainer {
         var end = start
         source.getLineStart(nil, end: nil, contentsEnd: &end, for: NSRange(location: start, length: 0))
         let location = min(start + anchor.offsetInLine, end)
+        if afterGlobalReflow { ensureLayoutThroughSourceLocation(location) }
         let clip = scrollView.contentView
         func viewportForAnchor() -> NSRect? {
             let line: NSRect?
