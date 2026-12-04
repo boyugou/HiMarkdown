@@ -27,12 +27,13 @@ final class MarkdownSourceTypingExperienceTests: XCTestCase {
     }
 
     func testReturnKeepsSourceColumnStableWhenLineNumbersGainADigit() throws {
-        let (editor, coordinator) = makeSourceEditor(String(repeating: "line\n", count: 98))
+        let (editor, coordinator) = makeSourceEditor(Array(repeating: "line", count: 98).joined(separator: "\n"))
         defer { withExtendedLifetime(coordinator) {} }
         let container = editor.container
         let view = container.textView
         let column = try glyphRect(at: 0, in: view).minX
-        XCTAssertEqual(try caret(in: editor).minX, column, accuracy: 1)
+        view.insertNewline(nil)
+        XCTAssertEqual(view.string.components(separatedBy: "\n").count, 99)
 
         view.insertNewline(nil)
         XCTAssertEqual(view.string.components(separatedBy: "\n").count, 100)
