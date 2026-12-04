@@ -64,14 +64,20 @@ public final class MarkdownTableDraftStyler {
         return true
     }
 
-    /// Select the concealed character targeted by a native delete so a first
-    /// press reveals it and the next press can delete the visible selection.
-    public static func concealedDeletion(in storage: NSTextStorage, at selection: NSRange, forward: Bool) -> NSRange? {
-        guard selection.length == 0, selection.location != NSNotFound else { return nil }
-        let index = selection.location - (forward ? 0 : 1)
-        guard index >= 0, index < storage.length,
-              storage.attribute(.hiMarkdownTableDraftDelimiter, at: index, effectiveRange: nil) != nil else { return nil }
-        return (storage.string as NSString).rangeOfComposedCharacterSequence(at: index)
+    /// Native deletion can span a grapheme, word, or line. Preserve any
+    /// concealed syntax in that proposed range until the user can see it.
+    public static func deletionTouchesConcealedMarkup(_ range: NSRange, in storage: NSTextStorage, at selection: NSRange) -> Bool {
+        guard selection.length == 0, range.location != NSNotFound, range.length > 0,
+              range.location <= selection.location, NSMaxRange(range) >= selection.location,
+              NSMaxRange(range) <= storage.length else { return false }
+        var found = false
+        storage.enumerateAttribute(.hiMarkdownTableDraftDelimiter, in: range) { value, _, stop in
+            if value != nil {
+                found = true
+                stop.pointee = true
+            }
+        }
+        return found
     }
 
     /// Use the style on both sides of an insertion point while composing text
@@ -85,6 +91,7 @@ public final class MarkdownTableDraftStyler {
             .font, .foregroundColor, .backgroundColor, .baselineOffset, .underlineStyle, .strikethroughStyle
         ]
         for key in keys { typing.removeValue(forKey: key) }
+        typing.removeValue(forKey: .hiMarkdownTableDraftDelimiter)
         typing[.font] = font
         typing[.foregroundColor] = color
         let index = selection.location

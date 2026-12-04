@@ -229,11 +229,10 @@ final class TableCellField: UITextView, UITextViewDelegate {
     }
 
     func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
-        guard text.isEmpty, markedTextRange == nil, !isSettingMarkedText, range.length > 0 else { return true }
+        guard text.isEmpty, markedTextRange == nil, !isSettingMarkedText, range.length > 0,
+              undoManager?.isUndoing != true, undoManager?.isRedoing != true else { return true }
         refreshDraftAppearance()
-        let selection = selectedRange
-        let forward = range.location == selection.location
-        guard range == MarkdownTableDraftStyler.concealedDeletion(in: textStorage, at: selection, forward: forward) else {
+        guard MarkdownTableDraftStyler.deletionTouchesConcealedMarkup(range, in: textStorage, at: selectedRange) else {
             return true
         }
         selectedRange = range

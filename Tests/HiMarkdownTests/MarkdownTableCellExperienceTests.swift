@@ -292,6 +292,22 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         }
     }
 
+    func testWordDeletionRevealsAnyConcealedMarkupInTheProposedRange() async throws {
+        let draft = "[map](https://example.invalid/trail)"
+        let source = "| Notes |\n| --- |\n| \(draft) |"
+        let host = try editor(source: source)
+        let view = host.container.textView
+        XCTAssertTrue(view.openTableCellEditor(carrierLocation: 0, displayRow: 1, displayColumn: 0))
+        await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+        let input = try XCTUnwrap(view.activeTableCellField?.currentEditor() as? NSTextView)
+        let label = (draft as NSString).range(of: "map")
+        input.setSelectedRange(NSRange(location: NSMaxRange(label), length: 0))
+        input.deleteWordForward(nil)
+        XCTAssertEqual(input.string, draft)
+        XCTAssertEqual(input.selectedRange().location, NSMaxRange(label))
+        XCTAssertGreaterThan(input.selectedRange().length, 1)
+    }
+
     func testHardBreaksPreserveInlineFormattingAndCompositionStyleInTheDraft() async throws {
         let source = "| Notes |\n| --- |\n| ~~first<br>second~~ **中文示例** |"
         let host = try editor(source: source)

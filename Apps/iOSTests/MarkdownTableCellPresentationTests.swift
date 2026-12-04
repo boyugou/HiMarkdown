@@ -132,6 +132,12 @@ final class MarkdownTableCellPresentationTests: XCTestCase {
         XCTAssertEqual(field.selectedRange.location, draft.utf16.count)
         XCTAssertLessThan(try XCTUnwrap(field.textStorage.attribute(.font, at: NSMaxRange(label), effectiveRange: nil) as? UIFont).pointSize, 1)
 
+        let wordDeletion = NSRange(location: NSMaxRange(label), length: 7)
+        field.selectedRange = NSRange(location: wordDeletion.location, length: 0)
+        XCTAssertFalse(field.textView(field, shouldChangeTextIn: wordDeletion, replacementText: ""))
+        XCTAssertEqual(field.selectedRange, wordDeletion)
+        XCTAssertEqual(field.text, draft)
+
         field.selectedRange = NSRange(location: label.location, length: 0)
         field.deleteBackward()
         XCTAssertEqual(field.text, draft)
