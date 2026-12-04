@@ -120,7 +120,7 @@ extension MarkdownTextView {
         return container.lastRenderedTextVersion == container.textVersion
     }
 
-    func tableGridGlyph(at carrierLocation: Int) -> MarkdownBlockImageGlyph? {
+    private func tableGridGlyph(at carrierLocation: Int) -> MarkdownBlockImageGlyph? {
         guard let textStorage, carrierLocation >= 0, carrierLocation < textStorage.length else { return nil }
         return textStorage.attribute(.hiMarkdownBlockImageGlyph, at: carrierLocation, effectiveRange: nil) as? MarkdownBlockImageGlyph
     }

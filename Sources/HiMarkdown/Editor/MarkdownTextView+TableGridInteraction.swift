@@ -44,7 +44,7 @@ extension MarkdownTextView {
             x: min(max(point.x, grid.minX), grid.maxX.nextDown),
             y: min(max(point.y, grid.minY), grid.maxY.nextDown)
         )
-        if tableGridGlyph(at: carrierLocation)?.tableCells == nil {
+        if tableGrid(forCarrierAt: carrierLocation, gridRect: grid) == nil {
             window?.makeFirstResponder(self)
             setSelectedRange(NSRange(location: carrierLocation, length: 0))
             markdownContainer?.applyMarkdownRendering(preservingSelection: true)
