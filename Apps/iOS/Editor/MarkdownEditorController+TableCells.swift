@@ -78,9 +78,20 @@ extension MarkdownEditorController {
             guard hasCurrentRenderedSource, let refreshed = textView.tableCellHit(at: point) else { return false }
             hit = refreshed
         }
+        // A viewport-limited field can leave part of its own grid cell exposed
+        // below the editor. Keep its draft and selection when that area is tapped.
+        if let field = activeCellField, let context = field.context, isCurrentCellSource(context),
+           context.carrierLocation == hit.carrierLocation, context.displayRow == hit.row, context.displayColumn == hit.column {
+            field.becomeFirstResponder()
+            return true
+        }
+        let caret = textView.tableGlyphFrame(forCarrierAt: hit.carrierLocation).flatMap { frame in
+            let glyph = textView.textStorage.attribute(.hiMarkdownBlockImageGlyph, at: hit.carrierLocation, effectiveRange: nil) as? MarkdownBlockImageGlyph
+            return glyph?.tableCellEditingOffset(at: point, in: frame, row: hit.row, column: hit.column)
+        }
         func openTarget(after edit: MarkdownBlockEdit?) {
             let carrier = edit.map { offsetAfterTableEdit(hit.carrierLocation, edit: $0) } ?? hit.carrierLocation
-            reopenCellEditor(carrierLocation: carrier, displayRow: hit.row, displayColumn: hit.column)
+            reopenCellEditor(carrierLocation: carrier, displayRow: hit.row, displayColumn: hit.column, editingOffset: caret)
         }
         if let field = activeCellField { commitCellEditor(field, then: openTarget) }
         else { openTarget(after: nil) }
@@ -161,12 +172,12 @@ extension MarkdownEditorController {
 
     /// Commit and row insertion render synchronously. Resolve the updated grid
     /// now so a later tap, document close, or reload always wins focus.
-    func reopenCellEditor(carrierLocation: Int, displayRow: Int, displayColumn: Int) {
+    func reopenCellEditor(carrierLocation: Int, displayRow: Int, displayColumn: Int, editingOffset: Int? = nil) {
         guard let context = tableCellContext(carrierLocation: carrierLocation, displayRow: displayRow, displayColumn: displayColumn) else { return }
-        presentCellEditor(for: context)
+        presentCellEditor(for: context, editingOffset: editingOffset)
     }
 
-    func presentCellEditor(for context: TableCellContext) {
+    func presentCellEditor(for context: TableCellContext, editingOffset: Int? = nil) {
         let field = TableCellField(context: context)
         field.text = context.displayText
         let style = tableCellEditorStyle(for: context)
@@ -197,7 +208,8 @@ extension MarkdownEditorController {
         textView.addSubview(field.readingMask)
         textView.addSubview(field)
         activeCellField = field
-        field.selectedRange = NSRange(location: field.text.utf16.count, length: 0)
+        let end = field.text.utf16.count
+        field.selectedRange = NSRange(location: min(editingOffset ?? end, end), length: 0)
         updateActiveCellEditorViewport()
         field.becomeFirstResponder()
     }

@@ -167,6 +167,11 @@ images, math (`$x^2$`), and the other inline constructs Hi Markdown supports all
 render inside cells. A literal pipe inside cell text is written escaped (`\|`) so
 it is not read as a cell boundary.
 
+Opening a cell by clicking or tapping uses the text position in the rendered
+grid to place the caret in its Markdown draft. This keeps the edit on the
+selected text when the draft reveals delimiters or a link destination.
+
+
 ### Table editing commands
 
 **Status:** Supported

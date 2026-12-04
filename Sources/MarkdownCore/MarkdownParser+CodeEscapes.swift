@@ -178,10 +178,10 @@ extension MarkdownParser {
 
     /// Source ranges of the visual break tokens, including any backslashes
     /// decoded with them. Table editing uses these ranges to retain tag spelling.
-    package func inlineHTMLBreakReplacements(in text: String) -> [(range: NSRange, replacement: String)] {
+    package func inlineHTMLBreakReplacements(in text: String, spans: [MarkdownSpan]? = nil) -> [(range: NSRange, replacement: String)] {
         guard text.utf8.contains(0x3C) else { return [] }
         let source = text as NSString
-        return parseInlineSpans(text).compactMap { span in
+        return (spans ?? parseInlineSpans(text)).compactMap { span in
             let marker = span.sourceRange
             guard span.kind == .hardLineBreak, source.character(at: marker.location) == 0x3C else { return nil }
             var start = marker.location

@@ -172,6 +172,53 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         try capture(host, name: "tall-table-focused-after-narrowing", visibleOnly: true)
     }
 
+    func testClickedFormattedWordKeepsItsDraftInsertionOffset() async throws {
+        let variants: [(EditorTheme, String)] = [
+            (.daylight, "**Plan** [map](https://example.invalid/a/long/destination) `target`"),
+            (.midnight, "$E=mc^2$<BR />[map](https://example.invalid/a/long/destination) `target`")
+        ]
+        for (theme, cellText) in variants {
+            let source = "| Notes | Status |\n| --- | --- |\n| \(cellText) | Ready |"
+            let settings = EditorRenderSettings(bodyFontSize: 17, lineHeightMultiple: 1.18, palette: ThemePalette(theme: theme))
+            let host = try editor(source: source, settings: settings)
+            let view = host.container.textView
+            let glyph = try XCTUnwrap(view.textStorage?.attribute(.hiMarkdownBlockImageGlyph, at: 0, effectiveRange: nil) as? MarkdownBlockImageGlyph)
+            let layout = try XCTUnwrap(glyph.tableLayout)
+            let grid = try XCTUnwrap(view.blockImageGlyphDrawRect(forCarrierAt: 0)).rect
+            let cell = try XCTUnwrap(layout.cellRect(row: 1, column: 0))
+            let styled = host.container.renderer.styledTableCell(cellText, isHeader: false, renderMath: true)
+            let storage = NSTextStorage(attributedString: MarkdownTableGridLayout.wrappedCell(styled, alignment: .left))
+            let manager = NSLayoutManager()
+            let textContainer = NSTextContainer(size: NSSize(width: cell.width - 2 * layout.cellPadX, height: .greatestFiniteMagnitude))
+            textContainer.lineFragmentPadding = 0
+            manager.addTextContainer(textContainer)
+            storage.addLayoutManager(manager)
+            manager.ensureLayout(for: textContainer)
+            let clicked = (styled.string as NSString).range(of: "target").location + 2
+            let clickedGlyph = manager.glyphRange(forCharacterRange: NSRange(location: clicked, length: 1), actualCharacterRange: nil)
+            let ink = manager.boundingRect(forGlyphRange: clickedGlyph, in: textContainer)
+            let nativeX = cell.minX + layout.cellPadX + ink.minX + ink.width * 0.2
+            let nativeY = cell.minY + (cell.height - manager.usedRect(for: textContainer).height) / 2 + ink.midY
+            let point = NSPoint(x: grid.minX + nativeX * grid.width / layout.totalWidth,
+                                y: grid.minY + nativeY * grid.height / layout.totalHeight)
+            try capture(host, name: "formatted-cell-before-click-" + theme.name.lowercased())
+
+            XCTAssertTrue(view.handleTableCellClick(at: point))
+            await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+            let field = try XCTUnwrap(view.activeTableCellField)
+            let active = try XCTUnwrap(field.currentEditor() as? NSTextView)
+            let draft = MarkdownTableModel.editingText(forSourceCell: cellText)
+            let draftOffset = (draft as NSString).range(of: "target").location + 2
+            XCTAssertEqual(active.selectedRange(), NSRange(location: draftOffset, length: 0))
+            XCTAssertEqual(active.string, draft)
+            XCTAssertEqual(view.string, source)
+            active.insertText("X", replacementRange: active.selectedRange())
+            active.doCommand(by: #selector(NSResponder.insertTab(_:)))
+            XCTAssertEqual(view.string, source.replacingOccurrences(of: "`target`", with: "`taXrget`"))
+            try capture(host, name: "formatted-cell-after-edit-" + theme.name.lowercased())
+        }
+    }
+
     func testFinishingACellReturnsKeyboardFocusToTheDocument() throws {
         for command in [#selector(NSResponder.insertNewline(_:)), #selector(NSResponder.cancelOperation(_:)),
                         #selector(NSResponder.insertBacktab(_:))] {

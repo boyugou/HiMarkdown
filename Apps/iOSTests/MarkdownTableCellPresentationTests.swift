@@ -41,6 +41,49 @@ final class MarkdownTableCellPresentationTests: XCTestCase {
         }
     }
 
+    func testTapOnFormattedTextOpensTheSameInsertionPointInTheDraft() throws {
+        let controller = MarkdownEditorController()
+        let view = controller.textView
+        view.frame = CGRect(x: 0, y: 0, width: 390, height: 600)
+        let cellText = "$E=mc^2$<br>[map](https://example.invalid/a/long/destination) `target`"
+        let source = "| Notes |\n| --- |\n| \(cellText) |"
+        controller.source = source
+        view.layoutIfNeeded()
+        controller.applyRendering(preservingSelection: false)
+
+        let glyph = try XCTUnwrap(view.textStorage.attribute(.hiMarkdownBlockImageGlyph, at: 0, effectiveRange: nil) as? MarkdownBlockImageGlyph)
+        let layout = try XCTUnwrap(glyph.tableLayout)
+        let grid = try XCTUnwrap(view.tableGlyphFrame(forCarrierAt: 0))
+        let cell = try XCTUnwrap(layout.cellRect(row: 1, column: 0))
+        let styled = controller.styledTableCell(cellText, isHeader: false)
+        let storage = NSTextStorage(attributedString: MarkdownTableGridLayout.wrappedCell(styled, alignment: .left))
+        let manager = NSLayoutManager()
+        let container = NSTextContainer(size: CGSize(width: cell.width - 2 * layout.cellPadX, height: .greatestFiniteMagnitude))
+        container.lineFragmentPadding = 0
+        manager.addTextContainer(container)
+        storage.addLayoutManager(manager)
+        manager.ensureLayout(for: container)
+        let clicked = (styled.string as NSString).range(of: "target").location + 2
+        let glyphs = manager.glyphRange(forCharacterRange: NSRange(location: clicked, length: 1), actualCharacterRange: nil)
+        let ink = manager.boundingRect(forGlyphRange: glyphs, in: container)
+        let x = cell.minX + layout.cellPadX + ink.minX + ink.width * 0.2
+        let y = cell.minY + (cell.height - manager.usedRect(for: container).height) / 2 + ink.midY
+        let point = CGPoint(x: grid.minX + x * grid.width / layout.totalWidth,
+                            y: grid.minY + y * grid.height / layout.totalHeight)
+
+        XCTAssertTrue(controller.beginTableCellEdit(at: point))
+        let field = try XCTUnwrap(controller.activeCellField)
+        let draft = MarkdownTableModel.editingText(forSourceCell: cellText)
+        let insertion = (draft as NSString).range(of: "target").location + 2
+        XCTAssertEqual(field.selectedRange, NSRange(location: insertion, length: 0))
+        field.insertText("X")
+        XCTAssertTrue(controller.beginTableCellEdit(at: point))
+        XCTAssertTrue(controller.activeCellField === field)
+        XCTAssertEqual(controller.source, source)
+        controller.commitPendingInput()
+        XCTAssertEqual(controller.source, source.replacingOccurrences(of: "`target`", with: "`taXrget`"))
+    }
+
     func testCellEditingKeepsTheRenderedFontAndTextColor() throws {
         for settings in [EditorRenderSettings.default,
                          EditorRenderSettings(bodyFontSize: 23, lineHeightMultiple: 1.18, bodyFontName: "Georgia", palette: ThemePalette(theme: .sepia))] {

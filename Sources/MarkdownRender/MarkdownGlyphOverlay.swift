@@ -110,10 +110,8 @@ public final class MarkdownBlockImageGlyph: NSObject {
     }
 
     convenience init(table: MarkdownTableGridContent, drawSize: CGSize, cells: TableCells?) {
-        let drawing: MarkdownTableDrawing?
-        if case let .drawing(value) = table { drawing = value } else { drawing = nil }
         self.init(image: table.image, drawSize: drawSize, caretSkipsBlock: true, tableLayout: table.layout,
-                  tableCells: cells, tableDrawing: drawing)
+                  tableCells: cells, tableDrawing: table.cellDrawing)
     }
 
     init(
@@ -137,6 +135,15 @@ public final class MarkdownBlockImageGlyph: NSObject {
         self.tableLayout = tableLayout
         self.tableCells = tableCells
         self.isHeaderlessTable = tableCells?.isHeaderless ?? false
+    }
+
+    /// The insertion boundary in the cell's editable Markdown at the point
+    /// the user touched in the rendered grid.
+    public func tableCellEditingOffset(at point: CGPoint, in rect: CGRect, row: Int, column: Int) -> Int? {
+        guard let tableDrawing, !rect.isEmpty, rect.contains(point) else { return nil }
+        let native = CGPoint(x: (point.x - rect.minX) * tableDrawing.size.width / rect.width,
+                             y: (point.y - rect.minY) * tableDrawing.size.height / rect.height)
+        return tableDrawing.editingCaretOffset(at: native, row: row, column: column)
     }
 
     /// Draws image-backed blocks and viewport-sized slices of tall grids in the

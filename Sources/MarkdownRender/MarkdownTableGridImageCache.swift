@@ -78,6 +78,7 @@ public final class MarkdownTableGridImageCache {
         let image: PlatformImage
         let width: CGFloat
         let layout: MarkdownTableGridLayout?
+        let drawing: MarkdownTableDrawing?
     }
 
     private let storage: LRUCache<Key, Raster>
@@ -106,7 +107,11 @@ public final class MarkdownTableGridImageCache {
     }
 
     public func insert(_ image: PlatformImage, for key: Key, layout: MarkdownTableGridLayout? = nil) {
-        storage.insert(Raster(image: image, width: key.rasterWidth, layout: layout), forKey: key)
+        storage.insert(Raster(image: image, width: key.rasterWidth, layout: layout, drawing: nil), forKey: key)
+    }
+
+    func insert(_ image: PlatformImage, for key: Key, drawing: MarkdownTableDrawing) {
+        storage.insert(Raster(image: image, width: key.rasterWidth, layout: drawing.layout, drawing: drawing), forKey: key)
     }
 
     /// Drops every cached grid. The cache key intentionally omits appearance

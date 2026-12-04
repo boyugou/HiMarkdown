@@ -6,6 +6,10 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.35] - 2026-12-04
+
+- Clicking or tapping formatted table text puts the caret at that text in the Markdown draft. This works across links, code, formulas, and line breaks, even when the draft wraps differently.
+
 ## [0.1.34] - 2026-12-04
 
 - Long tables stay rendered as grids, including inside block quotes. The editor draws their visible rows and uses the same geometry for clicking and editing cells.

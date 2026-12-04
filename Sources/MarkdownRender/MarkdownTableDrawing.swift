@@ -5,16 +5,16 @@ import MarkdownCore
 /// paints only the rows intersecting the current slice of the view.
 struct MarkdownTableDrawing {
     let layout: MarkdownTableGridLayout
-    private let rows: [[NSAttributedString]]
+    private let rows: [[MarkdownTableCellPresentation]]
     private let alignments: [MarkdownColumnAlignment]
     private let style: MarkdownTableImageRenderer.Style
     private let hasHeader: Bool
 
     var size: CGSize { CGSize(width: layout.totalWidth, height: layout.totalHeight) }
 
-    init?(rows: [[NSAttributedString]], alignments: [MarkdownColumnAlignment], style: MarkdownTableImageRenderer.Style,
+    init?(rows: [[MarkdownTableCellPresentation]], alignments: [MarkdownColumnAlignment], style: MarkdownTableImageRenderer.Style,
           targetWidth: CGFloat, hasHeader: Bool, allowsTallGrid: Bool) {
-        guard let layout = MarkdownTableGridLayout.measure(rows: rows, targetWidth: targetWidth,
+        guard let layout = MarkdownTableGridLayout.measure(rows: rows.map { $0.map(\.text) }, targetWidth: targetWidth,
                                                            allowsTallGrid: allowsTallGrid) else { return nil }
         self.layout = layout
         self.rows = rows
@@ -46,12 +46,8 @@ struct MarkdownTableDrawing {
                 fill.setFill()
                 PlatformBezierPath(rect: CGRect(x: 0, y: top, width: width, height: firstCell.height)).fill()
             }
-            for (column, cell) in rows[row].enumerated() {
-                guard let rect = layout.cellRect(row: row, column: column) else { continue }
-                let alignment = alignments.indices.contains(column) ? alignments[column] : .none
-                let wrapped = MarkdownTableGridLayout.wrappedCell(cell, alignment: Self.textAlignment(for: alignment))
-                let content = rect.insetBy(dx: layout.cellPadX, dy: 0)
-                Self.drawCell(wrapped, in: CGRect(x: content.minX, y: content.minY, width: max(1, content.width), height: content.height))
+            for column in rows[row].indices {
+                laidOutCell(row: row, column: column)?.draw()
             }
             let y = min(snap(top), height - halfPixel)
             path.move(to: CGPoint(x: 0, y: y))
@@ -77,32 +73,17 @@ struct MarkdownTableDrawing {
         path.stroke()
     }
 
-    /// Draws one cell's wrapped attributed string, vertically centered in its
-    /// row box, through a TextKit 1 `NSLayoutManager`.
-    ///
-    /// This deliberately does NOT use `NSAttributedString.draw(with:)`: the
-    /// NSStringDrawing path renders text, backgrounds (highlight), and
-    /// strikethrough/underline, but silently drops an image-only
-    /// `NSTextAttachment` — so an inline-math cell (whose `$…$` is replaced by a
-    /// typeset math attachment in `styledTableCell`) came out blank. An
-    /// `NSLayoutManager` renders the attachment's image while still drawing every
-    /// other styled run, and its `usedRect` gives the centering height the old
-    /// `boundingRect` path supplied. The horizontal alignment is carried by the
-    /// cell's paragraph style against the container width.
-    private static func drawCell(_ attributed: NSAttributedString, in cellRect: CGRect) {
-        guard attributed.length > 0 else { return }
-        let storage = NSTextStorage(attributedString: attributed)
-        let layoutManager = NSLayoutManager()
-        let container = NSTextContainer(size: CGSize(width: cellRect.width, height: .greatestFiniteMagnitude))
-        container.lineFragmentPadding = 0
-        layoutManager.addTextContainer(container)
-        storage.addLayoutManager(layoutManager)
-        let glyphRange = layoutManager.glyphRange(for: container)
-        let used = layoutManager.usedRect(for: container)
-        let originY = cellRect.minY + max(0, (cellRect.height - used.height) / 2)
-        let origin = CGPoint(x: cellRect.minX, y: originY)
-        layoutManager.drawBackground(forGlyphRange: glyphRange, at: origin)
-        layoutManager.drawGlyphs(forGlyphRange: glyphRange, at: origin)
+    func editingCaretOffset(at point: CGPoint, row: Int, column: Int) -> Int? {
+        guard let cell = laidOutCell(row: row, column: column) else { return nil }
+        return rows[row][column].editingOffset(forRenderedOffset: cell.insertionOffset(at: point))
+    }
+
+    private func laidOutCell(row: Int, column: Int) -> MarkdownTableLaidOutCell? {
+        guard rows.indices.contains(row), rows[row].indices.contains(column),
+              let rect = layout.cellRect(row: row, column: column) else { return nil }
+        let alignment = alignments.indices.contains(column) ? alignments[column] : .none
+        let wrapped = MarkdownTableGridLayout.wrappedCell(rows[row][column].text, alignment: Self.textAlignment(for: alignment))
+        return MarkdownTableLaidOutCell(text: wrapped, cellRect: rect.insetBy(dx: layout.cellPadX, dy: 0))
     }
 
     private static func textAlignment(for alignment: MarkdownColumnAlignment) -> NSTextAlignment {
@@ -117,19 +98,26 @@ struct MarkdownTableDrawing {
 /// The carrier uses the same cell geometry whether the grid fits in a cached
 /// image or is painted in slices by the editor.
 enum MarkdownTableGridContent {
-    case raster(PlatformImage, MarkdownTableGridLayout)
+    case raster(PlatformImage, MarkdownTableGridLayout, drawing: MarkdownTableDrawing? = nil)
     case drawing(MarkdownTableDrawing)
 
     var layout: MarkdownTableGridLayout {
         switch self {
-        case let .raster(_, layout): return layout
+        case let .raster(_, layout, _): return layout
         case let .drawing(drawing): return drawing.layout
         }
     }
 
     var image: PlatformImage? {
-        if case let .raster(image, _) = self { return image }
+        if case let .raster(image, _, _) = self { return image }
         return nil
+    }
+
+    var cellDrawing: MarkdownTableDrawing? {
+        switch self {
+        case let .raster(_, _, drawing): return drawing
+        case let .drawing(drawing): return drawing
+        }
     }
 
     var size: CGSize { CGSize(width: layout.totalWidth, height: layout.totalHeight) }

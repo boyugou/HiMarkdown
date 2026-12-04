@@ -272,6 +272,7 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
         let original = controller.source
         var changes = 0
         controller.onSourceChange = { _ in changes += 1 }
+        let composed = (detail as NSString).replacingCharacters(in: field.selectedRange, with: "中文")
         field.setMarkedText("中文", selectedRange: NSRange(location: 2, length: 0))
         XCTAssertNotNil(field.markedTextRange)
         let toolbar = try XCTUnwrap(field.inputAccessoryView?.subviews.compactMap { $0 as? UIToolbar }.first)
@@ -280,7 +281,7 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
         button.sendActions(for: .primaryActionTriggered)
         XCTAssertEqual(controller.activeCellField?.text, "1")
         XCTAssertEqual(changes, 1)
-        XCTAssertEqual(controller.source, original.replacingOccurrences(of: detail, with: detail + "中文"))
+        XCTAssertEqual(controller.source, original.replacingOccurrences(of: detail, with: composed))
         controller.commitPendingInput()
         let undo = try XCTUnwrap(controller.textView.undoManager)
         XCTAssertTrue(undo.canUndo)
@@ -331,6 +332,7 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
     func testCompositionOwnsReturnAndTabUntilCommitted() throws {
         let (controller, field) = try editor()
         let before = controller.source
+        let composed = (detail as NSString).replacingCharacters(in: field.selectedRange, with: "中文")
         field.setMarkedText("中文", selectedRange: NSRange(location: 2, length: 0))
         XCTAssertNotNil(field.markedTextRange)
         XCTAssertFalse(field.handleCellKey(.keyboardReturnOrEnter, modifiers: []))
@@ -344,7 +346,7 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
         XCTAssertNil(field.markedTextRange)
         XCTAssertTrue(field.handleCellKey(.keyboardReturnOrEnter, modifiers: []))
         XCTAssertNil(controller.activeCellField)
-        XCTAssertEqual(controller.source, before.replacingOccurrences(of: detail, with: detail + "中文"))
+        XCTAssertEqual(controller.source, before.replacingOccurrences(of: detail, with: composed))
     }
 
     func testDoneCommitsMarkedCompositionExactlyOnce() throws {
@@ -352,13 +354,14 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
         let before = controller.source
         var changes = 0
         controller.onSourceChange = { _ in changes += 1 }
+        let composed = (detail as NSString).replacingCharacters(in: field.selectedRange, with: "中文")
         field.setMarkedText("中文", selectedRange: NSRange(location: 2, length: 0))
         XCTAssertNotNil(field.markedTextRange)
         field.onCommit?(field, .done)
         XCTAssertNil(controller.activeCellField)
         XCTAssertNil(field.readingMask.superview)
         XCTAssertEqual(changes, 1)
-        XCTAssertEqual(Array(controller.source.utf8), Array(before.replacingOccurrences(of: detail, with: detail + "中文").utf8))
+        XCTAssertEqual(Array(controller.source.utf8), Array(before.replacingOccurrences(of: detail, with: composed).utf8))
     }
 
     func testCancelDiscardsMarkedComposition() throws {

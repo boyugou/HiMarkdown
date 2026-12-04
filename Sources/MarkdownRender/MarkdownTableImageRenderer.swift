@@ -39,7 +39,8 @@ public enum MarkdownTableImageRenderer {
         scale: CGFloat = PlatformScreen.mainScale,
         hasHeader: Bool = true
     ) -> (image: PlatformImage, layout: MarkdownTableGridLayout)? {
-        guard let drawing = MarkdownTableDrawing(rows: rows, alignments: alignments, style: style,
+        let presentations = rows.map { $0.map { MarkdownTableCellPresentation(text: $0) } }
+        guard let drawing = MarkdownTableDrawing(rows: presentations, alignments: alignments, style: style,
                                                  targetWidth: targetWidth, hasHeader: hasHeader, allowsTallGrid: false),
               let image = image(of: drawing, scale: scale) else { return nil }
         return (image, drawing.layout)

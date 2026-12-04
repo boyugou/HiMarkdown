@@ -19,7 +19,7 @@ public extension MarkdownAttributeRenderer {
         if let cached = tableGridImageCache.raster(for: key), let layout = cached.layout,
            cached.width == key.rasterWidth || canRenderTableGrid(cells: cells, alignments: alignments,
                contentWidth: contentWidth, isHeaderless: isHeaderless, allowsTallGrid: false) {
-            return .raster(cached.image, layout)
+            return .raster(cached.image, layout, drawing: cached.drawing)
         }
         if allowsTallGrid, let cached = tableGridImageCache.tallDrawing(for: key) { return .drawing(cached) }
         guard allowsTallGrid || MarkdownTableGridLayout.canFitRows(cells.count - (isHeaderless ? 2 : 1)) else { return nil }
@@ -43,8 +43,8 @@ public extension MarkdownAttributeRenderer {
         let rasterPixels = drawing.size.width * drawing.size.height * key.scale * key.scale
         if (!allowsTallGrid || rasterPixels <= 16_777_216),
            let image = MarkdownTableImageRenderer.image(of: drawing, scale: key.scale) {
-            tableGridImageCache.insert(image, for: key, layout: drawing.layout)
-            return .raster(image, drawing.layout)
+            tableGridImageCache.insert(image, for: key, drawing: drawing)
+            return .raster(image, drawing.layout, drawing: drawing)
         }
         guard allowsTallGrid else { return nil }
         tableGridImageCache.insertTallDrawing(drawing, for: key)
@@ -58,14 +58,14 @@ public extension MarkdownAttributeRenderer {
         guard cells.count >= 2 else { return false }
         let sourceRows = tableDisplayRows(cells, isHeaderless: isHeaderless)
         guard !sourceRows.isEmpty else { return false }
-        let textRows = styledTableGridRows(sourceRows, isHeaderless: isHeaderless, renderMath: false)
+        let textRows = styledTableGridRows(sourceRows, isHeaderless: isHeaderless, renderMath: false).map { $0.map(\.text) }
         guard let layout = MarkdownTableGridLayout.measure(rows: textRows, targetWidth: contentWidth,
                                                            allowsTallGrid: allowsTallGrid) else { return false }
         // Only dimensions near an actual size limit can change the decision
         // when the inline math is typeset.
         guard layout.totalWidth > 3800 || (!allowsTallGrid && layout.totalHeight > 3800),
               containsInlineMath(sourceRows) else { return true }
-        let mathRows = styledTableGridRows(sourceRows, isHeaderless: isHeaderless, renderMath: true)
+        let mathRows = styledTableGridRows(sourceRows, isHeaderless: isHeaderless, renderMath: true).map { $0.map(\.text) }
         return MarkdownTableGridLayout.measure(rows: mathRows, targetWidth: contentWidth, allowsTallGrid: allowsTallGrid) != nil
     }
 
@@ -83,11 +83,11 @@ public extension MarkdownAttributeRenderer {
         return rows
     }
 
-    private func styledTableGridRows(_ rows: [[String]], isHeaderless: Bool, renderMath: Bool) -> [[NSAttributedString]] {
+    private func styledTableGridRows(_ rows: [[String]], isHeaderless: Bool, renderMath: Bool) -> [[MarkdownTableCellPresentation]] {
         rows.enumerated().map { index, row in
             (row.isEmpty ? [""] : row).map { cell in
                 // A zero-width space gives an emptied row its normal text height.
-                styledTableCell(cell.isEmpty ? "\u{200B}" : cell, isHeader: !isHeaderless && index == 0, renderMath: renderMath)
+                tableCellPresentation(cell.isEmpty ? "\u{200B}" : cell, isHeader: !isHeaderless && index == 0, renderMath: renderMath)
             }
         }
     }
@@ -107,6 +107,10 @@ public extension MarkdownAttributeRenderer {
     /// wasteful, and a near-cap table's math width can't realistically flip the
     /// generous size cap.
     func styledTableCell(_ sourceText: String, isHeader: Bool, renderMath: Bool = false) -> NSAttributedString {
+        tableCellPresentation(sourceText, isHeader: isHeader, renderMath: renderMath).text
+    }
+
+    private func tableCellPresentation(_ sourceText: String, isHeader: Bool, renderMath: Bool) -> MarkdownTableCellPresentation {
         // Render the cell with its `\|` / `\\` escapes resolved so the grid shows
         // a literal `|` rather than the source backslash. Inline parsing then runs
         // over the same display text the in-place editor presents.
@@ -129,7 +133,8 @@ public extension MarkdownAttributeRenderer {
         // until the styling pass completes, then spliced back-to-front so each
         // replacement leaves the earlier (lower-location) ranges valid.
         var replacements: [(range: NSRange, value: NSAttributedString)] = []
-        for span in parser.parseInlineSpans(text) {
+        let spans = parser.parseInlineSpans(text)
+        for span in spans {
             if span.kind == .hardLineBreak, inBounds(span.sourceRange),
                (text as NSString).character(at: span.sourceRange.location) == 0x3C {
                 let attributes = result.attributes(at: span.sourceRange.location, effectiveRange: nil)
@@ -188,11 +193,17 @@ public extension MarkdownAttributeRenderer {
                 result.addAttributes([.font: PlatformFont.systemFont(ofSize: 0.1), .foregroundColor: PlatformColor.clear], range: markup)
             }
         }
-        for replacement in replacements.sorted(by: { $0.range.location > $1.range.location })
-        where NSMaxRange(replacement.range) <= result.length {
+        let sortedReplacements = replacements.sorted { $0.range.location < $1.range.location }
+        for replacement in sortedReplacements.reversed() {
             result.replaceCharacters(in: replacement.range, with: replacement.value)
         }
-        return result
+        let renderedEdits = sortedReplacements.map {
+            MarkdownTableCellPresentation.Replacement(range: $0.range, length: $0.value.length)
+        }
+        let draftEdits = parser.inlineHTMLBreakReplacements(in: text, spans: spans).map {
+            MarkdownTableCellPresentation.Replacement(range: $0.range, length: $0.replacement.utf16.count)
+        }
+        return MarkdownTableCellPresentation(text: result, renderedEdits: renderedEdits, draftEdits: draftEdits)
     }
 
     /// A one-character attributed string carrying the typeset inline-math image
