@@ -652,7 +652,12 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         guard !isApplyingRendering, !isReplacingSource, textView.markedTextRange == nil else { return }
         outlineAnchor = .selection
         onSourceChange?(textView.textStorage.string)
-        scheduleRender()
+        if literalReplacement == nil,
+           renderer.needsImmediateATXHeadingRender(at: textView.selectedRange.location, in: textView.textStorage) {
+            applyRendering(preservingSelection: true)
+        } else {
+            scheduleRender()
+        }
         onOutlineChange?()
     }
 

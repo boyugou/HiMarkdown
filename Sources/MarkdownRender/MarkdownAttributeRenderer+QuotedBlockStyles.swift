@@ -18,28 +18,24 @@ public extension MarkdownAttributeRenderer {
     ) {
         let lineEnd = NSMaxRange(lineRange)
         guard innerStart >= 0, innerStart < lineEnd, lineEnd <= source.length else { return }
-        var i = innerStart
-        while i < lineEnd, source.character(at: i) == 0x20 { i += 1 }
-        var hashes = 0
-        while i + hashes < lineEnd, source.character(at: i + hashes) == 0x23 { hashes += 1 }
-        guard hashes >= 1, hashes <= 6,
-              i + hashes < lineEnd, source.character(at: i + hashes) == 0x20 else { return }
-        let markerRange = NSRange(location: i, length: hashes + 1)
-        let contentStart = i + hashes + 1
-        guard contentStart < lineEnd, NSMaxRange(markerRange) <= attributed.length else { return }
-        let contentRange = NSRange(location: contentStart, length: lineEnd - contentStart)
-        let font = hashes <= 2
-            ? bodyFont(ofSize: headingFontSize(forLevel: hashes), weight: .bold)
-            : bodyFont(ofSize: headingFontSize(forLevel: hashes), weight: .semibold)
+        let inner = NSRange(location: innerStart, length: lineEnd - innerStart)
+        guard let heading = parser.parseATXHeadingLine(source.substring(with: inner)),
+              case .heading(let level) = heading.kind, let markup = heading.markupRange else { return }
+        attributed.addAttribute(.hiMarkdownATXHeadingHasTitle, value: !heading.isEmptyHeading, range: lineRange)
+        guard !heading.isEmptyHeading else { return }
+
+        func sourceRange(_ range: NSRange) -> NSRange {
+            NSRange(location: innerStart + range.location, length: range.length)
+        }
+        let weight: PlatformFont.Weight = level <= 2 ? .bold : .semibold
         attributed.addAttributes([
-            .font: font,
+            .font: bodyFont(ofSize: headingFontSize(forLevel: level), weight: weight),
             .foregroundColor: settings.palette.color(.heading)
-        ], range: contentRange)
-        attributed.addAttributes([
-            .font: PlatformFont.systemFont(ofSize: 0.1),
-            .foregroundColor: PlatformColor.clear,
-            .hiMarkdownFrozenBlockMarkup: true
-        ], range: markerRange)
+        ], range: sourceRange(heading.contentRange))
+        let leading = sourceRange(markup)
+        styleMarkup(in: attributed, range: leading, visibility: .concealed)
+        styleMarkup(in: attributed, range: heading.trailingMarkupRange.map(sourceRange), visibility: .concealed)
+        attributed.addAttribute(.hiMarkdownFrozenBlockMarkup, value: true, range: leading)
     }
 
     /// Renders a task-list item written inside a blockquote (`> - [x] task`):

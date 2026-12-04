@@ -34,9 +34,12 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
             if pendingInsertSpansLines {
                 container.recordPendingFullReparse()
             }
+            let editLocation = pendingAffectedRange?.location ?? textView.selectedRange().location
             pendingAffectedRange = nil
             pendingInsertSpansLines = false
-            container.scheduleMarkdownRendering(preservingSelection: true)
+            if !container.isApplyingStructuredEdit {
+                container.renderAfterTextChange(at: editLocation)
+            }
             container.recenterCursorIfNeeded()
             container.updateTaskContextAvailabilityForCurrentSelection()
             container.updateCodeBlockContextAvailabilityForCurrentSelection()

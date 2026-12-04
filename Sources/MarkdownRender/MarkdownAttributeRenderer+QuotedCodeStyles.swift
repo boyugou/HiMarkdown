@@ -107,6 +107,10 @@ public extension MarkdownAttributeRenderer {
                   restrictedTo.map({ MarkdownRenderRange.intersects(line, $0) }) ?? true else { continue }
             let innerClamped = NSIntersectionRange(inner, full)
             guard innerClamped.length > 0 else { continue }
+            // The quote pass may have interpreted a literal code line as a
+            // heading or list. Only the outer quote markers stay frozen.
+            attributed.removeAttribute(.hiMarkdownATXHeadingHasTitle, range: line)
+            attributed.removeAttribute(.hiMarkdownFrozenBlockMarkup, range: innerClamped)
             if idx == open || idx == close {
                 attributed.addAttributes([.foregroundColor: PlatformColor.clear,
                                           .font: PlatformFont.systemFont(ofSize: 0.1)], range: innerClamped)

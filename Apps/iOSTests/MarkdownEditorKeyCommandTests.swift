@@ -244,13 +244,20 @@ final class MarkdownEditorKeyCommandTests: XCTestCase {
         XCTAssertEqual(controller.textView.textStorage.string, "bold", "the strong delimiters are removed")
     }
 
-    func testIndentAndOutdentRoundTripALine() {
-        let controller = makeController("- item\n", select: NSRange(location: 2, length: 0))
+    func testIndentAndOutdentRoundTripAListItemWithAPrecedingSibling() {
+        let source = "- Parent\n- Item\n"
+        let controller = makeController(source, select: NSRange(location: 2, length: 0))
         controller.indentSelection(.indent)
-        XCTAssertEqual(controller.textView.textStorage.string, "  - item\n", "indent prepends a two-space unit")
+        XCTAssertEqual(controller.textView.textStorage.string, source, "the first item has no preceding parent")
 
-        controller.textView.selectedRange = NSRange(location: 4, length: 0)
+        let item = (source as NSString).range(of: "Item").location
+        controller.textView.selectedRange = NSRange(location: item, length: 0)
+        controller.indentSelection(.indent)
+        XCTAssertEqual(controller.textView.textStorage.string, "- Parent\n  - Item\n")
+        XCTAssertEqual(controller.textView.selectedRange, NSRange(location: item + 2, length: 0))
+
         controller.indentSelection(.outdent)
-        XCTAssertEqual(controller.textView.textStorage.string, "- item\n", "outdent removes the two-space unit")
+        XCTAssertEqual(controller.textView.textStorage.string, source)
+        XCTAssertEqual(controller.textView.selectedRange, NSRange(location: item, length: 0))
     }
 }

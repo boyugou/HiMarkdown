@@ -438,12 +438,11 @@ extension MarkdownTextView {
     func drawBlockListHeadingDividers(in dirtyRect: NSRect) {
         guard let ctx = overlayContext(in: dirtyRect),
               let blocks = visibleOverlayBlocks(in: ctx) else { return }
-        let policy = currentVisibilityPolicy()
         let dividerColor = headingDividerColor
         for block in blocks {
             if block.sourceRange.location > ctx.visibleCharacterRange.upperBound { break }
             guard blockCanAffectOverlay(block, in: ctx) else { continue }
-            guard !policy.showsEmptyHeadingSource(block) else { continue }
+            guard !block.isEmptyHeading else { continue }
             let underHang: CGFloat
             switch block.kind {
             case .heading(level: 1): underHang = 8

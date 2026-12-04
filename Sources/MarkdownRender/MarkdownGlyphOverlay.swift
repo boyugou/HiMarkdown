@@ -200,6 +200,8 @@ public extension NSAttributedString.Key {
     static let hiMarkdownGeneratedBlockLine = NSAttributedString.Key("HiMarkdownGeneratedBlockLine")
     /// Identifies a thematic rule while live text storage shifts its range.
     static let hiMarkdownThematicBreakLine = NSAttributedString.Key("HiMarkdownThematicBreakLine")
+    /// Carries whether a rendered ATX heading already has a title.
+    static let hiMarkdownATXHeadingHasTitle = NSAttributedString.Key("HiMarkdownATXHeadingHasTitle")
     /// Covers the source of a table currently presented as a grid, including
     /// the row separators. The editor uses this range for block navigation.
     static let hiMarkdownRenderedTable = NSAttributedString.Key("HiMarkdownRenderedTable")

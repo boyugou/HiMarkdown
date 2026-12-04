@@ -6,6 +6,10 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.25] - 2026-12-03
+
+- Empty ATX headings keep their Markdown markers visible, including in quotes and after the caret moves away. Adding the first title character or deleting the last one updates the heading and the caret together.
+
 ## [0.1.24] - 2026-12-03
 
 - On Mac, Return moves from a table into the next editable text, including quoted code, and preserves its Markdown markers. If only rendered blocks follow, it opens a paragraph below the table. Undo and Redo keep the cell edit and paragraph together.

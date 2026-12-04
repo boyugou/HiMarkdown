@@ -358,10 +358,9 @@ extension MarkdownTextView {
         let left = textContainerInset.left
         let right = textContainerInset.left + textContainer.size.width
         guard right > left else { return [] }
-        let policy = MarkupVisibilityPolicy(activeRanges: [selectedRange])
         var rects: [CGRect] = []
         for block in overlayBlocks(in: rect) {
-            guard !policy.showsEmptyHeadingSource(block) else { continue }
+            guard !block.isEmptyHeading else { continue }
             let underHang: CGFloat
             switch block.kind {
             case .heading(level: 1): underHang = 8

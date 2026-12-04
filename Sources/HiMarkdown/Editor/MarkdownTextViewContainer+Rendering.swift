@@ -16,6 +16,15 @@ extension MarkdownTextViewContainer {
         }
     }
 
+    func renderAfterTextChange(at location: Int) {
+        guard !sourceCodeMode, !textView.hasMarkedText(),
+              renderer.needsImmediateATXHeadingRender(at: location, in: sourceTextStorage) else {
+            scheduleMarkdownRendering(preservingSelection: true)
+            return
+        }
+        applyMarkdownRendering(preservingSelection: true)
+    }
+
     func applyMarkdownRendering(preservingSelection: Bool, restoringTableCell: Bool = false) {
         guard !isApplyingRendering else { return }
         guard !isApplyingExternalUpdate || preservingSelection else { return }

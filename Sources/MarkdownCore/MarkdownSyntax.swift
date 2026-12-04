@@ -68,6 +68,12 @@ public struct MarkdownBlock: Equatable, Sendable {
     public let trailingMarkupRange: NSRange?
     public let contentRange: NSRange
 
+    /// A heading with markers but no title in its source.
+    public var isEmptyHeading: Bool {
+        if case .heading = kind { return contentRange.length == 0 }
+        return false
+    }
+
     /// Per-column alignment for table header and data rows, parsed from the
     /// table's separator row. `nil` for any non-table block. The array is
     /// indexed by visual column; rows with fewer cells than columns are

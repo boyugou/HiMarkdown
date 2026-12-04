@@ -64,6 +64,12 @@ extension MarkdownParser {
         return parsedBlocks
     }
 
+    /// Parses one ATX heading line, in line-relative UTF-16 coordinates.
+    /// Callers supply a content line without its terminator or enclosing markup.
+    public func parseATXHeadingLine(_ line: String) -> MarkdownBlock? {
+        parseHeading(line: line, lineRange: NSRange(location: 0, length: line.utf16.count))
+    }
+
     func parseHeading(line: String, lineRange: NSRange) -> MarkdownBlock? {
         let indentationLength = leadingMarkdownIndentLength(in: line)
         guard indentationLength <= 3 else { return nil }

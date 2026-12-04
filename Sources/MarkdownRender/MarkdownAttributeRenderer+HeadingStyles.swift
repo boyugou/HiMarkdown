@@ -33,7 +33,12 @@ public extension MarkdownAttributeRenderer {
         source: String,
         visibilityPolicy: MarkupVisibilityPolicy
     ) {
-        guard !visibilityPolicy.showsEmptyHeadingSource(block) else { return }
+        if !isSetextHeading(block) {
+            attributed.addAttribute(.hiMarkdownATXHeadingHasTitle, value: !block.isEmptyHeading, range: block.sourceRange)
+        }
+        // Keep an unfinished heading readable and its line geometry steady
+        // while the user moves between it and the rest of the document.
+        guard !block.isEmptyHeading else { return }
         attributed.addAttributes([
             .font: bodyFont(ofSize: headingFontSize(forLevel: level), weight: weight),
             .foregroundColor: settings.palette.color(.heading),
@@ -75,6 +80,32 @@ public extension MarkdownAttributeRenderer {
         if underlineLine.length > 0 {
             attributed.addAttribute(.paragraphStyle, value: collapsedSetextUnderlineStyle(), range: underlineLine)
         }
+    }
+
+    /// A native edit can leave concealed heading attributes in text storage
+    /// until the debounced render. Restyle on draft/title transitions so an
+    /// empty heading cannot spend a frame with no visible insertion point.
+    func needsImmediateATXHeadingRender(at editLocation: Int, in storage: NSAttributedString) -> Bool {
+        guard storage.length > 0, (0...storage.length).contains(editLocation) else { return false }
+        let left = max(0, editLocation - 1)
+        let right = min(editLocation, storage.length - 1)
+        let key = NSAttributedString.Key.hiMarkdownATXHeadingHasTitle
+        guard storage.attribute(key, at: left, effectiveRange: nil) != nil
+            || storage.attribute(key, at: right, effectiveRange: nil) != nil else { return false }
+
+        let source = storage.string as NSString
+        var start = 0
+        var contentsEnd = 0
+        source.getLineStart(&start, end: nil, contentsEnd: &contentsEnd,
+                            for: NSRange(location: editLocation, length: 0))
+        guard start < contentsEnd,
+              let hadTitle = storage.attribute(key, at: start, effectiveRange: nil) as? Bool else { return false }
+        let quote = MarkdownBlockquote.markerRun(atLineStart: start, in: source)
+        let headingStart = NSMaxRange(quote.range)
+        guard headingStart < contentsEnd else { return true }
+        let line = source.substring(with: NSRange(location: headingStart, length: contentsEnd - headingStart))
+        let hasTitle = parser.parseATXHeadingLine(line).map { !$0.isEmptyHeading }
+        return hasTitle != hadTitle
     }
 
     /// Whether `block` is a setext heading — its underline markup sits below the

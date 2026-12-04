@@ -29,6 +29,43 @@ final class MarkdownHeadingDividerTests: XCTestCase {
         XCTAssertTrue(textView.headingDividerRects().isEmpty, "prose-only content draws no heading rules")
     }
 
+    func testUnfinishedHeadingsKeepTheirMarkersInTheReadingView() throws {
+        let source = "#\n\n##  \n\n> > #  \n\n## Title"
+        let view = laidOutTextView(source)
+        XCTAssertEqual(view.headingDividerRects().count, 1)
+        for hash in [0, 3, (source as NSString).range(of: "> > #").location + 4] {
+            let color = try XCTUnwrap(view.textStorage.attribute(.foregroundColor, at: hash, effectiveRange: nil) as? UIColor)
+            XCTAssertGreaterThan(color.cgColor.alpha, 0.5, "the literal marker remains visible at offset \(hash)")
+        }
+    }
+
+    func testNativeDeletionImmediatelyRemovesTheDividerFromAnEmptyTitle() throws {
+        let controller = MarkdownEditorController()
+        let view = controller.textView
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 700))
+        window.windowScene = scene
+        window.rootViewController = UIViewController()
+        window.rootViewController?.view.addSubview(view)
+        view.frame = window.bounds
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        controller.source = "# T"
+        XCTAssertTrue(view.becomeFirstResponder())
+        view.selectedRange = NSRange(location: 3, length: 0)
+        controller.applyRendering(preservingSelection: true)
+        XCTAssertEqual(view.headingDividerRects().count, 1)
+
+        view.deleteBackward()
+
+        XCTAssertEqual(controller.source, "# ")
+        XCTAssertEqual(view.selectedRange, NSRange(location: 2, length: 0))
+        XCTAssertTrue(view.headingDividerRects().isEmpty)
+        let color = try XCTUnwrap(view.textStorage.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor)
+        XCTAssertGreaterThan(color.cgColor.alpha, 0.5)
+        XCTAssertGreaterThan(view.caretRect(for: view.endOfDocument).height, 8)
+    }
+
     func testDividerIsAThinColumnWidthRuleBelowTheHeading() throws {
         let textView = laidOutTextView("# Title\n\nBody paragraph.\n")
         let rule = try XCTUnwrap(textView.headingDividerRects().first)

@@ -54,8 +54,10 @@ This is an H2
 -------------
 ```
 
-Typing one or more `#` followed by title content and pressing Return creates an
-ATX heading. Keyboard shortcuts ⌘1 through ⌘6 set heading levels 1–6.
+Type one to six `#` markers followed by a space to start an ATX heading.
+An empty heading keeps its markers visible when editing or moving to another
+paragraph. The title style appears as you add text. Levels 1 and 2 also gain a
+divider. Keyboard shortcuts ⌘1 through ⌘6 set heading levels 1–6.
 
 #### Heading anchors and slugs
 

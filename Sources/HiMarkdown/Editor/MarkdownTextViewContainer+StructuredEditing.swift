@@ -65,7 +65,7 @@ extension MarkdownTextViewContainer {
         if let actionName {
             textView.undoManager?.setActionName(L(actionName))
         }
-        scheduleMarkdownRendering(preservingSelection: true)
+        renderAfterTextChange(at: selectedRangeAfterEdit.location)
     }
 
     func applyStructuredReplacements(
@@ -116,7 +116,7 @@ extension MarkdownTextViewContainer {
             }
         }
         registerStructuredSelectionUndo(from: selectionBeforeEdit, to: textView.selectedRanges)
-        scheduleMarkdownRendering(preservingSelection: true)
+        renderAfterTextChange(at: textView.selectedRange().location)
     }
 
     private func validatedStructuredReplacements(
