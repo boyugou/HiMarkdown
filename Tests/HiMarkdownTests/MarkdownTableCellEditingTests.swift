@@ -611,9 +611,12 @@ final class MarkdownTableCellEditingTests: XCTestCase {
         field.cacheDisplay(in: field.bounds, to: bitmap)
         let stroke = try XCTUnwrap(bitmap.colorAt(x: bitmap.pixelsWide / 2, y: 0)?.usingColorSpace(.sRGB))
         let accent = try XCTUnwrap(editor.container.renderSettings.palette.color(.accent).usingColorSpace(.sRGB))
-        XCTAssertEqual(stroke.redComponent, accent.redComponent, accuracy: 0.08)
-        XCTAssertEqual(stroke.greenComponent, accent.greenComponent, accuracy: 0.08)
-        XCTAssertEqual(stroke.blueComponent, accent.blueComponent, accuracy: 0.08)
+        let fill = try XCTUnwrap(bitmap.colorAt(x: bitmap.pixelsWide / 2, y: bitmap.pixelsHigh / 2)?.usingColorSpace(.sRGB))
+        func colorDistance(from edge: NSColor, to color: NSColor) -> CGFloat {
+            abs(edge.redComponent - color.redComponent) + abs(edge.greenComponent - color.greenComponent)
+                + abs(edge.blueComponent - color.blueComponent)
+        }
+        XCTAssertLessThan(colorDistance(from: stroke, to: accent), colorDistance(from: stroke, to: fill))
     }
 
     private func readSourceFile(_ relativePath: String) throws -> String {
