@@ -6,6 +6,8 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.18] - 2026-12-03
+
 - Saving a Mac table cell while composing text with an input method keeps the cell focused. Subsequent typing continues at the caret without replacing the saved characters.
 - Extending a Mac selection into a rendered table, contents list, or horizontal rule selects the entire block, so typing replaces exactly what the highlight shows.
 
