@@ -84,6 +84,40 @@ final class MarkdownTableCellPresentationTests: XCTestCase {
         XCTAssertEqual(controller.source, source.replacingOccurrences(of: "`target`", with: "`taXrget`"))
     }
 
+    func testDraftKeepsInlineStylesAndRevealsTheEditedLinkMarkup() async throws {
+        let controller = MarkdownEditorController()
+        controller.textView.frame = CGRect(x: 0, y: 0, width: 390, height: 600)
+        let draft = "**bold** [map](https://example.invalid/trail) notes"
+        let source = "| Notes |\n| --- |\n| \(draft) |"
+        controller.source = source
+        controller.textView.layoutIfNeeded()
+        controller.applyRendering(preservingSelection: false)
+        let label = (draft as NSString).range(of: "map").location + 1
+        let destination = (draft as NSString).range(of: "https").location + 2
+        controller.reopenCellEditor(carrierLocation: 0, displayRow: 1, displayColumn: 0, editingOffset: label)
+        let field = try XCTUnwrap(controller.activeCellField)
+
+        func font(at offset: Int) throws -> UIFont {
+            try XCTUnwrap(field.textStorage.attribute(.font, at: offset, effectiveRange: nil) as? UIFont)
+        }
+
+        XCTAssertEqual(field.selectedRange, NSRange(location: label, length: 0))
+        XCTAssertTrue(try font(at: 2).fontDescriptor.symbolicTraits.contains(.traitBold))
+        XCTAssertLessThan(try font(at: destination).pointSize, 1)
+        XCTAssertEqual(field.textStorage.attribute(.foregroundColor, at: label, effectiveRange: nil) as? UIColor,
+                       EditorRenderSettings.default.palette.color(.link))
+        field.selectedRange = NSRange(location: destination, length: 0)
+        field.textViewDidChangeSelection(field)
+        await withCheckedContinuation { continuation in
+            DispatchQueue.main.async { continuation.resume() }
+        }
+
+        XCTAssertGreaterThan(try font(at: destination).pointSize, 1)
+        XCTAssertEqual(field.selectedRange, NSRange(location: destination, length: 0))
+        XCTAssertEqual(field.text, draft)
+        XCTAssertEqual(controller.source, source)
+    }
+
     func testCellEditingKeepsTheRenderedFontAndTextColor() throws {
         for settings in [EditorRenderSettings.default,
                          EditorRenderSettings(bodyFontSize: 23, lineHeightMultiple: 1.18, bodyFontName: "Georgia", palette: ThemePalette(theme: .sepia))] {

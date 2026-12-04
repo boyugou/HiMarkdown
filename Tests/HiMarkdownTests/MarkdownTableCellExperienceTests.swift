@@ -219,6 +219,50 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         }
     }
 
+    func testCellDraftStylesTextAndRevealsOnlyTheMarkupBeingEdited() async throws {
+        let draft = "**Plan** [map](https://example.invalid/a/long/destination) `target`"
+        let source = "| Notes |\n| --- |\n| \(draft) |"
+        for theme: EditorTheme in [.daylight, .midnight] {
+            let settings = EditorRenderSettings(bodyFontSize: 17, lineHeightMultiple: 1.18, palette: ThemePalette(theme: theme))
+            let host = try editor(source: source, settings: settings)
+            let view = host.container.textView
+            try capture(host, name: "styled-cell-reading-" + theme.name.lowercased())
+            XCTAssertTrue(view.openTableCellEditor(carrierLocation: 0, displayRow: 1, displayColumn: 0))
+            await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+            let field = try XCTUnwrap(view.activeTableCellField)
+            let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+            let text = draft as NSString
+            let label = text.range(of: "map").location
+            let destination = text.range(of: "destination").location
+            let code = text.range(of: "target").location
+            let marker = text.range(of: "[").location
+            let bold = text.range(of: "Plan").location
+            let storage = try XCTUnwrap(input.textStorage)
+            func font(at index: Int) throws -> NSFont {
+                try XCTUnwrap(storage.attribute(.font, at: index, effectiveRange: nil) as? NSFont)
+            }
+
+            input.setSelectedRange(NSRange(location: label + 1, length: 0))
+            await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+            XCTAssertTrue(try font(at: bold).fontDescriptor.symbolicTraits.contains(.bold))
+            XCTAssertTrue(try font(at: code).isFixedPitch)
+            XCTAssertEqual(storage.attribute(.foregroundColor, at: label, effectiveRange: nil) as? NSColor, settings.palette.color(.link))
+            XCTAssertLessThan(try font(at: marker).pointSize, 1)
+            XCTAssertEqual(input.string, draft)
+            try capture(host, name: "styled-cell-draft-" + theme.name.lowercased())
+
+            input.setSelectedRange(NSRange(location: destination + 1, length: 0))
+            await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+            XCTAssertGreaterThan(try font(at: marker).pointSize, 1)
+            XCTAssertLessThan(try font(at: 0).pointSize, 1)
+            XCTAssertTrue(try font(at: bold).fontDescriptor.symbolicTraits.contains(.bold))
+            XCTAssertEqual(input.selectedRange().location, destination + 1)
+            XCTAssertEqual(input.string, draft)
+            XCTAssertEqual(view.string, source)
+            try capture(host, name: "styled-cell-active-link-" + theme.name.lowercased())
+        }
+    }
+
     func testFinishingACellReturnsKeyboardFocusToTheDocument() throws {
         for command in [#selector(NSResponder.insertNewline(_:)), #selector(NSResponder.cancelOperation(_:)),
                         #selector(NSResponder.insertBacktab(_:))] {

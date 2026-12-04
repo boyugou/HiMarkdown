@@ -219,9 +219,7 @@ extension MarkdownEditorController {
     /// instead of placing its caret below the keyboard or covering another table row.
     func updateActiveCellEditorViewport() {
         guard let field = activeCellField, let context = field.context else { return }
-        let style = tableCellEditorStyle(for: context)
-        let font = style.font.withSize(style.font.pointSize * context.scale)
-        if field.font != font { field.font = font }
+        refreshTableCellDraft(field)
         field.horizontalTextInset = max(0, context.horizontalPadding - 1)
         field.minimumVerticalInset = max(0, MarkdownTableGridLayout.defaultCellPadY * context.scale - 1)
         var frame = context.cellRect.insetBy(dx: 1, dy: 1)

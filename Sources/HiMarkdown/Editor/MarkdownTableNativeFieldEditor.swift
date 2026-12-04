@@ -1,9 +1,13 @@
 import AppKit
+import MarkdownRender
 
 final class MarkdownTableNativeFieldEditor: NSTextView {
     weak var owningCell: MarkdownTableCellField?
     private let typingUndoManager = UndoManager()
     override var undoManager: UndoManager? { typingUndoManager }
+    let draftStyler = MarkdownTableDraftStyler()
+    private var draftUpdateScheduled = false
+    private var isSettingMarkedText = false
 
     // A short cell may clamp the visible caret. Keep the original column for
     // successive arrow moves until the user repositions the caret or types.
@@ -44,9 +48,43 @@ final class MarkdownTableNativeFieldEditor: NSTextView {
         }
     }
 
+    override func setSelectedRanges(_ ranges: [NSValue], affinity: NSSelectionAffinity, stillSelecting: Bool) {
+        super.setSelectedRanges(ranges, affinity: affinity, stillSelecting: stillSelecting)
+        if !stillSelecting { scheduleDraftUpdate() }
+    }
+
+    override func setMarkedText(_ string: Any, selectedRange: NSRange, replacementRange: NSRange) {
+        isSettingMarkedText = true
+        super.setMarkedText(string, selectedRange: selectedRange, replacementRange: replacementRange)
+        isSettingMarkedText = false
+        scheduleDraftUpdate()
+    }
+
+    override func unmarkText() {
+        super.unmarkText()
+        draftStyler.invalidate()
+        scheduleDraftUpdate()
+    }
+
     override func didChangeText() {
         forgetVerticalColumn()
         super.didChangeText()
+        scheduleDraftUpdate()
+    }
+
+    func refreshDraftAppearance() {
+        guard !hasMarkedText(), !isSettingMarkedText else { return }
+        owningCell?.refreshDraftAppearance(in: self)
+    }
+
+    private func scheduleDraftUpdate() {
+        guard !draftUpdateScheduled else { return }
+        draftUpdateScheduled = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            draftUpdateScheduled = false
+            refreshDraftAppearance()
+        }
     }
 
     // The window handles undo: by default and uses its document undo manager.

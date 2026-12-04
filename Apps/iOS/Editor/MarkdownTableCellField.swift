@@ -19,6 +19,58 @@ final class TableCellField: UITextView, UITextViewDelegate {
     var horizontalTextInset: CGFloat = 0 { didSet { setNeedsLayout() } }
     var minimumVerticalInset: CGFloat = 0 { didSet { setNeedsLayout() } }
     private var revealCaretAfterEdit = false
+    private let draftStyler = MarkdownTableDraftStyler()
+    private var draftRenderer: MarkdownAttributeRenderer?
+    private var baseFont: UIFont?
+    private var draftUpdateScheduled = false
+    private var isSettingMarkedText = false
+
+    func setDraftRenderer(_ renderer: MarkdownAttributeRenderer) {
+        draftRenderer = renderer
+        refreshDraftAppearance()
+    }
+
+    override func setMarkedText(_ markedText: String?, selectedRange: NSRange) {
+        isSettingMarkedText = true
+        super.setMarkedText(markedText, selectedRange: selectedRange)
+        isSettingMarkedText = false
+        scheduleDraftUpdate()
+    }
+
+    override func unmarkText() {
+        super.unmarkText()
+        draftStyler.invalidate()
+        scheduleDraftUpdate()
+    }
+
+    private func scheduleDraftUpdate() {
+        guard !draftUpdateScheduled else { return }
+        draftUpdateScheduled = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            draftUpdateScheduled = false
+            refreshDraftAppearance()
+        }
+    }
+
+    private func refreshDraftAppearance() {
+        guard markedTextRange == nil, !isSettingMarkedText, let context, let renderer = draftRenderer else { return }
+        let changed = draftStyler.update(
+            textStorage, renderer: renderer, selection: selectedRange, isHeader: context.isHeader,
+            scale: context.scale, alignment: context.textAlignment, undoManager: undoManager
+        )
+        let font = renderer.bodyFont(ofSize: CGFloat(renderer.settings.bodyFontSize) * context.scale,
+                                     weight: context.isHeader ? .semibold : .regular)
+        baseFont = font
+        var typing = typingAttributes
+        typing[.font] = font
+        typing[.foregroundColor] = renderer.settings.palette.color(.text)
+        if !NSDictionary(dictionary: typing).isEqual(NSDictionary(dictionary: typingAttributes)) { typingAttributes = typing }
+        if changed {
+            revealCaretAfterEdit = true
+            setNeedsLayout()
+        }
+    }
 
     override func layoutSubviews() {
         let horizontal = min(horizontalTextInset, bounds.width / 2)
@@ -30,7 +82,7 @@ final class TableCellField: UITextView, UITextViewDelegate {
         layoutManager.ensureLayout(for: textContainer)
         let used = layoutManager.usedRect(for: textContainer)
         // A trailing Return has its own editable line even before it has a glyph.
-        let height = max(font?.lineHeight ?? 0, used.maxY, layoutManager.extraLineFragmentRect.maxY)
+        let height = max((baseFont ?? font)?.lineHeight ?? 0, used.maxY, layoutManager.extraLineFragmentRect.maxY)
         let vertical = max(minimumVerticalInset, (bounds.height - height) / 2)
         if abs(textContainerInset.top - vertical) > 0.01 || abs(textContainerInset.bottom - vertical) > 0.01 {
             textContainerInset.top = vertical
@@ -182,8 +234,11 @@ final class TableCellField: UITextView, UITextViewDelegate {
             redoItem.isEnabled = text.isLiterallyEqual(to: context.displayText) || undoManager?.canRedo == true
         }
         revealCaretAfterEdit = true
+        scheduleDraftUpdate()
         setNeedsLayout()
     }
+
+    func textViewDidChangeSelection(_ textView: UITextView) { scheduleDraftUpdate() }
     func textViewDidEndEditing(_ textView: UITextView) { onCommit?(self, .editingEnded) }
 }
 

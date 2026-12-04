@@ -467,8 +467,26 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
         frame = context.cellFrame
         applyGridAppearance(host: host, context: context, cell: padded)
         _ = padded.setUpFieldEditorAttributes(editor)
+        (editor as? MarkdownTableNativeFieldEditor)?.refreshDraftAppearance()
         alignEditorContent(editor)
         if old?.cellFrame.size != context.cellFrame.size || old?.cellScale != context.cellScale {
+            revealInsertionLineAfterReflow(in: editor)
+        }
+    }
+
+    func refreshDraftAppearance(in editor: MarkdownTableNativeFieldEditor) {
+        guard currentEditor() === editor, let context = editContext, let storage = editor.textStorage,
+              let renderer = host?.markdownContainer?.renderer else { return }
+        let changed = editor.draftStyler.update(
+            storage, renderer: renderer, selection: editor.selectedRange(), isHeader: context.isHeader,
+            scale: context.cellScale, alignment: alignment, undoManager: editor.undoManager
+        )
+        var typing = editor.typingAttributes
+        typing[.font] = font
+        typing[.foregroundColor] = textColor
+        if !NSDictionary(dictionary: typing).isEqual(NSDictionary(dictionary: editor.typingAttributes)) { editor.typingAttributes = typing }
+        if changed {
+            alignEditorContent(editor)
             revealInsertionLineAfterReflow(in: editor)
         }
     }
@@ -494,6 +512,7 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
         editor.setSelectedRange(NSRange(location: caret, length: 0))
         if clickCount == 2 { editor.selectWord(nil) }
         if clickCount >= 3 { editor.selectParagraph(nil) }
+        (editor as? MarkdownTableNativeFieldEditor)?.refreshDraftAppearance()
         if editingOffset != nil, clickCount == 1 { revealInsertionLineAfterReflow(in: editor) }
     }
 
@@ -608,6 +627,7 @@ final class MarkdownTableCellFieldCell: NSTextFieldCell {
         // otherwise adds two points inside the already-inset native editor.
         if let view = editor as? NSTextView {
             view.textContainer?.lineFragmentPadding = 0
+            (view as? MarkdownTableNativeFieldEditor)?.draftStyler.invalidate()
             if let host = controlView?.superview as? MarkdownTextView {
                 view.insertionPointColor = host.insertionPointColor
                 view.selectedTextAttributes = host.selectedTextAttributes

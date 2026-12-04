@@ -56,6 +56,10 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         renderer.styledTableCell(source, isHeader: isHeader, renderMath: true)
     }
 
+    func refreshTableCellDraft(_ field: TableCellField) {
+        field.setDraftRenderer(renderer)
+    }
+
     func tableCellEditorStyle(for context: TableCellContext) -> (font: UIFont, text: UIColor, background: UIColor) {
         (renderer.bodyFont(ofSize: CGFloat(renderSettings.bodyFontSize), weight: context.isHeader ? .semibold : .regular),
          renderSettings.palette.color(.text), tableCellEditorBackground(for: context))
