@@ -88,6 +88,7 @@ extension MarkdownTextViewContainer {
             }
             field.revealInsertionLine(in: textView)
         }
+        textView.refreshTableOfContentsHover()
         invalidateVisibleEditorDisplay()
         scrollView.contentView.setNeedsDisplay(scrollView.contentView.bounds)
     }

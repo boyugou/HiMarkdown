@@ -99,33 +99,6 @@ extension MarkdownTextView {
         }
     }
 
-    func drawCheckboxGlyphs(in dirtyRect: NSRect) {
-        guard let textStorage, let range = visibleCharacterRange(for: dirtyRect) else { return }
-        textStorage.enumerateAttribute(.hiMarkdownCheckboxGlyph, in: range) { value, markerRange, _ in
-            guard let glyph = value as? MarkdownCheckboxGlyph, let rect = glyphRect(forCharacterRange: markerRange) else { return }
-            drawCheckbox(glyph, in: rect)
-        }
-    }
-
-    private func drawCheckbox(_ glyph: MarkdownCheckboxGlyph, in rect: NSRect) {
-        let pointSize = rect.height * 0.72
-        guard let tinted = MarkdownCheckboxImageCache.image(
-            isChecked: glyph.isChecked, pointSize: pointSize, color: glyph.color
-        ) else { return }
-        let imageSize = tinted.size
-        // Left-align the checkbox within the concealed `[ ]` box, vertically centered.
-        let x = rect.minX
-        let y = rect.midY - imageSize.height / 2
-        tinted.draw(
-            in: NSRect(x: x, y: y, width: imageSize.width, height: imageSize.height),
-            from: NSRect(origin: .zero, size: imageSize),
-            operation: .sourceOver,
-            fraction: 1.0,
-            respectFlipped: true,
-            hints: nil
-        )
-    }
-
     /// Marks custom-rendered glyph overlays that intersect `characterRange` for
     /// redraw after a partial attribute-only render. TextKit invalidates the
     /// edited text runs, but the block images are painted manually after

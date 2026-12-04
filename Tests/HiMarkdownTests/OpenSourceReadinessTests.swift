@@ -952,7 +952,7 @@ final class OpenSourceReadinessTests: XCTestCase {
         // under its ceiling.
         let rowStyles = try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer+TableRowStyles.swift")
 
-        XCTAssertContains(tableGrid, "tableGridRaster(")
+        XCTAssertContains(tableGrid, "tableGridContent(")
         XCTAssertContains(imageSupport, "func tableGridImage")
         XCTAssertContains(imageSupport, "func styledTableCell")
         XCTAssertContains(imageSupport, "func blockImageDrawSize")

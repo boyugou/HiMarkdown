@@ -34,6 +34,55 @@ final class MarkdownTableOfContentsLayoutTests: XCTestCase {
     }
 
     @MainActor
+    func testHoverFollowsTheClickableContentsRowAndClearsOnExit() throws {
+        let source = "# Coastal Survey\n\n*How we choose a low-tide window*\n\n[toc]\n\n## Survey plan\n\n## Compare counts\n\n## Field kit"
+            + String(repeating: "\n\nA paragraph below the contents.", count: 20)
+        for theme: EditorTheme in [.daylight, .midnight] {
+            let host = makeMarkdownTextViewFocusedEditor()
+            let view = host.container.textView
+            host.container.renderSettings = EditorRenderSettings(bodyFontSize: 17, lineHeightMultiple: 1.18,
+                                                                 palette: ThemePalette(theme: theme))
+            host.container.updateText(source)
+            host.container.layoutSubtreeIfNeeded()
+            host.container.finalizeDeferredWidthTracking()
+            view.layoutManager?.ensureLayout(for: try XCTUnwrap(view.textContainer))
+            let rows = view.tableOfContentsRowDrawItems()
+            XCTAssertEqual(rows.map(\.entry.title), ["Coastal Survey", "Survey plan", "Compare counts", "Field kit"])
+            let plan = try XCTUnwrap(rows.dropFirst().first)
+            let compare = try XCTUnwrap(rows.dropFirst(2).first)
+            let selection = view.selectedRange()
+            let captureRect = rows.reduce(NSRect.null) { $0.union($1.rect) }.insetBy(dx: -12, dy: -8)
+            try captureAffordance(view, rect: captureRect, name: "contents-resting-\(theme.name.lowercased())")
+
+            let settledRows = view.tableOfContentsRowDrawItems()
+            XCTAssertEqual(settledRows.map(\.rect), rows.map(\.rect))
+            let point = NSPoint(x: plan.rect.midX, y: plan.rect.midY)
+            view.updateTrackingAreas()
+            XCTAssertNotNil(view.tableOfContentsTrackingArea)
+            let motion = try XCTUnwrap(NSEvent.mouseEvent(
+                with: .mouseMoved, location: view.convert(point, to: nil), modifierFlags: [],
+                timestamp: 0, windowNumber: host.window.windowNumber, context: nil,
+                eventNumber: 0, clickCount: 0, pressure: 0
+            ))
+            view.mouseMoved(with: motion)
+            XCTAssertEqual(view.tableOfContentsHoverRect, plan.rect)
+            XCTAssertEqual(view.tableOfContentsHeadingLocation(forClickAt: point), plan.entry.sourceLocation)
+            try captureAffordance(view, rect: captureRect, name: "contents-hover-\(theme.name.lowercased())")
+
+            let clip = host.container.scrollView.contentView
+            clip.scroll(to: NSPoint(x: clip.bounds.minX, y: clip.bounds.minY + plan.rect.height))
+            view.refreshTableOfContentsHover()
+            XCTAssertEqual(view.tableOfContentsHoverRect, compare.rect)
+            view.updateTableOfContentsHover(windowPoint: view.convert(.zero, to: nil))
+            XCTAssertNil(view.tableOfContentsHoverRect)
+            view.updateTableOfContentsHover(windowPoint: nil)
+            XCTAssertNil(view.tableOfContentsHoverRect)
+            XCTAssertEqual(view.selectedRange(), selection)
+            XCTAssertEqual(view.string, source)
+        }
+    }
+
+    @MainActor
     func testHeadingEditsRefreshDistantTOCAndHeadingOffsets() throws {
         var source = "[toc]\n\n" + String(repeating: "Body text.\n\n", count: 500) + "# Alpha\n\n# Beta"
         let editor = makeMarkdownTextViewFocusedEditor()

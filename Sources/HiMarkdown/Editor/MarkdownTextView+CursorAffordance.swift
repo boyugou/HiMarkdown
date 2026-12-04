@@ -9,6 +9,43 @@ extension MarkdownTextView {
         super.resetCursorRects()
     }
 
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        guard tableOfContentsTrackingArea == nil else { return }
+        let tracking = NSTrackingArea(
+            rect: .zero, options: [.inVisibleRect, .activeInKeyWindow, .mouseMoved, .mouseEnteredAndExited],
+            owner: self, userInfo: nil
+        )
+        addTrackingArea(tracking)
+        tableOfContentsTrackingArea = tracking
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        super.mouseEntered(with: event)
+        if event.trackingArea === tableOfContentsTrackingArea { trackTableOfContentsPointer(event) }
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        super.mouseMoved(with: event)
+        trackTableOfContentsPointer(event)
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        super.mouseExited(with: event)
+        if event.trackingArea === tableOfContentsTrackingArea { updateTableOfContentsHover(windowPoint: nil) }
+    }
+
+    private func trackTableOfContentsPointer(_ event: NSEvent) {
+        let wasHoveringContents = tableOfContentsHoverRect != nil
+        updateTableOfContentsHover(windowPoint: event.locationInWindow)
+        guard window?.isKeyWindow == true else { return }
+        if tableOfContentsHoverRect != nil {
+            NSCursor.pointingHand.set()
+        } else if wasHoveringContents {
+            cursorUpdate(with: event)
+        }
+    }
+
     /// Sets the pointing-hand cursor over click-to-act rendered glyphs (task
     /// checkboxes, code-block language labels) as the mouse moves. Cursor rects
     /// alone proved unreliable here: they can be built before the first layout,
@@ -17,7 +54,7 @@ extension MarkdownTextView {
     /// timing. Falls back to the text view's normal cursor everywhere else.
     override func cursorUpdate(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
-        if cachedPointIsOverClickableGlyph(point) {
+        if tableOfContentsHoverRect?.contains(point) == true || cachedPointIsOverClickableGlyph(point) {
             NSCursor.pointingHand.set()
         } else if event.modifierFlags.contains(.command), pointIsOverLinkTarget(point) {
             // Cmd-click opens links; with Command held the pointing hand makes
@@ -38,7 +75,7 @@ extension MarkdownTextView {
         guard bounds.contains(point) else { return }
         if event.modifierFlags.contains(.command), pointIsOverLinkTarget(point) {
             NSCursor.pointingHand.set()
-        } else if !cachedPointIsOverClickableGlyph(point) {
+        } else if tableOfContentsHoverRect?.contains(point) != true, !cachedPointIsOverClickableGlyph(point) {
             NSCursor.iBeam.set()
         }
     }

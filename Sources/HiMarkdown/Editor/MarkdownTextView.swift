@@ -28,6 +28,9 @@ final class MarkdownTextView: NSTextView {
     var drawPassActive = false
     var drawPassVisibleRanges: [(rect: NSRect, range: NSRange?)] = []
     var drawPassCodeBlockPanels: [(rect: NSRect, panels: [(rect: NSRect, style: MarkdownCodeBlockBackground)])] = []
+    var tableOfContentsTrackingArea: NSTrackingArea?
+    var tableOfContentsPointerInWindow: NSPoint?
+    var tableOfContentsHoverRect: NSRect?
     var cursorAffordanceCache: (
         point: NSPoint,
         visibleRect: NSRect,

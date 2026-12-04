@@ -14,12 +14,35 @@ extension MarkdownTextView {
             // The floor scales with the body size so deep rows shrink with zoom.
             let levelDepth = CGFloat(min(3, max(0, item.entry.level - 1)))
             let size = max(bodySize - 1 - levelDepth, bodySize * 0.65)
-            let attributes: [NSAttributedString.Key: Any] = [
+            var attributes: [NSAttributedString.Key: Any] = [
                 .font: NSFont.systemFont(ofSize: size, weight: item.entry.level <= 1 ? .semibold : .regular),
                 .foregroundColor: titleColor
             ]
+            if item.rect == tableOfContentsHoverRect {
+                attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue
+            }
             (item.entry.title as NSString).draw(at: item.rect.origin, withAttributes: attributes)
         }
+    }
+
+    func updateTableOfContentsHover(windowPoint: NSPoint?) {
+        tableOfContentsPointerInWindow = windowPoint
+        refreshTableOfContentsHover()
+    }
+
+    /// Re-evaluate under a stationary pointer after scrolling or reflow.
+    func refreshTableOfContentsHover() {
+        guard tableOfContentsPointerInWindow != nil || tableOfContentsHoverRect != nil else { return }
+        let previousRect = tableOfContentsHoverRect
+        let nextRect = tableOfContentsPointerInWindow.flatMap { windowPoint -> NSRect? in
+            let point = convert(windowPoint, from: nil)
+            guard visibleRect.contains(point), markdownContainer?.isDeferringWidthTracking != true else { return nil }
+            return tableOfContentsRow(at: point)?.rect
+        }
+        guard previousRect != nextRect else { return }
+        tableOfContentsHoverRect = nextRect
+        if let previousRect { setNeedsDisplay(previousRect.insetBy(dx: -2, dy: -2)) }
+        if let nextRect { setNeedsDisplay(nextRect.insetBy(dx: -2, dy: -2)) }
     }
 
     /// Row rects (view coordinates) for every rendered `[toc]` row whose carrier is
@@ -43,9 +66,20 @@ extension MarkdownTextView {
                   let carrierRect = tableOfContentsCarrierRect(carrierRange: charRange) else { return }
             let pad = max(0, carrierRect.height - glyph.rowHeight * CGFloat(glyph.entries.count)) / 2
             let baseX = carrierRect.minX + 2
-            for (index, entry) in glyph.entries.enumerated() {
+            let top = carrierRect.minY + pad
+            let indices: Range<Int>
+            if dirtyRect.isInfinite {
+                indices = glyph.entries.indices
+            } else {
+                let count = CGFloat(glyph.entries.count)
+                let first = Int(min(count, max(0, ((dirtyRect.minY - top) / glyph.rowHeight).rounded(.down))))
+                let end = Int(min(count, max(0, ((dirtyRect.maxY - top) / glyph.rowHeight).rounded(.up))))
+                indices = first..<max(first, end)
+            }
+            for index in indices {
+                let entry = glyph.entries[index]
                 let x = baseX + CGFloat(max(0, entry.level - 1)) * glyph.indentPerLevel
-                let y = carrierRect.minY + pad + CGFloat(index) * glyph.rowHeight
+                let y = top + CGFloat(index) * glyph.rowHeight
                 items.append((NSRect(x: x, y: y, width: max(0, carrierRect.maxX - x), height: glyph.rowHeight), entry, charRange))
             }
         }

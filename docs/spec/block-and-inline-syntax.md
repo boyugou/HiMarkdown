@@ -184,6 +184,8 @@ separate `<p>`.
 Task lists are lists whose items carry a checkbox placed immediately after the
 list marker: `[ ]` (incomplete) or `[x]` (complete). Clicking the checkbox
 toggles the item's state. Item text may contain normal inline formatting.
+On Mac, checkboxes align with the body font’s x-height. Completed items use the
+font’s strikethrough.
 
 ```
 - [ ] a task list item
@@ -216,12 +218,11 @@ You can create footnotes like this[^fn1] and this[^fn2].
 **Status:** Supported
 
 Both the `[toc]` directive (case-insensitive) and the Azure DevOps `[[_TOC_]]`
-marker are recognized on their own line. On HTML export the directive expands to
-a nested navigation list linking to the heading anchors. In the editor the line
-renders as a styled marker rather than an expanded list, because the live
-heading outline is always available as the document sidebar (which lists every
-heading, filters, and scrolls to a heading on click) — the in-editor table of
-contents is that sidebar, not a second copy rendered inline.
+marker are recognized on their own line. In WYSIWYG the directive displays a
+nested list that navigates to the document headings. On Mac, moving the pointer
+over an entry underlines its title and shows a pointing hand. The sidebar
+outline can also filter and navigate headings. HTML export links each entry
+to its heading anchor.
 
 ### Thematic breaks (horizontal rules)
 

@@ -163,5 +163,6 @@ extension MarkdownTextViewContainer {
     @objc private func handleScrollViewContentGeometryChanged(_ notification: Notification) {
         syncTextContainerWidthToMagnification()
         updateLayoutForViewportWidthChange()
+        textView.refreshTableOfContentsHover()
     }
 }

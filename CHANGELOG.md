@@ -10,6 +10,7 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Long tables stay rendered as grids, including inside block quotes. The editor draws their visible rows and uses the same geometry for clicking and editing cells.
 - On Mac, narrowing the window keeps the active table cell in view with its draft and selection. The editing field covers the saved text across the whole cell.
+- On Mac, hovering a table of contents entry underlines it and shows a pointing hand. Task checkboxes align with the body text across fonts and line spacing.
 
 ## [0.1.33] - 2026-12-04
 
