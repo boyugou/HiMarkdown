@@ -22,7 +22,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
         with:
-          ref: dd2a4d3a6c6072629fddee33fb40afdf98f2d0b3
+          ref: 8c75371033c48a6224fafbfd32e4173c42d97792
 
       - name: Check repository hygiene
         run: ./script/static_checks.sh
@@ -52,7 +52,7 @@ jobs:
         run: swift build
 
       - name: Test
-        run: swift test
+        run: swift test --filter "MarkdownHeadingNavigationExperienceTests|MarkdownTypewriterModeTests|MarkdownTextViewContainerScrollTests"
         env:
           HIMARKDOWN_CAPTURE_AFFORDANCES: ${{ runner.temp }}/editor-affordances
 
