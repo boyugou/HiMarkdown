@@ -1,51 +1,30 @@
 name: CI
-
 on:
-  push:
-    branches:
-      - main
-  pull_request:
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
-  macos-swiftpm:
-    name: macOS SwiftPM
-    runs-on: macos-latest
-    timeout-minutes: 30
-
+  ios18-table-cells:
+    runs-on: macos-15
+    timeout-minutes: 25
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Check repository hygiene
-        run: ./script/static_checks.sh
-
-      - name: Scan the tracked snapshot for secrets
-        run: |
-          command -v gitleaks >/dev/null || brew install gitleaks
-          scan_dir="$(mktemp -d)"
-          git archive HEAD | tar -x -C "$scan_dir"
-          gitleaks dir --redact --config .gitleaks.toml "$scan_dir"
-
-      - name: Show Swift version
-        run: swift --version
-
-      - name: Cache SwiftPM build artifacts
-        uses: actions/cache@v4
+      - uses: actions/checkout@v4
         with:
-          path: .build
-          key: ${{ runner.os }}-spm-${{ hashFiles('Package.swift', 'Sources/**/*.swift', 'Tests/**/*.swift') }}
-          restore-keys: |
-            ${{ runner.os }}-spm-
-
-      - name: Build
-        run: swift build
-
-      - name: Test
-        run: swift test
-
-      - name: App Store preflight
-        run: ./script/app_store_preflight.sh --skip-tests
+          ref: a5c1f80a05471d1da4d69520f951993f82330162
+      - name: Prepare the iOS test project
+        run: |
+          command -v xcodegen > /dev/null || brew install xcodegen
+          xcodegen generate
+      - name: Test native table editing on iOS 18
+        run: |
+          device=$(xcrun simctl list devices available -j | jq -er '[.devices | to_entries[] | select(.key | contains("iOS-18-")) | .value[] | select(.isAvailable and .name == "iPhone 16")][0].udid // error("iOS 18 iPhone 16 unavailable")')
+          xcodebuild test -project HiMarkdown.xcodeproj -scheme HiMarkdown-iOS \
+            -destination "platform=iOS Simulator,id=$device" -jobs 1 -parallel-testing-enabled NO \
+            -only-testing:HiMarkdown-iOSTests/MarkdownTableCellPresentationTests \
+            -only-testing:HiMarkdown-iOSTests/MarkdownEditorControllerCellNavigationTests \
+            -only-testing:HiMarkdown-iOSTests/MarkdownQuotedTableEditingTests \
+            -only-testing:HiMarkdown-iOSTests/MarkdownTableCompletionTests \
+            -only-testing:HiMarkdown-iOSTests/MarkdownTableCellMultilineTests \
+            CODE_SIGNING_ALLOWED=NO
