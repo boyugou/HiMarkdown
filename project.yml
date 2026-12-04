@@ -15,8 +15,8 @@ packages:
 
 settings:
   base:
-    MARKETING_VERSION: "0.1.19"
-    CURRENT_PROJECT_VERSION: 24
+    MARKETING_VERSION: "0.1.20"
+    CURRENT_PROJECT_VERSION: 25
 
 targets:
   HiMarkdown-iOS:
