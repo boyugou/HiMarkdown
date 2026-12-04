@@ -6,6 +6,11 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.37] - 2026-12-04
+
+- Table cells keep their inline formatting while you edit. The caret can sit at either edge of a link label without exposing its destination. Move into the markup to edit it.
+- On Mac, a thin outline marks the active table cell without shifting its text. Inline formulas use editable LaTeX inside the cell editor.
+
 ## [0.1.36] - 2026-12-04
 
 - On Mac, a contents title underlines on hover and responds to clicks over the title. Long titles fit the editor width.
