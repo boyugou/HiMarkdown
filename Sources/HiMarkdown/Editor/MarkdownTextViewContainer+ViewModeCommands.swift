@@ -169,9 +169,7 @@ extension MarkdownTextViewContainer {
             manager.ensureLayout(forBoundingRect: visibleTextContainerRect(for: target), in: textContainer)
             if let resolved = viewportForAnchor() { target = resolved }
         }
-        let origin = clip.constrainBoundsRect(target).origin
-        guard origin != clip.bounds.origin else { return }
-        clip.scroll(to: origin)
+        clip.scroll(to: clip.constrainBoundsRect(target).origin)
         scrollView.reflectScrolledClipView(clip)
     }
 

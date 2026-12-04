@@ -134,6 +134,7 @@ final class MarkdownTypewriterModeTests: XCTestCase {
         XCTAssertNil(container.pendingTypewriterRecenter)
         let readingLine = try lineRect(in: view, at: 0)
         clip.scroll(to: NSPoint(x: clip.bounds.minX, y: readingLine.midY))
+        container.scrollView.reflectScrolledClipView(clip)
         let readingOffset = readingLine.minY - clip.bounds.minY
         container.applyMarkdownRendering(preservingSelection: true)
         await finishNativeInput()
