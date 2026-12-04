@@ -6,6 +6,10 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.33] - 2026-12-04
+
+- On iPhone and iPad, Tab or the keyboard accessory’s plus button in the last cell saves the draft and adds the next row as one edit. The keyboard stays with the new cell. Undo restores the original cell and Redo returns to the new row.
+
 ## [0.1.32] - 2026-12-04
 
 - On Mac, pressing Tab in the last cell of a table saves the draft and adds the next row as one edit. Undo returns focus to the previous cell and Redo restores the new row and puts the caret in its first cell.

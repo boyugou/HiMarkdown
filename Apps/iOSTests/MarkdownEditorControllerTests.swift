@@ -777,6 +777,58 @@ final class MarkdownEditorControllerCellNavigationTests: XCTestCase {
         XCTAssertEqual(context.displayRow, start.displayRowCount, "on the appended row")
     }
 
+    func testTabSavesDraftAndAppendsRowAsOneUndoableEdit() throws {
+        let source = "| A | B |\n|---|---|\n| a1 | b1 |\n"
+        let (controller, gridPoint) = try makeEditingController(source: source)
+        let window = UIWindow(frame: controller.textView.frame)
+        let host = UIViewController()
+        window.rootViewController = host
+        host.view.addSubview(controller.textView)
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+
+        let frame = try XCTUnwrap(controller.textView.tableGlyphFrame(at: gridPoint))
+        XCTAssertTrue(controller.beginTableCellEdit(at: CGPoint(x: frame.rect.maxX - 8, y: frame.rect.maxY - 8)))
+        let field = try XCTUnwrap(controller.activeCellField)
+        XCTAssertTrue(field.isFirstResponder)
+        field.selectedRange = NSRange(location: 0, length: 2)
+        field.insertText("茶🍵")
+
+        var sourceChanges: [String] = []
+        var publishedRows: [Int?] = []
+        controller.onSourceChange = {
+            sourceChanges.append($0)
+            publishedRows.append(controller.activeCellField?.context?.displayRow)
+        }
+        defer { controller.onSourceChange = nil }
+
+        XCTAssertTrue(field.handleCellKey(.keyboardTab, modifiers: []))
+        let edited = controller.source
+        XCTAssertTrue(edited.contains("| a1 | 茶🍵 |\n|"))
+        XCTAssertEqual(sourceChanges, [edited])
+        XCTAssertEqual(publishedRows, [2])
+        let appended = try XCTUnwrap(controller.activeCellField)
+        XCTAssertEqual(appended.context?.displayRow, 2)
+        XCTAssertEqual(appended.context?.displayColumn, 0)
+        XCTAssertTrue(appended.isFirstResponder)
+
+        XCTAssertTrue(appended.handleCellKey(.keyboardZ, modifiers: .command))
+        XCTAssertEqual(controller.source, source)
+        let restored = try XCTUnwrap(controller.activeCellField)
+        XCTAssertEqual(restored.context?.displayRow, 1)
+        XCTAssertEqual(restored.context?.displayColumn, 1)
+        XCTAssertEqual(restored.text, "b1")
+        XCTAssertTrue(restored.isFirstResponder)
+
+        XCTAssertTrue(restored.handleCellKey(.keyboardZ, modifiers: [.command, .shift]))
+        XCTAssertEqual(controller.source, edited)
+        XCTAssertEqual(controller.activeCellField?.context?.displayRow, 2)
+        XCTAssertEqual(controller.activeCellField?.context?.displayColumn, 0)
+        XCTAssertEqual(controller.activeCellField?.isFirstResponder, true)
+        XCTAssertEqual(sourceChanges, [edited, source, edited])
+        XCTAssertEqual(publishedRows, [2, 1, 2])
+    }
+
     func testExternalSourceReplacementDiscardsActiveCellEditWithoutCommitting() throws {
         let source = "| A | B |\n|---|---|\n| a1 | b1 |\n"
         let (controller, gridPoint) = try makeEditingController(source: source)

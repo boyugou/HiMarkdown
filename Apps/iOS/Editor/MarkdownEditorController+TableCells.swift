@@ -97,6 +97,10 @@ extension MarkdownEditorController {
     /// Shift-Tab before the first cell commits and closes the editor.
     func navigateActiveCellEditor(forward: Bool) {
         guard let field = activeCellField, field.markedTextRange == nil, let context = field.context else { return }
+        if forward, context.displayRow == context.displayRowCount - 1, context.displayColumn == context.columnCount - 1 {
+            appendRowSavingCell(field, context: context)
+            return
+        }
         commitCellEditor(field) { _ in openAdjacentCell(to: context, forward: forward) }
     }
 
@@ -105,23 +109,23 @@ extension MarkdownEditorController {
         var column = context.displayColumn + (forward ? 1 : -1)
         if column >= context.columnCount { row += 1; column = 0 }
         if column < 0 { row -= 1; column = context.columnCount - 1 }
-        if row >= context.displayRowCount {
-            guard forward else { return }
-            appendRowAndEditFirstCell(after: context)
-            return
-        }
-        guard row >= 0 else { return }
+        guard (0..<context.displayRowCount).contains(row) else { return }
         reopenCellEditor(carrierLocation: context.carrierLocation, displayRow: row, displayColumn: column)
     }
 
-    private func appendRowAndEditFirstCell(after context: TableCellContext) {
-        guard let grid = tableCellContext(carrierLocation: context.carrierLocation,
-                                          displayRow: context.displayRow, displayColumn: context.displayColumn),
-              let edit = editRenderedTable(grid, using: { source, carrier in
-            MarkdownTableEditor.appendRowEdit(text: source, containing: carrier.location)
+    private func appendRowSavingCell(_ field: TableCellField, context: TableCellContext) {
+        guard isCurrentCellSource(context) else {
+            cancelActiveCellEditor()
+            applyRendering(preservingSelection: true)
+            return
+        }
+        let row = MarkdownTableEditor.sourceRowIndex(forDisplayRow: context.displayRow, isHeaderless: context.isHeaderless)
+        guard let edit = editRenderedTable(context, using: { source, carrier in
+            MarkdownTableEditor.appendRowSavingCellEdit(text: source, selectedRange: carrier, row: row,
+                                                        column: context.displayColumn, draft: field.text ?? "",
+                                                        syntaxOptions: syntaxOptions)
         }) else { return }
-        applyTableFieldEdit(edit)
-        reopenCellEditor(carrierLocation: context.carrierLocation, displayRow: context.displayRowCount, displayColumn: 0)
+        applyTableRowInsertion(edit, from: field, context: context)
     }
 
     private func editRenderedTable(
@@ -168,7 +172,7 @@ extension MarkdownEditorController {
         presentCellEditor(for: context)
     }
 
-    private func presentCellEditor(for context: TableCellContext) {
+    func presentCellEditor(for context: TableCellContext) {
         let field = TableCellField(context: context)
         field.text = context.displayText
         let style = tableCellEditorStyle(for: context)

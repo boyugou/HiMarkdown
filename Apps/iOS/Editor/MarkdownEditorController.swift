@@ -46,7 +46,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     private var pendingRender: DispatchWorkItem?
     /// The in-place table cell editor currently presented, if any.
     var activeCellField: TableCellField?
-    var restoredTableCell: (context: TableCellContext, revision: UInt64)?
+    var restoredTableCell: (selection: TableUndoSelection, revision: UInt64)?
     var tableUndoEpoch: UInt64 = 0
     /// Backing for the link-resolution document URL (see +Links).
     var linkDocumentURL: URL?
@@ -990,6 +990,22 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         let clamped = NSRange(location: min(max(0, offset), length), length: 0)
         textView.selectedRange = clamped
         pasteSanitized(raw)
+    }
+
+    /// Publish only after a structural edit has rendered and settled its selection.
+    func withSettledSourceEdit(_ edit: () -> Void) {
+        if isReplacingSource {
+            edit()
+            return
+        }
+        let revision = parseCache.characterRevision
+        isReplacingSource = true
+        edit()
+        isReplacingSource = false
+        guard revision != parseCache.characterRevision else { return }
+        outlineAnchor = .selection
+        onSourceChange?(textView.textStorage.string)
+        onOutlineChange?()
     }
 
     func apply(replacementRange: NSRange, replacementString: String, selectedAfter: NSRange) {

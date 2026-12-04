@@ -88,6 +88,10 @@ Typed and pasted line breaks are stored as `<br>` within the same Markdown row.
 On a hardware keyboard, **Return** saves, **Shift+Return** inserts a line break,
 and **Escape** discards the draft. **Tab** and **Shift+Tab** save and move
 between cells. The input method handles these keys during text composition.
+In the final cell, **Tab** or the accessory’s plus button saves the draft and
+opens the next row in one edit. The plus button accepts any marked text first.
+Undo reopens the original cell, and Redo restores the saved draft and opens
+the first cell of the new row.
 
 **Done** dismisses the keyboard. Hardware **Return** continues editing with the
 keyboard available. In both cases, the next insertion point goes into the first

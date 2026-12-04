@@ -66,6 +66,42 @@ final class MarkdownQuotedTableEditingTests: XCTestCase {
         XCTAssertEqual(controller.textView.selectedRange.location, controller.source.utf16.count)
     }
 
+    func testPlusCommitsMarkedTextAndAppendsAQuotedRowTogether() throws {
+        let source = ">>|---|---|\r\n> > | one |"
+        let controller = makeEditor(source, width: 820)
+        let window = UIWindow(frame: controller.textView.frame)
+        let host = UIViewController()
+        window.rootViewController = host
+        host.view.addSubview(controller.textView)
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+
+        let field = try tapCell(in: controller, carrier: 2, row: 0, column: 1)
+        XCTAssertTrue(field.isFirstResponder)
+        field.setMarkedText("中文|茶", selectedRange: NSRange(location: 4, length: 0))
+        XCTAssertNotNil(field.markedTextRange)
+        var sourceChanges: [String] = []
+        controller.onSourceChange = { sourceChanges.append($0) }
+
+        let toolbar = try XCTUnwrap(field.inputAccessoryView?.subviews.first { $0 is UIToolbar } as? UIToolbar)
+        let action = try XCTUnwrap(toolbar.items?.first { $0.accessibilityIdentifier == "table-cell.next" }?.primaryAction)
+        let button = UIButton(primaryAction: action)
+        button.sendActions(for: .primaryActionTriggered)
+
+        let edited = ">>|---|---|\r\n> > | one | 中文\\|茶 |\r\n> > |    |    |"
+        XCTAssertEqual(Array(controller.source.utf8), Array(edited.utf8))
+        XCTAssertEqual(sourceChanges, [edited])
+        let appended = try XCTUnwrap(controller.activeCellField)
+        XCTAssertEqual(appended.context?.displayRow, 1)
+        XCTAssertEqual(appended.context?.displayColumn, 0)
+        XCTAssertTrue(appended.isFirstResponder)
+
+        XCTAssertTrue(appended.handleCellKey(.keyboardZ, modifiers: .command))
+        XCTAssertEqual(Array(controller.source.utf8), Array(source.utf8))
+        XCTAssertEqual(controller.activeCellField?.context?.displayColumn, 1)
+        XCTAssertEqual(controller.activeCellField?.text, "")
+    }
+
     func testDeeplyQuotedTrailingCellStaysInsideANarrowViewport() throws {
         let prefix = String(repeating: ">", count: 8) + " "
         let source = ["| Item | Status |", "| --- | --- |", "| One | Ready |"].map { prefix + $0 }.joined(separator: "\n")
