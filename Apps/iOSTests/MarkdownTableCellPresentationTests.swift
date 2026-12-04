@@ -138,6 +138,11 @@ final class MarkdownTableCellPresentationTests: XCTestCase {
         XCTAssertEqual(field.selectedRange, wordDeletion)
         XCTAssertEqual(field.text, draft)
 
+        field.selectedRange = NSRange(location: NSMaxRange(label), length: 0)
+        XCTAssertTrue(field.handleCellKey(.keyboardDeleteForward, modifiers: []))
+        XCTAssertEqual(field.selectedRange, NSRange(location: NSMaxRange(label), length: 1))
+        XCTAssertEqual(field.text, draft)
+
         field.selectedRange = NSRange(location: label.location, length: 0)
         field.deleteBackward()
         XCTAssertEqual(field.text, draft)

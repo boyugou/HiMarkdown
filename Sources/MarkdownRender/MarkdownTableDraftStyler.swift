@@ -7,6 +7,7 @@ extension NSAttributedString.Key {
 
 /// Applies the cell's preview styling to its editable source. Character edits
 /// and selection stay with the native field's input and undo systems.
+@MainActor
 public final class MarkdownTableDraftStyler {
     private struct Snapshot: Equatable {
         let source: String

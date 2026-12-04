@@ -114,6 +114,10 @@ final class TableCellField: UITextView, UITextViewDelegate {
         replace(selection, withText: MarkdownTablePaste.sanitizeForSingleCell(plain))
     }
 
+    override func deleteBackward() {
+        if !revealAdjacentDelimiter(forward: false) { super.deleteBackward() }
+    }
+
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
         let remaining = presses.filter { press in
             guard let key = press.key else { return true }
@@ -131,6 +135,8 @@ final class TableCellField: UITextView, UITextViewDelegate {
         }
         guard markedTextRange == nil, flags.isEmpty || flags == .shift else { return false }
         switch key {
+        case .keyboardDeleteForward where flags.isEmpty:
+            return revealAdjacentDelimiter(forward: true)
         case .keyboardTab:
             onNavigate?(flags.isEmpty)
         case .keyboardReturnOrEnter, .keypadEnter:
@@ -229,15 +235,26 @@ final class TableCellField: UITextView, UITextViewDelegate {
     }
 
     func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
-        guard text.isEmpty, markedTextRange == nil, !isSettingMarkedText, range.length > 0,
-              undoManager?.isUndoing != true, undoManager?.isRedoing != true else { return true }
+        !text.isEmpty || !revealConcealedDeletion(range)
+    }
+
+    private func revealAdjacentDelimiter(forward: Bool) -> Bool {
+        guard selectedRange.length == 0, selectedRange.location != NSNotFound else { return false }
+        let index = selectedRange.location - (forward ? 0 : 1)
+        guard index >= 0, index < textStorage.length else { return false }
+        return revealConcealedDeletion((textStorage.string as NSString).rangeOfComposedCharacterSequence(at: index))
+    }
+
+    private func revealConcealedDeletion(_ range: NSRange) -> Bool {
+        guard selectedRange.length == 0, markedTextRange == nil, !isSettingMarkedText, range.length > 0,
+              undoManager?.isUndoing != true, undoManager?.isRedoing != true else { return false }
         refreshDraftAppearance()
         guard MarkdownTableDraftStyler.deletionTouchesConcealedMarkup(range, in: textStorage, at: selectedRange) else {
-            return true
+            return false
         }
         selectedRange = range
         refreshDraftAppearance()
-        return false
+        return true
     }
 
     func textViewDidChange(_ textView: UITextView) {
