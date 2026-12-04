@@ -92,18 +92,6 @@ extension MarkdownTextView {
                        carrierLocation: rendered.carrierRange.location, caretAtStart: true)
     }
 
-    func makeRenderedTableCellEdit(
-        _ context: TableCellEditContext,
-        using makeEdit: (String, NSRange) -> MarkdownBlockEdit?
-    ) -> MarkdownBlockEdit? {
-        editRenderedTable(at: context.carrierLocation) { text, carrier in
-            guard let cell = MarkdownTableEditor.cellCursorLocation(
-                text: text, containing: carrier.location, row: context.sourceRow, column: context.column
-            ) else { return nil }
-            return makeEdit(text, NSRange(location: cell, length: 0))
-        }
-    }
-
     /// Find the drawn geometry from its source block. Quoted grids carry the
     /// image after the quote prefix, and a glyph lookup at the margin can see
     /// only the collapsed source rows.

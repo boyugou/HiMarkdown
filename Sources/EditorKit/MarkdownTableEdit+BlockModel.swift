@@ -24,6 +24,35 @@ public extension MarkdownTableEditor {
         MarkdownTableModel.parseTableBlock(text: text, cursorLocation: cursorLocation, allowHeaderless: allowHeaderless)
     }
 
+    /// Coordinates in the parsed grid, including cells padded for display.
+    struct StructuralCell {
+        public let row: Int
+        public let column: Int
+
+        public init(row: Int, column: Int) {
+            self.row = row
+            self.column = column
+        }
+    }
+
+    internal static func structuralTable(
+        text: String,
+        selectedRange: NSRange,
+        cell: StructuralCell?
+    ) -> TableBlock? {
+        guard MarkdownSelectionRangeValidator.isValid(selectedRange, in: text as NSString),
+              let table = parseTableBlock(text: text, cursorLocation: selectedRange.location, allowHeaderless: true) else {
+            return nil
+        }
+        guard let cell else { return table }
+        guard table.cells.indices.contains(cell.row), cell.column >= 0,
+              table.cells.contains(where: { $0.indices.contains(cell.column) }) else { return nil }
+        return TableBlock(
+            blockRange: table.blockRange, cells: table.cells, rowIndex: cell.row, columnIndex: cell.column,
+            newline: table.newline, leadingIndent: table.leadingIndent, isHeaderless: table.isHeaderless
+        )
+    }
+
     /// Rebuilds the table block from `rows` and returns an edit replacing the
     /// original block range. The cursor lands in the first content position of
     /// `cursorColumn` on `cursorRow`.
@@ -72,12 +101,8 @@ public extension MarkdownTableEditor {
 
     /// Source location inside the cell at (`row`, `column`) of the table that
     /// contains `cursorLocation`, or nil if there is no table there or the
-    /// row/column is out of range. Used to target structural edits at a specific
-    /// cell — e.g. the cell being edited in the rendered grid, where the caret
-    /// itself sits outside the table block — by feeding the returned location
-    /// back through the normal cursor-based edit path. `row` is the block-
-    /// relative source row (header 0, separator 1, data 2+), matching
-    /// `TableCellEditContext.sourceRow`.
+    /// row/column is out of range. `row` is the block-relative row (header 0,
+    /// separator 1, data 2+), matching the rendered editor's source row.
     static func cellCursorLocation(text: String, containing cursorLocation: Int, row: Int, column: Int) -> Int? {
         guard let table = parseTableBlock(text: text, cursorLocation: cursorLocation, allowHeaderless: true) else { return nil }
         let source = text as NSString

@@ -6,6 +6,11 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.39] - 2026-12-04
+
+- On Mac, right-click a rendered table cell to act on its row or column, including padded cells in short rows. The cell editor adds the same Table actions to its native context menu. Opening the menu keeps the current draft and viewport in place.
+- Moving a table column across an empty padded cell carries the value to the displayed destination.
+
 ## [0.1.38] - 2026-12-04
 
 - On Mac, a contents title underlines under the pointer, even when scrolling or editing brings it into place. The underline clears when you leave the editor or switch windows.

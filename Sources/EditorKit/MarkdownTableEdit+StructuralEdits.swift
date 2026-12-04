@@ -5,10 +5,8 @@ import MarkdownRender
 public extension MarkdownTableEditor {
     /// Inserts a new empty row (matching the current row's column count) above
     /// or below the data row the cursor sits on.
-    static func insertRowEdit(text: String, selectedRange: NSRange, below: Bool) -> MarkdownBlockEdit? {
-        let source = text as NSString
-        guard isValidSelectionRange(selectedRange, in: source),
-              let table = parseTableBlock(text: text, cursorLocation: selectedRange.location, allowHeaderless: true) else {
+    static func insertRowEdit(text: String, selectedRange: NSRange, below: Bool, cell: StructuralCell? = nil) -> MarkdownBlockEdit? {
+        guard let table = structuralTable(text: text, selectedRange: selectedRange, cell: cell) else {
             return nil
         }
 
@@ -35,10 +33,8 @@ public extension MarkdownTableEditor {
     }
 
     /// Inserts a new empty column to the left or right of the cursor's column.
-    static func insertColumnEdit(text: String, selectedRange: NSRange, after: Bool) -> MarkdownBlockEdit? {
-        let source = text as NSString
-        guard isValidSelectionRange(selectedRange, in: source),
-              let table = parseTableBlock(text: text, cursorLocation: selectedRange.location, allowHeaderless: true) else {
+    static func insertColumnEdit(text: String, selectedRange: NSRange, after: Bool, cell: StructuralCell? = nil) -> MarkdownBlockEdit? {
+        guard let table = structuralTable(text: text, selectedRange: selectedRange, cell: cell) else {
             return nil
         }
 
@@ -51,10 +47,8 @@ public extension MarkdownTableEditor {
     }
 
     /// Deletes the data row the cursor is on.
-    static func deleteRowEdit(text: String, selectedRange: NSRange) -> MarkdownBlockEdit? {
-        let source = text as NSString
-        guard isValidSelectionRange(selectedRange, in: source),
-              let table = parseTableBlock(text: text, cursorLocation: selectedRange.location, allowHeaderless: true),
+    static func deleteRowEdit(text: String, selectedRange: NSRange, cell: StructuralCell? = nil) -> MarkdownBlockEdit? {
+        guard let table = structuralTable(text: text, selectedRange: selectedRange, cell: cell),
               table.rowIndex >= 2 else {
             return nil
         }
@@ -76,10 +70,8 @@ public extension MarkdownTableEditor {
     }
 
     /// Deletes the column the cursor is in from every row of the table.
-    static func deleteColumnEdit(text: String, selectedRange: NSRange) -> MarkdownBlockEdit? {
-        let source = text as NSString
-        guard isValidSelectionRange(selectedRange, in: source),
-              let table = parseTableBlock(text: text, cursorLocation: selectedRange.location, allowHeaderless: true) else {
+    static func deleteColumnEdit(text: String, selectedRange: NSRange, cell: StructuralCell? = nil) -> MarkdownBlockEdit? {
+        guard let table = structuralTable(text: text, selectedRange: selectedRange, cell: cell) else {
             return nil
         }
         // Gate on the widest row (the rendered column count), not the header's,
@@ -101,11 +93,10 @@ public extension MarkdownTableEditor {
     static func setColumnAlignmentEdit(
         text: String,
         selectedRange: NSRange,
-        alignment: MarkdownColumnAlignment
+        alignment: MarkdownColumnAlignment,
+        cell: StructuralCell? = nil
     ) -> MarkdownBlockEdit? {
-        let source = text as NSString
-        guard isValidSelectionRange(selectedRange, in: source),
-              let table = parseTableBlock(text: text, cursorLocation: selectedRange.location, allowHeaderless: true),
+        guard let table = structuralTable(text: text, selectedRange: selectedRange, cell: cell),
               table.cells.count >= 2 else {
             return nil
         }

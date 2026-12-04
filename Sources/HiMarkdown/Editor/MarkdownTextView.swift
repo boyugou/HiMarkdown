@@ -132,6 +132,9 @@ final class MarkdownTextView: NSTextView {
 
     override func menu(for event: NSEvent) -> NSMenu? {
         let point = convert(event.locationInWindow, from: nil)
+        if let cell = tableCellEditContext(at: point, refreshingStaleGrid: true) {
+            return tableContextMenu(for: cell)
+        }
         let charIndex = characterIndexForInsertion(at: point)
         selectWordForContextMenuIfNeeded(at: charIndex)
 
@@ -139,7 +142,8 @@ final class MarkdownTextView: NSTextView {
         appendWritingContextMenuItems(to: menu)
         appendImageContextMenuItems(to: menu, atCharacterIndex: charIndex)
 
-        guard markdownContainer?.isTableContextAvailable(at: charIndex) == true else {
+        guard frozenTableBlock(containing: charIndex) == nil,
+              markdownContainer?.isTableContextAvailable(at: charIndex) == true else {
             return menu
         }
 

@@ -23,7 +23,8 @@ public enum MarkdownTableModel {
         /// whether the table is headed or headerless (the synthetic header, when
         /// present, is accounted for), so callers index `cells[rowIndex]` directly.
         public let rowIndex: Int
-        /// Column the cursor is in, clamped to the row's cell count.
+        /// Column within the table. A source caret is clamped to its row's
+        /// physical cells, while a rendered-grid command may address padding.
         public let columnIndex: Int
         /// Newline sequence used by the block.
         public let newline: String

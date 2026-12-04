@@ -1,6 +1,13 @@
 import AppKit
 import SwiftUI
 
+/// A menu may stay open while a document reloads or another tab is installed.
+struct RenderedTableMenuTarget {
+    let cell: TableCellEditContext
+    let sessionID: UUID?
+    let textVersion: Int
+}
+
 extension MarkdownTextView {
     /// A right-click does not move the caret, so an unselected word would leave
     /// the Writing menu's formatting commands acting on an empty selection. When
@@ -104,16 +111,30 @@ extension MarkdownTextView {
         NSWorkspace.shared.activateFileViewerSelecting([url])
     }
 
-    func appendTableMenuItems(to menu: NSMenu) {
+    func appendTableMenuItems(to menu: NSMenu, for cell: TableCellEditContext? = nil) {
         menu.addItem(.separator())
-
-        let availability = contextMenuAvailability()
-        let tableMenu = NSMenu(title: L("Table"))
-        addMenuSections(AppCommandMenuSection.tableFormatMenu, to: tableMenu, availability: availability)
-
         let item = NSMenuItem(title: L("Table"), action: nil, keyEquivalent: "")
-        item.submenu = tableMenu
+        item.submenu = tableContextMenu(for: cell)
         menu.addItem(item)
+    }
+
+    func tableContextMenu(for cell: TableCellEditContext?) -> NSMenu {
+        let menu = NSMenu(title: L("Table"))
+        let target: RenderedTableMenuTarget?
+        let availability: ContextMenuAvailability
+        if let cell, let container = markdownContainer {
+            target = RenderedTableMenuTarget(
+                cell: cell, sessionID: container.installedDocumentSessionID, textVersion: container.textVersion
+            )
+            availability = ContextMenuAvailability(
+                tableContextAvailable: true, taskContextAvailable: false, codeBlockContextAvailable: false
+            )
+        } else {
+            target = nil
+            availability = contextMenuAvailability()
+        }
+        addMenuSections(AppCommandMenuSection.tableFormatMenu, to: menu, availability: availability, tableTarget: target)
+        return menu
     }
 
     private struct ContextMenuAvailability {
@@ -135,21 +156,23 @@ extension MarkdownTextView {
     private func addMenuSections(
         _ sections: [AppCommandMenuSection],
         to menu: NSMenu,
-        availability: ContextMenuAvailability
+        availability: ContextMenuAvailability,
+        tableTarget: RenderedTableMenuTarget? = nil
     ) {
         for (index, section) in sections.enumerated() {
             if index > 0 {
                 menu.addItem(.separator())
             }
 
-            addMenuItems(section.commands, to: menu, availability: availability)
+            addMenuItems(section.commands, to: menu, availability: availability, tableTarget: tableTarget)
         }
     }
 
     private func addMenuItems(
         _ commands: [AppCommandDefinition],
         to menu: NSMenu,
-        availability: ContextMenuAvailability
+        availability: ContextMenuAvailability,
+        tableTarget: RenderedTableMenuTarget? = nil
     ) {
         for command in commands {
             guard let action = Self.contextAction(for: command.id) else {
@@ -163,6 +186,7 @@ extension MarkdownTextView {
             )
             item.keyEquivalentModifierMask = command.shortcut?.nsModifierFlags ?? []
             item.target = markdownContainer
+            item.representedObject = tableTarget
             item.toolTip = command.helpText
             item.isEnabled = contextMenuCommandIsEnabled(command, availability: availability)
             menu.addItem(item)

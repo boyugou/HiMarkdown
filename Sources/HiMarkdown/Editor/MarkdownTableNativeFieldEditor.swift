@@ -31,6 +31,12 @@ final class MarkdownTableNativeFieldEditor: NSTextView {
         super.mouseDown(with: event)
     }
 
+    override func menu(for event: NSEvent) -> NSMenu? {
+        let menu = super.menu(for: event) ?? NSMenu()
+        owningCell?.appendTableContextMenuItems(to: menu)
+        return menu
+    }
+
     override func doCommand(by selector: Selector) {
         guard selector == #selector(moveUp(_:)) || selector == #selector(moveDown(_:)),
               !hasMarkedText(), selectedRange().length == 0,

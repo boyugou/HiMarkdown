@@ -445,6 +445,11 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
         return super.hitTest(point)
     }
 
+    func appendTableContextMenuItems(to menu: NSMenu) {
+        guard let host, host.activeTableCellField === self, let editContext else { return }
+        host.appendTableMenuItems(to: menu, for: editContext)
+    }
+
     func reportPendingChanges(_ pending: Bool) {
         guard hasPendingChanges != pending else { return }
         hasPendingChanges = pending

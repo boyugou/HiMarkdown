@@ -8,10 +8,8 @@ public extension MarkdownTableEditor {
     /// alignment encoded in the separator row (`:---`, `:---:`, `---:`) is
     /// preserved, and the separator dashes grow to match the column width.
     /// Returns `nil` outside a table. The caret stays in its cell.
-    static func reflowEdit(text: String, selectedRange: NSRange) -> MarkdownBlockEdit? {
-        let source = text as NSString
-        guard MarkdownSelectionRangeValidator.isValid(selectedRange, in: source),
-              let table = parseTableBlock(text: text, cursorLocation: selectedRange.location, allowHeaderless: true),
+    static func reflowEdit(text: String, selectedRange: NSRange, cell: StructuralCell? = nil) -> MarkdownBlockEdit? {
+        guard let table = structuralTable(text: text, selectedRange: selectedRange, cell: cell),
               table.cells.count >= 2 else {
             return nil
         }

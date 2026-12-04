@@ -44,7 +44,10 @@ opens its in-place editor. **Tab** and **Shift+Tab** move between cells. On macO
 inline formatting shortcuts apply to the cell being edited. The table toolbar
 offers column alignment and Insert Row Below. Its Table actions menu includes
 row and column changes, formatting, and sorting. In a narrow editor the menu
-holds every command.
+holds every command. Right-clicking a rendered grid opens actions for the
+clicked row and column, including empty cells shown in shorter rows. Right-click
+inside an active cell keeps the native text actions and adds a Table submenu.
+Opening or dismissing either menu leaves the draft in place.
 
 Long tables paint the rows visible in the editor, using the same geometry for
 drawing, hit testing, and placing the cell editor. The height of the table can
