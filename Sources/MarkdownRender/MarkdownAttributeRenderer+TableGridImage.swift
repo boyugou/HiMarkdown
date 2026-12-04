@@ -110,12 +110,19 @@ public extension MarkdownAttributeRenderer {
         tableCellPresentation(sourceText, isHeader: isHeader, renderMath: renderMath).text
     }
 
-    private func tableCellPresentation(_ sourceText: String, isHeader: Bool, renderMath: Bool) -> MarkdownTableCellPresentation {
+    /// Styles an editable cell without changing its UTF-16 positions.
+    func styledTableCellDraft(_ draft: String, isHeader: Bool, selection: NSRange, scale: CGFloat) -> NSAttributedString {
+        tableCellPresentation(draft, isHeader: isHeader, renderMath: false, draftSelection: selection, scale: scale).text
+    }
+
+    private func tableCellPresentation(
+        _ sourceText: String, isHeader: Bool, renderMath: Bool, draftSelection: NSRange? = nil, scale: CGFloat = 1
+    ) -> MarkdownTableCellPresentation {
         // Render the cell with its `\|` / `\\` escapes resolved so the grid shows
         // a literal `|` rather than the source backslash. Inline parsing then runs
         // over the same display text the in-place editor presents.
-        let text = MarkdownTableModel.displayText(forSourceCell: sourceText)
-        let size = CGFloat(settings.bodyFontSize)
+        let text = draftSelection == nil ? MarkdownTableModel.displayText(forSourceCell: sourceText) : sourceText
+        let size = CGFloat(settings.bodyFontSize) * scale
         let baseFont = bodyFont(ofSize: size, weight: isHeader ? .semibold : .regular)
         // Use the theme palette's concrete colors, not dynamic system colors:
         // the grid image is rasterized offscreen against the system appearance,
@@ -128,14 +135,14 @@ public extension MarkdownAttributeRenderer {
         let length = (text as NSString).length
         func inBounds(_ r: NSRange) -> Bool { r.location != NSNotFound && r.length > 0 && NSMaxRange(r) <= length }
 
-        let smallSize = max(1, size - 3)
+        let smallSize = max(1, size - 3 * scale)
         // Inline-math spans to replace with a typeset image after styling. Held
         // until the styling pass completes, then spliced back-to-front so each
         // replacement leaves the earlier (lower-location) ranges valid.
         var replacements: [(range: NSRange, value: NSAttributedString)] = []
         let spans = parser.parseInlineSpans(text)
         for span in spans {
-            if span.kind == .hardLineBreak, inBounds(span.sourceRange),
+            if draftSelection == nil, span.kind == .hardLineBreak, inBounds(span.sourceRange),
                (text as NSString).character(at: span.sourceRange.location) == 0x3C {
                 let attributes = result.attributes(at: span.sourceRange.location, effectiveRange: nil)
                 replacements.append((span.sourceRange, NSAttributedString(string: "\n", attributes: attributes)))
@@ -156,7 +163,7 @@ public extension MarkdownAttributeRenderer {
                 case .emphasis:
                     applyFontTrait(.italic, in: result, range: content)
                 case .code:
-                    result.addAttribute(.font, value: codeFont(ofSize: size - 1.5), range: content)
+                    result.addAttribute(.font, value: codeFont(ofSize: size - 1.5 * scale), range: content)
                 case .strikethrough:
                     result.addAttribute(.strikethroughStyle, value: NSUnderlineStyle.single.rawValue, range: content)
                 case .link, .image:
@@ -170,13 +177,13 @@ public extension MarkdownAttributeRenderer {
                         continue // the whole `$…$` range is replaced; nothing to conceal
                     }
                     result.addAttributes([
-                        .font: codeFont(ofSize: size - 1.5),
+                        .font: codeFont(ofSize: size - 1.5 * scale),
                         .foregroundColor: settings.palette.color(.codeText)
                     ], range: content)
                 case .subscriptText:
-                    result.addAttributes([.font: bodyFont(ofSize: smallSize, weight: isHeader ? .semibold : .regular), .baselineOffset: -3], range: content)
+                    result.addAttributes([.font: bodyFont(ofSize: smallSize, weight: isHeader ? .semibold : .regular), .baselineOffset: -3 * scale], range: content)
                 case .superscriptText:
-                    result.addAttributes([.font: bodyFont(ofSize: smallSize, weight: isHeader ? .semibold : .regular), .baselineOffset: 4], range: content)
+                    result.addAttributes([.font: bodyFont(ofSize: smallSize, weight: isHeader ? .semibold : .regular), .baselineOffset: 4 * scale], range: content)
                 case .escape:
                     // Pipe escapes were resolved by the table model already.
                     styled = (text as NSString).character(at: content.location) != 0x7C
@@ -189,10 +196,17 @@ public extension MarkdownAttributeRenderer {
                 styled = false
             }
             guard styled else { continue }
-            for markup in [span.openingMarkupRange, span.closingMarkupRange] where inBounds(markup) {
-                result.addAttributes([.font: PlatformFont.systemFont(ofSize: 0.1), .foregroundColor: PlatformColor.clear], range: markup)
+            let markup = [span.openingMarkupRange, span.closingMarkupRange].filter(inBounds)
+            if let draftSelection {
+                // A caret in the visible label keeps its layout. Entering or
+                // selecting a delimiter exposes that construct's Markdown.
+                if span.kind == .inlineMath || markup.contains(where: { touchesMarkup(draftSelection, $0) }) { continue }
+            }
+            for range in markup {
+                result.addAttributes([.font: PlatformFont.systemFont(ofSize: 0.1 * scale), .foregroundColor: PlatformColor.clear], range: range)
             }
         }
+        if draftSelection != nil { return MarkdownTableCellPresentation(text: result) }
         let sortedReplacements = replacements.sorted { $0.range.location < $1.range.location }
         for replacement in sortedReplacements.reversed() {
             result.replaceCharacters(in: replacement.range, with: replacement.value)
@@ -204,6 +218,13 @@ public extension MarkdownAttributeRenderer {
             MarkdownTableCellPresentation.Replacement(range: $0.range, length: $0.replacement.utf16.count)
         }
         return MarkdownTableCellPresentation(text: result, renderedEdits: renderedEdits, draftEdits: draftEdits)
+    }
+
+    private func touchesMarkup(_ selection: NSRange, _ marker: NSRange) -> Bool {
+        if selection.length == 0 {
+            return selection.location >= marker.location && selection.location <= NSMaxRange(marker)
+        }
+        return NSIntersectionRange(selection, marker).length > 0
     }
 
     /// A one-character attributed string carrying the typeset inline-math image
