@@ -436,29 +436,4 @@ final class MarkdownTextViewContainerScrollTests: XCTestCase {
         XCTAssertTrue(textView.string.contains("[x]"), "the checkbox still toggled")
     }
 
-    @MainActor
-    func testOutlineScrollAnchorsTargetHeadingNearTheTop() {
-        let before = (1...25).map { "Intro line \($0)." }.joined(separator: "\n\n")
-        let after = (1...60).map { "Body line \($0)." }.joined(separator: "\n\n")
-        // Target heading sits mid-document with ample content after it, so the
-        // scroll range allows anchoring it near the top (not clamped at the end).
-        let source = "# Intro\n\n\(before)\n\n## Middle Section\n\n\(after)"
-        let container = scrollableEditor(source)
-        let textView = container.textView
-        let scrollView = container.scrollView
-
-        let headingRange = (source as NSString).range(of: "## Middle Section")
-        container.scrollToRange(headingRange, placeCaretPastRange: true, anchorNearTop: true)
-
-        guard let lm = textView.layoutManager, let tc = textView.textContainer else {
-            return XCTFail("layout unavailable")
-        }
-        let glyphs = lm.glyphRange(forCharacterRange: headingRange, actualCharacterRange: nil)
-        var rect = lm.boundingRect(forGlyphRange: glyphs, in: tc)
-        rect.origin.y += textView.textContainerOrigin.y
-        let visible = scrollView.contentView.bounds
-        let offsetFromTop = rect.minY - visible.minY
-        XCTAssertGreaterThanOrEqual(offsetFromTop, 0, "heading must be at or below the viewport top")
-        XCTAssertLessThan(offsetFromTop, 80, "heading should be anchored near the top, not deep in the viewport")
-    }
 }

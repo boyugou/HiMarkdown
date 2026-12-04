@@ -336,10 +336,7 @@ extension MarkdownTextViewContainer {
         ), let headingLocation = MarkdownHeadingAnchor.headingLocation(
             forDestination: destination, in: document, source: source
         ) {
-            let target = NSRange(location: headingLocation, length: 0)
-            textView.setSelectedRange(target)
-            textView.scrollRangeToVisible(target)
-            scheduleMarkdownRendering(preservingSelection: true)
+            navigateToHeading(NSRange(location: headingLocation, length: 0))
             return true
         }
 

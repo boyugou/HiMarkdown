@@ -135,7 +135,7 @@ extension MarkdownTextView {
             guard let current = tableOfContentsHeadingLocation(forClickAt: point) else { return true }
             location = current
         }
-        container.scrollToRange(NSRange(location: location, length: 0))
+        container.navigateToHeading(NSRange(location: location, length: 0))
         return true
     }
 

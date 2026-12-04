@@ -222,8 +222,10 @@ Both the `[toc]` directive (case-insensitive) and the Azure DevOps `[[_TOC_]]`
 marker are recognized on their own line. In WYSIWYG the directive displays a
 nested list that navigates to the document headings. On Mac, moving the pointer
 over an entry’s title underlines it and shows a pointing hand. Clicking the
-title jumps to the heading. The sidebar outline can also filter and navigate
-headings. HTML export links each entry to its heading anchor.
+title places the heading near the top of the editor with its section below.
+The sidebar outline, heading shortcuts, and local heading links use that same
+reading position, including in Typewriter Mode. The sidebar outline can also
+filter headings. HTML export links each entry to its heading anchor.
 
 ### Thematic breaks (horizontal rules)
 

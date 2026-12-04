@@ -119,9 +119,8 @@ public enum MarkdownOutline {
     /// The heading adjacent to `anchorLocation` in the given direction, from an
     /// already-computed outline — shared by the keyboard jump-to-heading
     /// commands and the VoiceOver heading rotor, so both agree on what
-    /// "next"/"previous" means. `forward: true` finds the first heading whose
-    /// `sourceRange` starts strictly after `anchorLocation`; `forward: false`
-    /// finds the last one strictly before it.
+    /// "next"/"previous" means. The previous heading ends before the anchor,
+    /// so a caret already in the current heading can keep moving backward.
     public static func adjacentHeading(
         in items: [MarkdownOutlineItem],
         anchorLocation: Int,
@@ -130,7 +129,7 @@ public enum MarkdownOutline {
         if forward {
             return items.first { $0.sourceRange.location > anchorLocation }
         }
-        return items.last { $0.sourceRange.location < anchorLocation }
+        return items.last { NSMaxRange($0.sourceRange) < anchorLocation }
     }
 
     /// Every navigable link in `document`, sorted by source position, for the

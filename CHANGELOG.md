@@ -6,6 +6,8 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- On Mac, heading links, the outline, and heading shortcuts land with the section visible below the heading. Jumps preserve usable horizontal panning at high zoom, and Previous Heading keeps moving past rendered headings. Typing after an outline jump preserves hidden heading delimiters.
+
 ## [0.1.41] - 2026-12-04
 
 - On Mac, changing a code block’s language preserves its fence options and spacing. Accepting a language suggestion with Return moves to the code without splitting the options or adding a blank line before existing code.
