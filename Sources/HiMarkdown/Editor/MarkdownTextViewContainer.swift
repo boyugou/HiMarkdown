@@ -347,9 +347,4 @@ final class MarkdownTextViewContainer: NSView {
         taskContextAvailabilityChanged?(isAvailable)
     }
 
-    func updateCodeBlockContextAvailability(_ isAvailable: Bool) {
-        guard codeBlockContextAvailable != isAvailable else { return }
-        codeBlockContextAvailable = isAvailable
-        codeBlockContextAvailabilityChanged?(isAvailable)
-    }
 }

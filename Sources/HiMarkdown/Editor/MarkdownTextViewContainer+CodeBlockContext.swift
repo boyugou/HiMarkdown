@@ -1,6 +1,12 @@
 import AppKit
 
 extension MarkdownTextViewContainer {
+    func updateCodeBlockContextAvailability(_ isAvailable: Bool) {
+        guard codeBlockContextAvailable != isAvailable else { return }
+        codeBlockContextAvailable = isAvailable
+        codeBlockContextAvailabilityChanged?(isAvailable)
+    }
+
     func updateCodeBlockContextAvailabilityForCurrentSelection() {
         guard let selectedRange = singleSelectedRange() else {
             updateCodeBlockContextAvailability(false)
