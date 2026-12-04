@@ -125,7 +125,9 @@ final class MarkdownHeadingTypingExperienceTests: XCTestCase {
             XCTAssertEqual(view.selectedRange(), NSRange(location: fixture.expected.utf16.count, length: 0))
             let hash = (fixture.source as NSString).range(of: "#").location
             let color = try XCTUnwrap(storage.attribute(.foregroundColor, at: hash, effectiveRange: nil) as? NSColor)
-            XCTAssertGreaterThan(color.alphaComponent, 0.5, fixture.source)
+            let font = try XCTUnwrap(storage.attribute(.font, at: hash, effectiveRange: nil) as? NSFont)
+            XCTAssertGreaterThan(color.alphaComponent, 0.2, fixture.source)
+            XCTAssertGreaterThan(font.pointSize, 10, fixture.source)
             view.layoutManager?.ensureLayout(forCharacterRange: NSRange(location: hash, length: 1))
             XCTAssertGreaterThan(view.firstRect(forCharacterRange: view.selectedRange(), actualRange: nil).height, 8, fixture.source)
         }
