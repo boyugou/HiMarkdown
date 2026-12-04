@@ -15,7 +15,10 @@ extension MarkdownTextView {
 
     override func resignFirstResponder() -> Bool {
         let resigned = super.resignFirstResponder()
-        if resigned { markdownContainer?.editorFocusChanged?(.elsewhere) }
+        if resigned {
+            markdownContainer?.pendingEmphasisPair = nil
+            markdownContainer?.editorFocusChanged?(.elsewhere)
+        }
         return resigned
     }
 }

@@ -75,6 +75,7 @@ extension MarkdownTextViewContainer {
         if trimmed.hasPrefix("<") || trimmed.hasPrefix(":") { return false }
         if trimmed.hasPrefix("["), trimmed.contains("]:") { return false }
         if trimmed == "+++" { return false }
+        if MarkdownParser().isThematicBreakLine(MarkdownLineEndingInference.removingTrailingLineEnding(from: lineText)) { return false }
         if trimmed.allSatisfy({ $0 == "-" }) || trimmed.allSatisfy({ $0 == "=" }) { return false }
         if MarkdownBlockMarkerParser.blockquoteMarker(in: lineText) != nil { return false }
         if MarkdownBlockMarkerParser.unorderedListMarker(in: lineText) != nil { return false }

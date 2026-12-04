@@ -58,12 +58,10 @@ extension MarkdownTextView {
                 return
             }
 
-            // A space typed inside an auto-paired emphasis delimiter (`*|*`)
-            // unwinds the orphan closing delimiter, so `* ` becomes a clean
-            // list/thematic marker rather than stranding the `*` as content.
             if markdownContainer?.isApplyingStructuredEdit != true,
-               insertString as? String == " ",
-               markdownContainer?.applyEmphasisPairSpaceUnwindEdit(
+               let typed = insertString as? String, typed == " " || typed == "\t",
+               markdownContainer?.applyEmphasisPairWhitespaceEdit(
+                typed,
                 replacementRange: replacementRange
                ) == true {
                 return
@@ -102,6 +100,13 @@ extension MarkdownTextView {
         }
 
         super.insertNewlineIgnoringFieldEditor(sender)
+    }
+
+    override func deleteBackward(_ sender: Any?) {
+        if !hasMarkedText(), markdownContainer?.applyPendingEmphasisBackspace() == true {
+            return
+        }
+        super.deleteBackward(sender)
     }
 
     /// Tab block-indents the selected lines when several are selected inside a

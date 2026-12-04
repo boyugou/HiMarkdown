@@ -261,6 +261,13 @@ typing the closing character over an auto-inserted one steps past it rather than
 duplicating it. Implemented by `MarkdownPairedDelimiterTyping`, invoked live from
 the editor's `insertText`.
 
+At the start of a paragraph, heading, quote, or list item, type emphasis marks
+literally. This lets `***`, `* * *` and `___` become rules without adding a
+closing run, and lets leading bold or italic text close with exactly the marks
+you type. In the middle of text, consecutive emphasis keys grow the same
+auto-pair. Space, Tab, and Return discard its generated closing run while the
+pair is still empty. Backspace shortens a tracked run by one pair.
+
 Backspace between an empty pair removes both sides; forward delete at its
 opening removes the pair. Existing nonempty formatting is protected: a caret
 between the markers of `**text**`, or between `**bold**` and `*italic*`, deletes

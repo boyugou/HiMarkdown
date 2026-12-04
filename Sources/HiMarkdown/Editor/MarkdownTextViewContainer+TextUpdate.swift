@@ -133,6 +133,7 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
         finishOutgoingDocumentInteraction()
         pendingPasteReveal = nil
         installedDocumentSessionID = sessionID
+        pendingEmphasisPair = nil
         textView.undoManager?.removeAllActions()
     }
 

@@ -6,12 +6,13 @@ extension MarkdownTextViewContainer {
         // must not trigger Markdown list continuation.
         guard !locationIsInLeadingFrontMatter(selectedRange.location) else { return false }
         guard singleSelectedRange() == selectedRange,
-              let edit = MarkdownBlockEditor.returnEdit(
+              let returnEdit = MarkdownBlockEditor.returnEdit(
             text: textView.string,
             selectedRange: selectedRange
         ) else {
             return false
         }
+        let edit = replacingPendingEmphasisCloser(in: returnEdit, selection: selectedRange)
 
         let source = textView.string as NSString
         let lineRange = source.lineRange(for: NSRange(location: min(selectedRange.location, source.length), length: 0))
@@ -66,7 +67,7 @@ extension MarkdownTextViewContainer {
             return false
         }
 
-        apply(edit)
+        apply(replacingPendingEmphasisCloser(in: edit, selection: selectedRange))
         // Render synchronously rather than on the debounced path. A paragraph
         // break reflows the surrounding text; on the debounced path the new
         // layout lands a frame after the keystroke, which reads as a flicker.
@@ -226,26 +227,26 @@ extension MarkdownTextViewContainer {
             return false
         }
         guard MarkdownSelectionRangeValidator.isValid(selectedRange, sourceLength: sourceLength),
-              let edit = MarkdownInlineEditor.pairedDelimiterTypingEdit(
+              let plan = MarkdownPairedDelimiterTyping.plan(
                 text: textView.string,
                 selectedRange: selectedRange,
-                delimiter: delimiter
+                delimiter: delimiter,
+                emphasisPair: pendingEmphasisPair
               ) else {
             return false
         }
 
-        apply(edit)
+        applyDelimiterTypingPlan(plan)
         return true
     }
 
-    /// When a space is typed inside an auto-paired emphasis delimiter (`*|*` /
-    /// `_|_`), unwind the orphan closing delimiter so `* ` forms a clean
-    /// list/thematic marker instead of stranding the closing `*` as content
-    /// (`* buy milk` would otherwise become the item `buy milk*`). Gated on the
-    /// auto-pair preference, since the stray delimiter only exists when pairing
-    /// produced it.
-    func applyEmphasisPairSpaceUnwindEdit(replacementRange: NSRange) -> Bool {
-        guard EditorPreferences.autoPairDelimiters() else { return false }
+    func applyDelimiterTypingPlan(_ plan: MarkdownPairedDelimiterTyping.Plan) {
+        apply(plan.edit)
+        pendingEmphasisPair = plan.emphasisPair
+    }
+
+    func applyEmphasisPairWhitespaceEdit(_ whitespace: String, replacementRange: NSRange) -> Bool {
+        guard let pair = pendingEmphasisPair else { return false }
         let selectedRange: NSRange
         if replacementRange.location == NSNotFound {
             guard let currentSelection = singleSelectedRange() else { return false }
@@ -253,12 +254,23 @@ extension MarkdownTextViewContainer {
         } else {
             selectedRange = replacementRange
         }
-        guard let edit = MarkdownInlineEditor.emphasisPairSpaceUnwindEdit(
-            text: textView.string,
-            selectedRange: selectedRange
+        guard let edit = pair.whitespaceEdit(
+            in: textView.string,
+            selection: selectedRange,
+            whitespace: whitespace
         ) else {
             return false
         }
+        apply(edit)
+        return true
+    }
+
+    private func replacingPendingEmphasisCloser(in edit: MarkdownBlockEdit, selection: NSRange) -> MarkdownBlockEdit {
+        pendingEmphasisPair?.returnEdit(in: textView.string, selection: selection, applying: edit) ?? edit
+    }
+
+    func applySingleReturnOverPendingEmphasisPair(in selection: NSRange) -> Bool {
+        guard let edit = pendingEmphasisPair?.lineBreakEdit(in: textView.string, selection: selection) else { return false }
         apply(edit)
         return true
     }

@@ -25,6 +25,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     private var isApplyingRendering = false
     private var isReplacingSource = false
     private var literalReplacement: (range: NSRange, text: String)?
+    private var pendingEmphasisPair: MarkdownPairedDelimiterTyping.EmphasisPair?
     private var hasEditingFocus = false
 
     var parseCache: MarkdownEditorParseCache { textView.parseCache }
@@ -318,6 +319,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
 
     func replaceSource(_ newValue: String, prepared: MarkdownOpeningParse? = nil) {
         guard !newValue.isLiterallyEqual(to: textView.textStorage.string) else { return }
+        pendingEmphasisPair = nil
         tableUndoEpoch &+= 1
         restoredTableCell = nil
         textView.clearSearchIndicator()
@@ -547,17 +549,24 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
             // plain newline, never a Markdown list continuation or paragraph
             // break. Mirrors the macOS Return gate.
             if !locationIsInLeadingFrontMatter(range.location, in: source) {
-                if let edit = MarkdownBlockEditor.returnEdit(text: source, selectedRange: range) {
+                if let ordinary = MarkdownBlockEditor.returnEdit(text: source, selectedRange: range) {
+                    let edit = pendingEmphasisPair?.returnEdit(in: source, selection: range, applying: ordinary) ?? ordinary
                     applyRenumbering(edit)
                     return false
                 }
                 if caretIsInProseBlock(at: range.location, source: source),
-                   let edit = MarkdownBlockEditor.paragraphBreakReturnEdit(text: source, selectedRange: range) {
+                   let ordinary = MarkdownBlockEditor.paragraphBreakReturnEdit(text: source, selectedRange: range) {
+                    let edit = pendingEmphasisPair?.returnEdit(in: source, selection: range, applying: ordinary) ?? ordinary
                     apply(replacementRange: edit.replacementRange,
                           replacementString: edit.replacementString,
                           selectedAfter: edit.selectedRangeAfterEdit)
                     return false
                 }
+            }
+            if let edit = pendingEmphasisPair?.lineBreakEdit(in: source, selection: range) {
+                apply(replacementRange: edit.replacementRange, replacementString: edit.replacementString,
+                      selectedAfter: edit.selectedRangeAfterEdit)
+                return false
             }
             return true
         }
@@ -584,6 +593,10 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
                 return true
             }
             let caret = NSRange(location: NSMaxRange(range), length: 0)
+            if let plan = pendingEmphasisPair?.backspacePlan(in: source, selection: caret) {
+                applyDelimiterTypingPlan(plan)
+                return false
+            }
             if let edit = backwardDeletionEdit(source: source, caret: caret) {
                 applyRenumbering(edit)
                 return false
@@ -610,20 +623,13 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         // (LaTeX never uses `**`; the closer was an unwanted extra char).
         if MarkdownPairedDelimiterTyping.handles(text),
            !("*_".contains(text) && typingRegion(at: range.location) == .math),
-           let edit = MarkdownInlineEditor.pairedDelimiterTypingEdit(text: source, selectedRange: range, delimiter: text) {
-            apply(replacementRange: edit.replacementRange,
-                  replacementString: edit.replacementString,
-                  selectedAfter: edit.selectedRangeAfterEdit)
+           let plan = MarkdownPairedDelimiterTyping.plan(text: source, selectedRange: range, delimiter: text,
+                                                         emphasisPair: pendingEmphasisPair) {
+            applyDelimiterTypingPlan(plan)
             return false
         }
 
-        // A space typed inside an auto-paired emphasis delimiter (`*|*` / `_|_`)
-        // unwinds the orphan closing delimiter, so `* ` forms a clean
-        // list/thematic marker instead of stranding the `*` as content
-        // (`* buy milk` would otherwise become the item `buy milk*`). iOS always
-        // auto-pairs, so the stray delimiter is always present. Mirrors macOS.
-        if text == " ", range.length == 0,
-           let edit = MarkdownInlineEditor.emphasisPairSpaceUnwindEdit(text: source, selectedRange: range) {
+        if let edit = pendingEmphasisPair?.whitespaceEdit(in: source, selection: range, whitespace: text) {
             apply(replacementRange: edit.replacementRange,
                   replacementString: edit.replacementString,
                   selectedAfter: edit.selectedRangeAfterEdit)
@@ -631,6 +637,13 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         }
 
         return true
+    }
+
+    private func applyDelimiterTypingPlan(_ plan: MarkdownPairedDelimiterTyping.Plan) {
+        let edit = plan.edit
+        apply(replacementRange: edit.replacementRange, replacementString: edit.replacementString,
+              selectedAfter: edit.selectedRangeAfterEdit)
+        pendingEmphasisPair = plan.emphasisPair
     }
 
     func textViewDidBeginEditing(_ textView: UITextView) {
@@ -643,17 +656,20 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     }
 
     func textViewDidEndEditing(_ textView: UITextView) {
+        pendingEmphasisPair = nil
         hasEditingFocus = false
         scheduleRender(delay: 0)
     }
 
     func textViewDidChange(_ textView: UITextView) {
+        if !isApplyingRendering { pendingEmphasisPair = nil }
         self.textView.clearSearchIndicator()
         guard !isApplyingRendering, !isReplacingSource, textView.markedTextRange == nil else { return }
         outlineAnchor = .selection
         onSourceChange?(textView.textStorage.string)
         if literalReplacement == nil,
-           renderer.needsImmediateATXHeadingRender(at: textView.selectedRange.location, in: textView.textStorage) {
+           renderer.needsImmediateATXHeadingRender(at: textView.selectedRange.location, in: textView.textStorage)
+            || renderer.needsImmediateThematicBreakExit(at: textView.selectedRange.location, in: textView.textStorage) {
             applyRendering(preservingSelection: true)
         } else {
             scheduleRender()
@@ -663,6 +679,9 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
 
     func textViewDidChangeSelection(_ textView: UITextView) {
         guard !isApplyingRendering, !isReplacingSource, textView.markedTextRange == nil else { return }
+        if let pair = pendingEmphasisPair, textView.selectedRange != pair.caret {
+            pendingEmphasisPair = nil
+        }
         outlineAnchor = .selection
         // Reveal markup under the new caret position, debounced so caret moves
         // during typing don't each trigger a full re-render mid-input.

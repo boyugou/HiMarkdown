@@ -10,6 +10,7 @@ final class MarkdownTextViewContainer: NSView {
     }
     var preferredLineEnding: LineEnding = .none
     var pendingPasteReveal: (version: Int, selection: NSRange)?
+    var pendingEmphasisPair: MarkdownPairedDelimiterTyping.EmphasisPair?
     var installedDocumentSessionID: UUID?
     var isSavingTableCell = false
     var renderSettings: EditorRenderSettings = .default {
@@ -155,7 +156,9 @@ final class MarkdownTextViewContainer: NSView {
     /// Monotonic counter bumped by `textStorageEditTracker` on every
     /// character edit (typing/undo/redo/cut/paste/programmatic). Compared
     /// against `lastRenderedTextVersion` for O(1) cache validity checks.
-    var textVersion: Int = 0
+    var textVersion: Int = 0 {
+        didSet { pendingEmphasisPair = nil }
+    }
     var lastRenderedTextVersion: Int = -1
     var textStorageEditTracker: MarkdownTextStorageEditTracker?
     /// Strong owner of the layout-manager delegate that hides spell-check

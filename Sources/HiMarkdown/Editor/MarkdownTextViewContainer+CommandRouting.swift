@@ -3,6 +3,7 @@ import AppKit
 extension MarkdownTextViewContainer {
     func handleTabCommand(isBackward: Bool) -> Bool {
         applyTableTabNavigation(isBackward: isBackward)
+            || (!isBackward && applyEmphasisPairWhitespaceEdit("\t", replacementRange: NSRange(location: NSNotFound, length: 0)))
             || (!isBackward && commitOrderedListMarkerWithTab())
             || applyIndentationEdit(isBackward ? .outdent : .indent)
             || caretIsOnListWithoutIndentTarget()
@@ -25,6 +26,7 @@ extension MarkdownTextViewContainer {
     func handleReturnCommand(selectedRange: NSRange) -> Bool {
         applyReturnEdit(in: selectedRange)
             || applyParagraphBreakReturnEdit(in: selectedRange)
+            || applySingleReturnOverPendingEmphasisPair(in: selectedRange)
     }
 
     func handleCommandReturnCommand(selectedRange: NSRange?) -> Bool {

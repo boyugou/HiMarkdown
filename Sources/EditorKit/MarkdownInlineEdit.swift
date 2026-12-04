@@ -146,10 +146,6 @@ public enum MarkdownInlineEditor {
         MarkdownEmptyPairDeletion.forwardEdit(text: text, selectedRange: selectedRange, protectedSpans: protectedSpans)
     }
 
-    public static func emphasisPairSpaceUnwindEdit(text: String, selectedRange: NSRange) -> MarkdownInlineEdit? {
-        MarkdownEmphasisPairSpaceUnwind.edit(text: text, selectedRange: selectedRange)
-    }
-
     public static func editByRemovingDelimiters(
         text: String,
         selectedRange: NSRange,

@@ -20,7 +20,15 @@ extension MarkdownTextViewContainer {
         return true
     }
 
+    func applyPendingEmphasisBackspace() -> Bool {
+        guard let selectedRange = singleSelectedRange(),
+              let plan = pendingEmphasisPair?.backspacePlan(in: textView.string, selection: selectedRange) else { return false }
+        applyDelimiterTypingPlan(plan)
+        return true
+    }
+
     func applyEmptyMarkupPairDeletionEdit() -> Bool {
+        if applyPendingEmphasisBackspace() { return true }
         guard let selectedRange = singleSelectedRange(),
               // Inside code, adjacent delimiters are literal content: typing
               // never auto-pairs there, so backspace deletes one character,

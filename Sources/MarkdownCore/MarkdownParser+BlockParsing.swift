@@ -117,7 +117,7 @@ extension MarkdownParser {
         if let heading = parseHeading(line: line, lineRange: lineRange) { return heading }
         if let blockquote = parseBlockquote(line: line, lineRange: lineRange) { return blockquote }
 
-        if isThematicBreak(line) {
+        if isThematicBreakLine(line) {
             return MarkdownBlock(kind: .thematicBreak, sourceRange: lineRange, markupRange: lineRange, contentRange: lineRange)
         }
 
@@ -229,7 +229,7 @@ extension MarkdownParser {
         unit == 0x20 || unit == 0x09
     }
 
-    private func isThematicBreak(_ line: String) -> Bool {
+    public func isThematicBreakLine(_ line: String) -> Bool {
         let indentationLength = leadingMarkdownIndentLength(in: line)
         guard indentationLength <= 3 else { return false }
         let contentStart = line.index(line.startIndex, offsetBy: indentationLength)

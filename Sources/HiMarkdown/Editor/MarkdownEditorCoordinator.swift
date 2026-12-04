@@ -158,6 +158,7 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
         }
 
         let handled = container.applyReturnEdit(in: affectedCharRange)
+            || container.applySingleReturnOverPendingEmphasisPair(in: affectedCharRange)
         pendingAffectedRange = handled ? nil : affectedCharRange
         return !handled
     }

@@ -29,9 +29,8 @@ public extension MarkdownInlineEditor {
         while location < selectionEnd {
             let lineRange = source.lineRange(for: NSRange(location: location, length: 0))
             defer { location = NSMaxRange(lineRange) }
-            let line = source.substring(with: lineRange)
-            let markerLength = blockMarkerPrefixLength(of: line)
-            var start = max(selectedRange.location, lineRange.location + markerLength)
+            let contentStart = MarkdownBlockMarkerParser.inlineContentStart(in: source, line: lineRange)
+            var start = max(selectedRange.location, contentStart)
             var end = min(selectionEnd, NSMaxRange(lineRange))
             // Trim line endings and surrounding spaces so delimiters hug the
             // content (whitespace-adjacent delimiters render literally).
@@ -73,15 +72,6 @@ public extension MarkdownInlineEditor {
         let first = replacements[0].range.location
         let lastEnd = NSMaxRange(replacements[replacements.count - 1].range) + delta
         return (replacements, NSRange(location: first, length: max(0, lastEnd - first)))
-    }
-
-    private static func blockMarkerPrefixLength(of line: String) -> Int {
-        if let task = MarkdownBlockMarkerParser.taskListRemovalPrefixLength(in: line) { return task }
-        if let unordered = MarkdownBlockMarkerParser.unorderedListRemovalPrefixLength(in: line) { return unordered }
-        if let ordered = MarkdownBlockMarkerParser.orderedListRemovalPrefixLength(in: line) { return ordered }
-        if let quote = MarkdownBlockMarkerParser.blockquoteRemovalPrefixLength(in: line) { return quote }
-        if let heading = MarkdownBlockMarkerParser.headingMarker(in: line) { return heading.range.length }
-        return 0
     }
 
     private static func isTrimmable(_ character: unichar) -> Bool {

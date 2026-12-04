@@ -139,6 +139,9 @@ extension MarkdownTextViewContainer {
         // Normalizing or re-rendering that intermediate selection can send the
         // caret into a different item before the scheduled reparse runs.
         guard !isApplyingRendering, !isApplyingStructuredEdit else { return }
+        if let pair = pendingEmphasisPair, singleSelectedRange() != pair.caret {
+            pendingEmphasisPair = nil
+        }
         if textView.normalizeParagraphSeparatorCaretIfNeeded() { return }
         updateEmptyLineTypingAttributes()
         renderAfterSelectionChange()

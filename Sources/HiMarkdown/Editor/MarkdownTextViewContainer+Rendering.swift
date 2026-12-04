@@ -19,6 +19,7 @@ extension MarkdownTextViewContainer {
     func renderAfterTextChange(at location: Int) {
         guard !sourceCodeMode, !textView.hasMarkedText(),
               renderer.needsImmediateATXHeadingRender(at: location, in: sourceTextStorage)
+                || renderer.needsImmediateThematicBreakExit(at: location, in: sourceTextStorage)
                 || (!isApplyingStructuredEdit && orderedListCommitmentChanged(at: location)) else {
             scheduleMarkdownRendering(preservingSelection: true)
             return

@@ -6,6 +6,11 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.28] - 2026-12-04
+
+- Type leading emphasis markers and thematic breaks literally, including spaced asterisk rules. Consecutive inline emphasis keys build one matching pair. Space, Tab, and Return discard the closing markers of an empty auto-pair, and Backspace shortens it by one pair.
+- Wrapping a selection preserves its list, quote, or heading prefix. On Mac, typing prose on a rendered rule reveals the new text immediately.
+
 ## [0.1.27] - 2026-12-04
 
 - On Mac, ordered lists wait for Space or Tab before changing the indent. Return puts the caret in its final position immediately, whether it continues the list or starts a paragraph. Undo and Redo restore the selection with the text.

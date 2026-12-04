@@ -1,7 +1,20 @@
 import Foundation
 import MarkdownCore
+import MarkdownRender
 
 public enum MarkdownBlockMarkerParser {
+    /// The first code unit after a quote, list, task, or heading prefix.
+    static func inlineContentStart(in source: NSString, line: NSRange) -> Int {
+        let quote = MarkdownBlockquote.markerRun(atLineStart: line.location, in: source)
+        let start = min(NSMaxRange(quote.range), NSMaxRange(line))
+        let inner = source.substring(with: NSRange(location: start, length: NSMaxRange(line) - start))
+        let prefix = taskListRemovalPrefixLength(in: inner)
+            ?? unorderedListRemovalPrefixLength(in: inner)
+            ?? orderedListRemovalPrefixLength(in: inner)
+            ?? headingMarker(in: inner)?.range.length
+            ?? 0
+        return start + prefix
+    }
     // The removal-prefix family accepts UNBOUNDED indent, matching the
     // parser's nesting. Child items are aligned with the parent's content
     // and can sit more than three spaces in. A 3-space cap made deep lines
@@ -12,14 +25,7 @@ public enum MarkdownBlockMarkerParser {
     }
 
     public static func unorderedListRemovalPrefixLength(in line: String) -> Int? {
-        let source = line as NSString
-        let pattern = #"^[ \t]*[-+*][ \t]"#
-        guard let regex = MarkdownRegexCache.regex(pattern),
-              let match = regex.firstMatch(in: line, range: NSRange(location: 0, length: source.length)) else {
-            return nil
-        }
-
-        return match.range.length
+        committedUnorderedMarker(in: line as NSString)?.prefixRange.length
     }
 
     public static func taskListRemovalPrefixLength(in line: String) -> Int? {
@@ -46,15 +52,16 @@ public enum MarkdownBlockMarkerParser {
 
     public static func unorderedListMarker(in line: String) -> (range: NSRange, prefix: String)? {
         let source = line as NSString
-        let pattern = #"^([ \t]*)([-+*])[ \t]"#
-        guard let regex = MarkdownRegexCache.regex(pattern),
-              let match = regex.firstMatch(in: line, range: NSRange(location: 0, length: source.length)) else {
-            return nil
-        }
+        guard let marker = committedUnorderedMarker(in: source) else { return nil }
+        let prefix = source.substring(to: NSMaxRange(marker.prefixRange) - 1)
+        return (marker.prefixRange, prefix + " ")
+    }
 
-        let indentation = source.substring(with: match.range(at: 1))
-        let marker = source.substring(with: match.range(at: 2))
-        return (match.range, indentation + marker + " ")
+    private static func committedUnorderedMarker(in source: NSString) -> MarkdownListMarkerGeometry? {
+        let range = MarkdownBlockEditor.lineContentRange(in: source, lineRange: NSRange(location: 0, length: source.length))
+        guard let marker = MarkdownListMarkerGeometry(in: source, line: range),
+              marker.hasSeparatingWhitespace, marker.numberRange == nil else { return nil }
+        return marker
     }
 
     public static func taskListMarker(in line: String) -> (range: NSRange, prefix: String)? {

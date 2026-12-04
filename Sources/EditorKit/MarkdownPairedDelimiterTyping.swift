@@ -14,8 +14,97 @@ public enum MarkdownPairedDelimiterTyping {
 
     /// Check the typed key before fetching the document or converting its selection.
     private static let typedDelimiters = Set(delimiters.keys).union(delimiters.values)
+    private static let emphasisDelimiters: Set<String> = ["*", "_"]
+
     public static func handles(_ key: String) -> Bool {
         key.utf8.count == 1 && typedDelimiters.contains(key)
+    }
+
+    /// The empty pair synthesized by the immediately preceding typing edit.
+    /// Editors discard it on a source edit or when the selection leaves its gap.
+    public struct EmphasisPair {
+        fileprivate let start: Int
+        fileprivate let openers: String
+
+        private var count: Int { openers.utf8.count }
+        private var closingRange: NSRange { NSRange(location: caret.location, length: count) }
+        public var caret: NSRange { NSRange(location: start + count, length: 0) }
+
+        fileprivate func matches(_ source: NSString, selection: NSRange) -> Bool {
+            let range = NSRange(location: start, length: 2 * count)
+            return selection == caret && NSMaxRange(range) <= source.length
+                && source.substring(with: range) == openers + String(openers.reversed())
+        }
+
+        public func whitespaceEdit(in text: String, selection: NSRange, whitespace: String) -> MarkdownInlineEdit? {
+            guard whitespace == " " || whitespace == "\t",
+                  matches(text as NSString, selection: selection) else { return nil }
+            return MarkdownInlineEdit(
+                replacementRange: closingRange,
+                replacementString: whitespace,
+                selectedRangeAfterEdit: NSRange(location: caret.location + 1, length: 0)
+            )
+        }
+
+        public func backspacePlan(in text: String, selection: NSRange) -> Plan? {
+            guard matches(text as NSString, selection: selection) else { return nil }
+            let remaining = openers.dropLast()
+            let pair = remaining.isEmpty ? nil : EmphasisPair(start: start, openers: String(remaining))
+            let edit = MarkdownInlineEdit(
+                replacementRange: NSRange(location: caret.location - 1, length: 2),
+                replacementString: "",
+                selectedRangeAfterEdit: NSRange(location: caret.location - 1, length: 0)
+            )
+            return Plan(edit: edit, emphasisPair: pair)
+        }
+
+        /// A split moves the typing position past the draft. Replace only the
+        /// synthetic suffix with the existing Return command's replacement.
+        public func returnEdit(in text: String, selection: NSRange, applying edit: MarkdownBlockEdit) -> MarkdownBlockEdit {
+            guard edit.replacementRange == caret, matches(text as NSString, selection: selection) else { return edit }
+            return MarkdownBlockEdit(
+                replacementRange: closingRange,
+                replacementString: edit.replacementString,
+                selectedRangeAfterEdit: edit.selectedRangeAfterEdit
+            )
+        }
+
+        public func lineBreakEdit(in text: String, selection: NSRange) -> MarkdownBlockEdit? {
+            let source = text as NSString
+            guard matches(source, selection: selection) else { return nil }
+            let line = source.lineRange(for: caret)
+            let newline = MarkdownLineEndingInference.inferredNewline(
+                in: source, lineRange: line, insertionLocation: caret.location
+            )
+            return MarkdownBlockEdit(
+                replacementRange: closingRange,
+                replacementString: newline,
+                selectedRangeAfterEdit: NSRange(location: caret.location + newline.utf16.count, length: 0)
+            )
+        }
+    }
+
+    public struct Plan {
+        public let edit: MarkdownInlineEdit
+        public let emphasisPair: EmphasisPair?
+    }
+
+    public static func plan(text: String, selectedRange: NSRange, delimiter: String, emphasisPair: EmphasisPair?) -> Plan? {
+        if let pair = emphasisPair, emphasisDelimiters.contains(delimiter),
+           pair.matches(text as NSString, selection: selectedRange) {
+            let widerPair = EmphasisPair(start: pair.start, openers: pair.openers + delimiter)
+            return Plan(
+                edit: MarkdownInlineEdit(replacementRange: selectedRange, replacementString: delimiter + delimiter,
+                                         selectedRangeAfterEdit: widerPair.caret),
+                emphasisPair: widerPair
+            )
+        }
+
+        guard let edit = edit(text: text, selectedRange: selectedRange, delimiter: delimiter) else { return nil }
+        let openedEmphasis = selectedRange.length == 0 && emphasisDelimiters.contains(delimiter)
+            && edit.replacementString == delimiter + delimiter
+        let pair = openedEmphasis ? EmphasisPair(start: selectedRange.location, openers: delimiter) : nil
+        return Plan(edit: edit, emphasisPair: pair)
     }
 
     /// Wraps `selectedText` in an emphasis delimiter, hoisting leading/trailing
@@ -91,24 +180,38 @@ public enum MarkdownPairedDelimiterTyping {
         }
 
         if selectedRange.length > 0 {
+            var wrapRange = selectedRange
+            if emphasisDelimiters.contains(delimiter) {
+                let line = source.lineRange(for: NSRange(location: selectedRange.location, length: 0))
+                let start = max(selectedRange.location, MarkdownBlockMarkerParser.inlineContentStart(in: source, line: line))
+                guard start < NSMaxRange(selectedRange) else { return nil }
+                wrapRange = NSRange(location: start, length: NSMaxRange(selectedRange) - start)
+            }
+            let wrappedText = source.substring(with: wrapRange)
             // Emphasis delimiters (`*`/`_`) are flanking: leading/trailing
             // whitespace inside the wrap makes them non-flanking so they render
             // literally (`*word *`). Hoist that whitespace outside the pair. Code,
             // quote, and bracket pairs keep an interior space as valid content.
             if delimiter == "*" || delimiter == "_",
                let hoisted = emphasisWrapHoistingEdgeWhitespace(
-                selectedText, delimiter: delimiter, closingDelimiter: closingDelimiter,
-                selectedRange: selectedRange, delimiterLength: delimiterLength) {
+                wrappedText, delimiter: delimiter, closingDelimiter: closingDelimiter,
+                selectedRange: wrapRange, delimiterLength: delimiterLength) {
                 return hoisted
             }
             return MarkdownInlineEdit(
-                replacementRange: selectedRange,
-                replacementString: delimiter + selectedText + closingDelimiter,
+                replacementRange: wrapRange,
+                replacementString: delimiter + wrappedText + closingDelimiter,
                 selectedRangeAfterEdit: NSRange(
-                    location: selectedRange.location + delimiterLength,
-                    length: selectedRange.length
+                    location: wrapRange.location + delimiterLength,
+                    length: wrapRange.length
                 )
             )
+        }
+
+        if emphasisDelimiters.contains(delimiter),
+           MarkdownInlineEscaping.isEscaped(location: selectedRange.location, in: text)
+            || isLeadingEmphasisTyping(delimiter, in: source, at: selectedRange.location) {
+            return nil
         }
 
         // Skip past an identical next character only for SYMMETRIC delimiters
@@ -150,6 +253,30 @@ public enum MarkdownPairedDelimiterTyping {
                 length: 0
             )
         )
+    }
+
+    /// An opening run at the start of a block is ambiguous with list and rule
+    /// syntax. Let the user type it and its closing run literally. Once that
+    /// span has closed and typing has moved beyond it, inline pairing resumes.
+    private static func isLeadingEmphasisTyping(_ marker: String, in source: NSString, at location: Int) -> Bool {
+        let line = source.lineRange(for: NSRange(location: location, length: 0))
+        let typedPrefix = NSRange(location: line.location, length: location - line.location)
+        let start = MarkdownBlockMarkerParser.inlineContentStart(in: source, line: typedPrefix)
+        let prefix = source.substring(with: NSRange(location: start, length: location - start))
+        let firstMarker = marker.first
+        let inner = prefix.drop { $0 == " " || $0 == "\t" }
+        guard !inner.isEmpty else { return true }
+        guard inner.first == firstMarker else { return false }
+        let leadingRun = inner.prefix { $0 == firstMarker }
+        guard inner[leadingRun.endIndex...].contains(where: { $0 == firstMarker }) else { return true }
+        let length = inner.utf16.count
+        return !MarkdownParser().parseInlineSpans(String(inner)).contains { span in
+            guard span.sourceRange.location == 0, NSMaxRange(span.sourceRange) < length else { return false }
+            switch span.kind {
+            case .emphasis, .strong, .strongEmphasis: return true
+            default: return false
+            }
+        }
     }
 
     /// At line start we insert backticks literally so the user can type a fence.

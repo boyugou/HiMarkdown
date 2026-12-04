@@ -132,6 +132,32 @@ final class MarkdownEditorControllerTests: XCTestCase {
         XCTAssertEqual(controller.source, "*word*")
     }
 
+    func testConsecutiveEmphasisKeysGrowOnePairAndReturnRemovesItsCloser() {
+        let prefix = "Use "
+        let controller = makeController(source: prefix)
+        let view = controller.textView
+        view.selectedRange = NSRange(location: prefix.utf16.count, length: 0)
+        for width in 1...3 {
+            XCTAssertFalse(controller.textView(view, shouldChangeTextIn: view.selectedRange, replacementText: "*"))
+            XCTAssertEqual(controller.source, prefix + String(repeating: "*", count: width * 2))
+            XCTAssertEqual(view.selectedRange.location, prefix.utf16.count + width)
+        }
+        XCTAssertFalse(controller.textView(view, shouldChangeTextIn: view.selectedRange, replacementText: "\n"))
+        XCTAssertEqual(controller.source, "Use ***\n\n")
+    }
+
+    func testLeadingStarsStayLiteralAndReturnAfterARuleDoesNotStartAList() {
+        let controller = makeController(source: "")
+        let view = controller.textView
+        for key in "* * *" {
+            view.insertText(String(key))
+        }
+        XCTAssertEqual(controller.source, "* * *")
+        view.insertText("\n")
+        view.insertText("After")
+        XCTAssertEqual(controller.source, "* * *\nAfter")
+    }
+
     func testPasteSanitizesInvisibleControlCharacters() {
         // Pasted text carrying C0/C1/DEL control bytes (PDF/terminal/web copies)
         // must not land verbatim in the source; tab/LF/CR are kept.
