@@ -6,6 +6,10 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.29] - 2026-12-04
+
+- Continuing, moving, indenting, or removing a numbered item updates the affected list and preserves the numbers you wrote in other lists. Editing a nested list keeps its parent numbering. A top-level quoted list separates the lists around it.
+
 ## [0.1.28] - 2026-12-04
 
 - Type leading emphasis markers and thematic breaks literally, including spaced asterisk rules. Consecutive inline emphasis keys build one matching pair. Space, Tab, and Return discard the closing markers of an empty auto-pair, and Backspace shortens it by one pair.

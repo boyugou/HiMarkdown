@@ -5,7 +5,7 @@ import MarkdownRender
 /// Normalizes the visible numbers of ordered lists. Because ordered markers
 /// render as their literal source text (`1.`, `2.`, …) rather than a computed
 /// sequence, inserting, removing, or re-indenting an item leaves the source
-/// numbers out of order on screen. This pass rewrites every ordered-list run so
+/// numbers out of order on screen. This pass rewrites affected ordered-list runs so
 /// its markers count up sequentially from the run's first number, returning only
 /// the digit edits that actually change plus the caret mapped across them.
 ///
@@ -53,7 +53,85 @@ public enum MarkdownOrderedListRenumber {
     }
 
     public static func renumber(text: NSString, blocks: [MarkdownBlock], selection: NSRange) -> Result? {
-        let runs = segmentRuns(text: text, blocks: MarkdownReparseWindowPlanner.sourceOrderedBlocks(blocks))
+        renumber(text: text, runs: segmentRuns(text: text, blocks: blocks), selection: selection)
+    }
+
+    /// Repairs runs that gained, lost, or moved items in this source edit. A
+    /// surviving marker is identified by mapping its offset back through the
+    /// replacement. This leaves independent lists and unchanged parent runs
+    /// intact, and finds the surviving siblings even when the edit removed the
+    /// entire item that triggered the repair.
+    public static func renumberAfterEdit(
+        _ edit: MarkdownBlockEdit,
+        previousText: NSString,
+        previousBlocks: [MarkdownBlock],
+        text: NSString,
+        blocks: [MarkdownBlock],
+        selection: NSRange
+    ) -> Result? {
+        let removed = edit.replacementRange
+        guard MarkdownSelectionRangeValidator.isValid(removed, in: previousText) else { return nil }
+        let inserted = NSRange(location: removed.location, length: edit.replacementString.utf16.count)
+        let delta = inserted.length - removed.length
+        guard text.length == previousText.length + delta,
+              text.substring(with: inserted).isLiterallyEqual(to: edit.replacementString),
+              !previousText.substring(with: removed).isLiterallyEqual(to: edit.replacementString) else { return nil }
+
+        let currentRuns = segmentRuns(text: text, blocks: blocks).filter { run in
+            let start = run[0].number
+            return run.enumerated().contains { offset, item in
+                item.number != MarkdownListMarkerGeometry.orderedNumber(at: offset, startingAt: start)
+            }
+        }
+        guard !currentRuns.isEmpty else { return nil }
+        let previousRuns = segmentRuns(text: previousText, blocks: previousBlocks)
+        var previousMembership: [Int: (run: Int, item: Item)] = [:]
+        var touchedPreviousRuns: Set<Int> = []
+        for (index, run) in previousRuns.enumerated() {
+            if touches(run, range: removed, in: previousText) { touchedPreviousRuns.insert(index) }
+            for item in run {
+                previousMembership[item.numberRange.location] = (index, item)
+            }
+        }
+
+        let affectedRuns = currentRuns.filter { run in
+            let previousMembers = run.map { item -> Int? in
+                let digits = item.numberRange
+                let previousLocation: Int
+                if digits.upperBound <= inserted.location {
+                    previousLocation = digits.location
+                } else if digits.location >= inserted.upperBound {
+                    previousLocation = digits.location - delta
+                } else {
+                    return nil
+                }
+                guard let previous = previousMembership[previousLocation],
+                      previous.item.indent == item.indent,
+                      previous.item.separator == item.separator,
+                      previous.item.quoteDepth == item.quoteDepth else { return nil }
+                return previous.run
+            }
+            if let previousRun = previousMembers[0],
+               previousRuns[previousRun].count == run.count,
+               previousMembers.allSatisfy({ $0 == previousRun }) {
+                return false
+            }
+            // A parse change can expose list syntax far away (e.g. deleting a
+            // fence). Repair only runs with an old or new span at the edit.
+            return touches(run, range: inserted, in: text)
+                || previousMembers.contains { $0.map(touchedPreviousRuns.contains) ?? false }
+        }
+        return renumber(text: text, runs: affectedRuns, selection: selection)
+    }
+
+    private static func touches(_ run: [Item], range: NSRange, in text: NSString) -> Bool {
+        let start = text.lineRange(for: run[0].numberRange).location
+        let end = text.lineRange(for: run[run.count - 1].numberRange).upperBound
+        if range.length == 0 { return start <= range.location && range.location < end }
+        return start < range.upperBound && range.location < end
+    }
+
+    private static func renumber(text: NSString, runs: [[Item]], selection: NSRange) -> Result? {
         var replacements: [Replacement] = []
         var columnChanges: [Int: Int] = [:]
         for run in runs {
@@ -148,7 +226,7 @@ public enum MarkdownOrderedListRenumber {
             }
         }
 
-        for block in blocks {
+        for block in MarkdownReparseWindowPlanner.sourceOrderedBlocks(blocks) {
             switch block.kind {
             case .orderedListItem:
                 guard let item = orderedItem(block, in: text) else {
@@ -157,17 +235,20 @@ public enum MarkdownOrderedListRenumber {
                 }
                 append(item)
             case .quote:
-                // The quote continuation supports ordered lists inside
-                // blockquotes (`> 1. one`), so renumbering follows it: the
-                // quote marker run counts as indentation and the depth keys
-                // the run, keeping quoted and unquoted lists separate.
+                let indent = leadingWhitespaceLength(at: block.sourceRange.location, in: text)
+                // A quote at a list's own level ends that list even when the
+                // quote opens its own numbered run. An indented quote may
+                // continue the preceding item and leave its parent run open.
+                if let boundary = stack.first(where: { $0.quoteDepth == 0 && $0.indent >= indent }) {
+                    closeRuns(deeperThanOrEqualTo: boundary.indent)
+                }
                 let run = MarkdownBlockquote.markerRun(atLineStart: block.sourceRange.location, in: text)
                 if run.depth > 0,
                    var item = orderedItem(block, in: text, markerOffset: run.range.length) {
                     item.quoteDepth = run.depth
                     append(item)
                 } else {
-                    closeRuns(deeperThanOrEqualTo: leadingWhitespaceLength(at: block.sourceRange.location, in: text))
+                    closeRuns(deeperThanOrEqualTo: indent)
                 }
             case .blank:
                 continue

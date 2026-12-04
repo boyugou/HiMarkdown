@@ -92,6 +92,72 @@ final class MarkdownOrderedListRenumberIntegrationTests: XCTestCase {
                        "one undo reverts both the inserted item and the renumber")
     }
 
+    func testReturnPreservesAuthoredNumbersInOtherRunsThroughUndoAndRedo() {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        let view = container.textView
+        let before = "7. earlier\n19. later\n\n# Section\n\n1. 📝\n2. b\n\nParagraph\n\n10. c\n42. d"
+        let after = before.replacingOccurrences(of: "1. 📝\n2. b", with: "1. 📝\n2. \n3. b")
+        container.updateText(before)
+        container.applyMarkdownRendering(preservingSelection: false)
+        let caret = NSRange(location: (before as NSString).range(of: "📝").upperBound, length: 0)
+        let advancedCaret = NSRange(location: caret.location + 4, length: 0)
+        view.setSelectedRange(caret)
+
+        view.insertNewline(nil)
+        XCTAssertEqual(view.string, after)
+        XCTAssertEqual(view.selectedRange(), advancedCaret)
+
+        container.undoManager?.undo()
+        XCTAssertEqual(view.string, before)
+        XCTAssertEqual(view.selectedRange(), caret)
+
+        container.undoManager?.redo()
+        XCTAssertEqual(view.string, after)
+        XCTAssertEqual(view.selectedRange(), advancedCaret)
+    }
+
+    func testReturnInNestedListPreservesOuterNumbers() {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        let source = "1. Parent\n   1. child\n   2. sibling\n42. Another parent"
+        container.updateText(source)
+        container.applyMarkdownRendering(preservingSelection: false)
+        let caret = NSRange(location: (source as NSString).range(of: "child").upperBound, length: 0)
+        container.textView.setSelectedRange(caret)
+
+        container.textView.insertNewline(nil)
+
+        XCTAssertEqual(container.textView.string, "1. Parent\n   1. child\n   2. \n   3. sibling\n42. Another parent")
+    }
+
+    func testTopLevelQuotedListSeparatesUnquotedRuns() {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        let source = "1. first\n2. second\n\n> 1. citation\n> 2. source\n\n10. appendix\n42. reference"
+        container.updateText(source)
+        let caret = NSRange(location: (source as NSString).range(of: "first").upperBound, length: 0)
+        container.textView.setSelectedRange(caret)
+
+        container.textView.insertNewline(nil)
+
+        XCTAssertEqual(container.textView.string,
+                       "1. first\n2. \n3. second\n\n> 1. citation\n> 2. source\n\n10. appendix\n42. reference")
+    }
+
+    func testIndentedQuoteStaysInTheParentList() {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        let source = "1. first\n   > 1. citation\n   > 2. source\n2. second"
+        container.updateText(source)
+        let caret = NSRange(location: (source as NSString).range(of: "first").upperBound, length: 0)
+        container.textView.setSelectedRange(caret)
+
+        container.textView.insertNewline(nil)
+
+        XCTAssertEqual(container.textView.string, "1. first\n2. \n   > 1. citation\n   > 2. source\n3. second")
+    }
+
     func testIndentRenumbersOuterRun() {
         let editor = makeMarkdownTextViewFocusedEditor()
         editor.container.updateText("1. a\n2. b\n3. c")
@@ -117,6 +183,31 @@ final class MarkdownOrderedListRenumberIntegrationTests: XCTestCase {
 
         XCTAssertEqual(editor.container.textView.string, "1. a\n2. c",
                        "deleting item 2 renumbers c from 3 to 2")
+    }
+
+    func testDeletingAnItemRepairsItsSurvivingSiblingsAcrossBlankLines() {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        let source = "1. first\r\n\r\n2. middle\r\n\r\n3. last\r\n\r\n# Other\r\n\r\n9. authored\r\n25. authored too"
+        container.updateText(source)
+        container.textView.setSelectedRange((source as NSString).range(of: "middle"))
+
+        container.deleteCurrentLine()
+
+        XCTAssertEqual(container.textView.string,
+                       "1. first\r\n\r\n\r\n2. last\r\n\r\n# Other\r\n\r\n9. authored\r\n25. authored too")
+    }
+
+    func testDeletingAdjacentProsePreservesAuthoredListNumbers() {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        let source = "Paragraph\n10. first\n42. second"
+        container.updateText(source)
+        container.textView.setSelectedRange(NSRange(location: 0, length: 0))
+
+        container.deleteCurrentLine()
+
+        XCTAssertEqual(container.textView.string, "10. first\n42. second")
     }
 
     func testMoveLineDownRenumbersToVisualOrder() {

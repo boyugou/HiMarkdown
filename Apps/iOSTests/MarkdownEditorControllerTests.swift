@@ -263,6 +263,22 @@ final class MarkdownEditorControllerParityTests: XCTestCase {
         XCTAssertEqual(controller.source, "1. one\n2. \n3. two\n")
     }
 
+    func testStructuralReturnPreservesAuthoredNumbersInOtherRuns() {
+        let suffix = "\n\n10. authored\n42. authored too\n"
+        let source = "1. one\n2. two\n\n> note" + suffix
+        let controller = makeController(source: source)
+        let quoteCaret = NSRange(location: (source as NSString).range(of: "note").upperBound, length: 0)
+        controller.textView.selectedRange = quoteCaret
+
+        XCTAssertFalse(controller.textView(controller.textView, shouldChangeTextIn: quoteCaret, replacementText: "\n"))
+        XCTAssertEqual(controller.source, "1. one\n2. two\n\n> note\n> " + suffix)
+
+        let listCaret = NSRange(location: (source as NSString).range(of: "one").upperBound, length: 0)
+        controller.textView.selectedRange = listCaret
+        XCTAssertFalse(controller.textView(controller.textView, shouldChangeTextIn: listCaret, replacementText: "\n"))
+        XCTAssertEqual(controller.source, "1. one\n2. \n3. two\n\n> note\n> " + suffix)
+    }
+
     func testBackspaceRemovesQuoteMarker() {
         let source = "> quoted\n"
         let controller = makeController(source: source)

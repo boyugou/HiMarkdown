@@ -1137,15 +1137,15 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         )
     }
 
-    /// Applies `edit`, then renumbers any ordered runs the edit disturbed —
-    /// one renumber pass over the post-edit text, mirroring macOS's
-    /// withOrderedListRenumber (UITextView coalesces the input-system
-    /// replacements into the same undo group).
+    /// Repairs the ordered-list runs changed by this edit. UITextView
+    /// coalesces the input-system replacements into the same undo group.
     private func applyRenumbering(_ edit: MarkdownBlockEdit) {
+        let previousSource = textView.textStorage.string
+        let previousDocument = parsedDocument(for: previousSource)
         apply(replacementRange: edit.replacementRange,
               replacementString: edit.replacementString,
               selectedAfter: edit.selectedRangeAfterEdit)
-        renumberOrderedListsAfterEdit()
+        renumberOrderedLists(after: edit, previousSource: previousSource, previousDocument: previousDocument)
     }
 
     /// Whether `location` sits inside a leading front-matter block — verbatim
@@ -1162,15 +1162,15 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         // metadata), matching the macOS list-command gates.
         guard !locationIsInLeadingFrontMatter(textView.selectedRange.location, in: source) else { return }
         guard let edit = make(source, textView.selectedRange) else { return }
-        apply(replacementRange: edit.replacementRange,
-              replacementString: edit.replacementString,
-              selectedAfter: edit.selectedRangeAfterEdit)
-        renumberOrderedListsAfterEdit()
+        applyRenumbering(edit)
     }
 
-    private func renumberOrderedListsAfterEdit() {
+    private func renumberOrderedLists(after edit: MarkdownBlockEdit, previousSource: String, previousDocument: ParsedMarkdown) {
         let text = textView.textStorage.string
-        guard let result = MarkdownOrderedListRenumber.renumber(
+        guard let result = MarkdownOrderedListRenumber.renumberAfterEdit(
+            edit,
+            previousText: previousSource as NSString,
+            previousBlocks: previousDocument.blocks,
             text: text as NSString,
             blocks: parsedDocument(for: text).blocks,
             selection: textView.selectedRange

@@ -236,6 +236,13 @@ the Tab/Shift-Tab indentation steps; space indentation is the recommended
 form, and mixing tabs and spaces at one visual level separates the runs that
 ordered-list renumbering maintains.
 
+Structural editing repairs the numbering only in ordered runs whose items the
+edit changes. Continuing a nested list preserves the parent numbering. Removing
+an item repairs its surviving siblings, including across blank lines. Numbers
+authored in separate runs are preserved verbatim on both platforms. A quote at
+the list's own indentation separates the runs around it, while a quote nested
+under an item can continue that item.
+
 ## Paragraph break and merge
 
 **Status:** Supported.

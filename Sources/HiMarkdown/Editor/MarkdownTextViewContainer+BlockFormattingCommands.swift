@@ -67,7 +67,7 @@ extension MarkdownTextViewContainer {
 
         // Toggling can split or join ordered runs; renumber so the literal
         // markers stay sequential, as one undo step with the toggle.
-        withOrderedListRenumber { apply(edit, actionName: "Bulleted List") }
+        applyRenumberedEdit(edit, actionName: "Bulleted List")
     }
 
     func applyTaskListEdit() {
@@ -83,7 +83,7 @@ extension MarkdownTextViewContainer {
 
         // Toggling can split or join ordered runs; renumber so the literal
         // markers stay sequential, as one undo step with the toggle.
-        withOrderedListRenumber { apply(edit, actionName: "Task List") }
+        applyRenumberedEdit(edit, actionName: "Task List")
     }
 
     func applyOrderedListEdit() {
@@ -99,7 +99,7 @@ extension MarkdownTextViewContainer {
 
         // Toggling can split or join ordered runs; renumber so the literal
         // markers stay sequential, as one undo step with the toggle.
-        withOrderedListRenumber { apply(edit, actionName: "Numbered List") }
+        applyRenumberedEdit(edit, actionName: "Numbered List")
     }
 
     func applyHeadingLevel(_ level: Int) {

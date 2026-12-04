@@ -32,7 +32,7 @@ extension MarkdownTextViewContainer {
         let isOrderedContext = MarkdownBlockMarkerParser.orderedListMarker(in: unquotedLine) != nil
 
         if isOrderedContext {
-            withOrderedListRenumber { apply(edit) }
+            applyRenumberedEdit(edit)
         } else {
             apply(edit)
         }
@@ -103,9 +103,7 @@ extension MarkdownTextViewContainer {
 
         // Re-indenting can move an item between an outer and a nested ordered run;
         // renumber both so their literal markers stay sequential, as one undo step.
-        withOrderedListRenumber {
-            apply(edit, actionName: direction == .indent ? "Indent" : "Outdent")
-        }
+        applyRenumberedEdit(edit, actionName: direction == .indent ? "Indent" : "Outdent")
         return true
     }
 
@@ -181,7 +179,7 @@ extension MarkdownTextViewContainer {
         let isOrdered = MarkdownBlockMarkerParser.orderedListMarker(in: line) != nil
 
         if isOrdered {
-            withOrderedListRenumber { self.apply(edit) }
+            applyRenumberedEdit(edit)
         } else {
             apply(edit)
         }

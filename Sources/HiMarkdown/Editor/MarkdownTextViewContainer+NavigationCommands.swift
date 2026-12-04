@@ -36,9 +36,7 @@ extension MarkdownTextViewContainer {
             return
         }
 
-        withOrderedListRenumber {
-            apply(edit, actionName: "Duplicate Line")
-        }
+        applyRenumberedEdit(edit, actionName: "Duplicate Line")
     }
 
     @objc func deleteCurrentLine() {
@@ -48,9 +46,7 @@ extension MarkdownTextViewContainer {
             return
         }
 
-        withOrderedListRenumber {
-            apply(edit, actionName: "Delete Line")
-        }
+        applyRenumberedEdit(edit, actionName: "Delete Line")
     }
 
     @objc func moveCurrentLineUp() {
@@ -109,9 +105,7 @@ extension MarkdownTextViewContainer {
             return
         }
 
-        withOrderedListRenumber {
-            apply(edit, actionName: ascending ? "Sort Ascending" : "Sort Descending")
-        }
+        applyRenumberedEdit(edit, actionName: ascending ? "Sort Ascending" : "Sort Descending")
     }
 
     private func applyLineMove(_ direction: MarkdownLineMoveDirection) {
@@ -125,9 +119,7 @@ extension MarkdownTextViewContainer {
             return
         }
 
-        withOrderedListRenumber {
-            apply(edit, actionName: direction == .up ? "Move Line Up" : "Move Line Down")
-        }
+        applyRenumberedEdit(edit, actionName: direction == .up ? "Move Line Up" : "Move Line Down")
     }
 
     @objc func handleMoveSectionUp(_ notification: Notification) {
