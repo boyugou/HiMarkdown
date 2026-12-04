@@ -158,10 +158,16 @@ extension MarkdownTextViewContainer {
         // growing from 0.01 pt to full size), pushing the caret out of the
         // viewport AFTER AppKit's own key-press scroll already ran.
         if followsTypewriterCaret {
-            // A global restyle can invalidate the line placements in the
-            // entire viewport. Reconcile that band before finding the caret.
-            if previousSnapshot?.renderSettings != snapshot.renderSettings {
-                forceVisibleTextLayout()
+            if let previous = previousSnapshot,
+               previous.width != snapshot.width || previous.renderSettings != snapshot.renderSettings {
+                // On a column-width or style change, TextKit has only an
+                // estimate for the height before the caret. Lay out that
+                // prefix once before centering. Typing keeps the bounded
+                // one-line layout path.
+                let end = min(sourceTextStorage.length, textView.selectedRange().location + 1)
+                if end > 0 {
+                    textView.layoutManager?.ensureLayout(forCharacterRange: NSRange(location: 0, length: end))
+                }
             }
             recenterCursorIfNeeded()
         } else if !typewriterMode, isSelectionDrivenRender, activeRanges.count == 1, activeRanges[0].length == 0,
