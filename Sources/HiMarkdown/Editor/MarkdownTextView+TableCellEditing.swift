@@ -9,6 +9,16 @@ extension MarkdownTextView {
     ///
     func handleTableCellClick(at point: NSPoint, clickCount: Int = 1) -> Bool {
         guard let context = tableCellEditContext(at: point, refreshingStaleGrid: true) else { return false }
+        let scrollView = enclosingScrollView
+        let origin = scrollView?.contentView.bounds.origin
+        defer {
+            // Native selection and resigning the previous field can scroll
+            // before the new field is installed on the next run loop turn.
+            if let scrollView, let origin, scrollView.contentView.bounds.origin != origin {
+                scrollView.contentView.scroll(to: origin)
+                scrollView.reflectScrolledClipView(scrollView.contentView)
+            }
+        }
         if let field = activeTableCellField, let current = field.editContext,
            current.carrierLocation == context.carrierLocation,
            current.displayRow == context.displayRow, current.column == context.column {
@@ -232,7 +242,7 @@ extension MarkdownTextView {
             scrollView.contentView.scroll(to: preservedOrigin)
             scrollView.reflectScrolledClipView(scrollView.contentView)
         }
-        if focusPoint == nil || (editingOffset != nil && clickCount == 1) || !visibleRect.intersects(field.frame) {
+        if focusPoint == nil || scrollView?.documentVisibleRect.intersects(field.frame) == false {
             field.revealInsertionLine(in: self)
         }
         // Surface the structural toolbar for the grid being edited; the
