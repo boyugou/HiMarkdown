@@ -118,7 +118,6 @@ extension MarkdownTextView {
             if let undo {
                 if markdownContainer?.textVersion != textVersionBefore {
                     markdownContainer?.registerStructuredSelectionUndo(from: selectionBefore, to: selectedRanges)
-                    undo.setActionName(L("Set Code Language"))
                 }
                 undo.endUndoGrouping()
             }
