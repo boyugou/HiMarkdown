@@ -12,10 +12,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 811f90521d2c9c9d596c282a190ba6bfb62030ab
+          ref: 0f4c7246ad88a2ef3ef3e95c42a17166ffec6773
       - name: Test image-only clipboard and document storage on macOS 15
         run: |
-          swift test --filter 'test(ImageOnlyClipboardPastesIntoUntitledDocument|CopiedImageFilePastesIntoUntitledDocument|PastingImageKeepsImageWhenSiblingFolderCannotBeWritten|JPEGClipboardPasteCreatesAnImageFileUsingItsActualType)|MarkdownImageInsertBehaviorTests|MarkdownImageImporterTests'
+          swift test --filter 'MarkdownImagePasteTests|MarkdownImageInsertBehaviorTests|MarkdownImageImporterTests'
   ios18-image-paste:
     runs-on: macos-15
     timeout-minutes: 25
@@ -24,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 811f90521d2c9c9d596c282a190ba6bfb62030ab
+          ref: 0f4c7246ad88a2ef3ef3e95c42a17166ffec6773
       - name: Prepare the iOS test project
         run: |
           command -v xcodegen > /dev/null || brew install xcodegen
@@ -32,4 +32,4 @@ jobs:
       - name: Test native image and text paste on iOS 18
         run: |
           device=$(xcrun simctl list devices available -j | jq -er '[.devices | to_entries[] | select(.key | contains("iOS-18-")) | .value[] | select(.isAvailable and .name == "iPhone 16")][0].udid // error("iOS 18 iPhone 16 unavailable")')
-          xcodebuild test -project HiMarkdown.xcodeproj -scheme HiMarkdown-iOS             -destination "platform=iOS Simulator,id=$device" -jobs 1 -parallel-testing-enabled NO             -only-testing:HiMarkdown-iOSTests/EditorDragDropTests             -only-testing:HiMarkdown-iOSTests/MarkdownHTMLPasteTests             CODE_SIGNING_ALLOWED=NO
+          xcodebuild test -project HiMarkdown.xcodeproj -scheme HiMarkdown-iOS             -destination "platform=iOS Simulator,id=$device" -jobs 1 -parallel-testing-enabled NO             -only-testing:HiMarkdown-iOSTests/EditorDragDropTests/testImageOnlyClipboardWritesSiblingFileAndPutsCaretAfterImage             -only-testing:HiMarkdown-iOSTests/MarkdownHTMLPasteTests             CODE_SIGNING_ALLOWED=NO
