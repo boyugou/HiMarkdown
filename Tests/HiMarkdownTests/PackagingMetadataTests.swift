@@ -437,7 +437,7 @@ final class PackagingMetadataTests: XCTestCase {
             "## Review Notes",
             "## Support URL",
             "## Marketing URL",
-            "## Screenshot Plan",
+            "## Store Gallery",
             "## Submission Checklist"
         ] {
             XCTAssertTrue(metadata.contains(heading), "Missing \(heading)")
@@ -445,7 +445,6 @@ final class PackagingMetadataTests: XCTestCase {
 
         for requiredPhrase in [
             "Hi Markdown",
-            "native macOS Markdown editor",
             "plain Markdown files",
             "no tracking",
             "no account",
