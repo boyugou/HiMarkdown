@@ -2308,7 +2308,7 @@ final class MarkdownTextViewContainerTests: XCTestCase {
         let png = try makeMarkdownTextViewPNGImage(size: NSSize(width: 24, height: 16))
         pasteboard.setData(png, forType: .png)
 
-        XCTAssertTrue(MarkdownTextView.pasteboardCarriesImageData(pasteboard))
+        XCTAssertTrue(MarkdownTextView.pasteboardCanPasteImage(pasteboard))
         XCTAssertTrue(container.textView.pasteMarkdown(from: pasteboard))
         XCTAssertEqual(container.textView.string, "Before ![image](data:image/png;base64,\(png.base64EncodedString())) after")
 
@@ -2334,6 +2334,7 @@ final class MarkdownTextViewContainerTests: XCTestCase {
         defer { pasteboard.releaseGlobally() }
         XCTAssertTrue(pasteboard.writeObjects([file as NSURL]))
 
+        XCTAssertTrue(MarkdownTextView.pasteboardCanPasteImage(pasteboard))
         XCTAssertTrue(editor.container.textView.pasteMarkdown(from: pasteboard))
         XCTAssertEqual(editor.container.textView.string, "![image](data:image/png;base64,\(png.base64EncodedString()))")
     }

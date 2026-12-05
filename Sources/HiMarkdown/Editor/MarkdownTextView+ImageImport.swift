@@ -5,7 +5,7 @@ extension MarkdownTextView {
     override func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         if menuItem.action == #selector(paste(_:)), isEditable, markdownContainer != nil,
            activeTableCellField == nil,
-           Self.pasteboardCarriesImageData(.general) || !Self.imageURLs(from: .general).isEmpty {
+           Self.pasteboardCanPasteImage(.general) {
             return selectedRanges.count == 1
         }
         return super.validateMenuItem(menuItem)
@@ -144,6 +144,16 @@ extension MarkdownTextView {
 
     static func pasteboardCarriesImageData(_ pasteboard: NSPasteboard) -> Bool {
         pasteboard.canReadItem(withDataConformingToTypes: [UTType.image.identifier])
+    }
+
+    static func pasteboardCanPasteImage(_ pasteboard: NSPasteboard) -> Bool {
+        pasteboardCarriesImageData(pasteboard) || pasteboard.canReadObject(
+            forClasses: [NSURL.self],
+            options: [
+                .urlReadingFileURLsOnly: true,
+                .urlReadingContentsConformToTypes: [UTType.image.identifier]
+            ]
+        )
     }
 }
 
