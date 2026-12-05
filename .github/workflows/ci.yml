@@ -4,7 +4,19 @@ on:
 permissions:
   contents: read
 jobs:
-  ios18-table-cells:
+  macos15-image-paste:
+    runs-on: macos-15
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e2b48c493c78e8947a7fee10ccfa57648cb3d075
+      - name: Test image-only clipboard and document storage on macOS 15
+        run: |
+          swift test --filter 'test(ImageOnlyClipboardPastesIntoUntitledDocument|CopiedImageFilePastesIntoUntitledDocument|PastingImageKeepsImageWhenSiblingFolderCannotBeWritten|JPEGClipboardPasteCreatesAnImageFileUsingItsActualType)|MarkdownImageInsertBehaviorTests|MarkdownImageImporterTests'
+  ios18-image-paste:
     runs-on: macos-15
     timeout-minutes: 25
     env:
@@ -12,19 +24,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 9e7692909bc27a4971161b492db3fca367f95a68
+          ref: e2b48c493c78e8947a7fee10ccfa57648cb3d075
       - name: Prepare the iOS test project
         run: |
           command -v xcodegen > /dev/null || brew install xcodegen
           xcodegen generate
-      - name: Test native table editing on iOS 18
+      - name: Test native image and text paste on iOS 18
         run: |
           device=$(xcrun simctl list devices available -j | jq -er '[.devices | to_entries[] | select(.key | contains("iOS-18-")) | .value[] | select(.isAvailable and .name == "iPhone 16")][0].udid // error("iOS 18 iPhone 16 unavailable")')
-          xcodebuild test -project HiMarkdown.xcodeproj -scheme HiMarkdown-iOS \
-            -destination "platform=iOS Simulator,id=$device" -jobs 1 -parallel-testing-enabled NO \
-            -only-testing:HiMarkdown-iOSTests/MarkdownTableCellPresentationTests \
-            -only-testing:HiMarkdown-iOSTests/MarkdownEditorControllerCellNavigationTests \
-            -only-testing:HiMarkdown-iOSTests/MarkdownQuotedTableEditingTests \
-            -only-testing:HiMarkdown-iOSTests/MarkdownTableCompletionTests \
-            -only-testing:HiMarkdown-iOSTests/MarkdownTableCellMultilineTests \
-            CODE_SIGNING_ALLOWED=NO
+          xcodebuild test -project HiMarkdown.xcodeproj -scheme HiMarkdown-iOS             -destination "platform=iOS Simulator,id=$device" -jobs 1 -parallel-testing-enabled NO             -only-testing:HiMarkdown-iOSTests/EditorDragDropTests             -only-testing:HiMarkdown-iOSTests/MarkdownHTMLPasteTests             CODE_SIGNING_ALLOWED=NO
