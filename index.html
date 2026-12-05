@@ -3,19 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Hi Markdown — A native Markdown editor for macOS, iPadOS, and iOS</title>
-  <meta name="description" content="Hi Markdown is a native Markdown editor for macOS, iPadOS, and iOS that renders headings, math, tables, and diagrams inline as you type, over a plain .md file.">
+  <title>Hi Markdown — Edit the formatted page</title>
+  <meta name="description" content="Edit headings, lists, and tables directly on the page. Keep your Markdown files on Mac, iPad, and iPhone. Free and open source.">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="assets/app-icon.png" type="image/png">
 
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Hi Markdown — A native Markdown editor for macOS, iPadOS, and iOS">
-  <meta property="og:description" content="A native Markdown editor for macOS, iPadOS, and iOS that renders headings, math, tables, and diagrams inline as you type, over a plain .md file.">
-  <meta property="og:image" content="assets/app-icon.png">
+  <meta property="og:title" content="Hi Markdown — Edit the formatted page">
+  <meta property="og:description" content="Edit headings, lists, and tables directly on the page. Keep your Markdown files on Mac, iPad, and iPhone. Free and open source.">
+  <meta property="og:image" content="https://boyugou.github.io/HiMarkdown/assets/mac-editor.webp">
+  <meta name="twitter:image" content="https://boyugou.github.io/HiMarkdown/assets/mac-editor.webp">
   <meta property="og:site_name" content="Hi Markdown">
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Hi Markdown — A native Markdown editor for macOS, iPadOS, and iOS">
-  <meta name="twitter:description" content="A native Markdown editor for macOS, iPadOS, and iOS that renders headings, math, tables, and diagrams inline as you type, over a plain .md file.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Hi Markdown — Edit the formatted page">
+  <meta name="twitter:description" content="Edit headings, lists, and tables directly on the page. Keep your Markdown files on Mac, iPad, and iPhone. Free and open source.">
 
   <link rel="stylesheet" href="styles.css">
   <script src="assets/navigation.js" defer></script>
@@ -65,141 +66,28 @@
   <main id="main">
     <section class="hero" id="top">
       <div class="hero-copy">
-        <p class="eyebrow" data-i18n="hero.eyebrow">Native Markdown editor for macOS, iPadOS, and iOS</p>
-        <h1 class="hero-title" data-i18n-html="hero.title">Write Markdown.<br>See the document.</h1>
-        <p class="hero-lede" data-i18n-html="hero.lede">
-          Hi Markdown renders headings, math, tables, and diagrams inline as you
-          type &mdash; a single editing surface over a plain <code>.md</code> file,
-          with no source-and-preview split and no proprietary format.
-        </p>
+        <p class="eyebrow" data-i18n="hero.eyebrow">Free and open source · Mac, iPad, and iPhone</p>
+        <h1 class="hero-title" data-i18n-html="hero.title">Edit the<br>formatted page.</h1>
+        <p class="hero-lede" data-i18n-html="hero.lede">Edit text, check off tasks, and change table cells right where you see them. Your work stays in ordinary <code>.md</code> files.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="https://github.com/boyugou/HiMarkdown/releases/latest/download/Hi-Markdown.dmg" data-i18n="download.mac_label">Download for Mac</a>
-          <a class="btn btn-ghost" href="https://apps.apple.com/app/id6840929017" data-i18n="hero.cta_secondary">Get for iPhone and iPad</a>
+          <a class="btn btn-primary" href="https://apps.apple.com/app/id6840929017" data-i18n="hero.cta_store">Get on the App Store</a>
+          <a class="btn btn-ghost" href="https://github.com/boyugou/HiMarkdown/releases/latest/download/Hi-Markdown.dmg" data-i18n="hero.cta_dmg">Download Mac DMG</a>
         </div>
-        <p class="hero-meta"><span data-i18n="hero.meta">Apple silicon · macOS 15 Sequoia or later</span><br>
+        <p class="hero-meta"><span data-i18n="hero.meta">No in-app purchases. Apple silicon with macOS 15 or later, or iOS and iPadOS 18 or later.</span><br>
           <a href="support.html#install" data-i18n="hero.install">How to install on Mac</a></p>
       </div>
 
-      <div class="hero-art">
-        <figure class="editor-demo" aria-label="An illustration of the editor. Choosing a heading in the outline on the right scrolls the sample document in the middle; open files are listed on the left.">
-          <div class="window editor-window">
-            <div class="window-bar" aria-hidden="true">
-              <span class="dot dot-r"></span>
-              <span class="dot dot-y"></span>
-              <span class="dot dot-g"></span>
-              <span class="window-title">showcase.md</span>
-            </div>
-            <div class="window-body">
-              <!-- Left: open documents. A static illustration of the leading
-                   workspace sidebar; the interactive control is the outline. -->
-              <aside class="mini-files" aria-hidden="true">
-                <p class="mini-files-label">Open Files</p>
-                <ul>
-                  <li class="file-row is-active">
-                    <svg class="file-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l4 4v16H6z"/><path d="M14 2v4h4"/></svg>
-                    <span class="file-name">showcase.md</span>
-                  </li>
-                  <li class="file-row">
-                    <svg class="file-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l4 4v16H6z"/><path d="M14 2v4h4"/></svg>
-                    <span class="file-name">todo.md</span>
-                    <span class="file-dirty"></span>
-                  </li>
-                  <li class="file-row">
-                    <svg class="file-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l4 4v16H6z"/><path d="M14 2v4h4"/></svg>
-                    <span class="file-name">readme.md</span>
-                  </li>
-                </ul>
-              </aside>
-
-              <!-- Middle: the rendered document, scrollable. Decorative for
-                   assistive tech; the faux math and code would read poorly.
-                   Content is a direct feature tour (headings/tasks/lists/
-                   tables/math/code), not a pretend real-world document. -->
-              <div class="mini-doc" aria-hidden="true">
-                <h2 id="s-showcase" class="doc-h1">Showcase</h2>
-                <p class="doc-p">A <strong>single surface</strong> where the
-                  <em>rendered</em> document and its source stay one text &mdash;
-                  every construct below renders in place over a plain
-                  <code>.md</code> file.</p>
-
-                <h3 id="s-tasks" class="doc-h2">Task lists</h3>
-                <ul class="doc-tasks">
-                  <li class="is-done"><span class="task-box"></span>Type <code>- [ ]</code> for a checkbox</li>
-                  <li class="is-done"><span class="task-box"></span>Toggle it without leaving the keyboard</li>
-                  <li><span class="task-box"></span>Nest a list to any depth</li>
-                </ul>
-
-                <h3 id="s-lists" class="doc-h2">Lists &amp; quotes</h3>
-                <ul class="doc-list">
-                  <li>Bulleted and numbered lists render as you type.</li>
-                  <li><strong>Bold</strong>, <em>emphasis</em>, and
-                    <a class="doc-link" href="#">links</a> pair automatically.</li>
-                </ul>
-                <blockquote class="doc-quote">Blockquotes stay legible at a glance.</blockquote>
-
-                <h4 id="s-nested" class="doc-h3">A nested heading</h4>
-                <p class="doc-p">Headings nest to any depth, and the outline
-                  on the right follows along.</p>
-
-                <h3 id="s-tables" class="doc-h2">Tables</h3>
-                <table class="doc-table">
-                  <thead><tr><th>Export</th><th class="num">Native</th></tr></thead>
-                  <tbody>
-                    <tr><td>HTML</td><td class="num">&check;</td></tr>
-                    <tr><td>PDF</td><td class="num">&check;</td></tr>
-                    <tr><td>PNG</td><td class="num">&check;</td></tr>
-                  </tbody>
-                </table>
-
-                <h3 id="s-math" class="doc-h2">Math</h3>
-                <p class="doc-p">Inline math like <span class="inline-math">E = mc<sup>2</sup></span>
-                  and block math both render on-device:</p>
-                <div class="block-math">
-                  <span class="mvar">P</span><span class="mrel">=</span><span class="mfrac"><span class="mnum">&Delta;E</span><span class="mden">&Delta;t</span></span>
-                </div>
-
-                <h3 id="s-code" class="doc-h2">Code blocks</h3>
-                <p class="doc-p">Fenced code highlights as you type:</p>
-                <div class="doc-code">
-                  <span class="ln">1</span><span class="code-line"><span class="hl-keyword">func</span> <span class="hl-type">summarize</span>(_ samples: [<span class="hl-type">Sample</span>]) {</span>
-                  <span class="ln">2</span><span class="code-line">  <span class="hl-keyword">let</span> total = samples.<span class="hl-type">reduce</span>(<span class="hl-string">0</span>, +)</span>
-                  <span class="ln">3</span><span class="code-line">  <span class="hl-keyword">return</span> total / samples.count</span>
-                  <span class="ln">4</span><span class="code-line">}</span>
-                </div>
-
-                <div class="doc-spacer" aria-hidden="true"></div>
-              </div>
-
-              <!-- Right: the outline inspector. A flat, indentation-only heading
-                   list (no collapse chevrons), matching the app. These buttons
-                   are the interactive control. -->
-              <nav class="mini-outline" aria-label="Sample document outline">
-                <div class="outline-head" aria-hidden="true">
-                  <svg class="outline-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1" fill="currentColor" stroke="none"/></svg>
-                  <span>Outline</span>
-                </div>
-                <ul class="outline-list">
-                  <li><button type="button" class="outline-entry lvl-1" data-target="s-showcase" aria-current="true">Showcase</button></li>
-                  <li><button type="button" class="outline-entry lvl-2" data-target="s-tasks">Task lists</button></li>
-                  <li><button type="button" class="outline-entry lvl-2" data-target="s-lists">Lists &amp; quotes</button></li>
-                  <li><button type="button" class="outline-entry lvl-3" data-target="s-nested">Nested heading</button></li>
-                  <li><button type="button" class="outline-entry lvl-2" data-target="s-tables">Tables</button></li>
-                  <li><button type="button" class="outline-entry lvl-2" data-target="s-math">Math</button></li>
-                  <li><button type="button" class="outline-entry lvl-2" data-target="s-code">Code blocks</button></li>
-                </ul>
-              </nav>
-            </div>
-          </div>
-        </figure>
-      </div>
+      <figure class="hero-art">
+        <img src="assets/mac-editor.webp" width="1760" height="838"
+             alt="Hi Markdown on Mac with an open table cell in the formatted Tidepool notebook."
+             data-i18n-alt="hero.image_alt" fetchpriority="high">
+      </figure>
     </section>
 
     <section class="section" id="features" aria-labelledby="features-heading">
       <div class="section-head">
-        <h2 id="features-heading" data-i18n="features.heading">One surface, the whole document</h2>
-        <p data-i18n="features.intro">Every construct renders in place. The text storage always holds the
-           exact bytes on disk &mdash; rendering decorates the source, it never
-           rewrites it.</p>
+        <h2 id="features-heading" data-i18n="features.heading">Work right in the document</h2>
+        <p data-i18n="features.intro">Stay on the formatted page as you write. Open Source Code Mode whenever you want to work with the Markdown syntax.</p>
       </div>
 
       <ul class="feature-grid">
@@ -207,21 +95,16 @@
           <span class="card-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h7"/></svg>
           </span>
-          <h3 data-i18n="card.wysiwyg.title">Inline WYSIWYG editing</h3>
-          <p data-i18n="card.wysiwyg.body">Markup is concealed or revealed around the caret as you move through
-             the text. Bold, code, brackets, and link scaffolds pair as you type,
-             and structured edits land as named undo steps.</p>
+          <h3 data-i18n="card.wysiwyg.title">Write where you read</h3>
+          <p data-i18n="card.wysiwyg.body">Edit a heading, format a phrase, or tick a task on the page. Move into styled text to see its Markdown markers.</p>
         </li>
 
         <li class="card">
           <span class="card-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14M9 5v14M5 19h6"/><path d="M14 19l4-9 4 9M15 16h6"/></svg>
           </span>
-          <h3 data-i18n="card.math.title">Full-LaTeX math</h3>
-          <p data-i18n-html="card.math.body">Inline <code>$&hellip;$</code> and display <code>$$&hellip;$$</code>
-             math render through a bundled engine that runs entirely on-device.
-             Environments, custom macros, chemistry, and physics notation all
-             typeset without a network connection.</p>
+          <h3 data-i18n="card.math.title">Write and read LaTeX</h3>
+          <p data-i18n-html="card.math.body">Use <code>$…$</code> in a sentence or <code>$$…$$</code> for a separate equation. Equations render on your device.</p>
         </li>
 
         <li class="card">
@@ -229,10 +112,7 @@
             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16"/></svg>
           </span>
           <h3 data-i18n="card.tables.title">Tables you can edit in place</h3>
-          <p data-i18n="card.tables.body">Pipe tables render as a grid with per-column alignment. Tab between
-             cells, insert and delete rows and columns, sort by a column, and
-             reformat the raw pipes so they line up &mdash; including wide CJK
-             characters.</p>
+          <p data-i18n="card.tables.body">Select a cell and start typing. On Mac and with a hardware keyboard on iPad, press Tab to move to the next cell.</p>
         </li>
 
         <li class="card">
@@ -240,9 +120,7 @@
             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/><path d="M6 9v3a3 3 0 0 0 3 3h6"/></svg>
           </span>
           <h3 data-i18n="card.diagrams.title">Diagrams from text</h3>
-          <p data-i18n="card.diagrams.body">A fenced diagram block renders as a flowchart, sequence, class, state,
-             Gantt, pie, and many more diagram types &mdash; drawn in the editor and
-             carried into export as self-contained inline graphics.</p>
+          <p data-i18n="card.diagrams.body">Write a Mermaid block to see a flowchart or sequence diagram in the document.</p>
         </li>
 
         <li class="card">
@@ -250,19 +128,15 @@
             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8l-4 4 4 4M15 8l4 4-4 4"/></svg>
           </span>
           <h3 data-i18n="card.code.title">Code with syntax highlighting</h3>
-          <p data-i18n="card.code.body">Fenced code blocks highlight a broad set of languages with alias and
-             case-insensitive matching. Optional line numbers and long-line
-             wrapping toggle from settings or the View menu.</p>
+          <p data-i18n="card.code.body">Read fenced code with syntax highlighting. On Mac, you can turn on line numbers and wrap long lines.</p>
         </li>
 
         <li class="card">
           <span class="card-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16M7 10h13M7 15h13M4 10v10"/><circle cx="4" cy="15" r="0.6" fill="currentColor"/></svg>
           </span>
-          <h3 data-i18n="card.outline.title">Outline navigation</h3>
-          <p data-i18n="card.outline.body">A heading outline tracks the section that contains the caret. A status
-             bar reports word and character counts that exclude markup, plus a
-             reading-time estimate and a statistics popover.</p>
+          <h3 data-i18n="card.outline.title">Find your place in a long draft</h3>
+          <p data-i18n="card.outline.body">Use the outline to jump to a heading, or search for a phrase in the document.</p>
         </li>
 
         <li class="card">
@@ -279,21 +153,16 @@
           <span class="card-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h7l-1 8 10-12h-7z"/></svg>
           </span>
-          <h3 data-i18n="card.fast.title">Fast on long documents</h3>
-          <p data-i18n="card.fast.body">Parse and render passes stay linear, benchmarked against deterministic
-             1, 5, and 10 MB documents covering prose, headings, lists, quotes, and
-             fenced code, so editing stays responsive at length.</p>
+          <h3 data-i18n="card.fast.title">Native editing in Swift</h3>
+          <p data-i18n-html="card.fast.body">Built in Swift for Apple's platforms. See the <a href="https://github.com/boyugou/HiMarkdown/blob/main/docs/performance.md">Mac benchmarks</a> for editing and rendering measurements on large Markdown files.</p>
         </li>
 
         <li class="card">
           <span class="card-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>
           </span>
-          <h3 data-i18n="card.touch.title">Also on iPad and iPhone</h3>
-          <p data-i18n="card.touch.body">A dedicated touch app shares the same rendering and editing engine: a
-             native document browser, an iPad split-view workspace, in-place table
-             editing by touch, hardware-keyboard shortcuts, and Handoff between
-             devices.</p>
+          <h3 data-i18n="card.touch.title">Open the same files on iPad and iPhone</h3>
+          <p data-i18n="card.touch.body">Open a Markdown file from Files and edit it in place. On iPad, use the outline and a hardware keyboard to work through longer drafts.</p>
         </li>
       </ul>
     </section>
@@ -301,8 +170,7 @@
     <section class="section section-alt" id="how" aria-labelledby="how-heading">
       <div class="section-head">
         <h2 id="how-heading" data-i18n="how.heading">How it works</h2>
-        <p data-i18n="how.intro">The source on disk and the document you read are the same characters.
-           Nothing is hidden in a private container.</p>
+        <p data-i18n="how.intro">One Markdown file, with a formatted view and an editable source view.</p>
       </div>
 
       <div class="how-grid">
@@ -310,28 +178,22 @@
           <li>
             <span class="step-num">1</span>
             <div>
-              <h3 data-i18n-html="how.step1.title">It is your <code>.md</code> file</h3>
-              <p data-i18n="how.step1.body">Hi Markdown edits plain Markdown directly. The bytes it writes are
-                 the bytes you typed &mdash; portable to any other tool, with no
-                 lock-in.</p>
+              <h3 data-i18n="how.step1.title">Open a Markdown file</h3>
+              <p data-i18n="how.step1.body">Open an existing file or save a new one. Other Markdown editors can read the file you save.</p>
             </div>
           </li>
           <li>
             <span class="step-num">2</span>
             <div>
-              <h3 data-i18n="how.step2.title">Rendering decorates the source</h3>
-              <p data-i18n="how.step2.body">Headings, emphasis, math, tables, and diagrams are drawn over the
-                 text as attributes and inline graphics. Move the caret in and the
-                 raw markup reveals itself for editing.</p>
+              <h3 data-i18n="how.step2.title">Switch to Source Code Mode</h3>
+              <p data-i18n="how.step2.body">Use the toolbar to edit the Markdown syntax directly, then return to the formatted page.</p>
             </div>
           </li>
           <li>
             <span class="step-num">3</span>
             <div>
-              <h3 data-i18n="how.step3.title">Export when you are ready</h3>
-              <p data-i18n="how.step3.body">Produce a self-contained HTML page, a paginated PDF, an image, or a
-                 word-processor document &mdash; all from the same on-device
-                 pipeline.</p>
+              <h3 data-i18n="how.step3.title">Share a finished document</h3>
+              <p data-i18n="how.step3.body">Keep the editable Markdown file. Export a PDF or HTML copy to share.</p>
             </div>
           </li>
         </ol>
@@ -369,8 +231,7 @@ Energy follows <span class="raw-tok">$E = mc^2$</span>.
     <section class="section" id="export" aria-labelledby="export-heading">
       <div class="section-head">
         <h2 id="export-heading" data-i18n="export.heading">Export without leaving the app</h2>
-        <p data-i18n="export.intro">Five native export formats, produced entirely on-device with no external
-           tools required.</p>
+        <p data-i18n="export.intro">Mac export options for sharing a draft or taking it into another app.</p>
       </div>
 
       <ul class="export-grid">
@@ -414,34 +275,26 @@ Energy follows <span class="raw-tok">$E = mc^2$</span>.
 
     <section class="section section-alt" id="reliability" aria-labelledby="reliability-heading">
       <div class="section-head">
-        <h2 id="reliability-heading" data-i18n="reliability.heading">Built to keep your work safe</h2>
-        <p data-i18n="reliability.intro">Plain files, coordinated access, and recovery that never resurrects
-           edits you discarded.</p>
+        <h2 id="reliability-heading" data-i18n="reliability.heading">Keep your files where you put them</h2>
+        <p data-i18n="reliability.intro">Open and save files in the folders you choose. Editing works offline and needs no account.</p>
       </div>
 
       <ul class="reliability-grid">
         <li>
-          <h3 data-i18n="reliability.recovery.title">Crash-resilient recovery</h3>
-          <p data-i18n="reliability.recovery.body">Autosave drafts let the app restore in-progress work after an unexpected
-             quit, and discarded edits are never brought back. Failures are reported
-             rather than hidden.</p>
+          <h3 data-i18n="reliability.recovery.title">Recover an unfinished draft</h3>
+          <p data-i18n="reliability.recovery.body">On Mac, autosaved drafts can help restore work after an unexpected quit.</p>
         </li>
         <li>
-          <h3 data-i18n="reliability.access.title">Coordinated, scoped file access</h3>
-          <p data-i18n="reliability.access.body">Reads and writes are coordinated, and access to user-selected files runs
-             through security-scoped bookmarks &mdash; consistent with the macOS App
-             Sandbox.</p>
+          <h3 data-i18n="reliability.access.title">Reopen files you chose</h3>
+          <p data-i18n="reliability.access.body">The Mac app can remember access to files and folders you opened.</p>
         </li>
         <li>
-          <h3 data-i18n="reliability.fidelity.title">Faithful to the original file</h3>
-          <p data-i18n="reliability.fidelity.body">Existing line endings and byte-order-mark state are preserved where
-             supported. External changes are detected with an explicit prompt, and a
-             Save As never silently mutates the original.</p>
+          <h3 data-i18n="reliability.fidelity.title">See changes made in another app</h3>
+          <p data-i18n="reliability.fidelity.body">On Mac, the editor can ask how to handle a file that changed on disk while it was open.</p>
         </li>
         <li>
-          <h3 data-i18n="reliability.plain.title">Plain Markdown, always</h3>
-          <p data-i18n-html="reliability.plain.body">Files stay as plain <code>.md</code> on disk &mdash; no proprietary
-             container, no cloud account, no server backend.</p>
+          <h3 data-i18n="reliability.plain.title">Keep a plain Markdown file</h3>
+          <p data-i18n-html="reliability.plain.body">Your document stays a <code>.md</code> file you can open in another editor.</p>
         </li>
       </ul>
     </section>
@@ -454,10 +307,7 @@ Energy follows <span class="raw-tok">$E = mc^2$</span>.
           <img class="brand-mark" src="assets/app-icon.png" width="24" height="24" alt="">
           <span class="brand-name">Hi Markdown</span>
         </div>
-        <p class="footer-note" data-i18n="footer.note">A native Markdown editor for macOS, iPadOS, and iOS. Released under the
-           Apache License 2.0.</p>
-        <p class="footer-fine" data-i18n="footer.fine">Illustrations on this page are stylized mockups of the
-           editor interface, not screenshots.</p>
+        <p class="footer-note" data-i18n="footer.note">Free and open source under Apache 2.0. Report a problem on GitHub or see what changed in the changelog.</p>
       </div>
 
       <div class="footer-col">
@@ -486,6 +336,5 @@ Energy follows <span class="raw-tok">$E = mc^2$</span>.
   </footer>
 
   <script src="assets/i18n.js" defer></script>
-  <script src="assets/mockup.js" defer></script>
 </body>
 </html>

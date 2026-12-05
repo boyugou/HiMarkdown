@@ -14,6 +14,7 @@
   const translations = [
     ["data-i18n", "textContent"],
     ["data-i18n-html", "innerHTML"],
+    ["data-i18n-alt", "alt"],
     ["data-i18n-aria-label", "ariaLabel"]
   ];
   const english = {};

@@ -357,8 +357,6 @@ main { display: block; }
   align-items: center;
 }
 
-/* Side-by-side hero only once there is room for the copy beside the mockup at
-   its natural width; below this the hero stacks and the mockup centers. */
 @media (min-width: 1180px) {
   .hero { grid-template-columns: 1.05fr 1fr; }
 }
@@ -459,123 +457,19 @@ main { display: block; }
   box-shadow: 0 8px 22px rgb(var(--accent) / 0.4);
 }
 
-/* ── Window / editor mockup ───────────────────────── */
-
-.window {
-  border-radius: 16px;
-  border: 1px solid rgb(var(--rule) / 0.6);
-  background: rgb(var(--panel));
-  box-shadow: var(--shadow-xl);
-  overflow: hidden;
-}
-
-.hero-art .window {
-  max-width: 100%;
-  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 420ms ease;
-}
-
-.hero-art .window:hover {
-  transform: translateY(-4px);
-}
-
-.window-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 11px 14px;
-  border-bottom: 1px solid rgb(var(--rule) / 0.5);
-  background: rgb(var(--surface-1) / 0.7);
-}
-
-.dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
-.dot-r { background: #ec6a5e; }
-.dot-y { background: #f4bf4f; }
-.dot-g { background: #61c554; }
-
-.window-title {
-  margin-left: 10px;
-  font-size: 12.5px;
-  color: rgb(var(--text-muted));
-  font-family: var(--font-mono);
-}
-
-.editor-demo { width: 100%; max-width: 620px; margin-inline: auto; }
-
-.window-body { display: flex; height: 344px; }
-
-/* Left column — open files (leading workspace sidebar). */
-.mini-files {
-  width: 108px;
-  flex: none;
-  border-right: 1px solid rgb(var(--rule) / 0.4);
-  background: rgb(var(--surface-1) / 0.5);
-  padding: 13px 9px;
-}
-
-.mini-files-label {
-  margin: 0 0 9px;
-  padding: 0 5px;
-  font-size: 9.5px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: rgb(var(--text-muted));
-  font-family: var(--font-mono);
-}
-
-.mini-files ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
-
-.file-row {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 7px;
-  border-radius: 6px;
-  font-size: 12px;
-  color: rgb(var(--text-secondary));
-}
-
-.file-ico { width: 13px; height: 13px; flex: none; color: rgb(var(--text-muted)); }
-.file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-.file-row.is-active {
-  background: rgb(var(--accent) / 0.14);
-  color: rgb(var(--accent));
-  font-weight: 600;
-}
-.file-row.is-active .file-ico { color: rgb(var(--accent)); }
-
-.file-dirty {
-  width: 5px;
-  height: 5px;
-  flex: none;
-  margin-left: auto;
-  border-radius: 50%;
-  background: rgb(var(--text-muted));
-}
-
-/* Middle column — the rendered document, scrollable. */
-.mini-doc {
-  position: relative;
-  flex: 1;
+.hero-art {
   min-width: 0;
-  padding: 18px 20px 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: rgb(var(--text-muted) / 0.4) transparent;
+  margin: 0;
 }
 
-.mini-doc::-webkit-scrollbar { width: 8px; }
-.mini-doc::-webkit-scrollbar-thumb {
-  background: rgb(var(--text-muted) / 0.35);
-  border-radius: 8px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
+.hero-art img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  border: 1px solid rgb(var(--rule) / 0.6);
+  box-shadow: var(--shadow-xl);
 }
-.mini-doc::-webkit-scrollbar-thumb:hover { background: rgb(var(--text-muted) / 0.55); background-clip: padding-box; }
-
-.doc-spacer { height: 210px; }
 
 .doc-h1 {
   font-family: var(--font-serif);
@@ -754,106 +648,6 @@ main { display: block; }
 .mden { padding: 1px 7px 0; }
 
 /* Right column — the outline inspector (interactive control). */
-
-.mini-outline {
-  width: 130px;
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  border-left: 1px solid rgb(var(--rule) / 0.4);
-  background: rgb(var(--surface-1) / 0.4);
-}
-
-.outline-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 11px 12px;
-  border-bottom: 1px solid rgb(var(--rule) / 0.4);
-  font-size: 12px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  color: rgb(var(--text-primary));
-  background: rgb(var(--surface-2) / 0.35);
-}
-
-.outline-ico { width: 14px; height: 14px; flex: none; color: rgb(var(--accent)); }
-
-.outline-list {
-  list-style: none;
-  margin: 0;
-  padding: 8px 7px;
-  display: grid;
-  gap: 2px;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgb(var(--text-muted) / 0.4) transparent;
-}
-
-.outline-entry {
-  display: block;
-  width: 100%;
-  text-align: left;
-  margin: 0;
-  border: 0;
-  border-radius: 6px;
-  padding: 5px 8px;
-  font-family: inherit;
-  font-size: 12px;
-  line-height: 1.35;
-  color: rgb(var(--text-secondary));
-  background: transparent;
-  -webkit-appearance: none;
-  appearance: none;
-  cursor: default;
-  transition: background 160ms ease, color 160ms ease, transform 120ms ease;
-}
-
-.outline-entry.lvl-1 { padding-left: 8px; font-weight: 650; color: rgb(var(--text-primary)); }
-.outline-entry.lvl-2 { padding-left: 20px; }
-.outline-entry.lvl-3 { padding-left: 32px; font-size: 11.5px; color: rgb(var(--text-muted)); }
-
-.outline-entry[aria-current="true"] {
-  background: rgb(var(--accent) / 0.14);
-  color: rgb(var(--accent));
-  font-weight: 650;
-}
-
-.editor-demo.is-interactive .outline-entry { cursor: pointer; }
-.editor-demo.is-interactive .outline-entry:hover {
-  background: rgb(var(--text-primary) / 0.06);
-  color: rgb(var(--text-primary));
-}
-.editor-demo.is-interactive .outline-entry[aria-current="true"]:hover {
-  background: rgb(var(--accent) / 0.18);
-  color: rgb(var(--accent));
-}
-.editor-demo.is-interactive .outline-entry:active { transform: translateY(0.5px); }
-
-.outline-entry:focus-visible {
-  outline: 2px solid rgb(var(--accent) / 0.7);
-  outline-offset: -2px;
-  border-radius: 6px;
-}
-
-/* Hero mockup adapts on narrow screens: the open-files column is the least
-   essential, so it steps aside to leave room for the document and its
-   interactive outline. */
-/* Narrow screens: the mockup keeps its natural, comfortable width on desktop
-   (its content sets the size), but here it must shrink to the viewport. Let the
-   grid item collapse, drop the least-essential open-files column, and wrap long
-   code lines rather than clipping them (mirroring the editor's own wrapping). */
-@media (max-width: 640px) {
-  .hero-art { min-width: 0; }
-  .mini-files { display: none; }
-  .doc-code .code-line { white-space: pre-wrap; overflow-wrap: break-word; }
-}
-
-@media (max-width: 460px) {
-  .window-body { height: 320px; }
-  .mini-outline { width: 116px; }
-  .mini-doc { padding: 16px 16px 0; }
-}
 
 /* ── Feature grid ──────────────────────────────────── */
 
