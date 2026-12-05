@@ -1,3 +1,4 @@
+import ImageIO
 import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
@@ -99,19 +100,26 @@ final class OpenSourceReadinessTests: XCTestCase {
         )
     }
 
-    func testScreenshotReadinessDocsAvoidPlaceholderMarketingAssets() throws {
-        let readme = try readTextFile("README.md")
-        let appStoreMetadata = try readTextFile("Packaging/AppStoreMetadata.md")
-
-        // The repository ships no standalone screenshots directory: real capture
-        // standards live with the App Store metadata draft, and the README points
-        // readers at real sample documents rather than a placeholder assets folder.
-        XCTAssertFalse(readme.localizedCaseInsensitiveContains("placeholder location"))
-        XCTAssertFalse(readme.localizedCaseInsensitiveContains("empty or missing"))
-        XCTAssertContains(appStoreMetadata, "## Screenshot Plan")
-        XCTAssertContains(appStoreMetadata, "Real app UI")
-        XCTAssertContains(appStoreMetadata, "realistic Markdown document")
-        XCTAssertContains(appStoreMetadata, "no placeholder or lorem ipsum")
+    func testStoreGalleryImagesDecodeAtTheirUploadDimensions() throws {
+        let packageRoot = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+        let gallery = packageRoot.appendingPathComponent("docs/images/store-gallery")
+        let opaqueAlphaModes: [CGImageAlphaInfo] = [.none, .noneSkipFirst, .noneSkipLast]
+        for (device, width, height) in [("mac", 2560, 1600), ("iphone", 1206, 2622), ("ipad", 2064, 2752)] {
+            let cards = try FileManager.default.contentsOfDirectory(
+                at: gallery.appendingPathComponent(device),
+                includingPropertiesForKeys: nil
+            )
+            .filter { $0.pathExtension == "jpg" }
+            XCTAssertFalse(cards.isEmpty, "Missing \(device) store gallery")
+            for card in cards {
+                let source = try XCTUnwrap(CGImageSourceCreateWithURL(card as CFURL, nil), card.lastPathComponent)
+                XCTAssertEqual(CGImageSourceGetType(source) as String?, "public.jpeg", card.lastPathComponent)
+                let image = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil), card.lastPathComponent)
+                XCTAssertEqual(image.width, width, card.lastPathComponent)
+                XCTAssertEqual(image.height, height, card.lastPathComponent)
+                XCTAssertTrue(opaqueAlphaModes.contains(image.alphaInfo), card.lastPathComponent)
+            }
+        }
     }
 
     func testEditorPlaceholderCopyUsesLocalizationHelper() throws {

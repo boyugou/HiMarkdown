@@ -4,16 +4,20 @@
 
 # Hi Markdown
 
-A native Markdown editor for Mac, iPad, and iPhone. Write on the formatted page and save an ordinary `.md` file.
+**Edit the formatted page. Keep the Markdown file.**
 
-**[Download for Mac](https://github.com/boyugou/HiMarkdown/releases/latest/download/Hi-Markdown.dmg)** · **[Get it for iPhone and iPad](https://apps.apple.com/app/id6840929017)**<br>
+Edit a table cell, check off a task, or change a heading right on the page. Hi Markdown is free and open source, with no in-app purchases, on Mac, iPad, and iPhone.
+
+**[Get on the App Store](https://apps.apple.com/app/id6840929017)** · **[Download Mac DMG](https://github.com/boyugou/HiMarkdown/releases/latest/download/Hi-Markdown.dmg)**<br>
 Apple silicon · macOS 15 Sequoia or later · iOS and iPadOS 18 or later
 
-[User guide](https://boyugou.github.io/HiMarkdown/) · [Release notes](https://github.com/boyugou/HiMarkdown/releases/latest) · [Try the sample](Samples/tidepool-notebook.md)
+[User guide](https://boyugou.github.io/HiMarkdown/docs/) · [Changelog](https://boyugou.github.io/HiMarkdown/changelog.html) · [Report an issue](https://github.com/boyugou/HiMarkdown/issues) · [Try the sample](Samples/tidepool-notebook.md)
 
 </div>
 
-![Hi Markdown on Mac showing the Tidepool notebook with a formatted heading, field observations, a three-column table, and a checklist.](docs/images/mac-editor.webp)
+![Hi Markdown on Mac editing a cell directly in the formatted Tidepool notebook.](docs/images/store-gallery/mac/01-edit.jpg)
+
+[Mac gallery](docs/images/store-gallery/mac) · [iPhone gallery](docs/images/store-gallery/iphone) · [iPad gallery](docs/images/store-gallery/ipad)
 
 ## Write directly on the page
 
@@ -24,7 +28,7 @@ Click a table cell to edit it. Check off a task in place. Move the caret into em
 
 Press <kbd>⌘</kbd> + <kbd>/</kbd> on Mac to switch views. The table above is three columns of pipe-delimited text. The checked task is a literal `- [x]` in the file.
 
-![The same Mac window in Source Code Mode. Line numbers, heading markers, table pipes, and task-list markers are visible.](docs/images/mac-source.webp)
+![The Tidepool notebook in Source Code Mode. Line numbers, heading markers, table pipes, and task-list markers are visible.](docs/images/mac-source.webp)
 
 </details>
 
@@ -72,7 +76,7 @@ HTML exports carry their styles. PDF and EPUB exports include rendered math, and
 
 ## Install
 
-**Mac.** Open the [disk image](https://github.com/boyugou/HiMarkdown/releases/latest/download/Hi-Markdown.dmg), drag **Hi Markdown** into **Applications**, and open it. Checksums accompany each [release](https://github.com/boyugou/HiMarkdown/releases/latest).
+**Mac.** Get it from the [Mac App Store](https://apps.apple.com/us/app/hi-markdown/id6840929017?platform=mac), or open the [disk image](https://github.com/boyugou/HiMarkdown/releases/latest/download/Hi-Markdown.dmg), drag **Hi Markdown** into **Applications**, and open it. Checksums accompany each [release](https://github.com/boyugou/HiMarkdown/releases/latest).
 
 **iPhone and iPad.** Install Hi Markdown from the App Store on iOS or iPadOS 18 or later. [App Store listing](https://apps.apple.com/app/id6840929017)
 
@@ -104,7 +108,7 @@ No watchOS, CarPlay, or tvOS app is planned. The supported editing platforms are
 
 The [CI workflow](.github/workflows/ci.yml) builds the package, runs the test suite, and checks App Store readiness. To stage and validate a local release bundle, run `./script/package_app.sh --check-bundle`. [Distribution guide](docs/distribution.md)
 
-**Benchmarks.** Run `./script/run_benchmarks.sh --list-plan` to inspect the workloads or `./script/run_benchmarks.sh` to run them. The benchmark suite measures parse, render, redundant render, load, save, search, scroll, input, input render, live input render, edit invalidation, render application, delete, statistics, selection render, return key, open, live input render end, and typing sweep paths using deterministic 1 MB, 5 MB, and 10 MB Markdown documents.
+**Performance.** Hi Markdown is built in Swift for Apple platforms. The [Mac performance measurements](docs/performance.md) show the results for specific workloads. Run `./script/run_benchmarks.sh --list-plan` to inspect the workloads or `./script/run_benchmarks.sh` to run them. The benchmark suite measures parse, render, redundant render, load, save, search, scroll, input, input render, live input render, edit invalidation, render application, delete, statistics, selection render, return key, open, live input render end, and typing sweep paths using deterministic 1 MB, 5 MB, and 10 MB Markdown documents.
 
 Use `./script/capture_benchmarks.sh` to save a report or `./script/capture_benchmarks.sh --dry-run` to inspect the configuration. For a single workload, run `./script/capture_benchmarks.sh --size "5 MB" --operation "Input Render"`. Reports record the Git commit, whether the working tree was clean, the toolchain, and the system configuration. [Performance measurements](docs/performance.md) · [Architecture](docs/architecture.md)
 

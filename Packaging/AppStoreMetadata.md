@@ -8,28 +8,56 @@ Hi Markdown
 
 ## Subtitle
 
-Write and edit Markdown
+Edit the formatted page
 
 ## Promotional Text
 
-Edit Markdown as it renders. Click to edit table cells, jump to a heading, or
-switch to source whenever you want to see the syntax.
+Edit a table cell, check off a task, or change a heading on the formatted page. Your document stays an ordinary Markdown file.
 
 ## Description
 
-Hi Markdown is a native macOS Markdown editor. Open a .md file and edit its
-rendered headings, lists, and tables directly. Switch to source view at any time
-to work with the underlying Markdown.
+Edit headings, checklists, and tables directly on the formatted page. Each document stays an ordinary Markdown file that other editors can open.
 
-- Write in a rendered editor or a syntax-highlighted source view with line numbers.
-- Click a table cell to edit it in place. Use Tab to move through the grid.
-- Navigate long documents with an outline, search, and a clickable table of contents.
-- Render math and Mermaid diagrams on your Mac.
-- Work with existing Markdown files and folders. Keep your files in Markdown and
-  export to PDF, HTML, or Word when you need another format.
+- Edit a table cell in place and press Tab to move to the next cell.
+- Open the outline or use search to find a passage in a long document.
+- Switch to Source Code Mode whenever you want to edit the Markdown syntax.
+- Write LaTeX equations and Mermaid diagrams in the document. They render on your Mac.
+- Open the files and folders you choose, and export a copy when you need a PDF or HTML file.
 
-Hi Markdown needs no account and includes no advertising or analytics. The editor
-runs locally. Opening links or loading linked images can contact their hosts.
+Hi Markdown is also available on iPad and iPhone. Editing works offline and needs no account. Opening links or loading linked images may contact their hosts.
+
+## Simplified Chinese
+
+### Subtitle
+
+直接编辑排版后的页面
+
+### Promotional Text
+
+直接在排版后的页面里编辑表格、勾选任务、修改标题。文档仍是其他编辑器可以打开的普通 Markdown 文件。
+
+### Mac Description
+
+直接在排版后的页面上修改标题、清单和表格。保存的仍是普通 Markdown 文件，可以用其他编辑器打开。
+
+- 选中表格单元格即可编辑，按 Tab 移到下一格。
+- 通过大纲跳到某个标题，或用搜索找到具体段落。
+- 需要调整 Markdown 语法时，可以切换到源码模式。
+- LaTeX 公式和 Mermaid 图表都在设备上渲染。
+- 打开你选择的文件和文件夹，需要分享时可导出 PDF 或 HTML 副本。
+
+Hi Markdown 也有 iPad 和 iPhone 版。编辑可以离线进行，无需注册。打开链接或加载外部图片时，应用可能会访问相应网站。
+
+### iPhone and iPad Description
+
+从「文件」打开 Markdown 文档，在排版后的页面上直接编辑。保存的文档仍可用其他 Markdown 编辑器打开。
+
+- 轻点表格单元格即可编辑，也可以在页面上直接勾选任务。
+- 用大纲跳到某个标题，或搜索文档里的词句。
+- 在设备上渲染 LaTeX 公式和 Mermaid 图表。
+- 分享 PDF 或 HTML 副本，同时保留原始文件。
+
+Hi Markdown 也有 Mac 版。编辑可以离线进行，无需注册。打开链接或加载外部图片时，应用可能会访问相应网站。
 
 ## Keywords
 
@@ -77,19 +105,32 @@ https://boyugou.github.io/HiMarkdown/
 
 https://boyugou.github.io/HiMarkdown/privacy.html
 
-## Screenshot Plan
+## Store Gallery
 
-Capture the rendered editor, source mode, and a different document showing
-navigation, math, or a diagram. Use a consistent 16:10 size from [Apple’s Mac
-screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/).
+The first card shows the editing surface in use. The second shows a different
+workflow on each device. The Mac gallery closes with an editable Markdown source view. The captions and frames sit outside the real app captures.
 
-Capture requirements:
+The [English gallery](../docs/images/store-gallery/) is prepared for the next
+editable store version. App Store Connect locks screenshots while an update
+is waiting for review. The gallery files are separate from the app binary.
+[Apple's review status reference](https://developer.apple.com/help/app-store-connect/reference/app-information/app-and-submission-statuses/)
 
-- Real app UI from a build that has passed the verification gate, never a mockup or design-tool composite.
-- A realistic Markdown document with headings, lists, links, quotes, and code blocks; no placeholder or lorem ipsum text, test-only labels, unfinished controls, or debug overlays.
-- No private local paths, tokens, email addresses, or unreleased data visible on screen.
-- Captured at 2x scale with the current app icon, window chrome, typography, and theme.
-- Re-captured whenever the UI, theme, menu behavior, or metadata claims change, so the set always matches the shipped build.
+| Device | Image order | Capture source |
+| --- | --- | --- |
+| Mac | Edit the formatted page, Find your place in a long draft, See the Markdown source | The active table cell is the 0.1.42 editor drawn offscreen. The outline and source views are approved 0.1.5 captures showing those same workflows. |
+| iPhone | Edit right on the page, Jump to any heading | 0.1.42 on an iPhone 17 Pro simulator, and the previously approved outline capture. |
+| iPad | Edit the formatted page, See your diagrams inline | Both images are from 0.1.42 on an iPad Pro 13-inch simulator. |
+
+The order and layout are in [the gallery renderer](../script/render_store_gallery.py).
+Run it on macOS with `uv run --with pillow python script/render_store_gallery.py INPUT OUTPUT`.
+The renderer lists the capture filenames it expects. To regenerate the Mac
+table capture, set `HIMARKDOWN_CAPTURE_STORE_GALLERY` to an existing output
+folder and run `swift test --filter StoreGalleryCaptureTests`. For mobile
+captures, launch the iOS build in a disposable simulator with
+`SIMCTL_CHILD_HIMARKDOWN_ISOLATED_STORE=1`, `SIMCTL_CHILD_HIMARKDOWN_OPEN_SAMPLE=1`,
+and `SIMCTL_CHILD_HIMARKDOWN_SAMPLE_FILE` pointing to a demo file. The suite
+uses the [Tidepool Notebook](../Samples/tidepool-notebook.md) and the [Coastal Survey](../Samples/coastal-survey.md) diagram demo. Check the current required slots
+before uploading. [Apple's screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/)
 
 ## Submission Checklist
 
@@ -109,29 +150,22 @@ Working metadata for the iOS/iPadOS app (`Apps/iOS`, bundle id
 
 ### Subtitle
 
-Markdown for iPhone and iPad
+Edit the formatted page
 
 ### Promotional Text
 
-Open, read, and edit plain Markdown files from the Files app and iCloud
-Drive in a native WYSIWYG editor — the same engine as Hi Markdown for Mac.
+Edit a table cell, check off a task, or change a heading on the formatted page. Your document stays an ordinary Markdown file.
 
-### Description Points
+### Description
 
-- Document-browser app over plain `.md` files: open in place from Files,
-  iCloud Drive, and other providers; no import step, no private format.
-- WYSIWYG editing over the verbatim source: headings, emphasis, lists,
-  task checkboxes (tap to toggle), blockquotes, code blocks with syntax
-  highlighting, tables rendered as grids with in-place cell editing,
-  offline MathJax math, and offline Mermaid diagrams.
-- Structured typing: Return continues lists and quotes, ordered lists
-  renumber themselves, delimiters pair, and a keyboard toolbar puts
-  formatting one tap away. Full hardware-keyboard shortcuts on iPad.
-- Find & replace with the system find panel; Handoff between devices;
-  two documents side by side in Split View on iPad.
-- Share as HTML or PDF, rendered offline with math and diagrams.
-- No account, no tracking, no analytics. The privacy manifest declares
-  file-timestamp and user-defaults use only.
+Open a Markdown file from Files and edit it directly on the formatted page. Your document stays an ordinary Markdown file you can open in another editor.
+
+- Tap a table cell to edit it, or check off a task right in the document.
+- Jump to a heading in the outline, or search the document for a phrase.
+- Write LaTeX equations and Mermaid diagrams that render on the device.
+- Share a PDF or HTML copy and keep your original file.
+
+Hi Markdown is also available on Mac. Editing works offline and needs no account. Opening links or loading linked images may contact their hosts.
 
 ### Review Notes
 
