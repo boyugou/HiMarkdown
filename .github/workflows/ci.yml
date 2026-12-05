@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: e2b48c493c78e8947a7fee10ccfa57648cb3d075
+          ref: 811f90521d2c9c9d596c282a190ba6bfb62030ab
       - name: Test image-only clipboard and document storage on macOS 15
         run: |
           swift test --filter 'test(ImageOnlyClipboardPastesIntoUntitledDocument|CopiedImageFilePastesIntoUntitledDocument|PastingImageKeepsImageWhenSiblingFolderCannotBeWritten|JPEGClipboardPasteCreatesAnImageFileUsingItsActualType)|MarkdownImageInsertBehaviorTests|MarkdownImageImporterTests'
@@ -24,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: e2b48c493c78e8947a7fee10ccfa57648cb3d075
+          ref: 811f90521d2c9c9d596c282a190ba6bfb62030ab
       - name: Prepare the iOS test project
         run: |
           command -v xcodegen > /dev/null || brew install xcodegen
