@@ -144,6 +144,9 @@ final class EditorViewController: UIViewController {
         // Update visible heading rows as the user reads or edits the document.
         controller.onOutlineChange = { [weak self] in self?.refreshOutlineIfVisible() }
         controller.onRequestImageInsertion = { [weak self] in self?.presentImagePicker() }
+        controller.onPasteImage = { [weak self] image in
+            self?.writeAndInsertImage(data: image.data, fileExtension: image.fileExtension, pastedImage: image)
+        }
         // Document-level shortcuts fired from the editor text view (⌘N / ⌘⇧E)
         // route here so New/Export stay reachable while the editor holds focus.
         controller.onRequestNewDocument = { [weak self] in self?.requestNewDocument() }

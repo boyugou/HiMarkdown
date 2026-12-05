@@ -1,33 +1,56 @@
 import AppKit
+import UniformTypeIdentifiers
 
 extension MarkdownTextView {
+    override func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if menuItem.action == #selector(paste(_:)), isEditable, markdownContainer != nil,
+           activeTableCellField == nil,
+           Self.pasteboardCarriesImageData(.general) || !Self.imageURLs(from: .general).isEmpty {
+            return selectedRanges.count == 1
+        }
+        return super.validateMenuItem(menuItem)
+    }
+
     override func paste(_ sender: Any?) {
+        guard !pasteMarkdown(from: .general) else { return }
+        isPerformingPaste = true
+        defer { isPerformingPaste = false }
+        super.paste(sender)
+    }
+
+    @discardableResult
+    func pasteMarkdown(from pasteboard: NSPasteboard) -> Bool {
+        guard isEditable else { return false }
         isPerformingPaste = true
         defer { isPerformingPaste = false }
         if let field = activeTableCellField,
-           markdownContainer?.pasteSanitizedIntoCell(field, from: NSPasteboard.general) == true {
-            return
+           markdownContainer?.pasteSanitizedIntoCell(field, from: pasteboard) == true {
+            return true
         }
 
         if let container = markdownContainer {
-            let imageURLs = Self.imageURLs(from: NSPasteboard.general)
+            let imageURLs = Self.imageURLs(from: pasteboard)
             if !imageURLs.isEmpty, selectedRanges.count != 1 {
-                return
+                return true
             }
             if selectedRanges.count == 1 {
                 let selected = selectedRanges[0].rangeValue
+                if imageURLs.count == 1, let url = imageURLs.first,
+                   container.pasteImageFileInUntitledDocument(url, replacing: selected) {
+                    return true
+                }
                 if container.handleDroppedImageFiles(imageURLs, replacing: selected) {
-                    return
+                    return true
                 }
             }
         }
 
-        if markdownContainer?.importImageData(from: NSPasteboard.general) == true {
-            return
+        if markdownContainer?.importImageData(from: pasteboard) == true {
+            return true
         }
 
-        if markdownContainer?.insertImageReferenceFromPasteboard() == true {
-            return
+        if markdownContainer?.insertImageReferenceFromPasteboard(pasteboard) == true {
+            return true
         }
 
         let selectedReplacementRanges = selectedRanges
@@ -39,17 +62,17 @@ extension MarkdownTextView {
             replacementLength: 0,
             sourceLength: sourceLength
         ),
-           markdownContainer?.insertLinkFromPasteboard(replacing: selectionPlan) == true {
-            return
+           markdownContainer?.insertLinkFromPasteboard(replacing: selectionPlan, pasteboard: pasteboard) == true {
+            return true
         }
 
-        if markdownContainer?.pasteFormattedText(from: .general) == true { return }
+        if markdownContainer?.pasteFormattedText(from: pasteboard) == true { return true }
 
-        if markdownContainer?.pastePlainText(from: NSPasteboard.general) == true {
-            return
+        if markdownContainer?.pastePlainText(from: pasteboard) == true {
+            return true
         }
 
-        super.paste(sender)
+        return false
     }
 
     override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
@@ -120,8 +143,7 @@ extension MarkdownTextView {
     }
 
     static func pasteboardCarriesImageData(_ pasteboard: NSPasteboard) -> Bool {
-        let types = pasteboard.types ?? []
-        return types.contains(.png) || types.contains(.tiff)
+        pasteboard.canReadItem(withDataConformingToTypes: [UTType.image.identifier])
     }
 }
 

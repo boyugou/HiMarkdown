@@ -98,9 +98,11 @@ A few conveniences make the raw syntax pleasant to type:
   Markdown — headings, emphasis, links, lists, tables, and code blocks — instead
   of dropping to flat text. Paste as Plain Text (⇧⌘V) forces the plain path when
   you want it. Pasting a URL over selected text turns the selection into a link.
-- **Images.** Insert an image by dragging a file into the document or pasting one
-  from the clipboard; it becomes a Markdown image reference. Inline image
-  previews render from the source link and redraw as the window resizes.
+- **Images.** Copy a picture or screenshot, then paste it into the document.
+  You can also drag an image file into the editor. A pasted picture is saved
+  beside the Markdown file when possible. In an untitled Mac document or when
+  the folder cannot accept an attachment, the pasted picture is stored in the
+  Markdown itself.
 
 ## Structure and blocks
 

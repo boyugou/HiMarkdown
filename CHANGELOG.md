@@ -6,6 +6,11 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.43] - 2026-12-05
+
+- Paste images and screenshots directly into a Markdown document on Mac, iPhone, and iPad.
+- Paste a picture into a new Mac document before saving. If an attachment folder is unavailable, the pasted picture stays embedded in the Markdown file.
+
 ## [0.1.42] - 2026-12-04
 
 - On Mac, heading links, the outline, and heading shortcuts land with the section visible below the heading. Jumps preserve usable horizontal panning at high zoom, and Previous Heading keeps moving past rendered headings. Typing after an outline jump preserves hidden heading delimiters.

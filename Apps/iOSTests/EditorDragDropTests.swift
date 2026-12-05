@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 import UniformTypeIdentifiers
 @testable import HiMarkdowniOS
 
@@ -26,6 +27,7 @@ final class EditorDragDropTests: XCTestCase {
         let document = MarkdownUIDocument(fileURL: fileURL)
         let vc = EditorViewController(document: document)
         vc.loadViewIfNeeded()
+        vc.controller.textView.isEditable = true
         vc.controller.source = source
         vc.controller.textView.layoutIfNeeded()
         return vc
@@ -75,6 +77,27 @@ final class EditorDragDropTests: XCTestCase {
         let images = try FileManager.default.contentsOfDirectory(atPath: directory.path)
             .filter { $0.hasPrefix("image-") && $0.hasSuffix(".png") }
         XCTAssertEqual(images.count, 1, "exactly one image file should be written beside the document")
+    }
+
+    func testImageOnlyClipboardWritesSiblingFileAndPutsCaretAfterImage() throws {
+        let vc = makeEditorViewController(source: "before after")
+        defer { try? FileManager.default.removeItem(at: vc.documentFileURL.deletingLastPathComponent()) }
+        vc.controller.textView.isEditable = true
+        vc.controller.textView.selectedRange = NSRange(location: 7, length: 0)
+        let png = try XCTUnwrap(Self.onePixelPNG())
+        let name = UIPasteboard.Name(rawValue: "HiMarkdown.ImagePaste.\(UUID())")
+        let board = try XCTUnwrap(UIPasteboard(name: name, create: true))
+        defer { UIPasteboard.remove(withName: name) }
+        board.setData(png, forPasteboardType: UTType.png.identifier)
+
+        XCTAssertTrue(vc.controller.paste(from: board))
+        let directory = vc.documentFileURL.deletingLastPathComponent()
+        let files = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+        let image = try XCTUnwrap(files.first { $0.pathExtension == "png" })
+        XCTAssertEqual(try Data(contentsOf: image), png)
+        let inserted = "before ![](\(image.lastPathComponent))"
+        XCTAssertEqual(vc.controller.source, inserted + "after")
+        XCTAssertEqual(vc.controller.textView.selectedRange, NSRange(location: inserted.utf16.count, length: 0))
     }
 
     // MARK: - URL drop produces `[title](url)` at the resolved position

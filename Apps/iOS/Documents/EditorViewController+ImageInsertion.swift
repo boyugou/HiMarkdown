@@ -1,5 +1,6 @@
 import UIKit
 import PhotosUI
+import MarkdownExport
 import UniformTypeIdentifiers
 
 /// Inserting an image from the photo library into the document: pick a photo
@@ -43,16 +44,18 @@ extension EditorViewController: PHPickerViewControllerDelegate {
     /// and the editor's drag-and-drop drop path (see
     /// `EditorViewController+DragDrop`), so a dropped image becomes a sibling-file
     /// reference — never an `NSTextAttachment`, which would break source fidelity.
-    func writeAndInsertImage(data: Data, fileExtension ext: String) {
-        guard canKeepOpen else { return }
+    func writeAndInsertImage(data: Data, fileExtension ext: String, pastedImage: MarkdownPastedImage? = nil) {
+        guard canKeepOpen, controller.textView.isEditable else { return }
         let directory = documentFileURL.deletingLastPathComponent()
         let name = "image-\(UUID().uuidString.prefix(8)).\(ext)"
         let target = directory.appendingPathComponent(name)
         do {
-            try data.write(to: target)
-            controller.insertImageReference(named: name)
-            UISelectionFeedbackGenerator().selectionChanged()
+            try data.write(to: target, options: .atomic)
         } catch {
+            if let pastedImage {
+                controller.insertImageReference(destination: pastedImage.embeddedDestination, isPaste: true)
+                return
+            }
             let alert = UIAlertController(
                 title: NSLocalizedString("Couldn't add the image", comment: ""),
                 message: error.localizedDescription,
@@ -60,6 +63,9 @@ extension EditorViewController: PHPickerViewControllerDelegate {
             )
             alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
             present(alert, animated: true)
+            return
         }
+        controller.insertImageReference(destination: name, isPaste: pastedImage != nil)
+        UISelectionFeedbackGenerator().selectionChanged()
     }
 }

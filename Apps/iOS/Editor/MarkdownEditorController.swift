@@ -1,6 +1,7 @@
 import UIKit
 import UniformTypeIdentifiers
 import MarkdownCore
+import MarkdownExport
 import MarkdownRender
 import EditorKit
 
@@ -101,6 +102,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     /// Asks the host (the editor view controller) to present an image picker; the
     /// controller itself is not a view controller, so it can't present.
     var onRequestImageInsertion: (() -> Void)?
+    var onPasteImage: ((MarkdownPastedImage) -> Void)?
 
     /// Asks the host to create a new document (the ⌘N shortcut, reachable while
     /// the editor holds focus). The create/open flow lives on the file browser,
@@ -112,17 +114,16 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     /// share sheet — the controller forwards to the host.
     var onRequestExport: (() -> Void)?
 
-    /// Inserts a Markdown image reference `![](fileName)` at the caret, with the
-    /// caret left in the alt-text brackets. The image file is written by the host
-    /// beside the document, so the relative path resolves against it.
-    func insertImageReference(named fileName: String) {
+    /// Inserts a Markdown image reference at the caret. The host supplies a
+    /// relative file name or a self-contained image URL.
+    func insertImageReference(destination: String, isPaste: Bool = false) {
         commitActiveCellEditor()
         let range = textView.selectedRange
-        let markdown = "![](\(fileName))"
+        let markdown = "![](\(destination))"
         apply(
             replacementRange: range,
             replacementString: markdown,
-            selectedAfter: NSRange(location: range.location + 2, length: 0)
+            selectedAfter: NSRange(location: range.location + (isPaste ? markdown.utf16.count : 2), length: 0)
         )
     }
 

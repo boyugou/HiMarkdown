@@ -17,7 +17,6 @@ extension MarkdownEditorController {
         let html = text(for: .html)
         let typed = text(for: .utf8TabSeparatedText) ?? text(for: .tabSeparatedText)
         let plain = board.string ?? typed
-        guard html != nil || plain != nil else { return false }
         lazy var literal = typingRegion(at: textView.selectedRange.location) != nil
         let fragment = html.flatMap { literal ? nil : HTMLToMarkdown.convertFragment($0) }
         if let fragment, fragment.containsTable {
@@ -25,14 +24,34 @@ extension MarkdownEditorController {
             else { pasteSanitized(fragment.markdown) }
             return true
         }
-        if let data = typed ?? plain,
-           let table = MarkdownTablePaste.tableMarkdown(fromPasteboardText: data, explicitFormat: typed != nil),
+        if let typed,
+           let table = MarkdownTablePaste.tableMarkdown(fromPasteboardText: typed, explicitFormat: true),
+           !literal {
+            insertMarkdownTable(table)
+            return true
+        }
+        if let onPasteImage, let image = Self.clipboardImage(from: board) {
+            onPasteImage(image)
+            return true
+        }
+        if typed == nil, let plain,
+           let table = MarkdownTablePaste.tableMarkdown(fromPasteboardText: plain, explicitFormat: false),
            !literal {
             insertMarkdownTable(table)
             return true
         }
         if let text = fragment?.markdown ?? plain { pasteSanitized(text); return true }
         return false
+    }
+
+    private static func clipboardImage(from board: UIPasteboard) -> MarkdownPastedImage? {
+        for identifier in board.types where UTType(identifier)?.conforms(to: .image) == true {
+            if let data = board.data(forPasteboardType: identifier), let image = MarkdownPastedImage(data: data) {
+                return image
+            }
+        }
+        guard board.hasImages, let png = board.image?.pngData() else { return nil }
+        return MarkdownPastedImage(data: png)
     }
 
     private func insertMarkdownTable(_ table: String) {

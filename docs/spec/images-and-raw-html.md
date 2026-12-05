@@ -84,12 +84,13 @@ the `root-url` key automatically — for now it is written by hand.
 Beyond typing the Markdown directly, images can be inserted through several
 paths: an "Image" menu command that pre-fills `src` from a clipboard image URL
 when one is present; drag and drop of one or more image files into the document;
-selecting local files through a file browser; and pasting image data (PNG/TIFF)
-from the clipboard. Dragged or pasted image files and raw image data are
-persisted next to the document and inserted as a relative `![](…)` reference
-(see below). On macOS, copying image files in Finder and pasting behaves like
-drag and drop. Implemented in `MarkdownTextView+ImageImport` /
-`MarkdownTextViewContainer+ImageImport` and `MarkdownImageImporter`.
+selecting local files through a file browser; and pasting image data from the
+clipboard on Mac, iPhone, and iPad. Pasted raster data is preserved when its
+format can be embedded. Other supported rasters such as TIFF are converted to
+PNG. Clipboard images become ordinary Markdown references. A pasted picture
+can be embedded directly when there is no document URL or the adjacent folder
+cannot be written. Finder image file pastes into saved Mac documents follow the
+same copy settings as drag and drop.
 
 ### Copy images to a destination folder
 

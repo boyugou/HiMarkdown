@@ -119,7 +119,7 @@ final class MarkdownTextView: UITextView {
     var onTOCTap: ((CGPoint) -> Bool)?
     var onToggleItalic: (() -> Void)?
     var onInsertLink: (() -> Void)?
-    /// Returns true when the controller consumed a text or spreadsheet flavor.
+    /// Returns true when the controller consumed clipboard content.
     var onPaste: ((UIPasteboard) -> Bool)?
 
     // Override UIKit's built-in rich-text actions so ⌘B / ⌘I wrap Markdown
@@ -130,6 +130,13 @@ final class MarkdownTextView: UITextView {
 
     override func paste(_ sender: Any?) {
         if onPaste?(.general) != true { super.paste(sender) }
+    }
+
+    override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+        if action == #selector(paste(_:)), isEditable, onPaste != nil, UIPasteboard.general.hasImages {
+            return true
+        }
+        return super.canPerformAction(action, withSender: sender)
     }
 
     override var keyCommands: [UIKeyCommand]? {
