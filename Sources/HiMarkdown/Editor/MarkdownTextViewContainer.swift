@@ -5,6 +5,7 @@ final class MarkdownTextViewContainer: NSView {
     var documentURL: URL? {
         didSet {
             guard documentURL != oldValue else { return }
+            localImages.resetPreviews()
             scheduleRenderingForDocumentURLChange()
         }
     }
@@ -220,7 +221,7 @@ final class MarkdownTextViewContainer: NSView {
         selectImageURL: @escaping @MainActor () -> URL? = MarkdownTextViewContainer.selectImageURLFromPanel,
         requestLineNumber: @escaping @MainActor (NSWindow?, Int) -> Int? = MarkdownTextViewContainer.requestLineNumberFromPanel,
         renderScheduler: RenderScheduler = RenderScheduler(),
-        localImageFileAccess: SecurityScopedFileAccess = SecurityScopedFileAccess(),
+        localImageReader: LocalImageFileReader = LocalImageFileReader(),
         revealDocumentInFinder: @escaping ([URL]) -> Void = {
             NSWorkspace.shared.activateFileViewerSelecting($0)
         },
@@ -230,7 +231,7 @@ final class MarkdownTextViewContainer: NSView {
         self.selectImageURL = selectImageURL
         self.requestLineNumber = requestLineNumber
         self.renderScheduler = renderScheduler
-        self.localImages = LocalImageAccessState(fileAccess: localImageFileAccess)
+        self.localImages = LocalImageAccessState(reader: localImageReader)
         self.revealDocumentInFinder = revealDocumentInFinder
         self.shareDocument = shareDocument
         contentStorage.textStorage = sourceTextStorage

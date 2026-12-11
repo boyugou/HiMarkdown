@@ -2,7 +2,7 @@ import Foundation
 import PlatformKit
 import MarkdownCore
 
-public enum MarkdownLocalImageLoadResult {
+public enum MarkdownLocalImageLoadResult: Sendable {
     case image(PlatformImage)
     case permissionDenied
     case unavailable
@@ -11,10 +11,15 @@ public enum MarkdownLocalImageLoadResult {
 public final class MarkdownImageCache {
     /// A file's identity and version. A different inode (atomic replace), size,
     /// or modification time (nanosecond resolution) means a decoded image is stale.
-    private struct FileSignature: Equatable {
+    public struct FileSignature: Equatable, Sendable {
         let inode: UInt64
         let size: Int64
         let modifiedNanoseconds: Int64
+    }
+
+    public enum FileRead: Sendable {
+        case unchanged
+        case resolved(MarkdownLocalImageLoadResult, signature: FileSignature?)
     }
 
     private struct Entry {
@@ -50,30 +55,42 @@ public final class MarkdownImageCache {
 
     public func load(at url: URL) -> MarkdownLocalImageLoadResult {
         let standardizedURL = url.standardizedFileURL
-        do {
-            let signature = try fileSignature(for: standardizedURL)
-            if let entry = entries[standardizedURL], entry.signature == signature {
-                accessCounter += 1
-                entries[standardizedURL]?.lastAccess = accessCounter
-                return .image(entry.image)
-            }
-            removeEntry(for: standardizedURL)
-            // Read the bytes while the caller holds access. AppKit may decode
-            // representations later, after the security scope has ended.
-            let bytes = try Data(contentsOf: standardizedURL)
-            guard let image = PlatformImage(data: bytes), image.size.width > 0, image.size.height > 0 else {
-                return .unavailable
-            }
-
+        switch Self.readFile(at: standardizedURL, previousSignature: entries[standardizedURL]?.signature) {
+        case .unchanged:
+            guard let entry = entries[standardizedURL] else { return .unavailable }
             accessCounter += 1
-            let pixelCost = imagePixelCost(image)
-            entries[standardizedURL] = Entry(image: image, signature: signature, pixelCost: pixelCost, lastAccess: accessCounter)
-            currentPixelCost += pixelCost
-            evictIfNeeded(keeping: standardizedURL)
-            return .image(image)
-        } catch {
+            entries[standardizedURL]?.lastAccess = accessCounter
+            return .image(entry.image)
+        case .resolved(let result, let signature):
             removeEntry(for: standardizedURL)
-            return Self.isPermissionError(error as NSError) ? .permissionDenied : .unavailable
+            if case .image(let image) = result, let signature {
+                accessCounter += 1
+                let pixelCost = imagePixelCost(image)
+                entries[standardizedURL] = Entry(
+                    image: image, signature: signature, pixelCost: pixelCost, lastAccess: accessCounter
+                )
+                currentPixelCost += pixelCost
+                evictIfNeeded(keeping: standardizedURL)
+            }
+            return result
+        }
+    }
+
+    /// Inspects the file and reads its bytes while the caller holds access.
+    /// Existing images stay with their caller. Only a new image crosses to
+    /// the editor when this runs on its background reader.
+    public static func readFile(at url: URL, previousSignature: FileSignature?) -> FileRead {
+        do {
+            let signature = try fileSignature(for: url)
+            guard signature != previousSignature else { return .unchanged }
+            let bytes = try Data(contentsOf: url)
+            guard let image = PlatformImage(data: bytes), image.size.width > 0, image.size.height > 0 else {
+                return .resolved(.unavailable, signature: signature)
+            }
+            return .resolved(.image(image), signature: signature)
+        } catch {
+            let result: MarkdownLocalImageLoadResult = isPermissionError(error as NSError) ? .permissionDenied : .unavailable
+            return .resolved(result, signature: nil)
         }
     }
 
@@ -126,7 +143,7 @@ public final class MarkdownImageCache {
         dataURLOrder.removeAll()
     }
 
-    private func fileSignature(for url: URL) throws -> FileSignature {
+    private static func fileSignature(for url: URL) throws -> FileSignature {
         try url.withUnsafeFileSystemRepresentation { path in
             guard let path else { throw CocoaError(.fileReadInvalidFileName) }
             var info = stat()

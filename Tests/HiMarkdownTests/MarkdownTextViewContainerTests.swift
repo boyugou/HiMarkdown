@@ -2000,7 +2000,7 @@ final class MarkdownTextViewContainerTests: XCTestCase {
     }
 
     @MainActor
-    func testRenderingKeepsSourcePreservingImagePreviewInEditorStorage() throws {
+    func testRenderingKeepsSourcePreservingImagePreviewInEditorStorage() async throws {
         let directory = try makeMarkdownTextViewTemporaryDirectory()
         defer {
             try? FileManager.default.removeItem(at: directory)
@@ -2016,6 +2016,9 @@ final class MarkdownTextViewContainerTests: XCTestCase {
         container.updateText(source)
 
         let imageLocation = (source as NSString).range(of: "Diagram").location
+        try await waitForLocalImageRender {
+            container.sourceTextStorage.attribute(.hiMarkdownImagePreview, at: imageLocation, effectiveRange: nil) != nil
+        }
         let preview = try XCTUnwrap(container.textView.textStorage?.attribute(.hiMarkdownImagePreview, at: imageLocation, effectiveRange: nil) as? MarkdownImagePreview)
 
         XCTAssertEqual(container.textView.string, source)
@@ -2256,7 +2259,7 @@ final class MarkdownTextViewContainerTests: XCTestCase {
     }
 
     @MainActor
-    func testResizeRecomputesSourcePreservingImagePreviewWidth() throws {
+    func testResizeRecomputesSourcePreservingImagePreviewWidth() async throws {
         let directory = try makeMarkdownTextViewTemporaryDirectory()
         defer {
             try? FileManager.default.removeItem(at: directory)
@@ -2272,6 +2275,9 @@ final class MarkdownTextViewContainerTests: XCTestCase {
         container.updateText(source)
 
         let imageLocation = (source as NSString).range(of: "Wide").location
+        try await waitForLocalImageRender {
+            container.sourceTextStorage.attribute(.hiMarkdownImagePreview, at: imageLocation, effectiveRange: nil) != nil
+        }
         let narrowPreview = try XCTUnwrap(container.textView.textStorage?.attribute(.hiMarkdownImagePreview, at: imageLocation, effectiveRange: nil) as? MarkdownImagePreview)
 
         container.setFrameSize(NSSize(width: 900, height: 480))

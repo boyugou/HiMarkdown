@@ -87,6 +87,7 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
         // they stay blank until their source is edited.
         MermaidDiagramRenderer.shared.retryFailedRenders()
         MathJaxSVGRenderer.shared.retryFailedRenders()
+        localImages.revalidatePreviews()
         lastRenderedSnapshot = nil
         scheduleMarkdownRendering(preservingSelection: true)
     }

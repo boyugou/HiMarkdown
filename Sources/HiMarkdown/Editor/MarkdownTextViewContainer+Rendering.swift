@@ -120,7 +120,9 @@ extension MarkdownTextViewContainer {
         // left stale.
         let headingAnchor = currentWritingViewportAnchor()
         let hasPendingReparseWork = pendingReparseRange != nil || pendingForceFullReparse
-        guard renderSnapshotChanged(snapshot, comparedTo: lastRenderedSnapshot) || hasPendingReparseWork else {
+        let updatesImagePreviews = localImages.hasPendingPreviewUpdate
+        guard renderSnapshotChanged(snapshot, comparedTo: lastRenderedSnapshot)
+            || hasPendingReparseWork || updatesImagePreviews else {
             if textView.selectedRanges != selectedRanges {
                 textView.selectedRanges = selectedRanges
             }
@@ -147,15 +149,23 @@ extension MarkdownTextViewContainer {
         // visible source line across that render just as for a global restyle.
         let keepsReadingAnchor = typewriterMode && !followsTypewriterCaret && !isApplyingExternalUpdate
             && (globalReflow || preservesTypewriterReadingPosition)
-        let readingAnchor = headingAnchor ?? (keepsReadingAnchor ? captureModeViewportAnchor(prefersInsertion: false) : nil)
+        let keepsImageReflowAnchor = updatesImagePreviews && !isApplyingExternalUpdate
+            && scrollView.contentView.bounds.minY > 0
+        let readingAnchor = headingAnchor ?? (keepsReadingAnchor || keepsImageReflowAnchor
+            ? captureModeViewportAnchor(prefersInsertion: keepsImageReflowAnchor && isActiveEditor) : nil)
+        localImages.hasPendingPreviewUpdate = false
         localImages.encounteredDenial = false
-        localImages.rememberedFolders.removeAll(keepingCapacity: true)
+        localImages.usedURLs.removeAll(keepingCapacity: true)
         let renderOutput = buildRenderedTextStorage(
             snapshot: snapshot,
             activeRanges: activeRanges,
             imageBaseURL: imageBaseURL,
-            previousSnapshot: previousSnapshot
+            previousSnapshot: previousSnapshot,
+            updatesImagePreviews: updatesImagePreviews
         )
+        if renderOutput.rendered.contains(where: { $0.window == nil }) {
+            localImages.forgetUnusedPreviews()
+        }
         applyRenderedTextStorage(
             renderOutput.rendered,
             snapshot: snapshot,
@@ -356,7 +366,8 @@ extension MarkdownTextViewContainer {
         snapshot: RenderSnapshot,
         activeRanges: [NSRange],
         imageBaseURL: URL?,
-        previousSnapshot: RenderSnapshot?
+        previousSnapshot: RenderSnapshot?,
+        updatesImagePreviews: Bool
     ) -> RenderOutput {
         if sourceCodeMode {
             return RenderOutput(
@@ -369,7 +380,9 @@ extension MarkdownTextViewContainer {
         }
 
         let resolution = resolveParseAndNestedSpans(for: snapshot, previousSnapshot: previousSnapshot)
-        let windows = resolution.recomputedWholesale ? nil : partialRenderWindows(
+        // An asset can occur anywhere in the document, independent of the
+        // active paragraph. Restyle the images against the existing parse.
+        let windows = resolution.recomputedWholesale || updatesImagePreviews ? nil : partialRenderWindows(
             previousSnapshot: previousSnapshot,
             snapshot: snapshot,
             expansionDocument: resolution.document,

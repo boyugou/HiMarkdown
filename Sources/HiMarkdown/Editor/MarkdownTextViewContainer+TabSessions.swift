@@ -63,6 +63,7 @@ extension MarkdownTextViewContainer {
         pendingSelectionReveal = nil
         footnoteHistory = .init()
         pendingDocumentViewport = nil
+        localImages.resetPreviews()
         installedDocumentSessionID = sessionID
         activeEditorTab = sessionID.map { inactiveEditorTabs.removeValue(forKey: $0) ?? EditorTabSession() }
         isChangingDocumentTab = true

@@ -5,7 +5,7 @@ import XCTest
 
 @MainActor
 final class MarkdownInlineImageWrappingTests: XCTestCase {
-    func testProseAndSelectionReflowAfterResizingAnEditorWithAnInlineImage() throws {
+    func testProseAndSelectionReflowAfterResizingAnEditorWithAnInlineImage() async throws {
         let folder = try makeMarkdownTextViewTemporaryDirectory()
         defer { try? FileManager.default.removeItem(at: folder) }
         try makeMarkdownTextViewPNGImage(size: NSSize(width: 240, height: 105))
@@ -32,6 +32,10 @@ final class MarkdownInlineImageWrappingTests: XCTestCase {
 
         let string = source as NSString
         let image = string.range(of: "the chart inline")
+        try await waitForLocalImageRender {
+            container.sourceTextStorage.attribute(.hiMarkdownImagePreview, at: image.location, effectiveRange: nil) != nil
+        }
+        manager.ensureLayout(for: textContainer)
         let trailingWord = string.range(of: "week.")
         func lineRect(at location: Int) -> NSRect {
             manager.lineFragmentRect(forGlyphAt: manager.glyphIndexForCharacter(at: location), effectiveRange: nil)
