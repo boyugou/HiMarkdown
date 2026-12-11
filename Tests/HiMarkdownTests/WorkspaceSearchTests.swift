@@ -44,6 +44,19 @@ final class WorkspaceSearchTests: XCTestCase {
         XCTAssertEqual(matches[1].range, NSRange(location: 11, length: 4))
     }
 
+    func testSameNameResultsCarryDistinctWorkspacePaths() {
+        let folders = ["North", "South"]
+        let contents = folders.map { (url("\($0)/Reports/Detail note.md"), "Same tide observation") }
+        let results = WorkspaceSearch.search(query: "tide", in: contents)
+        let root = URL(fileURLWithPath: "/w")
+
+        XCTAssertEqual(results.map(\.fileURL), contents.map { $0.0 })
+        XCTAssertEqual(results.map { WorkspaceFolderTree.displayPath(for: $0.fileURL, workspaceRoot: root) }, [
+            "North/Reports/Detail note.md",
+            "South/Reports/Detail note.md",
+        ])
+    }
+
     func testDocumentRangeIsAbsoluteOffset() {
         // "alpha\n" = 6 chars; "beta..." starts at offset 6; second "beta" at 6+11.
         let results = WorkspaceSearch.search(query: "beta", in: [(url("a.md"), "alpha\nbeta gamma beta\ndelta")])

@@ -101,7 +101,7 @@ struct QuickOpenView: View {
             Image(systemName: "doc.text").foregroundStyle(.secondary).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(node.name).lineLimit(1).truncationMode(.middle)
-                Text(WorkspaceQuickOpen.displayPath(for: node, workspaceRoot: workspaceRoot))
+                Text(WorkspaceFolderTree.displayPath(for: node.url, workspaceRoot: workspaceRoot))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

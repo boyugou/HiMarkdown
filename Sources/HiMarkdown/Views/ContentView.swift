@@ -126,7 +126,7 @@ struct ContentView: View {
 
         return applyingNotificationHandlers(coreView)
         .background(HostingWindowReader(box: hostingWindow))
-        .focusedValue(\.hiMarkdownWorkspaceFolderAvailable, workspaceFolder != nil)
+        .focusedSceneValue(\.hiMarkdownWorkspaceFolderAvailable, workspaceFolder != nil)
         .focusedValue(\.hiMarkdownRecentlyClosedDocumentAvailable, !workspace.recentlyClosedDocuments.isEmpty)
         .focusedValue(\.hiMarkdownCloseableDocumentAvailable, !workspace.isLoneEmptyDefault)
         .focusedValue(\.hiMarkdownRevertableDocumentAvailable, workspace.canRevertActiveDocument)
@@ -148,6 +148,7 @@ struct ContentView: View {
         .sheet(isPresented: $findInFolderPresented) {
             FindInFolderView(
                 search: searchWorkspaceFolder,
+                workspaceRoot: workspaceFolder?.url,
                 onOpenMatch: openWorkspaceSearchMatch,
                 onCancel: { findInFolderPresented = false },
                 initialQuery: findInFolderInitialQuery
