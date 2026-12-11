@@ -97,6 +97,7 @@ extension MarkdownTableCellField {
     func revealInsertionLine(in host: MarkdownTextView) {
         guard let editor = currentEditor() as? NSTextView,
               let clip = host.enclosingScrollView?.contentView else { return }
+        defer { host.markdownContainer?.rememberTableCellViewport() }
         let cell = clip.convert(frame, from: host)
         let line = insertionLineRect(in: editor)
         if let line {

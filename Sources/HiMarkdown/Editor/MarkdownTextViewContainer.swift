@@ -178,6 +178,7 @@ final class MarkdownTextViewContainer: NSView {
     var pendingTextContainerWidthRestore: DispatchWorkItem?
     /// True while a post-launch resize burst defers TextKit width tracking.
     var isDeferringWidthTracking = false
+    var tableCellViewportAnchor: TableCellViewportAnchor?
     /// Last unscaled viewport width. A scroller can appear during a pinch;
     /// the canvas must keep the layout from before that geometry change.
     var naturalViewportWidth: CGFloat?
@@ -281,14 +282,13 @@ final class MarkdownTextViewContainer: NSView {
     }
 
     override func setFrameSize(_ newSize: NSSize) {
-        let oldWidth = bounds.width
-        super.setFrameSize(newSize)
-
-        guard oldWidth != bounds.width else {
+        guard frame.width != newSize.width else {
+            super.setFrameSize(newSize)
             return
         }
 
         guard hasRenderedInWindow else {
+            super.setFrameSize(newSize)
             // First sizing belongs to window installation, not a user-visible
             // resize burst. Keep TextKit tracking the real text-view width so
             // the first in-window render lays out against the displayed column.
@@ -307,8 +307,15 @@ final class MarkdownTextViewContainer: NSView {
         // actual text-column changes, so all post-launch resizes take the same
         // deferred path and pay one final relayout in
         // `finalizeDeferredWidthTracking`.
+        let startingResize = !isDeferringWidthTracking
         isDeferringWidthTracking = true
         textView.textContainer?.widthTracksTextView = false
+        // SwiftUI can reset the clip origin before its split view changes our
+        // frame. Keep the old grid on screen until the new grid has laid out.
+        if startingResize, let anchor = tableCellViewportAnchor {
+            restoreTableCellViewport(anchor)
+        }
+        super.setFrameSize(newSize)
         pendingTextContainerWidthRestore?.cancel()
         let restore = DispatchWorkItem { [weak self] in
             guard let self else { return }

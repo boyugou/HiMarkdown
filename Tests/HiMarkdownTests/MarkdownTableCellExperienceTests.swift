@@ -136,9 +136,10 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         let source = (["| Item | Status |", "| --- | --- |"] + rows).joined(separator: "\n")
         let host = try editor(source: source)
         let view = host.container.textView
-        func resize(to width: CGFloat) async {
+        func resize(to width: CGFloat, beforeFinalizing: () -> Void = {}) async {
             host.window.setContentSize(NSSize(width: width, height: 700))
             host.container.layoutSubtreeIfNeeded()
+            beforeFinalizing()
             host.container.finalizeDeferredWidthTracking()
             await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
         }
@@ -153,10 +154,21 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
         input.insertText("Draft", replacementRange: NSRange(location: 0, length: input.string.utf16.count))
         let selection = input.selectedRange()
-        let originalOffset = field.frame.minY - view.visibleRect.minY
-        XCTAssertTrue(view.visibleRect.intersects(field.frame))
+        let clip = host.container.scrollView.contentView
+        func offsetInViewport() -> CGFloat {
+            clip.convert(field.frame, from: view).minY - clip.bounds.minY
+        }
+        let originalOffset = offsetInViewport()
+        XCTAssertTrue(clip.bounds.intersects(clip.convert(field.frame, from: view)))
 
-        await resize(to: 340)
+        await resize(to: 340) {
+            // TextKit can adjust the native scroll origin while the old grid
+            // is still installed. The final render must use the earlier offset.
+            let shifted = clip.constrainBoundsRect(clip.bounds.offsetBy(dx: 0, dy: -61)).origin
+            clip.scroll(to: shifted)
+            host.container.scrollView.reflectScrolledClipView(clip)
+            XCTAssertGreaterThan(abs(offsetInViewport() - originalOffset), 40)
+        }
         let after = try XCTUnwrap(view.textStorage?.attribute(.hiMarkdownBlockImageGlyph, at: 0, effectiveRange: nil) as? MarkdownBlockImageGlyph)
         XCTAssertGreaterThan(after.drawSize.height, 5_000)
         XCTAssertNil(after.image)
@@ -168,8 +180,79 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         let target = try XCTUnwrap(view.makeTableCellContext(carrierLocation: 0, displayRow: 81, displayColumn: 1))
         XCTAssertEqual(field.frame, target.cellFrame)
         XCTAssertTrue(view.visibleRect.intersects(field.frame))
-        XCTAssertEqual(field.frame.minY - view.visibleRect.minY, originalOffset, accuracy: 2)
+        XCTAssertEqual(offsetInViewport(), originalOffset, accuracy: 2)
         try capture(host, name: "tall-table-focused-after-narrowing", visibleOnly: true)
+
+        await resize(to: 860)
+        let expandedOffset = offsetInViewport()
+        // A split view can reset its editor's origin before it resizes the
+        // editor at all, as when the SwiftUI inspector opens.
+        var reset = clip.bounds
+        reset.origin.y = 0
+        clip.scroll(to: clip.constrainBoundsRect(reset).origin)
+        host.container.scrollView.reflectScrolledClipView(clip)
+        XCTAssertFalse(clip.bounds.intersects(clip.convert(field.frame, from: view)))
+        await resize(to: 340) {
+            XCTAssertEqual(offsetInViewport(), expandedOffset, accuracy: 2,
+                           "Keep the earlier row on screen while waiting for the new grid")
+        }
+        XCTAssertEqual(offsetInViewport(), expandedOffset, accuracy: 2)
+        XCTAssertTrue(host.window.firstResponder === input)
+
+        await resize(to: 860)
+        var destinationOffset: CGFloat?
+        await resize(to: 340) {
+            input.doCommand(by: #selector(NSResponder.insertTab(_:)))
+            if let destination = view.activeTableCellField, destination !== field {
+                destinationOffset = clip.convert(destination.frame, from: view).minY - clip.bounds.minY
+            }
+        }
+        let next = try XCTUnwrap(view.activeTableCellField)
+        XCTAssertFalse(next === field)
+        XCTAssertEqual(next.editContext?.displayRow, 82)
+        XCTAssertEqual(next.editContext?.column, 0)
+        XCTAssertEqual(clip.convert(next.frame, from: view).minY - clip.bounds.minY,
+                       try XCTUnwrap(destinationOffset), accuracy: 2)
+        XCTAssertTrue(host.window.firstResponder === next.currentEditor())
+        XCTAssertEqual(view.string, source.replacingOccurrences(
+            of: "| Row 81 | Recently reviewed by the release team and ready for the next revision. |",
+            with: "| Row 81 | Draft |"
+        ))
+    }
+
+    func testUserScrollDuringResizeSupersedesTheCellAnchor() async throws {
+        let rows = (1...40).map { "| Row \($0) | Ready |" }
+        let source = (["| Item | Status |", "| --- | --- |"] + rows).joined(separator: "\n")
+        let host = try editor(source: source)
+        let container = host.container
+        let view = container.textView
+        let clip = container.scrollView.contentView
+        XCTAssertTrue(view.openTableCellEditor(carrierLocation: 0, displayRow: 16, displayColumn: 1))
+        await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+        let field = try XCTUnwrap(view.activeTableCellField)
+        let input = try XCTUnwrap(field.currentEditor())
+        var positioned = clip.bounds
+        positioned.origin.y = clip.convert(field.frame, from: view).minY - 120
+        clip.scroll(to: clip.constrainBoundsRect(positioned).origin)
+        container.scrollView.reflectScrolledClipView(clip)
+        NotificationCenter.default.post(name: NSScrollView.didLiveScrollNotification, object: container.scrollView)
+        let originalOffset = clip.convert(field.frame, from: view).minY - clip.bounds.minY
+
+        host.window.setContentSize(NSSize(width: 340, height: 700))
+        container.layoutSubtreeIfNeeded()
+        var partlyVisible = clip.bounds
+        partlyVisible.origin.y = clip.convert(field.frame, from: view).maxY - 4
+        clip.scroll(to: clip.constrainBoundsRect(partlyVisible).origin)
+        container.scrollView.reflectScrolledClipView(clip)
+        NotificationCenter.default.post(name: NSScrollView.didLiveScrollNotification, object: container.scrollView)
+        let userOffset = clip.convert(field.frame, from: view).minY - clip.bounds.minY
+        XCTAssertGreaterThan(abs(userOffset - originalOffset), 40)
+        XCTAssertLessThan(userOffset, 0, "The manual scroll leaves only the bottom of the focused cell visible")
+
+        container.finalizeDeferredWidthTracking()
+        await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+        XCTAssertEqual(clip.convert(field.frame, from: view).minY - clip.bounds.minY, userOffset, accuracy: 2)
+        XCTAssertTrue(host.window.firstResponder === input)
     }
 
     func testTypingAfterScrollingAwayBringsTheActiveCellBackIntoView() async throws {

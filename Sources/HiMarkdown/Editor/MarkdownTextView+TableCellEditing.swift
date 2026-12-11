@@ -251,6 +251,8 @@ extension MarkdownTextView {
         }
         if focusPoint == nil || scrollView?.documentVisibleRect.intersects(field.frame) == false {
             field.revealInsertionLine(in: self)
+        } else {
+            markdownContainer?.rememberTableCellViewport()
         }
         // Surface the structural toolbar for the grid being edited; the
         // caret stays outside the table, so the selection-driven path won't.

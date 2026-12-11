@@ -85,6 +85,12 @@ extension MarkdownTextViewContainer {
             name: NSScrollView.willStartLiveScrollNotification,
             object: scrollView
         )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleScrollViewDidLiveScroll(_:)),
+            name: NSScrollView.didLiveScrollNotification,
+            object: scrollView
+        )
         scrollView.onMagnificationWillChange = { [weak self] magnification in
             if magnification > 1 { self?.pinCanvasWidth() }
         }
@@ -168,6 +174,12 @@ extension MarkdownTextViewContainer {
         (scrollView.contentView as? MarkdownWritingClipView)?.discardDeferredReadingOrigin()
         cancelTypewriterRecenter()
         preservesTypewriterReadingPosition = true
+    }
+
+    @objc private func handleScrollViewDidLiveScroll(_ notification: Notification) {
+        // Record deliberate scrolling while the cell is focused. Split views can
+        // reset the scroll origin before the editor receives a width change.
+        rememberTableCellViewport(revealingInsertionLine: false)
     }
 
     @objc private func handleScrollViewDidEndLiveMagnify(_ notification: Notification) {
