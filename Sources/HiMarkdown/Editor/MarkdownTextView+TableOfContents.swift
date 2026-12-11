@@ -2,7 +2,51 @@ import AppKit
 import MarkdownRender
 
 extension MarkdownTextView {
-    typealias ContentsRow = (rect: NSRect, entry: MarkdownTOCEntry, carrierRange: NSRange, font: NSFont)
+    typealias ContentsRow = (rect: NSRect, entry: MarkdownTOCEntry, font: NSFont)
+
+    enum ContentsPointerTarget: Equatable {
+        case padding
+        case link(NSRect)
+
+        var linkRect: NSRect? {
+            guard case .link(let rect) = self else { return nil }
+            return rect
+        }
+    }
+
+    private struct ContentsLayout {
+        let rect: NSRect
+        let glyph: MarkdownTableOfContentsGlyph
+        let carrierRange: NSRange
+        let bodySize: CGFloat
+
+        func rows(in dirtyRect: NSRect) -> [ContentsRow] {
+            let pad = max(0, rect.height - glyph.rowHeight * CGFloat(glyph.entries.count)) / 2
+            let top = rect.minY + pad
+            let count = CGFloat(glyph.entries.count)
+            let indices: Range<Int>
+            if dirtyRect.isInfinite {
+                indices = glyph.entries.indices
+            } else {
+                let first = Int(min(count, max(0, ((dirtyRect.minY - top) / glyph.rowHeight).rounded(.down))))
+                let end = Int(min(count, max(0, ((dirtyRect.maxY - top) / glyph.rowHeight).rounded(.up))))
+                indices = first..<max(first, end)
+            }
+            return indices.map { index in
+                let entry = glyph.entries[index]
+                let x = rect.minX + 2 + CGFloat(max(0, entry.level - 1)) * glyph.indentPerLevel
+                let y = top + CGFloat(index) * glyph.rowHeight
+                let depth = CGFloat(min(3, max(0, entry.level - 1)))
+                let size = max(bodySize - 1 - depth, bodySize * 0.65)
+                let font = NSFont.systemFont(ofSize: size, weight: entry.level <= 1 ? .semibold : .regular)
+                let titleWidth = ceil((entry.title as NSString).size(withAttributes: [.font: font]).width)
+                let width = min(titleWidth, max(0, rect.maxX - x))
+                return (NSRect(x: x, y: y, width: width, height: glyph.rowHeight), entry, font)
+            }
+        }
+    }
+
+    var tableOfContentsHoverRect: NSRect? { tableOfContentsPointerTarget?.linkRect }
 
     /// Paints a rendered `[toc]` table of contents — a nested heading list — in the
     /// height reserved on its carrier line by `applyTableOfContents`. Each row is
@@ -44,32 +88,31 @@ extension MarkdownTextView {
 
     /// Re-evaluate under a stationary pointer after scrolling or reflow.
     func refreshTableOfContentsHover() {
-        guard tableOfContentsPointerInWindow != nil || tableOfContentsHoverRect != nil else { return }
-        let previousRect = tableOfContentsHoverRect
-        let nextRect = tableOfContentsPointerInWindow.flatMap { windowPoint -> NSRect? in
+        let previousTarget = tableOfContentsPointerTarget
+        let nextTarget = tableOfContentsPointerInWindow.flatMap { windowPoint -> ContentsPointerTarget? in
             let point = convert(windowPoint, from: nil)
-            guard ownsEditorPointer(at: point), markdownContainer?.isDeferringWidthTracking != true else { return nil }
-            return tableOfContentsRow(at: point)?.rect
+            guard ownsEditorPointer(at: point), markdownContainer?.isDeferringWidthTracking != true,
+                  let hit = tableOfContentsHit(at: point) else { return nil }
+            return hit.row.map { .link($0.rect) } ?? .padding
         }
-        guard previousRect != nextRect else { return }
-        tableOfContentsHoverRect = nextRect
-        if let previousRect { setNeedsDisplay(previousRect.insetBy(dx: -2, dy: -2)) }
-        if let nextRect { setNeedsDisplay(nextRect.insetBy(dx: -2, dy: -2)) }
+        guard previousTarget != nextTarget else { return }
+        tableOfContentsPointerTarget = nextTarget
+        if let previousRect = previousTarget?.linkRect { setNeedsDisplay(previousRect.insetBy(dx: -2, dy: -2)) }
+        if let nextRect = nextTarget?.linkRect { setNeedsDisplay(nextRect.insetBy(dx: -2, dy: -2)) }
         if let pointer = tableOfContentsPointerInWindow, window?.isKeyWindow == true {
             let point = convert(pointer, from: nil)
-            if ownsEditorPointer(at: point), !setPointingHandIfNeeded(at: point, modifiers: NSEvent.modifierFlags) {
+            if ownsEditorPointer(at: point), !setEditorCursorIfNeeded(at: point, modifiers: NSEvent.modifierFlags) {
                 NSCursor.iBeam.set()
             }
         }
     }
 
-    /// Row rects (view coordinates) for every rendered `[toc]` row whose carrier is
-    /// within `dirtyRect` (`.infinite` scans the whole document). The title's
-    /// width bounds both the drawing and the link target in each row.
-    ///
-    /// The carrier line fragment reserves the full list independently of the
-    /// text-sized insertion point. Use it for both painting and hit testing.
+    /// Use the same carrier line and title bounds for paint and pointer events.
     func tableOfContentsRowDrawItems(in dirtyRect: NSRect = .infinite) -> [ContentsRow] {
+        tableOfContentsLayouts(in: dirtyRect).flatMap { $0.rows(in: dirtyRect) }
+    }
+
+    private func tableOfContentsLayouts(in dirtyRect: NSRect) -> [ContentsLayout] {
         guard let textStorage, textStorage.length > 0 else { return [] }
         let fullRange = NSRange(location: 0, length: textStorage.length)
         let scanRange: NSRange?
@@ -81,57 +124,37 @@ extension MarkdownTextView {
             let left = min(dirtyRect.minX, textContainerOrigin.x)
             let right = max(dirtyRect.maxX, textContainerOrigin.x + (textContainer?.size.width ?? bounds.width))
             let band = NSRect(x: left, y: dirtyRect.minY, width: right - left, height: dirtyRect.height)
-            scanRange = visibleCharacterRange(for: band).map { NSIntersectionRange($0, fullRange) }
+            scanRange = visibleCharacterRange(for: band)
         }
         guard let scanRange, scanRange.length > 0 else { return [] }
 
         let bodySize = CGFloat(markdownContainer?.renderSettings.bodyFontSize ?? 16)
-        var items: [ContentsRow] = []
+        var layouts: [ContentsLayout] = []
         textStorage.enumerateAttribute(.hiMarkdownTableOfContents, in: scanRange) { value, charRange, _ in
             guard let glyph = value as? MarkdownTableOfContentsGlyph,
-                  let carrierRect = tableOfContentsCarrierRect(carrierRange: charRange) else { return }
-            let pad = max(0, carrierRect.height - glyph.rowHeight * CGFloat(glyph.entries.count)) / 2
-            let baseX = carrierRect.minX + 2
-            let top = carrierRect.minY + pad
-            let indices: Range<Int>
-            if dirtyRect.isInfinite {
-                indices = glyph.entries.indices
-            } else {
-                let count = CGFloat(glyph.entries.count)
-                let first = Int(min(count, max(0, ((dirtyRect.minY - top) / glyph.rowHeight).rounded(.down))))
-                let end = Int(min(count, max(0, ((dirtyRect.maxY - top) / glyph.rowHeight).rounded(.up))))
-                indices = first..<max(first, end)
-            }
-            for index in indices {
-                let entry = glyph.entries[index]
-                let x = baseX + CGFloat(max(0, entry.level - 1)) * glyph.indentPerLevel
-                let y = top + CGFloat(index) * glyph.rowHeight
-                let depth = CGFloat(min(3, max(0, entry.level - 1)))
-                let size = max(bodySize - 1 - depth, bodySize * 0.65)
-                let font = NSFont.systemFont(ofSize: size, weight: entry.level <= 1 ? .semibold : .regular)
-                let titleWidth = ceil((entry.title as NSString).size(withAttributes: [.font: font]).width)
-                let width = min(titleWidth, max(0, carrierRect.maxX - x))
-                items.append((NSRect(x: x, y: y, width: width, height: glyph.rowHeight), entry, charRange, font))
-            }
+                  let rect = tableOfContentsCarrierRect(carrierRange: charRange) else { return }
+            layouts.append(ContentsLayout(rect: rect, glyph: glyph, carrierRange: charRange, bodySize: bodySize))
         }
-        return items
+        return layouts
     }
 
-    /// The heading source location for a click at `point` (view coordinates) inside
-    /// a rendered table of contents, or `nil` when the click is not on a TOC row.
     func tableOfContentsHeadingLocation(forClickAt point: NSPoint) -> Int? {
-        tableOfContentsRow(at: point)?.entry.sourceLocation
+        tableOfContentsHit(at: point)?.row?.entry.sourceLocation
     }
 
-    func handleTableOfContentsClick(at point: NSPoint) -> Bool {
+    /// Blank space belongs to the generated block too. It must not fall
+    /// through to TextKit's nearest insertion point at the hidden directive.
+    func handleTableOfContentsClick(at point: NSPoint, followsLinks: Bool = true) -> Bool {
         guard let container = markdownContainer,
               textStorage?.editedMask.contains(.editedCharacters) != true,
-              let hit = tableOfContentsRow(at: point) else { return false }
-        var location = hit.entry.sourceLocation
+              let hit = tableOfContentsHit(at: point) else { return false }
+        guard followsLinks, let row = hit.row else { return true }
+
+        var location = row.entry.sourceLocation
         if container.lastRenderedTextVersion != container.textVersion {
             container.applyMarkdownRendering(preservingSelection: true)
             guard container.lastRenderedTextVersion == container.textVersion else { return true }
-            layoutManager?.ensureLayout(forCharacterRange: hit.carrierRange)
+            layoutManager?.ensureLayout(forCharacterRange: hit.layout.carrierRange)
             guard let current = tableOfContentsHeadingLocation(forClickAt: point) else { return true }
             location = current
         }
@@ -139,9 +162,22 @@ extension MarkdownTextView {
         return true
     }
 
-    private func tableOfContentsRow(at point: NSPoint) -> ContentsRow? {
-        let band = NSRect(x: textContainerOrigin.x, y: point.y, width: max(1, textContainer?.size.width ?? bounds.width), height: 1)
-        return tableOfContentsRowDrawItems(in: band).first { $0.rect.contains(point) }
+    func isOverRenderedTableOfContents(at point: NSPoint) -> Bool {
+        tableOfContentsLayout(at: point) != nil
+    }
+
+    private func tableOfContentsHit(at point: NSPoint) -> (layout: ContentsLayout, row: ContentsRow?)? {
+        guard let layout = tableOfContentsLayout(at: point) else { return nil }
+        let band = NSRect(x: point.x, y: point.y, width: 1, height: 1)
+        return (layout, layout.rows(in: band).first { $0.rect.contains(point) })
+    }
+
+    private func tableOfContentsLayout(at point: NSPoint) -> ContentsLayout? {
+        guard bounds.contains(point) else { return nil }
+        let band = NSRect(x: textContainerOrigin.x, y: point.y, width: 1, height: 1)
+        // TextKit's nearest insertion point snaps across the column margins,
+        // so those margins share the generated block's non-editable behavior.
+        return tableOfContentsLayouts(in: band).first { point.y >= $0.rect.minY && point.y < $0.rect.maxY }
     }
 
     /// The reserved carrier-line rect (view coordinates) for a `[toc]` glyph,

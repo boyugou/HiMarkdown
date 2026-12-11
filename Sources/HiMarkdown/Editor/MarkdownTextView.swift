@@ -32,7 +32,7 @@ final class MarkdownTextView: NSTextView, @preconcurrency NSTextFinderClient {
     var drawPassCodeBlockPanels: [(rect: NSRect, panels: [(rect: NSRect, style: MarkdownCodeBlockBackground)])] = []
     var tableOfContentsTrackingArea: NSTrackingArea?
     var tableOfContentsPointerInWindow: NSPoint?
-    var tableOfContentsHoverRect: NSRect?
+    var tableOfContentsPointerTarget: ContentsPointerTarget?
     var tableOfContentsHoverRefreshPending = false
     var cursorAffordanceCache: (
         point: NSPoint,
@@ -141,6 +141,7 @@ final class MarkdownTextView: NSTextView, @preconcurrency NSTextFinderClient {
 
     override func menu(for event: NSEvent) -> NSMenu? {
         let point = convert(event.locationInWindow, from: nil)
+        guard !isOverRenderedTableOfContents(at: point) else { return nil }
         if let cell = tableCellEditContext(at: point, refreshingStaleGrid: true) {
             return tableContextMenu(for: cell)
         }
