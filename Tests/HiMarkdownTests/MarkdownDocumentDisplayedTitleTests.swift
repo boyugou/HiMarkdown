@@ -18,6 +18,22 @@ final class MarkdownDocumentDisplayedTitleTests: XCTestCase {
         XCTAssertEqual(document.displayedTitle, "Project Notes")
     }
 
+    func testWindowTitleAndSaveSuggestionUseTheHeadingOutsideCode() {
+        let source = """
+        ```python
+        # Read input
+        print("demo")
+        ```
+
+        # Actual document title
+
+        Body marker.
+        """
+        let document = makeDocument(displayName: "Untitled.md", text: source)
+        XCTAssertEqual(document.displayedTitle, "Actual document title")
+        XCTAssertEqual(MarkdownSaveURLResolver.defaultFileName(for: document), "Actual document title.md")
+    }
+
     func testUntitledDocumentWithNoHeadingFallsBackToDisplayName() {
         let document = makeDocument(displayName: "Untitled.md", text: "Just prose with no heading.")
         XCTAssertEqual(document.displayedTitle, "Untitled.md")

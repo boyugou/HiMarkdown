@@ -60,15 +60,6 @@ public struct MarkdownLinkItem: Identifiable, Equatable, Sendable {
 /// returned with their full block source range so the editor can scroll to the
 /// heading's start.
 public enum MarkdownOutline {
-    /// Returns the document outline by scanning lines directly for heading
-    /// markers, without running the full block parser. Sidebar views call this
-    /// from a SwiftUI computed property on every body re-evaluation (scroll,
-    /// selection move, focus change, etc.); running a full O(n) parse + inline
-    /// strip per call was freezing the editor on 34 KB documents. A
-    /// line-level scan that recognises ATX (`#`-prefixed) and setext (text +
-    /// `===` / `---` underline) headings while skipping fenced code blocks and
-    /// `$$` display-math blocks matches the block parser's heading detection at
-    /// a small fraction of its cost.
     /// Filters outline items to those whose title contains `query`
     /// (case- and diacritic-insensitive). An empty/whitespace query returns
     /// every item unchanged.
@@ -182,18 +173,38 @@ public enum MarkdownOutline {
     }
 
     public static func items(for text: String) -> [MarkdownOutlineItem] {
+        var items: [MarkdownOutlineItem] = []
+        scanHeadings(in: text) { item in
+            items.append(item)
+            return true
+        }
+        return items
+    }
+
+    /// Finds the first nonempty outline heading without scanning the document
+    /// after it or building a complete outline on each edit.
+    public static func firstTitledItem(for text: String) -> MarkdownOutlineItem? {
+        var first: MarkdownOutlineItem?
+        scanHeadings(in: text) { item in
+            guard !item.title.isEmpty else { return true }
+            first = item
+            return false
+        }
+        return first
+    }
+
+    /// The outline and document naming use the same line scan so they agree
+    /// without running the full block and inline parser for these UI updates.
+    private static func scanHeadings(in text: String, visit: (MarkdownOutlineItem) -> Bool) {
         let ns = text as NSString
         let length = ns.length
-        guard length > 0 else { return [] }
+        guard length > 0 else { return }
 
-        var items: [MarkdownOutlineItem] = []
         // Skip a leading YAML/TOML front-matter block so its closing `---`/`+++`
         // is not read as a setext underline (which would inject a phantom heading
         // pointing into the metadata). Mirrors the block parser's rule.
-        var index = frontMatterContentEnd(in: ns, length: length)
-        var inFence = false
-        var fenceChar: Character = "`"
-        var fenceLen = 0
+        var index = MarkdownFrontMatter.leadingBlockEnd(in: ns)
+        var fence: (marker: Character, count: Int)?
         var inMath = false
         var lastLineStart = 0
         var lastLineText: String? = nil
@@ -203,22 +214,15 @@ public enum MarkdownOutline {
             let lineContentEnd = lineContentEnd(in: ns, lineRange: lineRange)
             let contentRange = NSRange(location: lineRange.location, length: lineContentEnd - lineRange.location)
             let line = contentRange.length > 0 ? ns.substring(with: contentRange) : ""
+            index = NSMaxRange(lineRange)
 
-            // Detect fenced code block boundaries on a leading run of ` or ~
-            // (≥3) at start of line; while inside, skip heading detection so
-            // a `#` inside code is not treated as a heading. A `$$` math fence
-            // never opens a code block, so only check while not inside math.
-            if !inMath, let info = fenceInfo(in: line) {
-                if !inFence {
-                    inFence = true
-                    fenceChar = info.char
-                    fenceLen = info.length
-                } else if info.char == fenceChar && info.length >= fenceLen {
-                    inFence = false
-                }
-                lastLineText = line
-                lastLineStart = lineRange.location
-                index = NSMaxRange(lineRange)
+            if let opener = fence {
+                if MarkdownParser.isFenceCloser(line, forOpener: opener) { fence = nil }
+                continue
+            }
+            if !inMath, let opener = MarkdownParser.fenceOpener(inLine: line) {
+                fence = opener
+                lastLineText = nil
                 continue
             }
 
@@ -231,48 +235,27 @@ public enum MarkdownOutline {
             // bare `=` / `---` line inside a matrix or `aligned` body (e.g. the
             // `=` between two `\begin{pmatrix}` factors) is misread as a setext
             // underline, injecting a phantom heading into the outline.
-            if !inFence {
-                let trimmedLine = line.trimmingCharacters(in: .whitespaces)
-                if trimmedLine == "$$" {
-                    inMath.toggle()
-                    lastLineText = nil
-                    lastLineStart = lineRange.location
-                    index = NSMaxRange(lineRange)
-                    continue
-                }
-                if !inMath, isSingleLineMathBlock(trimmedLine) {
-                    lastLineText = nil
-                    lastLineStart = lineRange.location
-                    index = NSMaxRange(lineRange)
-                    continue
-                }
+            let trimmedLine = line.trimmingCharacters(in: .whitespaces)
+            if trimmedLine == "$$" {
+                inMath.toggle()
+                lastLineText = nil
+                continue
+            }
+            if inMath || isSingleLineMathBlock(trimmedLine) {
+                lastLineText = nil
+                continue
             }
 
-            if !inFence && !inMath {
-                if let (level, title) = atxHeading(in: line) {
-                    items.append(MarkdownOutlineItem(
-                        level: level,
-                        title: stripInlineMarkup(title),
-                        sourceRange: NSRange(location: lineRange.location, length: lineContentEnd - lineRange.location)
-                    ))
-                } else if let prev = lastLineText, isSetextContentLine(prev), let level = setextLevel(of: line) {
-                    items.append(MarkdownOutlineItem(
-                        level: level,
-                        title: stripInlineMarkup(prev),
-                        sourceRange: NSRange(location: lastLineStart, length: lineContentEnd - lastLineStart)
-                    ))
-                }
+            if let (level, title) = atxHeading(in: line) {
+                guard visit(MarkdownOutlineItem(level: level, title: stripInlineMarkup(title), sourceRange: contentRange)) else { return }
+            } else if let level = setextLevel(of: trimmedLine), let prev = lastLineText, isSetextContentLine(prev) {
+                let range = NSRange(location: lastLineStart, length: lineContentEnd - lastLineStart)
+                guard visit(MarkdownOutlineItem(level: level, title: stripInlineMarkup(prev), sourceRange: range)) else { return }
             }
 
             lastLineText = line
             lastLineStart = lineRange.location
-            index = NSMaxRange(lineRange)
         }
-        return items
-    }
-
-    private static func frontMatterContentEnd(in ns: NSString, length: Int) -> Int {
-        MarkdownFrontMatter.leadingBlockEnd(in: ns)
     }
 
     /// End-of-content offset for a line range, stripping the trailing line
@@ -309,15 +292,13 @@ public enum MarkdownOutline {
         return (hashes, content.trimmingCharacters(in: .whitespaces))
     }
 
-    private static func setextLevel(of line: String) -> Int? {
-        let trimmed = line.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty else { return nil }
-        if trimmed.allSatisfy({ $0 == "=" }) { return 1 }
+    private static func setextLevel(of trimmed: String) -> Int? {
+        if trimmed.first == "=", trimmed.allSatisfy({ $0 == "=" }) { return 1 }
         // A single `-` (or `- `) is an empty unordered list item to the block
         // parser, not a setext underline, so it can never underline a heading.
         // Only a run of 2+ dashes (which the bullet parser rejects, since the
         // second dash is not whitespace) is a real H2 underline.
-        if trimmed.count >= 2, trimmed.allSatisfy({ $0 == "-" }) { return 2 }
+        if trimmed.first == "-", !trimmed.dropFirst().isEmpty, trimmed.allSatisfy({ $0 == "-" }) { return 2 }
         return nil
     }
 
@@ -374,22 +355,6 @@ public enum MarkdownOutline {
     private static func isSingleLineMathBlock(_ trimmed: String) -> Bool {
         guard trimmed.hasPrefix("$$"), trimmed.hasSuffix("$$"), trimmed.count >= 4 else { return false }
         return !trimmed.dropFirst(2).dropLast(2).isEmpty
-    }
-
-    /// Leading triple-or-longer run of ` or ~ that opens or closes a fenced
-    /// code block. Returns the character and run length.
-    private static func fenceInfo(in line: String) -> (char: Character, length: Int)? {
-        var rest = Substring(line)
-        var spaces = 0
-        while let c = rest.first, c == " ", spaces < 3 {
-            rest = rest.dropFirst()
-            spaces += 1
-        }
-        guard let first = rest.first, first == "`" || first == "~" else { return nil }
-        var run = 0
-        while let c = rest.first, c == first { rest = rest.dropFirst(); run += 1 }
-        guard run >= 3 else { return nil }
-        return (first, run)
     }
 
     /// Cheap inline-markup stripper that handles the patterns we care about
