@@ -4,105 +4,127 @@ import XCTest
 
 @MainActor
 final class RecoveryDraftSchedulerTests: XCTestCase {
-    func testCoalescesMultipleRecoveryWritesForSameDocumentIntoLatestDocument() {
+    func testCoalescesMultipleRecoveryWritesForTheSameSession() {
         var scheduled: (() -> Void)?
-        var persistedDocuments: [MarkdownDocument] = []
+        var persistedSessions: [UUID] = []
         let scheduler = RecoveryDraftScheduler(schedule: { action in
             scheduled = action
         })
         let sessionID = UUID()
 
-        scheduler.requestPersistence(document(sessionID: sessionID, displayName: "First.md")) {
-            persistedDocuments.append($0)
+        scheduler.requestPersistence(for: sessionID) {
+            persistedSessions.append($0)
         }
-        scheduler.requestPersistence(document(sessionID: sessionID, displayName: "Second.md")) {
-            persistedDocuments.append($0)
+        scheduler.requestPersistence(for: sessionID) {
+            persistedSessions.append($0)
         }
-        scheduler.requestPersistence(document(sessionID: sessionID, displayName: "Latest.md")) {
-            persistedDocuments.append($0)
+        scheduler.requestPersistence(for: sessionID) {
+            persistedSessions.append($0)
         }
 
-        XCTAssertTrue(persistedDocuments.isEmpty)
+        XCTAssertTrue(persistedSessions.isEmpty)
 
         scheduled?()
 
-        XCTAssertEqual(persistedDocuments.map(\.displayName), ["Latest.md"])
+        XCTAssertEqual(persistedSessions, [sessionID])
     }
 
     func testPersistsEveryPendingDocumentInOneDebounceWindow() {
         var scheduled: (() -> Void)?
-        var persistedDocuments: [MarkdownDocument] = []
+        var persistedSessions: [UUID] = []
         let scheduler = RecoveryDraftScheduler(schedule: { action in
             scheduled = action
         })
 
-        scheduler.requestPersistence(document(displayName: "First.md")) {
-            persistedDocuments.append($0)
+        let first = UUID()
+        let second = UUID()
+        scheduler.requestPersistence(for: first) {
+            persistedSessions.append($0)
         }
-        scheduler.requestPersistence(document(displayName: "Second.md")) {
-            persistedDocuments.append($0)
+        scheduler.requestPersistence(for: second) {
+            persistedSessions.append($0)
         }
 
         scheduled?()
 
-        XCTAssertEqual(persistedDocuments.map(\.displayName), ["First.md", "Second.md"])
+        XCTAssertEqual(persistedSessions, [first, second])
     }
 
     func testAllowsNewPersistenceAfterScheduledWriteRuns() {
         var scheduledActions: [() -> Void] = []
-        var persistedDocuments: [MarkdownDocument] = []
+        var persistedSessions: [UUID] = []
         let scheduler = RecoveryDraftScheduler(schedule: { action in
             scheduledActions.append(action)
         })
 
-        scheduler.requestPersistence(document(displayName: "First.md")) {
-            persistedDocuments.append($0)
+        let first = UUID()
+        let second = UUID()
+        scheduler.requestPersistence(for: first) {
+            persistedSessions.append($0)
         }
         scheduledActions.removeFirst()()
 
-        scheduler.requestPersistence(document(displayName: "Second.md")) {
-            persistedDocuments.append($0)
+        scheduler.requestPersistence(for: second) {
+            persistedSessions.append($0)
         }
         scheduledActions.removeFirst()()
 
-        XCTAssertEqual(persistedDocuments.map(\.displayName), ["First.md", "Second.md"])
+        XCTAssertEqual(persistedSessions, [first, second])
     }
 
-    func testFlushPersistsPendingLatestDocumentImmediately() {
+    func testFlushPersistsTheCurrentDocumentInsteadOfAFormerDraft() throws {
+        let folder = try makeMarkdownTextViewTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = CrashRecoveryStore(directory: folder)
         var scheduled: (() -> Void)?
-        var persistedDocuments: [MarkdownDocument] = []
         let scheduler = RecoveryDraftScheduler(schedule: { action in
             scheduled = action
         })
-        let sessionID = UUID()
+        var workspace = MarkdownDocumentWorkspace(initial: document(displayName: "Untitled.md"))
+        let draft = workspace.activeDocument
+        try store.storeRecoveryDraft(for: draft)
 
-        scheduler.requestPersistence(document(sessionID: sessionID, displayName: "First.md")) {
-            persistedDocuments.append($0)
-        }
-        scheduler.requestPersistence(document(sessionID: sessionID, displayName: "Latest.md")) {
-            persistedDocuments.append($0)
+        // A callback can still queue the session after Save As has cleared
+        // the old draft, while the editor is publishing its previous value.
+        let savedURL = folder.appendingPathComponent("Saved.md")
+        let result = DocumentSaveAsController(saveDocument: MarkdownFileService().save)
+        var saved = draft
+        XCTAssertTrue(result.saveAs(&saved, selectedURL: savedURL).didSave)
+        workspace.replaceDocument(sessionID: draft.sessionID, with: saved)
+        try store.clearRecoveryDraft(sessionID: draft.sessionID)
+        scheduler.requestPersistence(for: draft.sessionID) { id in
+            guard let current = workspace.documents.first(where: { $0.sessionID == id }) else {
+                return XCTFail("The saved session should still be open.")
+            }
+            XCTAssertEqual(current, saved)
+            do {
+                try store.storeRecoveryDraft(for: current)
+            } catch {
+                XCTFail("Updating the recovery state failed: \(error)")
+            }
         }
 
         scheduler.flushPendingPersistence()
         scheduled?()
 
-        XCTAssertEqual(persistedDocuments.map(\.displayName), ["Latest.md"])
+        XCTAssertTrue(try store.loadAllRecoveryDrafts().isEmpty)
+        XCTAssertEqual(try String(contentsOf: savedURL, encoding: .utf8), draft.text)
     }
 
     func testCancelledSessionIsNotFlushed() {
         var scheduled: (() -> Void)?
-        var persistedDocuments: [MarkdownDocument] = []
+        var persistedSessions: [UUID] = []
         let scheduler = RecoveryDraftScheduler(schedule: { action in
             scheduled = action
         })
         let discardedID = UUID()
         let keptID = UUID()
 
-        scheduler.requestPersistence(document(sessionID: discardedID, displayName: "Discarded.md")) {
-            persistedDocuments.append($0)
+        scheduler.requestPersistence(for: discardedID) {
+            persistedSessions.append($0)
         }
-        scheduler.requestPersistence(document(sessionID: keptID, displayName: "Kept.md")) {
-            persistedDocuments.append($0)
+        scheduler.requestPersistence(for: keptID) {
+            persistedSessions.append($0)
         }
         // The discarded document's draft was just deleted; cancelling its pending
         // snapshot must keep the debounce flush from resurrecting it.
@@ -110,12 +132,11 @@ final class RecoveryDraftSchedulerTests: XCTestCase {
 
         scheduled?()
 
-        XCTAssertEqual(persistedDocuments.map(\.displayName), ["Kept.md"])
+        XCTAssertEqual(persistedSessions, [keptID])
     }
 
-    private func document(sessionID: UUID = UUID(), displayName: String) -> MarkdownDocument {
+    private func document(displayName: String) -> MarkdownDocument {
         MarkdownDocument(
-            sessionID: sessionID,
             displayName: displayName,
             text: "# \(displayName)\nUnsaved\n",
             fileURL: nil,

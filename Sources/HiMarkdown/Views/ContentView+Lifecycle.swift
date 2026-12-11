@@ -17,7 +17,10 @@ extension ContentView {
     // `ContentView+ExternalChangeScan.swift`.
 
     func persistRecoveryDraft(for document: MarkdownDocument) {
-        recoveryDraftScheduler.requestPersistence(document) { document in
+        recoveryDraftScheduler.requestPersistence(for: document.sessionID) { sessionID in
+            // A SwiftUI change can arrive after a save or a close. Resolve
+            // the session again when the debounced write is about to start.
+            guard let document = workspace.documents.first(where: { $0.sessionID == sessionID }) else { return }
             // Encode+write on the store's IO queue: a multi-megabyte draft
             // stalled the main thread every debounce tick while typing. This
             // is always the async background write — on scene-background the
