@@ -29,6 +29,12 @@ extension MarkdownTextView {
             return true
         }
 
+        if let container = markdownContainer,
+           selectedRanges.contains(where: { !container.allowsImageInsertion(at: $0.rangeValue) }) {
+            _ = container.pastePlainText(from: pasteboard)
+            return true
+        }
+
         if let container = markdownContainer {
             let imageURLs = Self.imageURLs(from: pasteboard)
             if !imageURLs.isEmpty, selectedRanges.count != 1 {
@@ -116,6 +122,10 @@ extension MarkdownTextView {
         // normalizers guard); splicing markup there corrupts the construct.
         // Relocate the insertion past the block.
         let characterLocation = dropIndexRedirectedPastConcealedBlock(markerRedirected)
+        if Self.pasteboardCanPasteImage(pasteboard),
+           markdownContainer?.allowsImageInsertion(at: NSRange(location: characterLocation, length: 0)) == false {
+            return false
+        }
 
         if let container = markdownContainer,
            container.handleDroppedImageFiles(Self.imageURLs(from: pasteboard), at: characterLocation) {

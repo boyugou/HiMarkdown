@@ -476,8 +476,9 @@ as `<br>` so each table row occupies one source line.
 
 **Status:** Supported.
 
-Paste as plain text (⇧⌘V) inserts the clipboard's text flavor verbatim,
-bypassing HTML-to-Markdown conversion.
+Paste as plain text (⇧⌘V) inserts the clipboard's text flavor and skips
+HTML-to-Markdown conversion. The visual editor still preserves the boundaries
+of code blocks and inline code.
 
 ### Paste as Markdown source
 
@@ -509,6 +510,11 @@ literal code arrives unchanged. In the Mac visual editor, a pasted fence stays
 inside the code block. The editor lengthens the surrounding delimiters when
 needed and preserves the quote prefix for code in a blockquote or callout.
 Undo restores both the pasted text and the delimiters in one step.
+
+In the Mac visual editor, typing or pasting into inline code adjusts the
+surrounding backticks when needed to keep the text in the span. Pasted line
+breaks that would split the span into separate blocks become spaces. Source
+Code Mode allows direct edits to the backticks and line breaks.
 
 ## Find and replace
 

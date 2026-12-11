@@ -7,15 +7,16 @@ extension MarkdownTextViewContainer {
         _ replacements: [(range: NSRange, replacement: String)], caret: NSRange,
         anchoredAt sourceLocation: Int, actionName: String?
     ) {
-        let plan = fencePastePlan(in: textView.string as NSString, for: replacements)
-        let contents = plan?.contents ?? replacements
-        let boundaries = plan?.boundaries ?? []
+        let source = textView.string as NSString
+        let plan = fencePastePlan(in: source, for: replacements)
+        guard let inline = inlineCodePastePlan(in: source, for: plan?.contents ?? replacements) else { return }
+        let contents = inline.contents
+        let boundaries = (plan?.boundaries ?? []) + inline.boundaries
         let prefixShift = zip(replacements, contents).reduce(0) { shift, pair in
             guard pair.0.range.location <= sourceLocation else { return shift }
             return shift + pair.1.replacement.utf16.count - pair.0.replacement.utf16.count
         }
-        let markerShift = boundaries.filter { NSMaxRange($0.range) <= sourceLocation }
-            .reduce(0) { $0 + $1.replacement.utf16.count - $1.range.length }
+        let markerShift = boundaryDelta(before: sourceLocation, for: boundaries)
         applyStructuredReplacements(
             contents + boundaries,
             selectedRangeAfterEdit: NSRange(location: caret.location + prefixShift + markerShift, length: caret.length),

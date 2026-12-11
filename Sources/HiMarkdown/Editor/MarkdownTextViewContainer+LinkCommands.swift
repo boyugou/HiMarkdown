@@ -21,7 +21,7 @@ extension MarkdownTextViewContainer {
     @objc func applyLinkStyle() {
         guard isActiveEditor else { return }
         textView.commitInputMethodComposition()
-        guard let selectedRange = singleSelectedRange() else {
+        guard let selectedRange = singleSelectedRange(), allowsInlineProseFormatting(in: selectedRange) else {
             return
         }
 
@@ -55,7 +55,8 @@ extension MarkdownTextViewContainer {
     }
 
     func insertLink(destination: String, replacing selectedRange: NSRange) -> Bool {
-        guard let edit = MarkdownInlineEditor.linkEdit(
+        guard allowsInlineProseFormatting(in: selectedRange),
+              let edit = MarkdownInlineEditor.linkEdit(
             text: textView.string,
             selectedRange: selectedRange,
             destination: destination
@@ -82,6 +83,12 @@ extension MarkdownTextViewContainer {
         guard let pastedURL = Self.supportedPastedURLString(from: pasteboard) else {
             return false
         }
+        guard let first = selectionPlan.sourceRanges.first, let last = selectionPlan.sourceRanges.last else { return false }
+        let code = inlineCodeSpans(touching: NSUnionRange(first, last))
+        guard !selectionPlan.sourceRanges.contains(where: { range in
+            code.contains { MarkdownInlineCodeEdit.touches(range, span: $0) }
+        }) else { return false }
+
         if selectionPlan.sourceRanges.count == 1, let range = selectionPlan.sourceRanges.first,
            formattedSelection(in: range)?.replacing(with: pastedURL) != nil {
             guard let label = textView.plainCopyText(for: [range]), !label.isEmpty,

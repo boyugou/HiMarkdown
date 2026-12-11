@@ -178,7 +178,8 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
         }
 
         if let replacementString, replacementString != "\n",
-           container.replaceFormattedSelection(in: affectedCharRange, with: replacementString) {
+           container.repairInlineCodeTextChange(in: affectedCharRange, replacement: replacementString)
+            || container.replaceFormattedSelection(in: affectedCharRange, with: replacementString) {
             return false
         }
 
