@@ -135,6 +135,13 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
         installedDocumentSessionID = sessionID
         pendingEmphasisPair = nil
         textView.undoManager?.removeAllActions()
+        // Even two byte-identical tabs must not share a Replace target.
+        let selection = textView.selectedRange()
+        if scrollView.isFindBarVisible, selection.length > 0 || textView.selectedRanges.count > 1 {
+            isApplyingExternalUpdate = true
+            defer { isApplyingExternalUpdate = false }
+            textView.setSelectedRange(NSRange(location: selection.location, length: 0))
+        }
     }
 
     /// Installs the text WITHOUT any render, for a container that has never
@@ -177,9 +184,24 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
         // one's structure. Dropping the prior parse makes that first edit take
         // the always-correct full-reparse path instead.
         clearLastRenderedParseState()
-        let selectedRanges = clampedSelectedRanges(textView.selectedRanges, for: newText)
+        let clampedRanges = clampedSelectedRanges(textView.selectedRanges, for: newText)
+        let selectedRanges: [NSValue]
+        if scrollView.isFindBarVisible, let first = clampedRanges.first {
+            // Revert and reload can replace the buffer within the same session.
+            // Keep the insertion point while dropping the old Replace target.
+            selectedRanges = [NSValue(range: NSRange(location: first.rangeValue.location, length: 0))]
+        } else {
+            selectedRanges = clampedRanges
+        }
+        // Let AppKit invalidate its incremental search ranges before replacing
+        // the buffer. Assigning string alone leaves the old matches actionable.
+        let notifiesFindBar = scrollView.findBarView != nil && textView.shouldChangeText(
+            in: NSRange(location: 0, length: textView.string.utf16.count),
+            replacementString: newText
+        )
         textView.string = newText
         textView.selectedRanges = selectedRanges
+        if notifiesFindBar { textView.didChangeText() }
         // This is the external-swap path (tab switch, file load, Revert to Saved,
         // Reopen with Encoding) — never normal typing. The window reuses one text
         // view and undo manager across all document tabs, so a leftover undo

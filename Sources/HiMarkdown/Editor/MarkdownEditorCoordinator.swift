@@ -29,6 +29,7 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
             text.wrappedValue = textView.string
             return
         }
+        guard !container.isApplyingExternalUpdate else { return }
         if let pendingAffectedRange {
             container.recordPendingSourceEdit(affectedRange: pendingAffectedRange)
         }
@@ -152,6 +153,7 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
             pendingAffectedRange = affectedCharRange
             return true
         }
+        guard !container.isApplyingExternalUpdate else { return true }
 
         guard !container.isApplyingStructuredEdit else {
             pendingAffectedRange = affectedCharRange

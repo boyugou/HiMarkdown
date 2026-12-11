@@ -1,6 +1,6 @@
 import AppKit
 
-final class MarkdownTextView: NSTextView {
+final class MarkdownTextView: NSTextView, @preconcurrency NSTextFinderClient {
     weak var markdownContainer: MarkdownTextViewContainer?
     /// Floating contextual toolbar shown above the table the caret is in (see
     /// MarkdownTextView+TableToolbar). Lazily created on first table entry.
