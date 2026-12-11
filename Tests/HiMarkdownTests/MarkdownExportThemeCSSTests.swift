@@ -26,6 +26,19 @@ final class MarkdownExportThemeCSSTests: XCTestCase {
         XCTAssertTrue(css.contains("color-scheme: light"))
     }
 
+    @MainActor
+    func testTableStripesUseTheChosenThemeInPDFExport() throws {
+        let source = "| Station | Sample |\n| --- | --- |\n| North pool | 8 |\n| Sand channel | 17 |"
+        for theme in [EditorTheme.midnight, .daylight] {
+            let palette = ThemePalette(theme: theme)
+            let fill = ThemeColor.hex(from: palette.color(.codeBackground).withAlphaComponent(0.45))
+            let selector = "tbody tr:nth-child(even) td"
+            let html = MarkdownPDFExporter.htmlForExport(from: source, title: "Survey", customCSS: MarkdownExportThemeCSS.css(for: palette))
+            let themedRule = try XCTUnwrap(html.range(of: "\(selector) { background: \(fill); }", options: .backwards))
+            XCTAssertEqual(html.range(of: selector, options: .backwards)?.lowerBound, themedRule.lowerBound)
+        }
+    }
+
     func testThemeOverrideWinsInExportedHTMLDocument() {
         // Appended via customCSS, the override comes after the base stylesheet
         // (and its @media print block), so the themed body color is present.

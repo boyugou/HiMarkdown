@@ -33,7 +33,7 @@ public extension MarkdownAttributeRenderer {
                                        isHeaderless: isHeaderless, allowsTallGrid: allowsTallGrid) { return nil }
         let rows = styledTableGridRows(sourceRows, isHeaderless: isHeaderless, renderMath: true)
         let style = MarkdownTableImageRenderer.Style(
-            gridColor: tableGridLineColor(), headerFill: tableHeaderFillColor(), zebraFill: tableZebraFillColor()
+            gridColor: tableGridLineColor(), headerFill: tableHeaderFillColor(), zebraFill: settings.palette.tableStripeFill
         )
         guard let drawing = MarkdownTableDrawing(rows: rows, alignments: alignments, style: style,
                                                   targetWidth: key.rasterWidth, hasHeader: !isHeaderless,
@@ -275,11 +275,5 @@ public extension MarkdownAttributeRenderer {
         // The code surface reads as a subtle header shade in every theme
         // (light grey on Daylight, dark on Midnight).
         settings.palette.color(.codeBackground)
-    }
-
-    private func tableZebraFillColor() -> PlatformColor {
-        // A fainter version of the header shade, so alternating body rows read
-        // as a gentle stripe rather than competing with the header band.
-        settings.palette.color(.codeBackground).withAlphaComponent(0.45)
     }
 }
