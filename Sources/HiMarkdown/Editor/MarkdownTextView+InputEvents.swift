@@ -46,6 +46,11 @@ extension MarkdownTextView {
         // corrupt the composition (a hazard for CJK and dead-key input), so they
         // are suppressed until composition finishes — super handles the commit.
         if !hasMarkedText() {
+            if insertString as? String == "`", !isPerformingPaste,
+               markdownContainer?.insertBacktickPreservingInlineCode(
+                   in: replacementRange.location == NSNotFound ? selectedRange() : replacementRange
+               ) == true { return }
+
             if insertString as? String == "$", !isPerformingPaste,
                markdownContainer?.applyClosingDisplayMathDollar(replacing: replacementRange) == true {
                 return

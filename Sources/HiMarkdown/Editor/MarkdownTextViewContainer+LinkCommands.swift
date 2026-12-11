@@ -1,6 +1,26 @@
 import AppKit
 
 extension MarkdownTextViewContainer {
+    func applyLinkEdit() {
+        guard isActiveEditor,
+              let selectedRange = singleSelectedRange(), allowsInlineProseFormatting(in: selectedRange) else {
+            return
+        }
+
+        if selectedRange.length > 0, insertLinkFromPasteboard(replacing: selectedRange) {
+            return
+        }
+
+        guard let edit = MarkdownInlineEditor.linkEdit(
+            text: textView.string,
+            selectedRange: selectedRange
+        ) else {
+            return
+        }
+
+        apply(edit, actionName: "Link")
+    }
+
     @objc func openCurrentLink() {
         guard isActiveEditor,
               let range = singleSelectedRange() else {
@@ -47,9 +67,12 @@ extension MarkdownTextViewContainer {
             return false
         }
 
+        guard let first = selectionPlan.sourceRanges.first, let last = selectionPlan.sourceRanges.last else { return false }
+        let code = inlineCodeSpans(touching: NSUnionRange(first, last))
         var edits: [(range: NSRange, replacement: String)] = []
         let source = textView.string as NSString
         for range in selectionPlan.sourceRanges where range.length > 0 {
+            guard !code.contains(where: { MarkdownInlineCodeEdit.touches(range, span: $0) }) else { return false }
             let selectedText = source.substring(with: range)
             // A link label must be inline with balanced brackets. A multi-line
             // selection (a blank line terminates link text), or one containing a

@@ -231,12 +231,11 @@ extension MarkdownTextViewContainer {
         let replacements = zip(plan.sourceRanges, replacementStrings)
             .map { (range: $0.0, replacement: $0.1) }
         let boundaryReplacements = pasteFenceBoundaryReplacements(in: source, for: replacements)
+            + inlineCodeBoundaryReplacements(in: source, for: replacements)
         let replacementLengths = replacementStrings.map { $0.utf16.count }
         guard let final = plan.finalSelectionForVariableReplacements(lengthsInSourceOrder: replacementLengths),
               let lastSourceRange = plan.sourceRanges.last else { return }
-        let boundaryShift = boundaryReplacements
-            .filter { NSMaxRange($0.range) <= lastSourceRange.location }
-            .reduce(0) { $0 + $1.replacement.utf16.count - $1.range.length }
+        let boundaryShift = boundaryDelta(before: lastSourceRange.location, for: boundaryReplacements)
         applyStructuredReplacements(
             replacements + boundaryReplacements,
             selectedRangeAfterEdit: NSRange(location: final.location + boundaryShift, length: final.length),

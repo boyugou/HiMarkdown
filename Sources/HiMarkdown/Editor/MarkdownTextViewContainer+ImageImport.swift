@@ -159,10 +159,8 @@ extension MarkdownTextViewContainer {
     }
 
     func insertImageReferenceFromPasteboard(_ pasteboard: NSPasteboard = .general) -> Bool {
-        guard let imageURL = MarkdownImageDropResolver.imageURL(from: pasteboard) else {
-            return false
-        }
-
+        guard let imageURL = MarkdownImageDropResolver.imageURL(from: pasteboard),
+              let selection = singleSelectedRange(), inlineCodeSpans(touching: selection).isEmpty else { return false }
         return insertImageReferenceReplacingSelection(for: imageURL)
     }
 
