@@ -55,6 +55,51 @@ final class MarkdownOutlineReorderTests: XCTestCase {
         XCTAssertEqual(result, "# A\n\n## A2\n\ny\n\n## A1\n\nx\n\n# B\n\nz\n")
     }
 
+    func testSelectionFollowsTheOtherSectionThroughASetextSwap() throws {
+        let doc = "Alpha\r\n=====\r\n\r\nField 👩‍🔬 notes.\r\n\r\nBeta\r\n====\r\n\r\nOther note."
+        let selected = (doc as NSString).range(of: "👩‍🔬 notes")
+        let edit = try XCTUnwrap(MarkdownOutlineReorder.edit(
+            in: doc, headingAt: location(of: "Beta", in: doc), move: .up, selection: selected
+        ))
+        let updated = (doc as NSString).replacingCharacters(in: edit.range, with: edit.replacement)
+        XCTAssertEqual(edit.selectedRangeAfterEdit, (updated as NSString).range(of: "👩‍🔬 notes"))
+        XCTAssertTrue(updated.hasPrefix("Beta\r\n====\r\n"))
+    }
+
+    func testCaretAtEndOfFinalBodyFollowsItsText() throws {
+        let doc = "# A\n\nfirst\n\n# B\n\nlast"
+        let caret = NSRange(location: doc.utf16.count, length: 0)
+        let edit = try XCTUnwrap(MarkdownOutlineReorder.edit(
+            in: doc, headingAt: location(of: "B", in: doc), move: .up, selection: caret
+        ))
+        let updated = (doc as NSString).replacingCharacters(in: edit.range, with: edit.replacement)
+        XCTAssertEqual(edit.selectedRangeAfterEdit,
+                       NSRange(location: NSMaxRange((updated as NSString).range(of: "last")), length: 0))
+    }
+
+    func testPartialSelectionAcrossSiblingsCollapsesAtItsMappedStart() throws {
+        let doc = "# A\n\nstart\n\n# B\n\nend\n\n# C\n\nappendix"
+        let source = doc as NSString
+        let from = source.range(of: "start").location
+        let to = NSMaxRange(source.range(of: "end"))
+        let edit = try XCTUnwrap(MarkdownOutlineReorder.edit(
+            in: doc, headingAt: location(of: "B", in: doc), move: .up,
+            selection: NSRange(location: from, length: to - from)
+        ))
+        let updated = source.replacingCharacters(in: edit.range, with: edit.replacement)
+        XCTAssertEqual(edit.selectedRangeAfterEdit,
+                       NSRange(location: (updated as NSString).range(of: "start").location, length: 0))
+    }
+
+    func testOutlineRequestRejectsAStaleHeadingAtAnOtherwiseValidOffset() throws {
+        let old = "# A\n\nfirst\n\n# B\n\nlast"
+        let expected = try XCTUnwrap(MarkdownOutline.items(for: old).first)
+        let changed = "# C\n\nfirst\n\n# B\n\nlast"
+        XCTAssertNil(MarkdownOutlineReorder.edit(
+            in: changed, headingAt: expected.sourceRange.location, move: .down, expectedHeading: expected
+        ))
+    }
+
     func testMoveAvailabilityIsComputedFromExistingOutlineItems() {
         let doc = "# A\n\n## A1\n\nx\n\n## A2\n\ny\n\n# B\n\nz\n"
         let items = MarkdownOutline.items(for: doc)

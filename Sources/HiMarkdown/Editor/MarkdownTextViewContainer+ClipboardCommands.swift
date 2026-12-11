@@ -235,7 +235,7 @@ extension MarkdownTextViewContainer {
             replacements,
             selectedRangeAfterEdit: plan.finalSelectionForVariableReplacements(lengthsInSourceOrder: replacementLengths),
             actionName: actionName,
-            revealPastedSelection: true
+            revealsSelectionAfterEdit: true
         )
     }
 
