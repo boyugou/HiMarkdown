@@ -267,4 +267,6 @@ public extension NSAttributedString.Key {
     /// uses this to snap a resting caret to the run's end (the content start).
     static let hiMarkdownImageNeedsFolderAccess = NSAttributedString.Key("HiMarkdownImageNeedsFolderAccess")
     static let hiMarkdownFrozenBlockMarkup = NSAttributedString.Key("HiMarkdownFrozenBlockMarkup")
+    /// An invisible quote-marker glyph retaining the empty line's body height.
+    static let hiMarkdownQuoteMetricsCarrier = NSAttributedString.Key("HiMarkdownQuoteMetricsCarrier")
 }

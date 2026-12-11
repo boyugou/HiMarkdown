@@ -191,6 +191,25 @@ public extension MarkdownAttributeRenderer {
         )
     }
 
+    /// Keep a body-height fragment on a marker-only line without making the
+    /// concealed prefix take more horizontal space or modifying the source.
+    internal func preserveEmptyQuoteMetrics(
+        in attributed: NSMutableAttributedString,
+        marker: MarkdownBlockquote.MarkerRun,
+        source: NSString
+    ) {
+        let last = NSMaxRange(marker.range) - 1
+        let index = source.character(at: last) == 0x20 ? last : marker.lastMarkerLocation
+        let carrier = NSRange(location: index, length: 1)
+        let character = source.substring(with: carrier) as NSString
+        let font = bodyFont(ofSize: CGFloat(settings.bodyFontSize))
+        let width = character.size(withAttributes: [.font: font]).width
+        let collapsedWidth = character.size(withAttributes: [.font: PlatformFont.systemFont(ofSize: 0.1)]).width
+        attributed.addAttributes([
+            .font: font, .kern: collapsedWidth - width, .hiMarkdownQuoteMetricsCarrier: true
+        ], range: carrier)
+    }
+
     /// Accents a nested alert's `[!KIND]` marker line written inside a blockquote
     /// (`> > [!WARNING]`) — which the alert parser only matches at one `>` level —
     /// so it reads as a callout header in the kind's accent color. The body lines

@@ -348,10 +348,17 @@ extension MarkdownTextView {
     /// distinguishable from a plain indent (this was the user-reported
     /// regression across themes).
     func drawBlockListBlockquoteBars(in dirtyRect: NSRect) {
+        let color = blockquoteBarColor
+        enumerateBlockquoteBarRects(in: dirtyRect) { bar in
+            color.setFill()
+            NSBezierPath(roundedRect: bar, xRadius: 2, yRadius: 2).fill()
+        }
+    }
+
+    func enumerateBlockquoteBarRects(in dirtyRect: NSRect, _ visit: (NSRect) -> Void) {
         guard let ctx = overlayContext(in: dirtyRect),
-              let blocks = visibleOverlayBlocks(in: ctx) else { return }
+              let blocks = visibleOverlayBlocks(in: ctx), let storage = textStorage else { return }
         let barWidth: CGFloat = 4
-        let barColor = blockquoteBarColor
         let barX = ctx.origin.x + 6
         let source = string as NSString
 
@@ -359,7 +366,6 @@ extension MarkdownTextView {
         // Coalesce consecutive quote lines into a run and paint one continuous bar
         // per nesting level (spanning the contiguous lines that reach that depth),
         // so the rail reads as a single bar instead of per-line dashes with gaps.
-        let policy = currentVisibilityPolicy()
         var run: [(rect: NSRect, depth: Int)] = []
         func flushRun() {
             guard !run.isEmpty else { return }
@@ -372,10 +378,7 @@ extension MarkdownTextView {
                             x: barX + CGFloat(level) * MarkdownAttributeRenderer.quoteIndentStep,
                             y: s.minY + 1, width: barWidth, height: max(0, s.height - 2)
                         )
-                        if bar.intersects(dirtyRect) {
-                            barColor.setFill()
-                            NSBezierPath(roundedRect: bar, xRadius: 2, yRadius: 2).fill()
-                        }
+                        if bar.intersects(dirtyRect) { visit(bar) }
                     }
                     segment = nil
                 }
@@ -393,19 +396,7 @@ extension MarkdownTextView {
 
         for block in blocks {
             if block.sourceRange.location > ctx.visibleCharacterRange.upperBound { break }
-            let marker = MarkdownBlockquote.markerRun(atLineStart: block.sourceRange.location, in: source)
-            // Coalesce by quote MEMBERSHIP, not block kind: a quote that holds a
-            // heading, list, table, code, or a nested alert is one continuous rail.
-            // For a plain quote line every `>` level is a gray rail; for an
-            // alert the innermost `>` is the alert's own marker (drawn as a colored
-            // band), so only the CONTAINING blockquote levels get a rail — a
-            // top-level alert (depth 1) gets none.
-            let railDepth: Int
-            switch block.kind {
-            case .quote: railDepth = policy.showsEmptyQuoteSource(block, marker: marker.range) ? 0 : marker.depth
-            case .alert: railDepth = marker.depth - 1
-            default: railDepth = 0
-            }
+            let railDepth = MarkdownBlockquote.railDepth(for: block, in: storage, source: source)
             guard railDepth >= 1 else {
                 flushRun()
                 continue

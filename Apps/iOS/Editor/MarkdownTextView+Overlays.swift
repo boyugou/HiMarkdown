@@ -278,7 +278,6 @@ extension MarkdownTextView {
         let barWidth: CGFloat = 4
         let barX = textContainerInset.left + 6
 
-        let policy = MarkupVisibilityPolicy(activeRanges: [selectedRange])
         var run: [(rect: CGRect, depth: Int)] = []
         func flush() {
             guard !run.isEmpty else { return }
@@ -307,19 +306,7 @@ extension MarkdownTextView {
         }
 
         for block in overlayBlocks(in: rect) {
-            // Coalesce by quote MEMBERSHIP, not block kind, so a quote holding a
-            // heading, list, table, code, or nested alert is one continuous rail.
-            // A plain quote line gets a rail per `>` level; an alert callout's
-            // innermost `>` is its own marker (a colored band), so only the
-            // containing blockquote levels get a rail (a top-level alert gets none).
-            let railDepth: Int
-            switch block.kind {
-            case .quote:
-                let marker = MarkdownBlockquote.markerRun(atLineStart: block.sourceRange.location, in: source)
-                railDepth = policy.showsEmptyQuoteSource(block, marker: marker.range) ? 0 : marker.depth
-            case .alert: railDepth = MarkdownBlockquote.markerRun(atLineStart: block.sourceRange.location, in: source).depth - 1
-            default: railDepth = 0
-            }
+            let railDepth = MarkdownBlockquote.railDepth(for: block, in: textStorage, source: source)
             guard railDepth >= 1 else {
                 flush()
                 continue
