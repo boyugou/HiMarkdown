@@ -407,6 +407,90 @@ final class AutoSaveSchedulerTests: XCTestCase {
         XCTAssertFalse(scheduler.isWriting(sessionID: draft.sessionID))
     }
 
+    // MARK: - Manual file commands
+
+    func testManualSaveUsesTheAppliedAutosaveBaselineAndLatestEdits() async throws {
+        let directory = try makeMarkdownTextViewTemporaryDirectory()
+        let url = directory.appendingPathComponent("Note.md")
+        let finishWrite = DispatchSemaphore(value: 0)
+        defer {
+            finishWrite.signal()
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let fileService = MarkdownFileService()
+        try "Original".write(to: url, atomically: true, encoding: .utf8)
+        var workspace = MarkdownDocumentWorkspace(initial: try fileService.load(url))
+        let session = workspace.activeDocumentID
+        workspace.activeDocument.text = "First edit"
+        let bytesWritten = expectation(description: "Autosave has written the first edit")
+        let manualSaveFinished = expectation(description: "Manual save has written the latest edit")
+        let scheduler = AutoSaveScheduler(schedule: { $0() }, io: .serial())
+        scheduler.requestAutoSave(workspace.activeDocument, write: { document in
+            let result = DocumentAutoSaveController(saveDocument: MarkdownFileService().save).autoSave(document)
+            XCTAssertNotNil(result.document)
+            bytesWritten.fulfill()
+            _ = finishWrite.wait(timeout: .now() + 5)
+            return result
+        }, applyResult: { _, result in
+            guard let saved = result.document else { return }
+            XCTAssertEqual(workspace.applyAutoSaved(saved, accept: { _ in false }), .advancedBaseline)
+        })
+        await fulfillment(of: [bytesWritten], timeout: 2)
+
+        workspace.activeDocument.text = "Latest edit"
+        XCTAssertTrue(try fileService.hasExternalChanges(for: workspace.activeDocument))
+        scheduler.afterAutosaves(for: [session]) {
+            var current = workspace.activeDocument
+            XCTAssertEqual(current.savedText, "First edit")
+            XCTAssertEqual(current.text, "Latest edit")
+            let result = DocumentSaveController(saveDocument: fileService.save).save(&current, to: url)
+            XCTAssertTrue(result.didSave)
+            XCTAssertNil(result.externalChange)
+            scheduler.cancelPendingAutoSave(for: current)
+            manualSaveFinished.fulfill()
+        }
+        scheduler.requestAutoSave(workspace.activeDocument, write: { _ in
+            XCTFail("A new autosave must stay queued while the manual save waits.")
+            return DocumentAutoSaveResult(document: nil, alert: nil)
+        }, applyResult: { _, _ in })
+        scheduler.flushPendingAutoSave()
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "First edit")
+
+        finishWrite.signal()
+        await fulfillment(of: [manualSaveFinished], timeout: 2)
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "Latest edit")
+    }
+
+    func testManualCommandsWaitOnlyForWritesInTheirOwnScope() async {
+        let holdingWrite = DispatchSemaphore(value: 0)
+        defer { holdingWrite.signal() }
+        let document = dirtyDocument(displayName: "Writing.md", text: "Writing")
+        let other = dirtyDocument(displayName: "Other.md", text: "Other")
+        let scheduler = AutoSaveScheduler(schedule: { $0() }, io: .serial())
+        let recorder = AutoSaveRecorder()
+        scheduler.requestAutoSave(document, write: { draft in
+            _ = holdingWrite.wait(timeout: .now() + 5)
+            return recorder.recordingWrite(draft)
+        }, applyResult: recorder.recordingApply)
+
+        var didSaveOther = false
+        scheduler.afterAutosaves(for: [other.sessionID]) { didSaveOther = true }
+        XCTAssertTrue(didSaveOther)
+        scheduler.afterAutosaves(for: [document.sessionID]) {}
+        scheduler.requestAutoSave(other, write: recorder.recordingWrite, applyResult: recorder.recordingApply)
+        XCTAssertTrue(scheduler.isWriting(sessionID: other.sessionID),
+                      "A waiting manual Save must not hold a different tab's autosave.")
+        let allSaved = expectation(description: "Save All waited for its writing document")
+        scheduler.afterAutosaves(for: [document.sessionID, other.sessionID]) {
+            XCTAssertEqual(recorder.applied.count, 2)
+            allSaved.fulfill()
+        }
+        XCTAssertTrue(recorder.applied.isEmpty)
+
+        holdingWrite.signal()
+        await fulfillment(of: [allSaved], timeout: 2)
+    }
+
     // MARK: - Discard and the unsaved-changes prompt
 
     func testCancelPendingDropsOnlyThatDocumentsSlot() {

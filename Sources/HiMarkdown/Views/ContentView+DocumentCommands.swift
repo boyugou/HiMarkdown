@@ -39,18 +39,18 @@ extension ContentView {
         checkForExternalFileChanges(sessionID: workspace.activeDocumentID)
     }
 
-    func saveDocument() {
-        _ = saveCurrentDocument()
+    func saveCurrentDocument() {
+        let id = workspace.activeDocumentID
+        autoSaveScheduler.afterAutosaves(for: [id]) {
+            _ = saveOpenDocument(id: id)
+        }
     }
 
-    @discardableResult
-    func saveCurrentDocument() -> Bool {
-        saveOpenDocument(id: workspace.activeDocumentID)
-    }
-
-    @discardableResult
-    func saveDocumentAs() -> Bool {
-        saveOpenDocument(id: workspace.activeDocumentID, choosingDestination: true)
+    func saveDocumentAs() {
+        let id = workspace.activeDocumentID
+        autoSaveScheduler.afterAutosaves(for: [id]) {
+            _ = saveOpenDocument(id: id, choosingDestination: true)
+        }
     }
 
     /// Save by session so a background tab can be saved without replacing the

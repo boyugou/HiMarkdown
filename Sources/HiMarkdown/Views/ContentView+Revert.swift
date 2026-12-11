@@ -2,6 +2,14 @@ import SwiftUI
 
 extension ContentView {
     func revertDocument() {
+        let id = workspace.activeDocumentID
+        autoSaveScheduler.afterAutosaves(for: [id]) {
+            guard workspace.activeDocumentID == id else { return }
+            revertActiveDocument()
+        }
+    }
+
+    private func revertActiveDocument() {
         autoSaveScheduler.suspend()
         defer { autoSaveScheduler.resume() }
         finishEditingActiveTab()

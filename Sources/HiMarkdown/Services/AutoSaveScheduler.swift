@@ -1,3 +1,4 @@
+import CoreFoundation
 import Foundation
 
 @MainActor
@@ -21,7 +22,8 @@ final class AutoSaveScheduler {
     /// single-slot model silently lost tab A's edits when tab B activated
     /// clean). A clean document clears only ITS OWN slot. Ordered so flushes
     /// save in request order.
-    private var pendingByKey: [(key: String, document: MarkdownDocument, write: Write, apply: ApplyResult)] = []
+    private typealias PendingSave = (key: String, document: MarkdownDocument, write: Write, apply: ApplyResult)
+    private var pendingByKey: [PendingSave] = []
     /// Follow-ups for debounced writes that are still running off the main actor.
     /// The apply closure stays here on the main actor (never captured into the
     /// `@Sendable` write closure), so it can hold non-`Sendable` main-actor state
@@ -31,6 +33,12 @@ final class AutoSaveScheduler {
     private var suspensions = 0
 
     private var close: CloseRequest?
+    private var documentActions: [DocumentAction] = []
+
+    private struct DocumentAction {
+        let sessions: Set<UUID>
+        let perform: @MainActor () -> Void
+    }
 
     private struct CloseRequest {
         let id: UUID
@@ -73,14 +81,44 @@ final class AutoSaveScheduler {
         return true
     }
 
-    fileprivate func releaseClose(id: UUID) {
+    fileprivate func releaseClose(id: UUID, abandoningDocumentActions: Bool) {
         guard close?.id == id else { return }
+        if abandoningDocumentActions { documentActions.removeAll() }
         close = nil
         resume()
     }
 
     func isWriting(sessionID: UUID) -> Bool {
         inFlightApplies.values.contains { $0.document.sessionID == sessionID }
+    }
+
+    /// A manual file command reads the saved baseline after any matching
+    /// write's result has reached the workspace. Hold new writes for its tabs
+    /// while it waits, then hold all writes while it owns the native panel.
+    func afterAutosaves(for sessions: Set<UUID>, perform: @escaping @MainActor () -> Void) {
+        guard close == nil else { return }
+        documentActions.append(DocumentAction(sessions: sessions, perform: perform))
+        runReadyDocumentAction()
+    }
+
+    private func runReadyDocumentAction() {
+        guard suspensions == 0, let action = documentActions.first,
+              !inFlightApplies.values.contains(where: { action.sessions.contains($0.document.sessionID) }) else { return }
+        documentActions.removeFirst()
+        suspend()
+        defer { resume() }
+        action.perform()
+    }
+
+    private func scheduleReadyDocumentAction() {
+        guard suspensions == 0, !documentActions.isEmpty else { return }
+        // Autosave results also arrive during AppKit's modal run loop. Let
+        // the current panel (or tab close) finish before starting a new command.
+        let loop = CFRunLoopGetMain()
+        CFRunLoopPerformBlock(loop, RunLoop.Mode.default.rawValue as CFString) { [weak self] in
+            MainActor.assumeIsolated { self?.runReadyDocumentAction() }
+        }
+        CFRunLoopWakeUp(loop)
     }
 
     private func slotKey(for document: MarkdownDocument) -> String {
@@ -129,14 +167,7 @@ final class AutoSaveScheduler {
         removePendingSave(key: slotKey(for: document))
         pendingByKey.append((slotKey(for: document), document, write, applyResult))
 
-        guard !isScheduled else {
-            return
-        }
-
-        isScheduled = true
-        schedule { [weak self] in
-            self?.performPendingSaves()
-        }
+        schedulePendingSaves()
     }
 
     /// Flushes every pending autosave and BLOCKS until each write has landed on
@@ -144,9 +175,17 @@ final class AutoSaveScheduler {
     /// scene-background paths rely on. The writes run on the serial IO queue and
     /// `io.barrier()` waits for them (and drains any still-in-flight debounced
     /// write), then the saved documents are applied on the main actor.
+    /// While a document command is waiting, unrelated writes dispatch
+    /// asynchronously so deactivating the window does not block on that wait.
     func flushPendingAutoSave() {
         // A modal close decision can also trigger scene deactivation.
         guard suspensions == 0 else { return }
+        if !documentActions.isEmpty {
+            // The user is waiting for a dispatched write. Keep unrelated tabs
+            // moving without blocking the main thread on the same write.
+            performPendingSaves()
+            return
+        }
         let pending = pendingByKey
         pendingByKey = []
         isScheduled = false
@@ -175,8 +214,9 @@ final class AutoSaveScheduler {
         isScheduled = false
         // Held while a prompt is open; `resume()` reschedules the kept writes.
         guard suspensions == 0 else { return }
-        let pending = pendingByKey
-        pendingByKey = []
+        let heldSessions = Set(documentActions.flatMap(\.sessions))
+        let pending = pendingByKey.filter { !heldSessions.contains($0.document.sessionID) }
+        pendingByKey.removeAll { !heldSessions.contains($0.document.sessionID) }
 
         for entry in pending {
             enqueueDebouncedWrite(document: entry.document, write: entry.write, apply: entry.apply)
@@ -213,6 +253,7 @@ final class AutoSaveScheduler {
             close?.afterWrites = nil
             io.deliverOnMain(afterWrites)
         }
+        scheduleReadyDocumentAction()
     }
 
     /// Drops the pending slot for `document`. A document the user discarded must
@@ -231,11 +272,22 @@ final class AutoSaveScheduler {
 
     func resume() {
         suspensions = max(0, suspensions - 1)
-        guard suspensions == 0, !pendingByKey.isEmpty, !isScheduled else { return }
+        guard suspensions == 0 else { return }
+        scheduleReadyDocumentAction()
+        schedulePendingSaves()
+    }
+
+    private func schedulePendingSaves() {
+        guard suspensions == 0, !isScheduled,
+              pendingByKey.contains(where: { !holdsPendingSave($0) }) else { return }
         isScheduled = true
         schedule { [weak self] in
             self?.performPendingSaves()
         }
+    }
+
+    private func holdsPendingSave(_ save: PendingSave) -> Bool {
+        documentActions.contains { $0.sessions.contains(save.document.sessionID) }
     }
 
     private func removePendingSave(key: String) {
@@ -271,7 +323,7 @@ struct DocumentClosePreparation {
         scheduler.beginCloseDecision(id: id)
     }
 
-    func release() {
-        scheduler.releaseClose(id: id)
+    func release(abandoningDocumentActions: Bool = false) {
+        scheduler.releaseClose(id: id, abandoningDocumentActions: abandoningDocumentActions)
     }
 }

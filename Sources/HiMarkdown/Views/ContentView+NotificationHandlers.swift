@@ -122,7 +122,7 @@ extension ContentView {
             }
             .onReceive(NotificationCenter.default.publisher(for: .saveHiMarkdownDocument)) { _ in
                 guard hostingWindow.isCommandTargetWindow else { return }
-                saveDocument()
+                saveCurrentDocument()
             }
             .onReceive(NotificationCenter.default.publisher(for: .saveHiMarkdownDocumentAs)) { _ in
                 guard hostingWindow.isCommandTargetWindow else { return }

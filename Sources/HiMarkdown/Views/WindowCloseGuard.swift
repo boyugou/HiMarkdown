@@ -75,8 +75,9 @@ final class WindowCloseGuardDelegate: NSObject, NSWindowDelegate {
     }
 
     private func confirmClose(_ preparation: DocumentClosePreparation) -> Bool {
-        defer { preparation.release() }
-        return preparation.beginDecision() && planClose()?.applyDiscards() == true
+        let allowed = preparation.beginDecision() && planClose()?.applyDiscards() == true
+        preparation.release(abandoningDocumentActions: allowed)
+        return allowed
     }
 
     static func requestApplicationClose(
@@ -107,7 +108,8 @@ final class WindowCloseGuardDelegate: NSObject, NSWindowDelegate {
         _ windows: [NSWindow],
         preparations: [DocumentClosePreparation]
     ) -> Bool {
-        defer { preparations.forEach { $0.release() } }
+        var allowed = false
+        defer { preparations.forEach { $0.release(abandoningDocumentActions: allowed) } }
         guard preparations.allSatisfy({ $0.beginDecision() }) else { return false }
         var plans: [DocumentClosePlan] = []
         for window in windows {
@@ -122,7 +124,8 @@ final class WindowCloseGuardDelegate: NSObject, NSWindowDelegate {
         for plan in plans {
             guard plan.applyDiscards() else { return false }
         }
-        return true
+        allowed = true
+        return allowed
     }
 
     func windowWillClose(_ notification: Notification) {

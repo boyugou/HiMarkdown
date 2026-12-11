@@ -94,7 +94,7 @@ struct ContentView: View {
                     document: activeDocumentBinding,
                     openDocumentSessionIDs: Set(workspace.documents.map(\.sessionID)),
                     externalChangeWarning: externalChangeWarningState.warning(for: document),
-                    saveConflictCopy: { _ = saveDocumentAs() },
+                    saveConflictCopy: saveDocumentAs,
                     revertConflict: revertDocument
                 )
             }

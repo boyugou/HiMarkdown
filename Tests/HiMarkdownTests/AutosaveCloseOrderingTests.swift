@@ -31,6 +31,76 @@ final class AutosaveCloseOrderingTests: XCTestCase {
         XCTAssertNil(try fixture.store.loadRecoveryDraft())
     }
 
+    func testQuitSupersedesAManualSaveStillWaitingForAutosave() async throws {
+        let fixture = try PendingUntitledAutosave()
+        defer { fixture.unblock(); fixture.removeTestDirectory() }
+        let delegate = fixture.makeCloseGuard()
+        fixture.start()
+        await fulfillment(of: [fixture.writeStarted], timeout: 2)
+
+        fixture.scheduler.afterAutosaves(for: [fixture.document.sessionID]) {
+            XCTFail("A queued Save must not present another panel after Quit takes over.")
+        }
+        let decision = expectation(description: "Quit waits for the autosave and owns the decision")
+        XCTAssertEqual(WindowCloseGuardDelegate.requestApplicationClose([fixture.window]) { allowed in
+            XCTAssertTrue(allowed)
+            decision.fulfill()
+        }, .terminateLater)
+
+        fixture.unblock()
+        await fulfillment(of: [decision], timeout: 2)
+        withExtendedLifetime(delegate) {}
+        XCTAssertFalse(FileManager.default.fileExists(atPath: fixture.backingFile.path))
+    }
+
+    func testCancelingQuitKeepsAManualSaveWaitingForAutosave() async throws {
+        let fixture = try PendingUntitledAutosave()
+        defer { fixture.unblock(); fixture.removeTestDirectory() }
+        let delegate = fixture.makeCloseGuard(decision: .cancel)
+        fixture.start()
+        await fulfillment(of: [fixture.writeStarted], timeout: 2)
+
+        let save = expectation(description: "The original Save resumes after Quit is canceled")
+        fixture.scheduler.afterAutosaves(for: [fixture.document.sessionID]) {
+            XCTAssertTrue(fixture.didPrompt)
+            XCTAssertNotNil(fixture.document.fileURL)
+            save.fulfill()
+        }
+        let decision = expectation(description: "Quit was canceled")
+        XCTAssertEqual(WindowCloseGuardDelegate.requestApplicationClose([fixture.window]) { allowed in
+            XCTAssertFalse(allowed)
+            decision.fulfill()
+        }, .terminateLater)
+
+        fixture.unblock()
+        await fulfillment(of: [decision, save], timeout: 2, enforceOrder: true)
+        withExtendedLifetime(delegate) {}
+        XCTAssertTrue(FileManager.default.fileExists(atPath: fixture.backingFile.path))
+    }
+
+    func testManualSaveWaitsOutsideTheModalRunLoop() async throws {
+        let fixture = try PendingUntitledAutosave()
+        defer { fixture.unblock(); fixture.removeTestDirectory() }
+        let loop = CFRunLoopGetMain()
+        fixture.start(onApply: { CFRunLoopStop(loop) })
+        await fulfillment(of: [fixture.writeStarted], timeout: 2)
+
+        var didSave = false
+        let ready = expectation(description: "Save runs once the modal loop ends")
+        fixture.scheduler.afterAutosaves(for: [fixture.document.sessionID]) {
+            XCTAssertNotEqual(RunLoop.current.currentMode, .modalPanel)
+            didSave = true
+            ready.fulfill()
+        }
+        fixture.unblock()
+        let mode = CFRunLoopMode(rawValue: RunLoop.Mode.modalPanel.rawValue as CFString)
+        XCTAssertEqual(runModalMode(mode), .stopped)
+        XCTAssertNotNil(fixture.document.fileURL)
+        XCTAssertFalse(didSave)
+
+        await fulfillment(of: [ready], timeout: 2)
+    }
+
     func testWindowCloseWaitsForWriteAndClosesOnlyOnce() async throws {
         let fixture = try PendingUntitledAutosave()
         defer { fixture.unblock(); fixture.removeTestDirectory() }
@@ -187,7 +257,7 @@ private final class PendingUntitledAutosave {
         try store.storeRecoveryDraft(for: document)
     }
 
-    func start() {
+    func start(onApply: @escaping @MainActor () -> Void = {}) {
         scheduler.requestAutoSave(document, allowsUntitledDocuments: true, write: { [gate, writeStarted, backingFile] document in
             writeStarted.fulfill()
             guard gate.wait(timeout: .now() + 5) == .success else {
@@ -198,10 +268,14 @@ private final class PendingUntitledAutosave {
         }, applyResult: { [self] _, result in
             if let savedDocument = result.document { document = savedDocument }
             writeApplied.fulfill()
+            onApply()
         })
     }
 
-    func makeCloseGuard(willClose: @escaping @MainActor () -> Void = {}) -> WindowCloseGuardDelegate {
+    func makeCloseGuard(
+        decision: UnsavedChangesDecision = .discard,
+        willClose: @escaping @MainActor () -> Void = {}
+    ) -> WindowCloseGuardDelegate {
         let cleanup = DiscardedDocumentCleanupController(
             clearRecoveryDraft: store.clearRecoveryDraft(sessionID:),
             shouldRemoveAutosavedUntitledFile: { [backingFile] in $0 == backingFile }
@@ -212,7 +286,7 @@ private final class PendingUntitledAutosave {
                 didPrompt = true
                 XCTAssertNotNil(target.fileURL)
                 XCTAssertTrue(FileManager.default.fileExists(atPath: backingFile.path))
-                return .discard
+                return decision
             },
             saveDocument: { _ in false },
             discardDocument: { cleanup.cleanupAfterDiscarding($0) == nil }

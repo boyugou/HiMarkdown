@@ -39,12 +39,23 @@ extension ContentView {
     /// destination, make it active and hand off to Save As so the user sees the
     /// same native save panel used by the regular Save command.
     func saveAllDocuments() {
-        finishEditingActiveTab()
+        let ids = workspace.documents.map(\.sessionID)
+        autoSaveScheduler.afterAutosaves(for: Set(ids)) {
+            saveOpenDocuments(ids: ids)
+        }
+    }
+
+    private func saveOpenDocuments(ids: [UUID]) {
+        if ids.contains(workspace.activeDocumentID) { finishEditingActiveTab() }
         let originalActiveID = workspace.activeDocumentID
         var didSaveAnyDocument = false
         var firstCleanupAlert: AppAlertPresentation?
 
-        for candidate in workspace.documents where candidate.isDirty || candidate.isAutosavedUntitled {
+        for id in ids {
+            // A Save As panel for an earlier tab can admit an external move,
+            // change, or close before this tab is reached.
+            guard let candidate = workspace.documents.first(where: { $0.sessionID == id }),
+                  candidate.isDirty || candidate.isAutosavedUntitled else { continue }
             switch DocumentSaveDestinationPolicy().destination(for: candidate) {
             case .saveAs:
                 // Save As is modal and synchronous; handle this tab's
@@ -52,7 +63,7 @@ extension ContentView {
                 // are still saved. A `return` here stopped Save All at the first
                 // untitled tab, silently leaving the rest unsaved.
                 workspace.setActive(id: candidate.sessionID)
-                if saveDocumentAs() {
+                if saveOpenDocument(id: id, choosingDestination: true) {
                     didSaveAnyDocument = true
                 }
             case .save(let url):
