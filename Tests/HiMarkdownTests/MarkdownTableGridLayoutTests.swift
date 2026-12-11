@@ -52,6 +52,58 @@ final class MarkdownTableGridLayoutTests: XCTestCase {
         XCTAssertGreaterThan(fitted.rowHeights[1], natural.rowHeights[1])
     }
 
+    func testNarrowGridPreservesShortWordsAndGivesProseTheMostSpace() throws {
+        func styled(_ text: String, weight: NSFont.Weight = .regular) -> NSAttributedString {
+            NSAttributedString(string: text, attributes: [.font: NSFont.systemFont(ofSize: 17, weight: weight)])
+        }
+        let heading = styled("Observation", weight: .semibold)
+        let bold = styled("Calibrated", weight: .bold)
+        let count = styled("Count", weight: .semibold)
+        let note = styled("This longer note wraps when the window is narrow.")
+        let rows = [
+            [styled("Station", weight: .semibold), heading, count],
+            [styled("North pool"), bold, styled("8")],
+            [styled("A long location name"), note, styled("17")],
+            [styled("Outer ledge"), styled("Check the spare camera."), styled("9")]
+        ]
+
+        let fitted = try XCTUnwrap(MarkdownTableGridLayout.measure(rows: rows, targetWidth: 280))
+        let padding = 2 * fitted.cellPadX
+        let detailWidth = fitted.columnWidths[1] - padding
+        XCTAssertEqual(fitted.totalWidth, 280 + fitted.border, accuracy: 0.01)
+        XCTAssertGreaterThanOrEqual(detailWidth, ceil(heading.size().width))
+        XCTAssertGreaterThanOrEqual(detailWidth, ceil(bold.size().width))
+        XCTAssertEqual(fitted.columnWidths[2] - padding, ceil(count.size().width), accuracy: 0.01)
+        XCTAssertGreaterThan(fitted.columnWidths[1], fitted.columnWidths[0])
+        let singleLineHeight = MarkdownTableGridLayout.cellContentHeight(styled("note"), width: 200)
+        let noteHeight = MarkdownTableGridLayout.cellContentHeight(note, width: detailWidth)
+        XCTAssertLessThan(noteHeight, singleLineHeight * 6.5)
+    }
+
+    func testUnbrokenIdentifierDoesNotCrowdOutReadableColumns() throws {
+        let rows = [
+            [cell("Station"), cell("Reference"), cell("Observation")],
+            [cell("North"), cell(String(repeating: "W", count: 90)), cell("Water rises quickly near the shore.")]
+        ]
+        let fitted = try XCTUnwrap(MarkdownTableGridLayout.measure(rows: rows, targetWidth: 275))
+        XCTAssertEqual(fitted.totalWidth, 275 + fitted.border, accuracy: 0.01)
+        XCTAssertGreaterThanOrEqual(fitted.columnWidths[2] - 2 * fitted.cellPadX, ceil(rows[0][2].size().width))
+        XCTAssertGreaterThan(fitted.rowHeights[1], fitted.rowHeights[0])
+    }
+
+    func testAProtectedSegmentDoesNotCauseASuddenColumnJumpOnResize() throws {
+        let token = cell("Uninterrupted")
+        let rows = [
+            [cell("Name"), cell("Observation")],
+            [token, cell("The observation notes wrap several times in a narrow window.")],
+            [cell("Several short words can share an entire line."), cell("The north shore is quieter.")]
+        ]
+        let threshold = 2 * ceil(token.size().width) + 24
+        let before = try XCTUnwrap(MarkdownTableGridLayout.measure(rows: rows, targetWidth: threshold - 0.5))
+        let after = try XCTUnwrap(MarkdownTableGridLayout.measure(rows: rows, targetWidth: threshold + 0.5))
+        XCTAssertEqual(before.columnWidths[1], after.columnWidths[1], accuracy: 4)
+    }
+
     func testCellRectsTileWithoutOverlap() throws {
         let layout = try XCTUnwrap(MarkdownTableGridLayout.measure(rows: grid(), targetWidth: 0))
         let header0 = try XCTUnwrap(layout.cellRect(row: 0, column: 0))

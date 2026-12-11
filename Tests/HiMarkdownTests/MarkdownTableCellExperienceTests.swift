@@ -1067,7 +1067,7 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         let styled = host.container.renderer.styledTableCell(longCell, isHeader: false)
         let storage = NSTextStorage(attributedString: MarkdownTableGridLayout.wrappedCell(styled, alignment: .left))
         let manager = NSLayoutManager()
-        let width = context.cellFrame.width / context.cellScale - 2 * (MarkdownTableGridLayout.defaultBorder + MarkdownTableGridLayout.defaultCellPadX)
+        let width = context.cellFrame.width / context.cellScale - 2 * (MarkdownTableGridLayout.defaultBorder + context.horizontalPadding)
         let container = NSTextContainer(size: NSSize(width: width, height: 100_000))
         container.lineFragmentPadding = 0
         manager.addTextContainer(container)
@@ -1353,7 +1353,7 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
             XCTAssertEqual(try XCTUnwrap(field.font).pointSize, renderedFont.pointSize * context.cellScale, accuracy: 0.01)
             let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
             let textOrigin = host.container.textView.convert(input.textContainerOrigin, from: input)
-            let expectedX = context.cellFrame.minX + (MarkdownTableGridLayout.defaultCellPadX + MarkdownTableGridLayout.defaultBorder) * context.cellScale
+            let expectedX = context.cellFrame.minX + (context.horizontalPadding + MarkdownTableGridLayout.defaultBorder) * context.cellScale
             XCTAssertEqual(textOrigin.x + (input.textContainer?.lineFragmentPadding ?? 0), expectedX, accuracy: 0.5)
             host.container.textView.dismissTableCellEditor(commit: false)
         }
@@ -1369,9 +1369,18 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         }
         let field = try XCTUnwrap(view.activeTableCellField)
         let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
-        input.insertText("Draft 📝", replacementRange: NSRange(location: 0, length: 8))
-        let selection = NSRange(location: 6, length: 2)
+        input.insertText("**Draft 📝**", replacementRange: NSRange(location: 0, length: 8))
+        let selection = NSRange(location: 8, length: 2)
         input.setSelectedRange(selection)
+        await withCheckedContinuation { continuation in
+            DispatchQueue.main.async { continuation.resume() }
+        }
+        func draftFont(at index: Int) throws -> NSFont {
+            let storage = try XCTUnwrap(input.textStorage)
+            return try XCTUnwrap(storage.attribute(.font, at: index, effectiveRange: nil) as? NSFont)
+        }
+        XCTAssertLessThan(try draftFont(at: 0).pointSize, 1)
+        XCTAssertTrue(try draftFont(at: 3).fontDescriptor.symbolicTraits.contains(.bold))
         let oldFrame = field.frame
         let toolbar = try XCTUnwrap(view.tableToolbar)
         let oldToolbarFrame = toolbar.frame
@@ -1385,6 +1394,9 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         let context = try XCTUnwrap(view.makeTableCellContext(carrierLocation: 0, displayRow: 1, displayColumn: 1))
         XCTAssertNotEqual(context.cellFrame, oldFrame)
         XCTAssertEqual(field.frame, context.cellFrame)
+        let textOrigin = view.convert(input.textContainerOrigin, from: input)
+        let expectedX = context.cellFrame.minX + (context.horizontalPadding + MarkdownTableGridLayout.defaultBorder) * context.cellScale
+        XCTAssertEqual(textOrigin.x + (input.textContainer?.lineFragmentPadding ?? 0), expectedX, accuracy: 0.5)
         XCTAssertNotEqual(toolbar.frame, oldToolbarFrame)
         let positionedToolbar = toolbar.frame
         view.updateTableToolbar()
@@ -1393,6 +1405,9 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         XCTAssertEqual(input.selectedRange(), selection)
         XCTAssertTrue(field.hasPendingChanges)
         XCTAssertEqual(view.string, source)
+        XCTAssertEqual(input.string, "**Draft 📝**")
+        XCTAssertLessThan(try draftFont(at: 0).pointSize, 1, "A resize must keep the markers concealed")
+        XCTAssertTrue(try draftFont(at: 3).fontDescriptor.symbolicTraits.contains(.bold))
         input.undoManager?.undo()
         XCTAssertEqual(input.string, "Original")
     }

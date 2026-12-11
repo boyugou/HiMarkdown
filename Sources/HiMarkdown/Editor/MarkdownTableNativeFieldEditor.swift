@@ -96,7 +96,7 @@ final class MarkdownTableNativeFieldEditor: NSTextView {
         owningCell?.refreshDraftAppearance(in: self)
     }
 
-    private func scheduleDraftUpdate() {
+    func scheduleDraftUpdate() {
         guard !draftUpdateScheduled else { return }
         draftUpdateScheduled = true
         DispatchQueue.main.async { [weak self] in
