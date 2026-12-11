@@ -39,6 +39,7 @@ enum MarkdownExportThemeCSS {
         dt { color: \(hex(.text)); }
         dd { color: \(hex(.secondaryText)); }
         th { background: \(hex(.codeBackground)); color: \(hex(.text)); }
+        tbody tr:nth-child(even) td { background: \(ThemeColor.hex(from: palette.tableStripeFill)); }
         th, td { border-color: \(hex(.secondaryText)); }
         hr { border-top-color: \(hex(.secondaryText)); }
         mark { background: \(hex(.highlight)); color: \(hex(.text)); }

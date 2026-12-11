@@ -41,16 +41,20 @@ extension MarkdownDOCXExporter.DocumentBuilder {
     // MARK: - Table of contents
 
     /// Renders the `[TOC]` directive as a list of the document's headings, each a
-    /// `w:p` indented by heading level — a static snapshot, since Word's field-
-    /// based ToC needs a separate update pass the reader would have to trigger.
+    /// linked to its heading bookmark and indented by level. The list is
+    /// immediately navigable without requiring Word to update a TOC field.
     func tableOfContentsParagraphs() -> String {
         var output = "<w:p><w:pPr><w:pStyle w:val=\"Heading3\"/></w:pPr>\(MarkdownDOCXExporter.run("Contents", style: RunStyle()))</w:p>"
         for block in blocks {
-            guard case .heading(let level) = block.kind else { continue }
+            guard case .heading(let level) = block.kind,
+                  let bookmark = headingBookmark(at: block.sourceRange.location) else { continue }
             let clamped = max(1, min(6, level))
             let indent = (clamped - 1) * 240
-            let runs = renderInlineRuns(in: block.contentRange)
-            output += "<w:p><w:pPr><w:ind w:left=\"\(indent)\"/><w:spacing w:after=\"0\"/></w:pPr>\(runs)</w:p>"
+            var style = RunStyle()
+            style.hyperlink = true
+            let runs = renderInlineRuns(in: block.contentRange, style: style)
+            let link = MarkdownDOCXExporter.bookmarkHyperlink(runs, to: bookmark)
+            output += "<w:p><w:pPr><w:spacing w:after=\"0\"/><w:ind w:left=\"\(indent)\"/></w:pPr>\(link)</w:p>"
         }
         return output
     }

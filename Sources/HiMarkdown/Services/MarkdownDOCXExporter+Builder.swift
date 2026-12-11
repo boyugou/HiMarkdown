@@ -1,4 +1,5 @@
 import AppKit
+import EditorKit
 import Foundation
 import MarkdownRender
 
@@ -35,6 +36,11 @@ extension MarkdownDOCXExporter {
         /// run needs its own `w:num` instance or a second list continues the
         /// first one's count. Instance i references numId `2 + i`.
         private var orderedListStartsStore: [Int] = []
+        /// Word bookmark names use ASCII identifiers, while Markdown fragments
+        /// can contain Unicode and collision suffixes. Index the two once so
+        /// every link and TOC entry can resolve before its heading is rendered.
+        private var headingBookmarksByLocation: [Int: Int] = [:]
+        private var headingBookmarksBySlug: [String: Int] = [:]
 
         var relationships: [Relationship] { (root ?? self).relationshipsStore }
         var media: [MediaPart] { (root ?? self).mediaStore }
@@ -55,6 +61,14 @@ extension MarkdownDOCXExporter {
             self.imageBaseURL = imageBaseURL
             self.imageRootURL = MarkdownImageRootURL.resolved(forSource: parsed.source, documentBaseURL: imageBaseURL)
             self.root = nil
+            var assigned: Set<String> = []
+            for block in blocks {
+                guard case .heading = block.kind else { continue }
+                let id = headingBookmarksByLocation.count + 1
+                let slug = MarkdownHeadingSlug.uniqueAnchorSlug(forHeadingText: substring(block.contentRange), assigned: &assigned)
+                headingBookmarksByLocation[block.sourceRange.location] = id
+                headingBookmarksBySlug[slug] = id
+            }
         }
 
         /// A child builder for an isolated inline substring. It re-parses spans
@@ -74,6 +88,17 @@ extension MarkdownDOCXExporter {
             let length = max(0, min(range.length, nsSource.length - location))
             guard location <= nsSource.length, length > 0 else { return "" }
             return nsSource.substring(with: NSRange(location: location, length: length))
+        }
+
+        func headingBookmark(at location: Int) -> Int? {
+            headingBookmarksByLocation[location]
+        }
+
+        func headingBookmark(forDestination destination: String) -> Int? {
+            guard destination.hasPrefix("#"), destination.count > 1 else { return nil }
+            let fragment = String(destination.dropFirst())
+            let slug = (fragment.removingPercentEncoding ?? fragment).lowercased()
+            return (root ?? self).headingBookmarksBySlug[slug]
         }
 
         // MARK: - Relationship / media registration
