@@ -5,13 +5,31 @@ import XCTest
 
 @MainActor
 final class MarkdownFootnoteReturnExperienceTests: XCTestCase {
-    func testNativeFootnoteJumpReturnsToTheReferenceThatWasFollowed() throws {
+    func testCommandClickReturnsToTheReferenceThatWasFollowed() throws {
+        let source = "Earlier[^note].\n\nLater[^note].\n\n[^note]: Shared note."
+        let host = makeMarkdownTextViewFocusedEditor()
+        let container = host.container
+        container.updateText(source)
+        container.layoutSubtreeIfNeeded()
+        container.finalizeDeferredWidthTracking()
+        let last = marker(after: "Later", in: source)
+        let definition = location(of: "[^note]:", in: source)
+        let view = container.textView
+
+        try commandClickFootnote(at: last, in: host)
+        XCTAssertEqual(view.selectedRange(), NSRange(location: definition, length: 0))
+
+        try commandClickFootnote(at: definition, in: host)
+        XCTAssertEqual(view.selectedRange(), NSRange(location: last, length: 0))
+    }
+
+    func testReturningFromADistantFootnoteRevealsTheOriginalCitation() throws {
         let padding = Array(repeating: "An intervening reading paragraph.\n\n", count: 45).joined()
         let source = "Earlier[^note].\n\n" + padding + "Later[^note].\n\n[^note]: Shared note."
         let host = makeMarkdownTextViewFocusedEditor()
-        host.window.layoutIfNeeded()
         let container = host.container
         container.updateText(source)
+        container.layoutSubtreeIfNeeded()
         container.finalizeDeferredWidthTracking()
         container.ensureFullDocumentLayout()
         let first = marker(after: "Earlier", in: source)
@@ -19,15 +37,11 @@ final class MarkdownFootnoteReturnExperienceTests: XCTestCase {
         let definition = location(of: "[^note]:", in: source)
 
         assertJump(in: container, from: definition + 2, to: first)
-        let view = container.textView
-        view.scrollRangeToVisible(NSRange(location: last + 2, length: 1))
-        try commandClickFootnote(at: last, in: host)
-        XCTAssertEqual(view.selectedRange(), NSRange(location: definition, length: 0))
+        assertJump(in: container, from: last + 2, to: definition)
         XCTAssertTrue(container.linkActivationAvailable(at: definition + 2))
-
-        try commandClickFootnote(at: definition, in: host)
-        XCTAssertEqual(view.selectedRange(), NSRange(location: last, length: 0))
+        assertJump(in: container, from: definition + 2, to: last)
         container.applyMarkdownRendering(preservingSelection: true)
+        let view = container.textView
         let citation = try XCTUnwrap(view.glyphRect(forCharacterRange: NSRange(location: last + 2, length: 1)))
         XCTAssertTrue(view.visibleRect.intersects(citation))
         assertJump(in: container, from: definition + 2, to: first)
@@ -80,13 +94,17 @@ final class MarkdownFootnoteReturnExperienceTests: XCTestCase {
         let container = host.container
         let view = container.textView
         container.applyMarkdownRendering(preservingSelection: true)
+        // This test's window does not go through the normal display pass
+        // between restyling the selection and sending the synthetic click.
+        container.ensureFullDocumentLayout()
         let labelLocation = NSRange(location: location + 2, length: 1)
         let rect = try XCTUnwrap(view.glyphRect(forCharacterRange: labelLocation))
         let point = NSPoint(x: rect.minX + rect.width * 0.25, y: rect.midY)
         let hit = view.characterIndexForInsertion(at: point)
-        guard container.linkActivationAvailable(at: hit) else {
-            return XCTFail("The click hit source offset \(hit), expected a footnote at \(location). Glyph rect: \(rect). Visible rect: \(view.visibleRect).")
-        }
+        let marker = NSRange(location: location, length: "[^note]".utf16.count)
+        let hitExpectedFootnote = NSLocationInRange(hit, marker) && container.linkActivationAvailable(at: hit)
+        _ = try XCTUnwrap(hitExpectedFootnote ? hit : nil,
+                          "Click hit offset \(hit), expected \(marker). Glyph: \(rect), viewport: \(view.visibleRect).")
         let event = try XCTUnwrap(NSEvent.mouseEvent(
             with: .leftMouseDown, location: view.convert(point, to: nil), modifierFlags: [.command],
             timestamp: 0, windowNumber: host.window.windowNumber, context: nil,
