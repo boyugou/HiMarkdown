@@ -16,45 +16,97 @@ extension MarkdownAttributeRenderer {
 }
 
 public extension MarkdownAttributeRenderer {
-    /// Indents a list item's lazy continuation line under the item's text instead
-    /// of leaving it flush at the margin. Each source line is its own block, so a
-    /// continuation line (an indented paragraph directly following a list item,
-    /// with no intervening non-list block) parses as a standalone `.paragraph` at
-    /// the document margin; give it the list item's content-column indent so it
-    /// reads as part of the item. `orderedBlocks` is source-ordered.
-    func applyListItemContinuationIndent(
+    /// Aligns a list continuation with its item's text. An indented empty
+    /// line after a hard break uses the same geometry as a continuation that
+    /// already has text. Return those line starts to the separator pass.
+    private func applyListItemContinuationIndent(
         to attributed: NSMutableAttributedString,
         orderedBlocks: [MarkdownBlock],
+        spans: [MarkdownSpan],
         source: String,
         restrictedTo: NSRange?
-    ) {
+    ) -> Set<Int> {
         let ns = source as NSString
         var listDepths = MarkdownListIndent.DepthResolver(source: ns)
+        var hardBreakEnds: Set<Int>?
         var pendingItem: MarkdownBlock?
-        for block in orderedBlocks {
+        var preservedBlanks: Set<Int> = []
+        for (index, block) in orderedBlocks.enumerated() {
             switch block.kind {
             case .unorderedListItem, .orderedListItem:
                 pendingItem = listMarkerIsCommitted(block, source: ns) ? block : nil
             case .taskListItem:
                 pendingItem = block
-            case .blank:
-                break // a single blank still allows a loose continuation
-            case .paragraph:
-                let loc = block.sourceRange.location
-                let indented = loc < ns.length && (ns.character(at: loc) == 0x20 || ns.character(at: loc) == 0x09)
-                guard let item = pendingItem, indented else {
-                    pendingItem = nil
+            case .blank, .paragraph:
+                let line = block.sourceRange
+                guard let item = pendingItem, let marker = item.markupRange else { continue }
+                let indent = MarkdownListMarkerGeometry.leadingIndent(in: ns, line: line)
+                if indent.length == 0 {
+                    if block.kind == .paragraph { pendingItem = nil }
                     continue
                 }
-                if restrictedTo.map({ MarkdownRenderRange.intersects(block.sourceRange, $0) }) ?? true {
-                    let indent = listIndent(base: listBaseIndent, depth: listDepths.depth(of: item.markupRange)) + bulletBoxWidth
+
+                let fullLine = ns.lineRange(for: line)
+                let rendersLine = restrictedTo.map { MarkdownRenderRange.intersects(fullLine, $0) } ?? true
+                var followsHardBreak = false
+                if indent.length >= marker.length, index > 0 {
+                    let previous = orderedBlocks[index - 1]
+                    let preceding = previous.sourceRange
+                    let end = NSMaxRange(preceding)
+                    if (previous == item || previous.kind == .paragraph),
+                       end + parser.lineBreakLength(after: preceding, in: source) == line.location {
+                        let precedingLine = ns.lineRange(for: preceding)
+                        let rendersPreceding = restrictedTo.map { MarkdownRenderRange.intersects(precedingLine, $0) } ?? true
+                        if rendersLine || rendersPreceding {
+                            if hardBreakEnds == nil {
+                                hardBreakEnds = Set(spans.lazy.filter { $0.kind == .hardLineBreak }.map { NSMaxRange($0.sourceRange) })
+                            }
+                            followsHardBreak = hardBreakEnds?.contains(end) == true
+                            if followsHardBreak, rendersPreceding {
+                                removeListItemGap(in: attributed, line: precedingLine)
+                            }
+                        }
+                    }
+                }
+                guard rendersLine, block.kind == .paragraph || followsHardBreak else { continue }
+
+                let base = listIndent(base: listBaseIndent, depth: listDepths.depth(of: marker))
+                if followsHardBreak {
+                    let contentIndent = base + listContentMarkerWidth(for: item.kind)
+                    let prefix = ns.substring(with: NSRange(location: line.location, length: marker.length)) as NSString
+                    let body = bodyFont(ofSize: CGFloat(settings.bodyFontSize))
+                    let indentWidth = min(contentIndent, prefix.size(withAttributes: [.font: body]).width)
+                    // The prefix remains real Markdown whitespace and retains
+                    // a normal font for the native caret. Include its width in
+                    // the indent so it does not push the first typed glyph.
+                    attributed.addAttribute(.paragraphStyle, value: listParagraphStyle(
+                        indent: contentIndent - indentWidth, hangingExtra: indentWidth
+                    ), range: fullLine)
+                    if block.kind == .blank { preservedBlanks.insert(line.location) }
+                } else {
                     attributed.addAttribute(.paragraphStyle,
-                                            value: listParagraphStyle(indent: indent, hangingExtra: 0),
+                                            value: listParagraphStyle(indent: base + bulletBoxWidth),
                                             range: listLineParagraphRange(block))
                 }
             default:
                 pendingItem = nil
             }
+        }
+        return preservedBlanks
+    }
+
+    private func removeListItemGap(in attributed: NSMutableAttributedString, line: NSRange) {
+        guard let style = attributed.attribute(.paragraphStyle, at: line.location, effectiveRange: nil) as? NSParagraphStyle,
+              let paragraph = style.mutableCopy() as? NSMutableParagraphStyle else { return }
+        paragraph.paragraphSpacing = 0
+        attributed.addAttribute(.paragraphStyle, value: paragraph, range: line)
+    }
+
+    private func listContentMarkerWidth(for kind: MarkdownBlock.Kind) -> CGFloat {
+        switch kind {
+        case .orderedListItem: return orderedMarkerColumnWidth()
+        case .taskListItem: return checkboxBoxWidth
+        default: return bulletBoxWidth
         }
     }
 
@@ -92,9 +144,8 @@ public extension MarkdownAttributeRenderer {
     /// call so `applyBlockStyles` stays a single statement: the fenced-code panel
     /// unification, paragraph-separator blank collapse, soft-wrapped paragraph
     /// tightening, list-item continuation indent, and footnote continuation
-    /// restyle. Order is independent (each touches disjoint ranges or is
-    /// idempotent) except that the footnote restyle must follow the main loop's
-    /// indented-code styling, which it does.
+    /// restyle. Lay out continuations before collapsing separators so an
+    /// editable blank continuation is never treated as paragraph spacing.
     func applyBlockStylePostPasses(
         to attributed: NSMutableAttributedString,
         document: ParsedMarkdown,
@@ -106,9 +157,12 @@ public extension MarkdownAttributeRenderer {
         blockIndex: MarkdownSourceRangeIndex? = nil
     ) {
         unifyFencedCodeBlockDecoration(to: attributed, blocks: document.blocks, restrictedTo: restrictedTo)
-        applyParagraphSeparatorBlankStyles(to: attributed, document: document, orderedBlocks: orderedBlocks, source: source, restrictedTo: restrictedTo, blockIndex: blockIndex)
         tightenSoftWrappedParagraphSpacing(to: attributed, orderedBlocks: orderedBlocks, restrictedTo: restrictedTo, blockIndex: blockIndex)
-        applyListItemContinuationIndent(to: attributed, orderedBlocks: orderedBlocks, source: source, restrictedTo: restrictedTo)
+        let editableListBlanks = applyListItemContinuationIndent(
+            to: attributed, orderedBlocks: orderedBlocks, spans: document.spans, source: source, restrictedTo: restrictedTo
+        )
+        applyParagraphSeparatorBlankStyles(to: attributed, document: document, orderedBlocks: orderedBlocks, source: source,
+                                           restrictedTo: restrictedTo, blockIndex: blockIndex, preserving: editableListBlanks)
         restyleFootnoteContinuationLines(to: attributed, orderedBlocks: orderedBlocks, restrictedTo: restrictedTo)
         styleQuotedFencedCodeRuns(to: attributed, orderedBlocks: orderedBlocks, source: source, restrictedTo: restrictedTo)
         styleQuotedTableRuns(to: attributed, orderedBlocks: orderedBlocks, source: source, width: width, visibilityPolicy: visibilityPolicy, restrictedTo: restrictedTo)
@@ -125,7 +179,8 @@ public extension MarkdownAttributeRenderer {
         orderedBlocks: [MarkdownBlock],
         source: String,
         restrictedTo: NSRange?,
-        blockIndex: MarkdownSourceRangeIndex? = nil
+        blockIndex: MarkdownSourceRangeIndex? = nil,
+        preserving editableListBlanks: Set<Int> = []
     ) {
         let sourceLength = (source as NSString).length
         let candidates = paragraphSeparatorBlankCandidates(
@@ -143,7 +198,8 @@ public extension MarkdownAttributeRenderer {
         let protectedIndex = MarkdownRangeOverlapIndex(protectedRanges)
 
         for candidate in candidates {
-            guard !protectedIndex.intersects(candidate.range),
+            guard !editableListBlanks.contains(candidate.range.location),
+                  !protectedIndex.intersects(candidate.range),
                   hasVisibleBlockNeighbor(in: orderedBlocks, from: candidate.index, direction: -1),
                   hasVisibleBlockNeighbor(in: orderedBlocks, from: candidate.index, direction: 1) else {
                 continue
