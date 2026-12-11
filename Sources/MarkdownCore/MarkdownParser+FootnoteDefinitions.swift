@@ -1,52 +1,50 @@
 import Foundation
 
 extension MarkdownParser {
+    /// A footnote label cannot cross a bracket or a source line break.
+    /// An incomplete marker therefore cannot absorb a following reference.
+    static let footnoteMarkerPattern = #"\[\^([^\[\]\r\n]+)\]"#
+
+    /// An unescaped footnote opener reserves its caret even before the user
+    /// supplies the closing bracket. Mask those carets as whitespace in the
+    /// superscript scan so they cannot open, close, or extend a superscript.
+    /// The scan keeps the original UTF-16 offsets and never edits the document.
+    func sourceReservingFootnoteCarets(_ source: String) -> String {
+        let original = source as NSString
+        var scan: NSMutableString?
+        var start = 0
+        while start + 1 < original.length {
+            let opener = original.range(of: "[^", options: .literal,
+                                        range: NSRange(location: start, length: original.length - start))
+            guard opener.location != NSNotFound else { break }
+            if !isEscaped(location: opener.location, in: original) {
+                if scan == nil { scan = NSMutableString(string: source) }
+                scan?.replaceCharacters(in: NSRange(location: opener.location + 1, length: 1), with: " ")
+            }
+            start = NSMaxRange(opener)
+        }
+        return scan.map { $0 as String } ?? source
+    }
+
     /// Classifies a `[^label]: …` line as a footnote definition block, with the
     /// `[^label]:` marker as the markup range and the remainder as content.
-    /// Returns nil when the line is not a footnote definition.
     func parseFootnoteDefinition(line: String, lineRange: NSRange) -> MarkdownBlock? {
         let nsLine = line as NSString
         guard nsLine.length >= 5,
-              nsLine.substring(with: NSRange(location: 0, length: 2)) == "[^" else {
+              nsLine.substring(with: NSRange(location: 0, length: 2)) == "[^",
+              let regex = MarkdownRegexCache.regex(Self.footnoteMarkerPattern + ":"),
+              let match = regex.firstMatch(in: line, options: .anchored, range: NSRange(location: 0, length: nsLine.length)) else {
             return nil
         }
-        guard let colonIndex = findFootnoteDefinitionMarker(in: nsLine) else { return nil }
-        // `colonIndex` is the 0-based index of the `:`, so the marker `[^label]:`
-        // spans `colonIndex + 1` characters. Anything beyond that is content.
-        let markupLength = colonIndex + 1
-        let contentStart = min(markupLength, nsLine.length)
+        let markerLength = match.range.length
         return MarkdownBlock(
             kind: .footnoteDefinition,
             sourceRange: lineRange,
-            markupRange: NSRange(location: lineRange.location, length: contentStart),
+            markupRange: NSRange(location: lineRange.location, length: markerLength),
             contentRange: NSRange(
-                location: lineRange.location + contentStart,
-                length: max(0, lineRange.length - contentStart)
+                location: lineRange.location + markerLength,
+                length: lineRange.length - markerLength
             )
         )
-    }
-
-    /// Returns the index of the `:` that closes a `[^label]:` marker, or nil if
-    /// the line does not contain a well-formed footnote-definition marker.
-    private func findFootnoteDefinitionMarker(in nsLine: NSString) -> Int? {
-        var i = 2
-        while i < nsLine.length {
-            let ch = nsLine.substring(with: NSRange(location: i, length: 1))
-            if ch == "]" {
-                // Reject an empty label (`[^]:`): the footnote index drops empty
-                // labels, so such a line would be styled as a definition yet never
-                // be navigable. Fall through to a plain paragraph instead, as the
-                // reference-definition parser does for an empty label.
-                guard i > 2,
-                      i + 1 < nsLine.length,
-                      nsLine.substring(with: NSRange(location: i + 1, length: 1)) == ":" else {
-                    return nil
-                }
-                return i + 1
-            }
-            if ch == "\n" || ch == "\r" { return nil }
-            i += 1
-        }
-        return nil
     }
 }
