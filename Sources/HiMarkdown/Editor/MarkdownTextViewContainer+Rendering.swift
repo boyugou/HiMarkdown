@@ -64,6 +64,7 @@ extension MarkdownTextViewContainer {
 
         isApplyingRendering = true
         let previousSnapshot = lastRenderedSnapshot
+        let textChanged = textVersion != lastRenderedTextVersion
         defer {
             refreshActiveTableCellLayout(previousSettings: previousSnapshot?.renderSettings)
             isApplyingRendering = false
@@ -123,8 +124,7 @@ extension MarkdownTextViewContainer {
         // scrolled the caret visible on the key press, so if the reveal's
         // rewrap pushes it out, restoring visibility afterward is safe.
         // Edits/resizes are excluded — no pre-apply layout is ever forced.
-        let isSelectionDrivenRender = textVersion == lastRenderedTextVersion
-            && previousSnapshot?.activeRanges != snapshot.activeRanges
+        let isSelectionDrivenRender = !textChanged && previousSnapshot?.activeRanges != snapshot.activeRanges
         let followsTypewriterCaret = !isApplyingExternalUpdate && !preservesTypewriterReadingPosition
             && typewriterInsertionIsCentered()
         let globalReflow = previousSnapshot.map {
@@ -164,6 +164,7 @@ extension MarkdownTextViewContainer {
         }
 
         updateEmptyLineTypingAttributes()
+        if textChanged { layoutCaretAfterParagraphSeparator(activeRanges: activeRanges) }
         textView.scheduleTableOfContentsHoverRefresh()
 
         // A reveal can rewrap the caret's line (a long concealed URL tail
@@ -197,6 +198,25 @@ extension MarkdownTextViewContainer {
             || finalEmptyLineFollowsTableOfContents() {
             textView.typingAttributes = renderer.bodyTypingAttributes
         }
+    }
+
+    /// A compressed separator can leave TextKit's next insertion line with an
+    /// estimated Y until the preceding paragraph's layout is materialized.
+    private func layoutCaretAfterParagraphSeparator(activeRanges: [NSRange]) {
+        guard !sourceCodeMode, isActiveEditor,
+              activeRanges.count == 1, let caret = activeRanges.first, caret.length == 0 else { return }
+        let bodyStart = sourceTextStorage.lineStart(containing: caret.location)
+        guard bodyStart > 0,
+              sourceTextStorage.attribute(.hiMarkdownParagraphSeparatorBlank, at: bodyStart - 1, effectiveRange: nil) != nil else {
+            return
+        }
+
+        // Materialize the preceding paragraph's end, the separator, and the
+        // start of the writing line. Keep the rest of the layout lazy.
+        let separatorStart = sourceTextStorage.lineStart(containing: bodyStart - 1)
+        let start = max(0, separatorStart - 1)
+        let end = min(bodyStart + 1, sourceTextStorage.length)
+        textView.layoutManager?.ensureLayout(forCharacterRange: NSRange(location: start, length: end - start))
     }
 
     private func finalEmptyLineFollowsDisplayMath() -> Bool {
