@@ -65,6 +65,52 @@ final class MarkdownDocumentFindTests: XCTestCase {
     }
 
     @MainActor
+    func testUndoReplaceAllReturnsToTheWritingCaretBeforeTyping() throws {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        let view = container.textView
+        let source = """
+        # Field Survey
+
+        First cedar in the paragraph.
+
+        | Marker | State |
+        | --- | --- |
+        | cedar | saved |
+
+        Last `cedar` in the paragraph.
+        """
+        var text = source
+        let coordinator = MarkdownEditorCoordinator(text: Binding(get: { text }, set: { text = $0 }))
+        view.delegate = coordinator
+        container.installDocumentSession(UUID())
+        container.updateText(source)
+        editor.window.contentView?.layoutSubtreeIfNeeded()
+        let caret = NSRange(location: source.utf16.count, length: 0)
+
+        let restorePasteboard = installFindPasteboard(query: "cedar")
+        defer { restorePasteboard() }
+        _ = try showReplaceInterface(in: container, query: "cedar")
+        view.setSelectedRange(caret)
+        perform(.replaceAll, in: view)
+        let replaced = source.replacingOccurrences(of: "cedar", with: "")
+        XCTAssertEqual(view.string, replaced)
+
+        let undo = try XCTUnwrap(view.undoManager)
+        undo.undo()
+        XCTAssertEqual(view.string, source)
+        XCTAssertEqual(view.selectedRanges.map(\.rangeValue), [caret])
+        undo.redo()
+        XCTAssertEqual(view.string, replaced)
+        XCTAssertEqual(view.selectedRange(), NSRange(location: replaced.utf16.count, length: 0))
+        undo.undo()
+
+        view.insertText("x", replacementRange: view.selectedRange())
+        XCTAssertEqual(view.string, source + "x")
+        XCTAssertEqual(text, source + "x")
+    }
+
+    @MainActor
     func testIdenticalDocumentDoesNotInheritTheFindSelection() throws {
         let editor = makeMarkdownTextViewFocusedEditor()
         let container = editor.container

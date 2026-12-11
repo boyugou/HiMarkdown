@@ -527,7 +527,9 @@ Replace and Find / Select All Matches actions, all wired into the Edit menu's
 Find submenu. The find bar keeps the query when switching tabs and searches
 the active document. For text searches, Replace checks that the selected text
 matches the query and its matching options. Replacements edit the source text
-and refresh affected images and math on the next render pass.
+and refresh affected images and math on the next render pass. Undo and Redo
+of multiple replacements return to a single caret at the original editing
+position, adjusted for the replacements when redoing.
 
 Cross-file search across the loaded folder is provided separately by
 `File` → `Find in Folder…` (⌘⇧F); see the Files/Workspace spec. The cross-file

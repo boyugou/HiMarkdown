@@ -102,7 +102,12 @@ extension MarkdownTextViewContainer {
     /// `syncTextContainerWidthToMagnification`'s pin and let the wrap width
     /// snap back to the magnified clip view's shrunk bounds).
     func finalizeDeferredWidthTracking() {
-        let anchor = isDeferringWidthTracking ? tableCellViewportAnchor : nil
+        // An explicit layout pass can settle the width before its scheduled
+        // callback. Retire that callback here and keep the editing position
+        // through the final layout even if width tracking has already thawed.
+        pendingTextContainerWidthRestore?.cancel()
+        pendingTextContainerWidthRestore = nil
+        let anchor = tableCellViewportAnchor
         isDeferringWidthTracking = false
         restoreTextContainerWidthTrackingIfNotMagnified(relayout: false)
         updateTextContainerInset()

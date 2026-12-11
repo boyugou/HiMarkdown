@@ -313,15 +313,14 @@ final class MarkdownTextViewContainer: NSView {
         textView.textContainer?.widthTracksTextView = false
         // SwiftUI can reset the clip origin before its split view changes our
         // frame. Keep the old grid on screen until the new grid has laid out.
-        if startingResize, let anchor = tableCellViewportAnchor {
-            restoreTableCellViewport(anchor)
+        if startingResize, tableCellViewportAnchor.flatMap(restoreTableCellViewport) == nil {
+            rememberTableCellViewport()
         }
         super.setFrameSize(newSize)
         pendingTextContainerWidthRestore?.cancel()
         let restore = DispatchWorkItem { [weak self] in
             guard let self else { return }
             finalizeDeferredWidthTracking()
-            pendingTextContainerWidthRestore = nil
         }
         pendingTextContainerWidthRestore = restore
         // 100 ms is well past the typical sidebar animation duration and

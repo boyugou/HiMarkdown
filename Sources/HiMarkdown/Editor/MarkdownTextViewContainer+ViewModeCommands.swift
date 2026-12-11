@@ -118,8 +118,6 @@ extension MarkdownTextViewContainer {
         if isDeferringWidthTracking {
             // Resolve the new mode against the final column width so the
             // queued resize cannot reflow the document after restoring it.
-            pendingTextContainerWidthRestore?.cancel()
-            pendingTextContainerWidthRestore = nil
             finalizeDeferredWidthTracking()
         } else {
             applyMarkdownRendering(preservingSelection: true)
