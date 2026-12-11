@@ -377,7 +377,9 @@ final class MarkdownFileServiceTests: XCTestCase {
         let externalBytes = Data([0x80, 0x81, 0xFE])
         try externalBytes.write(to: url)
 
-        let (fingerprint, reload) = try XCTUnwrap(service.externalDiskChange(for: document))
+        guard case .changed(let fingerprint, let reload) = try service.observeExternalDisk(for: document) else {
+            return XCTFail("Undecodable disk replacement must remain an external change.")
+        }
         XCTAssertTrue(fingerprint.exists)
         XCTAssertNil(reload)
         XCTAssertThrowsError(try service.save(&document, to: url)) { error in

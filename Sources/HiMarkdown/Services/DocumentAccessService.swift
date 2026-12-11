@@ -135,7 +135,9 @@ struct DocumentAccessService {
     /// ``hasExternalChanges(for:)`` and ``externalChangeWarning(for:)`` perform
     /// inline, factored out so the on-main resolution and the off-main read are
     /// separable.
-    func resolvedExternalChangeTarget(for document: MarkdownDocument) -> ResolvedExternalChangeTarget? {
+    func resolvedExternalChangeTarget(
+        for document: MarkdownDocument, workspaceAccessURL: URL? = nil
+    ) -> ResolvedExternalChangeTarget? {
         guard let url = document.fileURL else {
             return nil
         }
@@ -146,7 +148,8 @@ struct DocumentAccessService {
         return ResolvedExternalChangeTarget(
             sessionID: document.sessionID,
             originalURL: url,
-            documentToCheck: documentToCheck
+            documentToCheck: documentToCheck,
+            workspaceAccessURL: workspaceAccessURL
         )
     }
 

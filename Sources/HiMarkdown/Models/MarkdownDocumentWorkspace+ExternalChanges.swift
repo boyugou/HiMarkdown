@@ -21,6 +21,7 @@ extension MarkdownDocumentWorkspace {
               live.fileURL == original.fileURL,
               live.savedText.isLiterallyEqual(to: original.savedText),
               live.loadedFileModificationDate == original.loadedFileModificationDate,
+              live.diskIdentity == original.diskIdentity,
               live.comparesExternalChangesByDate == original.comparesExternalChangesByDate,
               live.textEncoding == original.textEncoding, live.lineEnding == original.lineEnding else {
             return .discarded
@@ -30,6 +31,11 @@ extension MarkdownDocumentWorkspace {
             && !(protectingActiveEditor && live.sessionID == activeDocumentID)
         switch outcome {
         case .unchanged:
+            return .unchanged
+        case .updatedIdentity(let identity):
+            var updated = live
+            updated.diskIdentity = identity
+            replaceDocument(sessionID: live.sessionID, with: updated)
             return .unchanged
         case .failure(let message):
             return .failure(message)

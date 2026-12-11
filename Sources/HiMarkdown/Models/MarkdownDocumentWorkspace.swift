@@ -114,6 +114,7 @@ struct MarkdownDocumentWorkspace: Equatable {
         }
         documents[index].savedText = savedDocument.savedText
         documents[index].loadedFileModificationDate = savedDocument.loadedFileModificationDate
+        documents[index].diskIdentity = savedDocument.diskIdentity
         documents[index].comparesExternalChangesByDate = savedDocument.comparesExternalChangesByDate
         documents[index].lineEnding = savedDocument.lineEnding
         return true
@@ -134,6 +135,7 @@ struct MarkdownDocumentWorkspace: Equatable {
             return false
         }
         documents[index].fileURL = destinationURL
+        documents[index].diskIdentity = savedDocument.diskIdentity
         documents[index].displayName = savedDocument.displayName
         documents[index].isAutosavedUntitled = true
         return true

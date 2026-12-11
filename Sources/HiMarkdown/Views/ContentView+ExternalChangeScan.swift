@@ -13,7 +13,10 @@ extension ContentView {
             document.fileURL != nil && (sessionID == nil || document.sessionID == sessionID)
         }
         guard !documents.isEmpty else { return }
-        let targets = documents.map { documentAccessService.resolvedExternalChangeTarget(for: $0) }
+        let accessURL = workspaceFolder?.url
+        let targets = documents.map {
+            documentAccessService.resolvedExternalChangeTarget(for: $0, workspaceAccessURL: accessURL)
+        }
         let generation = externalChangeScanGeneration.begin(
             for: documents.map(\.sessionID), keeping: Set(workspace.documents.map(\.sessionID))
         )
@@ -33,6 +36,8 @@ extension ContentView {
         for (original, outcome) in zip(documents, outcomes) {
             let sessionID = original.sessionID
             guard let outcome, externalChangeScanGeneration.isCurrent(generation, for: sessionID) else { continue }
+            if case .relocated(let relocation) = outcome, let scope = relocation.workspaceAccessURL,
+               scope != workspaceFolder?.url { continue }
             // The app may have written a draft that the user has already
             // undone. Wait for autosave to advance the baseline before deciding
             // whether this is an outside change.
