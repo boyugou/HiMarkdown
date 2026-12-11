@@ -109,27 +109,7 @@ struct ContentView: View {
     }
 
     var body: some View {
-        let coreView = NavigationSplitView(columnVisibility: $sidebarVisibility) {
-            SidebarView(
-                workspace: workspace,
-                onSelectDocument: activateDocument(id:),
-                onAddDocument: { addDocument() },
-                onCloseDocument: closeDocument(at:),
-                workspaceFolder: workspaceFolder,
-                onOpenFolder: openWorkspaceFolder,
-                onCloseFolder: closeWorkspaceFolder,
-                onOpenFile: openFileFromWorkspaceFolder,
-                onNewFile: newFileInWorkspaceFolder,
-                onNewFolder: newFolderInWorkspaceFolder,
-                onRevealInFinder: revealInFinder,
-                onCopyPath: copyPathToPasteboard,
-                onRename: renameWorkspaceFile,
-                onDuplicate: duplicateWorkspaceFile,
-                onMoveToTrash: moveWorkspaceFileToTrash,
-                onSortChanged: refreshWorkspaceFolder,
-                onOpenFolderURL: { openWorkspaceFolder(at: $0) }
-            )
-        } detail: {
+        let coreView = withWorkspaceSidebar {
             if documentSessionState.shouldShowWelcome(for: document) {
                 WelcomeView()
             } else {
@@ -180,11 +160,6 @@ struct ContentView: View {
             externalChangeWarningState.update(for: updatedDocument)
             requestAutoSave(for: updatedDocument)
             persistRecoveryDraft(for: updatedDocument)
-        }
-        .onChange(of: sidebarVisibility) { _, visibility in
-            if let folder = workspaceFolder {
-                workspaceFolderService.rememberSidebarVisibility(visibility != .detailOnly, for: folder.url)
-            }
         }
         .onAppear {
             restoreLaunchStateAfterExternalOpenDelivery()

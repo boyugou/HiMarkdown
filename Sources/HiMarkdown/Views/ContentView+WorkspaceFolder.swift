@@ -2,6 +2,37 @@ import AppKit
 import SwiftUI
 
 extension ContentView {
+    func withWorkspaceSidebar<Detail: View>(@ViewBuilder detail: () -> Detail) -> some View {
+        NavigationSplitView(columnVisibility: $sidebarVisibility) {
+            SidebarView(
+                workspace: workspace,
+                onSelectDocument: activateDocument(id:),
+                onAddDocument: { addDocument() },
+                onCloseDocument: closeDocument(at:),
+                workspaceFolder: workspaceFolder,
+                onOpenFolder: openWorkspaceFolder,
+                onCloseFolder: closeWorkspaceFolder,
+                onOpenFile: openFileFromWorkspaceFolder,
+                onNewFile: newFileInWorkspaceFolder,
+                onNewFolder: newFolderInWorkspaceFolder,
+                onRevealInFinder: revealInFinder,
+                onCopyPath: copyPathToPasteboard,
+                onRename: renameWorkspaceFile,
+                onDuplicate: duplicateWorkspaceFile,
+                onMoveToTrash: moveWorkspaceFileToTrash,
+                onSortChanged: refreshWorkspaceFolder,
+                onOpenFolderURL: { openWorkspaceFolder(at: $0) }
+            )
+        } detail: {
+            detail()
+        }
+        .onChange(of: sidebarVisibility) { _, visibility in
+            if let folder = workspaceFolder {
+                workspaceFolderService.rememberSidebarVisibility(visibility != .detailOnly, for: folder.url)
+            }
+        }
+    }
+
     /// Prompts for a folder and shows its Markdown file tree in the sidebar.
     func openWorkspaceFolder() {
         guard let url = openDocumentPanelPresenter.selectedFolderURL() else { return }
