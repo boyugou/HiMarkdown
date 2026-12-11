@@ -736,3 +736,4 @@
 "The name can’t be empty or contain a slash." = "이름은 비워 둘 수 없으며 슬래시를 포함할 수 없습니다.";
 "Click to rename" = "클릭하여 이름 변경";
 "Privacy Policy" = "개인정보 처리방침";
+"Open this note’s folder to show its images." = "이 노트의 이미지를 보려면 노트가 있는 폴더를 여세요.";

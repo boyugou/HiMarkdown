@@ -8,6 +8,7 @@ final class MarkdownTextViewContainer: NSView {
             scheduleRenderingForDocumentURLChange()
         }
     }
+    var localImages = LocalImageAccessState()
     var preferredLineEnding: LineEnding = .none
     var pendingPasteReveal: (version: Int, selection: NSRange)?
     var pendingEmphasisPair: MarkdownPairedDelimiterTyping.EmphasisPair?
@@ -218,6 +219,7 @@ final class MarkdownTextViewContainer: NSView {
         selectImageURL: @escaping @MainActor () -> URL? = MarkdownTextViewContainer.selectImageURLFromPanel,
         requestLineNumber: @escaping @MainActor (NSWindow?, Int) -> Int? = MarkdownTextViewContainer.requestLineNumberFromPanel,
         renderScheduler: RenderScheduler = RenderScheduler(),
+        localImageFileAccess: SecurityScopedFileAccess = SecurityScopedFileAccess(),
         revealDocumentInFinder: @escaping ([URL]) -> Void = {
             NSWorkspace.shared.activateFileViewerSelecting($0)
         },
@@ -227,6 +229,7 @@ final class MarkdownTextViewContainer: NSView {
         self.selectImageURL = selectImageURL
         self.requestLineNumber = requestLineNumber
         self.renderScheduler = renderScheduler
+        self.localImages = LocalImageAccessState(fileAccess: localImageFileAccess)
         self.revealDocumentInFinder = revealDocumentInFinder
         self.shareDocument = shareDocument
         contentStorage.textStorage = sourceTextStorage

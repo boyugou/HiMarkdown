@@ -10,6 +10,7 @@ struct ContentView: View {
     @State var pendingTableCellChanges = false
     /// The folder browsed in the sidebar, or `nil` when no folder is open.
     @State var workspaceFolder: WorkspaceFolder?
+    @State var workspaceImageAccessRevision: UInt64 = 0
     /// Watches the open folder so external file changes refresh the tree.
     @State var workspaceFolderWatcher = WorkspaceFolderWatcher()
     /// Whether the Quick Open (⌘⇧P) palette is showing.
@@ -131,10 +132,7 @@ struct ContentView: View {
             if documentSessionState.shouldShowWelcome(for: document) {
                 WelcomeView()
             } else {
-                EditorWorkspaceView(
-                    document: activeDocumentBinding,
-                    externalChangeWarning: externalChangeWarningState.lastWarning
-                )
+                editorForWorkspace(document: activeDocumentBinding)
             }
         }
         .alert(alertState.title, isPresented: errorBinding) {

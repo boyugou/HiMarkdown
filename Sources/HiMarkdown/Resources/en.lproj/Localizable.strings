@@ -43,3 +43,4 @@
 "A file named “%@” already exists." = "A file named “%@” already exists.";
 "The name can’t be empty or contain a slash." = "The name can’t be empty or contain a slash.";
 "Click to rename" = "Click to rename";
+"Open this note’s folder to show its images." = "Open this note’s folder to show its images.";

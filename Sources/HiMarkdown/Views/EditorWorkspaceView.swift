@@ -4,6 +4,9 @@ import SwiftUI
 struct EditorWorkspaceView: View {
     @Binding var document: MarkdownDocument
     var externalChangeWarning: ExternalChangeWarning?
+    var workspaceImageAccess: WorkspaceImageAccess?
+    var onOpenImageFolder: () -> Void = {}
+    @State private var imageAccessNoticeSession: UUID?
     /// Window gate/filter for the app-global selection and command
     /// notifications; see `HostingWindowBox`.
     @StateObject private var hostingWindow = HostingWindowBox()
@@ -73,6 +76,11 @@ struct EditorWorkspaceView: View {
                     documentStatistics: documentStatistics
                 )
 
+                Divider()
+            }
+
+            if !sourceCodeMode, imageAccessNoticeSession == document.sessionID {
+                LocalImageFolderNotice(openFolder: onOpenImageFolder)
                 Divider()
             }
 
@@ -162,6 +170,14 @@ struct EditorWorkspaceView: View {
             text: $document.text,
             documentURL: EditorDocumentLocationPolicy.documentURL(for: document),
             documentSessionID: document.sessionID,
+            workspaceImageAccess: workspaceImageAccess,
+            onImageFolderAccessNeeded: { session, needsAccess in
+                if needsAccess, session == document.sessionID {
+                    imageAccessNoticeSession = session
+                } else if imageAccessNoticeSession == session {
+                    imageAccessNoticeSession = nil
+                }
+            },
             lineEnding: document.lineEnding,
             renderSettings: renderSettings,
             syntaxOptions: syntaxOptions,

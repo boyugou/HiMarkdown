@@ -136,6 +136,7 @@ extension MarkdownTextViewContainer {
         let keepsReadingAnchor = typewriterMode && !followsTypewriterCaret && !isApplyingExternalUpdate
             && (globalReflow || preservesTypewriterReadingPosition)
         let readingAnchor = headingAnchor ?? (keepsReadingAnchor ? captureModeViewportAnchor(prefersInsertion: false) : nil)
+        localImages.encounteredDenial = false
         let renderOutput = buildRenderedTextStorage(
             snapshot: snapshot,
             activeRanges: activeRanges,
@@ -149,6 +150,7 @@ extension MarkdownTextViewContainer {
             expansionDocument: renderOutput.document,
             expansionBlocks: renderOutput.reparseBlocks
         )
+        reportLocalImageAccessAfterRendering()
         lastRenderedSnapshot = snapshot
         lastRenderedTextVersion = textVersion
         commitRenderedParseState(

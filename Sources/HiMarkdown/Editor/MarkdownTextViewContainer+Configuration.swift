@@ -7,10 +7,12 @@ extension MarkdownTextViewContainer {
             syntaxOptions: syntaxOptions,
             remoteImageProvider: remoteImageProvider()
         )
+        configureLocalImageLoading()
         applyThemedTextViewColors()
     }
 
     func configureTextView() {
+        configureLocalImageLoading()
         textView.isRichText = false
         textView.importsGraphics = false
         textView.registerForDraggedTypes([.fileURL, .png, .tiff])

@@ -2,9 +2,26 @@ import AppKit
 import SwiftUI
 
 extension ContentView {
+    func editorForWorkspace(document: Binding<MarkdownDocument>) -> some View {
+        EditorWorkspaceView(
+            document: document,
+            externalChangeWarning: externalChangeWarningState.lastWarning,
+            workspaceImageAccess: workspaceFolder.map {
+                WorkspaceImageAccess(folderURL: $0.url, revision: workspaceImageAccessRevision)
+            },
+            onOpenImageFolder: openFolderForLocalImages
+        )
+    }
+
     /// Prompts for a folder and shows its Markdown file tree in the sidebar.
     func openWorkspaceFolder() {
         guard let url = openDocumentPanelPresenter.selectedFolderURL() else { return }
+        openWorkspaceFolder(at: url)
+    }
+
+    func openFolderForLocalImages() {
+        let directory = EditorDocumentLocationPolicy.documentURL(for: document)?.deletingLastPathComponent()
+        guard let url = openDocumentPanelPresenter.selectedFolderURL(startingAt: directory) else { return }
         openWorkspaceFolder(at: url)
     }
 
@@ -17,6 +34,7 @@ extension ContentView {
         workspaceFolderRefreshGeneration.value &+= 1
         let folder = workspaceFolderService.open(url)
         workspaceFolder = folder
+        workspaceImageAccessRevision &+= 1
         startWatchingWorkspaceFolder(folder.url)
         revealSidebar()
         // Record AFTER the open: a recents pick whose folder is gone (or

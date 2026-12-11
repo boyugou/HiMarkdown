@@ -148,6 +148,7 @@ extension MarkdownTextViewContainer {
         let title: String? = documentURL?.deletingPathExtension().lastPathComponent
         // Bundle the document's local images into the package (resolved against
         // its folder), mirroring the HTML/PDF/PNG handlers above.
+        let documentURL = self.documentURL
         let imageBaseURL = documentURL?.deletingLastPathComponent()
         panel.beginSheetModal(for: window) { response in
             guard response == .OK, let url = panel.url else { return }
@@ -155,10 +156,13 @@ extension MarkdownTextViewContainer {
                 // Render each Mermaid diagram to a bundled PNG (light theme, to
                 // match the export CSS), the same offscreen-WebKit path the
                 // HTML/PDF exports use.
-                guard let data = await MarkdownEPUBExporter.epubData(
-                    from: source, title: title, syntaxOptions: syntaxOptions, imageBaseURL: imageBaseURL,
-                    mermaidImageProvider: MarkdownEPUBMermaidProvider.provider()
-                ) else { return }
+                let epubData = await MarkdownExportImageScope.holdingDocumentScope(for: documentURL) {
+                    await MarkdownEPUBExporter.epubData(
+                        from: source, title: title, syntaxOptions: syntaxOptions, imageBaseURL: imageBaseURL,
+                        mermaidImageProvider: MarkdownEPUBMermaidProvider.provider()
+                    )
+                }
+                guard let data = epubData else { return }
                 do {
                     try data.write(to: url, options: .atomic)
                     Self.didFinishExport(to: url)

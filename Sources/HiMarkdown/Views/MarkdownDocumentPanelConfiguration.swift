@@ -11,6 +11,7 @@ struct MarkdownDocumentPanelConfiguration {
     let canChooseFiles: Bool
     let canCreateDirectories: Bool
     let nameFieldStringValue: String?
+    var initialDirectoryURL: URL?
 
     static let open = MarkdownDocumentPanelConfiguration(
         title: "Open Markdown Document",
@@ -59,6 +60,7 @@ struct MarkdownDocumentPanelConfiguration {
         panel.allowsMultipleSelection = allowsMultipleSelection
         panel.canChooseDirectories = canChooseDirectories
         panel.canChooseFiles = canChooseFiles
+        if let initialDirectoryURL { panel.directoryURL = initialDirectoryURL }
     }
 
     @MainActor

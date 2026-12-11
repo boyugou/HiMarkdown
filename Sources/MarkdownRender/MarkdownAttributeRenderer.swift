@@ -18,13 +18,12 @@ public struct MarkdownAttributeRenderer {
     public let inlineGlyphImageCache: MarkdownInlineGlyphImageCache
     /// Synchronous cache probe for an `http`/`https` image; see `MarkdownRemoteImageLoader`.
     public let remoteImageProvider: ((String) -> PlatformImage?)?
-    /// Directory that absolute-rooted image paths resolve against (front-matter `root-url`).
-    /// Set per render because it tracks the document text; nil keeps `/`-paths at the filesystem root.
+    /// Hosts that have explicit folder access can hold it during a local read.
+    public var localImageLoader: ((URL, MarkdownImageCache) -> MarkdownLocalImageLoadResult)?
+    /// Per-render image root from front matter. Nil keeps absolute filesystem paths.
     public var imageRootURL: URL?
 
-    /// Whether an actively-edited math/diagram block draws the macOS "preview
-    /// below the source" (reserved gap + `$$` concealment). A host that does not
-    /// paint it (iOS) sets this false so the active block has no dead band.
+    /// Whether edited math and diagrams reserve room for a preview beneath the source.
     public var drawsActiveMathBlockPreview = true
 
     public init(

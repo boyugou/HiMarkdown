@@ -2,6 +2,12 @@ import Foundation
 import PlatformKit
 import MarkdownCore
 
+public enum MarkdownLocalImageLoadResult {
+    case image(PlatformImage)
+    case permissionDenied
+    case unavailable
+}
+
 public final class MarkdownImageCache {
     /// A file's identity and version. A different inode (atomic replace), size,
     /// or modification time (nanosecond resolution) means a decoded image is stale.
@@ -38,35 +44,46 @@ public final class MarkdownImageCache {
     /// signature (about a microsecond), so a rewrite is visible on the very
     /// next call; an asynchronous change event cannot give that guarantee.
     public func image(at url: URL) -> PlatformImage? {
+        if case let .image(image) = load(at: url) { return image }
+        return nil
+    }
+
+    public func load(at url: URL) -> MarkdownLocalImageLoadResult {
         let standardizedURL = url.standardizedFileURL
-        let signature = fileSignature(for: standardizedURL)
+        do {
+            let signature = try fileSignature(for: standardizedURL)
+            if let entry = entries[standardizedURL], entry.signature == signature {
+                accessCounter += 1
+                entries[standardizedURL]?.lastAccess = accessCounter
+                return .image(entry.image)
+            }
+            removeEntry(for: standardizedURL)
+            // Read the bytes while the caller holds access. AppKit may decode
+            // representations later, after the security scope has ended.
+            let bytes = try Data(contentsOf: standardizedURL, options: .mappedIfSafe)
+            guard let image = PlatformImage(data: bytes), image.size.width > 0, image.size.height > 0 else {
+                return .unavailable
+            }
 
-        if let entry = entries[standardizedURL], let signature, entry.signature == signature {
             accessCounter += 1
-            entries[standardizedURL]?.lastAccess = accessCounter
-            return entry.image
+            let pixelCost = imagePixelCost(image)
+            entries[standardizedURL] = Entry(image: image, signature: signature, pixelCost: pixelCost, lastAccess: accessCounter)
+            currentPixelCost += pixelCost
+            evictIfNeeded(keeping: standardizedURL)
+            return .image(image)
+        } catch {
+            removeEntry(for: standardizedURL)
+            return Self.isPermissionError(error as NSError) ? .permissionDenied : .unavailable
         }
+    }
 
-        removeEntry(for: standardizedURL)
-
-        guard let signature,
-              let image = PlatformImage(contentsOf: standardizedURL),
-              image.size.width > 0,
-              image.size.height > 0 else {
-            return nil
+    private static func isPermissionError(_ error: NSError) -> Bool {
+        if error.domain == NSCocoaErrorDomain, error.code == NSFileReadNoPermissionError { return true }
+        if error.domain == NSPOSIXErrorDomain, error.code == Int(EACCES) || error.code == Int(EPERM) { return true }
+        if let underlying = error.userInfo[NSUnderlyingErrorKey] as? NSError {
+            return isPermissionError(underlying)
         }
-
-        accessCounter += 1
-        let pixelCost = imagePixelCost(image)
-        entries[standardizedURL] = Entry(
-            image: image,
-            signature: signature,
-            pixelCost: pixelCost,
-            lastAccess: accessCounter
-        )
-        currentPixelCost += pixelCost
-        evictIfNeeded(keeping: standardizedURL)
-        return image
+        return false
     }
 
     /// Decodes (and memoizes) an image from a `data:` URL of the form
@@ -96,21 +113,30 @@ public final class MarkdownImageCache {
         return image
     }
 
-    public func removeAll() {
+    public func removeFileImages() {
         entries.removeAll()
         currentPixelCost = 0
+    }
+
+    public func removeAll() {
+        removeFileImages()
         // Also release the decoded data-URL images; a clear is meant to free
         // memory, and these are otherwise retained until evicted.
         dataURLEntries.removeAll()
         dataURLOrder.removeAll()
     }
 
-    /// `nil` when the file cannot be `stat`ed (missing, unreadable): never fresh.
-    private func fileSignature(for url: URL) -> FileSignature? {
-        url.withUnsafeFileSystemRepresentation { path -> FileSignature? in
-            guard let path else { return nil }
+    private func fileSignature(for url: URL) throws -> FileSignature {
+        try url.withUnsafeFileSystemRepresentation { path in
+            guard let path else { throw CocoaError(.fileReadInvalidFileName) }
             var info = stat()
-            guard stat(path, &info) == 0 else { return nil }
+            guard stat(path, &info) == 0 else {
+                let errorCode = errno
+                throw NSError(domain: NSPOSIXErrorDomain, code: Int(errorCode))
+            }
+            guard (info.st_mode & S_IFMT) == S_IFREG else {
+                throw CocoaError(.fileReadUnsupportedScheme)
+            }
             return FileSignature(
                 inode: UInt64(info.st_ino),
                 size: Int64(info.st_size),

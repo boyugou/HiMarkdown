@@ -27,7 +27,11 @@ public extension MarkdownAttributeRenderer {
                 destination: parsed.src,
                 width: width,
                 imageBaseURL: imageBaseURL,
-                requestedSize: (parsed.width, parsed.height)
+                requestedSize: (parsed.width, parsed.height),
+                onPermissionDenied: {
+                    attributed.addAttribute(.hiMarkdownImageNeedsFolderAccess, value: true,
+                                            range: NSRange(location: block.sourceRange.location, length: 1))
+                }
               ) else {
             return false
         }

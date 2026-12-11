@@ -1,18 +1,40 @@
 import Foundation
 
-/// Holds the document folder's security scope around an export step that reads
-/// local images. In a sandboxed build a bookmark-restored document's sibling
-/// images are readable only while the document's scope is held (invariant #4),
-/// but export reads them through `Data(contentsOf:)` in the Foundation-only
-/// `MarkdownExportImageInliner`, which cannot reach the scope. Each export command
-/// resolves the document's bookmark and holds its scope here instead. A no-op
-/// when there is no document URL (an unsaved document has no local images to
-/// resolve) or when the URL is not security-scoped (a plain debug-build path,
-/// where `startAccessing` returns false and the read works unscoped).
+/// Holds document access and any previously authorized enclosing folder
+/// while the exporter loads local assets from disk.
 enum MarkdownExportImageScope {
-    static func holdingDocumentScope<T>(for documentURL: URL?, _ operation: () -> T) -> T {
-        guard let documentURL else { return operation() }
-        let scopedURL = ((try? SecurityScopedBookmarkStore().resolveBookmark(for: documentURL))?.url) ?? documentURL
-        return SecurityScopedFileAccess().withAccess(to: scopedURL, operation)
+    static func holdingDocumentScope<T>(
+        for documentURL: URL?,
+        bookmarkStore: SecurityScopedBookmarkStore = SecurityScopedBookmarkStore(),
+        fileAccess: SecurityScopedFileAccess = SecurityScopedFileAccess(),
+        _ operation: () -> T
+    ) -> T {
+        let urls = accessURLs(for: documentURL, bookmarkStore: bookmarkStore)
+        guard let document = urls.first else { return operation() }
+        return fileAccess.withAccess(to: document) {
+            if urls.count == 2 { return fileAccess.withAccess(to: urls[1], operation) }
+            return operation()
+        }
+    }
+
+    @MainActor
+    static func holdingDocumentScope<T>(
+        for documentURL: URL?, _ operation: @MainActor () async -> T
+    ) async -> T {
+        // EPUB reads assets on a worker after rendering diagrams. The scoped
+        // URLs remain live for that asynchronous export and then are released.
+        let active = accessURLs(for: documentURL, bookmarkStore: SecurityScopedBookmarkStore())
+            .filter { $0.startAccessingSecurityScopedResource() }
+        defer { for url in active.reversed() { url.stopAccessingSecurityScopedResource() } }
+        return await operation()
+    }
+
+    private static func accessURLs(for documentURL: URL?, bookmarkStore: SecurityScopedBookmarkStore) -> [URL] {
+        guard let documentURL else { return [] }
+        let scopedURL = (try? bookmarkStore.resolveBookmark(for: documentURL))?.url ?? documentURL
+        if let folder = bookmarkStore.enclosingFolderAccessURL(for: scopedURL), scopedURL != folder {
+            return [scopedURL, folder]
+        }
+        return [scopedURL]
     }
 }

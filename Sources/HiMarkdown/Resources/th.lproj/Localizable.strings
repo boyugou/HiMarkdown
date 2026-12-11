@@ -649,3 +649,4 @@
 "The name can’t be empty or contain a slash." = "ชื่อห้ามเว้นว่างหรือมีเครื่องหมายทับ";
 "Click to rename" = "คลิกเพื่อเปลี่ยนชื่อ";
 "Privacy Policy" = "นโยบายความเป็นส่วนตัว";
+"Open this note’s folder to show its images." = "เปิดโฟลเดอร์ของโน้ตนี้เพื่อแสดงรูปภาพในโน้ต";
