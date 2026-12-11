@@ -87,12 +87,27 @@ enum MarkdownPDFExporter {
         let loader = PDFLoadDelegate()
         webView.navigationDelegate = loader
 
-        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            loader.continuation = continuation
-            webView.loadHTMLString(html, baseURL: nil)
+        func loadOriginalHTML() async throws {
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                loader.continuation = continuation
+                webView.loadHTMLString(html, baseURL: nil)
+            }
+            await waitForLayout(in: webView)
         }
 
-        await waitForLayout(in: webView)
+        try await loadOriginalHTML()
+
+        if parsed.blocks.contains(where: { $0.kind == .tableHeaderRow }) {
+            do {
+                try await MarkdownPDFTablePagination.prepare(in: webView) { probe in
+                    try await printPDF(from: webView, to: probe, in: window, printInfo: makePDFPrintInfo(savingTo: probe))
+                }
+            } catch {
+                // A failed measurement should never leak probe links into the
+                // user's PDF or prevent exporting the original document.
+                try await loadOriginalHTML()
+            }
+        }
 
         try await printPDF(from: webView, to: url, in: window, printInfo: printInfo)
         FileQuarantine.remove(from: url)
