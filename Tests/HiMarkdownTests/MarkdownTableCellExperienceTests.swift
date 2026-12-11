@@ -172,6 +172,59 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         try capture(host, name: "tall-table-focused-after-narrowing", visibleOnly: true)
     }
 
+    func testTypingAfterScrollingAwayBringsTheActiveCellBackIntoView() async throws {
+        let rows = (1...80).map { "| Row \($0) | Ready |" }
+        let source = (["| Item | Status |", "| --- | --- |"] + rows).joined(separator: "\n")
+        let host = try editor(source: source)
+        let container = host.container
+        let view = container.textView
+        XCTAssertTrue(view.openTableCellEditor(carrierLocation: 0, displayRow: 8, displayColumn: 1))
+        await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+        let field = try XCTUnwrap(view.activeTableCellField)
+        let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        let clip = container.scrollView.contentView
+        let fartherDown = clip.bounds.offsetBy(dx: 0, dy: 2_000)
+        clip.scroll(to: clip.constrainBoundsRect(fartherDown).origin)
+        container.scrollView.reflectScrolledClipView(clip)
+        XCTAssertFalse(view.visibleRect.intersects(field.frame))
+        XCTAssertTrue(host.window.firstResponder === input)
+
+        input.insertText("Draft", replacementRange: NSRange(location: 0, length: input.string.utf16.count))
+
+        XCTAssertTrue(view.visibleRect.insetBy(dx: 0, dy: -1).contains(field.frame), "Restore the whole compact cell after typing")
+        XCTAssertTrue(host.window.firstResponder === input)
+        XCTAssertTrue(view.activeTableCellField === field)
+        XCTAssertEqual(input.string, "Draft")
+        XCTAssertEqual(view.string, source)
+    }
+
+    func testWrappedInputMethodCandidateRemainsVisibleInsideTheActiveCell() async throws {
+        let source = "| Item | Status |\n| --- | --- |\n| Brief | Ready |"
+        let host = try editor(source: source)
+        let view = host.container.textView
+        XCTAssertTrue(view.openTableCellEditor(carrierLocation: 0, displayRow: 1, displayColumn: 1))
+        await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+        let field = try XCTUnwrap(view.activeTableCellField)
+        let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        let innerClip = try XCTUnwrap(input.superview as? NSClipView)
+        let candidate = String(repeating: "输入法候选内容", count: 6)
+        let selection = NSRange(location: candidate.utf16.count, length: 0)
+
+        input.setMarkedText(candidate, selectedRange: selection,
+                            replacementRange: NSRange(location: 0, length: input.string.utf16.count))
+
+        let line = try XCTUnwrap(field.insertionLineRect(in: input))
+        let innerLine = innerClip.convert(line, from: input)
+        XCTAssertGreaterThan(innerClip.bounds.minY, 0, "The draft exceeds the height of the saved row")
+        XCTAssertTrue(innerClip.bounds.intersects(innerLine))
+        XCTAssertTrue(view.visibleRect.intersects(view.convert(line, from: input)))
+        XCTAssertTrue(host.window.firstResponder === input)
+        XCTAssertTrue(input.hasMarkedText())
+        XCTAssertEqual(input.selectedRange(), selection)
+        XCTAssertEqual(input.string, candidate)
+        XCTAssertEqual(view.string, source)
+    }
+
     func testClickedFormattedWordKeepsItsDraftInsertionOffset() async throws {
         let variants: [(EditorTheme, String)] = [
             (.daylight, "**Plan** [map](https://example.invalid/a/long/destination) `target`"),

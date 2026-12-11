@@ -76,6 +76,8 @@ cell editor and table toolbar follow the grid. A theme change updates the active
 cell's text, background, caret, and selection colors. Both operations keep the
 native editor open, preserving its draft, selection, undo history, and
 input-method composition.
+Typing after scrolling away brings the active cell back into view. Long drafts
+and input-method candidates can scroll within the cell's row.
 
 On macOS, **Return** saves the cell and continues in the first editable text
 after the table, past rendered blocks and Markdown markers. If no editable
