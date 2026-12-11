@@ -2,6 +2,18 @@ import Foundation
 import MarkdownCore
 
 extension MarkdownHTMLExporter.Renderer {
+    func renderNestedBlocks(_ source: String) -> String {
+        let depth = nestingDepth + 1
+        guard depth <= MarkdownHTMLExporter.maxRenderNestingDepth else {
+            return "<p>\(escapeHTMLText(source))</p>"
+        }
+        let parsed = MarkdownParser(syntaxOptions: syntaxOptions).parse(source)
+        return MarkdownHTMLExporter.renderBody(
+            from: source, parsed: parsed, syntaxOptions: syntaxOptions, nestingDepth: depth,
+            footnoteScope: MarkdownHTMLFootnoteScope(parent: footnoteScope)
+        )
+    }
+
     /// Renders a blockquote's inner source. Fast-path: if no line begins (after
     /// ≤3 leading spaces) with a character that can open a block-level
     /// construct, the inner is a single paragraph — render it inline-only
@@ -34,13 +46,13 @@ extension MarkdownHTMLExporter.Renderer {
             return false
         }
         if hasBlankSeparator || hasBlockMarker {
-            return MarkdownHTMLExporter.htmlBody(from: source, syntaxOptions: syntaxOptions, nestingDepth: nestingDepth + 1)
+            return renderNestedBlocks(source)
         }
         let inline = MarkdownHTMLExporter.renderInlineMarkdown(
             source,
             syntaxOptions: syntaxOptions,
             suppressLinks: suppressLinks,
-            definedFootnoteLabels: definedFootnoteLabels
+            footnoteScope: footnoteScope
         )
         return "<p>\(inline)</p>"
     }
@@ -191,13 +203,13 @@ extension MarkdownHTMLExporter.Renderer {
             .joined(separator: "\n")
         let trimmed = stripped.trimmingCharacters(in: .whitespacesAndNewlines)
         if alertBodyContainsBlockMarkup(trimmed) {
-            return MarkdownHTMLExporter.htmlBody(from: trimmed, syntaxOptions: syntaxOptions, nestingDepth: nestingDepth + 1)
+            return renderNestedBlocks(trimmed)
         }
         // Render inline markdown (bold, italic, code, links, …) inside the
         // alert body rather than emitting it as escaped literal text. Wrap in a
         // `<p>` so the `blockquote.alert > :first-child`/`:last-child` margin
         // rules apply, matching the block-markup branch above.
-        let inline = MarkdownHTMLExporter.renderInlineMarkdown(trimmed, syntaxOptions: syntaxOptions, definedFootnoteLabels: definedFootnoteLabels)
+        let inline = MarkdownHTMLExporter.renderInlineMarkdown(trimmed, syntaxOptions: syntaxOptions, footnoteScope: footnoteScope)
             .replacingOccurrences(of: "\n", with: "<br>")
         return "<p>\(inline)</p>"
     }

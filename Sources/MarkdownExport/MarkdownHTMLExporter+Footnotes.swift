@@ -2,12 +2,13 @@ import Foundation
 import MarkdownCore
 
 extension MarkdownHTMLExporter.Renderer {
-    /// Renders a `[^label]: …` definition and its multi-paragraph
-    /// continuations (following lines indented ≥4 columns, and the blank lines
-    /// between them), appending the result to `footnotes`. Returns the index just
-    /// past the consumed lines so the main loop continues after them. Consuming
-    /// the continuations here keeps them from also rendering as standalone
-    /// indented-code blocks. A repeated label is dropped (no duplicate anchors).
+    enum FootnoteBody {
+        case inline(NSRange)
+        case blocks(String)
+    }
+
+    /// Collect a definition and its indented continuations. Render its body
+    /// later, so citations in an unused definition do not create backlinks.
     func consumeFootnoteDefinition(block: MarkdownBlock, blocks: [MarkdownBlock], from index: Int) -> Int {
         var contEnd = index + 1
         var continuationLines: [String] = []
@@ -24,37 +25,51 @@ extension MarkdownHTMLExporter.Renderer {
         }
         while continuationLines.last == "" { continuationLines.removeLast() }
 
-        if let label = extractFootnoteLabel(block: block),
-           !footnotes.contains(where: { $0.label == label }) {
-            let html: String
+        if let label = extractFootnoteLabel(block: block), footnoteBodies[label] == nil {
             if continuationLines.contains(where: { !$0.isEmpty }) {
-                // Multi-paragraph: render first line + continuations as block markdown.
-                // Drop the space separating the `[^label]:` marker from its
-                // content so it doesn't leak into the first rendered paragraph.
                 let firstLine = String(safeSubstring(block.contentRange).drop { $0 == " " || $0 == "\t" })
-                let fullSource = ([firstLine] + continuationLines).joined(separator: "\n")
-                html = MarkdownHTMLExporter.htmlBody(from: fullSource, syntaxOptions: syntaxOptions, nestingDepth: nestingDepth + 1)
+                footnoteBodies[label] = .blocks(([firstLine] + continuationLines).joined(separator: "\n"))
             } else {
-                html = renderInline(in: block.contentRange).trimmingCharacters(in: .whitespacesAndNewlines)
+                footnoteBodies[label] = .inline(block.contentRange)
             }
-            footnotes.append((label: label, html: html))
         }
         return contEnd
     }
 
-    /// Footnote definitions in first-reference order — the near-universal
-    /// convention — rather than definition order. `spans` is sorted by document
-    /// position, so each label's first occurrence gives the citation order. A
-    /// reference with no definition falls out of the lookup, and a definition
-    /// never referenced never appears, so the section stays free of orphans.
-    func orderedUsedFootnotes() -> [(label: String, html: String)] {
-        var order: [String] = []
-        var seen: Set<String> = []
-        for span in spans {
-            guard case let .footnoteReference(label) = span.kind, seen.insert(label).inserted else { continue }
-            order.append(label)
+    func renderFootnotes() -> String? {
+        guard !footnoteScope.citedLabels.isEmpty else { return nil }
+
+        // A used definition can cite another note. Grow the queue as its body
+        // renders, then assemble the backlinks once every citation is known.
+        var rendered: [(label: String, note: MarkdownHTMLFootnoteScope.Note, html: String)] = []
+        var index = 0
+        while index < footnoteScope.citedLabels.count {
+            let label = footnoteScope.citedLabels[index]
+            index += 1
+            guard let body = footnoteBodies[label], let note = footnoteScope.noteDefinedHere(label) else { continue }
+            let html: String
+            switch body {
+            case .inline(let range):
+                html = renderInline(in: range).trimmingCharacters(in: .whitespacesAndNewlines)
+            case .blocks(let source):
+                html = renderNestedBlocks(source)
+            }
+            rendered.append((label, note, html))
         }
-        let byLabel = Dictionary(footnotes.map { ($0.label, $0) }, uniquingKeysWith: { first, _ in first })
-        return order.compactMap { byLabel[$0] }
+
+        guard !rendered.isEmpty else { return nil }
+        var section = "<section class=\"footnotes\"><ol>"
+        for (label, note, html) in rendered {
+            let links = note.references.enumerated().map { index, reference in
+                let number = index + 1
+                let arrow = "\u{21A9}"
+                let description = escapeAttribute("Back to reference \(number) for footnote \(label)")
+                let title = note.references.count > 1 ? "\(arrow)\(number)" : arrow
+                return "<a href=\"#\(escapeAttribute(reference))\" class=\"footnote-backref\""
+                    + " aria-label=\"\(description)\">\(title)</a>"
+            }.joined(separator: " ")
+            section += "<li id=\"\(escapeAttribute(note.anchor))\">\(html) \(links)</li>"
+        }
+        return section + "</ol></section>"
     }
 }

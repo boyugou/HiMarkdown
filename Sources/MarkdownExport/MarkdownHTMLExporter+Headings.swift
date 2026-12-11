@@ -40,7 +40,7 @@ extension MarkdownHTMLExporter {
                 renderer.safeSubstring(block.contentRange),
                 syntaxOptions: renderer.syntaxOptions,
                 suppressLinks: true,
-                definedFootnoteLabels: renderer.definedFootnoteLabels
+                footnoteScope: renderer.footnoteScope
             )
             return (max(1, min(6, level)), slug, label)
         }

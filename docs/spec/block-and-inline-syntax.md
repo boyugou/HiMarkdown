@@ -204,8 +204,8 @@ unique, nonempty identifier without square brackets or line breaks. Use the
 same identifier in its references. Definition text can contain inline
 formatting. Hover over a footnote to preview its content, or Cmd-click to
 navigate between a reference and its definition. Format > Insert > Footnote inserts the next numeric reference and
-appends its definition. On HTML export, unreferenced footnote definitions are
-dropped rather than producing a stray footnotes section.
+appends its definition. HTML and EPUB exports omit unused footnotes. Each
+exported footnote links back to every place it was cited.
 
 ```
 You can create footnotes like this[^fn1] and this[^fn2].

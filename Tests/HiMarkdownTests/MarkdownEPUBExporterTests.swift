@@ -265,6 +265,18 @@ final class MarkdownEPUBExporterTests: XCTestCase {
 
     // MARK: - Helpers
 
+    func testEPUBReturnsToBothOccurrencesOfASharedFootnote() async throws {
+        let source = "# 第一章\n\nFirst occurrence[^实地记录].\n\n# 第二章\n\nSecond occurrence[^实地记录].\n\n[^实地记录]: Shared note."
+        let output = await MarkdownEPUBExporter.epubData(from: source, title: "Notes")
+        let content = try extract(XCTUnwrap(output), entry: "OEBPS/content.xhtml")
+        let xml = try XMLDocument(xmlString: content, options: [])
+        let references = try xml.nodes(forXPath: "//*[local-name()='sup'][*[@href='#fn:1']]/@id").compactMap(\.stringValue)
+        let backlinks = try xml.nodes(forXPath: "//*[@id='fn:1']/*[@class='footnote-backref']/@href")
+            .compactMap { $0.stringValue.map { String($0.dropFirst()) } }
+        XCTAssertEqual(references, ["fnref:1:1", "fnref:1:2"])
+        XCTAssertEqual(backlinks, references)
+    }
+
     private func assertXMLWellFormed(_ xml: String, label: String) {
         let parser = XMLParser(data: Data(xml.utf8))
         let success = parser.parse()

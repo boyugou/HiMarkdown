@@ -71,7 +71,7 @@ extension MarkdownHTMLExporter.Renderer {
         }
         func flushPendingQuote() {
             guard !quoteLines.isEmpty, quoteAttachIndex >= 0 else { quoteLines = []; return }
-            let inner = MarkdownHTMLExporter.htmlBody(from: quoteLines.joined(separator: "\n"), syntaxOptions: syntaxOptions, nestingDepth: nestingDepth + 1)
+            let inner = renderNestedBlocks(quoteLines.joined(separator: "\n"))
             appendAttachedBlock("<blockquote>\(inner)</blockquote>", target: quoteAttachIndex)
             quoteLines = []
             quoteAttachIndex = -1
@@ -83,7 +83,7 @@ extension MarkdownHTMLExporter.Renderer {
                 while let first = s.first, first == " " || first == "\t" { s.removeFirst() }
                 return s
             }
-            let inner = MarkdownHTMLExporter.htmlBody(from: stripped.joined(separator: "\n"), syntaxOptions: syntaxOptions, nestingDepth: nestingDepth + 1)
+            let inner = renderNestedBlocks(stripped.joined(separator: "\n"))
             appendAttachedBlock(inner, target: tableAttachIndex)
             tableLines = []
             tableAttachIndex = -1
@@ -106,7 +106,7 @@ extension MarkdownHTMLExporter.Renderer {
             // indent on every line when the fence itself is indented more
             // than the bare minimum.
             let dedented = stripCommonLeadingIndent(codeFenceLines.joined(separator: "\n"))
-            let blockHTML = MarkdownHTMLExporter.htmlBody(from: dedented, syntaxOptions: syntaxOptions, nestingDepth: nestingDepth + 1)
+            let blockHTML = renderNestedBlocks(dedented)
             appendAttachedBlock(blockHTML, target: codeFenceAttachIndex)
             codeFenceLines = []
             codeFenceOpener = nil
@@ -269,7 +269,7 @@ extension MarkdownHTMLExporter.Renderer {
                 if target >= 0, indent < entries[target].contentIndent + 4 {
                     let body = safeSubstring(trimmingLeadingWhitespace(block.contentRange))
                     if indentedContinuationOpensBlock(body) {
-                        let blockHTML = MarkdownHTMLExporter.htmlBody(from: body, syntaxOptions: syntaxOptions, nestingDepth: nestingDepth + 1)
+                        let blockHTML = renderNestedBlocks(body)
                         attach(blockHTML, indent: indent)
                     } else {
                         let inline = renderInline(in: trimmingLeadingWhitespace(block.contentRange))
