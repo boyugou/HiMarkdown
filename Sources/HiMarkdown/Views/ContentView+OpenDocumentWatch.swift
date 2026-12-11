@@ -46,8 +46,10 @@ extension ContentView {
             guard !Task.isCancelled,
                   let live = workspace.documents.first(where: { $0.sessionID == target.sessionID }),
                   live.fileURL == target.url,
-                  let access = documentAccessService.resolvedExternalChangeTarget(for: live),
-                  let watchURL = access.documentToCheck.fileURL else { return }
+                  let watchURL = await documentAccessService.resolveFileWatchURL(for: live),
+                  workspace.documents.contains(where: {
+                      $0.sessionID == target.sessionID && $0.fileURL == target.url
+                  }) else { return }
             rearm = false
             for await event in OpenDocumentFileWatch.events(at: watchURL) {
                 if event != .ready {

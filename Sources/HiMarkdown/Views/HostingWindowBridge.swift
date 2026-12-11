@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import os
 
 /// Captures the `NSWindow` hosting a SwiftUI view so window-broadcast
 /// notifications can be gated to the key window. `AppCommandDefinition`
@@ -96,21 +97,24 @@ final class WorkspaceFolderRefreshGeneration {
 @MainActor
 final class ExternalChangeScanGeneration {
     private var value: UInt64 = 0
-    private var latest: [UUID: UInt64] = [:]
+    private nonisolated let latest = OSAllocatedUnfairLock(initialState: [UUID: UInt64]())
     private var deferred: Set<UUID> = []
     private var failures: [UUID: String] = [:]
 
     func begin(for sessions: [UUID], keeping openSessions: Set<UUID>) -> UInt64 {
-        latest = latest.filter { openSessions.contains($0.key) }
         failures = failures.filter { openSessions.contains($0.key) }
         deferred.formIntersection(openSessions)
         value &+= 1
-        for id in sessions { latest[id] = value }
-        return value
+        let generation = value
+        latest.withLock { stamps in
+            stamps = stamps.filter { openSessions.contains($0.key) }
+            for id in sessions { stamps[id] = generation }
+        }
+        return generation
     }
 
-    func isCurrent(_ generation: UInt64, for session: UUID) -> Bool {
-        latest[session] == generation
+    nonisolated func isCurrent(_ generation: UInt64, for session: UUID) -> Bool {
+        latest.withLock { $0[session] == generation }
     }
 
     func deferUntilSaved(_ session: UUID) {
@@ -128,7 +132,7 @@ final class ExternalChangeScanGeneration {
     }
 
     func invalidate() {
-        latest.removeAll()
+        latest.withLock { $0.removeAll() }
         deferred.removeAll()
         failures.removeAll()
     }

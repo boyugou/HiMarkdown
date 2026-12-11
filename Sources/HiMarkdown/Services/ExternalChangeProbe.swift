@@ -1,16 +1,7 @@
 import Foundation
 
-/// The main-actor-resolved inputs for one document's off-main external-change
-/// probe.
-///
-/// Bookmark resolution touches the bookmark store, so it happens on the main
-/// actor (via ``DocumentAccessService/resolvedExternalChangeTarget(for:)``) to
-/// produce `documentToCheck` — a copy of the open document whose `fileURL` is
-/// the security-scoped, bookmark-resolved URL the disk read holds scope on.
-/// `originalURL` is the document's own file URL, reported back in the warning so
-/// the alert names the file the user knows rather than a resolved container
-/// path. All fields are value types, so the target is `Sendable` and crosses to
-/// the off-main probe without a data race.
+/// The bookmark-resolved URL supplies access for the disk read. Keep the
+/// originally opened URL for warnings and for verifying external moves.
 struct ResolvedExternalChangeTarget: Sendable {
     let sessionID: UUID
     let originalURL: URL

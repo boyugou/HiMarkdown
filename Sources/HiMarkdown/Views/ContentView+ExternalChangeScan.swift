@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 extension ContentView {
-    /// Resolve access on the main actor, read on the worker, and reconcile each
+    /// Resolve access and read on the worker, then reconcile each
     /// tab only if its saved baseline still matches the one that was checked.
     func checkForExternalFileChanges() {
         checkForExternalFileChanges(sessionID: nil)
@@ -14,16 +14,14 @@ extension ContentView {
         }
         guard !documents.isEmpty else { return }
         let accessURL = workspaceFolder?.url
-        let targets = documents.map {
-            documentAccessService.resolvedExternalChangeTarget(for: $0, workspaceAccessURL: accessURL)
-        }
-        let generation = externalChangeScanGeneration.begin(
+        let scanGeneration = externalChangeScanGeneration
+        let generation = scanGeneration.begin(
             for: documents.map(\.sessionID), keeping: Set(workspace.documents.map(\.sessionID))
         )
         Task {
-            let outcomes = await Task.detached(priority: .utility) {
-                targets.map { $0.map(ExternalChangeProbe.run) }
-            }.value
+            let outcomes = await documentAccessService.scanExternalChanges(documents, workspaceAccessURL: accessURL) {
+                scanGeneration.isCurrent(generation, for: $0)
+            }
             applyExternalChangeScan(documents: documents, outcomes: outcomes, generation: generation)
         }
     }

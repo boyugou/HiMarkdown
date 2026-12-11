@@ -310,6 +310,74 @@ final class DocumentAccessServiceTests: XCTestCase {
         XCTAssertEqual(recorder.externalFingerprintDocuments.map(\.fileURL), [])
     }
 
+    func testExternalScanKeepsTheMainThreadFreeWhileResolvingTheBookmark() async throws {
+        let directory = try makeMarkdownTextViewTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("Note.md")
+        try "Original text".write(to: url, atomically: true, encoding: .utf8)
+        let document = try MarkdownFileService().load(url)
+        let enteredResolver = expectation(description: "The external scan reached the bookmark resolver")
+        let releaseResolver = DispatchSemaphore(value: 0)
+        let service = makeService(recorder: DocumentAccessRecorder()) { requestedURL in
+            XCTAssertEqual(requestedURL, document.fileURL)
+            XCTAssertFalse(Thread.isMainThread)
+            enteredResolver.fulfill()
+            XCTAssertEqual(releaseResolver.wait(timeout: .now() + 5), .success)
+            return ResolvedSecurityScopedBookmark(url: requestedURL, isStale: false)
+        }
+
+        let obsoleteURL = directory.appendingPathComponent("Obsolete.md")
+        let obsolete = MarkdownDocument(
+            displayName: "Obsolete.md", text: "", fileURL: obsoleteURL, savedText: "", loadedFileModificationDate: nil
+        )
+        let sessions: Set = [document.sessionID, obsolete.sessionID]
+        let generations = ExternalChangeScanGeneration()
+        let generation = generations.begin(for: Array(sessions), keeping: sessions)
+        let scan = Task {
+            await service.scanExternalChanges([document, obsolete], workspaceAccessURL: nil) {
+                generations.isCurrent(generation, for: $0)
+            }
+        }
+        await fulfillment(of: [enteredResolver], timeout: 2)
+        // This represents an independent action while the bookmark still waits.
+        do {
+            defer { releaseResolver.signal() }
+            _ = generations.begin(for: [obsolete.sessionID], keeping: sessions)
+            try "External update".write(to: url, atomically: true, encoding: .utf8)
+        }
+
+        let results = await scan.value
+        guard case .changed(_, let refreshed)? = results.first ?? nil else {
+            return XCTFail("The worker should read the disk after resolving access")
+        }
+        XCTAssertEqual(refreshed?.text, "External update")
+        XCTAssertEqual(results.count, 2)
+        XCTAssertNil(results[1])
+    }
+
+    func testCancelledFileWatchIgnoresAResolvedBookmark() async {
+        let url = URL(fileURLWithPath: "/tmp/Requested.md")
+        let document = MarkdownDocument(
+            displayName: "Requested.md", text: "", fileURL: url, savedText: "", loadedFileModificationDate: nil
+        )
+        let enteredResolver = expectation(description: "The watch reached the bookmark resolver")
+        let releaseResolver = DispatchSemaphore(value: 0)
+        let service = makeService(recorder: DocumentAccessRecorder()) { requestedURL in
+            XCTAssertFalse(Thread.isMainThread)
+            enteredResolver.fulfill()
+            XCTAssertEqual(releaseResolver.wait(timeout: .now() + 5), .success)
+            return ResolvedSecurityScopedBookmark(url: requestedURL, isStale: false)
+        }
+
+        let watch = Task { await service.resolveFileWatchURL(for: document) }
+        await fulfillment(of: [enteredResolver], timeout: 2)
+        watch.cancel()
+        releaseResolver.signal()
+
+        let resolvedURL = await watch.value
+        XCTAssertNil(resolvedURL)
+    }
+
     private func makeService(
         recorder: DocumentAccessRecorder,
         resolveBookmark: @escaping (URL) throws -> ResolvedSecurityScopedBookmark = { _ in

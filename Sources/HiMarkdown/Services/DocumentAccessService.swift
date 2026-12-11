@@ -1,9 +1,17 @@
 import Foundation
 import OSLog
+import os
 
 @MainActor
 struct DocumentAccessService {
     private static let log = Logger(subsystem: "com.boyugou.himarkdown", category: "DocumentAccess")
+    private nonisolated static let observationQueue: OperationQueue = {
+        let queue = OperationQueue()
+        queue.name = "com.himarkdown.document-observation"
+        queue.qualityOfService = .utility
+        queue.maxConcurrentOperationCount = 2
+        return queue
+    }()
     private let fileLoader: DocumentFileLoader
     private let saveFile: (inout MarkdownDocument, URL) throws -> Void
     private let saveFileAs: (inout MarkdownDocument, URL) throws -> Void
@@ -14,7 +22,7 @@ struct DocumentAccessService {
     private let fileAccess: SecurityScopedFileAccess
     /// Security-scoped write access with the bookmark fallback, shared with the
     /// background autosave writer so both run the identical sandbox logic.
-    private let saveAccess: SecurityScopedSaveAccess
+    private nonisolated let saveAccess: SecurityScopedSaveAccess
 
     init(
         fileService: MarkdownFileService = MarkdownFileService(),
@@ -156,29 +164,53 @@ struct DocumentAccessService {
         return fingerprint.map { ExternalChangeWarning(url: target.originalURL, fingerprint: $0) }
     }
 
-    /// Resolves `document`'s security-scoped bookmark on the main actor and
-    /// bundles the inputs an external-change check needs into a `Sendable`
-    /// value, so the byte read + decode + compare can run off the main actor
-    /// (see ``ExternalChangeProbe``). `nil` for a document with no file on disk
-    /// yet — there is nothing to compare against.
-    ///
-    /// The returned `documentToCheck` carries the bookmark-resolved URL in
-    /// `fileURL` (the URL whose scope the read holds); `originalURL` is the
-    /// document's own file URL, which the resulting warning reports so the alert
-    /// names the file the user knows. This is the same resolution
-    /// ``hasExternalChanges(for:)`` and ``externalChangeWarning(for:)`` perform
-    /// inline, factored out so the on-main resolution and the off-main read are
-    /// separable.
-    func resolvedExternalChangeTarget(
+    /// Bookmark resolution can touch another volume before the coordinated
+    /// read begins. Keep the entire observation on the file worker.
+    func scanExternalChanges(
+        _ documents: [MarkdownDocument], workspaceAccessURL: URL?,
+        isCurrent: @escaping @Sendable (UUID) -> Bool
+    ) async -> [ExternalChangeProbeOutcome?] {
+        await performObservation(cancellingWith: []) {
+            documents.map { document in
+                let session = document.sessionID
+                guard isCurrent(session),
+                      let target = self.resolvedExternalChangeTarget(for: document, workspaceAccessURL: workspaceAccessURL),
+                      isCurrent(session) else { return nil }
+                return ExternalChangeProbe.run(target)
+            }
+        }
+    }
+
+    func resolveFileWatchURL(for document: MarkdownDocument) async -> URL? {
+        guard !Task.isCancelled else { return nil }
+        let url = await performObservation(cancellingWith: URL?.none) {
+            self.resolvedExternalChangeTarget(for: document)?.documentToCheck.fileURL
+        }
+        return Task.isCancelled ? nil : url
+    }
+
+    private func performObservation<Result: Sendable>(
+        cancellingWith cancelledResult: Result, _ work: @escaping @Sendable () -> Result
+    ) async -> Result {
+        let cancelled = OSAllocatedUnfairLock(initialState: false)
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                Self.observationQueue.addOperation {
+                    let result = cancelled.withLock { $0 } ? cancelledResult : work()
+                    continuation.resume(returning: result)
+                }
+            }
+        } onCancel: {
+            cancelled.withLock { $0 = true }
+        }
+    }
+
+    private nonisolated func resolvedExternalChangeTarget(
         for document: MarkdownDocument, workspaceAccessURL: URL? = nil
     ) -> ResolvedExternalChangeTarget? {
-        guard let url = document.fileURL else {
-            return nil
-        }
-
-        let resolvedBookmark = resolvedBookmarkIfAvailable(for: url)
+        guard let url = document.fileURL else { return nil }
         var documentToCheck = document
-        documentToCheck.fileURL = resolvedBookmark?.url ?? url
+        documentToCheck.fileURL = resolvedBookmarkIfAvailable(for: url)?.url ?? url
         return ResolvedExternalChangeTarget(
             sessionID: document.sessionID,
             originalURL: url,
@@ -187,7 +219,7 @@ struct DocumentAccessService {
         )
     }
 
-    private func resolvedBookmarkIfAvailable(for url: URL) -> ResolvedSecurityScopedBookmark? {
+    private nonisolated func resolvedBookmarkIfAvailable(for url: URL) -> ResolvedSecurityScopedBookmark? {
         saveAccess.resolvedBookmarkIfAvailable(for: url)
     }
 

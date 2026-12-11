@@ -26,7 +26,7 @@ struct ContentView: View {
     /// Gates broadcast commands to this window; see `HostingWindowBox`.
     @StateObject var hostingWindow = HostingWindowBox(receivesExternalFiles: true)
     let workspaceFolderRefreshGeneration = WorkspaceFolderRefreshGeneration()
-    let externalChangeScanGeneration = ExternalChangeScanGeneration()
+    @State var externalChangeScanGeneration = ExternalChangeScanGeneration()
     let lastAutoSaveAlertFingerprint = AutoSaveAlertFingerprint()
     @State var externalChangeWarningState = ExternalChangeWarningState()
     /// The sidebar starts hidden for a fresh window. Opening a second

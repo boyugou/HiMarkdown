@@ -126,7 +126,9 @@ encoding, deletion, and line-ending-style changes, so the app does not silently
 overwrite another tool's edits or newline normalization. Warnings are
 deduplicated by document URL plus a file fingerprint (existence, modification
 date, size), avoiding repeated alerts for the same on-disk state while still
-warning again if the file changes anew.
+warning again if the file changes anew. On Mac, resolving access and checking
+open files happens in the background. If an older check finishes after a
+newer request for the same tab, only the newer result can update the editor.
 
 ### Security-scoped bookmarks and file coordination
 
