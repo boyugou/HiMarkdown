@@ -653,4 +653,4 @@
 "Link address" = "ที่อยู่ลิงก์";
 "Changes apply to this link only." = "การเปลี่ยนแปลงจะมีผลกับลิงก์นี้เท่านั้น";
 "Remove Link" = "นำลิงก์ออก";
-"Open this note’s folder to show its images." = "เปิดโฟลเดอร์ของโน้ตนี้เพื่อแสดงรูปภาพในโน้ต";
+"Open the folder containing the image to show it." = "เปิดโฟลเดอร์ที่เก็บรูปภาพเพื่อแสดงรูป";

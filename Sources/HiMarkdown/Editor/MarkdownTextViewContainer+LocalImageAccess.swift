@@ -1,12 +1,12 @@
 import AppKit
 
 struct WorkspaceImageAccess: Equatable {
-    let folderURL: URL
+    let folderURL: URL?
     /// A fresh grant can have the same URL as the previous one.
     let revision: UInt64
 
     func contains(_ file: URL) -> Bool {
-        guard folderURL.isFileURL, file.isFileURL else { return false }
+        guard let folderURL, folderURL.isFileURL, file.isFileURL else { return false }
         let root = folderURL.standardizedFileURL.pathComponents
         let target = file.standardizedFileURL.pathComponents
         return target.count > root.count && target.starts(with: root)
@@ -17,10 +17,21 @@ struct LocalImageAccessState {
     var workspace: WorkspaceImageAccess?
     var encounteredDenial = false
     var deniedImageLocation: Int?
-    var reportedDenial: Bool { deniedImageLocation != nil }
+    var deniedImageFolder: URL?
     var reportedSessionID: UUID?
-    var onFolderAccessNeeded: ((UUID?, Bool) -> Void)?
+    var onFolderAccessNeeded: ((UUID?, URL?) -> Void)?
     var fileAccess = SecurityScopedFileAccess()
+    var bookmarks = SecurityScopedBookmarkStore()
+    var rememberedFolders: [URL: URL?] = [:]
+    var reportedDenial: Bool { deniedImageFolder != nil }
+
+    mutating func rememberedFolder(for image: URL) -> URL? {
+        let directory = image.deletingLastPathComponent().standardizedFileURL
+        if let cached = rememberedFolders[directory] { return cached }
+        let resolved = bookmarks.enclosingFolderAccessURL(for: image)
+        rememberedFolders[directory] = .some(resolved)
+        return resolved
+    }
 }
 
 extension MarkdownTextViewContainer {
@@ -38,11 +49,17 @@ extension MarkdownTextViewContainer {
     func configureLocalImageLoading() {
         renderer.localImageLoader = { [weak self] url, cache in
             guard let self else { return cache.load(at: url) }
-            let result: MarkdownLocalImageLoadResult
-            if let access = self.workspaceImageAccess, access.contains(url) {
-                result = self.localImages.fileAccess.withAccess(to: access.folderURL) { cache.load(at: url) }
+            var result: MarkdownLocalImageLoadResult
+            let workspaceFolder = self.workspaceImageAccess.flatMap { $0.contains(url) ? $0.folderURL : nil }
+            if let workspaceFolder {
+                result = self.localImages.fileAccess.withAccess(to: workspaceFolder) { cache.load(at: url) }
             } else {
                 result = cache.load(at: url)
+            }
+            if case .permissionDenied = result, let folder = self.localImages.rememberedFolder(for: url) {
+                // A restored workspace URL can lack a working scope even
+                // when a newly resolved grant has the same path.
+                result = self.localImages.fileAccess.withAccess(to: folder) { cache.load(at: url) }
             }
             if case .permissionDenied = result { self.localImages.encounteredDenial = true }
             return result
@@ -51,39 +68,42 @@ extension MarkdownTextViewContainer {
 
     func reportLocalImageAccessAfterRendering() {
         let session = installedDocumentSessionID
-        let previousDenial = localImages.reportedDenial
-        let previousLocation = localImages.deniedImageLocation
+        let previousFolder = localImages.deniedImageFolder
         let length = sourceTextStorage.length
-        // Selection renders and edits after the blocked image normally keep
-        // the same marker. Revisit the buffer only if it moved or disappeared.
-        if let previousLocation, previousLocation < length,
-           sourceTextStorage.attribute(.hiMarkdownImageNeedsFolderAccess, at: previousLocation, effectiveRange: nil) != nil {
-            localImages.deniedImageLocation = previousLocation
-        } else {
-            localImages.deniedImageLocation = nil
-            if localImages.encounteredDenial || previousDenial, length > 0 {
-                sourceTextStorage.enumerateAttribute(
-                    .hiMarkdownImageNeedsFolderAccess,
-                    in: NSRange(location: 0, length: length),
-                    options: .longestEffectiveRangeNotRequired
-                ) { value, range, stop in
-                    if value != nil {
-                        localImages.deniedImageLocation = range.location
-                        stop.pointee = true
-                    }
+        var deniedLocation: Int?
+        var deniedFolder: URL?
+        // The blocked image usually keeps its position across selection and
+        // local edits. Rescan only when its existing marker is gone.
+        if let previousLocation = localImages.deniedImageLocation, previousLocation < length,
+           let folder = sourceTextStorage.attribute(
+               .hiMarkdownImageNeedsFolderAccess, at: previousLocation, effectiveRange: nil
+           ) as? URL {
+            deniedLocation = previousLocation
+            deniedFolder = folder
+        } else if localImages.encounteredDenial || previousFolder != nil, length > 0 {
+            sourceTextStorage.enumerateAttribute(
+                .hiMarkdownImageNeedsFolderAccess,
+                in: NSRange(location: 0, length: length),
+                options: .longestEffectiveRangeNotRequired
+            ) { value, range, stop in
+                if let folder = value as? URL {
+                    deniedLocation = range.location
+                    deniedFolder = folder
+                    stop.pointee = true
                 }
             }
         }
-        let needsFolder = localImages.reportedDenial
-        guard previousDenial != needsFolder || localImages.reportedSessionID != session else { return }
+        localImages.deniedImageLocation = deniedLocation
+        localImages.deniedImageFolder = deniedFolder
+        guard previousFolder != deniedFolder || localImages.reportedSessionID != session else { return }
         localImages.reportedSessionID = session
-        // A Representable update may render synchronously. Publish after
-        // SwiftUI has finished updating, and keep late notices in their tab.
-        let requiresAccess = needsFolder
+        // SwiftUI may still be updating the representable. Keep the deferred
+        // notice bound to both the tab and the current denied folder.
+        let folder = deniedFolder
         DispatchQueue.main.async { [weak self] in
             guard let self, self.installedDocumentSessionID == session,
-                  self.localImages.reportedDenial == requiresAccess else { return }
-            self.localImages.onFolderAccessNeeded?(session, requiresAccess)
+                  self.localImages.deniedImageFolder == folder else { return }
+            self.localImages.onFolderAccessNeeded?(session, folder)
         }
     }
 }

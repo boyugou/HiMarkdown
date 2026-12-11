@@ -117,6 +117,9 @@ extension MarkdownTextViewContainer {
                 textView.selectedRanges = selectedRanges
             }
             consumePendingReparseRange()
+            if localImages.reportedSessionID != installedDocumentSessionID {
+                reportLocalImageAccessAfterRendering()
+            }
             if let headingAnchor { restoreModeViewportAnchor(headingAnchor) }
             return
         }
@@ -139,6 +142,7 @@ extension MarkdownTextViewContainer {
             && (globalReflow || preservesTypewriterReadingPosition)
         let readingAnchor = headingAnchor ?? (keepsReadingAnchor ? captureModeViewportAnchor(prefersInsertion: false) : nil)
         localImages.encounteredDenial = false
+        localImages.rememberedFolders.removeAll(keepingCapacity: true)
         let renderOutput = buildRenderedTextStorage(
             snapshot: snapshot,
             activeRanges: activeRanges,

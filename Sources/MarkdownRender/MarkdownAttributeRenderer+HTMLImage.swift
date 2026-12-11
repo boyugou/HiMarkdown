@@ -28,8 +28,8 @@ public extension MarkdownAttributeRenderer {
                 imageBaseURL: imageBaseURL,
                 requestedSize: (parsed.width, parsed.height),
                 loadsPreview: visibilityPolicy.visibility(for: block) == .concealed,
-                onPermissionDenied: {
-                    attributed.addAttribute(.hiMarkdownImageNeedsFolderAccess, value: true,
+                onPermissionDenied: { folder in
+                    attributed.addAttribute(.hiMarkdownImageNeedsFolderAccess, value: folder,
                                             range: NSRange(location: block.sourceRange.location, length: 1))
                 }
               ) else {

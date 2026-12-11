@@ -653,4 +653,4 @@
 "Link address" = "عنوان الرابط";
 "Changes apply to this link only." = "تنطبق التغييرات على هذا الرابط فقط.";
 "Remove Link" = "إزالة الرابط";
-"Open this note’s folder to show its images." = "افتح مجلد هذه الملاحظة لإظهار صورها.";
+"Open the folder containing the image to show it." = "افتح المجلد الذي يحتوي على الصورة لعرضها.";

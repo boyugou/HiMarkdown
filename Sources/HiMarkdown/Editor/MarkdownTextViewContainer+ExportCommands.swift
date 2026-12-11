@@ -182,6 +182,7 @@ extension MarkdownTextViewContainer {
                 let epubData = await MarkdownExportImageScope.holdingDocumentScope(for: documentURL, workspaceFolderURL: workspaceFolderURL) {
                     await MarkdownEPUBExporter.epubData(
                         from: source, title: title, syntaxOptions: syntaxOptions, imageBaseURL: imageBaseURL,
+                        readImage: MarkdownExportImageScope.assetReader,
                         mermaidImageProvider: MarkdownEPUBMermaidProvider.provider()
                     )
                 }

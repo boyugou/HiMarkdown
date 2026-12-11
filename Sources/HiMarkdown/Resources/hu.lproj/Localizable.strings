@@ -653,4 +653,4 @@
 "Link address" = "Link címe";
 "Changes apply to this link only." = "A módosítások csak erre a linkre vonatkoznak.";
 "Remove Link" = "Link eltávolítása";
-"Open this note’s folder to show its images." = "A képek megjelenítéséhez nyissa meg a jegyzet mappáját.";
+"Open the folder containing the image to show it." = "A kép megjelenítéséhez nyissa meg a képet tartalmazó mappát.";

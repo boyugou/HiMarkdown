@@ -39,10 +39,14 @@ extension ContentView {
         openWorkspaceFolder(at: url)
     }
 
-    func openFolderForLocalImages() {
-        let directory = EditorDocumentLocationPolicy.documentURL(for: document)?.deletingLastPathComponent()
+    func openFolderForLocalImages(_ directory: URL) {
         guard let url = openDocumentPanelPresenter.selectedFolderURL(startingAt: directory) else { return }
-        openWorkspaceFolder(at: url)
+        do {
+            try SecurityScopedBookmarkStore().remember(url)
+            workspaceImageAccessRevision &+= 1
+        } catch {
+            alertState.present(.documentError(error.localizedDescription))
+        }
     }
 
     /// Opens a specific folder URL (e.g. a Recent Folders pick), recording it in

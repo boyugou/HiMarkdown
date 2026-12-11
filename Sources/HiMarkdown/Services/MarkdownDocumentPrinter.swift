@@ -50,7 +50,11 @@ final class MarkdownDocumentPrinter: NSObject, WKNavigationDelegate {
             // Local images must inline: the nil-base-URL load below can neither
             // resolve relative paths nor read file:// subresources.
             let html = MarkdownExportImageScope.holdingDocumentScope(for: documentURL ?? imageBaseURL, workspaceFolderURL: workspaceFolderURL) {
-                MarkdownExportImageInliner.inlineLocalImages(in: mermaidHTML, imageBaseURL: imageBaseURL, imageRootURL: MarkdownImageRootURL.resolved(forSource: source, documentBaseURL: imageBaseURL))
+                MarkdownExportImageInliner.inlineLocalImages(
+                    in: mermaidHTML, imageBaseURL: imageBaseURL,
+                    imageRootURL: MarkdownImageRootURL.resolved(forSource: source, documentBaseURL: imageBaseURL),
+                    readImage: MarkdownExportImageScope.assetReader
+                )
             }
             guard self.webView === webView else { return }
             webView.loadHTMLString(html, baseURL: nil)

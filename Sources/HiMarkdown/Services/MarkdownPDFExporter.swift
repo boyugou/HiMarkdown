@@ -63,7 +63,11 @@ enum MarkdownPDFExporter {
         // base64-encoding them is pure CPU/IO, so it runs off the main actor.
         let html = await Task.detached(priority: .userInitiated) {
             MarkdownExportImageScope.holdingDocumentScope(for: documentURL ?? imageBaseURL, workspaceFolderURL: workspaceFolderURL) {
-                MarkdownExportImageInliner.inlineLocalImages(in: mermaidHTML, imageBaseURL: imageBaseURL, imageRootURL: MarkdownImageRootURL.resolved(forSource: source, documentBaseURL: imageBaseURL))
+                MarkdownExportImageInliner.inlineLocalImages(
+                    in: mermaidHTML, imageBaseURL: imageBaseURL,
+                    imageRootURL: MarkdownImageRootURL.resolved(forSource: source, documentBaseURL: imageBaseURL),
+                    readImage: MarkdownExportImageScope.assetReader
+                )
             }
         }.value
         let printInfo = makePDFPrintInfo(savingTo: url)

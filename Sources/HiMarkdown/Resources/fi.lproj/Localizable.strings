@@ -653,4 +653,4 @@
 "Link address" = "Linkin osoite";
 "Changes apply to this link only." = "Muutokset koskevat vain tätä linkkiä.";
 "Remove Link" = "Poista linkki";
-"Open this note’s folder to show its images." = "Avaa tämän muistiinpanon kansio, jotta sen kuvat näkyvät.";
+"Open the folder containing the image to show it." = "Näytä kuva avaamalla kansio, jossa se sijaitsee.";

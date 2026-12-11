@@ -740,4 +740,4 @@
 "Link address" = "链接地址";
 "Changes apply to this link only." = "更改仅应用于这处链接。";
 "Remove Link" = "移除链接";
-"Open this note’s folder to show its images." = "打开此笔记所在的文件夹即可显示图片。";
+"Open the folder containing the image to show it." = "打开图片所在的文件夹即可显示图片。";

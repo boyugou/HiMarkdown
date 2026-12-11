@@ -32,11 +32,10 @@ document saved at `/<dir>/test.md`, `![img](image.png)` resolves to
 `/<dir>/image.png`, and `![img](sub/image.png)` resolves to `/<dir>/sub/image.png`.
 An absolute filesystem path or a remote URL is used as written.
 
-On Mac, if Hi Markdown cannot read an image in the document’s folder, the
-editor offers **Open Folder…**. Granting access refreshes the open document
-and restores its previews when the workspace reopens. Exports use the open
-workspace’s access, including when a copy of the document was saved elsewhere
-and its images still point into that workspace.
+On Mac, when Hi Markdown lacks access to an image, **Open Folder…** starts
+in the image’s folder. Granting access refreshes the open document. Hi Markdown
+remembers authorized folders when the document is opened again, including
+from Finder. Exports use those same folder permissions.
 
 ### Remote image loading
 

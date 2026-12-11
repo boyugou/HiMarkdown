@@ -22,7 +22,7 @@ struct LocalImageFolderNotice: View {
     }
 
     private var message: some View {
-        Label(L("Open this note’s folder to show its images."), systemImage: "folder")
+        Label(L("Open the folder containing the image to show it."), systemImage: "folder")
             .foregroundStyle(.secondary)
     }
 

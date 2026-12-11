@@ -10,7 +10,7 @@ struct MarkdownEditorView: NSViewRepresentable {
     var linkedHeading: WorkspaceHeadingReveal?
     var onOpenLocalDocumentLink: ((URL, String?) -> Bool)?
     var workspaceImageAccess: WorkspaceImageAccess?
-    var onImageFolderAccessNeeded: (UUID?, Bool) -> Void = { _, _ in }
+    var onImageFolderAccessNeeded: (UUID?, URL?) -> Void = { _, _ in }
     var lineEnding: LineEnding = .none
     var renderSettings: EditorRenderSettings = .default
     var syntaxOptions: MarkdownSyntaxOptions = .default

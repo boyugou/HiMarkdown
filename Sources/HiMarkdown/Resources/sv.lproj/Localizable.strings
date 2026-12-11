@@ -653,4 +653,4 @@
 "Link address" = "Länkadress";
 "Changes apply to this link only." = "Ändringarna gäller bara den här länken.";
 "Remove Link" = "Ta bort länk";
-"Open this note’s folder to show its images." = "Öppna anteckningens mapp för att visa bilderna.";
+"Open the folder containing the image to show it." = "Öppna mappen som innehåller bilden för att visa den.";

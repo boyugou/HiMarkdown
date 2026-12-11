@@ -23,9 +23,9 @@ extension ContentView {
                     revertConflict: revertDocument,
                     linkedHeading: linkedHeading,
                     onOpenLocalDocumentLink: followLocalDocumentLink,
-                    workspaceImageAccess: workspaceFolder.map {
-                        WorkspaceImageAccess(folderURL: $0.url, revision: workspaceImageAccessRevision)
-                    },
+                    workspaceImageAccess: WorkspaceImageAccess(
+                        folderURL: workspaceFolder?.url, revision: workspaceImageAccessRevision
+                    ),
                     onOpenImageFolder: openFolderForLocalImages
                 )
             }

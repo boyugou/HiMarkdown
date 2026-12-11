@@ -81,6 +81,84 @@ final class MarkdownLocalImageAccessTests: XCTestCase {
         XCTAssertTrue(container.localImages.reportedDenial)
     }
 
+    func testOpeningAStandaloneNoteRestoresItsExternalImageFolder() throws {
+        let root = try makeMarkdownTextViewTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let notes = root.appendingPathComponent("Notes", isDirectory: true)
+        let images = root.appendingPathComponent("Images", isDirectory: true)
+        try FileManager.default.createDirectory(at: notes, withIntermediateDirectories: false)
+        try FileManager.default.createDirectory(at: images, withIntermediateDirectories: false)
+        let imageURL = images.appendingPathComponent("Chart.png")
+        let bytes = try makeMarkdownTextViewPNGImage(size: NSSize(width: 26, height: 19))
+        try bytes.write(to: imageURL)
+        func setPermissions(_ mode: Int) throws {
+            try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: imageURL.path)
+        }
+        try setPermissions(0)
+        defer { try? setPermissions(0o600) }
+        let suite = "HiMarkdownTests.AssetFolder.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let bookmarks = SecurityScopedBookmarkStore(userDefaults: defaults, resolveBookmarkData: { _ in
+            ResolvedSecurityScopedBookmark(url: images, isStale: false)
+        })
+        var folderNeedsFreshScope = false
+        var attemptedOldScope = false
+        var started: [URL] = []
+        var stopped: [URL] = []
+        let access = SecurityScopedFileAccess(
+            startAccessing: { url in
+                if folderNeedsFreshScope, !attemptedOldScope {
+                    attemptedOldScope = true
+                    return false
+                }
+                started.append(url)
+                return (try? setPermissions(0o600)) != nil
+            },
+            stopAccessing: { url in
+                stopped.append(url)
+                try? setPermissions(0)
+            }
+        )
+        let source = "# Survey\n\n![Chart](../Images/Chart.png)"
+        let range = (source as NSString).range(of: "Chart")
+        let container = MarkdownTextViewContainer(localImageFileAccess: access)
+        container.localImages.bookmarks = bookmarks
+        container.documentURL = notes.appendingPathComponent("Survey.md")
+        container.installDocumentSession(UUID())
+        container.updateText(source)
+
+        XCTAssertEqual(container.localImages.deniedImageFolder, images.standardizedFileURL)
+        XCTAssertTrue(started.isEmpty)
+
+        let nextSessionID = UUID()
+        container.installDocumentSession(nextSessionID)
+        container.updateText(source)
+        XCTAssertEqual(container.localImages.reportedSessionID, nextSessionID)
+        XCTAssertEqual(container.localImages.deniedImageFolder, images.standardizedFileURL)
+
+        bookmarks.remember(Data([1]), for: images)
+        folderNeedsFreshScope = true
+        container.workspaceImageAccess = WorkspaceImageAccess(folderURL: images, revision: 1)
+        container.applyMarkdownRendering(preservingSelection: true)
+        XCTAssertTrue(attemptedOldScope)
+        XCTAssertNil(container.localImages.deniedImageFolder)
+        folderNeedsFreshScope = false
+        XCTAssertNotNil(container.sourceTextStorage.attribute(.hiMarkdownImagePreview, at: range.location, effectiveRange: nil))
+        let reopened = MarkdownTextViewContainer(localImageFileAccess: access)
+        reopened.localImages.bookmarks = bookmarks
+        reopened.documentURL = notes.appendingPathComponent("Survey.md")
+        reopened.updateText(source)
+
+        XCTAssertNil(reopened.workspaceImageAccess)
+        XCTAssertNil(reopened.localImages.deniedImageFolder)
+        XCTAssertNotNil(reopened.sourceTextStorage.attribute(.hiMarkdownImagePreview, at: range.location, effectiveRange: nil))
+        XCTAssertEqual(MarkdownExportImageScope.readAsset(at: imageURL, bookmarkStore: bookmarks, fileAccess: access), bytes)
+        XCTAssertEqual(started, stopped)
+        XCTAssertFalse(started.isEmpty)
+        XCTAssertTrue(started.allSatisfy { $0 == images })
+    }
+
     func testMissingAndRemoteImagesDoNotSuggestOpeningTheFolder() {
         let container = MarkdownTextViewContainer()
         container.documentURL = FileManager.default.temporaryDirectory

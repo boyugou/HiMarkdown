@@ -26,6 +26,22 @@ enum MarkdownExportImageScope {
         return await operation()
     }
 
+    static func readAsset(
+        at url: URL,
+        bookmarkStore: SecurityScopedBookmarkStore = SecurityScopedBookmarkStore(),
+        fileAccess: SecurityScopedFileAccess = SecurityScopedFileAccess()
+    ) -> Data? {
+        func read() -> Data? {
+            guard (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else { return nil }
+            return try? Data(contentsOf: url)
+        }
+        if let bytes = read() { return bytes }
+        guard let folder = bookmarkStore.enclosingFolderAccessURL(for: url) else { return nil }
+        return fileAccess.withAccess(to: folder, read)
+    }
+
+    static let assetReader: @Sendable (URL) -> Data? = { readAsset(at: $0) }
+
     private static func accessURLs(
         for documentURL: URL?, workspaceFolderURL: URL?, bookmarkStore: SecurityScopedBookmarkStore
     ) -> [URL] {

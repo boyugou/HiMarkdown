@@ -43,7 +43,11 @@ enum MarkdownExportWriter {
         // CPU/IO, so they run off the main actor.
         try await Task.detached(priority: .userInitiated) {
             let inlined = MarkdownExportImageScope.holdingDocumentScope(for: documentURL ?? imageBaseURL, workspaceFolderURL: workspaceFolderURL) {
-                MarkdownExportImageInliner.inlineLocalImages(in: html, imageBaseURL: imageBaseURL, imageRootURL: MarkdownImageRootURL.resolved(forSource: source, documentBaseURL: imageBaseURL))
+                MarkdownExportImageInliner.inlineLocalImages(
+                    in: html, imageBaseURL: imageBaseURL,
+                    imageRootURL: MarkdownImageRootURL.resolved(forSource: source, documentBaseURL: imageBaseURL),
+                    readImage: MarkdownExportImageScope.assetReader
+                )
             }
             try inlined.write(to: url, atomically: true, encoding: .utf8)
             FileQuarantine.remove(from: url)
@@ -82,7 +86,11 @@ enum MarkdownExportWriter {
         // CPU/IO, so they run off the main actor.
         try await Task.detached(priority: .userInitiated) {
             let inlined = MarkdownExportImageScope.holdingDocumentScope(for: documentURL ?? imageBaseURL, workspaceFolderURL: workspaceFolderURL) {
-                MarkdownExportImageInliner.inlineLocalImages(in: html, imageBaseURL: imageBaseURL, imageRootURL: MarkdownImageRootURL.resolved(forSource: source, documentBaseURL: imageBaseURL))
+                MarkdownExportImageInliner.inlineLocalImages(
+                    in: html, imageBaseURL: imageBaseURL,
+                    imageRootURL: MarkdownImageRootURL.resolved(forSource: source, documentBaseURL: imageBaseURL),
+                    readImage: MarkdownExportImageScope.assetReader
+                )
             }
             try inlined.write(to: url, atomically: true, encoding: .utf8)
             FileQuarantine.remove(from: url)
@@ -138,8 +146,7 @@ enum MarkdownExportWriter {
         documentURL: URL? = nil,
         workspaceFolderURL: URL? = nil
     ) throws {
-        // Hold the document's scope around the whole build: the DOCX exporter
-        // embeds local images via Data(contentsOf:) per image (see embedImage).
+        // Keep the current document and workspace grants live during the build.
         let data = MarkdownExportImageScope.holdingDocumentScope(for: documentURL ?? imageBaseURL, workspaceFolderURL: workspaceFolderURL) {
             MarkdownDOCXExporter.docxData(from: source, syntaxOptions: syntaxOptions, imageBaseURL: imageBaseURL)
         }

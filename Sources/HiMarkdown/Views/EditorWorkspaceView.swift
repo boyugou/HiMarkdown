@@ -10,8 +10,8 @@ struct EditorWorkspaceView: View {
     var linkedHeading: WorkspaceHeadingReveal?
     var onOpenLocalDocumentLink: ((URL, String?) -> Bool)?
     var workspaceImageAccess: WorkspaceImageAccess?
-    var onOpenImageFolder: () -> Void = {}
-    @State private var imageAccessNoticeSession: UUID?
+    var onOpenImageFolder: (URL) -> Void = { _ in }
+    @State private var imageAccessNotice: (session: UUID, folder: URL)?
     /// Window gate/filter for the app-global selection and command
     /// notifications; see `HostingWindowBox`.
     @StateObject private var hostingWindow = HostingWindowBox()
@@ -91,8 +91,8 @@ struct EditorWorkspaceView: View {
                 Divider()
             }
 
-            if !sourceCodeMode, imageAccessNoticeSession == document.sessionID {
-                LocalImageFolderNotice(openFolder: onOpenImageFolder)
+            if !sourceCodeMode, let notice = imageAccessNotice, notice.session == document.sessionID {
+                LocalImageFolderNotice { onOpenImageFolder(notice.folder) }
                 Divider()
             }
 
@@ -186,12 +186,9 @@ struct EditorWorkspaceView: View {
             linkedHeading: linkedHeading,
             onOpenLocalDocumentLink: onOpenLocalDocumentLink,
             workspaceImageAccess: workspaceImageAccess,
-            onImageFolderAccessNeeded: { session, needsAccess in
-                if needsAccess, session == document.sessionID {
-                    imageAccessNoticeSession = session
-                } else if imageAccessNoticeSession == session {
-                    imageAccessNoticeSession = nil
-                }
+            onImageFolderAccessNeeded: { session, folder in
+                guard let session, session == document.sessionID else { return }
+                imageAccessNotice = folder.map { (session, $0) }
             },
             lineEnding: document.lineEnding,
             renderSettings: renderSettings,

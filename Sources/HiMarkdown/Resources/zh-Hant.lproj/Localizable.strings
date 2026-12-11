@@ -740,4 +740,4 @@
 "Link address" = "連結位址";
 "Changes apply to this link only." = "變更只會套用至這處連結。";
 "Remove Link" = "移除連結";
-"Open this note’s folder to show its images." = "開啟此筆記所在的檔案夾即可顯示圖片。";
+"Open the folder containing the image to show it." = "打開圖片所在的資料夾即可顯示圖片。";

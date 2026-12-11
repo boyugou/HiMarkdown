@@ -86,7 +86,9 @@ public extension MarkdownAttributeRenderer {
                 requestedSize: MarkdownImageSize.parse(title: title),
                 altText: altText,
                 loadsPreview: visibility == .concealed,
-                onPermissionDenied: { attributed.addAttribute(.hiMarkdownImageNeedsFolderAccess, value: true, range: carrierRange) }
+                onPermissionDenied: { folder in
+                    attributed.addAttribute(.hiMarkdownImageNeedsFolderAccess, value: folder, range: carrierRange)
+                }
               ) else {
             return false
         }
@@ -278,7 +280,7 @@ public extension MarkdownAttributeRenderer {
         requestedSize: (width: CGFloat?, height: CGFloat?)? = nil,
         altText: String = "",
         loadsPreview: Bool = true,
-        onPermissionDenied: (() -> Void)? = nil
+        onPermissionDenied: ((URL) -> Void)? = nil
     ) -> MarkdownImagePreview? {
         // Inline base64 data URLs (`![alt](data:image/png;base64,…)`) render
         // directly from their decoded bytes. Beyond enabling the preview,
@@ -321,10 +323,8 @@ public extension MarkdownAttributeRenderer {
               let imageURL = localImageURL(destination: destination, imageBaseURL: imageBaseURL) else { return nil }
         let result = localImageLoader?(imageURL, imageCache) ?? imageCache.load(at: imageURL)
         guard case let .image(image) = result else {
-            if case .permissionDenied = result,
-               let base = imageBaseURL?.standardizedFileURL,
-               imageURL.pathComponents.starts(with: base.pathComponents) {
-                onPermissionDenied?()
+            if case .permissionDenied = result {
+                onPermissionDenied?(imageURL.deletingLastPathComponent())
             }
             return nil
         }
