@@ -1,8 +1,8 @@
 import AppKit
 
 extension MarkdownTextView {
-    /// Shows the contextual table toolbar floating just above the table the
-    /// caret is in, or hides it when the caret leaves every table. Called on
+    /// Shows table actions in the top inset or beside the active table.
+    /// Hides the toolbar when the caret leaves the table. Called on
     /// selection and text changes. The toolbar is a text-view subview, so it
     /// scrolls with the document.
     func updateTableToolbar() {
@@ -11,14 +11,14 @@ extension MarkdownTextView {
            storage.attribute(.hiMarkdownLiteralTable, at: tableRange.location, effectiveRange: nil) != nil {
             // A search result needs all its lines unobstructed. Table menu
             // commands can still act on the exact source selection.
-            tableToolbar?.isHidden = true
+            tableToolbar?.clearAnchor()
             markdownContainer?.updateTableContextAvailability(true)
             return
         }
         guard let layoutManager, let textContainer,
               let tableRange,
               let tableRect = activeTableScreenRect(for: tableRange, layoutManager: layoutManager, textContainer: textContainer) else {
-            tableToolbar?.isHidden = true
+            tableToolbar?.clearAnchor()
             markdownContainer?.updateTableContextAvailability(false)
             return
         }
@@ -26,12 +26,13 @@ extension MarkdownTextView {
 
         let toolbar = installedTableToolbar()
         if let palette = markdownContainer?.renderSettings.palette { toolbar.updatePalette(palette) }
-        let tableRight = min(tableRect.maxX, textContainerOrigin.x + textContainer.size.width)
-        let aboveY = tableRect.minY - MarkdownTableToolbar.height - 4
-        let minimumY = tableRange.location == 0 ? bounds.minY : textContainerOrigin.y
-        let y = aboveY >= minimumY ? aboveY : tableRect.minY + 4
-        toolbar.position(anchor: NSPoint(x: tableRight, y: y), within: visibleRect.isEmpty ? bounds : visibleRect)
-        toolbar.isHidden = false
+        let anchor = MarkdownTableToolbar.Anchor(
+            table: tableRect,
+            textColumnRight: textContainerOrigin.x + textContainer.size.width,
+            activeRow: activeTableCellField?.frame ?? sourceTableRowRect(layoutManager: layoutManager),
+            topInsetStart: tableRange.location == 0 ? bounds.minY : nil
+        )
+        toolbar.position(anchor: anchor, within: visibleRect.isEmpty ? bounds : visibleRect)
     }
 
     /// The block-start location of the table the toolbar should attach to: the
@@ -77,6 +78,14 @@ extension MarkdownTextView {
         rect.origin.x += textContainerOrigin.x
         rect.origin.y += textContainerOrigin.y
         return rect
+    }
+
+    private func sourceTableRowRect(layoutManager: NSLayoutManager) -> NSRect? {
+        guard markdownContainer?.sourceCodeMode == true,
+              let range = renderableGlyphRange(forCharacterRange: NSRange(location: selectedRange().location, length: 1))
+        else { return nil }
+        return layoutManager.lineFragmentUsedRect(forGlyphAt: range.location, effectiveRange: nil)
+            .offsetBy(dx: textContainerOrigin.x, dy: textContainerOrigin.y)
     }
 
     private func installedTableToolbar() -> MarkdownTableToolbar {

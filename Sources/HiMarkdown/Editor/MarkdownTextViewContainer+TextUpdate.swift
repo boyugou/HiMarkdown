@@ -229,7 +229,7 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
         textView.dismissLinkEditor()
         textView.dismissTableCellEditor(commit: false)
         textView.commitInputMethodComposition()
-        textView.tableToolbar?.isHidden = true
+        textView.tableToolbar?.clearAnchor()
         guard tableContextAvailable else { return }
         tableContextAvailable = false
         // SwiftUI can be installing a new binding and availability callback.

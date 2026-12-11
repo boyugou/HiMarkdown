@@ -183,8 +183,6 @@ extension MarkdownTextViewContainer {
         syncTextContainerWidthToMagnification()
         updateLayoutForViewportWidthChange()
         textView.refreshTableOfContentsHover()
-        if let toolbar = textView.tableToolbar, !toolbar.isHidden {
-            toolbar.updateViewport(textView.visibleRect)
-        }
+        textView.tableToolbar?.updateViewport(textView.visibleRect)
     }
 }
