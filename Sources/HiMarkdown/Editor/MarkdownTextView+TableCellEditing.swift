@@ -94,6 +94,7 @@ extension MarkdownTextView {
             cellScale: placement.scale,
             isHeader: !table.isHeaderless && displayRow == 0,
             alignment: table.alignment(at: displayColumn),
+            horizontalPadding: resolved.layout.cellPadX,
             quotedSourceRange: quoteTableRange(at: entry.carrierRange.location)
         )
     }
@@ -116,6 +117,7 @@ extension MarkdownTextView {
         var updated = context
         updated.cellFrame = placement.frame
         updated.cellScale = placement.scale
+        updated.horizontalPadding = layout.cellPadX
         return updated
     }
 
@@ -402,6 +404,7 @@ struct TableCellEditContext {
     /// The column's alignment (from the separator row's colon markers), so the
     /// field's text alignment matches the grid image it's overlaid on.
     let alignment: MarkdownColumnAlignment
+    var horizontalPadding = MarkdownTableGridLayout.defaultCellPadX
     /// Resizing can replace the drawn grid with literal source while the field
     /// still holds a draft. Keep the original quoted interval for its commit.
     var quotedSourceRange: NSRange? = nil
@@ -478,6 +481,7 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
         cell = padded
         stringValue = context.initialText
         delegate = self
+        updateGridTextInset(for: context, cell: padded)
         applyGridAppearance(host: host, context: context, cell: padded)
     }
 
@@ -485,13 +489,16 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
         guard let host, let padded = cell as? MarkdownTableCellFieldCell else { return }
         let old = editContext
         editContext = context
-        guard refreshAppearance || old?.cellFrame != context.cellFrame || old?.cellScale != context.cellScale else { return }
+        let contentGeometryChanged = old?.cellFrame.size != context.cellFrame.size
+            || old?.cellScale != context.cellScale || old?.horizontalPadding != context.horizontalPadding
+        guard refreshAppearance || contentGeometryChanged || old?.cellFrame.origin != context.cellFrame.origin else { return }
+        updateGridTextInset(for: context, cell: padded)
         frame = context.cellFrame
-        applyGridAppearance(host: host, context: context, cell: padded)
-        _ = padded.setUpFieldEditorAttributes(editor)
-        (editor as? MarkdownTableNativeFieldEditor)?.refreshDraftAppearance()
+        if refreshAppearance || old?.cellScale != context.cellScale {
+            refreshGridEditorAppearance(editor, host: host, context: context, cell: padded)
+        }
         alignEditorContent(editor)
-        if old?.cellFrame.size != context.cellFrame.size || old?.cellScale != context.cellScale {
+        if contentGeometryChanged {
             revealInsertionLineAfterReflow(in: editor)
         }
     }

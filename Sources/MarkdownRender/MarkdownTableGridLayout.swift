@@ -1,3 +1,4 @@
+import CoreFoundation
 import PlatformKit
 import MarkdownCore
 
@@ -24,6 +25,7 @@ public struct MarkdownTableGridLayout {
     public var totalHeight: CGFloat { (rowEnds.last ?? 0) + border }
 
     public static let defaultCellPadX: CGFloat = 11
+    private static let compactCellPadX: CGFloat = 6
     public static let defaultCellPadY: CGFloat = 8
     public static let defaultBorder: CGFloat = 1
     private static let rasterDimensionLimit: CGFloat = 5000
@@ -59,27 +61,30 @@ public struct MarkdownTableGridLayout {
         let columnCount = rows.map(\.count).max() ?? header.count
         guard CGFloat(columnCount) * (2 * defaultCellPadX) + defaultBorder < rasterDimensionLimit else { return nil }
 
-        let cellPadX = defaultCellPadX
         let cellPadY = defaultCellPadY
         let border = defaultBorder
         let blank = NSAttributedString(string: "")
 
-        var columnWidths = [CGFloat](repeating: 0, count: columnCount)
-        for row in rows {
-            for c in 0..<columnCount {
-                let measured = (c < row.count ? row[c] : blank).size()
-                columnWidths[c] = max(columnWidths[c], ceil(measured.width) + cellPadX * 2)
+        let measuredWidths = rows.map { $0.map { ceil($0.size().width) } }
+        var naturalWidths = [CGFloat](repeating: 0, count: columnCount)
+        for row in measuredWidths {
+            for (column, width) in row.enumerated() {
+                naturalWidths[column] = max(naturalWidths[column], width)
             }
         }
 
-        let natural = columnWidths.reduce(0, +)
-        if targetWidth > natural, natural > 0 {
-            let slack = targetWidth - natural
-            for c in 0..<columnCount {
-                columnWidths[c] += slack * (columnWidths[c] / natural)
-            }
-        } else if targetWidth > 0, natural > targetWidth {
-            columnWidths = fittedColumnWidths(natural: columnWidths, target: targetWidth, cellPadX: cellPadX)
+        let natural = naturalWidths.reduce(0, +) + CGFloat(columnCount) * 2 * defaultCellPadX
+        let cellPadX: CGFloat
+        let columnWidths: [CGFloat]
+        if targetWidth > 0, targetWidth < natural {
+            (columnWidths, cellPadX) = fittedColumns(
+                rows: rows, measuredWidths: measuredWidths, naturalWidths: naturalWidths,
+                naturalTotal: natural, target: targetWidth
+            )
+        } else {
+            cellPadX = defaultCellPadX
+            let scale = max(1, targetWidth / natural)
+            columnWidths = naturalWidths.map { ($0 + 2 * cellPadX) * scale }
         }
 
         // Row heights against the final widths: a column shrunk below a cell's
@@ -115,39 +120,101 @@ public struct MarkdownTableGridLayout {
     /// already narrower than this keep their natural width.
     public static let minShrunkContentWidth: CGFloat = 32
 
-    /// Shrinks `natural` full column widths so their sum fits `target`, using
-    /// max-min fair allocation on the content widths (the padding overhead is
-    /// fixed per column): narrow columns keep their natural width while the
-    /// widest columns absorb the shortfall, each floored at
-    /// `minShrunkContentWidth`. The result may slightly exceed `target` when the
-    /// floors bind; the draw pipeline then scales the rasterized grid down to fit.
-    private static func fittedColumnWidths(natural: [CGFloat], target: CGFloat, cellPadX: CGFloat) -> [CGFloat] {
-        let n = natural.count
-        let overhead = CGFloat(n) * cellPadX * 2
-        let budget = target - overhead
-        let content = natural.map { max(0, $0 - cellPadX * 2) }
-        guard budget > 0, content.reduce(0, +) > budget else { return natural }
+    private static func fittedColumns(
+        rows: [[NSAttributedString]], measuredWidths: [[CGFloat]], naturalWidths: [CGFloat],
+        naturalTotal: CGFloat, target: CGFloat
+    ) -> (widths: [CGFloat], padding: CGFloat) {
+        let paddingCount = CGFloat(naturalWidths.count) * 2
+        let proportionalPadding = max(compactCellPadX, defaultCellPadX * target / naturalTotal)
+        let minimums = naturalWidths.map { min($0, minShrunkContentWidth) }
+        let compactBudget = target - paddingCount * compactCellPadX
+        guard compactBudget > minimums.reduce(0, +) else {
+            // Retain usable columns when even the compact grid cannot fit.
+            return (minimums.map { $0 + 2 * compactCellPadX }, compactCellPadX)
+        }
 
-        var result = [CGFloat](repeating: -1, count: n)
-        var remaining = budget
-        var unsettled = n
-        while unsettled > 0 {
-            let fair = remaining / CGFloat(unsettled)
-            // Columns that fit within their fair share don't need shrinking.
-            let fitting = (0..<n).filter { result[$0] < 0 && content[$0] <= fair }
-            if fitting.isEmpty {
-                for c in 0..<n where result[c] < 0 {
-                    result[c] = max(fair, min(content[c], minShrunkContentWidth))
-                }
-                break
-            }
-            for c in fitting {
-                result[c] = content[c]
-                remaining -= content[c]
-                unsettled -= 1
+        // Reserve room for natural line-break segments, with a ceiling so a
+        // single URL or identifier cannot set the minimum for a whole table.
+        let largestSegment = max(minShrunkContentWidth, compactBudget / CGFloat(min(naturalWidths.count, 2)))
+        var readableWidths = minimums
+        var measuredSegments: [NSAttributedString: CGFloat] = [:]
+        var measuredCells = [Set<NSAttributedString>](repeating: [], count: naturalWidths.count)
+        for (rowIndex, row) in rows.enumerated() {
+            for (column, cell) in row.enumerated() {
+                let measured = measuredWidths[rowIndex][column]
+                guard measured > readableWidths[column], readableWidths[column] < largestSegment,
+                      measuredCells[column].insert(cell).inserted else { continue }
+                readableWidths[column] = protectedSegmentWidth(
+                    in: cell, measuredWidth: measured, minimum: readableWidths[column], limit: largestSegment,
+                    measuredSegments: &measuredSegments
+                )
             }
         }
-        return result.map { $0 + cellPadX * 2 }
+
+        let readableTotal = readableWidths.reduce(0, +)
+        let padding = max(compactCellPadX, min(proportionalPadding, (target - readableTotal) / paddingCount))
+        let budget = target - paddingCount * padding
+        let contentWidths: [CGFloat]
+        if budget < readableTotal {
+            // If the available width cannot preserve every segment, keep the
+            // usable minimums and share the remaining width among them.
+            contentWidths = distributing(budget, from: minimums, toward: readableWidths)
+        } else {
+            // Compact columns already at their natural width need no extra
+            // room. Denser columns get a larger share of the remaining space.
+            let usefulWidths = naturalWidths.map { min($0, budget) }
+            contentWidths = distributing(budget, from: readableWidths, toward: usefulWidths)
+        }
+        return (contentWidths.map { $0 + 2 * padding }, padding)
+    }
+
+    private static func distributing(_ budget: CGFloat, from lower: [CGFloat], toward upper: [CGFloat]) -> [CGFloat] {
+        let start = lower.reduce(0, +)
+        let room = upper.reduce(0, +) - start
+        guard room > 0 else { return lower }
+        let fraction = min(1, max(0, (budget - start) / room))
+        return zip(lower, upper).map { low, high in low + fraction * (high - low) }
+    }
+
+    private static func protectedSegmentWidth(
+        in cell: NSAttributedString, measuredWidth: CGFloat, minimum: CGFloat, limit: CGFloat,
+        measuredSegments: inout [NSAttributedString: CGFloat]
+    ) -> CGFloat {
+        let source = cell.string
+        let text = source as NSString
+        let length = text.length
+        // Use line break boundaries, including CJK graphemes and hyphenated
+        // words, rather than treating every run without spaces as indivisible.
+        let tokenizer = CFStringTokenizerCreate(
+            kCFAllocatorDefault, source as CFString, CFRange(location: 0, length: length),
+            kCFStringTokenizerUnitLineBreak, nil
+        )
+        let nonWhitespace = CharacterSet.whitespacesAndNewlines.inverted
+        var widest = minimum
+        while !CFStringTokenizerAdvanceToNextToken(tokenizer).isEmpty, widest < limit {
+            let token = CFStringTokenizerGetCurrentTokenRange(tokenizer)
+            let range = NSRange(location: token.location, length: token.length)
+            let last = text.rangeOfCharacter(from: nonWhitespace, options: .backwards, range: range)
+            guard last.location != NSNotFound else { continue }
+            let content = NSRange(location: range.location, length: NSMaxRange(last) - range.location)
+            let width: CGFloat
+            if content.length == length {
+                width = measuredWidth
+            } else {
+                let segment = cell.attributedSubstring(from: content)
+                if let cached = measuredSegments[segment] {
+                    width = cached
+                } else {
+                    width = ceil(segment.size().width)
+                    measuredSegments[segment] = width
+                }
+            }
+            // Taper protection above the limit so a small window resize
+            // cannot suddenly reserve an entire long token's width.
+            let protected = min(width, limit - (width - limit))
+            widest = max(widest, min(measuredWidth, protected))
+        }
+        return widest
     }
 
     /// Height the cell text occupies when laid out to `width`, wrapping as the
