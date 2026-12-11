@@ -5,9 +5,10 @@ extension ContentView {
     /// switch in this event can coalesce SwiftUI's active-document onChange.
     func finishEditingActiveTab() {
         guard let window = hostingWindow.window else { return }
+        let previousText = document.text
         let hadPendingChanges = pendingTableCellChanges
-        NotificationCenter.default.post(name: .commitHiMarkdownPendingCellEdits, object: window)
-        if hadPendingChanges {
+        NotificationCenter.default.post(name: .commitHiMarkdownPendingEditorEdits, object: window)
+        if hadPendingChanges || !document.text.isLiterallyEqual(to: previousText) {
             requestAutoSave(for: document)
             persistRecoveryDraft(for: document)
         }

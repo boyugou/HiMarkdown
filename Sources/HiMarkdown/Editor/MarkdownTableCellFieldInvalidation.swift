@@ -114,16 +114,15 @@ extension MarkdownTextViewContainer {
         }
     }
 
-    /// Commits this editor's open table cell field, if any. Posted before
-    /// close/quit dirty checks (pending cell text must reach the document
-    /// before "unsaved changes?" is decided) and before opening the find
-    /// bar (the field's editor otherwise swallows the find action).
-    @objc func commitPendingCellEdits(_ notification: Notification) {
+    /// Settles active editor input before saving, switching tabs or finding
+    /// text. A manual save can keep the table cell field open.
+    @objc func commitPendingEditorEdits(_ notification: Notification) {
         if let window = notification.object as? NSWindow {
             guard textView.window === window else { return }
         } else {
             guard isCommandTargetWindow else { return }
         }
+        textView.finishFormattedComposition()
         if notification.userInfo?[TableCellSaveOption.continueEditing] as? Bool == true {
             saveCurrentTableCell()
         } else if let cellEditor = textView.activeTableCellField?.currentEditor(),

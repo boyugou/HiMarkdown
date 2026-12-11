@@ -150,6 +150,13 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
         let changesSource = !textView.string.isLiterallyEqual(to: newText)
         let changesTab = isChangingDocumentTab
         guard changesSource || changesTab else { return }
+        // The binding still holds the stable source while AppKit displays
+        // marked text. Its echo must not replace that in-progress candidate.
+        if !changesTab, let composition = textView.formattedComposition,
+           composition.originalSource.isLiterallyEqual(to: newText) { return }
+
+        isApplyingExternalUpdate = true
+        defer { isApplyingExternalUpdate = false }
         if !changesTab { finishOutgoingDocumentInteraction() }
 
         let saved = (activeEditorTab?.presentation).flatMap { $0.source.isLiterallyEqual(to: newText) ? $0 : nil }
@@ -175,8 +182,6 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
 
         let manager = textView.undoManager
         if !changesTab || saved == nil { manager?.removeAllActions() }
-        isApplyingExternalUpdate = true
-        defer { isApplyingExternalUpdate = false }
         if changesSource {
             clearRenderInvalidationState()
             // Until the next render a keystroke must not reparse a slice
@@ -232,6 +237,7 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
         textView.dismissCodeLanguagePicker()
         textView.dismissLinkEditor()
         textView.dismissTableCellEditor(commit: false)
+        textView.formattedComposition = nil
         textView.commitInputMethodComposition()
         cancelTypewriterRecenter()
         preservesTypewriterReadingPosition = false

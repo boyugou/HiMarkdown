@@ -272,6 +272,11 @@ per-character deletion of the two newlines would take. The merge fires only at
 a paragraph-to-paragraph boundary; headings, list items, blockquotes, code,
 math, and tables keep the default single-character Backspace.
 
+In the Mac visual editor, Return inside a link or an emphasized span keeps
+the formatting on both sides of the split. The two link fragments keep the
+original destination and title. Undo restores the original paragraph and
+caret.
+
 ## Auto-pairing of brackets, quotes, and delimiters
 
 **Status:** Supported
@@ -360,10 +365,15 @@ resuming typing. A first-run notice explains the mode.
 
 **Status:** Supported.
 
-Standard Copy (⌘C), Cut (⌘X), and Paste (⌘V) operate on the current selection,
-which (because the editor's storage is the raw Markdown) places the selection's
-Markdown source on the clipboard. When nothing is selected, Copy and Cut act
-line-wise on the caret's line — the behavior of most code editors: Copy places
+Standard Copy (⌘C), Cut (⌘X), and Paste (⌘V) operate on the current selection.
+In the Mac visual editor, copying across formatting boundaries produces a
+complete Markdown fragment. A copied reference link keeps its destination
+when the reference definition falls outside the selection. Cutting or
+replacing a visual selection preserves the formatting of the text that
+remains. Source mode copies the selected Markdown as written.
+
+When nothing is selected, Copy and Cut act line-wise on the caret's line.
+Copy places
 that whole line (including its trailing newline; a synthesized newline for an
 unterminated last line) on the clipboard without changing the selection, and Cut
 additionally removes the line, trimming the dangling newline when the line is the

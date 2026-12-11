@@ -189,11 +189,7 @@ extension MarkdownTextViewContainer {
             sourceLength: source.length
         ) else { return nil }
 
-        let selectedMarkdown = plan.sourceRanges
-            .filter { $0.length > 0 }
-            .map { source.substring(with: $0) }
-            .joined(separator: "\n")
-        return selectedMarkdown.isEmpty ? nil : selectedMarkdown
+        return textView.selectedSourceForPasteboard(using: plan)
     }
 
     func deleteSelectedSource(using plan: MarkdownSelectionReplacementPlan) -> Bool {
@@ -203,6 +199,7 @@ extension MarkdownTextViewContainer {
         guard !replacements.isEmpty else {
             return false
         }
+        if replaceFormattedSelections(replacements, actionName: "Cut", leavesCaretAtFirstChange: true) { return true }
 
         let selectionLocation = plan.sourceRanges.map(\.location).min() ?? 0
         applyStructuredReplacements(
@@ -230,6 +227,7 @@ extension MarkdownTextViewContainer {
 
         let replacements = zip(plan.sourceRanges, replacementStrings)
             .map { (range: $0.0, replacement: $0.1) }
+        if replaceFormattedSelections(replacements, actionName: actionName, revealSelection: true) { return }
         let replacementLengths = replacementStrings.map { ($0 as NSString).length }
         applyStructuredReplacements(
             replacements,

@@ -219,7 +219,7 @@ struct AppCommandDefinition: Identifiable {
             let menuItem = NSMenuItem()
             menuItem.tag = finderAction.rawValue
             // Route Find to the document when its table field owns focus.
-            NotificationCenter.default.post(name: .commitHiMarkdownPendingCellEdits, object: nil)
+            NotificationCenter.default.post(name: .commitHiMarkdownPendingEditorEdits, object: nil)
             NSApp.sendAction(#selector(NSTextView.performTextFinderAction(_:)), to: nil, from: menuItem)
         case .responderAction:
             guard let responderActionSelectorName else {

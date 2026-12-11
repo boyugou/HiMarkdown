@@ -805,7 +805,7 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         input.insertText("Beta", replacementRange: NSRange(location: 0, length: 5))
         XCTAssertTrue(host.window.firstResponder === input)
 
-        NotificationCenter.default.post(name: .commitHiMarkdownPendingCellEdits, object: host.window)
+        NotificationCenter.default.post(name: .commitHiMarkdownPendingEditorEdits, object: host.window)
 
         XCTAssertTrue(host.window.firstResponder === view)
         XCTAssertNil(view.activeTableCellField)
@@ -1304,7 +1304,7 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         editor.setSelectedRange(selection)
         XCTAssertTrue(field.hasPendingChanges)
 
-        NotificationCenter.default.post(name: .commitHiMarkdownPendingCellEdits, object: host.window,
+        NotificationCenter.default.post(name: .commitHiMarkdownPendingEditorEdits, object: host.window,
                                         userInfo: [TableCellSaveOption.continueEditing: true])
         try files.save(&document, to: url)
         XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), source.replacingOccurrences(of: "Alpha", with: "Beta 📝"))
@@ -1499,7 +1499,7 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         input.insertText(longCell, replacementRange: NSRange(location: 0, length: 5))
 
         func saveCell() {
-            NotificationCenter.default.post(name: .commitHiMarkdownPendingCellEdits, object: host.window,
+            NotificationCenter.default.post(name: .commitHiMarkdownPendingEditorEdits, object: host.window,
                                             userInfo: [TableCellSaveOption.continueEditing: true])
         }
         saveCell()
@@ -1530,7 +1530,7 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         XCTAssertTrue(input.hasMarkedText())
         XCTAssertEqual(view.string, source)
 
-        NotificationCenter.default.post(name: .commitHiMarkdownPendingCellEdits, object: host.window,
+        NotificationCenter.default.post(name: .commitHiMarkdownPendingEditorEdits, object: host.window,
                                         userInfo: [TableCellSaveOption.continueEditing: true])
 
         XCTAssertEqual(view.string, source.replacingOccurrences(of: "Alpha", with: "草稿"))
@@ -1555,7 +1555,7 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
                             replacementRange: NSRange(location: 0, length: 2))
         XCTAssertTrue(input.hasMarkedText())
 
-        NotificationCenter.default.post(name: .commitHiMarkdownPendingCellEdits, object: host.window,
+        NotificationCenter.default.post(name: .commitHiMarkdownPendingEditorEdits, object: host.window,
                                         userInfo: [TableCellSaveOption.continueEditing: true])
 
         XCTAssertFalse(input.hasMarkedText())

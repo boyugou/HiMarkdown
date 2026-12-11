@@ -59,7 +59,7 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
 
         // Keep reparse bookkeeping for every native mutation. The enclosing
         // command publishes the final source and selection together.
-        guard !container.isApplyingStructuredEdit else { return }
+        guard !container.isApplyingStructuredEdit, (textView as? MarkdownTextView)?.formattedComposition == nil else { return }
         text.wrappedValue = textView.string
         container.renderAfterTextChange(at: editLocation)
         container.scheduleTypewriterRecenter()
@@ -177,6 +177,11 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
             return true
         }
 
+        if let replacementString, replacementString != "\n",
+           container.replaceFormattedSelection(in: affectedCharRange, with: replacementString) {
+            return false
+        }
+
         // A lone "\n" reaching this delegate is treated as Return (fence
         // close/exit, list/quote continuation): IME commits and accessibility
         // inputs insert their Return via `insertText` rather than the
@@ -192,6 +197,7 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
         }
 
         let handled = container.applyReturnEdit(in: affectedCharRange)
+            || container.applyParagraphBreakReturnEdit(in: affectedCharRange, requiresInlineFormatting: true)
             || container.applySingleReturnOverPendingEmphasisPair(in: affectedCharRange)
         pendingAffectedRange = handled ? nil : affectedCharRange
         return !handled

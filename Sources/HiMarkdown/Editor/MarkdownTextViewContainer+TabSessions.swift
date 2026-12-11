@@ -36,6 +36,9 @@ extension MarkdownTextViewContainer {
     /// AppKit undo registrations and source-space location on that surface.
     func installDocumentSession(_ sessionID: UUID?) {
         guard installedDocumentSessionID != sessionID else { return }
+        // Accept any remaining candidate while the view still has the
+        // outgoing document's binding and undo manager.
+        textView.finishFormattedComposition()
         finishOutgoingDocumentInteraction()
         textView.breakUndoCoalescing()
         if let outgoingID = installedDocumentSessionID, var outgoing = activeEditorTab {

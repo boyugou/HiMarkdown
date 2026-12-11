@@ -133,6 +133,30 @@ final class MarkdownEditorTabSessionTests: XCTestCase {
     }
 
     @MainActor
+    func testTabSwitchCommitsFormattedCompositionOnlyInItsOriginalDocument() throws {
+        let original = "**ab** and [cd](note.md)"
+        let tabs = EditorTabs(alpha: original, beta: "Beta")
+        tabs.activate(tabs.alpha)
+        let selection = (original as NSString).range(of: "b** and [c")
+        tabs.view.setSelectedRange(selection)
+        tabs.view.setMarkedText("你", selectedRange: NSRange(location: 1, length: 0),
+                                replacementRange: NSRange(location: NSNotFound, length: 0))
+        XCTAssertTrue(tabs.view.hasMarkedText())
+        XCTAssertEqual(tabs.text[tabs.alpha], original)
+
+        tabs.activate(tabs.beta)
+
+        XCTAssertEqual(tabs.text[tabs.alpha], "**a**你[d](note.md)")
+        XCTAssertEqual(tabs.text[tabs.beta], "Beta")
+        XCTAssertFalse(tabs.view.hasMarkedText())
+        XCTAssertFalse(try XCTUnwrap(tabs.view.undoManager).canUndo)
+        tabs.activate(tabs.alpha)
+        try XCTUnwrap(tabs.view.undoManager).undo()
+        XCTAssertEqual(tabs.text[tabs.alpha], original)
+        XCTAssertEqual(tabs.view.selectedRange(), selection)
+    }
+
+    @MainActor
     func testExternalReplacementInvalidatesOnlyTheHistoryOfTheChangedDocument() throws {
         let tabs = EditorTabs(alpha: "Alpha", beta: "Beta")
         tabs.activate(tabs.alpha)

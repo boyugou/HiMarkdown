@@ -56,7 +56,7 @@ extension MarkdownTextViewContainer {
     /// break that renders as a space. Restricted to rendered mode and to prose
     /// blocks; lists/blockquotes/code/math/tables keep their own Return handling
     /// (which runs first via `applyReturnEdit`), and source mode stays literal.
-    func applyParagraphBreakReturnEdit(in selectedRange: NSRange) -> Bool {
+    func applyParagraphBreakReturnEdit(in selectedRange: NSRange, requiresInlineFormatting: Bool = false) -> Bool {
         guard !sourceCodeMode,
               singleSelectedRange() == selectedRange,
               caretIsInProseBlock(at: selectedRange.location),
@@ -67,7 +67,16 @@ extension MarkdownTextViewContainer {
             return false
         }
 
-        apply(replacingPendingEmphasisCloser(in: edit, selection: selectedRange))
+        if let split = inlineParagraphBreak(in: selectedRange) {
+            let replacement = replacingPendingEmphasisCloser(in: split, selection: selectedRange)
+            applyStructuredReplacements(
+                [(range: replacement.replacementRange, replacement: replacement.replacementString)],
+                selectedRangeAfterEdit: replacement.selectedRangeAfterEdit, revealsSelectionAfterEdit: true
+            )
+        } else {
+            guard !requiresInlineFormatting else { return false }
+            apply(replacingPendingEmphasisCloser(in: edit, selection: selectedRange))
+        }
         // Render synchronously rather than on the debounced path. A paragraph
         // break reflows the surrounding text; on the debounced path the new
         // layout lands a frame after the keystroke, which reads as a flicker.
@@ -135,6 +144,9 @@ extension MarkdownTextViewContainer {
             return false
         }
 
+        if replaceFormattedSelection(in: edit.replacementRange, with: edit.replacementString, revealSelection: true) {
+            return true
+        }
         apply(edit)
         return true
     }

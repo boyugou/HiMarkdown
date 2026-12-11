@@ -86,7 +86,7 @@ final class MarkdownTableCellCloseTests: XCTestCase {
             pendingEditDocumentID: host.window.hasFocusedTableCellDraft ? document.sessionID : nil,
             promptForUnsavedChanges: { _ in .save },
             saveDocument: { target in
-                NotificationCenter.default.post(name: .commitHiMarkdownPendingCellEdits, object: host.window,
+                NotificationCenter.default.post(name: .commitHiMarkdownPendingEditorEdits, object: host.window,
                                                 userInfo: [TableCellSaveOption.continueEditing: true])
                 var edited = target
                 edited.text = host.container.textView.string

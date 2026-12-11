@@ -1,7 +1,7 @@
 import Foundation
 
 extension MarkdownParser {
-    func parseReferenceDefinitions(_ source: String, blocks: [MarkdownBlock]) -> ReferenceDefinitions {
+    package func parseReferenceDefinitions(_ source: String, blocks: [MarkdownBlock]) -> ReferenceDefinitions {
         let nsSource = source as NSString
         // The block parser already classifies reference-definition lines as
         // `.referenceDefinition`, so only those blocks can contribute a

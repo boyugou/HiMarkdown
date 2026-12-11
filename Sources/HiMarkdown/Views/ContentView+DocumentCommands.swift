@@ -74,7 +74,7 @@ extension ContentView {
         // Commit in place only after a destination was chosen. If saving fails,
         // the cell editor remains available with its text, selection and undo.
         if id == workspace.activeDocumentID, let window = hostingWindow.window {
-            NotificationCenter.default.post(name: .commitHiMarkdownPendingCellEdits, object: window,
+            NotificationCenter.default.post(name: .commitHiMarkdownPendingEditorEdits, object: window,
                                             userInfo: [TableCellSaveOption.continueEditing: true])
         }
         guard let previousDocument = workspace.documents.first(where: { $0.sessionID == id }),

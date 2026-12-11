@@ -19,6 +19,7 @@ final class MarkdownTextView: NSTextView, @preconcurrency NSTextFinderClient {
     /// converges on its own start and the key press becomes a no-op.
     var isAdjustingCaretAcrossConcealedRuns = false
     var renderedBlockSelectionGesture: RenderedBlockSelectionGesture?
+    var formattedComposition: MarkdownFormattedComposition?
     /// True for the duration of `paste(_:)`. A lone "\n" reaching the change
     /// delegate is normally treated as Return (IME commits insert it that
     /// way), but a PASTED newline must insert literally — see the coordinator.
@@ -52,6 +53,11 @@ final class MarkdownTextView: NSTextView, @preconcurrency NSTextFinderClient {
     }
 
     override func unmarkText() {
+        if formattedComposition != nil, hasMarkedText() {
+            let marked = markedRange()
+            let candidate = (string as NSString).substring(with: marked)
+            if commitFormattedComposition(with: candidate, replacing: marked) { return }
+        }
         let wasComposing = hasMarkedText()
         super.unmarkText()
         if wasComposing { markdownContainer?.scheduleTypewriterRecenter() }

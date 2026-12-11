@@ -3,7 +3,8 @@ import SwiftUI
 
 extension ContentView {
     func planWindowClose() -> DocumentClosePlan? {
-        documentCloseDecisions().closePlan(for: workspace.documents)
+        (hostingWindow.window?.firstResponder as? MarkdownTextView)?.finishFormattedComposition()
+        return documentCloseDecisions().closePlan(for: workspace.documents)
     }
 
     func closeDocument(at index: Int) {
@@ -26,8 +27,11 @@ extension ContentView {
 
     private func closePreparedDocument(id: UUID, preparation: DocumentClosePreparation) {
         defer { preparation.release() }
-        guard preparation.beginDecision(),
-              let target = workspace.documents.first(where: { $0.sessionID == id }),
+        guard preparation.beginDecision() else { return }
+        if id == workspace.activeDocumentID {
+            (hostingWindow.window?.firstResponder as? MarkdownTextView)?.finishFormattedComposition()
+        }
+        guard let target = workspace.documents.first(where: { $0.sessionID == id }),
               documentCloseDecisions().shouldClose(target),
               let index = workspace.documents.firstIndex(where: { $0.sessionID == id }) else { return }
 
