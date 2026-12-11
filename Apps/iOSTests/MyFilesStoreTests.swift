@@ -1,4 +1,6 @@
 import XCTest
+import UIKit
+@testable import MarkdownRender
 @testable import HiMarkdowniOS
 
 /// The My Files store's listing/sorting and create/rename/delete/move rules over
@@ -98,6 +100,101 @@ final class MyFilesStoreTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: doc.path))
     }
 
+    @MainActor
+    func testMovingNoteKeepsItsSharedImageAndRelativeLink() throws {
+        let source = try store.createFolder(named: "South station", in: root)
+        let target = try store.createFolder(named: "Destination", in: root)
+        let photo = source.appendingPathComponent("map.jpeg")
+        let jpeg = UIGraphicsImageRenderer(size: CGSize(width: 12, height: 8)).jpegData(withCompressionQuality: 0.9) {
+            $0.fill(CGRect(x: 0, y: 0, width: 12, height: 8))
+        }
+        try jpeg.write(to: photo)
+        let note = try store.createDocument(named: "Index", in: source, contents: """
+        ![Map](./map.jpeg)
+        [Survey](Note%20details.md#survey)
+        """)
+        let other = try store.createDocument(named: "Still here", in: source, contents: "![Map](map.jpeg)")
+        _ = try store.createDocument(named: "Note details", in: source, contents: "# Survey")
+
+        let moved = try store.move(
+            MyFilesItem(url: note, isDirectory: false, modifiedDate: .now, size: 0), into: target
+        )
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: note.path))
+        XCTAssertEqual(try String(contentsOf: moved, encoding: .utf8), """
+        ![Map](../South%20station/map.jpeg)
+        [Survey](../South%20station/Note%20details.md#survey)
+        """)
+        XCTAssertEqual(try Data(contentsOf: photo), jpeg)
+        let movedText = try String(contentsOf: moved, encoding: .utf8)
+        let rendered = MarkdownAttributeRenderer().render(movedText, width: 400, imageBaseURL: target)
+        let alt = (movedText as NSString).range(of: "Map").location
+        XCTAssertNotNil(rendered.attribute(.hiMarkdownImagePreview, at: alt, effectiveRange: nil))
+        XCTAssertEqual(try String(contentsOf: other, encoding: .utf8), "![Map](map.jpeg)")
+    }
+
+    func testBatchMoveFollowsCollisionResolvedNoteAndKeepsOriginalBOMAndLineEndings() throws {
+        let source = try store.createFolder(named: "Source", in: root)
+        let destination = try store.createFolder(named: "Destination", in: root)
+        let existing = try store.createDocument(named: "Route", in: destination, contents: "Existing note")
+        _ = try store.createDocument(named: "Route 2", in: destination)
+        let route = try store.createDocument(named: "Route", in: source, contents: "[Back](./Index.md)")
+        let index = try store.createDocument(named: "Index", in: source, contents: "")
+        let first = "[Route](<./Route.md#north%20shore> \"Route notes\")\r\n"
+        let expected = "[Route](<Route%203.md#north%20shore> \"Route notes\")\r\n"
+        let bom = Data([0xFF, 0xFE])
+        try (bom + XCTUnwrap(first.data(using: .utf16LittleEndian))).write(to: index)
+
+        let moved = try store.move([fileItem(index), fileItem(route)], into: destination)
+
+        let movedRoute = try XCTUnwrap(moved[route])
+        XCTAssertEqual(movedRoute.lastPathComponent, "Route 3.md")
+        let movedIndex = try XCTUnwrap(moved[index])
+        let expectedBytes = try bom + XCTUnwrap(expected.data(using: .utf16LittleEndian))
+        XCTAssertEqual(try Data(contentsOf: movedIndex), expectedBytes)
+        XCTAssertEqual(try String(contentsOf: movedRoute, encoding: .utf8), "[Back](./Index.md)")
+        XCTAssertEqual(try String(contentsOf: existing, encoding: .utf8), "Existing note")
+    }
+
+    func testMovingFolderKeepsInternalPathsAndRebasesReferencesOutsideTheFolder() throws {
+        let folder = try store.createFolder(named: "Folder", in: root)
+        let nested = try store.createFolder(named: "Nested", in: folder)
+        let destination = try store.createFolder(named: "Destination", in: root)
+        let image = folder.appendingPathComponent("photo.png")
+        try Data([2]).write(to: image)
+        _ = try store.createDocument(named: "Shared", in: root)
+        _ = try store.createDocument(
+            named: "Note", in: nested, contents: "![Local](../photo.png)\n[Shared](../../Shared.md)"
+        )
+
+        let moved = try store.move(
+            MyFilesItem(url: folder, isDirectory: true, modifiedDate: .now, size: 0), into: destination
+        )
+
+        XCTAssertEqual(try Data(contentsOf: moved.appendingPathComponent("photo.png")), Data([2]))
+        XCTAssertEqual(try String(contentsOf: moved.appendingPathComponent("Nested/Note.md"), encoding: .utf8),
+                       "![Local](../photo.png)\n[Shared](../../../Shared.md)")
+    }
+
+    func testBatchMoveRollsBackAlreadyMovedFilesIfALaterRenameFails() throws {
+        let source = try store.createFolder(named: "Source", in: root)
+        let destination = try store.createFolder(named: "Destination", in: root)
+        let original = "[Note](Second.md)"
+        let first = try store.createDocument(named: "First", in: source, contents: original)
+        let second = try store.createDocument(named: "Second", in: source)
+        let manager = FailsOneMoveFileManager(blockedSource: second)
+
+        XCTAssertThrowsError(try MyFilesStore(fileManager: manager).move([fileItem(first), fileItem(second)], into: destination))
+
+        XCTAssertEqual(try String(contentsOf: first, encoding: .utf8), original)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: second.path))
+        XCTAssertTrue(try FileManager.default.contentsOfDirectory(atPath: destination.path).isEmpty)
+    }
+
+    private func fileItem(_ url: URL) -> MyFilesItem {
+        MyFilesItem(url: url, isDirectory: false, modifiedDate: .now, size: 0)
+    }
+
     func testMoveIntoFolder() throws {
         let doc = try store.createDocument(named: "movable", in: root)
         let folder = try store.createFolder(named: "Dest", in: root)
@@ -112,5 +209,16 @@ final class MyFilesStoreTests: XCTestCase {
         try store.createDocument(named: "one", in: folder)
         try store.createDocument(named: "two", in: folder)
         XCTAssertEqual(store.directChildCount(of: folder), 2)
+    }
+}
+
+private final class FailsOneMoveFileManager: FileManager, @unchecked Sendable {
+    let blockedSource: URL
+
+    init(blockedSource: URL) { self.blockedSource = blockedSource }
+
+    override func moveItem(at srcURL: URL, to dstURL: URL) throws {
+        if srcURL == blockedSource { throw CocoaError(.fileWriteNoPermission) }
+        try super.moveItem(at: srcURL, to: dstURL)
     }
 }

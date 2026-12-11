@@ -109,6 +109,41 @@ struct MarkdownRelativeReferenceRebaserTests {
         #expect(MarkdownRelativeReferenceRebaser.rebase(body, from: original, to: copy) == body)
     }
 
+    @Test func movingANoteWithItsAssetsKeepsTheReferencesRelativeToTheirNewLocations() {
+        let source = """
+        ---
+        root-url: 'site images'
+        cover-image: "./cover%20photo.png"
+        ---
+        ![Route](/maps/route.png)
+        [Detail](./Detail.md#map "Leave <!-- in the title")
+
+        <!-- [literal]: ./unused.md -->
+        [reference]: ./Detail.md#map
+        """
+        let oldDirectory = original.deletingLastPathComponent()
+        let newDirectory = copy.deletingLastPathComponent()
+        let movedTogether = MarkdownRelativeReferenceRebaser.rebase(source, from: original, to: copy) { target in
+            guard target.pathComponents.starts(with: oldDirectory.pathComponents) else { return nil }
+            return target.pathComponents.dropFirst(oldDirectory.pathComponents.count)
+                .reduce(newDirectory) { $0.appendingPathComponent($1) }
+        }
+        #expect(movedTogether == source)
+
+        let paths = [
+            oldDirectory.appendingPathComponent("site images"): newDirectory.appendingPathComponent("New Parent/site images"),
+            oldDirectory.appendingPathComponent("cover photo.png"): newDirectory.appendingPathComponent("New Parent/cover photo.png"),
+            oldDirectory.appendingPathComponent("Detail.md"): newDirectory.appendingPathComponent("New Parent/Detail.md")
+        ]
+        let movedToSubfolder = MarkdownRelativeReferenceRebaser.rebase(source, from: original, to: copy) { target in
+            paths[target.standardizedFileURL]
+        }
+        #expect(movedToSubfolder == source
+            .replacingOccurrences(of: "'site images'", with: "'New Parent/site images'")
+            .replacingOccurrences(of: "./cover%20photo.png", with: "New%20Parent/cover%20photo.png")
+            .replacingOccurrences(of: "./Detail.md#map", with: "New%20Parent/Detail.md#map"))
+    }
+
     @Test func onlyActualCommentsProtectReferenceDefinitions() {
         let source = """
         [One](one.md "Literal <!-- in the title") and [Two](two.md) <!-- actual comment -->

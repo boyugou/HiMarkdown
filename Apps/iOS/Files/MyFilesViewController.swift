@@ -19,6 +19,7 @@ final class MyFilesViewController: UIViewController {
     /// The bottom batch-action bar shown only while selecting; see
     /// `MyFilesViewController+MultiSelect.swift`.
     var selectionToolbar: UIToolbar?
+    var isMovingItems = false
 
     /// The document currently open in the editor, highlighted in the list to mark
     /// it the way a mature document sidebar marks the open item.
@@ -275,6 +276,7 @@ final class MyFilesViewController: UIViewController {
         let animateRows = animated && !items.isEmpty && previous.sectionIdentifiers == [.main]
         dataSource.apply(snapshot, animatingDifferences: animateRows) { [weak self] in
             self?.applySelectionHighlight()
+            self?.updateSelectionToolbarState()
         }
     }
 

@@ -87,8 +87,9 @@ final class MoveDestinationPicker: UIViewController {
             title: NSLocalizedString("Move Here", comment: ""),
             primaryAction: UIAction { [weak self] _ in
                 guard let self else { return }
-                self.onMove(self.directory)
-                self.dismiss(animated: true)
+                let onMove = self.onMove
+                let destination = self.directory
+                self.dismiss(animated: true) { onMove(destination) }
             }
         )
         moveHere.style = .done

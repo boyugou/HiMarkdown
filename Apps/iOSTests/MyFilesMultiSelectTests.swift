@@ -68,6 +68,39 @@ final class MyFilesMultiSelectTests: XCTestCase {
                        "moving into the items' own current folder is a no-op")
     }
 
+    func testSuccessfulMoveExitsSelectionAndRemovesBatchActions() async throws {
+        let store = MyFilesStore()
+        let note = try store.createDocument(named: "Trip", in: root)
+        let destination = try store.createFolder(named: "Destination", in: root)
+        let browser = MyFilesViewController(directory: root)
+        browser.loadViewIfNeeded()
+        browser.view.frame = CGRect(x: 0, y: 0, width: 390, height: 650)
+        browser.reload(animated: false)
+        browser.view.layoutIfNeeded()
+        browser.beginSelecting()
+        let item = try XCTUnwrap(browser.dataSource.snapshot().itemIdentifiers.first { $0.url == note })
+        let path = try XCTUnwrap(browser.dataSource.indexPath(for: item))
+        browser.collectionView.selectItem(at: path, animated: false, scrollPosition: [])
+        browser.selectionDidChange()
+        let toolbar = try XCTUnwrap(browser.selectionToolbar)
+        XCTAssertEqual(toolbar.items?.first?.isEnabled, true)
+        XCTAssertEqual(toolbar.items?.last?.isEnabled, true)
+
+        browser.moveItems(browser.selectedItems, into: destination)
+
+        XCTAssertEqual(toolbar.items?.first?.isEnabled, false)
+        XCTAssertEqual(toolbar.items?.last?.isEnabled, false)
+        let deadline = ContinuousClock.now + .seconds(2)
+        while browser.isMovingItems, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertFalse(browser.isSelecting)
+        XCTAssertTrue(browser.selectedItems.isEmpty)
+        XCTAssertNil(browser.selectionToolbar)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: note.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: destination.appendingPathComponent("Trip.md").path))
+    }
+
     func testBatchStageForDeletionAndRestoreRoundTrips() throws {
         let store = MyFilesStore()
         let first = try store.createDocument(named: "first", in: root)
