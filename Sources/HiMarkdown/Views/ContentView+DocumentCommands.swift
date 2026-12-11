@@ -28,21 +28,6 @@ extension ContentView {
         }
     }
 
-    /// Closes the tab at the given index. When the tab has unsaved changes the
-    /// user is asked whether to save, discard, or cancel — same prompt the
-    /// app uses elsewhere — so closing never silently drops edits.
-    func closeDocument(at index: Int) {
-        guard workspace.documents.indices.contains(index) else { return }
-        documentOpenRequests.preserveCurrentTab()
-        let target = workspace.documents[index]
-        guard confirmClosingDocument(target),
-              let index = workspace.documents.firstIndex(where: { $0.sessionID == target.sessionID }) else { return }
-        let closingDocument = workspace.documents[index]
-        if closingDocument.sessionID == workspace.activeDocumentID { discardFocusedCellEdit() }
-        externalChangeWarningState.clear(for: closingDocument)
-        workspace.close(at: index, recordForReopen: shouldRecordClosedDocumentForReopen(closingDocument))
-    }
-
     func reopenLastClosedDocument() {
         guard !workspace.recentlyClosedDocuments.isEmpty else { return }
         documentOpenRequests.preserveCurrentTab()
@@ -52,10 +37,6 @@ extension ContentView {
         autoShowSidebarIfMultipleDocuments()
         externalChangeWarningState.update(for: workspace.activeDocument)
         checkForExternalFileChanges(sessionID: workspace.activeDocumentID)
-    }
-
-    private func shouldRecordClosedDocumentForReopen(_ document: MarkdownDocument) -> Bool {
-        document.fileURL != nil && !document.isDirty && !document.isAutosavedUntitled
     }
 
     func saveDocument() {

@@ -119,10 +119,7 @@ private struct DiscardableWindowDocument {
             saveDocument: { _ in false },
             discardDocument: { cleanup.cleanupAfterDiscarding($0) == nil }
         )
-        let guardDelegate = WindowCloseGuardDelegate(holdAutoSave: {
-            scheduler.suspend()
-            return scheduler.resume
-        }, planClose: {
+        let guardDelegate = WindowCloseGuardDelegate(autoSave: scheduler, planClose: {
             controller.closePlan(for: [document])
         })
         window.delegate = guardDelegate

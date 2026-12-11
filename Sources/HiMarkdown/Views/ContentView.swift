@@ -179,7 +179,7 @@ struct ContentView: View {
                 flushRecoveryDraft()
             }
         }
-        .windowCloseGuard(willClose: discardFocusedCellEdit, holdAutoSave: holdAutoSaveForClose, planClose: planWindowClose)
+        .windowCloseGuard(willClose: discardFocusedCellEdit, autoSave: autoSaveScheduler, planClose: planWindowClose)
     }
 
     private var errorBinding: Binding<Bool> {

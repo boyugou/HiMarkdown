@@ -30,6 +30,55 @@ final class AutoSaveScheduler {
     private var nextInFlightID = 0
     private var suspensions = 0
 
+    private var close: CloseRequest?
+
+    private struct CloseRequest {
+        let id: UUID
+        let scope: DocumentCloseScope
+        var waiting: Bool
+        var afterWrites: (@MainActor @Sendable () -> Void)?
+    }
+
+    func canPrepareClose(_ scope: DocumentCloseScope) -> Bool {
+        if let close { return close.waiting && scope.priority > close.scope.priority }
+        return suspensions == 0
+    }
+
+    func prepareClose(_ scope: DocumentCloseScope) -> DocumentClosePreparation? {
+        guard canPrepareClose(scope) else { return nil }
+        if close == nil { suspend() }
+        let id = UUID()
+        let hasWrites = hasDispatchedWrites(for: scope)
+        close = CloseRequest(id: id, scope: scope, waiting: hasWrites)
+        return DocumentClosePreparation(scheduler: self, id: id, hasWrites: hasWrites)
+    }
+
+    fileprivate func afterCloseWrites(id: UUID, action: @escaping @MainActor @Sendable () -> Void) {
+        guard let current = close, current.id == id else { return }
+        if hasDispatchedWrites(for: current.scope) {
+            close?.afterWrites = action
+        } else {
+            io.deliverOnMain(action)
+        }
+    }
+
+    private func hasDispatchedWrites(for scope: DocumentCloseScope) -> Bool {
+        if case .tab(let sessionID) = scope { return isWriting(sessionID: sessionID) }
+        return !inFlightApplies.isEmpty
+    }
+
+    fileprivate func beginCloseDecision(id: UUID) -> Bool {
+        guard close?.id == id else { return false }
+        close?.waiting = false
+        return true
+    }
+
+    fileprivate func releaseClose(id: UUID) {
+        guard close?.id == id else { return }
+        close = nil
+        resume()
+    }
+
     func isWriting(sessionID: UUID) -> Bool {
         inFlightApplies.values.contains { $0.document.sessionID == sessionID }
     }
@@ -157,6 +206,13 @@ final class AutoSaveScheduler {
             return
         }
         pending.apply(pending.document, result)
+        // Signal only after the tab has received the saved baseline and
+        // any newly created URL. A tab close waits for its own writes.
+        if let current = close, let afterWrites = current.afterWrites,
+           !hasDispatchedWrites(for: current.scope) {
+            close?.afterWrites = nil
+            io.deliverOnMain(afterWrites)
+        }
     }
 
     /// Drops the pending slot for `document`. A document the user discarded must
@@ -184,5 +240,38 @@ final class AutoSaveScheduler {
 
     private func removePendingSave(key: String) {
         pendingByKey.removeAll { $0.key == key }
+    }
+}
+
+enum DocumentCloseScope {
+    case tab(UUID)
+    case window
+    case application
+
+    var priority: Int {
+        switch self {
+        case .tab: 0
+        case .window: 1
+        case .application: 2
+        }
+    }
+}
+
+@MainActor
+struct DocumentClosePreparation {
+    fileprivate let scheduler: AutoSaveScheduler
+    fileprivate let id: UUID
+    let hasWrites: Bool
+
+    func afterWrites(_ action: @escaping @MainActor @Sendable () -> Void) {
+        scheduler.afterCloseWrites(id: id, action: action)
+    }
+
+    func beginDecision() -> Bool {
+        scheduler.beginCloseDecision(id: id)
+    }
+
+    func release() {
+        scheduler.releaseClose(id: id)
     }
 }

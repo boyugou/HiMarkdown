@@ -6,15 +6,36 @@ extension ContentView {
         documentCloseDecisions().closePlan(for: workspace.documents)
     }
 
-    func holdAutoSaveForClose() -> @MainActor () -> Void {
-        autoSaveScheduler.suspend()
-        return autoSaveScheduler.resume
+    func closeDocument(at index: Int) {
+        guard workspace.documents.indices.contains(index) else { return }
+        let id = workspace.documents[index].sessionID
+        guard let preparation = autoSaveScheduler.prepareClose(.tab(id)) else { return }
+        documentOpenRequests.preserveCurrentTab()
+        if preparation.hasWrites {
+            preparation.afterWrites { [weak window = hostingWindow.window] in
+                guard let window, hostingWindow.window === window else {
+                    preparation.release()
+                    return
+                }
+                closePreparedDocument(id: id, preparation: preparation)
+            }
+        } else {
+            closePreparedDocument(id: id, preparation: preparation)
+        }
     }
 
-    func confirmClosingDocument(_ document: MarkdownDocument) -> Bool {
-        let resumeAutoSave = holdAutoSaveForClose()
-        defer { resumeAutoSave() }
-        return documentCloseDecisions().shouldClose(document)
+    private func closePreparedDocument(id: UUID, preparation: DocumentClosePreparation) {
+        defer { preparation.release() }
+        guard preparation.beginDecision(),
+              let target = workspace.documents.first(where: { $0.sessionID == id }),
+              documentCloseDecisions().shouldClose(target),
+              let index = workspace.documents.firstIndex(where: { $0.sessionID == id }) else { return }
+
+        let closingDocument = workspace.documents[index]
+        if id == workspace.activeDocumentID { discardFocusedCellEdit() }
+        externalChangeWarningState.clear(for: closingDocument)
+        let canReopen = closingDocument.fileURL != nil && !closingDocument.needsUserSaveDecision
+        workspace.close(at: index, recordForReopen: canReopen)
     }
 
     private func documentCloseDecisions() -> DocumentCloseDecisionController {
