@@ -67,6 +67,10 @@ extension MarkdownTextViewContainer {
         }
         textContainer.widthTracksTextView = true
         updateTextContainerInset()
+        // The view already resized while tracking was off. If the inset stayed
+        // the same, enabling tracking alone can leave the old wrap width cached.
+        let width = max(0, textView.bounds.width - 2 * textView.textContainerInset.width)
+        if textContainer.size.width != width { textContainer.size.width = width }
         if relayout {
             forceVisibleTextLayout()
             invalidateVisibleEditorDisplay()
