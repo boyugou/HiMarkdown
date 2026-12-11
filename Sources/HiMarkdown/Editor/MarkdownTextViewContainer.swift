@@ -207,6 +207,7 @@ final class MarkdownTextViewContainer: NSView {
     var tableContextAvailable = false
     var tableContextAvailabilityChanged: ((Bool) -> Void)?
     var editorFocusChanged: ((MarkdownEditorFocus) -> Void)?
+    var newDocumentFocusRequest: MarkdownNewDocumentFocusRequest?
     var taskContextAvailable = false
     var taskContextAvailabilityChanged: ((Bool) -> Void)?
     var codeBlockContextAvailable = false
@@ -333,18 +334,6 @@ final class MarkdownTextViewContainer: NSView {
         configureTextView()
         configureScrollView()
         configureCommandObservers()
+        observeNewDocumentFocusAvailability()
     }
-
-    func updateTableContextAvailability(_ isAvailable: Bool) {
-        guard tableContextAvailable != isAvailable else { return }
-        tableContextAvailable = isAvailable
-        tableContextAvailabilityChanged?(isAvailable)
-    }
-
-    func updateTaskContextAvailability(_ isAvailable: Bool) {
-        guard taskContextAvailable != isAvailable else { return }
-        taskContextAvailable = isAvailable
-        taskContextAvailabilityChanged?(isAvailable)
-    }
-
 }

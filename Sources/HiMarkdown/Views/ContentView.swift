@@ -7,6 +7,7 @@ struct ContentView: View {
 
     @State var workspace = MarkdownDocumentWorkspace()
     @State var pendingTableCellChanges = false
+    @State var newDocumentFocusRequest: MarkdownNewDocumentFocusRequest?
     /// The folder browsed in the sidebar, or `nil` when no folder is open.
     @State var workspaceFolder: WorkspaceFolder?
     /// Watches the open folder so external file changes refresh the tree.
@@ -135,7 +136,8 @@ struct ContentView: View {
             } else {
                 EditorWorkspaceView(
                     document: activeDocumentBinding,
-                    externalChangeWarning: externalChangeWarningState.lastWarning
+                    externalChangeWarning: externalChangeWarningState.lastWarning,
+                    newDocumentFocusRequest: newDocumentFocusRequest
                 )
             }
         }
@@ -177,9 +179,7 @@ struct ContentView: View {
             )
         }
         .onChange(of: workspace.activeDocument) { _, updatedDocument in
-            externalChangeWarningState.update(for: updatedDocument)
-            requestAutoSave(for: updatedDocument)
-            persistRecoveryDraft(for: updatedDocument)
+            activeDocumentDidChange(to: updatedDocument)
         }
         .onAppear {
             restoreLaunchStateAfterExternalOpenDelivery()

@@ -6,6 +6,7 @@ struct MarkdownEditorView: NSViewRepresentable {
     @Binding var text: String
     var documentURL: URL?
     var documentSessionID: UUID?
+    var newDocumentFocusRequest: MarkdownNewDocumentFocusRequest?
     var lineEnding: LineEnding = .none
     var renderSettings: EditorRenderSettings = .default
     var syntaxOptions: MarkdownSyntaxOptions = .default
@@ -20,13 +21,7 @@ struct MarkdownEditorView: NSViewRepresentable {
         let view = MarkdownTextViewContainer()
         view.installDocumentSession(documentSessionID)
         view.textView.delegate = context.coordinator
-        view.documentURL = documentURL
-        view.preferredLineEnding = lineEnding
-        view.renderSettings = renderSettings
-        view.syntaxOptions = syntaxOptions
-        view.applyBehaviorOptions(behaviorOptions)
-        view.applyLayoutOptions(layoutOptions)
-        applyContextAvailabilityCallbacks(to: view)
+        configureEditor(view)
         // The fresh container has no layout width yet; the first `layout()`
         // pass renders at the real column width, so rendering here too would
         // pay the full parse+render twice on every document open.
@@ -36,6 +31,7 @@ struct MarkdownEditorView: NSViewRepresentable {
             view.updateText(text)
         }
         consumePendingReveal(in: view)
+        view.updateNewDocumentFocusRequest(newDocumentFocusRequest)
         return view
     }
 
@@ -44,19 +40,14 @@ struct MarkdownEditorView: NSViewRepresentable {
         // Keep outgoing callbacks on their original session, and read the live
         // binding after behavior changes that may synchronously commit a cell.
         context.coordinator.installTextBinding($text)
-        nsView.documentURL = documentURL
-        nsView.preferredLineEnding = lineEnding
-        nsView.renderSettings = renderSettings
-        nsView.syntaxOptions = syntaxOptions
-        nsView.applyBehaviorOptions(behaviorOptions)
-        nsView.applyLayoutOptions(layoutOptions)
-        applyContextAvailabilityCallbacks(to: nsView)
+        configureEditor(nsView)
         // Defer the markdown styling pass: tab-switches and document binding
         // changes hand the editor the new text immediately and let the render
         // scheduler put styling on the next tick (~16 ms). Doing it inline
         // synchronously cost ~100 ms per swap on 30+ KB docs.
         nsView.updateTextDeferringRender(context.coordinator.currentText)
         consumePendingReveal(in: nsView)
+        nsView.updateNewDocumentFocusRequest(newDocumentFocusRequest)
     }
 
     func makeCoordinator() -> Coordinator {

@@ -16,8 +16,19 @@ extension ContentView {
             }
     }
 
+    func activeDocumentDidChange(to document: MarkdownDocument) {
+        if let request = newDocumentFocusRequest, request.sessionID != workspace.activeDocumentID {
+            request.invalidate()
+            newDocumentFocusRequest = nil
+        }
+        externalChangeWarningState.update(for: document)
+        requestAutoSave(for: document)
+        persistRecoveryDraft(for: document)
+    }
+
     func activateDocument(id: UUID) {
         guard workspace.activeDocumentID != id else { return }
+        newDocumentFocusRequest?.invalidate()
         finishEditingActiveTab()
         workspace.setActive(id: id)
     }
@@ -25,6 +36,11 @@ extension ContentView {
     func addDocument(_ newDocument: MarkdownDocument = .empty) {
         finishEditingActiveTab()
         workspace.addNew(newDocument)
+        newDocumentFocusRequest?.invalidate()
+        let activeWorkspace = $workspace
+        newDocumentFocusRequest = MarkdownNewDocumentFocusRequest(sessionID: newDocument.sessionID) {
+            activeWorkspace.wrappedValue.activeDocumentID
+        }
         documentSessionState.markEnteredEditor()
         autoShowSidebarIfMultipleDocuments()
     }
