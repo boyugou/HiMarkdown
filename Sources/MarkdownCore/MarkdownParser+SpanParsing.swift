@@ -2,6 +2,14 @@ import Foundation
 
 extension MarkdownParser {
 
+    /// Inline editors can inspect a formatted span's label without losing
+    /// references whose definitions live elsewhere in the document.
+    package func parseInlineSpans(_ text: String, resolvingReferencesIn document: ParsedMarkdown) -> [MarkdownSpan] {
+        let definitions = (text as NSString).rangeOfCharacter(from: Self.openBracketCharacterSet).location == NSNotFound
+            ? nil : parseReferenceDefinitions(document.source, blocks: document.blocks)
+        return parseSpans(text, blocks: [], resolvingReferencesWith: definitions)
+    }
+
     private static let starCharacterSet = CharacterSet(charactersIn: "*")
     private static let underscoreCharacterSet = CharacterSet(charactersIn: "_")
     private static let tildeCharacterSet = CharacterSet(charactersIn: "~")

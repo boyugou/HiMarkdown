@@ -76,29 +76,7 @@ extension MarkdownTextViewContainer {
         // there is a prior parse, only the affected slice is re-parsed and spliced in. It falls
         // back to a whole-document parse when the prior parse is missing, when the safe range
         // covers (almost) the whole document, or when the syntax options changed.
-        let parser = MarkdownParser(syntaxOptions: snapshot.syntaxOptions)
-        var prior: MarkdownParsePrior?
-        if let document = lastRenderedDocument,
-           let nestedEmphasis = lastRenderedNestedEmphasisSpans,
-           let nestedLinks = lastRenderedNestedLinkSpans {
-            prior = MarkdownParsePrior(
-                document: document,
-                nestedEmphasis: nestedEmphasis,
-                nestedLinks: nestedLinks,
-                hasBadgeOpener: lastRenderedHasBadgeOpener ?? true
-            )
-        }
-        let spliceAllowed = previousSnapshot?.syntaxOptions == snapshot.syntaxOptions
-            && !sourceCodeMode
-            && !isCanvasMagnified
-            && !pendingForceFullReparse
-        let resolved = parser.resolveParse(
-            source: textView.string,
-            prior: prior,
-            pendingRange: pendingReparseRange,
-            spliceAllowed: spliceAllowed,
-            statistics: &parseStatistics
-        )
+        let resolved = resolveCurrentSourceParse(previousOptions: previousSnapshot?.syntaxOptions)
         lastRenderedHasBadgeOpener = resolved.state.hasBadgeOpener
         let state = resolved.state
         return ParseResolution(
@@ -117,6 +95,32 @@ extension MarkdownTextViewContainer {
                 IncrementalDerivedWindow(safeRange: $0.safeRange, lengthDelta: $0.lengthDelta)
             },
             recomputedWholesale: resolved.recomputedWholesale
+        )
+    }
+
+    func resolveCurrentSourceParse(previousOptions: MarkdownSyntaxOptions?) -> MarkdownParseResolution {
+        let parser = MarkdownParser(syntaxOptions: syntaxOptions)
+        var prior: MarkdownParsePrior?
+        if let document = lastRenderedDocument,
+           let nestedEmphasis = lastRenderedNestedEmphasisSpans,
+           let nestedLinks = lastRenderedNestedLinkSpans {
+            prior = MarkdownParsePrior(
+                document: document,
+                nestedEmphasis: nestedEmphasis,
+                nestedLinks: nestedLinks,
+                hasBadgeOpener: lastRenderedHasBadgeOpener ?? true
+            )
+        }
+        let spliceAllowed = previousOptions == syntaxOptions
+            && !sourceCodeMode
+            && !isCanvasMagnified
+            && !pendingForceFullReparse
+        return parser.resolveParse(
+            source: textView.string,
+            prior: prior,
+            pendingRange: pendingReparseRange,
+            spliceAllowed: spliceAllowed,
+            statistics: &parseStatistics
         )
     }
 }
