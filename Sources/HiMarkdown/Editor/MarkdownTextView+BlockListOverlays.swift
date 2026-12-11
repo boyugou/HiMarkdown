@@ -423,9 +423,16 @@ extension MarkdownTextView {
     /// Driven from the cached block list so the divider stays stable across
     /// in-flight edits and never depends on a transient attribute marker.
     func drawBlockListHeadingDividers(in dirtyRect: NSRect) {
-        guard let ctx = overlayContext(in: dirtyRect),
-              let blocks = visibleOverlayBlocks(in: ctx) else { return }
-        let dividerColor = headingDividerColor
+        headingDividerColor.setFill()
+        for rect in headingDividerRects(in: dirtyRect) { rect.fill() }
+    }
+
+    func headingDividerRects(in dirtyRect: NSRect) -> [NSRect] {
+        // The divider can be dirty even when its title is just above the clip.
+        guard let ctx = overlayContext(in: dirtyRect.insetBy(dx: 0, dy: -12)),
+              let blocks = visibleOverlayBlocks(in: ctx) else { return [] }
+        let policy = currentVisibilityPolicy()
+        var dividers: [NSRect] = []
         for block in blocks {
             if block.sourceRange.location > ctx.visibleCharacterRange.upperBound { break }
             guard blockCanAffectOverlay(block, in: ctx) else { continue }
@@ -436,13 +443,16 @@ extension MarkdownTextView {
             case .heading(level: 2): underHang = 6
             default: continue
             }
-            guard let rect = blockBoundingRect(for: block.sourceRange, in: ctx) else { continue }
+            let isSetext = block.setextUnderlineRange != nil
+            // The literal underline supplies its own divider when revealed.
+            guard !isSetext || policy.markupVisibility(for: block) == .concealed else { continue }
+            let title = isSetext ? block.contentRange : block.sourceRange
+            guard let rect = blockBoundingRect(for: title, in: ctx) else { continue }
             let y = (rect.maxY + underHang).rounded() + 0.5
             let line = NSRect(x: ctx.left, y: y, width: ctx.right - ctx.left, height: 1)
-            guard line.intersects(dirtyRect) else { continue }
-            dividerColor.setFill()
-            line.fill()
+            if line.intersects(dirtyRect) { dividers.append(line) }
         }
+        return dividers
     }
 
     var headingDividerColor: NSColor {

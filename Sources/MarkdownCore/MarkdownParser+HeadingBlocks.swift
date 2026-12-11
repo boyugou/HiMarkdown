@@ -149,7 +149,12 @@ extension MarkdownParser {
 
     private func setextHeadingLevel(for block: MarkdownBlock, source: String) -> Int? {
         guard block.kind == .paragraph || block.kind == .thematicBreak else { return nil }
-        let line = (source as NSString).substring(with: block.sourceRange)
+        return setextUnderlineLevel(in: (source as NSString).substring(with: block.sourceRange))
+    }
+
+    /// Checks the underline line's shape. Document parsing determines whether
+    /// the line actually belongs to a heading or is literal source.
+    public func setextUnderlineLevel(in line: String) -> Int? {
         let indentationLength = leadingMarkdownIndentLength(in: line)
         guard indentationLength <= 3 else { return nil }
         let contentStart = line.index(line.startIndex, offsetBy: indentationLength)

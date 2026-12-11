@@ -74,6 +74,14 @@ public struct MarkdownBlock: Equatable, Sendable {
         return false
     }
 
+    /// Setext heading markup occupies its own source line below the title.
+    public var setextUnderlineRange: NSRange? {
+        guard case .heading = kind, let markupRange,
+              markupRange.location != NSNotFound, contentRange.location != NSNotFound,
+              markupRange.location >= NSMaxRange(contentRange) else { return nil }
+        return markupRange
+    }
+
     /// Per-column alignment for table header and data rows, parsed from the
     /// table's separator row. `nil` for any non-table block. The array is
     /// indexed by visual column; rows with fewer cells than columns are

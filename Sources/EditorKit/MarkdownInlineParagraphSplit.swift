@@ -6,7 +6,8 @@ import MarkdownCore
 /// stays byte-for-byte intact.
 public enum MarkdownInlineParagraphSplit {
     public static func edit(
-        in document: ParsedMarkdown, selection: NSRange, spans: [MarkdownSpan], syntaxOptions: MarkdownSyntaxOptions
+        in document: ParsedMarkdown, selection: NSRange, spans: [MarkdownSpan], syntaxOptions: MarkdownSyntaxOptions,
+        paragraphSeparator: String? = nil
     ) -> MarkdownBlockEdit? {
         let text = document.source
         let source = text as NSString
@@ -41,7 +42,7 @@ public enum MarkdownInlineParagraphSplit {
         let openingSpans = MarkdownInlineBoundaries.envelopes(at: end, in: ordered, source: source)
         let opening = openingSpans.map { source.substring(with: $0.openingMarkupRange) }.joined()
         let escape = !closing.isEmpty && MarkdownInlineBoundaries.trailingBackslashCount(before: start, in: source).isMultiple(of: 2) == false ? "\\" : ""
-        let insertion = escape + closing + plainBreak.replacementString + opening
+        let insertion = escape + closing + (paragraphSeparator ?? plainBreak.replacementString) + opening
         var replacement = insertion
         var editEnd = NSMaxRange(plainBreak.replacementRange)
 

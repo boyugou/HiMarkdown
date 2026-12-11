@@ -172,7 +172,8 @@ public extension MarkdownAttributeRenderer {
             to: attributed, orderedBlocks: orderedBlocks, spans: document.spans, source: source, restrictedTo: restrictedTo
         )
         applyParagraphSeparatorBlankStyles(to: attributed, document: document, orderedBlocks: orderedBlocks, source: source,
-                                           restrictedTo: restrictedTo, blockIndex: blockIndex, preserving: editableListBlanks)
+                                           restrictedTo: restrictedTo, blockIndex: blockIndex, preserving: editableListBlanks,
+                                           activeRanges: visibilityPolicy.activeRanges)
         restyleFootnoteContinuationLines(to: attributed, orderedBlocks: orderedBlocks, restrictedTo: restrictedTo)
         styleQuotedFencedCodeRuns(to: attributed, orderedBlocks: orderedBlocks, source: source, restrictedTo: restrictedTo)
         styleQuotedTableRuns(to: attributed, orderedBlocks: orderedBlocks, source: source, width: width, visibilityPolicy: visibilityPolicy, restrictedTo: restrictedTo)
@@ -190,7 +191,8 @@ public extension MarkdownAttributeRenderer {
         source: String,
         restrictedTo: NSRange?,
         blockIndex: MarkdownSourceRangeIndex? = nil,
-        preserving editableListBlanks: Set<Int> = []
+        preserving editableListBlanks: Set<Int> = [],
+        activeRanges: [NSRange] = []
     ) {
         let sourceLength = (source as NSString).length
         let candidates = paragraphSeparatorBlankCandidates(
@@ -208,6 +210,11 @@ public extension MarkdownAttributeRenderer {
         let protectedIndex = MarkdownRangeOverlapIndex(protectedRanges)
 
         for candidate in candidates {
+            // A newly editable line below a generated directory uses body metrics.
+            if candidate.index > 0, orderedBlocks[candidate.index - 1].kind == .tableOfContents,
+               activeRanges.contains(where: { $0.length == 0 && NSLocationInRange($0.location, candidate.range) }) {
+                continue
+            }
             guard !editableListBlanks.contains(candidate.range.location),
                   !protectedIndex.intersects(candidate.range),
                   hasVisibleBlockNeighbor(in: orderedBlocks, from: candidate.index, direction: -1),

@@ -1,9 +1,10 @@
 import AppKit
 
 extension MarkdownTextViewContainer {
-    func inlineParagraphBreak(in selection: NSRange) -> MarkdownBlockEdit? {
+    func inlineParagraphBreak(in selection: NSRange, paragraphSeparator: String? = nil) -> MarkdownBlockEdit? {
         guard let (document, touching) = inlineSelectionContext(for: selection) else { return nil }
-        return MarkdownInlineParagraphSplit.edit(in: document, selection: selection, spans: touching, syntaxOptions: syntaxOptions)
+        return MarkdownInlineParagraphSplit.edit(in: document, selection: selection, spans: touching, syntaxOptions: syntaxOptions,
+                                                 paragraphSeparator: paragraphSeparator)
     }
 
     func inlineSelectionContext(for selection: NSRange, includingCopiedReferences: Bool = false) -> (ParsedMarkdown, [MarkdownSpan])? {
