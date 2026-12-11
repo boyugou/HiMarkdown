@@ -30,7 +30,7 @@ extension MarkdownTextView {
         let attributedQuery = activeFieldEditor?.attributedString() ?? field?.attributedStringValue
         if attributedQuery?.containsAttachments == true {
             // AppKit owns the matching rules for Insert Pattern tokens.
-            return shouldChangeText(inRanges: ranges, replacementStrings: strings)
+            return authorizeFindReplacements(ranges, with: strings)
         }
         let pasteboard = NSPasteboard(name: .find)
         let changeCount = pasteboard.changeCount
@@ -54,7 +54,73 @@ extension MarkdownTextView {
         if matchingType != .contains, !matchesWordBoundaries(matches, in: source, matchingType: matchingType) {
             return false
         }
-        return shouldChangeText(inRanges: ranges, replacementStrings: strings)
+        return authorizeFindReplacements(ranges, with: strings)
+    }
+
+    override func performTextFinderAction(_ sender: Any?) {
+        // The menu command can run while the Find bar is closed. Its action
+        // dispatch is the earliest point where AppKit still has the caret.
+        guard let item = sender as? NSMenuItem, let container = markdownContainer,
+              item.tag == NSTextFinder.Action.replaceAll.rawValue
+                || item.tag == NSTextFinder.Action.replaceAllInSelection.rawValue else {
+            super.performTextFinderAction(sender)
+            return
+        }
+        findCaretBeforeSelectionReset = (selectedRange().location, container.textVersion, container.installedDocumentSessionID)
+        defer { findCaretBeforeSelectionReset = nil }
+        super.performTextFinderAction(sender)
+    }
+
+    func rememberFindCaretBeforeChangingSelection(to ranges: [NSValue]) {
+        guard let container = markdownContainer,
+              !container.isApplyingRendering, !container.isApplyingExternalUpdate, !container.isApplyingStructuredEdit,
+              enclosingScrollView?.isFindBarVisible == true else { return }
+        let emptySelection = NSRange(location: 0, length: 0)
+        guard ranges.count == 1, ranges[0].rangeValue == emptySelection else { return }
+        let previous = selectedRange()
+        guard previous != emptySelection else { return }
+
+        // The Find bar's All button asks NSTextFinder to clear the selection
+        // just before authorizing the bulk replacement.
+        findCaretBeforeSelectionReset = (previous.location, container.textVersion, container.installedDocumentSessionID)
+        DispatchQueue.main.async { [weak self] in
+            self?.findCaretBeforeSelectionReset = nil
+        }
+    }
+
+    private func authorizeFindReplacements(_ ranges: [NSValue], with strings: [String]) -> Bool {
+        let container = markdownContainer
+        let selection = selectedRange()
+        let savedCaret = findCaretBeforeSelectionReset
+        findCaretBeforeSelectionReset = nil
+        let caret: Int
+        // The visual editor can normalize AppKit's temporary selection
+        // into the first visible glyph before this callback.
+        if let savedCaret, let container,
+           savedCaret.version == container.textVersion, savedCaret.sessionID == container.installedDocumentSessionID {
+            caret = savedCaret.location
+        } else {
+            caret = selection.location
+        }
+        guard shouldChangeText(inRanges: ranges, replacementStrings: strings) else { return false }
+        guard ranges.count > 1, ranges.count == strings.count, let container else { return true }
+
+        // AppKit restores a single selection covering every match during
+        // undo. Tie a safe writing position to the native text undo group
+        // so typing directly after Undo or Redo cannot replace that span.
+        var displacement = 0
+        for (value, replacement) in zip(ranges, strings) {
+            let match = value.rangeValue
+            if match.location < caret {
+                displacement += replacement.utf16.count - min(match.length, caret - match.location)
+            }
+        }
+        container.registerStructuredSelectionUndo(
+            from: [NSValue(range: NSRange(location: caret, length: 0))],
+            to: [NSValue(range: NSRange(location: caret + displacement, length: 0))],
+            revealsSelection: true
+        )
+        return true
     }
 
     private func matchesWordBoundaries(

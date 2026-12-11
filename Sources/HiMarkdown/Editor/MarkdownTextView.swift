@@ -20,6 +20,8 @@ final class MarkdownTextView: NSTextView, @preconcurrency NSTextFinderClient {
     var isAdjustingCaretAcrossConcealedRuns = false
     var renderedBlockSelectionGesture: RenderedBlockSelectionGesture?
     var formattedComposition: MarkdownFormattedComposition?
+    /// Selection AppKit temporarily clears when it starts Replace All.
+    var findCaretBeforeSelectionReset: (location: Int, version: Int, sessionID: UUID?)?
     /// True for the duration of `paste(_:)`. A lone "\n" reaching the change
     /// delegate is normally treated as Return (IME commits insert it that
     /// way), but a PASTED newline must insert literally — see the coordinator.
