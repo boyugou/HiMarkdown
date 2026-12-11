@@ -82,9 +82,9 @@ extension MarkdownTextViewContainer {
         // The last render's selection is in the coordinates of the text it rendered; carry it
         // through this edit so a render window computed from it lands on the lines it described.
         if let rendered = lastRenderedSnapshot {
-            lastRenderedSnapshot = rendered.replacingActiveRanges(
-                rendered.activeRanges.map { Self.remapped($0, throughEditOf: editedRange, delta: delta) }
-            )
+            lastRenderedSnapshot = rendered.remappingRanges {
+                Self.remapped($0, throughEditOf: editedRange, delta: delta)
+            }
         }
         reparseTracker.remap(forEditedRange: editedRange, delta: delta)
     }

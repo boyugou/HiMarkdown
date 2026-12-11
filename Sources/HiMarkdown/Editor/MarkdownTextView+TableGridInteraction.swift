@@ -1,6 +1,12 @@
 import AppKit
 
 extension MarkdownTextView {
+    /// The native cell field owns focus while the document selection stays outside the grid.
+    func focusedTableCarrier(for field: MarkdownTableCellField?) -> Int? {
+        guard let field, let editor = field.currentEditor(), window?.firstResponder === editor else { return nil }
+        return field.editContext?.carrierLocation
+    }
+
     /// Use the grid's block range as the authority for quoted rows. The table
     /// commands operate on the row bodies and keep the surrounding markers.
     func editRenderedTable(

@@ -43,6 +43,8 @@ extension MarkdownTextViewContainer {
         let fullRange = NSRange(location: 0, length: source.length)
         guard textView.textStorage?.length == fullRange.length else { return nil }
 
+        // An empty focus target disables dimming throughout the document.
+        if snapshot.focusMode, previousSnapshot.focusRanges.isEmpty != snapshot.focusRanges.isEmpty { return nil }
         var pieces: [NSRange] = []
         var activeRanges = previousSnapshot.activeRanges + snapshot.activeRanges
         if let pendingReparseRange {
@@ -78,6 +80,9 @@ extension MarkdownTextViewContainer {
         } else {
             // A selection-only change: only the old and new active paragraphs differ.
             guard !isCanvasMagnified, lastRenderedTextVersion == textVersion else { return nil }
+        }
+        if previousSnapshot.tableFocusRange != snapshot.tableFocusRange {
+            activeRanges += [previousSnapshot.tableFocusRange, snapshot.tableFocusRange].compactMap { $0 }
         }
         // Both the previous and the current active paragraphs: the old one must re-conceal and
         // the new one reveal, or a span revealed at the old caret stays revealed.

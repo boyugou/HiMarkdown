@@ -233,7 +233,11 @@ extension MarkdownTextView {
         if selectAll { field.currentEditor()?.selectAll(nil) }
         if let container = markdownContainer {
             container.forceVisibleTextLayout()
-            container.refreshActiveTableCellLayout(previousSettings: container.renderSettings)
+            if container.focusMode {
+                container.applyMarkdownRendering(preservingSelection: true)
+            } else {
+                container.refreshActiveTableCellLayout(previousSettings: container.renderSettings)
+            }
         }
         if let verticalArrival { field.placeVerticalCaret(verticalArrival) }
         // Focus and its resulting layout can both scroll the document.

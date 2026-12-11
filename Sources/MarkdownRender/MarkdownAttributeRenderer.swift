@@ -70,6 +70,7 @@ public struct MarkdownAttributeRenderer {
         activeRanges: [NSRange] = [],
         imageBaseURL: URL? = nil,
         focusMode: Bool = false,
+        focusRanges: [NSRange]? = nil,
         activeLineHighlight: Bool = false,
         nestedEmphasisSpans: [MarkdownSpan]? = nil,
         nestedLinkSpans: [MarkdownSpan]? = nil,
@@ -187,13 +188,12 @@ public struct MarkdownAttributeRenderer {
             applyTableSourceSelectionPresentation(to: attributed, source: document.source, restrictedTo: restrictedTo)
         }
 
-        if focusMode, !activeRanges.isEmpty {
-            applyFocusModeDimming(
-                to: attributed,
-                activeRanges: activeRanges,
-                source: document.source,
-                restrictedTo: restrictedTo
-            )
+        if focusMode {
+            let dimmingRanges = focusRanges.map { sanitizedActiveRanges($0, sourceLength: fullRange.length) } ?? activeRanges
+            if !dimmingRanges.isEmpty {
+                applyFocusModeDimming(to: attributed, activeRanges: dimmingRanges,
+                                      source: document.source, restrictedTo: restrictedTo)
+            }
         }
 
         if activeLineHighlight {
