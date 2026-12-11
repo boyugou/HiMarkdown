@@ -178,6 +178,11 @@ struct ContentView: View {
             requestAutoSave(for: updatedDocument)
             persistRecoveryDraft(for: updatedDocument)
         }
+        .onChange(of: sidebarVisibility) { _, visibility in
+            if let folder = workspaceFolder {
+                workspaceFolderService.rememberSidebarVisibility(visibility != .detailOnly, for: folder.bookmarkURL)
+            }
+        }
         .task {
             await restoreLaunchStateAfterExternalOpenDelivery()
         }

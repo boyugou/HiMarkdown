@@ -296,6 +296,7 @@ extension ContentView {
             workspaceFolder == nil && workspaceFolderRefreshGeneration.value == generation
         }) else { return }
         workspaceFolder = restored
+        sidebarVisibility = workspaceFolderService.isLastFolderSidebarVisible ? .all : .detailOnly
         startWatchingWorkspaceFolder(restored.url)
     }
 

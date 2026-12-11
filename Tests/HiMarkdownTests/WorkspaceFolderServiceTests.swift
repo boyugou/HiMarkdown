@@ -42,6 +42,34 @@ final class WorkspaceFolderServiceTests: XCTestCase {
         XCTAssertEqual(restored?.nodes.map(\.name), ["note.md"])
     }
 
+    func testLastFolderRestoresItsSidebarVisibility() {
+        let service = makeService()
+        fixture.defaults.set(fixture.root.standardizedFileURL.path, forKey: WorkspaceFolderService.lastFolderPathKey)
+        XCTAssertTrue(makeService().isLastFolderSidebarVisible)
+
+        service.rememberSidebarVisibility(false, for: fixture.root)
+        XCTAssertFalse(makeService().isLastFolderSidebarVisible)
+
+        service.rememberSidebarVisibility(true, for: fixture.root)
+        XCTAssertTrue(makeService().isLastFolderSidebarVisible)
+    }
+
+    func testOlderFolderWindowCannotChangeTheNewWorkspaceSidebar() async throws {
+        let service = makeService()
+        let newFolder = fixture.root.appendingPathComponent("new-workspace", isDirectory: true)
+        try FileManager.default.createDirectory(at: newFolder, withIntermediateDirectories: false)
+        _ = service.open(fixture.root)
+        service.rememberSidebarVisibility(false, for: fixture.root)
+        _ = service.open(newFolder)
+
+        service.rememberSidebarVisibility(false, for: fixture.root)
+        service.closeFolder(fixture.root)
+
+        XCTAssertTrue(makeService().isLastFolderSidebarVisible)
+        let restored = await makeService().restoreLastFolder()
+        XCTAssertEqual(restored?.url.standardizedFileURL.path, newFolder.standardizedFileURL.path)
+    }
+
     func testRestoreReturnsNilWhenNoFolderStored() async {
         let restored = await makeService().restoreLastFolder()
         XCTAssertNil(restored)
@@ -66,8 +94,10 @@ final class WorkspaceFolderServiceTests: XCTestCase {
             defaults: fixture.defaults
         )
 
+        service.rememberSidebarVisibility(false, for: oldFolder)
         let restored = await service.restoreLastFolder()
 
+        XCTAssertFalse(makeService().isLastFolderSidebarVisible)
         XCTAssertEqual(restored?.nodes.map(\.name), ["note.md"])
         XCTAssertEqual(restored?.url.standardizedFileURL.path, movedFolder.standardizedFileURL.path)
         XCTAssertEqual(remembered.map(\.standardizedFileURL.path),
@@ -153,7 +183,9 @@ final class WorkspaceFolderServiceTests: XCTestCase {
     func testCloseForgetsPersistedFolder() async {
         let service = makeService()
         _ = service.open(fixture.root)
+        service.rememberSidebarVisibility(false, for: fixture.root)
         service.closeFolder(fixture.root)
+        XCTAssertTrue(makeService().isLastFolderSidebarVisible)
         XCTAssertNil(fixture.defaults.string(forKey: WorkspaceFolderService.lastFolderPathKey))
         let restored = await service.restoreLastFolder()
         XCTAssertNil(restored)
