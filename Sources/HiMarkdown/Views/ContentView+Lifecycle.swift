@@ -97,15 +97,16 @@ extension ContentView {
         }
         guard !Task.isCancelled else { return }
 
-        let externalOpenURLs = PendingExternalOpenURLs.shared.drain()
+        let external = PendingExternalOpenURLs.shared
+        let externalOpenURLs = hostingWindow.isExternalOpenTarget ? external.drain() : []
         let servicesTexts = PendingServicesText.shared.drain()
         if !externalOpenURLs.isEmpty || !servicesTexts.isEmpty {
-            for url in externalOpenURLs { openDocument(at: url) }
+            requestDocumentOpen(externalOpenURLs)
             for text in servicesTexts { createDocument(fromServicesText: text) }
             await restoreStartupDocumentIfAvailable(includeRecentDocument: false)
         } else {
             async let folderRestore: Void = restoreWorkspaceFolderIfAvailable()
-            await restoreStartupDocumentIfAvailable(includeRecentDocument: true)
+            await restoreStartupDocumentIfAvailable(includeRecentDocument: !external.hasPendingFiles)
             await folderRestore
         }
     }
@@ -113,13 +114,15 @@ extension ContentView {
     private func restoreStartupDocumentIfAvailable(includeRecentDocument: Bool) async {
         let firstDocumentID = workspace.activeDocumentID
         let recoveryStore = crashRecoveryStore
+        let restoreRecent = includeRecentDocument && !documentOpenRequests.hasRequestedDocuments
         guard let result = await StartupDocumentRestoreCoordinator.shared.claimResult({
             StartupDocumentRestorationController(
-                recoveryDraftStore: recoveryStore, includeRecentDocument: includeRecentDocument
+                recoveryDraftStore: recoveryStore, includeRecentDocument: restoreRecent
             )
-        }) else { return }
+        }, waitingFor: documentOpenRequests) else { return }
 
-        let canActivate = (includeRecentDocument || result.source == .recovery)
+        let canOpenRecent = restoreRecent && !documentOpenRequests.hasRequestedDocuments
+        let canActivate = (canOpenRecent || result.source == .recovery)
             && firstDocumentID == workspace.activeDocumentID
             && workspace.isLoneEmptyDefault
             && !documentSessionState.hasEnteredEditor

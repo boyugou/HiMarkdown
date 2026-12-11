@@ -65,11 +65,15 @@ public final class RecentDocumentsStore: @unchecked Sendable {
     }
 
     /// Startup already read the file from its resolved bookmark URL.
-    func recordResolvedPath(_ normalized: String) {
+    func recordResolvedPath(_ normalized: String, promote: Bool = true) {
         lock.lock()
         var paths = storedPathsUnsafe()
-        paths.removeAll { $0 == normalized }
-        paths.insert(normalized, at: 0)
+        if promote {
+            paths.removeAll { $0 == normalized }
+            paths.insert(normalized, at: 0)
+        } else if !paths.contains(normalized) {
+            paths.append(normalized)
+        }
         if paths.count > Self.maxEntries {
             paths = Array(paths.prefix(Self.maxEntries))
         }

@@ -54,6 +54,15 @@ final class RecentDocumentsStoreTests: XCTestCase {
         XCTAssertEqual(store.urls.map(\.path), ["/tmp/a.md", "/tmp/b.md"])
     }
 
+    func testLateBackgroundOpenDoesNotBecomeTheNextLaunchDocument() {
+        let store = makeStore()
+        store.recordResolvedPath("/tmp/active.md")
+        store.recordResolvedPath("/tmp/slow.md", promote: false)
+        store.recordResolvedPath("/tmp/slow.md", promote: false)
+
+        XCTAssertEqual(store.urls.map(\.path), ["/tmp/active.md", "/tmp/slow.md"])
+    }
+
     func testCapsAtTenEntriesKeepingMostRecent() {
         let store = makeStore()
         for index in 0..<12 {

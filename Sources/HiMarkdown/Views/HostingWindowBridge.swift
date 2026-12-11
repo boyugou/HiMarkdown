@@ -10,7 +10,31 @@ import SwiftUI
 /// Mirrors the editor bridge's `isCommandTargetWindow`.
 @MainActor
 final class HostingWindowBox: ObservableObject {
-    weak var window: NSWindow?
+    private static let documentWindows = NSHashTable<NSWindow>.weakObjects()
+    private let receivesExternalFiles: Bool
+    weak var window: NSWindow? {
+        didSet {
+            guard receivesExternalFiles, oldValue !== window else { return }
+            if let oldValue { Self.documentWindows.remove(oldValue) }
+            if let window { Self.documentWindows.add(window) }
+        }
+    }
+
+    init(receivesExternalFiles: Bool = false) {
+        self.receivesExternalFiles = receivesExternalFiles
+    }
+
+    var isExternalOpenTarget: Bool {
+        externalOpenTarget(key: NSApp?.keyWindow, ordered: NSApp?.orderedWindows.filter(\.isVisible) ?? [])
+    }
+
+    /// Utility windows can be key without being able to open a document.
+    /// Choose one attached editor in that case, in AppKit's front-to-back order.
+    func externalOpenTarget(key: NSWindow?, ordered: [NSWindow]) -> Bool {
+        guard receivesExternalFiles, let window else { return false }
+        if let key, Self.documentWindows.contains(key) { return window === key }
+        return window === ordered.first(where: { Self.documentWindows.contains($0) })
+    }
 
     /// Whether this view's window should act on a window-broadcast command.
     /// A nil window opens the gate: that is the headless test environment

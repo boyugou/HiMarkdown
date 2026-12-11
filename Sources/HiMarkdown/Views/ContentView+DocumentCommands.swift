@@ -6,10 +6,11 @@ extension ContentView {
             return
         }
 
-        openDocument(at: url)
+        requestDocumentOpen([url])
     }
 
     func openDocument(at url: URL) {
+        documentOpenRequests.preserveCurrentTab()
         let result = documentOpenController.open(url)
         if let openedDocument = result.document {
             finishEditingActiveTab()
@@ -31,6 +32,7 @@ extension ContentView {
     /// app uses elsewhere — so closing never silently drops edits.
     func closeDocument(at index: Int) {
         guard workspace.documents.indices.contains(index) else { return }
+        documentOpenRequests.preserveCurrentTab()
         if index == workspace.activeIndex || workspace.documents[index].needsUserSaveDecision {
             finishEditingActiveTab()
         }
@@ -62,6 +64,7 @@ extension ContentView {
 
     func reopenLastClosedDocument() {
         guard !workspace.recentlyClosedDocuments.isEmpty else { return }
+        documentOpenRequests.preserveCurrentTab()
         finishEditingActiveTab()
         guard workspace.reopenLastClosed() else { return }
         documentSessionState.markEnteredEditor()

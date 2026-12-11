@@ -66,4 +66,23 @@ final class AppAlertStateTests: XCTestCase {
 
         XCTAssertFalse(state.isPresented)
     }
+
+    func testBatchOpenReportsEveryFailureAfterTheActiveAlertIsDismissed() {
+        var state = AppAlertState()
+        let existing = AppAlertPresentation.crashRecoveryError("Could not restore a draft.")
+        state.present(existing)
+        state.reportDocumentOpenErrors([
+            .documentError("Could not open First.md."),
+            .documentError("Could not open Second.md.")
+        ])
+        XCTAssertEqual(state.presentation, existing)
+
+        state.updatePresentation(isPresented: false)
+        state.presentPendingOpenErrors()
+        XCTAssertEqual(state.message, "Could not open First.md.\n\nCould not open Second.md.")
+
+        state.updatePresentation(isPresented: false)
+        state.presentPendingOpenErrors()
+        XCTAssertFalse(state.isPresented)
+    }
 }
