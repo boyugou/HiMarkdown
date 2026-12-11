@@ -39,7 +39,8 @@ enum MarkdownPDFExporter {
         to url: URL,
         syntaxOptions: MarkdownSyntaxOptions = .default,
         imageBaseURL: URL? = nil,
-        documentURL: URL? = nil
+        documentURL: URL? = nil,
+        workspaceFolderURL: URL? = nil
     ) async throws {
         _ = NSApplication.shared
         // The theme CSS reads the app appearance and preference store, so it is
@@ -61,7 +62,7 @@ enum MarkdownPDFExporter {
         // resolve relative paths nor read file:// subresources. Reading and
         // base64-encoding them is pure CPU/IO, so it runs off the main actor.
         let html = await Task.detached(priority: .userInitiated) {
-            MarkdownExportImageScope.holdingDocumentScope(for: documentURL ?? imageBaseURL) {
+            MarkdownExportImageScope.holdingDocumentScope(for: documentURL ?? imageBaseURL, workspaceFolderURL: workspaceFolderURL) {
                 MarkdownExportImageInliner.inlineLocalImages(in: mermaidHTML, imageBaseURL: imageBaseURL, imageRootURL: MarkdownImageRootURL.resolved(forSource: source, documentBaseURL: imageBaseURL))
             }
         }.value

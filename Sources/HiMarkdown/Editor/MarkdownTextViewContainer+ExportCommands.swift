@@ -32,8 +32,9 @@ extension MarkdownTextViewContainer {
         let source = textView.string
         let syntaxOptions = syntaxOptions
         // Relative image destinations resolve against the document's folder.
+        let documentURL = self.documentURL
         let imageBaseURL = documentURL?.deletingLastPathComponent()
-        let documentURL = documentURL
+        let workspaceFolderURL = workspaceImageAccess?.folderURL
         panel.beginSheetModal(for: window) { response in
             guard response == .OK, let url = panel.url else { return }
             // Same rationale as RTF above: no MathJax/Mermaid dependency, so
@@ -41,7 +42,8 @@ extension MarkdownTextViewContainer {
             Task.detached(priority: .userInitiated) {
                 do {
                     try MarkdownExportWriter.writeDOCX(
-                        source: source, to: url, syntaxOptions: syntaxOptions, imageBaseURL: imageBaseURL, documentURL: documentURL
+                        source: source, to: url, syntaxOptions: syntaxOptions, imageBaseURL: imageBaseURL,
+                        documentURL: documentURL, workspaceFolderURL: workspaceFolderURL
                     )
                     await Self.didFinishExport(to: url)
                 } catch {
@@ -59,12 +61,17 @@ extension MarkdownTextViewContainer {
         let title = configuration.documentTitle
         let source = textView.string
         let syntaxOptions = syntaxOptions
+        let documentURL = self.documentURL
         let imageBaseURL = documentURL?.deletingLastPathComponent()
+        let workspaceFolderURL = workspaceImageAccess?.folderURL
         panel.beginSheetModal(for: window) { response in
             guard response == .OK, let url = panel.url else { return }
             Task { @MainActor in
                 do {
-                    try await MarkdownImageExporter.writePNG(from: source, title: title, to: url, syntaxOptions: syntaxOptions, imageBaseURL: imageBaseURL, documentURL: self.documentURL)
+                    try await MarkdownImageExporter.writePNG(
+                        from: source, title: title, to: url, syntaxOptions: syntaxOptions, imageBaseURL: imageBaseURL,
+                        documentURL: documentURL, workspaceFolderURL: workspaceFolderURL
+                    )
                     Self.didFinishExport(to: url)
                 } catch {
                     Self.postExportError(format: "Image", url: url, error: error)
@@ -81,12 +88,17 @@ extension MarkdownTextViewContainer {
         let title = configuration.documentTitle
         let source = textView.string
         let syntaxOptions = syntaxOptions
+        let documentURL = self.documentURL
         let imageBaseURL = documentURL?.deletingLastPathComponent()
+        let workspaceFolderURL = workspaceImageAccess?.folderURL
         panel.beginSheetModal(for: window) { response in
             guard response == .OK, let url = panel.url else { return }
             Task { @MainActor in
                 do {
-                    try await MarkdownPDFExporter.writePDF(from: source, title: title, to: url, syntaxOptions: syntaxOptions, imageBaseURL: imageBaseURL, documentURL: self.documentURL)
+                    try await MarkdownPDFExporter.writePDF(
+                        from: source, title: title, to: url, syntaxOptions: syntaxOptions, imageBaseURL: imageBaseURL,
+                        documentURL: documentURL, workspaceFolderURL: workspaceFolderURL
+                    )
                     Self.didFinishExport(to: url)
                 } catch {
                     Self.postExportError(format: "PDF", url: url, error: error)
@@ -103,12 +115,17 @@ extension MarkdownTextViewContainer {
         let title = configuration.documentTitle
         let source = textView.string
         let syntaxOptions = syntaxOptions
+        let documentURL = self.documentURL
         let imageBaseURL = documentURL?.deletingLastPathComponent()
+        let workspaceFolderURL = workspaceImageAccess?.folderURL
         panel.beginSheetModal(for: window) { response in
             guard response == .OK, let url = panel.url else { return }
             Task { @MainActor in
                 do {
-                    try await MarkdownExportWriter.writeSelfContainedHTML(source: source, title: title, to: url, syntaxOptions: syntaxOptions, imageBaseURL: imageBaseURL, documentURL: self.documentURL)
+                    try await MarkdownExportWriter.writeSelfContainedHTML(
+                        source: source, title: title, to: url, syntaxOptions: syntaxOptions, imageBaseURL: imageBaseURL,
+                        documentURL: documentURL, workspaceFolderURL: workspaceFolderURL
+                    )
                     Self.didFinishExport(to: url)
                 } catch {
                     Self.postExportError(format: "HTML", url: url, error: error)
@@ -125,12 +142,17 @@ extension MarkdownTextViewContainer {
         let title = configuration.documentTitle
         let source = textView.string
         let syntaxOptions = syntaxOptions
+        let documentURL = self.documentURL
         let imageBaseURL = documentURL?.deletingLastPathComponent()
+        let workspaceFolderURL = workspaceImageAccess?.folderURL
         panel.beginSheetModal(for: window) { response in
             guard response == .OK, let url = panel.url else { return }
             Task { @MainActor in
                 do {
-                    try await MarkdownExportWriter.writeHTMLWithoutStyles(source: source, title: title, to: url, syntaxOptions: syntaxOptions, imageBaseURL: imageBaseURL, documentURL: self.documentURL)
+                    try await MarkdownExportWriter.writeHTMLWithoutStyles(
+                        source: source, title: title, to: url, syntaxOptions: syntaxOptions, imageBaseURL: imageBaseURL,
+                        documentURL: documentURL, workspaceFolderURL: workspaceFolderURL
+                    )
                     Self.didFinishExport(to: url)
                 } catch {
                     Self.postExportError(format: "HTML", url: url, error: error)
@@ -148,17 +170,22 @@ extension MarkdownTextViewContainer {
         let title: String? = documentURL?.deletingPathExtension().lastPathComponent
         // Bundle the document's local images into the package (resolved against
         // its folder), mirroring the HTML/PDF/PNG handlers above.
+        let documentURL = self.documentURL
         let imageBaseURL = documentURL?.deletingLastPathComponent()
+        let workspaceFolderURL = workspaceImageAccess?.folderURL
         panel.beginSheetModal(for: window) { response in
             guard response == .OK, let url = panel.url else { return }
             Task { @MainActor in
                 // Render each Mermaid diagram to a bundled PNG (light theme, to
                 // match the export CSS), the same offscreen-WebKit path the
                 // HTML/PDF exports use.
-                guard let data = await MarkdownEPUBExporter.epubData(
-                    from: source, title: title, syntaxOptions: syntaxOptions, imageBaseURL: imageBaseURL,
-                    mermaidImageProvider: MarkdownEPUBMermaidProvider.provider()
-                ) else { return }
+                let epubData = await MarkdownExportImageScope.holdingDocumentScope(for: documentURL, workspaceFolderURL: workspaceFolderURL) {
+                    await MarkdownEPUBExporter.epubData(
+                        from: source, title: title, syntaxOptions: syntaxOptions, imageBaseURL: imageBaseURL,
+                        mermaidImageProvider: MarkdownEPUBMermaidProvider.provider()
+                    )
+                }
+                guard let data = epubData else { return }
                 do {
                     try data.write(to: url, options: .atomic)
                     Self.didFinishExport(to: url)

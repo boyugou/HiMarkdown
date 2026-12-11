@@ -39,6 +39,12 @@ extension ContentView {
         openWorkspaceFolder(at: url)
     }
 
+    func openFolderForLocalImages() {
+        let directory = EditorDocumentLocationPolicy.documentURL(for: document)?.deletingLastPathComponent()
+        guard let url = openDocumentPanelPresenter.selectedFolderURL(startingAt: directory) else { return }
+        openWorkspaceFolder(at: url)
+    }
+
     /// Opens a specific folder URL (e.g. a Recent Folders pick), recording it in
     /// the recents store. Sandboxed access relies on the security-scoped
     /// bookmark minted when the folder was first opened via the panel, so only
@@ -48,6 +54,7 @@ extension ContentView {
         workspaceFolderRefreshGeneration.value &+= 1
         let folder = workspaceFolderService.open(url)
         workspaceFolder = folder
+        workspaceImageAccessRevision &+= 1
         startWatchingWorkspaceFolder(folder.url)
         revealSidebar()
         // Record AFTER the open: a recents pick whose folder is gone (or

@@ -40,7 +40,12 @@ public extension MarkdownAttributeRenderer {
                 if !MarkdownRenderRange.intersects(linkRange, restrictedTo) { continue }
             }
             let visibility = visibilityPolicy.visibility(for: linked.link)
-            guard visibility == .concealed else { continue }
+            if visibility != .concealed {
+                applyImageAttachmentIfAvailable(
+                    to: attributed, span: linked.image, width: width, imageBaseURL: imageBaseURL, visibility: visibility
+                )
+                continue
+            }
 
             // Conceal the wrapping link markup so only the image remains, then
             // paint the image over the inner image span. `applyImageAttachmentIfAvailable`
@@ -72,14 +77,16 @@ public extension MarkdownAttributeRenderer {
         visibility: MarkupVisibility
     ) -> Bool {
         guard case let .image(altText, destination, title) = span.kind,
-              visibility == .concealed,
-              let carrierLocation = imageCarrierLocation(for: span),
-              let preview = imagePreview(
+              let carrierLocation = imageCarrierLocation(for: span) else { return false }
+        let carrierRange = (attributed.string as NSString).rangeOfComposedCharacterSequence(at: carrierLocation)
+        guard let preview = imagePreview(
                 destination: destination,
                 width: width,
                 imageBaseURL: imageBaseURL,
                 requestedSize: MarkdownImageSize.parse(title: title),
-                altText: altText
+                altText: altText,
+                loadsPreview: visibility == .concealed,
+                onPermissionDenied: { attributed.addAttribute(.hiMarkdownImageNeedsFolderAccess, value: true, range: carrierRange) }
               ) else {
             return false
         }
@@ -100,7 +107,6 @@ public extension MarkdownAttributeRenderer {
         // of the alt text (an emoji alt as in `![<emoji>](x.png)`). Attach to the whole composed-character
         // sequence: a length-1 range would split the surrogate pair, styling half
         // the emoji as the carrier and collapsing the other half.
-        let carrierRange = nsString.rangeOfComposedCharacterSequence(at: carrierLocation)
         let carrierChar = nsString.substring(with: carrierRange)
         let naturalCarrierWidth = (carrierChar as NSString).size(withAttributes: [.font: carrierFont]).width
         attributed.addAttributes([
@@ -270,7 +276,9 @@ public extension MarkdownAttributeRenderer {
         width: CGFloat,
         imageBaseURL: URL?,
         requestedSize: (width: CGFloat?, height: CGFloat?)? = nil,
-        altText: String = ""
+        altText: String = "",
+        loadsPreview: Bool = true,
+        onPermissionDenied: (() -> Void)? = nil
     ) -> MarkdownImagePreview? {
         // Inline base64 data URLs (`![alt](data:image/png;base64,…)`) render
         // directly from their decoded bytes. Beyond enabling the preview,
@@ -280,7 +288,7 @@ public extension MarkdownAttributeRenderer {
         // (~900 ms on a 77 KB doc). Rendering it as an image collapses the
         // source under a 1 pt attachment, so TextKit lays out one glyph.
         if destination.hasPrefix("data:") {
-            guard let image = imageCache.dataURLImage(destination),
+            guard loadsPreview, let image = imageCache.dataURLImage(destination),
                   image.size.width > 0, image.size.height > 0 else {
                 return nil
             }
@@ -298,7 +306,7 @@ public extension MarkdownAttributeRenderer {
         // `loadsRemoteImages` preference is off and in export/test contexts, so
         // remote URLs then fall through and render as source text.
         if let remoteImageProvider, MarkdownImageURL.remote(from: destination) != nil {
-            guard let image = remoteImageProvider(destination),
+            guard loadsPreview, let image = remoteImageProvider(destination),
                   image.size.width > 0, image.size.height > 0 else {
                 return nil
             }
@@ -309,13 +317,19 @@ public extension MarkdownAttributeRenderer {
             )
         }
 
-        guard let imageURL = localImageURL(destination: destination, imageBaseURL: imageBaseURL),
-              let image = imageCache.image(at: imageURL),
-              image.size.width > 0,
-              image.size.height > 0 else {
+        guard loadsPreview || localImageLoader != nil,
+              let imageURL = localImageURL(destination: destination, imageBaseURL: imageBaseURL) else { return nil }
+        let result = localImageLoader?(imageURL, imageCache) ?? imageCache.load(at: imageURL)
+        guard case let .image(image) = result else {
+            if case .permissionDenied = result,
+               let base = imageBaseURL?.standardizedFileURL,
+               imageURL.pathComponents.starts(with: base.pathComponents) {
+                onPermissionDenied?()
+            }
             return nil
         }
 
+        guard loadsPreview else { return nil }
         return MarkdownImagePreview(
             image: image,
             bounds: fittedImageBounds(for: image.size, availableWidth: width, requestedSize: requestedSize),

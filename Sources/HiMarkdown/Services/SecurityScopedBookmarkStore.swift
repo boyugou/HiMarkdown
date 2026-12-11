@@ -77,6 +77,26 @@ struct SecurityScopedBookmarkStore: @unchecked Sendable {
         }
     }
 
+    /// The nearest folder the user previously opened that still contains the
+    /// file. A bookmark may follow a moved folder away from the original path.
+    func enclosingFolderAccessURL(for file: URL) -> URL? {
+        guard file.isFileURL else { return nil }
+        let filePath = file.standardizedFileURL.pathComponents
+        let bookmarks = storedBookmarks
+        var folder = file.deletingLastPathComponent().standardizedFileURL
+        while folder.pathComponents.count > 1 {
+            if bookmarks[identifier(for: folder)] != nil,
+               let resolved = try? resolveBookmark(for: folder), resolved.url.isFileURL {
+                let root = resolved.url.standardizedFileURL.pathComponents
+                if filePath.count > root.count, filePath.starts(with: root) {
+                    return resolved.url
+                }
+            }
+            folder.deleteLastPathComponent()
+        }
+        return nil
+    }
+
     func forget(_ url: URL) {
         Self.storageLock.withLock {
             var bookmarks = storedBookmarks

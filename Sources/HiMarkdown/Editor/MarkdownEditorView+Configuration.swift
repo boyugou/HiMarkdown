@@ -2,7 +2,9 @@ import SwiftUI
 
 extension MarkdownEditorView {
     func configure(_ view: MarkdownTextViewContainer) {
+        view.localImages.onFolderAccessNeeded = onImageFolderAccessNeeded
         view.documentURL = documentURL
+        view.workspaceImageAccess = workspaceImageAccess
         view.preferredLineEnding = lineEnding
         view.renderSettings = renderSettings
         view.syntaxOptions = syntaxOptions

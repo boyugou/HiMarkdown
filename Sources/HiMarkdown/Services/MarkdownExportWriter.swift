@@ -21,7 +21,8 @@ enum MarkdownExportWriter {
         to url: URL,
         syntaxOptions: MarkdownSyntaxOptions = .default,
         imageBaseURL: URL? = nil,
-        documentURL: URL? = nil
+        documentURL: URL? = nil,
+        workspaceFolderURL: URL? = nil
     ) async throws {
         // The theme CSS reads the app appearance and preference store, so it is
         // computed on the main actor; the parse and body build it feeds are pure
@@ -41,7 +42,7 @@ enum MarkdownExportWriter {
         // Reading and base64-encoding those images, and the disk write, are pure
         // CPU/IO, so they run off the main actor.
         try await Task.detached(priority: .userInitiated) {
-            let inlined = MarkdownExportImageScope.holdingDocumentScope(for: documentURL ?? imageBaseURL) {
+            let inlined = MarkdownExportImageScope.holdingDocumentScope(for: documentURL ?? imageBaseURL, workspaceFolderURL: workspaceFolderURL) {
                 MarkdownExportImageInliner.inlineLocalImages(in: html, imageBaseURL: imageBaseURL, imageRootURL: MarkdownImageRootURL.resolved(forSource: source, documentBaseURL: imageBaseURL))
             }
             try inlined.write(to: url, atomically: true, encoding: .utf8)
@@ -60,7 +61,8 @@ enum MarkdownExportWriter {
         to url: URL,
         syntaxOptions: MarkdownSyntaxOptions = .default,
         imageBaseURL: URL? = nil,
-        documentURL: URL? = nil
+        documentURL: URL? = nil,
+        workspaceFolderURL: URL? = nil
     ) async throws {
         // Parse and body build are pure CPU; run them off the main actor.
         let (parsed, baseHTML) = await Task.detached(priority: .userInitiated) {
@@ -79,7 +81,7 @@ enum MarkdownExportWriter {
         // Reading and base64-encoding those images, and the disk write, are pure
         // CPU/IO, so they run off the main actor.
         try await Task.detached(priority: .userInitiated) {
-            let inlined = MarkdownExportImageScope.holdingDocumentScope(for: documentURL ?? imageBaseURL) {
+            let inlined = MarkdownExportImageScope.holdingDocumentScope(for: documentURL ?? imageBaseURL, workspaceFolderURL: workspaceFolderURL) {
                 MarkdownExportImageInliner.inlineLocalImages(in: html, imageBaseURL: imageBaseURL, imageRootURL: MarkdownImageRootURL.resolved(forSource: source, documentBaseURL: imageBaseURL))
             }
             try inlined.write(to: url, atomically: true, encoding: .utf8)
@@ -133,11 +135,12 @@ enum MarkdownExportWriter {
         to url: URL,
         syntaxOptions: MarkdownSyntaxOptions = .default,
         imageBaseURL: URL? = nil,
-        documentURL: URL? = nil
+        documentURL: URL? = nil,
+        workspaceFolderURL: URL? = nil
     ) throws {
         // Hold the document's scope around the whole build: the DOCX exporter
         // embeds local images via Data(contentsOf:) per image (see embedImage).
-        let data = MarkdownExportImageScope.holdingDocumentScope(for: documentURL ?? imageBaseURL) {
+        let data = MarkdownExportImageScope.holdingDocumentScope(for: documentURL ?? imageBaseURL, workspaceFolderURL: workspaceFolderURL) {
             MarkdownDOCXExporter.docxData(from: source, syntaxOptions: syntaxOptions, imageBaseURL: imageBaseURL)
         }
         guard let data else {

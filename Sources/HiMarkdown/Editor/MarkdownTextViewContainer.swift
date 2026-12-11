@@ -8,6 +8,7 @@ final class MarkdownTextViewContainer: NSView {
             scheduleRenderingForDocumentURLChange()
         }
     }
+    var localImages = LocalImageAccessState()
     var preferredLineEnding: LineEnding = .none
     var pendingSelectionReveal: (version: Int, selection: NSRange)?
     var pendingEmphasisPair: MarkdownPairedDelimiterTyping.EmphasisPair?
@@ -101,12 +102,8 @@ final class MarkdownTextViewContainer: NSView {
     var revealDocumentInFinder: ([URL]) -> Void
     var shareDocument: @MainActor (URL, NSView) -> Void
     var lastRenderedSnapshot: RenderSnapshot?
-    /// Tracks whether a render has run while the view was installed in a window.
-    /// The first render happens in `makeNSView`/`updateNSView`, often before the
-    /// view has a window and a laid-out width — at which point TextKit's layout
-    /// and display passes are no-ops, so the editor appears blank until the
-    /// first interaction forces a re-render. `viewDidMoveToWindow` uses this to
-    /// force one fresh render once the view is on screen.
+    /// The first render may run before layout has a window and a real width.
+    /// `viewDidMoveToWindow` uses this to restyle the first visible frame.
     private var hasRenderedInWindow = false
     var isCommittingRenderedParseState = false
     var lastRenderedDocument: ParsedMarkdown? {
@@ -222,6 +219,7 @@ final class MarkdownTextViewContainer: NSView {
         selectImageURL: @escaping @MainActor () -> URL? = MarkdownTextViewContainer.selectImageURLFromPanel,
         requestLineNumber: @escaping @MainActor (NSWindow?, Int) -> Int? = MarkdownTextViewContainer.requestLineNumberFromPanel,
         renderScheduler: RenderScheduler = RenderScheduler(),
+        localImageFileAccess: SecurityScopedFileAccess = SecurityScopedFileAccess(),
         revealDocumentInFinder: @escaping ([URL]) -> Void = {
             NSWorkspace.shared.activateFileViewerSelecting($0)
         },
@@ -231,6 +229,7 @@ final class MarkdownTextViewContainer: NSView {
         self.selectImageURL = selectImageURL
         self.requestLineNumber = requestLineNumber
         self.renderScheduler = renderScheduler
+        self.localImages = LocalImageAccessState(fileAccess: localImageFileAccess)
         self.revealDocumentInFinder = revealDocumentInFinder
         self.shareDocument = shareDocument
         contentStorage.textStorage = sourceTextStorage

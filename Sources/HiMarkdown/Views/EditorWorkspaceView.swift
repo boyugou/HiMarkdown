@@ -9,6 +9,9 @@ struct EditorWorkspaceView: View {
     let revertConflict: () -> Void
     var linkedHeading: WorkspaceHeadingReveal?
     var onOpenLocalDocumentLink: ((URL, String?) -> Bool)?
+    var workspaceImageAccess: WorkspaceImageAccess?
+    var onOpenImageFolder: () -> Void = {}
+    @State private var imageAccessNoticeSession: UUID?
     /// Window gate/filter for the app-global selection and command
     /// notifications; see `HostingWindowBox`.
     @StateObject private var hostingWindow = HostingWindowBox()
@@ -85,6 +88,11 @@ struct EditorWorkspaceView: View {
                     documentStatistics: documentStatistics
                 )
 
+                Divider()
+            }
+
+            if !sourceCodeMode, imageAccessNoticeSession == document.sessionID {
+                LocalImageFolderNotice(openFolder: onOpenImageFolder)
                 Divider()
             }
 
@@ -177,6 +185,14 @@ struct EditorWorkspaceView: View {
             openDocumentSessionIDs: openDocumentSessionIDs,
             linkedHeading: linkedHeading,
             onOpenLocalDocumentLink: onOpenLocalDocumentLink,
+            workspaceImageAccess: workspaceImageAccess,
+            onImageFolderAccessNeeded: { session, needsAccess in
+                if needsAccess, session == document.sessionID {
+                    imageAccessNoticeSession = session
+                } else if imageAccessNoticeSession == session {
+                    imageAccessNoticeSession = nil
+                }
+            },
             lineEnding: document.lineEnding,
             renderSettings: renderSettings,
             syntaxOptions: syntaxOptions,

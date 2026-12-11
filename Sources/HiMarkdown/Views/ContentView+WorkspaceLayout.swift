@@ -22,7 +22,11 @@ extension ContentView {
                     saveConflictCopy: saveDocumentAs,
                     revertConflict: revertDocument,
                     linkedHeading: linkedHeading,
-                    onOpenLocalDocumentLink: followLocalDocumentLink
+                    onOpenLocalDocumentLink: followLocalDocumentLink,
+                    workspaceImageAccess: workspaceFolder.map {
+                        WorkspaceImageAccess(folderURL: $0.url, revision: workspaceImageAccessRevision)
+                    },
+                    onOpenImageFolder: openFolderForLocalImages
                 )
             }
         }

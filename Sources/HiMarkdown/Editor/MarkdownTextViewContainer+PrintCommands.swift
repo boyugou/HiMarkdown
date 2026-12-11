@@ -6,6 +6,10 @@ extension MarkdownTextViewContainer {
 
         let title = MarkdownExportPanelConfiguration.pdf(documentURL: documentURL).documentTitle
         let printer = MarkdownDocumentPrinter()
-        printer.print(source: textView.string, title: title, syntaxOptions: syntaxOptions, in: window, imageBaseURL: documentURL?.deletingLastPathComponent(), documentURL: documentURL)
+        printer.print(
+            source: textView.string, title: title, syntaxOptions: syntaxOptions, in: window,
+            imageBaseURL: documentURL?.deletingLastPathComponent(), documentURL: documentURL,
+            workspaceFolderURL: workspaceImageAccess?.folderURL
+        )
     }
 }

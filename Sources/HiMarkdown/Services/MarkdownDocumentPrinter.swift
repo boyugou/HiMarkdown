@@ -22,7 +22,10 @@ final class MarkdownDocumentPrinter: NSObject, WKNavigationDelegate {
     /// print operation finishes or the load fails.
     private static var active: Set<MarkdownDocumentPrinter> = []
 
-    func print(source: String, title: String?, syntaxOptions: MarkdownSyntaxOptions, in window: NSWindow, imageBaseURL: URL? = nil, documentURL: URL? = nil) {
+    func print(
+        source: String, title: String?, syntaxOptions: MarkdownSyntaxOptions, in window: NSWindow,
+        imageBaseURL: URL? = nil, documentURL: URL? = nil, workspaceFolderURL: URL? = nil
+    ) {
         let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 800, height: 1100))
         webView.appearance = NSAppearance(named: .aqua)
         webView.navigationDelegate = self
@@ -46,7 +49,7 @@ final class MarkdownDocumentPrinter: NSObject, WKNavigationDelegate {
             )
             // Local images must inline: the nil-base-URL load below can neither
             // resolve relative paths nor read file:// subresources.
-            let html = MarkdownExportImageScope.holdingDocumentScope(for: documentURL ?? imageBaseURL) {
+            let html = MarkdownExportImageScope.holdingDocumentScope(for: documentURL ?? imageBaseURL, workspaceFolderURL: workspaceFolderURL) {
                 MarkdownExportImageInliner.inlineLocalImages(in: mermaidHTML, imageBaseURL: imageBaseURL, imageRootURL: MarkdownImageRootURL.resolved(forSource: source, documentBaseURL: imageBaseURL))
             }
             guard self.webView === webView else { return }

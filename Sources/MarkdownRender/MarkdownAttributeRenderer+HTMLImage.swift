@@ -18,7 +18,6 @@ public extension MarkdownAttributeRenderer {
     ) -> Bool {
         let ns = source as NSString
         guard width > 0,
-              visibilityPolicy.visibility(for: block) == .concealed,
               block.sourceRange.location != NSNotFound,
               block.sourceRange.length > 0,
               NSMaxRange(block.sourceRange) <= ns.length,
@@ -27,7 +26,12 @@ public extension MarkdownAttributeRenderer {
                 destination: parsed.src,
                 width: width,
                 imageBaseURL: imageBaseURL,
-                requestedSize: (parsed.width, parsed.height)
+                requestedSize: (parsed.width, parsed.height),
+                loadsPreview: visibilityPolicy.visibility(for: block) == .concealed,
+                onPermissionDenied: {
+                    attributed.addAttribute(.hiMarkdownImageNeedsFolderAccess, value: true,
+                                            range: NSRange(location: block.sourceRange.location, length: 1))
+                }
               ) else {
             return false
         }

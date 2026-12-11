@@ -29,9 +29,13 @@ enum MarkdownImageExporter {
         width: CGFloat = markdownImageDefaultWidth,
         syntaxOptions: MarkdownSyntaxOptions = .default,
         imageBaseURL: URL? = nil,
-        documentURL: URL? = nil
+        documentURL: URL? = nil,
+        workspaceFolderURL: URL? = nil
     ) async throws {
-        let data = try await pngData(from: source, title: title, width: width, syntaxOptions: syntaxOptions, imageBaseURL: imageBaseURL, documentURL: documentURL)
+        let data = try await pngData(
+            from: source, title: title, width: width, syntaxOptions: syntaxOptions, imageBaseURL: imageBaseURL,
+            documentURL: documentURL, workspaceFolderURL: workspaceFolderURL
+        )
         try data.write(to: url, options: .atomic)
         FileQuarantine.remove(from: url)
     }
@@ -43,7 +47,8 @@ enum MarkdownImageExporter {
         width: CGFloat = markdownImageDefaultWidth,
         syntaxOptions: MarkdownSyntaxOptions = .default,
         imageBaseURL: URL? = nil,
-        documentURL: URL? = nil
+        documentURL: URL? = nil,
+        workspaceFolderURL: URL? = nil
     ) async throws -> Data {
         // The theme CSS reads the app appearance and preference store, so it is
         // computed on the main actor; the parse and body build it feeds are pure
@@ -64,7 +69,7 @@ enum MarkdownImageExporter {
         // resolve relative paths nor read file:// subresources. Reading and
         // base64-encoding them is pure CPU/IO, so it runs off the main actor.
         let html = await Task.detached(priority: .userInitiated) {
-            MarkdownExportImageScope.holdingDocumentScope(for: documentURL ?? imageBaseURL) {
+            MarkdownExportImageScope.holdingDocumentScope(for: documentURL ?? imageBaseURL, workspaceFolderURL: workspaceFolderURL) {
                 MarkdownExportImageInliner.inlineLocalImages(in: mermaidHTML, imageBaseURL: imageBaseURL, imageRootURL: MarkdownImageRootURL.resolved(forSource: source, documentBaseURL: imageBaseURL))
             }
         }.value

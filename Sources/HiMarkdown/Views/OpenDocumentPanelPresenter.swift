@@ -14,8 +14,10 @@ struct OpenDocumentPanelPresenter {
     }
 
     /// Presents a directory-only open panel for choosing a workspace folder.
-    func selectedFolderURL() -> URL? {
-        selectURL(.openFolder)
+    func selectedFolderURL(startingAt directory: URL? = nil) -> URL? {
+        var configuration = MarkdownDocumentPanelConfiguration.openFolder
+        configuration.initialDirectoryURL = directory
+        return selectURL(configuration)
     }
 
     private static func presentOpenPanel(configuration: MarkdownDocumentPanelConfiguration) -> URL? {
