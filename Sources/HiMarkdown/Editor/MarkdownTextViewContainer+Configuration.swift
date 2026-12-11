@@ -160,6 +160,7 @@ extension MarkdownTextViewContainer {
     @objc private func handleScrollViewWillStartLiveScroll(_ notification: Notification) {
         headingViewportAnchor = nil
         guard typewriterMode else { return }
+        (scrollView.contentView as? MarkdownWritingClipView)?.discardDeferredReadingOrigin()
         cancelTypewriterRecenter()
         preservesTypewriterReadingPosition = true
     }
