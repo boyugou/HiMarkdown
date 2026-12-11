@@ -161,7 +161,9 @@ extension MarkdownParser {
                     priorSpans: prior.nestedEmphasis, priorLength: priorLength, newLength: newLength
                 )
                 nestedLinks = nestedSpansIncremental(
-                    scan: nestedLinkSpans,
+                    scan: { slice, blocks in
+                        nestedLinkSpans(slice, blocks: blocks, resolvingReferencesWith: incremental.documentDefinitions)
+                    },
                     slice: slice, sliceBlocks: sliceBlocks, safeRange: safe,
                     priorSpans: prior.nestedLinks, priorLength: priorLength, newLength: newLength
                 )

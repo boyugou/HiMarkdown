@@ -649,3 +649,7 @@
 "The name can’t be empty or contain a slash." = "പേര് ഖാലിയായിരിക്കാനോ സ്ലാഷ് അടങ്ങാനോ പാടില്ല.";
 "Click to rename" = "പേരുമാറ്റാൻ ക്ലിക്ക് ചെയ്യുക";
 "Privacy Policy" = "സ്വകാര്യതാ നയം";
+"Edit Link" = "ലിങ്ക് തിരുത്തുക";
+"Link address" = "ലിങ്കിന്റെ വിലാസം";
+"Changes apply to this link only." = "മാറ്റങ്ങൾ ഈ ലിങ്കിന് മാത്രമേ ബാധകമാകൂ.";
+"Remove Link" = "ലിങ്ക് നീക്കം ചെയ്യുക";

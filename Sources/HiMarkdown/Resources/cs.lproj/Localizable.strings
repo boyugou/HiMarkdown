@@ -649,3 +649,7 @@
 "The name can’t be empty or contain a slash." = "Název nesmí být prázdný ani obsahovat lomítko.";
 "Click to rename" = "Kliknutím přejmenujete";
 "Privacy Policy" = "Zásady ochrany osobních údajů";
+"Edit Link" = "Upravit odkaz";
+"Link address" = "Adresa odkazu";
+"Changes apply to this link only." = "Změny se projeví pouze u tohoto odkazu.";
+"Remove Link" = "Odebrat odkaz";

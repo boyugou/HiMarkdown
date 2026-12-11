@@ -649,3 +649,7 @@
 "The name can’t be empty or contain a slash." = "नाव रिकामे असू शकत नाही किंवा त्यात स्लॅश असू शकत नाही.";
 "Click to rename" = "नाव बदलण्यासाठी क्लिक करा";
 "Privacy Policy" = "गोपनीयता धोरण";
+"Edit Link" = "दुवा संपादित करा";
+"Link address" = "दुव्याचा पत्ता";
+"Changes apply to this link only." = "बदल फक्त या दुव्याला लागू होतील.";
+"Remove Link" = "दुवा काढा";

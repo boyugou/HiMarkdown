@@ -163,9 +163,8 @@ native menu system without any Hi Markdown-specific key-binding file.
 
 **Status:** Supported.
 
-Selection-aware wrap commands cover the inline constructs and toggle off when
-invoked on already-wrapped text: bold, italic, strikethrough, Highlight
-(`==…==`, ⇧⌘H), inline code, Inline Math (`$…$`, ⌃⌘M), link (`[…](…)`, ⌘K),
+Selection-aware wrap commands toggle off on already-wrapped text: bold, italic,
+strikethrough, Highlight (`==…==`, ⇧⌘H), inline code, Inline Math (`$…$`, ⌃⌘M),
 Wikilink (`[[…]]`), and Toggle Comment (`<!-- … -->`, ⌘⌥/) for hiding draft
 passages without deleting them. Block-level insertions wrap selected lines or
 insert empty scaffolds at the caret: Code Block, Math Block (`$$ … $$`, ⌘⌥M),
@@ -174,6 +173,11 @@ and Image. Heading shortcuts ⌘0–⌘6 set the level directly; ⌘= and ⌘- p
 and demote the current heading; Clear Format (⌘\) strips inline formatting from
 the selection. All commands edit the `.md` source directly and apply paired
 typing and deletion.
+
+On Mac, ⌘K creates a link or opens **Edit Link** when the selection is already
+in a link. Use **Remove Link** to remove its Markdown markup. Pasting a URL
+over a linked label updates the address and keeps the label and title. Editing
+a reference link changes that occurrence of the link.
 
 ## List and blockquote continuation
 

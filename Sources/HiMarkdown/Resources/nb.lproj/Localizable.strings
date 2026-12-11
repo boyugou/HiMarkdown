@@ -649,3 +649,7 @@
 "The name can’t be empty or contain a slash." = "Navnet kan ikke være tomt eller inneholde en skråstrek.";
 "Click to rename" = "Klikk for å gi nytt navn";
 "Privacy Policy" = "Personvernerklæring";
+"Edit Link" = "Rediger lenke";
+"Link address" = "Lenkeadresse";
+"Changes apply to this link only." = "Endringene gjelder bare denne lenken.";
+"Remove Link" = "Fjern lenke";

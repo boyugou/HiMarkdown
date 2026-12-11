@@ -86,20 +86,25 @@ extension MarkdownParser {
     /// unclosed quote, or junk between the closing quote and the payload end)
     /// yields a `nil` title while leaving the destination intact.
     func linkDestinationAndTitle(from payload: String) -> (destination: String, title: String?) {
+        let parts = linkPayload(from: payload)
+        return (parts.destination, parts.title)
+    }
+
+    func linkPayload(from payload: String) -> (destination: String, title: String?, token: NSRange) {
         let trimmed = payload.trimmingCharacters(in: .whitespaces)
-        let destination: String
-        let remainder: Substring
-        if trimmed.hasPrefix("<"), let closingAngle = trimmed.firstIndex(of: ">") {
-            let destinationStart = trimmed.index(after: trimmed.startIndex)
-            destination = Self.unescapeBackslashEscapes(trimmed[destinationStart..<closingAngle])
-            remainder = trimmed[trimmed.index(after: closingAngle)...]
-        } else if let firstWhitespace = trimmed.firstIndex(where: { $0 == " " || $0 == "\t" }) {
-            destination = Self.unescapeBackslashEscapes(trimmed[..<firstWhitespace])
-            remainder = trimmed[firstWhitespace...]
-        } else {
-            return (Self.unescapeBackslashEscapes(Substring(trimmed)), nil)
+        let token = Self.linkDestinationToken(in: trimmed)
+        let destination = token.hasPrefix("<") && token.hasSuffix(">") ? token.dropFirst().dropLast() : token
+        let leading = trimmed.isEmpty || payload == trimmed ? 0
+            : (payload as NSString).rangeOfCharacter(from: CharacterSet.whitespaces.inverted).location
+        return (Self.unescapeBackslashEscapes(destination), title(from: trimmed[token.endIndex...]),
+                NSRange(location: leading, length: token.utf16.count))
+    }
+
+    private static func linkDestinationToken(in payload: String) -> Substring {
+        if payload.hasPrefix("<"), let closingAngle = payload.firstIndex(of: ">") {
+            return payload[...closingAngle]
         }
-        return (destination, title(from: remainder))
+        return payload.prefix { $0 != " " && $0 != "\t" }
     }
 
     /// Extract a CommonMark title from the post-destination remainder, or

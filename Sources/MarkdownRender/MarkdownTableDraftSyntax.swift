@@ -38,7 +38,8 @@ struct MarkdownTableDraftSyntax {
         }
         spans = parser.parseInlineSpans(display).map { span in
             MarkdownSpan(kind: span.kind, sourceRange: map(span.sourceRange), openingMarkupRange: map(span.openingMarkupRange),
-                         contentRange: map(span.contentRange), closingMarkupRange: map(span.closingMarkupRange))
+                         contentRange: map(span.contentRange), closingMarkupRange: map(span.closingMarkupRange),
+                         linkDestinationRange: span.linkDestinationRange.map(map))
         }
     }
 

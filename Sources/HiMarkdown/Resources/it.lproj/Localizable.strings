@@ -736,3 +736,7 @@
 "The name can’t be empty or contain a slash." = "Il nome non può essere vuoto né contenere una barra.";
 "Click to rename" = "Fai clic per rinominare";
 "Privacy Policy" = "Informativa sulla privacy";
+"Edit Link" = "Modifica collegamento";
+"Link address" = "Indirizzo del collegamento";
+"Changes apply to this link only." = "Le modifiche si applicano solo a questo collegamento.";
+"Remove Link" = "Rimuovi collegamento";

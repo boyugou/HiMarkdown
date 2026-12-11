@@ -43,3 +43,7 @@
 "A file named “%@” already exists." = "A file named “%@” already exists.";
 "The name can’t be empty or contain a slash." = "The name can’t be empty or contain a slash.";
 "Click to rename" = "Click to rename";
+"Edit Link" = "Edit Link";
+"Link address" = "Link address";
+"Changes apply to this link only." = "Changes apply to this link only.";
+"Remove Link" = "Remove Link";

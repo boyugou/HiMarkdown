@@ -736,3 +736,7 @@
 "The name can’t be empty or contain a slash." = "Tên không được để trống hoặc chứa dấu gạch chéo.";
 "Click to rename" = "Nhấp để đổi tên";
 "Privacy Policy" = "Chính sách quyền riêng tư";
+"Edit Link" = "Chỉnh sửa liên kết";
+"Link address" = "Địa chỉ liên kết";
+"Changes apply to this link only." = "Thay đổi chỉ áp dụng cho liên kết này.";
+"Remove Link" = "Gỡ liên kết";

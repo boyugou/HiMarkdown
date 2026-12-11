@@ -649,3 +649,7 @@
 "The name can’t be empty or contain a slash." = "Nimi ei voi olla tyhjä eikä sisältää vinoviivaa.";
 "Click to rename" = "Nimeä uudelleen napsauttamalla";
 "Privacy Policy" = "Tietosuojakäytäntö";
+"Edit Link" = "Muokkaa linkkiä";
+"Link address" = "Linkin osoite";
+"Changes apply to this link only." = "Muutokset koskevat vain tätä linkkiä.";
+"Remove Link" = "Poista linkki";

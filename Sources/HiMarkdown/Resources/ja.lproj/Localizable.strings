@@ -649,3 +649,7 @@
 "The name can’t be empty or contain a slash." = "名前を空にしたり、スラッシュを含めたりすることはできません。";
 "Click to rename" = "クリックして名前を変更";
 "Privacy Policy" = "プライバシーポリシー";
+"Edit Link" = "リンクを編集";
+"Link address" = "リンクのアドレス";
+"Changes apply to this link only." = "変更はこのリンクだけに適用されます。";
+"Remove Link" = "リンクを削除";

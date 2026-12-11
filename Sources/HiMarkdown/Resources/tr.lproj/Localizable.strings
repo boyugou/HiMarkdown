@@ -649,3 +649,7 @@
 "The name can’t be empty or contain a slash." = "Ad boş olamaz veya eğik çizgi içeremez.";
 "Click to rename" = "Yeniden adlandırmak için tıklayın";
 "Privacy Policy" = "Gizlilik Politikası";
+"Edit Link" = "Bağlantıyı Düzenle";
+"Link address" = "Bağlantı adresi";
+"Changes apply to this link only." = "Değişiklikler yalnızca bu bağlantıya uygulanır.";
+"Remove Link" = "Bağlantıyı Kaldır";
