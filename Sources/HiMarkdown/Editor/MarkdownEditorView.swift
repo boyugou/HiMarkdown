@@ -21,16 +21,8 @@ struct MarkdownEditorView: NSViewRepresentable {
         let view = MarkdownTextViewContainer()
         view.installDocumentSession(documentSessionID)
         view.textView.delegate = context.coordinator
-        view.documentURL = documentURL
-        view.preferredLineEnding = lineEnding
-        view.renderSettings = renderSettings
-        view.syntaxOptions = syntaxOptions
-        view.applyBehaviorOptions(behaviorOptions)
-        view.applyLayoutOptions(layoutOptions)
-        applyContextAvailabilityCallbacks(to: view)
-        // The fresh container has no layout width yet; the first `layout()`
-        // pass renders at the real column width, so rendering here too would
-        // pay the full parse+render twice on every document open.
+        configure(view)
+        // Let the first layout pass style a new buffer at its actual column width.
         if view.bounds.width <= 0 {
             view.updateTextAwaitingFirstLayout(text)
         } else {
@@ -46,13 +38,7 @@ struct MarkdownEditorView: NSViewRepresentable {
         // Keep outgoing callbacks on their original session, and read the live
         // binding after behavior changes that may synchronously commit a cell.
         context.coordinator.installTextBinding($text)
-        nsView.documentURL = documentURL
-        nsView.preferredLineEnding = lineEnding
-        nsView.renderSettings = renderSettings
-        nsView.syntaxOptions = syntaxOptions
-        nsView.applyBehaviorOptions(behaviorOptions)
-        nsView.applyLayoutOptions(layoutOptions)
-        applyContextAvailabilityCallbacks(to: nsView)
+        configure(nsView)
         // Defer the markdown styling pass: tab-switches and document binding
         // changes hand the editor the new text immediately and let the render
         // scheduler put styling on the next tick (~16 ms). Doing it inline
@@ -62,6 +48,16 @@ struct MarkdownEditorView: NSViewRepresentable {
         nsView.discardClosedDocumentSessions(keeping: openDocumentSessionIDs)
         if changedDocument { context.coordinator.publishSelectionAfterDocumentChange(in: nsView) }
         consumePendingReveal(in: nsView)
+    }
+
+    private func configure(_ view: MarkdownTextViewContainer) {
+        view.documentURL = documentURL
+        view.preferredLineEnding = lineEnding
+        view.renderSettings = renderSettings
+        view.syntaxOptions = syntaxOptions
+        view.applyBehaviorOptions(behaviorOptions)
+        view.applyLayoutOptions(layoutOptions)
+        applyContextAvailabilityCallbacks(to: view)
     }
 
     func makeCoordinator() -> Coordinator {

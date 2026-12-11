@@ -184,7 +184,7 @@ struct MarkdownDocumentWorkspace: Equatable {
         if let url, let index = documents.firstIndex(where: { $0.fileURL?.standardizedFileURL == url }) {
             guard activate else { return false }
             if !documents[index].isDirty, documents[index] == original {
-                documents[index] = document
+                documents[index] = documents[index].refreshed(fromDisk: document)
             }
             activeIndex = index
         } else if activate {

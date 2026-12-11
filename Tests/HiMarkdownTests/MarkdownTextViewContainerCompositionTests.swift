@@ -57,6 +57,7 @@ final class MarkdownTextViewContainerCompositionTests: XCTestCase {
         let container = host.container
         let session = UUID()
         container.installDocumentSession(session)
+        container.updateText("")
         let view = container.textView
         view.setMarkedText("ni", selectedRange: NSRange(location: 2, length: 0),
                            replacementRange: NSRange(location: 0, length: 0))
@@ -66,7 +67,11 @@ final class MarkdownTextViewContainerCompositionTests: XCTestCase {
         container.updateTextDeferringRender("ni")
         XCTAssertFalse(view.hasMarkedText())
         view.insertText("好", replacementRange: NSRange(location: NSNotFound, length: 0))
-        XCTAssertEqual(view.string, "ni好")
+        XCTAssertEqual(view.string, "好ni")
+        container.installDocumentSession(session)
+        container.updateTextDeferringRender("ni")
+        XCTAssertEqual(view.string, "ni")
+        XCTAssertEqual(view.selectedRange(), NSRange(location: 2, length: 0))
     }
 
     @MainActor

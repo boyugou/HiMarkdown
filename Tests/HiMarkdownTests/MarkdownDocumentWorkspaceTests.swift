@@ -145,6 +145,21 @@ final class MarkdownDocumentWorkspaceTests: XCTestCase {
         XCTAssertEqual(workspace.activeDocument.text, "Refreshed from disk")
     }
 
+    func testAsynchronousRefreshKeepsTheOpenFileSession() {
+        let url = URL(fileURLWithPath: "/tmp/open-note.md")
+        let opened = sampleDocument(named: "open-note.md", url: url, text: "Before")
+        var workspace = MarkdownDocumentWorkspace(initial: opened)
+        workspace.addNew(sampleDocument(named: "Other"))
+        let initial = workspace
+        let refreshed = sampleDocument(named: "open-note.md", url: url, text: "After")
+
+        XCTAssertTrue(workspace.applyDocumentOpen(refreshed, startedFrom: initial, activate: true))
+        XCTAssertEqual(workspace.activeDocumentID, opened.sessionID)
+        XCTAssertEqual(workspace.activeDocument.text, "After")
+        XCTAssertEqual(workspace.activeDocument.savedText, "After")
+        XCTAssertEqual(workspace.documents.count, 2)
+    }
+
     func testAddOrActivatePreservesUnsavedEditsWhenReopeningOpenFile() {
         var workspace = MarkdownDocumentWorkspace()
         let url = URL(fileURLWithPath: "/tmp/notes.md")
