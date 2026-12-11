@@ -6,6 +6,7 @@ struct ContentView: View {
     @AppStorage(EditorPreferences.saveUntitledByDefaultKey) var saveUntitledByDefault = EditorPreferences.defaultSaveUntitledByDefault
 
     @State var workspace = MarkdownDocumentWorkspace()
+    @State var documentOpenRequests = DocumentOpenRequests()
     @State var pendingTableCellChanges = false
     /// The folder browsed in the sidebar, or `nil` when no folder is open.
     @State var workspaceFolder: WorkspaceFolder?
@@ -20,7 +21,7 @@ struct ContentView: View {
     @State var documentSessionState = DocumentSessionState()
     @State var alertState = AppAlertState()
     /// Gates broadcast commands to this window; see `HostingWindowBox`.
-    @StateObject var hostingWindow = HostingWindowBox()
+    @StateObject var hostingWindow = HostingWindowBox(receivesExternalFiles: true)
     let workspaceFolderRefreshGeneration = WorkspaceFolderRefreshGeneration()
     let externalChangeScanGeneration = ExternalChangeScanGeneration()
     let lastAutoSaveAlertFingerprint = AutoSaveAlertFingerprint()
@@ -32,9 +33,7 @@ struct ContentView: View {
     /// once shown so the user can collapse it back manually.
     @State var sidebarVisibility: NavigationSplitViewVisibility = .detailOnly
 
-    /// Read-only convenience for the currently active tab; mutations should go
-    /// through `workspace` so the active tab's slot in the documents array is
-    /// updated and SwiftUI re-renders the sidebar.
+    /// The document in the active tab.
     var document: MarkdownDocument {
         get { workspace.activeDocument }
         nonmutating set { workspace.activeDocument = newValue }
@@ -56,8 +55,8 @@ struct ContentView: View {
     let titlebarRenameService = TitlebarRenameService()
     let saveDocumentPanelPresenter = SaveDocumentPanelPresenter()
     let crashRecoveryStore = CrashRecoveryStore()
-    let recoveryDraftScheduler = RecoveryDraftScheduler()
-    let autoSaveScheduler = AutoSaveScheduler()
+    @State var recoveryDraftScheduler = RecoveryDraftScheduler()
+    @State var autoSaveScheduler = AutoSaveScheduler()
     var externalChangeController: ExternalChangeController {
         ExternalChangeController(
             hasExternalChanges: documentAccessService.hasExternalChanges,
@@ -85,22 +84,6 @@ struct ContentView: View {
     var savedDocumentCleanupController: SavedDocumentCleanupController {
         SavedDocumentCleanupController(crashRecoveryStore: crashRecoveryStore)
     }
-    /// The unsaved-changes prompt with debounced autosave held while it is open: a
-    /// write that landed meanwhile would save the edits the user may be discarding.
-    var promptForUnsavedChangesHoldingAutoSave: @MainActor (MarkdownDocument) -> UnsavedChangesDecision {
-        { document in
-            autoSaveScheduler.suspend()
-            defer { autoSaveScheduler.resume() }
-            return unsavedChangesPrompt.decision(for: document)
-        }
-    }
-    var documentReplacementController: DocumentReplacementController {
-        DocumentReplacementController(
-            promptForUnsavedChanges: promptForUnsavedChangesHoldingAutoSave,
-            saveDocument: saveCurrentDocument,
-            discardDocument: cleanupDiscardedDocument
-        )
-    }
     var documentOpenController: DocumentOpenController {
         DocumentOpenController(loadDocument: documentAccessService.load)
     }
@@ -112,6 +95,7 @@ struct ContentView: View {
             } else {
                 EditorWorkspaceView(
                     document: activeDocumentBinding,
+                    openDocumentSessionIDs: Set(workspace.documents.map(\.sessionID)),
                     externalChangeWarning: externalChangeWarningState.lastWarning
                 )
             }
@@ -124,7 +108,7 @@ struct ContentView: View {
             Text(alertState.message)
         }
 
-        return applyingNotificationHandlers(coreView)
+        return observingOpenDocumentChanges(applyingNotificationHandlers(coreView), scenePhase: scenePhase)
         .background(HostingWindowReader(box: hostingWindow))
         .focusedSceneValue(\.hiMarkdownWorkspaceFolderAvailable, workspaceFolder != nil)
         .focusedValue(\.hiMarkdownRecentlyClosedDocumentAvailable, !workspace.recentlyClosedDocuments.isEmpty)
@@ -163,6 +147,7 @@ struct ContentView: View {
             await restoreLaunchStateAfterExternalOpenDelivery()
         }
         .onDisappear {
+            documentOpenRequests.cancelPendingRequests()
             workspaceFolderWatcher.stop()
             flushAutoSave()
             flushRecoveryDraft()
@@ -175,9 +160,7 @@ struct ContentView: View {
                 flushRecoveryDraft()
             }
         }
-        .windowCloseGuard {
-            shouldCloseWindow()
-        }
+        .windowCloseGuard(willClose: discardFocusedCellEdit, autoSave: autoSaveScheduler, planClose: planWindowClose)
     }
 
     private var errorBinding: Binding<Bool> {

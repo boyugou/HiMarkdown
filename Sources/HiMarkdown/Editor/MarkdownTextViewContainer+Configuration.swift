@@ -145,7 +145,8 @@ extension MarkdownTextViewContainer {
         // source while the attributes still describe the previous layout.
         // Normalizing or re-rendering that intermediate selection can send the
         // caret into a different item before the scheduled reparse runs.
-        guard !isApplyingRendering, !isApplyingStructuredEdit else { return }
+        guard !isApplyingRendering, !isApplyingExternalUpdate, !isApplyingStructuredEdit else { return }
+        pendingDocumentViewport = nil
         if let headingViewportAnchor, headingViewportAnchor.selection != singleSelectedRange() {
             self.headingViewportAnchor = nil
         }
@@ -158,6 +159,7 @@ extension MarkdownTextViewContainer {
     }
 
     @objc private func handleScrollViewWillStartLiveScroll(_ notification: Notification) {
+        pendingDocumentViewport = nil
         headingViewportAnchor = nil
         guard typewriterMode else { return }
         (scrollView.contentView as? MarkdownWritingClipView)?.discardDeferredReadingOrigin()

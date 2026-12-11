@@ -10,6 +10,9 @@ extension ContentView {
     /// comfortable bound.
     func applyingNotificationHandlers(_ content: some View) -> some View {
         applyingFileNotificationHandlers(applyingTabNotificationHandlers(content))
+            .onChange(of: alertState.isPresented) { _, isPresented in
+                if !isPresented { alertState.presentPendingOpenErrors() }
+            }
             .onReceive(NotificationCenter.default.publisher(for: .hiMarkdownTableCellDirtyStateChanged)) { note in
                 guard hostingWindow.isFromHostedWindow(note), let field = note.object as? MarkdownTableCellField else { return }
                 pendingTableCellChanges = field.hasPendingChanges
@@ -17,12 +20,15 @@ extension ContentView {
     }
 
     func activateDocument(id: UUID) {
+        documentOpenRequests.preserveCurrentTab()
         guard workspace.activeDocumentID != id else { return }
         finishEditingActiveTab()
         workspace.setActive(id: id)
+        checkForExternalFileChanges(sessionID: id)
     }
 
     func addDocument(_ newDocument: MarkdownDocument = .empty) {
+        documentOpenRequests.preserveCurrentTab()
         finishEditingActiveTab()
         workspace.addNew(newDocument)
         documentSessionState.markEnteredEditor()
@@ -96,10 +102,18 @@ extension ContentView {
                 findInFolderPresented = true
             }
             .onReceive(NotificationCenter.default.publisher(for: .openHiMarkdownFileURL)) { notification in
-                guard hostingWindow.isCommandTargetWindow else { return }
+                guard hostingWindow.isExternalOpenTarget else { return }
                 guard let url = notification.object as? URL else { return }
-                PendingExternalOpenURLs.shared.remove(url)
-                openDocument(at: url)
+                requestDocumentOpen([url])
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .openHiMarkdownExternalFiles)) { notification in
+                guard hostingWindow.isExternalOpenTarget,
+                      let pending = notification.object as? PendingExternalOpenURLs else { return }
+                requestDocumentOpen(pending.drain())
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { notification in
+                guard let window = hostingWindow.window, notification.object as? NSWindow === window else { return }
+                requestDocumentOpen(PendingExternalOpenURLs.shared.drain())
             }
             .onReceive(NotificationCenter.default.publisher(for: .openHiMarkdownWikilink)) { notification in
                 guard hostingWindow.isCommandTargetWindow else { return }

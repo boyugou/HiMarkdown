@@ -9,8 +9,11 @@ struct MarkdownTextViewFocusedEditor {
 }
 
 @MainActor
-func makeMarkdownTextViewFocusedEditor(openURL: @escaping (URL) -> Void = { _ in }) -> MarkdownTextViewFocusedEditor {
-    let container = MarkdownTextViewContainer(openURL: openURL)
+func makeMarkdownTextViewFocusedEditor(
+    renderScheduler: RenderScheduler = RenderScheduler(),
+    openURL: @escaping (URL) -> Void = { _ in }
+) -> MarkdownTextViewFocusedEditor {
+    let container = MarkdownTextViewContainer(openURL: openURL, renderScheduler: renderScheduler)
     let window = NSWindow(
         contentRect: NSRect(x: 0, y: 0, width: 640, height: 480),
         styleMask: [.titled],

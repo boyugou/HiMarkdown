@@ -5,6 +5,16 @@ extension ContentView {
     /// disk: surfaces any write error and applies the saved metadata to its tab.
     /// The write itself ran off the main actor on the scheduler's IO queue.
     func handleAutoSaveResult(original documentToSave: MarkdownDocument, result: DocumentAutoSaveResult) {
+        let sessionID = documentToSave.sessionID
+        defer {
+            if externalChangeScanGeneration.takeDeferredScan(for: sessionID) {
+                checkForExternalFileChanges(sessionID: sessionID)
+            }
+        }
+        if let url = documentToSave.fileURL,
+           workspace.documents.first(where: { $0.sessionID == sessionID })?.fileURL != url {
+            return
+        }
         // An outstanding external change fails EVERY debounced autosave;
         // presenting each failure looped a modal alert after every typing
         // pause. Present a given failure once per document until it changes

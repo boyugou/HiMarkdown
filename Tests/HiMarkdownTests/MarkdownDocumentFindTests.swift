@@ -79,7 +79,7 @@ final class MarkdownDocumentFindTests: XCTestCase {
         textView.setSelectedRange(match)
         container.installDocumentSession(UUID())
         container.updateTextDeferringRender(source)
-        XCTAssertEqual(textView.selectedRange(), NSRange(location: match.location, length: 0))
+        XCTAssertEqual(textView.selectedRange(), NSRange(location: 0, length: 0))
         perform(.replace, in: textView)
         XCTAssertEqual(textView.string, source)
 

@@ -122,28 +122,6 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
         replaceFullText(newText, deferringRender: true)
     }
 
-    /// Marks which document session the editor is showing. A NEW session
-    /// must never inherit the previous tab's undo history: the text-equality
-    /// guard in `replaceFullText` cannot catch two tabs whose texts coincide
-    /// (two fresh Untitled tabs), where a redo would replay tab A's typing
-    /// into tab B's document.
-    func installDocumentSession(_ sessionID: UUID?) {
-        guard installedDocumentSessionID != sessionID else { return }
-        // A different tab can have byte-identical text and bypass replaceFullText.
-        finishOutgoingDocumentInteraction()
-        pendingSelectionReveal = nil
-        installedDocumentSessionID = sessionID
-        pendingEmphasisPair = nil
-        textView.undoManager?.removeAllActions()
-        // Even two byte-identical tabs must not share a Replace target.
-        let selection = textView.selectedRange()
-        if scrollView.isFindBarVisible, selection.length > 0 || textView.selectedRanges.count > 1 {
-            isApplyingExternalUpdate = true
-            defer { isApplyingExternalUpdate = false }
-            textView.setSelectedRange(NSRange(location: selection.location, length: 0))
-        }
-    }
-
     /// Installs the text WITHOUT any render, for a container that has never
     /// been laid out (`makeNSView`, width 0). Rendering at width 0 is wasted
     /// work — the first `layout()` pass (`renderFirstInWindowPass`) re-renders
@@ -166,49 +144,66 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
     }
 
     private func replaceFullText(_ newText: String, deferringRender: Bool, rendersAfterReplacing: Bool = true) {
-        guard !textView.string.isLiterallyEqual(to: newText) else { return }
-        // An open cell field's context indexes the OUTGOING document; its
-        // later commit would write A's cell into B's text (or be dropped).
-        // Cancel it — committing here would route the change into the new
-        // binding. Likewise an IME composition's marked range would point
-        // into the new document; abort it before the storage swap.
-        finishOutgoingDocumentInteraction()
-        isApplyingExternalUpdate = true
-        defer { isApplyingExternalUpdate = false }
-        clearRenderInvalidationState()
-        // The last-rendered parse state describes the OUTGOING document. On the
-        // deferred-render path a keystroke (or an IME composition suppressing
-        // the render) can land before the scheduled render runs; planning a
-        // reparse window against the old document's blocks and splicing the old
-        // parse into the new text would style this document with the previous
-        // one's structure. Dropping the prior parse makes that first edit take
-        // the always-correct full-reparse path instead.
-        clearLastRenderedParseState()
-        let clampedRanges = clampedSelectedRanges(textView.selectedRanges, for: newText)
+        let changesSource = !textView.string.isLiterallyEqual(to: newText)
+        let changesTab = isChangingDocumentTab
+        guard changesSource || changesTab else { return }
+        if !changesTab { finishOutgoingDocumentInteraction() }
+
+        let saved = (activeEditorTab?.presentation).flatMap { $0.source.isLiterallyEqual(to: newText) ? $0 : nil }
+        let selection = changesTab
+            ? saved?.ranges ?? [NSValue(range: NSRange(location: 0, length: 0))]
+            : textView.selectedRanges
+        let affinity = changesTab ? saved?.affinity ?? .downstream : textView.selectionAffinity
+        let clampedRanges = clampedSelectedRanges(selection, for: newText)
         let selectedRanges: [NSValue]
         if scrollView.isFindBarVisible, let first = clampedRanges.first {
-            // Revert and reload can replace the buffer within the same session.
-            // Keep the insertion point while dropping the old Replace target.
+            // A find match from another buffer must never become a Replace target.
             selectedRanges = [NSValue(range: NSRange(location: first.rangeValue.location, length: 0))]
         } else {
             selectedRanges = clampedRanges
         }
-        // Let AppKit invalidate its incremental search ranges before replacing
-        // the buffer. Assigning string alone leaves the old matches actionable.
-        let notifiesFindBar = scrollView.findBarView != nil && textView.shouldChangeText(
-            in: NSRange(location: 0, length: textView.string.utf16.count),
-            replacementString: newText
-        )
-        textView.string = newText
-        textView.selectedRanges = selectedRanges
-        if notifiesFindBar { textView.didChangeText() }
-        // This is the external-swap path (tab switch, file load, Revert to Saved,
-        // Reopen with Encoding) — never normal typing. The window reuses one text
-        // view and undo manager across all document tabs, so a leftover undo
-        // stack would replay the previous document's edits (at its offsets) into
-        // this one on Cmd-Z, corrupting it. Each swapped-in document begins a
-        // fresh, independent editing history.
-        textView.undoManager?.removeAllActions()
+
+        let manager = textView.undoManager
+        if !changesTab || saved == nil { manager?.removeAllActions() }
+        isApplyingExternalUpdate = true
+        defer { isApplyingExternalUpdate = false }
+        if changesSource {
+            clearRenderInvalidationState()
+            // Until the next render a keystroke must not reparse a slice
+            // against the old document's cached blocks.
+            clearLastRenderedParseState()
+            manager?.disableUndoRegistration()
+            let notifiesFindBar = scrollView.findBarView != nil && textView.shouldChangeText(
+                in: NSRange(location: 0, length: sourceTextStorage.length),
+                replacementString: newText
+            )
+            if saved != nil {
+                // Restore a known buffer without letting AppKit reset its
+                // retained native undo registrations via NSTextView.string.
+                let attributes = sourceCodeMode ? renderer.sourceTypingAttributes(gutterWidth: 0) : renderer.bodyTypingAttributes
+                sourceTextStorage.replaceCharacters(
+                    in: NSRange(location: 0, length: sourceTextStorage.length),
+                    with: NSAttributedString(string: newText, attributes: attributes)
+                )
+            } else {
+                textView.string = newText
+            }
+            if notifiesFindBar { textView.didChangeText() }
+            manager?.enableUndoRegistration()
+            textView.invalidateSourceLineNumbers()
+            textView.needsDisplay = true
+        }
+        textView.setSelectedRanges(selectedRanges, affinity: affinity, stillSelecting: false)
+        if changesTab {
+            isChangingDocumentTab = false
+            activeEditorTab?.presentation = nil
+            scrollToTabViewportOrigin(saved?.viewport.origin ?? .zero)
+            if let viewport = saved?.viewport {
+                pendingDocumentViewport = (textVersion, viewport)
+            }
+        } else {
+            pendingDocumentViewport = nil
+        }
         guard rendersAfterReplacing else { return }
         if deferringRender, shouldDeferInitialRender(for: newText) {
             scheduleMarkdownRendering(preservingSelection: true)
@@ -221,14 +216,14 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
         (text as NSString).length > 64_000
     }
 
-    private func finishOutgoingDocumentInteraction() {
-        cancelTypewriterRecenter()
+    func finishOutgoingDocumentInteraction() {
         headingViewportAnchor = nil
-        preservesTypewriterReadingPosition = false
         textView.dismissCodeLanguagePicker()
         textView.dismissLinkEditor()
         textView.dismissTableCellEditor(commit: false)
         textView.commitInputMethodComposition()
+        cancelTypewriterRecenter()
+        preservesTypewriterReadingPosition = false
         textView.tableToolbar?.clearAnchor()
         guard tableContextAvailable else { return }
         tableContextAvailable = false

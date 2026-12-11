@@ -2,7 +2,7 @@ import Foundation
 import MarkdownExport
 
 struct MarkdownDocument: Equatable, Sendable {
-    let sessionID: UUID
+    private(set) var sessionID: UUID
     var displayName: String
     var text: String
     var fileURL: URL?
@@ -48,6 +48,13 @@ struct MarkdownDocument: Equatable, Sendable {
 
     var needsUserSaveDecision: Bool {
         isDirty || isAutosavedUntitled
+    }
+
+    /// Keep an open tab's identity when refreshing its file metadata and text.
+    func refreshed(fromDisk loaded: Self) -> Self {
+        var refreshed = loaded
+        refreshed.sessionID = sessionID
+        return refreshed
     }
 
     /// Replaces the in-memory text after the user explicitly re-decodes the

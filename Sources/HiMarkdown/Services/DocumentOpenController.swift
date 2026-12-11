@@ -1,8 +1,14 @@
 import Foundation
 
-struct DocumentOpenResult {
+struct DocumentOpenResult: Sendable {
     let document: MarkdownDocument?
     let alert: AppAlertPresentation?
+    var recentLocation: RecentLocation? = nil
+
+    struct RecentLocation: Sendable {
+        let accessURL: URL
+        let normalizedPath: String
+    }
 }
 
 struct DocumentOpenController {

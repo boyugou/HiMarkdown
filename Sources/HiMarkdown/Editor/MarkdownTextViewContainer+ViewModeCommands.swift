@@ -136,7 +136,9 @@ extension MarkdownTextViewContainer {
                                   yInViewport: rect.minY - viewport.minY, horizontalOrigin: viewport.minX)
     }
 
-    func restoreModeViewportAnchor(_ anchor: ModeViewportAnchor, afterGlobalReflow: Bool = false) {
+    func restoreModeViewportAnchor(
+        _ anchor: ModeViewportAnchor, afterGlobalReflow: Bool = false, previousOriginY: CGFloat? = nil
+    ) {
         let starts = sourceTextStorage.sourceLineStarts
         guard starts.indices.contains(anchor.sourceLine) else { return }
         let start = starts[anchor.sourceLine]
@@ -162,6 +164,13 @@ extension MarkdownTextViewContainer {
         }
         guard let firstTarget = viewportForAnchor() else { return }
         var target = firstTarget
+        if !afterGlobalReflow, let previousOriginY, abs(firstTarget.minY - previousOriginY) > 1 {
+            // On tab reuse TextKit may still estimate the height of unlaid
+            // paragraphs above this fragment. Materialize the prefix only if
+            // the estimated position differs from its last measured position.
+            ensureLayoutThroughSourceLocation(location)
+            if let resolved = viewportForAnchor() { target = resolved }
+        }
         if clip.constrainBoundsRect(target).minY < target.minY - 1,
            let manager = textView.layoutManager, let textContainer = textView.textContainer {
             // TextKit can report a provisional document height after a full

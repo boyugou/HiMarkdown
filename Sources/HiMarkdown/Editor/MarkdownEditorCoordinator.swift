@@ -20,6 +20,23 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
 
     var currentText: String { text.wrappedValue }
 
+    func undoManager(for view: NSTextView) -> UndoManager? {
+        view.hiMarkdownContainer?.activeEditorTab?.undoManager
+    }
+
+    @MainActor
+    func publishSelectionAfterDocumentChange(in container: MarkdownTextViewContainer) {
+        let sessionID = container.installedDocumentSessionID
+        DispatchQueue.main.async { [weak self, weak container] in
+            guard let self, let container, container.installedDocumentSessionID == sessionID else { return }
+            lastPostedSelectionLocation = nil
+            lastPostedSelectionStats = nil
+            container.updateTaskContextAvailabilityForCurrentSelection()
+            container.updateCodeBlockContextAvailabilityForCurrentSelection()
+            publishSelection(in: container.textView)
+        }
+    }
+
     func textDidChange(_ notification: Notification) {
         guard let textView = notification.object as? NSTextView else {
             return

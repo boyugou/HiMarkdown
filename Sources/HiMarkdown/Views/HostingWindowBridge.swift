@@ -10,7 +10,31 @@ import SwiftUI
 /// Mirrors the editor bridge's `isCommandTargetWindow`.
 @MainActor
 final class HostingWindowBox: ObservableObject {
-    weak var window: NSWindow?
+    private static let documentWindows = NSHashTable<NSWindow>.weakObjects()
+    private let receivesExternalFiles: Bool
+    weak var window: NSWindow? {
+        didSet {
+            guard receivesExternalFiles, oldValue !== window else { return }
+            if let oldValue { Self.documentWindows.remove(oldValue) }
+            if let window { Self.documentWindows.add(window) }
+        }
+    }
+
+    init(receivesExternalFiles: Bool = false) {
+        self.receivesExternalFiles = receivesExternalFiles
+    }
+
+    var isExternalOpenTarget: Bool {
+        externalOpenTarget(key: NSApp?.keyWindow, ordered: NSApp?.orderedWindows.filter(\.isVisible) ?? [])
+    }
+
+    /// Utility windows can be key without being able to open a document.
+    /// Choose one attached editor in that case, in AppKit's front-to-back order.
+    func externalOpenTarget(key: NSWindow?, ordered: [NSWindow]) -> Bool {
+        guard receivesExternalFiles, let window else { return false }
+        if let key, Self.documentWindows.contains(key) { return window === key }
+        return window === ordered.first(where: { Self.documentWindows.contains($0) })
+    }
 
     /// Whether this view's window should act on a window-broadcast command.
     /// A nil window opens the gate: that is the headless test environment
@@ -68,14 +92,46 @@ final class WorkspaceFolderRefreshGeneration {
     var value: UInt64 = 0
 }
 
-/// Monotonic token for `checkForExternalFileChanges`: the byte read + decode +
-/// compare runs off the main actor, so a later scene-active/focus scan
-/// supersedes an in-flight older one's results instead of both writing warning
-/// state. Reference-boxed (not @State) because bumping it must not invalidate
-/// the view body.
+/// A newer probe supersedes an older result for the same open tab.
 @MainActor
 final class ExternalChangeScanGeneration {
-    var value: UInt64 = 0
+    private var value: UInt64 = 0
+    private var latest: [UUID: UInt64] = [:]
+    private var deferred: Set<UUID> = []
+    private var failures: [UUID: String] = [:]
+
+    func begin(for sessions: [UUID], keeping openSessions: Set<UUID>) -> UInt64 {
+        latest = latest.filter { openSessions.contains($0.key) }
+        failures = failures.filter { openSessions.contains($0.key) }
+        deferred.formIntersection(openSessions)
+        value &+= 1
+        for id in sessions { latest[id] = value }
+        return value
+    }
+
+    func isCurrent(_ generation: UInt64, for session: UUID) -> Bool {
+        latest[session] == generation
+    }
+
+    func deferUntilSaved(_ session: UUID) {
+        deferred.insert(session)
+    }
+
+    func takeDeferredScan(for session: UUID) -> Bool {
+        deferred.remove(session) != nil
+    }
+
+    func recordFailure(_ message: String?, for session: UUID) -> Bool {
+        let wasDifferent = failures[session] != message
+        failures[session] = message
+        return wasDifferent
+    }
+
+    func invalidate() {
+        latest.removeAll()
+        deferred.removeAll()
+        failures.removeAll()
+    }
 }
 
 /// Last autosave-failure fingerprint, deduping the repeated alert an

@@ -104,12 +104,12 @@ final class DocumentAccessServiceTests: XCTestCase {
         XCTAssertEqual(recorder.recentDocumentURLs, [writtenURL])
     }
 
-    func testSaveUsesResolvedBookmarkURLWhenBookmarkExists() throws {
+    func testSaveUsesResolvedBookmarkForAnEquivalentPath() throws {
         // A bookmark-only file (e.g. restored after relaunch) is only writable
         // in the sandbox through its bookmark-resolved URL — save must hold the
         // scope on, and write through, that URL, like load does.
         let requestedURL = URL(fileURLWithPath: "/tmp/Requested.md")
-        let resolvedURL = URL(fileURLWithPath: "/tmp/Resolved.md")
+        let resolvedURL = URL(fileURLWithPath: "/private/tmp/Requested.md")
         let recorder = DocumentAccessRecorder()
         let service = makeService(recorder: recorder) { url in
             XCTAssertEqual(url, requestedURL)
@@ -123,6 +123,23 @@ final class DocumentAccessServiceTests: XCTestCase {
         XCTAssertEqual(document.fileURL, resolvedURL)
         XCTAssertEqual(recorder.securityScopedAccessEvents, [.start(resolvedURL), .stop(resolvedURL)])
         XCTAssertEqual(recorder.rememberedBookmarkURLs, [resolvedURL])
+    }
+
+    func testSaveAsDoesNotFollowAnOldBookmarkToADifferentDestination() throws {
+        let requested = URL(fileURLWithPath: "/tmp/Requested.md")
+        let formerFile = URL(fileURLWithPath: "/tmp/Former file.md")
+        let recorder = DocumentAccessRecorder()
+        let service = makeService(recorder: recorder) { _ in
+            ResolvedSecurityScopedBookmark(url: formerFile, isStale: true)
+        }
+        var document = MarkdownDocument.empty
+        document.text = "Local draft"
+
+        XCTAssertThrowsError(try service.save(&document, to: requested)) { error in
+            XCTAssertEqual(error as? MarkdownFileService.FileError, .externalDeletionDetected)
+        }
+        XCTAssertEqual(recorder.savedURLs, [])
+        XCTAssertNil(document.fileURL)
     }
 
     func testAutoSaveDelegatesWriteWithoutRecordingRecentDocumentsOrBookmarks() throws {

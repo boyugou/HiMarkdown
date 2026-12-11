@@ -23,6 +23,19 @@ extension MarkdownTextView {
     }
 }
 
+extension NSWindow {
+    var hasFocusedTableCellDraft: Bool {
+        guard let editor = firstResponder as? MarkdownTableNativeFieldEditor,
+              let field = editor.owningCell, !field.didCommit, let context = field.editContext else { return false }
+        return editor.hasMarkedText() || !editor.string.isLiterallyEqual(to: context.initialText)
+    }
+
+    func discardFocusedTableCellDraft() {
+        let editor = firstResponder as? MarkdownTableNativeFieldEditor
+        editor?.owningCell?.discardEditingOnClose()
+    }
+}
+
 /// The cell-field invalidation seam: an open `MarkdownTableCellField` holds
 /// coordinates snapshotted at open time, so document mutations that do not
 /// originate from the field must either commit it first (same-document
@@ -36,6 +49,11 @@ extension MarkdownTableCellField {
         guard let editor else { return stringValue }
         editor.commitInputMethodComposition()
         return editor.string
+    }
+
+    fileprivate func discardEditingOnClose() {
+        guard let host = superview as? MarkdownTextView, host.activeTableCellField === self else { return }
+        host.dismissTableCellEditor(commit: false)
     }
 
     /// Disarms the pending commit: a foreign storage mutation (Replace All,

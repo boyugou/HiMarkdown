@@ -6,23 +6,29 @@ final class PendingExternalOpenURLs: @unchecked Sendable {
     private let lock = NSLock()
     private var urls: [URL] = []
 
-    func enqueue(_ url: URL) {
+    var hasPendingFiles: Bool { lock.withLock { !urls.isEmpty } }
+
+    func submit(_ requested: [URL]) {
+        guard !requested.isEmpty else { return }
+        enqueue(requested)
+        // The receiving window atomically drains the queue. An event delivered
+        // before a window is ready stays available for its startup task.
+        NotificationCenter.default.post(name: .openHiMarkdownExternalFiles, object: self)
+    }
+
+    func enqueue(_ requested: [URL]) {
         lock.withLock {
-            guard !urls.contains(url) else { return }
-            urls.append(url)
+            urls.append(contentsOf: requested)
         }
     }
 
     func drain() -> [URL] {
         lock.withLock {
             defer { urls.removeAll() }
-            return urls
-        }
-    }
-
-    func remove(_ url: URL) {
-        lock.withLock {
-            urls.removeAll { $0 == url }
+            // Keep the last occurrence so a second request for a file can
+            // still determine the active tab when the window first appears.
+            var seen: Set<URL> = []
+            return Array(urls.reversed().filter { seen.insert($0.standardizedFileURL).inserted }.reversed())
         }
     }
 }

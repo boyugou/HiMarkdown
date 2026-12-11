@@ -13,41 +13,6 @@ extension ContentView {
         }
     }
 
-    func shouldCloseWindow() -> Bool {
-        // Pending cell text must land in the document before the dirty
-        // check, or "no changes" closes silently and the edit is lost.
-        finishEditingActiveTab()
-        let closeDecisionController = DocumentCloseDecisionController(
-            promptForUnsavedChanges: promptForUnsavedChangesHoldingAutoSave,
-            saveDocument: saveCurrentDocument,
-            discardDocument: cleanupDiscardedDocument
-        )
-        let originalActiveID = workspace.activeDocumentID
-        let shouldClose = closeDecisionController.shouldCloseAll(workspace.documents) { document in
-            workspace.setActive(id: document.sessionID)
-        }
-        if !shouldClose {
-            workspace.setActive(id: originalActiveID)
-        }
-        return shouldClose
-    }
-
-    func cleanupDiscardedDocument(_ document: MarkdownDocument) -> Bool {
-        // A debounced autosave still queued for this document would write the very
-        // edits being discarded, over the file the user just chose to keep as it was.
-        autoSaveScheduler.cancelPendingAutoSave(for: document)
-        // Drop any debounced recovery snapshot for this session first, so a flush
-        // on window close cannot re-write the draft we are about to delete and
-        // resurrect the discarded edits.
-        recoveryDraftScheduler.cancelPendingPersistence(for: document.sessionID)
-        if let alert = discardedDocumentCleanupController.cleanupAfterDiscarding(document) {
-            alertState.present(alert)
-            return false
-        }
-
-        return true
-    }
-
     // `checkForExternalFileChanges()` and its helpers live in
     // `ContentView+ExternalChangeScan.swift`.
 
@@ -97,15 +62,16 @@ extension ContentView {
         }
         guard !Task.isCancelled else { return }
 
-        let externalOpenURLs = PendingExternalOpenURLs.shared.drain()
+        let external = PendingExternalOpenURLs.shared
+        let externalOpenURLs = hostingWindow.isExternalOpenTarget ? external.drain() : []
         let servicesTexts = PendingServicesText.shared.drain()
         if !externalOpenURLs.isEmpty || !servicesTexts.isEmpty {
-            for url in externalOpenURLs { openDocument(at: url) }
+            requestDocumentOpen(externalOpenURLs)
             for text in servicesTexts { createDocument(fromServicesText: text) }
             await restoreStartupDocumentIfAvailable(includeRecentDocument: false)
         } else {
             async let folderRestore: Void = restoreWorkspaceFolderIfAvailable()
-            await restoreStartupDocumentIfAvailable(includeRecentDocument: true)
+            await restoreStartupDocumentIfAvailable(includeRecentDocument: !external.hasPendingFiles)
             await folderRestore
         }
     }
@@ -113,18 +79,20 @@ extension ContentView {
     private func restoreStartupDocumentIfAvailable(includeRecentDocument: Bool) async {
         let firstDocumentID = workspace.activeDocumentID
         let recoveryStore = crashRecoveryStore
+        let restoreRecent = includeRecentDocument && !documentOpenRequests.hasRequestedDocuments
         guard let result = await StartupDocumentRestoreCoordinator.shared.claimResult({
             StartupDocumentRestorationController(
-                recoveryDraftStore: recoveryStore, includeRecentDocument: includeRecentDocument
+                recoveryDraftStore: recoveryStore, includeRecentDocument: restoreRecent
             )
-        }) else { return }
+        }, waitingFor: documentOpenRequests) else { return }
 
-        let canActivate = (includeRecentDocument || result.source == .recovery)
+        let canOpenRecent = restoreRecent && !documentOpenRequests.hasRequestedDocuments
+        let canActivate = (canOpenRecent || result.source == .recovery)
             && firstDocumentID == workspace.activeDocumentID
             && workspace.isLoneEmptyDefault
             && !documentSessionState.hasEnteredEditor
         if workspace.applyStartupRestoration(result, canActivateRestoredDocument: canActivate) {
-            if canActivate { externalChangeWarningState.clear() }
+            if canActivate { externalChangeWarningState.update(for: workspace.activeDocument) }
             documentSessionState.markEnteredEditor()
             autoShowSidebarIfMultipleDocuments()
             if result.source == .recent, let url = result.document?.fileURL {

@@ -391,8 +391,9 @@ final class AutoSaveSchedulerTests: XCTestCase {
         var scheduledAction: (() -> Void)?
         let scheduler = AutoSaveScheduler(schedule: { scheduledAction = $0 }, io: .serial())
 
+        let draft = dirtyDocument(displayName: "Draft.md", text: "# Draft\n")
         scheduler.requestAutoSave(
-            dirtyDocument(displayName: "Draft.md", text: "# Draft\n"),
+            draft,
             write: { document in
                 XCTAssertFalse(Thread.isMainThread, "The autosave write must run off the main thread.")
                 return DocumentAutoSaveResult(document: savedDocument(from: document), alert: nil)
@@ -405,7 +406,9 @@ final class AutoSaveSchedulerTests: XCTestCase {
         )
 
         scheduledAction?()
+        XCTAssertTrue(scheduler.isWriting(sessionID: draft.sessionID))
         wait(for: [applied], timeout: 2)
+        XCTAssertFalse(scheduler.isWriting(sessionID: draft.sessionID))
     }
 
     // MARK: - Discard and the unsaved-changes prompt
@@ -445,6 +448,21 @@ final class AutoSaveSchedulerTests: XCTestCase {
         scheduled.removeFirst()()
 
         XCTAssertEqual(recorder.saved.map(\.displayName), ["Held.md"])
+    }
+
+    func testSceneFlushDoesNotWriteWhileCloseChoiceIsPending() {
+        let recorder = AutoSaveRecorder()
+        let scheduler = AutoSaveScheduler(schedule: { _ in })
+        let document = dirtyDocument(displayName: "Held.md", text: "# Held\n")
+        scheduler.requestAutoSave(document, write: recorder.recordingWrite, applyResult: recorder.recordingApply)
+
+        scheduler.suspend()
+        scheduler.flushPendingAutoSave()
+        XCTAssertTrue(recorder.saved.isEmpty)
+
+        scheduler.resume()
+        scheduler.flushPendingAutoSave()
+        XCTAssertEqual(recorder.saved.map(\.sessionID), [document.sessionID])
     }
 
     func testCancelDuringSuspensionNeverWrites() {

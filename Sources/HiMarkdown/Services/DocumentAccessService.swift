@@ -78,16 +78,11 @@ struct DocumentAccessService {
     }
 
     func save(_ document: inout MarkdownDocument, to url: URL) throws {
-        try saveAccess.write(to: url) { targetURL in
-            try saveFile(&document, targetURL)
-            try rememberSuccessfulAccess(to: document.fileURL ?? targetURL)
-        }
+        try saveAccess.writeDocument(&document, to: url, save: saveFile, afterSave: rememberSuccessfulAccess(to:))
     }
 
     func autoSave(_ document: inout MarkdownDocument, to url: URL) throws {
-        try saveAccess.write(to: url) { targetURL in
-            try saveFile(&document, targetURL)
-        }
+        try saveAccess.writeDocument(&document, to: url, save: saveFile)
     }
 
     /// A `Sendable` autosave writer that runs the identical security-scoped write

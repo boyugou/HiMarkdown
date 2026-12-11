@@ -58,6 +58,10 @@ struct ExternalChangeWarningState: Equatable {
         }
     }
 
+    mutating func clear(for document: MarkdownDocument) {
+        record(.init(warning: nil, alert: nil), for: document)
+    }
+
     mutating func clear() {
         lastWarning = nil
         warningsByDocumentID.removeAll()

@@ -2,56 +2,56 @@ import Foundation
 
 @MainActor
 struct DocumentCloseDecisionController {
+    private let pendingEditDocumentID: UUID?
     private let promptForUnsavedChanges: @MainActor (MarkdownDocument) -> UnsavedChangesDecision
-    private let saveDocument: @MainActor () -> Bool
+    private let saveDocument: @MainActor (MarkdownDocument) -> Bool
     private let discardDocument: @MainActor (MarkdownDocument) -> Bool
 
     init(
+        pendingEditDocumentID: UUID? = nil,
         promptForUnsavedChanges: @escaping @MainActor (MarkdownDocument) -> UnsavedChangesDecision,
-        saveDocument: @escaping @MainActor () -> Bool,
+        saveDocument: @escaping @MainActor (MarkdownDocument) -> Bool,
         discardDocument: @escaping @MainActor (MarkdownDocument) -> Bool = { _ in true }
     ) {
+        self.pendingEditDocumentID = pendingEditDocumentID
         self.promptForUnsavedChanges = promptForUnsavedChanges
         self.saveDocument = saveDocument
         self.discardDocument = discardDocument
     }
 
     func shouldClose(_ document: MarkdownDocument) -> Bool {
-        guard document.needsUserSaveDecision else {
-            return true
-        }
-
-        switch promptForUnsavedChanges(document) {
-        case .discard:
-            return discardDocument(document)
-        case .save:
-            return saveDocument()
-        case .cancel:
-            return false
-        }
+        shouldCloseAll([document])
     }
 
-    /// Asks about every document that needs a decision before acting on any
-    /// discard: cancelling a later prompt must leave earlier documents, their
-    /// recovery drafts, and their autosave files exactly as they were. Saves run as
-    /// they are chosen, since saving destroys nothing.
-    func shouldCloseAll(
-        _ documents: [MarkdownDocument],
-        prepareDocumentForDecision: @MainActor (MarkdownDocument) -> Void
-    ) -> Bool {
+    func shouldCloseAll(_ documents: [MarkdownDocument]) -> Bool {
+        closePlan(for: documents)?.applyDiscards() == true
+    }
+
+    /// Saves can run as the user chooses them. Collect discards for the caller
+    /// to apply only once every tab or window in the close request agrees.
+    func closePlan(for documents: [MarkdownDocument]) -> DocumentClosePlan? {
         var discards: [MarkdownDocument] = []
-        for document in documents where document.needsUserSaveDecision {
-            prepareDocumentForDecision(document)
+        for document in documents where document.needsUserSaveDecision || document.sessionID == pendingEditDocumentID {
             switch promptForUnsavedChanges(document) {
             case .save:
-                guard saveDocument() else { return false }
+                guard saveDocument(document) else { return nil }
             case .discard:
                 discards.append(document)
             case .cancel:
-                return false
+                return nil
             }
         }
 
+        return DocumentClosePlan(discards: discards, discardDocument: discardDocument)
+    }
+}
+
+@MainActor
+struct DocumentClosePlan {
+    fileprivate let discards: [MarkdownDocument]
+    fileprivate let discardDocument: @MainActor (MarkdownDocument) -> Bool
+
+    func applyDiscards() -> Bool {
         for document in discards {
             guard discardDocument(document) else { return false }
         }

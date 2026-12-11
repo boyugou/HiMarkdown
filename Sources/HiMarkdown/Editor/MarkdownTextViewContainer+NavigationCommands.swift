@@ -204,6 +204,7 @@ extension MarkdownTextViewContainer {
     }
 
     func scrollToRange(_ range: NSRange, selectsRange: Bool = false) {
+        pendingDocumentViewport = nil
         let length = (textView.string as NSString).length
         let clampedLocation = max(0, min(range.location, length))
         let clampedLength = max(0, min(range.length, length - clampedLocation))
@@ -229,6 +230,7 @@ extension MarkdownTextViewContainer {
         let originalLength = sourceTextStorage.length
         guard MarkdownSelectionRangeValidator.isValid(range, sourceLength: originalLength) else { return }
         let session = installedDocumentSessionID
+        pendingDocumentViewport = nil
         headingViewportAnchor = nil
         let preferredX = scrollView.contentView.bounds.minX
         let table = textView.activeTableCellField?.editContext

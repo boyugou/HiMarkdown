@@ -17,7 +17,7 @@ final class DocumentCloseDecisionTests: XCTestCase {
                 XCTFail("Clean documents should not show an unsaved changes prompt.")
                 return .cancel
             },
-            saveDocument: {
+            saveDocument: { _ in
                 XCTFail("Clean documents should not be saved before closing.")
                 return false
             }
@@ -42,7 +42,7 @@ final class DocumentCloseDecisionTests: XCTestCase {
                 XCTAssertEqual(receivedDocument.displayName, "Untitled.md")
                 return .cancel
             },
-            saveDocument: {
+            saveDocument: { _ in
                 XCTFail("Canceling close should not save.")
                 return true
             }
@@ -66,7 +66,8 @@ final class DocumentCloseDecisionTests: XCTestCase {
                 XCTAssertEqual(receivedDocument.displayName, "Dirty.md")
                 return .save
             },
-            saveDocument: {
+            saveDocument: { target in
+                XCTAssertEqual(target.sessionID, document.sessionID)
                 didSave = true
                 return true
             }
@@ -86,7 +87,7 @@ final class DocumentCloseDecisionTests: XCTestCase {
         )
         let closer = DocumentCloseDecisionController(
             promptForUnsavedChanges: { _ in .save },
-            saveDocument: { false }
+            saveDocument: { _ in false }
         )
 
         XCTAssertFalse(closer.shouldClose(document))
@@ -103,7 +104,7 @@ final class DocumentCloseDecisionTests: XCTestCase {
         var didSave = false
         let closer = DocumentCloseDecisionController(
             promptForUnsavedChanges: { _ in .discard },
-            saveDocument: {
+            saveDocument: { _ in
                 didSave = true
                 return true
             }
@@ -125,7 +126,7 @@ final class DocumentCloseDecisionTests: XCTestCase {
         var discardedDocument: MarkdownDocument?
         let closer = DocumentCloseDecisionController(
             promptForUnsavedChanges: { _ in .discard },
-            saveDocument: {
+            saveDocument: { _ in
                 XCTFail("Discarding should not save.")
                 return true
             },
@@ -150,7 +151,7 @@ final class DocumentCloseDecisionTests: XCTestCase {
         )
         let closer = DocumentCloseDecisionController(
             promptForUnsavedChanges: { _ in .discard },
-            saveDocument: { true },
+            saveDocument: { _ in true },
             discardDocument: { _ in false }
         )
 
@@ -167,7 +168,7 @@ final class DocumentCloseDecisionTests: XCTestCase {
         )
         let closer = DocumentCloseDecisionController(
             promptForUnsavedChanges: { _ in .cancel },
-            saveDocument: { true }
+            saveDocument: { _ in true }
         )
 
         XCTAssertFalse(closer.shouldClose(document))
@@ -195,23 +196,19 @@ final class DocumentCloseDecisionTests: XCTestCase {
             savedText: "# B\n",
             loadedFileModificationDate: nil
         )
-        var prepared: [String] = []
         var prompted: [String] = []
         let closer = DocumentCloseDecisionController(
             promptForUnsavedChanges: { document in
                 prompted.append(document.displayName)
                 return .discard
             },
-            saveDocument: {
+            saveDocument: { _ in
                 XCTFail("Discarding should not save.")
                 return false
             }
         )
 
-        XCTAssertTrue(closer.shouldCloseAll([clean, firstDirty, secondDirty]) { document in
-            prepared.append(document.displayName)
-        })
-        XCTAssertEqual(prepared, ["A.md", "B.md"])
+        XCTAssertTrue(closer.shouldCloseAll([clean, firstDirty, secondDirty]))
         XCTAssertEqual(prompted, ["A.md", "B.md"])
     }
 
@@ -230,23 +227,19 @@ final class DocumentCloseDecisionTests: XCTestCase {
             savedText: "# B\n",
             loadedFileModificationDate: nil
         )
-        var prepared: [String] = []
         var prompted: [String] = []
         let closer = DocumentCloseDecisionController(
             promptForUnsavedChanges: { document in
                 prompted.append(document.displayName)
                 return document.displayName == "A.md" ? .cancel : .discard
             },
-            saveDocument: {
+            saveDocument: { _ in
                 XCTFail("Canceling should not save.")
                 return false
             }
         )
 
-        XCTAssertFalse(closer.shouldCloseAll([firstDirty, secondDirty]) { document in
-            prepared.append(document.displayName)
-        })
-        XCTAssertEqual(prepared, ["A.md"])
+        XCTAssertFalse(closer.shouldCloseAll([firstDirty, secondDirty]))
         XCTAssertEqual(prompted, ["A.md"])
     }
 
@@ -260,14 +253,14 @@ final class DocumentCloseDecisionTests: XCTestCase {
         var discarded: [String] = []
         let closer = DocumentCloseDecisionController(
             promptForUnsavedChanges: { document in document.displayName == "A.md" ? .discard : .cancel },
-            saveDocument: { true },
+            saveDocument: { _ in true },
             discardDocument: { document in
                 discarded.append(document.displayName)
                 return true
             }
         )
 
-        XCTAssertFalse(closer.shouldCloseAll([first, second]) { _ in })
+        XCTAssertFalse(closer.shouldCloseAll([first, second]))
         XCTAssertEqual(discarded, [], "cancelling the close must leave every document, draft, and backing file untouched")
     }
 
@@ -284,14 +277,14 @@ final class DocumentCloseDecisionTests: XCTestCase {
                 events.append("prompt \(document.displayName)")
                 return .discard
             },
-            saveDocument: { true },
+            saveDocument: { _ in true },
             discardDocument: { document in
                 events.append("discard \(document.displayName)")
                 return true
             }
         )
 
-        XCTAssertTrue(closer.shouldCloseAll([first, second]) { _ in })
+        XCTAssertTrue(closer.shouldCloseAll([first, second]))
         XCTAssertEqual(events, ["prompt A.md", "prompt B.md", "discard A.md", "discard B.md"])
     }
 }

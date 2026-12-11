@@ -2,10 +2,12 @@ import AppKit
 import SwiftUI
 
 struct WindowCloseGuardView: NSViewRepresentable {
-    let shouldClose: @MainActor () -> Bool
+    let willClose: @MainActor () -> Void
+    let autoSave: AutoSaveScheduler
+    let planClose: @MainActor () -> DocumentClosePlan?
 
     func makeCoordinator() -> WindowCloseGuardDelegate {
-        WindowCloseGuardDelegate(shouldClose: shouldClose)
+        WindowCloseGuardDelegate(willClose: willClose, autoSave: autoSave, planClose: planClose)
     }
 
     func makeNSView(context: Context) -> WindowCloseGuardNSView {
@@ -15,7 +17,9 @@ struct WindowCloseGuardView: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: WindowCloseGuardNSView, context: Context) {
-        context.coordinator.shouldClose = shouldClose
+        context.coordinator.willClose = willClose
+        context.coordinator.autoSave = autoSave
+        context.coordinator.planClose = planClose
         nsView.delegate = context.coordinator
         nsView.installDelegateIfNeeded()
     }
@@ -40,31 +44,102 @@ final class WindowCloseGuardNSView: NSView {
 
 @MainActor
 final class WindowCloseGuardDelegate: NSObject, NSWindowDelegate {
-    var shouldClose: @MainActor () -> Bool
+    var willClose: @MainActor () -> Void
+    var autoSave: AutoSaveScheduler
+    var planClose: @MainActor () -> DocumentClosePlan?
 
-    init(shouldClose: @escaping @MainActor () -> Bool) {
-        self.shouldClose = shouldClose
+    init(
+        willClose: @escaping @MainActor () -> Void = {},
+        autoSave: AutoSaveScheduler = AutoSaveScheduler(),
+        planClose: @escaping @MainActor () -> DocumentClosePlan?
+    ) {
+        self.willClose = willClose
+        self.autoSave = autoSave
+        self.planClose = planClose
     }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
-        shouldClose()
+        guard let preparation = autoSave.prepareClose(.window) else { return false }
+        if !preparation.hasWrites {
+            return confirmClose(preparation)
+        }
+
+        preparation.afterWrites { [weak self, weak sender] in
+            guard let self, let sender, sender.delegate === self else {
+                preparation.release()
+                return
+            }
+            if confirmClose(preparation) { sender.close() }
+        }
+        return false
     }
-}
 
-private struct WindowCloseGuardModifier: ViewModifier {
-    let shouldClose: @MainActor () -> Bool
+    private func confirmClose(_ preparation: DocumentClosePreparation) -> Bool {
+        defer { preparation.release() }
+        return preparation.beginDecision() && planClose()?.applyDiscards() == true
+    }
 
-    func body(content: Content) -> some View {
-        content.background(
-            WindowCloseGuardView(shouldClose: shouldClose)
-                .frame(width: 0, height: 0)
-                .accessibilityHidden(true)
-        )
+    static func requestApplicationClose(
+        _ windows: [NSWindow],
+        replyLater: @escaping @MainActor (Bool) -> Void
+    ) -> NSApplication.TerminateReply {
+        // Hold every window before waiting or opening the first prompt.
+        let schedulers = windows.compactMap { ($0.delegate as? WindowCloseGuardDelegate)?.autoSave }
+        guard schedulers.allSatisfy({ $0.canPrepareClose(.application) }) else { return .terminateCancel }
+        let preparations = schedulers.compactMap { $0.prepareClose(.application) }
+        let waiting = preparations.filter(\.hasWrites)
+        if !waiting.isEmpty {
+            var remaining = waiting.count
+            for preparation in waiting {
+                preparation.afterWrites {
+                    remaining -= 1
+                    if remaining == 0 {
+                        replyLater(confirmApplicationClose(windows, preparations: preparations))
+                    }
+                }
+            }
+            return .terminateLater
+        }
+        return confirmApplicationClose(windows, preparations: preparations) ? .terminateNow : .terminateCancel
+    }
+
+    private static func confirmApplicationClose(
+        _ windows: [NSWindow],
+        preparations: [DocumentClosePreparation]
+    ) -> Bool {
+        defer { preparations.forEach { $0.release() } }
+        guard preparations.allSatisfy({ $0.beginDecision() }) else { return false }
+        var plans: [DocumentClosePlan] = []
+        for window in windows {
+            if let guardDelegate = window.delegate as? WindowCloseGuardDelegate {
+                guard let plan = guardDelegate.planClose() else { return false }
+                plans.append(plan)
+            } else if window.delegate?.windowShouldClose?(window) == false {
+                return false
+            }
+        }
+
+        for plan in plans {
+            guard plan.applyDiscards() else { return false }
+        }
+        return true
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        willClose()
     }
 }
 
 extension View {
-    func windowCloseGuard(shouldClose: @escaping @MainActor () -> Bool) -> some View {
-        modifier(WindowCloseGuardModifier(shouldClose: shouldClose))
+    func windowCloseGuard(
+        willClose: @escaping @MainActor () -> Void,
+        autoSave: AutoSaveScheduler,
+        planClose: @escaping @MainActor () -> DocumentClosePlan?
+    ) -> some View {
+        background(
+            WindowCloseGuardView(willClose: willClose, autoSave: autoSave, planClose: planClose)
+                .frame(width: 0, height: 0)
+                .accessibilityHidden(true)
+        )
     }
 }

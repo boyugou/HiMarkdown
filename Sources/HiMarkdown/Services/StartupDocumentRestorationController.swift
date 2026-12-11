@@ -107,7 +107,8 @@ final class StartupDocumentRestoreCoordinator {
     private var didClaimResult = false
 
     func claimResult(
-        _ makeController: @escaping @Sendable () -> StartupDocumentRestorationController
+        _ makeController: @escaping @Sendable () -> StartupDocumentRestorationController,
+        waitingFor opens: DocumentOpenRequests? = nil
     ) async -> StartupDocumentRestorationResult? {
         guard !didClaimResult, !Task.isCancelled else { return nil }
         let worker = pending ?? Task {
@@ -115,6 +116,11 @@ final class StartupDocumentRestoreCoordinator {
         }
         pending = worker
         let result = await worker.value
+        if let opens {
+            while opens.hasPendingRequests, !Task.isCancelled, !didClaimResult {
+                await opens.waitUntilIdle()
+            }
+        }
         guard !Task.isCancelled, !didClaimResult else { return nil }
         didClaimResult = true
         pending = nil

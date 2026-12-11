@@ -3,6 +3,7 @@ import SwiftUI
 extension ContentView {
     func clearSavedDraft(_ document: MarkdownDocument) -> AppAlertPresentation? {
         // A background tab may never emit another change after a manual save.
+        externalChangeWarningState.clear(for: document)
         autoSaveScheduler.cancelPendingAutoSave(for: document)
         recoveryDraftScheduler.cancelPendingPersistence(for: document.sessionID)
         return savedDocumentCleanupController.cleanupAfterSuccessfulSave(previousDocument: document)

@@ -65,6 +65,41 @@ final class MarkdownDocumentWorkspaceTests: XCTestCase {
         XCTAssertEqual(workspace.activeDocument.fileURL, url)
     }
 
+    func testLateOpenAffectsOnlyTheNewTabWhenTheUserHasNavigatedElsewhere() {
+        let active = sampleDocument(named: "Active.md", text: "In progress")
+        let opened = sampleDocument(named: "Slow.md", url: URL(fileURLWithPath: "/tmp/Slow.md"))
+        var workspace = MarkdownDocumentWorkspace(initial: active)
+        let startingState = workspace
+
+        XCTAssertTrue(workspace.applyDocumentOpen(opened, startedFrom: startingState, activate: false))
+        XCTAssertEqual(workspace.activeDocument, active)
+        XCTAssertEqual(workspace.documents, [active, opened])
+    }
+
+    func testLateReopenDoesNotOverwriteATabSavedDuringTheRead() {
+        let url = URL(fileURLWithPath: "/tmp/Open.md")
+        let original = sampleDocument(named: "Open.md", url: url, text: "old")
+        var workspace = MarkdownDocumentWorkspace(initial: original)
+        let startingState = workspace
+        workspace.activeDocument.text = "edited and saved"
+        workspace.activeDocument.savedText = "edited and saved"
+
+        XCTAssertTrue(workspace.applyDocumentOpen(original, startedFrom: startingState, activate: true))
+        XCTAssertEqual(workspace.activeDocument.text, "edited and saved")
+        XCTAssertEqual(workspace.documents.count, 1)
+    }
+
+    func testLateReopenDoesNotResurrectAClosedTab() {
+        let url = URL(fileURLWithPath: "/tmp/Open.md")
+        let original = sampleDocument(named: "Open.md", url: url)
+        var workspace = MarkdownDocumentWorkspace(initial: original)
+        let startingState = workspace
+        workspace.close(at: 0)
+
+        XCTAssertFalse(workspace.applyDocumentOpen(original, startedFrom: startingState, activate: true))
+        XCTAssertTrue(workspace.isLoneEmptyDefault)
+    }
+
     func testAddOrActivateAppendsWhenWorkspaceHasContent() {
         var workspace = MarkdownDocumentWorkspace()
         let urlA = URL(fileURLWithPath: "/tmp/a.md")
@@ -98,13 +133,31 @@ final class MarkdownDocumentWorkspaceTests: XCTestCase {
         let urlA = URL(fileURLWithPath: "/tmp/a.md")
         let urlB = URL(fileURLWithPath: "/tmp/b.md")
         workspace.addOrActivate(sampleDocument(named: "a.md", url: urlA))
+        let firstTabID = workspace.activeDocumentID
         workspace.addOrActivate(sampleDocument(named: "b.md", url: urlB))
         XCTAssertEqual(workspace.activeIndex, 1)
 
         // Re-opening a.md focuses the existing tab rather than appending.
-        workspace.addOrActivate(sampleDocument(named: "a.md", url: urlA))
+        workspace.addOrActivate(sampleDocument(named: "a.md", url: urlA, text: "Refreshed from disk"))
         XCTAssertEqual(workspace.documents.count, 2)
         XCTAssertEqual(workspace.activeIndex, 0)
+        XCTAssertEqual(workspace.activeDocumentID, firstTabID)
+        XCTAssertEqual(workspace.activeDocument.text, "Refreshed from disk")
+    }
+
+    func testAsynchronousRefreshKeepsTheOpenFileSession() {
+        let url = URL(fileURLWithPath: "/tmp/open-note.md")
+        let opened = sampleDocument(named: "open-note.md", url: url, text: "Before")
+        var workspace = MarkdownDocumentWorkspace(initial: opened)
+        workspace.addNew(sampleDocument(named: "Other"))
+        let initial = workspace
+        let refreshed = sampleDocument(named: "open-note.md", url: url, text: "After")
+
+        XCTAssertTrue(workspace.applyDocumentOpen(refreshed, startedFrom: initial, activate: true))
+        XCTAssertEqual(workspace.activeDocumentID, opened.sessionID)
+        XCTAssertEqual(workspace.activeDocument.text, "After")
+        XCTAssertEqual(workspace.activeDocument.savedText, "After")
+        XCTAssertEqual(workspace.documents.count, 2)
     }
 
     func testAddOrActivatePreservesUnsavedEditsWhenReopeningOpenFile() {

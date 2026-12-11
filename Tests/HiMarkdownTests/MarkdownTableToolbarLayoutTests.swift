@@ -61,6 +61,7 @@ final class MarkdownTableToolbarLayoutTests: XCTestCase {
         }
         XCTAssertEqual(incomingAvailability, false)
 
+        view.setSelectedRange(NSRange(location: (source as NSString).range(of: "One").location, length: 0))
         view.updateTableToolbar()
         XCTAssertFalse(toolbar.isHidden)
         container.updateTextDeferringRender("")

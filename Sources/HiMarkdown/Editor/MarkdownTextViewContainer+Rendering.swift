@@ -66,6 +66,7 @@ extension MarkdownTextViewContainer {
         let previousSnapshot = lastRenderedSnapshot
         defer {
             refreshActiveTableCellLayout(previousSettings: previousSnapshot?.renderSettings)
+            restoreDocumentTabViewport()
             isApplyingRendering = false
             // The command can move the caret several screens away. Reveal it
             // after the new text has been styled and laid out.
