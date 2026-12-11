@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 extension ContentView {
@@ -14,22 +15,28 @@ extension ContentView {
     }
 
     func shouldCloseWindow() -> Bool {
-        // Pending cell text must land in the document before the dirty
-        // check, or "no changes" closes silently and the edit is lost.
-        finishEditingActiveTab()
-        let closeDecisionController = DocumentCloseDecisionController(
-            promptForUnsavedChanges: promptForUnsavedChangesHoldingAutoSave,
-            saveDocument: saveCurrentDocument,
+        confirmClosingDocuments { $0.shouldCloseAll(workspace.documents) }
+    }
+
+    func confirmClosingDocuments(_ decide: (DocumentCloseDecisionController) -> Bool) -> Bool {
+        let pendingID = hostingWindow.window?.hasFocusedTableCellDraft == true ? workspace.activeDocumentID : nil
+        let controller = DocumentCloseDecisionController(
+            pendingEditDocumentID: pendingID,
+            promptForUnsavedChanges: { document in
+                unsavedChangesPrompt.decision(for: document, hasPendingEdit: document.sessionID == pendingID)
+            },
+            saveDocument: { saveOpenDocument(id: $0.sessionID) },
             discardDocument: cleanupDiscardedDocument
         )
-        let originalActiveID = workspace.activeDocumentID
-        let shouldClose = closeDecisionController.shouldCloseAll(workspace.documents) { document in
-            workspace.setActive(id: document.sessionID)
-        }
-        if !shouldClose {
-            workspace.setActive(id: originalActiveID)
-        }
-        return shouldClose
+        // The alert and any follow-up Save As panel run nested event loops.
+        // Keep queued autosaves held until the entire decision is resolved.
+        autoSaveScheduler.suspend()
+        defer { autoSaveScheduler.resume() }
+        return decide(controller)
+    }
+
+    func discardFocusedCellEdit() {
+        hostingWindow.window?.discardFocusedTableCellDraft()
     }
 
     func cleanupDiscardedDocument(_ document: MarkdownDocument) -> Bool {

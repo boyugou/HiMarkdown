@@ -2,49 +2,35 @@ import Foundation
 
 @MainActor
 struct DocumentCloseDecisionController {
+    private let pendingEditDocumentID: UUID?
     private let promptForUnsavedChanges: @MainActor (MarkdownDocument) -> UnsavedChangesDecision
-    private let saveDocument: @MainActor () -> Bool
+    private let saveDocument: @MainActor (MarkdownDocument) -> Bool
     private let discardDocument: @MainActor (MarkdownDocument) -> Bool
 
     init(
+        pendingEditDocumentID: UUID? = nil,
         promptForUnsavedChanges: @escaping @MainActor (MarkdownDocument) -> UnsavedChangesDecision,
-        saveDocument: @escaping @MainActor () -> Bool,
+        saveDocument: @escaping @MainActor (MarkdownDocument) -> Bool,
         discardDocument: @escaping @MainActor (MarkdownDocument) -> Bool = { _ in true }
     ) {
+        self.pendingEditDocumentID = pendingEditDocumentID
         self.promptForUnsavedChanges = promptForUnsavedChanges
         self.saveDocument = saveDocument
         self.discardDocument = discardDocument
     }
 
     func shouldClose(_ document: MarkdownDocument) -> Bool {
-        guard document.needsUserSaveDecision else {
-            return true
-        }
-
-        switch promptForUnsavedChanges(document) {
-        case .discard:
-            return discardDocument(document)
-        case .save:
-            return saveDocument()
-        case .cancel:
-            return false
-        }
+        shouldCloseAll([document])
     }
 
-    /// Asks about every document that needs a decision before acting on any
-    /// discard: cancelling a later prompt must leave earlier documents, their
-    /// recovery drafts, and their autosave files exactly as they were. Saves run as
-    /// they are chosen, since saving destroys nothing.
-    func shouldCloseAll(
-        _ documents: [MarkdownDocument],
-        prepareDocumentForDecision: @MainActor (MarkdownDocument) -> Void
-    ) -> Bool {
+    /// Defer discards until all decisions are known. An open cell draft
+    /// needs a decision even while the document's saved text is unchanged.
+    func shouldCloseAll(_ documents: [MarkdownDocument]) -> Bool {
         var discards: [MarkdownDocument] = []
-        for document in documents where document.needsUserSaveDecision {
-            prepareDocumentForDecision(document)
+        for document in documents where document.needsUserSaveDecision || document.sessionID == pendingEditDocumentID {
             switch promptForUnsavedChanges(document) {
             case .save:
-                guard saveDocument() else { return false }
+                guard saveDocument(document) else { return false }
             case .discard:
                 discards.append(document)
             case .cancel:

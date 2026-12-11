@@ -450,6 +450,21 @@ final class AutoSaveSchedulerTests: XCTestCase {
         XCTAssertEqual(recorder.saved.map(\.displayName), ["Held.md"])
     }
 
+    func testSceneFlushDoesNotWriteWhileCloseChoiceIsPending() {
+        let recorder = AutoSaveRecorder()
+        let scheduler = AutoSaveScheduler(schedule: { _ in })
+        let document = dirtyDocument(displayName: "Held.md", text: "# Held\n")
+        scheduler.requestAutoSave(document, write: recorder.recordingWrite, applyResult: recorder.recordingApply)
+
+        scheduler.suspend()
+        scheduler.flushPendingAutoSave()
+        XCTAssertTrue(recorder.saved.isEmpty)
+
+        scheduler.resume()
+        scheduler.flushPendingAutoSave()
+        XCTAssertEqual(recorder.saved.map(\.sessionID), [document.sessionID])
+    }
+
     func testCancelDuringSuspensionNeverWrites() {
         var scheduled: [() -> Void] = []
         let recorder = AutoSaveRecorder()

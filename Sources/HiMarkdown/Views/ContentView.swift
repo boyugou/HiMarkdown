@@ -84,22 +84,6 @@ struct ContentView: View {
     var savedDocumentCleanupController: SavedDocumentCleanupController {
         SavedDocumentCleanupController(crashRecoveryStore: crashRecoveryStore)
     }
-    /// The unsaved-changes prompt with debounced autosave held while it is open: a
-    /// write that landed meanwhile would save the edits the user may be discarding.
-    var promptForUnsavedChangesHoldingAutoSave: @MainActor (MarkdownDocument) -> UnsavedChangesDecision {
-        { document in
-            autoSaveScheduler.suspend()
-            defer { autoSaveScheduler.resume() }
-            return unsavedChangesPrompt.decision(for: document)
-        }
-    }
-    var documentReplacementController: DocumentReplacementController {
-        DocumentReplacementController(
-            promptForUnsavedChanges: promptForUnsavedChangesHoldingAutoSave,
-            saveDocument: saveCurrentDocument,
-            discardDocument: cleanupDiscardedDocument
-        )
-    }
     var documentOpenController: DocumentOpenController {
         DocumentOpenController(loadDocument: documentAccessService.load)
     }
@@ -195,9 +179,7 @@ struct ContentView: View {
                 flushRecoveryDraft()
             }
         }
-        .windowCloseGuard {
-            shouldCloseWindow()
-        }
+        .windowCloseGuard(willClose: discardFocusedCellEdit, shouldClose: shouldCloseWindow)
     }
 
     private var errorBinding: Binding<Bool> {
