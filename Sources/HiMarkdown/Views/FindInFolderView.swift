@@ -9,6 +9,7 @@ struct FindInFolderView: View {
     /// reading files under the folder's security scope. Awaited so the palette
     /// can show a "Searching…" state while the read runs.
     let search: (String, WorkspaceSearchOptions) async -> [WorkspaceSearchFileResult]
+    let workspaceRoot: URL?
     let onOpenMatch: (WorkspaceSearchMatch) -> Void
     let onCancel: () -> Void
     /// Pre-filled query that runs immediately on appear (e.g. a ⌘-clicked
@@ -217,7 +218,8 @@ struct FindInFolderView: View {
             ScrollViewReader { proxy in
                 List {
                     ForEach(results) { fileResult in
-                        Section(fileResult.fileURL.lastPathComponent) {
+                        let path = WorkspaceFolderTree.displayPath(for: fileResult.fileURL, workspaceRoot: workspaceRoot)
+                        Section {
                             ForEach(fileResult.matches) { match in
                                 Button { openMatch(match) } label: {
                                     matchRow(match, isSelected: match.id == selectedMatchID)
@@ -225,6 +227,12 @@ struct FindInFolderView: View {
                                 .buttonStyle(.plain)
                                 .id(match.id)
                             }
+                        } header: {
+                            Text(path)
+                                .foregroundStyle(.primary)
+                                .lineLimit(2)
+                                .truncationMode(.middle)
+                                .help(path)
                         }
                     }
                 }
