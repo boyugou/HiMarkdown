@@ -8,6 +8,7 @@ struct ContentView: View {
     @State var workspace = MarkdownDocumentWorkspace()
     @State var documentOpenRequests = DocumentOpenRequests()
     @State var linkedHeading: WorkspaceHeadingReveal?
+    @State var newDocumentFocusRequest: MarkdownNewDocumentFocusRequest?
     @State var pendingTableCellChanges = false
     /// The folder browsed in the sidebar, or `nil` when no folder is open.
     @State var workspaceFolder: WorkspaceFolder?
@@ -128,6 +129,7 @@ struct ContentView: View {
             await restoreLaunchStateAfterExternalOpenDelivery()
         }
         .onDisappear {
+            newDocumentFocusRequest?.invalidate()
             documentOpenRequests.cancelPendingRequests()
             workspaceFolderWatcher.stop()
             flushAutoSave()

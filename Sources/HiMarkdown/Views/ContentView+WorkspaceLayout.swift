@@ -18,6 +18,7 @@ extension ContentView {
                 EditorWorkspaceView(
                     document: activeDocumentBinding,
                     openDocumentSessionIDs: Set(workspace.documents.map(\.sessionID)),
+                    newDocumentFocusRequest: newDocumentFocusRequest,
                     externalChangeWarning: externalChangeWarningState.warning(for: document),
                     saveConflictCopy: saveDocumentAs,
                     revertConflict: revertDocument,
@@ -34,6 +35,10 @@ extension ContentView {
             if let request = linkedHeading, request.sessionID != sessionID {
                 request.cancel()
                 linkedHeading = nil
+            }
+            if let request = newDocumentFocusRequest, request.sessionID != workspace.activeDocumentID {
+                request.invalidate()
+                newDocumentFocusRequest = nil
             }
         }
     }

@@ -6,6 +6,7 @@ struct MarkdownEditorView: NSViewRepresentable {
     @Binding var text: String
     var documentURL: URL?
     var documentSessionID: UUID?
+    var newDocumentFocusRequest: MarkdownNewDocumentFocusRequest?
     var openDocumentSessionIDs: Set<UUID>
     var linkedHeading: WorkspaceHeadingReveal?
     var onOpenLocalDocumentLink: ((URL, String?) -> Bool)?
@@ -34,6 +35,7 @@ struct MarkdownEditorView: NSViewRepresentable {
         }
         context.coordinator.publishSelectionAfterDocumentChange(in: view)
         consumePendingReveal(in: view)
+        view.updateNewDocumentFocusRequest(newDocumentFocusRequest)
         return view
     }
 

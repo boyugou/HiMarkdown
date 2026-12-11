@@ -105,6 +105,7 @@ extension MarkdownTextViewContainer {
         observe(center, .exportHiMarkdownAsPNG, #selector(exportAsPNG))
         observe(center, .exportHiMarkdownAsEPUB, #selector(exportAsEPUB))
         observe(center, .printHiMarkdownDocument, #selector(printDocument))
+        observeNewDocumentFocusAvailability()
     }
 
     private func observe(_ center: NotificationCenter, _ name: Notification.Name, _ selector: Selector) {

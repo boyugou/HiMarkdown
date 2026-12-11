@@ -95,6 +95,7 @@ final class MarkdownTextViewContainer: NSView {
     let openURL: (URL) -> Void
     var openLocalDocumentLink: ((URL, String?) -> Bool)?
     var pendingLinkedHeading: WorkspaceHeadingReveal?
+    var newDocumentFocusRequest: MarkdownNewDocumentFocusRequest?
     let selectImageURL: @MainActor () -> URL?
     let requestLineNumber: @MainActor (NSWindow?, Int) -> Int?
     var revealDocumentInFinder: ([URL]) -> Void
@@ -335,18 +336,6 @@ final class MarkdownTextViewContainer: NSView {
         configureTextView()
         configureScrollView()
         configureCommandObservers()
-    }
-
-    func updateTableContextAvailability(_ isAvailable: Bool) {
-        guard tableContextAvailable != isAvailable else { return }
-        tableContextAvailable = isAvailable
-        tableContextAvailabilityChanged?(isAvailable)
-    }
-
-    func updateTaskContextAvailability(_ isAvailable: Bool) {
-        guard taskContextAvailable != isAvailable else { return }
-        taskContextAvailable = isAvailable
-        taskContextAvailabilityChanged?(isAvailable)
     }
 
 }

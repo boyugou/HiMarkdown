@@ -23,6 +23,7 @@ extension ContentView {
         documentOpenRequests.preserveCurrentTab()
         guard workspace.activeDocumentID != id else { return }
         linkedHeading?.cancel()
+        newDocumentFocusRequest?.invalidate()
         finishEditingActiveTab()
         workspace.setActive(id: id)
         checkForExternalFileChanges(sessionID: id)
@@ -32,6 +33,11 @@ extension ContentView {
         documentOpenRequests.preserveCurrentTab()
         finishEditingActiveTab()
         workspace.addNew(newDocument)
+        newDocumentFocusRequest?.invalidate()
+        let activeWorkspace = $workspace
+        newDocumentFocusRequest = MarkdownNewDocumentFocusRequest(sessionID: newDocument.sessionID) {
+            activeWorkspace.wrappedValue.activeDocumentID
+        }
         documentSessionState.markEnteredEditor()
         autoShowSidebarIfMultipleDocuments()
     }
@@ -40,13 +46,13 @@ extension ContentView {
     private func applyingTabNotificationHandlers(_ content: some View) -> some View {
         content
             .onReceive(NotificationCenter.default.publisher(for: .newHiMarkdownDocument)) { _ in
-                guard hostingWindow.isCommandTargetWindow else { return }
+                guard hostingWindow.isExternalOpenTarget else { return }
                 // Multi-tab workspace: a new document always opens in a fresh tab
                 // alongside whatever the user already has open. No replace prompt.
                 addDocument()
             }
             .onReceive(NotificationCenter.default.publisher(for: .newHiMarkdownDocumentFromSelection)) { notification in
-                guard hostingWindow.isCommandTargetWindow else { return }
+                guard hostingWindow.isExternalOpenTarget else { return }
                 guard let text = notification.object as? String else { return }
                 PendingServicesText.shared.remove(text)
                 createDocument(fromServicesText: text)

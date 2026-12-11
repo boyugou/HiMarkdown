@@ -4,6 +4,7 @@ import SwiftUI
 struct EditorWorkspaceView: View {
     @Binding var document: MarkdownDocument
     var openDocumentSessionIDs: Set<UUID>
+    var newDocumentFocusRequest: MarkdownNewDocumentFocusRequest?
     var externalChangeWarning: ExternalChangeWarning?
     let saveConflictCopy: () -> Void
     let revertConflict: () -> Void
@@ -182,6 +183,7 @@ struct EditorWorkspaceView: View {
             text: $document.text,
             documentURL: EditorDocumentLocationPolicy.documentURL(for: document),
             documentSessionID: document.sessionID,
+            newDocumentFocusRequest: newDocumentFocusRequest,
             openDocumentSessionIDs: openDocumentSessionIDs,
             linkedHeading: linkedHeading,
             onOpenLocalDocumentLink: onOpenLocalDocumentLink,
