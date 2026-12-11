@@ -39,12 +39,9 @@ extension MarkdownTextView {
                     width: max(0, layout.edges.right - layout.edges.left),
                     height: 2
                 )
-                let imageRect = NSRect(
-                    x: max(layout.edges.left, layout.edges.left + (layout.edges.right - layout.edges.left - glyph.drawSize.width) / 2),
-                    y: layout.separatorY + 10,
-                    width: glyph.drawSize.width,
-                    height: glyph.drawSize.height
-                )
+                let imageRect = MarkdownActiveMathPreviewGeometry.imageRect(
+                    for: glyph.drawSize, separatorY: layout.separatorY, edges: layout.edges
+                ) ?? .null
                 let dirty = separatorRect
                     .union(imageRect)
                     .union(layout.panelRect ?? .null)

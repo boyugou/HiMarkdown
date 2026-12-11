@@ -33,7 +33,7 @@ public extension MarkdownAttributeRenderer {
         // Delimiter blocks can be visited before their owning `.mathBlock`
         // because parsed block groups are not source-ordered, so this must be
         // precomputed before the main styling pass.
-        let mathPreviewByConstructStart = activeMathPreviewMap(blocks: orderedBlocks, source: source, activeRanges: activeMathRanges)
+        let mathPreviewByConstructStart = activeMathPreviewMap(blocks: orderedBlocks, source: source, activeRanges: activeMathRanges, width: width)
         let unclosedMathOpenerLocations = unclosedMathBlockOpenerLocations(in: orderedBlocks)
         // Preserve the parser's original block visitation order for full renders,
         // but let partial renders use the source-ordered reparse window so they
@@ -166,7 +166,7 @@ public extension MarkdownAttributeRenderer {
                     applySyntaxHighlighting(to: attributed, contentRange: block.contentRange, language: language, source: source)
                     applyCodeLineNumberAttributes(to: attributed, range: bodyRows, source: source as NSString, language: language)
                     if editingDiagram {
-                        applyActiveFencedDiagramPreview(to: attributed, block: block, language: language?.lowercased(), source: source, mermaidImageProvider: mermaidImageProvider)
+                        applyActiveFencedDiagramPreview(to: attributed, block: block, language: language?.lowercased(), source: source, width: width, mermaidImageProvider: mermaidImageProvider)
                     }
                 }
             case .mathBlockDelimiter:
