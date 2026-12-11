@@ -649,3 +649,7 @@
 "The name can’t be empty or contain a slash." = "Имя не может быть пустым или содержать косую черту.";
 "Click to rename" = "Нажмите, чтобы переименовать";
 "Privacy Policy" = "Политика конфиденциальности";
+"Edit Link" = "Изменить ссылку";
+"Link address" = "Адрес ссылки";
+"Changes apply to this link only." = "Изменения применяются только к этой ссылке.";
+"Remove Link" = "Удалить ссылку";

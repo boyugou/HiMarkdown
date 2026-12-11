@@ -649,3 +649,7 @@
 "The name can’t be empty or contain a slash." = "Namnet får inte vara tomt eller innehålla ett snedstreck.";
 "Click to rename" = "Klicka för att byta namn";
 "Privacy Policy" = "Integritetspolicy";
+"Edit Link" = "Redigera länk";
+"Link address" = "Länkadress";
+"Changes apply to this link only." = "Ändringarna gäller bara den här länken.";
+"Remove Link" = "Ta bort länk";

@@ -649,3 +649,7 @@
 "The name can’t be empty or contain a slash." = "Το όνομα δεν μπορεί να είναι κενό ούτε να περιέχει κάθετη γραμμή.";
 "Click to rename" = "Κάντε κλικ για μετονομασία";
 "Privacy Policy" = "Πολιτική απορρήτου";
+"Edit Link" = "Επεξεργασία συνδέσμου";
+"Link address" = "Διεύθυνση συνδέσμου";
+"Changes apply to this link only." = "Οι αλλαγές ισχύουν μόνο για αυτόν τον σύνδεσμο.";
+"Remove Link" = "Κατάργηση συνδέσμου";

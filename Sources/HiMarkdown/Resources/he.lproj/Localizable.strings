@@ -649,3 +649,7 @@
 "The name can’t be empty or contain a slash." = "השם לא יכול להיות ריק או להכיל קו נטוי.";
 "Click to rename" = "לחץ כדי לשנות שם";
 "Privacy Policy" = "מדיניות פרטיות";
+"Edit Link" = "עריכת קישור";
+"Link address" = "כתובת הקישור";
+"Changes apply to this link only." = "השינויים יחולו על הקישור הזה בלבד.";
+"Remove Link" = "הסרת קישור";

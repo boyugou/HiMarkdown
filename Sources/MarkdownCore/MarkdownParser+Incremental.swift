@@ -7,10 +7,16 @@ extension MarkdownParser {
         /// absolute source coordinates. `nil` means the parser fell back to a
         /// full parse and callers must not splice dependent scans.
         public let reparsedSliceBlocks: [MarkdownBlock]?
+        let documentDefinitions: ReferenceDefinitions?
 
         public init(document: ParsedMarkdown, reparsedSliceBlocks: [MarkdownBlock]?) {
+            self.init(document: document, reparsedSliceBlocks: reparsedSliceBlocks, documentDefinitions: nil)
+        }
+
+        init(document: ParsedMarkdown, reparsedSliceBlocks: [MarkdownBlock]?, documentDefinitions: ReferenceDefinitions?) {
             self.document = document
             self.reparsedSliceBlocks = reparsedSliceBlocks
+            self.documentDefinitions = documentDefinitions
         }
     }
 
@@ -273,7 +279,8 @@ extension MarkdownParser {
         }
         return IncrementalParseResult(
             document: ParsedMarkdown(source: source, blocks: merged, spans: spans),
-            reparsedSliceBlocks: sliceBlocks
+            reparsedSliceBlocks: sliceBlocks,
+            documentDefinitions: documentDefinitions
         )
     }
 
@@ -577,7 +584,8 @@ extension MarkdownParser {
             sourceRange: shift(span.sourceRange, by: delta),
             openingMarkupRange: shift(span.openingMarkupRange, by: delta),
             contentRange: shift(span.contentRange, by: delta),
-            closingMarkupRange: shift(span.closingMarkupRange, by: delta)
+            closingMarkupRange: shift(span.closingMarkupRange, by: delta),
+            linkDestinationRange: span.linkDestinationRange.map { shift($0, by: delta) }
         )
     }
 

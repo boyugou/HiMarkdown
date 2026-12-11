@@ -76,10 +76,6 @@ extension MarkdownTextViewContainer {
         applyHeadingLevel(target)
     }
 
-    @objc func applyLinkStyle() {
-        applyLinkEdit()
-    }
-
     @objc func applyWikilinkStyle() {
         guard isActiveEditor,
               let selectedRange = singleSelectedRange(),
@@ -227,26 +223,6 @@ extension MarkdownTextViewContainer {
         }
 
         apply(edit, actionName: style.actionName)
-    }
-
-    private func applyLinkEdit() {
-        guard isActiveEditor,
-              let selectedRange = singleSelectedRange() else {
-            return
-        }
-
-        if selectedRange.length > 0, insertLinkFromPasteboard(replacing: selectedRange) {
-            return
-        }
-
-        guard let edit = MarkdownInlineEditor.linkEdit(
-            text: textView.string,
-            selectedRange: selectedRange
-        ) else {
-            return
-        }
-
-        apply(edit, actionName: "Link")
     }
 
 }

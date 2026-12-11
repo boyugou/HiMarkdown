@@ -649,3 +649,7 @@
 "The name can’t be empty or contain a slash." = "Le nom ne peut pas être vide ni contenir de barre oblique.";
 "Click to rename" = "Cliquer pour renommer";
 "Privacy Policy" = "Politique de confidentialité";
+"Edit Link" = "Modifier le lien";
+"Link address" = "Adresse du lien";
+"Changes apply to this link only." = "Les modifications s’appliquent uniquement à ce lien.";
+"Remove Link" = "Supprimer le lien";

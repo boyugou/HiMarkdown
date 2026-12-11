@@ -206,7 +206,7 @@ extension MarkdownParser {
         guard isImage || contentRange.length > 0 else { return nil }
 
         let destinationPayloadRange = NSRange(location: closingBracket + 2, length: closingParen - closingBracket - 2)
-        let (destination, title) = linkDestinationAndTitle(from: nsSource.substring(with: destinationPayloadRange))
+        let (destination, title, token) = linkPayload(from: nsSource.substring(with: destinationPayloadRange))
         let sourceRange = NSRange(location: openingLocation, length: closingParen + 1 - openingLocation)
         let closingMarkupRange = NSRange(location: closingBracket, length: closingParen + 1 - closingBracket)
 
@@ -224,7 +224,8 @@ extension MarkdownParser {
             sourceRange: sourceRange,
             openingMarkupRange: NSRange(location: openingLocation, length: openingLength),
             contentRange: contentRange,
-            closingMarkupRange: closingMarkupRange
+            closingMarkupRange: closingMarkupRange,
+            linkDestinationRange: NSRange(location: destinationPayloadRange.location + token.location, length: token.length)
         )
     }
 

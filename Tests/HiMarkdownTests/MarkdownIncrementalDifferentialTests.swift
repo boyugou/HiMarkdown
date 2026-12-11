@@ -11,6 +11,7 @@ import XCTest
 /// otherwise a "divergence" would just be a case the container reparses whole.
 final class MarkdownIncrementalDifferentialTests: XCTestCase {
     private let parser = MarkdownParser()
+    private var nestedPrior: MarkdownParsePrior?
 
     /// Covers headings, paragraphs, emphasis/strong/code, links, lists (tight,
     /// ordered, task), a blockquote, a fenced code block, a pipe table, and an
@@ -622,42 +623,30 @@ final class MarkdownIncrementalDifferentialTests: XCTestCase {
         return nestedSpanDivergence(prior: prior, newSource: newSource, reparseRange: reparseRange, full: full, label: "inserting \(escaped(insert)) at \(location)")
     }
 
-    /// Replicates the container's nested-emphasis / nested-link splice
-    /// (`nestedSpansIncremental`, used every keystroke for emphasis/link styling)
-    /// and compares it to a full nested scan. Returns a message on divergence.
-    /// Skips when the block splice fell back to a full parse (no slice blocks),
-    /// since the container then does a full nested scan too.
+    /// Check the editor's actual nested scans against the standalone full scan
+    /// whenever the resolver can splice the edit.
     private func nestedSpanDivergence(
         prior: ParsedMarkdown, newSource: String, reparseRange: NSRange,
         full: ParsedMarkdown, label: String
     ) -> String? {
-        let ns = newSource as NSString
-        let safeStart = max(0, min(reparseRange.location, ns.length))
-        let safeEnd = max(safeStart, min(reparseRange.location + reparseRange.length, ns.length))
-        let safe = NSRange(location: safeStart, length: safeEnd - safeStart)
-        let sliced = parser.parseIncrementalWithSliceBlocks(source: newSource, prior: prior, safeRange: safe)
-        guard let sliceBlocks = sliced.reparsedSliceBlocks else { return nil }
-        // The container falls back to a full nested scan on boundary
-        // straddle; the differential only asserts the SPLICED path.
-        let priorAll = parser.nestedEmphasisSpans(prior.source, blocks: prior.blocks)
-            + parser.nestedLinkSpans(prior.source, blocks: prior.blocks)
-        guard MarkdownParser.nestedSpliceIsSound(
-            priorSpans: priorAll, safeRange: safe,
-            priorLength: (prior.source as NSString).length, newLength: ns.length,
-            sliceBlocks: sliceBlocks, priorBlocks: prior.blocks
-        ) else { return nil }
-        let slice = safe.length > 0 ? ns.substring(with: safe) : ""
-        let priorLength = (prior.source as NSString).length
+        var statistics = ParseStatistics()
+        if nestedPrior?.document.source.isLiterallyEqual(to: prior.source) != true {
+            nestedPrior = parser.resolveParse(source: prior.source, prior: nil, pendingRange: nil,
+                                             spliceAllowed: false, statistics: &statistics).state.asPrior
+        }
+        let resolved = parser.resolveParse(
+            source: newSource, prior: nestedPrior, pendingRange: reparseRange,
+            spliceAllowed: true, statistics: &statistics
+        )
+        guard resolved.incrementalWindow != nil else { return nil }
 
-        for (name, scan) in [("emphasis", parser.nestedEmphasisSpans), ("link", parser.nestedLinkSpans)] {
-            let priorSpans = scan(prior.source, prior.blocks)
-            let inc = parser.nestedSpansIncremental(
-                scan: scan, slice: slice, sliceBlocks: sliceBlocks, safeRange: safe,
-                priorSpans: priorSpans, priorLength: priorLength, newLength: ns.length
-            )
-            let full = scan(newSource, full.blocks)
-            if spanSignature(inc) != spanSignature(full) {
-                return "Nested \(name) divergence \(label):\n  inc:  \(spanSignature(inc))\n  full: \(spanSignature(full))"
+        let scans = [
+            ("emphasis", resolved.state.nestedEmphasis, parser.nestedEmphasisSpans(newSource, blocks: full.blocks)),
+            ("link", resolved.state.nestedLinks, parser.nestedLinkSpans(newSource, blocks: full.blocks)),
+        ]
+        for (name, incremental, whole) in scans {
+            if spanSignature(incremental) != spanSignature(whole) {
+                return "Nested \(name) divergence \(label):\n  inc:  \(spanSignature(incremental))\n  full: \(spanSignature(whole))"
             }
         }
         return nil
@@ -702,7 +691,10 @@ final class MarkdownIncrementalDifferentialTests: XCTestCase {
 
     private func spanSignature(_ spans: [MarkdownSpan]) -> String {
         MarkdownReparseWindowPlanner.sourceOrderedSpans(spans)
-            .map { "\($0.kind)@\($0.sourceRange.location),\($0.sourceRange.length)" }
+            .map { span in
+                let destination = span.linkDestinationRange.map { "@\($0.location),\($0.length)" } ?? ""
+                return "\(span.kind)@\(span.sourceRange.location),\(span.sourceRange.length)\(destination)"
+            }
             .joined(separator: "|")
     }
 

@@ -57,13 +57,36 @@ extension MarkdownParser {
     /// (`**[a](u)**`, `**[[page]]**`, `**#tag**`), so its accent color,
     /// underline where applicable, and markup concealment are still applied.
     public func nestedLinkSpans(_ source: String, blocks: [MarkdownBlock]) -> [MarkdownSpan] {
-        var spans = parseLinks(source)
-        spans.append(contentsOf: parseWikilinks(source))
+        nestedLinkSpans(source, blocks: blocks, resolvingReferencesWith: nil)
+    }
+
+    func nestedLinkSpans(
+        _ source: String, blocks: [MarkdownBlock], resolvingReferencesWith documentDefinitions: ReferenceDefinitions?
+    ) -> [MarkdownSpan] {
+        let hasBracket = (source as NSString).rangeOfCharacter(from: Self.openBracketCharacterSet).location != NSNotFound
+        let localDefinitions = hasBracket && blocks.contains(where: { $0.kind == .referenceDefinition })
+            ? parseReferenceDefinitions(source, blocks: blocks) : ReferenceDefinitions()
+        let definitions = documentDefinitions ?? localDefinitions
+        var spans: [MarkdownSpan] = []
+        if hasBracket {
+            spans = parseLinks(source)
+            spans.append(contentsOf: parseReferenceLinks(source, definitions: definitions.destinationsByLabel, titles: definitions.titlesByLabel))
+            spans.append(contentsOf: parseWikilinks(source))
+        }
         spans.append(contentsOf: parseHashtags(source))
+        if hasBracket {
+            spans.append(contentsOf: multiLineInlineSpans(source, blocks: blocks).filter(Self.isLinkSpan))
+        }
         guard !spans.isEmpty else { return [] }
         let code = parseCodeSpans(source, structuralExclusions: Self.structuralCodeExclusions(in: blocks),
                                   blockBoundaries: blocks.map(\.sourceRange))
-        return nestedLinkSpans(spans, opaque: code, excluded: MarkdownRangeOverlapIndex(Self.inlineExclusions(in: blocks)))
+        return nestedLinkSpans(spans, opaque: code,
+                               excluded: MarkdownRangeOverlapIndex(Self.inlineExclusions(in: blocks) + localDefinitions.sourceRanges))
+    }
+
+    static func isLinkSpan(_ span: MarkdownSpan) -> Bool {
+        if case .link = span.kind { return true }
+        return false
     }
 
     func nestedLinkSpans(_ spans: [MarkdownSpan], opaque: [MarkdownSpan], excluded: MarkdownRangeOverlapIndex) -> [MarkdownSpan] {

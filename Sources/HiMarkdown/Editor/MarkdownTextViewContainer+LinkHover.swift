@@ -16,7 +16,7 @@ extension MarkdownTextViewContainer {
             return true
         }
         if MarkdownLinkActivationResolver.destination(
-            in: document, characterLocation: characterLocation
+            in: document, characterLocation: characterLocation, nestedLinks: lastRenderedNestedLinkSpans ?? []
         ) != nil {
             return true
         }

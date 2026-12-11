@@ -649,3 +649,7 @@
 "The name can’t be empty or contain a slash." = "Назва не може бути порожньою або містити косу риску.";
 "Click to rename" = "Натисніть, щоб перейменувати";
 "Privacy Policy" = "Політика конфіденційності";
+"Edit Link" = "Редагувати посилання";
+"Link address" = "Адреса посилання";
+"Changes apply to this link only." = "Зміни стосуються лише цього посилання.";
+"Remove Link" = "Видалити посилання";

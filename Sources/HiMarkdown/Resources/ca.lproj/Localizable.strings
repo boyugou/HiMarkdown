@@ -649,3 +649,7 @@
 "The name can’t be empty or contain a slash." = "El nom no pot estar buit ni contenir una barra.";
 "Click to rename" = "Fes clic per canviar el nom";
 "Privacy Policy" = "Política de privadesa";
+"Edit Link" = "Edita l’enllaç";
+"Link address" = "Adreça de l’enllaç";
+"Changes apply to this link only." = "Els canvis només s’apliquen a aquest enllaç.";
+"Remove Link" = "Elimina l’enllaç";

@@ -649,3 +649,7 @@
 "The name can’t be empty or contain a slash." = "ชื่อห้ามเว้นว่างหรือมีเครื่องหมายทับ";
 "Click to rename" = "คลิกเพื่อเปลี่ยนชื่อ";
 "Privacy Policy" = "นโยบายความเป็นส่วนตัว";
+"Edit Link" = "แก้ไขลิงก์";
+"Link address" = "ที่อยู่ลิงก์";
+"Changes apply to this link only." = "การเปลี่ยนแปลงจะมีผลกับลิงก์นี้เท่านั้น";
+"Remove Link" = "นำลิงก์ออก";

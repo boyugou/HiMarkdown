@@ -649,3 +649,7 @@
 "The name can’t be empty or contain a slash." = "De naam mag niet leeg zijn en geen schuine streep bevatten.";
 "Click to rename" = "Klik om de naam te wijzigen";
 "Privacy Policy" = "Privacybeleid";
+"Edit Link" = "Link bewerken";
+"Link address" = "Linkadres";
+"Changes apply to this link only." = "Wijzigingen gelden alleen voor deze link.";
+"Remove Link" = "Link verwijderen";

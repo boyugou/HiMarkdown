@@ -14,6 +14,7 @@ extension MarkdownTextView {
             NotificationCenter.default.removeObserver(self, name: NSWindow.didResignKeyNotification, object: window)
         }
         clearTableOfContentsPointer()
+        if window !== newWindow { dismissLinkEditor() }
         if let newWindow {
             NotificationCenter.default.addObserver(
                 self, selector: #selector(contentsWindowDidResignKey(_:)),

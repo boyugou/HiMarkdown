@@ -649,3 +649,7 @@
 "The name can’t be empty or contain a slash." = "பெயர் காலியாக இருக்கக்கூடாது அல்லது சாய்வுக் கோட்டைக் கொண்டிருக்கக்கூடாது.";
 "Click to rename" = "பெயர் மாற்ற கிளிக் செய்யவும்";
 "Privacy Policy" = "தனியுரிமைக் கொள்கை";
+"Edit Link" = "இணைப்பைத் திருத்து";
+"Link address" = "இணைப்பு முகவரி";
+"Changes apply to this link only." = "மாற்றங்கள் இந்த இணைப்புக்கு மட்டுமே பொருந்தும்.";
+"Remove Link" = "இணைப்பை நீக்கு";

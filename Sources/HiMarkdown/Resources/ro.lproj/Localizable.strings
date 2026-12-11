@@ -649,3 +649,7 @@
 "The name can’t be empty or contain a slash." = "Numele nu poate fi gol și nu poate conține o bară oblică.";
 "Click to rename" = "Faceți clic pentru a redenumi";
 "Privacy Policy" = "Politica de confidențialitate";
+"Edit Link" = "Editează legătura";
+"Link address" = "Adresa legăturii";
+"Changes apply to this link only." = "Modificările se aplică doar acestei legături.";
+"Remove Link" = "Elimină legătura";

@@ -10,6 +10,7 @@ final class MarkdownTextView: NSTextView, @preconcurrency NSTextFinderClient {
     /// stays alive while shown and can be dismissed on selection (see
     /// MarkdownTextView+CodeLanguagePicker).
     var codeLanguagePickerPopover: NSPopover?
+    var linkEditorPopover: NSPopover?
     var placeholderText: String? { didSet { needsDisplay = true } }
 
     /// True while an arrow-key override walks the caret across concealed runs

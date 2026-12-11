@@ -226,6 +226,7 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
         headingViewportAnchor = nil
         preservesTypewriterReadingPosition = false
         textView.dismissCodeLanguagePicker()
+        textView.dismissLinkEditor()
         textView.dismissTableCellEditor(commit: false)
         textView.commitInputMethodComposition()
         textView.tableToolbar?.isHidden = true

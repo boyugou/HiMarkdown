@@ -13,7 +13,9 @@ public struct MarkdownLinkActivationResolver {
         return destination(in: MarkdownParser().parse(source), characterLocation: characterLocation)
     }
 
-    public static func destination(in document: ParsedMarkdown, characterLocation: Int) -> String? {
+    public static func destination(
+        in document: ParsedMarkdown, characterLocation: Int, nestedLinks: [MarkdownSpan]? = nil
+    ) -> String? {
         guard characterLocation >= 0 else { return nil }
         if let destination = linkDestination(in: document.spans, characterLocation: characterLocation) {
             return destination
@@ -22,7 +24,7 @@ public struct MarkdownLinkActivationResolver {
         // deduped span list by containment, yet the renderer styles it as a
         // link via the undeduped nested pass. Resolve activation from the same
         // nested spans so a link that LOOKS clickable actually is.
-        return linkDestination(in: nestedLinkSpans(for: document), characterLocation: characterLocation)
+        return linkDestination(in: nestedLinks ?? nestedLinkSpans(for: document), characterLocation: characterLocation)
     }
 
     private static func linkDestination(in spans: [MarkdownSpan], characterLocation: Int) -> String? {

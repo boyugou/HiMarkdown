@@ -192,19 +192,23 @@ public struct MarkdownSpan: Equatable, Sendable {
     public let openingMarkupRange: NSRange
     public let contentRange: NSRange
     public let closingMarkupRange: NSRange
+    /// Replacement range for an inline link destination, including its angle brackets.
+    public let linkDestinationRange: NSRange?
 
     public init(
         kind: Kind,
         sourceRange: NSRange,
         openingMarkupRange: NSRange,
         contentRange: NSRange,
-        closingMarkupRange: NSRange
+        closingMarkupRange: NSRange,
+        linkDestinationRange: NSRange? = nil
     ) {
         self.kind = kind
         self.sourceRange = sourceRange
         self.openingMarkupRange = openingMarkupRange
         self.contentRange = contentRange
         self.closingMarkupRange = closingMarkupRange
+        self.linkDestinationRange = linkDestinationRange
     }
 }
 
