@@ -3,10 +3,11 @@ import SwiftUI
 
 struct WindowCloseGuardView: NSViewRepresentable {
     let willClose: @MainActor () -> Void
-    let shouldClose: @MainActor () -> Bool
+    let holdAutoSave: @MainActor () -> (@MainActor () -> Void)
+    let planClose: @MainActor () -> DocumentClosePlan?
 
     func makeCoordinator() -> WindowCloseGuardDelegate {
-        WindowCloseGuardDelegate(willClose: willClose, shouldClose: shouldClose)
+        WindowCloseGuardDelegate(willClose: willClose, holdAutoSave: holdAutoSave, planClose: planClose)
     }
 
     func makeNSView(context: Context) -> WindowCloseGuardNSView {
@@ -17,7 +18,8 @@ struct WindowCloseGuardView: NSViewRepresentable {
 
     func updateNSView(_ nsView: WindowCloseGuardNSView, context: Context) {
         context.coordinator.willClose = willClose
-        context.coordinator.shouldClose = shouldClose
+        context.coordinator.holdAutoSave = holdAutoSave
+        context.coordinator.planClose = planClose
         nsView.delegate = context.coordinator
         nsView.installDelegateIfNeeded()
     }
@@ -43,15 +45,47 @@ final class WindowCloseGuardNSView: NSView {
 @MainActor
 final class WindowCloseGuardDelegate: NSObject, NSWindowDelegate {
     var willClose: @MainActor () -> Void
-    var shouldClose: @MainActor () -> Bool
+    var holdAutoSave: @MainActor () -> (@MainActor () -> Void)
+    var planClose: @MainActor () -> DocumentClosePlan?
 
-    init(willClose: @escaping @MainActor () -> Void = {}, shouldClose: @escaping @MainActor () -> Bool) {
+    init(
+        willClose: @escaping @MainActor () -> Void = {},
+        holdAutoSave: @escaping @MainActor () -> (@MainActor () -> Void) = { {} },
+        planClose: @escaping @MainActor () -> DocumentClosePlan?
+    ) {
         self.willClose = willClose
-        self.shouldClose = shouldClose
+        self.holdAutoSave = holdAutoSave
+        self.planClose = planClose
     }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
-        shouldClose()
+        let resumeAutoSave = holdAutoSave()
+        defer { resumeAutoSave() }
+        return planClose()?.applyDiscards() == true
+    }
+
+    static func confirmApplicationClose(_ windows: [NSWindow]) -> Bool {
+        // An application-modal alert can service timers from every window.
+        // Hold autosaves even in windows whose prompts have not begun.
+        let resumeAutoSaves = windows.compactMap { window in
+            (window.delegate as? WindowCloseGuardDelegate)?.holdAutoSave()
+        }
+        defer { resumeAutoSaves.forEach { $0() } }
+
+        var plans: [DocumentClosePlan] = []
+        for window in windows {
+            if let guardDelegate = window.delegate as? WindowCloseGuardDelegate {
+                guard let plan = guardDelegate.planClose() else { return false }
+                plans.append(plan)
+            } else if window.delegate?.windowShouldClose?(window) == false {
+                return false
+            }
+        }
+
+        for plan in plans {
+            guard plan.applyDiscards() else { return false }
+        }
+        return true
     }
 
     func windowWillClose(_ notification: Notification) {
@@ -59,24 +93,16 @@ final class WindowCloseGuardDelegate: NSObject, NSWindowDelegate {
     }
 }
 
-private struct WindowCloseGuardModifier: ViewModifier {
-    let willClose: @MainActor () -> Void
-    let shouldClose: @MainActor () -> Bool
-
-    func body(content: Content) -> some View {
-        content.background(
-            WindowCloseGuardView(willClose: willClose, shouldClose: shouldClose)
-                .frame(width: 0, height: 0)
-                .accessibilityHidden(true)
-        )
-    }
-}
-
 extension View {
     func windowCloseGuard(
         willClose: @escaping @MainActor () -> Void,
-        shouldClose: @escaping @MainActor () -> Bool
+        holdAutoSave: @escaping @MainActor () -> (@MainActor () -> Void),
+        planClose: @escaping @MainActor () -> DocumentClosePlan?
     ) -> some View {
-        modifier(WindowCloseGuardModifier(willClose: willClose, shouldClose: shouldClose))
+        background(
+            WindowCloseGuardView(willClose: willClose, holdAutoSave: holdAutoSave, planClose: planClose)
+                .frame(width: 0, height: 0)
+                .accessibilityHidden(true)
+        )
     }
 }

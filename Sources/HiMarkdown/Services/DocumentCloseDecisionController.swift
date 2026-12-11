@@ -23,21 +23,35 @@ struct DocumentCloseDecisionController {
         shouldCloseAll([document])
     }
 
-    /// Defer discards until all decisions are known. An open cell draft
-    /// needs a decision even while the document's saved text is unchanged.
     func shouldCloseAll(_ documents: [MarkdownDocument]) -> Bool {
+        closePlan(for: documents)?.applyDiscards() == true
+    }
+
+    /// Saves can run as the user chooses them. Collect discards for the caller
+    /// to apply only once every tab or window in the close request agrees.
+    func closePlan(for documents: [MarkdownDocument]) -> DocumentClosePlan? {
         var discards: [MarkdownDocument] = []
         for document in documents where document.needsUserSaveDecision || document.sessionID == pendingEditDocumentID {
             switch promptForUnsavedChanges(document) {
             case .save:
-                guard saveDocument(document) else { return false }
+                guard saveDocument(document) else { return nil }
             case .discard:
                 discards.append(document)
             case .cancel:
-                return false
+                return nil
             }
         }
 
+        return DocumentClosePlan(discards: discards, discardDocument: discardDocument)
+    }
+}
+
+@MainActor
+struct DocumentClosePlan {
+    fileprivate let discards: [MarkdownDocument]
+    fileprivate let discardDocument: @MainActor (MarkdownDocument) -> Bool
+
+    func applyDiscards() -> Bool {
         for document in discards {
             guard discardDocument(document) else { return false }
         }

@@ -35,7 +35,7 @@ extension ContentView {
         guard workspace.documents.indices.contains(index) else { return }
         documentOpenRequests.preserveCurrentTab()
         let target = workspace.documents[index]
-        guard confirmClosingDocuments({ $0.shouldClose(target) }),
+        guard confirmClosingDocument(target),
               let index = workspace.documents.firstIndex(where: { $0.sessionID == target.sessionID }) else { return }
         let closingDocument = workspace.documents[index]
         if closingDocument.sessionID == workspace.activeDocumentID { discardFocusedCellEdit() }

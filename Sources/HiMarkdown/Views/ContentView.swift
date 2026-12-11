@@ -55,8 +55,8 @@ struct ContentView: View {
     let titlebarRenameService = TitlebarRenameService()
     let saveDocumentPanelPresenter = SaveDocumentPanelPresenter()
     let crashRecoveryStore = CrashRecoveryStore()
-    let recoveryDraftScheduler = RecoveryDraftScheduler()
-    let autoSaveScheduler = AutoSaveScheduler()
+    @State var recoveryDraftScheduler = RecoveryDraftScheduler()
+    @State var autoSaveScheduler = AutoSaveScheduler()
     var externalChangeController: ExternalChangeController {
         ExternalChangeController(
             hasExternalChanges: documentAccessService.hasExternalChanges,
@@ -179,7 +179,7 @@ struct ContentView: View {
                 flushRecoveryDraft()
             }
         }
-        .windowCloseGuard(willClose: discardFocusedCellEdit, shouldClose: shouldCloseWindow)
+        .windowCloseGuard(willClose: discardFocusedCellEdit, holdAutoSave: holdAutoSaveForClose, planClose: planWindowClose)
     }
 
     private var errorBinding: Binding<Bool> {

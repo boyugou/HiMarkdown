@@ -129,14 +129,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        for window in windowsForTermination() {
-            if let shouldClose = window.delegate?.windowShouldClose?(window), !shouldClose {
-                diagnostics.record(.terminationCancelledForUnsavedWindow)
-                return .terminateCancel
-            }
-        }
-
-        diagnostics.record(.terminationAllowed)
-        return .terminateNow
+        let canClose = WindowCloseGuardDelegate.confirmApplicationClose(windowsForTermination())
+        diagnostics.record(canClose ? .terminationAllowed : .terminationCancelledForUnsavedWindow)
+        return canClose ? .terminateNow : .terminateCancel
     }
 }

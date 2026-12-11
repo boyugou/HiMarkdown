@@ -62,7 +62,7 @@ final class MarkdownTableCellCloseTests: XCTestCase {
             }
         )
         let delegate = WindowCloseGuardDelegate(willClose: host.window.discardFocusedTableCellDraft) {
-            close.shouldCloseAll([background, document])
+            close.closePlan(for: [background, document])
         }
 
         XCTAssertFalse(delegate.windowShouldClose(host.window))
@@ -110,7 +110,7 @@ final class MarkdownTableCellCloseTests: XCTestCase {
             saveDocument: { _ in XCTFail("Discard must not save the cell."); return false }
         )
         let delegate = WindowCloseGuardDelegate(willClose: host.window.discardFocusedTableCellDraft) {
-            close.shouldClose(document)
+            close.closePlan(for: [document])
         }
         host.window.delegate = delegate
         host.window.isReleasedWhenClosed = false
