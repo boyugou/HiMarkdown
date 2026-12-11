@@ -49,8 +49,7 @@ extension MarkdownDOCXExporter {
         var superscript = false
         var subscriptText = false
         var underline = false
-        /// Relationship id of an enclosing hyperlink, applied as the `Hyperlink`
-        /// character style; `nil` outside a link.
+        /// Applies the `Hyperlink` character style to content within a link.
         var hyperlink = false
 
         /// `<w:rPr>` for this style, or an empty string when no property applies.
@@ -84,6 +83,15 @@ extension MarkdownDOCXExporter {
     static func run(_ text: String, style: RunStyle) -> String {
         guard !text.isEmpty else { return "" }
         return "<w:r>\(style.runProperties)<w:t xml:space=\"preserve\">\(docxEscapeText(text))</w:t></w:r>"
+    }
+
+    static func headingBookmarkName(_ id: Int) -> String {
+        "HiMarkdownHeading\(id)"
+    }
+
+    static func bookmarkHyperlink(_ runs: String, to id: Int) -> String {
+        guard !runs.isEmpty else { return "" }
+        return "<w:hyperlink w:anchor=\"\(headingBookmarkName(id))\">\(runs)</w:hyperlink>"
     }
 }
 
@@ -215,21 +223,20 @@ extension MarkdownDOCXExporter.DocumentBuilder {
 
     private func renderLink(span: MarkdownSpan, destination: String, style: RunStyle, depth: Int) -> String {
         let sanitized = sanitizeURL(destination)
-        // A safe absolute/scheme URL becomes a real `w:hyperlink` with a
-        // relationship; a relative or blocked target keeps the text only (no
-        // relationship), so the document stays valid without a dangling link.
-        // Apply the `Hyperlink` character style ONLY on that real-link path —
-        // otherwise the text reads as a blue/underlined link that isn't clickable.
-        let isHyperlink = isSafeExternalLinkScheme(sanitized)
+        // TOC labels can themselves contain links. Preserve their inline text
+        // under the existing TOC link without creating a nested hyperlink.
+        let bookmark = style.hyperlink ? nil : headingBookmark(forDestination: sanitized)
+        let external = !style.hyperlink && bookmark == nil && isSafeExternalLinkScheme(sanitized)
         var linkStyle = style
-        linkStyle.hyperlink = isHyperlink
+        linkStyle.hyperlink = style.hyperlink || bookmark != nil || external
         let inner: String
         if span.contentRange == span.sourceRange {
             inner = MarkdownDOCXExporter.run(substring(span.contentRange), style: linkStyle)
         } else {
             inner = renderInlineString(substring(span.contentRange), style: linkStyle, depth: depth)
         }
-        guard isHyperlink else { return inner }
+        if let bookmark { return MarkdownDOCXExporter.bookmarkHyperlink(inner, to: bookmark) }
+        guard external else { return inner }
         let relationshipID = addHyperlinkRelationship(target: sanitized)
         return "<w:hyperlink r:id=\"\(MarkdownDOCXExporter.docxEscapeAttribute(relationshipID))\">\(inner)</w:hyperlink>"
     }
