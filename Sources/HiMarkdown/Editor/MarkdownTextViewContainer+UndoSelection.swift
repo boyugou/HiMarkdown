@@ -3,6 +3,7 @@ import AppKit
 struct MarkdownStructuredUndoSelection {
     let ranges: [NSValue]
     let tableCell: (carrier: Int, row: Int, column: Int)?
+    var revealsSelection = false
 }
 
 extension MarkdownTextViewContainer {
@@ -25,10 +26,15 @@ extension MarkdownTextViewContainer {
         structuredHistoryManager = manager
     }
 
-    func registerStructuredSelectionUndo(from before: [NSValue], to after: [NSValue], restoringTableCell: TableCellEditContext? = nil) {
+    func registerStructuredSelectionUndo(
+        from before: [NSValue], to after: [NSValue], restoringTableCell: TableCellEditContext? = nil,
+        revealsSelection: Bool = false
+    ) {
         let cell = restoringTableCell.map { ($0.carrierLocation, $0.displayRow, $0.column) }
-        registerStructuredSelectionUndo(from: MarkdownStructuredUndoSelection(ranges: before, tableCell: cell),
-                                        to: MarkdownStructuredUndoSelection(ranges: after, tableCell: nil))
+        registerStructuredSelectionUndo(
+            from: MarkdownStructuredUndoSelection(ranges: before, tableCell: cell, revealsSelection: revealsSelection),
+            to: MarkdownStructuredUndoSelection(ranges: after, tableCell: nil, revealsSelection: revealsSelection)
+        )
     }
 
     func registerStructuredSelectionUndo(from before: MarkdownStructuredUndoSelection, to after: MarkdownStructuredUndoSelection) {
@@ -52,6 +58,10 @@ extension MarkdownTextViewContainer {
         guard let selection = pendingStructuredUndoSelection else { return }
         pendingStructuredUndoSelection = nil
         textView.selectedRanges = selection.ranges
+        if selection.revealsSelection, let range = singleSelectedRange() {
+            pendingSelectionReveal = (textVersion, range)
+            scheduleMarkdownRendering(preservingSelection: true)
+        }
         if let cell = selection.tableCell, !sourceCodeMode, textView.window?.firstResponder === textView {
             applyMarkdownRendering(preservingSelection: true, restoringTableCell: true)
             textView.moveCellEditor(toDisplayRow: cell.row, displayColumn: cell.column,

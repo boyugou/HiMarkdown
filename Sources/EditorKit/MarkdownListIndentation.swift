@@ -22,12 +22,7 @@ enum MarkdownListIndentation {
         var end: Int { NSMaxRange(range) }
     }
 
-    private struct Replacement {
-        let range: NSRange
-        let text: String
-
-        var delta: Int { text.utf16.count - range.length }
-    }
+    private typealias Replacement = MarkdownBlockEdit.SourceReplacement
 
     static func isListItem(in source: NSString, at location: Int) -> Bool {
         Line(in: source, at: location).marker != nil
@@ -67,29 +62,7 @@ enum MarkdownListIndentation {
                 cursor = itemEnd
             } while cursor < end
         }
-        guard let first = edits.first, let last = edits.last else { return nil }
-        let range = NSUnionRange(first.range, last.range)
-        let replacement = NSMutableString(string: source.substring(with: range))
-        for edit in edits.reversed() {
-            replacement.replaceCharacters(in: NSRange(location: edit.range.location - range.location, length: edit.range.length), with: edit.text)
-        }
-        func mapped(_ offset: Int) -> Int {
-            var shift = 0
-            for edit in edits where edit.range.location <= offset {
-                if offset < NSMaxRange(edit.range) {
-                    return edit.range.location + shift + min(offset - edit.range.location, edit.text.utf16.count)
-                }
-                shift += edit.delta
-            }
-            return offset + shift
-        }
-        let start = mapped(selection.location)
-        let selectionEnd = selection.length == 0 ? start : mapped(NSMaxRange(selection))
-        return MarkdownBlockEdit(
-            replacementRange: range,
-            replacementString: replacement as String,
-            selectedRangeAfterEdit: NSRange(location: start, length: selectionEnd - start)
-        )
+        return MarkdownBlockEdit.replacing(edits, in: source, preserving: selection)
     }
 
     static func outdentColumn(in source: NSString, lineStart: Int, marker: MarkdownListMarkerGeometry) -> Int {

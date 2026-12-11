@@ -68,7 +68,7 @@ extension MarkdownTextViewContainer {
 
         let replacementLengths = edits.map { ($0.replacement as NSString).length }
         let finalSelection = selectionPlan.finalSelectionForVariableReplacements(lengthsInSourceOrder: replacementLengths)
-        applyStructuredReplacements(edits, selectedRangeAfterEdit: finalSelection, actionName: "Paste Link", revealPastedSelection: true)
+        applyStructuredReplacements(edits, selectedRangeAfterEdit: finalSelection, actionName: "Paste Link", revealsSelectionAfterEdit: true)
         return true
     }
 

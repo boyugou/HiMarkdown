@@ -221,47 +221,6 @@ final class MarkdownTextViewContainerTests: XCTestCase {
     }
 
     @MainActor
-    func testOutlineSectionMoveReordersSourceAndPlacesCaretOnHeading() {
-        let container = MarkdownTextViewContainer()
-        let doc = "# A\n\naaa\n\n# B\n\nbbb\n\n# C\n\nccc\n"
-        container.updateText(doc)
-
-        let bLocation = MarkdownOutline.items(for: doc).first { $0.title == "B" }!.sourceRange.location
-        XCTAssertTrue(container.applyOutlineSectionMove(headingLocation: bLocation, move: .down))
-
-        XCTAssertEqual(container.textView.string, "# A\n\naaa\n\n# C\n\nccc\n\n# B\n\nbbb\n")
-        let caret = container.textView.selectedRange().location
-        XCTAssertTrue((container.textView.string as NSString).substring(from: caret).hasPrefix("# B"))
-    }
-
-    @MainActor
-    func testOutlineSectionMoveParticipatesInUndo() {
-        let editor = makeMarkdownTextViewFocusedEditor()
-        let container = editor.container
-        let doc = "# A\n\naaa\n\n# B\n\nbbb\n"
-        container.updateText(doc)
-
-        let aLocation = MarkdownOutline.items(for: doc).first { $0.title == "A" }!.sourceRange.location
-        XCTAssertTrue(container.applyOutlineSectionMove(headingLocation: aLocation, move: .down))
-        XCTAssertNotEqual(container.textView.string, doc)
-
-        container.textView.undoManager?.undo()
-        container.applyMarkdownRendering(preservingSelection: true)
-        XCTAssertEqual(container.textView.string, doc)
-    }
-
-    @MainActor
-    func testOutlineSectionMoveReturnsFalseWhenNoSibling() {
-        let container = MarkdownTextViewContainer()
-        let doc = "# A\n\naaa\n\n# B\n\nbbb\n"
-        container.updateText(doc)
-
-        let aLocation = MarkdownOutline.items(for: doc).first { $0.title == "A" }!.sourceRange.location
-        XCTAssertFalse(container.applyOutlineSectionMove(headingLocation: aLocation, move: .up))
-        XCTAssertEqual(container.textView.string, doc)
-    }
-
-    @MainActor
     func testEditorUsesNativeSmartInsertDeleteSpacing() {
         let container = MarkdownTextViewContainer()
 

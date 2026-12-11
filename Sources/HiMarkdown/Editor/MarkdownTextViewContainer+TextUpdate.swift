@@ -131,7 +131,7 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
         guard installedDocumentSessionID != sessionID else { return }
         // A different tab can have byte-identical text and bypass replaceFullText.
         finishOutgoingDocumentInteraction()
-        pendingPasteReveal = nil
+        pendingSelectionReveal = nil
         installedDocumentSessionID = sessionID
         pendingEmphasisPair = nil
         textView.undoManager?.removeAllActions()

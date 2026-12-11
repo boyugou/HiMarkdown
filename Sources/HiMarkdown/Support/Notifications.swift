@@ -139,6 +139,12 @@ enum SelectionNotificationKey {
     static let statistics = "statistics"
 }
 
+/// The heading selected in the Outline. The posting window is the
+/// notification object so commands reach the matching editor.
+enum OutlineMoveNotificationKey {
+    static let heading = "heading"
+}
+
 /// userInfo keys for the title-bar rename notification. The committed new name
 /// is the notification object (a `String`); the posting window lives here so a
 /// second open window's `ContentView` ignores a rename meant for another.

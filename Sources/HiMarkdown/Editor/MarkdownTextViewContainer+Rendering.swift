@@ -67,10 +67,10 @@ extension MarkdownTextViewContainer {
         defer {
             refreshActiveTableCellLayout(previousSettings: previousSnapshot?.renderSettings)
             isApplyingRendering = false
-            // Paste writes directly to text storage. Its final caret can be many
-            // screens from the original selection, and styling changes its line height.
-            if let reveal = pendingPasteReveal {
-                pendingPasteReveal = nil
+            // The command can move the caret several screens away. Reveal it
+            // after the new text has been styled and laid out.
+            if let reveal = pendingSelectionReveal {
+                pendingSelectionReveal = nil
                 if reveal.version == textVersion, textView.selectedRange() == reveal.selection, isActiveEditor {
                     if typewriterMode {
                         recenterCursorIfNeeded()

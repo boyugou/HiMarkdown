@@ -1,6 +1,28 @@
 import AppKit
 
 extension MarkdownTextViewContainer {
+    @objc func applyAlertStyle(_ notification: Notification) {
+        guard let raw = notification.object as? String,
+              let kind = MarkdownBlock.AlertKind(rawValue: raw) else {
+            return
+        }
+        guard isActiveEditor,
+              let selectedRange = singleSelectedRange(),
+              let edit = MarkdownBlockEditor.alertEdit(
+                kind: kind,
+                text: textView.string,
+                selectedRange: selectedRange
+              ) else {
+            return
+        }
+        textView.breakUndoCoalescing()
+        applyStructuredReplacements(
+            [(range: edit.replacementRange, replacement: edit.replacementString)],
+            selectedRangeAfterEdit: edit.selectedRangeAfterEdit,
+            actionName: "Alert"
+        )
+    }
+
     func applyCodeBlockEdit() {
         guard isActiveEditor,
               let selectedRange = singleSelectedRange(),
