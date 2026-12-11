@@ -252,8 +252,6 @@ extension MarkdownTextViewContainer {
         cancelTypewriterRecenter()
         preservesTypewriterReadingPosition = typewriterMode
         if isDeferringWidthTracking {
-            pendingTextContainerWidthRestore?.cancel()
-            pendingTextContainerWidthRestore = nil
             finalizeDeferredWidthTracking()
         } else if !sourceCodeMode || lastRenderedTextVersion != textVersion {
             applyMarkdownRendering(preservingSelection: true)

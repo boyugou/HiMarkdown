@@ -160,6 +160,9 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         }
         let originalOffset = offsetInViewport()
         XCTAssertTrue(clip.bounds.intersects(clip.convert(field.frame, from: view)))
+        // A resize can start before the field editor's first layout callback
+        // has published a reusable viewport position.
+        host.container.tableCellViewportAnchor = nil
 
         await resize(to: 340) {
             // TextKit can adjust the native scroll origin while the old grid
