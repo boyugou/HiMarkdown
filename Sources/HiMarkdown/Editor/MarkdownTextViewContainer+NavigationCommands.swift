@@ -152,9 +152,9 @@ extension MarkdownTextViewContainer {
             return false
         }
 
-        apply(
-            replacementString: edit.replacement,
-            replacementRange: edit.range,
+        textView.breakUndoCoalescing()
+        applyStructuredReplacements(
+            [(range: edit.range, replacement: edit.replacement)],
             selectedRangeAfterEdit: NSRange(location: edit.movedHeadingLocation, length: 0),
             actionName: move == .up ? "Move Section Up" : "Move Section Down"
         )

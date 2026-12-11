@@ -235,19 +235,63 @@ final class MarkdownTextViewContainerTests: XCTestCase {
     }
 
     @MainActor
-    func testOutlineSectionMoveParticipatesInUndo() {
+    func testOutlineSectionMoveRestoresTheCaretOnUndoAndRedo() throws {
         let editor = makeMarkdownTextViewFocusedEditor()
         let container = editor.container
         let doc = "# A\n\naaa\n\n# B\n\nbbb\n"
         container.updateText(doc)
+        let initialCaret = NSRange(location: NSMaxRange((doc as NSString).range(of: "aaa")), length: 0)
+        container.textView.setSelectedRange(initialCaret)
 
         let aLocation = MarkdownOutline.items(for: doc).first { $0.title == "A" }!.sourceRange.location
         XCTAssertTrue(container.applyOutlineSectionMove(headingLocation: aLocation, move: .down))
-        XCTAssertNotEqual(container.textView.string, doc)
+        let reordered = container.textView.string
+        let reorderedCaret = container.textView.selectedRange()
+        XCTAssertNotEqual(reordered, doc)
 
-        container.textView.undoManager?.undo()
-        container.applyMarkdownRendering(preservingSelection: true)
+        let undo = try XCTUnwrap(container.textView.undoManager)
+        undo.undo()
         XCTAssertEqual(container.textView.string, doc)
+        XCTAssertEqual(container.textView.selectedRange(), initialCaret)
+        undo.redo()
+        XCTAssertEqual(container.textView.string, reordered)
+        XCTAssertEqual(container.textView.selectedRange(), reorderedCaret)
+        undo.undo()
+        container.textView.insertText("w", replacementRange: NSRange(location: NSNotFound, length: 0))
+        XCTAssertEqual(container.textView.string, doc.replacingOccurrences(of: "aaa", with: "aaaw"))
+    }
+
+    @MainActor
+    func testOutlineMoveHasItsOwnUndoStepBetweenTypingEdits() throws {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        let view = container.textView
+        let original = "# A\n\naaa\n\n# B\n\nbbb\n"
+        container.updateText(original)
+        let caret = NSRange(location: NSMaxRange((original as NSString).range(of: "aaa")), length: 0)
+        view.setSelectedRange(caret)
+        view.insertText("x", replacementRange: NSRange(location: NSNotFound, length: 0))
+        let typedBeforeMove = view.string
+        let beforeMoveCaret = view.selectedRange()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+
+        container.handleMoveSectionDown(Notification(name: .moveHiMarkdownSectionDown, object: NSNumber(value: 0)))
+        let moved = view.string
+        XCTAssertEqual(moved, "# B\n\nbbb\n\n# A\n\naaax\n")
+        RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+
+        view.setSelectedRange(NSRange(location: moved.utf16.count - 1, length: 0))
+        view.insertText("z", replacementRange: NSRange(location: NSNotFound, length: 0))
+        RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+
+        let undo = try XCTUnwrap(view.undoManager)
+        undo.undo()
+        XCTAssertEqual(view.string, moved)
+        undo.undo()
+        XCTAssertEqual(view.string, typedBeforeMove)
+        XCTAssertEqual(view.selectedRange(), beforeMoveCaret)
+        undo.undo()
+        XCTAssertEqual(view.string, original)
     }
 
     @MainActor
