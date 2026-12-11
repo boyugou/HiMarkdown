@@ -100,35 +100,32 @@ extension ContentView {
                 return true
             }
 
-            alertState.present(result.alert)
+            presentSaveFailure(result, for: previousDocument)
             return false
         }
     }
 
     @discardableResult
     func saveDocumentAs() -> Bool {
+        autoSaveScheduler.suspend()
+        defer { autoSaveScheduler.resume() }
         finishEditingActiveTab()
-        guard let selectedURL = saveDocumentPanelPresenter.selectedURL(for: document) else {
-            return false
-        }
+        let original = document
+        guard let selectedURL = saveDocumentPanelPresenter.selectedURL(for: original),
+              let previousDocument = workspace.documents.first(where: { $0.sessionID == original.sessionID }),
+              previousDocument.fileURL == original.fileURL else { return false }
 
-        let previousDocument = document
-        let result = documentSaveAsController.saveAs(&document, selectedURL: selectedURL)
+        // Finder can select a different tab while the native panel is open.
+        // Write and update the tab that opened the panel.
+        var savedDocument = previousDocument
+        let result = documentSaveAsController.saveAs(&savedDocument, selectedURL: selectedURL)
         if result.didSave {
+            workspace.replaceDocument(sessionID: previousDocument.sessionID, with: savedDocument)
             finishSuccessfulSave(previousDocument: previousDocument)
             return true
         }
 
-        alertState.present(result.alert)
+        presentSaveFailure(result, for: previousDocument)
         return false
-    }
-
-    func finishSuccessfulSave(previousDocument: MarkdownDocument) {
-        if let alert = clearSavedDraft(previousDocument) {
-            alertState.present(alert)
-        }
-        // A save may have created a new file inside the browsed folder; rebuild
-        // the tree so it appears (no-op when no folder is open).
-        refreshWorkspaceFolder()
     }
 }

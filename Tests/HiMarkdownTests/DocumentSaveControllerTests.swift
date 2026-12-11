@@ -29,54 +29,51 @@ final class DocumentSaveControllerTests: XCTestCase {
         XCTAssertNotNil(document.loadedFileModificationDate)
     }
 
-    func testExternalModificationProducesSpecificConflictAlert() {
-        let url = URL(fileURLWithPath: "/tmp/Conflict.md")
-        let controller = DocumentSaveController(saveDocument: { _, _ in
-            throw MarkdownFileService.FileError.externalModificationDetected
-        })
-        var document = MarkdownDocument(
-            displayName: "Conflict.md",
-            text: "# Local\n",
-            fileURL: url,
-            savedText: "# Saved\n",
-            loadedFileModificationDate: .distantPast
-        )
+    func testSaveConflictPreservesBothVersionsUntilDraftIsSavedAsACopy() throws {
+        let folder = try makeMarkdownTextViewTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let originalURL = folder.appendingPathComponent("Conflict.md")
+        let copyURL = folder.appendingPathComponent("Copy.md")
+        let fileService = MarkdownFileService()
+        try Data("# Saved\n".utf8).write(to: originalURL)
+        var document = try fileService.load(originalURL)
+        document.text = "# Local\n"
+        try Data("# External\n".utf8).write(to: originalURL, options: .atomic)
 
-        let result = controller.save(&document, to: url)
+        let controller = DocumentSaveController(saveDocument: fileService.save)
+        let result = controller.save(&document, to: originalURL)
 
         XCTAssertFalse(result.didSave)
-        XCTAssertEqual(result.alert?.title, "Document Error")
-        XCTAssertEqual(
-            result.alert?.message,
-            "Conflict.md changed on disk after you opened it. Hi Markdown did not overwrite the external changes. Use Save As to keep your local edits in a new file, or choose Revert to Saved to reload the disk version."
-        )
-        XCTAssertTrue(result.alert?.message.contains("Save As") == true)
-        XCTAssertTrue(result.alert?.message.contains("Revert to Saved") == true)
+        XCTAssertNil(result.alert)
+        XCTAssertEqual(result.externalChange?.url, originalURL)
+        XCTAssertEqual(result.externalChange?.fingerprint.exists, true)
         XCTAssertTrue(document.isDirty)
+        XCTAssertEqual(try String(contentsOf: originalURL, encoding: .utf8), "# External\n")
+        XCTAssertEqual(document.text, "# Local\n")
+
+        let saveAs = DocumentSaveAsController(saveDocument: fileService.save)
+        XCTAssertTrue(saveAs.saveAs(&document, selectedURL: copyURL).didSave)
+        XCTAssertEqual(try String(contentsOf: copyURL, encoding: .utf8), "# Local\n")
+        XCTAssertEqual(try String(contentsOf: originalURL, encoding: .utf8), "# External\n")
     }
 
-    func testExternalDeletionProducesSpecificConflictAlert() {
-        let url = URL(fileURLWithPath: "/tmp/Deleted.md")
-        let controller = DocumentSaveController(saveDocument: { _, _ in
-            throw MarkdownFileService.FileError.externalDeletionDetected
-        })
-        var document = MarkdownDocument(
-            displayName: "Deleted.md",
-            text: "# Local\n",
-            fileURL: url,
-            savedText: "# Saved\n",
-            loadedFileModificationDate: .distantPast
-        )
+    func testExternalDeletionProducesRecoverableWarningWithoutRecreatingTheFile() throws {
+        let folder = try makeMarkdownTextViewTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent("Deleted.md")
+        let fileService = MarkdownFileService()
+        try Data("# Saved\n".utf8).write(to: url)
+        var document = try fileService.load(url)
+        document.text = "# Local\n"
+        try FileManager.default.removeItem(at: url)
 
-        let result = controller.save(&document, to: url)
+        let result = DocumentSaveController(saveDocument: fileService.save).save(&document, to: url)
 
         XCTAssertFalse(result.didSave)
-        XCTAssertEqual(result.alert?.title, "Document Error")
-        XCTAssertEqual(
-            result.alert?.message,
-            "Deleted.md was deleted on disk after you opened it. Hi Markdown did not recreate or overwrite that path. Use Save As to keep your local edits in a new Markdown file, or choose Revert to Saved to discard the local edits."
-        )
+        XCTAssertNil(result.alert)
+        XCTAssertEqual(result.externalChange, ExternalChangeWarning(url: url, fingerprint: .missing))
         XCTAssertTrue(document.isDirty)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
     }
 
     func testGenericSaveFailureProducesDocumentAlert() {
@@ -97,6 +94,7 @@ final class DocumentSaveControllerTests: XCTestCase {
         XCTAssertFalse(result.didSave)
         XCTAssertEqual(result.alert?.title, "Document Error")
         XCTAssertTrue(result.alert?.message.contains("Could not save Denied.md:") == true)
+        XCTAssertNil(result.externalChange)
         XCTAssertTrue(document.isDirty)
     }
 }

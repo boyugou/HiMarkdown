@@ -5,6 +5,8 @@ struct EditorWorkspaceView: View {
     @Binding var document: MarkdownDocument
     var openDocumentSessionIDs: Set<UUID>
     var externalChangeWarning: ExternalChangeWarning?
+    let saveConflictCopy: () -> Void
+    let revertConflict: () -> Void
     /// Window gate/filter for the app-global selection and command
     /// notifications; see `HostingWindowBox`.
     @StateObject private var hostingWindow = HostingWindowBox()
@@ -66,10 +68,17 @@ struct EditorWorkspaceView: View {
 
     var body: some View {
         let coreView = VStack(spacing: 0) {
+            if let externalChangeWarning {
+                ExternalChangeNotice(
+                    fileExists: externalChangeWarning.fingerprint.exists,
+                    saveCopy: saveConflictCopy,
+                    revert: revertConflict
+                )
+            }
+
             if showStatusBar {
                 EditorToolbarView(
                     document: document,
-                    externalChangeWarning: externalChangeWarning,
                     selectionStatistics: selectionStatistics,
                     documentStatistics: documentStatistics
                 )
@@ -305,7 +314,6 @@ struct EditorWorkspaceView: View {
 
 private struct EditorToolbarView: View {
     let document: MarkdownDocument
-    let externalChangeWarning: ExternalChangeWarning?
     var selectionStatistics: SelectionStatistics = .empty
     /// The debounced counts from `EditorWorkspaceView`; nil only before the
     /// first computation, where the presentation falls back to the cached
@@ -323,7 +331,6 @@ private struct EditorToolbarView: View {
     var body: some View {
         let presentation = EditorToolbarPresentation(
             document: document,
-            externalChangeWarning: externalChangeWarning,
             statistics: documentStatistics
         )
 
@@ -337,14 +344,6 @@ private struct EditorToolbarView: View {
                         .fill(.secondary)
                         .frame(width: 6, height: 6)
                         .accessibilityLabel(L("Unsaved changes"))
-                }
-
-                if presentation.showsExternalChangeWarning {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .font(.caption2)
-                        .foregroundStyle(.orange)
-                        .help(presentation.externalChangeHelp)
-                        .accessibilityLabel(presentation.externalChangeAccessibilityLabel)
                 }
 
                 Text(presentation.statusLine)
@@ -367,30 +366,8 @@ private struct EditorToolbarView: View {
             .accessibilityLabel(presentation.accessibilityLabel)
 
             Spacer()
-
-            if presentation.showsExternalChangeWarning {
-                externalChangeActions(presentation)
-            }
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 8)
-    }
-
-    private func externalChangeActions(_ presentation: EditorToolbarPresentation) -> some View {
-        HStack(spacing: 6) {
-            Button(presentation.externalChangeSaveAsTitle) {
-                NotificationCenter.default.post(name: .saveHiMarkdownDocumentAs, object: nil)
-            }
-            .controlSize(.small)
-            .help(L("Keep your local edits by saving this document to a new file."))
-            .accessibilityLabel(L("Save local edits as a new file"))
-
-            Button(presentation.externalChangeRevertTitle) {
-                NotificationCenter.default.post(name: .revertHiMarkdownDocument, object: nil)
-            }
-            .controlSize(.small)
-            .help(presentation.externalChangeRevertHelp)
-            .accessibilityLabel(presentation.externalChangeRevertAccessibilityLabel)
-        }
     }
 }

@@ -15,10 +15,15 @@ extension ContentView {
            workspace.documents.first(where: { $0.sessionID == sessionID })?.fileURL != url {
             return
         }
-        // An outstanding external change fails EVERY debounced autosave;
-        // presenting each failure looped a modal alert after every typing
-        // pause. Present a given failure once per document until it changes
-        // or an autosave succeeds.
+        if let warning = result.externalChange {
+            if let current = workspace.documents.first(where: { $0.sessionID == sessionID }),
+               current.savedText.isLiterallyEqual(to: documentToSave.savedText),
+               current.loadedFileModificationDate == documentToSave.loadedFileModificationDate {
+                recordSaveConflict(warning, for: current)
+            }
+            return
+        }
+        // Keep repeated background I/O failures from reopening a dialog.
         if let alert = result.alert {
             let fingerprint = documentToSave.sessionID.uuidString + "|" + String(describing: alert)
             if fingerprint != lastAutoSaveAlertFingerprint.value {
@@ -55,6 +60,7 @@ extension ContentView {
         // so its existing draft already reflects that text — persisting the stale
         // snapshot here would regress it.
         if application == .appliedSnapshot {
+            externalChangeWarningState.clear(for: savedDocument)
             persistRecoveryDraft(for: savedDocument)
         }
     }

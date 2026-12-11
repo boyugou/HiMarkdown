@@ -1,6 +1,32 @@
 import SwiftUI
 
 extension ContentView {
+    func presentSaveFailure(_ result: DocumentSaveResult, for document: MarkdownDocument) {
+        if let warning = result.externalChange {
+            recordSaveConflict(warning, for: document)
+        } else {
+            alertState.presentIfNotNil(result.alert)
+        }
+    }
+
+    func recordSaveConflict(_ warning: ExternalChangeWarning, for document: MarkdownDocument) {
+        let previousWarning = externalChangeWarningState.warning(for: document)
+        guard previousWarning?.fingerprint.exists != warning.fingerprint.exists else { return }
+        externalChangeWarningState.record(.init(warning: warning, alert: nil), for: document)
+        externalChangeWarningState.update(for: workspace.activeDocument)
+        // Supersede any read that started before this write observed the conflict.
+        checkForExternalFileChanges(sessionID: document.sessionID)
+    }
+
+    func finishSuccessfulSave(previousDocument: MarkdownDocument) {
+        if let alert = clearSavedDraft(previousDocument) {
+            alertState.present(alert)
+        }
+        // A save may have created a new file inside the browsed folder; rebuild
+        // the tree so it appears (no-op when no folder is open).
+        refreshWorkspaceFolder()
+    }
+
     func clearSavedDraft(_ document: MarkdownDocument) -> AppAlertPresentation? {
         // A background tab may never emit another change after a manual save.
         externalChangeWarningState.clear(for: document)
@@ -34,7 +60,7 @@ extension ContentView {
                 let result = documentSaveController.save(&savedDocument, to: url)
                 guard result.didSave else {
                     workspace.setActive(id: candidate.sessionID)
-                    alertState.present(result.alert)
+                    presentSaveFailure(result, for: candidate)
                     return
                 }
 

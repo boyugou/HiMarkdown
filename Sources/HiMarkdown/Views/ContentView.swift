@@ -26,11 +26,8 @@ struct ContentView: View {
     let externalChangeScanGeneration = ExternalChangeScanGeneration()
     let lastAutoSaveAlertFingerprint = AutoSaveAlertFingerprint()
     @State var externalChangeWarningState = ExternalChangeWarningState()
-    /// Controls the workspace tab sidebar's visibility. Hidden by default
-    /// while only a single document is open (a fresh window or a one-file
-    /// edit shouldn't take up screen real estate with a one-row tab list);
-    /// auto-shows when the user opens a second document, and stays visible
-    /// once shown so the user can collapse it back manually.
+    /// The sidebar starts hidden for a fresh window. Opening a second
+    /// document reveals it, and the user can collapse it again.
     @State var sidebarVisibility: NavigationSplitViewVisibility = .detailOnly
 
     /// The document in the active tab.
@@ -132,7 +129,9 @@ struct ContentView: View {
                 EditorWorkspaceView(
                     document: activeDocumentBinding,
                     openDocumentSessionIDs: Set(workspace.documents.map(\.sessionID)),
-                    externalChangeWarning: externalChangeWarningState.lastWarning
+                    externalChangeWarning: externalChangeWarningState.warning(for: document),
+                    saveConflictCopy: { _ = saveDocumentAs() },
+                    revertConflict: revertDocument
                 )
             }
         }

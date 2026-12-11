@@ -96,6 +96,9 @@ final class AutoSaveScheduler {
     /// `io.barrier()` waits for them (and drains any still-in-flight debounced
     /// write), then the saved documents are applied on the main actor.
     func flushPendingAutoSave() {
+        // A modal discard decision can deactivate the scene. Keep its queued
+        // edits held until the user chooses whether to keep or discard them.
+        guard suspensions == 0 else { return }
         let pending = pendingByKey
         pendingByKey = []
         isScheduled = false

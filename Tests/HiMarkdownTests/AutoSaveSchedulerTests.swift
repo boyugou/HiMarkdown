@@ -271,38 +271,34 @@ final class AutoSaveSchedulerTests: XCTestCase {
         XCTAssertTrue(recorder.applied.isEmpty)
     }
 
-    func testScheduledExternalConflictAutosavePresentsControllerAlert() throws {
+    func testScheduledExternalConflictAutosaveReturnsWarningToTheOriginatingTab() {
         var scheduled: (() -> Void)?
-        let recorder = AutoSaveRecorder()
         let scheduler = AutoSaveScheduler(schedule: { action in
             scheduled = action
         })
+        let document = dirtyDocument(displayName: "Conflict.md", text: "# Local edits\n")
+        let applied = expectation(description: "Conflict returned")
 
         scheduler.requestAutoSave(
-            dirtyDocument(displayName: "Conflict.md", text: "# Local edits\n"),
-            write: { document in
+            document,
+            write: { original in
                 let controller = DocumentAutoSaveController { _, _ in
                     throw MarkdownFileService.FileError.externalModificationDetected
                 }
-                return controller.autoSave(document)
+                return controller.autoSave(original)
             },
-            applyResult: { _, result in
-                if let alert = result.alert {
-                    recorder.recordAlert(alert)
-                }
-                if let document = result.document {
-                    recorder.recordApplied(document)
-                }
+            applyResult: { original, result in
+                XCTAssertEqual(original.sessionID, document.sessionID)
+                XCTAssertEqual(result.externalChange?.url, document.fileURL)
+                XCTAssertEqual(result.externalChange?.fingerprint.exists, true)
+                XCTAssertNil(result.alert)
+                XCTAssertNil(result.document)
+                applied.fulfill()
             }
         )
 
         scheduled?()
-
-        let alert = try XCTUnwrap(recorder.alerts.first)
-        XCTAssertEqual(alert.title, "Document Error")
-        XCTAssertTrue(alert.message.contains("Conflict.md changed on disk after you opened it."))
-        XCTAssertTrue(alert.message.contains("Hi Markdown did not overwrite the external changes."))
-        XCTAssertTrue(recorder.applied.isEmpty)
+        wait(for: [applied], timeout: 1)
     }
 
     func testFlushedFailedSaveStillRunsWriteSideEffects() {
@@ -439,6 +435,7 @@ final class AutoSaveSchedulerTests: XCTestCase {
         )
 
         scheduler.suspend()
+        scheduler.flushPendingAutoSave()
         scheduled.removeFirst()()
 
         XCTAssertTrue(recorder.saved.isEmpty, "no write may land while the unsaved-changes prompt is open")
