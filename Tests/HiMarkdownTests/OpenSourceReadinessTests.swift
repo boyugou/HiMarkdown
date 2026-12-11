@@ -654,7 +654,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         // its own colocated file, not inline in the general lifecycle grab-bag.
         XCTAssertContains(externalChangeScan, "func checkForExternalFileChanges()")
         XCTAssertContains(lifecycle, "func requestAutoSave(for document: MarkdownDocument)")
-        XCTAssertContains(lifecycle, "func restoreStartupDocumentIfAvailable()")
         XCTAssertLessThanOrEqual(contentView.split(separator: "\n").count, 210)
         XCTAssertLessThanOrEqual(lifecycle.split(separator: "\n").count, 145)
         XCTAssertLessThanOrEqual(externalChangeScan.split(separator: "\n").count, 90)

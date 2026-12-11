@@ -3,7 +3,7 @@ import Foundation
 /// One entry in the workspace folder browser: a Markdown file or a directory
 /// that (transitively) contains Markdown files. Directories carry their already
 /// built `children`; files have `children == nil`.
-struct WorkspaceFileNode: Identifiable, Equatable {
+struct WorkspaceFileNode: Identifiable, Equatable, Sendable {
     let url: URL
     let name: String
     let isDirectory: Bool

@@ -19,7 +19,8 @@ final class WorkspaceFolderServiceTests: XCTestCase {
     /// so open/restore exercise the real path + tree logic.
     private func makeService() -> WorkspaceFolderService {
         WorkspaceFolderService(
-            rememberBookmark: { _ in },
+            makeBookmarkData: { _ in Data() },
+            storeBookmark: { _, _ in },
             resolveBookmark: { _ in throw SecurityScopedBookmarkStore.BookmarkError.bookmarkMissing },
             forgetBookmark: { _ in },
             defaults: fixture.defaults
@@ -33,41 +34,129 @@ final class WorkspaceFolderServiceTests: XCTestCase {
         XCTAssertEqual(fixture.defaults.string(forKey: WorkspaceFolderService.lastFolderPathKey), fixture.root.standardizedFileURL.path)
     }
 
-    func testRestoreReturnsFolderWhenPathPersisted() {
+    func testRestoreReturnsFolderWhenPathPersisted() async {
         let service = makeService()
         _ = service.open(fixture.root)
-        let restored = service.restoreLastFolder()
+        let restored = await service.restoreLastFolder()
         XCTAssertEqual(restored?.url.standardizedFileURL.path, fixture.root.standardizedFileURL.path)
         XCTAssertEqual(restored?.nodes.map(\.name), ["note.md"])
     }
 
-    func testRestoreReturnsNilWhenNoFolderStored() {
-        XCTAssertNil(makeService().restoreLastFolder())
+    func testRestoreReturnsNilWhenNoFolderStored() async {
+        let restored = await makeService().restoreLastFolder()
+        XCTAssertNil(restored)
     }
 
-    func testRestoreRefreshesStaleBookmark() {
+    func testRestoreAdoptsTheMovedFolderAndPreservesItsOldBookmarkLookup() async {
         // A stale resolve (folder moved/renamed) must re-persist a fresh bookmark
         // on restore, or every later launch keeps resolving stale.
         var remembered: [URL] = []
-        fixture.defaults.set(fixture.root.standardizedFileURL.path, forKey: WorkspaceFolderService.lastFolderPathKey)
+        let movedFolder = fixture.root
+        let oldFolder = movedFolder.appendingPathComponent("old-name", isDirectory: true)
+        fixture.defaults.set(oldFolder.standardizedFileURL.path, forKey: WorkspaceFolderService.lastFolderPathKey)
         let service = WorkspaceFolderService(
-            rememberBookmark: { remembered.append($0) },
-            resolveBookmark: { ResolvedSecurityScopedBookmark(url: $0, isStale: true) },
+            makeBookmarkData: { url in
+                XCTAssertEqual(url, movedFolder)
+                XCTAssertFalse(Thread.isMainThread)
+                return Data()
+            },
+            storeBookmark: { _, url in remembered.append(url) },
+            resolveBookmark: { _ in ResolvedSecurityScopedBookmark(url: movedFolder, isStale: true) },
             forgetBookmark: { _ in },
             defaults: fixture.defaults
         )
 
-        _ = service.restoreLastFolder()
+        let restored = await service.restoreLastFolder()
 
-        XCTAssertEqual(remembered.map(\.standardizedFileURL.path), [fixture.root.standardizedFileURL.path])
+        XCTAssertEqual(restored?.nodes.map(\.name), ["note.md"])
+        XCTAssertEqual(restored?.url.standardizedFileURL.path, movedFolder.standardizedFileURL.path)
+        XCTAssertEqual(remembered.map(\.standardizedFileURL.path),
+                       [oldFolder.standardizedFileURL.path, movedFolder.standardizedFileURL.path])
+        XCTAssertEqual(fixture.defaults.string(forKey: WorkspaceFolderService.lastFolderPathKey),
+                       movedFolder.standardizedFileURL.path)
     }
 
-    func testCloseForgetsPersistedFolder() {
+    func testRestoreScansOffMainThreadAndDropsSupersededResults() async {
+        let folder = fixture.root
+        fixture.defaults.set(folder.path, forKey: WorkspaceFolderService.lastFolderPathKey)
+        let scanStarted = expectation(description: "Background scan reached the filesystem")
+        let continueScan = DispatchSemaphore(value: 0)
+        var isCurrent = true
+        let service = WorkspaceFolderService(
+            makeBookmarkData: { _ in Data() },
+            storeBookmark: { _, _ in XCTFail("An obsolete restore must not save a bookmark") },
+            resolveBookmark: { url in
+                XCTAssertFalse(Thread.isMainThread)
+                return ResolvedSecurityScopedBookmark(url: url, isStale: true)
+            },
+            buildTree: { url, sort in
+                XCTAssertFalse(Thread.isMainThread)
+                scanStarted.fulfill()
+                _ = continueScan.wait(timeout: .now() + 5)
+                return WorkspaceFolderTree.build(at: url, sort: sort)
+            },
+            defaults: fixture.defaults
+        )
+        let task = Task { await service.restoreLastFolder(isCurrent: { isCurrent }) }
+        await fulfillment(of: [scanStarted], timeout: 2)
+        isCurrent = false
+        continueScan.signal()
+
+        let result = await task.value
+        XCTAssertNil(result)
+        XCTAssertEqual(fixture.defaults.string(forKey: WorkspaceFolderService.lastFolderPathKey), folder.path)
+    }
+
+    func testMovedFolderUsesItsCurrentRootEvenIfBookmarkRenewalFails() async {
+        let movedFolder = fixture.root
+        let oldFolder = movedFolder.appendingPathComponent("old-name", isDirectory: true)
+        fixture.defaults.set(oldFolder.path, forKey: WorkspaceFolderService.lastFolderPathKey)
+        let service = WorkspaceFolderService(
+            makeBookmarkData: { _ in throw CocoaError(.fileWriteNoPermission) },
+            storeBookmark: { _, _ in XCTFail("The failed renewal must not be persisted") },
+            resolveBookmark: { _ in ResolvedSecurityScopedBookmark(url: movedFolder, isStale: true) },
+            defaults: fixture.defaults
+        )
+
+        let restored = await service.restoreLastFolder()
+
+        XCTAssertEqual(restored?.url.standardizedFileURL.path, movedFolder.standardizedFileURL.path)
+        XCTAssertEqual(restored?.bookmarkURL.standardizedFileURL.path, oldFolder.standardizedFileURL.path)
+        XCTAssertEqual(fixture.defaults.string(forKey: WorkspaceFolderService.lastFolderPathKey), oldFolder.path)
+    }
+
+    func testReopeningTheSameFolderSupersedesAnOldFailedRestore() async {
+        let folder = fixture.root
+        fixture.defaults.set(folder.path, forKey: WorkspaceFolderService.lastFolderPathKey)
+        let resolveStarted = expectation(description: "The old bookmark was loaded")
+        let continueResolve = DispatchSemaphore(value: 0)
+        let service = WorkspaceFolderService(
+            makeBookmarkData: { _ in Data() },
+            storeBookmark: { _, _ in XCTFail("The invalid bookmark cannot be stored") },
+            resolveBookmark: { _ in
+                resolveStarted.fulfill()
+                _ = continueResolve.wait(timeout: .now() + 5)
+                throw CocoaError(.fileReadCorruptFile)
+            },
+            defaults: fixture.defaults
+        )
+        let task = Task { await service.restoreLastFolder() }
+        await fulfillment(of: [resolveStarted], timeout: 2)
+        _ = makeService().open(folder)
+        continueResolve.signal()
+
+        let result = await task.value
+        XCTAssertNil(result)
+        XCTAssertEqual(fixture.defaults.string(forKey: WorkspaceFolderService.lastFolderPathKey), folder.path)
+    }
+
+    func testCloseForgetsPersistedFolder() async {
         let service = makeService()
         _ = service.open(fixture.root)
         service.closeFolder(fixture.root)
         XCTAssertNil(fixture.defaults.string(forKey: WorkspaceFolderService.lastFolderPathKey))
-        XCTAssertNil(service.restoreLastFolder())
+        let restored = await service.restoreLastFolder()
+        XCTAssertNil(restored)
     }
 
     func testWithFolderAccessRunsBodyAndReturnsValue() {

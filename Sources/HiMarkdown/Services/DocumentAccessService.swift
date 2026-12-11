@@ -2,7 +2,7 @@ import Foundation
 
 @MainActor
 struct DocumentAccessService {
-    private let loadFile: (URL) throws -> MarkdownDocument
+    private let fileLoader: DocumentFileLoader
     private let saveFile: (inout MarkdownDocument, URL) throws -> Void
     private let checkExternalChanges: (MarkdownDocument) throws -> Bool
     private let makeExternalFileFingerprint: (MarkdownDocument) throws -> ExternalFileFingerprint?
@@ -26,7 +26,6 @@ struct DocumentAccessService {
             externalFileFingerprint: fileService.externalFileFingerprint,
             resolveBookmark: bookmarkStore.resolveBookmark,
             rememberBookmark: bookmarkStore.remember,
-            forgetBookmark: bookmarkStore.forget,
             rememberRecentDocument: recentDocumentRegistry.remember,
             fileAccess: fileAccess
         )
@@ -43,33 +42,27 @@ struct DocumentAccessService {
         rememberRecentDocument: @escaping (URL) -> Void,
         fileAccess: SecurityScopedFileAccess = SecurityScopedFileAccess()
     ) {
-        self.loadFile = loadFile
         self.saveFile = saveFile
         self.checkExternalChanges = hasExternalChanges
         self.makeExternalFileFingerprint = externalFileFingerprint
         self.rememberBookmark = rememberBookmark
         self.rememberRecentDocument = rememberRecentDocument
         self.fileAccess = fileAccess
-        self.saveAccess = SecurityScopedSaveAccess(
+        let saveAccess = SecurityScopedSaveAccess(
             fileAccess: fileAccess,
             resolveBookmark: resolveBookmark,
             forgetBookmark: forgetBookmark
         )
+        self.saveAccess = saveAccess
+        self.fileLoader = DocumentFileLoader(
+            fileAccess: fileAccess, bookmarkAccess: saveAccess, loadFile: loadFile, rememberBookmark: rememberBookmark
+        )
     }
 
     func load(_ url: URL) throws -> MarkdownDocument {
-        let resolvedBookmark = resolvedBookmarkIfAvailable(for: url)
-        let accessURL = resolvedBookmark?.url ?? url
-
-        return try fileAccess.withAccess(to: accessURL) {
-            let document = try loadFile(accessURL)
-
-            try rememberSuccessfulAccess(to: accessURL)
-            if resolvedBookmark?.isStale == true {
-                try rememberBookmark(accessURL)
-            }
-
-            return document
+        try fileLoader.load(url) { accessURL in
+            rememberRecentDocument(accessURL)
+            RecentDocumentsStore.shared.record(accessURL)
         }
     }
 
