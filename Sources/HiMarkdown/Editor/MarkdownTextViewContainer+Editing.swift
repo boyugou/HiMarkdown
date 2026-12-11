@@ -323,7 +323,7 @@ extension MarkdownTextViewContainer {
 
         // Footnote reference ↔ definition: jump to the counterpart in-document.
         if let target = MarkdownFootnoteNavigation.counterpartLocation(
-            in: document, source: source, characterLocation: characterLocation
+            in: document, source: source, characterLocation: characterLocation, returnTarget: &footnoteReturnTarget
         ) {
             scrollToRange(NSRange(location: target, length: 0))
             return true

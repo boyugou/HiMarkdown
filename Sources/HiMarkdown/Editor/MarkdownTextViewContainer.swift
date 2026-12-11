@@ -10,6 +10,7 @@ final class MarkdownTextViewContainer: NSView {
     }
     var preferredLineEnding: LineEnding = .none
     var pendingPasteReveal: (version: Int, selection: NSRange)?
+    var footnoteReturnTarget: MarkdownFootnoteNavigation.ReturnTarget?
     var pendingEmphasisPair: MarkdownPairedDelimiterTyping.EmphasisPair?
     var installedDocumentSessionID: UUID?
     var isSavingTableCell = false
