@@ -649,3 +649,5 @@
 "The name can’t be empty or contain a slash." = "ਨਾਮ ਖਾਲੀ ਨਹੀਂ ਹੋ ਸਕਦਾ ਜਾਂ ਇਸ ਵਿੱਚ ਸਲੈਸ਼ ਨਹੀਂ ਹੋ ਸਕਦੀ।";
 "Click to rename" = "ਨਾਂ ਬਦਲਣ ਲਈ ਕਲਿੱਕ ਕਰੋ";
 "Privacy Policy" = "ਪਰਦੇਦਾਰੀ ਨੀਤੀ";
+"Replacement canceled" = "ਬਦਲਣ ਦੀ ਕਾਰਵਾਈ ਰੱਦ ਹੋ ਗਈ";
+"A match covers only part of a character. Search for the full character and try again." = "ਇੱਕ ਨਤੀਜਾ ਅੱਖਰ ਦੇ ਸਿਰਫ਼ ਇੱਕ ਹਿੱਸੇ ਨਾਲ ਮੇਲ ਖਾਂਦਾ ਹੈ। ਪੂਰਾ ਅੱਖਰ ਲੱਭੋ ਅਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।";

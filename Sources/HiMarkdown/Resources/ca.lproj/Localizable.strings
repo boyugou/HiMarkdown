@@ -649,3 +649,5 @@
 "The name can’t be empty or contain a slash." = "El nom no pot estar buit ni contenir una barra.";
 "Click to rename" = "Fes clic per canviar el nom";
 "Privacy Policy" = "Política de privadesa";
+"Replacement canceled" = "Substitució cancel·lada";
+"A match covers only part of a character. Search for the full character and try again." = "Una coincidència només abasta una part d’un caràcter. Cerca el caràcter sencer i torna-ho a provar.";

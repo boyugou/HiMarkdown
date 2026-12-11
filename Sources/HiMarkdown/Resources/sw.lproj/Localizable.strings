@@ -649,3 +649,5 @@
 "The name can’t be empty or contain a slash." = "Jina haliwezi kuwa tupu au kuwa na mkwaju.";
 "Click to rename" = "Bofya ili kubadilisha jina";
 "Privacy Policy" = "Sera ya Faragha";
+"Replacement canceled" = "Ubadilishaji umeghairiwa";
+"A match covers only part of a character. Search for the full character and try again." = "Tokeo moja la utafutaji linalingana na sehemu tu ya herufi moja. Tafuta herufi hiyo nzima na ujaribu tena.";

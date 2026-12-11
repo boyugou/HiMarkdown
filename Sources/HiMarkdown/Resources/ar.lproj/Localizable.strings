@@ -649,3 +649,5 @@
 "The name can’t be empty or contain a slash." = "لا يمكن أن يكون الاسم فارغًا أو يحتوي على شرطة مائلة.";
 "Click to rename" = "انقر لإعادة التسمية";
 "Privacy Policy" = "سياسة الخصوصية";
+"Replacement canceled" = "تم إلغاء الاستبدال";
+"A match covers only part of a character. Search for the full character and try again." = "تطابق إحدى النتائج جزءًا فقط من حرف. ابحث عن الحرف كاملًا وحاول مرة أخرى.";

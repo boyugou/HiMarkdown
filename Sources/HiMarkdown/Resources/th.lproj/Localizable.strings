@@ -649,3 +649,5 @@
 "The name can’t be empty or contain a slash." = "ชื่อห้ามเว้นว่างหรือมีเครื่องหมายทับ";
 "Click to rename" = "คลิกเพื่อเปลี่ยนชื่อ";
 "Privacy Policy" = "นโยบายความเป็นส่วนตัว";
+"Replacement canceled" = "ยกเลิกการแทนที่แล้ว";
+"A match covers only part of a character. Search for the full character and try again." = "ผลการค้นหารายการหนึ่งตรงกับอักขระเพียงบางส่วน ค้นหาด้วยอักขระทั้งตัวแล้วลองอีกครั้ง";

@@ -649,3 +649,5 @@
 "The name can’t be empty or contain a slash." = "Nazwa nie może być pusta ani zawierać ukośnika.";
 "Click to rename" = "Kliknij, aby zmienić nazwę";
 "Privacy Policy" = "Polityka prywatności";
+"Replacement canceled" = "Anulowano zastępowanie";
+"A match covers only part of a character. Search for the full character and try again." = "Jedno z dopasowań obejmuje tylko część znaku. Wyszukaj cały znak i spróbuj ponownie.";

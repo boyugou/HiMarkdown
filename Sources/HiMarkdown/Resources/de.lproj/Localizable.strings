@@ -649,3 +649,5 @@
 "The name can’t be empty or contain a slash." = "Der Name darf nicht leer sein und keinen Schrägstrich enthalten.";
 "Click to rename" = "Zum Umbenennen klicken";
 "Privacy Policy" = "Datenschutzerklärung";
+"Replacement canceled" = "Ersetzen abgebrochen";
+"A match covers only part of a character. Search for the full character and try again." = "Ein Suchtreffer umfasst nur einen Teil eines Zeichens. Suchen Sie nach dem vollständigen Zeichen und versuchen Sie es erneut.";

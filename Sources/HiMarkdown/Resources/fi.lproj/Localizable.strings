@@ -649,3 +649,5 @@
 "The name can’t be empty or contain a slash." = "Nimi ei voi olla tyhjä eikä sisältää vinoviivaa.";
 "Click to rename" = "Nimeä uudelleen napsauttamalla";
 "Privacy Policy" = "Tietosuojakäytäntö";
+"Replacement canceled" = "Korvaaminen peruttu";
+"A match covers only part of a character. Search for the full character and try again." = "Yksi hakutulos kattaa vain osan merkistä. Hae koko merkkiä ja yritä uudelleen.";

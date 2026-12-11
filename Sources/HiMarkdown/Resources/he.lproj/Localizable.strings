@@ -649,3 +649,5 @@
 "The name can’t be empty or contain a slash." = "השם לא יכול להיות ריק או להכיל קו נטוי.";
 "Click to rename" = "לחץ כדי לשנות שם";
 "Privacy Policy" = "מדיניות פרטיות";
+"Replacement canceled" = "ההחלפה בוטלה";
+"A match covers only part of a character. Search for the full character and try again." = "אחת ההתאמות כוללת רק חלק מתו. יש לחפש את התו השלם ולנסות שוב.";

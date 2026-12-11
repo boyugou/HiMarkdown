@@ -649,3 +649,5 @@
 "The name can’t be empty or contain a slash." = "Navnet må ikke være tomt eller indeholde en skråstreg.";
 "Click to rename" = "Klik for at omdøbe";
 "Privacy Policy" = "Anonymitetspolitik";
+"Replacement canceled" = "Erstatning annulleret";
+"A match covers only part of a character. Search for the full character and try again." = "Et søgeresultat dækker kun en del af et tegn. Søg efter hele tegnet, og prøv igen.";

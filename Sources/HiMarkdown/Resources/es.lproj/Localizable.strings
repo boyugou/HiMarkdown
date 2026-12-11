@@ -649,3 +649,5 @@
 "The name can’t be empty or contain a slash." = "El nombre no puede estar vacío ni contener una barra.";
 "Click to rename" = "Haz clic para cambiar el nombre";
 "Privacy Policy" = "Política de privacidad";
+"Replacement canceled" = "Reemplazo cancelado";
+"A match covers only part of a character. Search for the full character and try again." = "Una coincidencia abarca solo parte de un carácter. Busca el carácter completo e inténtalo de nuevo.";

@@ -649,3 +649,5 @@
 "The name can’t be empty or contain a slash." = "Имя не может быть пустым или содержать косую черту.";
 "Click to rename" = "Нажмите, чтобы переименовать";
 "Privacy Policy" = "Политика конфиденциальности";
+"Replacement canceled" = "Замена отменена";
+"A match covers only part of a character. Search for the full character and try again." = "Одно из совпадений охватывает только часть символа. Найдите символ целиком и попробуйте ещё раз.";

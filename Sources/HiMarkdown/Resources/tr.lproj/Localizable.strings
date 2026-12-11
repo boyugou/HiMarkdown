@@ -649,3 +649,5 @@
 "The name can’t be empty or contain a slash." = "Ad boş olamaz veya eğik çizgi içeremez.";
 "Click to rename" = "Yeniden adlandırmak için tıklayın";
 "Privacy Policy" = "Gizlilik Politikası";
+"Replacement canceled" = "Değiştirme iptal edildi";
+"A match covers only part of a character. Search for the full character and try again." = "Bir eşleşme, bir karakterin yalnızca bir bölümünü kapsıyor. Karakterin tamamını arayın ve tekrar deneyin.";

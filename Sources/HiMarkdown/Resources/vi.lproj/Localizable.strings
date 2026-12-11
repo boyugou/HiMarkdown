@@ -736,3 +736,5 @@
 "The name can’t be empty or contain a slash." = "Tên không được để trống hoặc chứa dấu gạch chéo.";
 "Click to rename" = "Nhấp để đổi tên";
 "Privacy Policy" = "Chính sách quyền riêng tư";
+"Replacement canceled" = "Đã hủy thay thế";
+"A match covers only part of a character. Search for the full character and try again." = "Một kết quả chỉ khớp với một phần của ký tự. Hãy tìm cả ký tự rồi thử lại.";

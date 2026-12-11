@@ -736,3 +736,5 @@
 "The name can’t be empty or contain a slash." = "Nama tidak boleh kosong atau mengandung garis miring.";
 "Click to rename" = "Klik untuk mengganti nama";
 "Privacy Policy" = "Kebijakan Privasi";
+"Replacement canceled" = "Penggantian dibatalkan";
+"A match covers only part of a character. Search for the full character and try again." = "Satu hasil pencarian hanya mencakup sebagian dari satu karakter. Cari karakter lengkap, lalu coba lagi.";

@@ -649,3 +649,5 @@
 "The name can’t be empty or contain a slash." = "Namnet får inte vara tomt eller innehålla ett snedstreck.";
 "Click to rename" = "Klicka för att byta namn";
 "Privacy Policy" = "Integritetspolicy";
+"Replacement canceled" = "Ersättningen avbröts";
+"A match covers only part of a character. Search for the full character and try again." = "En sökträff omfattar bara en del av ett tecken. Sök efter hela tecknet och försök igen.";
