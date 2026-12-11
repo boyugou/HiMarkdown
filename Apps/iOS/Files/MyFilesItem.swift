@@ -2,7 +2,7 @@ import Foundation
 
 /// One row in the My Files browser: a Markdown document or a folder inside the
 /// app's local store. Value type so the browser can diff and re-sort cheaply.
-struct MyFilesItem: Identifiable, Hashable {
+struct MyFilesItem: Identifiable, Hashable, Sendable {
     let url: URL
     let isDirectory: Bool
     let modifiedDate: Date

@@ -26,7 +26,10 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
     private var pendingOpen: OpenRequest?
     /// A flush-and-close → present transition is in flight.
     private var isTransitioningDocument = false
-    private var actionsAfterClose: [(Bool) -> Void] = []
+    private typealias CloseAction = (Bool, @escaping () -> Void) -> Void
+    private var actionsAfterClose: [CloseAction] = []
+    private var activeFileChanges = 0
+    private var hasDeferredDocumentTransition = false
 
     /// The root browser, for open-in / Handoff routing from the scene.
     var rootBrowser: MyFilesViewController { browser }
@@ -136,6 +139,10 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
     /// received while saving clears that destination.
     private func transitionDocument() {
         guard !isTransitioningDocument else { return }
+        guard activeFileChanges == 0 else {
+            hasDeferredDocumentTransition = true
+            return
+        }
         guard let editor = currentEditor else { presentDestination(); return }
         // An unread file has no editable buffer. Let its UIDocument finish in
         // the background when the user navigates away. A file move or deletion
@@ -155,18 +162,29 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
                 self.browser.selectedURL = editor.documentFileURL
                 self.isTransitioningDocument = false
                 self.show(.secondary)
-                for action in actions { action(false) }
+                for action in actions { action(false, {}) }
                 return
             }
             self.currentEditor = nil
-            for action in actions { action(true) }
-            self.isTransitioningDocument = false
-            self.presentDestination()
-            // On a wide iPad the browser stays visible across saves and never
-            // receives viewWillAppear. Refresh the search in its current folder.
-            let folder = self.browser.navigationController?.viewControllers.last { $0 is MyFilesViewController }
-            (folder as? MyFilesViewController)?.refreshSearchIfNeeded()
+            self.finishTransition(after: actions[...])
         }
+    }
+
+    private func finishTransition(after actions: ArraySlice<CloseAction>) {
+        if let action = actions.first {
+            action(true) { self.finishTransition(after: actions.dropFirst()) }
+            return
+        }
+        isTransitioningDocument = false
+        if activeFileChanges != 0 {
+            hasDeferredDocumentTransition = true
+            return
+        }
+        presentDestination()
+        // On a wide iPad the browser stays visible across saves and never
+        // receives viewWillAppear. Refresh the search in its current folder.
+        let folder = browser.navigationController?.viewControllers.last { $0 is MyFilesViewController }
+        (folder as? MyFilesViewController)?.refreshSearchIfNeeded()
     }
 
     private func presentDestination() {
@@ -226,24 +244,41 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
     }
 
     /// Wait for the last save before touching the open file or a containing
-    /// folder. The change returns the item's resulting URL (nil for a deletion).
-    /// A document the user is still reading follows the move. A later request
-    /// for a different document or the browser keeps its place.
+    /// folder. A document the user is still reading follows the change.
     func changeFile(_ item: MyFilesItem, onCloseFailure: @escaping () -> Void = {}, perform change: @escaping () -> URL?) {
-        let apply: (Bool) -> Void = { canProceed in
-            guard canProceed else { onCloseFailure(); return }
-            let destination = self.pendingOpen
-            let newURL = change()
-            if let destination, self.pendingOpen == destination,
-               let relative = item.relativePath(to: destination.url) {
-                self.pendingOpen = newURL.map { root in
-                    let url = relative.reduce(root) { $0.appendingPathComponent($1) }
-                    return OpenRequest(url: url, query: destination.query)
+        changeFiles([item], onCloseFailure: onCloseFailure) { complete in
+            complete([(item, change())])
+        }
+    }
+
+    /// One close gate covers a whole batch. Requests that arrive while a move
+    /// is in progress follow their item to its final location.
+    func changeFiles(
+        _ items: [MyFilesItem], onCloseFailure: @escaping () -> Void = {},
+        perform change: @escaping (@escaping ([(item: MyFilesItem, destination: URL?)]) -> Void) -> Void
+    ) {
+        let apply: CloseAction = { canProceed, finish in
+            guard canProceed else { onCloseFailure(); finish(); return }
+            self.activeFileChanges += 1
+            change { changed in
+                if let pending = self.pendingOpen {
+                    for (item, newURL) in changed {
+                        guard let relative = item.relativePath(to: pending.url) else { continue }
+                        self.pendingOpen = newURL.map { root in
+                            OpenRequest(url: relative.reduce(root) { $0.appendingPathComponent($1) }, query: pending.query)
+                        }
+                        break
+                    }
                 }
+                self.activeFileChanges -= 1
+                let resume = self.activeFileChanges == 0 && self.hasDeferredDocumentTransition
+                if resume { self.hasDeferredDocumentTransition = false }
+                finish()
+                if resume { self.transitionDocument() }
             }
         }
-        guard let open = currentOpenDocumentURL, item.relativePath(to: open) != nil else {
-            apply(true)
+        guard let open = currentOpenDocumentURL, items.contains(where: { $0.relativePath(to: open) != nil }) else {
+            apply(true, {})
             return
         }
         if !isTransitioningDocument { pendingOpen = OpenRequest(url: open, query: nil) }

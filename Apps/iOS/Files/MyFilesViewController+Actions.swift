@@ -110,40 +110,47 @@ extension MyFilesViewController: UICollectionViewDelegate {
         promptMove([item])
     }
 
-    /// Moves one or more items to a destination chosen in `MoveDestinationPicker`.
-    /// Each move goes through the same close-open-document-first, then
-    /// `store.move`, then reopen-if-it-was-open sequence the single-item path
-    /// already used, applied per item so an open document among a batch is
-    /// still handled safely.
     func promptMove(_ items: [MyFilesItem]) {
-        guard !items.isEmpty else { return }
+        guard !items.isEmpty, !isMovingItems else { return }
         let picker = MoveDestinationPicker(items: items, directory: MyFilesStore.documentsRoot, store: store) { [weak self] destination in
-            guard let self else { return }
-            self.moveItems(items[...], into: destination)
+            self?.moveItems(items, into: destination)
         }
         let nav = UINavigationController(rootViewController: picker)
         nav.modalPresentationStyle = .formSheet
         present(nav, animated: true)
     }
 
-    /// Moves items one at a time (each item's own close-if-open step is async,
-    /// so the next move only starts once the current one's editor coordination
-    /// has settled), then reloads and reports success once every item has been
-    /// attempted.
-    private func moveItems(_ items: ArraySlice<MyFilesItem>, into destination: URL) {
-        guard let item = items.first else {
-            reload(animated: true)
-            Haptics.success()
-            return
+    func moveItems(_ items: [MyFilesItem], into destination: URL) {
+        guard !items.isEmpty, !isMovingItems else { return }
+        isMovingItems = true
+        updateSelectionToolbarState()
+        let finish = {
+            self.isMovingItems = false
+            self.updateSelectionToolbarState()
         }
-        changeFile(item) {
-            defer { self.moveItems(items.dropFirst(), into: destination) }
-            do {
-                return try self.store.move(item, into: destination)
-            } catch {
-                self.presentError(error)
-                return item.url
+        let change: (@escaping ([(item: MyFilesItem, destination: URL?)]) -> Void) -> Void = { complete in
+            Task {
+                do {
+                    let locations = try await MyFilesStore.moveInBackground(items, into: destination)
+                    if !locations.isEmpty {
+                        self.endSelecting()
+                        Haptics.success()
+                    }
+                    self.reload(animated: true)
+                    finish()
+                    complete(items.compactMap { item in locations[item.url].map { (item, $0) } })
+                } catch {
+                    self.reload(animated: true)
+                    self.presentError(error)
+                    finish()
+                    complete([])
+                }
             }
+        }
+        if let split = splitViewController as? WorkspaceSplitViewController {
+            split.changeFiles(items, onCloseFailure: finish, perform: change)
+        } else {
+            change { _ in }
         }
     }
 

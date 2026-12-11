@@ -5,9 +5,10 @@ import Foundation
 public enum MarkdownRelativeReferenceRebaser {
     public static func rebase(
         _ markdown: String, from originalFile: URL, to newFile: URL,
-        syntaxOptions: MarkdownSyntaxOptions = .default
+        syntaxOptions: MarkdownSyntaxOptions = .default, relocatedTarget: ((URL) -> URL?)? = nil
     ) -> String {
-        rebase(markdown, from: originalFile, to: newFile, syntaxOptions: syntaxOptions, mapping: []).text
+        rebase(markdown, from: originalFile, to: newFile, syntaxOptions: syntaxOptions,
+               mapping: [], relocatedTarget: relocatedTarget).text
     }
 
     /// Maps a selection only if the editor's incoming text matches the operation.
@@ -16,23 +17,34 @@ public enum MarkdownRelativeReferenceRebaser {
         _ selections: [NSRange], in markdown: String, matching incomingText: String,
         from originalFile: URL, to newFile: URL, syntaxOptions: MarkdownSyntaxOptions
     ) -> [NSRange]? {
-        let result = rebase(markdown, from: originalFile, to: newFile, syntaxOptions: syntaxOptions, mapping: selections)
+        let result = rebase(markdown, from: originalFile, to: newFile, syntaxOptions: syntaxOptions, mapping: selections, relocatedTarget: nil)
         return result.text.utf8.elementsEqual(incomingText.utf8) ? result.selections : nil
     }
 
     private static func rebase(
         _ markdown: String, from originalFile: URL, to newFile: URL,
-        syntaxOptions: MarkdownSyntaxOptions, mapping selections: [NSRange]
+        syntaxOptions: MarkdownSyntaxOptions, mapping selections: [NSRange], relocatedTarget: ((URL) -> URL?)?
     ) -> (text: String, selections: [NSRange]) {
         guard originalFile.isFileURL, newFile.isFileURL else { return (markdown, selections) }
-        let original = originalFile.deletingLastPathComponent().standardizedFileURL.pathComponents
-        let new = newFile.deletingLastPathComponent().standardizedFileURL.pathComponents
-        let common = zip(original, new).prefix { $0.utf8.elementsEqual($1.utf8) }.count
-        guard common < original.count || common < new.count else { return (markdown, selections) }
-        // Directory names are generated here; the existing Markdown destination
-        // keeps its own escape spelling, percent escapes, and fragment.
-        let prefix = Array(repeating: "..", count: new.count - common)
-            + original.dropFirst(common).map { percentEncodePathComponent($0) }
+        let originalDirectory = originalFile.deletingLastPathComponent().standardizedFileURL
+        let newDirectory = newFile.deletingLastPathComponent().standardizedFileURL
+        let prefix = relativeComponents(from: originalDirectory, to: newDirectory)
+        guard !prefix.isEmpty || relocatedTarget != nil else { return (markdown, selections) }
+
+        func replacement(for rawToken: String, path: String, isImage: Bool) -> String? {
+            let decoded = path.removingPercentEncoding ?? path
+            if let relocatedTarget,
+               let relocated = relocatedTarget(originalDirectory.appendingPathComponent(decoded).standardizedFileURL) {
+                let unchangedTarget = newDirectory.appendingPathComponent(decoded).standardizedFileURL
+                guard !unchangedTarget.path.utf8.elementsEqual(relocated.path.utf8) else { return nil }
+                let components = relativeComponents(from: relocated, to: newDirectory)
+                var newPath = components.isEmpty ? "." : components.joined(separator: "/")
+                if decoded.hasSuffix("/") { newPath += "/" }
+                return rewrittenToken(rawToken, path: path, prefix: [], isImage: isImage, replacementPath: newPath)
+            }
+            guard !prefix.isEmpty else { return nil }
+            return rewrittenToken(rawToken, path: path, prefix: prefix, isImage: isImage)
+        }
 
         let source = markdown as NSString
         guard source.range(of: "[").location != NSNotFound else { return (markdown, selections) }
@@ -77,11 +89,11 @@ public enum MarkdownRelativeReferenceRebaser {
             switch span.kind {
             case .link(let destination, _):
                 if let path = relativePath(destination) {
-                    tokens[range] = rewrittenToken(source.substring(with: range), path: path, prefix: prefix, isImage: false)
+                    tokens[range] = replacement(for: source.substring(with: range), path: path, isImage: false)
                 }
             case .image(_, let destination, _):
                 if let path = relativePath(destination, isImage: true) {
-                    tokens[range] = rewrittenToken(source.substring(with: range), path: path, prefix: prefix, isImage: true)
+                    tokens[range] = replacement(for: source.substring(with: range), path: path, isImage: true)
                 }
             default:
                 break
@@ -94,7 +106,7 @@ public enum MarkdownRelativeReferenceRebaser {
             let range = NSRange(location: block.sourceRange.location + reference.destinationRange.location,
                                 length: reference.destinationRange.length)
             guard !literalIndex.intersects(NSRange(location: block.sourceRange.location, length: 1)) else { continue }
-            tokens[range] = rewrittenToken(source.substring(with: range), path: path, prefix: prefix, isImage: false)
+            tokens[range] = replacement(for: source.substring(with: range), path: path, isImage: false)
         }
         guard !tokens.isEmpty else { return (markdown, selections) }
         let result = NSMutableString(string: markdown)
@@ -137,7 +149,9 @@ public enum MarkdownRelativeReferenceRebaser {
         return path
     }
 
-    private static func rewrittenToken(_ token: String, path: String, prefix: [String], isImage: Bool) -> String? {
+    private static func rewrittenToken(
+        _ token: String, path: String, prefix: [String], isImage: Bool, replacementPath: String? = nil
+    ) -> String? {
         // A destination spanning a quote's soft break includes the next
         // line's quote prefix in source. Keep that unusual token intact.
         guard !token.contains(where: \.isNewline) else { return nil }
@@ -145,6 +159,10 @@ public enum MarkdownRelativeReferenceRebaser {
         let authored = angled ? token.dropFirst().dropLast() : token[...]
         var pathToken = isImage ? authored : authored.prefix { $0 != "#" }
         let suffix = authored.dropFirst(pathToken.count)
+        if let replacementPath {
+            let destination = replacementPath + suffix
+            return angled ? "<" + destination + ">" : destination
+        }
         if path.removingPercentEncoding == nil {
             // The resolver treats the entire path literally if any percent
             // escape is invalid. Encode its literal % before prepending a
@@ -212,6 +230,14 @@ public enum MarkdownRelativeReferenceRebaser {
             result.append(NSRange(location: opener.location, length: cursor - opener.location))
         }
         return result
+    }
+
+    private static func relativeComponents(from target: URL, to base: URL) -> [String] {
+        let destination = target.pathComponents
+        let directory = base.pathComponents
+        let common = zip(destination, directory).prefix { $0.utf8.elementsEqual($1.utf8) }.count
+        return Array(repeating: "..", count: directory.count - common)
+            + destination.dropFirst(common).map(percentEncodePathComponent)
     }
 
     private static func percentEncodePathComponent(_ component: String) -> String {

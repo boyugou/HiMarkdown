@@ -168,17 +168,6 @@ struct MyFilesStore {
         try? fileManager.removeItem(at: stagedURL)
     }
 
-    /// Moves an item into `destination` (a folder), keeping its filename, with a
-    /// numeric suffix if a same-named item already lives there.
-    @discardableResult
-    func move(_ item: MyFilesItem, into destination: URL) throws -> URL {
-        let ext = item.isDirectory ? nil : item.url.pathExtension
-        let base = item.isDirectory ? item.url.lastPathComponent : item.url.deletingPathExtension().lastPathComponent
-        let target = uniqueURL(forBaseName: base, extension: ext, in: destination)
-        try fileManager.moveItem(at: item.url, to: target)
-        return target
-    }
-
     /// Brings an external file into `directory` as a `.md` document under a
     /// unique name (the document picker and a drag-and-drop drop both land here).
     /// `move` consumes a temporary copy; `copy` leaves the source in place.
@@ -206,14 +195,17 @@ struct MyFilesStore {
 
     /// A URL in `directory` for `baseName`(.ext), appending " 2", " 3", … until it
     /// does not collide with an existing entry.
-    func uniqueURL(forBaseName baseName: String, extension ext: String?, in directory: URL) -> URL {
+    func uniqueURL(
+        forBaseName baseName: String, extension ext: String?, in directory: URL,
+        isReserved: (URL) -> Bool = { _ in false }
+    ) -> URL {
         func make(_ name: String) -> URL {
             let withName = directory.appendingPathComponent(name)
             return ext.map { withName.appendingPathExtension($0) } ?? withName
         }
         var candidate = make(baseName)
         var counter = 2
-        while fileManager.fileExists(atPath: candidate.path) {
+        while fileManager.fileExists(atPath: candidate.path) || isReserved(candidate) {
             candidate = make("\(baseName) \(counter)")
             counter += 1
         }

@@ -54,15 +54,13 @@ extension MyFilesViewController: UICollectionViewDropDelegate {
     func collectionView(_ collectionView: UICollectionView, performDropWith coordinator: UICollectionViewDropCoordinator) {
         let dragItems = coordinator.items.map(\.dragItem)
         // Move local documents into a folder row.
-        if let dest = coordinator.destinationIndexPath, let folder = item(at: dest), folder.isDirectory {
-            var moved = false
-            for dragItem in dragItems {
-                guard let source = dragItem.localObject as? URL,
-                      source.deletingLastPathComponent() != folder.url else { continue }
-                let item = MyFilesItem(url: source, isDirectory: false, modifiedDate: .distantPast, size: 0)
-                if (try? store.move(item, into: folder.url)) != nil { moved = true }
+        if coordinator.session.localDragSession != nil,
+           let dest = coordinator.destinationIndexPath, let folder = item(at: dest), folder.isDirectory {
+            let documents = dragItems.compactMap { dragItem -> MyFilesItem? in
+                guard let source = dragItem.localObject as? URL else { return nil }
+                return MyFilesItem(url: source, isDirectory: false, modifiedDate: .distantPast, size: 0)
             }
-            if moved { reload(animated: true); Haptics.success() }
+            moveItems(documents, into: folder.url)
             return
         }
         // Import external files / text into the current folder.

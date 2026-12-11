@@ -27,7 +27,7 @@ extension MyFilesViewController {
         )
     }
 
-    private func beginSelecting() {
+    func beginSelecting() {
         guard !isSelecting else { return }
         collectionView.isEditing = true
         collectionView.allowsMultipleSelectionDuringEditing = true
@@ -40,7 +40,7 @@ extension MyFilesViewController {
         updateSelectionToolbarState()
     }
 
-    private func endSelecting() {
+    func endSelecting() {
         guard isSelecting else { return }
         collectionView.indexPathsForSelectedItems?.forEach { collectionView.deselectItem(at: $0, animated: false) }
         collectionView.isEditing = false
@@ -101,18 +101,23 @@ extension MyFilesViewController {
         UIView.animate(withDuration: 0.2, animations: { toolbar.alpha = 0 }, completion: { _ in remove() })
     }
 
-    private func updateSelectionToolbarState() {
+    func updateSelectionToolbarState() {
         guard let toolbar = selectionToolbar else { return }
-        let items = selectedItems
-        let hasSelection = !items.isEmpty
+        let hasSelection = !selectedItems.isEmpty && !isMovingItems
         let moveButton = UIBarButtonItem(
             title: NSLocalizedString("Move", comment: ""),
-            primaryAction: UIAction { [weak self] _ in self?.promptMove(items) }
+            primaryAction: UIAction { [weak self] _ in
+                guard let self else { return }
+                self.promptMove(self.selectedItems)
+            }
         )
         moveButton.isEnabled = hasSelection
         let deleteButton = UIBarButtonItem(
             title: NSLocalizedString("Delete", comment: ""),
-            primaryAction: UIAction { [weak self] _ in self?.confirmBatchDelete(items) }
+            primaryAction: UIAction { [weak self] _ in
+                guard let self, !self.isMovingItems else { return }
+                self.confirmBatchDelete(self.selectedItems)
+            }
         )
         deleteButton.tintColor = .systemRed
         deleteButton.isEnabled = hasSelection

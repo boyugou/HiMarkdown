@@ -278,6 +278,34 @@ final class DocumentLifecycleTests: XCTestCase {
         split.closeCurrentDocument()
     }
 
+    func testOpeningAnotherMovingNoteWaitsForItsFinalLocation() async throws {
+        let previousPath = EditorPreferenceStore.lastOpenedDocumentPath
+        defer { EditorPreferenceStore.lastOpenedDocumentPath = previousPath }
+        let first = try file("First")
+        let second = try file("Second")
+        let target = try MyFilesStore().createFolder(named: "Destination", in: first.deletingLastPathComponent())
+        let items = [first, second].map { MyFilesItem(url: $0, isDirectory: false, modifiedDate: .now, size: 0) }
+        let split = WorkspaceSplitViewController()
+        split.openDocument(first)
+        let outgoing = try XCTUnwrap(split.openEditor(for: first))
+        outgoing.loadViewIfNeeded()
+        outgoing.viewWillAppear(false)
+        try await waitFor { outgoing.controller.source == "First" }
+
+        var finishMove: (([(item: MyFilesItem, destination: URL?)]) -> Void)?
+        split.changeFiles(items) { finishMove = $0 }
+        try await waitFor { finishMove != nil }
+        split.openDocument(second)
+        XCTAssertNil(split.currentOpenDocumentURL, "The editor waits for the final path")
+
+        let moved = try MyFilesStore().move(items, into: target)
+        finishMove?(items.map { ($0, moved[$0.url]) })
+        let expected = try XCTUnwrap(moved[second])
+        try await waitFor { split.currentOpenDocumentURL == expected }
+        XCTAssertEqual(try String(contentsOf: expected, encoding: .utf8), "Second")
+        split.closeCurrentDocument()
+    }
+
     func testNavigationCanLeaveAHeldReadBeforeItFinishes() async throws {
         let previousPath = EditorPreferenceStore.lastOpenedDocumentPath
         defer { EditorPreferenceStore.lastOpenedDocumentPath = previousPath }
