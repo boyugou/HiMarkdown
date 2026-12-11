@@ -172,6 +172,7 @@ struct WorkspaceFolderService {
         var results: [(url: URL, text: String)] = []
         var totalBytes = 0
         for url in files.prefix(maxFiles) {
+            guard !Task.isCancelled else { return [] }
             guard totalBytes < maxTotalBytes else { break }
             guard let data = try? Data(contentsOf: url),
                   data.count <= maxBytes,

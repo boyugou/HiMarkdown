@@ -17,16 +17,23 @@ struct FindInFolderView: View {
 
     @State private var query = ""
     @State private var options = WorkspaceSearchOptions.default
-    @State private var results: [WorkspaceSearchFileResult] = []
-    @State private var hasSearched = false
-    @State private var isSearching = false
+    @State private var searchPresentation = WorkspaceSearchPresentation.idle
     @State private var searchTask: Task<Void, Never>?
     @State private var selectedIndex = 0
-    /// The query the current `results` are for, so Return can tell "open the
-    /// highlighted match" (results are current) from "run the search" (the query
-    /// was edited since the last search).
-    @State private var lastSearchedQuery: String?
     @FocusState private var fieldFocused: Bool
+
+    private var currentRequest: WorkspaceSearchRequest {
+        WorkspaceSearchRequest(query: query, options: options)
+    }
+
+    private var currentPresentation: WorkspaceSearchPresentation {
+        searchPresentation.forRequest(currentRequest)
+    }
+
+    private var results: [WorkspaceSearchFileResult] {
+        if case .finished(_, let matches) = currentPresentation { return matches }
+        return []
+    }
 
     /// Every match across every file, flattened in display order, so ↑/↓ can move
     /// a single selection across file-section boundaries and Return can open it.
@@ -97,10 +104,16 @@ struct FindInFolderView: View {
             query = newQuery
             runSearch(newQuery)
         }
+        .onChange(of: query) {
+            guard searchPresentation.request != currentRequest else { return }
+            searchTask?.cancel()
+            searchPresentation = .idle
+            selectedIndex = 0
+        }
         .onChange(of: options) {
             // Re-run with the new precision the moment a toggle flips, so the
             // results stay in sync with the visible toggle state.
-            if hasSearched || !query.isEmpty { runSearch(query) }
+            runSearch(query)
         }
         .onDisappear { searchTask?.cancel() }
         .onKeyPress(.downArrow) { moveSelection(1); return .handled }
@@ -112,8 +125,10 @@ struct FindInFolderView: View {
     /// (the query was edited since the last search, or nothing has run yet) it
     /// runs the search.
     private func handleSubmit() {
-        if hasSearched, query == lastSearchedQuery, !flatMatches.isEmpty {
+        if !flatMatches.isEmpty {
             openSelected()
+        } else if case .searching = currentPresentation {
+            return
         } else {
             runSearch(query)
         }
@@ -126,7 +141,13 @@ struct FindInFolderView: View {
 
     private func openSelected() {
         guard flatMatches.indices.contains(selection) else { return }
-        onOpenMatch(flatMatches[selection])
+        openMatch(flatMatches[selection])
+    }
+
+    private func openMatch(_ match: WorkspaceSearchMatch) {
+        // A click can be delivered while SwiftUI is removing the old rows.
+        guard flatMatches.contains(where: { $0.id == match.id }) else { return }
+        onOpenMatch(match)
     }
 
     /// Case-sensitive / whole-word / regular-expression toggles. The glyphs are
@@ -161,16 +182,17 @@ struct FindInFolderView: View {
     /// read of a large folder cannot land stale results after a newer query.
     private func runSearch(_ query: String) {
         searchTask?.cancel()
-        isSearching = true
-        lastSearchedQuery = query
-        let options = options
+        selectedIndex = 0
+        let request = WorkspaceSearchRequest(query: query, options: options)
+        guard WorkspaceSearch.isValidQuery(request.query, options: request.options) else {
+            searchPresentation = .idle
+            return
+        }
+        searchPresentation = .searching(request)
         searchTask = Task {
-            let found = await search(query, options)
-            guard !Task.isCancelled else { return }
-            results = found
-            selectedIndex = 0
-            hasSearched = true
-            isSearching = false
+            let found = await search(request.query, request.options)
+            guard !Task.isCancelled, request == currentRequest else { return }
+            searchPresentation = .finished(request, found)
         }
     }
 
@@ -178,9 +200,9 @@ struct FindInFolderView: View {
     private var content: some View {
         if queryIsInvalidRegex {
             placeholder(L("Invalid regular expression."))
-        } else if isSearching {
+        } else if case .searching = currentPresentation {
             searchingPlaceholder
-        } else if !hasSearched {
+        } else if case .idle = currentPresentation {
             placeholder(L("Type a query and press Return to search the folder's files."))
         } else if results.isEmpty {
             placeholder(L("No matches."))
@@ -197,7 +219,7 @@ struct FindInFolderView: View {
                     ForEach(results) { fileResult in
                         Section(fileResult.fileURL.lastPathComponent) {
                             ForEach(fileResult.matches) { match in
-                                Button { onOpenMatch(match) } label: {
+                                Button { openMatch(match) } label: {
                                     matchRow(match, isSelected: match.id == selectedMatchID)
                                 }
                                 .buttonStyle(.plain)
