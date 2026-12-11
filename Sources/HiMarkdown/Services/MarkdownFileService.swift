@@ -58,9 +58,15 @@ struct MarkdownFileService {
                 return fingerprint.modificationDate == document.loadedFileModificationDate
                     ? nil : (fingerprint, nil)
             }
-            let loaded = try loadContents(at: coordinatedURL, modifiedAt: fingerprint.modificationDate ?? .distantPast)
-            guard differsFromSaved(document, text: loaded.text, encoding: loaded.textEncoding) else { return nil }
-            return (fingerprint, loaded)
+            do {
+                let loaded = try loadContents(at: coordinatedURL, modifiedAt: fingerprint.modificationDate ?? .distantPast)
+                guard differsFromSaved(document, text: loaded.text, encoding: loaded.textEncoding) else { return nil }
+                return (fingerprint, loaded)
+            } catch TextEncoding.DecodeError.unsupportedEncoding {
+                // The saved baseline was readable. These bytes represent an
+                // outside change that cannot be reloaded automatically.
+                return (fingerprint, nil)
+            }
         }
     }
 
@@ -125,21 +131,23 @@ struct MarkdownFileService {
             return nil
         }
 
-        guard FileManager.default.fileExists(atPath: url.path) else {
-            return .deleted
-        }
+        let fingerprint = try externalFileFingerprint(for: url)
+        guard fingerprint.exists else { return .deleted }
 
         // Post-"Reopen with Encoding": the bytes on disk are legacy-encoded,
         // so re-decoding them for the content comparison below would always
         // read as modified. Compare by modification date until the next save.
         if document.comparesExternalChangesByDate {
-            let currentDate = try modificationDate(for: url)
-            return currentDate == document.loadedFileModificationDate ? nil : .modified
+            return (fingerprint.modificationDate ?? .distantPast) == document.loadedFileModificationDate ? nil : .modified
         }
 
         let currentData = try Data(contentsOf: url)
-        let current = try TextEncoding.decode(currentData)
-        return differsFromSaved(document, text: current.text, encoding: current.encoding) ? .modified : nil
+        do {
+            let current = try TextEncoding.decode(currentData)
+            return differsFromSaved(document, text: current.text, encoding: current.encoding) ? .modified : nil
+        } catch TextEncoding.DecodeError.unsupportedEncoding {
+            return .modified
+        }
     }
 
     private func differsFromSaved(_ document: MarkdownDocument, text: String, encoding: TextEncoding) -> Bool {
@@ -181,11 +189,12 @@ struct MarkdownFileService {
     }
 
     private func externalFileFingerprint(for url: URL) throws -> ExternalFileFingerprint {
-        guard FileManager.default.fileExists(atPath: url.path) else {
+        let attributes: [FileAttributeKey: Any]
+        do {
+            attributes = try FileManager.default.attributesOfItem(atPath: url.path)
+        } catch let error as CocoaError where error.code == .fileNoSuchFile || error.code == .fileReadNoSuchFile {
             return .missing
         }
-
-        let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
         return ExternalFileFingerprint(
             exists: true,
             modificationDate: attributes[.modificationDate] as? Date,

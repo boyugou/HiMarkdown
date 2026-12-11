@@ -57,6 +57,8 @@ extension ContentView {
     /// active editor or ending any cell draft in a different tab.
     func saveOpenDocument(id: UUID, choosingDestination: Bool = false) -> Bool {
         guard let target = workspace.documents.first(where: { $0.sessionID == id }) else { return false }
+        autoSaveScheduler.suspend()
+        defer { autoSaveScheduler.resume() }
         let destination = choosingDestination ? .saveAs : DocumentSaveDestinationPolicy().destination(for: target)
         let selectedURL: URL?
         switch destination {
@@ -72,7 +74,8 @@ extension ContentView {
             NotificationCenter.default.post(name: .commitHiMarkdownPendingCellEdits, object: window,
                                             userInfo: [TableCellSaveOption.continueEditing: true])
         }
-        guard let previousDocument = workspace.documents.first(where: { $0.sessionID == id }) else { return false }
+        guard let previousDocument = workspace.documents.first(where: { $0.sessionID == id }),
+              previousDocument.fileURL == target.fileURL else { return false }
         var savedDocument = previousDocument
         let result: DocumentSaveResult
         if let selectedURL {
@@ -84,12 +87,11 @@ extension ContentView {
         }
 
         guard result.didSave else {
-            alertState.present(result.alert)
+            presentSaveFailure(result, for: previousDocument)
             return false
         }
         workspace.replaceDocument(sessionID: id, with: savedDocument)
-        if let alert = clearSavedDraft(previousDocument) { alertState.present(alert) }
-        refreshWorkspaceFolder()
+        finishSuccessfulSave(previousDocument: previousDocument)
         return true
     }
 }

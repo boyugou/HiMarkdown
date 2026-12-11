@@ -367,6 +367,27 @@ final class MarkdownFileServiceTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: url), external)
     }
 
+    func testUndecodableExternalReplacementIsAConflictAndRemainsUntouched() throws {
+        let directory = try makeTemporaryDirectory()
+        let url = directory.appendingPathComponent("Changed.md")
+        try Data("# Original\n".utf8).write(to: url)
+        let service = MarkdownFileService()
+        var document = try service.load(url)
+        document.text = "# Draft\n"
+        let externalBytes = Data([0x80, 0x81, 0xFE])
+        try externalBytes.write(to: url)
+
+        let (fingerprint, reload) = try XCTUnwrap(service.externalDiskChange(for: document))
+        XCTAssertTrue(fingerprint.exists)
+        XCTAssertNil(reload)
+        XCTAssertThrowsError(try service.save(&document, to: url)) { error in
+            XCTAssertEqual(error as? MarkdownFileService.FileError, .externalModificationDetected)
+        }
+        XCTAssertEqual(try Data(contentsOf: url), externalBytes)
+        XCTAssertEqual(document.text, "# Draft\n")
+        XCTAssertTrue(document.isDirty)
+    }
+
     func testSaveFailsWhenLoadedFileWasDeletedExternally() throws {
         let directory = try makeTemporaryDirectory()
         let url = directory.appendingPathComponent("Deleted.md")

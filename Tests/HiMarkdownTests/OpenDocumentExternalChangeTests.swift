@@ -88,7 +88,8 @@ final class OpenDocumentExternalChangeTests: XCTestCase {
 
         let result = autosave.autoSave(original)
         XCTAssertNil(result.document)
-        XCTAssertNotNil(result.alert)
+        XCTAssertNil(result.alert)
+        XCTAssertEqual(result.externalChange, ExternalChangeWarning(url: before, fingerprint: .missing))
         XCTAssertFalse(FileManager.default.fileExists(atPath: before.path))
         XCTAssertEqual(try String(contentsOf: after, encoding: .utf8), "Also edited externally\n")
     }

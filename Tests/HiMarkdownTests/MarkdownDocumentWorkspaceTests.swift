@@ -541,7 +541,7 @@ final class MarkdownDocumentWorkspaceAutosaveBaselineTests: XCTestCase {
         let second = controller.autoSave(live)
 
         XCTAssertNil(second.document)
-        XCTAssertNotNil(second.alert, "the unadvanced baseline reads as an external modification")
+        XCTAssertEqual(second.externalChange?.fingerprint.exists, true, "the unadvanced baseline reads as an external modification")
     }
 
     /// End to end with real files: autosave, a rejected apply because typing
@@ -574,7 +574,8 @@ final class MarkdownDocumentWorkspaceAutosaveBaselineTests: XCTestCase {
 
         let secondResult = controller.autoSave(workspace.documents[0])
 
-        XCTAssertNil(secondResult.alert, "no false external-change conflict")
+        XCTAssertNil(secondResult.externalChange, "no false external-change conflict")
+        XCTAssertNil(secondResult.alert)
         XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "# Typed and then some\n")
     }
 }
