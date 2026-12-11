@@ -524,9 +524,10 @@ Find and replace within the current document use the native macOS find bar
 (`NSTextFinder`, `usesFindBar = true`): Find (⌘F), Find Next (⌘G), Find Previous
 (⇧⌘G), Use Selection for Find, and the find bar's Replace / Replace All /
 Replace and Find / Select All Matches actions, all wired into the Edit menu's
-Find submenu. The find bar provides its native match-count indicator. Because
-replacements edit the source text, the live renderer refreshes affected images
-and math on the next render pass.
+Find submenu. The find bar keeps the query when switching tabs and searches
+the active document. For text searches, Replace checks that the selected text
+matches the query and its matching options. Replacements edit the source text
+and refresh affected images and math on the next render pass.
 
 Cross-file search across the loaded folder is provided separately by
 `File` → `Find in Folder…` (⌘⇧F); see the Files/Workspace spec. The cross-file

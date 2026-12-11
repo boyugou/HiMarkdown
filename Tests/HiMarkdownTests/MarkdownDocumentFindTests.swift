@@ -90,6 +90,118 @@ final class MarkdownDocumentFindTests: XCTestCase {
     }
 
     @MainActor
+    func testSingleReplaceLeavesAnUnrelatedSelectionIntact() throws {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        let textView = container.textView
+        let source = "This lilac marker occurs before AMBER."
+        container.updateText(source)
+
+        let restorePasteboard = installFindPasteboard(query: "amber")
+        defer { restorePasteboard() }
+        _ = try showReplaceInterface(in: container, query: "amber")
+
+        textView.setSelectedRange((source as NSString).range(of: "lilac"))
+        perform(.replace, in: textView)
+        XCTAssertEqual(textView.string, source)
+        XCTAssertFalse(textView.undoManager?.canUndo ?? true)
+
+        perform(.nextMatch, in: textView)
+        XCTAssertEqual((source as NSString).substring(with: textView.selectedRange()), "AMBER")
+        perform(.replace, in: textView)
+        XCTAssertEqual(textView.string, "This lilac marker occurs before .")
+    }
+
+    @MainActor
+    func testSingleReplaceRespectsCaseSensitiveFind() throws {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        let textView = container.textView
+        let source = "An AMBER marker and an amber marker."
+        container.updateText(source)
+
+        let restorePasteboard = installFindPasteboard(query: "amber", caseInsensitive: false)
+        defer { restorePasteboard() }
+        _ = try showReplaceInterface(in: container, query: "amber")
+
+        textView.setSelectedRange((source as NSString).range(of: "AMBER"))
+        perform(.replace, in: textView)
+        XCTAssertEqual(textView.string, source)
+
+        perform(.nextMatch, in: textView)
+        XCTAssertEqual((source as NSString).substring(with: textView.selectedRange()), "amber")
+        perform(.replace, in: textView)
+        XCTAssertEqual(textView.string, "An AMBER marker and an  marker.")
+    }
+
+    @MainActor
+    func testSingleReplaceRespectsTheNativeWordMatchingMode() throws {
+        let source = "chamber amber ambergris"
+        let occurrences = source as NSString
+        let first = occurrences.range(of: "amber")
+        let middleWord = occurrences.range(of: " amber ")
+        let second = NSRange(location: middleWord.location + 1, length: first.length)
+        let third = occurrences.range(of: "amber", options: .backwards)
+        let cases: [(NSTextFinder.MatchingType, [NSRange], NSRange)] = [
+            (.fullWord, [first, third], second),
+            (.startsWith, [first], third)
+        ]
+        for (mode, nonMatches, match) in cases {
+            let editor = makeMarkdownTextViewFocusedEditor()
+            let container = editor.container
+            let textView = container.textView
+            container.updateText(source)
+            let restorePasteboard = installFindPasteboard(query: "amber", matchingType: mode)
+            defer { restorePasteboard() }
+            _ = try showReplaceInterface(in: container, query: "amber")
+
+            for range in nonMatches {
+                textView.setSelectedRange(range)
+                perform(.replace, in: textView)
+                XCTAssertEqual(textView.string, source, "\(mode) should leave \(range) intact")
+            }
+
+            textView.setSelectedRange(NSRange(location: match.location, length: 0))
+            perform(.nextMatch, in: textView)
+            XCTAssertEqual(textView.selectedRange(), match)
+            perform(.replace, in: textView)
+            XCTAssertEqual(textView.string, occurrences.replacingCharacters(in: match, with: ""))
+        }
+    }
+
+    @MainActor
+    func testReplacementAuthorizationRespectsTheSuffixSearchOption() throws {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let textView = editor.container.textView
+        let source = "chamber and ambergris"
+        editor.container.updateText(source)
+        let restorePasteboard = installFindPasteboard(query: "amber", matchingType: .endsWith)
+        defer { restorePasteboard() }
+
+        let prefix = (source as NSString).range(of: "amber", options: .backwards)
+        XCTAssertFalse(textView.shouldReplaceCharacters(inRanges: [NSValue(range: prefix)], with: [""]))
+        let suffix = (source as NSString).range(of: "amber")
+        XCTAssertTrue(textView.shouldReplaceCharacters(inRanges: [NSValue(range: suffix)], with: [""]))
+    }
+
+    @MainActor
+    func testFindBarDoesNotAuthorizeAQueryFromAnotherEditor() throws {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let textView = editor.container.textView
+        let source = "This lilac marker occurs before amber."
+        editor.container.updateText(source)
+        let restorePasteboard = installFindPasteboard(query: "amber")
+        defer { restorePasteboard() }
+        _ = try showReplaceInterface(in: editor.container, query: "amber")
+
+        let restoreQuery = installFindPasteboard(query: "lilac")
+        defer { restoreQuery() }
+        let staleRange = (source as NSString).range(of: "lilac")
+        XCTAssertFalse(textView.shouldReplaceCharacters(inRanges: [NSValue(range: staleRange)], with: ["violet"]))
+        XCTAssertEqual(textView.string, source)
+    }
+
+    @MainActor
     func testReplaceAllRejectsABatchThatWouldSplitAGrapheme() throws {
         let editor = makeMarkdownTextViewFocusedEditor()
         let container = editor.container
@@ -134,7 +246,11 @@ final class MarkdownDocumentFindTests: XCTestCase {
     }
 
     @MainActor
-    private func installFindPasteboard(query: String) -> () -> Void {
+    private func installFindPasteboard(
+        query: String,
+        caseInsensitive: Bool = true,
+        matchingType: NSTextFinder.MatchingType = .contains
+    ) -> () -> Void {
         let pasteboard = NSPasteboard(name: .find)
         let savedItems: [NSPasteboardItem] = pasteboard.pasteboardItems?.map { item in
             let copy = NSPasteboardItem()
@@ -145,8 +261,8 @@ final class MarkdownDocumentFindTests: XCTestCase {
         } ?? []
         typealias FindOption = NSPasteboard.PasteboardType.TextFinderOptionKey
         let options: [String: Any] = [
-            FindOption.textFinderCaseInsensitiveKey.rawValue: true,
-            FindOption.textFinderMatchingTypeKey.rawValue: NSTextFinder.MatchingType.contains.rawValue
+            FindOption.textFinderCaseInsensitiveKey.rawValue: caseInsensitive,
+            FindOption.textFinderMatchingTypeKey.rawValue: matchingType.rawValue
         ]
         pasteboard.clearContents()
         pasteboard.setString(query, forType: .string)
