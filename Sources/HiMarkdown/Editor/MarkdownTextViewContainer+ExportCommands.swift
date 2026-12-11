@@ -4,10 +4,9 @@ import MarkdownExport
 extension MarkdownTextViewContainer {
     @objc func exportAsRTF() {
         guard let window = textView.window, window.isKeyWindow else { return }
+        let snapshot = documentOutputSnapshot()
         let panel = NSSavePanel()
-        MarkdownExportPanelConfiguration.rtf(documentURL: documentURL).apply(to: panel)
-        let source = textView.string
-        let syntaxOptions = syntaxOptions
+        MarkdownExportPanelConfiguration.rtf(documentURL: snapshot.documentURL).apply(to: panel)
         panel.beginSheetModal(for: window) { response in
             guard response == .OK, let url = panel.url else { return }
             // The emitter is a pure, non-isolated function (no MathJax/Mermaid
@@ -16,7 +15,7 @@ extension MarkdownTextViewContainer {
             // large document, for no reason.
             Task.detached(priority: .userInitiated) {
                 do {
-                    try MarkdownExportWriter.writeRTF(source: source, to: url, syntaxOptions: syntaxOptions)
+                    try MarkdownExportWriter.writeRTF(source: snapshot.source, to: url, syntaxOptions: snapshot.syntaxOptions)
                     await Self.didFinishExport(to: url)
                 } catch {
                     await Self.postExportError(format: "RTF", url: url, error: error)
@@ -27,13 +26,10 @@ extension MarkdownTextViewContainer {
 
     @objc func exportAsDOCX() {
         guard let window = textView.window, window.isKeyWindow else { return }
+        let snapshot = documentOutputSnapshot()
         let panel = NSSavePanel()
-        MarkdownExportPanelConfiguration.docx(documentURL: documentURL).apply(to: panel)
-        let source = textView.string
-        let syntaxOptions = syntaxOptions
+        MarkdownExportPanelConfiguration.docx(documentURL: snapshot.documentURL).apply(to: panel)
         // Relative image destinations resolve against the document's folder.
-        let imageBaseURL = documentURL?.deletingLastPathComponent()
-        let documentURL = documentURL
         panel.beginSheetModal(for: window) { response in
             guard response == .OK, let url = panel.url else { return }
             // Same rationale as RTF above: no MathJax/Mermaid dependency, so
@@ -41,7 +37,7 @@ extension MarkdownTextViewContainer {
             Task.detached(priority: .userInitiated) {
                 do {
                     try MarkdownExportWriter.writeDOCX(
-                        source: source, to: url, syntaxOptions: syntaxOptions, imageBaseURL: imageBaseURL, documentURL: documentURL
+                        source: snapshot.source, to: url, syntaxOptions: snapshot.syntaxOptions, imageBaseURL: snapshot.imageBaseURL, documentURL: snapshot.documentURL
                     )
                     await Self.didFinishExport(to: url)
                 } catch {
@@ -53,18 +49,16 @@ extension MarkdownTextViewContainer {
 
     @objc func exportAsPNG() {
         guard let window = textView.window, window.isKeyWindow else { return }
+        let snapshot = documentOutputSnapshot()
         let panel = NSSavePanel()
-        let configuration = MarkdownExportPanelConfiguration.png(documentURL: documentURL)
+        let configuration = MarkdownExportPanelConfiguration.png(documentURL: snapshot.documentURL)
         configuration.apply(to: panel)
         let title = configuration.documentTitle
-        let source = textView.string
-        let syntaxOptions = syntaxOptions
-        let imageBaseURL = documentURL?.deletingLastPathComponent()
         panel.beginSheetModal(for: window) { response in
             guard response == .OK, let url = panel.url else { return }
             Task { @MainActor in
                 do {
-                    try await MarkdownImageExporter.writePNG(from: source, title: title, to: url, syntaxOptions: syntaxOptions, imageBaseURL: imageBaseURL, documentURL: self.documentURL)
+                    try await MarkdownImageExporter.writePNG(from: snapshot.source, title: title, to: url, syntaxOptions: snapshot.syntaxOptions, imageBaseURL: snapshot.imageBaseURL, documentURL: snapshot.documentURL)
                     Self.didFinishExport(to: url)
                 } catch {
                     Self.postExportError(format: "Image", url: url, error: error)
@@ -75,18 +69,16 @@ extension MarkdownTextViewContainer {
 
     @objc func exportAsPDF() {
         guard let window = textView.window, window.isKeyWindow else { return }
+        let snapshot = documentOutputSnapshot()
         let panel = NSSavePanel()
-        let configuration = MarkdownExportPanelConfiguration.pdf(documentURL: documentURL)
+        let configuration = MarkdownExportPanelConfiguration.pdf(documentURL: snapshot.documentURL)
         configuration.apply(to: panel)
         let title = configuration.documentTitle
-        let source = textView.string
-        let syntaxOptions = syntaxOptions
-        let imageBaseURL = documentURL?.deletingLastPathComponent()
         panel.beginSheetModal(for: window) { response in
             guard response == .OK, let url = panel.url else { return }
             Task { @MainActor in
                 do {
-                    try await MarkdownPDFExporter.writePDF(from: source, title: title, to: url, syntaxOptions: syntaxOptions, imageBaseURL: imageBaseURL, documentURL: self.documentURL)
+                    try await MarkdownPDFExporter.writePDF(from: snapshot.source, title: title, to: url, syntaxOptions: snapshot.syntaxOptions, imageBaseURL: snapshot.imageBaseURL, documentURL: snapshot.documentURL)
                     Self.didFinishExport(to: url)
                 } catch {
                     Self.postExportError(format: "PDF", url: url, error: error)
@@ -97,18 +89,16 @@ extension MarkdownTextViewContainer {
 
     @objc func exportAsHTML() {
         guard let window = textView.window, window.isKeyWindow else { return }
+        let snapshot = documentOutputSnapshot()
         let panel = NSSavePanel()
-        let configuration = MarkdownExportPanelConfiguration.html(documentURL: documentURL)
+        let configuration = MarkdownExportPanelConfiguration.html(documentURL: snapshot.documentURL)
         configuration.apply(to: panel)
         let title = configuration.documentTitle
-        let source = textView.string
-        let syntaxOptions = syntaxOptions
-        let imageBaseURL = documentURL?.deletingLastPathComponent()
         panel.beginSheetModal(for: window) { response in
             guard response == .OK, let url = panel.url else { return }
             Task { @MainActor in
                 do {
-                    try await MarkdownExportWriter.writeSelfContainedHTML(source: source, title: title, to: url, syntaxOptions: syntaxOptions, imageBaseURL: imageBaseURL, documentURL: self.documentURL)
+                    try await MarkdownExportWriter.writeSelfContainedHTML(source: snapshot.source, title: title, to: url, syntaxOptions: snapshot.syntaxOptions, imageBaseURL: snapshot.imageBaseURL, documentURL: snapshot.documentURL)
                     Self.didFinishExport(to: url)
                 } catch {
                     Self.postExportError(format: "HTML", url: url, error: error)
@@ -119,18 +109,16 @@ extension MarkdownTextViewContainer {
 
     @objc func exportAsHTMLWithoutStyles() {
         guard let window = textView.window, window.isKeyWindow else { return }
+        let snapshot = documentOutputSnapshot()
         let panel = NSSavePanel()
-        let configuration = MarkdownExportPanelConfiguration.htmlWithoutStyles(documentURL: documentURL)
+        let configuration = MarkdownExportPanelConfiguration.htmlWithoutStyles(documentURL: snapshot.documentURL)
         configuration.apply(to: panel)
         let title = configuration.documentTitle
-        let source = textView.string
-        let syntaxOptions = syntaxOptions
-        let imageBaseURL = documentURL?.deletingLastPathComponent()
         panel.beginSheetModal(for: window) { response in
             guard response == .OK, let url = panel.url else { return }
             Task { @MainActor in
                 do {
-                    try await MarkdownExportWriter.writeHTMLWithoutStyles(source: source, title: title, to: url, syntaxOptions: syntaxOptions, imageBaseURL: imageBaseURL, documentURL: self.documentURL)
+                    try await MarkdownExportWriter.writeHTMLWithoutStyles(source: snapshot.source, title: title, to: url, syntaxOptions: snapshot.syntaxOptions, imageBaseURL: snapshot.imageBaseURL, documentURL: snapshot.documentURL)
                     Self.didFinishExport(to: url)
                 } catch {
                     Self.postExportError(format: "HTML", url: url, error: error)
@@ -141,14 +129,12 @@ extension MarkdownTextViewContainer {
 
     @objc func exportAsEPUB() {
         guard let window = textView.window, window.isKeyWindow else { return }
+        let snapshot = documentOutputSnapshot()
         let panel = NSSavePanel()
-        MarkdownExportPanelConfiguration.epub(documentURL: documentURL).apply(to: panel)
-        let source = textView.string
-        let syntaxOptions = syntaxOptions
-        let title: String? = documentURL?.deletingPathExtension().lastPathComponent
+        MarkdownExportPanelConfiguration.epub(documentURL: snapshot.documentURL).apply(to: panel)
+        let title: String? = snapshot.documentURL?.deletingPathExtension().lastPathComponent
         // Bundle the document's local images into the package (resolved against
         // its folder), mirroring the HTML/PDF/PNG handlers above.
-        let imageBaseURL = documentURL?.deletingLastPathComponent()
         panel.beginSheetModal(for: window) { response in
             guard response == .OK, let url = panel.url else { return }
             Task { @MainActor in
@@ -156,7 +142,7 @@ extension MarkdownTextViewContainer {
                 // match the export CSS), the same offscreen-WebKit path the
                 // HTML/PDF exports use.
                 guard let data = await MarkdownEPUBExporter.epubData(
-                    from: source, title: title, syntaxOptions: syntaxOptions, imageBaseURL: imageBaseURL,
+                    from: snapshot.source, title: title, syntaxOptions: snapshot.syntaxOptions, imageBaseURL: snapshot.imageBaseURL,
                     mermaidImageProvider: MarkdownEPUBMermaidProvider.provider()
                 ) else { return }
                 do {
