@@ -3,6 +3,13 @@ import MarkdownRender
 
 /// The table's most-used commands and the Format → Table actions in a native menu.
 final class MarkdownTableToolbar: NSView {
+    struct Anchor {
+        let table: NSRect
+        let textColumnRight: CGFloat
+        let activeRow: NSRect?
+        let topInsetStart: CGFloat?
+    }
+
     private static let primaryCommands: [(id: String, symbol: String)] = [
         ("table-align-column-left", "text.alignleft"),
         ("table-align-column-center", "text.aligncenter"),
@@ -13,13 +20,15 @@ final class MarkdownTableToolbar: NSView {
     private static let inset: CGFloat = 4
     private static let buttonWidth: CGFloat = 28
     private static let groupSpacing: CGFloat = 4
+    private static let marginGap: CGFloat = 3
     static let height: CGFloat = 28
 
     private var primaryButtons: [NSButton] = []
     private lazy var actionsButton = makeButton(symbol: "ellipsis", label: L("Table"), action: #selector(showActions(_:)))
     private var menuOnly = false
     private var palette: ThemePalette = EditorRenderSettings.default.palette
-    private var anchor: NSPoint?
+    private var anchor: Anchor?
+    var hasAnchor: Bool { anchor != nil }
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -115,24 +124,76 @@ final class MarkdownTableToolbar: NSView {
         menuOnly ? Self.buttonWidth + Self.inset * 2 : expandedWidth
     }
 
-    func position(anchor: NSPoint, within viewport: NSRect) {
+    func position(anchor: Anchor, within viewport: NSRect) {
         self.anchor = anchor
         updateViewport(viewport)
     }
 
+    func clearAnchor() {
+        anchor = nil
+        hideForPlacement()
+    }
+
     /// Reposition during scroll/resize without touching TextKit or measuring views.
     func updateViewport(_ viewport: NSRect) {
-        guard let anchor, !viewport.isEmpty else { return }
-        let compact = viewport.width < expandedWidth + Self.inset * 2
-        if menuOnly != compact {
-            menuOnly = compact
-            for button in primaryButtons { button.isHidden = compact }
+        guard let anchor, let placement = placement(for: anchor, in: viewport) else {
+            hideForPlacement()
+            return
+        }
+        if menuOnly != placement.compact {
+            menuOnly = placement.compact
+            if menuOnly, primaryButtons.contains(where: { $0 === window?.firstResponder }),
+               window?.makeFirstResponder(actionsButton) != true {
+                returnFocusToEditor()
+            }
+            for button in primaryButtons { button.isHidden = menuOnly }
             needsLayout = true
         }
-        let width = fittingWidth()
-        let x = max(viewport.minX + Self.inset, min(anchor.x - width, viewport.maxX - width - Self.inset))
-        let positioned = NSRect(x: x, y: anchor.y, width: width, height: Self.height)
-        if frame != positioned { frame = positioned }
+        if frame != placement.frame { frame = placement.frame }
+        if isHidden { isHidden = false }
+    }
+
+    private func hideForPlacement() {
+        guard !isHidden else { return }
+        let toolbarHasFocus = (window?.firstResponder as? NSView)?.isDescendant(of: self) == true
+        isHidden = true
+        if toolbarHasFocus { returnFocusToEditor() }
+    }
+
+    private func returnFocusToEditor() {
+        guard let editor = superview as? NSTextView else { return }
+        let cell = (editor as? MarkdownTextView)?.activeTableCellField
+        window?.makeFirstResponder((cell as NSResponder?) ?? editor)
+    }
+
+    private func placement(for anchor: Anchor, in viewport: NSRect) -> (frame: NSRect, compact: Bool)? {
+        let inset = Self.inset
+        let height = Self.height
+        let compactWidth = Self.buttonWidth + 2 * inset
+        guard viewport.intersects(anchor.table), viewport.height >= height + 2 * inset else { return nil }
+        if let row = anchor.activeRow, !viewport.intersects(row) { return nil }
+        let right = viewport.maxX - inset
+        let above = anchor.table.minY - height - inset
+        if let start = anchor.topInsetStart,
+           above >= max(start, viewport.minY + inset),
+           above + height <= viewport.maxY - inset,
+           viewport.width >= compactWidth + 2 * inset {
+            let compact = viewport.width < expandedWidth + 2 * inset
+            let width = compact ? compactWidth : expandedWidth
+            let x = max(viewport.minX + inset, min(anchor.table.maxX - width, right - width))
+            return (NSRect(x: x, y: above, width: width, height: height), compact)
+        }
+
+        // Keep actions beside the current row, entirely outside the writing
+        // column. The compact button exposes all commands in its menu.
+        let gap = Self.marginGap
+        let x = max(viewport.minX + gap, max(anchor.textColumnRight, anchor.table.maxX) + gap)
+        let availableWidth = viewport.maxX - gap - x
+        guard availableWidth >= compactWidth else { return nil }
+        let compact = availableWidth < expandedWidth
+        let rowTop = anchor.activeRow.map { $0.midY - height / 2 } ?? anchor.table.minY
+        let y = max(viewport.minY + inset, min(rowTop, viewport.maxY - height - inset))
+        return (NSRect(x: x, y: y, width: compact ? compactWidth : expandedWidth, height: height), compact)
     }
 
     func makeActionsMenu() -> NSMenu {

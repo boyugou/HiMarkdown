@@ -106,7 +106,7 @@ extension MarkdownTextViewContainer {
             }
             field.revealInsertionLine(in: textView)
         }
-        if let toolbar = textView.tableToolbar, !toolbar.isHidden {
+        if textView.tableToolbar?.hasAnchor == true {
             textView.updateTableToolbar()
         }
         textView.refreshTableOfContentsHover()
