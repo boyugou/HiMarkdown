@@ -26,6 +26,37 @@ final class MarkdownListHardBreakLayoutTests: XCTestCase {
         try assertContinuationGeometry(initial: "1. Phase B", newline: "\n", indent: 3)
     }
 
+    func testEditingTheHardBreakMarkerRefreshesTheNextRowInALongDocument() throws {
+        let host = makeMarkdownTextViewFocusedEditor()
+        let editor = host.container
+        let view = editor.textView
+        var source = "- Phase B" + "\\" + "\n  \n- B child\n\n"
+            + String(repeating: "A paragraph elsewhere in the document.\n\n", count: 150)
+        let coordinator = MarkdownEditorCoordinator(text: Binding(get: { source }, set: { source = $0 }))
+        view.delegate = coordinator
+        defer { withExtendedLifetime(coordinator) {} }
+        host.window.layoutIfNeeded()
+        editor.updateText(source)
+        let storage = try XCTUnwrap(view.textStorage)
+        let marker = NSRange(location: "- Phase B".utf16.count, length: 1)
+        view.setSelectedRange(NSRange(location: marker.location, length: 0))
+        editor.applyMarkdownRendering(preservingSelection: true)
+
+        func blankSeparator() -> Any? {
+            let blank = (source as NSString).range(of: "\n  \n").location + 1
+            return storage.attribute(.hiMarkdownParagraphSeparatorBlank, at: blank, effectiveRange: nil)
+        }
+        XCTAssertNil(blankSeparator())
+
+        view.insertText("", replacementRange: marker)
+        editor.applyMarkdownRendering(preservingSelection: true)
+        XCTAssertNotNil(blankSeparator())
+
+        view.insertText("\\", replacementRange: NSRange(location: marker.location, length: 0))
+        editor.applyMarkdownRendering(preservingSelection: true)
+        XCTAssertNil(blankSeparator())
+    }
+
     private func assertContinuationGeometry(initial: String, newline: String, indent: Int) throws {
         let editor = makeMarkdownTextViewFocusedEditor()
         let container = editor.container

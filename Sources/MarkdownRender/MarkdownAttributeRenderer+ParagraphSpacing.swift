@@ -31,7 +31,14 @@ public extension MarkdownAttributeRenderer {
         var hardBreakEnds: Set<Int>?
         var pendingItem: MarkdownBlock?
         var preservedBlanks: Set<Int> = []
+        let lastCandidateStart = restrictedTo.map { range in
+            // The following source line can determine the spacing of the
+            // last line in the render window.
+            let lastCharacter = min(ns.length, max(range.location, NSMaxRange(range) - 1))
+            return NSMaxRange(ns.lineRange(for: NSRange(location: lastCharacter, length: 0)))
+        }
         for (index, block) in orderedBlocks.enumerated() {
+            if let lastCandidateStart, block.sourceRange.location > lastCandidateStart { break }
             switch block.kind {
             case .unorderedListItem, .orderedListItem:
                 pendingItem = listMarkerIsCommitted(block, source: ns) ? block : nil
@@ -40,12 +47,13 @@ public extension MarkdownAttributeRenderer {
             case .blank, .paragraph:
                 let line = block.sourceRange
                 guard let item = pendingItem, let marker = item.markupRange else { continue }
-                let indent = MarkdownListMarkerGeometry.leadingIndent(in: ns, line: line)
-                if indent.length == 0 {
+                let first = line.length > 0 ? ns.character(at: line.location) : 0
+                guard first == 0x20 || first == 0x09 else {
                     if block.kind == .paragraph { pendingItem = nil }
                     continue
                 }
-
+                if let restrictedTo, NSMaxRange(line) + 2 < restrictedTo.location { continue }
+                let indent = MarkdownListMarkerGeometry.leadingIndent(in: ns, line: line)
                 let fullLine = ns.lineRange(for: line)
                 let rendersLine = restrictedTo.map { MarkdownRenderRange.intersects(fullLine, $0) } ?? true
                 var followsHardBreak = false
@@ -54,6 +62,8 @@ public extension MarkdownAttributeRenderer {
                     let preceding = previous.sourceRange
                     let end = NSMaxRange(preceding)
                     if (previous == item || previous.kind == .paragraph),
+                       preceding.length > 0,
+                       MarkdownRenderRange.canEndHardBreak(ns.character(at: end - 1)),
                        end + parser.lineBreakLength(after: preceding, in: source) == line.location {
                         let precedingLine = ns.lineRange(for: preceding)
                         let rendersPreceding = restrictedTo.map { MarkdownRenderRange.intersects(precedingLine, $0) } ?? true

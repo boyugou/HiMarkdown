@@ -1,4 +1,5 @@
 import Foundation
+import MarkdownRender
 
 /// One rendered piece of a partial render: the attributes the renderer produced for `window`
 /// (the rest of `attributed` is unstyled), or for the whole document when `window` is nil.
@@ -50,7 +51,7 @@ extension MarkdownTextViewContainer {
             guard !snapshot.focusMode else { return nil }
             let pending = pendingReparseRange.clamped(to: fullRange)
             guard pending.length < fullRange.length else { return nil }
-            pieces.append(source.paragraphRange(for: pending))
+            pieces.append(MarkdownRenderRange.paragraphsAffectedByHardBreakEdit(pending, in: source))
             // Quote rows are separate parser blocks. An edit in a lower cell
             // must also refresh the grid image and cell data on the first row.
             if let expansionBlocks {
