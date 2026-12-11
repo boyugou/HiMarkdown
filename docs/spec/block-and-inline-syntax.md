@@ -203,14 +203,18 @@ blockquote. Completed items use the font’s strikethrough.
 
 **Status:** Supported
 
-A footnote reference is written `[^identifier]` inline; its definition is
-written `[^identifier]: footnote text` elsewhere in the document. The identifier
-may be any unique label as long as reference and definition match. Footnote
-definition text may contain inline formatting. Hovering a footnote shows its
-content as a live preview, and Cmd-click navigates between a reference and its
-definition. Format > Insert > Footnote inserts the next numeric reference and
-appends its definition. On HTML export, unreferenced footnote definitions are
-dropped rather than producing a stray footnotes section.
+Write a footnote reference as `[^identifier]` and its definition as
+`[^identifier]: footnote text` elsewhere in the document. Give each definition a
+unique, nonempty identifier without square brackets or line breaks. Use the
+same identifier in its references. Definition text can contain inline
+formatting. Hover over a footnote to preview its content, or Cmd-click to
+navigate between a reference and its definition. On Mac, Cmd-click the
+definition marker to return to the reference you followed. Several footnote
+visits can be retraced in order. A definition opened directly leads to the
+first reference.
+Format > Insert > Footnote inserts the next numeric reference and appends
+its definition. HTML and EPUB exports omit unused footnotes. Each exported
+footnote links back to every place it was cited.
 
 ```
 You can create footnotes like this[^fn1] and this[^fn2].

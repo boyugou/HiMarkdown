@@ -211,6 +211,7 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
         textView.setSelectedRanges(selectedRanges, affinity: affinity, stillSelecting: false)
         if changesTab {
             isChangingDocumentTab = false
+            footnoteHistory = saved?.footnoteHistory ?? .init()
             activeEditorTab?.presentation = nil
             scrollToTabViewportOrigin(saved?.viewport.origin ?? .zero)
             if let viewport = saved?.viewport {

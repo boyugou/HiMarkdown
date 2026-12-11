@@ -1,4 +1,5 @@
 import AppKit
+import EditorKit
 
 @MainActor
 struct EditorTabSession {
@@ -11,6 +12,7 @@ struct EditorTabPresentation {
     let ranges: [NSValue]
     let affinity: NSSelectionAffinity
     let viewport: EditorTabViewport
+    let footnoteHistory: MarkdownFootnoteNavigation.History
 }
 
 struct EditorTabViewport {
@@ -52,12 +54,14 @@ extension MarkdownTextViewContainer {
                     source: textView.string,
                     ranges: textView.selectedRanges,
                     affinity: textView.selectionAffinity,
-                    viewport: viewport
+                    viewport: viewport,
+                    footnoteHistory: footnoteHistory
                 )
             }
             inactiveEditorTabs[outgoingID] = outgoing
         }
         pendingSelectionReveal = nil
+        footnoteHistory = .init()
         pendingDocumentViewport = nil
         installedDocumentSessionID = sessionID
         activeEditorTab = sessionID.map { inactiveEditorTabs.removeValue(forKey: $0) ?? EditorTabSession() }

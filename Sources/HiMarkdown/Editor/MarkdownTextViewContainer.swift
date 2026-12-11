@@ -10,6 +10,7 @@ final class MarkdownTextViewContainer: NSView {
     }
     var localImages = LocalImageAccessState()
     var preferredLineEnding: LineEnding = .none
+    var footnoteHistory = MarkdownFootnoteNavigation.History()
     var pendingSelectionReveal: (version: Int, selection: NSRange)?
     var pendingEmphasisPair: MarkdownPairedDelimiterTyping.EmphasisPair?
     var installedDocumentSessionID: UUID?
@@ -20,10 +21,7 @@ final class MarkdownTextViewContainer: NSView {
     var isSavingTableCell = false
     var renderSettings: EditorRenderSettings = .default {
         didSet {
-            guard renderSettings != oldValue else {
-                return
-            }
-
+            guard renderSettings != oldValue else { return }
             refreshRenderer()
             textView.tableToolbar?.updatePalette(renderSettings.palette)
             applyMarkdownRendering(preservingSelection: true)

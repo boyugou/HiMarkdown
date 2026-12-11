@@ -28,13 +28,20 @@ public enum MarkdownHTMLExporter {
 
     /// Renders the body from an already-parsed document, so a caller that holds
     /// a top-level parse (`htmlDocument`) reuses it instead of re-parsing. The
-    /// recursive `htmlBody(from:…)` call sites (blockquotes, list items,
-    /// footnote bodies) re-parse their own sub-source, as they must.
+    /// recursive block renderers parse their own sub-source.
     public static func htmlBody(
         from source: String,
         parsed: ParsedMarkdown,
         syntaxOptions: MarkdownSyntaxOptions = .default,
         nestingDepth: Int = 0
+    ) -> String {
+        renderBody(from: source, parsed: parsed, syntaxOptions: syntaxOptions, nestingDepth: nestingDepth,
+                   footnoteScope: MarkdownHTMLFootnoteScope(source: syntaxOptions.footnotes ? source : ""))
+    }
+
+    static func renderBody(
+        from source: String, parsed: ParsedMarkdown, syntaxOptions: MarkdownSyntaxOptions,
+        nestingDepth: Int, footnoteScope: MarkdownHTMLFootnoteScope
     ) -> String {
         guard nestingDepth <= maxRenderNestingDepth else {
             return "<p>\(escapeHTMLText(source))</p>"
@@ -47,7 +54,8 @@ public enum MarkdownHTMLExporter {
         // paragraph-run range pick them up as top-level spans.
         let spansByLocation = (parsed.spans + parser.multiLineEmphasisSpans(source, blocks: parsed.blocks))
             .sorted { $0.sourceRange.location < $1.sourceRange.location }
-        let renderer = Renderer(source: source, spans: spansByLocation, syntaxOptions: syntaxOptions, nestingDepth: nestingDepth)
+        let renderer = Renderer(source: source, spans: spansByLocation, syntaxOptions: syntaxOptions,
+                                nestingDepth: nestingDepth, footnoteScope: footnoteScope)
         let body = renderer.render(blocks: sortedBlocks)
         // Strip XML-illegal control characters (C0 except TAB/LF/CR) once at
         // the top level, matching the DOCX/EPUB emitters; browsers tolerate
@@ -68,8 +76,10 @@ public enum MarkdownHTMLExporter {
         /// Recursive `htmlBody` depth (see `maxRenderNestingDepth`); call sites
         /// pass `nestingDepth + 1`.
         let nestingDepth: Int
+        let footnoteScope: MarkdownHTMLFootnoteScope
 
-        init(source: String, spans: [MarkdownSpan], syntaxOptions: MarkdownSyntaxOptions, suppressLinks: Bool = false, nestingDepth: Int = 0) {
+        init(source: String, spans: [MarkdownSpan], syntaxOptions: MarkdownSyntaxOptions,
+             suppressLinks: Bool = false, nestingDepth: Int = 0, footnoteScope: MarkdownHTMLFootnoteScope) {
             self.nsSource = source as NSString
             // Keep spans ordered by start location so `renderInline` can binary
             // search the window covering a block's range instead of scanning the
@@ -78,22 +88,16 @@ public enum MarkdownHTMLExporter {
             self.syntaxOptions = syntaxOptions
             self.suppressLinks = suppressLinks
             self.nestingDepth = nestingDepth
+            self.footnoteScope = footnoteScope
         }
 
-        var footnotes: [(label: String, html: String)] = []
+        var footnoteBodies: [String: FootnoteBody] = [:]
         var headingSlugs: [Int: String] = [:]
         /// `sourceRange.location` → 1-based equation number for each display-math
         /// block, so exported equations carry the same `(n)` the editor draws.
         var equationNumberByLocation: [Int: Int] = [:]
         /// `\label{…}` key → equation number, for resolving inline `\ref`/`\eqref`.
         var equationNumbersByLabel: [String: Int] = [:]
-        /// Labels with a matching `[^label]: …` definition somewhere in the
-        /// document, used to decide whether a `[^label]` reference renders as a
-        /// `<sup>` link or as literal text. Populated in a pre-pass so a
-        /// reference can resolve a definition that appears later.
-        var definedFootnoteLabels: Set<String> = []
-        var footnoteReferenceCounts: [String: Int] = [:]
-
         // `render(blocks:)` — the block-dispatch switch that drives `MarkdownHTMLTableRenderer`
         // for table blocks — lives in `MarkdownHTMLExporter+RenderBlocks.swift`.
 

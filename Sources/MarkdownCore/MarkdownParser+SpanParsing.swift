@@ -60,7 +60,9 @@ extension MarkdownParser {
             spans.append(contentsOf: parseSubscriptSpans(source))
         }
         if syntaxOptions.superscript {
-            spans.append(contentsOf: parseSuperscriptSpans(source))
+            let scanSource = syntaxOptions.footnotes && hasOpenBracket
+                ? sourceReservingFootnoteCarets(source) : source
+            spans.append(contentsOf: parseSuperscriptSpans(scanSource))
         }
         // All four inline-HTML passes require a `<`; one scan lets a document
         // without any angle bracket skip all of them (each is a full-source

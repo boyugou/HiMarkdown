@@ -63,7 +63,7 @@ private func isSchemeName(_ scheme: String) -> Bool {
 /// strips these everywhere), and leading C0 controls / spaces dropped — the form
 /// a browser's scheme check sees. Used only to decide safe/unsafe.
 private func normalizedSchemeView(_ url: String) -> String {
-    var decoded = decodeEntitiesForSchemeCheck(url)
+    var decoded = decodeHTMLASCIIReferences(url)
     decoded.removeAll { $0 == "\t" || $0 == "\n" || $0 == "\r" }
     while let f = decoded.unicodeScalars.first, f.value < 0x20 || f.value == 0x7F || f == " " {
         decoded.removeFirst()
@@ -71,10 +71,10 @@ private func normalizedSchemeView(_ url: String) -> String {
     return decoded.lowercased()
 }
 
-/// Decodes numeric character references (`&#106;`, `&#x6a;`) and `&colon;`,
-/// which browsers resolve inside attribute values — a common scheme-smuggling
-/// vector — so the scheme check sees the real characters.
-private func decodeEntitiesForSchemeCheck(_ string: String) -> String {
+/// Decode numeric references and the named ASCII separators needed to compare
+/// authored HTML attributes with a scheme or anchor. The emitted HTML is unchanged.
+func decodeHTMLASCIIReferences(_ string: String) -> String {
+    guard string.contains("&") else { return string }
     var result = ""
     let scalars = Array(string.unicodeScalars)
     var i = 0
@@ -104,11 +104,16 @@ private func numericEntity(_ scalars: [Unicode.Scalar], at start: Int) -> (Unico
     let hex = i < scalars.count && (scalars[i] == "x" || scalars[i] == "X")
     if hex { i += 1 }
     let digitsStart = i
-    while i < scalars.count, scalars[i] != ";" { i += 1 }
-    guard i < scalars.count, i > digitsStart else { return nil }
+    while i < scalars.count {
+        let value = scalars[i].value
+        guard (48...57).contains(value) || (hex && ((65...70).contains(value) || (97...102).contains(value))) else { break }
+        i += 1
+    }
+    guard i > digitsStart else { return nil }
     let digits = String(String.UnicodeScalarView(scalars[digitsStart..<i]))
     guard let value = UInt32(digits, radix: hex ? 16 : 10), let scalar = Unicode.Scalar(value) else { return nil }
-    return (scalar, i - start + 1) // include the ';'
+    if i < scalars.count, scalars[i] == ";" { i += 1 }
+    return (scalar, i - start)
 }
 
 /// Sanitizes a raw HTML block before emission. The block parser validates only

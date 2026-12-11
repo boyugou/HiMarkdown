@@ -8,10 +8,9 @@ extension MarkdownHTMLExporter.Renderer {
         equationNumberByLocation = equationNumbering.byBlockLocation
         equationNumbersByLabel = equationNumbering.byLabel
         headingSlugs = MarkdownHTMLExporter.assignHeadingSlugs(blocks: blocks, renderer: self)
-        definedFootnoteLabels = Set(blocks.compactMap { block -> String? in
-            guard case .footnoteDefinition = block.kind else { return nil }
-            return self.extractFootnoteLabel(block: block)
-        })
+        for block in blocks where block.kind == .footnoteDefinition {
+            if let label = extractFootnoteLabel(block: block) { footnoteScope.define(label) }
+        }
         // Skip per-line blocks inside a `.fencedCodeBlock` (the parser emits
         // them for the editor) so the fenced body renders once, not also as
         // a trailing `<p>`.
@@ -21,7 +20,9 @@ extension MarkdownHTMLExporter.Renderer {
         })
         let tableRenderer = MarkdownHTMLTableRenderer(
             nsSource: nsSource,
-            renderInlineSnippet: { MarkdownHTMLExporter.renderInlineMarkdown($0, syntaxOptions: self.syntaxOptions, definedFootnoteLabels: self.definedFootnoteLabels) }
+            renderInlineSnippet: {
+                MarkdownHTMLExporter.renderInlineMarkdown($0, syntaxOptions: self.syntaxOptions, footnoteScope: self.footnoteScope)
+            }
         )
         var output: [String] = []
         var index = 0
@@ -151,20 +152,7 @@ extension MarkdownHTMLExporter.Renderer {
             }
         }
 
-        // First-reference order, orphan definitions and undefined references
-        // dropped (see `orderedUsedFootnotes`).
-        let usedFootnotes = orderedUsedFootnotes()
-        if !usedFootnotes.isEmpty {
-            var section = "<section class=\"footnotes\"><ol>"
-            for note in usedFootnotes {
-                let safe = escapeAttribute(note.label)
-                // Back-reference link (↩) returning to the citation.
-                section += "<li id=\"fn-\(safe)\">\(note.html) "
-                    + "<a href=\"#fnref-\(safe)\" class=\"footnote-backref\">\u{21A9}</a></li>"
-            }
-            section += "</ol></section>"
-            output.append(section)
-        }
+        if let footnotes = renderFootnotes() { output.append(footnotes) }
 
         return output.joined(separator: "\n")
     }

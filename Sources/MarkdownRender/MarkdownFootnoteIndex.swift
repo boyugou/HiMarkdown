@@ -73,7 +73,7 @@ public enum MarkdownFootnoteIndex {
                 cursor = NSMaxRange(lineRange)
                 continue
             }
-            guard let body = continuationBody(from: line) else {
+            guard let body = MarkdownParser.footnoteContinuationBody(in: line) else {
                 break
             }
             if pendingBlankLines > 0 {
@@ -100,16 +100,6 @@ public enum MarkdownFootnoteIndex {
             cursor += 1
         }
         return cursor
-    }
-
-    private static func continuationBody(from line: String) -> String? {
-        if line.hasPrefix("    ") {
-            return String(line.dropFirst(4))
-        }
-        if line.hasPrefix("\t") {
-            return String(line.dropFirst())
-        }
-        return nil
     }
 
     /// Extracts the label from a footnote definition markup substring of the
