@@ -5,6 +5,34 @@ import XCTest
 final class WorkspaceSearchTests: XCTestCase {
     private func url(_ name: String) -> URL { URL(fileURLWithPath: "/w/\(name)") }
 
+    func testResultsBecomeInactiveWhenTheQueryChangesOrIsCleared() {
+        let request = WorkspaceSearchRequest(query: "beta", options: .default)
+        let results = WorkspaceSearch.search(query: request.query, in: [(url("a.md"), "alpha beta")])
+        let finished = WorkspaceSearchPresentation.finished(request, results)
+
+        XCTAssertEqual(finished.forRequest(request), finished)
+        XCTAssertEqual(finished.forRequest(.init(query: "alpha", options: .default)), .idle)
+        XCTAssertEqual(finished.forRequest(.init(query: "", options: .default)), .idle)
+    }
+
+    func testSearchStateBelongsToTheSubmittedMatchingOptions() {
+        let original = WorkspaceSearchRequest(query: "beta", options: .default)
+        let wholeWord = WorkspaceSearchRequest(query: "beta", options: .init(wholeWord: true))
+        XCTAssertEqual(WorkspaceSearchPresentation.searching(original).forRequest(wholeWord), .idle)
+        XCTAssertEqual(WorkspaceSearchPresentation.finished(original, []).forRequest(wholeWord), .idle)
+        XCTAssertEqual(WorkspaceSearchPresentation.finished(wholeWord, []).forRequest(wholeWord), .finished(wholeWord, []))
+    }
+
+    func testCancelledSearchDoesNotReturnMatches() async {
+        let file = url("a.md")
+        let worker = Task.detached {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return WorkspaceSearch.search(query: "beta", in: [(file, "alpha beta")])
+        }
+        let results = await worker.value
+        XCTAssertTrue(results.isEmpty)
+    }
+
     func testFindsMatchesWithLineNumbersAndRanges() {
         let contents = [(url: url("a.md"), text: "alpha\nbeta gamma beta\ndelta")]
         let results = WorkspaceSearch.search(query: "beta", in: contents)
@@ -14,6 +42,19 @@ final class WorkspaceSearchTests: XCTestCase {
         XCTAssertEqual(matches[0].lineNumber, 2)
         XCTAssertEqual(matches[0].range, NSRange(location: 0, length: 4))
         XCTAssertEqual(matches[1].range, NSRange(location: 11, length: 4))
+    }
+
+    func testSameNameResultsCarryDistinctWorkspacePaths() {
+        let folders = ["North", "South"]
+        let contents = folders.map { (url("\($0)/Reports/Detail note.md"), "Same tide observation") }
+        let results = WorkspaceSearch.search(query: "tide", in: contents)
+        let root = URL(fileURLWithPath: "/w")
+
+        XCTAssertEqual(results.map(\.fileURL), contents.map { $0.0 })
+        XCTAssertEqual(results.map { WorkspaceFolderTree.displayPath(for: $0.fileURL, workspaceRoot: root) }, [
+            "North/Reports/Detail note.md",
+            "South/Reports/Detail note.md",
+        ])
     }
 
     func testDocumentRangeIsAbsoluteOffset() {

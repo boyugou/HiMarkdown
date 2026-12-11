@@ -14,14 +14,10 @@ struct DocumentRevertPrompt {
     }
 
     func shouldRevert(_ document: MarkdownDocument) -> Bool {
-        guard document.isDirty else {
-            return true
-        }
+        let exists = document.fileURL.map(fileExists) ?? true
+        guard document.isDirty || !exists else { return true }
 
-        let presentation = DocumentRevertPromptPresentation(
-            document: document,
-            fileExists: document.fileURL.map(fileExists) ?? true
-        )
+        let presentation = DocumentRevertPromptPresentation(document: document, fileExists: exists)
         return presentPrompt(document, presentation)
     }
 

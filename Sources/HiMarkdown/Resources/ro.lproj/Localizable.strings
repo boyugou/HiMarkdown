@@ -649,3 +649,10 @@
 "The name can’t be empty or contain a slash." = "Numele nu poate fi gol și nu poate conține o bară oblică.";
 "Click to rename" = "Faceți clic pentru a redenumi";
 "Privacy Policy" = "Politica de confidențialitate";
+"Edit Link" = "Editează legătura";
+"Link address" = "Adresa legăturii";
+"Changes apply to this link only." = "Modificările se aplică doar acestei legături.";
+"Remove Link" = "Elimină legătura";
+"Open the folder containing the image to show it." = "Deschide dosarul care conține imaginea pentru a o afișa.";
+"Replacement canceled" = "Înlocuire anulată";
+"A match covers only part of a character. Search for the full character and try again." = "Un rezultat al căutării acoperă doar o parte dintr-un caracter. Caută caracterul întreg și încearcă din nou.";

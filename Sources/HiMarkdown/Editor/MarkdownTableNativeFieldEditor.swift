@@ -76,6 +76,7 @@ final class MarkdownTableNativeFieldEditor: NSTextView {
         isSettingMarkedText = true
         super.setMarkedText(string, selectedRange: selectedRange, replacementRange: replacementRange)
         isSettingMarkedText = false
+        revealDraftInsertionLine()
         scheduleDraftUpdate()
     }
 
@@ -88,7 +89,14 @@ final class MarkdownTableNativeFieldEditor: NSTextView {
     override func didChangeText() {
         forgetVerticalColumn()
         super.didChangeText()
+        if !isSettingMarkedText { revealDraftInsertionLine() }
         scheduleDraftUpdate()
+    }
+
+    private func revealDraftInsertionLine() {
+        guard let field = owningCell, field.currentEditor() === self, !field.didCommit,
+              window?.firstResponder === self, let host = field.superview as? MarkdownTextView else { return }
+        field.revealInsertionLine(in: host)
     }
 
     func refreshDraftAppearance() {
@@ -96,7 +104,7 @@ final class MarkdownTableNativeFieldEditor: NSTextView {
         owningCell?.refreshDraftAppearance(in: self)
     }
 
-    private func scheduleDraftUpdate() {
+    func scheduleDraftUpdate() {
         guard !draftUpdateScheduled else { return }
         draftUpdateScheduled = true
         DispatchQueue.main.async { [weak self] in

@@ -114,6 +114,7 @@ private struct SoftBreakRun {
         return MarkdownSpan(kind: span.kind, sourceRange: rawRange(range),
                             openingMarkupRange: rawRange(span.openingMarkupRange),
                             contentRange: rawRange(span.contentRange),
-                            closingMarkupRange: rawRange(span.closingMarkupRange))
+                            closingMarkupRange: rawRange(span.closingMarkupRange),
+                            linkDestinationRange: span.linkDestinationRange.map(rawRange))
     }
 }

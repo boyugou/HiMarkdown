@@ -29,14 +29,7 @@ public enum MarkdownBlockMarkerParser {
     }
 
     public static func taskListRemovalPrefixLength(in line: String) -> Int? {
-        let source = line as NSString
-        let pattern = #"^[ \t]*[-+*][ \t]\[[ xX]\][ \t]"#
-        guard let regex = MarkdownRegexCache.regex(pattern),
-              let match = regex.firstMatch(in: line, range: NSRange(location: 0, length: source.length)) else {
-            return nil
-        }
-
-        return match.range.length
+        taskMarker(in: line)?.contentRange.location
     }
 
     public static func blockquoteRemovalPrefixLength(in line: String) -> Int? {
@@ -65,38 +58,25 @@ public enum MarkdownBlockMarkerParser {
     }
 
     public static func taskListMarker(in line: String) -> (range: NSRange, prefix: String)? {
-        let source = line as NSString
-        let pattern = #"^([ \t]*)([-+*])[ \t]\[[ xX]\][ \t]"#
-        guard let regex = MarkdownRegexCache.regex(pattern),
-              let match = regex.firstMatch(in: line, range: NSRange(location: 0, length: source.length)) else {
+        guard let task = taskMarker(in: line) else { return nil }
+        let prefix: String
+        if let ordered = orderedListMarker(in: line) {
+            prefix = ordered.nextPrefix
+        } else if let bullet = unorderedListMarker(in: line) {
+            prefix = bullet.prefix
+        } else {
             return nil
         }
-
-        let indentation = source.substring(with: match.range(at: 1))
-        let marker = source.substring(with: match.range(at: 2))
-        return (match.range, indentation + marker + " [ ] ")
+        return (NSRange(location: 0, length: task.contentRange.location), prefix + "[ ] ")
     }
 
-    public static func taskListCheckbox(in line: String) -> (
-        checkboxRange: NSRange,
-        stateRange: NSRange,
-        isCompleted: Bool
-    )? {
-        let source = line as NSString
-        // `|$` so an empty-body task (`- [ ]` at end of line/file) is toggleable,
-        // matching the block parser and the render regex that draw its checkbox.
-        let pattern = #"^[ \t]*[-+*][ \t](\[([ xX])\])(?=[ \t]|$)"#
-        guard let regex = MarkdownRegexCache.regex(pattern),
-              let match = regex.firstMatch(in: line, range: NSRange(location: 0, length: source.length)) else {
-            return nil
-        }
+    public static func taskListCheckbox(in line: String) -> MarkdownTaskListMarker? {
+        taskMarker(in: line)
+    }
 
-        let state = source.substring(with: match.range(at: 2))
-        return (
-            checkboxRange: match.range(at: 1),
-            stateRange: match.range(at: 2),
-            isCompleted: state == "x" || state == "X"
-        )
+    private static func taskMarker(in line: String) -> MarkdownTaskListMarker? {
+        let source = line as NSString
+        return MarkdownTaskListMarker(in: source, line: NSRange(location: 0, length: source.length))
     }
 
     public static func orderedListMarker(in line: String) -> (range: NSRange, nextPrefix: String)? {

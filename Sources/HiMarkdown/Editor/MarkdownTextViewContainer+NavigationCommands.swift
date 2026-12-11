@@ -128,44 +128,84 @@ extension MarkdownTextViewContainer {
     }
 
     @objc func handleMoveSectionUp(_ notification: Notification) {
-        guard isCommandTargetWindow,
-              let location = sectionLocation(from: notification) else { return }
-        applyOutlineSectionMove(headingLocation: location, move: .up)
+        handleOutlineMove(notification, move: .up)
     }
 
     @objc func handleMoveSectionDown(_ notification: Notification) {
-        guard isCommandTargetWindow,
-              let location = sectionLocation(from: notification) else { return }
-        applyOutlineSectionMove(headingLocation: location, move: .down)
+        handleOutlineMove(notification, move: .down)
     }
 
-    /// Moves the outline section whose heading begins at `headingLocation` up or
-    /// down among its siblings, carrying its whole subtree. Returns `true` when
-    /// an edit was applied. The caret lands on the moved heading.
-    @discardableResult
-    func applyOutlineSectionMove(headingLocation: Int, move: MarkdownSectionMove) -> Bool {
-        guard let edit = MarkdownOutlineReorder.edit(
-            in: textView.string,
-            headingAt: headingLocation,
-            move: move
-        ) else {
-            return false
-        }
+    private func handleOutlineMove(_ notification: Notification, move: MarkdownSectionMove) {
+        guard let window = notification.object as? NSWindow, textView.window === window,
+              let heading = notification.userInfo?[OutlineMoveNotificationKey.heading] as? MarkdownOutlineItem else { return }
+        applyOutlineSectionMove(headingLocation: heading.sourceRange.location, move: move, expectedHeading: heading)
+    }
 
-        apply(
-            replacementString: edit.replacement,
-            replacementRange: edit.range,
-            selectedRangeAfterEdit: NSRange(location: edit.movedHeadingLocation, length: 0),
-            actionName: move == .up ? "Move Section Up" : "Move Section Down"
+    /// Moves a whole outline section and lets the editing selection follow the
+    /// same source text through the swap.
+    @discardableResult
+    func applyOutlineSectionMove(
+        headingLocation: Int, move: MarkdownSectionMove, expectedHeading: MarkdownOutlineItem? = nil
+    ) -> Bool {
+        let originalLength = sourceTextStorage.length
+        let session = installedDocumentSessionID
+        let pendingCell = textView.activeTableCellField?.editContext
+        let pendingEditPrecedesHeading = (pendingCell?.carrierLocation ?? NSNotFound) < headingLocation
+            || textView.markedRange().location < headingLocation
+        textView.commitInputMethodComposition()
+        textView.dismissTableCellEditor(commit: true)
+        guard installedDocumentSessionID == session else { return false }
+
+        // Finishing a live cell can change the number of characters before the
+        // heading. Validate the originating Outline row against the new source.
+        let delta = pendingEditPrecedesHeading ? sourceTextStorage.length - originalLength : 0
+        let expected = expectedHeading.map { heading in
+            MarkdownOutlineItem(level: heading.level, title: heading.title,
+                                sourceRange: NSRange(location: heading.sourceRange.location + delta,
+                                                     length: heading.sourceRange.length))
+        }
+        let originalSelection = singleSelectedRange()
+        let markerLength: Int
+        if !sourceCodeMode, lastRenderedTextVersion == textVersion,
+           let originalSelection, originalSelection.location < sourceTextStorage.length,
+           let contentStart = textView.frozenBlockMarkupCaretRedirect(forCharacterIndex: originalSelection.location) {
+            markerLength = contentStart - originalSelection.location
+        } else {
+            markerLength = 0
+        }
+        let selection = originalSelection.map { range in
+            range.length == 0 ? NSRange(location: range.location + markerLength, length: 0) : range
+        }
+        guard let edit = MarkdownOutlineReorder.edit(
+            in: textView.string, headingAt: headingLocation + delta, move: move,
+            selection: selection, expectedHeading: expected
+        ) else { return false }
+
+        let destination: NSRange
+        if let mapped = edit.selectedRangeAfterEdit {
+            // A formerly nonempty selection can collapse at the start of a
+            // concealed heading. Keep that new caret inside the editable text.
+            let offset = mapped.length == 0 && (originalSelection?.length ?? 0) > 0 ? markerLength : 0
+            destination = NSRange(location: mapped.location + offset, length: mapped.length)
+        } else {
+            let titleEnd = endOfHeadingTitle(in: edit.originalHeadingRange)
+            let offsetInHeading = titleEnd - edit.originalHeadingRange.location
+            destination = NSRange(location: edit.movedHeadingLocation + offsetInHeading, length: 0)
+        }
+        textView.window?.makeFirstResponder(textView)
+        textView.breakUndoCoalescing()
+        applyStructuredReplacements(
+            [(range: edit.range, replacement: edit.replacement)],
+            selectedRangeAfterEdit: destination,
+            actionName: move == .up ? "Move Section Up" : "Move Section Down",
+            revealsSelectionAfterEdit: true
         )
         return true
     }
 
-    private func sectionLocation(from notification: Notification) -> Int? {
-        (notification.object as? NSNumber)?.intValue
-    }
-
     func scrollToRange(_ range: NSRange, selectsRange: Bool = false) {
+        pendingDocumentViewport = nil
+        cancelLinkedHeading()
         let length = (textView.string as NSString).length
         let clampedLocation = max(0, min(range.location, length))
         let clampedLength = max(0, min(range.length, length - clampedLocation))
@@ -191,7 +231,9 @@ extension MarkdownTextViewContainer {
         let originalLength = sourceTextStorage.length
         guard MarkdownSelectionRangeValidator.isValid(range, sourceLength: originalLength) else { return }
         let session = installedDocumentSessionID
-        headingViewportAnchor = nil
+        pendingDocumentViewport = nil
+        cancelLinkedHeading()
+        writingViewportAnchor = nil
         let preferredX = scrollView.contentView.bounds.minX
         let table = textView.activeTableCellField?.editContext
         let tableBeforeHeading = table.map { $0.carrierLocation < range.location } == true
@@ -210,8 +252,6 @@ extension MarkdownTextViewContainer {
         cancelTypewriterRecenter()
         preservesTypewriterReadingPosition = typewriterMode
         if isDeferringWidthTracking {
-            pendingTextContainerWidthRestore?.cancel()
-            pendingTextContainerWidthRestore = nil
             finalizeDeferredWidthTracking()
         } else if !sourceCodeMode || lastRenderedTextVersion != textVersion {
             applyMarkdownRendering(preservingSelection: true)
@@ -231,7 +271,7 @@ extension MarkdownTextViewContainer {
         let line = MarkdownTextStorage.sourceLineIndex(at: heading.location, in: starts)
         let anchor = ModeViewportAnchor(sourceLine: line, offsetInLine: heading.location - starts[line],
                                         affinity: .downstream, yInViewport: 4, horizontalOrigin: x)
-        headingViewportAnchor = (textVersion, textView.selectedRange(), anchor)
+        writingViewportAnchor = (textVersion, textView.selectedRange(), anchor)
         restoreModeViewportAnchor(anchor)
     }
 

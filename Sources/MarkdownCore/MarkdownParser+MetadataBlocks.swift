@@ -101,18 +101,19 @@ extension MarkdownParser {
     /// trailing content or non-leading position makes the line a plain
     /// paragraph instead. Returns `nil` when the line is not a TOC directive.
     func parseTableOfContents(line: String, lineRange: NSRange) -> MarkdownBlock? {
-        // `[TOC]` (case-insensitive) and the Azure DevOps `[[_TOC_]]` marker both
-        // request an auto-generated table of contents.
-        let trimmed = line.trimmingCharacters(in: .whitespaces).lowercased()
-        guard trimmed == "[toc]" || trimmed == "[[_toc_]]" else {
-            return nil
-        }
+        guard Self.isTableOfContentsDirectiveLine(line) else { return nil }
         return MarkdownBlock(
             kind: .tableOfContents,
             sourceRange: lineRange,
             markupRange: lineRange,
             contentRange: lineRange
         )
+    }
+
+    /// Whether this bare line requests a generated table of contents.
+    public static func isTableOfContentsDirectiveLine(_ line: String) -> Bool {
+        let trimmed = line.trimmingCharacters(in: .whitespaces).lowercased()
+        return trimmed == "[toc]" || trimmed == "[[_toc_]]"
     }
 
     private func frontMatterDelimiter(for block: MarkdownBlock, source: String) -> String? {

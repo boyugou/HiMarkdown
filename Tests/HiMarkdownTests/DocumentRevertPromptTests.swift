@@ -39,11 +39,11 @@ final class DocumentRevertPromptTests: XCTestCase {
         XCTAssertFalse(prompt.shouldRevert(document))
     }
 
-    func testDirtyDeletedFilePromptUsesDiscardPresentation() {
+    func testEvenACleanDeletedFileUsesTheDiscardPrompt() {
         let url = URL(fileURLWithPath: "/tmp/Deleted.md")
         let document = MarkdownDocument(
             displayName: "Deleted.md",
-            text: "# Local edit\n",
+            text: "# Original\n",
             fileURL: url,
             savedText: "# Original\n",
             loadedFileModificationDate: .distantPast

@@ -5,20 +5,24 @@ final class MarkdownTextViewContainer: NSView {
     var documentURL: URL? {
         didSet {
             guard documentURL != oldValue else { return }
+            localImages.resetPreviews()
             scheduleRenderingForDocumentURLChange()
         }
     }
+    var localImages = LocalImageAccessState()
     var preferredLineEnding: LineEnding = .none
-    var pendingPasteReveal: (version: Int, selection: NSRange)?
+    var footnoteHistory = MarkdownFootnoteNavigation.History()
+    var pendingSelectionReveal: (version: Int, selection: NSRange)?
     var pendingEmphasisPair: MarkdownPairedDelimiterTyping.EmphasisPair?
     var installedDocumentSessionID: UUID?
+    var activeEditorTab: EditorTabSession?
+    var inactiveEditorTabs: [UUID: EditorTabSession] = [:]
+    var isChangingDocumentTab = false
+    var pendingDocumentViewport: (version: Int, viewport: EditorTabViewport)?
     var isSavingTableCell = false
     var renderSettings: EditorRenderSettings = .default {
         didSet {
-            guard renderSettings != oldValue else {
-                return
-            }
-
+            guard renderSettings != oldValue else { return }
             refreshRenderer()
             textView.tableToolbar?.updatePalette(renderSettings.palette)
             applyMarkdownRendering(preservingSelection: true)
@@ -38,19 +42,19 @@ final class MarkdownTextViewContainer: NSView {
     var sourceCodeMode: Bool = false {
         didSet {
             guard sourceCodeMode != oldValue else { return }
-            headingViewportAnchor = nil
+            writingViewportAnchor = nil
             applyRenderingPreservingViewportAnchor()
             textView.needsDisplay = true
         }
     }
     var pendingTypewriterRecenter: DispatchWorkItem?
     var preservesTypewriterReadingPosition = false
-    var headingViewportAnchor: (version: Int, selection: NSRange, anchor: ModeViewportAnchor)?
+    var writingViewportAnchor: (version: Int, selection: NSRange, anchor: ModeViewportAnchor)?
     var typewriterMode: Bool = false {
         didSet {
             guard typewriterMode != oldValue else { return }
             cancelTypewriterRecenter()
-            headingViewportAnchor = nil
+            writingViewportAnchor = nil
             preservesTypewriterReadingPosition = false
             scrollView.setTypewriterMode(typewriterMode)
             recenterCursorIfNeeded()
@@ -81,9 +85,7 @@ final class MarkdownTextViewContainer: NSView {
         }
     }
 
-    // Visibility loosened from `private` to `internal` so split extension files
-    // (MarkdownTextViewContainer+Configuration.swift, +Commands.swift, etc.)
-    // can access them. Treat as file-private to this type's extensions only.
+    // The container's extensions share this TextKit stack.
     let scrollView = MarkdownCanvasScrollView()
     let sourceTextStorage = MarkdownTextStorage()
     let contentStorage = NSTextContentStorage()
@@ -92,17 +94,16 @@ final class MarkdownTextViewContainer: NSView {
     var renderer = MarkdownAttributeRenderer()
     let renderScheduler: RenderScheduler
     let openURL: (URL) -> Void
+    var openLocalDocumentLink: ((URL, String?) -> Bool)?
+    var pendingLinkedHeading: WorkspaceHeadingReveal?
+    var newDocumentFocusRequest: MarkdownNewDocumentFocusRequest?
     let selectImageURL: @MainActor () -> URL?
     let requestLineNumber: @MainActor (NSWindow?, Int) -> Int?
     var revealDocumentInFinder: ([URL]) -> Void
     var shareDocument: @MainActor (URL, NSView) -> Void
     var lastRenderedSnapshot: RenderSnapshot?
-    /// Tracks whether a render has run while the view was installed in a window.
-    /// The first render happens in `makeNSView`/`updateNSView`, often before the
-    /// view has a window and a laid-out width — at which point TextKit's layout
-    /// and display passes are no-ops, so the editor appears blank until the
-    /// first interaction forces a re-render. `viewDidMoveToWindow` uses this to
-    /// force one fresh render once the view is on screen.
+    /// The first render may run before layout has a window and a real width.
+    /// `viewDidMoveToWindow` uses this to restyle the first visible frame.
     private var hasRenderedInWindow = false
     var isCommittingRenderedParseState = false
     var lastRenderedDocument: ParsedMarkdown? {
@@ -168,6 +169,7 @@ final class MarkdownTextViewContainer: NSView {
         didSet { pendingEmphasisPair = nil }
     }
     var lastRenderedTextVersion: Int = -1
+    var taskContextParse: (version: Int, syntax: MarkdownSyntaxOptions, document: ParsedMarkdown)?
     var textStorageEditTracker: MarkdownTextStorageEditTracker?
     /// Strong owner of the layout-manager delegate that hides spell-check
     /// underlines inside code/math (the layout manager holds it weakly).
@@ -177,6 +179,8 @@ final class MarkdownTextViewContainer: NSView {
     var pendingTextContainerWidthRestore: DispatchWorkItem?
     /// True while a post-launch resize burst defers TextKit width tracking.
     var isDeferringWidthTracking = false
+    var tableCellViewportAnchor: TableCellViewportAnchor?
+    var tableCellViewportRevision: UInt64 = 0
     /// Last unscaled viewport width. A scroller can appear during a pinch;
     /// the canvas must keep the layout from before that geometry change.
     var naturalViewportWidth: CGFloat?
@@ -218,6 +222,7 @@ final class MarkdownTextViewContainer: NSView {
         selectImageURL: @escaping @MainActor () -> URL? = MarkdownTextViewContainer.selectImageURLFromPanel,
         requestLineNumber: @escaping @MainActor (NSWindow?, Int) -> Int? = MarkdownTextViewContainer.requestLineNumberFromPanel,
         renderScheduler: RenderScheduler = RenderScheduler(),
+        localImageReader: LocalImageFileReader = LocalImageFileReader(),
         revealDocumentInFinder: @escaping ([URL]) -> Void = {
             NSWorkspace.shared.activateFileViewerSelecting($0)
         },
@@ -227,6 +232,7 @@ final class MarkdownTextViewContainer: NSView {
         self.selectImageURL = selectImageURL
         self.requestLineNumber = requestLineNumber
         self.renderScheduler = renderScheduler
+        self.localImages = LocalImageAccessState(reader: localImageReader)
         self.revealDocumentInFinder = revealDocumentInFinder
         self.shareDocument = shareDocument
         contentStorage.textStorage = sourceTextStorage
@@ -278,14 +284,13 @@ final class MarkdownTextViewContainer: NSView {
     }
 
     override func setFrameSize(_ newSize: NSSize) {
-        let oldWidth = bounds.width
-        super.setFrameSize(newSize)
-
-        guard oldWidth != bounds.width else {
+        guard frame.width != newSize.width else {
+            super.setFrameSize(newSize)
             return
         }
 
         guard hasRenderedInWindow else {
+            super.setFrameSize(newSize)
             // First sizing belongs to window installation, not a user-visible
             // resize burst. Keep TextKit tracking the real text-view width so
             // the first in-window render lays out against the displayed column.
@@ -304,13 +309,19 @@ final class MarkdownTextViewContainer: NSView {
         // actual text-column changes, so all post-launch resizes take the same
         // deferred path and pay one final relayout in
         // `finalizeDeferredWidthTracking`.
+        let startingResize = !isDeferringWidthTracking
         isDeferringWidthTracking = true
         textView.textContainer?.widthTracksTextView = false
+        // SwiftUI can reset the clip origin before its split view changes our
+        // frame. Keep the old grid on screen until the new grid has laid out.
+        if startingResize, tableCellViewportAnchor.flatMap(restoreTableCellViewport) == nil {
+            rememberTableCellViewport()
+        }
+        super.setFrameSize(newSize)
         pendingTextContainerWidthRestore?.cancel()
         let restore = DispatchWorkItem { [weak self] in
             guard let self else { return }
             finalizeDeferredWidthTracking()
-            pendingTextContainerWidthRestore = nil
         }
         pendingTextContainerWidthRestore = restore
         // 100 ms is well past the typical sidebar animation duration and
@@ -333,18 +344,6 @@ final class MarkdownTextViewContainer: NSView {
         configureTextView()
         configureScrollView()
         configureCommandObservers()
-    }
-
-    func updateTableContextAvailability(_ isAvailable: Bool) {
-        guard tableContextAvailable != isAvailable else { return }
-        tableContextAvailable = isAvailable
-        tableContextAvailabilityChanged?(isAvailable)
-    }
-
-    func updateTaskContextAvailability(_ isAvailable: Bool) {
-        guard taskContextAvailable != isAvailable else { return }
-        taskContextAvailable = isAvailable
-        taskContextAvailabilityChanged?(isAvailable)
     }
 
 }

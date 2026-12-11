@@ -20,6 +20,11 @@ import Foundation
 /// embedded local images add relationship entries to `document.xml.rels` and,
 /// for images, a `word/media/*` part plus a content-type override.
 enum MarkdownDOCXExporter {
+    struct OrderedListInstance {
+        let start: Int
+        let level: Int
+        let delimiter: unichar
+    }
     /// Caps recursive block re-entry (alert bodies and blockquotes re-walk their
     /// inner source); past this the inner source is emitted as a single escaped
     /// paragraph so deeply nested input cannot overflow the stack.
@@ -39,7 +44,7 @@ enum MarkdownDOCXExporter {
             documentBody: documentXML,
             relationships: builder.relationships,
             media: builder.media,
-            orderedListStarts: builder.orderedListStarts
+            orderedListInstances: builder.orderedListInstances
         )
     }
 

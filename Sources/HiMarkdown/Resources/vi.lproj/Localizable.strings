@@ -736,3 +736,10 @@
 "The name can’t be empty or contain a slash." = "Tên không được để trống hoặc chứa dấu gạch chéo.";
 "Click to rename" = "Nhấp để đổi tên";
 "Privacy Policy" = "Chính sách quyền riêng tư";
+"Edit Link" = "Chỉnh sửa liên kết";
+"Link address" = "Địa chỉ liên kết";
+"Changes apply to this link only." = "Thay đổi chỉ áp dụng cho liên kết này.";
+"Remove Link" = "Gỡ liên kết";
+"Open the folder containing the image to show it." = "Mở thư mục chứa ảnh để hiển thị ảnh.";
+"Replacement canceled" = "Đã hủy thay thế";
+"A match covers only part of a character. Search for the full character and try again." = "Một kết quả chỉ khớp với một phần của ký tự. Hãy tìm cả ký tự rồi thử lại.";

@@ -649,3 +649,10 @@
 "The name can’t be empty or contain a slash." = "Το όνομα δεν μπορεί να είναι κενό ούτε να περιέχει κάθετη γραμμή.";
 "Click to rename" = "Κάντε κλικ για μετονομασία";
 "Privacy Policy" = "Πολιτική απορρήτου";
+"Edit Link" = "Επεξεργασία συνδέσμου";
+"Link address" = "Διεύθυνση συνδέσμου";
+"Changes apply to this link only." = "Οι αλλαγές ισχύουν μόνο για αυτόν τον σύνδεσμο.";
+"Remove Link" = "Κατάργηση συνδέσμου";
+"Open the folder containing the image to show it." = "Ανοίξτε τον φάκελο που περιέχει την εικόνα για να την εμφανίσετε.";
+"Replacement canceled" = "Η αντικατάσταση ακυρώθηκε";
+"A match covers only part of a character. Search for the full character and try again." = "Ένα αποτέλεσμα αντιστοιχεί μόνο σε τμήμα ενός χαρακτήρα. Αναζητήστε ολόκληρο τον χαρακτήρα και δοκιμάστε ξανά.";

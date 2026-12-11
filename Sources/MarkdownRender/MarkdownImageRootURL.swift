@@ -59,46 +59,6 @@ public enum MarkdownImageRootURL {
     /// or double quotes from the value. Returns nil when the document has no
     /// front matter, the key is absent, or the value is empty.
     public static func frontMatterValue(forKey key: String, in source: String) -> String? {
-        // Scan only the leading front-matter region line by line (it sits at the
-        // top and ends at its closing delimiter); never split the whole document
-        // — this runs on every render, so an O(document) split would be a hot-path
-        // cost. A document without front matter returns after the first line.
-        let ns = source as NSString
-        guard ns.length > 0 else { return nil }
-        let firstLineRange = ns.lineRange(for: NSRange(location: 0, length: 0))
-        let opener = ns.substring(with: firstLineRange).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard opener == "---" || opener == "+++" else { return nil }
-
-        var cursor = NSMaxRange(firstLineRange)
-        while cursor < ns.length {
-            let lineRange = ns.lineRange(for: NSRange(location: cursor, length: 0))
-            let line = ns.substring(with: lineRange)
-            let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
-            // Front matter ends at its OPENER's closing delimiter (YAML
-            // `---` closes on `---`/`...`; TOML `+++` on `+++`), matching
-            // the parser via the shared rule.
-            if MarkdownFrontMatter.closes(opener: opener, line: trimmed) {
-                return nil
-            }
-            if let colon = line.firstIndex(of: ":") {
-                let lineKey = line[..<colon].trimmingCharacters(in: .whitespaces)
-                if lineKey == key {
-                    let value = stripMatchingQuotes(line[line.index(after: colon)...].trimmingCharacters(in: .whitespacesAndNewlines))
-                    return value.isEmpty ? nil : value
-                }
-            }
-            let next = NSMaxRange(lineRange)
-            if next <= cursor { break }
-            cursor = next
-        }
-        return nil
-    }
-
-    private static func stripMatchingQuotes(_ value: String) -> String {
-        guard value.count >= 2, let first = value.first, let last = value.last,
-              first == last, first == "\"" || first == "'" else {
-            return value
-        }
-        return String(value.dropFirst().dropLast())
+        MarkdownFrontMatter.scalar(forKey: key, in: source as NSString)?.value
     }
 }

@@ -176,11 +176,18 @@ extension HTMLMarkdownRenderer {
             cursor += 1
         }
         guard cursor < children.count,
-              case let .element(name, attributes, _) = children[cursor],
-              name == "input",
-              (attributes["type"]?.lowercased() ?? "") == "checkbox" else {
+              case let .element(name, attributes, inner) = children[cursor] else {
             return ("", children)
         }
+        if name == "p" {
+            // Loose list items wrap the checkbox and its label in a paragraph.
+            let (marker, rest) = taskListMarkup(in: inner)
+            guard !marker.isEmpty else { return ("", children) }
+            var content = children
+            content[cursor] = .element(name: name, attributes: attributes, children: rest)
+            return (marker, content)
+        }
+        guard name == "input", attributes["type"]?.lowercased() == "checkbox" else { return ("", children) }
         let checked = attributes["checked"] != nil
         return (checked ? "[x] " : "[ ] ", Array(children[(cursor + 1)...]))
     }

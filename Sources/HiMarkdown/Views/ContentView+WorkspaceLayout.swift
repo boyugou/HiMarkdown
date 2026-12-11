@@ -1,0 +1,45 @@
+import SwiftUI
+
+extension ContentView {
+    /// The binding remains tied to its session across tab changes.
+    private var activeDocumentBinding: Binding<MarkdownDocument> {
+        let snapshot = workspace.activeDocument
+        return Binding(
+            get: { workspace.documents.first { $0.sessionID == snapshot.sessionID } ?? snapshot },
+            set: { workspace.replaceDocument(sessionID: snapshot.sessionID, with: $0) }
+        )
+    }
+
+    var workspaceSplitView: some View {
+        withWorkspaceSidebar {
+            if documentSessionState.shouldShowWelcome(for: document) {
+                WelcomeView()
+            } else {
+                EditorWorkspaceView(
+                    document: activeDocumentBinding,
+                    openDocumentSessionIDs: Set(workspace.documents.map(\.sessionID)),
+                    newDocumentFocusRequest: newDocumentFocusRequest,
+                    externalChangeWarning: externalChangeWarningState.warning(for: document),
+                    saveConflictCopy: saveDocumentAs,
+                    revertConflict: revertDocument,
+                    linkedHeading: linkedHeading,
+                    onOpenLocalDocumentLink: followLocalDocumentLink,
+                    workspaceImageAccess: WorkspaceImageAccess(
+                        folderURL: workspaceFolder?.url, revision: workspaceImageAccessRevision
+                    ),
+                    onOpenImageFolder: openFolderForLocalImages
+                )
+            }
+        }
+        .onChange(of: workspace.activeDocumentID) { _, sessionID in
+            if let request = linkedHeading, request.sessionID != sessionID {
+                request.cancel()
+                linkedHeading = nil
+            }
+            if let request = newDocumentFocusRequest, request.sessionID != workspace.activeDocumentID {
+                request.invalidate()
+                newDocumentFocusRequest = nil
+            }
+        }
+    }
+}

@@ -22,7 +22,10 @@ final class MarkdownParseResolutionTests: XCTestCase {
     }
 
     private static func sorted(_ spans: [MarkdownSpan]) -> [String] {
-        spans.map { "\($0.kind)@\($0.sourceRange.location),\($0.sourceRange.length)" }.sorted()
+        spans.map { span in
+            let destination = span.linkDestinationRange.map { "@\($0.location),\($0.length)" } ?? ""
+            return "\(span.kind)@\(span.sourceRange.location),\(span.sourceRange.length)\(destination)"
+        }.sorted()
     }
 
     /// The first difference between two states, or nil when they agree.
@@ -81,6 +84,32 @@ final class MarkdownParseResolutionTests: XCTestCase {
         XCTAssertEqual(statistics.fullParses, 0)
         XCTAssertNotNil(resolution.incrementalWindow)
         XCTAssertNil(Self.difference(resolution.state, Self.wholeState(edited)))
+    }
+
+    func testNestedReferenceStillResolvesWhenItsDefinitionIsOutsideTheEdit() {
+        let source = "**[local map][trail]** in this paragraph.\n\n" + longDocument + "\n[trail]: #map \"Map\""
+        let prior = Self.wholeState(source)
+        let tracker = MarkdownEditTracker()
+        let label = (source as NSString).range(of: "local map")
+        let affected = NSRange(location: label.location, length: 0)
+        let edited = (source as NSString).replacingCharacters(in: affected, with: "the ")
+        tracker.recordEdit(
+            affectedRange: affected, source: edited,
+            parsed: .init(sourceOrderedBlocks: prior.sourceOrderedBlocks, sourceLength: source.utf16.count,
+                          multiLineSpanRanges: prior.multiLineSpanRanges),
+            sourceCodeMode: false
+        )
+
+        var statistics = ParseStatistics()
+        let resolved = Self.parser.resolveParse(
+            source: edited, prior: prior.asPrior, pendingRange: tracker.pendingRange,
+            spliceAllowed: !tracker.forcesFullReparse, statistics: &statistics
+        )
+        XCTAssertNotNil(resolved.incrementalWindow)
+        XCTAssertNil(Self.difference(resolved.state, Self.wholeState(edited)))
+        XCTAssertTrue(resolved.state.nestedLinks.contains {
+            $0.kind == .link(destination: "#map", title: "Map")
+        })
     }
 
     func testSplicingDisallowedParsesTheWholeDocument() {

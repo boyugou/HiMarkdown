@@ -2,7 +2,7 @@ import AppKit
 
 extension MarkdownTextView {
     override func mouseDown(with event: NSEvent) {
-        markdownContainer?.headingViewportAnchor = nil
+        markdownContainer?.writingViewportAnchor = nil
         cancelPendingTableCellOpen()
         // Most branches below handle the click themselves and never reach `super`,
         // which is where AppKit lets the input method commit its composition.
@@ -15,6 +15,12 @@ extension MarkdownTextView {
             dismissTableCellEditor(commit: true)
             window?.makeFirstResponder(self)
         }
+        let isPlainPrimaryClick = event.clickCount == 1 && unmodified
+        if !event.modifierFlags.contains(.shift),
+           handleTableOfContentsClick(at: point, followsLinks: isPlainPrimaryClick) {
+            return
+        }
+
         let characterLocation = characterIndexForInsertion(at: point)
 
         if event.modifierFlags.contains(.command),
@@ -26,10 +32,7 @@ extension MarkdownTextView {
         // guard, a Shift-click (extend selection), an Option/Control-click, or
         // the second mouse-down of a double-click would flip the checkbox and
         // swallow the event instead of doing the modifier's normal job.
-        let isPlainPrimaryClick = event.clickCount == 1 && unmodified
         if isPlainPrimaryClick, handleTaskCheckboxClick(at: point) { return }
-
-        if isPlainPrimaryClick, handleTableOfContentsClick(at: point) { return }
 
         if isPlainPrimaryClick, let target = generatedBlockCaretRedirect(at: characterLocation) {
             window?.makeFirstResponder(self)

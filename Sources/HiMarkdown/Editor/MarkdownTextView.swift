@@ -1,6 +1,6 @@
 import AppKit
 
-final class MarkdownTextView: NSTextView {
+final class MarkdownTextView: NSTextView, @preconcurrency NSTextFinderClient {
     weak var markdownContainer: MarkdownTextViewContainer?
     /// Floating contextual toolbar shown above the table the caret is in (see
     /// MarkdownTextView+TableToolbar). Lazily created on first table entry.
@@ -10,6 +10,7 @@ final class MarkdownTextView: NSTextView {
     /// stays alive while shown and can be dismissed on selection (see
     /// MarkdownTextView+CodeLanguagePicker).
     var codeLanguagePickerPopover: NSPopover?
+    var linkEditorPopover: NSPopover?
     var placeholderText: String? { didSet { needsDisplay = true } }
 
     /// True while an arrow-key override walks the caret across concealed runs
@@ -18,6 +19,9 @@ final class MarkdownTextView: NSTextView {
     /// converges on its own start and the key press becomes a no-op.
     var isAdjustingCaretAcrossConcealedRuns = false
     var renderedBlockSelectionGesture: RenderedBlockSelectionGesture?
+    var formattedComposition: MarkdownFormattedComposition?
+    /// Selection AppKit temporarily clears when it starts Replace All.
+    var findCaretBeforeSelectionReset: (location: Int, version: Int, sessionID: UUID?)?
     /// True for the duration of `paste(_:)`. A lone "\n" reaching the change
     /// delegate is normally treated as Return (IME commits insert it that
     /// way), but a PASTED newline must insert literally — see the coordinator.
@@ -30,7 +34,7 @@ final class MarkdownTextView: NSTextView {
     var drawPassCodeBlockPanels: [(rect: NSRect, panels: [(rect: NSRect, style: MarkdownCodeBlockBackground)])] = []
     var tableOfContentsTrackingArea: NSTrackingArea?
     var tableOfContentsPointerInWindow: NSPoint?
-    var tableOfContentsHoverRect: NSRect?
+    var tableOfContentsPointerTarget: ContentsPointerTarget?
     var tableOfContentsHoverRefreshPending = false
     var cursorAffordanceCache: (
         point: NSPoint,
@@ -51,6 +55,11 @@ final class MarkdownTextView: NSTextView {
     }
 
     override func unmarkText() {
+        if formattedComposition != nil, hasMarkedText() {
+            let marked = markedRange()
+            let candidate = (string as NSString).substring(with: marked)
+            if commitFormattedComposition(with: candidate, replacing: marked) { return }
+        }
         let wasComposing = hasMarkedText()
         super.unmarkText()
         if wasComposing { markdownContainer?.scheduleTypewriterRecenter() }
@@ -134,6 +143,7 @@ final class MarkdownTextView: NSTextView {
 
     override func menu(for event: NSEvent) -> NSMenu? {
         let point = convert(event.locationInWindow, from: nil)
+        guard !isOverRenderedTableOfContents(at: point) else { return nil }
         if let cell = tableCellEditContext(at: point, refreshingStaleGrid: true) {
             return tableContextMenu(for: cell)
         }

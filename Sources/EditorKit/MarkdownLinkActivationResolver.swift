@@ -1,6 +1,13 @@
 import Foundation
 import MarkdownCore
 
+/// A link's destination before the editor chooses where to open it.
+public enum MarkdownLinkTarget: Equatable {
+    case heading(String)
+    case localFile(URL, heading: String?)
+    case external(URL)
+}
+
 public struct MarkdownLinkActivationResolver {
     private static let supportedSchemes: Set<String> = ["http", "https", "mailto"]
 
@@ -13,7 +20,9 @@ public struct MarkdownLinkActivationResolver {
         return destination(in: MarkdownParser().parse(source), characterLocation: characterLocation)
     }
 
-    public static func destination(in document: ParsedMarkdown, characterLocation: Int) -> String? {
+    public static func destination(
+        in document: ParsedMarkdown, characterLocation: Int, nestedLinks: [MarkdownSpan]? = nil
+    ) -> String? {
         guard characterLocation >= 0 else { return nil }
         if let destination = linkDestination(in: document.spans, characterLocation: characterLocation) {
             return destination
@@ -22,7 +31,7 @@ public struct MarkdownLinkActivationResolver {
         // deduped span list by containment, yet the renderer styles it as a
         // link via the undeduped nested pass. Resolve activation from the same
         // nested spans so a link that LOOKS clickable actually is.
-        return linkDestination(in: nestedLinkSpans(for: document), characterLocation: characterLocation)
+        return linkDestination(in: nestedLinks ?? nestedLinkSpans(for: document), characterLocation: characterLocation)
     }
 
     private static func linkDestination(in spans: [MarkdownSpan], characterLocation: Int) -> String? {
@@ -55,54 +64,43 @@ public struct MarkdownLinkActivationResolver {
         guard let destination = destination(in: document, characterLocation: characterLocation) else {
             return nil
         }
-        return supportedURL(from: destination, documentURL: documentURL)
+        switch target(forDestination: destination, documentURL: documentURL) {
+        case .localFile(let url, _), .external(let url): return url
+        case .heading, nil: return nil
+        }
     }
 
-    private static func supportedURL(from destination: String, documentURL: URL?) -> URL? {
-        if let url = URL(string: destination),
-           let scheme = url.scheme?.lowercased() {
+    public static func target(forDestination destination: String, documentURL: URL?) -> MarkdownLinkTarget? {
+        guard !destination.isEmpty else { return nil }
+        if destination.hasPrefix("#") { return .heading(destination) }
+
+        // Split before decoding the file path. An encoded hash belongs to the
+        // filename and must never become the fragment separator.
+        let fragmentStart = destination.firstIndex(of: "#") ?? destination.endIndex
+        let path = String(destination[..<fragmentStart])
+        let suffix = String(destination[fragmentStart...])
+        let heading = suffix.count > 1 ? suffix : nil
+
+        if let url = URL(string: destination), let scheme = url.scheme?.lowercased() {
             if scheme == "file", url.isFileURL {
-                // A file: URL with a remote host (`file://server/share`) opens a
-                // network mount / forced authentication when handed to the OS
-                // opener. Local file URLs (`file:///path`, empty or localhost
-                // host) — the only ones a document should reach — stay supported.
+                // Remote file hosts can trigger a network mount. Only local
+                // file URLs are handled by the document opener.
                 let host = url.host?.lowercased()
-                guard host == nil || host == "" || host == "localhost" else {
-                    return nil
-                }
-                return url.standardizedFileURL
+                guard host == nil || host == "" || host == "localhost", url.path.hasPrefix("/") else { return nil }
+                let file = URL(fileURLWithPath: url.path, isDirectory: url.hasDirectoryPath).standardizedFileURL
+                return .localFile(file, heading: heading)
             }
-
-            guard supportedSchemes.contains(scheme) else {
-                return nil
-            }
-
-            return url
+            guard supportedSchemes.contains(scheme) else { return nil }
+            return .external(url)
         }
 
-        let localDestination = localPathDestination(from: destination)
-        let decodedDestination = localDestination.removingPercentEncoding ?? localDestination
-        guard !decodedDestination.isEmpty else {
-            return nil
+        let decodedPath = path.removingPercentEncoding ?? path
+        if decodedPath.hasPrefix("/") {
+            return .localFile(URL(fileURLWithPath: decodedPath).standardizedFileURL, heading: heading)
         }
 
-        if decodedDestination.hasPrefix("/") {
-            return URL(fileURLWithPath: decodedDestination).standardizedFileURL
-        }
-
-        guard let documentURL else {
-            return nil
-        }
-
-        return URL(fileURLWithPath: decodedDestination, relativeTo: documentURL.deletingLastPathComponent())
-            .standardizedFileURL
-    }
-
-    private static func localPathDestination(from destination: String) -> String {
-        guard let fragmentStart = destination.firstIndex(of: "#") else {
-            return destination
-        }
-
-        return String(destination[..<fragmentStart])
+        guard let documentURL, documentURL.isFileURL else { return nil }
+        let file = URL(fileURLWithPath: decodedPath, relativeTo: documentURL.deletingLastPathComponent())
+        return .localFile(file.standardizedFileURL, heading: heading)
     }
 }

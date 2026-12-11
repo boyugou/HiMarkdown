@@ -226,6 +226,20 @@ final class MarkdownLinkActivationResolverTests: XCTestCase {
         XCTAssertNil(url)
     }
 
+    func testFileURIRetainsItsEncodedHeadingAndDecodesItsPathOnce() {
+        let target = MarkdownLinkActivationResolver.target(
+            forDestination: "file:///workspace/Survey%2520Map.md#%25%E6%B5%B7", documentURL: nil
+        )
+        XCTAssertEqual(target, .localFile(URL(fileURLWithPath: "/workspace/Survey%20Map.md"), heading: "#%25%E6%B5%B7"))
+    }
+
+    func testWebFragmentsStayOnTheExternalURL() {
+        let target = MarkdownLinkActivationResolver.target(
+            forDestination: "https://example.com/notes.md#details", documentURL: nil
+        )
+        XCTAssertEqual(target, .external(URL(string: "https://example.com/notes.md#details")!))
+    }
+
     private func location(of needle: String, in source: String) -> Int {
         (source as NSString).range(of: needle).location
     }

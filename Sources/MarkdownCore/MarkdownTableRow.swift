@@ -47,7 +47,7 @@ public struct MarkdownTableRow {
         var escaped = false
         for character in cell.unicodeScalars {
             if escaped {
-                if character != "|" && character != "\\" {
+                if !character.isASCII || !isCellEscapeTarget(UInt16(character.value)) {
                     result.append("\\")
                 }
                 result.unicodeScalars.append(character)
@@ -62,6 +62,26 @@ public struct MarkdownTableRow {
             result.append("\\")
         }
         return result
+    }
+
+    /// The source insertion boundary for a position after decoding cell escapes.
+    package static func sourceOffset(forDisplayOffset offset: Int, in cell: String) -> Int {
+        let source = cell as NSString
+        var index = 0
+        var remaining = max(0, offset)
+        while remaining > 0, index < source.length {
+            if source.character(at: index) == 0x5C, index + 1 < source.length,
+               isCellEscapeTarget(source.character(at: index + 1)) {
+                index += 1
+            }
+            index += 1
+            remaining -= 1
+        }
+        return index
+    }
+
+    private static func isCellEscapeTarget(_ unit: UInt16) -> Bool {
+        unit == 0x5C || unit == 0x7C
     }
 
     public func contentRange(column: Int) -> NSRange? {

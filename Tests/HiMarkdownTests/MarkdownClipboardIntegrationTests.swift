@@ -307,6 +307,41 @@ final class MarkdownClipboardIntegrationTests: XCTestCase {
     }
 
     @MainActor
+    func testHTMLOnlyDocumentPastesItsBlockStructureInTheVisualEditor() {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        let expected = """
+        # Field report
+
+        **Bold run** and *italic run* and [the map](https://example.com/report).
+
+        - First stop
+        - Second stop
+
+        > Meet at the pier.
+        """
+        let html = """
+        <html><head><title>Copied page</title></head><body>
+        <h1>Field report</h1>
+        <p><strong>Bold run</strong> and <em>italic run</em> and <a href="https://example.com/report">the map</a>.</p>
+        <ul>
+          <li>First stop</li>
+          <li>Second stop</li>
+        </ul>
+        <blockquote>Meet at the pier.</blockquote>
+        </body></html>
+        """
+        for markup in [html, html.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }.joined()] {
+            editor.container.updateText("")
+            pasteboard.clearContents()
+            pasteboard.setString(markup, forType: .html)
+            XCTAssertTrue(editor.container.textView.pasteMarkdown(from: pasteboard))
+            XCTAssertEqual(editor.container.textView.string, expected)
+        }
+    }
+
+    @MainActor
     func testPasteOfWebTablePrefersHTMLOverDegradedTSV() {
         // A web table on the clipboard carries both an HTML <table> (with bold
         // and column alignment) and a degraded plain TSV flavor. The TSV path

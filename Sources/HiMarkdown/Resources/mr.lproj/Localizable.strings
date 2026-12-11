@@ -649,3 +649,10 @@
 "The name can’t be empty or contain a slash." = "नाव रिकामे असू शकत नाही किंवा त्यात स्लॅश असू शकत नाही.";
 "Click to rename" = "नाव बदलण्यासाठी क्लिक करा";
 "Privacy Policy" = "गोपनीयता धोरण";
+"Edit Link" = "दुवा संपादित करा";
+"Link address" = "दुव्याचा पत्ता";
+"Changes apply to this link only." = "बदल फक्त या दुव्याला लागू होतील.";
+"Remove Link" = "दुवा काढा";
+"Open the folder containing the image to show it." = "प्रतिमा पाहण्यासाठी ती ज्या फोल्डरमध्ये आहे ते उघडा.";
+"Replacement canceled" = "बदलण्याची क्रिया रद्द झाली";
+"A match covers only part of a character. Search for the full character and try again." = "एका निकालात अक्षराचा केवळ एक भाग जुळतो. पूर्ण अक्षर शोधा आणि पुन्हा प्रयत्न करा.";

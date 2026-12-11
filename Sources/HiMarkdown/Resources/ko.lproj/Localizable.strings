@@ -736,3 +736,10 @@
 "The name can’t be empty or contain a slash." = "이름은 비워 둘 수 없으며 슬래시를 포함할 수 없습니다.";
 "Click to rename" = "클릭하여 이름 변경";
 "Privacy Policy" = "개인정보 처리방침";
+"Edit Link" = "링크 편집";
+"Link address" = "링크 주소";
+"Changes apply to this link only." = "변경 사항은 이 링크에만 적용됩니다.";
+"Remove Link" = "링크 제거";
+"Open the folder containing the image to show it." = "이미지를 표시하려면 이미지가 들어 있는 폴더를 여세요.";
+"Replacement canceled" = "대치가 취소되었습니다";
+"A match covers only part of a character. Search for the full character and try again." = "검색 결과 중 하나가 문자의 일부에만 일치합니다. 문자 전체를 검색한 후 다시 시도하세요.";

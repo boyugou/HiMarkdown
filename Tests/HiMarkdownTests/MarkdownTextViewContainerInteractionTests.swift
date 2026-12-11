@@ -10,6 +10,23 @@ import XCTest
 final class MarkdownTextViewContainerInteractionTests: XCTestCase {
 
     @MainActor
+    func testSaveAsKeepsSelectionOnTheSameWordBelowRewrittenDestinations() {
+        let container = MarkdownTextViewContainer()
+        let original = URL(fileURLWithPath: "/fixture/South station/Index.md")
+        let copy = URL(fileURLWithPath: "/fixture/Copies/Index.md")
+        let source = "🧭 [Detail](detail.md)\n\nA ![map](map.png)\n\nFollowing paragraph"
+        let updated = "🧭 [Detail](../South%20station/detail.md)\n\nA ![map](../South%20station/map.png)\n\nFollowing paragraph"
+        container.documentURL = original
+        container.updateText(source)
+        container.textView.setSelectedRange((source as NSString).range(of: "paragraph"))
+
+        container.documentURL = copy
+        container.updateTextDeferringRender(updated, relocatingFrom: original)
+
+        XCTAssertEqual(container.textView.selectedRange(), (updated as NSString).range(of: "paragraph"))
+    }
+
+    @MainActor
     func testRenderExpansionCoversTheWholeSelection() {
         // A multi-paragraph drag must widen the partial render to every
         // selected paragraph; covering only the start paragraph left markup
@@ -272,12 +289,13 @@ final class MarkdownTextViewContainerInteractionTests: XCTestCase {
     }
 
     @MainActor
-    func testNewDocumentSessionDropsThePreviousTabsUndoHistory() {
-        // Two tabs with IDENTICAL text bypass the text-equality wipe in
-        // replaceFullText; without the session-keyed wipe, tab B could redo
-        // tab A's typing into B's document.
+    func testIdenticalNewDocumentSessionStartsWithEmptyUndoHistory() {
         let editor = makeMarkdownTextViewFocusedEditor()
         let container = editor.container
+        var source = ""
+        let coordinator = MarkdownEditorCoordinator(text: Binding(get: { source }, set: { source = $0 }))
+        container.textView.delegate = coordinator
+        defer { withExtendedLifetime(coordinator) {} }
         let sessionA = UUID()
         container.installDocumentSession(sessionA)
         container.updateText("")
@@ -289,6 +307,7 @@ final class MarkdownTextViewContainerInteractionTests: XCTestCase {
         XCTAssertTrue(container.textView.undoManager?.canRedo == true, "same session keeps its history")
 
         container.installDocumentSession(UUID())
+        container.updateText("")
         XCTAssertFalse(container.textView.undoManager?.canRedo == true, "a new session starts clean")
     }
 

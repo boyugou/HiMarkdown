@@ -33,6 +33,7 @@ extension MarkdownTextView {
     }
 
     override func setSelectedRanges(_ ranges: [NSValue], affinity: NSSelectionAffinity, stillSelecting: Bool) {
+        rememberFindCaretBeforeChangingSelection(to: ranges)
         guard let gesture = renderedBlockSelectionGesture, !hasMarkedText(),
               let container = markdownContainer, !container.sourceCodeMode,
               !container.isApplyingRendering, !container.isApplyingExternalUpdate, !container.isApplyingStructuredEdit,

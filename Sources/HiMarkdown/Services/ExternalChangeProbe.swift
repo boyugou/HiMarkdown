@@ -1,79 +1,136 @@
 import Foundation
 
-/// The main-actor-resolved inputs for one document's off-main external-change
-/// probe.
-///
-/// Bookmark resolution touches the bookmark store, so it happens on the main
-/// actor (via ``DocumentAccessService/resolvedExternalChangeTarget(for:)``) to
-/// produce `documentToCheck` — a copy of the open document whose `fileURL` is
-/// the security-scoped, bookmark-resolved URL the disk read holds scope on.
-/// `originalURL` is the document's own file URL, reported back in the warning so
-/// the alert names the file the user knows rather than a resolved container
-/// path. All fields are value types, so the target is `Sendable` and crosses to
-/// the off-main probe without a data race.
+/// The bookmark-resolved URL supplies access for the disk read. Keep the
+/// originally opened URL for warnings and for verifying external moves.
 struct ResolvedExternalChangeTarget: Sendable {
     let sessionID: UUID
     let originalURL: URL
     let documentToCheck: MarkdownDocument
+    let workspaceAccessURL: URL?
+
+    init(sessionID: UUID, originalURL: URL, documentToCheck: MarkdownDocument, workspaceAccessURL: URL? = nil) {
+        self.sessionID = sessionID
+        self.originalURL = originalURL
+        self.documentToCheck = documentToCheck
+        self.workspaceAccessURL = workspaceAccessURL
+    }
 }
 
-/// One document's off-main external-change probe result, carrying only the two
-/// disk-derived facts the on-main decision logic needs: whether the file
-/// changed and, when it did, the fingerprint-backed warning.
-///
-/// `failure` carries the check error's localized text rather than the error
-/// itself: an arbitrary `Error` is not `Sendable` and cannot cross the actor
-/// boundary, and the "could not check …" alert only ever renders
-/// `localizedDescription`.
+/// A newly confirmed location and its security-scoped grant. A move can
+/// also carry a changed disk version, which still needs conflict handling.
+struct ExternalFileRelocation: Sendable, Equatable {
+    let url: URL
+    let bookmark: Data
+    let warning: ExternalChangeWarning?
+    let reload: MarkdownDocument?
+    let workspaceAccessURL: URL?
+}
+
+/// The worker returns a complete reload candidate so the main actor can
+/// decide whether it is safe to install without re-reading the file.
 enum ExternalChangeProbeOutcome: Sendable, Equatable {
     case unchanged
-    case changed(ExternalChangeWarning?)
+    case updatedIdentity(DocumentDiskIdentity?)
+    case changed(warning: ExternalChangeWarning, reload: MarkdownDocument?)
+    case relocated(ExternalFileRelocation)
     case failure(message: String)
 }
 
-/// A probe failure surfaced back on the main actor. `errorDescription` is the
-/// original check error's `localizedDescription`, so the "could not check …"
-/// alert reads identically to the synchronous path.
-struct ExternalChangeProbeError: LocalizedError {
-    let message: String
-    var errorDescription: String? { message }
-}
-
-/// Runs the byte-read + decode + compare external-change check off the main
-/// actor.
-///
-/// This is the exact check `DocumentAccessService.hasExternalChanges` /
-/// `externalChangeWarning` perform today — reproduced here so the disk work runs
-/// off-main, while the decision and warning-state logic stay on-main in
-/// ``ExternalChangeController`` and ``ExternalChangeWorkspaceScanner``. Nothing
-/// about *what* is checked changes: it constructs a default ``MarkdownFileService``
-/// and ``SecurityScopedFileAccess`` (matching a default-constructed
-/// ``DocumentAccessService``), and reads the fingerprint only after the content
-/// check reports a change, matching the on-main call order.
-///
-/// `nonisolated` and self-contained (captures no non-`Sendable` state), so it
-/// runs inside a detached task. Security-scoped access is process-wide, not
-/// thread-bound, so acquiring it here off-main is correct — the same property
-/// ``WorkspaceFolderService/readContents(accessURL:files:maxBytes:maxFiles:maxTotalBytes:)``
-/// relies on.
 enum ExternalChangeProbe {
     nonisolated static func run(_ target: ResolvedExternalChangeTarget) -> ExternalChangeProbeOutcome {
-        let fileAccess = SecurityScopedFileAccess()
-        let fileService = MarkdownFileService()
+        let files = MarkdownFileService()
         let accessURL = target.documentToCheck.fileURL ?? target.originalURL
+        let originalPath = target.originalURL.canonicalDocumentPath
+        let resolvedPath = accessURL.canonicalDocumentPath
+        let missing = ExternalChangeWarning(url: target.originalURL, fingerprint: .missing)
+
         do {
-            let hasChanges = try fileAccess.withAccess(to: accessURL) {
-                try fileService.hasExternalChanges(for: target.documentToCheck)
+            if resolvedPath != originalPath {
+                let relocation = try confirmedSameFolderRename(target, originalPath: originalPath,
+                                                               resolvedPath: resolvedPath, scopedURL: accessURL)
+                return relocation.map(ExternalChangeProbeOutcome.relocated)
+                    ?? .changed(warning: missing, reload: nil)
             }
-            guard hasChanges else { return .unchanged }
-            let fingerprint = try fileAccess.withAccess(to: accessURL) {
-                try fileService.externalFileFingerprint(for: target.documentToCheck)
+            switch try files.observeExternalDisk(for: target.documentToCheck) {
+            case .unchanged(let identity):
+                if identity != target.documentToCheck.diskIdentity { return .updatedIdentity(identity) }
+                return .unchanged
+            case .changed(let fingerprint, let loaded):
+                if !fingerprint.exists,
+                   let relocation = try findWorkspaceRename(target, originalPath: originalPath) {
+                    return .relocated(relocation)
+                }
+                if let url = loaded?.fileURL, url.canonicalDocumentPath != originalPath {
+                    return .changed(warning: missing, reload: nil)
+                }
+                return .changed(warning: ExternalChangeWarning(url: target.originalURL, fingerprint: fingerprint), reload: loaded)
             }
-            return .changed(fingerprint.map {
-                ExternalChangeWarning(url: target.originalURL, fingerprint: $0)
-            })
         } catch {
             return .failure(message: error.localizedDescription)
         }
+    }
+
+    /// Some scoped bookmarks still resolve to the old path after a rename.
+    /// Search its immediate directory only under the open workspace's scope,
+    /// and require exactly one regular Markdown file with the old disk identity.
+    private nonisolated static func findWorkspaceRename(
+        _ target: ResolvedExternalChangeTarget, originalPath: URL
+    ) throws -> ExternalFileRelocation? {
+        guard let scope = target.workspaceAccessURL, let identity = target.documentToCheck.diskIdentity, identity.linkCount == 1,
+              originalPath.pathComponents.starts(with: scope.canonicalDocumentPath.pathComponents) else { return nil }
+        let parent = originalPath.deletingLastPathComponent()
+        return try SecurityScopedFileAccess().withAccess(to: scope) {
+            guard let siblings = try? FileManager.default.contentsOfDirectory(
+                at: parent, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]
+            ) else { return nil }
+            var match: URL?
+            for url in siblings where url != originalPath && isMarkdownFileURL(url) {
+                guard DocumentDiskIdentity.read(at: url) == identity else { continue }
+                guard match == nil else { return nil }
+                match = url
+            }
+            guard let match else { return nil }
+            return try confirmedSameFolderRename(
+                target, originalPath: originalPath, resolvedPath: match.canonicalDocumentPath,
+                scopedURL: match, workspaceAccessURL: scope
+            )
+        }
+    }
+
+    private nonisolated static func confirmedSameFolderRename(
+        _ target: ResolvedExternalChangeTarget, originalPath: URL, resolvedPath: URL, scopedURL: URL,
+        workspaceAccessURL: URL? = nil
+    ) throws -> ExternalFileRelocation? {
+        guard resolvedPath.deletingLastPathComponent() == originalPath.deletingLastPathComponent(),
+              isMarkdownFileURL(resolvedPath),
+              !resolvedPath.isInsideTrashFolder,
+              (target.documentToCheck.diskIdentity?.linkCount ?? 1) == 1 else { return nil }
+        return try SecurityScopedFileAccess().withAccess(to: scopedURL) {
+            let fileManager = FileManager.default
+            guard (try? scopedURL.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true,
+                  !fileManager.fileExists(atPath: originalPath.path)
+                    || WorkspaceFileMutation.isSameFile(originalPath, resolvedPath),
+                  let bookmark = try? scopedURL.bookmarkData(options: [.withSecurityScope],
+                                                             includingResourceValuesForKeys: nil, relativeTo: nil) else {
+                return nil
+            }
+
+            var moved = target.documentToCheck
+            moved.fileURL = scopedURL
+            switch try MarkdownFileService().observeExternalDisk(for: moved, requiring: moved.diskIdentity) {
+            case .unchanged:
+                return ExternalFileRelocation(url: scopedURL, bookmark: bookmark, warning: nil, reload: nil,
+                                              workspaceAccessURL: workspaceAccessURL)
+            case .changed(let fingerprint, let reload):
+                guard fingerprint.exists else { return nil }
+                return ExternalFileRelocation(url: scopedURL, bookmark: bookmark,
+                                              warning: ExternalChangeWarning(url: scopedURL, fingerprint: fingerprint),
+                                              reload: reload, workspaceAccessURL: workspaceAccessURL)
+            }
+        }
+    }
+
+    private nonisolated static func isMarkdownFileURL(_ url: URL) -> Bool {
+        WorkspaceFolderTree.markdownExtensions.contains(url.pathExtension.lowercased())
     }
 }

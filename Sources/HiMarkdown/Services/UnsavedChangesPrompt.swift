@@ -14,8 +14,8 @@ struct UnsavedChangesPrompt {
         self.presentPrompt = presentPrompt
     }
 
-    func decision(for document: MarkdownDocument) -> UnsavedChangesDecision {
-        guard document.needsUserSaveDecision else {
+    func decision(for document: MarkdownDocument, hasPendingEdit: Bool = false) -> UnsavedChangesDecision {
+        guard hasPendingEdit || document.needsUserSaveDecision else {
             return .discard
         }
 

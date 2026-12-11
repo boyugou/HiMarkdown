@@ -12,6 +12,38 @@ import MarkdownCore
 /// — a selection caret at the start of a block should still mark the block as
 /// affected so its markup reveals/conceals correctly when the cursor enters.
 public enum MarkdownRenderRange {
+    /// A list continuation takes its layout from the preceding hard break.
+    /// An edit can remove that relationship, so consult the adjacent source
+    /// lines even if the updated parse no longer contains a hard-break span.
+    public static func paragraphsAffectedByHardBreakEdit(_ edit: NSRange, in source: NSString) -> NSRange {
+        let document = NSRange(location: 0, length: source.length)
+        let edited = source.paragraphRange(for: edit.clamped(to: document))
+        var start = edited.location
+        var end = NSMaxRange(edited)
+        if end < source.length {
+            let next = source.character(at: end)
+            if next == 0x20 || next == 0x09 {
+                end = NSMaxRange(source.paragraphRange(for: NSRange(location: end, length: 0)))
+            }
+        }
+        if start > 0 {
+            var precedingStart = 0
+            var precedingContentEnd = 0
+            source.getLineStart(&precedingStart, end: nil, contentsEnd: &precedingContentEnd,
+                                for: NSRange(location: start - 1, length: 0))
+            if precedingContentEnd > precedingStart,
+               canEndHardBreak(source.character(at: precedingContentEnd - 1)) {
+                start = precedingStart
+            }
+        }
+        return NSRange(location: start, length: end - start)
+    }
+
+    /// A hard-break span ends in a space, backslash, or the closer of a br tag.
+    static func canEndHardBreak(_ character: unichar) -> Bool {
+        character == 0x20 || character == 0x5C || character == 0x3E
+    }
+
     public static func intersects(_ a: NSRange, _ b: NSRange) -> Bool {
         guard a.location != NSNotFound, b.location != NSNotFound else { return false }
         let aEnd = a.location + a.length

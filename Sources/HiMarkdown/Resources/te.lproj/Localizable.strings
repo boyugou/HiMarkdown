@@ -736,3 +736,10 @@
 "The name can’t be empty or contain a slash." = "పేరు ఖాళీగా ఉండకూడదు లేదా స్లాష్ కలిగి ఉండకూడదు.";
 "Click to rename" = "పేరు మార్చడానికి క్లిక్ చేయండి";
 "Privacy Policy" = "గోప్యతా విధానం";
+"Edit Link" = "లింక్‌ను సవరించండి";
+"Link address" = "లింక్ చిరునామా";
+"Changes apply to this link only." = "మార్పులు ఈ లింక్‌కు మాత్రమే వర్తిస్తాయి.";
+"Remove Link" = "లింక్‌ను తొలగించండి";
+"Open the folder containing the image to show it." = "చిత్రాన్ని చూపించడానికి అది ఉన్న ఫోల్డర్‌ను తెరవండి.";
+"Replacement canceled" = "భర్తీ రద్దయింది";
+"A match covers only part of a character. Search for the full character and try again." = "ఒక శోధన ఫలితం అక్షరంలోని కొంత భాగంతో మాత్రమే సరిపోలింది. పూర్తి అక్షరాన్ని వెతికి మళ్లీ ప్రయత్నించండి.";

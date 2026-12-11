@@ -11,7 +11,7 @@ extension MarkdownHTMLExporter {
         _ text: String,
         syntaxOptions: MarkdownSyntaxOptions,
         suppressLinks: Bool = false,
-        definedFootnoteLabels: Set<String> = []
+        footnoteScope: MarkdownHTMLFootnoteScope = MarkdownHTMLFootnoteScope()
     ) -> String {
         guard !text.isEmpty else { return "" }
         // Fast path: content with no character that can start any inline span
@@ -53,12 +53,9 @@ extension MarkdownHTMLExporter {
             source: text,
             spans: spans,
             syntaxOptions: syntaxOptions,
-            suppressLinks: suppressLinks
+            suppressLinks: suppressLinks,
+            footnoteScope: footnoteScope
         )
-        // Carry the parent document's footnote-definition set so a reference
-        // inside a recursively-rendered snippet (table cell, alert body, link
-        // text, …) resolves rather than rendering as literal `[^…]`.
-        renderer.definedFootnoteLabels = definedFootnoteLabels
         return renderer.renderInline(in: NSRange(location: 0, length: (text as NSString).length))
     }
 

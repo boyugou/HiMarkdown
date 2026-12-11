@@ -20,6 +20,23 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
 
     var currentText: String { text.wrappedValue }
 
+    func undoManager(for view: NSTextView) -> UndoManager? {
+        view.hiMarkdownContainer?.activeEditorTab?.undoManager
+    }
+
+    @MainActor
+    func publishSelectionAfterDocumentChange(in container: MarkdownTextViewContainer) {
+        let sessionID = container.installedDocumentSessionID
+        DispatchQueue.main.async { [weak self, weak container] in
+            guard let self, let container, container.installedDocumentSessionID == sessionID else { return }
+            lastPostedSelectionLocation = nil
+            lastPostedSelectionStats = nil
+            container.updateTaskContextAvailabilityForCurrentSelection()
+            container.updateCodeBlockContextAvailabilityForCurrentSelection()
+            publishSelection(in: container.textView)
+        }
+    }
+
     func textDidChange(_ notification: Notification) {
         guard let textView = notification.object as? NSTextView else {
             return
@@ -29,6 +46,7 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
             text.wrappedValue = textView.string
             return
         }
+        guard !container.isApplyingExternalUpdate else { return }
         if let pendingAffectedRange {
             container.recordPendingSourceEdit(affectedRange: pendingAffectedRange)
         }
@@ -41,7 +59,7 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
 
         // Keep reparse bookkeeping for every native mutation. The enclosing
         // command publishes the final source and selection together.
-        guard !container.isApplyingStructuredEdit else { return }
+        guard !container.isApplyingStructuredEdit, (textView as? MarkdownTextView)?.formattedComposition == nil else { return }
         text.wrappedValue = textView.string
         container.renderAfterTextChange(at: editLocation)
         container.scheduleTypewriterRecenter()
@@ -152,10 +170,17 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
             pendingAffectedRange = affectedCharRange
             return true
         }
+        guard !container.isApplyingExternalUpdate else { return true }
 
         guard !container.isApplyingStructuredEdit else {
             pendingAffectedRange = affectedCharRange
             return true
+        }
+
+        if let replacementString, replacementString != "\n",
+           container.repairInlineCodeTextChange(in: affectedCharRange, replacement: replacementString)
+            || container.replaceFormattedSelection(in: affectedCharRange, with: replacementString) {
+            return false
         }
 
         // A lone "\n" reaching this delegate is treated as Return (fence
@@ -172,7 +197,10 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
             return true
         }
 
-        let handled = container.applyReturnEdit(in: affectedCharRange)
+        let handled = container.applyTableOfContentsReturnEdit(in: affectedCharRange)
+            || container.applySetextHeadingReturnEdit(in: affectedCharRange)
+            || container.applyReturnEdit(in: affectedCharRange)
+            || container.applyParagraphBreakReturnEdit(in: affectedCharRange, requiresInlineFormatting: true)
             || container.applySingleReturnOverPendingEmphasisPair(in: affectedCharRange)
         pendingAffectedRange = handled ? nil : affectedCharRange
         return !handled
@@ -220,7 +248,9 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
         }
 
         if commandSelector == #selector(NSResponder.deleteBackward(_:)) {
-            return container.handleRenderedBlockDeletion(forward: false)
+            return container.removeEmptyTableOfContentsContinuation()
+                || container.handleRenderedBlockDeletion(forward: false)
+                || container.moveAcrossSetextHeadingBoundary(forward: false)
                 || container.applyHardLineBreakBackwardDeletionEdit()
                 || container.applyEmptyMarkupPairDeletionEdit()
                 || container.applyListMarkerBackspaceEdit()
@@ -230,16 +260,20 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
 
         if commandSelector == #selector(NSResponder.deleteForward(_:)) {
             return container.handleRenderedBlockDeletion(forward: true)
+                || container.moveAcrossSetextHeadingBoundary(forward: true)
                 || container.applyEmptyMarkupPairForwardDeletionEdit()
                 || container.applyParagraphMergeForwardDeletionEdit()
         }
 
         if commandSelector == #selector(NSResponder.deleteWordBackward(_:)) {
-            return container.handleRenderedBlockDeletion(forward: false)
+            return container.removeEmptyTableOfContentsContinuation()
+                || container.handleRenderedBlockDeletion(forward: false, crossesBlankLines: true)
+                || container.moveAcrossSetextHeadingBoundary(forward: false)
         }
 
         if commandSelector == #selector(NSResponder.deleteWordForward(_:)) {
-            return container.handleRenderedBlockDeletion(forward: true)
+            return container.handleRenderedBlockDeletion(forward: true, crossesBlankLines: true)
+                || container.moveAcrossSetextHeadingBoundary(forward: true)
         }
 
         return false

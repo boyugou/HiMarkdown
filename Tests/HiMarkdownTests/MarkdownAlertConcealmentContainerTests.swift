@@ -3,49 +3,81 @@ import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
 
-/// An alert/callout is one `.alert` block spanning all its lines; a
-/// caret anywhere inside reveals the whole callout (the leading `>` markers turn
-/// from concealed to visible source). A selection-only partial render must widen
-/// its apply window to the WHOLE alert, or only the caret's line re-reveals while
-/// the sibling body lines keep their stale concealed `>`.
 @MainActor
 final class MarkdownAlertConcealmentContainerTests: XCTestCase {
-    private func markerForeground(_ container: MarkdownTextViewContainer, at marker: String) -> NSColor? {
-        let s = container.textView.string as NSString
-        let loc = s.range(of: marker).location
-        guard loc != NSNotFound, let storage = container.textView.textStorage, loc < storage.length else { return nil }
-        return storage.attribute(.foregroundColor, at: loc, effectiveRange: nil) as? NSColor
-    }
+    func testEditingCalloutProseKeepsTheIconTasksAndFollowingLayout() throws {
+        let host = makeMarkdownTextViewFocusedEditor()
+        host.window.setContentSize(NSSize(width: 375, height: 520))
+        let source = """
+        # Callout workflow
 
-    func testEnteringMultiLineAlertRevealsEveryBodyMarker() {
-        let container = MarkdownTextViewContainer()
-        let filler = String(repeating: "A filler paragraph of prose text here.\n\n", count: 12)
-        let alert = "> [!NOTE]\n> body line one\n> body line two\n> body line three\n"
-        let source = filler + alert + "\n" + filler
-        container.updateText(source)
-        // Caret well outside the alert: the callout is concealed, so every body
-        // `>` marker is collapsed to clear.
-        container.textView.setSelectedRange(NSRange(location: 0, length: 0))
-        container.applyMarkdownRendering(preservingSelection: true)
+        > [!NOTE]
+        > Check the kit.
+        >
+        > - [ ] Pack the map.
+        > - [x] Charge the camera.
 
-        XCTAssertEqual(markerForeground(container, at: "> body line three"), NSColor.clear,
-                       "precondition: body markers start concealed while the caret is outside the callout")
+        After the callout.
+        """
+        let editor = host.container
+        let view = editor.textView
+        editor.layoutSubtreeIfNeeded()
+        editor.updateText(source)
+        let storage = try XCTUnwrap(view.textStorage)
+        let manager = try XCTUnwrap(view.layoutManager)
+        let textContainer = try XCTUnwrap(view.textContainer)
 
-        // Enter the callout at its FIRST body line. The selection-only apply window
-        // is the union of the previous (document-start) and current carets, i.e.
-        // [start ... body line one] — it covers the title and the first body line
-        // but NOT the body lines below, which is exactly where a missing alert
-        // window-expansion shows: those lower lines keep their stale concealed `>`.
-        let caret = (container.textView.string as NSString).range(of: "body line one").location
-        container.textView.setSelectedRange(NSRange(location: caret, length: 0))
-        container.applyMarkdownRendering(preservingSelection: true)
+        func location(of text: String) -> Int { (view.string as NSString).range(of: text).location }
+        func render(withCaretAt location: Int) {
+            view.setSelectedRange(NSRange(location: location, length: 0))
+            editor.applyMarkdownRendering(preservingSelection: true)
+            manager.ensureLayout(for: textContainer)
+        }
+        func followingParagraphY() -> CGFloat {
+            let glyph = manager.glyphIndexForCharacter(at: location(of: "After the callout."))
+            return manager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).minY
+        }
+        func assertBodyRendered(file: StaticString = #filePath, line: UInt = #line) {
+            XCTAssertEqual(storage.attribute(.foregroundColor, at: location(of: "> Check"), effectiveRange: nil) as? NSColor,
+                           .clear, file: file, line: line)
+            for marker in ["[ ]", "[x]"] {
+                XCTAssertNotNil(storage.attribute(.hiMarkdownCheckboxGlyph, at: location(of: marker), effectiveRange: nil),
+                                file: file, line: line)
+            }
+        }
+        func alertIcon() -> Any? {
+            storage.attribute(.hiMarkdownInlineImageGlyph, at: location(of: "[!NOTE]"), effectiveRange: nil)
+        }
 
-        // The whole callout is now revealed, so the LAST body line's `>` (below the
-        // caret, outside the naive window) must no longer be concealed.
-        XCTAssertNotEqual(markerForeground(container, at: "> body line three"), NSColor.clear,
-                          "entering the callout left a sibling body line's `>` marker stale-concealed")
-        XCTAssertEqual(markerForeground(container, at: "> body line one"),
-                       markerForeground(container, at: "> body line three"),
-                       "body markers reveal inconsistently across the callout after caret entry")
+        render(withCaretAt: location(of: "Callout workflow"))
+        let outsideY = followingParagraphY()
+        assertBodyRendered()
+        XCTAssertNotNil(alertIcon())
+
+        render(withCaretAt: location(of: "Check") + 2)
+        assertBodyRendered()
+        XCTAssertNotNil(alertIcon())
+        XCTAssertEqual(followingParagraphY(), outsideY, accuracy: 0.5)
+
+        render(withCaretAt: location(of: "NOTE") + 1)
+        assertBodyRendered()
+        XCTAssertNil(alertIcon(), "the alert marker must remain directly editable")
+        XCTAssertNotEqual(storage.attribute(.foregroundColor, at: location(of: "[!NOTE]") + 1, effectiveRange: nil) as? NSColor, .clear)
+
+        render(withCaretAt: location(of: "Charge") + 1)
+        assertBodyRendered()
+        XCTAssertNotNil(alertIcon())
+        XCTAssertEqual(followingParagraphY(), outsideY, accuracy: 0.5)
+        XCTAssertEqual(view.string, source)
+
+        let kit = (source as NSString).range(of: "kit")
+        view.insertText("bag", replacementRange: kit)
+        editor.applyMarkdownRendering(preservingSelection: true)
+        manager.ensureLayout(for: textContainer)
+        let editedSource = (source as NSString).replacingCharacters(in: kit, with: "bag")
+        XCTAssertEqual(view.string, editedSource)
+        assertBodyRendered()
+        XCTAssertNotNil(alertIcon())
+        XCTAssertEqual(followingParagraphY(), outsideY, accuracy: 0.5)
     }
 }

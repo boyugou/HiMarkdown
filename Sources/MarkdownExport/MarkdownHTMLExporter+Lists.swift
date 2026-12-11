@@ -43,8 +43,16 @@ extension MarkdownHTMLExporter {
         case unordered(marker: Character)
         /// Ordered items track the marker separator (`.` vs `)`) so a `1.`/`1)`
         /// transition closes the `<ol>` and opens a new one, per CommonMark.
-        case ordered(separator: Character)
+        case ordered(separator: Character, checked: Bool? = nil)
         case task(checked: Bool)
+
+        var taskCompletion: Bool? {
+            switch self {
+            case .ordered(_, let checked): return checked
+            case .task(let checked): return checked
+            case .unordered: return nil
+            }
+        }
 
         var openTag: String {
             switch self {
@@ -66,7 +74,7 @@ extension MarkdownHTMLExporter {
         /// mixing tasks and plain bullets stays one `<ul>`.
         func sharesListElement(with other: ListMarker) -> Bool {
             switch (self, other) {
-            case (.ordered(let lhs), .ordered(let rhs)): return lhs == rhs
+            case (.ordered(let lhs, _), .ordered(let rhs, _)): return lhs == rhs
             case (.ordered, _), (_, .ordered): return false
             case (.unordered(let lhs), .unordered(let rhs)): return lhs == rhs
             default: return true
@@ -104,7 +112,7 @@ extension MarkdownHTMLExporter {
 
         func itemBody(_ entry: ListEntry, loose: Bool) -> String {
             let inline: String
-            if case let .task(checked) = entry.marker {
+            if let checked = entry.marker.taskCompletion {
                 let box = checked ? "<input type=\"checkbox\" disabled checked>" : "<input type=\"checkbox\" disabled>"
                 inline = "\(box) \(entry.contentHTML)"
             } else {

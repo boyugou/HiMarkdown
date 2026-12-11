@@ -3,6 +3,7 @@ import Foundation
 struct DocumentSaveResult {
     let didSave: Bool
     let alert: AppAlertPresentation?
+    let externalChange: ExternalChangeWarning?
 }
 
 struct DocumentSaveController {
@@ -15,24 +16,28 @@ struct DocumentSaveController {
     func save(_ document: inout MarkdownDocument, to url: URL) -> DocumentSaveResult {
         do {
             try saveDocument(&document, url)
-            return DocumentSaveResult(didSave: true, alert: nil)
+            return DocumentSaveResult(didSave: true, alert: nil, externalChange: nil)
         } catch {
+            if let fileError = error as? MarkdownFileService.FileError,
+               let sourceURL = document.fileURL,
+               sourceURL.canonicalDocumentPath == url.canonicalDocumentPath {
+                // The write validated the original path, but does not carry
+                // metadata for the outside version. A later scan can supply it.
+                let fingerprint = ExternalFileFingerprint(
+                    exists: fileError == .externalModificationDetected,
+                    modificationDate: nil,
+                    fileSize: nil
+                )
+                return DocumentSaveResult(
+                    didSave: false, alert: nil,
+                    externalChange: ExternalChangeWarning(url: sourceURL, fingerprint: fingerprint)
+                )
+            }
             return DocumentSaveResult(
                 didSave: false,
-                alert: .documentError(saveErrorMessage(for: error, fileName: url.lastPathComponent))
+                alert: .documentError("Could not save \(url.lastPathComponent): \(error.localizedDescription)"),
+                externalChange: nil
             )
         }
-    }
-
-    private func saveErrorMessage(for error: Error, fileName: String) -> String {
-        if (error as? MarkdownFileService.FileError) == .externalModificationDetected {
-            return "\(fileName) changed on disk after you opened it. Hi Markdown did not overwrite the external changes. Use Save As to keep your local edits in a new file, or choose Revert to Saved to reload the disk version."
-        }
-
-        if (error as? MarkdownFileService.FileError) == .externalDeletionDetected {
-            return "\(fileName) was deleted on disk after you opened it. Hi Markdown did not recreate or overwrite that path. Use Save As to keep your local edits in a new Markdown file, or choose Revert to Saved to discard the local edits."
-        }
-
-        return "Could not save \(fileName): \(error.localizedDescription)"
     }
 }

@@ -2,12 +2,20 @@ import Foundation
 
 extension MarkdownParser {
 
+    /// Inline editors can inspect a formatted span's label without losing
+    /// references whose definitions live elsewhere in the document.
+    package func parseInlineSpans(_ text: String, resolvingReferencesIn document: ParsedMarkdown) -> [MarkdownSpan] {
+        let definitions = (text as NSString).rangeOfCharacter(from: Self.openBracketCharacterSet).location == NSNotFound
+            ? nil : parseReferenceDefinitions(document.source, blocks: document.blocks)
+        return parseSpans(text, blocks: [], resolvingReferencesWith: definitions)
+    }
+
     private static let starCharacterSet = CharacterSet(charactersIn: "*")
     private static let underscoreCharacterSet = CharacterSet(charactersIn: "_")
     private static let tildeCharacterSet = CharacterSet(charactersIn: "~")
     static let backslashCharacterSet = CharacterSet(charactersIn: "\\")
     private static let angleBracketCharacterSet = CharacterSet(charactersIn: "<")
-    private static let openBracketCharacterSet = CharacterSet(charactersIn: "[")
+    static let openBracketCharacterSet = CharacterSet(charactersIn: "[")
 
     /// - Parameter resolvingReferencesWith: definitions to resolve reference
     ///   links/images against instead of the ones found in `source`. The
@@ -52,7 +60,9 @@ extension MarkdownParser {
             spans.append(contentsOf: parseSubscriptSpans(source))
         }
         if syntaxOptions.superscript {
-            spans.append(contentsOf: parseSuperscriptSpans(source))
+            let scanSource = syntaxOptions.footnotes && hasOpenBracket
+                ? sourceReservingFootnoteCarets(source) : source
+            spans.append(contentsOf: parseSuperscriptSpans(scanSource))
         }
         // All four inline-HTML passes require a `<`; one scan lets a document
         // without any angle bracket skip all of them (each is a full-source
@@ -82,23 +92,27 @@ extension MarkdownParser {
             spans += parseBareURLLinks(source) + parseWWWAutolinks(source) + parseBareEmailAutolinks(source)
         }
         let links = hasOpenBracket ? parseLinks(source) : []
-        if hasOpenBracket {
-            spans.append(contentsOf: links)
-            spans.append(contentsOf: parseReferenceLinks(source, definitions: resolutionDefinitions.destinationsByLabel, titles: resolutionDefinitions.titlesByLabel))
-        }
+        let referenceLinks = hasOpenBracket
+            ? parseReferenceLinks(source, definitions: resolutionDefinitions.destinationsByLabel, titles: resolutionDefinitions.titlesByLabel)
+            : []
+        spans.append(contentsOf: links)
+        spans.append(contentsOf: referenceLinks)
         // Links, images, and inline math whose delimiters straddle a soft line
         // break within one paragraph or blockquote. The scanners above stop at
         // the first `\n`, so these are recovered by rerunning them over a joined
         // logical buffer (see `multiLineInlineSpans`). Containment dedup below
         // drops any that coincide with a single-line match.
-        spans.append(contentsOf: multiLineInlineSpans(source, blocks: blocks))
+        let multiLineSpans = multiLineInlineSpans(source, blocks: blocks)
+        spans.append(contentsOf: multiLineSpans)
         let primary = filteredSpans(spans, excluding: excludedRanges + referenceDefinitions.sourceRanges)
             .sorted { $0.sourceRange.location < $1.sourceRange.location }
         guard includeNested else { return (primary, [], []) }
         let excluded = MarkdownRangeOverlapIndex(excludedRanges)
+        let excludedLinks = MarkdownRangeOverlapIndex(excludedRanges + referenceDefinitions.sourceRanges)
         return (primary,
                 nestedEmphasisSpans(source, blocks: blocks, emphasis: emphasis, opaque: opaqueSpans, excluded: excluded),
-                nestedLinkSpans(links + wikilinks + hashtags, opaque: opaqueSpans, excluded: excluded))
+                nestedLinkSpans(links + referenceLinks + wikilinks + hashtags + multiLineSpans.filter(Self.isLinkSpan),
+                                opaque: opaqueSpans, excluded: excludedLinks))
     }
 
     private func filteredSpans(_ spans: [MarkdownSpan], excluding excludedRanges: [NSRange]) -> [MarkdownSpan] {

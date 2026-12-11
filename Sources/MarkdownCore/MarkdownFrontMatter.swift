@@ -31,6 +31,33 @@ public enum MarkdownFrontMatter {
         return 0
     }
 
+    /// Returns the first matching scalar with its UTF-16 range, excluding
+    /// surrounding whitespace and matching quotes.
+    public static func scalar(forKey key: String, in source: NSString) -> (value: String, range: NSRange)? {
+        let end = leadingBlockEnd(in: source)
+        guard end > 0 else { return nil }
+        var cursor = NSMaxRange(source.lineRange(for: NSRange(location: 0, length: 0)))
+        while cursor < end {
+            let lineRange = source.lineRange(for: NSRange(location: cursor, length: 0))
+            let line = source.substring(with: lineRange)
+            cursor = NSMaxRange(lineRange)
+            guard let colon = line.firstIndex(of: ":"),
+                  line[..<colon].trimmingCharacters(in: .whitespaces) == key else { continue }
+            let body = line[line.index(after: colon)...]
+            guard let start = body.firstIndex(where: { !$0.isWhitespace }),
+                  let last = body.lastIndex(where: { !$0.isWhitespace }) else { return nil }
+            var range = NSRange(start...last, in: line)
+            if start != last, line[start] == line[last], line[start] == "\"" || line[start] == "'" {
+                range.location += 1
+                range.length -= 2
+            }
+            guard range.length > 0 else { return nil }
+            range.location += lineRange.location
+            return (source.substring(with: range), range)
+        }
+        return nil
+    }
+
     public static func closes(opener: String, line: String) -> Bool {
         opener == "---" ? (line == "---" || line == "...") : (line == "+++")
     }

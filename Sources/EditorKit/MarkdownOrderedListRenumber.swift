@@ -242,7 +242,7 @@ public enum MarkdownOrderedListRenumber {
 
         for block in MarkdownReparseWindowPlanner.sourceOrderedBlocks(blocks) {
             switch block.kind {
-            case .orderedListItem:
+            case .orderedListItem, .taskListItem(_, isOrdered: true):
                 guard let item = orderedItem(block, in: text) else {
                     closeRuns(deeperThanOrEqualTo: leadingWhitespaceLength(at: block.sourceRange.location, in: text))
                     continue

@@ -136,9 +136,10 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         let source = (["| Item | Status |", "| --- | --- |"] + rows).joined(separator: "\n")
         let host = try editor(source: source)
         let view = host.container.textView
-        func resize(to width: CGFloat) async {
+        func resize(to width: CGFloat, beforeFinalizing: () -> Void = {}) async {
             host.window.setContentSize(NSSize(width: width, height: 700))
             host.container.layoutSubtreeIfNeeded()
+            beforeFinalizing()
             host.container.finalizeDeferredWidthTracking()
             await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
         }
@@ -153,10 +154,28 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
         input.insertText("Draft", replacementRange: NSRange(location: 0, length: input.string.utf16.count))
         let selection = input.selectedRange()
-        let originalOffset = field.frame.minY - view.visibleRect.minY
-        XCTAssertTrue(view.visibleRect.intersects(field.frame))
+        let clip = host.container.scrollView.contentView
+        func offsetInViewport() -> CGFloat {
+            clip.convert(field.frame, from: view).minY - clip.bounds.minY
+        }
+        let originalOffset = offsetInViewport()
+        XCTAssertTrue(clip.bounds.intersects(clip.convert(field.frame, from: view)))
+        // A resize can start before the field editor's first layout callback
+        // has published a reusable viewport position.
+        host.container.tableCellViewportAnchor = nil
 
-        await resize(to: 340)
+        var offsetDuringResize: CGFloat?
+        var offsetOfSavedAnchor: CGFloat?
+        await resize(to: 340) {
+            offsetOfSavedAnchor = host.container.tableCellViewportAnchor?.viewportOffset
+            // TextKit can adjust the native scroll origin while the old grid
+            // is still installed. The final render must use the earlier offset.
+            let shifted = clip.constrainBoundsRect(clip.bounds.offsetBy(dx: 0, dy: -61)).origin
+            clip.scroll(to: shifted)
+            host.container.scrollView.reflectScrolledClipView(clip)
+            offsetDuringResize = offsetInViewport()
+            XCTAssertGreaterThan(abs(offsetInViewport() - originalOffset), 40)
+        }
         let after = try XCTUnwrap(view.textStorage?.attribute(.hiMarkdownBlockImageGlyph, at: 0, effectiveRange: nil) as? MarkdownBlockImageGlyph)
         XCTAssertGreaterThan(after.drawSize.height, 5_000)
         XCTAssertNil(after.image)
@@ -168,8 +187,133 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         let target = try XCTUnwrap(view.makeTableCellContext(carrierLocation: 0, displayRow: 81, displayColumn: 1))
         XCTAssertEqual(field.frame, target.cellFrame)
         XCTAssertTrue(view.visibleRect.intersects(field.frame))
-        XCTAssertEqual(field.frame.minY - view.visibleRect.minY, originalOffset, accuracy: 2)
+        XCTAssertEqual(offsetInViewport(), originalOffset, accuracy: 2,
+                       "Saved offset: \(String(describing: offsetOfSavedAnchor)); interrupted layout: \(String(describing: offsetDuringResize))")
         try capture(host, name: "tall-table-focused-after-narrowing", visibleOnly: true)
+
+        await resize(to: 860)
+        let expandedOffset = offsetInViewport()
+        // A split view can reset its editor's origin before it resizes the
+        // editor at all, as when the SwiftUI inspector opens.
+        var reset = clip.bounds
+        reset.origin.y = 0
+        clip.scroll(to: clip.constrainBoundsRect(reset).origin)
+        host.container.scrollView.reflectScrolledClipView(clip)
+        XCTAssertFalse(clip.bounds.intersects(clip.convert(field.frame, from: view)))
+        await resize(to: 340) {
+            XCTAssertEqual(offsetInViewport(), expandedOffset, accuracy: 2,
+                           "Keep the earlier row on screen while waiting for the new grid")
+        }
+        XCTAssertEqual(offsetInViewport(), expandedOffset, accuracy: 2)
+        XCTAssertTrue(host.window.firstResponder === input)
+
+        await resize(to: 860)
+        var destinationOffset: CGFloat?
+        await resize(to: 340) {
+            input.doCommand(by: #selector(NSResponder.insertTab(_:)))
+            if let destination = view.activeTableCellField, destination !== field {
+                destinationOffset = clip.convert(destination.frame, from: view).minY - clip.bounds.minY
+            }
+        }
+        let next = try XCTUnwrap(view.activeTableCellField)
+        XCTAssertFalse(next === field)
+        XCTAssertEqual(next.editContext?.displayRow, 82)
+        XCTAssertEqual(next.editContext?.column, 0)
+        XCTAssertEqual(clip.convert(next.frame, from: view).minY - clip.bounds.minY,
+                       try XCTUnwrap(destinationOffset), accuracy: 2)
+        XCTAssertTrue(host.window.firstResponder === next.currentEditor())
+        XCTAssertEqual(view.string, source.replacingOccurrences(
+            of: "| Row 81 | Recently reviewed by the release team and ready for the next revision. |",
+            with: "| Row 81 | Draft |"
+        ))
+    }
+
+    func testUserScrollDuringResizeSupersedesTheCellAnchor() async throws {
+        let rows = (1...40).map { "| Row \($0) | Ready |" }
+        let source = (["| Item | Status |", "| --- | --- |"] + rows).joined(separator: "\n")
+        let host = try editor(source: source)
+        let container = host.container
+        let view = container.textView
+        let clip = container.scrollView.contentView
+        XCTAssertTrue(view.openTableCellEditor(carrierLocation: 0, displayRow: 16, displayColumn: 1))
+        await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+        let field = try XCTUnwrap(view.activeTableCellField)
+        let input = try XCTUnwrap(field.currentEditor())
+        var positioned = clip.bounds
+        positioned.origin.y = clip.convert(field.frame, from: view).minY - 120
+        clip.scroll(to: clip.constrainBoundsRect(positioned).origin)
+        container.scrollView.reflectScrolledClipView(clip)
+        NotificationCenter.default.post(name: NSScrollView.didLiveScrollNotification, object: container.scrollView)
+        let originalOffset = clip.convert(field.frame, from: view).minY - clip.bounds.minY
+
+        host.window.setContentSize(NSSize(width: 340, height: 700))
+        container.layoutSubtreeIfNeeded()
+        var partlyVisible = clip.bounds
+        partlyVisible.origin.y = clip.convert(field.frame, from: view).maxY - 4
+        clip.scroll(to: clip.constrainBoundsRect(partlyVisible).origin)
+        container.scrollView.reflectScrolledClipView(clip)
+        NotificationCenter.default.post(name: NSScrollView.didLiveScrollNotification, object: container.scrollView)
+        let userOffset = clip.convert(field.frame, from: view).minY - clip.bounds.minY
+        XCTAssertGreaterThan(abs(userOffset - originalOffset), 40)
+        XCTAssertLessThan(userOffset, 0, "The manual scroll leaves only the bottom of the focused cell visible")
+
+        container.finalizeDeferredWidthTracking()
+        await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+        XCTAssertEqual(clip.convert(field.frame, from: view).minY - clip.bounds.minY, userOffset, accuracy: 2)
+        XCTAssertTrue(host.window.firstResponder === input)
+    }
+
+    func testTypingAfterScrollingAwayBringsTheActiveCellBackIntoView() async throws {
+        let rows = (1...80).map { "| Row \($0) | Ready |" }
+        let source = (["| Item | Status |", "| --- | --- |"] + rows).joined(separator: "\n")
+        let host = try editor(source: source)
+        let container = host.container
+        let view = container.textView
+        XCTAssertTrue(view.openTableCellEditor(carrierLocation: 0, displayRow: 8, displayColumn: 1))
+        await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+        let field = try XCTUnwrap(view.activeTableCellField)
+        let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        let clip = container.scrollView.contentView
+        let fartherDown = clip.bounds.offsetBy(dx: 0, dy: 2_000)
+        clip.scroll(to: clip.constrainBoundsRect(fartherDown).origin)
+        container.scrollView.reflectScrolledClipView(clip)
+        XCTAssertFalse(view.visibleRect.intersects(field.frame))
+        XCTAssertTrue(host.window.firstResponder === input)
+
+        input.insertText("Draft", replacementRange: NSRange(location: 0, length: input.string.utf16.count))
+
+        XCTAssertTrue(view.visibleRect.insetBy(dx: 0, dy: -1).contains(field.frame), "Restore the whole compact cell after typing")
+        XCTAssertTrue(host.window.firstResponder === input)
+        XCTAssertTrue(view.activeTableCellField === field)
+        XCTAssertEqual(input.string, "Draft")
+        XCTAssertEqual(view.string, source)
+    }
+
+    func testWrappedInputMethodCandidateRemainsVisibleInsideTheActiveCell() async throws {
+        let source = "| Item | Status |\n| --- | --- |\n| Brief | Ready |"
+        let host = try editor(source: source)
+        let view = host.container.textView
+        XCTAssertTrue(view.openTableCellEditor(carrierLocation: 0, displayRow: 1, displayColumn: 1))
+        await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+        let field = try XCTUnwrap(view.activeTableCellField)
+        let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        let innerClip = try XCTUnwrap(input.superview as? NSClipView)
+        let candidate = String(repeating: "输入法候选内容", count: 6)
+        let selection = NSRange(location: candidate.utf16.count, length: 0)
+
+        input.setMarkedText(candidate, selectedRange: selection,
+                            replacementRange: NSRange(location: 0, length: input.string.utf16.count))
+
+        let line = try XCTUnwrap(field.insertionLineRect(in: input))
+        let innerLine = innerClip.convert(line, from: input)
+        XCTAssertGreaterThan(innerClip.bounds.minY, 0, "The draft exceeds the height of the saved row")
+        XCTAssertTrue(innerClip.bounds.intersects(innerLine))
+        XCTAssertTrue(view.visibleRect.intersects(view.convert(line, from: input)))
+        XCTAssertTrue(host.window.firstResponder === input)
+        XCTAssertTrue(input.hasMarkedText())
+        XCTAssertEqual(input.selectedRange(), selection)
+        XCTAssertEqual(input.string, candidate)
+        XCTAssertEqual(view.string, source)
     }
 
     func testClickedFormattedWordKeepsItsDraftInsertionOffset() async throws {
@@ -445,9 +589,13 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
             let undo = try XCTUnwrap(view.undoManager)
             undo.undo()
             XCTAssertEqual(Array(view.string.utf8), Array(source.utf8))
-            XCTAssertEqual(view.selectedRange(), NSRange(location: "Before".utf16.count, length: 0))
-            undo.redo()
+            let restored = try XCTUnwrap(view.activeTableCellField)
+            XCTAssertEqual(restored.editContext?.displayRow, 1)
+            XCTAssertEqual(restored.editContext?.column, 0)
+            XCTAssertTrue(host.window.firstResponder === restored.currentEditor())
+            restored.performDocumentHistory(redo: true)
             XCTAssertEqual(Array(view.string.utf8), Array(expected.utf8))
+            XCTAssertTrue(host.window.firstResponder === view)
             XCTAssertEqual(view.selectedRange(), NSRange(location: expected.utf16.count, length: 0))
 
             view.insertText("Next | prose", replacementRange: NSRange(location: NSNotFound, length: 0))
@@ -678,14 +826,9 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
             let undo = try XCTUnwrap(view.undoManager)
             undo.undo()
             XCTAssertEqual(Array(view.string.utf8), Array(source.utf8))
-            if priorText.isEmpty {
-                let restored = try XCTUnwrap(view.activeTableCellField?.currentEditor() as? NSTextView)
-                XCTAssertTrue(host.window.firstResponder === restored)
-                XCTAssertTrue(restored.tryToPerform(NSSelectorFromString("redo:"), with: nil))
-            } else {
-                XCTAssertEqual(view.selectedRange().location, "Before".utf16.count)
-                undo.redo()
-            }
+            let restored = try XCTUnwrap(view.activeTableCellField?.currentEditor() as? NSTextView)
+            XCTAssertTrue(host.window.firstResponder === restored)
+            XCTAssertTrue(restored.tryToPerform(NSSelectorFromString("redo:"), with: nil))
             XCTAssertEqual(view.selectedRange(), destination)
             XCTAssertTrue(view.tableToolbar?.isHidden ?? true)
             let screen = view.firstRect(forCharacterRange: destination, actualRange: nil)
@@ -805,7 +948,7 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         input.insertText("Beta", replacementRange: NSRange(location: 0, length: 5))
         XCTAssertTrue(host.window.firstResponder === input)
 
-        NotificationCenter.default.post(name: .commitHiMarkdownPendingCellEdits, object: host.window)
+        NotificationCenter.default.post(name: .commitHiMarkdownPendingEditorEdits, object: host.window)
 
         XCTAssertTrue(host.window.firstResponder === view)
         XCTAssertNil(view.activeTableCellField)
@@ -1067,7 +1210,7 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         let styled = host.container.renderer.styledTableCell(longCell, isHeader: false)
         let storage = NSTextStorage(attributedString: MarkdownTableGridLayout.wrappedCell(styled, alignment: .left))
         let manager = NSLayoutManager()
-        let width = context.cellFrame.width / context.cellScale - 2 * (MarkdownTableGridLayout.defaultBorder + MarkdownTableGridLayout.defaultCellPadX)
+        let width = context.cellFrame.width / context.cellScale - 2 * (MarkdownTableGridLayout.defaultBorder + context.horizontalPadding)
         let container = NSTextContainer(size: NSSize(width: width, height: 100_000))
         container.lineFragmentPadding = 0
         manager.addTextContainer(container)
@@ -1304,7 +1447,7 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         editor.setSelectedRange(selection)
         XCTAssertTrue(field.hasPendingChanges)
 
-        NotificationCenter.default.post(name: .commitHiMarkdownPendingCellEdits, object: host.window,
+        NotificationCenter.default.post(name: .commitHiMarkdownPendingEditorEdits, object: host.window,
                                         userInfo: [TableCellSaveOption.continueEditing: true])
         try files.save(&document, to: url)
         XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), source.replacingOccurrences(of: "Alpha", with: "Beta 📝"))
@@ -1353,7 +1496,7 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
             XCTAssertEqual(try XCTUnwrap(field.font).pointSize, renderedFont.pointSize * context.cellScale, accuracy: 0.01)
             let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
             let textOrigin = host.container.textView.convert(input.textContainerOrigin, from: input)
-            let expectedX = context.cellFrame.minX + (MarkdownTableGridLayout.defaultCellPadX + MarkdownTableGridLayout.defaultBorder) * context.cellScale
+            let expectedX = context.cellFrame.minX + (context.horizontalPadding + MarkdownTableGridLayout.defaultBorder) * context.cellScale
             XCTAssertEqual(textOrigin.x + (input.textContainer?.lineFragmentPadding ?? 0), expectedX, accuracy: 0.5)
             host.container.textView.dismissTableCellEditor(commit: false)
         }
@@ -1369,9 +1512,18 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         }
         let field = try XCTUnwrap(view.activeTableCellField)
         let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
-        input.insertText("Draft 📝", replacementRange: NSRange(location: 0, length: 8))
-        let selection = NSRange(location: 6, length: 2)
+        input.insertText("**Draft 📝**", replacementRange: NSRange(location: 0, length: 8))
+        let selection = NSRange(location: 8, length: 2)
         input.setSelectedRange(selection)
+        await withCheckedContinuation { continuation in
+            DispatchQueue.main.async { continuation.resume() }
+        }
+        func draftFont(at index: Int) throws -> NSFont {
+            let storage = try XCTUnwrap(input.textStorage)
+            return try XCTUnwrap(storage.attribute(.font, at: index, effectiveRange: nil) as? NSFont)
+        }
+        XCTAssertLessThan(try draftFont(at: 0).pointSize, 1)
+        XCTAssertTrue(try draftFont(at: 3).fontDescriptor.symbolicTraits.contains(.bold))
         let oldFrame = field.frame
         let toolbar = try XCTUnwrap(view.tableToolbar)
         let oldToolbarFrame = toolbar.frame
@@ -1385,6 +1537,9 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         let context = try XCTUnwrap(view.makeTableCellContext(carrierLocation: 0, displayRow: 1, displayColumn: 1))
         XCTAssertNotEqual(context.cellFrame, oldFrame)
         XCTAssertEqual(field.frame, context.cellFrame)
+        let textOrigin = view.convert(input.textContainerOrigin, from: input)
+        let expectedX = context.cellFrame.minX + (context.horizontalPadding + MarkdownTableGridLayout.defaultBorder) * context.cellScale
+        XCTAssertEqual(textOrigin.x + (input.textContainer?.lineFragmentPadding ?? 0), expectedX, accuracy: 0.5)
         XCTAssertNotEqual(toolbar.frame, oldToolbarFrame)
         let positionedToolbar = toolbar.frame
         view.updateTableToolbar()
@@ -1393,6 +1548,9 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         XCTAssertEqual(input.selectedRange(), selection)
         XCTAssertTrue(field.hasPendingChanges)
         XCTAssertEqual(view.string, source)
+        XCTAssertEqual(input.string, "**Draft 📝**")
+        XCTAssertLessThan(try draftFont(at: 0).pointSize, 1, "A resize must keep the markers concealed")
+        XCTAssertTrue(try draftFont(at: 3).fontDescriptor.symbolicTraits.contains(.bold))
         input.undoManager?.undo()
         XCTAssertEqual(input.string, "Original")
     }
@@ -1484,7 +1642,7 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         input.insertText(longCell, replacementRange: NSRange(location: 0, length: 5))
 
         func saveCell() {
-            NotificationCenter.default.post(name: .commitHiMarkdownPendingCellEdits, object: host.window,
+            NotificationCenter.default.post(name: .commitHiMarkdownPendingEditorEdits, object: host.window,
                                             userInfo: [TableCellSaveOption.continueEditing: true])
         }
         saveCell()
@@ -1515,7 +1673,7 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         XCTAssertTrue(input.hasMarkedText())
         XCTAssertEqual(view.string, source)
 
-        NotificationCenter.default.post(name: .commitHiMarkdownPendingCellEdits, object: host.window,
+        NotificationCenter.default.post(name: .commitHiMarkdownPendingEditorEdits, object: host.window,
                                         userInfo: [TableCellSaveOption.continueEditing: true])
 
         XCTAssertEqual(view.string, source.replacingOccurrences(of: "Alpha", with: "草稿"))
@@ -1540,7 +1698,7 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
                             replacementRange: NSRange(location: 0, length: 2))
         XCTAssertTrue(input.hasMarkedText())
 
-        NotificationCenter.default.post(name: .commitHiMarkdownPendingCellEdits, object: host.window,
+        NotificationCenter.default.post(name: .commitHiMarkdownPendingEditorEdits, object: host.window,
                                         userInfo: [TableCellSaveOption.continueEditing: true])
 
         XCTAssertFalse(input.hasMarkedText())

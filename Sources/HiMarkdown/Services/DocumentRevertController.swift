@@ -16,7 +16,9 @@ struct DocumentRevertController {
     }
 
     func revertedDocument(from document: MarkdownDocument) throws -> MarkdownDocument {
-        guard !document.isDirty || confirmRevert(document) else {
+        let diskFileMissing = document.fileURL.map { !fileExists($0) } ?? false
+        // Even a clean tab can be the last copy after an external deletion.
+        guard !(document.isDirty || diskFileMissing) || confirmRevert(document) else {
             return document
         }
 
@@ -28,9 +30,7 @@ struct DocumentRevertController {
             return reverted
         }
 
-        guard fileExists(url) else {
-            return .empty
-        }
+        guard !diskFileMissing else { return .empty }
 
         return try loadDocument(url)
     }

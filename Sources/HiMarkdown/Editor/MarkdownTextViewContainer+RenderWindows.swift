@@ -1,4 +1,5 @@
 import Foundation
+import MarkdownRender
 
 /// One rendered piece of a partial render: the attributes the renderer produced for `window`
 /// (the rest of `attributed` is unstyled), or for the whole document when `window` is nil.
@@ -43,6 +44,8 @@ extension MarkdownTextViewContainer {
         let fullRange = NSRange(location: 0, length: source.length)
         guard textView.textStorage?.length == fullRange.length else { return nil }
 
+        // An empty focus target disables dimming throughout the document.
+        if snapshot.focusMode, previousSnapshot.focusRanges.isEmpty != snapshot.focusRanges.isEmpty { return nil }
         var pieces: [NSRange] = []
         var activeRanges = previousSnapshot.activeRanges + snapshot.activeRanges
         if let pendingReparseRange {
@@ -50,7 +53,7 @@ extension MarkdownTextViewContainer {
             guard !snapshot.focusMode else { return nil }
             let pending = pendingReparseRange.clamped(to: fullRange)
             guard pending.length < fullRange.length else { return nil }
-            pieces.append(source.paragraphRange(for: pending))
+            pieces.append(MarkdownRenderRange.paragraphsAffectedByHardBreakEdit(pending, in: source))
             // Quote rows are separate parser blocks. An edit in a lower cell
             // must also refresh the grid image and cell data on the first row.
             if let expansionBlocks {
@@ -78,6 +81,9 @@ extension MarkdownTextViewContainer {
         } else {
             // A selection-only change: only the old and new active paragraphs differ.
             guard !isCanvasMagnified, lastRenderedTextVersion == textVersion else { return nil }
+        }
+        if previousSnapshot.tableFocusRange != snapshot.tableFocusRange {
+            activeRanges += [previousSnapshot.tableFocusRange, snapshot.tableFocusRange].compactMap { $0 }
         }
         // Both the previous and the current active paragraphs: the old one must re-conceal and
         // the new one reveal, or a span revealed at the old caret stays revealed.

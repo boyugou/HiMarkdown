@@ -12,7 +12,7 @@ extension MarkdownTextViewContainer {
 
     private func configureFormattingCommandObservers(_ center: NotificationCenter) {
         observe(center, .applyHiMarkdownStrong, #selector(applyStrongStyle))
-        observe(center, .commitHiMarkdownPendingCellEdits, #selector(commitPendingCellEdits(_:)))
+        observe(center, .commitHiMarkdownPendingEditorEdits, #selector(commitPendingEditorEdits(_:)))
         observe(center, .applyHiMarkdownBlockquote, #selector(applyBlockquoteStyle))
         observe(center, .applyHiMarkdownAlert, #selector(applyAlertStyle(_:)))
         observe(center, .applyHiMarkdownEmphasis, #selector(applyEmphasisStyle))
@@ -105,6 +105,7 @@ extension MarkdownTextViewContainer {
         observe(center, .exportHiMarkdownAsPNG, #selector(exportAsPNG))
         observe(center, .exportHiMarkdownAsEPUB, #selector(exportAsEPUB))
         observe(center, .printHiMarkdownDocument, #selector(printDocument))
+        observeNewDocumentFocusAvailability()
     }
 
     private func observe(_ center: NotificationCenter, _ name: Notification.Name, _ selector: Selector) {

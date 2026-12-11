@@ -67,6 +67,14 @@ extension MarkdownTextViewContainer {
         }
         textContainer.widthTracksTextView = true
         updateTextContainerInset()
+        // AppKit tracks the next frame change, but does not necessarily apply
+        // the one that already occurred while tracking was disabled.
+        if textView.bounds.width > 0 {
+            let width = max(0, textView.bounds.width - 2 * textView.textContainerInset.width)
+            if textContainer.size.width != width {
+                textContainer.size.width = width
+            }
+        }
         if relayout {
             forceVisibleTextLayout()
             invalidateVisibleEditorDisplay()

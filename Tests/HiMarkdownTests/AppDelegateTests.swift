@@ -18,7 +18,7 @@ final class AppDelegateTests: XCTestCase {
     }
 
     @MainActor
-    func testOpenURLsPostsEverySupportedFileURLForDocumentLoading() {
+    func testFinderSelectionIsDeliveredAsOneBatchToOneWindow() {
         let firstURL = URL(fileURLWithPath: "/tmp/First.md")
         let secondURL = URL(fileURLWithPath: "/tmp/Second.md")
         let diagnosticsRecorder = AppDiagnosticsRecorder()
@@ -29,23 +29,23 @@ final class AppDelegateTests: XCTestCase {
         )
         let notificationRecorder = OpenURLNotificationRecorder()
 
-        let observer = NotificationCenter.default.addObserver(
-            forName: .openHiMarkdownFileURL,
-            object: nil,
-            queue: nil
-        ) { notification in
-            notificationRecorder.record(notification.object as? URL)
+        let observers = (0..<2).map { _ in
+            NotificationCenter.default.addObserver(
+                forName: .openHiMarkdownExternalFiles, object: pendingURLs, queue: nil
+            ) { notification in
+                notificationRecorder.record((notification.object as? PendingExternalOpenURLs)?.drain() ?? [])
+            }
         }
         defer {
-            NotificationCenter.default.removeObserver(observer)
+            for observer in observers { NotificationCenter.default.removeObserver(observer) }
         }
 
         delegate.application(NSApplication.shared, open: [firstURL, secondURL])
 
         // Every supported file opens in its own tab; Finder's multi-file
         // Open With must not drop all but the first.
-        XCTAssertEqual(notificationRecorder.observedURLs, [firstURL, secondURL])
-        XCTAssertEqual(pendingURLs.drain(), [firstURL, secondURL])
+        XCTAssertEqual(notificationRecorder.observedBatches, [[firstURL, secondURL]])
+        XCTAssertEqual(pendingURLs.drain(), [])
         XCTAssertEqual(diagnosticsRecorder.events, ["openedExternalDocument"])
     }
 
@@ -53,67 +53,60 @@ final class AppDelegateTests: XCTestCase {
         let url = URL(fileURLWithPath: "/tmp/Note.md")
         let pendingURLs = PendingExternalOpenURLs()
 
-        pendingURLs.enqueue(url)
-        pendingURLs.enqueue(url)
+        pendingURLs.enqueue([url, url])
+        pendingURLs.enqueue([url])
 
         XCTAssertEqual(pendingURLs.drain(), [url])
         XCTAssertEqual(pendingURLs.drain(), [])
     }
 
-    func testPendingExternalOpenURLsCanRemoveDeliveredNotificationURL() {
-        let deliveredURL = URL(fileURLWithPath: "/tmp/Delivered.md")
-        let stillPendingURL = URL(fileURLWithPath: "/tmp/Pending.md")
-        let pendingURLs = PendingExternalOpenURLs()
-
-        pendingURLs.enqueue(deliveredURL)
-        pendingURLs.enqueue(stillPendingURL)
-        pendingURLs.remove(deliveredURL)
-
-        XCTAssertEqual(pendingURLs.drain(), [stillPendingURL])
+    func testLastRepeatDeterminesTheOrderForPendingFinderOpens() {
+        let first = URL(fileURLWithPath: "/tmp/First.md")
+        let second = URL(fileURLWithPath: "/tmp/Second.md")
+        let pending = PendingExternalOpenURLs()
+        pending.enqueue([first, second])
+        pending.enqueue([first])
+        XCTAssertEqual(pending.drain(), [second, first])
     }
 
     @MainActor
-    func testOpenURLsPostsFirstSupportedMarkdownURL() {
+    func testExternalFilesTargetTheKeyEditorOrFrontmostEditorBehindAUtilityWindow() {
+        let first = HostingWindowBox(receivesExternalFiles: true)
+        let second = HostingWindowBox(receivesExternalFiles: true)
+        let unattached = HostingWindowBox(receivesExternalFiles: true)
+        let front = NSWindow()
+        let back = NSWindow()
+        let utility = NSWindow()
+        first.window = front
+        second.window = back
+
+        XCTAssertTrue(second.externalOpenTarget(key: back, ordered: [front, back]))
+        XCTAssertFalse(first.externalOpenTarget(key: back, ordered: [front, back]))
+        XCTAssertTrue(first.externalOpenTarget(key: utility, ordered: [utility, front, back]))
+        XCTAssertFalse(second.externalOpenTarget(key: nil, ordered: [front, back]))
+        XCTAssertFalse(unattached.externalOpenTarget(key: nil, ordered: [front, back]))
+    }
+
+    @MainActor
+    func testFinderSelectionBeforeTheWindowIsReadyQueuesOnlySupportedFiles() {
         let unsupportedURL = URL(fileURLWithPath: "/tmp/Image.png")
         let markdownURL = URL(fileURLWithPath: "/tmp/Notes.markdown")
-        let delegate = AppDelegate()
-        let recorder = OpenURLNotificationRecorder()
-
-        let observer = NotificationCenter.default.addObserver(
-            forName: .openHiMarkdownFileURL,
-            object: nil,
-            queue: nil
-        ) { notification in
-            recorder.record(notification.object as? URL)
-        }
-        defer {
-            NotificationCenter.default.removeObserver(observer)
-        }
+        let pending = PendingExternalOpenURLs()
+        let delegate = AppDelegate(pendingExternalOpenURLs: pending)
 
         delegate.application(NSApplication.shared, open: [unsupportedURL, markdownURL])
 
-        XCTAssertEqual(recorder.observedURLs, [markdownURL])
+        XCTAssertEqual(pending.drain(), [markdownURL])
     }
 
     @MainActor
     func testOpenURLsIgnoresUnsupportedFiles() {
-        let delegate = AppDelegate()
-        let recorder = OpenURLNotificationRecorder()
-
-        let observer = NotificationCenter.default.addObserver(
-            forName: .openHiMarkdownFileURL,
-            object: nil,
-            queue: nil
-        ) { notification in
-            recorder.record(notification.object as? URL)
-        }
-        defer {
-            NotificationCenter.default.removeObserver(observer)
-        }
+        let pending = PendingExternalOpenURLs()
+        let delegate = AppDelegate(pendingExternalOpenURLs: pending)
 
         delegate.application(NSApplication.shared, open: [URL(fileURLWithPath: "/tmp/Image.png")])
 
-        XCTAssertEqual(recorder.observedURLs, [])
+        XCTAssertEqual(pending.drain(), [])
     }
 
     @MainActor
@@ -159,17 +152,17 @@ final class AppDelegateTests: XCTestCase {
 
 private final class OpenURLNotificationRecorder: @unchecked Sendable {
     private let lock = NSLock()
-    private var urls: [URL] = []
+    private var batches: [[URL]] = []
 
-    var observedURLs: [URL] {
+    var observedBatches: [[URL]] {
         lock.withLock {
-            urls
+            batches
         }
     }
 
-    func record(_ url: URL?) {
+    func record(_ urls: [URL]) {
         lock.withLock {
-            if let url { urls.append(url) }
+            if !urls.isEmpty { batches.append(urls) }
         }
     }
 }

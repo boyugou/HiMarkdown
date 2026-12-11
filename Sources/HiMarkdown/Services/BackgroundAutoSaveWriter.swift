@@ -20,9 +20,7 @@ struct BackgroundAutoSaveWriter: @unchecked Sendable {
     ) {
         controller = DocumentAutoSaveController(
             saveDocument: { document, url in
-                try saveAccess.write(to: url) { targetURL in
-                    try saveFile(&document, targetURL)
-                }
+                try saveAccess.writeDocument(&document, to: url, save: saveFile)
             },
             untitledAutosaveURL: untitledAutosaveURL
         )

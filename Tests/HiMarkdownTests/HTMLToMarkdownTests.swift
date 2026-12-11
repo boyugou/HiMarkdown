@@ -4,8 +4,39 @@ import XCTest
 import MarkdownExport
 
 final class HTMLToMarkdownTests: XCTestCase {
+    func testLooseOrderedTaskCheckboxesSurviveHTMLImport() {
+        let html = """
+        <ol start="7"><li><p><input type="checkbox" checked> <strong>One</strong></p></li>
+        <li><p><input type="checkbox"> Two</p></li></ol>
+        """
+        XCTAssertEqual(HTMLToMarkdown.convert(html), "7. [x] **One**\n8. [ ] Two")
+    }
+
     func testHeadingWithInlineEmphasis() {
         XCTAssertEqual(HTMLToMarkdown.convert("<h1>Hi <em>There</em></h1>"), "# Hi *There*")
+    }
+
+    func testDocumentAndBodyWrappersPreserveTheTableRepresentation() throws {
+        let body = "<body><table><tr><th>Route</th></tr><tr><td><b>Pier</b></td></tr></table></body>"
+        for html in [body, "<!doctype html><html><head><title>Field report</title>" + body + "</html>"] {
+            let fragment = try XCTUnwrap(HTMLToMarkdown.convertFragment(html))
+            XCTAssertTrue(fragment.containsTable)
+            XCTAssertEqual(fragment.markdown, "| Route |\n| --- |\n| **Pier** |")
+        }
+    }
+
+    func testDocumentAllowsImplicitEndOfHeadBeforeBodyContent() {
+        XCTAssertEqual(HTMLToMarkdown.convert("<html><head><title>Page title</title><h1>Heading</h1>"), "# Heading")
+        XCTAssertEqual(HTMLToMarkdown.convert("<html><head><title>Page title</title>Body text"), "Body text")
+        XCTAssertEqual(HTMLToMarkdown.convert("<html><head><title>Page title</title><hr><p>Body</p>"), "---\n\nBody")
+        XCTAssertNil(HTMLToMarkdown.convert("<html><head><title>Page title</title></head><body></body></html>"))
+    }
+
+    func testDocumentTitleTreatsAngleBracketsAndClosingTagPrefixesAsText() {
+        let html = "<html><head><title>Progress < 50% </titleish> draft</TITLE ><body><h1>Keep</h1></body></html>"
+        XCTAssertEqual(HTMLToMarkdown.convert(html), "# Keep")
+        let qualified = "<html><head><x:title>Metadata</x:title><body><h1>Keep</h1></body></html>"
+        XCTAssertEqual(HTMLToMarkdown.convert(qualified), "# Keep")
     }
 
     func testPointyBracketLinkDestinationPercentEncodesEmbeddedAngles() {

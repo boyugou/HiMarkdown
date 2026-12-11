@@ -649,3 +649,10 @@
 "The name can’t be empty or contain a slash." = "A név nem lehet üres, és nem tartalmazhat perjelet.";
 "Click to rename" = "Kattintson az átnevezéshez";
 "Privacy Policy" = "Adatvédelmi szabályzat";
+"Edit Link" = "Link szerkesztése";
+"Link address" = "Link címe";
+"Changes apply to this link only." = "A módosítások csak erre a linkre vonatkoznak.";
+"Remove Link" = "Link eltávolítása";
+"Open the folder containing the image to show it." = "A kép megjelenítéséhez nyissa meg a képet tartalmazó mappát.";
+"Replacement canceled" = "Csere megszakítva";
+"A match covers only part of a character. Search for the full character and try again." = "Az egyik találat egy karakternek csak egy részét tartalmazza. Keressen rá a teljes karakterre, és próbálja újra.";

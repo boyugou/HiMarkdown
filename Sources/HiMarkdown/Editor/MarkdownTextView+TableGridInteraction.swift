@@ -1,6 +1,12 @@
 import AppKit
 
 extension MarkdownTextView {
+    /// The native cell field owns focus while the document selection stays outside the grid.
+    func focusedTableCarrier(for field: MarkdownTableCellField?) -> Int? {
+        guard let field, let editor = field.currentEditor(), window?.firstResponder === editor else { return nil }
+        return field.editContext?.carrierLocation
+    }
+
     /// Use the grid's block range as the authority for quoted rows. The table
     /// commands operate on the row bodies and keep the surrounding markers.
     func editRenderedTable(
@@ -32,11 +38,13 @@ extension MarkdownTextView {
         return NSRange(location: caret + delta, length: 0)
     }
 
-    func tableCellSourceEdit(at carrier: Int, row: Int, column: Int, draft: String, quotedSourceRange: NSRange?) -> MarkdownBlockEdit? {
+    func tableCellSourceEdit(at carrier: Int, row: Int, column: Int, draft: String, quotedSourceRange: NSRange?,
+                             materializesEmptyCell: Bool = false) -> MarkdownBlockEdit? {
         guard let container = markdownContainer else { return nil }
         return editRenderedTable(at: carrier, quotedSourceRange: quotedSourceRange) { text, caret in
             MarkdownTableEditor.setCellTextEdit(text: text, selectedRange: caret, row: row, column: column,
-                                                newText: draft, syntaxOptions: container.syntaxOptions)
+                                                newText: draft, syntaxOptions: container.syntaxOptions,
+                                                materializesEmptyCell: materializesEmptyCell)
         }
     }
 
@@ -67,13 +75,17 @@ extension MarkdownTextView {
         // Undo can reopen the cell when the document has focus. Keep the
         // background selection collapsed even when reopening is unavailable.
         let before = NSRange(location: undoCaret ?? NSMaxRange(table), length: 0)
+        let history = MarkdownStructuredUndoSelection(tableCell: cell != nil || undoCaret == nil ? context : nil,
+                                                       documentCaret: before, source: string)
         let manager = undoManager
         manager?.beginUndoGrouping()
         container.apply(replacementString: edit.replacementString,
                         replacementRange: edit.replacementRange,
                         selectedRangeAfterEdit: selection, actionName: "Edit Table Cell", preservesScrollOrigin: true)
-        container.registerStructuredSelectionUndo(from: [NSValue(range: before)], to: [NSValue(range: selection)],
-                                                  restoringTableCell: undoCaret == nil ? context : nil)
+        container.registerStructuredSelectionUndo(
+            from: history,
+            to: MarkdownStructuredUndoSelection(ranges: [NSValue(range: selection)], tableCell: nil)
+        )
         manager?.endUndoGrouping()
         container.applyMarkdownRendering(preservingSelection: true)
     }

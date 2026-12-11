@@ -736,3 +736,10 @@
 "A file named “%@” already exists." = "名稱為「%@」的檔案已經存在。";
 "The name can’t be empty or contain a slash." = "名稱不能為空，也不能包含斜線。";
 "Click to rename" = "點按以重新命名";
+"Edit Link" = "編輯連結";
+"Link address" = "連結位址";
+"Changes apply to this link only." = "變更只會套用至這處連結。";
+"Remove Link" = "移除連結";
+"Open the folder containing the image to show it." = "打開圖片所在的資料夾即可顯示圖片。";
+"Replacement canceled" = "已取消取代";
+"A match covers only part of a character. Search for the full character and try again." = "有相符項目只包含一個字元的一部分。請搜尋完整字元後再試一次。";

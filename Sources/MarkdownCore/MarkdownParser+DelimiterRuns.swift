@@ -4,6 +4,12 @@ extension MarkdownParser {
     func parseEmphasisDelimiterRuns(_ source: String, excluding ranges: [NSRange]) -> [MarkdownSpan] {
         EmphasisDelimiterRuns.parse(Array(source.utf16), excluding: ranges)
     }
+
+    package static func emphasisFlanking(
+        marker: UInt16, before: Unicode.Scalar?, after: Unicode.Scalar?
+    ) -> (opens: Bool, closes: Bool) {
+        EmphasisDelimiterRuns.flanking(marker: marker, before: before, after: after)
+    }
 }
 
 /// Pairs complete delimiter runs, consuming an opener from its right edge and
@@ -52,12 +58,7 @@ private enum EmphasisDelimiterRuns {
             guard marker == 42 || marker == 95 else { index += 1; continue }
             let start = index
             while index < units.count, units[index] == marker { index += 1 }
-            let before = classification(of: scalar(before: start, in: units))
-            let after = classification(of: scalar(at: index, in: units))
-            let left = !after.whitespace && (!after.punctuation || before.whitespace || before.punctuation)
-            let right = !before.whitespace && (!before.punctuation || after.whitespace || after.punctuation)
-            let canOpen = left && (marker == 42 || !right || before.punctuation)
-            let canClose = right && (marker == 42 || !left || after.punctuation)
+            let (canOpen, canClose) = flanking(marker: marker, before: scalar(before: start, in: units), after: scalar(at: index, in: units))
             guard canOpen || canClose else { continue }
             runs.append(Run(
                 marker: marker, originalLength: index - start, canOpen: canOpen, canClose: canClose,
@@ -66,6 +67,17 @@ private enum EmphasisDelimiterRuns {
         }
         appendPairs(from: &runs, to: &result)
         return result
+    }
+
+    static func flanking(
+        marker: UInt16, before: Unicode.Scalar?, after: Unicode.Scalar?
+    ) -> (opens: Bool, closes: Bool) {
+        let before = classification(of: before)
+        let after = classification(of: after)
+        let left = !after.whitespace && (!after.punctuation || before.whitespace || before.punctuation)
+        let right = !before.whitespace && (!before.punctuation || after.whitespace || after.punctuation)
+        return (left && (marker == 42 || !right || before.punctuation),
+                right && (marker == 42 || !left || after.punctuation))
     }
 
     private static func appendPairs(from runs: inout [Run], to result: inout [MarkdownSpan]) {

@@ -17,40 +17,34 @@ public extension MarkdownBlockEditor {
         requiresCheckboxHit: Bool
     ) -> MarkdownBlockEdit? {
         let source = text as NSString
-        guard characterLocation >= 0,
-              characterLocation <= source.length else {
-            return nil
-        }
-
-        let lineRange = source.lineRange(
-            for: NSRange(location: min(characterLocation, max(0, source.length - 1)), length: 0)
-        )
-        let contentRange = lineContentRange(in: source, lineRange: lineRange)
-        let quote = MarkdownBlockquote.markerRun(atLineStart: contentRange.location, in: source)
-        let taskStart = min(NSMaxRange(quote.range), NSMaxRange(contentRange))
-        let line = source.substring(with: NSRange(location: taskStart, length: NSMaxRange(contentRange) - taskStart))
-        guard let marker = MarkdownBlockMarkerParser.taskListCheckbox(in: line) else {
-            return nil
-        }
-
-        let checkboxRange = NSRange(
-            location: taskStart + marker.checkboxRange.location,
-            length: marker.checkboxRange.length
-        )
-        guard !requiresCheckboxHit || NSLocationInRange(characterLocation, checkboxRange) else {
-            return nil
-        }
-
-        let stateRange = NSRange(
-            location: taskStart + marker.stateRange.location,
-            length: marker.stateRange.length
-        )
-        let nextState = marker.isCompleted ? " " : "x"
+        guard let marker = taskMarker(onLineAt: characterLocation, in: source),
+              !requiresCheckboxHit || NSLocationInRange(characterLocation, marker.checkboxRange) else { return nil }
 
         return MarkdownBlockEdit(
-            replacementRange: stateRange,
-            replacementString: nextState,
-            selectedRangeAfterEdit: NSRange(location: stateRange.location, length: 0)
+            replacementRange: marker.stateRange,
+            replacementString: marker.isCompleted ? " " : "x",
+            selectedRangeAfterEdit: NSRange(location: marker.stateRange.location, length: 0)
+        )
+    }
+
+    static func taskMarker(onLineAt location: Int, in source: NSString) -> MarkdownTaskListMarker? {
+        guard source.length > 0, location >= 0, location <= source.length else { return nil }
+        let line = source.lineRange(for: NSRange(location: location, length: 0))
+        let content = lineContentRange(in: source, lineRange: line)
+        let quote = MarkdownBlockquote.markerRun(atLineStart: content.location, in: source)
+        let start = min(NSMaxRange(quote.range), NSMaxRange(content))
+        let inner = NSRange(location: start, length: NSMaxRange(content) - start)
+        return MarkdownTaskListMarker(in: source, line: inner)
+    }
+
+    static func taskMarkerIsLiteral(_ range: NSRange, in document: ParsedMarkdown) -> Bool {
+        if document.overlapsLiteralSource(range) { return true }
+        let source = document.source as NSString
+        let line = source.lineRange(for: range)
+        guard MarkdownBlockquote.markerRun(atLineStart: line.location, in: source).depth > 0 else { return false }
+        return MarkdownFencedCodePaste.containsQuotedCode(
+            at: range.location, source: source,
+            sourceOrderedBlocks: MarkdownReparseWindowPlanner.sourceOrderedBlocks(document.blocks)
         )
     }
 }

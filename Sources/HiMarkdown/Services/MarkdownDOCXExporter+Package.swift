@@ -9,14 +9,14 @@ extension MarkdownDOCXExporter {
         documentBody: String,
         relationships: [Relationship],
         media: [MediaPart],
-        orderedListStarts: [Int] = []
+        orderedListInstances: [OrderedListInstance] = []
     ) -> Data {
         var zip = StoredZipArchive()
         zip.addFile(path: "[Content_Types].xml", string: contentTypesXML(media: media))
         zip.addFile(path: "_rels/.rels", string: rootRelsXML)
         zip.addFile(path: "word/_rels/document.xml.rels", string: documentRelsXML(relationships))
         zip.addFile(path: "word/document.xml", string: documentXML(body: documentBody))
-        zip.addFile(path: "word/numbering.xml", string: numberingXML(orderedListStarts: orderedListStarts))
+        zip.addFile(path: "word/numbering.xml", string: numberingXML(orderedListInstances: orderedListInstances))
         zip.addFile(path: "word/styles.xml", string: stylesXML)
         for part in media {
             zip.addFile(path: part.path, data: part.data)

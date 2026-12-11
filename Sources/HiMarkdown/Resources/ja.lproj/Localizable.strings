@@ -649,3 +649,10 @@
 "The name can’t be empty or contain a slash." = "名前を空にしたり、スラッシュを含めたりすることはできません。";
 "Click to rename" = "クリックして名前を変更";
 "Privacy Policy" = "プライバシーポリシー";
+"Edit Link" = "リンクを編集";
+"Link address" = "リンクのアドレス";
+"Changes apply to this link only." = "変更はこのリンクだけに適用されます。";
+"Remove Link" = "リンクを削除";
+"Open the folder containing the image to show it." = "画像を表示するには、画像が入っているフォルダを開いてください。";
+"Replacement canceled" = "置換をキャンセルしました";
+"A match covers only part of a character. Search for the full character and try again." = "検索結果に、文字の一部にだけ一致する箇所があります。文字全体を検索して、もう一度お試しください。";

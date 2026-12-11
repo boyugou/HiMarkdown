@@ -17,8 +17,13 @@ public enum MarkdownHeadingAnchor {
     }
 
     public static func headingLocation(forDestination destination: String, in document: ParsedMarkdown, source: String) -> Int? {
+        heading(forDestination: destination, in: document, source: source)?.sourceRange.location
+    }
+
+    public static func heading(forDestination destination: String, in document: ParsedMarkdown, source: String) -> MarkdownBlock? {
         guard destination.hasPrefix("#") else { return nil }
-        let fragment = String(destination.dropFirst()).lowercased()
+        let encoded = String(destination.dropFirst())
+        let fragment = (encoded.removingPercentEncoding ?? encoded).lowercased()
         guard !fragment.isEmpty else { return nil }
 
         let ns = source as NSString
@@ -37,7 +42,7 @@ public enum MarkdownHeadingAnchor {
                 : ""
             let slug = MarkdownHeadingSlug.uniqueAnchorSlug(forHeadingText: text, assigned: &assigned)
             if slug == fragment, block.sourceRange.location != NSNotFound {
-                return block.sourceRange.location
+                return block
             }
         }
         return nil

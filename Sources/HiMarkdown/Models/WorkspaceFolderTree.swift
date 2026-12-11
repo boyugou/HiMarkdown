@@ -3,7 +3,7 @@ import Foundation
 /// One entry in the workspace folder browser: a Markdown file or a directory
 /// that (transitively) contains Markdown files. Directories carry their already
 /// built `children`; files have `children == nil`.
-struct WorkspaceFileNode: Identifiable, Equatable {
+struct WorkspaceFileNode: Identifiable, Equatable, Sendable {
     let url: URL
     let name: String
     let isDirectory: Bool
@@ -39,6 +39,20 @@ enum WorkspaceFolderSort: String, CaseIterable {
 /// package/bundle directories are skipped, and recursion is depth-capped to
 /// guard against symlink cycles.
 enum WorkspaceFolderTree {
+    /// A workspace-relative file label shared by search and quick open.
+    static func displayPath(for fileURL: URL, workspaceRoot: URL?) -> String {
+        let fileComponents = fileURL.standardizedFileURL.pathComponents
+        if let rootComponents = workspaceRoot?.standardizedFileURL.pathComponents,
+           fileComponents.count > rootComponents.count,
+           fileComponents.starts(with: rootComponents) {
+            return fileComponents.dropFirst(rootComponents.count).joined(separator: "/")
+        }
+
+        let parentName = fileURL.deletingLastPathComponent().lastPathComponent
+        let fileName = fileURL.lastPathComponent
+        return parentName.isEmpty ? fileName : "\(parentName)/\(fileName)"
+    }
+
     /// File extensions treated as Markdown by the browser.
     static let markdownExtensions: Set<String> = ["md", "markdown", "mdown", "mkd", "mkdn", "markdn", "txt"]
 

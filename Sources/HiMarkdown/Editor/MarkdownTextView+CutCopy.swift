@@ -11,8 +11,10 @@ extension MarkdownTextView {
             MarkdownClipboardCommands.writePlainText(text.text, isTabular: text.isTabular)
             return
         }
-        if let selected = selectedSourceForPasteboard(using: plan) {
-            writeSelectedSourceToPasteboard(selected)
+        if plan.sourceRanges.contains(where: { $0.length > 0 }) {
+            if let selected = selectedSourceForPasteboard(using: plan) {
+                writeSelectedSourceToPasteboard(selected)
+            }
             return
         }
 
@@ -42,7 +44,8 @@ extension MarkdownTextView {
         // only AFTER the deletion actually applied (`textVersion` moved): the
         // structured-edit path validates and silently declines, and a cut
         // that removed nothing must not destroy whatever the clipboard held.
-        if let selectedSource = selectedSourceForPasteboard(using: deletionPlan) {
+        if deletionPlan.sourceRanges.contains(where: { $0.length > 0 }) {
+            guard let selectedSource = selectedSourceForPasteboard(using: deletionPlan) else { return }
             let versionBefore = markdownContainer?.textVersion
             if markdownContainer?.deleteSelectedSource(using: deletionPlan) != true {
                 deleteSelectedSource(using: deletionPlan)

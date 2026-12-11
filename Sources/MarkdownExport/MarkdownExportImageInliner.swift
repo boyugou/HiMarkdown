@@ -34,7 +34,10 @@ public enum MarkdownExportImageInliner {
         options: [.caseInsensitive]
     )
 
-    public static func inlineLocalImages(in html: String, imageBaseURL: URL?, imageRootURL: URL? = nil) -> String {
+    public static func inlineLocalImages(
+        in html: String, imageBaseURL: URL?, imageRootURL: URL? = nil,
+        readImage: (URL) -> Data? = { try? Data(contentsOf: $0) }
+    ) -> String {
         guard let imgTagPattern, let srcAttributePattern else { return html }
         let nsHTML = html as NSString
         let tagMatches = imgTagPattern.matches(in: html, range: NSRange(location: 0, length: nsHTML.length))
@@ -49,7 +52,9 @@ public enum MarkdownExportImageInliner {
             let valueRange = srcMatch.range(at: 1).location != NSNotFound ? srcMatch.range(at: 1) : srcMatch.range(at: 2)
             guard valueRange.location != NSNotFound else { continue }
             let escapedSource = tagNS.substring(with: valueRange)
-            guard let dataURI = dataURI(forEscapedSource: escapedSource, imageBaseURL: imageBaseURL, imageRootURL: imageRootURL) else { continue }
+            guard let dataURI = dataURI(
+                forEscapedSource: escapedSource, imageBaseURL: imageBaseURL, imageRootURL: imageRootURL, readImage: readImage
+            ) else { continue }
             let absoluteRange = NSRange(location: tagMatch.range.location + valueRange.location, length: valueRange.length)
             guard let swiftRange = Range(absoluteRange, in: result) else { continue }
             result.replaceSubrange(swiftRange, with: dataURI)
@@ -57,13 +62,15 @@ public enum MarkdownExportImageInliner {
         return result
     }
 
-    private static func dataURI(forEscapedSource escapedSource: String, imageBaseURL: URL?, imageRootURL: URL?) -> String? {
+    private static func dataURI(
+        forEscapedSource escapedSource: String, imageBaseURL: URL?, imageRootURL: URL?, readImage: (URL) -> Data?
+    ) -> String? {
         let source = unescapeAttribute(escapedSource)
         guard let url = MarkdownLocalImageResolver.resolve(
-                destination: source, imageBaseURL: imageBaseURL, rootURL: imageRootURL, requireReadable: true
+                destination: source, imageBaseURL: imageBaseURL, rootURL: imageRootURL
               ),
               let mime = MarkdownRasterImageMIME.exportSafeMimeType(forExtension: url.pathExtension),
-              let data = try? Data(contentsOf: url) else { return nil }
+              let data = readImage(url) else { return nil }
         return "data:\(mime);base64,\(data.base64EncodedData().withUnsafeBytes { String(decoding: $0, as: UTF8.self) })"
     }
 

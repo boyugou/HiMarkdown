@@ -9,6 +9,9 @@ struct DocumentSaveAsController {
 
     func saveAs(_ document: inout MarkdownDocument, selectedURL: URL) -> DocumentSaveResult {
         let resolvedURL = MarkdownSaveURLResolver.saveURL(for: selectedURL)
-        return documentSaveController.save(&document, to: resolvedURL)
+        var copy = document
+        let result = documentSaveController.save(&copy, to: resolvedURL)
+        if result.didSave { document = copy }
+        return result
     }
 }

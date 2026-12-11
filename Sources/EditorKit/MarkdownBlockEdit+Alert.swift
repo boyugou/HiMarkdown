@@ -25,30 +25,30 @@ public extension MarkdownBlockEditor {
             in: source,
             around: affectedLineRange(in: source, selectedRange: selectedRange)
         )
-        var lines = splitLinesPreservingEndings(source.substring(with: affectedRange))
-        guard !lines.isEmpty else { return nil }
+        let lines = splitLinesPreservingEndings(source.substring(with: affectedRange))
+        guard let firstLine = lines.first else { return nil }
 
         let marker = "[!\(kind.rawValue.uppercased())]"
-        let newline = trailingLineEnding(of: lines[0]) ?? "\n"
-
-        let replacement: String
-        if let existing = alertMarkerKind(in: lines[0]) {
-            if existing == kind {
-                replacement = lines.dropFirst().map(strippingBlockquotePrefix).joined()
-            } else {
-                lines[0] = replacingAlertMarker(in: lines[0], with: marker)
-                replacement = lines.joined()
+        let replacements: [MarkdownBlockEdit.SourceReplacement]
+        switch alertMarkerKind(in: firstLine) {
+        case kind?:
+            replacements = removingAlertPrefixes(from: lines, startingAt: affectedRange.location)
+        case .some:
+            guard let open = firstLine.range(of: "[!"),
+                  let close = firstLine.range(of: "]", range: open.lowerBound..<firstLine.endIndex) else {
+                return nil
             }
-        } else {
-            let quoted = lines.map(ensuringBlockquotePrefix).joined()
-            replacement = "> \(marker)\(newline)" + quoted
+            let token = NSRange(open.lowerBound..<close.upperBound, in: firstLine)
+            let range = NSRange(location: affectedRange.location + token.location, length: token.length)
+            replacements = [.init(range: range, text: marker)]
+        case nil:
+            let newline = trailingLineEnding(of: firstLine) ?? "\n"
+            replacements = insertingAlertPrefixes(
+                into: lines, startingAt: affectedRange.location, header: "> \(marker)\(newline)"
+            )
         }
 
-        return MarkdownBlockEdit(
-            replacementRange: affectedRange,
-            replacementString: replacement,
-            selectedRangeAfterEdit: NSRange(location: affectedRange.location, length: (replacement as NSString).length)
-        )
+        return MarkdownBlockEdit.replacing(replacements, in: source, preserving: selectedRange)
     }
 
     /// The alert kind of a `> [!KIND]` marker line, or nil when the line is not
@@ -65,23 +65,35 @@ public extension MarkdownBlockEditor {
         return MarkdownBlock.AlertKind(rawValue: typeText)
     }
 
-    private static func replacingAlertMarker(in line: String, with marker: String) -> String {
-        guard let open = line.range(of: "[!"),
-              let close = line.range(of: "]", range: open.lowerBound..<line.endIndex) else {
-            return line
+    private static func removingAlertPrefixes(
+        from lines: [String], startingAt location: Int
+    ) -> [MarkdownBlockEdit.SourceReplacement] {
+        var offset = location
+        var replacements: [MarkdownBlockEdit.SourceReplacement] = []
+        for (index, line) in lines.enumerated() {
+            let length = index == 0 ? line.utf16.count : MarkdownBlockMarkerParser.blockquoteRemovalPrefixLength(in: line)
+            if let length {
+                replacements.append(.init(range: NSRange(location: offset, length: length), text: ""))
+            }
+            offset += line.utf16.count
         }
-        return line.replacingCharacters(in: open.lowerBound..<close.upperBound, with: marker)
+        return replacements
     }
 
-    private static func strippingBlockquotePrefix(_ line: String) -> String {
-        guard let length = MarkdownBlockMarkerParser.blockquoteRemovalPrefixLength(in: line) else { return line }
-        return String(line.dropFirst(length))
-    }
-
-    private static func ensuringBlockquotePrefix(_ line: String) -> String {
-        guard MarkdownBlockMarkerParser.blockquoteRemovalPrefixLength(in: line) == nil else { return line }
-        let (content, ending) = splitTrailingLineEnding(line)
-        return "> " + content + ending
+    private static func insertingAlertPrefixes(
+        into lines: [String], startingAt location: Int, header: String
+    ) -> [MarkdownBlockEdit.SourceReplacement] {
+        var offset = location
+        var replacements: [MarkdownBlockEdit.SourceReplacement] = []
+        for (index, line) in lines.enumerated() {
+            var prefix = index == 0 ? header : ""
+            if MarkdownBlockMarkerParser.blockquoteRemovalPrefixLength(in: line) == nil { prefix += "> " }
+            if !prefix.isEmpty {
+                replacements.append(.init(range: NSRange(location: offset, length: 0), text: prefix))
+            }
+            offset += line.utf16.count
+        }
+        return replacements
     }
 
     private static func trailingLineEnding(of line: String) -> String? {
@@ -89,13 +101,6 @@ public extension MarkdownBlockEditor {
         if line.hasSuffix("\n") { return "\n" }
         if line.hasSuffix("\r") { return "\r" }
         return nil
-    }
-
-    private static func splitTrailingLineEnding(_ line: String) -> (content: String, ending: String) {
-        if let ending = trailingLineEnding(of: line) {
-            return (String(line.dropLast(ending.count)), ending)
-        }
-        return (line, "")
     }
 
     /// Expands `range` to the contiguous run of quote-prefixed lines around

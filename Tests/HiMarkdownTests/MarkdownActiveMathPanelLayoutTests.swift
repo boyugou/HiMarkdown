@@ -5,6 +5,18 @@ import XCTest
 
 @MainActor
 final class MarkdownActiveMathPanelLayoutTests: XCTestCase {
+    func testPreviewImageFitsWhenTheLivePanelIsNarrowerThanTheRenderedPreview() throws {
+        let size = NSSize(width: 48, height: 24)
+        let rect = try XCTUnwrap(MarkdownActiveMathPreviewGeometry.imageRect(
+            for: size, separatorY: 50, edges: (left: 40, right: 58)
+        ))
+
+        XCTAssertEqual(rect, NSRect(x: 40, y: 60, width: 18, height: 9))
+        XCTAssertNil(MarkdownActiveMathPreviewGeometry.imageRect(
+            for: size, separatorY: 50, edges: (left: 40, right: 40)
+        ))
+    }
+
     func testActiveDisplayMathPanelContainsBothFenceLines() throws {
         let editor = makeMarkdownTextViewFocusedEditor()
         let textView = editor.container.textView

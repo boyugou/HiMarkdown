@@ -57,20 +57,23 @@ extension MarkdownTextViewContainer {
         return marker
     }
 
-    func applyMarkdownRendering(preservingSelection: Bool, restoringTableCell: Bool = false) {
+    func applyMarkdownRendering(preservingSelection: Bool, restoringTableCellAt: Int? = nil) {
         guard !isApplyingRendering else { return }
         guard !isApplyingExternalUpdate || preservingSelection else { return }
         guard !textView.hasMarkedText() else { return }
 
         isApplyingRendering = true
         let previousSnapshot = lastRenderedSnapshot
+        let textChanged = textVersion != lastRenderedTextVersion
         defer {
             refreshActiveTableCellLayout(previousSettings: previousSnapshot?.renderSettings)
+            scrollView.restoreScrollerReflow(in: self)
+            restoreDocumentTabViewport()
             isApplyingRendering = false
-            // Paste writes directly to text storage. Its final caret can be many
-            // screens from the original selection, and styling changes its line height.
-            if let reveal = pendingPasteReveal {
-                pendingPasteReveal = nil
+            // The command can move the caret several screens away. Reveal it
+            // after the new text has been styled and laid out.
+            if let reveal = pendingSelectionReveal {
+                pendingSelectionReveal = nil
                 if reveal.version == textVersion, textView.selectedRange() == reveal.selection, isActiveEditor {
                     if typewriterMode {
                         recenterCursorIfNeeded()
@@ -79,6 +82,7 @@ extension MarkdownTextViewContainer {
                     }
                 }
             }
+            scheduleLinkedHeadingAfterRender()
         }
 
         updateTextContainerInset()
@@ -87,14 +91,20 @@ extension MarkdownTextViewContainer {
         // The field editor owns selection while a cell is open. A background
         // document selection must not expose pipe source under the live field.
         // On Undo, paint the grid before opening the restored field as well.
-        let drawsDocumentSelection = textView.activeTableCellField == nil && !restoringTableCell
+        let cellField = textView.activeTableCellField
+        let drawsDocumentSelection = cellField == nil && restoringTableCellAt == nil
         let activeRanges = drawsDocumentSelection ? selectedRanges.map(\.rangeValue) : []
+        // The grid is drawn at its carrier. Use the same focus target while undo
+        // paints the grid and after it reopens the native field.
+        let tableCarrier = focusMode ? textView.focusedTableCarrier(for: cellField) ?? restoringTableCellAt : nil
+        let tableFocusRange = tableCarrier.map { NSRange(location: $0, length: 0) }
         let imageBaseURL = documentURL?.deletingLastPathComponent()
         let renderWidth = currentTextColumnWidth()
         let snapshot = RenderSnapshot(
             text: textView.string,
             width: renderWidth,
             activeRanges: activeRanges,
+            tableFocusRange: tableFocusRange,
             imageBaseURL: imageBaseURL,
             renderSettings: renderSettings,
             syntaxOptions: syntaxOptions,
@@ -108,13 +118,18 @@ extension MarkdownTextViewContainer {
         // within the debounce window), proceed so the parse actually runs;
         // otherwise the pending work is silently dropped and the block cache
         // left stale.
-        let headingAnchor = currentHeadingViewportAnchor()
+        let headingAnchor = currentWritingViewportAnchor()
         let hasPendingReparseWork = pendingReparseRange != nil || pendingForceFullReparse
-        guard renderSnapshotChanged(snapshot, comparedTo: lastRenderedSnapshot) || hasPendingReparseWork else {
+        let updatesImagePreviews = localImages.hasPendingPreviewUpdate
+        guard renderSnapshotChanged(snapshot, comparedTo: lastRenderedSnapshot)
+            || hasPendingReparseWork || updatesImagePreviews else {
             if textView.selectedRanges != selectedRanges {
                 textView.selectedRanges = selectedRanges
             }
             consumePendingReparseRange()
+            if localImages.reportedSessionID != installedDocumentSessionID {
+                reportLocalImageAccessAfterRendering()
+            }
             if let headingAnchor { restoreModeViewportAnchor(headingAnchor) }
             return
         }
@@ -123,8 +138,7 @@ extension MarkdownTextViewContainer {
         // scrolled the caret visible on the key press, so if the reveal's
         // rewrap pushes it out, restoring visibility afterward is safe.
         // Edits/resizes are excluded — no pre-apply layout is ever forced.
-        let isSelectionDrivenRender = textVersion == lastRenderedTextVersion
-            && previousSnapshot?.activeRanges != snapshot.activeRanges
+        let isSelectionDrivenRender = !textChanged && previousSnapshot?.activeRanges != snapshot.activeRanges
         let followsTypewriterCaret = !isApplyingExternalUpdate && !preservesTypewriterReadingPosition
             && typewriterInsertionIsCentered()
         let globalReflow = previousSnapshot.map {
@@ -135,13 +149,23 @@ extension MarkdownTextViewContainer {
         // visible source line across that render just as for a global restyle.
         let keepsReadingAnchor = typewriterMode && !followsTypewriterCaret && !isApplyingExternalUpdate
             && (globalReflow || preservesTypewriterReadingPosition)
-        let readingAnchor = headingAnchor ?? (keepsReadingAnchor ? captureModeViewportAnchor(prefersInsertion: false) : nil)
+        let keepsImageReflowAnchor = updatesImagePreviews && !isApplyingExternalUpdate
+            && scrollView.contentView.bounds.minY > 0
+        let readingAnchor = headingAnchor ?? (keepsReadingAnchor || keepsImageReflowAnchor
+            ? captureModeViewportAnchor(prefersInsertion: keepsImageReflowAnchor && isActiveEditor) : nil)
+        localImages.hasPendingPreviewUpdate = false
+        localImages.encounteredDenial = false
+        localImages.usedURLs.removeAll(keepingCapacity: true)
         let renderOutput = buildRenderedTextStorage(
             snapshot: snapshot,
             activeRanges: activeRanges,
             imageBaseURL: imageBaseURL,
-            previousSnapshot: previousSnapshot
+            previousSnapshot: previousSnapshot,
+            updatesImagePreviews: updatesImagePreviews
         )
+        if renderOutput.rendered.contains(where: { $0.window == nil }) {
+            localImages.forgetUnusedPreviews()
+        }
         applyRenderedTextStorage(
             renderOutput.rendered,
             snapshot: snapshot,
@@ -149,6 +173,7 @@ extension MarkdownTextViewContainer {
             expansionDocument: renderOutput.document,
             expansionBlocks: renderOutput.reparseBlocks
         )
+        reportLocalImageAccessAfterRendering()
         lastRenderedSnapshot = snapshot
         lastRenderedTextVersion = textVersion
         commitRenderedParseState(
@@ -164,6 +189,8 @@ extension MarkdownTextViewContainer {
         }
 
         updateEmptyLineTypingAttributes()
+        if textChanged { layoutCaretAfterParagraphSeparator(activeRanges: activeRanges) }
+        refreshTaskContextAfterRendering()
         textView.scheduleTableOfContentsHoverRefresh()
 
         // A reveal can rewrap the caret's line (a long concealed URL tail
@@ -174,8 +201,8 @@ extension MarkdownTextViewContainer {
         } else if followsTypewriterCaret {
             if globalReflow { ensureLayoutThroughSourceLocation(textView.selectedRange().location) }
             recenterCursorIfNeeded()
-        } else if !typewriterMode, isSelectionDrivenRender, activeRanges.count == 1, activeRanges[0].length == 0,
-                  !caretIsVisibleInViewport() {
+        } else if !typewriterMode, isSelectionDrivenRender, textView.window?.firstResponder === textView,
+                  activeRanges.count == 1, activeRanges[0].length == 0, !caretIsVisibleInViewport() {
             textView.scrollRangeToVisible(activeRanges[0])
         }
     }
@@ -193,9 +220,29 @@ extension MarkdownTextViewContainer {
             textView.typingAttributes = renderer.sourceTypingAttributes(gutterWidth: 0)
         } else if length == 0
             || sourceTextStorage.attribute(.hiMarkdownParagraphSeparatorBlank, at: length - 1, effectiveRange: nil) != nil
-            || finalEmptyLineFollowsDisplayMath() {
+            || finalEmptyLineFollowsDisplayMath()
+            || finalEmptyLineFollowsTableOfContents() {
             textView.typingAttributes = renderer.bodyTypingAttributes
         }
+    }
+
+    /// A compressed separator can leave TextKit's next insertion line with an
+    /// estimated Y until the preceding paragraph's layout is materialized.
+    private func layoutCaretAfterParagraphSeparator(activeRanges: [NSRange]) {
+        guard !sourceCodeMode, isActiveEditor,
+              activeRanges.count == 1, let caret = activeRanges.first, caret.length == 0 else { return }
+        let bodyStart = sourceTextStorage.lineStart(containing: caret.location)
+        guard bodyStart > 0,
+              sourceTextStorage.attribute(.hiMarkdownParagraphSeparatorBlank, at: bodyStart - 1, effectiveRange: nil) != nil else {
+            return
+        }
+
+        // Materialize the preceding paragraph's end, the separator, and the
+        // start of the writing line. Keep the rest of the layout lazy.
+        let separatorStart = sourceTextStorage.lineStart(containing: bodyStart - 1)
+        let start = max(0, separatorStart - 1)
+        let end = min(bodyStart + 1, sourceTextStorage.length)
+        textView.layoutManager?.ensureLayout(forCharacterRange: NSRange(location: start, length: end - start))
     }
 
     private func finalEmptyLineFollowsDisplayMath() -> Bool {
@@ -260,7 +307,8 @@ extension MarkdownTextViewContainer {
               snapshot.activeLineHighlight == previous.activeLineHighlight else {
             return true
         }
-        if !snapshot.sourceCodeMode, snapshot.activeRanges != previous.activeRanges {
+        if !snapshot.sourceCodeMode,
+           snapshot.activeRanges != previous.activeRanges || snapshot.tableFocusRange != previous.tableFocusRange {
             return true
         }
 
@@ -318,7 +366,8 @@ extension MarkdownTextViewContainer {
         snapshot: RenderSnapshot,
         activeRanges: [NSRange],
         imageBaseURL: URL?,
-        previousSnapshot: RenderSnapshot?
+        previousSnapshot: RenderSnapshot?,
+        updatesImagePreviews: Bool
     ) -> RenderOutput {
         if sourceCodeMode {
             return RenderOutput(
@@ -331,7 +380,9 @@ extension MarkdownTextViewContainer {
         }
 
         let resolution = resolveParseAndNestedSpans(for: snapshot, previousSnapshot: previousSnapshot)
-        let windows = resolution.recomputedWholesale ? nil : partialRenderWindows(
+        // An asset can occur anywhere in the document, independent of the
+        // active paragraph. Restyle the images against the existing parse.
+        let windows = resolution.recomputedWholesale || updatesImagePreviews ? nil : partialRenderWindows(
             previousSnapshot: previousSnapshot,
             snapshot: snapshot,
             expansionDocument: resolution.document,
@@ -353,7 +404,8 @@ extension MarkdownTextViewContainer {
                 width: contentColumnWidth,
                 activeRanges: activeRanges,
                 imageBaseURL: imageBaseURL,
-                focusMode: focusMode,
+                focusMode: snapshot.focusMode,
+                focusRanges: snapshot.tableFocusRange.map { [$0] },
                 activeLineHighlight: activeLineHighlightEnabled,
                 nestedEmphasisSpans: resolution.nestedEmphasis,
                 nestedLinkSpans: resolution.nestedLinks,

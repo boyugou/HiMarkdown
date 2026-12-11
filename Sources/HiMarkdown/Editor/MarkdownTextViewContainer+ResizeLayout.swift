@@ -38,10 +38,12 @@ extension MarkdownTextViewContainer {
             refreshActiveTableCellLayout(previousSettings: renderSettings)
             // A heading jump can land before the queued initial pass. Restore
             // its destination after the delegate and full layout settle.
-            if let readingAnchor = currentHeadingViewportAnchor() {
-                restoreModeViewportAnchor(readingAnchor)
-            } else if shouldCenterOnOpen {
-                recenterCursorIfNeeded()
+            if !revealPendingLinkedHeading() {
+                if let readingAnchor = currentWritingViewportAnchor() {
+                    restoreModeViewportAnchor(readingAnchor)
+                } else if shouldCenterOnOpen {
+                    recenterCursorIfNeeded()
+                }
             }
             invalidateVisibleEditorDisplay()
         }
@@ -67,6 +69,27 @@ extension MarkdownTextViewContainer {
         }
     }
 
+    struct TableCellViewportAnchor {
+        weak var field: MarkdownTableCellField?
+        let viewportOffset: CGFloat
+        let revealsInsertionLine: Bool
+    }
+
+    func rememberTableCellViewport(revealingInsertionLine: Bool = true) {
+        tableCellViewportRevision &+= 1
+        guard let field = textView.activeTableCellField, let editor = field.currentEditor(),
+              textView.window?.firstResponder === editor else {
+            tableCellViewportAnchor = nil
+            return
+        }
+        let clip = scrollView.contentView
+        let cell = clip.convert(field.frame, from: textView)
+        tableCellViewportAnchor = clip.bounds.intersects(cell)
+            ? TableCellViewportAnchor(field: field, viewportOffset: cell.minY - clip.bounds.minY,
+                                      revealsInsertionLine: revealingInsertionLine)
+            : nil
+    }
+
     /// Completes the one-shot TextKit width thaw after a resize burst.
     ///
     /// During split-view and window resize animations the text container is
@@ -80,38 +103,63 @@ extension MarkdownTextViewContainer {
     /// `syncTextContainerWidthToMagnification`'s pin and let the wrap width
     /// snap back to the magnified clip view's shrunk bounds).
     func finalizeDeferredWidthTracking() {
-        let field = textView.activeTableCellField
-        let viewport = textView.visibleRect
-        let cellOffset: CGFloat?
-        if let field, let editor = field.currentEditor(), textView.window?.firstResponder === editor,
-           viewport.intersects(field.frame) {
-            cellOffset = field.frame.minY - viewport.minY
-        } else {
-            cellOffset = nil
-        }
-
+        // An explicit layout pass can settle the width before its scheduled
+        // callback. Retire that callback here and keep the editing position
+        // through the final layout even if width tracking has already thawed.
+        pendingTextContainerWidthRestore?.cancel()
+        pendingTextContainerWidthRestore = nil
+        let anchor = tableCellViewportAnchor
         isDeferringWidthTracking = false
         restoreTextContainerWidthTrackingIfNotMagnified(relayout: false)
         updateTextContainerInset()
         applyMarkdownRendering(preservingSelection: true)
         forceVisibleTextLayout()
-        if let field, let cellOffset, textView.activeTableCellField === field {
-            // Rewrapping the rows above can move this cell by several screens.
-            // Keep the visible cell at its prior offset, then reveal its caret.
-            let clip = scrollView.contentView
-            let y = field.frame.minY - cellOffset
-            if abs(y - clip.bounds.minY) > 0.5 {
-                clip.scroll(to: NSPoint(x: clip.bounds.minX, y: y))
-                scrollView.reflectScrolledClipView(clip)
-            }
-            field.revealInsertionLine(in: textView)
+        if let anchor {
+            settleTableCellViewportAfterResize(anchor)
         }
-        if let toolbar = textView.tableToolbar, !toolbar.isHidden {
+        if textView.tableToolbar?.hasAnchor == true {
             textView.updateTableToolbar()
         }
         textView.refreshTableOfContentsHover()
         invalidateVisibleEditorDisplay()
         scrollView.contentView.setNeedsDisplay(scrollView.contentView.bounds)
+    }
+
+    private func settleTableCellViewportAfterResize(_ anchor: TableCellViewportAnchor) {
+        guard let field = restoreTableCellViewport(anchor) else { return }
+        let clip = scrollView.contentView
+        let positioned = abs(clip.convert(field.frame, from: textView).minY - clip.bounds.minY - anchor.viewportOffset) <= 1
+        if positioned, anchor.revealsInsertionLine {
+            field.revealInsertionLine(in: textView)
+        }
+
+        // AppKit can settle the document frame and scroll origin separately.
+        // Recheck after that layout, unless a user scroll or cell handoff
+        // established a more recent position in the meantime.
+        let settledAnchor = positioned ? tableCellViewportAnchor ?? anchor : anchor
+        let revision = tableCellViewportRevision
+        DispatchQueue.main.async { [weak self] in
+            guard let self, !isDeferringWidthTracking, tableCellViewportRevision == revision,
+                  let field = restoreTableCellViewport(settledAnchor) else { return }
+            if !positioned, settledAnchor.revealsInsertionLine {
+                field.revealInsertionLine(in: textView)
+            }
+        }
+    }
+
+    @discardableResult
+    func restoreTableCellViewport(_ anchor: TableCellViewportAnchor) -> MarkdownTableCellField? {
+        guard let field = anchor.field, textView.activeTableCellField === field,
+              let editor = field.currentEditor(), textView.window?.firstResponder === editor else { return nil }
+        let clip = scrollView.contentView
+        var target = clip.bounds
+        target.origin.y = clip.convert(field.frame, from: textView).minY - anchor.viewportOffset
+        let origin = clip.constrainBoundsRect(target).origin
+        if abs(origin.y - clip.bounds.minY) > 0.5 {
+            clip.scroll(to: origin)
+            scrollView.reflectScrolledClipView(clip)
+        }
+        return field
     }
 
     /// Forces just enough TextKit layout for the visible editor viewport.

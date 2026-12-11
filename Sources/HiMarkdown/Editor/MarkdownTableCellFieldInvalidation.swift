@@ -23,6 +23,19 @@ extension MarkdownTextView {
     }
 }
 
+extension NSWindow {
+    var hasFocusedTableCellDraft: Bool {
+        guard let editor = firstResponder as? MarkdownTableNativeFieldEditor,
+              let field = editor.owningCell, !field.didCommit, let context = field.editContext else { return false }
+        return editor.hasMarkedText() || !editor.string.isLiterallyEqual(to: context.initialText)
+    }
+
+    func discardFocusedTableCellDraft() {
+        let editor = firstResponder as? MarkdownTableNativeFieldEditor
+        editor?.owningCell?.discardEditingOnClose()
+    }
+}
+
 /// The cell-field invalidation seam: an open `MarkdownTableCellField` holds
 /// coordinates snapshotted at open time, so document mutations that do not
 /// originate from the field must either commit it first (same-document
@@ -36,6 +49,11 @@ extension MarkdownTableCellField {
         guard let editor else { return stringValue }
         editor.commitInputMethodComposition()
         return editor.string
+    }
+
+    fileprivate func discardEditingOnClose() {
+        guard let host = superview as? MarkdownTextView, host.activeTableCellField === self else { return }
+        host.dismissTableCellEditor(commit: false)
     }
 
     /// Disarms the pending commit: a foreign storage mutation (Replace All,
@@ -96,16 +114,15 @@ extension MarkdownTextViewContainer {
         }
     }
 
-    /// Commits this editor's open table cell field, if any. Posted before
-    /// close/quit dirty checks (pending cell text must reach the document
-    /// before "unsaved changes?" is decided) and before opening the find
-    /// bar (the field's editor otherwise swallows the find action).
-    @objc func commitPendingCellEdits(_ notification: Notification) {
+    /// Settles active editor input before saving, switching tabs or finding
+    /// text. A manual save can keep the table cell field open.
+    @objc func commitPendingEditorEdits(_ notification: Notification) {
         if let window = notification.object as? NSWindow {
             guard textView.window === window else { return }
         } else {
             guard isCommandTargetWindow else { return }
         }
+        textView.finishFormattedComposition()
         if notification.userInfo?[TableCellSaveOption.continueEditing] as? Bool == true {
             saveCurrentTableCell()
         } else if let cellEditor = textView.activeTableCellField?.currentEditor(),

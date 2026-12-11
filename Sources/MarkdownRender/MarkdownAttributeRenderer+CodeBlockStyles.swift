@@ -114,7 +114,7 @@ public extension MarkdownAttributeRenderer {
         guard markup.length > 0, NSMaxRange(markup) <= attributed.length else { return }
         // An actively-edited Mermaid/`math` fence draws its diagram preview in the
         // gap below this line and reserved that gap as paragraph spacing
-        // (`applyActiveMermaidPreviewIfNeeded`). Leave it intact — shrinking it to
+        // (`applyActiveFencedDiagramPreview`). Leave it intact — shrinking it to
         // the default code-block gap would let the preview overlap the next block.
         if attributed.attribute(.hiMarkdownMathPreview, at: markup.location, effectiveRange: nil) != nil { return }
         let base = (attributed.attribute(.paragraphStyle, at: markup.location, effectiveRange: nil) as? NSParagraphStyle)?
@@ -261,76 +261,32 @@ public extension MarkdownAttributeRenderer {
         block: MarkdownBlock,
         language: String?,
         source: String,
+        width: CGFloat,
         mermaidImageProvider: ((String) -> PlatformImage?)?
     ) {
-        switch language {
-        case "mermaid":
-            if let provider = mermaidImageProvider {
-                applyActiveMermaidPreviewIfNeeded(to: attributed, block: block, source: source, provider: provider)
-            }
-        case "math":
-            applyActiveMathFencePreviewIfNeeded(to: attributed, block: block, source: source)
-        default:
-            break
-        }
-    }
-
-    /// While a `math` fence is being edited (its source shown as code), installs
-    /// the rendered equation as a `.hiMarkdownMathPreview` preview below the source
-    /// — the same edit-above / preview-below treatment as active `$$` math and
-    /// active Mermaid. No-op when the equation does not render yet.
-    func applyActiveMathFencePreviewIfNeeded(
-        to attributed: NSMutableAttributedString,
-        block: MarkdownBlock,
-        source: String
-    ) {
-        // No preview-below host (iOS): leave the active fence as visible code
-        // source with no reserved gap below it.
-        guard drawsActiveMathBlockPreview else { return }
-        guard let closing = block.trailingMarkupRange, closing.location != NSNotFound,
-              NSMaxRange(closing) <= attributed.length,
-              let preview = renderedMathPreview(for: block, source: source) else { return }
-        let renderedWidth = max(1, preview.drawSize.width)
-        let scale = min(680, renderedWidth) / renderedWidth
-        let drawSize = CGSize(width: ceil(renderedWidth * scale), height: ceil(preview.drawSize.height * scale))
-
-        let fenceLine = mathFenceParagraphRange(for: closing, in: attributed.string)
-        guard fenceLine.length > 0 else { return }
-        let paragraph: NSMutableParagraphStyle = (attributed.attribute(.paragraphStyle, at: fenceLine.location, effectiveRange: nil) as? NSParagraphStyle)
-            .flatMap { $0.mutableCopy() as? NSMutableParagraphStyle } ?? NSMutableParagraphStyle()
-        paragraph.paragraphSpacing = drawSize.height + 50
-        attributed.addAttributes([
-            .hiMarkdownMathPreview: MarkdownMathPreviewGlyph(image: preview.image, drawSize: drawSize),
-            .paragraphStyle: paragraph
-        ], range: fenceLine)
-    }
-
-    /// While a Mermaid block is being edited (its source shown as code), draws the
-    /// rendered diagram as a live preview below the source — the edit-above /
-    /// preview-below experience, reusing the active-math preview overlay. The
-    /// diagram is installed as a `.hiMarkdownMathPreview` glyph on the closing
-    /// fence with reserved paragraph spacing; `drawMathPreviews` then paints it in
-    /// that gap, reading the code panel the active source already carries.
-    func applyActiveMermaidPreviewIfNeeded(
-        to attributed: NSMutableAttributedString,
-        block: MarkdownBlock,
-        source: String,
-        provider: (String) -> PlatformImage?
-    ) {
-        // No preview-below host (iOS): leave the active fence as visible code
-        // source with no reserved gap below it.
-        guard drawsActiveMathBlockPreview else { return }
-        let contentRange = block.contentRange
-        guard contentRange.length > 0, NSMaxRange(contentRange) <= attributed.length,
+        // No preview-below host (iOS): show the editable source without a gap.
+        guard drawsActiveMathBlockPreview,
               let closing = block.trailingMarkupRange, closing.location != NSNotFound,
               NSMaxRange(closing) <= attributed.length else { return }
-        guard let image = provider((source as NSString).substring(with: contentRange)),
-              image.size.width > 0, image.size.height > 0 else { return }
-        let renderedWidth = max(1, image.size.width)
-        let drawWidth = min(680, renderedWidth)
-        let scale = drawWidth / renderedWidth
-        let drawSize = CGSize(width: ceil(renderedWidth * scale), height: ceil(image.size.height * scale))
+        let image: PlatformImage
+        let naturalSize: CGSize
+        switch language {
+        case "mermaid":
+            let content = block.contentRange
+            guard content.length > 0, NSMaxRange(content) <= attributed.length,
+                  let rendered = mermaidImageProvider?((source as NSString).substring(with: content)),
+                  rendered.size.width > 0, rendered.size.height > 0 else { return }
+            image = rendered
+            naturalSize = rendered.size
+        case "math":
+            guard let rendered = renderedMathPreview(for: block, source: source) else { return }
+            image = rendered.image
+            naturalSize = rendered.drawSize
+        default:
+            return
+        }
 
+        let drawSize = activeDiagramPreviewSize(naturalSize, columnWidth: width)
         let fenceLine = mathFenceParagraphRange(for: closing, in: attributed.string)
         guard fenceLine.length > 0 else { return }
         let paragraph: NSMutableParagraphStyle = (attributed.attribute(.paragraphStyle, at: fenceLine.location, effectiveRange: nil) as? NSParagraphStyle)

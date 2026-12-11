@@ -24,8 +24,7 @@ extension AppDelegate {
                     guard let payload = MarkdownHandoffPayload.decode(data),
                           let url = AppDelegate.writeHandoffDocument(payload) else { return }
                     DispatchQueue.main.async {
-                        pending.enqueue(url)
-                        NotificationCenter.default.post(name: .openHiMarkdownFileURL, object: url)
+                        pending.submit([url])
                         NSApp.activate(ignoringOtherApps: true)
                     }
                 }
@@ -35,8 +34,7 @@ extension AppDelegate {
 
         if let string = userActivity.userInfo?[MarkdownHandoffPayload.fileURLKey] as? String,
            let url = URL(string: string), MarkdownFileDropResolver.isSupportedFileURL(url) {
-            pendingExternalOpenURLs.enqueue(url)
-            NotificationCenter.default.post(name: .openHiMarkdownFileURL, object: url)
+            pendingExternalOpenURLs.submit([url])
             return true
         }
         return false

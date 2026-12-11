@@ -114,6 +114,7 @@ struct MarkdownDocumentWorkspace: Equatable {
         }
         documents[index].savedText = savedDocument.savedText
         documents[index].loadedFileModificationDate = savedDocument.loadedFileModificationDate
+        documents[index].diskIdentity = savedDocument.diskIdentity
         documents[index].comparesExternalChangesByDate = savedDocument.comparesExternalChangesByDate
         documents[index].lineEnding = savedDocument.lineEnding
         return true
@@ -134,6 +135,7 @@ struct MarkdownDocumentWorkspace: Equatable {
             return false
         }
         documents[index].fileURL = destinationURL
+        documents[index].diskIdentity = savedDocument.diskIdentity
         documents[index].displayName = savedDocument.displayName
         documents[index].isAutosavedUntitled = true
         return true
@@ -143,6 +145,63 @@ struct MarkdownDocumentWorkspace: Equatable {
     mutating func addNew(_ document: MarkdownDocument = .empty) {
         documents.append(document)
         activeIndex = documents.count - 1
+    }
+
+    /// An automatic recent file only replaces the untouched launch
+    /// placeholder. Recovered work can still be added beside an active tab.
+    @discardableResult
+    mutating func applyStartupRestoration(
+        _ result: StartupDocumentRestorationResult, canActivateRestoredDocument: Bool
+    ) -> Bool {
+        guard canActivateRestoredDocument || result.source == .recovery else { return false }
+        let originalActive = activeDocumentID
+        var addedDocument = false
+        for document in result.documents {
+            guard !documents.contains(where: { $0.sessionID == document.sessionID }) else { continue }
+            if canActivateRestoredDocument {
+                addOrActivate(document)
+            } else {
+                addNew(document)
+            }
+            addedDocument = true
+        }
+        if !canActivateRestoredDocument { setActive(id: originalActive) }
+        return addedDocument
+    }
+
+    /// Apply a file read against the workspace that began it. A clean tab may
+    /// have been saved, renamed, replaced or closed while waiting for the disk.
+    @discardableResult
+    mutating func applyDocumentOpen(
+        _ document: MarkdownDocument, startedFrom initialWorkspace: Self, activate: Bool
+    ) -> Bool {
+        let url = document.fileURL?.standardizedFileURL
+        let original = url.flatMap { url in
+            initialWorkspace.documents.first { $0.fileURL?.standardizedFileURL == url }
+        }
+        if let original,
+           !documents.contains(where: { $0.sessionID == original.sessionID && $0.fileURL?.standardizedFileURL == url }) {
+            return false
+        }
+        if let url, let index = documents.firstIndex(where: { $0.fileURL?.standardizedFileURL == url }) {
+            guard activate else { return false }
+            if !documents[index].isDirty, documents[index] == original {
+                documents[index] = documents[index].refreshed(fromDisk: document)
+            }
+            activeIndex = index
+        } else if activate {
+            if initialWorkspace.isLoneEmptyDefault, activeDocumentID == initialWorkspace.activeDocumentID,
+               WelcomeViewVisibility.shouldShowWelcome(for: activeDocument), !activeDocument.isAutosavedUntitled {
+                // A superseded batch may have appended a background tab while
+                // this welcome placeholder was still waiting for its file.
+                activeDocument = document
+            } else {
+                addOrActivate(document)
+            }
+        } else {
+            documents.append(document)
+        }
+        return true
     }
 
     /// Adds the document or activates an existing tab when the same file is
@@ -163,7 +222,7 @@ struct MarkdownDocumentWorkspace: Equatable {
             // user's unsaved work; a clean tab is refreshed from the freshly
             // loaded copy (picking up any on-disk changes).
             if !documents[existing].isDirty {
-                documents[existing] = document
+                documents[existing] = documents[existing].refreshed(fromDisk: document)
             }
             activeIndex = existing
             return

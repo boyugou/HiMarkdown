@@ -649,3 +649,10 @@
 "The name can’t be empty or contain a slash." = "نام نمی‌تواند خالی باشد یا حاوی خط مورب باشد.";
 "Click to rename" = "برای تغییر نام کلیک کنید";
 "Privacy Policy" = "سیاست حریم خصوصی";
+"Edit Link" = "ویرایش پیوند";
+"Link address" = "نشانی پیوند";
+"Changes apply to this link only." = "تغییرات فقط برای این پیوند اعمال می‌شود.";
+"Remove Link" = "حذف پیوند";
+"Open the folder containing the image to show it." = "برای نمایش تصویر، پوشه‌ای را که تصویر در آن است باز کنید.";
+"Replacement canceled" = "جایگزینی لغو شد";
+"A match covers only part of a character. Search for the full character and try again." = "یکی از نتایج فقط با بخشی از یک نویسه مطابقت دارد. نویسهٔ کامل را جست‌وجو کنید و دوباره امتحان کنید.";

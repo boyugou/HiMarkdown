@@ -116,7 +116,7 @@ enum WorkspaceFileMutation {
         return destination
     }
 
-    private static func isSameFile(_ first: URL, _ second: URL) -> Bool {
+    static func isSameFile(_ first: URL, _ second: URL) -> Bool {
         let keys: Set<URLResourceKey> = [.fileResourceIdentifierKey]
         guard let firstIdentifier = try? first.resourceValues(forKeys: keys).fileResourceIdentifier,
               let secondIdentifier = try? second.resourceValues(forKeys: keys).fileResourceIdentifier else {

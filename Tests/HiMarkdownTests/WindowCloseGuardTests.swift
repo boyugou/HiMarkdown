@@ -9,7 +9,7 @@ final class WindowCloseGuardTests: XCTestCase {
         var didAsk = false
         let delegate = WindowCloseGuardDelegate {
             didAsk = true
-            return false
+            return nil
         }
 
         XCTAssertFalse(delegate.windowShouldClose(NSWindow()))

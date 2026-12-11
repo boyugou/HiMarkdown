@@ -649,3 +649,10 @@
 "The name can’t be empty or contain a slash." = "नाम खाली नहीं हो सकता या उसमें स्लैश नहीं हो सकता।";
 "Click to rename" = "नाम बदलने के लिए क्लिक करें";
 "Privacy Policy" = "गोपनीयता नीति";
+"Edit Link" = "लिंक संपादित करें";
+"Link address" = "लिंक का पता";
+"Changes apply to this link only." = "बदलाव केवल इस लिंक पर लागू होंगे।";
+"Remove Link" = "लिंक हटाएँ";
+"Open the folder containing the image to show it." = "चित्र दिखाने के लिए वह फ़ोल्डर खोलें जिसमें चित्र है।";
+"Replacement canceled" = "बदलने की कार्रवाई रद्द हुई";
+"A match covers only part of a character. Search for the full character and try again." = "एक नतीजा किसी वर्ण के सिर्फ़ एक हिस्से से मेल खाता है। पूरा वर्ण ढूँढें और फिर से कोशिश करें।";

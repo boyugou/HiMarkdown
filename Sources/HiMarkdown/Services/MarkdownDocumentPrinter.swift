@@ -22,7 +22,10 @@ final class MarkdownDocumentPrinter: NSObject, WKNavigationDelegate {
     /// print operation finishes or the load fails.
     private static var active: Set<MarkdownDocumentPrinter> = []
 
-    func print(source: String, title: String?, syntaxOptions: MarkdownSyntaxOptions, in window: NSWindow, imageBaseURL: URL? = nil, documentURL: URL? = nil) {
+    func print(
+        source: String, title: String?, syntaxOptions: MarkdownSyntaxOptions, in window: NSWindow,
+        imageBaseURL: URL? = nil, documentURL: URL? = nil, workspaceFolderURL: URL? = nil
+    ) {
         let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 800, height: 1100))
         webView.appearance = NSAppearance(named: .aqua)
         webView.navigationDelegate = self
@@ -46,8 +49,12 @@ final class MarkdownDocumentPrinter: NSObject, WKNavigationDelegate {
             )
             // Local images must inline: the nil-base-URL load below can neither
             // resolve relative paths nor read file:// subresources.
-            let html = MarkdownExportImageScope.holdingDocumentScope(for: documentURL ?? imageBaseURL) {
-                MarkdownExportImageInliner.inlineLocalImages(in: mermaidHTML, imageBaseURL: imageBaseURL, imageRootURL: MarkdownImageRootURL.resolved(forSource: source, documentBaseURL: imageBaseURL))
+            let html = MarkdownExportImageScope.holdingDocumentScope(for: documentURL ?? imageBaseURL, workspaceFolderURL: workspaceFolderURL) {
+                MarkdownExportImageInliner.inlineLocalImages(
+                    in: mermaidHTML, imageBaseURL: imageBaseURL,
+                    imageRootURL: MarkdownImageRootURL.resolved(forSource: source, documentBaseURL: imageBaseURL),
+                    readImage: MarkdownExportImageScope.assetReader
+                )
             }
             guard self.webView === webView else { return }
             webView.loadHTMLString(html, baseURL: nil)
@@ -114,13 +121,10 @@ final class MarkdownDocumentPrinter: NSObject, WKNavigationDelegate {
     /// a stalled load or a failed print setup is not a silent dead-end. Not
     /// called for a user-cancelled print panel (that is not an error).
     private func postPrintError() {
-        NotificationCenter.default.post(
-            name: .showHiMarkdownExportError,
-            object: HiMarkdownExportErrorNotification(
-                title: L("Could not print"),
-                message: L("Hi Markdown could not print the document.")
-            )
-        )
+        HiMarkdownExportErrorNotification(
+            title: L("Could not print"),
+            message: L("Hi Markdown could not print the document.")
+        ).post(in: window)
     }
 
     private func finish() {

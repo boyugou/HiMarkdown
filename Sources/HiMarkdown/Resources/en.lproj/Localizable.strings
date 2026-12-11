@@ -43,3 +43,10 @@
 "A file named “%@” already exists." = "A file named “%@” already exists.";
 "The name can’t be empty or contain a slash." = "The name can’t be empty or contain a slash.";
 "Click to rename" = "Click to rename";
+"Edit Link" = "Edit Link";
+"Link address" = "Link address";
+"Changes apply to this link only." = "Changes apply to this link only.";
+"Remove Link" = "Remove Link";
+"Open the folder containing the image to show it." = "Open the folder containing the image to show it.";
+"Replacement canceled" = "Replacement canceled";
+"A match covers only part of a character. Search for the full character and try again." = "A match covers only part of a character. Search for the full character and try again.";

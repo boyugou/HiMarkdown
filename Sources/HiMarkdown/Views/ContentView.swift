@@ -6,9 +6,13 @@ struct ContentView: View {
     @AppStorage(EditorPreferences.saveUntitledByDefaultKey) var saveUntitledByDefault = EditorPreferences.defaultSaveUntitledByDefault
 
     @State var workspace = MarkdownDocumentWorkspace()
+    @State var documentOpenRequests = DocumentOpenRequests()
+    @State var linkedHeading: WorkspaceHeadingReveal?
+    @State var newDocumentFocusRequest: MarkdownNewDocumentFocusRequest?
     @State var pendingTableCellChanges = false
     /// The folder browsed in the sidebar, or `nil` when no folder is open.
     @State var workspaceFolder: WorkspaceFolder?
+    @State var workspaceImageAccessRevision: UInt64 = 0
     /// Watches the open folder so external file changes refresh the tree.
     @State var workspaceFolderWatcher = WorkspaceFolderWatcher()
     /// Whether the Quick Open (⌘⇧P) palette is showing.
@@ -20,34 +24,21 @@ struct ContentView: View {
     @State var documentSessionState = DocumentSessionState()
     @State var alertState = AppAlertState()
     /// Gates broadcast commands to this window; see `HostingWindowBox`.
-    @StateObject var hostingWindow = HostingWindowBox()
+    @StateObject var hostingWindow = HostingWindowBox(receivesExternalFiles: true)
     let workspaceFolderRefreshGeneration = WorkspaceFolderRefreshGeneration()
-    let externalChangeScanGeneration = ExternalChangeScanGeneration()
+    @State var externalChangeScanGeneration = ExternalChangeScanGeneration()
     let lastAutoSaveAlertFingerprint = AutoSaveAlertFingerprint()
     @State var externalChangeWarningState = ExternalChangeWarningState()
-    /// Controls the workspace tab sidebar's visibility. Hidden by default
-    /// while only a single document is open (a fresh window or a one-file
-    /// edit shouldn't take up screen real estate with a one-row tab list);
-    /// auto-shows when the user opens a second document, and stays visible
-    /// once shown so the user can collapse it back manually.
+    /// The sidebar starts hidden for a fresh window. Opening a second
+    /// document reveals it, and the user can collapse it again.
     @State var sidebarVisibility: NavigationSplitViewVisibility = .detailOnly
 
-    /// Read-only convenience for the currently active tab; mutations should go
-    /// through `workspace` so the active tab's slot in the documents array is
-    /// updated and SwiftUI re-renders the sidebar.
+    /// The document in the active tab.
     var document: MarkdownDocument {
         get { workspace.activeDocument }
         nonmutating set { workspace.activeDocument = newValue }
     }
 
-    /// The binding remains tied to its session across tab changes.
-    private var activeDocumentBinding: Binding<MarkdownDocument> {
-        let snapshot = workspace.activeDocument
-        return Binding(
-            get: { workspace.documents.first { $0.sessionID == snapshot.sessionID } ?? snapshot },
-            set: { workspace.replaceDocument(sessionID: snapshot.sessionID, with: $0) }
-        )
-    }
     let documentAccessService = DocumentAccessService()
     let unsavedChangesPrompt = UnsavedChangesPrompt()
     let documentRevertPrompt = DocumentRevertPrompt()
@@ -56,11 +47,8 @@ struct ContentView: View {
     let titlebarRenameService = TitlebarRenameService()
     let saveDocumentPanelPresenter = SaveDocumentPanelPresenter()
     let crashRecoveryStore = CrashRecoveryStore()
-    let recoveryDraftScheduler = RecoveryDraftScheduler()
-    let autoSaveScheduler = AutoSaveScheduler()
-    var recoveryDraftController: RecoveryDraftController {
-        RecoveryDraftController(store: crashRecoveryStore)
-    }
+    @State var recoveryDraftScheduler = RecoveryDraftScheduler()
+    @State var autoSaveScheduler = AutoSaveScheduler()
     var externalChangeController: ExternalChangeController {
         ExternalChangeController(
             hasExternalChanges: documentAccessService.hasExternalChanges,
@@ -71,7 +59,7 @@ struct ContentView: View {
         DocumentSaveController(saveDocument: documentAccessService.save)
     }
     var documentSaveAsController: DocumentSaveAsController {
-        DocumentSaveAsController(saveDocument: documentAccessService.save)
+        DocumentSaveAsController(saveDocument: documentAccessService.saveAs)
     }
     var backgroundAutoSaveWriter: BackgroundAutoSaveWriter {
         let resolver = NewFileDefaultFolderResolver(
@@ -88,57 +76,12 @@ struct ContentView: View {
     var savedDocumentCleanupController: SavedDocumentCleanupController {
         SavedDocumentCleanupController(crashRecoveryStore: crashRecoveryStore)
     }
-    /// The unsaved-changes prompt with debounced autosave held while it is open: a
-    /// write that landed meanwhile would save the edits the user may be discarding.
-    var promptForUnsavedChangesHoldingAutoSave: @MainActor (MarkdownDocument) -> UnsavedChangesDecision {
-        { document in
-            autoSaveScheduler.suspend()
-            defer { autoSaveScheduler.resume() }
-            return unsavedChangesPrompt.decision(for: document)
-        }
-    }
-    var documentReplacementController: DocumentReplacementController {
-        DocumentReplacementController(
-            promptForUnsavedChanges: promptForUnsavedChangesHoldingAutoSave,
-            saveDocument: saveCurrentDocument,
-            discardDocument: cleanupDiscardedDocument
-        )
-    }
     var documentOpenController: DocumentOpenController {
-        DocumentOpenController(loadDocument: documentAccessService.load)
+        DocumentOpenController(loadDocument: documentAccessService.loadAtPath)
     }
 
     var body: some View {
-        let coreView = NavigationSplitView(columnVisibility: $sidebarVisibility) {
-            SidebarView(
-                workspace: workspace,
-                onSelectDocument: activateDocument(id:),
-                onAddDocument: { addDocument() },
-                onCloseDocument: closeDocument(at:),
-                workspaceFolder: workspaceFolder,
-                onOpenFolder: openWorkspaceFolder,
-                onCloseFolder: closeWorkspaceFolder,
-                onOpenFile: openFileFromWorkspaceFolder,
-                onNewFile: newFileInWorkspaceFolder,
-                onNewFolder: newFolderInWorkspaceFolder,
-                onRevealInFinder: revealInFinder,
-                onCopyPath: copyPathToPasteboard,
-                onRename: renameWorkspaceFile,
-                onDuplicate: duplicateWorkspaceFile,
-                onMoveToTrash: moveWorkspaceFileToTrash,
-                onSortChanged: refreshWorkspaceFolder,
-                onOpenFolderURL: { openWorkspaceFolder(at: $0) }
-            )
-        } detail: {
-            if documentSessionState.shouldShowWelcome(for: document) {
-                WelcomeView()
-            } else {
-                EditorWorkspaceView(
-                    document: activeDocumentBinding,
-                    externalChangeWarning: externalChangeWarningState.lastWarning
-                )
-            }
-        }
+        let coreView = workspaceSplitView
         .alert(alertState.title, isPresented: errorBinding) {
             Button(L("OK"), role: .cancel) {
                 alertState.updatePresentation(isPresented: false)
@@ -147,9 +90,9 @@ struct ContentView: View {
             Text(alertState.message)
         }
 
-        return applyingNotificationHandlers(coreView)
+        return observingOpenDocumentChanges(applyingNotificationHandlers(coreView), scenePhase: scenePhase)
         .background(HostingWindowReader(box: hostingWindow))
-        .focusedValue(\.hiMarkdownWorkspaceFolderAvailable, workspaceFolder != nil)
+        .focusedSceneValue(\.hiMarkdownWorkspaceFolderAvailable, workspaceFolder != nil)
         .focusedValue(\.hiMarkdownRecentlyClosedDocumentAvailable, !workspace.recentlyClosedDocuments.isEmpty)
         .focusedValue(\.hiMarkdownCloseableDocumentAvailable, !workspace.isLoneEmptyDefault)
         .focusedValue(\.hiMarkdownRevertableDocumentAvailable, workspace.canRevertActiveDocument)
@@ -171,6 +114,7 @@ struct ContentView: View {
         .sheet(isPresented: $findInFolderPresented) {
             FindInFolderView(
                 search: searchWorkspaceFolder,
+                workspaceRoot: workspaceFolder?.url,
                 onOpenMatch: openWorkspaceSearchMatch,
                 onCancel: { findInFolderPresented = false },
                 initialQuery: findInFolderInitialQuery
@@ -181,10 +125,13 @@ struct ContentView: View {
             requestAutoSave(for: updatedDocument)
             persistRecoveryDraft(for: updatedDocument)
         }
-        .onAppear {
-            restoreLaunchStateAfterExternalOpenDelivery()
+        .task {
+            await restoreLaunchStateAfterExternalOpenDelivery()
         }
         .onDisappear {
+            newDocumentFocusRequest?.invalidate()
+            documentOpenRequests.cancelPendingRequests()
+            workspaceFolderWatcher.stop()
             flushAutoSave()
             flushRecoveryDraft()
         }
@@ -196,9 +143,7 @@ struct ContentView: View {
                 flushRecoveryDraft()
             }
         }
-        .windowCloseGuard {
-            shouldCloseWindow()
-        }
+        .windowCloseGuard(willClose: discardFocusedCellEdit, autoSave: autoSaveScheduler, planClose: planWindowClose)
     }
 
     private var errorBinding: Binding<Bool> {

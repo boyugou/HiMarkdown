@@ -5,7 +5,7 @@ extension MarkdownDOCXExporter.DocumentBuilder {
 
     /// Collects the contiguous list run starting at `from` into list paragraphs
     /// and returns the XML plus the index just past the run. Each item becomes a
-    /// `w:p` with `w:numPr` (`w:numId` 1 for bullets/tasks, 2 for ordered) at the
+    /// `w:p` with `w:numPr` (shared bullets or an ordered instance) at the
     /// nesting `w:ilvl` derived from its indent. Task items prefix a checkbox
     /// glyph; paragraph continuations indented under an item are emitted as plain
     /// body paragraphs that visually belong to the item.
@@ -13,21 +13,29 @@ extension MarkdownDOCXExporter.DocumentBuilder {
         var output = ""
         var listDepths = MarkdownListIndent.DepthResolver(source: nsSource)
         var index = start
-        // One `w:num` instance per run, allocated on the run's first ordered
-        // item, so a later separate list restarts instead of continuing this
-        // one's document-global counter. The instance's startOverride carries
-        // the first item's literal number (`5.` starts at 5).
-        var orderedNumID: Int?
+        var instances: [Int: (delimiter: unichar, id: Int)] = [:]
         while index < blocks.count {
             let block = blocks[index]
             switch block.kind {
-            case .unorderedListItem, .taskListItem:
-                output += listItemParagraph(block, numID: 1, depth: listDepths.depth(of: block.markupRange))
+            case .unorderedListItem, .taskListItem(_, isOrdered: false):
+                let depth = listDepths.depth(of: block.markupRange)
+                for key in instances.keys where key >= depth { instances[key] = nil }
+                output += listItemParagraph(block, numID: 1, depth: depth)
                 index += 1
-            case .orderedListItem:
-                let numID = orderedNumID ?? beginOrderedListInstance(start: orderedMarkerNumber(of: block) ?? 1)
-                orderedNumID = numID
-                output += listItemParagraph(block, numID: numID, depth: listDepths.depth(of: block.markupRange))
+            case .orderedListItem, .taskListItem(_, isOrdered: true):
+                let depth = listDepths.depth(of: block.markupRange)
+                for key in instances.keys where key > depth { instances[key] = nil }
+                let marker = MarkdownListMarkerGeometry(in: nsSource, line: block.sourceRange)
+                let delimiter = marker?.delimiter ?? 0x2E
+                let start = marker?.numberRange.flatMap { Int(substring($0)) } ?? 1
+                let numID: Int
+                if let instance = instances[depth], instance.delimiter == delimiter {
+                    numID = instance.id
+                } else {
+                    numID = beginOrderedListInstance(start: start, depth: depth, delimiter: delimiter)
+                    instances[depth] = (delimiter, numID)
+                }
+                output += listItemParagraph(block, numID: numID, depth: depth)
                 index += 1
             case .blank:
                 // A blank only stays inside the run when a further list item
@@ -47,15 +55,6 @@ extension MarkdownDOCXExporter.DocumentBuilder {
         return (output, index)
     }
 
-    /// The literal number of an ordered item's marker (`5.` → 5), from the
-    /// markup range's leading digits.
-    private func orderedMarkerNumber(of block: MarkdownBlock) -> Int? {
-        guard let markupRange = block.markupRange else { return nil }
-        let markup = substring(markupRange)
-        let digits = markup.drop { $0 == " " || $0 == "\t" }.prefix { $0.isNumber }
-        return Int(digits)
-    }
-
     private func isListBlock(_ block: MarkdownBlock) -> Bool {
         switch block.kind {
         case .unorderedListItem, .orderedListItem, .taskListItem: return true
@@ -69,7 +68,7 @@ extension MarkdownDOCXExporter.DocumentBuilder {
         // w:ilvl references a w:lvl that does not exist (invalid OOXML).
         let level = min(depth, 8)
         var prefix = ""
-        if case .taskListItem(let isCompleted) = block.kind {
+        if case .taskListItem(let isCompleted, _) = block.kind {
             prefix = MarkdownDOCXExporter.run(isCompleted ? "\u{2611} " : "\u{2610} ", style: RunStyle())
         }
         let runs = renderInlineRuns(in: block.contentRange)

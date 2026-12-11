@@ -183,7 +183,9 @@ separate `<p>`.
 
 Task lists are lists whose items carry a checkbox placed immediately after the
 list marker: `[ ]` (incomplete) or `[x]` (complete). Clicking the checkbox
-toggles the item's state. Item text may contain normal inline formatting.
+toggles the item's state. Both bulleted and numbered items support checkboxes.
+Item text may contain normal inline formatting. Applying Task List to a
+numbered item keeps its number and delimiter.
 On Mac, checkboxes align with the body font’s x-height. The same target is used
 for the pointing hand, click, and accessibility action, including inside a
 blockquote. Completed items use the font’s strikethrough.
@@ -192,20 +194,27 @@ blockquote. Completed items use the font’s strikethrough.
 - [ ] a task list item
 - [ ] item with normal **formatting**
 - [x] completed
+
+1. [ ] Collect samples
+2. [x] Label bottles
 ```
 
 ### Footnotes
 
 **Status:** Supported
 
-A footnote reference is written `[^identifier]` inline; its definition is
-written `[^identifier]: footnote text` elsewhere in the document. The identifier
-may be any unique label as long as reference and definition match. Footnote
-definition text may contain inline formatting. Hovering a footnote shows its
-content as a live preview, and Cmd-click navigates between a reference and its
-definition. Format > Insert > Footnote inserts the next numeric reference and
-appends its definition. On HTML export, unreferenced footnote definitions are
-dropped rather than producing a stray footnotes section.
+Write a footnote reference as `[^identifier]` and its definition as
+`[^identifier]: footnote text` elsewhere in the document. Give each definition a
+unique, nonempty identifier without square brackets or line breaks. Use the
+same identifier in its references. Definition text can contain inline
+formatting. Hover over a footnote to preview its content, or Cmd-click to
+navigate between a reference and its definition. On Mac, Cmd-click the
+definition marker to return to the reference you followed. Several footnote
+visits can be retraced in order. A definition opened directly leads to the
+first reference.
+Format > Insert > Footnote inserts the next numeric reference and appends
+its definition. HTML and EPUB exports omit unused footnotes. Each exported
+footnote links back to every place it was cited.
 
 ```
 You can create footnotes like this[^fn1] and this[^fn2].
@@ -414,10 +423,10 @@ This is [an example](http://example.com/ "Title") inline link.
 [This link](http://example.net/) has no title attribute.
 ```
 
-Cmd-click opens the link URL in the web browser; clicking without Cmd expands
-the link for editing. The link title renders as a tooltip. Open Link
-(Cmd-click) and Copy Link Address actions are available from the Format menu and
-context menu.
+On Mac, Cmd-click opens web links in the default browser and Markdown links
+inside the workspace in Hi Markdown. Use ⌘K to edit an existing link. The link title appears in
+the tooltip. Open Link and Copy Link Address are available from the Format menu
+and context menu.
 
 #### Internal (bookmark) links
 
@@ -425,15 +434,17 @@ context menu.
 
 An internal link targets a heading within the document, using the heading's slug
 anchor as the href, prefixed with `#`. Cmd-click jumps to the referenced
+heading. A percent-encoded anchor and its literal spelling identify the same
 heading.
 
 ```
 [this link](#block-elements)
 ```
 
-A link to a local Markdown file with a heading anchor uses the
-`filename.md#header` form; one-click creation of a non-existent target file from
-the link is **Planned** (not confirmed in the current capability docs).
+On Mac, a local link such as `filename.md#header` opens the document in the
+current window and reveals the heading. Hi Markdown activates the existing
+tab if the file is already open. When a heading is missing, the target document
+still opens.
 
 #### Reference links
 

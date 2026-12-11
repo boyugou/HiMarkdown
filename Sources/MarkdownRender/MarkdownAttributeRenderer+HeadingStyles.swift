@@ -33,7 +33,7 @@ public extension MarkdownAttributeRenderer {
         source: String,
         visibilityPolicy: MarkupVisibilityPolicy
     ) {
-        if !isSetextHeading(block) {
+        if block.setextUnderlineRange == nil {
             attributed.addAttribute(.hiMarkdownATXHeadingHasTitle, value: !block.isEmptyHeading, range: block.sourceRange)
         }
         // Keep an unfinished heading readable and its line geometry steady
@@ -46,7 +46,7 @@ public extension MarkdownAttributeRenderer {
         ], range: block.sourceRange)
         styleFrozenBlockMarkup(in: attributed, block: block, visibilityPolicy: visibilityPolicy)
 
-        guard isSetextHeading(block) else { return }
+        guard let underline = block.setextUnderlineRange else { return }
 
         let ns = source as NSString
         let full = NSRange(location: 0, length: ns.length)
@@ -71,9 +71,7 @@ public extension MarkdownAttributeRenderer {
         // The underline line collapses when its markup is concealed; the last
         // content line above it carries the heading's trailing gap, so the total
         // gap below the heading matches an ATX heading of the same level.
-        guard visibilityPolicy.markupVisibility(for: block) == .concealed,
-              let underline = block.markupRange,
-              underline.location != NSNotFound, underline.length > 0 else {
+        guard visibilityPolicy.markupVisibility(for: block) == .concealed, underline.length > 0 else {
             return
         }
         let underlineLine = NSIntersectionRange(ns.lineRange(for: NSRange(location: underline.location, length: 0)), full)
@@ -106,18 +104,6 @@ public extension MarkdownAttributeRenderer {
         let line = source.substring(with: NSRange(location: headingStart, length: contentsEnd - headingStart))
         let hasTitle = parser.parseATXHeadingLine(line).map { !$0.isEmptyHeading }
         return hasTitle != hadTitle
-    }
-
-    /// Whether `block` is a setext heading — its underline markup sits below the
-    /// content rather than at the line start (ATX `#` markup precedes content).
-    private func isSetextHeading(_ block: MarkdownBlock) -> Bool {
-        guard case .heading = block.kind,
-              let markup = block.markupRange,
-              markup.location != NSNotFound,
-              block.contentRange.location != NSNotFound else {
-            return false
-        }
-        return markup.location >= NSMaxRange(block.contentRange)
     }
 
     /// Start location of the last source line of a setext heading's content (the

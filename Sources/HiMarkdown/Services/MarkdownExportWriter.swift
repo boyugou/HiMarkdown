@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import MarkdownExport
 import MarkdownRender
 
@@ -21,7 +21,8 @@ enum MarkdownExportWriter {
         to url: URL,
         syntaxOptions: MarkdownSyntaxOptions = .default,
         imageBaseURL: URL? = nil,
-        documentURL: URL? = nil
+        documentURL: URL? = nil,
+        workspaceFolderURL: URL? = nil
     ) async throws {
         // The theme CSS reads the app appearance and preference store, so it is
         // computed on the main actor; the parse and body build it feeds are pure
@@ -41,8 +42,12 @@ enum MarkdownExportWriter {
         // Reading and base64-encoding those images, and the disk write, are pure
         // CPU/IO, so they run off the main actor.
         try await Task.detached(priority: .userInitiated) {
-            let inlined = MarkdownExportImageScope.holdingDocumentScope(for: documentURL ?? imageBaseURL) {
-                MarkdownExportImageInliner.inlineLocalImages(in: html, imageBaseURL: imageBaseURL, imageRootURL: MarkdownImageRootURL.resolved(forSource: source, documentBaseURL: imageBaseURL))
+            let inlined = MarkdownExportImageScope.holdingDocumentScope(for: documentURL ?? imageBaseURL, workspaceFolderURL: workspaceFolderURL) {
+                MarkdownExportImageInliner.inlineLocalImages(
+                    in: html, imageBaseURL: imageBaseURL,
+                    imageRootURL: MarkdownImageRootURL.resolved(forSource: source, documentBaseURL: imageBaseURL),
+                    readImage: MarkdownExportImageScope.assetReader
+                )
             }
             try inlined.write(to: url, atomically: true, encoding: .utf8)
             FileQuarantine.remove(from: url)
@@ -60,7 +65,8 @@ enum MarkdownExportWriter {
         to url: URL,
         syntaxOptions: MarkdownSyntaxOptions = .default,
         imageBaseURL: URL? = nil,
-        documentURL: URL? = nil
+        documentURL: URL? = nil,
+        workspaceFolderURL: URL? = nil
     ) async throws {
         // Parse and body build are pure CPU; run them off the main actor.
         let (parsed, baseHTML) = await Task.detached(priority: .userInitiated) {
@@ -79,8 +85,12 @@ enum MarkdownExportWriter {
         // Reading and base64-encoding those images, and the disk write, are pure
         // CPU/IO, so they run off the main actor.
         try await Task.detached(priority: .userInitiated) {
-            let inlined = MarkdownExportImageScope.holdingDocumentScope(for: documentURL ?? imageBaseURL) {
-                MarkdownExportImageInliner.inlineLocalImages(in: html, imageBaseURL: imageBaseURL, imageRootURL: MarkdownImageRootURL.resolved(forSource: source, documentBaseURL: imageBaseURL))
+            let inlined = MarkdownExportImageScope.holdingDocumentScope(for: documentURL ?? imageBaseURL, workspaceFolderURL: workspaceFolderURL) {
+                MarkdownExportImageInliner.inlineLocalImages(
+                    in: html, imageBaseURL: imageBaseURL,
+                    imageRootURL: MarkdownImageRootURL.resolved(forSource: source, documentBaseURL: imageBaseURL),
+                    readImage: MarkdownExportImageScope.assetReader
+                )
             }
             try inlined.write(to: url, atomically: true, encoding: .utf8)
             FileQuarantine.remove(from: url)
@@ -133,11 +143,11 @@ enum MarkdownExportWriter {
         to url: URL,
         syntaxOptions: MarkdownSyntaxOptions = .default,
         imageBaseURL: URL? = nil,
-        documentURL: URL? = nil
+        documentURL: URL? = nil,
+        workspaceFolderURL: URL? = nil
     ) throws {
-        // Hold the document's scope around the whole build: the DOCX exporter
-        // embeds local images via Data(contentsOf:) per image (see embedImage).
-        let data = MarkdownExportImageScope.holdingDocumentScope(for: documentURL ?? imageBaseURL) {
+        // Keep the current document and workspace grants live during the build.
+        let data = MarkdownExportImageScope.holdingDocumentScope(for: documentURL ?? imageBaseURL, workspaceFolderURL: workspaceFolderURL) {
             MarkdownDOCXExporter.docxData(from: source, syntaxOptions: syntaxOptions, imageBaseURL: imageBaseURL)
         }
         guard let data else {
@@ -152,6 +162,21 @@ enum MarkdownExportWriter {
 struct HiMarkdownExportErrorNotification: Equatable {
     let title: String
     let message: String
+
+    private static let payloadKey = "documentOutputError"
+
+    @MainActor
+    func post(in window: NSWindow?) {
+        guard let window else { return }
+        NotificationCenter.default.post(
+            name: .showHiMarkdownExportError, object: window, userInfo: [Self.payloadKey: self]
+        )
+    }
+
+    static func delivered(_ notification: Notification, to window: NSWindow?) -> Self? {
+        guard let window, notification.object as? NSWindow === window else { return nil }
+        return notification.userInfo?[payloadKey] as? Self
+    }
 
     /// A pre-built title/message, for failures without an output file (e.g. a
     /// print that never reached the print panel).

@@ -9,6 +9,7 @@ extension MarkdownTextViewContainer {
     func importImageData(from pasteboard: NSPasteboard) -> Bool {
         guard let payload = pasteboardImagePayload(pasteboard) else { return false }
         if let selected = singleSelectedRange() {
+            guard allowsImageInsertion(at: selected) else { return false }
             insertPastedImage(payload, replacing: selected)
         }
         return true
@@ -16,7 +17,7 @@ extension MarkdownTextViewContainer {
 
     @discardableResult
     func importImageData(from pasteboard: NSPasteboard, replacing replacementRange: NSRange) -> Bool {
-        guard let payload = pasteboardImagePayload(pasteboard) else { return false }
+        guard allowsImageInsertion(at: replacementRange), let payload = pasteboardImagePayload(pasteboard) else { return false }
         insertPastedImage(payload, replacing: replacementRange)
         return true
     }
@@ -24,7 +25,7 @@ extension MarkdownTextViewContainer {
     /// Finder's file-only pasteboard can carry a readable raster even when
     /// there is no saved document folder to receive the copy.
     func pasteImageFileInUntitledDocument(_ url: URL, replacing range: NSRange) -> Bool {
-        guard documentURL == nil, EditorPreferences.imageInsertBehavior().requiresDocumentAnchor,
+        guard documentURL == nil, EditorPreferences.imageInsertBehavior().requiresDocumentAnchor, allowsImageInsertion(at: range),
               let data = SecurityScopedFileAccess().withAccess(to: url, { try? Data(contentsOf: url) }),
               let payload = MarkdownPastedImage(data: data) else { return false }
         insertPastedImage(payload, replacing: range)

@@ -3,6 +3,23 @@ import AppKit
 struct MarkdownStructuredUndoSelection {
     let ranges: [NSValue]
     let tableCell: (carrier: Int, row: Int, column: Int)?
+    var revealsSelection = false
+    var sourceCaret: Int? = nil
+
+    init(ranges: [NSValue], tableCell: (carrier: Int, row: Int, column: Int)?, revealsSelection: Bool = false) {
+        self.ranges = ranges
+        self.tableCell = tableCell
+        self.revealsSelection = revealsSelection
+    }
+
+    init(tableCell: TableCellEditContext?, documentCaret: NSRange, source: String,
+         lengthChange: Int = 0, missingCellLocation: Int? = nil) {
+        self.init(ranges: [NSValue(range: documentCaret)],
+                  tableCell: tableCell.map { ($0.carrierLocation, $0.displayRow, $0.column) })
+        if let tableCell {
+            sourceCaret = tableCell.sourceRange(in: source, lengthChange: lengthChange).map(NSMaxRange) ?? missingCellLocation
+        }
+    }
 }
 
 extension MarkdownTextViewContainer {
@@ -25,10 +42,14 @@ extension MarkdownTextViewContainer {
         structuredHistoryManager = manager
     }
 
-    func registerStructuredSelectionUndo(from before: [NSValue], to after: [NSValue], restoringTableCell: TableCellEditContext? = nil) {
-        let cell = restoringTableCell.map { ($0.carrierLocation, $0.displayRow, $0.column) }
-        registerStructuredSelectionUndo(from: MarkdownStructuredUndoSelection(ranges: before, tableCell: cell),
-                                        to: MarkdownStructuredUndoSelection(ranges: after, tableCell: nil))
+    func registerStructuredSelectionUndo(
+        from before: [NSValue], to after: [NSValue],
+        revealsSelection: Bool = false
+    ) {
+        registerStructuredSelectionUndo(
+            from: MarkdownStructuredUndoSelection(ranges: before, tableCell: nil, revealsSelection: revealsSelection),
+            to: MarkdownStructuredUndoSelection(ranges: after, tableCell: nil, revealsSelection: revealsSelection)
+        )
     }
 
     func registerStructuredSelectionUndo(from before: MarkdownStructuredUndoSelection, to after: MarkdownStructuredUndoSelection) {
@@ -51,9 +72,18 @@ extension MarkdownTextViewContainer {
         }
         guard let selection = pendingStructuredUndoSelection else { return }
         pendingStructuredUndoSelection = nil
-        textView.selectedRanges = selection.ranges
+        let sourceCaret = sourceCodeMode ? selection.sourceCaret : nil
+        if let sourceCaret {
+            textView.setSelectedRange(NSRange(location: sourceCaret, length: 0))
+        } else {
+            textView.selectedRanges = selection.ranges
+        }
+        if selection.revealsSelection || sourceCaret != nil, let range = singleSelectedRange() {
+            pendingSelectionReveal = (textVersion, range)
+            scheduleMarkdownRendering(preservingSelection: true)
+        }
         if let cell = selection.tableCell, !sourceCodeMode, textView.window?.firstResponder === textView {
-            applyMarkdownRendering(preservingSelection: true, restoringTableCell: true)
+            applyMarkdownRendering(preservingSelection: true, restoringTableCellAt: cell.carrier)
             textView.moveCellEditor(toDisplayRow: cell.row, displayColumn: cell.column,
                                     carrierLocation: cell.carrier, caretAtStart: false, restoresDocumentHistory: true)
             if textView.activeTableCellField == nil { scheduleMarkdownRendering(preservingSelection: true) }

@@ -1,6 +1,7 @@
 import UIKit
 import MarkdownCore
 import EditorKit
+import MarkdownRender
 
 /// Only immutable source and parser output cross the boundary to the editor.
 struct MarkdownOpeningParse: Sendable {
@@ -221,7 +222,10 @@ final class MarkdownEditorParseCache: NSObject {
     func renderWindows(selection: NSRange) -> [NSRange]? {
         guard let previous = paintedSelection, let renderIndex else { return nil }
         let contents = dirtyWindows.isEmpty ? [] : renderIndex.contentsRanges
-        return MarkdownEditorRenderIndex.merged((dirtyWindows + contents + [previous, selection]).map {
+        let affectedEdits = dirtyWindows.map {
+            MarkdownRenderRange.paragraphsAffectedByHardBreakEdit($0, in: renderIndex.source)
+        }
+        return MarkdownEditorRenderIndex.merged((affectedEdits + contents + [previous, selection]).map {
             renderIndex.presentationRange(for: $0)
         })
     }

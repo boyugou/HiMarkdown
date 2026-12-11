@@ -62,6 +62,12 @@ final class MarkdownTextStorage: NSTextStorage {
         backing.mutableString.character(at: location)
     }
 
+    func lineStart(containing location: Int) -> Int {
+        var start = 0
+        backing.mutableString.getLineStart(&start, end: nil, contentsEnd: nil, for: NSRange(location: location, length: 0))
+        return start
+    }
+
     func isSourceLineBreak(at location: Int) -> Bool {
         // The caller already has a UTF-16 line start from Foundation. Check
         // one code unit without rebuilding or scanning the source string.

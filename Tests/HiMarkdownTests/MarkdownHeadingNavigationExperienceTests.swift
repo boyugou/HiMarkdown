@@ -36,7 +36,7 @@ final class MarkdownHeadingNavigationExperienceTests: XCTestCase {
 
         XCTAssertTrue(view.handleTableOfContentsClick(at: NSPoint(x: row.rect.midX, y: row.rect.midY)))
         try assertNearViewportTop(heading, in: container)
-        let anchor = try XCTUnwrap(container.currentHeadingViewportAnchor())
+        let anchor = try XCTUnwrap(container.currentWritingViewportAnchor())
         XCTAssertEqual(container.sourceTextStorage.sourceLineStarts[anchor.sourceLine], heading)
         await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
         container.applyMarkdownRendering(preservingSelection: true)
@@ -44,7 +44,7 @@ final class MarkdownHeadingNavigationExperienceTests: XCTestCase {
         XCTAssertEqual(view.selectedRange().location, (source as NSString).range(of: "Field notes").location)
         XCTAssertEqual(view.string, source)
         NotificationCenter.default.post(name: NSScrollView.willStartLiveScrollNotification, object: container.scrollView)
-        XCTAssertNil(container.currentHeadingViewportAnchor())
+        XCTAssertNil(container.currentWritingViewportAnchor())
     }
 
     func testLocalHeadingLinkKeepsTheZoomedHorizontalPosition() throws {

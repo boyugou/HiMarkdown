@@ -49,6 +49,7 @@ public enum MarkdownEPUBExporter {
         title: String?,
         syntaxOptions: MarkdownSyntaxOptions = .default,
         imageBaseURL: URL? = nil,
+        readImage: @escaping @Sendable (URL) -> Data? = { try? Data(contentsOf: $0) },
         mermaidImageProvider: ((String) async -> Data?)? = nil
     ) async -> Data? {
         guard !source.isEmpty else { return nil }
@@ -101,8 +102,8 @@ public enum MarkdownEPUBExporter {
             // Pull the document's local images into the package and rewrite their
             // references to package-relative paths, before well-formedness
             // normalization, so the book renders them instead of broken links.
-            let bundled = MarkdownEPUBImageBundler.bundle(bodyHTML: workingBody, imageBaseURL: imageBaseURL, imageRootURL: imageRootURL)
-            let cover = MarkdownEPUBImageBundler.coverImage(source: source, imageBaseURL: imageBaseURL, imageRootURL: imageRootURL)
+            let bundled = MarkdownEPUBImageBundler.bundle(bodyHTML: workingBody, imageBaseURL: imageBaseURL, imageRootURL: imageRootURL, readImage: readImage)
+            let cover = MarkdownEPUBImageBundler.coverImage(source: source, imageBaseURL: imageBaseURL, imageRootURL: imageRootURL, readImage: readImage)
             let contentImages = diagramImages + bundled.images
             let contentXHTML = contentDocument(title: resolvedTitle, language: language, body: XHTMLWellFormedness.normalize(bundled.html))
 

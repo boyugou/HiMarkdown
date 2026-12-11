@@ -87,6 +87,15 @@ the window reflects whether edits are pending and prompts before discarding
 them. Editing an accented letter into its equivalent base letter and combining
 mark also counts as a change. Saving preserves the form the user entered.
 
+On Mac, New Document (⌘N) opens a new tab and places the insertion point
+in its editor, including when the Outline filter had focus.
+
+On Mac, saving a copy in another folder updates relative Markdown links,
+images, and front matter paths for its image root and EPUB cover to keep the
+same destinations. The original document keeps its paths. If the copy needs
+these edits, Hi Markdown keeps your selection in the corresponding text and
+starts a fresh undo history for that tab.
+
 ### Autosave and untitled-draft recovery
 
 **Status:** Supported
@@ -117,7 +126,9 @@ encoding, deletion, and line-ending-style changes, so the app does not silently
 overwrite another tool's edits or newline normalization. Warnings are
 deduplicated by document URL plus a file fingerprint (existence, modification
 date, size), avoiding repeated alerts for the same on-disk state while still
-warning again if the file changes anew.
+warning again if the file changes anew. On Mac, resolving access and checking
+open files happens in the background. If an older check finishes after a
+newer request for the same tab, only the newer result can update the editor.
 
 ### Security-scoped bookmarks and file coordination
 

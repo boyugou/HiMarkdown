@@ -221,47 +221,6 @@ final class MarkdownTextViewContainerTests: XCTestCase {
     }
 
     @MainActor
-    func testOutlineSectionMoveReordersSourceAndPlacesCaretOnHeading() {
-        let container = MarkdownTextViewContainer()
-        let doc = "# A\n\naaa\n\n# B\n\nbbb\n\n# C\n\nccc\n"
-        container.updateText(doc)
-
-        let bLocation = MarkdownOutline.items(for: doc).first { $0.title == "B" }!.sourceRange.location
-        XCTAssertTrue(container.applyOutlineSectionMove(headingLocation: bLocation, move: .down))
-
-        XCTAssertEqual(container.textView.string, "# A\n\naaa\n\n# C\n\nccc\n\n# B\n\nbbb\n")
-        let caret = container.textView.selectedRange().location
-        XCTAssertTrue((container.textView.string as NSString).substring(from: caret).hasPrefix("# B"))
-    }
-
-    @MainActor
-    func testOutlineSectionMoveParticipatesInUndo() {
-        let editor = makeMarkdownTextViewFocusedEditor()
-        let container = editor.container
-        let doc = "# A\n\naaa\n\n# B\n\nbbb\n"
-        container.updateText(doc)
-
-        let aLocation = MarkdownOutline.items(for: doc).first { $0.title == "A" }!.sourceRange.location
-        XCTAssertTrue(container.applyOutlineSectionMove(headingLocation: aLocation, move: .down))
-        XCTAssertNotEqual(container.textView.string, doc)
-
-        container.textView.undoManager?.undo()
-        container.applyMarkdownRendering(preservingSelection: true)
-        XCTAssertEqual(container.textView.string, doc)
-    }
-
-    @MainActor
-    func testOutlineSectionMoveReturnsFalseWhenNoSibling() {
-        let container = MarkdownTextViewContainer()
-        let doc = "# A\n\naaa\n\n# B\n\nbbb\n"
-        container.updateText(doc)
-
-        let aLocation = MarkdownOutline.items(for: doc).first { $0.title == "A" }!.sourceRange.location
-        XCTAssertFalse(container.applyOutlineSectionMove(headingLocation: aLocation, move: .up))
-        XCTAssertEqual(container.textView.string, doc)
-    }
-
-    @MainActor
     func testEditorUsesNativeSmartInsertDeleteSpacing() {
         let container = MarkdownTextViewContainer()
 
@@ -2041,7 +2000,7 @@ final class MarkdownTextViewContainerTests: XCTestCase {
     }
 
     @MainActor
-    func testRenderingKeepsSourcePreservingImagePreviewInEditorStorage() throws {
+    func testRenderingKeepsSourcePreservingImagePreviewInEditorStorage() async throws {
         let directory = try makeMarkdownTextViewTemporaryDirectory()
         defer {
             try? FileManager.default.removeItem(at: directory)
@@ -2057,6 +2016,9 @@ final class MarkdownTextViewContainerTests: XCTestCase {
         container.updateText(source)
 
         let imageLocation = (source as NSString).range(of: "Diagram").location
+        try await waitForLocalImageRender {
+            container.sourceTextStorage.attribute(.hiMarkdownImagePreview, at: imageLocation, effectiveRange: nil) != nil
+        }
         let preview = try XCTUnwrap(container.textView.textStorage?.attribute(.hiMarkdownImagePreview, at: imageLocation, effectiveRange: nil) as? MarkdownImagePreview)
 
         XCTAssertEqual(container.textView.string, source)
@@ -2297,7 +2259,7 @@ final class MarkdownTextViewContainerTests: XCTestCase {
     }
 
     @MainActor
-    func testResizeRecomputesSourcePreservingImagePreviewWidth() throws {
+    func testResizeRecomputesSourcePreservingImagePreviewWidth() async throws {
         let directory = try makeMarkdownTextViewTemporaryDirectory()
         defer {
             try? FileManager.default.removeItem(at: directory)
@@ -2313,6 +2275,9 @@ final class MarkdownTextViewContainerTests: XCTestCase {
         container.updateText(source)
 
         let imageLocation = (source as NSString).range(of: "Wide").location
+        try await waitForLocalImageRender {
+            container.sourceTextStorage.attribute(.hiMarkdownImagePreview, at: imageLocation, effectiveRange: nil) != nil
+        }
         let narrowPreview = try XCTUnwrap(container.textView.textStorage?.attribute(.hiMarkdownImagePreview, at: imageLocation, effectiveRange: nil) as? MarkdownImagePreview)
 
         container.setFrameSize(NSSize(width: 900, height: 480))

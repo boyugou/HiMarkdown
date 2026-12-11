@@ -16,7 +16,7 @@ extension MarkdownTextView {
 }
 
 extension MarkdownTableCellField {
-    func applyGridAppearance(host: MarkdownTextView, context: TableCellEditContext, cell padded: MarkdownTableCellFieldCell) {
+    func updateGridTextInset(for context: TableCellEditContext, cell padded: MarkdownTableCellFieldCell) {
         let scale = max(0.1, context.cellScale)
         // The frame is outset by one scaled border on each side (see
         // `makeTableCellContext`) so the opaque background covers the cell's grid
@@ -24,9 +24,13 @@ extension MarkdownTableCellField {
         // sits exactly where the grid drew the cell content.
         let border = MarkdownTableGridLayout.defaultBorder * scale
         padded.textInset = NSSize(
-            width: MarkdownTableGridLayout.defaultCellPadX * scale + border,
+            width: context.horizontalPadding * scale + border,
             height: MarkdownTableGridLayout.defaultCellPadY * scale + border
         )
+    }
+
+    func applyGridAppearance(host: MarkdownTextView, context: TableCellEditContext, cell padded: MarkdownTableCellFieldCell) {
+        let scale = max(0.1, context.cellScale)
         padded.isEditable = true
         padded.isSelectable = true
         padded.alignment = Self.textAlignment(for: context.alignment)
@@ -57,6 +61,21 @@ extension MarkdownTableCellField {
         setAccessibilityLabel(L("Edit table cell"))
     }
 
+    /// Refresh appearance without reinitializing the live NSTextFieldCell
+    /// editor, which reapplies plain attributes to a formatted draft.
+    func refreshGridEditorAppearance(
+        _ editor: NSTextView, host: MarkdownTextView, context: TableCellEditContext, cell padded: MarkdownTableCellFieldCell
+    ) {
+        applyGridAppearance(host: host, context: context, cell: padded)
+        editor.insertionPointColor = host.insertionPointColor
+        editor.selectedTextAttributes = host.selectedTextAttributes
+        if let fieldEditor = editor as? MarkdownTableNativeFieldEditor {
+            fieldEditor.draftStyler.invalidate()
+            fieldEditor.refreshDraftAppearance()
+            fieldEditor.scheduleDraftUpdate()
+        }
+    }
+
     /// Mirrors `MarkdownTableImageRenderer`'s own mapping so the field's text
     /// alignment matches how the grid image it overlays was drawn.
     private static func textAlignment(for alignment: MarkdownColumnAlignment) -> NSTextAlignment {
@@ -77,7 +96,9 @@ extension MarkdownTableCellField {
         // AppKit snaps the field editor's frame to screen pixels. The grid
         // lays out at its full column width, so a rounded-down editor can
         // push a whole word to the next line on a 1x display.
-        let contentWidth = max(1, bounds.width - 2 * cell.textInset.width)
+        let horizontalInset = min(cell.textInset.width, max(0, (bounds.width - 1) / 2))
+        let content = bounds.insetBy(dx: horizontalInset, dy: 0)
+        let contentWidth = max(1, content.width)
         let scale = window?.backingScaleFactor ?? 1
         let width = ceil(contentWidth * scale) / scale
         container.widthTracksTextView = false
@@ -91,12 +112,16 @@ extension MarkdownTableCellField {
         // inside the existing row, with one physical pixel at each edge.
         if let clip = editor.superview as? NSClipView, clip.superview === self {
             let height = min(bounds.height, lineHeight + 2 / scale)
-            if clip.frame.height < height {
-                var frame = clip.frame
+            var frame = clip.frame
+            // During a resize AppKit can keep the old clip inset even after
+            // the field's measured padding has changed.
+            frame.origin.x = content.minX
+            frame.size.width = contentWidth
+            if frame.height < height {
                 frame.origin.y = max(bounds.minY, min(frame.midY - height / 2, bounds.maxY - height))
                 frame.size.height = height
-                clip.frame = frame
             }
+            if frame != clip.frame { clip.frame = frame }
         }
         let availableHeight = bounds.height - cell.textInset.height * 2
         // NSTextView floors the origin to whole points. Round explicitly so a

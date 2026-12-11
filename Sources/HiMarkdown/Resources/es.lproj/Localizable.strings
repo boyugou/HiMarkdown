@@ -649,3 +649,10 @@
 "The name can’t be empty or contain a slash." = "El nombre no puede estar vacío ni contener una barra.";
 "Click to rename" = "Haz clic para cambiar el nombre";
 "Privacy Policy" = "Política de privacidad";
+"Edit Link" = "Editar enlace";
+"Link address" = "Dirección del enlace";
+"Changes apply to this link only." = "Los cambios solo se aplican a este enlace.";
+"Remove Link" = "Quitar enlace";
+"Open the folder containing the image to show it." = "Abre la carpeta que contiene la imagen para mostrarla.";
+"Replacement canceled" = "Reemplazo cancelado";
+"A match covers only part of a character. Search for the full character and try again." = "Una coincidencia abarca solo parte de un carácter. Busca el carácter completo e inténtalo de nuevo.";

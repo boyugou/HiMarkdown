@@ -32,7 +32,7 @@ extension ContentView {
             let modificationDate = (try? FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate]) as? Date
             reopened.applyManualEncodingReopen(text, fileModificationDate: modificationDate)
             document = reopened
-            externalChangeWarningState.clear()
+            externalChangeWarningState.clear(for: reopened)
         } catch {
             AlertPresenter.presentError(error, messageOverride: L("Could not read the file"))
         }

@@ -110,31 +110,6 @@ enum WorkspaceQuickOpen {
         }
     }
 
-    /// Display path for a Quick Open row. Prefer a path relative to the open
-    /// workspace so deep duplicate names are distinguishable without exposing a
-    /// noisy absolute filesystem path.
-    static func displayPath(for file: WorkspaceFileNode, workspaceRoot: URL?) -> String {
-        if let relative = relativePath(for: file.url, under: workspaceRoot), !relative.isEmpty {
-            return relative
-        }
-
-        let parentName = file.url.deletingLastPathComponent().lastPathComponent
-        guard !parentName.isEmpty else { return file.name }
-        return "\(parentName)/\(file.name)"
-    }
-
-    private static func relativePath(for fileURL: URL, under workspaceRoot: URL?) -> String? {
-        guard let workspaceRoot else { return nil }
-        let fileComponents = fileURL.standardizedFileURL.pathComponents
-        let rootComponents = workspaceRoot.standardizedFileURL.pathComponents
-        guard fileComponents.count > rootComponents.count,
-              Array(fileComponents.prefix(rootComponents.count)) == rootComponents else {
-            return nil
-        }
-
-        return fileComponents.dropFirst(rootComponents.count).joined(separator: "/")
-    }
-
     private static func normalizedPath(_ url: URL) -> String {
         url.resolvingSymlinksInPath().standardizedFileURL.path
     }

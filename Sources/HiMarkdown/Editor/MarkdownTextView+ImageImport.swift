@@ -21,10 +21,17 @@ extension MarkdownTextView {
     @discardableResult
     func pasteMarkdown(from pasteboard: NSPasteboard) -> Bool {
         guard isEditable else { return false }
+        markdownContainer?.revealLinkedHeadingBeforeInput()
         isPerformingPaste = true
         defer { isPerformingPaste = false }
         if let field = activeTableCellField,
            markdownContainer?.pasteSanitizedIntoCell(field, from: pasteboard) == true {
+            return true
+        }
+
+        if let container = markdownContainer,
+           selectedRanges.contains(where: { !container.allowsImageInsertion(at: $0.rangeValue) }) {
+            _ = container.pastePlainText(from: pasteboard)
             return true
         }
 
@@ -51,6 +58,10 @@ extension MarkdownTextView {
 
         if markdownContainer?.insertImageReferenceFromPasteboard(pasteboard) == true {
             return true
+        }
+
+        if let container = markdownContainer, container.pasteNeedsLiteralTextAtAnySelection() {
+            return container.pastePlainText(from: pasteboard)
         }
 
         let selectedReplacementRanges = selectedRanges
@@ -111,6 +122,10 @@ extension MarkdownTextView {
         // normalizers guard); splicing markup there corrupts the construct.
         // Relocate the insertion past the block.
         let characterLocation = dropIndexRedirectedPastConcealedBlock(markerRedirected)
+        if Self.pasteboardCanPasteImage(pasteboard),
+           markdownContainer?.allowsImageInsertion(at: NSRange(location: characterLocation, length: 0)) == false {
+            return false
+        }
 
         if let container = markdownContainer,
            container.handleDroppedImageFiles(Self.imageURLs(from: pasteboard), at: characterLocation) {
