@@ -9,7 +9,8 @@ extension ContentView {
         openDocument(at: url)
     }
 
-    func openDocument(at url: URL) {
+    @discardableResult
+    func openDocument(at url: URL) -> UUID? {
         let result = documentOpenController.open(url)
         if let openedDocument = result.document {
             finishEditingActiveTab()
@@ -20,10 +21,12 @@ extension ContentView {
             autoShowSidebarIfMultipleDocuments()
             documentSessionState.markEnteredEditor()
             externalChangeWarningState.clear()
+            return workspace.activeDocumentID
         }
         if let alert = result.alert {
             alertState.present(alert)
         }
+        return nil
     }
 
     /// Closes the tab at the given index. When the tab has unsaved changes the

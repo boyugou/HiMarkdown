@@ -200,6 +200,7 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
     }
 
     private func finishOutgoingDocumentInteraction() {
+        cancelLinkedHeading()
         cancelTypewriterRecenter()
         headingViewportAnchor = nil
         preservesTypewriterReadingPosition = false

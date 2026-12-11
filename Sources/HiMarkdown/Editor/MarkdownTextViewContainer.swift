@@ -92,6 +92,8 @@ final class MarkdownTextViewContainer: NSView {
     var renderer = MarkdownAttributeRenderer()
     let renderScheduler: RenderScheduler
     let openURL: (URL) -> Void
+    var openLocalDocumentLink: ((URL, String?) -> Bool)?
+    var pendingLinkedHeading: WorkspaceHeadingReveal?
     let selectImageURL: @MainActor () -> URL?
     let requestLineNumber: @MainActor (NSWindow?, Int) -> Int?
     var revealDocumentInFinder: ([URL]) -> Void

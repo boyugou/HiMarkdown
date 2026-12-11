@@ -38,10 +38,12 @@ extension MarkdownTextViewContainer {
             refreshActiveTableCellLayout(previousSettings: renderSettings)
             // A heading jump can land before the queued initial pass. Restore
             // its destination after the delegate and full layout settle.
-            if let readingAnchor = currentHeadingViewportAnchor() {
-                restoreModeViewportAnchor(readingAnchor)
-            } else if shouldCenterOnOpen {
-                recenterCursorIfNeeded()
+            if !revealPendingLinkedHeading() {
+                if let readingAnchor = currentHeadingViewportAnchor() {
+                    restoreModeViewportAnchor(readingAnchor)
+                } else if shouldCenterOnOpen {
+                    recenterCursorIfNeeded()
+                }
             }
             invalidateVisibleEditorDisplay()
         }
