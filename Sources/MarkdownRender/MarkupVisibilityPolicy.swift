@@ -70,6 +70,9 @@ public struct MarkupVisibilityPolicy {
     /// (paragraph, blockquote, list, code) follow the caret-driven reveal
     /// model so the raw markers stay visible while editing.
     public func markupVisibility(for block: MarkdownBlock) -> MarkupVisibility {
+        if case .alert = block.kind, let marker = block.markupRange {
+            return alertMarkerVisibility(in: marker)
+        }
         if markupRevealClass(for: block) == .frozenMarkup {
             return .concealed
         }
@@ -78,6 +81,9 @@ public struct MarkupVisibilityPolicy {
 
     public func revealClass(for block: MarkdownBlock) -> MarkdownBlockRevealClass {
         switch block.kind {
+        case .alert:
+            // Body editing preserves the callout. Only its marker reveals.
+            return .frozenPresentation
         case .mathBlock, .thematicBreak:
             // A horizontal rule has no inline source worth editing — clicking it
             // should keep the rule drawn, not reveal the bare `---`/`***` and make
@@ -108,6 +114,11 @@ public struct MarkupVisibilityPolicy {
         default:
             return .caretScopedMarkup
         }
+    }
+
+    /// At the end of a callout marker, the caret still edits that header line.
+    func alertMarkerVisibility(in range: NSRange) -> MarkupVisibility {
+        isActive(range) ? .revealed : .concealed
     }
 
     public func visibility(for span: MarkdownSpan) -> MarkupVisibility {

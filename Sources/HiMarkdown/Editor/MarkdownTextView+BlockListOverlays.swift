@@ -230,18 +230,16 @@ extension MarkdownTextView {
         return palette.color(.secondaryText).withAlphaComponent(0.45)
     }
 
-    /// Paints the tinted rounded background behind each concealed alert
-    /// callout. Block-list driven for the same reason as
+    /// Paints the tinted rounded background behind each alert callout,
+    /// including while editing its header or body. Block-list driven like
     /// `drawBlockListThematicBreaks`.
     func drawBlockListAlertBackgrounds(in dirtyRect: NSRect) {
         guard let ctx = overlayContext(in: dirtyRect),
               let blocks = visibleOverlayBlocks(in: ctx) else { return }
-        let policy = currentVisibilityPolicy()
         for block in blocks {
             if block.sourceRange.location > ctx.visibleCharacterRange.upperBound { break }
             guard blockCanAffectOverlay(block, in: ctx) else { continue }
             guard case .alert(let kind) = block.kind else { continue }
-            guard policy.visibility(for: block) == .concealed else { continue }
             guard let painted = alertBackgroundRect(for: block, in: ctx) else { continue }
             guard painted.intersects(dirtyRect) else { continue }
             let accent = alertAccent(for: kind)
@@ -283,7 +281,6 @@ extension MarkdownTextView {
     /// is installed by `applyQuotedAlertStyle`.
     func drawBlockListNestedAlertBackgrounds(in dirtyRect: NSRect) {
         guard let ctx = overlayContext(in: dirtyRect), let blocks = visibleOverlayBlocks(in: ctx) else { return }
-        let policy = currentVisibilityPolicy()
         let source = string as NSString
         let blockArray = Array(blocks)
         var i = 0
@@ -291,7 +288,6 @@ extension MarkdownTextView {
             let block = blockArray[i]
             if block.sourceRange.location > ctx.visibleCharacterRange.upperBound { break }
             guard block.kind == .quote,
-                  policy.visibility(for: block) == .concealed,
                   let kind = nestedAlertKind(atLineStart: block.sourceRange.location, source: source) else { i += 1; continue }
             var runEnd = i
             while runEnd + 1 < blockArray.count {

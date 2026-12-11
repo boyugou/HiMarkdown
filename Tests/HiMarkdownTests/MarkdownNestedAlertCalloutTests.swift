@@ -34,4 +34,14 @@ final class MarkdownNestedAlertCalloutTests: XCTestCase {
         let font = try XCTUnwrap(rendered.attribute(.font, at: kindLoc, effectiveRange: nil) as? NSFont)
         XCTAssertTrue(font.fontDescriptor.symbolicTraits.contains(.bold), "the KIND label is bold")
     }
+
+    func testEditingNestedAlertMarkerShowsTheLiteralDirective() {
+        let marker = (source as NSString).range(of: "[!WARNING]")
+        let caret = NSRange(location: NSMaxRange(marker), length: 0)
+        let rendered = MarkdownAttributeRenderer().render(source, width: 700, activeRanges: [caret])
+
+        XCTAssertNil(rendered.attribute(.hiMarkdownInlineImageGlyph, at: marker.location, effectiveRange: nil))
+        XCTAssertNotEqual(rendered.attribute(.foregroundColor, at: marker.location, effectiveRange: nil) as? NSColor, .clear)
+        XCTAssertEqual(rendered.string, source)
+    }
 }

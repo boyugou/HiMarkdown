@@ -234,24 +234,10 @@ public extension MarkdownAttributeRenderer {
             case .tableDataRow:
                 applyTableDataRow(to: attributed, block: block, source: source, plan: tablePlan)
             case .alert(let alertKind):
-                let accent = alertAccentColor(for: alertKind)
-                attributed.addAttributes([
-                    .paragraphStyle: quoteParagraphStyle(),
-                    .foregroundColor: settings.palette.color(.secondaryText)
-                ], range: block.sourceRange)
-                styleBlockMarkup(in: attributed, block: block, visibilityPolicy: visibilityPolicy)
-                // Accent the `[!KIND]` title AFTER styleBlockMarkup (which would otherwise dim it).
-                if let markupRange = block.markupRange,
-                   markupRange.location != NSNotFound,
-                   markupRange.length > 0 {
-                    attributed.addAttributes([
-                        .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize), weight: .bold),
-                        .foregroundColor: accent
-                    ], range: markupRange)
-                }
-                if visibilityPolicy.visibility(for: block) == .concealed {
-                    applyAlertConcealedDecoration(in: attributed, block: block, source: source, kind: alertKind, accent: accent)
-                }
+                styleAlertBlock(
+                    in: attributed, block: block, source: nsSource, kind: alertKind,
+                    markerVisibility: visibilityPolicy.markupVisibility(for: block), restrictedTo: restrictedTo
+                )
             case .footnoteDefinition:
                 attributed.addAttributes(metadataBlockAttributes(), range: block.sourceRange)
                 // Readable label, like ordered-list numbers: the `[^1]:`

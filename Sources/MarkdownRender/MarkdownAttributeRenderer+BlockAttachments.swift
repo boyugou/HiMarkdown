@@ -2,58 +2,73 @@ import PlatformKit
 import MarkdownCore
 
 public extension MarkdownAttributeRenderer {
-    /// Decorates a concealed alert callout: the accent bar plus a kind icon
-    /// drawn over the `[` of `[!KIND]`, with the `!` and `]` brackets collapsed,
-    /// so the title reads "icon KIND" (e.g. "ⓘ NOTE") in the accent color.
-    func applyAlertConcealedDecoration(
+    func styleAlertBlock(
         in attributed: NSMutableAttributedString,
         block: MarkdownBlock,
-        source: String,
+        source: NSString,
         kind: MarkdownBlock.AlertKind,
-        accent: PlatformColor
+        markerVisibility: MarkupVisibility,
+        restrictedTo: NSRange?
     ) {
-        // The tinted rounded callout background AND the accent left bar are
-        // painted by the text view from the cached block list (see
-        // `drawBlockListAlertBackgrounds`), not from an attribute marker, so
-        // it stays visible across the partial-render apply window.
+        let renderedRange = restrictedTo.map { NSIntersectionRange(block.sourceRange, $0) } ?? block.sourceRange
+        guard renderedRange.length > 0 else { return }
+        attributed.addAttributes([
+            .paragraphStyle: quoteParagraphStyle(),
+            .foregroundColor: settings.palette.color(.secondaryText)
+        ], range: renderedRange)
 
-        guard let markupRange = block.markupRange, markupRange.location != NSNotFound else { return }
-        let ns = source as NSString
-        guard NSMaxRange(markupRange) <= ns.length else { return }
-        let marker = ns.substring(with: markupRange) as NSString
-        let open = marker.range(of: "[!")
+        if let header = block.markupRange, MarkdownRenderRange.intersects(header, renderedRange) {
+            styleAlertHeader(in: attributed, range: header, source: source, kind: kind, visibility: markerVisibility)
+        }
+
+        let body = NSIntersectionRange(block.contentRange, renderedRange)
+        concealAlertBodyQuoteMarkers(in: attributed, contentRange: body, source: source, collapse: [
+            .foregroundColor: PlatformColor.clear,
+            .font: PlatformFont.systemFont(ofSize: Self.concealedMarkupFontSize),
+            .hiMarkdownFrozenBlockMarkup: true
+        ])
+        if NSMaxRange(renderedRange) == NSMaxRange(block.sourceRange) {
+            applyAlertSeparatorMargin(in: attributed, block: block, source: source)
+        }
+    }
+
+    func styleAlertHeader(
+        in attributed: NSMutableAttributedString,
+        range: NSRange,
+        source: NSString,
+        kind: MarkdownBlock.AlertKind,
+        visibility: MarkupVisibility
+    ) {
+        guard range.location != NSNotFound, range.length > 0,
+              NSMaxRange(range) <= source.length, NSMaxRange(range) <= attributed.length else { return }
+        let open = source.range(of: "[!", range: range)
         guard open.location != NSNotFound else { return }
-        let close = marker.range(of: "]", range: NSRange(location: NSMaxRange(open), length: marker.length - NSMaxRange(open)))
+        let afterOpen = NSMaxRange(open)
+        let close = source.range(of: "]", range: NSRange(location: afterOpen, length: NSMaxRange(range) - afterOpen))
         guard close.location != NSNotFound else { return }
 
-        let base = markupRange.location
-        let collapse: [NSAttributedString.Key: Any] = [.foregroundColor: PlatformColor.clear, .font: PlatformFont.systemFont(ofSize: 0.1)]
-        // Conceal the title row's leading `> ` (and any indent) so the callout
-        // title reads "icon KIND" without a stray quote marker. `base + open`
-        // is the `[`; everything from the line start up to it is the marker.
-        if base + open.location > block.sourceRange.location {
-            attributed.addAttributes(
-                collapse,
-                range: NSRange(location: block.sourceRange.location, length: base + open.location - block.sourceRange.location)
-            )
-        }
-        let iconFactory = MarkdownAlertIconAttachment(kind: kind, color: accent, pointSize: CGFloat(settings.bodyFontSize))
-        if let iconImage = iconFactory.image {
-            applyInlineImageGlyph(
-                to: attributed,
-                sourceRange: NSRange(location: base + open.location, length: 1),
-                image: iconImage,
-                drawSize: iconFactory.bounds.size,
-                baselineOffset: iconFactory.bounds.origin.y
-            )
-        }
-        attributed.addAttributes(collapse, range: NSRange(location: base + open.location + 1, length: 1)) // `!`
-        attributed.addAttributes(collapse, range: NSRange(location: base + close.location, length: 1))     // `]`
+        let accent = alertAccentColor(for: kind)
+        let marker = NSRange(location: open.location, length: NSMaxRange(close) - open.location)
+        attributed.addAttributes([
+            .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize), weight: .bold),
+            .foregroundColor: accent
+        ], range: marker)
+        guard visibility == .concealed else { return }
 
-        // Conceal the `>` marker on each body line — the box + bar already mark
-        // the callout, so leaving `> ` on every line is redundant clutter.
-        concealAlertBodyQuoteMarkers(in: attributed, contentRange: block.contentRange, source: ns, collapse: collapse)
-        applyAlertSeparatorMargin(in: attributed, block: block, source: ns)
+        let collapse: [NSAttributedString.Key: Any] = [
+            .foregroundColor: PlatformColor.clear,
+            .font: PlatformFont.systemFont(ofSize: Self.concealedMarkupFontSize)
+        ]
+        if open.location > range.location {
+            attributed.addAttributes(collapse, range: NSRange(location: range.location, length: open.location - range.location))
+        }
+        attributed.addAttributes(collapse, range: open)
+        attributed.addAttributes(collapse, range: close)
+        let icon = MarkdownAlertIconAttachment(kind: kind, color: accent, pointSize: CGFloat(settings.bodyFontSize))
+        if let image = icon.image {
+            applyInlineImageGlyph(to: attributed, sourceRange: NSRange(location: open.location, length: 1),
+                                  image: image, drawSize: icon.bounds.size, baselineOffset: icon.bounds.origin.y)
+        }
     }
 
     /// A larger margin below the callout's last line. The tinted band
