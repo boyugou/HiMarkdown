@@ -85,7 +85,7 @@ extension MarkdownTextViewContainer {
     /// Select one clipboard representation for the whole operation. HTML tables
     /// retain their links and styles. A generic HTML wrapper can lose columns.
     func pasteFormattedText(from pasteboard: NSPasteboard = .general) -> Bool {
-        lazy var literal = textView.selectedRanges.contains { pasteNeedsLiteralText(at: $0.rangeValue.location) }
+        lazy var literal = pasteNeedsLiteralTextAtAnySelection()
         let html = pasteboard.string(forType: .html)
         let fragment = html.flatMap { literal ? nil : HTMLToMarkdown.convertFragment($0) }
         if let fragment, fragment.containsTable {
@@ -120,6 +120,10 @@ extension MarkdownTextViewContainer {
         apply(edit, actionName: "Paste")
     }
 
+    func pasteNeedsLiteralTextAtAnySelection() -> Bool {
+        textView.selectedRanges.contains { pasteNeedsLiteralText(at: $0.rangeValue.location) }
+    }
+
     private func pasteNeedsLiteralText(at location: Int) -> Bool {
         if sourceCodeMode { return true }
         if let document = lastRenderedDocument, lastRenderedTextVersion == textVersion,
@@ -129,12 +133,24 @@ extension MarkdownTextViewContainer {
             let spans = lastRenderedSourceOrderedSpans ?? document.spans
             let nearbyBlocks = lastRenderedBlockIndex?.candidateIndices(touching: caret) ?? blocks.indices
             let nearbySpans = lastRenderedSpanIndex?.candidateIndices(touching: caret) ?? spans.indices
-            return Self.locationIsInCode(location, blocks: Array(blocks[nearbyBlocks]), spans: Array(spans[nearbySpans]))
+            let neighboringBlocks = Array(blocks[nearbyBlocks])
+            return Self.locationIsInCode(location, blocks: neighboringBlocks, spans: Array(spans[nearbySpans]))
                 || locationIsInMath(location)
+                || (neighboringBlocks.contains { block in
+                    switch block.kind {
+                    case .quote, .alert: true
+                    default: false
+                    }
+                } && MarkdownFencedCodePaste.containsQuotedCode(
+                    at: location, source: document.source as NSString, sourceOrderedBlocks: blocks
+                ))
         }
         let document = renderer.parse(textView.string)
         return Self.locationIsInCode(location, blocks: document.blocks, spans: document.spans)
             || Self.locationIsInMath(location, blocks: document.blocks, spans: document.spans)
+            || MarkdownFencedCodePaste.containsQuotedCode(
+                at: location, source: document.source as NSString, sourceOrderedBlocks: document.blocks
+            )
     }
 
     @objc func copyFilePath() {
@@ -211,7 +227,7 @@ extension MarkdownTextViewContainer {
     }
 
     private func replaceSelectedRanges(with replacement: String, actionName: String = "Paste") {
-        let sourceLength = (textView.string as NSString).length
+        let source = textView.string as NSString
         let ranges = textView.selectedRanges.map(\.rangeValue)
         let sanitized = MarkdownPasteSanitizer.stripInvisibleControlCharacters(replacement)
         let replacementStrings = plainTextReplacements(
@@ -222,19 +238,18 @@ extension MarkdownTextViewContainer {
               let plan = MarkdownSelectionReplacementPlan(
                 ranges: ranges,
                 replacementLength: (firstReplacement as NSString).length,
-                sourceLength: sourceLength
+                sourceLength: source.length
               ) else { return }
 
         let replacements = zip(plan.sourceRanges, replacementStrings)
             .map { (range: $0.0, replacement: $0.1) }
-        if replaceFormattedSelections(replacements, actionName: actionName, revealSelection: true) { return }
-        let replacementLengths = replacementStrings.map { ($0 as NSString).length }
-        applyStructuredReplacements(
-            replacements,
-            selectedRangeAfterEdit: plan.finalSelectionForVariableReplacements(lengthsInSourceOrder: replacementLengths),
-            actionName: actionName,
-            revealsSelectionAfterEdit: true
-        )
+        if replaceFormattedSelections(replacements, actionName: actionName, revealSelection: true, protectsCodeFences: true) {
+            return
+        }
+        let replacementLengths = replacementStrings.map { $0.utf16.count }
+        guard let caret = plan.finalSelectionForVariableReplacements(lengthsInSourceOrder: replacementLengths),
+              let finalEdit = plan.sourceRanges.last else { return }
+        applyPasteReplacements(replacements, caret: caret, anchoredAt: finalEdit.location, actionName: actionName)
     }
 
     private func plainTextReplacements(

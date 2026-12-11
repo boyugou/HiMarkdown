@@ -260,11 +260,11 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
         }
 
         if commandSelector == #selector(NSResponder.deleteWordBackward(_:)) {
-            return container.handleRenderedBlockDeletion(forward: false)
+            return container.handleRenderedBlockDeletion(forward: false, crossesBlankLines: true)
         }
 
         if commandSelector == #selector(NSResponder.deleteWordForward(_:)) {
-            return container.handleRenderedBlockDeletion(forward: true)
+            return container.handleRenderedBlockDeletion(forward: true, crossesBlankLines: true)
         }
 
         return false

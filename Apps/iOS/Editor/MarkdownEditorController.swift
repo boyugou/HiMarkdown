@@ -544,6 +544,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         // method still owns (mirrors macOS's hasMarkedText gates).
         guard textView.markedTextRange == nil else { return true }
         let source = textView.textStorage.string
+        if text.isEmpty, selectFencedBlockBeforeDeleting(range, in: source as NSString) { return false }
 
         // Return: list/blockquote/code continuation and block finishing,
         // then the prose paragraph break — one Enter starts a new paragraph

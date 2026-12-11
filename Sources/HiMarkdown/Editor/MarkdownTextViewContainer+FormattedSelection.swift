@@ -16,7 +16,7 @@ extension MarkdownTextViewContainer {
 
     func replaceFormattedSelections(
         _ replacements: [(range: NSRange, replacement: String)], actionName: String? = nil,
-        revealSelection: Bool = false, leavesCaretAtFirstChange: Bool = false
+        revealSelection: Bool = false, leavesCaretAtFirstChange: Bool = false, protectsCodeFences: Bool = false
     ) -> Bool {
         guard !isApplyingStructuredEdit, textView.isEditable, !textView.hasMarkedText(),
               textView.formattedComposition == nil, !sourceCodeMode else { return false }
@@ -67,10 +67,15 @@ extension MarkdownTextViewContainer {
         let earlierDelta = ordered.dropLast().reduce(0) { $0 + $1.replacementString.utf16.count - $1.replacementRange.length }
         let caret = leavesCaretAtFirstChange
             ? first.selectedRangeAfterEdit : NSRange(location: last.selectedRangeAfterEdit.location + earlierDelta, length: 0)
-        applyStructuredReplacements(
-            ordered.map { (range: $0.replacementRange, replacement: $0.replacementString) },
-            selectedRangeAfterEdit: caret, actionName: actionName, revealsSelectionAfterEdit: revealSelection
-        )
+        let edits = ordered.map { (range: $0.replacementRange, replacement: $0.replacementString) }
+        if protectsCodeFences {
+            let anchor = leavesCaretAtFirstChange ? first : last
+            applyPasteReplacements(edits, caret: caret, anchoredAt: anchor.replacementRange.location, actionName: actionName)
+        } else {
+            applyStructuredReplacements(
+                edits, selectedRangeAfterEdit: caret, actionName: actionName, revealsSelectionAfterEdit: revealSelection
+            )
+        }
         return true
     }
 }

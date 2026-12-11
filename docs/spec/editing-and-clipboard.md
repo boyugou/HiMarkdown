@@ -277,6 +277,11 @@ the formatting on both sides of the split. The two link fragments keep the
 original destination and title. Undo restores the original paragraph and
 caret.
 
+In the Mac visual editor, Backspace or forward Delete can remove an extra
+blank line next to a code, Mermaid, or display-math block. At a boundary
+that would break the block, the first press selects it and the next deletes
+the selection.
+
 ## Auto-pairing of brackets, quotes, and delimiters
 
 **Status:** Supported
@@ -500,7 +505,10 @@ preserved so valid content is never mangled.
 
 Inside a fenced code block, the HTML-to-Markdown conversion is skipped and the
 clipboard's plain text is pasted verbatim, so an HTML snippet copied for use as
-literal code arrives unchanged.
+literal code arrives unchanged. In the Mac visual editor, a pasted fence stays
+inside the code block. The editor lengthens the surrounding delimiters when
+needed and preserves the quote prefix for code in a blockquote or callout.
+Undo restores both the pasted text and the delimiters in one step.
 
 ## Find and replace
 

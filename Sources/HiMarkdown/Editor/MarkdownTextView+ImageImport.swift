@@ -54,6 +54,10 @@ extension MarkdownTextView {
             return true
         }
 
+        if let container = markdownContainer, container.pasteNeedsLiteralTextAtAnySelection() {
+            return container.pastePlainText(from: pasteboard)
+        }
+
         let selectedReplacementRanges = selectedRanges
             .map(\.rangeValue)
             .filter { $0.length > 0 }
