@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import MarkdownExport
 import MarkdownRender
 
@@ -162,6 +162,21 @@ enum MarkdownExportWriter {
 struct HiMarkdownExportErrorNotification: Equatable {
     let title: String
     let message: String
+
+    private static let payloadKey = "documentOutputError"
+
+    @MainActor
+    func post(in window: NSWindow?) {
+        guard let window else { return }
+        NotificationCenter.default.post(
+            name: .showHiMarkdownExportError, object: window, userInfo: [Self.payloadKey: self]
+        )
+    }
+
+    static func delivered(_ notification: Notification, to window: NSWindow?) -> Self? {
+        guard let window, notification.object as? NSWindow === window else { return nil }
+        return notification.userInfo?[payloadKey] as? Self
+    }
 
     /// A pre-built title/message, for failures without an output file (e.g. a
     /// print that never reached the print panel).

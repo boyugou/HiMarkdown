@@ -151,8 +151,7 @@ extension ContentView {
                 reopenActiveDocumentWithChosenEncoding()
             }
             .onReceive(NotificationCenter.default.publisher(for: .showHiMarkdownExportError)) { notification in
-                guard hostingWindow.isCommandTargetWindow else { return }
-                guard let exportError = notification.object as? HiMarkdownExportErrorNotification else { return }
+                guard let exportError = HiMarkdownExportErrorNotification.delivered(notification, to: hostingWindow.window) else { return }
                 alertState.present(.exportError(exportError))
             }
     }

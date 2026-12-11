@@ -49,7 +49,7 @@ final class AppCommandDefinitionTests: XCTestCase {
 
         XCTAssertEqual(command?.title, "Print…")
         XCTAssertEqual(command?.notificationName, .printHiMarkdownDocument)
-        XCTAssertEqual(command?.availability, .editableEditor)
+        XCTAssertEqual(command?.availability, .openDocument)
     }
 
     func testSaveAllCommandPostsNativeDocumentSaveAllNotification() {
@@ -251,10 +251,8 @@ final class AppCommandDefinitionTests: XCTestCase {
         )
     }
 
-    func testDocumentContentCommandsRequireEditableEditorContext() {
+    func testEditingCommandsRequireEditableEditorContext() {
         let contentCommands =
-            AppCommandDefinition.exportCommands +
-            AppCommandDefinition.documentPrintCommands +
             AppCommandDefinition.pasteboardCommands.filter { $0.id != "copy-code-block" } +
             AppCommandDefinition.viewCommands.filter { ["show-document-statistics", "go-to-line"].contains($0.id) }
 

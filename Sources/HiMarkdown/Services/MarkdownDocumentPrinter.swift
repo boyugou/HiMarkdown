@@ -121,13 +121,10 @@ final class MarkdownDocumentPrinter: NSObject, WKNavigationDelegate {
     /// a stalled load or a failed print setup is not a silent dead-end. Not
     /// called for a user-cancelled print panel (that is not an error).
     private func postPrintError() {
-        NotificationCenter.default.post(
-            name: .showHiMarkdownExportError,
-            object: HiMarkdownExportErrorNotification(
-                title: L("Could not print"),
-                message: L("Hi Markdown could not print the document.")
-            )
-        )
+        HiMarkdownExportErrorNotification(
+            title: L("Could not print"),
+            message: L("Hi Markdown could not print the document.")
+        ).post(in: window)
     }
 
     private func finish() {

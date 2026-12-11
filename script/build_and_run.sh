@@ -192,6 +192,7 @@ check_bundle() {
   check_plist_value "$APP_BUNDLE/Contents/Info.plist" "UTImportedTypeDeclarations:0:UTTypeConformsTo:0" "public.plain-text"
   check_plist_value "$APP_BUNDLE/Contents/Info.plist" "UTImportedTypeDeclarations:0:UTTypeTagSpecification:public\\.mime-type" "text/markdown"
   check_plist_value "$APP_BUNDLE/Contents/Resources/HiMarkdown.entitlements" "com.apple.security.app-sandbox" "true"
+  check_plist_value "$APP_BUNDLE/Contents/Resources/HiMarkdown.entitlements" "com.apple.security.print" "true"
   check_plist_value "$APP_BUNDLE/Contents/Resources/HiMarkdown.entitlements" "com.apple.security.files.user-selected.read-write" "true"
   check_plist_value "$APP_BUNDLE/Contents/Resources/HiMarkdown.entitlements" "com.apple.security.files.bookmarks.app-scope" "true"
   check_localizations
