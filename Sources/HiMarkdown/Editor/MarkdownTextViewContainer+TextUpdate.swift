@@ -118,8 +118,8 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
     /// styling settle on the next frame. Medium-sized visual documents still
     /// render synchronously so users do not see raw math/table/image source on
     /// first open.
-    func updateTextDeferringRender(_ newText: String) {
-        replaceFullText(newText, deferringRender: true)
+    func updateTextDeferringRender(_ newText: String, relocatingFrom previousURL: URL? = nil) {
+        replaceFullText(newText, deferringRender: true, relocatingFrom: previousURL)
     }
 
     /// Marks which document session the editor is showing. A NEW session
@@ -158,7 +158,10 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
         scheduleMarkdownRendering(preservingSelection: true)
     }
 
-    private func replaceFullText(_ newText: String, deferringRender: Bool, rendersAfterReplacing: Bool = true) {
+    private func replaceFullText(
+        _ newText: String, deferringRender: Bool, rendersAfterReplacing: Bool = true,
+        relocatingFrom previousURL: URL? = nil
+    ) {
         guard !textView.string.isLiterallyEqual(to: newText) else { return }
         // An open cell field's context indexes the OUTGOING document; its
         // later commit would write A's cell into B's text (or be dropped).
@@ -177,7 +180,15 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
         // one's structure. Dropping the prior parse makes that first edit take
         // the always-correct full-reparse path instead.
         clearLastRenderedParseState()
-        let selectedRanges = clampedSelectedRanges(textView.selectedRanges, for: newText)
+        var selection = textView.selectedRanges
+        if let previousURL, let documentURL, previousURL != documentURL,
+           let relocated = MarkdownRelativeReferenceRebaser.selectionAfterRebase(
+               selection.map(\.rangeValue), in: textView.string, matching: newText,
+               from: previousURL, to: documentURL, syntaxOptions: syntaxOptions
+           ) {
+            selection = relocated.map { NSValue(range: $0) }
+        }
+        let selectedRanges = clampedSelectedRanges(selection, for: newText)
         textView.string = newText
         textView.selectedRanges = selectedRanges
         // This is the external-swap path (tab switch, file load, Revert to Saved,

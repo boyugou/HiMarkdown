@@ -64,7 +64,7 @@ struct ContentView: View {
         DocumentSaveController(saveDocument: documentAccessService.save)
     }
     var documentSaveAsController: DocumentSaveAsController {
-        DocumentSaveAsController(saveDocument: documentAccessService.save)
+        DocumentSaveAsController(saveDocument: documentAccessService.saveAs)
     }
     var backgroundAutoSaveWriter: BackgroundAutoSaveWriter {
         let resolver = NewFileDefaultFolderResolver(

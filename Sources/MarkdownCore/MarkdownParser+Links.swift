@@ -29,7 +29,7 @@ extension MarkdownParser {
         return definitions
     }
 
-    func referenceDefinition(from line: String) -> (label: String, destination: String, title: String?)? {
+    func referenceDefinition(from line: String) -> (label: String, destination: String, title: String?, destinationRange: NSRange)? {
         let nsLine = line as NSString
         let indentationLength = leadingMarkdownIndentLength(in: line)
         guard indentationLength <= 3,
@@ -50,9 +50,9 @@ extension MarkdownParser {
         let payloadStart = labelEnd + 2
         guard payloadStart <= nsLine.length else { return nil }
         let payload = nsLine.substring(with: NSRange(location: payloadStart, length: nsLine.length - payloadStart))
-        let (destination, title) = linkDestinationAndTitle(from: payload)
+        let (destination, title, token) = linkPayload(from: payload)
         guard !destination.isEmpty else { return nil }
-        return (label, destination, title)
+        return (label, destination, title, NSRange(location: payloadStart + token.location, length: token.length))
     }
 
     func parseImages(_ source: String) -> [MarkdownSpan] {
@@ -209,6 +209,7 @@ extension MarkdownParser {
         let (destination, title, token) = linkPayload(from: nsSource.substring(with: destinationPayloadRange))
         let sourceRange = NSRange(location: openingLocation, length: closingParen + 1 - openingLocation)
         let closingMarkupRange = NSRange(location: closingBracket, length: closingParen + 1 - closingBracket)
+        let tokenRange = NSRange(location: destinationPayloadRange.location + token.location, length: token.length)
 
         if isImage {
             return MarkdownSpan(
@@ -216,7 +217,8 @@ extension MarkdownParser {
                 sourceRange: sourceRange,
                 openingMarkupRange: NSRange(location: openingLocation, length: openingLength),
                 contentRange: contentRange,
-                closingMarkupRange: closingMarkupRange
+                closingMarkupRange: closingMarkupRange,
+                linkDestinationRange: tokenRange
             )
         }
         return MarkdownSpan(
@@ -225,7 +227,7 @@ extension MarkdownParser {
             openingMarkupRange: NSRange(location: openingLocation, length: openingLength),
             contentRange: contentRange,
             closingMarkupRange: closingMarkupRange,
-            linkDestinationRange: NSRange(location: destinationPayloadRange.location + token.location, length: token.length)
+            linkDestinationRange: tokenRange
         )
     }
 

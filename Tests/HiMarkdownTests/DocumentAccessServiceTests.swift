@@ -104,6 +104,30 @@ final class DocumentAccessServiceTests: XCTestCase {
         XCTAssertEqual(recorder.recentDocumentURLs, [writtenURL])
     }
 
+    func testSaveAsUsesPanelDestinationWithMovedSourceAndOptionalBookmark() throws {
+        let original = URL(fileURLWithPath: "/tmp/Original/Note.md")
+        let moved = URL(fileURLWithPath: "/tmp/Moved/Note.md")
+        let selected = URL(fileURLWithPath: "/tmp/Selected/Note.md")
+        let recorder = DocumentAccessRecorder()
+        recorder.bookmarkError = CocoaError(.fileWriteNoPermission)
+        let service = makeService(recorder: recorder) { url in
+            XCTAssertEqual(url, original, "Only resolve the source's bookmark")
+            return ResolvedSecurityScopedBookmark(url: moved, isStale: false)
+        }
+        var document = MarkdownDocument(displayName: "Note.md", text: "# New", fileURL: original,
+                                        savedText: "# Old", loadedFileModificationDate: Date())
+
+        try service.saveAs(&document, to: selected)
+
+        XCTAssertEqual(document.fileURL, selected)
+        XCTAssertFalse(document.isDirty)
+        XCTAssertEqual(recorder.savedURLs, [selected])
+        XCTAssertEqual(recorder.sourceURLsBeforeSave, [moved])
+        XCTAssertEqual(recorder.rememberedBookmarkURLs, [selected])
+        XCTAssertEqual(recorder.recentDocumentURLs, [selected])
+        XCTAssertEqual(recorder.securityScopedAccessEvents, [.start(selected), .stop(selected)])
+    }
+
     func testSaveUsesResolvedBookmarkURLWhenBookmarkExists() throws {
         // A bookmark-only file (e.g. restored after relaunch) is only writable
         // in the sandbox through its bookmark-resolved URL — save must hold the
@@ -282,6 +306,7 @@ private enum SecurityScopedAccessEvent: Equatable {
 private final class DocumentAccessRecorder {
     private(set) var loadedURLs: [URL] = []
     private(set) var savedURLs: [URL] = []
+    private(set) var sourceURLsBeforeSave: [URL?] = []
     private(set) var externalChangeCheckDocuments: [MarkdownDocument] = []
     private(set) var externalFingerprintDocuments: [MarkdownDocument] = []
     private(set) var rememberedBookmarkURLs: [URL] = []
@@ -292,6 +317,7 @@ private final class DocumentAccessRecorder {
     var externalFingerprints: [URL: ExternalFileFingerprint] = [:]
     var savedDocumentURL: URL?
     var loadError: Error?
+    var bookmarkError: Error?
     var shouldStartSecurityScopedAccess = true
 
     func load(_ url: URL) throws -> MarkdownDocument {
@@ -310,6 +336,7 @@ private final class DocumentAccessRecorder {
 
     func save(_ document: inout MarkdownDocument, to url: URL) throws {
         savedURLs.append(url)
+        sourceURLsBeforeSave.append(document.fileURL)
         let writtenURL = savedDocumentURL ?? url
         document.fileURL = writtenURL
         document.displayName = writtenURL.lastPathComponent
@@ -337,6 +364,7 @@ private final class DocumentAccessRecorder {
 
     func rememberBookmark(_ url: URL) throws {
         rememberedBookmarkURLs.append(url)
+        if let bookmarkError { throw bookmarkError }
     }
 
     func forgetBookmark(_ url: URL) {

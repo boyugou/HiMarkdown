@@ -192,7 +192,7 @@ public struct MarkdownSpan: Equatable, Sendable {
     public let openingMarkupRange: NSRange
     public let contentRange: NSRange
     public let closingMarkupRange: NSRange
-    /// Replacement range for an inline link destination, including its angle brackets.
+    /// Replacement range for an inline link or image destination, including its angle brackets.
     public let linkDestinationRange: NSRange?
 
     public init(

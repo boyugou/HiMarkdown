@@ -1,9 +1,12 @@
 import Foundation
+import OSLog
 
 @MainActor
 struct DocumentAccessService {
+    private static let log = Logger(subsystem: "com.boyugou.himarkdown", category: "DocumentAccess")
     private let loadFile: (URL) throws -> MarkdownDocument
     private let saveFile: (inout MarkdownDocument, URL) throws -> Void
+    private let saveFileAs: (inout MarkdownDocument, URL) throws -> Void
     private let checkExternalChanges: (MarkdownDocument) throws -> Bool
     private let makeExternalFileFingerprint: (MarkdownDocument) throws -> ExternalFileFingerprint?
     private let rememberBookmark: (URL) throws -> Void
@@ -28,7 +31,10 @@ struct DocumentAccessService {
             rememberBookmark: bookmarkStore.remember,
             forgetBookmark: bookmarkStore.forget,
             rememberRecentDocument: recentDocumentRegistry.remember,
-            fileAccess: fileAccess
+            fileAccess: fileAccess,
+            saveFileAs: { document, url in
+                try fileService.saveAs(&document, to: url, syntaxOptions: EditorPreferences.currentMarkdownSyntax())
+            }
         )
     }
 
@@ -41,10 +47,12 @@ struct DocumentAccessService {
         rememberBookmark: @escaping (URL) throws -> Void,
         forgetBookmark: @escaping (URL) -> Void = { _ in },
         rememberRecentDocument: @escaping (URL) -> Void,
-        fileAccess: SecurityScopedFileAccess = SecurityScopedFileAccess()
+        fileAccess: SecurityScopedFileAccess = SecurityScopedFileAccess(),
+        saveFileAs: ((inout MarkdownDocument, URL) throws -> Void)? = nil
     ) {
         self.loadFile = loadFile
         self.saveFile = saveFile
+        self.saveFileAs = saveFileAs ?? saveFile
         self.checkExternalChanges = hasExternalChanges
         self.makeExternalFileFingerprint = externalFileFingerprint
         self.rememberBookmark = rememberBookmark
@@ -89,6 +97,29 @@ struct DocumentAccessService {
             try saveFile(&document, targetURL)
             try rememberSuccessfulAccess(to: document.fileURL ?? targetURL)
         }
+    }
+
+    func saveAs(_ document: inout MarkdownDocument, to selectedURL: URL) throws {
+        var copy = document
+        if !copy.isAutosavedUntitled, let originalURL = copy.fileURL,
+           let sourceBookmark = resolvedBookmarkIfAvailable(for: originalURL) {
+            copy.fileURL = sourceBookmark.url
+        }
+        // The panel selected a specific destination. A previous bookmark for
+        // that path may follow a different file if it has since been moved.
+        try fileAccess.withAccess(to: selectedURL) {
+            try saveFileAs(&copy, selectedURL)
+            let writtenURL = copy.fileURL ?? selectedURL
+            // The atomic file write is already committed. Failure to remember
+            // the permission for a future launch cannot turn it into a failed save.
+            do {
+                try rememberBookmark(writtenURL)
+            } catch {
+                Self.log.error("Could not persist access after Save As: \(error.localizedDescription, privacy: .private)")
+            }
+            recordRecentDocument(writtenURL)
+        }
+        document = copy
     }
 
     func autoSave(_ document: inout MarkdownDocument, to url: URL) throws {
@@ -168,6 +199,10 @@ struct DocumentAccessService {
 
     private func rememberSuccessfulAccess(to url: URL) throws {
         try rememberBookmark(url)
+        recordRecentDocument(url)
+    }
+
+    private func recordRecentDocument(_ url: URL) {
         rememberRecentDocument(url)
         RecentDocumentsStore.shared.record(url)
     }
