@@ -117,7 +117,7 @@ extension MarkdownTableCellField {
         }
     }
 
-    private func insertionLineRect(in editor: NSTextView) -> NSRect? {
+    func insertionLineRect(in editor: NSTextView) -> NSRect? {
         insertionLine(in: editor)?.rect.offsetBy(dx: editor.textContainerOrigin.x, dy: editor.textContainerOrigin.y)
     }
 

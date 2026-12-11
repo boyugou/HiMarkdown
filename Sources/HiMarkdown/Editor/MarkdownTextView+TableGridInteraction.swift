@@ -79,7 +79,7 @@ extension MarkdownTextView {
                         replacementRange: edit.replacementRange,
                         selectedRangeAfterEdit: selection, actionName: "Edit Table Cell", preservesScrollOrigin: true)
         container.registerStructuredSelectionUndo(from: [NSValue(range: before)], to: [NSValue(range: selection)],
-                                                  restoringTableCell: undoCaret == nil ? context : nil)
+                                                  restoringTableCell: cell != nil || undoCaret == nil ? context : nil)
         manager?.endUndoGrouping()
         container.applyMarkdownRendering(preservingSelection: true)
     }

@@ -332,10 +332,15 @@ extension MarkdownTextView {
         let caret = documentCaret ?? documentCaretBeforeTable(carrierLocation: carrierLocation).location
         let previousCaret = NSRange(location: caret, length: 0)
         let outsideTable = tableDocumentSelection(at: caret, after: edit)
+        let activeCell = activeTableCellField?.editContext
+        let historyCell: (carrier: Int, row: Int, column: Int)? = activeCell.flatMap { context in
+            context.carrierLocation == carrierLocation && context.sourceRow == sourceRow && context.column == column
+                ? (carrierLocation, context.displayRow, column) : nil
+        }
         // Keep the grid in place during the edit. A keyboard exit reveals the
         // final document caret after AppKit finishes the focus handoff.
-        // Native text undo selects the replaced source range. Keep a
-        // document caret on both undo and redo so the next key cannot erase it.
+        // Native undo selects the replaced source. Restore the editing cell
+        // with a collapsed document caret as a fallback when it cannot open.
         let manager = undoManager
         manager?.beginUndoGrouping()
         container.apply(
@@ -349,7 +354,11 @@ extension MarkdownTextView {
             // full-document reparse on every cell commit.
             rewritesExistingLinesInPlace: true
         )
-        container.registerStructuredSelectionUndo(from: [NSValue(range: previousCaret)], to: [NSValue(range: outsideTable)])
+        container.registerStructuredSelectionUndo(
+            from: MarkdownStructuredUndoSelection(ranges: [NSValue(range: previousCaret)], tableCell: historyCell),
+            to: MarkdownStructuredUndoSelection(ranges: [NSValue(range: outsideTable)],
+                                                tableCell: documentCaret == nil ? historyCell : nil)
+        )
         manager?.endUndoGrouping()
         // Re-render synchronously rather than waiting for the debounced pass.
         // Changing the table content invalidates its rendered grid

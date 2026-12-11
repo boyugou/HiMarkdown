@@ -104,11 +104,26 @@ public extension MarkdownTableEditor {
     /// row/column is out of range. `row` is the block-relative row (header 0,
     /// separator 1, data 2+), matching the rendered editor's source row.
     static func cellCursorLocation(text: String, containing cursorLocation: Int, row: Int, column: Int) -> Int? {
+        sourceCellRange(text: text, containing: cursorLocation, row: row, column: column)?.location
+    }
+
+    static func sourceCellRange(text: String, containing cursorLocation: Int, row: Int, column: Int,
+                                quotedTableRange: NSRange? = nil, allowsVirtualCell: Bool = false) -> NSRange? {
+        if let quotedTableRange {
+            return quotedSourceCellRange(text: text, tableRange: quotedTableRange, carrier: cursorLocation,
+                                         row: row, column: column, allowsVirtualCell: allowsVirtualCell)
+        }
+
         guard let table = parseTableBlock(text: text, cursorLocation: cursorLocation, allowHeaderless: true) else { return nil }
         let source = text as NSString
-        guard let range = sourceRowRange(row, in: table, source: source),
-              let cell = MarkdownTableRow(source.substring(with: range)).contentRange(column: column) else { return nil }
-        return range.location + cell.location
+        guard let range = sourceRowRange(row, in: table, source: source) else { return nil }
+        if let cell = MarkdownTableRow(source.substring(with: range)).contentRange(column: column) {
+            return NSRange(location: range.location + cell.location, length: cell.length)
+        }
+        // A ragged grid can display an empty column not yet present in this
+        // row. The source has a row boundary at which to continue editing.
+        guard allowsVirtualCell, column >= 0, table.cells.contains(where: { $0.indices.contains(column) }) else { return nil }
+        return NSRange(location: NSMaxRange(range), length: 0)
     }
 
     internal static func sourceRowRange(_ row: Int, in table: TableBlock, source: NSString) -> NSRange? {

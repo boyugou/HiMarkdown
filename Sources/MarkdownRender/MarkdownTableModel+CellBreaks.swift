@@ -21,11 +21,41 @@ public extension MarkdownTableModel {
             display += line
             if index + 1 < lines.count {
                 // Protect the tag from the line's literal terminal backslashes.
-                let trailingSlashes = line.utf8.reversed().prefix { $0 == 0x5C }.count
+                let trailingSlashes = terminalBackslashCount(in: line)
                 display += String(repeating: "\\", count: trailingSlashes) + (tags[index] ?? "<br>")
             }
         }
         return sourceCell(forDisplayText: display)
+    }
+
+    /// Projects a draft selection onto the committed cell. Only actual draft
+    /// newlines expand to tags. A typed `<br>` is still four input characters.
+    static func sourceOffset(forEditingOffset offset: Int, in cell: String, draft: String) -> Int {
+        let display = displayText(forSourceCell: cell) as NSString
+        var remaining = max(0, offset)
+        var draftStart = draft.startIndex
+        var displayStart = 0
+        while let newline = draft[draftStart...].firstIndex(where: \.isNewline) {
+            let line = draft[draftStart..<newline]
+            let lineLength = line.utf16.count
+            if remaining <= lineLength { break }
+            // The encoder duplicates the line's terminal slashes before its
+            // break tag. Skip those extra slashes and the actual stored tag.
+            let tagStart = displayStart + lineLength + terminalBackslashCount(in: line)
+            guard tagStart < display.length, display.character(at: tagStart) == 0x3C else { break }
+            let tagTail = NSRange(location: tagStart, length: display.length - tagStart)
+            let end = display.range(of: ">", options: .literal, range: tagTail)
+            guard end.location != NSNotFound else { break }
+            let next = draft.index(after: newline)
+            remaining = max(0, remaining - lineLength - draft[newline..<next].utf16.count)
+            displayStart = NSMaxRange(end)
+            draftStart = next
+        }
+        return MarkdownTableRow.sourceOffset(forDisplayOffset: displayStart + remaining, in: cell)
+    }
+
+    private static func terminalBackslashCount(in line: Substring) -> Int {
+        line.utf8.reversed().prefix { $0 == 0x5C }.count
     }
 
     private static func retainedBreakTags(
