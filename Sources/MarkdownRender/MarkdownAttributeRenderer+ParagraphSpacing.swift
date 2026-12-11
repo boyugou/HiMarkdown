@@ -106,7 +106,9 @@ public extension MarkdownAttributeRenderer {
         blockIndex: MarkdownSourceRangeIndex? = nil
     ) {
         unifyFencedCodeBlockDecoration(to: attributed, blocks: document.blocks, restrictedTo: restrictedTo)
-        applyParagraphSeparatorBlankStyles(to: attributed, document: document, orderedBlocks: orderedBlocks, source: source, restrictedTo: restrictedTo, blockIndex: blockIndex)
+        applyParagraphSeparatorBlankStyles(to: attributed, document: document, orderedBlocks: orderedBlocks,
+                                           source: source, restrictedTo: restrictedTo, blockIndex: blockIndex,
+                                           activeRanges: visibilityPolicy.activeRanges)
         tightenSoftWrappedParagraphSpacing(to: attributed, orderedBlocks: orderedBlocks, restrictedTo: restrictedTo, blockIndex: blockIndex)
         applyListItemContinuationIndent(to: attributed, orderedBlocks: orderedBlocks, source: source, restrictedTo: restrictedTo)
         restyleFootnoteContinuationLines(to: attributed, orderedBlocks: orderedBlocks, restrictedTo: restrictedTo)
@@ -125,7 +127,8 @@ public extension MarkdownAttributeRenderer {
         orderedBlocks: [MarkdownBlock],
         source: String,
         restrictedTo: NSRange?,
-        blockIndex: MarkdownSourceRangeIndex? = nil
+        blockIndex: MarkdownSourceRangeIndex? = nil,
+        activeRanges: [NSRange] = []
     ) {
         let sourceLength = (source as NSString).length
         let candidates = paragraphSeparatorBlankCandidates(
@@ -143,6 +146,13 @@ public extension MarkdownAttributeRenderer {
         let protectedIndex = MarkdownRangeOverlapIndex(protectedRanges)
 
         for candidate in candidates {
+            // Return at the end of the rendered directory enters this
+            // source line. Its editable geometry should match the body
+            // line that the next keystroke will create.
+            if candidate.index > 0, orderedBlocks[candidate.index - 1].kind == .tableOfContents,
+               activeRanges.contains(where: { $0.length == 0 && NSLocationInRange($0.location, candidate.range) }) {
+                continue
+            }
             guard !protectedIndex.intersects(candidate.range),
                   hasVisibleBlockNeighbor(in: orderedBlocks, from: candidate.index, direction: -1),
                   hasVisibleBlockNeighbor(in: orderedBlocks, from: candidate.index, direction: 1) else {

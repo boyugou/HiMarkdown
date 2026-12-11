@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import XCTest
 @testable import HiMarkdown
 
@@ -119,6 +120,122 @@ final class MarkdownEditorGeometryTests: XCTestCase {
                 XCTAssertEqual(storage.sourceLineStarts, expected)
             }
         }
+    }
+
+    func testReturnAfterTallTOCShowsTheEmptyLineBeforeTyping() async throws {
+        try await assertReturnAfterTallTOC(settlesPaste: true)
+    }
+
+    func testAccessibilityReturnBeforeTheTOCPasteRendersShowsTheEmptyLine() async throws {
+        try await assertReturnAfterTallTOC(settlesPaste: false)
+    }
+
+    private func assertReturnAfterTallTOC(settlesPaste: Bool) async throws {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        let view = container.textView
+        editor.window.setContentSize(NSSize(width: 650, height: 360))
+        editor.window.layoutIfNeeded()
+        let headings = (1...24).map { "## Section \($0)\n\nNotes about this section." }.joined(separator: "\n\n")
+        let intro = "# Field notes\n\nIntroduction."
+        var source = intro + "\n\n" + headings
+        let coordinator = MarkdownEditorCoordinator(text: Binding(get: { source }, set: { source = $0 }))
+        view.delegate = coordinator
+        defer { withExtendedLifetime(coordinator) {} }
+        container.updateText(source)
+        view.setSelectedRange(NSRange(location: intro.utf16.count, length: 0))
+        view.insertNewline(nil)
+        let board = NSPasteboard.withUniqueName()
+        defer { board.releaseGlobally() }
+        board.setString("[toc]", forType: .string)
+        XCTAssertTrue(view.pasteMarkdown(from: board))
+        if settlesPaste {
+            container.applyMarkdownRendering(preservingSelection: true)
+            container.ensureFullDocumentLayout()
+            await withCheckedContinuation { next in DispatchQueue.main.async { next.resume() } }
+        } else {
+            XCTAssertNotEqual(container.textVersion, container.lastRenderedTextVersion)
+        }
+        let clip = container.scrollView.contentView
+        let insertion = (source as NSString).range(of: "[toc]").upperBound
+        XCTAssertEqual(view.selectedRange(), NSRange(location: insertion, length: 0))
+
+        func caretRect() -> NSRect {
+            let rect = view.firstRect(forCharacterRange: view.selectedRange(), actualRange: nil)
+            return view.convert(editor.window.convertFromScreen(rect), from: nil)
+        }
+        if settlesPaste {
+            view.insertNewline(nil)
+        } else {
+            view.insertText("\n", replacementRange: view.selectedRange())
+        }
+        XCTAssertEqual(view.selectedRange(), NSRange(location: insertion + 1, length: 0))
+        container.applyMarkdownRendering(preservingSelection: true)
+        await withCheckedContinuation { next in DispatchQueue.main.async { next.resume() } }
+
+        let blank = caretRect()
+        let blankViewport = clip.bounds
+        XCTAssertGreaterThanOrEqual(blank.minY, blankViewport.minY - 1, "caret \(blank) viewport \(blankViewport)")
+        XCTAssertLessThanOrEqual(blank.maxY, blankViewport.maxY + 1, "caret \(blank) viewport \(blankViewport)")
+        XCTAssertGreaterThan(blank.height, 10)
+        let rows = view.tableOfContentsRowDrawItems()
+        let firstRow = try XCTUnwrap(rows.first)
+        let lastBlankRow = try XCTUnwrap(rows.last)
+        XCTAssertGreaterThan(lastBlankRow.rect.maxY - firstRow.rect.minY, blankViewport.height)
+        XCTAssertTrue(blankViewport.intersects(lastBlankRow.rect), "keep the end of the directory in view")
+
+        view.insertText("x", replacementRange: view.selectedRange())
+        container.applyMarkdownRendering(preservingSelection: true)
+        await withCheckedContinuation { next in DispatchQueue.main.async { next.resume() } }
+        XCTAssertTrue(source.contains("[toc]\nx"), source.prefix(130).description)
+        let lastTypedRow = try XCTUnwrap(view.tableOfContentsRowDrawItems().last)
+        XCTAssertEqual(lastTypedRow.rect.minY - clip.bounds.minY, lastBlankRow.rect.minY - blankViewport.minY, accuracy: 2)
+        XCTAssertEqual(caretRect().midY - clip.bounds.minY, blank.midY - blankViewport.minY, accuracy: 2)
+    }
+
+    func testReturnLeavingATerminalTOCUsesBodyGeometry() async throws {
+        for newline in ["\n", "\r\n"] {
+            try await assertReturnLeavingATerminalTOC(newline: newline)
+        }
+    }
+
+    private func assertReturnLeavingATerminalTOC(newline: String) async throws {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        let view = container.textView
+        editor.window.setContentSize(NSSize(width: 650, height: 310))
+        editor.window.layoutIfNeeded()
+        let headings = (1...24).map { "## Section \($0)" }.joined(separator: newline + newline)
+        let source = headings + newline + newline + "[toc]"
+        container.updateText(source)
+        view.setSelectedRange(NSRange(location: source.utf16.count, length: 0))
+        container.applyMarkdownRendering(preservingSelection: true)
+        container.ensureFullDocumentLayout()
+        await withCheckedContinuation { next in DispatchQueue.main.async { next.resume() } }
+
+        func caretRect() -> NSRect {
+            let rect = view.firstRect(forCharacterRange: view.selectedRange(), actualRange: nil)
+            return view.convert(editor.window.convertFromScreen(rect), from: nil)
+        }
+        view.insertNewline(nil)
+        XCTAssertEqual(view.string, source + newline)
+        XCTAssertEqual(view.selectedRange().location, view.string.utf16.count)
+        await withCheckedContinuation { next in DispatchQueue.main.async { next.resume() } }
+
+        let blank = caretRect()
+        let viewport = container.scrollView.contentView.bounds
+        let last = try XCTUnwrap(view.tableOfContentsRowDrawItems().last)
+        XCTAssertGreaterThan(blank.height, 10, "the terminal empty line should use the body font")
+        XCTAssertGreaterThanOrEqual(blank.minY, viewport.minY - 1)
+        XCTAssertLessThanOrEqual(blank.maxY, viewport.maxY + 1)
+        XCTAssertTrue(viewport.intersects(last.rect))
+
+        view.insertText("x", replacementRange: view.selectedRange())
+        container.applyMarkdownRendering(preservingSelection: true)
+        let typedViewport = container.scrollView.contentView.bounds
+        let typedLast = try XCTUnwrap(view.tableOfContentsRowDrawItems().last)
+        XCTAssertEqual(typedLast.rect.minY - typedViewport.minY, last.rect.minY - viewport.minY, accuracy: 2)
+        XCTAssertEqual(caretRect().midY - typedViewport.minY, blank.midY - viewport.minY, accuracy: 2)
     }
 
     func testNativeCaretAcrossLongTOCStaysTextSizedIncludingAtEOF() throws {

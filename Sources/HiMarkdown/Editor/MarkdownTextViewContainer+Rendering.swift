@@ -193,7 +193,8 @@ extension MarkdownTextViewContainer {
             textView.typingAttributes = renderer.sourceTypingAttributes(gutterWidth: 0)
         } else if length == 0
             || sourceTextStorage.attribute(.hiMarkdownParagraphSeparatorBlank, at: length - 1, effectiveRange: nil) != nil
-            || finalEmptyLineFollowsDisplayMath() {
+            || finalEmptyLineFollowsDisplayMath()
+            || finalEmptyLineFollowsTableOfContents() {
             textView.typingAttributes = renderer.bodyTypingAttributes
         }
     }

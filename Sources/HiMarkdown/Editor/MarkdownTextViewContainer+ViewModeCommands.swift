@@ -35,6 +35,29 @@ extension MarkdownTextViewContainer {
         scrollView.reflectScrolledClipView(clip)
     }
 
+    func revealInsertionLineAfterTableOfContents() {
+        guard isActiveEditor else { return }
+        if typewriterMode {
+            recenterCursorIfNeeded()
+            return
+        }
+        guard let caret = singleSelectedRange(), caret.length == 0,
+              let line = editorLineRect(at: caret.location, affinity: textView.selectionAffinity) else { return }
+        let clip = scrollView.contentView
+        let viewport = clip.bounds
+        guard !viewport.isEmpty else { return }
+        // Leave enough preceding context to show the final directory row
+        // next to the editable line, including when correcting an overscroll.
+        let padding = min(line.height * 2, max(0, (viewport.height - line.height) / 2))
+        let top = line.minY - padding
+        let bottom = line.maxY + padding
+        let targetY = min(max(viewport.minY, bottom - viewport.height), top)
+        guard abs(targetY - viewport.minY) > 0.5 else { return }
+        let target = NSRect(x: viewport.minX, y: targetY, width: viewport.width, height: viewport.height)
+        clip.scroll(to: clip.constrainBoundsRect(target).origin)
+        scrollView.reflectScrolledClipView(clip)
+    }
+
     /// A styled render can move the insertion line after a keyboard event.
     /// Preserve an existing writing position. A reader who has scrolled away
     /// from it keeps their viewport.
