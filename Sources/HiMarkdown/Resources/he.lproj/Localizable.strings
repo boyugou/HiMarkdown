@@ -654,3 +654,5 @@
 "Changes apply to this link only." = "השינויים יחולו על הקישור הזה בלבד.";
 "Remove Link" = "הסרת קישור";
 "Open the folder containing the image to show it." = "כדי להציג את התמונה, יש לפתוח את התיקייה שבה היא נמצאת.";
+"Replacement canceled" = "ההחלפה בוטלה";
+"A match covers only part of a character. Search for the full character and try again." = "אחת ההתאמות כוללת רק חלק מתו. יש לחפש את התו השלם ולנסות שוב.";

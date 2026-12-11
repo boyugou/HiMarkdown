@@ -654,3 +654,5 @@
 "Changes apply to this link only." = "Muutokset koskevat vain tätä linkkiä.";
 "Remove Link" = "Poista linkki";
 "Open the folder containing the image to show it." = "Näytä kuva avaamalla kansio, jossa se sijaitsee.";
+"Replacement canceled" = "Korvaaminen peruttu";
+"A match covers only part of a character. Search for the full character and try again." = "Yksi hakutulos kattaa vain osan merkistä. Hae koko merkkiä ja yritä uudelleen.";

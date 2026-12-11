@@ -654,3 +654,5 @@
 "Changes apply to this link only." = "Mabadiliko yatatumika kwenye kiungo hiki pekee.";
 "Remove Link" = "Ondoa Kiungo";
 "Open the folder containing the image to show it." = "Fungua folda iliyo na picha ili kuionyesha.";
+"Replacement canceled" = "Ubadilishaji umeghairiwa";
+"A match covers only part of a character. Search for the full character and try again." = "Tokeo moja la utafutaji linalingana na sehemu tu ya herufi moja. Tafuta herufi hiyo nzima na ujaribu tena.";

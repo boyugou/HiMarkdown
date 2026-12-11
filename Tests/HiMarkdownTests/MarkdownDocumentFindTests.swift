@@ -90,6 +90,38 @@ final class MarkdownDocumentFindTests: XCTestCase {
     }
 
     @MainActor
+    func testReplaceAllRejectsABatchThatWouldSplitAGrapheme() throws {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        let source = "Bold **团队👨‍👩‍👧‍👦** and 👩."
+        container.updateText(source)
+        editor.window.contentView?.layoutSubtreeIfNeeded()
+
+        let restorePasteboard = installFindPasteboard(query: "👩")
+        defer { restorePasteboard() }
+        _ = try showReplaceInterface(in: container, query: "👩")
+
+        perform(.replaceAll, in: container.textView)
+        XCTAssertEqual(container.textView.string, source)
+        XCTAssertFalse(container.textView.undoManager?.canUndo ?? true)
+    }
+
+    @MainActor
+    func testFullGraphemeCanBeReplacedInTheNativeFindBar() throws {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        container.updateText("The astronaut 🧑🏽‍🚀.")
+        editor.window.contentView?.layoutSubtreeIfNeeded()
+
+        let restorePasteboard = installFindPasteboard(query: "🧑🏽‍🚀")
+        defer { restorePasteboard() }
+        _ = try showReplaceInterface(in: container, query: "🧑🏽‍🚀")
+
+        perform(.replaceAll, in: container.textView)
+        XCTAssertEqual(container.textView.string, "The astronaut .")
+    }
+
+    @MainActor
     private func showReplaceInterface(in container: MarkdownTextViewContainer, query: String) throws -> NSSearchField {
         perform(.showReplaceInterface, in: container.textView)
         let bar = try XCTUnwrap(container.scrollView.findBarView)

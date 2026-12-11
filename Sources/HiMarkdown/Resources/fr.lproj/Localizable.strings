@@ -654,3 +654,5 @@
 "Changes apply to this link only." = "Les modifications s’appliquent uniquement à ce lien.";
 "Remove Link" = "Supprimer le lien";
 "Open the folder containing the image to show it." = "Ouvrez le dossier qui contient l’image pour l’afficher.";
+"Replacement canceled" = "Remplacement annulé";
+"A match covers only part of a character. Search for the full character and try again." = "Un résultat ne couvre qu’une partie d’un caractère. Recherchez le caractère entier, puis réessayez.";

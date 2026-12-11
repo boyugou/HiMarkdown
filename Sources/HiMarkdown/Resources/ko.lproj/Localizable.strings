@@ -741,3 +741,5 @@
 "Changes apply to this link only." = "변경 사항은 이 링크에만 적용됩니다.";
 "Remove Link" = "링크 제거";
 "Open the folder containing the image to show it." = "이미지를 표시하려면 이미지가 들어 있는 폴더를 여세요.";
+"Replacement canceled" = "대치가 취소되었습니다";
+"A match covers only part of a character. Search for the full character and try again." = "검색 결과 중 하나가 문자의 일부에만 일치합니다. 문자 전체를 검색한 후 다시 시도하세요.";

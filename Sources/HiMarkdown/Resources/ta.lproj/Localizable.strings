@@ -654,3 +654,5 @@
 "Changes apply to this link only." = "மாற்றங்கள் இந்த இணைப்புக்கு மட்டுமே பொருந்தும்.";
 "Remove Link" = "இணைப்பை நீக்கு";
 "Open the folder containing the image to show it." = "படத்தைக் காட்ட அது உள்ள கோப்புறையைத் திறக்கவும்.";
+"Replacement canceled" = "மாற்றுதல் ரத்துசெய்யப்பட்டது";
+"A match covers only part of a character. Search for the full character and try again." = "தேடல் முடிவு ஒன்று எழுத்தின் ஒரு பகுதிக்கு மட்டுமே பொருந்துகிறது. முழு எழுத்தையும் தேடி மீண்டும் முயலவும்.";

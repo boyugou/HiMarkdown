@@ -654,3 +654,5 @@
 "Changes apply to this link only." = "മാറ്റങ്ങൾ ഈ ലിങ്കിന് മാത്രമേ ബാധകമാകൂ.";
 "Remove Link" = "ലിങ്ക് നീക്കം ചെയ്യുക";
 "Open the folder containing the image to show it." = "ചിത്രം കാണാൻ അത് സൂക്ഷിച്ചിരിക്കുന്ന ഫോൾഡർ തുറക്കുക.";
+"Replacement canceled" = "മാറ്റിസ്ഥാപിക്കൽ റദ്ദാക്കി";
+"A match covers only part of a character. Search for the full character and try again." = "ഒരു തിരച്ചിൽഫലം അക്ഷരത്തിന്റെ ഒരു ഭാഗവുമായി മാത്രമാണ് പൊരുത്തപ്പെടുന്നത്. അക്ഷരം മുഴുവനായി തിരഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.";

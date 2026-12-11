@@ -48,3 +48,5 @@
 "Changes apply to this link only." = "Changes apply to this link only.";
 "Remove Link" = "Remove Link";
 "Open the folder containing the image to show it." = "Open the folder containing the image to show it.";
+"Replacement canceled" = "Replacement canceled";
+"A match covers only part of a character. Search for the full character and try again." = "A match covers only part of a character. Search for the full character and try again.";

@@ -654,3 +654,5 @@
 "Changes apply to this link only." = "Değişiklikler yalnızca bu bağlantıya uygulanır.";
 "Remove Link" = "Bağlantıyı Kaldır";
 "Open the folder containing the image to show it." = "Görseli göstermek için bulunduğu klasörü açın.";
+"Replacement canceled" = "Değiştirme iptal edildi";
+"A match covers only part of a character. Search for the full character and try again." = "Bir eşleşme, bir karakterin yalnızca bir bölümünü kapsıyor. Karakterin tamamını arayın ve tekrar deneyin.";

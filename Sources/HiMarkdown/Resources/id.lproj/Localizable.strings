@@ -741,3 +741,5 @@
 "Changes apply to this link only." = "Perubahan hanya berlaku untuk tautan ini.";
 "Remove Link" = "Hapus Tautan";
 "Open the folder containing the image to show it." = "Buka folder yang berisi gambar untuk menampilkannya.";
+"Replacement canceled" = "Penggantian dibatalkan";
+"A match covers only part of a character. Search for the full character and try again." = "Satu hasil pencarian hanya mencakup sebagian dari satu karakter. Cari karakter lengkap, lalu coba lagi.";

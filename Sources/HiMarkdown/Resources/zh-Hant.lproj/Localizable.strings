@@ -741,3 +741,5 @@
 "Changes apply to this link only." = "變更只會套用至這處連結。";
 "Remove Link" = "移除連結";
 "Open the folder containing the image to show it." = "打開圖片所在的資料夾即可顯示圖片。";
+"Replacement canceled" = "已取消取代";
+"A match covers only part of a character. Search for the full character and try again." = "有相符項目只包含一個字元的一部分。請搜尋完整字元後再試一次。";

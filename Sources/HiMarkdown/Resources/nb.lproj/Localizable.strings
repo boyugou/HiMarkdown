@@ -654,3 +654,5 @@
 "Changes apply to this link only." = "Endringene gjelder bare denne lenken.";
 "Remove Link" = "Fjern lenke";
 "Open the folder containing the image to show it." = "Åpne mappen som inneholder bildet, for å vise det.";
+"Replacement canceled" = "Erstatning avbrutt";
+"A match covers only part of a character. Search for the full character and try again." = "Et treff dekker bare en del av et tegn. Søk etter hele tegnet og prøv igjen.";

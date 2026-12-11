@@ -654,3 +654,5 @@
 "Changes apply to this link only." = "Изменения применяются только к этой ссылке.";
 "Remove Link" = "Удалить ссылку";
 "Open the folder containing the image to show it." = "Откройте папку с изображением, чтобы его отобразить.";
+"Replacement canceled" = "Замена отменена";
+"A match covers only part of a character. Search for the full character and try again." = "Одно из совпадений охватывает только часть символа. Найдите символ целиком и попробуйте ещё раз.";

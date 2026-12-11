@@ -654,3 +654,5 @@
 "Changes apply to this link only." = "Els canvis només s’apliquen a aquest enllaç.";
 "Remove Link" = "Elimina l’enllaç";
 "Open the folder containing the image to show it." = "Obre la carpeta que conté la imatge per mostrar-la.";
+"Replacement canceled" = "Substitució cancel·lada";
+"A match covers only part of a character. Search for the full character and try again." = "Una coincidència només abasta una part d’un caràcter. Cerca el caràcter sencer i torna-ho a provar.";

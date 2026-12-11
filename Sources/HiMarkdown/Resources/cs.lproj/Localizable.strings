@@ -654,3 +654,5 @@
 "Changes apply to this link only." = "Změny se projeví pouze u tohoto odkazu.";
 "Remove Link" = "Odebrat odkaz";
 "Open the folder containing the image to show it." = "Chcete-li obrázek zobrazit, otevřete složku, ve které je uložený.";
+"Replacement canceled" = "Nahrazení zrušeno";
+"A match covers only part of a character. Search for the full character and try again." = "Jedna shoda obsahuje jen část znaku. Vyhledejte celý znak a zkuste to znovu.";

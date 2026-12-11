@@ -654,3 +654,5 @@
 "Changes apply to this link only." = "تغییرات فقط برای این پیوند اعمال می‌شود.";
 "Remove Link" = "حذف پیوند";
 "Open the folder containing the image to show it." = "برای نمایش تصویر، پوشه‌ای را که تصویر در آن است باز کنید.";
+"Replacement canceled" = "جایگزینی لغو شد";
+"A match covers only part of a character. Search for the full character and try again." = "یکی از نتایج فقط با بخشی از یک نویسه مطابقت دارد. نویسهٔ کامل را جست‌وجو کنید و دوباره امتحان کنید.";
