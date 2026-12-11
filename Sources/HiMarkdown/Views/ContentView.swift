@@ -32,9 +32,7 @@ struct ContentView: View {
     /// once shown so the user can collapse it back manually.
     @State var sidebarVisibility: NavigationSplitViewVisibility = .detailOnly
 
-    /// Read-only convenience for the currently active tab; mutations should go
-    /// through `workspace` so the active tab's slot in the documents array is
-    /// updated and SwiftUI re-renders the sidebar.
+    /// The document in the active tab.
     var document: MarkdownDocument {
         get { workspace.activeDocument }
         nonmutating set { workspace.activeDocument = newValue }
