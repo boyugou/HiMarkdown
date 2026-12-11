@@ -1,0 +1,86 @@
+import AppKit
+
+@MainActor
+struct EditorTabSession {
+    let undoManager = UndoManager()
+    var presentation: EditorTabPresentation?
+}
+
+struct EditorTabPresentation {
+    let source: String
+    let ranges: [NSValue]
+    let affinity: NSSelectionAffinity
+    let viewport: EditorTabViewport
+}
+
+struct EditorTabViewport {
+    struct Layout: Equatable {
+        let width: CGFloat
+        let sourceMode: Bool
+        let settings: EditorRenderSettings
+        let syntax: MarkdownSyntaxOptions
+    }
+
+    let origin: NSPoint
+    let anchor: MarkdownTextViewContainer.ModeViewportAnchor?
+    let layout: Layout
+}
+
+extension MarkdownTextViewContainer {
+    private var currentTabLayout: EditorTabViewport.Layout {
+        .init(width: currentTextColumnWidth(), sourceMode: sourceCodeMode,
+              settings: renderSettings, syntax: syntaxOptions)
+    }
+
+    /// One TextKit surface serves the window. Give each open document its own
+    /// AppKit undo registrations and source-space location on that surface.
+    func installDocumentSession(_ sessionID: UUID?) {
+        guard installedDocumentSessionID != sessionID else { return }
+        finishOutgoingDocumentInteraction()
+        textView.breakUndoCoalescing()
+        if let outgoingID = installedDocumentSessionID, var outgoing = activeEditorTab {
+            if !isChangingDocumentTab {
+                let origin = scrollView.contentView.bounds.origin
+                let viewport = pendingDocumentViewport.flatMap { $0.version == textVersion ? $0.viewport : nil }
+                    ?? EditorTabViewport(origin: origin,
+                                         anchor: origin == .zero ? nil : captureModeViewportAnchor(),
+                                         layout: currentTabLayout)
+                outgoing.presentation = EditorTabPresentation(
+                    source: textView.string,
+                    ranges: textView.selectedRanges,
+                    affinity: textView.selectionAffinity,
+                    viewport: viewport
+                )
+            }
+            inactiveEditorTabs[outgoingID] = outgoing
+        }
+        pendingPasteReveal = nil
+        pendingDocumentViewport = nil
+        installedDocumentSessionID = sessionID
+        activeEditorTab = sessionID.map { inactiveEditorTabs.removeValue(forKey: $0) ?? EditorTabSession() }
+        isChangingDocumentTab = true
+        pendingEmphasisPair = nil
+    }
+
+    func discardClosedDocumentSessions(keeping openIDs: Set<UUID>) {
+        inactiveEditorTabs = inactiveEditorTabs.filter { openIDs.contains($0.key) }
+    }
+
+    func scrollToTabViewportOrigin(_ origin: NSPoint) {
+        let clip = scrollView.contentView
+        clip.scroll(to: clip.constrainBoundsRect(NSRect(origin: origin, size: clip.bounds.size)).origin)
+        scrollView.reflectScrolledClipView(clip)
+    }
+
+    func restoreDocumentTabViewport() {
+        guard let pending = pendingDocumentViewport else { return }
+        pendingDocumentViewport = nil
+        guard pending.version == textVersion else { return }
+        if let anchor = pending.viewport.anchor {
+            restoreModeViewportAnchor(anchor, afterGlobalReflow: pending.viewport.layout != currentTabLayout,
+                                      previousOriginY: pending.viewport.origin.y)
+        } else {
+            scrollToTabViewportOrigin(pending.viewport.origin)
+        }
+    }
+}

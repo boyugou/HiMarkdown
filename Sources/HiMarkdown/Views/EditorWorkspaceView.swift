@@ -3,6 +3,7 @@ import SwiftUI
 
 struct EditorWorkspaceView: View {
     @Binding var document: MarkdownDocument
+    var openDocumentSessionIDs: Set<UUID>
     var externalChangeWarning: ExternalChangeWarning?
     /// Window gate/filter for the app-global selection and command
     /// notifications; see `HostingWindowBox`.
@@ -162,6 +163,7 @@ struct EditorWorkspaceView: View {
             text: $document.text,
             documentURL: EditorDocumentLocationPolicy.documentURL(for: document),
             documentSessionID: document.sessionID,
+            openDocumentSessionIDs: openDocumentSessionIDs,
             lineEnding: document.lineEnding,
             renderSettings: renderSettings,
             syntaxOptions: syntaxOptions,

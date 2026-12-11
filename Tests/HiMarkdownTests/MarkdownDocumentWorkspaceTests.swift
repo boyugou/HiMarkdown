@@ -98,13 +98,16 @@ final class MarkdownDocumentWorkspaceTests: XCTestCase {
         let urlA = URL(fileURLWithPath: "/tmp/a.md")
         let urlB = URL(fileURLWithPath: "/tmp/b.md")
         workspace.addOrActivate(sampleDocument(named: "a.md", url: urlA))
+        let firstTabID = workspace.activeDocumentID
         workspace.addOrActivate(sampleDocument(named: "b.md", url: urlB))
         XCTAssertEqual(workspace.activeIndex, 1)
 
         // Re-opening a.md focuses the existing tab rather than appending.
-        workspace.addOrActivate(sampleDocument(named: "a.md", url: urlA))
+        workspace.addOrActivate(sampleDocument(named: "a.md", url: urlA, text: "Refreshed from disk"))
         XCTAssertEqual(workspace.documents.count, 2)
         XCTAssertEqual(workspace.activeIndex, 0)
+        XCTAssertEqual(workspace.activeDocumentID, firstTabID)
+        XCTAssertEqual(workspace.activeDocument.text, "Refreshed from disk")
     }
 
     func testAddOrActivatePreservesUnsavedEditsWhenReopeningOpenFile() {

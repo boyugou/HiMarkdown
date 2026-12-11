@@ -163,7 +163,7 @@ struct MarkdownDocumentWorkspace: Equatable {
             // user's unsaved work; a clean tab is refreshed from the freshly
             // loaded copy (picking up any on-disk changes).
             if !documents[existing].isDirty {
-                documents[existing] = document
+                documents[existing] = documents[existing].refreshed(fromDisk: document)
             }
             activeIndex = existing
             return

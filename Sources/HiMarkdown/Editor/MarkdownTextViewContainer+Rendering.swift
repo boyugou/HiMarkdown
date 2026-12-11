@@ -66,6 +66,7 @@ extension MarkdownTextViewContainer {
         let previousSnapshot = lastRenderedSnapshot
         defer {
             refreshActiveTableCellLayout(previousSettings: previousSnapshot?.renderSettings)
+            restoreDocumentTabViewport()
             isApplyingRendering = false
             // Paste writes directly to text storage. Its final caret can be many
             // screens from the original selection, and styling changes its line height.

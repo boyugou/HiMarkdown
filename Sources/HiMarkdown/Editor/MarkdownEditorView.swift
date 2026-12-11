@@ -6,6 +6,7 @@ struct MarkdownEditorView: NSViewRepresentable {
     @Binding var text: String
     var documentURL: URL?
     var documentSessionID: UUID?
+    var openDocumentSessionIDs: Set<UUID>
     var lineEnding: LineEnding = .none
     var renderSettings: EditorRenderSettings = .default
     var syntaxOptions: MarkdownSyntaxOptions = .default
@@ -35,6 +36,7 @@ struct MarkdownEditorView: NSViewRepresentable {
         } else {
             view.updateText(text)
         }
+        context.coordinator.publishSelectionAfterDocumentChange(in: view)
         consumePendingReveal(in: view)
         return view
     }
@@ -55,7 +57,10 @@ struct MarkdownEditorView: NSViewRepresentable {
         // changes hand the editor the new text immediately and let the render
         // scheduler put styling on the next tick (~16 ms). Doing it inline
         // synchronously cost ~100 ms per swap on 30+ KB docs.
+        let changedDocument = nsView.isChangingDocumentTab
         nsView.updateTextDeferringRender(context.coordinator.currentText)
+        nsView.discardClosedDocumentSessions(keeping: openDocumentSessionIDs)
+        if changedDocument { context.coordinator.publishSelectionAfterDocumentChange(in: nsView) }
         consumePendingReveal(in: nsView)
     }
 

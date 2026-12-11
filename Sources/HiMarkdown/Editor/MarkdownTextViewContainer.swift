@@ -12,6 +12,10 @@ final class MarkdownTextViewContainer: NSView {
     var pendingPasteReveal: (version: Int, selection: NSRange)?
     var pendingEmphasisPair: MarkdownPairedDelimiterTyping.EmphasisPair?
     var installedDocumentSessionID: UUID?
+    var activeEditorTab: EditorTabSession?
+    var inactiveEditorTabs: [UUID: EditorTabSession] = [:]
+    var isChangingDocumentTab = false
+    var pendingDocumentViewport: (version: Int, viewport: EditorTabViewport)?
     var isSavingTableCell = false
     var renderSettings: EditorRenderSettings = .default {
         didSet {
