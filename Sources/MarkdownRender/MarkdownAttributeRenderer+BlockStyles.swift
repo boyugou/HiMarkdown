@@ -66,7 +66,8 @@ public extension MarkdownAttributeRenderer {
                 // made H6 read as a muted caption with less presence than the body.
                 applyHeadingParagraphSpacing(to: attributed, block: block, paragraphSpacingBefore: 8, paragraphSpacing: 6, weight: .semibold, level: 6, source: source, visibilityPolicy: visibilityPolicy)
             case .quote:
-                styleQuoteBlock(in: attributed, block: block, source: source, visibilityPolicy: visibilityPolicy)
+                styleQuoteBlock(in: attributed, block: block, source: source,
+                                visibilityPolicy: visibilityPolicy, orderedBlocks: orderedBlocks)
             case .unorderedListItem:
                 // A bare marker (`-`/`*`/`+` with no following space) is not yet
                 // a committed list item — the space is what commits it. Render it

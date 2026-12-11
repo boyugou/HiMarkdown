@@ -5,7 +5,7 @@ extension MarkdownParser {
         // A blockquote marker indented 4+ columns is an indented code block, not a
         // quote, so cap the recognized indentation at 3 (unlike list markers, which
         // nest at arbitrary depth via the uncapped leadingListIndentLength).
-        let indentationLength = min(leadingListIndentLength(in: line), 3)
+        let indentationLength = line.prefix(3).prefix { $0 == " " }.count
         let markerIndex = line.index(line.startIndex, offsetBy: indentationLength)
         guard markerIndex < line.endIndex, line[markerIndex] == ">" else { return nil }
         let afterMarkerIndex = line.index(after: markerIndex)

@@ -266,4 +266,6 @@ public extension NSAttributedString.Key {
     /// typing there silently rewrites the marker (`x# Heading`). The text view
     /// uses this to snap a resting caret to the run's end (the content start).
     static let hiMarkdownFrozenBlockMarkup = NSAttributedString.Key("HiMarkdownFrozenBlockMarkup")
+    /// An invisible quote-marker glyph retaining the empty line's body height.
+    static let hiMarkdownQuoteMetricsCarrier = NSAttributedString.Key("HiMarkdownQuoteMetricsCarrier")
 }

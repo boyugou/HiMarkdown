@@ -1,5 +1,6 @@
 import Foundation
 import MarkdownCore
+import MarkdownRender
 
 public extension MarkdownBlockEditor {
     /// Return inside a blockquote, depth- and content-aware:
@@ -100,33 +101,10 @@ public extension MarkdownBlockEditor {
     internal static func quoteContinuationRun(
         in line: String
     ) -> (range: NSRange, text: String, lastLevelStart: Int, depth: Int)? {
-        let nsLine = line as NSString
-        func isHorizontalWhitespace(_ c: unichar) -> Bool { c == 0x20 || c == 0x09 }
-        // At most three leading SPACES, matching the parser and the
-        // renderer's `MarkdownBlockquote.markerRun`: a 4-space (or tab-led)
-        // `>` line is indented code, and continuing a quote there inserted a
-        // `> ` prefix the renderer showed as literal code text.
-        var index = 0
-        while index < nsLine.length, index < 3, nsLine.character(at: index) == 0x20 {
-            index += 1
-        }
-
-        var depth = 0
-        var end = 0
-        var lastLevelStart = index
-        while index < nsLine.length, nsLine.character(at: index) == 0x3E {
-            lastLevelStart = index
-            depth += 1
-            index += 1
-            if index < nsLine.length, isHorizontalWhitespace(nsLine.character(at: index)) {
-                index += 1
-            }
-            end = index
-        }
-
-        guard depth > 0 else { return nil }
-        let range = NSRange(location: 0, length: end)
-        return (range, nsLine.substring(with: range), lastLevelStart, depth)
+        let source = line as NSString
+        let marker = MarkdownBlockquote.markerRun(atLineStart: 0, in: source)
+        guard marker.depth > 0 else { return nil }
+        return (marker.range, source.substring(with: marker.range), marker.lastMarkerLocation, marker.depth)
     }
 
     /// A list marker directly after the quote run. Task is checked before

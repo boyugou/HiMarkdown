@@ -13,7 +13,8 @@ extension MarkdownTextView {
         // the carrier as part of the concealed run so the caret steps cleanly past
         // the whole glyph in one press instead of stalling just inside it (between
         // the carrier and its collapsed tail).
-        if textStorage.attribute(.hiMarkdownInlineImageGlyph, at: location, effectiveRange: nil) != nil {
+        if textStorage.attribute(.hiMarkdownInlineImageGlyph, at: location, effectiveRange: nil) != nil
+            || textStorage.attribute(.hiMarkdownQuoteMetricsCarrier, at: location, effectiveRange: nil) != nil {
             return true
         }
         let font = textStorage.attribute(.font, at: location, effectiveRange: nil) as? NSFont
