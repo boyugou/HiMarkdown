@@ -130,10 +130,18 @@ final class MarkdownEditorGeometryTests: XCTestCase {
         try await assertReturnAfterTallTOC(settlesPaste: false)
     }
 
-    private func assertReturnAfterTallTOC(settlesPaste: Bool) async throws {
+    func testScrollerStyleChangeWhileTypingAfterTallTOCKeepsTheWritingLine() async throws {
+        try await assertReturnAfterTallTOC(settlesPaste: false, switchesScrollerStyle: true)
+    }
+
+    private func assertReturnAfterTallTOC(settlesPaste: Bool, switchesScrollerStyle: Bool = false) async throws {
         let editor = makeMarkdownTextViewFocusedEditor()
         let container = editor.container
         let view = container.textView
+        if switchesScrollerStyle {
+            container.scrollView.scrollerStyle = .overlay
+            container.scrollView.autohidesScrollers = false
+        }
         editor.window.setContentSize(NSSize(width: 650, height: 360))
         editor.window.layoutIfNeeded()
         let headings = (1...24).map { "## Section \($0)\n\nNotes about this section." }.joined(separator: "\n\n")
@@ -186,6 +194,12 @@ final class MarkdownEditorGeometryTests: XCTestCase {
 
         view.insertText("x", replacementRange: view.selectedRange())
         container.applyMarkdownRendering(preservingSelection: true)
+        if switchesScrollerStyle {
+            XCTAssertEqual(container.scrollView.scrollerStyle, .overlay)
+            container.scrollView.scrollerStyle = .legacy
+            container.scrollView.tile()
+            XCTAssertLessThan(clip.bounds.width, blankViewport.width)
+        }
         await withCheckedContinuation { next in DispatchQueue.main.async { next.resume() } }
         XCTAssertTrue(source.contains("[toc]\nx"), source.prefix(130).description)
         let lastTypedRow = try XCTUnwrap(view.tableOfContentsRowDrawItems().last)
