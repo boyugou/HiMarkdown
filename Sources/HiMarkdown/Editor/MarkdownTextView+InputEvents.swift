@@ -11,7 +11,7 @@ extension MarkdownTextView {
         guard event.modifierFlags.contains(.command),
               !event.hasPreciseScrollingDeltas,
               EditorPreferences.gestureZoom() else {
-            markdownContainer?.headingViewportAnchor = nil
+            markdownContainer?.writingViewportAnchor = nil
             super.scrollWheel(with: event)
             return
         }
@@ -27,7 +27,7 @@ extension MarkdownTextView {
 
     override func keyDown(with event: NSEvent) {
         markdownContainer?.revealLinkedHeadingBeforeInput()
-        markdownContainer?.headingViewportAnchor = nil
+        markdownContainer?.writingViewportAnchor = nil
         // AppKit can map Shift-Return to insertNewline: when the menu
         // equivalent does not claim it. Handle the modifier before that
         // mapping so this path and the Writing menu perform the same edit.
@@ -91,7 +91,9 @@ extension MarkdownTextView {
             }
         }
 
-        super.insertText(insertString, replacementRange: replacementRange)
+        preservingTerminalContentsViewport(for: insertString, replacing: replacementRange) {
+            super.insertText(insertString, replacementRange: replacementRange)
+        }
         // Only auto-show completion on single-character typing — not on a
         // multi-character paste/replacement — so the list never pops while
         // dropping a block of text in.

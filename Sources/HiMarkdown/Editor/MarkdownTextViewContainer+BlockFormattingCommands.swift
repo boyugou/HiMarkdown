@@ -103,9 +103,8 @@ extension MarkdownTextViewContainer {
             return
         }
 
-        // Toggling can split or join ordered runs; renumber so the literal
-        // markers stay sequential, as one undo step with the toggle.
-        applyRenumberedEdit(edit, actionName: "Task List")
+        // A checkbox does not change an ordered list's structure or literal numbers.
+        apply(edit, actionName: "Task List")
     }
 
     func applyOrderedListEdit() {

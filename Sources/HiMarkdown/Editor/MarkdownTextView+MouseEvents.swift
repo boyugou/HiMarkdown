@@ -2,7 +2,7 @@ import AppKit
 
 extension MarkdownTextView {
     override func mouseDown(with event: NSEvent) {
-        markdownContainer?.headingViewportAnchor = nil
+        markdownContainer?.writingViewportAnchor = nil
         cancelPendingTableCellOpen()
         // Most branches below handle the click themselves and never reach `super`,
         // which is where AppKit lets the input method commit its composition.

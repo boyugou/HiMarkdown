@@ -44,15 +44,15 @@ extension MarkdownDOCXExporter {
     /// Two abstract numbering definitions — one bulleted, one decimal — each
     /// with nine indent levels, plus the `w:num` instances the body references
     /// by `w:numId`: `1` for bullets/tasks, and one instance per ordered-list
-    /// run (`2 + i`, with a level-0 `startOverride` carrying the run's literal
+    /// run (`2 + i`, with a `startOverride` carrying the run's literal
     /// start number) so separate lists restart instead of continuing one
     /// document-global counter. Nesting is expressed per item via `w:ilvl`.
-    static func numberingXML(orderedListStarts: [Int] = []) -> String {
-        func levels(format: String, bulletText: String?) -> String {
+    static func numberingXML(orderedListInstances: [OrderedListInstance] = []) -> String {
+        func levels(format: String, bulletText: String?, delimiter: String = ".") -> String {
             var output = ""
             for level in 0..<9 {
                 let indent = 720 + level * 360
-                let text = bulletText ?? "%\(level + 1)."
+                let text = bulletText ?? "%\(level + 1)\(delimiter)"
                 let symbolFont = bulletText != nil ? "<w:rFonts w:ascii=\"Symbol\" w:hAnsi=\"Symbol\" w:hint=\"default\"/>" : ""
                 output += """
                 <w:lvl w:ilvl="\(level)"><w:start w:val="1"/><w:numFmt w:val="\(format)"/>\
@@ -69,21 +69,24 @@ extension MarkdownDOCXExporter {
         \(levels(format: "bullet", bulletText: "\u{F0B7}"))</w:abstractNum>\
         <w:abstractNum w:abstractNumId="1"><w:multiLevelType w:val="hybridMultilevel"/>\
         \(levels(format: "decimal", bulletText: nil))</w:abstractNum>\
+        <w:abstractNum w:abstractNumId="2"><w:multiLevelType w:val="hybridMultilevel"/>\
+        \(levels(format: "decimal", bulletText: nil, delimiter: ")"))</w:abstractNum>\
         <w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>\
-        \(orderedNumInstances(starts: orderedListStarts))\
+        \(orderedNumInstances(orderedListInstances))\
         </w:numbering>
         """
     }
 
-    private static func orderedNumInstances(starts: [Int]) -> String {
+    private static func orderedNumInstances(_ instances: [OrderedListInstance]) -> String {
         // With no ordered lists, keep a plain numId 2 instance so any
         // hand-rolled body referencing it still resolves.
-        guard !starts.isEmpty else {
+        guard !instances.isEmpty else {
             return "<w:num w:numId=\"2\"><w:abstractNumId w:val=\"1\"/></w:num>"
         }
-        return starts.enumerated().map { index, start in
-            let override = start == 1 ? "" : "<w:lvlOverride w:ilvl=\"0\"><w:startOverride w:val=\"\(start)\"/></w:lvlOverride>"
-            return "<w:num w:numId=\"\(index + 2)\"><w:abstractNumId w:val=\"1\"/>\(override)</w:num>"
+        return instances.enumerated().map { index, instance in
+            let override = instance.start == 1 ? "" : "<w:lvlOverride w:ilvl=\"\(instance.level)\"><w:startOverride w:val=\"\(instance.start)\"/></w:lvlOverride>"
+            let abstractID = instance.delimiter == 0x29 ? 2 : 1
+            return "<w:num w:numId=\"\(index + 2)\"><w:abstractNumId w:val=\"\(abstractID)\"/>\(override)</w:num>"
         }.joined()
     }
 }

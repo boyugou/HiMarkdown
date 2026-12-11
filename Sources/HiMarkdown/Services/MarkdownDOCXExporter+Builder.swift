@@ -35,7 +35,7 @@ extension MarkdownDOCXExporter {
         /// numbering counters are document-global per (numId, ilvl), so every
         /// run needs its own `w:num` instance or a second list continues the
         /// first one's count. Instance i references numId `2 + i`.
-        private var orderedListStartsStore: [Int] = []
+        private var orderedListInstancesStore: [OrderedListInstance] = []
         /// Word bookmark names use ASCII identifiers, while Markdown fragments
         /// can contain Unicode and collision suffixes. Index the two once so
         /// every link and TOC entry can resolve before its heading is rendered.
@@ -44,13 +44,13 @@ extension MarkdownDOCXExporter {
 
         var relationships: [Relationship] { (root ?? self).relationshipsStore }
         var media: [MediaPart] { (root ?? self).mediaStore }
-        var orderedListStarts: [Int] { (root ?? self).orderedListStartsStore }
+        var orderedListInstances: [OrderedListInstance] { (root ?? self).orderedListInstancesStore }
 
         /// Registers a new ordered-list run and returns the numId its items use.
-        func beginOrderedListInstance(start: Int) -> Int {
+        func beginOrderedListInstance(start: Int, depth: Int, delimiter: unichar) -> Int {
             let owner = root ?? self
-            owner.orderedListStartsStore.append(start)
-            return 1 + owner.orderedListStartsStore.count
+            owner.orderedListInstancesStore.append(OrderedListInstance(start: start, level: min(depth, 8), delimiter: delimiter))
+            return 1 + owner.orderedListInstancesStore.count
         }
 
         init(parsed: ParsedMarkdown, syntaxOptions: MarkdownSyntaxOptions, imageBaseURL: URL? = nil) {

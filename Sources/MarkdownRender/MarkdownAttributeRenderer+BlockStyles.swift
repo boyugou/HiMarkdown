@@ -103,22 +103,12 @@ public extension MarkdownAttributeRenderer {
                 if let markup = block.markupRange {
                     applyOrderedListMarkerStyle(in: attributed, range: markup)
                 }
-            case .taskListItem(isCompleted: let isCompleted):
-                attributed.addAttribute(
-                    .paragraphStyle, // hangingExtra: hang wrapped lines under the text, past the checkbox
-                    value: listParagraphStyle(indent: listIndent(base: listBaseIndent, depth: listDepths.depth(of: block.markupRange)), hangingExtra: checkboxBoxWidth),
-                    range: listLineParagraphRange(block)
-                )
-                if isCompleted {
-                    attributed.addAttributes([
-                        .foregroundColor: settings.palette.color(.secondaryText),
-                        .strikethroughStyle: NSUnderlineStyle.single.rawValue
-                    ], range: block.contentRange)
-                }
+            case .taskListItem:
+                guard let task = MarkdownTaskListMarker(in: nsSource, line: block.sourceRange) else { break }
                 styleFrozenBlockMarkup(in: attributed, block: block, visibilityPolicy: visibilityPolicy)
-                // Frozen-render: checkbox glyph always replaces the literal
-                // `[ ]` / `[x]` marker, regardless of caret position.
-                applyTaskCheckboxAttachment(in: attributed, block: block, source: document.source, isChecked: isCompleted)
+                let base = listIndent(base: listBaseIndent, depth: listDepths.depth(of: block.markupRange))
+                applyTaskListStyle(in: attributed, task: task, paragraphRange: listLineParagraphRange(block),
+                                   source: nsSource, base: base)
             case .fencedCodeDelimiter:
                 // Partial renders can install a diagram preview before styling its closing
                 // fence. Restore that space after applying the normal fence style so full

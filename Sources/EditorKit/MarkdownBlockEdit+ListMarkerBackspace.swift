@@ -1,5 +1,6 @@
 import Foundation
 import MarkdownCore
+import MarkdownRender
 
 public extension MarkdownBlockEditor {
     /// Backspace at the very start of a list item's content (caret immediately
@@ -13,6 +14,20 @@ public extension MarkdownBlockEditor {
         guard selectedRange.location <= source.length else { return nil }
 
         let lineRange = source.lineRange(for: NSRange(location: selectedRange.location, length: 0))
+        let quote = MarkdownBlockquote.markerRun(atLineStart: lineRange.location, in: source)
+        if quote.depth > 0 {
+            guard let task = taskMarker(onLineAt: selectedRange.location, in: source),
+                  selectedRange.location == task.contentRange.location else { return nil }
+            let start = NSMaxRange(quote.range)
+            let leading = task.list.leadingLength
+            // Backspace first removes indentation within the quote. A
+            // top-level item becomes ordinary quoted text.
+            let length = leading > 0 ? leading : task.contentRange.location - start
+            return MarkdownBlockEdit(replacementRange: NSRange(location: start, length: length),
+                                     replacementString: "", selectedRangeAfterEdit: NSRange(
+                                         location: selectedRange.location - length, length: 0
+                                     ))
+        }
         let line = lineContentString(source, lineRange)
         guard let markerLength = listMarkerPrefixLength(in: line) else { return nil }
 

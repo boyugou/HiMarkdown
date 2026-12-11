@@ -118,7 +118,7 @@ extension MarkdownTextViewContainer {
         // within the debounce window), proceed so the parse actually runs;
         // otherwise the pending work is silently dropped and the block cache
         // left stale.
-        let headingAnchor = currentHeadingViewportAnchor()
+        let headingAnchor = currentWritingViewportAnchor()
         let hasPendingReparseWork = pendingReparseRange != nil || pendingForceFullReparse
         guard renderSnapshotChanged(snapshot, comparedTo: lastRenderedSnapshot) || hasPendingReparseWork else {
             if textView.selectedRanges != selectedRanges {
@@ -180,6 +180,7 @@ extension MarkdownTextViewContainer {
 
         updateEmptyLineTypingAttributes()
         if textChanged { layoutCaretAfterParagraphSeparator(activeRanges: activeRanges) }
+        refreshTaskContextAfterRendering()
         textView.scheduleTableOfContentsHoverRefresh()
 
         // A reveal can rewrap the caret's line (a long concealed URL tail

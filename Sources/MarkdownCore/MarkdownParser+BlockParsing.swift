@@ -121,9 +121,7 @@ extension MarkdownParser {
             return MarkdownBlock(kind: .thematicBreak, sourceRange: lineRange, markupRange: lineRange, contentRange: lineRange)
         }
 
-        if let taskListItem = parseTaskListItem(line: line, lineRange: lineRange) { return taskListItem }
-        if let unorderedListItem = parseUnorderedListItem(line: line, lineRange: lineRange) { return unorderedListItem }
-        if let orderedListItem = parseOrderedListItem(line: line, lineRange: lineRange) { return orderedListItem }
+        if let listItem = parseListItem(line: line, lineRange: lineRange) { return listItem }
         if let fencedCodeDelimiter = parseFencedCodeDelimiter(line: line, lineRange: lineRange) { return fencedCodeDelimiter }
         if let indentedCodeBlock = parseIndentedCodeBlock(line: line, lineRange: lineRange) { return indentedCodeBlock }
 

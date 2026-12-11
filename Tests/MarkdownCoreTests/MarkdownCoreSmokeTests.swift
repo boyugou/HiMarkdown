@@ -18,10 +18,30 @@ final class MarkdownCoreSmokeTests: XCTestCase {
     func testParsesTaskListItem() {
         let parsed = MarkdownParser().parse("- [x] done\n- [ ] todo")
         let completed = parsed.blocks.compactMap { block -> Bool? in
-            if case let .taskListItem(isCompleted) = block.kind { return isCompleted }
+            if case let .taskListItem(isCompleted, _) = block.kind { return isCompleted }
             return nil
         }
         XCTAssertEqual(completed, [true, false])
+    }
+
+    func testNumberedTasksShareListGeometryAndPreserveUTF16Source() throws {
+        let source = "9) [ ] 样本 🪨\r\n10)   [X] **Pack**\r\n11) [ ]broken\r\n12) [ ]"
+        let text = source as NSString
+        let parsed = MarkdownParser().parse(source)
+        let items = parsed.blocks.filter { $0.kind != .blank }
+        XCTAssertEqual(items.map(\.kind), [
+            .taskListItem(isCompleted: false, isOrdered: true),
+            .taskListItem(isCompleted: true, isOrdered: true),
+            .orderedListItem,
+            .taskListItem(isCompleted: false, isOrdered: true)
+        ])
+        guard items.count == 4 else { return }
+        let second = try XCTUnwrap(MarkdownTaskListMarker(in: text, line: items[1].sourceRange))
+        XCTAssertEqual(text.substring(with: try XCTUnwrap(second.list.numberRange)), "10")
+        XCTAssertEqual(text.substring(with: second.stateRange), "X")
+        XCTAssertEqual(text.substring(with: items[0].contentRange), "样本 🪨")
+        XCTAssertEqual(text.substring(with: items[1].contentRange), "**Pack**")
+        XCTAssertEqual(items[3].contentRange.length, 0)
     }
 
     func testInlineSpanParsingStandalone() {

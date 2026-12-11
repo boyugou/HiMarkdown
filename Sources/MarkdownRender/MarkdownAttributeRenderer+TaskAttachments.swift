@@ -1,72 +1,58 @@
 import PlatformKit
 import MarkdownCore
 
-public extension MarkdownAttributeRenderer {
-    /// Paints a real checkbox glyph (checked or unchecked box) over the concealed `[x]` / `[ ]`
-    /// marker. The literal marker stays in storage (source fidelity), colored
-    /// clear, keeping its body font so the 3-character box reserves enough
-    /// width for the glyph. The text view paints the checkbox over that box
-    /// (see MarkdownTextView.drawCheckboxGlyphs). NSTextAttachment cannot be
-    /// used — TextKit 2 strips attachments off non-U+FFFC characters.
-    func applyTaskCheckboxAttachment(
+extension MarkdownAttributeRenderer {
+    func applyTaskListStyle(
         in attributed: NSMutableAttributedString,
-        block: MarkdownBlock,
-        source: String,
-        isChecked: Bool
+        task: MarkdownTaskListMarker,
+        paragraphRange: NSRange,
+        source: NSString,
+        base: CGFloat
     ) {
-        guard let checkboxRange = taskCheckboxRange(in: block, source: source),
-              checkboxRange.length > 0,
-              NSMaxRange(checkboxRange) <= attributed.length else {
-            return
+        let paragraph: NSParagraphStyle
+        if task.list.numberRange != nil {
+            let prefix = task.list.prefixRange
+            styleSubtleSourceMarkup(in: attributed, range: prefix)
+            applyOrderedListMarkerStyle(in: attributed, range: prefix)
+            paragraph = orderedListParagraphStyle(
+                base: base, markerWidth: orderedMarkerWidth(source.substring(with: prefix)),
+                hangingExtra: checkboxBoxWidth
+            )
+        } else {
+            paragraph = listParagraphStyle(indent: base, hangingExtra: checkboxBoxWidth)
         }
-        // Reserve a box (checkbox glyph + a clear gap) on the leading `[` via
-        // `.kern`, and collapse the remaining `x]` / ` ]` to zero width, so the
-        // task text begins a consistent distance after the checkbox instead of
-        // butting against it. The leading `- ` is already collapsed by the
-        // frozen-markup pass.
-        let font = bodyFont(ofSize: CGFloat(settings.bodyFontSize))
-        let carrier = NSRange(location: checkboxRange.location, length: 1)
-        let carrierChar = (attributed.string as NSString).substring(with: carrier)
-        let natural = (carrierChar as NSString).size(withAttributes: [.font: font]).width
-        let boxWidth = CGFloat(settings.bodyFontSize) * 1.5
-        attributed.addAttributes(
-            [
-                .hiMarkdownCheckboxGlyph: MarkdownCheckboxGlyph(
-                    isChecked: isChecked,
-                    color: isChecked ? settings.palette.color(.accent) : settings.palette.color(.secondaryText)
-                ),
-                .foregroundColor: PlatformColor.clear,
-                .font: font,
-                .kern: max(0, boxWidth - natural)
-            ],
-            range: carrier
-        )
-        if checkboxRange.length > 1 {
+        attributed.addAttribute(.paragraphStyle, value: paragraph, range: paragraphRange)
+
+        if task.isCompleted, task.contentRange.length > 0 {
             attributed.addAttributes([
-                .foregroundColor: PlatformColor.clear,
-                .font: PlatformFont.systemFont(ofSize: 1),
-                .kern: 0
-            ], range: NSRange(location: checkboxRange.location + 1, length: checkboxRange.length - 1))
+                .foregroundColor: settings.palette.color(.secondaryText),
+                .strikethroughStyle: NSUnderlineStyle.single.rawValue
+            ], range: task.contentRange)
         }
+        applyTaskCheckbox(in: attributed, task: task)
     }
 
-    func taskCheckboxRange(in block: MarkdownBlock, source: String) -> NSRange? {
-        let nsSource = source as NSString
-        guard block.sourceRange.location != NSNotFound,
-              block.sourceRange.location + block.sourceRange.length <= nsSource.length else {
-            return nil
-        }
-
-        let line = nsSource.substring(with: block.sourceRange)
-        let pattern = #"^[ \t]*[-+*][ \t](\[[ xX]\])(?=[ \t]|$)"#
-        guard let regex = MarkdownRegexCache.regex(pattern),
-              let match = regex.firstMatch(in: line, range: NSRange(location: 0, length: (line as NSString).length)) else {
-            return nil
-        }
-
-        return NSRange(
-            location: block.sourceRange.location + match.range(at: 1).location,
-            length: match.range(at: 1).length
-        )
+    /// Paint a checkbox over its literal source without changing any offsets.
+    /// The reserved space belongs to the leading bracket, which is also the hit
+    /// target for mouse and touch toggles.
+    private func applyTaskCheckbox(in attributed: NSMutableAttributedString, task: MarkdownTaskListMarker) {
+        let range = task.checkboxRange
+        let font = bodyFont(ofSize: CGFloat(settings.bodyFontSize))
+        let carrier = NSRange(location: range.location, length: 1)
+        let natural = ("[" as NSString).size(withAttributes: [.font: font]).width
+        attributed.addAttributes([
+            .hiMarkdownCheckboxGlyph: MarkdownCheckboxGlyph(
+                isChecked: task.isCompleted,
+                color: task.isCompleted ? settings.palette.color(.accent) : settings.palette.color(.secondaryText)
+            ),
+            .foregroundColor: PlatformColor.clear,
+            .font: font,
+            .kern: max(0, checkboxBoxWidth - natural)
+        ], range: carrier)
+        attributed.addAttributes([
+            .foregroundColor: PlatformColor.clear,
+            .font: PlatformFont.systemFont(ofSize: MarkdownAttributeRenderer.concealedMarkupFontSize),
+            .kern: 0
+        ], range: NSRange(location: range.location + 1, length: range.length - 1))
     }
 }

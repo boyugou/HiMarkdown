@@ -10,17 +10,32 @@ extension MarkdownTextViewContainer {
         updateTaskContextAvailability(isTaskContextAvailable(at: selectedRange.location))
     }
 
-    func isTaskContextAvailable(at characterLocation: Int) -> Bool {
-        let source = textView.string as NSString
-        guard characterLocation >= 0,
-              characterLocation <= source.length else {
-            return false
-        }
+    func refreshTaskContextAfterRendering() {
+        let available = singleSelectedRange().map { isTaskContextAvailable(at: $0.location) } ?? false
+        guard taskContextAvailable != available else { return }
+        DispatchQueue.main.async { [weak self] in self?.updateTaskContextAvailabilityForCurrentSelection() }
+    }
 
-        let lineLocation = min(characterLocation, max(0, source.length - 1))
-        let lineRange = source.lineRange(for: NSRange(location: lineLocation, length: 0))
-        let contentRange = MarkdownBlockEditor.lineContentRange(in: source, lineRange: lineRange)
-        let line = source.substring(with: contentRange)
-        return MarkdownBlockMarkerParser.taskListCheckbox(in: line) != nil
+    func isTaskContextAvailable(at characterLocation: Int) -> Bool {
+        let text = textView.string
+        guard let marker = MarkdownBlockEditor.taskMarker(onLineAt: characterLocation, in: text as NSString) else { return false }
+        if !sourceCodeMode {
+            return textView.textStorage?.attribute(.hiMarkdownCheckboxGlyph, at: marker.checkboxRange.location,
+                                                  effectiveRange: nil) != nil
+        }
+        return !isLiteralTaskMarker(marker.checkboxRange)
+    }
+
+    func isLiteralTaskMarker(_ range: NSRange) -> Bool {
+        let document: ParsedMarkdown
+        if lastRenderedTextVersion == textVersion, let rendered = lastRenderedDocument {
+            document = rendered
+        } else if let cached = taskContextParse, cached.version == textVersion, cached.syntax == syntaxOptions {
+            document = cached.document
+        } else {
+            document = renderer.parse(textView.string)
+            taskContextParse = (textVersion, syntaxOptions, document)
+        }
+        return MarkdownBlockEditor.taskMarkerIsLiteral(range, in: document)
     }
 }

@@ -39,7 +39,7 @@ extension MarkdownTextViewContainer {
             // A heading jump can land before the queued initial pass. Restore
             // its destination after the delegate and full layout settle.
             if !revealPendingLinkedHeading() {
-                if let readingAnchor = currentHeadingViewportAnchor() {
+                if let readingAnchor = currentWritingViewportAnchor() {
                     restoreModeViewportAnchor(readingAnchor)
                 } else if shouldCenterOnOpen {
                     recenterCursorIfNeeded()

@@ -233,7 +233,7 @@ extension MarkdownTextViewContainer {
         let session = installedDocumentSessionID
         pendingDocumentViewport = nil
         cancelLinkedHeading()
-        headingViewportAnchor = nil
+        writingViewportAnchor = nil
         let preferredX = scrollView.contentView.bounds.minX
         let table = textView.activeTableCellField?.editContext
         let tableBeforeHeading = table.map { $0.carrierLocation < range.location } == true
@@ -273,7 +273,7 @@ extension MarkdownTextViewContainer {
         let line = MarkdownTextStorage.sourceLineIndex(at: heading.location, in: starts)
         let anchor = ModeViewportAnchor(sourceLine: line, offsetInLine: heading.location - starts[line],
                                         affinity: .downstream, yInViewport: 4, horizontalOrigin: x)
-        headingViewportAnchor = (textVersion, textView.selectedRange(), anchor)
+        writingViewportAnchor = (textVersion, textView.selectedRange(), anchor)
         restoreModeViewportAnchor(anchor)
     }
 

@@ -43,19 +43,19 @@ final class MarkdownTextViewContainer: NSView {
     var sourceCodeMode: Bool = false {
         didSet {
             guard sourceCodeMode != oldValue else { return }
-            headingViewportAnchor = nil
+            writingViewportAnchor = nil
             applyRenderingPreservingViewportAnchor()
             textView.needsDisplay = true
         }
     }
     var pendingTypewriterRecenter: DispatchWorkItem?
     var preservesTypewriterReadingPosition = false
-    var headingViewportAnchor: (version: Int, selection: NSRange, anchor: ModeViewportAnchor)?
+    var writingViewportAnchor: (version: Int, selection: NSRange, anchor: ModeViewportAnchor)?
     var typewriterMode: Bool = false {
         didSet {
             guard typewriterMode != oldValue else { return }
             cancelTypewriterRecenter()
-            headingViewportAnchor = nil
+            writingViewportAnchor = nil
             preservesTypewriterReadingPosition = false
             scrollView.setTypewriterMode(typewriterMode)
             recenterCursorIfNeeded()
@@ -169,6 +169,7 @@ final class MarkdownTextViewContainer: NSView {
         didSet { pendingEmphasisPair = nil }
     }
     var lastRenderedTextVersion: Int = -1
+    var taskContextParse: (version: Int, syntax: MarkdownSyntaxOptions, document: ParsedMarkdown)?
     var textStorageEditTracker: MarkdownTextStorageEditTracker?
     /// Strong owner of the layout-manager delegate that hides spell-check
     /// underlines inside code/math (the layout manager holds it weakly).

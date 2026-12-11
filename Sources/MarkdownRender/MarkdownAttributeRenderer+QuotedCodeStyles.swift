@@ -86,6 +86,9 @@ public extension MarkdownAttributeRenderer {
             // heading or list. Only the outer quote markers stay frozen.
             attributed.removeAttribute(.hiMarkdownATXHeadingHasTitle, range: line)
             attributed.removeAttribute(.hiMarkdownFrozenBlockMarkup, range: innerClamped)
+            attributed.removeAttribute(.hiMarkdownCheckboxGlyph, range: innerClamped)
+            attributed.removeAttribute(.kern, range: innerClamped)
+            attributed.removeAttribute(.strikethroughStyle, range: innerClamped)
             if idx == open || idx == close {
                 attributed.addAttributes([.foregroundColor: PlatformColor.clear,
                                           .font: PlatformFont.systemFont(ofSize: 0.1)], range: innerClamped)

@@ -54,10 +54,11 @@ public extension MarkdownAttributeRenderer {
                 }
                 if let restrictedTo, NSMaxRange(line) + 2 < restrictedTo.location { continue }
                 let indent = MarkdownListMarkerGeometry.leadingIndent(in: ns, line: line)
+                let list = MarkdownListMarkerGeometry(in: ns, line: item.sourceRange)
                 let fullLine = ns.lineRange(for: line)
                 let rendersLine = restrictedTo.map { MarkdownRenderRange.intersects(fullLine, $0) } ?? true
                 var followsHardBreak = false
-                if indent.length >= marker.length, index > 0 {
+                if indent.column >= (list?.contentColumn ?? marker.length), index > 0 {
                     let previous = orderedBlocks[index - 1]
                     let preceding = previous.sourceRange
                     let end = NSMaxRange(preceding)
@@ -81,9 +82,11 @@ public extension MarkdownAttributeRenderer {
                 guard rendersLine, block.kind == .paragraph || followsHardBreak else { continue }
 
                 let base = listIndent(base: listBaseIndent, depth: listDepths.depth(of: marker))
-                if followsHardBreak {
+                let isOrderedTask: Bool
+                if case .taskListItem(_, isOrdered: true) = item.kind { isOrderedTask = true } else { isOrderedTask = false }
+                if followsHardBreak || isOrderedTask && indent.column >= (list?.contentColumn ?? marker.length) {
                     let contentIndent = base + listContentMarkerWidth(for: item.kind)
-                    let prefix = ns.substring(with: NSRange(location: line.location, length: marker.length)) as NSString
+                    let prefix = ns.substring(with: NSRange(location: line.location, length: indent.length)) as NSString
                     let body = bodyFont(ofSize: CGFloat(settings.bodyFontSize))
                     let indentWidth = min(contentIndent, prefix.size(withAttributes: [.font: body]).width)
                     // The prefix remains real Markdown whitespace and retains
@@ -115,7 +118,7 @@ public extension MarkdownAttributeRenderer {
     private func listContentMarkerWidth(for kind: MarkdownBlock.Kind) -> CGFloat {
         switch kind {
         case .orderedListItem: return orderedMarkerColumnWidth()
-        case .taskListItem: return checkboxBoxWidth
+        case .taskListItem(_, let isOrdered): return checkboxBoxWidth + (isOrdered ? orderedMarkerColumnWidth() : 0)
         default: return bulletBoxWidth
         }
     }

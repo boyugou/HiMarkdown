@@ -67,6 +67,13 @@ final class MarkdownDOCXExporterTests: XCTestCase {
         XCTAssertTrue(document.contains("\u{2611}"), "checked box glyph")
     }
 
+    func testNumberedTaskListKeepsWordNumberingAndCheckboxes() throws {
+        let document = try documentXML(from: "1. [ ] Collect\n2. Label\n3. [x] Store")
+        XCTAssertEqual(document.components(separatedBy: "<w:numId w:val=\"2\"/>").count - 1, 3)
+        XCTAssertTrue(document.contains("\u{2610}"))
+        XCTAssertTrue(document.contains("\u{2611}"))
+    }
+
     func testTableProducesWordTable() throws {
         let document = try documentXML(from: "| a | b |\n| --- | --- |\n| 1 | 2 |")
         XCTAssertTrue(document.contains("<w:tbl>"))
@@ -427,6 +434,18 @@ final class MarkdownDOCXExporterOrderedNumberingTests: XCTestCase {
         let data = try XCTUnwrap(MarkdownDOCXExporter.docxData(from: source))
         let numbering = try Self.entry(in: data, named: "word/numbering.xml")
         XCTAssertTrue(numbering.contains("<w:startOverride w:val=\"5\"/>"))
+    }
+
+    func testTaskNumberingRestartsAfterMixedListMarkers() throws {
+        let source = "9. [ ] Start\n- [ ] Interrupt\n20. [x] Restart\n13) [ ] Parenthesis"
+        let data = try XCTUnwrap(MarkdownDOCXExporter.docxData(from: source))
+        let document = try Self.entry(in: data, named: "word/document.xml")
+        let numbering = try Self.entry(in: data, named: "word/numbering.xml")
+        XCTAssertTrue(document.contains("<w:numId w:val=\"3\"/>"))
+        XCTAssertTrue(document.contains("<w:numId w:val=\"4\"/>"))
+        XCTAssertTrue(numbering.contains("<w:startOverride w:val=\"20\"/>"))
+        XCTAssertTrue(numbering.contains("<w:num w:numId=\"4\"><w:abstractNumId w:val=\"2\"/>"))
+        XCTAssertTrue(numbering.contains("<w:startOverride w:val=\"13\"/>"))
     }
 
     private static func entry(in archive: Data, named name: String) throws -> String {

@@ -4,6 +4,14 @@ import XCTest
 import MarkdownExport
 
 final class HTMLToMarkdownTests: XCTestCase {
+    func testLooseOrderedTaskCheckboxesSurviveHTMLImport() {
+        let html = """
+        <ol start="7"><li><p><input type="checkbox" checked> <strong>One</strong></p></li>
+        <li><p><input type="checkbox"> Two</p></li></ol>
+        """
+        XCTAssertEqual(HTMLToMarkdown.convert(html), "7. [x] **One**\n8. [ ] Two")
+    }
+
     func testHeadingWithInlineEmphasis() {
         XCTAssertEqual(HTMLToMarkdown.convert("<h1>Hi <em>There</em></h1>"), "# Hi *There*")
     }

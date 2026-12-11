@@ -149,8 +149,8 @@ extension MarkdownTextViewContainer {
         // caret into a different item before the scheduled reparse runs.
         guard !isApplyingRendering, !isApplyingExternalUpdate, !isApplyingStructuredEdit else { return }
         pendingDocumentViewport = nil
-        if let headingViewportAnchor, headingViewportAnchor.selection != singleSelectedRange() {
-            self.headingViewportAnchor = nil
+        if let writingViewportAnchor, writingViewportAnchor.selection != singleSelectedRange() {
+            self.writingViewportAnchor = nil
         }
         if let pair = pendingEmphasisPair, singleSelectedRange() != pair.caret {
             pendingEmphasisPair = nil
@@ -162,7 +162,7 @@ extension MarkdownTextViewContainer {
 
     @objc private func handleScrollViewWillStartLiveScroll(_ notification: Notification) {
         pendingDocumentViewport = nil
-        headingViewportAnchor = nil
+        writingViewportAnchor = nil
         scrollView.discardScrollerReflow()
         guard typewriterMode else { return }
         (scrollView.contentView as? MarkdownWritingClipView)?.discardDeferredReadingOrigin()
@@ -179,7 +179,7 @@ extension MarkdownTextViewContainer {
 
     @objc private func handleScrollViewWillStartLiveMagnify(_ notification: Notification) {
         guard scrollView.allowsMagnification else { return }
-        headingViewportAnchor = nil
+        writingViewportAnchor = nil
         isLiveMagnifying = true
         pinCanvasWidth()
     }

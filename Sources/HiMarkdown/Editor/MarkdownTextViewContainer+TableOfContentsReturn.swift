@@ -60,4 +60,30 @@ extension MarkdownTextViewContainer {
         let line = source.lineRange(for: NSRange(location: length - 1, length: 0))
         return sourceTextStorage.attribute(.hiMarkdownTableOfContents, at: line.location, effectiveRange: nil) != nil
     }
+
+    fileprivate func captureTerminalContentsTypingAnchor(in input: Any, replacing replacementRange: NSRange) -> ModeViewportAnchor? {
+        guard !sourceCodeMode, !typewriterMode, !isApplyingStructuredEdit, !textView.hasMarkedText(),
+              !textView.isPerformingPaste, isActiveEditor, let text = input as? String,
+              !text.isEmpty, !text.contains(where: \.isNewline) else { return nil }
+        let insertion = NSRange(location: sourceTextStorage.length, length: 0)
+        guard singleSelectedRange() == insertion, replacementRange.location == NSNotFound || replacementRange == insertion,
+              finalEmptyLineFollowsTableOfContents() else { return nil }
+        // AppKit can change the document's trailing inset when the empty
+        // fragment becomes a text line. Keep the writing position through
+        // the native insert and the following styled layout.
+        return captureModeViewportAnchor()
+    }
+}
+
+extension MarkdownTextView {
+    func preservingTerminalContentsViewport(for input: Any, replacing replacementRange: NSRange, insert: () -> Void) {
+        let container = markdownContainer
+        let anchor = container?.captureTerminalContentsTypingAnchor(in: input, replacing: replacementRange)
+        let previousVersion = container?.textVersion
+        insert()
+        if let anchor, let container, container.textVersion != previousVersion, let selection = container.singleSelectedRange() {
+            container.writingViewportAnchor = (container.textVersion, selection, anchor)
+            container.applyMarkdownRendering(preservingSelection: true)
+        }
+    }
 }

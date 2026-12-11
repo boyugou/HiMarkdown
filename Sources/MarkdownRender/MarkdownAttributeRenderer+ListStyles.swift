@@ -47,7 +47,7 @@ public extension MarkdownAttributeRenderer {
     var bulletBoxWidth: CGFloat { CGFloat(settings.bodyFontSize) * 1.25 }
 
     /// Marker-column width a task checkbox glyph reserves (matches the box width
-    /// in `applyTaskCheckboxAttachment`), so a task item hangs its wrapped lines
+    /// in `applyTaskCheckbox`), so a task item hangs its wrapped lines
     /// under the text just like a bullet item.
     var checkboxBoxWidth: CGFloat { CGFloat(settings.bodyFontSize) * 1.5 }
 
@@ -138,11 +138,11 @@ public extension MarkdownAttributeRenderer {
         return orderedListParagraphStyle(base: base, markerWidth: markerWidth)
     }
 
-    func orderedListParagraphStyle(base: CGFloat, markerWidth: CGFloat) -> NSParagraphStyle {
+    func orderedListParagraphStyle(base: CGFloat, markerWidth: CGFloat, hangingExtra: CGFloat = 0) -> NSParagraphStyle {
         let column = orderedMarkerColumnWidth()
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineHeightMultiple = CGFloat(settings.lineHeightMultiple)
-        paragraph.headIndent = base + column
+        paragraph.headIndent = base + column + hangingExtra
         paragraph.firstLineHeadIndent = max(0, base + column - markerWidth)
         paragraph.paragraphSpacing = listItemParagraphSpacing
         return paragraph

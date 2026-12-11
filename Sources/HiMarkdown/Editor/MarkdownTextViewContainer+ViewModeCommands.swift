@@ -84,10 +84,10 @@ extension MarkdownTextViewContainer {
         let horizontalOrigin: CGFloat
     }
 
-    func currentHeadingViewportAnchor() -> ModeViewportAnchor? {
-        guard let headingViewportAnchor, headingViewportAnchor.version == textVersion, textView.activeTableCellField == nil,
-              singleSelectedRange() == headingViewportAnchor.selection else { return nil }
-        return headingViewportAnchor.anchor
+    func currentWritingViewportAnchor() -> ModeViewportAnchor? {
+        guard let writingViewportAnchor, writingViewportAnchor.version == textVersion, textView.activeTableCellField == nil,
+              singleSelectedRange() == writingViewportAnchor.selection else { return nil }
+        return writingViewportAnchor.anchor
     }
 
     private struct ModeTableGrid {
