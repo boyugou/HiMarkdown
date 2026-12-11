@@ -214,7 +214,7 @@ extension MarkdownTextViewContainer {
     }
 
     private func replaceSelectedRanges(with replacement: String, actionName: String = "Paste") {
-        let sourceLength = (textView.string as NSString).length
+        let source = textView.string as NSString
         let ranges = textView.selectedRanges.map(\.rangeValue)
         let sanitized = MarkdownPasteSanitizer.stripInvisibleControlCharacters(replacement)
         let replacementStrings = plainTextReplacements(
@@ -225,15 +225,21 @@ extension MarkdownTextViewContainer {
               let plan = MarkdownSelectionReplacementPlan(
                 ranges: ranges,
                 replacementLength: (firstReplacement as NSString).length,
-                sourceLength: sourceLength
+                sourceLength: source.length
               ) else { return }
 
         let replacements = zip(plan.sourceRanges, replacementStrings)
             .map { (range: $0.0, replacement: $0.1) }
-        let replacementLengths = replacementStrings.map { ($0 as NSString).length }
+        let boundaryReplacements = pasteFenceBoundaryReplacements(in: source, for: replacements)
+        let replacementLengths = replacementStrings.map { $0.utf16.count }
+        guard let final = plan.finalSelectionForVariableReplacements(lengthsInSourceOrder: replacementLengths),
+              let lastSourceRange = plan.sourceRanges.last else { return }
+        let boundaryShift = boundaryReplacements
+            .filter { NSMaxRange($0.range) <= lastSourceRange.location }
+            .reduce(0) { $0 + $1.replacement.utf16.count - $1.range.length }
         applyStructuredReplacements(
-            replacements,
-            selectedRangeAfterEdit: plan.finalSelectionForVariableReplacements(lengthsInSourceOrder: replacementLengths),
+            replacements + boundaryReplacements,
+            selectedRangeAfterEdit: NSRange(location: final.location + boundaryShift, length: final.length),
             actionName: actionName,
             revealPastedSelection: true
         )
