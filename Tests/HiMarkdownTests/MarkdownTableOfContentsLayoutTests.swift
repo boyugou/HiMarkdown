@@ -34,6 +34,76 @@ final class MarkdownTableOfContentsLayoutTests: XCTestCase {
     }
 
     @MainActor
+    func testClickBesideContentsTitleDoesNotMoveTheInsertionPoint() throws {
+        let host = makeMarkdownTextViewFocusedEditor()
+        let container = host.container
+        let view = container.textView
+        let source = "Intro paragraph.\n\n[toc]\n\n## Survey plan\n\nTake notes.\n\n## Next visit"
+        container.updateText(source)
+        container.layoutSubtreeIfNeeded()
+        container.finalizeDeferredWidthTracking()
+        let insertion = NSRange(location: "Intro".utf16.count, length: 0)
+        view.setSelectedRange(insertion)
+
+        let rows = view.tableOfContentsRowDrawItems()
+        let row = try XCTUnwrap(rows.last)
+        let point = NSPoint(x: row.rect.maxX + 24, y: row.rect.midY)
+        XCTAssertTrue(view.visibleRect.contains(point))
+        XCTAssertNil(view.tableOfContentsHeadingLocation(forClickAt: point))
+        let clip = container.scrollView.contentView
+        let scrollOrigin = clip.bounds.origin
+        func click(at target: NSPoint, count: Int = 1, modifiers: NSEvent.ModifierFlags = []) throws {
+            let event = try XCTUnwrap(NSEvent.mouseEvent(
+                with: .leftMouseDown, location: view.convert(target, to: nil), modifierFlags: modifiers,
+                timestamp: 0, windowNumber: host.window.windowNumber, context: nil,
+                eventNumber: 0, clickCount: count, pressure: 1
+            ))
+            view.mouseDown(with: event)
+        }
+
+        try click(at: point)
+        XCTAssertEqual(view.selectedRange(), insertion)
+        XCTAssertEqual(clip.bounds.origin, scrollOrigin)
+
+        let first = try XCTUnwrap(rows.first)
+        let paddingPoints = [
+            point,
+            NSPoint(x: row.rect.minX - 8, y: row.rect.midY),
+            NSPoint(x: view.visibleRect.minX + 2, y: row.rect.midY),
+            NSPoint(x: view.visibleRect.maxX - 2, y: row.rect.midY),
+            NSPoint(x: first.rect.midX, y: first.rect.minY - 2),
+            NSPoint(x: row.rect.midX, y: row.rect.maxY + 2)
+        ]
+        for padding in paddingPoints {
+            // Confirm the isolated window can handle the event without asking
+            // AppKit to enter its mouse-tracking loop.
+            guard view.handleTableOfContentsClick(at: padding, followsLinks: false) else {
+                return XCTFail("Expected \(padding) inside the contents padding")
+            }
+            XCTAssertNil(view.tableOfContentsHeadingLocation(forClickAt: padding))
+            try click(at: padding, count: 2)
+            try click(at: padding, count: 3)
+            try click(at: padding, modifiers: [.command])
+            let menuEvent = try XCTUnwrap(NSEvent.mouseEvent(
+                with: .rightMouseDown, location: view.convert(padding, to: nil), modifierFlags: [],
+                timestamp: 0, windowNumber: host.window.windowNumber, context: nil,
+                eventNumber: 0, clickCount: 1, pressure: 1
+            ))
+            XCTAssertNil(view.menu(for: menuEvent))
+            XCTAssertEqual(view.selectedRange(), insertion)
+            XCTAssertEqual(clip.bounds.origin, scrollOrigin)
+        }
+        view.insertText("z", replacementRange: view.selectedRange())
+        XCTAssertEqual(view.string, source.replacingOccurrences(of: "Intro", with: "Introz"))
+
+        container.applyMarkdownRendering(preservingSelection: true)
+        let nextVisit = try XCTUnwrap(view.tableOfContentsRowDrawItems().last)
+        let link = NSPoint(x: nextVisit.rect.midX, y: nextVisit.rect.midY)
+        try click(at: link)
+        XCTAssertEqual(view.selectedRange(), NSRange(location: nextVisit.entry.sourceLocation, length: 0))
+    }
+
+    @MainActor
     func testHoverFollowsTheClickableContentsRowAndClearsOnExit() throws {
         let source = "# Coastal Survey\n\n*How we choose a low-tide window*\n\n[toc]\n\n## Survey plan\n\n## Compare counts\n\n## Field kit"
             + String(repeating: "\n\nA paragraph below the contents.", count: 20)
@@ -65,6 +135,7 @@ final class MarkdownTableOfContentsLayoutTests: XCTestCase {
                 eventNumber: 0, clickCount: 0, pressure: 0
             ))
             view.mouseMoved(with: motion)
+            XCTAssertEqual(view.tableOfContentsPointerTarget, .link(plan.rect))
             XCTAssertEqual(view.tableOfContentsHoverRect, plan.rect)
             XCTAssertEqual(view.tableOfContentsHeadingLocation(forClickAt: point), plan.entry.sourceLocation)
             let titleRedraw = plan.rect.insetBy(dx: -2, dy: -2)
@@ -81,8 +152,10 @@ final class MarkdownTableOfContentsLayoutTests: XCTestCase {
             view.updateTableOfContentsHover(windowPoint: view.convert(blankPoint, to: nil))
             XCTAssertNil(view.tableOfContentsHoverRect)
             XCTAssertNil(view.tableOfContentsHeadingLocation(forClickAt: blankPoint))
-            XCTAssertFalse(view.handleTableOfContentsClick(at: blankPoint))
+            XCTAssertEqual(view.tableOfContentsPointerTarget, .padding)
+            XCTAssertTrue(view.handleTableOfContentsClick(at: blankPoint))
             view.updateTableOfContentsHover(windowPoint: nil)
+            XCTAssertNil(view.tableOfContentsPointerTarget)
             XCTAssertNil(view.tableOfContentsHoverRect)
             XCTAssertEqual(view.selectedRange(), selection)
             XCTAssertEqual(view.string, source)

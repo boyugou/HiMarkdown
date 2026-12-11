@@ -58,22 +58,17 @@ extension MarkdownTextView {
     }
 
     private func trackTableOfContentsPointer(_ event: NSEvent) {
-        let wasHoveringContents = tableOfContentsHoverRect != nil
+        let wasOverContents = tableOfContentsPointerTarget != nil
         updateTableOfContentsHover(windowPoint: event.locationInWindow)
         guard window?.isKeyWindow == true else { return }
-        if tableOfContentsHoverRect != nil {
-            NSCursor.pointingHand.set()
-        } else if wasHoveringContents {
+        if wasOverContents || tableOfContentsPointerTarget != nil {
             cursorUpdate(with: event)
         }
     }
 
-    /// Sets the pointing-hand cursor over click-to-act rendered glyphs (task
-    /// checkboxes, code-block language labels) as the mouse moves. Cursor rects
-    /// alone proved unreliable here: they can be built before the first layout,
-    /// and `NSTextView` re-asserts the text I-beam over its content. Resolving
-    /// the cursor live in `cursorUpdate` is independent of cursor-rect rebuild
-    /// timing. Falls back to the text view's normal cursor everywhere else.
+    /// Resolve the cursor against the current rendered geometry. AppKit can
+    /// build cursor rects before layout and reassert the I-beam over the contents
+    /// block. Outside interactive glyphs and the contents, use the native cursor.
     override func cursorUpdate(with event: NSEvent) {
         // AppKit can refresh the cursor on entering the editor before sending a
         // movement event. Resolve the entry there too, using the same link hit.
@@ -84,7 +79,7 @@ extension MarkdownTextView {
         // This tracking area also covers child controls. Let the cell field
         // editor and toolbar keep their own native cursors.
         guard ownsEditorPointer(at: point) else { return }
-        if !setPointingHandIfNeeded(at: point, modifiers: event.modifierFlags) {
+        if !setEditorCursorIfNeeded(at: point, modifiers: event.modifierFlags) {
             super.cursorUpdate(with: event)
         }
     }
@@ -93,11 +88,17 @@ extension MarkdownTextView {
         visibleRect.contains(point) && hitTest(convert(point, to: superview)) === self
     }
 
-    func setPointingHandIfNeeded(at point: NSPoint, modifiers: NSEvent.ModifierFlags) -> Bool {
+    func setEditorCursorIfNeeded(at point: NSPoint, modifiers: NSEvent.ModifierFlags) -> Bool {
+        if let target = tableOfContentsPointerTarget {
+            switch target {
+            case .padding: NSCursor.arrow.set()
+            case .link: NSCursor.pointingHand.set()
+            }
+            return true
+        }
         // A plain hover on an ordinary link keeps the I-beam, because plain
         // click places the caret. Command-click opens the link.
-        guard tableOfContentsHoverRect?.contains(point) == true
-            || cachedPointIsOverClickableGlyph(point)
+        guard cachedPointIsOverClickableGlyph(point)
             || (modifiers.contains(.command) && pointIsOverLinkTarget(point)) else { return false }
         NSCursor.pointingHand.set()
         return true
@@ -110,7 +111,10 @@ extension MarkdownTextView {
         guard let window, window.isKeyWindow else { return }
         let point = convert(event.locationInWindow, from: nil)
         guard ownsEditorPointer(at: point) else { return }
-        if !setPointingHandIfNeeded(at: point, modifiers: event.modifierFlags) {
+        if tableOfContentsPointerInWindow != event.locationInWindow {
+            updateTableOfContentsHover(windowPoint: event.locationInWindow)
+        }
+        if !setEditorCursorIfNeeded(at: point, modifiers: event.modifierFlags) {
             NSCursor.iBeam.set()
         }
     }
