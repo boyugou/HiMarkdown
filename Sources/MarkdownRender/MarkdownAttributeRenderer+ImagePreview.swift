@@ -88,19 +88,18 @@ public extension MarkdownAttributeRenderer {
         // that treatment, including behind its concealed URL and alt text.
         attributed.removeAttribute(.backgroundColor, range: span.sourceRange)
 
-        // Reserve the image's WIDTH on the carrier glyph (kern), the way the
-        // bullet/checkbox glyphs reserve their box. The carrier font is sized to
-        // the image height, so its natural advance (~half the height) is far
-        // narrower than the drawn image; without this, text that follows an
-        // inline image is laid out under the wider image and is occluded by it.
-        // A block image (sole line content) has no following text, so the kern is
-        // harmless there (it only pads trailing space on an image-only line).
-        let carrierFont = PlatformFont.systemFont(ofSize: max(1, preview.bounds.height))
+        let nsString = attributed.string as NSString
+        let blockLine = blockImageLineRange(for: span, carrier: carrierLocation, in: nsString)
+        // Kern reserves the image width independently of its glyph's font.
+        // The paragraph reserves a block image's height, so its carrier can
+        // keep the body font for the native insertion caret and input methods.
+        let carrierFont = blockLine == nil
+            ? PlatformFont.systemFont(ofSize: max(1, preview.bounds.height))
+            : bodyFont(ofSize: CGFloat(settings.bodyFontSize))
         // The carrier may be a multi-UTF-16 grapheme — an emoji first character
         // of the alt text (an emoji alt as in `![<emoji>](x.png)`). Attach to the whole composed-character
         // sequence: a length-1 range would split the surrogate pair, styling half
         // the emoji as the carrier and collapsing the other half.
-        let nsString = attributed.string as NSString
         let carrierRange = nsString.rangeOfComposedCharacterSequence(at: carrierLocation)
         let carrierChar = nsString.substring(with: carrierRange)
         let naturalCarrierWidth = (carrierChar as NSString).size(withAttributes: [.font: carrierFont]).width
@@ -135,12 +134,7 @@ public extension MarkdownAttributeRenderer {
         // whole line; this also overrides the collapsed style applied to the
         // concealed source above (whose glyphs remain clear and tiny).
         // Scoped to block images so an inline image keeps the prose line height.
-        let ns = attributed.string as NSString
-        guard NSMaxRange(span.sourceRange) <= ns.length else { return true }
-        let lineRange = ns.lineRange(for: NSRange(location: carrierLocation, length: 0))
-        let lineText = ns.substring(with: lineRange).trimmingCharacters(in: .whitespacesAndNewlines)
-        let imageSource = ns.substring(with: span.sourceRange).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard lineText == imageSource else { return true }
+        guard let lineRange = blockLine else { return true }
         let reserved = (attributed.attribute(.paragraphStyle, at: lineRange.location, effectiveRange: nil) as? NSParagraphStyle)?
             .mutableCopy() as? NSMutableParagraphStyle ?? NSMutableParagraphStyle()
         reserved.minimumLineHeight = preview.bounds.height
@@ -185,12 +179,19 @@ public extension MarkdownAttributeRenderer {
     /// `applyImageAttachmentIfAvailable`.
     func imageSpanIsSoleLineBlock(_ span: MarkdownSpan, source: String) -> Bool {
         guard case .image = span.kind, let carrier = imageCarrierLocation(for: span) else { return false }
-        let ns = source as NSString
-        guard carrier < ns.length, NSMaxRange(span.sourceRange) <= ns.length else { return false }
-        let lineRange = ns.lineRange(for: NSRange(location: carrier, length: 0))
-        let lineText = ns.substring(with: lineRange).trimmingCharacters(in: .whitespacesAndNewlines)
-        let imageSource = ns.substring(with: span.sourceRange).trimmingCharacters(in: .whitespacesAndNewlines)
-        return lineText == imageSource
+        return blockImageLineRange(for: span, carrier: carrier, in: source as NSString) != nil
+    }
+
+    private func blockImageLineRange(for span: MarkdownSpan, carrier: Int, in source: NSString) -> NSRange? {
+        guard carrier < source.length, NSMaxRange(span.sourceRange) <= source.length else { return nil }
+        let line = source.lineRange(for: NSRange(location: carrier, length: 0))
+        guard line.location <= span.sourceRange.location, NSMaxRange(span.sourceRange) <= NSMaxRange(line) else { return nil }
+        let prefix = NSRange(location: line.location, length: span.sourceRange.location - line.location)
+        let suffix = NSRange(location: NSMaxRange(span.sourceRange), length: NSMaxRange(line) - NSMaxRange(span.sourceRange))
+        let content = CharacterSet.whitespacesAndNewlines.inverted
+        guard source.rangeOfCharacter(from: content, range: prefix).location == NSNotFound,
+              source.rangeOfCharacter(from: content, range: suffix).location == NSNotFound else { return nil }
+        return line
     }
 
     /// Whether `span`'s image destination resolves to a drawable preview. Used to

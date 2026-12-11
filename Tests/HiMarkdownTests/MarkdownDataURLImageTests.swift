@@ -57,7 +57,8 @@ final class MarkdownDataURLImageTests: XCTestCase {
         let data = try XCTUnwrap(bitmap.representation(using: .png, properties: [:])).base64EncodedString()
         for alt in ["Landscape", "😀 plot", ""] {
             let source = "![\(alt)](data:image/png;base64,\(data))\n\nAfter."
-            let rendered = MarkdownAttributeRenderer().render(source, width: 300, activeRanges: [])
+            let renderer = MarkdownAttributeRenderer()
+            let rendered = renderer.render(source, width: 300, activeRanges: [])
             let storage = NSTextStorage(attributedString: rendered)
             let layout = NSLayoutManager()
             let container = NSTextContainer(size: CGSize(width: 300, height: CGFloat.greatestFiniteMagnitude))
@@ -79,10 +80,10 @@ final class MarkdownDataURLImageTests: XCTestCase {
             }
             let carrier = alt.isEmpty ? 0 : 2
             let range = (source as NSString).rangeOfComposedCharacterSequence(at: carrier)
-            let preview = try XCTUnwrap(rendered.attribute(.hiMarkdownImagePreview, at: carrier, effectiveRange: nil) as? MarkdownImagePreview)
+            XCTAssertNotNil(rendered.attribute(.hiMarkdownImagePreview, at: carrier, effectiveRange: nil))
             for location in range.location..<NSMaxRange(range) {
                 let font = try XCTUnwrap(rendered.attribute(.font, at: location, effectiveRange: nil) as? NSFont)
-                XCTAssertEqual(font.pointSize, preview.bounds.height, accuracy: 0.01)
+                XCTAssertEqual(font.pointSize, CGFloat(renderer.settings.bodyFontSize), accuracy: 0.01)
             }
             XCTAssertEqual(Array(storage.string.utf8), Array(source.utf8))
         }
