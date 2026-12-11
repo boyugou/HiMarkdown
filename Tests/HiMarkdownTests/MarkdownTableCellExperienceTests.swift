@@ -164,12 +164,16 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         // has published a reusable viewport position.
         host.container.tableCellViewportAnchor = nil
 
+        var offsetDuringResize: CGFloat?
+        var offsetOfSavedAnchor: CGFloat?
         await resize(to: 340) {
+            offsetOfSavedAnchor = host.container.tableCellViewportAnchor?.viewportOffset
             // TextKit can adjust the native scroll origin while the old grid
             // is still installed. The final render must use the earlier offset.
             let shifted = clip.constrainBoundsRect(clip.bounds.offsetBy(dx: 0, dy: -61)).origin
             clip.scroll(to: shifted)
             host.container.scrollView.reflectScrolledClipView(clip)
+            offsetDuringResize = offsetInViewport()
             XCTAssertGreaterThan(abs(offsetInViewport() - originalOffset), 40)
         }
         let after = try XCTUnwrap(view.textStorage?.attribute(.hiMarkdownBlockImageGlyph, at: 0, effectiveRange: nil) as? MarkdownBlockImageGlyph)
@@ -183,7 +187,8 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         let target = try XCTUnwrap(view.makeTableCellContext(carrierLocation: 0, displayRow: 81, displayColumn: 1))
         XCTAssertEqual(field.frame, target.cellFrame)
         XCTAssertTrue(view.visibleRect.intersects(field.frame))
-        XCTAssertEqual(offsetInViewport(), originalOffset, accuracy: 2)
+        XCTAssertEqual(offsetInViewport(), originalOffset, accuracy: 2,
+                       "Saved offset: \(String(describing: offsetOfSavedAnchor)); interrupted layout: \(String(describing: offsetDuringResize))")
         try capture(host, name: "tall-table-focused-after-narrowing", visibleOnly: true)
 
         await resize(to: 860)
