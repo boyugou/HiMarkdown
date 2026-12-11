@@ -1,0 +1,146 @@
+import XCTest
+import os
+@testable import HiMarkdown
+
+@MainActor
+final class DocumentOpenRequestsTests: XCTestCase {
+    func testSlowReadLeavesTheMainThreadAvailableAndCannotOverrideANewerOpen() async {
+        let slowURL = URL(fileURLWithPath: "/tmp/Slow.md")
+        let fastURL = URL(fileURLWithPath: "/tmp/Fast.md")
+        let started = expectation(description: "Slow read started")
+        let slowFinished = expectation(description: "Slow file completed")
+        let fastFinished = expectation(description: "Fast file completed independently")
+        let release = DispatchSemaphore(value: 0)
+        let requests = DocumentOpenRequests { url in
+            XCTAssertFalse(Thread.isMainThread)
+            if url == slowURL {
+                started.fulfill()
+                if !Thread.isMainThread { _ = release.wait(timeout: .now() + 5) }
+            }
+            return Self.opened(url)
+        }
+
+        requests.open([slowURL]) { results, mayActivate in
+            XCTAssertFalse(mayActivate)
+            XCTAssertEqual(results.compactMap(\.document?.fileURL), [slowURL])
+            slowFinished.fulfill()
+        }
+        await fulfillment(of: [started], timeout: 2)
+        requests.open([fastURL]) { results, mayActivate in
+            XCTAssertTrue(mayActivate)
+            XCTAssertEqual(results.compactMap(\.document?.fileURL), [fastURL])
+            fastFinished.fulfill()
+        }
+        await fulfillment(of: [fastFinished], timeout: 2)
+        release.signal()
+        await fulfillment(of: [slowFinished], timeout: 2)
+        await requests.waitUntilIdle()
+    }
+
+    func testBatchPreservesFinderOrderAndReportsIndividualFailures() async {
+        let first = URL(fileURLWithPath: "/tmp/First.md")
+        let missing = URL(fileURLWithPath: "/tmp/Missing.md")
+        let second = URL(fileURLWithPath: "/tmp/Second.md")
+        let finished = expectation(description: "Batch completed")
+        let requests = DocumentOpenRequests { url in
+            if url == missing {
+                return DocumentOpenResult(document: nil, alert: .documentError("Missing.md"))
+            }
+            return Self.opened(url)
+        }
+
+        requests.open([first, missing, second]) { results, mayActivate in
+            XCTAssertTrue(mayActivate)
+            XCTAssertEqual(results.map(\.document?.fileURL), [first, nil, second])
+            XCTAssertEqual(results[1].alert, .documentError("Missing.md"))
+            finished.fulfill()
+        }
+        await fulfillment(of: [finished], timeout: 2)
+    }
+
+    func testOlderBatchCannotPublishAFileAfterTheNewerRequestFinishes() async {
+        await checkOverlappingBatches(newerFinishesFirst: true)
+    }
+
+    func testOlderBatchCannotPublishAFileWhileTheNewerRequestIsStillReading() async {
+        await checkOverlappingBatches(newerFinishesFirst: false)
+    }
+
+    func testClosingTheWindowDiscardsOutstandingOpenResults() async {
+        let started = expectation(description: "Read started")
+        let released = expectation(description: "Read returned")
+        let delivered = expectation(description: "Closed window did not receive the result")
+        delivered.isInverted = true
+        let release = DispatchSemaphore(value: 0)
+        let requests = DocumentOpenRequests { url in
+            started.fulfill()
+            _ = release.wait(timeout: .now() + 5)
+            released.fulfill()
+            return Self.opened(url)
+        }
+        requests.open([URL(fileURLWithPath: "/tmp/Closed.md")]) { _, _ in delivered.fulfill() }
+        await fulfillment(of: [started], timeout: 2)
+        requests.cancelPendingRequests()
+        await requests.waitUntilIdle()
+        XCTAssertFalse(requests.hasPendingRequests)
+        release.signal()
+        await fulfillment(of: [released], timeout: 2)
+        await fulfillment(of: [delivered], timeout: 0.1)
+    }
+
+    private func checkOverlappingBatches(newerFinishesFirst: Bool) async {
+        let overlap = URL(fileURLWithPath: "/tmp/Overlap.md")
+        let slow = URL(fileURLWithPath: "/tmp/Slow.md")
+        let olderWaiting = expectation(description: "Older batch already read the shared file")
+        let newerWaiting = expectation(description: "Newer batch started reading the shared file")
+        let olderFinished = expectation(description: "Older batch finished")
+        let newerFinished = expectation(description: "Newer batch finished")
+        let releaseOlder = DispatchSemaphore(value: 0)
+        let releaseNewer = DispatchSemaphore(value: 0)
+        let reads = OSAllocatedUnfairLock(initialState: 0)
+        let requests = DocumentOpenRequests { url in
+            if url == slow {
+                olderWaiting.fulfill()
+                _ = releaseOlder.wait(timeout: .now() + 5)
+            } else {
+                let isSecond = reads.withLock { attempts in
+                    attempts += 1
+                    return attempts == 2
+                }
+                if isSecond {
+                    newerWaiting.fulfill()
+                    _ = releaseNewer.wait(timeout: .now() + 5)
+                }
+            }
+            return Self.opened(url)
+        }
+        requests.open([overlap, slow]) { results, _ in
+            XCTAssertEqual(results.compactMap(\.document?.fileURL), [slow])
+            olderFinished.fulfill()
+        }
+        await fulfillment(of: [olderWaiting], timeout: 2)
+        requests.open([overlap]) { results, _ in
+            XCTAssertEqual(results.compactMap(\.document?.fileURL), [overlap])
+            newerFinished.fulfill()
+        }
+        await fulfillment(of: [newerWaiting], timeout: 2)
+        if newerFinishesFirst {
+            releaseNewer.signal()
+            await fulfillment(of: [newerFinished], timeout: 2)
+            releaseOlder.signal()
+            await fulfillment(of: [olderFinished], timeout: 2)
+        } else {
+            releaseOlder.signal()
+            await fulfillment(of: [olderFinished], timeout: 2)
+            releaseNewer.signal()
+            await fulfillment(of: [newerFinished], timeout: 2)
+        }
+    }
+
+    nonisolated private static func opened(_ url: URL) -> DocumentOpenResult {
+        DocumentOpenResult(document: MarkdownDocument(
+            displayName: url.lastPathComponent, text: "body", fileURL: url,
+            savedText: "body", loadedFileModificationDate: nil
+        ), alert: nil)
+    }
+}

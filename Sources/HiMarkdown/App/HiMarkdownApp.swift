@@ -121,10 +121,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard !supported.isEmpty else { return }
 
         diagnostics.record(.openedExternalDocument)
-        for url in supported {
-            pendingExternalOpenURLs.enqueue(url)
-            NotificationCenter.default.post(name: .openHiMarkdownFileURL, object: url)
-        }
+        pendingExternalOpenURLs.submit(supported)
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

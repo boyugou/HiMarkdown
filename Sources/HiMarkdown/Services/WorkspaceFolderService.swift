@@ -1,9 +1,18 @@
 import Foundation
 
 /// An opened workspace folder and its current Markdown file tree.
-struct WorkspaceFolder: Equatable {
+struct WorkspaceFolder: Equatable, Sendable {
+    /// The current on-disk root, carrying security scope when resolved.
     let url: URL
     var nodes: [WorkspaceFileNode]
+    /// The persisted key can still be the previous path of a moved folder.
+    let bookmarkURL: URL
+
+    init(url: URL, nodes: [WorkspaceFileNode], bookmarkURL: URL? = nil) {
+        self.url = url
+        self.nodes = nodes
+        self.bookmarkURL = bookmarkURL ?? url
+    }
 
     var name: String { url.lastPathComponent }
 }
@@ -21,22 +30,27 @@ struct WorkspaceFolder: Equatable {
 @MainActor
 struct WorkspaceFolderService {
     static let lastFolderPathKey = "hiMarkdownLastWorkspaceFolderPath"
+    private static var folderSelectionRevision: UInt64 = 0
 
-    private let rememberBookmark: (URL) throws -> Void
-    private let resolveBookmark: (URL) throws -> ResolvedSecurityScopedBookmark
+    private let makeBookmarkData: @Sendable (URL) throws -> Data
+    private let storeBookmark: (Data, URL) -> Void
+    private let resolveBookmark: @Sendable (URL) throws -> ResolvedSecurityScopedBookmark
     private let forgetBookmark: (URL) -> Void
     private let fileAccess: SecurityScopedFileAccess
-    private let buildTree: (URL) -> [WorkspaceFileNode]
+    private let buildTree: @Sendable (URL, WorkspaceFolderSort) -> [WorkspaceFileNode]
     private let defaults: UserDefaults
 
     init(
         bookmarkStore: SecurityScopedBookmarkStore = SecurityScopedBookmarkStore(),
         fileAccess: SecurityScopedFileAccess = SecurityScopedFileAccess(),
-        buildTree: @escaping (URL) -> [WorkspaceFileNode] = { WorkspaceFolderTree.build(at: $0) },
+        buildTree: @escaping @Sendable (URL, WorkspaceFolderSort) -> [WorkspaceFileNode] = {
+            WorkspaceFolderTree.build(at: $0, sort: $1)
+        },
         defaults: UserDefaults = .standard
     ) {
         self.init(
-            rememberBookmark: bookmarkStore.remember,
+            makeBookmarkData: bookmarkStore.makeBookmarkData,
+            storeBookmark: bookmarkStore.remember(_:for:),
             resolveBookmark: bookmarkStore.resolveBookmark,
             forgetBookmark: bookmarkStore.forget,
             fileAccess: fileAccess,
@@ -46,14 +60,18 @@ struct WorkspaceFolderService {
     }
 
     init(
-        rememberBookmark: @escaping (URL) throws -> Void,
-        resolveBookmark: @escaping (URL) throws -> ResolvedSecurityScopedBookmark,
+        makeBookmarkData: @escaping @Sendable (URL) throws -> Data,
+        storeBookmark: @escaping (Data, URL) -> Void,
+        resolveBookmark: @escaping @Sendable (URL) throws -> ResolvedSecurityScopedBookmark,
         forgetBookmark: @escaping (URL) -> Void = { _ in },
         fileAccess: SecurityScopedFileAccess = SecurityScopedFileAccess(),
-        buildTree: @escaping (URL) -> [WorkspaceFileNode] = { WorkspaceFolderTree.build(at: $0) },
+        buildTree: @escaping @Sendable (URL, WorkspaceFolderSort) -> [WorkspaceFileNode] = {
+            WorkspaceFolderTree.build(at: $0, sort: $1)
+        },
         defaults: UserDefaults = .standard
     ) {
-        self.rememberBookmark = rememberBookmark
+        self.makeBookmarkData = makeBookmarkData
+        self.storeBookmark = storeBookmark
         self.resolveBookmark = resolveBookmark
         self.forgetBookmark = forgetBookmark
         self.fileAccess = fileAccess
@@ -63,46 +81,75 @@ struct WorkspaceFolderService {
 
     /// Opens a user-selected folder: persists access and builds its tree.
     func open(_ folderURL: URL) -> WorkspaceFolder {
-        try? rememberBookmark(folderURL)
+        Self.folderSelectionRevision &+= 1
+        if let data = try? makeBookmarkData(folderURL) { storeBookmark(data, folderURL) }
         defaults.set(folderURL.standardizedFileURL.path, forKey: Self.lastFolderPathKey)
-        return WorkspaceFolder(url: folderURL, nodes: tree(for: folderURL))
+        let accessURL = resolvedAccessURL(for: folderURL)
+        return WorkspaceFolder(url: accessURL, nodes: tree(at: accessURL), bookmarkURL: folderURL)
     }
 
     /// Rebuilds the tree for an already-open folder (after edits on disk).
     func refresh(_ folderURL: URL) -> [WorkspaceFileNode] {
-        tree(for: folderURL)
+        tree(at: resolvedAccessURL(for: folderURL))
     }
 
     /// Restores the last opened folder, or `nil` when none was stored or its
     /// bookmark can no longer be resolved (folder moved/deleted/permission lost).
-    func restoreLastFolder() -> WorkspaceFolder? {
+    func restoreLastFolder(isCurrent: () -> Bool = { true }) async -> WorkspaceFolder? {
         guard let path = defaults.string(forKey: Self.lastFolderPathKey) else { return nil }
-        let url = URL(fileURLWithPath: path)
-        let accessURL: URL
-        do {
-            let resolved = try resolveBookmark(url)
-            accessURL = resolved.url
-            // A stale resolve means the folder moved/renamed; macOS asks the app
-            // to re-create and persist a fresh bookmark, or the next launch keeps
-            // resolving stale. Mirrors DocumentAccessService.load.
-            if resolved.isStale {
-                try? rememberBookmark(resolved.url)
+        let url = URL(fileURLWithPath: path, isDirectory: true)
+        let sort = WorkspaceFolderSort.current
+        let revision = Self.folderSelectionRevision
+        let worker = Task.detached(priority: .userInitiated) {
+            [resolveBookmark, buildTree, makeBookmarkData] () -> FolderRestoreRead? in
+            let resolved: ResolvedSecurityScopedBookmark?
+            do {
+                resolved = try resolveBookmark(url)
+            } catch SecurityScopedBookmarkStore.BookmarkError.bookmarkMissing {
+                resolved = nil
+            } catch {
+                return nil
             }
-        } catch SecurityScopedBookmarkStore.BookmarkError.bookmarkMissing {
-            // No stored bookmark — fall back to the bare path (works for
-            // non-sandbox/test contexts; a sandboxed read without a bookmark
-            // simply yields an empty tree, which we treat as "nothing to show").
-            accessURL = url
-        } catch {
-            forgetBookmark(url)
+            guard !Task.isCancelled else { return nil }
+            let accessURL = resolved?.url ?? url
+            return SecurityScopedFileAccess().withAccess(to: accessURL) {
+                let moved = accessURL.standardizedFileURL.path != url.standardizedFileURL.path
+                let replacementBookmark = moved || resolved?.isStale == true ? try? makeBookmarkData(accessURL) : nil
+                return FolderRestoreRead(
+                    accessURL: accessURL, nodes: buildTree(accessURL, sort), replacementBookmark: replacementBookmark
+                )
+            }
+        }
+        let restored = await withTaskCancellationHandler {
+            await worker.value
+        } onCancel: {
+            worker.cancel()
+        }
+        guard !Task.isCancelled, isCurrent(), Self.folderSelectionRevision == revision,
+              defaults.string(forKey: Self.lastFolderPathKey) == path else {
+            return nil
+        }
+        guard let restored else {
             defaults.removeObject(forKey: Self.lastFolderPathKey)
             return nil
         }
-        return WorkspaceFolder(url: url, nodes: fileAccess.withAccess(to: accessURL) { buildTree(accessURL) })
+        var bookmarkURL = url
+        if let data = restored.replacementBookmark {
+            // Leave the old lookup usable for existing recent-folder items.
+            storeBookmark(data, url)
+            let restoredPath = restored.accessURL.standardizedFileURL.path
+            if restoredPath != url.standardizedFileURL.path {
+                bookmarkURL = restored.accessURL
+                storeBookmark(data, bookmarkURL)
+                defaults.set(restoredPath, forKey: Self.lastFolderPathKey)
+            }
+        }
+        return WorkspaceFolder(url: restored.accessURL, nodes: restored.nodes, bookmarkURL: bookmarkURL)
     }
 
     /// Forgets the persisted folder so it is not restored next launch.
     func closeFolder(_ folderURL: URL) {
+        Self.folderSelectionRevision &+= 1
         defaults.removeObject(forKey: Self.lastFolderPathKey)
         forgetBookmark(folderURL)
     }
@@ -117,6 +164,10 @@ struct WorkspaceFolderService {
     func withFolderAccess<T>(_ folderURL: URL, _ body: () throws -> T) rethrows -> T {
         let accessURL = (try? resolveBookmark(folderURL))?.url ?? folderURL
         return try fileAccess.withAccess(to: accessURL) { try body() }
+    }
+
+    func withFolderAccess<T>(_ folder: WorkspaceFolder, _ body: () throws -> T) rethrows -> T {
+        try fileAccess.withAccess(to: folder.url, body)
     }
 
     /// Reads UTF-8 text for `files` while holding the folder's security scope,
@@ -182,9 +233,8 @@ struct WorkspaceFolderService {
         return results
     }
 
-    private func tree(for folderURL: URL) -> [WorkspaceFileNode] {
-        let accessURL = (try? resolveBookmark(folderURL))?.url ?? folderURL
-        return fileAccess.withAccess(to: accessURL) { buildTree(accessURL) }
+    private func tree(at accessURL: URL) -> [WorkspaceFileNode] {
+        return fileAccess.withAccess(to: accessURL) { buildTree(accessURL, .current) }
     }
 
     /// Builds the folder tree while holding `accessURL`'s security scope,
@@ -199,4 +249,10 @@ struct WorkspaceFolderService {
         defer { if didStart { accessURL.stopAccessingSecurityScopedResource() } }
         return WorkspaceFolderTree.build(at: accessURL, sort: sort)
     }
+}
+
+private struct FolderRestoreRead: Sendable {
+    let accessURL: URL
+    let nodes: [WorkspaceFileNode]
+    let replacementBookmark: Data?
 }

@@ -16,6 +16,7 @@ extension Notification.Name {
     static let switchToNextHiMarkdownTab = Notification.Name("switchToNextHiMarkdownTab")
     static let openHiMarkdownDocument = Notification.Name("openHiMarkdownDocument")
     static let openHiMarkdownFileURL = Notification.Name("openHiMarkdownFileURL")
+    static let openHiMarkdownExternalFiles = Notification.Name("openHiMarkdownExternalFiles")
     static let openHiMarkdownFolder = Notification.Name("openHiMarkdownFolder")
     static let reopenHiMarkdownWithEncoding = Notification.Name("reopenHiMarkdownWithEncoding")
     static let openHiMarkdownWikilink = Notification.Name("openHiMarkdownWikilink")

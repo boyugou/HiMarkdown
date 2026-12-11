@@ -6,6 +6,7 @@ struct ContentView: View {
     @AppStorage(EditorPreferences.saveUntitledByDefaultKey) var saveUntitledByDefault = EditorPreferences.defaultSaveUntitledByDefault
 
     @State var workspace = MarkdownDocumentWorkspace()
+    @State var documentOpenRequests = DocumentOpenRequests()
     @State var pendingTableCellChanges = false
     /// The folder browsed in the sidebar, or `nil` when no folder is open.
     @State var workspaceFolder: WorkspaceFolder?
@@ -20,7 +21,7 @@ struct ContentView: View {
     @State var documentSessionState = DocumentSessionState()
     @State var alertState = AppAlertState()
     /// Gates broadcast commands to this window; see `HostingWindowBox`.
-    @StateObject var hostingWindow = HostingWindowBox()
+    @StateObject var hostingWindow = HostingWindowBox(receivesExternalFiles: true)
     let workspaceFolderRefreshGeneration = WorkspaceFolderRefreshGeneration()
     let externalChangeScanGeneration = ExternalChangeScanGeneration()
     let lastAutoSaveAlertFingerprint = AutoSaveAlertFingerprint()
@@ -56,9 +57,6 @@ struct ContentView: View {
     let crashRecoveryStore = CrashRecoveryStore()
     let recoveryDraftScheduler = RecoveryDraftScheduler()
     let autoSaveScheduler = AutoSaveScheduler()
-    var recoveryDraftController: RecoveryDraftController {
-        RecoveryDraftController(store: crashRecoveryStore)
-    }
     var externalChangeController: ExternalChangeController {
         ExternalChangeController(
             hasExternalChanges: documentAccessService.hasExternalChanges,
@@ -180,10 +178,12 @@ struct ContentView: View {
             requestAutoSave(for: updatedDocument)
             persistRecoveryDraft(for: updatedDocument)
         }
-        .onAppear {
-            restoreLaunchStateAfterExternalOpenDelivery()
+        .task {
+            await restoreLaunchStateAfterExternalOpenDelivery()
         }
         .onDisappear {
+            documentOpenRequests.cancelPendingRequests()
+            workspaceFolderWatcher.stop()
             flushAutoSave()
             flushRecoveryDraft()
         }

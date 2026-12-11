@@ -65,6 +65,41 @@ final class MarkdownDocumentWorkspaceTests: XCTestCase {
         XCTAssertEqual(workspace.activeDocument.fileURL, url)
     }
 
+    func testLateOpenAffectsOnlyTheNewTabWhenTheUserHasNavigatedElsewhere() {
+        let active = sampleDocument(named: "Active.md", text: "In progress")
+        let opened = sampleDocument(named: "Slow.md", url: URL(fileURLWithPath: "/tmp/Slow.md"))
+        var workspace = MarkdownDocumentWorkspace(initial: active)
+        let startingState = workspace
+
+        XCTAssertTrue(workspace.applyDocumentOpen(opened, startedFrom: startingState, activate: false))
+        XCTAssertEqual(workspace.activeDocument, active)
+        XCTAssertEqual(workspace.documents, [active, opened])
+    }
+
+    func testLateReopenDoesNotOverwriteATabSavedDuringTheRead() {
+        let url = URL(fileURLWithPath: "/tmp/Open.md")
+        let original = sampleDocument(named: "Open.md", url: url, text: "old")
+        var workspace = MarkdownDocumentWorkspace(initial: original)
+        let startingState = workspace
+        workspace.activeDocument.text = "edited and saved"
+        workspace.activeDocument.savedText = "edited and saved"
+
+        XCTAssertTrue(workspace.applyDocumentOpen(original, startedFrom: startingState, activate: true))
+        XCTAssertEqual(workspace.activeDocument.text, "edited and saved")
+        XCTAssertEqual(workspace.documents.count, 1)
+    }
+
+    func testLateReopenDoesNotResurrectAClosedTab() {
+        let url = URL(fileURLWithPath: "/tmp/Open.md")
+        let original = sampleDocument(named: "Open.md", url: url)
+        var workspace = MarkdownDocumentWorkspace(initial: original)
+        let startingState = workspace
+        workspace.close(at: 0)
+
+        XCTAssertFalse(workspace.applyDocumentOpen(original, startedFrom: startingState, activate: true))
+        XCTAssertTrue(workspace.isLoneEmptyDefault)
+    }
+
     func testAddOrActivateAppendsWhenWorkspaceHasContent() {
         var workspace = MarkdownDocumentWorkspace()
         let urlA = URL(fileURLWithPath: "/tmp/a.md")

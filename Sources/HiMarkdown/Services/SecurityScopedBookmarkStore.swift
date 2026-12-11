@@ -5,23 +5,29 @@ struct ResolvedSecurityScopedBookmark: Equatable {
     var isStale: Bool
 }
 
-struct SecurityScopedBookmarkStore {
+// UserDefaults supports concurrent access. Mutations of the bookmark map
+// also take the storage lock so separate store instances cannot lose entries.
+struct SecurityScopedBookmarkStore: @unchecked Sendable {
     enum BookmarkError: Error, Equatable {
         case bookmarkMissing
     }
 
     private let userDefaults: UserDefaults
     private let storageKey: String
-    private let makeBookmarkData: (URL) throws -> Data
-    private let resolveBookmarkData: (Data) throws -> ResolvedSecurityScopedBookmark
+    let makeBookmarkData: @Sendable (URL) throws -> Data
+    private let resolveBookmarkData: @Sendable (Data) throws -> ResolvedSecurityScopedBookmark
+    // Launch reads and manual opens can remember different URLs at the same
+    // time. Serialize mutations of the shared defaults dictionary, leaving
+    // bookmark creation and resolution outside the lock.
+    private static let storageLock = NSLock()
 
     init(
         userDefaults: UserDefaults = .standard,
         storageKey: String = "HiMarkdown.SecurityScopedBookmarks",
-        makeBookmarkData: @escaping (URL) throws -> Data = { url in
+        makeBookmarkData: @escaping @Sendable (URL) throws -> Data = { url in
             try url.bookmarkData(options: [.withSecurityScope], includingResourceValuesForKeys: nil, relativeTo: nil)
         },
-        resolveBookmarkData: @escaping (Data) throws -> ResolvedSecurityScopedBookmark = { data in
+        resolveBookmarkData: @escaping @Sendable (Data) throws -> ResolvedSecurityScopedBookmark = { data in
             var isStale = false
             let url = try URL(
                 resolvingBookmarkData: data,
@@ -39,23 +45,44 @@ struct SecurityScopedBookmarkStore {
     }
 
     func remember(_ url: URL) throws {
-        var bookmarks = storedBookmarks
-        bookmarks[identifier(for: url)] = try makeBookmarkData(url)
-        userDefaults.set(bookmarks, forKey: storageKey)
+        remember(try makeBookmarkData(url), for: url)
+    }
+
+    func remember(_ data: Data, for url: URL) {
+        Self.storageLock.withLock {
+            var bookmarks = storedBookmarks
+            bookmarks[identifier(for: url)] = data
+            userDefaults.set(bookmarks, forKey: storageKey)
+        }
     }
 
     func resolveBookmark(for url: URL) throws -> ResolvedSecurityScopedBookmark {
-        guard let data = storedBookmarks[identifier(for: url)] else {
+        let key = identifier(for: url)
+        guard let data = storedBookmarks[key] else {
             throw BookmarkError.bookmarkMissing
         }
 
-        return try resolveBookmarkData(data)
+        do {
+            return try resolveBookmarkData(data)
+        } catch {
+            // A manual open may have replaced the bookmark while the system
+            // was still resolving it. Remove only the bytes that failed.
+            Self.storageLock.withLock {
+                var bookmarks = storedBookmarks
+                guard bookmarks[key] == data else { return }
+                bookmarks.removeValue(forKey: key)
+                userDefaults.set(bookmarks, forKey: storageKey)
+            }
+            throw error
+        }
     }
 
     func forget(_ url: URL) {
-        var bookmarks = storedBookmarks
-        bookmarks.removeValue(forKey: identifier(for: url))
-        userDefaults.set(bookmarks, forKey: storageKey)
+        Self.storageLock.withLock {
+            var bookmarks = storedBookmarks
+            bookmarks.removeValue(forKey: identifier(for: url))
+            userDefaults.set(bookmarks, forKey: storageKey)
+        }
     }
 
     private var storedBookmarks: [String: Data] {
