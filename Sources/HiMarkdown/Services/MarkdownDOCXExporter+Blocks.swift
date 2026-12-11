@@ -21,10 +21,10 @@ extension MarkdownDOCXExporter.DocumentBuilder {
         while index < blocks.count {
             let block = blocks[index]
             switch block.kind {
-            case .unorderedListItem, .taskListItem:
+            case .unorderedListItem, .taskListItem(_, isOrdered: false):
                 output += listItemParagraph(block, numID: 1, depth: listDepths.depth(of: block.markupRange))
                 index += 1
-            case .orderedListItem:
+            case .orderedListItem, .taskListItem(_, isOrdered: true):
                 let numID = orderedNumID ?? beginOrderedListInstance(start: orderedMarkerNumber(of: block) ?? 1)
                 orderedNumID = numID
                 output += listItemParagraph(block, numID: numID, depth: listDepths.depth(of: block.markupRange))
@@ -69,7 +69,7 @@ extension MarkdownDOCXExporter.DocumentBuilder {
         // w:ilvl references a w:lvl that does not exist (invalid OOXML).
         let level = min(depth, 8)
         var prefix = ""
-        if case .taskListItem(let isCompleted) = block.kind {
+        if case .taskListItem(let isCompleted, _) = block.kind {
             prefix = MarkdownDOCXExporter.run(isCompleted ? "\u{2611} " : "\u{2610} ", style: RunStyle())
         }
         let runs = renderInlineRuns(in: block.contentRange)

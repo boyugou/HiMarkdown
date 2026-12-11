@@ -1,5 +1,6 @@
 import Foundation
 import MarkdownCore
+import MarkdownRender
 
 public extension MarkdownBlockEditor {
     static func orderedListEdit(text: String, selectedRange: NSRange) -> MarkdownBlockEdit? {
@@ -101,20 +102,12 @@ public extension MarkdownBlockEditor {
             return nil
         }
 
-        let shouldRemove = lines.allSatisfy { line in
-            isBlankLine(line) || MarkdownBlockMarkerParser.taskListRemovalPrefixLength(in: line) != nil
-        }
-        let replacement = lines
-            .map { line -> String in
-                if shouldRemove { return removeTaskListPrefix(from: line) }
-                if isBlankLine(line) || MarkdownBlockMarkerParser.taskListRemovalPrefixLength(in: line) != nil {
-                    return line
-                }
-                return taskListLine(from: line)
-            }
-            .joined()
-        let delta = (replacement as NSString).length - affectedRange.length
-        let selectionShift = shouldRemove ? -firstTaskListPrefixLength(in: lines) : firstTaskListInsertionShift(in: lines)
+        let taskLines = lines.map(TaskListLine.init)
+        let shouldRemove = taskLines.allSatisfy { $0.isBlank || $0.task != nil }
+        let replacementLines = taskLines.map { $0.togglingTask(removeOnly: shouldRemove) }
+        let replacement = replacementLines.joined()
+        let delta = replacement.utf16.count - affectedRange.length
+        let selectionShift = (replacementLines.first?.utf16.count ?? 0) - (lines.first?.utf16.count ?? 0)
 
         return MarkdownBlockEdit(
             replacementRange: affectedRange,
@@ -177,26 +170,12 @@ public extension MarkdownBlockEditor {
         lines.compactMap { MarkdownBlockMarkerParser.unorderedListRemovalPrefixLength(in: $0) }.first ?? 0
     }
 
-    private static func firstTaskListPrefixLength(in lines: [String]) -> Int {
-        lines.compactMap { MarkdownBlockMarkerParser.taskListRemovalPrefixLength(in: $0) }.first ?? 0
-    }
-
     /// The add-mode caret shift for the first affected line: 0 when that line is
     /// blank or already carries the marker (it is left unchanged by the map, so
-    /// the caret must not move), otherwise the inserted marker's length. Mirrors
-    /// `firstTaskListInsertionShift`, which the task-list path already uses.
+    /// the caret must not move), otherwise the inserted marker's length.
     private static func firstLineInsertionShift(in lines: [String], markerLength: Int, isMarked: (String) -> Bool) -> Int {
         guard let first = lines.first else { return 0 }
         return (isBlankLine(first) || isMarked(first)) ? 0 : markerLength
-    }
-
-    private static func firstTaskListInsertionShift(in lines: [String]) -> Int {
-        guard let first = lines.first else { return 0 }
-        // An already-checked line is left untouched, so the caret does not shift;
-        // the checkbox `[ ] ` (4) is inserted after an existing bullet marker;
-        // a line with no bullet gets a full `- [ ] ` (6) after its indentation.
-        if MarkdownBlockMarkerParser.taskListRemovalPrefixLength(in: first) != nil { return 0 }
-        return MarkdownBlockMarkerParser.unorderedListRemovalPrefixLength(in: first) != nil ? 4 : 6
     }
 
     private static func firstOrderedListPrefixLength(in lines: [String]) -> Int {
@@ -219,37 +198,6 @@ public extension MarkdownBlockEditor {
         return String(line.dropFirst(length))
     }
 
-    private static func removeTaskListPrefix(from line: String) -> String {
-        guard let length = MarkdownBlockMarkerParser.taskListRemovalPrefixLength(in: line) else {
-            return line
-        }
-
-        return String(line.dropFirst(length))
-    }
-
-    private static func taskListLine(from line: String) -> String {
-        // A line that is already a task item is left unchanged. This matters for a
-        // mixed multi-line selection (some lines already tasks, some not): the
-        // edit toggles task markers on, and re-marking an existing task would
-        // otherwise insert a second checkbox after its bullet (`- [ ] [ ] x`).
-        if MarkdownBlockMarkerParser.taskListRemovalPrefixLength(in: line) != nil {
-            return line
-        }
-
-        if let listPrefixLength = MarkdownBlockMarkerParser.unorderedListRemovalPrefixLength(in: line) {
-            // Insert the checkbox after the existing bullet marker, preserving
-            // any leading indentation (the bullet prefix can carry up to three
-            // leading spaces/tabs) so a nested bullet stays nested.
-            let prefix = line.prefix(listPrefixLength)
-            return prefix + "[ ] " + line.dropFirst(listPrefixLength)
-        }
-
-        // No bullet: a full task marker, placed after the line's own leading
-        // indentation rather than before it.
-        let indent = line.prefix { $0 == " " || $0 == "\t" }
-        return indent + "- [ ] " + line.dropFirst(indent.count)
-    }
-
     private static func removeBlockquotePrefix(from line: String) -> String {
         guard let length = MarkdownBlockMarkerParser.blockquoteRemovalPrefixLength(in: line) else {
             return line
@@ -262,4 +210,42 @@ public extension MarkdownBlockEditor {
 
 private func isBlankLine(_ line: String) -> Bool {
     line.allSatisfy { $0 == " " || $0 == "\t" || $0.isNewline }
+}
+
+private struct TaskListLine {
+    let source: NSString
+    let content: NSRange
+    let task: MarkdownTaskListMarker?
+
+    init(_ line: String) {
+        let source = line as NSString
+        self.source = source
+        let lineRange = NSRange(location: 0, length: source.length)
+        let withoutEnding = MarkdownBlockEditor.lineContentRange(in: source, lineRange: lineRange)
+        let innerStart = NSMaxRange(MarkdownBlockquote.markerRun(atLineStart: 0, in: source).range)
+        content = NSRange(location: innerStart, length: max(0, NSMaxRange(withoutEnding) - innerStart))
+        task = MarkdownTaskListMarker(in: source, line: content)
+    }
+
+    var isBlank: Bool { isBlankLine(source.substring(with: content)) }
+
+    func togglingTask(removeOnly: Bool) -> String {
+        if let task {
+            guard removeOnly else { return source as String }
+            // Numbering is independent of completion. Removing a checkbox
+            // from an ordered task restores the original numbered item.
+            let start = task.list.numberRange == nil ? content.location : task.checkboxRange.location
+            let range = NSRange(location: start, length: task.contentRange.location - start)
+            return source.replacingCharacters(in: range, with: "")
+        }
+        guard !isBlank, !removeOnly else { return source as String }
+        if let marker = MarkdownListMarkerGeometry(in: source, line: content) {
+            let offset = marker.contentLocation
+            let checkbox = marker.hasSeparatingWhitespace ? "[ ] " : " [ ] "
+            return source.replacingCharacters(in: NSRange(location: offset, length: 0), with: checkbox)
+        }
+        let indentation = MarkdownListMarkerGeometry.leadingIndent(in: source, line: content).length
+        let offset = content.location + indentation
+        return source.replacingCharacters(in: NSRange(location: offset, length: 0), with: "- [ ] ")
+    }
 }

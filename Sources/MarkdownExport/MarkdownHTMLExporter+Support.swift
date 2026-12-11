@@ -184,7 +184,7 @@ th { background: #f6f8fa; }
 tbody tr:nth-child(even) td { background: #f6f8fa; }
 hr { border: none; border-top: 1px solid #d0d7de; margin: 2em 0; }
 ul.task-list { list-style: none; padding-left: 1.2em; }
-ul.task-list li input { margin-right: 0.4em; }
+ul.task-list li input, ol li input[type="checkbox"] { margin-right: 0.4em; }
 img { max-width: 100%; }
 mark { background: #fff3a3; padding: 0 0.15em; }
 .math.math-block { padding: 0.6em 1em; background: rgba(127,127,127,0.08); border-radius: 4px; font-family: ui-monospace, monospace; }

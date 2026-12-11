@@ -183,7 +183,9 @@ separate `<p>`.
 
 Task lists are lists whose items carry a checkbox placed immediately after the
 list marker: `[ ]` (incomplete) or `[x]` (complete). Clicking the checkbox
-toggles the item's state. Item text may contain normal inline formatting.
+toggles the item's state. Both bulleted and numbered items support checkboxes.
+Item text may contain normal inline formatting. Applying Task List to a
+numbered item keeps its number and delimiter.
 On Mac, checkboxes align with the body font’s x-height. The same target is used
 for the pointing hand, click, and accessibility action, including inside a
 blockquote. Completed items use the font’s strikethrough.
@@ -192,6 +194,9 @@ blockquote. Completed items use the font’s strikethrough.
 - [ ] a task list item
 - [ ] item with normal **formatting**
 - [x] completed
+
+1. [ ] Collect samples
+2. [x] Label bottles
 ```
 
 ### Footnotes

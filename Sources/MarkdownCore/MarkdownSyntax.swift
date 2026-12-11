@@ -27,7 +27,7 @@ public struct MarkdownBlock: Equatable, Sendable {
         case quote
         case unorderedListItem
         case orderedListItem
-        case taskListItem(isCompleted: Bool)
+        case taskListItem(isCompleted: Bool, isOrdered: Bool = false)
         case fencedCodeDelimiter
         case fencedCodeBlock(language: String?)
         case mathBlockDelimiter

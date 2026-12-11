@@ -164,6 +164,7 @@ extension MarkdownTextViewContainer {
         }
 
         updateEmptyLineTypingAttributes()
+        refreshTaskContextAfterRendering()
         textView.scheduleTableOfContentsHoverRefresh()
 
         // A reveal can rewrap the caret's line (a long concealed URL tail

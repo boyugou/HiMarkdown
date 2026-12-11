@@ -498,6 +498,12 @@ final class MarkdownHTMLExporterTests: XCTestCase {
         XCTAssertEqual(html, "<ul><li>A<ul><li>B<ul><li>C</li></ul></li></ul></li></ul>")
     }
 
+    func testNumberedTasksAndPlainItemsShareOneOrderedList() {
+        let html = MarkdownHTMLExporter.htmlBody(from: "5) [ ] Collect\n6) Label\n7) [x] Store")
+        XCTAssertEqual(html, "<ol start=\"5\"><li><input type=\"checkbox\" disabled> Collect</li>"
+            + "<li>Label</li><li><input type=\"checkbox\" disabled checked> Store</li></ol>")
+    }
+
     func testNestedTaskList() {
         let html = MarkdownHTMLExporter.htmlBody(from: "- [ ] A\n  - [x] B")
         XCTAssertEqual(

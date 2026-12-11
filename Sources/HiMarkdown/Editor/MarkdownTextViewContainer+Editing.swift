@@ -299,10 +299,9 @@ extension MarkdownTextViewContainer {
     }
 
     func toggleTaskListCompletionOnCurrentLine(at characterLocation: Int) -> Bool {
-        guard let edit = MarkdownBlockEditor.taskListCompletionEditOnLine(
-            text: textView.string,
-            characterLocation: characterLocation
-        ) else {
+        let source = textView.string
+        guard let edit = MarkdownBlockEditor.taskListCompletionEditOnLine(text: source, characterLocation: characterLocation),
+              !currentParsedDocument(source: source).overlapsLiteralSource(edit.replacementRange) else {
             return false
         }
 

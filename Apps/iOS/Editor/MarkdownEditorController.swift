@@ -848,7 +848,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     }
 
     func toggleTaskList() {
-        applyRenumberedBlockEdit { MarkdownBlockEditor.taskListEdit(text: $0, selectedRange: $1) }
+        applyBlockEdit { MarkdownBlockEditor.taskListEdit(text: $0, selectedRange: $1) }
     }
 
     func toggleBlockquote() {
@@ -883,12 +883,12 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     @discardableResult
     func toggleTaskCheckboxAtCaret() -> Bool {
         let source = textView.textStorage.string
-        guard let edit = MarkdownBlockEditor.taskListCompletionEditOnLine(
-            text: source, characterLocation: textView.selectedRange.location
-        ) else { return false }
+        let selection = textView.selectedRange
+        guard let edit = MarkdownBlockEditor.taskListCompletionEditOnLine(text: source, characterLocation: selection.location),
+              !parsedDocument(for: source).overlapsLiteralSource(edit.replacementRange) else { return false }
         apply(replacementRange: edit.replacementRange,
               replacementString: edit.replacementString,
-              selectedAfter: edit.selectedRangeAfterEdit)
+              selectedAfter: selection)
         return true
     }
 

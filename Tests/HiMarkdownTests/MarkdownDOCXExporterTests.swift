@@ -67,6 +67,13 @@ final class MarkdownDOCXExporterTests: XCTestCase {
         XCTAssertTrue(document.contains("\u{2611}"), "checked box glyph")
     }
 
+    func testNumberedTaskListKeepsWordNumberingAndCheckboxes() throws {
+        let document = try documentXML(from: "1. [ ] Collect\n2. Label\n3. [x] Store")
+        XCTAssertEqual(document.components(separatedBy: "<w:numId w:val=\"2\"/>").count - 1, 3)
+        XCTAssertTrue(document.contains("\u{2610}"))
+        XCTAssertTrue(document.contains("\u{2611}"))
+    }
+
     func testTableProducesWordTable() throws {
         let document = try documentXML(from: "| a | b |\n| --- | --- |\n| 1 | 2 |")
         XCTAssertTrue(document.contains("<w:tbl>"))
