@@ -41,6 +41,33 @@ final class WorkspaceFolderServiceTests: XCTestCase {
         XCTAssertEqual(restored?.nodes.map(\.name), ["note.md"])
     }
 
+    func testLastFolderRestoresItsSidebarVisibility() {
+        let service = makeService()
+        fixture.defaults.set(fixture.root.standardizedFileURL.path, forKey: WorkspaceFolderService.lastFolderPathKey)
+        XCTAssertTrue(makeService().isLastFolderSidebarVisible)
+
+        service.rememberSidebarVisibility(false, for: fixture.root)
+        XCTAssertFalse(makeService().isLastFolderSidebarVisible)
+
+        service.rememberSidebarVisibility(true, for: fixture.root)
+        XCTAssertTrue(makeService().isLastFolderSidebarVisible)
+    }
+
+    func testOlderFolderWindowCannotChangeTheNewWorkspaceSidebar() throws {
+        let service = makeService()
+        let newFolder = fixture.root.appendingPathComponent("new-workspace", isDirectory: true)
+        try FileManager.default.createDirectory(at: newFolder, withIntermediateDirectories: false)
+        _ = service.open(fixture.root)
+        service.rememberSidebarVisibility(false, for: fixture.root)
+        _ = service.open(newFolder)
+
+        service.rememberSidebarVisibility(false, for: fixture.root)
+        service.closeFolder(fixture.root)
+
+        XCTAssertTrue(makeService().isLastFolderSidebarVisible)
+        XCTAssertEqual(makeService().restoreLastFolder()?.url.standardizedFileURL.path, newFolder.standardizedFileURL.path)
+    }
+
     func testRestoreReturnsNilWhenNoFolderStored() {
         XCTAssertNil(makeService().restoreLastFolder())
     }
@@ -65,7 +92,9 @@ final class WorkspaceFolderServiceTests: XCTestCase {
     func testCloseForgetsPersistedFolder() {
         let service = makeService()
         _ = service.open(fixture.root)
+        service.rememberSidebarVisibility(false, for: fixture.root)
         service.closeFolder(fixture.root)
+        XCTAssertTrue(makeService().isLastFolderSidebarVisible)
         XCTAssertNil(fixture.defaults.string(forKey: WorkspaceFolderService.lastFolderPathKey))
         XCTAssertNil(service.restoreLastFolder())
     }

@@ -21,6 +21,7 @@ struct WorkspaceFolder: Equatable {
 @MainActor
 struct WorkspaceFolderService {
     static let lastFolderPathKey = "hiMarkdownLastWorkspaceFolderPath"
+    private static let lastFolderSidebarVisibleKey = "hiMarkdownLastWorkspaceFolderSidebarVisible"
 
     private let rememberBookmark: (URL) throws -> Void
     private let resolveBookmark: (URL) throws -> ResolvedSecurityScopedBookmark
@@ -65,6 +66,7 @@ struct WorkspaceFolderService {
     func open(_ folderURL: URL) -> WorkspaceFolder {
         try? rememberBookmark(folderURL)
         defaults.set(folderURL.standardizedFileURL.path, forKey: Self.lastFolderPathKey)
+        defaults.set(true, forKey: Self.lastFolderSidebarVisibleKey)
         return WorkspaceFolder(url: folderURL, nodes: tree(for: folderURL))
     }
 
@@ -95,16 +97,38 @@ struct WorkspaceFolderService {
             accessURL = url
         } catch {
             forgetBookmark(url)
-            defaults.removeObject(forKey: Self.lastFolderPathKey)
+            clearLastFolder()
             return nil
         }
         return WorkspaceFolder(url: url, nodes: fileAccess.withAccess(to: accessURL) { buildTree(accessURL) })
     }
 
+    /// A previously saved folder without a visibility preference opens visible.
+    var isLastFolderSidebarVisible: Bool {
+        defaults.object(forKey: Self.lastFolderSidebarVisibleKey) as? Bool ?? true
+    }
+
+    /// Another window can still display an older folder after the last folder changes.
+    func rememberSidebarVisibility(_ isVisible: Bool, for folderURL: URL) {
+        guard isLastFolder(folderURL) else { return }
+        defaults.set(isVisible, forKey: Self.lastFolderSidebarVisibleKey)
+    }
+
     /// Forgets the persisted folder so it is not restored next launch.
     func closeFolder(_ folderURL: URL) {
-        defaults.removeObject(forKey: Self.lastFolderPathKey)
+        if isLastFolder(folderURL) {
+            clearLastFolder()
+        }
         forgetBookmark(folderURL)
+    }
+
+    private func isLastFolder(_ folderURL: URL) -> Bool {
+        defaults.string(forKey: Self.lastFolderPathKey) == folderURL.standardizedFileURL.path
+    }
+
+    private func clearLastFolder() {
+        defaults.removeObject(forKey: Self.lastFolderPathKey)
+        defaults.removeObject(forKey: Self.lastFolderSidebarVisibleKey)
     }
 
     /// Runs `body` while holding the folder's security-scoped access.

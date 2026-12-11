@@ -287,6 +287,7 @@ extension ContentView {
     func restoreWorkspaceFolderIfAvailable() {
         if let restored = workspaceFolderService.restoreLastFolder() {
             workspaceFolder = restored
+            sidebarVisibility = workspaceFolderService.isLastFolderSidebarVisible ? .all : .detailOnly
             startWatchingWorkspaceFolder(restored.url)
         }
     }
