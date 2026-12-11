@@ -85,9 +85,7 @@ final class MarkdownTextViewContainer: NSView {
         }
     }
 
-    // Visibility loosened from `private` to `internal` so split extension files
-    // (MarkdownTextViewContainer+Configuration.swift, +Commands.swift, etc.)
-    // can access them. Treat as file-private to this type's extensions only.
+    // The container's extensions share this TextKit stack.
     let scrollView = MarkdownCanvasScrollView()
     let sourceTextStorage = MarkdownTextStorage()
     let contentStorage = NSTextContentStorage()
@@ -96,6 +94,8 @@ final class MarkdownTextViewContainer: NSView {
     var renderer = MarkdownAttributeRenderer()
     let renderScheduler: RenderScheduler
     let openURL: (URL) -> Void
+    var openLocalDocumentLink: ((URL, String?) -> Bool)?
+    var pendingLinkedHeading: WorkspaceHeadingReveal?
     let selectImageURL: @MainActor () -> URL?
     let requestLineNumber: @MainActor (NSWindow?, Int) -> Int?
     var revealDocumentInFinder: ([URL]) -> Void

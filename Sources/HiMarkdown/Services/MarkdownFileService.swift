@@ -1,4 +1,5 @@
 import Foundation
+import MarkdownCore
 
 enum ExternalDiskObservation {
     case unchanged(DocumentDiskIdentity?)
@@ -89,16 +90,32 @@ struct MarkdownFileService {
     }
 
     func save(_ document: inout MarkdownDocument, to url: URL) throws {
+        try write(&document, to: url, rebaseUsing: nil)
+    }
+
+    func saveAs(_ document: inout MarkdownDocument, to url: URL, syntaxOptions: MarkdownSyntaxOptions) throws {
+        try write(&document, to: url, rebaseUsing: syntaxOptions)
+    }
+
+    private func write(_ document: inout MarkdownDocument, to url: URL, rebaseUsing syntaxOptions: MarkdownSyntaxOptions?) throws {
         let replacesOriginal = isSameFileURL(document.fileURL, url)
         try fileAccess.withWriteAccess(to: url) { coordinatedURL in
-            if replacesOriginal, !isSameFileURL(url, coordinatedURL) {
+            if replacesOriginal || syntaxOptions != nil, !isSameFileURL(url, coordinatedURL) {
                 throw FileError.externalDeletionDetected
             }
             if let externalChangeKind = try externalChangeKind(for: document, comparedTo: coordinatedURL) {
                 throw externalChangeKind.fileError
             }
 
-            let textToWrite = document.lineEnding.normalizedTextForSaving(document.text)
+            let source: String
+            if let syntaxOptions, !document.isAutosavedUntitled, let original = document.fileURL {
+                source = MarkdownRelativeReferenceRebaser.rebase(
+                    document.text, from: original, to: coordinatedURL, syntaxOptions: syntaxOptions
+                )
+            } else {
+                source = document.text
+            }
+            let textToWrite = document.lineEnding.normalizedTextForSaving(source)
             let data = try document.textEncoding.encodedData(for: textToWrite)
             try data.write(to: coordinatedURL, options: .atomic)
             // Don't leave the app's own quarantine on the user's document: an
@@ -106,12 +123,15 @@ struct MarkdownFileService {
             // com.apple.quarantine to the saved file, making any later open of it
             // trip Gatekeeper's "unverified" prompt.
             FileQuarantine.remove(from: coordinatedURL)
+            // A file provider can delay metadata even after a successful atomic write.
+            // The saved-byte snapshot still supports external-change detection.
             document.fileURL = coordinatedURL
             document.displayName = coordinatedURL.lastPathComponent
-            document.savedText = document.text
-            let attributes = try FileManager.default.attributesOfItem(atPath: coordinatedURL.path)
-            document.loadedFileModificationDate = attributes[.modificationDate] as? Date ?? .distantPast
-            document.diskIdentity = DocumentDiskIdentity(attributes: attributes)
+            document.text = source
+            document.savedText = source
+            let attributes = try? FileManager.default.attributesOfItem(atPath: coordinatedURL.path)
+            document.loadedFileModificationDate = attributes?[.modificationDate] as? Date ?? .distantPast
+            document.diskIdentity = attributes.flatMap(DocumentDiskIdentity.init(attributes:))
             document.comparesExternalChangesByDate = false
             document.lineEnding = LineEnding.detect(in: textToWrite)
             document.isAutosavedUntitled = false

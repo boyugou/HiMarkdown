@@ -1,6 +1,21 @@
 import Foundation
 
 extension EditorPreferences {
+    static func currentMarkdownSyntax(in defaults: UserDefaults = .standard) -> MarkdownSyntaxOptions {
+        func value(_ key: String, fallback: Bool) -> Bool {
+            defaults.object(forKey: key) as? Bool ?? fallback
+        }
+        return MarkdownSyntaxOptions(
+            subscriptText: value(markdownSubscriptKey, fallback: defaultMarkdownSubscript),
+            superscript: value(markdownSuperscriptKey, fallback: defaultMarkdownSuperscript),
+            highlight: value(markdownHighlightKey, fallback: defaultMarkdownHighlight),
+            inlineMath: value(markdownInlineMathKey, fallback: defaultMarkdownInlineMath),
+            footnotes: value(markdownFootnotesKey, fallback: defaultMarkdownFootnotes),
+            autolinks: value(markdownAutolinksKey, fallback: defaultMarkdownAutolinks),
+            latexMathDelimiters: value(markdownLatexMathDelimitersKey, fallback: defaultMarkdownLatexMathDelimiters)
+        )
+    }
+
     /// The current custom export CSS, read from the given defaults.
     static func customExportCSS(in defaults: UserDefaults = .standard) -> String {
         defaults.string(forKey: customExportCSSKey) ?? defaultCustomExportCSS

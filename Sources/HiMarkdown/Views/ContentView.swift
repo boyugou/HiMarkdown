@@ -7,6 +7,7 @@ struct ContentView: View {
 
     @State var workspace = MarkdownDocumentWorkspace()
     @State var documentOpenRequests = DocumentOpenRequests()
+    @State var linkedHeading: WorkspaceHeadingReveal?
     @State var pendingTableCellChanges = false
     /// The folder browsed in the sidebar, or `nil` when no folder is open.
     @State var workspaceFolder: WorkspaceFolder?
@@ -36,14 +37,6 @@ struct ContentView: View {
         nonmutating set { workspace.activeDocument = newValue }
     }
 
-    /// The binding remains tied to its session across tab changes.
-    private var activeDocumentBinding: Binding<MarkdownDocument> {
-        let snapshot = workspace.activeDocument
-        return Binding(
-            get: { workspace.documents.first { $0.sessionID == snapshot.sessionID } ?? snapshot },
-            set: { workspace.replaceDocument(sessionID: snapshot.sessionID, with: $0) }
-        )
-    }
     let documentAccessService = DocumentAccessService()
     let unsavedChangesPrompt = UnsavedChangesPrompt()
     let documentRevertPrompt = DocumentRevertPrompt()
@@ -64,7 +57,7 @@ struct ContentView: View {
         DocumentSaveController(saveDocument: documentAccessService.save)
     }
     var documentSaveAsController: DocumentSaveAsController {
-        DocumentSaveAsController(saveDocument: documentAccessService.save)
+        DocumentSaveAsController(saveDocument: documentAccessService.saveAs)
     }
     var backgroundAutoSaveWriter: BackgroundAutoSaveWriter {
         let resolver = NewFileDefaultFolderResolver(
@@ -82,23 +75,11 @@ struct ContentView: View {
         SavedDocumentCleanupController(crashRecoveryStore: crashRecoveryStore)
     }
     var documentOpenController: DocumentOpenController {
-        DocumentOpenController(loadDocument: documentAccessService.load)
+        DocumentOpenController(loadDocument: documentAccessService.loadAtPath)
     }
 
     var body: some View {
-        let coreView = withWorkspaceSidebar {
-            if documentSessionState.shouldShowWelcome(for: document) {
-                WelcomeView()
-            } else {
-                EditorWorkspaceView(
-                    document: activeDocumentBinding,
-                    openDocumentSessionIDs: Set(workspace.documents.map(\.sessionID)),
-                    externalChangeWarning: externalChangeWarningState.warning(for: document),
-                    saveConflictCopy: saveDocumentAs,
-                    revertConflict: revertDocument
-                )
-            }
-        }
+        let coreView = workspaceSplitView
         .alert(alertState.title, isPresented: errorBinding) {
             Button(L("OK"), role: .cancel) {
                 alertState.updatePresentation(isPresented: false)

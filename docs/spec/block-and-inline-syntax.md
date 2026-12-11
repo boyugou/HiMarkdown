@@ -414,10 +414,10 @@ This is [an example](http://example.com/ "Title") inline link.
 [This link](http://example.net/) has no title attribute.
 ```
 
-Cmd-click opens the link URL in the web browser; clicking without Cmd expands
-the link for editing. The link title renders as a tooltip. Open Link
-(Cmd-click) and Copy Link Address actions are available from the Format menu and
-context menu.
+On Mac, Cmd-click opens web links in the default browser and Markdown links
+inside the workspace in Hi Markdown. Use ⌘K to edit an existing link. The link title appears in
+the tooltip. Open Link and Copy Link Address are available from the Format menu
+and context menu.
 
 #### Internal (bookmark) links
 
@@ -425,15 +425,17 @@ context menu.
 
 An internal link targets a heading within the document, using the heading's slug
 anchor as the href, prefixed with `#`. Cmd-click jumps to the referenced
+heading. A percent-encoded anchor and its literal spelling identify the same
 heading.
 
 ```
 [this link](#block-elements)
 ```
 
-A link to a local Markdown file with a heading anchor uses the
-`filename.md#header` form; one-click creation of a non-existent target file from
-the link is **Planned** (not confirmed in the current capability docs).
+On Mac, a local link such as `filename.md#header` opens the document in the
+current window and reveals the heading. Hi Markdown activates the existing
+tab if the file is already open. When a heading is missing, the target document
+still opens.
 
 #### Reference links
 

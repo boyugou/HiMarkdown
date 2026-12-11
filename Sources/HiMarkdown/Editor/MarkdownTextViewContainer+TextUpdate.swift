@@ -118,8 +118,8 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
     /// styling settle on the next frame. Medium-sized visual documents still
     /// render synchronously so users do not see raw math/table/image source on
     /// first open.
-    func updateTextDeferringRender(_ newText: String) {
-        replaceFullText(newText, deferringRender: true)
+    func updateTextDeferringRender(_ newText: String, relocatingFrom previousURL: URL? = nil) {
+        replaceFullText(newText, deferringRender: true, relocatingFrom: previousURL)
     }
 
     /// Installs the text WITHOUT any render, for a container that has never
@@ -143,16 +143,26 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
         scheduleMarkdownRendering(preservingSelection: true)
     }
 
-    private func replaceFullText(_ newText: String, deferringRender: Bool, rendersAfterReplacing: Bool = true) {
+    private func replaceFullText(
+        _ newText: String, deferringRender: Bool, rendersAfterReplacing: Bool = true,
+        relocatingFrom previousURL: URL? = nil
+    ) {
         let changesSource = !textView.string.isLiterallyEqual(to: newText)
         let changesTab = isChangingDocumentTab
         guard changesSource || changesTab else { return }
         if !changesTab { finishOutgoingDocumentInteraction() }
 
         let saved = (activeEditorTab?.presentation).flatMap { $0.source.isLiterallyEqual(to: newText) ? $0 : nil }
-        let selection = changesTab
+        var selection = changesTab
             ? saved?.ranges ?? [NSValue(range: NSRange(location: 0, length: 0))]
             : textView.selectedRanges
+        if !changesTab, let previousURL, let documentURL, previousURL != documentURL,
+           let relocated = MarkdownRelativeReferenceRebaser.selectionAfterRebase(
+               selection.map(\.rangeValue), in: textView.string, matching: newText,
+               from: previousURL, to: documentURL, syntaxOptions: syntaxOptions
+           ) {
+            selection = relocated.map { NSValue(range: $0) }
+        }
         let affinity = changesTab ? saved?.affinity ?? .downstream : textView.selectionAffinity
         let clampedRanges = clampedSelectedRanges(selection, for: newText)
         let selectedRanges: [NSValue]
@@ -217,6 +227,7 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
     }
 
     func finishOutgoingDocumentInteraction() {
+        cancelLinkedHeading()
         headingViewportAnchor = nil
         textView.dismissCodeLanguagePicker()
         textView.dismissLinkEditor()

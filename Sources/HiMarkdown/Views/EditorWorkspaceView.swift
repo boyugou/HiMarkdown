@@ -7,6 +7,8 @@ struct EditorWorkspaceView: View {
     var externalChangeWarning: ExternalChangeWarning?
     let saveConflictCopy: () -> Void
     let revertConflict: () -> Void
+    var linkedHeading: WorkspaceHeadingReveal?
+    var onOpenLocalDocumentLink: ((URL, String?) -> Bool)?
     /// Window gate/filter for the app-global selection and command
     /// notifications; see `HostingWindowBox`.
     @StateObject private var hostingWindow = HostingWindowBox()
@@ -173,6 +175,8 @@ struct EditorWorkspaceView: View {
             documentURL: EditorDocumentLocationPolicy.documentURL(for: document),
             documentSessionID: document.sessionID,
             openDocumentSessionIDs: openDocumentSessionIDs,
+            linkedHeading: linkedHeading,
+            onOpenLocalDocumentLink: onOpenLocalDocumentLink,
             lineEnding: document.lineEnding,
             renderSettings: renderSettings,
             syntaxOptions: syntaxOptions,

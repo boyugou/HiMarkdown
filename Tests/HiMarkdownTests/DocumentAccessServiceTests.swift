@@ -22,6 +22,24 @@ final class DocumentAccessServiceTests: XCTestCase {
         XCTAssertEqual(recorder.securityScopedAccessEvents, [.start(resolvedURL), .stop(resolvedURL)])
     }
 
+    func testLoadAtPathIgnoresBookmarkForFileMovedElsewhere() throws {
+        let requestedURL = URL(fileURLWithPath: "/tmp/Notes/Note.md")
+        let movedURL = URL(fileURLWithPath: "/tmp/Archive/Note.md")
+        let recorder = DocumentAccessRecorder()
+        let service = makeService(recorder: recorder) { url in
+            XCTAssertEqual(url, requestedURL)
+            return ResolvedSecurityScopedBookmark(url: movedURL, isStale: false)
+        }
+
+        let document = try service.loadAtPath(requestedURL)
+
+        XCTAssertEqual(document.fileURL, requestedURL)
+        XCTAssertEqual(recorder.loadedURLs, [requestedURL])
+        XCTAssertEqual(recorder.rememberedBookmarkURLs, [requestedURL])
+        XCTAssertEqual(recorder.recentDocumentURLs, [requestedURL])
+        XCTAssertEqual(recorder.securityScopedAccessEvents, [.start(requestedURL), .stop(requestedURL)])
+    }
+
     func testLoadFallsBackToRequestedURLWhenBookmarkIsMissing() throws {
         let requestedURL = URL(fileURLWithPath: "/tmp/Requested.md")
         let recorder = DocumentAccessRecorder()
@@ -102,6 +120,30 @@ final class DocumentAccessServiceTests: XCTestCase {
         XCTAssertEqual(document.fileURL, writtenURL)
         XCTAssertEqual(recorder.rememberedBookmarkURLs, [writtenURL])
         XCTAssertEqual(recorder.recentDocumentURLs, [writtenURL])
+    }
+
+    func testSaveAsUsesPanelDestinationWithMovedSourceAndOptionalBookmark() throws {
+        let original = URL(fileURLWithPath: "/tmp/Original/Note.md")
+        let moved = URL(fileURLWithPath: "/tmp/Moved/Note.md")
+        let selected = URL(fileURLWithPath: "/tmp/Selected/Note.md")
+        let recorder = DocumentAccessRecorder()
+        recorder.bookmarkError = CocoaError(.fileWriteNoPermission)
+        let service = makeService(recorder: recorder) { url in
+            XCTAssertEqual(url, original, "Only resolve the source's bookmark")
+            return ResolvedSecurityScopedBookmark(url: moved, isStale: false)
+        }
+        var document = MarkdownDocument(displayName: "Note.md", text: "# New", fileURL: original,
+                                        savedText: "# Old", loadedFileModificationDate: Date())
+
+        try service.saveAs(&document, to: selected)
+
+        XCTAssertEqual(document.fileURL, selected)
+        XCTAssertFalse(document.isDirty)
+        XCTAssertEqual(recorder.savedURLs, [selected])
+        XCTAssertEqual(recorder.sourceURLsBeforeSave, [moved])
+        XCTAssertEqual(recorder.rememberedBookmarkURLs, [selected])
+        XCTAssertEqual(recorder.recentDocumentURLs, [selected])
+        XCTAssertEqual(recorder.securityScopedAccessEvents, [.start(selected), .stop(selected)])
     }
 
     func testSaveUsesResolvedBookmarkForAnEquivalentPath() throws {
@@ -299,6 +341,7 @@ private enum SecurityScopedAccessEvent: Equatable {
 private final class DocumentAccessRecorder {
     private(set) var loadedURLs: [URL] = []
     private(set) var savedURLs: [URL] = []
+    private(set) var sourceURLsBeforeSave: [URL?] = []
     private(set) var externalChangeCheckDocuments: [MarkdownDocument] = []
     private(set) var externalFingerprintDocuments: [MarkdownDocument] = []
     private(set) var rememberedBookmarkURLs: [URL] = []
@@ -309,6 +352,7 @@ private final class DocumentAccessRecorder {
     var externalFingerprints: [URL: ExternalFileFingerprint] = [:]
     var savedDocumentURL: URL?
     var loadError: Error?
+    var bookmarkError: Error?
     var shouldStartSecurityScopedAccess = true
 
     func load(_ url: URL) throws -> MarkdownDocument {
@@ -327,6 +371,7 @@ private final class DocumentAccessRecorder {
 
     func save(_ document: inout MarkdownDocument, to url: URL) throws {
         savedURLs.append(url)
+        sourceURLsBeforeSave.append(document.fileURL)
         let writtenURL = savedDocumentURL ?? url
         document.fileURL = writtenURL
         document.displayName = writtenURL.lastPathComponent
@@ -354,6 +399,7 @@ private final class DocumentAccessRecorder {
 
     func rememberBookmark(_ url: URL) throws {
         rememberedBookmarkURLs.append(url)
+        if let bookmarkError { throw bookmarkError }
     }
 
     func forgetBookmark(_ url: URL) {

@@ -22,6 +22,7 @@ extension ContentView {
     func activateDocument(id: UUID) {
         documentOpenRequests.preserveCurrentTab()
         guard workspace.activeDocumentID != id else { return }
+        linkedHeading?.cancel()
         finishEditingActiveTab()
         workspace.setActive(id: id)
         checkForExternalFileChanges(sessionID: id)

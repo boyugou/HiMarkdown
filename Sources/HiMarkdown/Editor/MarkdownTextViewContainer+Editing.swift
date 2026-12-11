@@ -329,30 +329,26 @@ extension MarkdownTextViewContainer {
             return true
         }
 
-        // Intra-document heading anchor (`[x](#some-heading)`): jump to the
-        // heading instead of opening a URL.
+        let nestedLinks = lastRenderedTextVersion == textVersion ? lastRenderedNestedLinkSpans : nil
         if let destination = MarkdownLinkActivationResolver.destination(
-            in: document, characterLocation: characterLocation
-        ), let headingLocation = MarkdownHeadingAnchor.headingLocation(
-            forDestination: destination, in: document, source: source
-        ) {
-            navigateToHeading(NSRange(location: headingLocation, length: 0))
-            return true
-        }
-
-        if let url = MarkdownLinkActivationResolver.url(
-            in: document,
-            characterLocation: characterLocation,
-            documentURL: documentURL
-        ) {
-            // A link can name any path, so a click must not start a program: reveal
-            // an application, script, or installer in Finder instead of opening it.
-            if MarkdownLinkActivationResolver.launchesCode(url) {
-                revealDocumentInFinder([url])
-            } else {
+            in: document, characterLocation: characterLocation, nestedLinks: nestedLinks
+        ), let target = MarkdownLinkActivationResolver.target(forDestination: destination, documentURL: documentURL) {
+            switch target {
+            case .heading(let fragment):
+                return followHeading(fragment, in: document)
+            case .localFile(let url, let fragment):
+                if MarkdownLinkActivationResolver.launchesCode(url) {
+                    revealDocumentInFinder([url])
+                } else if let fragment, url == documentURL?.standardizedFileURL {
+                    _ = followHeading(fragment, in: document)
+                } else if openLocalDocumentLink?(url, fragment) != true {
+                    openURL(url)
+                }
+                return true
+            case .external(let url):
                 openURL(url)
+                return true
             }
-            return true
         }
 
         // A `[[wikilink]]` resolves to a Markdown file beside the document; the

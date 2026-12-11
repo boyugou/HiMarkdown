@@ -80,6 +80,7 @@ extension MarkdownTextViewContainer {
                     }
                 }
             }
+            scheduleLinkedHeadingAfterRender()
         }
 
         updateTextContainerInset()

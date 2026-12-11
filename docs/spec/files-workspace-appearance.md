@@ -87,6 +87,12 @@ the window reflects whether edits are pending and prompts before discarding
 them. Editing an accented letter into its equivalent base letter and combining
 mark also counts as a change. Saving preserves the form the user entered.
 
+On Mac, saving a copy in another folder updates relative Markdown links,
+images, and front matter paths for its image root and EPUB cover to keep the
+same destinations. The original document keeps its paths. If the copy needs
+these edits, Hi Markdown keeps your selection in the corresponding text and
+starts a fresh undo history for that tab.
+
 ### Autosave and untitled-draft recovery
 
 **Status:** Supported

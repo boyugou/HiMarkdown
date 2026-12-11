@@ -18,8 +18,8 @@ extension ContentView {
         checkForExternalFileChanges(sessionID: document.sessionID)
     }
 
-    func finishSuccessfulSave(previousDocument: MarkdownDocument) {
-        if let alert = clearSavedDraft(previousDocument) {
+    func finishSuccessfulSave(previousDocument: MarkdownDocument, savedURL: URL?) {
+        if let alert = clearSavedDraft(previousDocument, savedURL: savedURL) {
             alertState.present(alert)
         }
         // A save may have created a new file inside the browsed folder; rebuild
@@ -27,12 +27,12 @@ extension ContentView {
         refreshWorkspaceFolder()
     }
 
-    func clearSavedDraft(_ document: MarkdownDocument) -> AppAlertPresentation? {
+    func clearSavedDraft(_ document: MarkdownDocument, savedURL: URL?) -> AppAlertPresentation? {
         // A background tab may never emit another change after a manual save.
         externalChangeWarningState.clear(for: document)
         autoSaveScheduler.cancelPendingAutoSave(for: document)
         recoveryDraftScheduler.cancelPendingPersistence(for: document.sessionID)
-        return savedDocumentCleanupController.cleanupAfterSuccessfulSave(previousDocument: document)
+        return savedDocumentCleanupController.cleanupAfterSuccessfulSave(previousDocument: document, savedURL: savedURL)
     }
 
     /// Saves every dirty file-backed tab. If an unsaved/untitled tab needs a
@@ -77,7 +77,7 @@ extension ContentView {
 
                 workspace.replaceDocument(sessionID: candidate.sessionID, with: savedDocument)
                 didSaveAnyDocument = true
-                let alert = clearSavedDraft(candidate)
+                let alert = clearSavedDraft(candidate, savedURL: savedDocument.fileURL)
                 firstCleanupAlert = firstCleanupAlert ?? alert
             }
         }

@@ -1,9 +1,12 @@
 import Foundation
+import OSLog
 
 @MainActor
 struct DocumentAccessService {
+    private static let log = Logger(subsystem: "com.boyugou.himarkdown", category: "DocumentAccess")
     private let fileLoader: DocumentFileLoader
     private let saveFile: (inout MarkdownDocument, URL) throws -> Void
+    private let saveFileAs: (inout MarkdownDocument, URL) throws -> Void
     private let checkExternalChanges: (MarkdownDocument) throws -> Bool
     private let makeExternalFileFingerprint: (MarkdownDocument) throws -> ExternalFileFingerprint?
     private let rememberBookmark: (URL) throws -> Void
@@ -27,7 +30,10 @@ struct DocumentAccessService {
             resolveBookmark: bookmarkStore.resolveBookmark,
             rememberBookmark: bookmarkStore.remember,
             rememberRecentDocument: recentDocumentRegistry.remember,
-            fileAccess: fileAccess
+            fileAccess: fileAccess,
+            saveFileAs: { document, url in
+                try fileService.saveAs(&document, to: url, syntaxOptions: EditorPreferences.currentMarkdownSyntax())
+            }
         )
     }
 
@@ -40,9 +46,11 @@ struct DocumentAccessService {
         rememberBookmark: @escaping (URL) throws -> Void,
         forgetBookmark: @escaping (URL) -> Void = { _ in },
         rememberRecentDocument: @escaping (URL) -> Void,
-        fileAccess: SecurityScopedFileAccess = SecurityScopedFileAccess()
+        fileAccess: SecurityScopedFileAccess = SecurityScopedFileAccess(),
+        saveFileAs: ((inout MarkdownDocument, URL) throws -> Void)? = nil
     ) {
         self.saveFile = saveFile
+        self.saveFileAs = saveFileAs ?? saveFile
         self.checkExternalChanges = hasExternalChanges
         self.makeExternalFileFingerprint = externalFileFingerprint
         self.rememberBookmark = rememberBookmark
@@ -60,10 +68,13 @@ struct DocumentAccessService {
     }
 
     func load(_ url: URL) throws -> MarkdownDocument {
-        try fileLoader.load(url) { accessURL in
-            rememberRecentDocument(accessURL)
-            RecentDocumentsStore.shared.record(accessURL)
-        }
+        try fileLoader.load(url, didOpen: recordRecentDocument(_:))
+    }
+
+    /// Workspace rows and Markdown links name a path. Recent documents
+    /// and restored sessions can instead follow an individual file’s bookmark.
+    func loadAtPath(_ url: URL) throws -> MarkdownDocument {
+        try fileLoader.load(url, requiresRequestedPath: true, didOpen: recordRecentDocument(_:))
     }
 
     /// Reads the raw bytes of `url` under security-scoped access, for
@@ -79,6 +90,29 @@ struct DocumentAccessService {
 
     func save(_ document: inout MarkdownDocument, to url: URL) throws {
         try saveAccess.writeDocument(&document, to: url, save: saveFile, afterSave: rememberSuccessfulAccess(to:))
+    }
+
+    func saveAs(_ document: inout MarkdownDocument, to selectedURL: URL) throws {
+        var copy = document
+        if !copy.isAutosavedUntitled, let originalURL = copy.fileURL,
+           let sourceBookmark = resolvedBookmarkIfAvailable(for: originalURL) {
+            copy.fileURL = sourceBookmark.url
+        }
+        // The panel selected a specific destination. A previous bookmark for
+        // that path may follow a different file if it has since been moved.
+        try fileAccess.withAccess(to: selectedURL) {
+            try saveFileAs(&copy, selectedURL)
+            let writtenURL = copy.fileURL ?? selectedURL
+            // The atomic file write is already committed. Failure to remember
+            // the permission for a future launch cannot turn it into a failed save.
+            do {
+                try rememberBookmark(writtenURL)
+            } catch {
+                Self.log.error("Could not persist access after Save As: \(error.localizedDescription, privacy: .private)")
+            }
+            recordRecentDocument(writtenURL)
+        }
+        document = copy
     }
 
     func autoSave(_ document: inout MarkdownDocument, to url: URL) throws {
@@ -159,6 +193,10 @@ struct DocumentAccessService {
 
     private func rememberSuccessfulAccess(to url: URL) throws {
         try rememberBookmark(url)
+        recordRecentDocument(url)
+    }
+
+    private func recordRecentDocument(_ url: URL) {
         rememberRecentDocument(url)
         RecentDocumentsStore.shared.record(url)
     }

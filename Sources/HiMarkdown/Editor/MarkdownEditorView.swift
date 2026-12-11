@@ -7,6 +7,8 @@ struct MarkdownEditorView: NSViewRepresentable {
     var documentURL: URL?
     var documentSessionID: UUID?
     var openDocumentSessionIDs: Set<UUID>
+    var linkedHeading: WorkspaceHeadingReveal?
+    var onOpenLocalDocumentLink: ((URL, String?) -> Bool)?
     var lineEnding: LineEnding = .none
     var renderSettings: EditorRenderSettings = .default
     var syntaxOptions: MarkdownSyntaxOptions = .default
@@ -34,6 +36,7 @@ struct MarkdownEditorView: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: MarkdownTextViewContainer, context: Context) {
+        let previousURL = nsView.installedDocumentSessionID == documentSessionID ? nsView.documentURL : nil
         nsView.installDocumentSession(documentSessionID)
         // Keep outgoing callbacks on their original session, and read the live
         // binding after behavior changes that may synchronously commit a cell.
@@ -44,20 +47,10 @@ struct MarkdownEditorView: NSViewRepresentable {
         // scheduler put styling on the next tick (~16 ms). Doing it inline
         // synchronously cost ~100 ms per swap on 30+ KB docs.
         let changedDocument = nsView.isChangingDocumentTab
-        nsView.updateTextDeferringRender(context.coordinator.currentText)
+        nsView.updateTextDeferringRender(context.coordinator.currentText, relocatingFrom: previousURL)
         nsView.discardClosedDocumentSessions(keeping: openDocumentSessionIDs)
         if changedDocument { context.coordinator.publishSelectionAfterDocumentChange(in: nsView) }
         consumePendingReveal(in: nsView)
-    }
-
-    private func configure(_ view: MarkdownTextViewContainer) {
-        view.documentURL = documentURL
-        view.preferredLineEnding = lineEnding
-        view.renderSettings = renderSettings
-        view.syntaxOptions = syntaxOptions
-        view.applyBehaviorOptions(behaviorOptions)
-        view.applyLayoutOptions(layoutOptions)
-        applyContextAvailabilityCallbacks(to: view)
     }
 
     func makeCoordinator() -> Coordinator {

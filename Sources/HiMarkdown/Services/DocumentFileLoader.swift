@@ -33,11 +33,21 @@ struct DocumentFileLoader {
         )
     }
 
-    func load(_ url: URL, didOpen: (URL) -> Void = { _ in }) throws -> MarkdownDocument {
-        let bookmark = bookmarkAccess.resolvedBookmarkIfAvailable(for: url)
+    func load(
+        _ url: URL, requiresRequestedPath: Bool = false, didOpen: (URL) -> Void = { _ in }
+    ) throws -> MarkdownDocument {
+        let resolved = bookmarkAccess.resolvedBookmarkIfAvailable(for: url)
+        let requestedPath = requiresRequestedPath ? url.canonicalDocumentPath : nil
+        let bookmark = resolved.flatMap { candidate in
+            requestedPath == nil || candidate.url.canonicalDocumentPath == requestedPath ? candidate : nil
+        }
         let accessURL = bookmark?.url ?? url
         return try fileAccess.withAccess(to: accessURL) {
             let document = try loadFile(accessURL)
+            if let requestedPath, document.fileURL?.canonicalDocumentPath != requestedPath {
+                // A coordinated read can follow a move after the bookmark was resolved.
+                throw CocoaError(.fileReadNoSuchFile)
+            }
             try rememberBookmark(accessURL)
             didOpen(accessURL)
             if bookmark?.isStale == true {

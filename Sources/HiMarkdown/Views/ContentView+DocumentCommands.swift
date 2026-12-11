@@ -9,7 +9,8 @@ extension ContentView {
         requestDocumentOpen([url])
     }
 
-    func openDocument(at url: URL) {
+    @discardableResult
+    func openDocument(at url: URL) -> UUID? {
         documentOpenRequests.preserveCurrentTab()
         let result = documentOpenController.open(url)
         if let openedDocument = result.document {
@@ -22,10 +23,12 @@ extension ContentView {
             documentSessionState.markEnteredEditor()
             externalChangeWarningState.update(for: workspace.activeDocument)
             checkForExternalFileChanges(sessionID: workspace.activeDocumentID)
+            return workspace.activeDocumentID
         }
         if let alert = result.alert {
             alertState.present(alert)
         }
+        return nil
     }
 
     func reopenLastClosedDocument() {
@@ -91,7 +94,7 @@ extension ContentView {
             return false
         }
         workspace.replaceDocument(sessionID: id, with: savedDocument)
-        finishSuccessfulSave(previousDocument: previousDocument)
+        finishSuccessfulSave(previousDocument: previousDocument, savedURL: savedDocument.fileURL)
         return true
     }
 }

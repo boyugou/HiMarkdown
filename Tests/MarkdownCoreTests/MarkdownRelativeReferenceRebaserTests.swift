@@ -1,0 +1,146 @@
+import Foundation
+import Testing
+@testable import MarkdownCore
+
+@Suite("Relative references in relocated Markdown")
+struct MarkdownRelativeReferenceRebaserTests {
+    private let original = URL(fileURLWithPath: "/fixture/South #1/Index.md")
+    private let copy = URL(fileURLWithPath: "/fixture/Copies/Index.md")
+
+    @Test func relativeDestinationsKeepTitlesEscapesAndReferences() {
+        let source = """
+        👩‍💻 **[Detail](./Detail%20note.md#route "Survey")**
+
+        [![South](<./assets/south map.png>)](../Shared/Notes.md)
+
+        ![Map][map]
+        [Route][route]
+
+        [map]:   ./assets/a%23b.png "Photo"
+        [route]: ./Route.md#route
+        """
+        let expected = """
+        👩‍💻 **[Detail](../South%20%231/Detail%20note.md#route "Survey")**
+
+        [![South](<../South%20%231/assets/south map.png>)](../Shared/Notes.md)
+
+        ![Map][map]
+        [Route][route]
+
+        [map]:   ../South%20%231/assets/a%23b.png "Photo"
+        [route]: ../South%20%231/Route.md#route
+        """
+        #expect(MarkdownRelativeReferenceRebaser.rebase(source, from: original, to: copy) == expected)
+    }
+
+    @Test func onlyLiveRelativeMarkdownDestinationsAreRewritten() {
+        let source = """
+        [Local](note.md) [Heading](#route) [Web](https://example.org/a)
+        [Absolute](/assets/map.png) [Encoded absolute](%2Fassets/map.png) ![Data](data:image/png;base64,VGVzdA==)
+
+        `[Inline example](example.md)`
+
+        ```markdown
+        ![Literal](example.png)
+
+        [example]: sample.md
+        ```
+
+        > ```markdown
+        > [Quoted example](example.md)
+        > ```
+
+        <!-- [Commented example](example.md) -->
+        """
+        let expected = source.replacingOccurrences(of: "[Local](note.md)", with: "[Local](../South%20%231/note.md)")
+        #expect(MarkdownRelativeReferenceRebaser.rebase(source, from: original, to: copy) == expected)
+        #expect(MarkdownRelativeReferenceRebaser.rebase(
+            source, from: original, to: original.deletingLastPathComponent().appendingPathComponent("Copy.md")
+        ) == source)
+    }
+
+    @Test func destinationsInTitlesAndOtherLiteralContentStayVerbatim() {
+        let source = """
+        [Open](guide.md "Use ![icon](icon.png)")
+        ![Map](map.png "Example: [open](example.md)")
+        [guide]: notes.md "Example ![label](sample.png) and `ticks`"
+
+        A comment <!-- [literal](comment.md) --> and a [real link](visible.md).
+        Example `[sample](code.md)
+        continued inline code` and a [real image link](image.png).
+
+        > > ~~~~markdown
+        > > ![Literal](literal.png)
+        > > ~~~
+        > > [Still literal](literal.md)
+        > > ~~~~
+        > > [Actual](after.md)
+        """
+        let expected = source
+            .replacingOccurrences(of: "(guide.md", with: "(../South%20%231/guide.md")
+            .replacingOccurrences(of: "(map.png", with: "(../South%20%231/map.png")
+            .replacingOccurrences(of: ": notes.md", with: ": ../South%20%231/notes.md")
+            .replacingOccurrences(of: "(visible.md", with: "(../South%20%231/visible.md")
+            .replacingOccurrences(of: "(image.png", with: "(../South%20%231/image.png")
+            .replacingOccurrences(of: "(after.md", with: "(../South%20%231/after.md")
+        #expect(MarkdownRelativeReferenceRebaser.rebase(source, from: original, to: copy) == expected)
+    }
+
+    @Test func imagesKeepTheirFrontMatterBaseAndCoverAcrossFolders() {
+        let source = """
+        ---
+        title: South
+        root-url: 'site images'
+        cover-image: "./cover%20photo.png"
+        ---
+        ![Route](/maps/route.png)
+        """
+        let expected = source
+            .replacingOccurrences(of: "'site images'", with: "'../South #1/site images'")
+            .replacingOccurrences(of: "./cover%20photo.png", with: "../South%20%231/cover%20photo.png")
+        #expect(MarkdownRelativeReferenceRebaser.rebase(source, from: original, to: copy) == expected)
+
+        let absolute = "+++\nroot-url: /site\ncover-image: /images/cover.png\n+++\n"
+        #expect(MarkdownRelativeReferenceRebaser.rebase(absolute, from: original, to: copy) == absolute)
+        let metadataOnly = "---\nroot-url: site\n...\n"
+        #expect(MarkdownRelativeReferenceRebaser.rebase(metadataOnly, from: original, to: copy)
+                == "---\nroot-url: \"../South #1/site\"\n...\n")
+        let body = "# Note\n\nroot-url: site\n"
+        #expect(MarkdownRelativeReferenceRebaser.rebase(body, from: original, to: copy) == body)
+    }
+
+    @Test func onlyActualCommentsProtectReferenceDefinitions() {
+        let source = """
+        [One](one.md "Literal <!-- in the title") and [Two](two.md) <!-- actual comment -->
+
+        Text <!--
+        [example]: ./literal.md
+        -->
+        [live]: ./live.md
+        """
+        let expected = source
+            .replacingOccurrences(of: "(one.md", with: "(../South%20%231/one.md")
+            .replacingOccurrences(of: "(two.md", with: "(../South%20%231/two.md")
+            .replacingOccurrences(of: ": ./live.md", with: ": ../South%20%231/live.md")
+        #expect(MarkdownRelativeReferenceRebaser.rebase(source, from: original, to: copy) == expected)
+    }
+
+    @Test func modelMatchesEditorMathSettings() {
+        let source = #"\([sample](sample.md)\) and $[literal](math.md)$"#
+        let expected = #"\([sample](sample.md)\) and $[literal](../South%20%231/math.md)$"#
+        let options = MarkdownSyntaxOptions(inlineMath: false, latexMathDelimiters: true)
+        #expect(MarkdownRelativeReferenceRebaser.rebase(source, from: original, to: copy, syntaxOptions: options) == expected)
+    }
+
+    @Test func filenamesWithMalformedPercentEscapesKeepTheirLiteralSpellingOnDisk() {
+        let source = "[Budget](100%done%20final.md#target%20heading) ![Map](100%done.png)"
+        let expected = "[Budget](../South%20%231/100%25done%2520final.md#target%20heading) ![Map](../South%20%231/100%25done.png)"
+        #expect(MarkdownRelativeReferenceRebaser.rebase(source, from: original, to: copy) == expected)
+    }
+
+    @Test func relativeTargetsKeepExactEscapedNamesAndLineEndings() {
+        let source = "[Trail\r\nmap](./north\\(old\\).md#%E8%B7%AF%E7%BA%BF)\r\n"
+        let expected = "[Trail\r\nmap](../South%20%231/north\\(old\\).md#%E8%B7%AF%E7%BA%BF)\r\n"
+        #expect(MarkdownRelativeReferenceRebaser.rebase(source, from: original, to: copy) == expected)
+    }
+}

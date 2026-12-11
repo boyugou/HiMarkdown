@@ -26,6 +26,7 @@ extension MarkdownTextView {
     }
 
     override func keyDown(with event: NSEvent) {
+        markdownContainer?.revealLinkedHeadingBeforeInput()
         markdownContainer?.headingViewportAnchor = nil
         // AppKit can map Shift-Return to insertNewline: when the menu
         // equivalent does not claim it. Handle the modifier before that
