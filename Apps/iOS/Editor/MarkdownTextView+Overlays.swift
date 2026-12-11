@@ -512,7 +512,7 @@ extension MarkdownTextView {
     // MARK: - Alert callouts
 
     /// Paints the tinted rounded background + accent left bar behind each
-    /// concealed alert callout (`> [!NOTE]` … `> [!CAUTION]`), mirroring the Mac
+    /// alert callout (`> [!NOTE]` … `> [!CAUTION]`), mirroring the Mac
     /// editor. The renderer supplies only the icon and the colored `[!KIND]`
     /// title as text attributes; without this pass the callout has no card or bar
     /// on iOS. The band spans the column from the first line's top to the LAST

@@ -1546,19 +1546,14 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         )
     }
 
-    func testConcealedAlertConcealsBodyQuoteMarkers() {
-        // Body `>` markers are concealed (the box + bar mark the callout); active
-        // editing reveals them.
+    func testAlertBodyQuoteMarkersStayConcealedWhileEditing() {
         let source = "intro\n\n> [!NOTE]\n> body line\n\nAfter."
         let ns = source as NSString
         let bodyMarker = ns.range(of: "> body").location
-        let after = ns.range(of: "After").location
-
-        let concealed = MarkdownAttributeRenderer().render(source, width: 700, activeRanges: [NSRange(location: after, length: 0)])
-        XCTAssertEqual(concealed.attribute(.foregroundColor, at: bodyMarker, effectiveRange: nil) as? NSColor, .clear)
-
-        let active = MarkdownAttributeRenderer().render(source, width: 700, activeRanges: [NSRange(location: bodyMarker, length: 0)])
-        XCTAssertNotEqual(active.attribute(.foregroundColor, at: bodyMarker, effectiveRange: nil) as? NSColor, .clear)
+        let bodyText = ns.range(of: "body").location
+        let rendered = MarkdownAttributeRenderer().render(source, width: 700, activeRanges: [NSRange(location: bodyText, length: 0)])
+        XCTAssertEqual(rendered.attribute(.foregroundColor, at: bodyMarker, effectiveRange: nil) as? NSColor, .clear)
+        XCTAssertEqual(rendered.attribute(.hiMarkdownFrozenBlockMarkup, at: bodyMarker, effectiveRange: nil) as? Bool, true)
     }
 
     func testRendererThemesAlertBodyAsSecondaryText() {
@@ -1578,11 +1573,12 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         XCTAssertEqual(color, palette.color(.secondaryText))
     }
 
-    func testActiveAlertHasNoIconAttachment() {
+    func testEditingTheAlertMarkerShowsItsLiteralCharacters() {
         let source = "> [!NOTE]\n> Body."
         let rendered = MarkdownAttributeRenderer().render(source, width: 700, activeRanges: [NSRange(location: 3, length: 0)])
         let bracketLocation = (source as NSString).range(of: "[!NOTE]").location
-        XCTAssertNil(rendered.attribute(.attachment, at: bracketLocation, effectiveRange: nil))
+        XCTAssertNil(rendered.attribute(.hiMarkdownInlineImageGlyph, at: bracketLocation, effectiveRange: nil))
+        XCTAssertNotEqual(rendered.attribute(.foregroundColor, at: bracketLocation, effectiveRange: nil) as? NSColor, .clear)
     }
 
     func testAlertMarkerKeepsAccentColorNotDimmedMarkup() {

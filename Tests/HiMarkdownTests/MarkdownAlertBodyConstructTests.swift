@@ -32,7 +32,8 @@ final class MarkdownAlertBodyConstructTests: XCTestCase {
     func testAlertBodyFencedCodeRendersAsPanel() {
         let source = "Intro.\n\n> [!IMPORTANT]\n> Embeds code:\n>\n> ```python\n> def inside():\n>     return 1\n> ```\n>\n> After.\n"
         let ns = source as NSString
-        let rendered = render(source)
+        let caret = ns.range(of: "return").location + 1
+        let rendered = MarkdownAttributeRenderer().render(source, width: 700, activeRanges: [NSRange(location: caret, length: 0)])
 
         // The code content line sits in a code panel (not a ragged inline-code span).
         let codeLine = ns.range(of: "def inside")

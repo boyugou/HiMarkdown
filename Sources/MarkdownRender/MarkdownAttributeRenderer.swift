@@ -174,7 +174,6 @@ public struct MarkdownAttributeRenderer {
         styleAlertBodyFencedCode(
             to: attributed,
             document: document,
-            visibilityPolicy: visibilityPolicy,
             restrictedTo: restrictedTo,
             sourceOrderedBlocks: sourceOrderedBlocks
         )

@@ -218,7 +218,8 @@ public extension MarkdownAttributeRenderer {
         in attributed: NSMutableAttributedString,
         lineRange: NSRange,
         innerStart: Int,
-        source: NSString
+        source: NSString,
+        visibilityPolicy: MarkupVisibilityPolicy
     ) {
         let lineEnd = NSMaxRange(lineRange)
         guard innerStart >= 0, innerStart < lineEnd, lineEnd <= source.length else { return }
@@ -231,28 +232,8 @@ public extension MarkdownAttributeRenderer {
         let kindText = source.substring(with: NSRange(location: i + 2, length: j - (i + 2)))
             .trimmingCharacters(in: .whitespaces).lowercased()
         guard let kind = MarkdownBlock.AlertKind(rawValue: kindText) else { return }
-        let accent = alertAccentColor(for: kind)
-        // Render as a callout header "icon KIND", matching top-level alerts: the
-        // icon replaces `[`, `!` and `]` conceal, and the KIND text is accented.
-        let collapse: [NSAttributedString.Key: Any] = [
-            .foregroundColor: PlatformColor.clear,
-            .font: PlatformFont.systemFont(ofSize: MarkdownAttributeRenderer.concealedMarkupFontSize)
-        ]
-        let iconFactory = MarkdownAlertIconAttachment(kind: kind, color: accent, pointSize: CGFloat(settings.bodyFontSize))
-        if let iconImage = iconFactory.image {
-            applyInlineImageGlyph(to: attributed, sourceRange: NSRange(location: i, length: 1),
-                                  image: iconImage, drawSize: iconFactory.bounds.size, baselineOffset: iconFactory.bounds.origin.y)
-        } else {
-            attributed.addAttributes(collapse, range: NSRange(location: i, length: 1))
-        }
-        attributed.addAttributes(collapse, range: NSRange(location: i + 1, length: 1)) // `!`
-        attributed.addAttributes(collapse, range: NSRange(location: j, length: 1))     // `]`
-        let kindRange = NSRange(location: i + 2, length: j - (i + 2))
-        if kindRange.length > 0 {
-            attributed.addAttributes([
-                .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize), weight: .bold),
-                .foregroundColor: accent
-            ], range: kindRange)
-        }
+        let marker = NSRange(location: i, length: j - i + 1)
+        styleAlertHeader(in: attributed, range: marker, source: source, kind: kind,
+                         visibility: visibilityPolicy.alertMarkerVisibility(in: marker))
     }
 }

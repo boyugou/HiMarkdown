@@ -133,7 +133,7 @@ public extension MarkdownAttributeRenderer {
         applyQuotedTaskStyle(in: attributed, lineRange: block.sourceRange, innerStart: innerStart, source: ns)
         applyQuotedUnorderedListStyle(in: attributed, lineRange: block.sourceRange, innerStart: innerStart, source: ns)
         applyQuotedOrderedListStyle(in: attributed, lineRange: block.sourceRange, innerStart: innerStart, source: ns)
-        applyQuotedAlertStyle(in: attributed, lineRange: block.sourceRange, innerStart: innerStart, source: ns)
+        applyQuotedAlertStyle(in: attributed, lineRange: block.sourceRange, innerStart: innerStart, source: ns, visibilityPolicy: visibilityPolicy)
     }
 
     /// Theme-appearance-aware accent for an alert callout (the left bar + tint).
