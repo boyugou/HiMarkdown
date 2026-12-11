@@ -46,6 +46,17 @@ extension MarkdownTextViewContainer {
         guard let pastedURL = Self.supportedPastedURLString(from: pasteboard) else {
             return false
         }
+        if selectionPlan.sourceRanges.count == 1, let range = selectionPlan.sourceRanges.first,
+           formattedSelection(in: range)?.replacing(with: pastedURL) != nil {
+            guard let label = textView.plainCopyText(for: [range]), !label.isEmpty,
+                  !label.contains(where: \.isNewline) else { return false }
+            let literal = label.reduce(into: "") { result, character in
+                if ["\\", "[", "]"].contains(character) { result.append("\\") }
+                result.append(character)
+            }
+            let link = "[\(literal)](\(MarkdownInlineEditor.markdownDestinationLiteral(pastedURL)))"
+            return replaceFormattedSelection(in: range, with: link, actionName: "Paste Link", revealSelection: true)
+        }
 
         var edits: [(range: NSRange, replacement: String)] = []
         let source = textView.string as NSString

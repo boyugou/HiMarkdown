@@ -39,6 +39,10 @@ extension MarkdownTextView {
     }
 
     override func insertText(_ insertString: Any, replacementRange: NSRange) {
+        if let candidate = insertString as? String ?? (insertString as? NSAttributedString)?.string,
+           commitFormattedComposition(with: candidate, replacing: replacementRange) {
+            return
+        }
         // While an input method is composing (marked text present), the system
         // can route a commit through insertText before the marked text is
         // cleared. Paired-delimiter and smart-punctuation auto-edits apply a
@@ -46,6 +50,13 @@ extension MarkdownTextView {
         // corrupt the composition (a hazard for CJK and dead-key input), so they
         // are suppressed until composition finishes — super handles the commit.
         if !hasMarkedText() {
+            if let typed = insertString as? String,
+               MarkdownPairedDelimiterTyping.handles(typed) || typed == " " || typed == "\t" || typed == "$",
+               markdownContainer?.replaceFormattedSelection(
+                   in: replacementRange.location == NSNotFound ? selectedRange() : replacementRange, with: typed
+               ) == true {
+                return
+            }
             if insertString as? String == "$", !isPerformingPaste,
                markdownContainer?.applyClosingDisplayMathDollar(replacing: replacementRange) == true {
                 return

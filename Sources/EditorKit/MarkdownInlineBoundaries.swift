@@ -1,0 +1,151 @@
+import Foundation
+import MarkdownCore
+
+/// Source coordinates and delimiters for editing or copying part of an inline span.
+package enum MarkdownInlineBoundaries {
+    private static let inlineMarkers = CharacterSet(charactersIn: "*_~=<^`$[!:@")
+
+    /// Check the live paragraph before asking the editor to resolve a stale
+    /// parse. Soft-wrapped Markdown can open on one line and close on another.
+
+    package static func mightContainFormatting(in source: NSString, at selection: NSRange) -> Bool {
+        let lines = source.lineRange(for: selection)
+        if containsInlineMarkers(in: lines, source: source) { return true }
+        var start = lines.location
+        while start > 0 {
+            let previous = source.lineRange(for: NSRange(location: start - 1, length: 0))
+            guard hasText(in: previous, source: source) else { break }
+            if containsInlineMarkers(in: previous, source: source) { return true }
+            start = previous.location
+        }
+        var end = NSMaxRange(lines)
+        while end < source.length {
+            let following = source.lineRange(for: NSRange(location: end, length: 0))
+            guard hasText(in: following, source: source) else { break }
+            if containsInlineMarkers(in: following, source: source) { return true }
+            end = NSMaxRange(following)
+        }
+        return false
+    }
+
+    static func boundary(_ location: Int, in spans: [MarkdownSpan], source: NSString, exitsLiteral: Bool) -> Int {
+        var position = location
+        for span in spans where NSLocationInRange(position, span.sourceRange) {
+            if canReopen(span, in: source) {
+                if position <= span.contentRange.location {
+                    position = span.sourceRange.location
+                } else if position >= NSMaxRange(span.contentRange) {
+                    position = NSMaxRange(span.sourceRange)
+                }
+            } else if exitsLiteral, position > span.sourceRange.location, isLiteral(span) {
+                position = NSMaxRange(span.sourceRange)
+            }
+        }
+        return position
+    }
+
+    /// A partial selection in an atomic span cannot be removed without
+    /// changing its meaning. Leave the text intact and split after the span.
+
+    static func envelopes(at position: Int, in spans: [MarkdownSpan], source: NSString) -> [MarkdownSpan] {
+        var result: [MarkdownSpan] = []
+        for span in spans.reversed() where canReopen(span, in: source)
+            && span.contentRange.location < position && position < NSMaxRange(span.contentRange) {
+            if let outer = result.last,
+               NSIntersectionRange(outer.contentRange, span.sourceRange) != span.sourceRange {
+                continue
+            }
+            result.append(span)
+        }
+        return result
+    }
+
+    static func closer(for span: MarkdownSpan, in source: NSString) -> String {
+        let original = source.substring(with: span.closingMarkupRange)
+        if case .link = span.kind, original == "]" || original == "][]" {
+            return "][" + source.substring(with: span.contentRange) + "]"
+        }
+        return original
+    }
+
+    static func canReopen(_ span: MarkdownSpan, in source: NSString) -> Bool {
+        guard span.openingMarkupRange.length > 0, span.closingMarkupRange.length > 0,
+              NSMaxRange(span.openingMarkupRange) == span.contentRange.location,
+              span.closingMarkupRange.location == NSMaxRange(span.contentRange) else { return false }
+        switch span.kind {
+        case .link:
+            // Angle autolinks and bracketed labels with nested brackets rely
+            // on their complete source. A paragraph break exits them intact.
+            return source.character(at: span.openingMarkupRange.location) == 0x5B
+                && source.rangeOfCharacter(from: CharacterSet(charactersIn: "[]"), range: span.contentRange).location == NSNotFound
+        case .emphasis, .strong, .strongEmphasis, .strikethrough, .highlight,
+             .htmlUnderline, .htmlInlineTag, .subscriptText, .superscriptText:
+            return true
+        default:
+            return false
+        }
+    }
+
+    static func isLiteral(_ span: MarkdownSpan) -> Bool {
+        switch span.kind {
+        case .code, .inlineMath, .image, .link, .wikilink, .ruby, .footnoteReference, .escape:
+            return true
+        default:
+            return false
+        }
+    }
+
+    static func isSeparator(_ unit: UInt16) -> Bool {
+        UnicodeScalar(unit).map(CharacterSet.whitespacesAndNewlines.contains) ?? false
+    }
+
+    static func trailingBackslashCount(before location: Int, in source: NSString) -> Int {
+        var start = location
+        while start > 0, source.character(at: start - 1) == 0x5C { start -= 1 }
+        return location - start
+    }
+
+    static func withNestedSpans(
+        _ spans: [MarkdownSpan], touching selection: NSRange,
+        in document: ParsedMarkdown, syntaxOptions: MarkdownSyntaxOptions
+    ) -> [MarkdownSpan] {
+        let source = document.source as NSString
+        let parser = MarkdownParser(syntaxOptions: syntaxOptions)
+        var result = spans
+        var visited: Set<NSRange> = []
+        var index = 0
+        while index < result.count {
+            let parent = result[index]
+            index += 1
+            let body = parent.contentRange
+            guard canReopen(parent, in: source), body.length < parent.sourceRange.length,
+                  body.location <= NSMaxRange(selection), NSMaxRange(body) >= selection.location,
+                  visited.insert(body).inserted else { continue }
+            guard containsInlineMarkers(in: body, source: source) else { continue }
+            let text = source.substring(with: body)
+            for span in parser.parseInlineSpans(text, resolvingReferencesIn: document) {
+                func global(_ range: NSRange) -> NSRange {
+                    NSRange(location: body.location + range.location, length: range.length)
+                }
+                let range = global(span.sourceRange)
+                guard range.location <= NSMaxRange(selection), NSMaxRange(range) >= selection.location else { continue }
+                let nested = MarkdownSpan(
+                    kind: span.kind, sourceRange: range,
+                    openingMarkupRange: global(span.openingMarkupRange), contentRange: global(span.contentRange),
+                    closingMarkupRange: global(span.closingMarkupRange)
+                )
+                if !result.contains(nested) { result.append(nested) }
+            }
+        }
+        return result
+    }
+
+    private static func hasText(in range: NSRange, source: NSString) -> Bool {
+        source.rangeOfCharacter(from: CharacterSet.whitespacesAndNewlines.inverted, range: range).location != NSNotFound
+    }
+
+    private static func containsInlineMarkers(in range: NSRange, source: NSString) -> Bool {
+        source.rangeOfCharacter(from: inlineMarkers, range: range).location != NSNotFound
+            || source.range(of: "www.", options: .literal, range: range).location != NSNotFound
+    }
+}

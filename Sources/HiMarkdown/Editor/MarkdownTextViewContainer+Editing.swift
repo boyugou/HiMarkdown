@@ -144,6 +144,9 @@ extension MarkdownTextViewContainer {
             return false
         }
 
+        if replaceFormattedSelection(in: edit.replacementRange, with: edit.replacementString, revealSelection: true) {
+            return true
+        }
         apply(edit)
         return true
     }

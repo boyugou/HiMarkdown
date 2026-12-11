@@ -160,6 +160,11 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
 
     private func replaceFullText(_ newText: String, deferringRender: Bool, rendersAfterReplacing: Bool = true) {
         guard !textView.string.isLiterallyEqual(to: newText) else { return }
+        // SwiftUI can echo the last published source during composition.
+        // The provisional native text stays private until the edit commits.
+        if let composition = textView.formattedComposition, composition.originalSource.isLiterallyEqual(to: newText) {
+            return
+        }
         // An open cell field's context indexes the OUTGOING document; its
         // later commit would write A's cell into B's text (or be dropped).
         // Cancel it — committing here would route the change into the new
@@ -205,6 +210,7 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
         preservesTypewriterReadingPosition = false
         textView.dismissCodeLanguagePicker()
         textView.dismissTableCellEditor(commit: false)
+        textView.formattedComposition = nil
         textView.commitInputMethodComposition()
         textView.tableToolbar?.isHidden = true
         guard tableContextAvailable else { return }
