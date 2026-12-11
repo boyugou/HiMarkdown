@@ -277,9 +277,14 @@ extension ContentView {
     /// responsive on large folders. Empty when no folder is open.
     func searchWorkspaceFolder(_ query: String, options: WorkspaceSearchOptions) async -> [WorkspaceSearchFileResult] {
         guard let input = workspaceSearchInput() else { return [] }
-        return await Task.detached(priority: .userInitiated) {
+        let worker = Task.detached(priority: .userInitiated) {
             WorkspaceSearch.search(query: query, input: input, options: options)
-        }.value
+        }
+        return await withTaskCancellationHandler {
+            await worker.value
+        } onCancel: {
+            worker.cancel()
+        }
     }
 
     /// Opens the file containing a search match and scrolls the editor to the
