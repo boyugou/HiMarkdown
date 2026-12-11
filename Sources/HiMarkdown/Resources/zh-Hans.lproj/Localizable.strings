@@ -736,3 +736,5 @@
 "A file named “%@” already exists." = "名为“%@”的文件已经存在。";
 "The name can’t be empty or contain a slash." = "名称不能为空，也不能包含斜杠。";
 "Click to rename" = "点按以重命名";
+"Replacement canceled" = "已取消替换";
+"A match covers only part of a character. Search for the full character and try again." = "有匹配项只包含一个字符的一部分。请搜索完整字符后重试。";
