@@ -2,12 +2,14 @@ import Foundation
 import MarkdownExport
 
 struct MarkdownDocument: Equatable, Sendable {
-    let sessionID: UUID
+    private(set) var sessionID: UUID
     var displayName: String
     var text: String
     var fileURL: URL?
     var savedText: String
     var loadedFileModificationDate: Date?
+    /// Recorded from the same file that supplied the loaded or saved baseline.
+    var diskIdentity: DocumentDiskIdentity?
     /// After a manual "Reopen with Encoding", external changes compare by
     /// modification DATE: the on-disk bytes are still in the legacy encoding,
     /// so the normal re-decode-and-compare check would always misread them as
@@ -48,6 +50,13 @@ struct MarkdownDocument: Equatable, Sendable {
 
     var needsUserSaveDecision: Bool {
         isDirty || isAutosavedUntitled
+    }
+
+    /// Keep an open tab's identity when refreshing its file metadata and text.
+    func refreshed(fromDisk loaded: Self) -> Self {
+        var refreshed = loaded
+        refreshed.sessionID = sessionID
+        return refreshed
     }
 
     /// Replaces the in-memory text after the user explicitly re-decodes the
@@ -125,6 +134,7 @@ struct MarkdownDocument: Equatable, Sendable {
             lhs.fileURL == rhs.fileURL &&
             lhs.savedText.isLiterallyEqual(to: rhs.savedText) &&
             lhs.loadedFileModificationDate == rhs.loadedFileModificationDate &&
+            lhs.diskIdentity == rhs.diskIdentity &&
             lhs.lineEnding == rhs.lineEnding &&
             lhs.textEncoding == rhs.textEncoding &&
             lhs.isAutosavedUntitled == rhs.isAutosavedUntitled &&

@@ -179,7 +179,7 @@ extension MarkdownParser {
 
     private static let asciiPunctuation: Set<Character> = Set(##"!"#$%&'()*+,-./:;<=>?@[\]^_`{|}~"##)
 
-    func normalizedReferenceLabel(_ label: String) -> String? {
+    package func normalizedReferenceLabel(_ label: String) -> String? {
         let words = label
             .split(whereSeparator: { $0 == " " || $0 == "\t" || $0 == "\n" || $0 == "\r" })
             .map { $0.lowercased() }

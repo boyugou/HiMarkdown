@@ -10,40 +10,24 @@ public extension MarkdownAttributeRenderer {
     /// wins over that span: it rebuilds the callout body as synthetic `> …` quote
     /// lines and reuses `styleQuotedFencedCodeRuns` to draw a real panel and
     /// conceal the fences, then re-conceals the `>` markers on every body line.
-    /// Only concealed (callout-rendered) alerts are touched.
     func styleAlertBodyFencedCode(
         to attributed: NSMutableAttributedString,
         document: ParsedMarkdown,
-        visibilityPolicy: MarkupVisibilityPolicy,
         restrictedTo: NSRange?,
         sourceOrderedBlocks: [MarkdownBlock]?
     ) {
         let ns = document.source as NSString
         for block in sourceOrderedBlocks ?? document.blocks {
-            guard case .alert = block.kind,
-                  visibilityPolicy.visibility(for: block) == .concealed else { continue }
-            if let restrictedTo, !MarkdownRenderRange.intersects(block.sourceRange, restrictedTo) { continue }
+            guard case .alert = block.kind else { continue }
             let content = NSIntersectionRange(block.contentRange, NSRange(location: 0, length: ns.length))
-            guard content.length > 0, ns.substring(with: content).contains("```") else { continue }
+            let renderedBody = restrictedTo.map { NSIntersectionRange(content, $0) } ?? content
+            guard renderedBody.length > 0,
+                  ns.rangeOfCharacter(from: CharacterSet(charactersIn: "`~"), range: content).location != NSNotFound else { continue }
 
-            let bodyLines = alertBodyQuoteLines(content: content, source: ns)
+            let bodyLines = MarkdownQuotedCodeFence.alertBodyRows(in: content, source: ns)
             styleQuotedFencedCodeRuns(to: attributed, orderedBlocks: bodyLines, source: document.source, restrictedTo: restrictedTo)
-            reconcealAlertBodyQuoteMarkers(in: attributed, content: content, source: ns)
+            reconcealAlertBodyQuoteMarkers(in: attributed, content: renderedBody, source: ns)
         }
-    }
-
-    /// Synthetic `.quote` blocks, one per body line, so the quoted-construct passes
-    /// (which key off `.quote` blocks) can run over a callout body.
-    private func alertBodyQuoteLines(content: NSRange, source ns: NSString) -> [MarkdownBlock] {
-        var lines: [MarkdownBlock] = []
-        var loc = content.location
-        while loc < NSMaxRange(content) {
-            let lineRange = ns.lineRange(for: NSRange(location: loc, length: 0))
-            let clamped = NSRange(location: lineRange.location, length: min(NSMaxRange(lineRange), NSMaxRange(content)) - lineRange.location)
-            lines.append(MarkdownBlock(kind: .quote, sourceRange: clamped, markupRange: nil, contentRange: clamped))
-            loc = NSMaxRange(lineRange)
-        }
-        return lines
     }
 
     /// Re-hides the `>` marker on each callout body line (the inline-code span

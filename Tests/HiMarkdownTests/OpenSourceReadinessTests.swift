@@ -654,7 +654,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         // its own colocated file, not inline in the general lifecycle grab-bag.
         XCTAssertContains(externalChangeScan, "func checkForExternalFileChanges()")
         XCTAssertContains(lifecycle, "func requestAutoSave(for document: MarkdownDocument)")
-        XCTAssertContains(lifecycle, "func restoreStartupDocumentIfAvailable()")
         XCTAssertLessThanOrEqual(contentView.split(separator: "\n").count, 210)
         XCTAssertLessThanOrEqual(lifecycle.split(separator: "\n").count, 145)
         XCTAssertLessThanOrEqual(externalChangeScan.split(separator: "\n").count, 90)
@@ -1107,15 +1106,15 @@ final class OpenSourceReadinessTests: XCTestCase {
         let blockParsing = try readTextFile("Sources/MarkdownCore/MarkdownParser+BlockParsing.swift")
         let listBlocks = try readTextFile("Sources/MarkdownCore/MarkdownParser+ListBlocks.swift")
 
-        XCTAssertContains(blockParsing, "parseTaskListItem(line: line, lineRange: lineRange)")
+        XCTAssertContains(blockParsing, "parseListItem(line: line, lineRange: lineRange)")
         XCTAssertContains(blockParsing, "parseBlockquote(line: line, lineRange: lineRange)")
         XCTAssertFalse(blockParsing.contains("func leadingListIndentLength"))
         XCTAssertFalse(blockParsing.contains("func prefixedBlock"))
         XCTAssertFalse(blockParsing.contains("func isTaskListBullet"))
-        XCTAssertContains(listBlocks, "func parseTaskListItem")
+        XCTAssertContains(listBlocks, "func parseListItem")
         XCTAssertContains(listBlocks, "func parseBlockquote")
-        XCTAssertContains(listBlocks, "func parseOrderedListItem")
-        XCTAssertContains(listBlocks, "func parseUnorderedListItem")
+        XCTAssertContains(listBlocks, "MarkdownListMarkerGeometry")
+        XCTAssertContains(listBlocks, "MarkdownTaskListMarker")
         XCTAssertLessThanOrEqual(blockParsing.split(separator: "\n").count, 380)
     }
 
@@ -1201,18 +1200,18 @@ final class OpenSourceReadinessTests: XCTestCase {
         let taskAttachments = try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer+TaskAttachments.swift")
 
         XCTAssertContains(blockStyles, "applyBulletAttachment(")
-        XCTAssertContains(blockStyles, "applyTaskCheckboxAttachment(")
+        XCTAssertContains(blockStyles, "applyTaskListStyle(")
         // Rendered glyphs are manual draw overlays, not NSTextAttachments
         // (TextKit 2 strips attachments off non-U+FFFC characters).
         XCTAssertFalse(blockAttachments.contains("func applyBlockMathAttachmentIfNeeded"))
         XCTAssertFalse(blockAttachments.contains("func applyBulletAttachment"))
-        XCTAssertFalse(blockAttachments.contains("func applyTaskCheckboxAttachment"))
+        XCTAssertFalse(blockAttachments.contains("func applyTaskCheckbox"))
         XCTAssertContains(blockMathAttachments, "func applyBlockMathAttachmentIfNeeded")
         XCTAssertContains(blockMathAttachments, "func renderedMathPreview")
         XCTAssertContains(listAttachments, "MarkdownBulletGlyph(")
-        XCTAssertFalse(listAttachments.contains("func applyTaskCheckboxAttachment"))
-        XCTAssertContains(taskAttachments, "func applyTaskCheckboxAttachment")
-        XCTAssertContains(taskAttachments, "taskCheckboxRange(in block:")
+        XCTAssertFalse(listAttachments.contains("func applyTaskCheckbox"))
+        XCTAssertContains(taskAttachments, "func applyTaskCheckbox")
+        XCTAssertContains(taskAttachments, "task.checkboxRange")
         XCTAssertLessThanOrEqual(blockAttachments.split(separator: "\n").count, 150)
         XCTAssertLessThanOrEqual(blockMathAttachments.split(separator: "\n").count, 180)
         XCTAssertLessThanOrEqual(listAttachments.split(separator: "\n").count, 120)

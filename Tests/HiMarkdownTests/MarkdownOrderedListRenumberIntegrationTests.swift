@@ -116,8 +116,8 @@ final class MarkdownOrderedListRenumberIntegrationTests: XCTestCase {
         let undoManager = try XCTUnwrap(container.undoManager)
         var reportedLocations: [Int] = []
         let observer = NotificationCenter.default.addObserver(forName: .hiMarkdownSelectionDidChange, object: view, queue: nil) { note in
-            if let location = note.userInfo?[SelectionNotificationKey.location] as? NSNumber {
-                MainActor.assumeIsolated { reportedLocations.append(location.intValue) }
+            if let location = (note.userInfo?[SelectionNotificationKey.location] as? NSNumber)?.intValue {
+                MainActor.assumeIsolated { reportedLocations.append(location) }
             }
         }
         defer { NotificationCenter.default.removeObserver(observer) }

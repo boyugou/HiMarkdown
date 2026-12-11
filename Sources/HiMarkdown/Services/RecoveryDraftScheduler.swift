@@ -6,9 +6,8 @@ final class RecoveryDraftScheduler {
 
     private let schedule: Schedule
     private var isScheduled = false
-    private var pendingDocuments: [UUID: MarkdownDocument] = [:]
     private var pendingOrder: [UUID] = []
-    private var pendingPersistence: ((MarkdownDocument) -> Void)?
+    private var pendingPersistence: ((UUID) -> Void)?
 
     init(schedule: @escaping Schedule) {
         self.schedule = schedule
@@ -21,13 +20,12 @@ final class RecoveryDraftScheduler {
     }
 
     func requestPersistence(
-        _ document: MarkdownDocument,
-        persist: @escaping (MarkdownDocument) -> Void
+        for sessionID: UUID,
+        persist: @escaping (UUID) -> Void
     ) {
-        if pendingDocuments[document.sessionID] == nil {
-            pendingOrder.append(document.sessionID)
+        if !pendingOrder.contains(sessionID) {
+            pendingOrder.append(sessionID)
         }
-        pendingDocuments[document.sessionID] = document
         pendingPersistence = persist
 
         guard !isScheduled else {
@@ -46,14 +44,12 @@ final class RecoveryDraftScheduler {
     /// debounce window would otherwise re-write the draft on the next flush,
     /// resurrecting the discarded edits.
     func cancelPendingPersistence(for sessionID: UUID) {
-        pendingDocuments[sessionID] = nil
         pendingOrder.removeAll { $0 == sessionID }
     }
 
     func flushPendingPersistence() {
-        let documents = pendingOrder.compactMap { pendingDocuments[$0] }
+        let sessions = pendingOrder
         let persist = pendingPersistence
-        pendingDocuments.removeAll()
         pendingOrder.removeAll()
         pendingPersistence = nil
         isScheduled = false
@@ -62,8 +58,8 @@ final class RecoveryDraftScheduler {
             return
         }
 
-        for document in documents {
-            persist(document)
+        for session in sessions {
+            persist(session)
         }
     }
 }

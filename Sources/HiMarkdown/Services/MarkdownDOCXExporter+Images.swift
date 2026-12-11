@@ -16,7 +16,7 @@ extension MarkdownDOCXExporter.DocumentBuilder {
     /// intentionally not fetched (offline, deterministic export).
     func embedImage(destination: String, altText: String) -> String? {
         guard let url = localImageURL(for: destination),
-              let data = try? Data(contentsOf: url) else { return nil }
+              let data = MarkdownExportImageScope.readAsset(at: url) else { return nil }
         // Derive the format from the BYTES, not the file name: a `photo.png`
         // holding JPEG bytes must be stored and declared as image/jpeg, or Word
         // shows a corrupt picture. Falls back to the extension for formats whose
@@ -33,8 +33,7 @@ extension MarkdownDOCXExporter.DocumentBuilder {
         MarkdownLocalImageResolver.resolve(
             destination: destination,
             imageBaseURL: imageBaseURL,
-            rootURL: imageRootURL,
-            requireReadable: true
+            rootURL: imageRootURL
         )
     }
 

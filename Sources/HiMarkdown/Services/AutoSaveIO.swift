@@ -1,3 +1,5 @@
+import AppKit
+import CoreFoundation
 import Foundation
 
 /// Where `AutoSaveScheduler` runs the actual disk write. Injectable so the real
@@ -31,7 +33,13 @@ struct AutoSaveIO: Sendable {
             enqueue: { work in queue.async(execute: work) },
             barrier: { queue.sync {} },
             deliverOnMain: { work in
-                DispatchQueue.main.async { MainActor.assumeIsolated { work() } }
+                // AppKit runs a modal loop while waiting for a deferred Quit.
+                let loop = CFRunLoopGetMain()
+                let modes = [RunLoop.Mode.common.rawValue, RunLoop.Mode.modalPanel.rawValue] as CFArray
+                CFRunLoopPerformBlock(loop, modes) {
+                    MainActor.assumeIsolated { work() }
+                }
+                CFRunLoopWakeUp(loop)
             }
         )
     }

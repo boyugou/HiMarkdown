@@ -106,10 +106,12 @@ public extension MarkdownAttributeRenderer {
         in attributed: NSMutableAttributedString,
         block: MarkdownBlock,
         source: String,
-        visibilityPolicy: MarkupVisibilityPolicy
+        visibilityPolicy: MarkupVisibilityPolicy,
+        orderedBlocks: [MarkdownBlock]
     ) {
-        let quoteMarker = MarkdownBlockquote.markerRun(atLineStart: block.sourceRange.location, in: source as NSString)
-        guard !visibilityPolicy.showsEmptyQuoteSource(block, marker: quoteMarker.range) else { return }
+        let ns = source as NSString
+        let quoteMarker = MarkdownBlockquote.markerRun(atLineStart: block.sourceRange.location, in: ns)
+        guard !visibilityPolicy.showsUncommittedQuoteMarker(block, marker: quoteMarker, in: ns, orderedBlocks: orderedBlocks) else { return }
         attributed.addAttributes([
             .paragraphStyle: quoteParagraphStyle(depth: quoteMarker.depth),
             .foregroundColor: settings.palette.color(.secondaryText)
@@ -124,12 +126,14 @@ public extension MarkdownAttributeRenderer {
             ], range: quoteMarker.range)
         }
         let innerStart = NSMaxRange(quoteMarker.range)
-        let ns = source as NSString
+        if quoteMarker.isEmpty(on: block) {
+            preserveEmptyQuoteMetrics(in: attributed, marker: quoteMarker, source: ns)
+        }
         applyQuotedHeadingStyle(in: attributed, lineRange: block.sourceRange, innerStart: innerStart, source: ns)
         applyQuotedTaskStyle(in: attributed, lineRange: block.sourceRange, innerStart: innerStart, source: ns)
         applyQuotedUnorderedListStyle(in: attributed, lineRange: block.sourceRange, innerStart: innerStart, source: ns)
         applyQuotedOrderedListStyle(in: attributed, lineRange: block.sourceRange, innerStart: innerStart, source: ns)
-        applyQuotedAlertStyle(in: attributed, lineRange: block.sourceRange, innerStart: innerStart, source: ns)
+        applyQuotedAlertStyle(in: attributed, lineRange: block.sourceRange, innerStart: innerStart, source: ns, visibilityPolicy: visibilityPolicy)
     }
 
     /// Theme-appearance-aware accent for an alert callout (the left bar + tint).

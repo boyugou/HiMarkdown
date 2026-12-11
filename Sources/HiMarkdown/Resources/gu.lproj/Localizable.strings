@@ -653,3 +653,6 @@
 "Link address" = "લિંકનું સરનામું";
 "Changes apply to this link only." = "ફેરફારો ફક્ત આ લિંકને લાગુ પડે છે.";
 "Remove Link" = "લિંક દૂર કરો";
+"Open the folder containing the image to show it." = "છબી જોવા માટે તે જે ફોલ્ડરમાં છે તે ખોલો.";
+"Replacement canceled" = "બદલવાનું રદ થયું";
+"A match covers only part of a character. Search for the full character and try again." = "એક પરિણામ અક્ષરના માત્ર એક ભાગ સાથે મેળ ખાય છે. આખો અક્ષર શોધો અને ફરી પ્રયાસ કરો.";

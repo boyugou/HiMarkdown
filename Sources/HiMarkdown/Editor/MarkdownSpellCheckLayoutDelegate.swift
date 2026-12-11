@@ -55,25 +55,39 @@ final class MarkdownSpellCheckLayoutDelegate: NSObject, NSLayoutManagerDelegate 
         // Keep the full line fragment for the drawn block and hit testing.
         // AppKit uses the *used* rect for its native insertion indicator and
         // input-method geometry, including at the end of a concealed directive.
-        if lineFragmentUsedRect.pointee.height > 30 {
+        let naturalUsed = lineFragmentUsedRect.pointee
+        if naturalUsed.height > 30 || textStorage.attribute(.hiMarkdownFrozenBlockMarkup, at: charRange.location, effectiveRange: nil) != nil {
             var carrierFont: NSFont?
-            textStorage.enumerateAttributes(in: charRange) { attributes, _, stop in
-                if attributes[.hiMarkdownTableOfContents] != nil || attributes[.hiMarkdownBlockImageGlyph] != nil {
+            var imageWidth: CGFloat?
+            textStorage.enumerateAttributes(in: charRange) { attributes, range, stop in
+                if let image = attributes[.hiMarkdownImagePreview] as? MarkdownImagePreview,
+                   attributes[.hiMarkdownFrozenBlockMarkup] != nil {
+                    let leading = NSRange(location: charRange.location, length: range.location - charRange.location)
+                    let leadingWidth = leading.length == 0 ? 0 : textStorage.attributedSubstring(from: leading).size().width
+                    imageWidth = leadingWidth + image.bounds.maxX
+                }
+                if imageWidth != nil || attributes[.hiMarkdownTableOfContents] != nil || attributes[.hiMarkdownBlockImageGlyph] != nil {
                     carrierFont = attributes[.font] as? NSFont
                     stop.pointee = true
                 }
             }
-            if let font = carrierFont, layoutManager.defaultLineHeight(for: font) < lineFragmentUsedRect.pointee.height {
+            if let font = carrierFont {
+                var used = naturalUsed
                 let height = layoutManager.defaultLineHeight(for: font)
-                var used = lineFragmentUsedRect.pointee
-                // Only the terminal paragraph needs its used bottom edge to
-                // keep the last row reachable by scrolling to the document end.
-                let terminal = NSMaxRange(charRange) == textStorage.length
-                if terminal { used.origin.y = used.maxY - height }
-                used.size.height = height
-                lineFragmentUsedRect.pointee = used
-                baselineOffset.pointee = used.minY - lineFragmentRect.pointee.minY + layoutManager.defaultBaselineOffset(for: font)
-                return true
+                if height < used.height {
+                    // Preserve the terminal paragraph's bottom edge so it stays
+                    // reachable when scrolling to the document end.
+                    if NSMaxRange(charRange) == textStorage.length { used.origin.y = used.maxY - height }
+                    used.size.height = height
+                    baselineOffset.pointee = used.minY - lineFragmentRect.pointee.minY + layoutManager.defaultBaselineOffset(for: font)
+                }
+                // Concealed alt text and long data URLs can advance past the
+                // painted edge. Keep the insertion point next to the preview.
+                if let imageWidth { used.size.width = min(used.width, imageWidth) }
+                if used != naturalUsed {
+                    lineFragmentUsedRect.pointee = used
+                    return true
+                }
             }
         }
 

@@ -149,6 +149,134 @@ final class MarkdownParagraphBreakReturnTests: XCTestCase {
         XCTAssertEqual(container.textView.string, "First paragraph.\n\n")
     }
 
+    func testReturnSplitsExistingFormattingAndKeepsTypingInsideTheNewRun() throws {
+        let examples = [
+            ("Keep the **bright lamp** near the bag.", "lamp", "Keep the **bright**\n\n**lamp** near the bag."),
+            ("Read the [trail map](<https://example.org/map> \"Survey map\") before leaving.", "map",
+             "Read the [trail](<https://example.org/map> \"Survey map\")\n\n[map](<https://example.org/map> \"Survey map\") before leaving."),
+            ("Use [**field notes**](notes.md) today.\r\n", "notes",
+             "Use [**field**](notes.md)\r\n\r\n[**notes**](notes.md) today.\r\n"),
+            ("Keep the **bright\r\nlamp** near the bag.\r\n", "lamp",
+             "Keep the **bright**\r\n\r\n**lamp** near the bag.\r\n"),
+            ("Keep the **bright\u{00A0}lamp** near the bag.", "lamp",
+             "Keep the **bright**\n\n**lamp** near the bag."),
+            ("Use **folder\\name** here.", "name",
+             "Use **folder\\\\**\n\n**name** here."),
+            ("Read [trail map][] today.\n\n[trail map]: /map \"Survey\"",
+             "map", "Read [trail][trail map]\n\n[map][trail map] today.\n\n[trail map]: /map \"Survey\""),
+            ("Read **[trail map][guide]** today.\n\n[guide]: /map \"Survey\"",
+             "map", "Read **[trail][guide]**\n\n**[map][guide]** today.\n\n[guide]: /map \"Survey\"")
+        ]
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let view = editor.container.textView
+        var published = ""
+        let coordinator = MarkdownEditorCoordinator(text: Binding(get: { published }, set: { published = $0 }))
+        view.delegate = coordinator
+        defer { withExtendedLifetime(coordinator) {} }
+        for (source, right, expected) in examples {
+            published = source
+            editor.container.updateText(source)
+            let caret = (source as NSString).range(of: right).location
+            view.setSelectedRange(NSRange(location: caret, length: 0))
+            view.insertNewline(nil)
+
+            XCTAssertEqual(published, expected)
+            let newLine = try XCTUnwrap(expected.components(separatedBy: .newlines).first { $0.hasPrefix("[") || $0.hasPrefix("**") })
+            let word = try XCTUnwrap(newLine.range(of: right))
+            let start = (expected as NSString).range(of: newLine).location
+            let position = start + newLine[..<word.lowerBound].utf16.count
+            XCTAssertEqual(view.selectedRange(), NSRange(location: position, length: 0))
+            view.insertText("X", replacementRange: NSRange(location: NSNotFound, length: 0))
+            XCTAssertEqual(published, (expected as NSString).replacingCharacters(in: NSRange(location: position, length: 0), with: "X"))
+        }
+    }
+
+    func testReturnAcrossTwoFormatsKeepsTheUnselectedTextAndRestoresSelectionOnUndo() throws {
+        let source = "Keep **bright lamp** beside [trail map](/map)."
+        let expected = "Keep **bright**\n\n[map](/map)."
+        let host = makeMarkdownTextViewFocusedEditor()
+        let view = host.container.textView
+        var published = source
+        let coordinator = MarkdownEditorCoordinator(text: Binding(get: { published }, set: { published = $0 }))
+        view.delegate = coordinator
+        defer { withExtendedLifetime(coordinator) {} }
+        host.container.updateText(source)
+        let ns = source as NSString
+        let start = NSMaxRange(ns.range(of: "bright"))
+        let end = ns.range(of: "map").location
+        let selection = NSRange(location: start, length: end - start)
+        view.setSelectedRange(selection)
+
+        view.insertNewline(nil)
+        XCTAssertEqual(published, expected)
+        let caret = NSRange(location: (expected as NSString).range(of: "map").location, length: 0)
+        XCTAssertEqual(view.selectedRange(), caret)
+
+        let undo = try XCTUnwrap(view.undoManager)
+        undo.undo()
+        XCTAssertEqual(published, source)
+        XCTAssertEqual(view.selectedRange(), selection)
+        undo.redo()
+        XCTAssertEqual(published, expected)
+        XCTAssertEqual(view.selectedRange(), caret)
+    }
+
+    func testReturnReadsFormattingFromTheCurrentSourceBeforeTheDebouncedRender() {
+        let container = renderedEditor("Keep the **bright lamp* near the bag.")
+        let view = container.textView
+        let closer = NSMaxRange((view.string as NSString).range(of: "lamp*"))
+        // Finish the span without advancing the editor's last paint.
+        container.sourceTextStorage.replaceCharacters(in: NSRange(location: closer, length: 0), with: "*")
+        XCTAssertNotEqual(container.lastRenderedTextVersion, container.textVersion)
+        let caret = (view.string as NSString).range(of: "lamp").location
+        XCTAssertTrue(pressReturn(container, at: caret))
+        XCTAssertEqual(view.string, "Keep the **bright**\n\n**lamp** near the bag.")
+    }
+
+    func testReturnLeavesIndivisibleLinkSyntaxIntact() {
+        for (source, probe, expected) in [
+            ("Visit <https://example.org/path> today.", "path", "Visit <https://example.org/path>\n\ntoday."),
+            ("See [trail [map] notes](notes.md).", "map", "See [trail [map] notes](notes.md)\n\n.")
+        ] {
+            let container = renderedEditor(source)
+            let caret = (source as NSString).range(of: probe).location
+            XCTAssertTrue(pressReturn(container, at: caret))
+            XCTAssertEqual(container.textView.string, expected)
+        }
+    }
+
+    func testTextInputReturnKeepsInlineFormattingAndRevealsTheNewLine() {
+        let host = makeMarkdownTextViewFocusedEditor()
+        let container = host.container
+        let view = container.textView
+        let coordinator = MarkdownEditorCoordinator(text: .constant(""))
+        view.delegate = coordinator
+        defer { withExtendedLifetime(coordinator) {} }
+        host.window.setContentSize(NSSize(width: 650, height: 195))
+        host.window.layoutIfNeeded()
+        let intro = String(repeating: "Earlier text.\n\n", count: 18)
+        let outro = String(repeating: "\n\nLater text.", count: 18)
+        let source = intro + "See [trail map](/map)." + outro
+        container.updateText(source)
+        container.finalizeDeferredWidthTracking()
+        container.ensureFullDocumentLayout()
+        let selection = NSRange(location: (source as NSString).range(of: "map").location, length: 0)
+        view.setSelectedRange(selection)
+        container.applyMarkdownRendering(preservingSelection: true)
+        let oldCaret = caretRect(in: host, at: selection.location)
+        let clip = container.scrollView.contentView
+        clip.scroll(to: NSPoint(x: clip.bounds.minX, y: oldCaret.maxY + 3 - clip.bounds.height))
+        container.scrollView.reflectScrolledClipView(clip)
+        XCTAssertTrue(clip.bounds.intersects(oldCaret))
+
+        view.insertText("\n", replacementRange: NSRange(location: NSNotFound, length: 0))
+
+        let expected = intro + "See [trail](/map)\n\n[map](/map)." + outro
+        XCTAssertEqual(view.string, expected)
+        let selectionRect = caretRect(in: host, at: view.selectedRange().location)
+        XCTAssertTrue(clip.bounds.intersects(selectionRect))
+    }
+
     func testReturnAfterHeadingCreatesParagraphNotHeading() {
         let container = renderedEditor("# Title")
         XCTAssertTrue(pressReturn(container, at: 7))

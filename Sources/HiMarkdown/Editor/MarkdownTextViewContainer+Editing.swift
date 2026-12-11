@@ -56,7 +56,7 @@ extension MarkdownTextViewContainer {
     /// break that renders as a space. Restricted to rendered mode and to prose
     /// blocks; lists/blockquotes/code/math/tables keep their own Return handling
     /// (which runs first via `applyReturnEdit`), and source mode stays literal.
-    func applyParagraphBreakReturnEdit(in selectedRange: NSRange) -> Bool {
+    func applyParagraphBreakReturnEdit(in selectedRange: NSRange, requiresInlineFormatting: Bool = false) -> Bool {
         guard !sourceCodeMode,
               singleSelectedRange() == selectedRange,
               caretIsInProseBlock(at: selectedRange.location),
@@ -67,7 +67,16 @@ extension MarkdownTextViewContainer {
             return false
         }
 
-        apply(replacingPendingEmphasisCloser(in: edit, selection: selectedRange))
+        if let split = inlineParagraphBreak(in: selectedRange) {
+            let replacement = replacingPendingEmphasisCloser(in: split, selection: selectedRange)
+            applyStructuredReplacements(
+                [(range: replacement.replacementRange, replacement: replacement.replacementString)],
+                selectedRangeAfterEdit: replacement.selectedRangeAfterEdit, revealsSelectionAfterEdit: true
+            )
+        } else {
+            guard !requiresInlineFormatting else { return false }
+            apply(replacingPendingEmphasisCloser(in: edit, selection: selectedRange))
+        }
         // Render synchronously rather than on the debounced path. A paragraph
         // break reflows the surrounding text; on the debounced path the new
         // layout lands a frame after the keystroke, which reads as a flicker.
@@ -135,6 +144,9 @@ extension MarkdownTextViewContainer {
             return false
         }
 
+        if replaceFormattedSelection(in: edit.replacementRange, with: edit.replacementString, revealSelection: true) {
+            return true
+        }
         apply(edit)
         return true
     }
@@ -164,7 +176,7 @@ extension MarkdownTextViewContainer {
               let edit = MarkdownBlockEditor.listMarkerBackspaceEdit(
                 text: textView.string,
                 selectedRange: selectedRange
-              ), !currentParsedDocument(source: textView.string).overlapsLiteralSource(edit.replacementRange) else {
+              ), !isLiteralTaskMarker(edit.replacementRange) else {
             return false
         }
 
@@ -175,7 +187,9 @@ extension MarkdownTextViewContainer {
             let c = source.character(at: lineEnd - 1)
             if c == 0x0A || c == 0x0D { lineEnd -= 1 } else { break }
         }
-        let line = source.substring(with: NSRange(location: lineRange.location, length: lineEnd - lineRange.location))
+        let quote = MarkdownBlockquote.markerRun(atLineStart: lineRange.location, in: source)
+        let start = NSMaxRange(quote.range)
+        let line = source.substring(with: NSRange(location: start, length: lineEnd - start))
         let isOrdered = MarkdownBlockMarkerParser.orderedListMarker(in: line) != nil
 
         if isOrdered {
@@ -274,10 +288,11 @@ extension MarkdownTextViewContainer {
     }
 
     func toggleTaskListCompletion(at characterLocation: Int) -> Bool {
+        let source = textView.string
         guard let edit = MarkdownBlockEditor.taskListCompletionEdit(
-            text: textView.string,
+            text: source,
             characterLocation: characterLocation
-        ) else {
+        ), !isLiteralTaskMarker(edit.replacementRange) else {
             return false
         }
 
@@ -299,10 +314,9 @@ extension MarkdownTextViewContainer {
     }
 
     func toggleTaskListCompletionOnCurrentLine(at characterLocation: Int) -> Bool {
-        guard let edit = MarkdownBlockEditor.taskListCompletionEditOnLine(
-            text: textView.string,
-            characterLocation: characterLocation
-        ) else {
+        let source = textView.string
+        guard let edit = MarkdownBlockEditor.taskListCompletionEditOnLine(text: source, characterLocation: characterLocation),
+              !isLiteralTaskMarker(edit.replacementRange) else {
             return false
         }
 
@@ -323,7 +337,7 @@ extension MarkdownTextViewContainer {
 
         // Footnote reference ↔ definition: jump to the counterpart in-document.
         if let target = MarkdownFootnoteNavigation.counterpartLocation(
-            in: document, source: source, characterLocation: characterLocation
+            in: document, source: source, characterLocation: characterLocation, history: &footnoteHistory
         ) {
             scrollToRange(NSRange(location: target, length: 0))
             return true

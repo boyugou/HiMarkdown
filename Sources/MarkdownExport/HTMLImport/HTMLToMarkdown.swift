@@ -88,10 +88,12 @@ enum HTMLTokenizer {
             let raw = String(scalars[(index + 1)..<tagEnd])
             if let token = parseTag(raw) {
                 tokens.append(token)
-                // `<script>`/`<style>` bodies are raw text; skip to the close tag.
+                // These elements carry no imported content. Read through the
+                // closing tag so literal '<' in a title cannot consume it.
                 if case let .startTag(name, _, selfClosing) = token,
-                   (name == "script" || name == "style"), !selfClosing {
-                    index = skipRawElement(scalars, from: tagEnd + 1, tag: name, into: &tokens)
+                   (name == "script" || name == "style" || name == "title"), !selfClosing {
+                    let spelling = raw.split(whereSeparator: \.isWhitespace).first.map(String.init) ?? name
+                    index = skipRawElement(scalars, from: tagEnd + 1, tag: name, spelling: spelling, into: &tokens)
                     continue
                 }
             }
@@ -186,13 +188,21 @@ enum HTMLTokenizer {
         _ scalars: [Character],
         from start: Int,
         tag: String,
+        spelling: String,
         into tokens: inout [HTMLToken]
     ) -> Int {
-        let closing = "</" + tag
+        let closing = "</" + spelling
+        let closingLength = closing.count
         var cursor = start
         while cursor < scalars.count {
-            if matchesCaseInsensitive(scalars, at: cursor, prefix: closing) {
-                let end = (firstIndex(of: ">", in: scalars, from: cursor).map { $0 + 1 }) ?? scalars.count
+            let nameEnd = cursor + closingLength
+            if nameEnd < scalars.count, matchesCaseInsensitive(scalars, at: cursor, prefix: closing) {
+                let delimiter = scalars[nameEnd]
+                guard delimiter == ">" || delimiter == "/" || delimiter.isWhitespace else {
+                    cursor = nameEnd
+                    continue
+                }
+                let end = (firstIndex(of: ">", in: scalars, from: nameEnd).map { $0 + 1 }) ?? scalars.count
                 tokens.append(.endTag(name: tag))
                 return end
             }

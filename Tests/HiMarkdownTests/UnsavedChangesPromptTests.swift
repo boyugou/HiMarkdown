@@ -42,6 +42,17 @@ final class UnsavedChangesPromptTests: XCTestCase {
         XCTAssertTrue(didPresentPrompt)
     }
 
+    func testFocusedCellDraftPromptsBeforeTheCleanDocumentChanges() {
+        let document = MarkdownDocument.empty
+        let prompt = UnsavedChangesPrompt { target in
+            XCTAssertEqual(target.sessionID, document.sessionID)
+            XCTAssertFalse(target.isDirty)
+            return .cancel
+        }
+
+        XCTAssertEqual(prompt.decision(for: document, hasPendingEdit: true), .cancel)
+    }
+
     func testDirtyDocumentUsesPromptDecision() {
         let document = MarkdownDocument(
             displayName: "Dirty.md",

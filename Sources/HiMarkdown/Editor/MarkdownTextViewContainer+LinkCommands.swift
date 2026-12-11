@@ -21,7 +21,7 @@ extension MarkdownTextViewContainer {
     @objc func applyLinkStyle() {
         guard isActiveEditor else { return }
         textView.commitInputMethodComposition()
-        guard let selectedRange = singleSelectedRange() else {
+        guard let selectedRange = singleSelectedRange(), allowsInlineProseFormatting(in: selectedRange) else {
             return
         }
 
@@ -55,7 +55,8 @@ extension MarkdownTextViewContainer {
     }
 
     func insertLink(destination: String, replacing selectedRange: NSRange) -> Bool {
-        guard let edit = MarkdownInlineEditor.linkEdit(
+        guard allowsInlineProseFormatting(in: selectedRange),
+              let edit = MarkdownInlineEditor.linkEdit(
             text: textView.string,
             selectedRange: selectedRange,
             destination: destination
@@ -81,6 +82,23 @@ extension MarkdownTextViewContainer {
     ) -> Bool {
         guard let pastedURL = Self.supportedPastedURLString(from: pasteboard) else {
             return false
+        }
+        guard let first = selectionPlan.sourceRanges.first, let last = selectionPlan.sourceRanges.last else { return false }
+        let code = inlineCodeSpans(touching: NSUnionRange(first, last))
+        guard !selectionPlan.sourceRanges.contains(where: { range in
+            code.contains { MarkdownInlineCodeEdit.touches(range, span: $0) }
+        }) else { return false }
+
+        if selectionPlan.sourceRanges.count == 1, let range = selectionPlan.sourceRanges.first,
+           formattedSelection(in: range)?.replacing(with: pastedURL) != nil {
+            guard let label = textView.plainCopyText(for: [range]), !label.isEmpty,
+                  !label.contains(where: \.isNewline) else { return false }
+            let literal = label.reduce(into: "") { result, character in
+                if ["\\", "[", "]"].contains(character) { result.append("\\") }
+                result.append(character)
+            }
+            let link = "[\(literal)](\(MarkdownInlineEditor.markdownDestinationLiteral(pastedURL)))"
+            return replaceFormattedSelection(in: range, with: link, actionName: "Paste Link", revealSelection: true)
         }
 
         let source = textView.string as NSString
@@ -117,7 +135,7 @@ extension MarkdownTextViewContainer {
         }
 
         if let cursor, !edits.isEmpty {
-            applyStructuredReplacements(edits, selectedRangeAfterEdit: cursor, actionName: "Paste Link", revealPastedSelection: true)
+            applyStructuredReplacements(edits, selectedRangeAfterEdit: cursor, actionName: "Paste Link", revealsSelectionAfterEdit: true)
         }
         return !edits.isEmpty || !visited.isEmpty
     }

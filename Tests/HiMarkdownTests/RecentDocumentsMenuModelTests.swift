@@ -1,3 +1,4 @@
+import Combine
 import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
@@ -19,14 +20,48 @@ final class RecentDocumentsMenuModelTests: XCTestCase {
         XCTAssertEqual(RecentDocumentsMenuModel.clearHelpText, "Clear the recent document history.")
     }
 
-    func testMenuModelAllowsClearingHiddenStaleHistory() {
+    func testMenuModelAllowsClearingHiddenStaleHistory() async {
         let store = makeIsolatedStore(fileExists: { _ in false })
 
         store.record(URL(fileURLWithPath: "/tmp/missing.md"))
         let model = RecentDocumentsMenuModel(store: store)
+        let validated = expectation(description: "The unavailable file has been filtered")
+        let observation = model.$urls.dropFirst().sink { urls in
+            XCTAssertEqual(urls, [])
+            validated.fulfill()
+        }
+        defer { observation.cancel() }
 
+        await fulfillment(of: [validated], timeout: 2)
         XCTAssertTrue(model.isEmpty)
         XCTAssertTrue(model.canClear)
+    }
+
+    func testMenuCanLoadWhileTheFileExistenceProbeIsStillPending() async {
+        let started = expectation(description: "Background probe started")
+        let release = DispatchSemaphore(value: 0)
+        let url = URL(fileURLWithPath: "/tmp/Recent.md")
+        let store = makeIsolatedStore { _ in
+            XCTAssertFalse(Thread.isMainThread)
+            started.fulfill()
+            if !Thread.isMainThread { _ = release.wait(timeout: .now() + 5) }
+            return true
+        }
+        store.record(url)
+        let model = RecentDocumentsMenuModel(store: store)
+        let loaded = expectation(description: "The recent row became available")
+        let observation = model.$urls.dropFirst().sink { urls in
+            XCTAssertEqual(urls, [url.resolvingSymlinksInPath()])
+            loaded.fulfill()
+        }
+        defer { observation.cancel() }
+
+        await fulfillment(of: [started], timeout: 2)
+        XCTAssertTrue(model.canClear)
+        XCTAssertTrue(model.isEmpty)
+        release.signal()
+        await fulfillment(of: [loaded], timeout: 2)
+        XCTAssertFalse(model.isEmpty)
     }
 
     func testMenuItemsUseFileNameForUniqueRecentDocuments() {

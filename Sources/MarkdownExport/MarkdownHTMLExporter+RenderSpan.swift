@@ -30,7 +30,7 @@ extension MarkdownHTMLExporter.Renderer {
             safeSubstring(range),
             syntaxOptions: syntaxOptions,
             suppressLinks: suppressLinks,
-            definedFootnoteLabels: definedFootnoteLabels
+            footnoteScope: footnoteScope
         )
     }
 
@@ -83,17 +83,14 @@ extension MarkdownHTMLExporter.Renderer {
         case .footnoteReference(let label):
             // Undefined references render as literal `[^label]` rather than a
             // dangling `<sup>` link — matches the common footnote extension.
-            guard definedFootnoteLabels.contains(label) else {
+            if suppressLinks, footnoteScope.contains(label) {
+                return "<sup>\(escapeHTML(label))</sup>"
+            }
+            guard let target = footnoteScope.cite(label) else {
                 return escapeHTML(safeSubstring(span.sourceRange))
             }
-            let safe = escapeAttribute(label)
-            // A label referenced twice must not repeat the id (invalid HTML);
-            // later occurrences get -2, -3, … . The definition's backlink
-            // targets the first.
-            let occurrence = (footnoteReferenceCounts[label] ?? 0) + 1
-            footnoteReferenceCounts[label] = occurrence
-            let id = occurrence == 1 ? "fnref-\(safe)" : "fnref-\(safe)-\(occurrence)"
-            return "<sup id=\"\(id)\"><a href=\"#fn-\(safe)\">\(escapeHTML(label))</a></sup>"
+            return "<sup id=\"\(escapeAttribute(target.reference))\">"
+                + "<a href=\"#\(escapeAttribute(target.note))\">\(escapeHTML(label))</a></sup>"
         case .subscriptText:
             return "<sub>\(renderNestedContent(span.contentRange, suppressLinks: suppressLinks))</sub>"
         case .superscriptText:

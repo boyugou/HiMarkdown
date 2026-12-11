@@ -1792,6 +1792,23 @@ struct MarkdownBlockEditTests {
         #expect(result.selectedRangeAfterEdit == NSRange(location: 4, length: 15))
     }
 
+    @Test("Task formatting leaves a selected ordered marker selected")
+    func taskFormattingPreservesSelectionBeforeTheCheckbox() throws {
+        let selection = NSRange(location: 0, length: 1)
+        let edit = try #require(MarkdownBlockEditor.taskListEdit(text: "7) Item", selectedRange: selection))
+        #expect(edit.replacementString == "7) [ ] Item")
+        #expect(edit.selectedRangeAfterEdit == selection)
+    }
+
+    @Test("Backspace at a quoted task label removes its marker without leaving the quote")
+    func backspaceAtQuotedTaskLabelKeepsTheQuote() throws {
+        let source = "> 7) [x] Label"
+        let start = (source as NSString).range(of: "Label").location
+        let edit = try #require(MarkdownBlockEditor.listMarkerBackspaceEdit(text: source, selectedRange: NSRange(location: start, length: 0)))
+        #expect((source as NSString).replacingCharacters(in: edit.replacementRange, with: edit.replacementString) == "> Label")
+        #expect(edit.selectedRangeAfterEdit == NSRange(location: 2, length: 0))
+    }
+
     @Test("Converts insertion point inside unordered item to task item preserving cursor content offset")
     func convertsUnorderedItemAtInsertionPointToTaskItem() throws {
         let text = "- Buy milk"

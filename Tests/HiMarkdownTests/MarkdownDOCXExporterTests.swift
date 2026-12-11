@@ -67,6 +67,13 @@ final class MarkdownDOCXExporterTests: XCTestCase {
         XCTAssertTrue(document.contains("\u{2611}"), "checked box glyph")
     }
 
+    func testNumberedTaskListKeepsWordNumberingAndCheckboxes() throws {
+        let document = try documentXML(from: "1. [ ] Collect\n2. Label\n3. [x] Store")
+        XCTAssertEqual(document.components(separatedBy: "<w:numId w:val=\"2\"/>").count - 1, 3)
+        XCTAssertTrue(document.contains("\u{2610}"))
+        XCTAssertTrue(document.contains("\u{2611}"))
+    }
+
     func testTableProducesWordTable() throws {
         let document = try documentXML(from: "| a | b |\n| --- | --- |\n| 1 | 2 |")
         XCTAssertTrue(document.contains("<w:tbl>"))
@@ -168,6 +175,61 @@ final class MarkdownDOCXExporterTests: XCTestCase {
         let rels = try runUnzip(["-p", url.path, "word/_rels/document.xml.rels"])
         XCTAssertTrue(rels.contains("https://example.com"))
         XCTAssertTrue(rels.contains("TargetMode=\"External\""))
+    }
+
+    func testContentsAndFragmentLinksTargetTheExportedHeadingBookmarks() throws {
+        let source = """
+        # Field report
+
+        [TOC]
+
+        [Open the next section](#next-section) and [Open the site](https://example.com/).
+
+        ## Next [section](https://example.com/reference)
+
+        ## Setup 1
+
+        ## Setup
+
+        ## Setup
+
+        ## 中文 标题
+
+        [Second setup](#setup-2) and **[查看](#%E4%B8%AD%E6%96%87-%E6%A0%87%E9%A2%98)**.
+
+        [Missing heading](#not-in-this-document).
+        """
+        let data = try XCTUnwrap(MarkdownDOCXExporter.docxData(from: source))
+        let url = try writeTempArchive(data)
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let document = try XMLDocument(xmlString: runUnzip(["-p", url.path, "word/document.xml"]))
+        let starts = try document.nodes(forXPath: "//*[local-name()='bookmarkStart']").compactMap { $0 as? XMLElement }
+        let ends = try document.nodes(forXPath: "//*[local-name()='bookmarkEnd']").compactMap { $0 as? XMLElement }
+        let names = starts.compactMap { $0.attribute(forName: "w:name")?.stringValue }
+        let ids = starts.compactMap { $0.attribute(forName: "w:id")?.stringValue }
+        XCTAssertEqual(names.count, 6)
+        XCTAssertEqual(Set(names).count, 6)
+        XCTAssertEqual(Set(ids).count, 6)
+        XCTAssertEqual(ids, ends.compactMap { $0.attribute(forName: "w:id")?.stringValue })
+        XCTAssertEqual(starts.map { $0.parent?.stringValue ?? "" },
+                       ["Field report", "Next section", "Setup 1", "Setup", "Setup", "中文 标题"])
+
+        let links = try document.nodes(forXPath: "//*[local-name()='hyperlink']").compactMap { $0 as? XMLElement }
+        let internalLinks = links.filter { $0.attribute(forName: "w:anchor") != nil }
+        let anchors = internalLinks.compactMap { $0.attribute(forName: "w:anchor")?.stringValue }
+        XCTAssertEqual(Array(anchors.prefix(6)), names)
+        let destinations = names.enumerated().filter { [1, 4, 5].contains($0.offset) }.map(\.element)
+        XCTAssertEqual(Array(anchors.dropFirst(6)), destinations)
+        XCTAssertEqual(internalLinks.suffix(3).compactMap(\.stringValue), ["Open the next section", "Second setup", "查看"])
+        XCTAssertFalse(internalLinks.contains { $0.attribute(forName: "r:id") != nil })
+        XCTAssertEqual(try document.nodes(forXPath: "//*[local-name()='hyperlink']//*[local-name()='hyperlink']").count, 0)
+        XCTAssertFalse(links.contains { $0.stringValue == "Missing heading" })
+        XCTAssertTrue(document.rootElement()?.stringValue?.contains("Missing heading") == true)
+        XCTAssertEqual(links.compactMap { $0.attribute(forName: "r:id")?.stringValue }.count, 2)
+        let relationships = try runUnzip(["-p", url.path, "word/_rels/document.xml.rels"])
+        XCTAssertTrue(relationships.contains("https://example.com/"))
+        XCTAssertTrue(relationships.contains("https://example.com/reference"))
+        XCTAssertFalse(relationships.contains("Target=\"#"))
     }
 
     func testJavascriptLinkDropsHyperlinkButKeepsText() throws {
@@ -372,6 +434,18 @@ final class MarkdownDOCXExporterOrderedNumberingTests: XCTestCase {
         let data = try XCTUnwrap(MarkdownDOCXExporter.docxData(from: source))
         let numbering = try Self.entry(in: data, named: "word/numbering.xml")
         XCTAssertTrue(numbering.contains("<w:startOverride w:val=\"5\"/>"))
+    }
+
+    func testTaskNumberingRestartsAfterMixedListMarkers() throws {
+        let source = "9. [ ] Start\n- [ ] Interrupt\n20. [x] Restart\n13) [ ] Parenthesis"
+        let data = try XCTUnwrap(MarkdownDOCXExporter.docxData(from: source))
+        let document = try Self.entry(in: data, named: "word/document.xml")
+        let numbering = try Self.entry(in: data, named: "word/numbering.xml")
+        XCTAssertTrue(document.contains("<w:numId w:val=\"3\"/>"))
+        XCTAssertTrue(document.contains("<w:numId w:val=\"4\"/>"))
+        XCTAssertTrue(numbering.contains("<w:startOverride w:val=\"20\"/>"))
+        XCTAssertTrue(numbering.contains("<w:num w:numId=\"4\"><w:abstractNumId w:val=\"2\"/>"))
+        XCTAssertTrue(numbering.contains("<w:startOverride w:val=\"13\"/>"))
     }
 
     private static func entry(in archive: Data, named name: String) throws -> String {

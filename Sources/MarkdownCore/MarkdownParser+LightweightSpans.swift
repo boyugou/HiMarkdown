@@ -82,7 +82,7 @@ extension MarkdownParser {
     }
 
     func parseFootnoteReferences(_ source: String) -> [MarkdownSpan] {
-        guard let regex = MarkdownRegexCache.regex(#"\[\^([^\]\n]+)\](?!\:)"#) else { return [] }
+        guard let regex = MarkdownRegexCache.regex(Self.footnoteMarkerPattern) else { return [] }
         let nsSource = source as NSString
         let range = NSRange(location: 0, length: nsSource.length)
         return regex.matches(in: source, range: range).compactMap { match in

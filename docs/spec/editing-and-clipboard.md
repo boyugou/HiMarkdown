@@ -272,6 +272,16 @@ per-character deletion of the two newlines would take. The merge fires only at
 a paragraph-to-paragraph boundary; headings, list items, blockquotes, code,
 math, and tables keep the default single-character Backspace.
 
+In the Mac visual editor, Return inside a link or an emphasized span keeps
+the formatting on both sides of the split. The two link fragments keep the
+original destination and title. Undo restores the original paragraph and
+caret.
+
+In the Mac visual editor, Backspace or forward Delete can remove an extra
+blank line next to a code, Mermaid, or display-math block. At a boundary
+that would break the block, the first press selects it and the next deletes
+the selection.
+
 ## Auto-pairing of brackets, quotes, and delimiters
 
 **Status:** Supported
@@ -360,10 +370,15 @@ resuming typing. A first-run notice explains the mode.
 
 **Status:** Supported.
 
-Standard Copy (⌘C), Cut (⌘X), and Paste (⌘V) operate on the current selection,
-which (because the editor's storage is the raw Markdown) places the selection's
-Markdown source on the clipboard. When nothing is selected, Copy and Cut act
-line-wise on the caret's line — the behavior of most code editors: Copy places
+Standard Copy (⌘C), Cut (⌘X), and Paste (⌘V) operate on the current selection.
+In the Mac visual editor, copying across formatting boundaries produces a
+complete Markdown fragment. A copied reference link keeps its destination
+when the reference definition falls outside the selection. Cutting or
+replacing a visual selection preserves the formatting of the text that
+remains. Source mode copies the selected Markdown as written.
+
+When nothing is selected, Copy and Cut act line-wise on the caret's line.
+Copy places
 that whole line (including its trailing newline; a synthesized newline for an
 unterminated last line) on the clipboard without changing the selection, and Cut
 additionally removes the line, trimming the dangling newline when the line is the
@@ -461,8 +476,9 @@ as `<br>` so each table row occupies one source line.
 
 **Status:** Supported.
 
-Paste as plain text (⇧⌘V) inserts the clipboard's text flavor verbatim,
-bypassing HTML-to-Markdown conversion.
+Paste as plain text (⇧⌘V) inserts the clipboard's text flavor and skips
+HTML-to-Markdown conversion. The visual editor still preserves the boundaries
+of code blocks and inline code.
 
 ### Paste as Markdown source
 
@@ -490,7 +506,15 @@ preserved so valid content is never mangled.
 
 Inside a fenced code block, the HTML-to-Markdown conversion is skipped and the
 clipboard's plain text is pasted verbatim, so an HTML snippet copied for use as
-literal code arrives unchanged.
+literal code arrives unchanged. In the Mac visual editor, a pasted fence stays
+inside the code block. The editor lengthens the surrounding delimiters when
+needed and preserves the quote prefix for code in a blockquote or callout.
+Undo restores both the pasted text and the delimiters in one step.
+
+In the Mac visual editor, typing or pasting into inline code adjusts the
+surrounding backticks when needed to keep the text in the span. Pasted line
+breaks that would split the span into separate blocks become spaces. Source
+Code Mode allows direct edits to the backticks and line breaks.
 
 ## Find and replace
 
@@ -500,9 +524,10 @@ Find and replace within the current document use the native macOS find bar
 (`NSTextFinder`, `usesFindBar = true`): Find (⌘F), Find Next (⌘G), Find Previous
 (⇧⌘G), Use Selection for Find, and the find bar's Replace / Replace All /
 Replace and Find / Select All Matches actions, all wired into the Edit menu's
-Find submenu. The find bar provides its native match-count indicator. Because
-replacements edit the source text, the live renderer refreshes affected images
-and math on the next render pass.
+Find submenu. The find bar keeps the query when switching tabs and searches
+the active document. For text searches, Replace checks that the selected text
+matches the query and its matching options. Replacements edit the source text
+and refresh affected images and math on the next render pass.
 
 Cross-file search across the loaded folder is provided separately by
 `File` → `Find in Folder…` (⌘⇧F); see the Files/Workspace spec. The cross-file

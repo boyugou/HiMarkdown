@@ -24,6 +24,19 @@ final class MarkdownBlockquoteBarRenderingTests: XCTestCase {
         XCTAssertTrue(parsed.blocks.contains { $0.kind == .quote })
     }
 
+    func testBareMarkerAfterAQuoteLikeHTMLCommentStartsAsSource() {
+        let source = "<!--\n> End of comment -->\n>"
+        let caret = NSRange(location: source.utf16.count, length: 0)
+        let rendered = MarkdownAttributeRenderer().render(source, width: 640, activeRanges: [caret])
+        XCTAssertNotEqual(rendered.attribute(.foregroundColor, at: caret.location - 1, effectiveRange: nil) as? NSColor,
+                          .clear)
+    }
+
+    func testQuoteMarkerAfterALeadingTabIsIndentedCode() {
+        let parsed = MarkdownParser().parse("\t> an indented code sample")
+        XCTAssertEqual(parsed.blocks.first?.kind, .indentedCodeBlock)
+    }
+
     func testQuotedHeadingRendersAsHeadingInsideTheQuote() {
         let source = "> ### Quoted heading"
         let rendered = MarkdownAttributeRenderer().render(source, width: 800)

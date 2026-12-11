@@ -289,12 +289,13 @@ final class MarkdownTextViewContainerInteractionTests: XCTestCase {
     }
 
     @MainActor
-    func testNewDocumentSessionDropsThePreviousTabsUndoHistory() {
-        // Two tabs with IDENTICAL text bypass the text-equality wipe in
-        // replaceFullText; without the session-keyed wipe, tab B could redo
-        // tab A's typing into B's document.
+    func testIdenticalNewDocumentSessionStartsWithEmptyUndoHistory() {
         let editor = makeMarkdownTextViewFocusedEditor()
         let container = editor.container
+        var source = ""
+        let coordinator = MarkdownEditorCoordinator(text: Binding(get: { source }, set: { source = $0 }))
+        container.textView.delegate = coordinator
+        defer { withExtendedLifetime(coordinator) {} }
         let sessionA = UUID()
         container.installDocumentSession(sessionA)
         container.updateText("")
@@ -306,6 +307,7 @@ final class MarkdownTextViewContainerInteractionTests: XCTestCase {
         XCTAssertTrue(container.textView.undoManager?.canRedo == true, "same session keeps its history")
 
         container.installDocumentSession(UUID())
+        container.updateText("")
         XCTAssertFalse(container.textView.undoManager?.canRedo == true, "a new session starts clean")
     }
 

@@ -115,7 +115,13 @@ extension MarkdownDOCXExporter.DocumentBuilder {
     private func headingParagraph(_ block: MarkdownBlock, level: Int) -> String {
         let clamped = max(1, min(6, level))
         let runs = renderInlineRuns(in: block.contentRange)
-        return "<w:p><w:pPr><w:pStyle w:val=\"Heading\(clamped)\"/></w:pPr>\(runs)</w:p>"
+        let content: String
+        if let bookmark = headingBookmark(at: block.sourceRange.location) {
+            content = "<w:bookmarkStart w:id=\"\(bookmark)\" w:name=\"\(MarkdownDOCXExporter.headingBookmarkName(bookmark))\"/>\(runs)<w:bookmarkEnd w:id=\"\(bookmark)\"/>"
+        } else {
+            content = runs
+        }
+        return "<w:p><w:pPr><w:pStyle w:val=\"Heading\(clamped)\"/></w:pPr>\(content)</w:p>"
     }
 
     private func paragraphRun(_ run: ArraySlice<MarkdownBlock>) -> String {

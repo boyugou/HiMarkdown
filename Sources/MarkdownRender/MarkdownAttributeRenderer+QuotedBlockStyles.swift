@@ -38,52 +38,28 @@ public extension MarkdownAttributeRenderer {
         attributed.addAttribute(.hiMarkdownFrozenBlockMarkup, value: true, range: leading)
     }
 
-    /// Renders a task-list item written inside a blockquote (`> - [x] task`):
-    /// draws the checkbox glyph (reusing the top-level attachment over a synthetic
-    /// task block scoped to the quote's inner content), conceals the `- ` bullet,
-    /// and strikes through a completed item's text — keeping the quote indent.
-    /// A nested item (extra leading whitespace before the marker, beyond the
-    /// quote's own `> ` prefix) steps its indent in per level, same as a
-    /// top-level nested list — see `applyQuotedListDepthIndent`.
+    /// A quoted task uses the same checkbox and number columns as a
+    /// top-level task, offset by the enclosing quote or callout.
     func applyQuotedTaskStyle(
         in attributed: NSMutableAttributedString,
         lineRange: NSRange,
         innerStart: Int,
         source: NSString
     ) {
-        let inner = NSRange(location: innerStart, length: NSMaxRange(lineRange) - innerStart)
-        guard inner.length > 2, NSMaxRange(inner) <= source.length else { return }
-        let probe = MarkdownBlock(kind: .taskListItem(isCompleted: false), sourceRange: inner, markupRange: nil, contentRange: inner)
-        guard let checkboxRange = taskCheckboxRange(in: probe, source: source as String),
-              checkboxRange.location + 1 < source.length else { return }
-        let mark = source.character(at: checkboxRange.location + 1)
-        let isChecked = (mark == 0x78 || mark == 0x58) // x / X
-        let block = MarkdownBlock(kind: .taskListItem(isCompleted: isChecked), sourceRange: inner, markupRange: nil, contentRange: inner)
-        applyTaskCheckboxAttachment(in: attributed, block: block, source: source as String, isChecked: isChecked)
+        let end = NSMaxRange(lineRange)
+        guard innerStart >= 0, innerStart < end, end <= source.length, end <= attributed.length else { return }
+        let inner = NSRange(location: innerStart, length: end - innerStart)
+        guard let task = MarkdownTaskListMarker(in: source, line: inner) else { return }
 
-        // Conceal the leading `- ` bullet (the checkbox `[x]` is drawn as a glyph).
-        var m = inner.location
-        while m < checkboxRange.location, source.character(at: m) == 0x20 || source.character(at: m) == 0x09 { m += 1 }
-        let markerRange = NSRange(location: m, length: checkboxRange.location - m)
-        if markerRange.length > 0, NSMaxRange(markerRange) <= attributed.length {
-            attributed.addAttributes([
-                .font: PlatformFont.systemFont(ofSize: 0.1),
-                .foregroundColor: PlatformColor.clear,
-                .hiMarkdownFrozenBlockMarkup: true
-            ], range: markerRange)
-        }
-        applyQuotedListDepthIndent(
-            in: attributed, lineRange: lineRange, leadingWhitespaceColumns: m - inner.location, hangingExtra: checkboxBoxWidth
-        )
-
-        if isChecked {
-            var c = NSMaxRange(checkboxRange)
-            while c < NSMaxRange(inner), source.character(at: c) == 0x20 || source.character(at: c) == 0x09 { c += 1 }
-            if c < NSMaxRange(inner) {
-                attributed.addAttribute(.strikethroughStyle, value: NSUnderlineStyle.single.rawValue,
-                                        range: NSRange(location: c, length: NSMaxRange(inner) - c))
-            }
-        }
+        let quoteBase = (attributed.attribute(.paragraphStyle, at: lineRange.location, effectiveRange: nil) as? NSParagraphStyle)?.headIndent ?? 0
+        let base = listIndent(base: quoteBase, depth: task.list.indent / 2)
+        let concealedStart = task.list.numberRange == nil ? innerStart : NSMaxRange(task.list.prefixRange)
+        let endOfMarkup = task.contentRange.location
+        styleMarkup(in: attributed, range: NSRange(location: concealedStart, length: endOfMarkup - concealedStart),
+                    visibility: .concealed)
+        attributed.addAttribute(.hiMarkdownFrozenBlockMarkup, value: true,
+                                range: NSRange(location: innerStart, length: endOfMarkup - innerStart))
+        applyTaskListStyle(in: attributed, task: task, paragraphRange: lineRange, source: source, base: base)
     }
 
     /// Renders an unordered-list item written inside a blockquote (`> - item`) with
@@ -106,11 +82,8 @@ public extension MarkdownAttributeRenderer {
         guard bullet == 0x2D || bullet == 0x2A || bullet == 0x2B,
               source.character(at: i + 1) == 0x20 || source.character(at: i + 1) == 0x09 else { return }
         let afterMarker = i + 2
-        // Skip a task item `- [x]` / `- [ ]` (handled by applyQuotedTaskStyle).
-        if afterMarker + 2 < lineEnd, source.character(at: afterMarker) == 0x5B {
-            let m = source.character(at: afterMarker + 1)
-            if (m == 0x20 || m == 0x78 || m == 0x58), source.character(at: afterMarker + 2) == 0x5D { return }
-        }
+        let inner = NSRange(location: innerStart, length: lineEnd - innerStart)
+        guard MarkdownTaskListMarker(in: source, line: inner) == nil else { return }
         guard afterMarker <= lineEnd else { return }
         // `markupRange` starts at `innerStart` (not `i`), so it carries the
         // item's own leading whitespace: `blockMarkerRangeAndIndent`
@@ -150,9 +123,10 @@ public extension MarkdownAttributeRenderer {
         let inner = NSRange(location: innerStart, length: lineEnd - innerStart)
         guard let marker = MarkdownListMarkerGeometry(in: source, line: inner),
               let numberRange = marker.numberRange, marker.hasSeparatingWhitespace,
-              lineEnd <= attributed.length else { return }
+              lineEnd <= attributed.length,
+              MarkdownTaskListMarker(in: source, line: inner) == nil else { return }
         let quoteBase = (attributed.attribute(.paragraphStyle, at: lineRange.location, effectiveRange: nil) as? NSParagraphStyle)?.headIndent ?? 0
-        let depth = marker.leadingLength / 2
+        let depth = marker.indent / 2
         let base = quoteBase + MarkdownAttributeRenderer.listIndentStep * CGFloat(depth)
         let markerText = source.substring(with: marker.prefixRange)
         attributed.addAttribute(
@@ -191,6 +165,25 @@ public extension MarkdownAttributeRenderer {
         )
     }
 
+    /// Keep a body-height fragment on a marker-only line without making the
+    /// concealed prefix take more horizontal space or modifying the source.
+    internal func preserveEmptyQuoteMetrics(
+        in attributed: NSMutableAttributedString,
+        marker: MarkdownBlockquote.MarkerRun,
+        source: NSString
+    ) {
+        let last = NSMaxRange(marker.range) - 1
+        let index = source.character(at: last) == 0x20 ? last : marker.lastMarkerLocation
+        let carrier = NSRange(location: index, length: 1)
+        let character = source.substring(with: carrier) as NSString
+        let font = bodyFont(ofSize: CGFloat(settings.bodyFontSize))
+        let width = character.size(withAttributes: [.font: font]).width
+        let collapsedWidth = character.size(withAttributes: [.font: PlatformFont.systemFont(ofSize: 0.1)]).width
+        attributed.addAttributes([
+            .font: font, .kern: collapsedWidth - width, .hiMarkdownQuoteMetricsCarrier: true
+        ], range: carrier)
+    }
+
     /// Accents a nested alert's `[!KIND]` marker line written inside a blockquote
     /// (`> > [!WARNING]`) — which the alert parser only matches at one `>` level —
     /// so it reads as a callout header in the kind's accent color. The body lines
@@ -199,7 +192,8 @@ public extension MarkdownAttributeRenderer {
         in attributed: NSMutableAttributedString,
         lineRange: NSRange,
         innerStart: Int,
-        source: NSString
+        source: NSString,
+        visibilityPolicy: MarkupVisibilityPolicy
     ) {
         let lineEnd = NSMaxRange(lineRange)
         guard innerStart >= 0, innerStart < lineEnd, lineEnd <= source.length else { return }
@@ -212,28 +206,8 @@ public extension MarkdownAttributeRenderer {
         let kindText = source.substring(with: NSRange(location: i + 2, length: j - (i + 2)))
             .trimmingCharacters(in: .whitespaces).lowercased()
         guard let kind = MarkdownBlock.AlertKind(rawValue: kindText) else { return }
-        let accent = alertAccentColor(for: kind)
-        // Render as a callout header "icon KIND", matching top-level alerts: the
-        // icon replaces `[`, `!` and `]` conceal, and the KIND text is accented.
-        let collapse: [NSAttributedString.Key: Any] = [
-            .foregroundColor: PlatformColor.clear,
-            .font: PlatformFont.systemFont(ofSize: MarkdownAttributeRenderer.concealedMarkupFontSize)
-        ]
-        let iconFactory = MarkdownAlertIconAttachment(kind: kind, color: accent, pointSize: CGFloat(settings.bodyFontSize))
-        if let iconImage = iconFactory.image {
-            applyInlineImageGlyph(to: attributed, sourceRange: NSRange(location: i, length: 1),
-                                  image: iconImage, drawSize: iconFactory.bounds.size, baselineOffset: iconFactory.bounds.origin.y)
-        } else {
-            attributed.addAttributes(collapse, range: NSRange(location: i, length: 1))
-        }
-        attributed.addAttributes(collapse, range: NSRange(location: i + 1, length: 1)) // `!`
-        attributed.addAttributes(collapse, range: NSRange(location: j, length: 1))     // `]`
-        let kindRange = NSRange(location: i + 2, length: j - (i + 2))
-        if kindRange.length > 0 {
-            attributed.addAttributes([
-                .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize), weight: .bold),
-                .foregroundColor: accent
-            ], range: kindRange)
-        }
+        let marker = NSRange(location: i, length: j - i + 1)
+        styleAlertHeader(in: attributed, range: marker, source: source, kind: kind,
+                         visibility: visibilityPolicy.alertMarkerVisibility(in: marker))
     }
 }

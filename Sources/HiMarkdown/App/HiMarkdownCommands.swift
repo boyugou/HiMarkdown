@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 struct HiMarkdownCommands: Commands {
-    @StateObject var recentDocuments = RecentDocumentsMenuModel()
+    @ObservedObject var recentDocuments = RecentDocumentsMenuModel.shared
     @AppStorage(EditorPreferences.outlineVisibleKey) private var outlineVisible = EditorPreferences.defaultOutlineVisible
     @AppStorage(EditorPreferences.statusBarVisibleKey) private var statusBarVisible = EditorPreferences.defaultStatusBarVisible
     @AppStorage(EditorPreferences.sourceCodeModeKey) private var sourceCodeMode = EditorPreferences.defaultSourceCodeMode

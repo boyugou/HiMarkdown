@@ -9,7 +9,9 @@ import Foundation
 /// short debounce so a burst of changes (e.g. an unzip or a bulk move) triggers
 /// a single refresh.
 final class WorkspaceFolderWatcher: @unchecked Sendable {
-    private var stream: FSEventStreamRef?
+    // The stream and security scope belong to the connection queue.
+    private var activeStream: ActiveStream?
+    private let connectionQueue = DispatchQueue(label: "com.himarkdown.folder-watcher.connection", qos: .utility)
     private let queue = DispatchQueue(label: "com.himarkdown.folder-watcher")
     private let debounceInterval: DispatchTimeInterval
     private var pendingWorkItem: DispatchWorkItem?
@@ -26,16 +28,33 @@ final class WorkspaceFolderWatcher: @unchecked Sendable {
     /// Starts watching `url`, replacing any previous watch. `onChange` is
     /// invoked on the main queue after each (debounced) change.
     func start(url: URL, onChange: @escaping @MainActor @Sendable () -> Void) {
-        stop()
-        guard (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true else { return }
-        setOnChange(onChange)
+        let requestedGeneration = setOnChange(onChange)
+        connectionQueue.async { [self] in
+            guard currentGeneration() == requestedGeneration else { return }
+            stopStream()
+            startStream(url: url, generation: requestedGeneration)
+        }
+    }
 
-        let watcherPointer = Unmanaged.passUnretained(self).toOpaque()
+    private func startStream(url: URL, generation: UInt64) {
+        let startedScope = url.startAccessingSecurityScopedResource()
+        var keepScope = false
+        defer { if startedScope, !keepScope { url.stopAccessingSecurityScopedResource() } }
+        guard (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true else { return }
+        guard currentGeneration() == generation else { return }
+
+        let callback = StreamCallback(watcher: self, generation: generation)
         var context = FSEventStreamContext(
             version: 0,
-            info: watcherPointer,
-            retain: nil,
-            release: nil,
+            info: Unmanaged.passUnretained(callback).toOpaque(),
+            retain: { pointer in
+                guard let pointer else { return nil }
+                _ = Unmanaged<StreamCallback>.fromOpaque(pointer).retain()
+                return pointer
+            },
+            release: { pointer in
+                if let pointer { Unmanaged<StreamCallback>.fromOpaque(pointer).release() }
+            },
             copyDescription: nil
         )
         let flags = FSEventStreamCreateFlags(
@@ -47,8 +66,8 @@ final class WorkspaceFolderWatcher: @unchecked Sendable {
             nil,
             { _, info, _, _, _, _ in
                 guard let info else { return }
-                let watcher = Unmanaged<WorkspaceFolderWatcher>.fromOpaque(info).takeUnretainedValue()
-                watcher.scheduleChange()
+                let callback = Unmanaged<StreamCallback>.fromOpaque(info).takeUnretainedValue()
+                callback.watcher?.scheduleChange(generation: callback.generation)
             },
             &context,
             [url.path] as CFArray,
@@ -56,62 +75,73 @@ final class WorkspaceFolderWatcher: @unchecked Sendable {
             0.1,
             flags
         ) else {
-            clearOnChange()
             return
         }
+        withExtendedLifetime(callback) {}
 
-        self.stream = stream
         FSEventStreamSetDispatchQueue(stream, queue)
-        FSEventStreamStart(stream)
+        guard FSEventStreamStart(stream) else {
+            FSEventStreamInvalidate(stream)
+            FSEventStreamRelease(stream)
+            return
+        }
+        activeStream = ActiveStream(stream: stream, scopedURL: startedScope ? url : nil)
+        keepScope = startedScope
     }
 
     /// Stops watching and releases the active event stream.
     func stop() {
-        clearOnChange()
-        replacePendingWorkItem(nil)
-        if let stream {
-            FSEventStreamStop(stream)
-            FSEventStreamInvalidate(stream)
-            FSEventStreamRelease(stream)
+        let stoppedGeneration = clearOnChange()
+        connectionQueue.async { [self] in
+            let stillStopped = stateLock.withLock { generation == stoppedGeneration }
+            if stillStopped { stopStream() }
         }
-        stream = nil
     }
 
-    private func scheduleChange() {
-        guard let scheduledGeneration = currentGeneration() else { return }
+    private func stopStream() {
+        activeStream?.stop()
+        activeStream = nil
+    }
+
+    private func scheduleChange(generation scheduledGeneration: UInt64) {
         let work = DispatchWorkItem { [weak self] in
             DispatchQueue.main.async { [weak self] in
                 guard let self, let onChange = self.onChange(for: scheduledGeneration) else { return }
                 onChange()
             }
         }
-        replacePendingWorkItem(work)
+        guard replacePendingWorkItem(work, generation: scheduledGeneration) else { return }
         queue.asyncAfter(deadline: .now() + debounceInterval, execute: work)
     }
 
-    /// Cancels the outstanding debounce work item and stores `work` in its place,
-    /// under `stateLock`. `pendingWorkItem` is touched both from the FSEvents
-    /// `queue` (scheduleChange) and from the main actor / deinit (stop), so the
-    /// swap must be synchronized like the other shared state.
-    private func replacePendingWorkItem(_ work: DispatchWorkItem?) {
+    private func replacePendingWorkItem(_ work: DispatchWorkItem, generation scheduledGeneration: UInt64) -> Bool {
         stateLock.lock()
+        defer { stateLock.unlock() }
+        guard generation == scheduledGeneration else { return false }
         pendingWorkItem?.cancel()
         pendingWorkItem = work
-        stateLock.unlock()
+        return true
     }
 
-    private func setOnChange(_ callback: @escaping @MainActor @Sendable () -> Void) {
+    private func setOnChange(_ callback: @escaping @MainActor @Sendable () -> Void) -> UInt64 {
         stateLock.lock()
+        defer { stateLock.unlock() }
         generation &+= 1
+        pendingWorkItem?.cancel()
+        pendingWorkItem = nil
         onChange = callback
-        stateLock.unlock()
+        return generation
     }
 
-    private func clearOnChange() {
+    @discardableResult
+    private func clearOnChange() -> UInt64 {
         stateLock.lock()
+        defer { stateLock.unlock() }
         generation &+= 1
+        pendingWorkItem?.cancel()
+        pendingWorkItem = nil
         onChange = nil
-        stateLock.unlock()
+        return generation
     }
 
     private func currentGeneration() -> UInt64? {
@@ -128,6 +158,34 @@ final class WorkspaceFolderWatcher: @unchecked Sendable {
     }
 
     deinit {
-        stop()
+        // Any queued connection operation retains self until it finishes.
+        // Tear down off the delivery queue even if a callback released self.
+        clearOnChange()
+        if let activeStream {
+            connectionQueue.async { activeStream.stop() }
+        }
+    }
+
+    /// Owns a stream until its sole teardown on the connection queue.
+    private struct ActiveStream: @unchecked Sendable {
+        let stream: FSEventStreamRef
+        let scopedURL: URL?
+
+        func stop() {
+            FSEventStreamStop(stream)
+            FSEventStreamInvalidate(stream)
+            FSEventStreamRelease(stream)
+            scopedURL?.stopAccessingSecurityScopedResource()
+        }
+    }
+
+    private final class StreamCallback {
+        weak var watcher: WorkspaceFolderWatcher?
+        let generation: UInt64
+
+        init(watcher: WorkspaceFolderWatcher, generation: UInt64) {
+            self.watcher = watcher
+            self.generation = generation
+        }
     }
 }

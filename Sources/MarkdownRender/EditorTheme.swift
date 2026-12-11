@@ -167,6 +167,11 @@ public struct ThemePalette: Equatable,  Sendable {
         resolved[token] ?? token.semanticDefault
     }
 
+    /// A softer shade of the table header fill for alternate body rows.
+    public var tableStripeFill: PlatformColor {
+        color(.codeBackground).withAlphaComponent(0.45)
+    }
+
     // Compare the inputs to color resolution so an open editor restyles when
     // contrast changes, without comparing dynamic color provider instances.
     public static func == (lhs: ThemePalette, rhs: ThemePalette) -> Bool {

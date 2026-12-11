@@ -740,3 +740,6 @@
 "Link address" = "Indirizzo del collegamento";
 "Changes apply to this link only." = "Le modifiche si applicano solo a questo collegamento.";
 "Remove Link" = "Rimuovi collegamento";
+"Open the folder containing the image to show it." = "Apri la cartella che contiene l’immagine per mostrarla.";
+"Replacement canceled" = "Sostituzione annullata";
+"A match covers only part of a character. Search for the full character and try again." = "Una corrispondenza comprende solo una parte di un carattere. Cerca il carattere completo e riprova.";

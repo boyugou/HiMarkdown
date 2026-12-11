@@ -28,26 +28,52 @@ public enum MarkdownRelativeReferenceRebaser {
         guard originalFile.isFileURL, newFile.isFileURL else { return (markdown, selections) }
         let originalDirectory = originalFile.deletingLastPathComponent().standardizedFileURL
         let newDirectory = newFile.deletingLastPathComponent().standardizedFileURL
-        let prefix = relativeComponents(from: originalDirectory, to: newDirectory)
-        guard !prefix.isEmpty || relocatedTarget != nil else { return (markdown, selections) }
+        let rawPrefix = relativeComponents(from: originalDirectory, to: newDirectory)
+        let encodedPrefix = rawPrefix.map(percentEncodePathComponent)
+        guard !rawPrefix.isEmpty || relocatedTarget != nil else { return (markdown, selections) }
 
-        func replacement(for rawToken: String, path: String, isImage: Bool) -> String? {
-            let decoded = path.removingPercentEncoding ?? path
-            if let relocatedTarget,
-               let relocated = relocatedTarget(originalDirectory.appendingPathComponent(decoded).standardizedFileURL) {
+        func rebasePath(_ path: String, authored: Substring, percentEncoded: Bool) -> String? {
+            let decoded = percentEncoded ? path.removingPercentEncoding ?? path : path
+            let originalTarget = originalDirectory.appendingPathComponent(decoded).standardizedFileURL
+            if let relocated = relocatedTarget?(originalTarget) {
                 let unchangedTarget = newDirectory.appendingPathComponent(decoded).standardizedFileURL
                 guard !unchangedTarget.path.utf8.elementsEqual(relocated.path.utf8) else { return nil }
                 let components = relativeComponents(from: relocated, to: newDirectory)
-                var newPath = components.isEmpty ? "." : components.joined(separator: "/")
-                if decoded.hasSuffix("/") { newPath += "/" }
-                return rewrittenToken(rawToken, path: path, prefix: [], isImage: isImage, replacementPath: newPath)
+                let pathComponents = percentEncoded ? components.map(percentEncodePathComponent) : components
+                let path = pathComponents.isEmpty ? "." : pathComponents.joined(separator: "/")
+                return decoded.hasSuffix("/") ? path + "/" : path
             }
-            guard !prefix.isEmpty else { return nil }
-            return rewrittenToken(rawToken, path: path, prefix: prefix, isImage: isImage)
+            guard !rawPrefix.isEmpty else { return nil }
+            // Preserve authored spelling when the target itself did not move.
+            let token = percentEncoded ? percentEscapedIfNeeded(authored, path: path) : authored
+            return prefixedPath(token, prefix: percentEncoded ? encodedPrefix : rawPrefix)
+        }
+
+        func replacement(for rawToken: String, path: String, isImage: Bool) -> String? {
+            rewrittenToken(rawToken, isImage: isImage) { authored in
+                rebasePath(path, authored: authored, percentEncoded: true)
+            }
         }
 
         let source = markdown as NSString
-        guard source.range(of: "[").location != NSNotFound else { return (markdown, selections) }
+        var tokens: [NSRange: String] = [:]
+        if let root = MarkdownFrontMatter.scalar(forKey: "root-url", in: source), !root.value.hasPrefix("/"),
+           let path = rebasePath(root.value, authored: root.value[...], percentEncoded: false) {
+            let isQuoted = root.range.location > 0 && (
+                source.character(at: root.range.location - 1) == 0x22 || source.character(at: root.range.location - 1) == 0x27
+            )
+            if !isQuoted, path.contains(" #") || path.contains(": ") {
+                let quote = path.contains("\"") ? "'" : "\""
+                tokens[root.range] = quote + path + quote
+            } else {
+                tokens[root.range] = path
+            }
+        }
+        if let cover = MarkdownFrontMatter.scalar(forKey: "cover-image", in: source),
+           let path = relativePath(cover.value, isImage: true) {
+            tokens[cover.range] = rebasePath(path, authored: cover.value[...], percentEncoded: true)
+        }
+        guard !tokens.isEmpty || source.range(of: "[").location != NSNotFound else { return (markdown, selections) }
         let parser = MarkdownParser(syntaxOptions: syntaxOptions)
         let document = parser.parse(markdown)
         let opaque = parser.emphasisOpaqueSpans(markdown, blocks: document.blocks) + document.spans
@@ -59,16 +85,31 @@ public enum MarkdownRelativeReferenceRebaser {
         }
         let structuralRanges = MarkdownParser.inlineExclusions(in: document.blocks)
             + quotedFenceRanges(in: document.blocks, source: source, parser: parser)
-        let literalIndex = MarkdownRangeOverlapIndex(structuralRanges + literalRanges)
-        let references = document.blocks.filter { $0.kind == .referenceDefinition }
-        let excluded = MarkdownRangeOverlapIndex(structuralRanges + literalRanges
-            + commentRanges(in: source, markdown: markdown, parser: parser, excluded: literalIndex)
-            + references.map(\.sourceRange))
-
         // The parser discards contained spans during styling. Recover the
         // candidates but accept them in source order so a recognized title or
         // destination cannot be interpreted as another Markdown element.
         let inline = document.spans + parser.parseLinks(markdown) + parser.parseImages(markdown)
+        let references = document.blocks.filter { $0.kind == .referenceDefinition }
+        let referenceValues = references.compactMap { block -> (line: NSRange, destination: String, range: NSRange)? in
+            let line = block.sourceRange
+            guard let reference = parser.referenceDefinition(from: source.substring(with: line)) else { return nil }
+            let range = NSRange(location: line.location + reference.destinationRange.location,
+                                length: reference.destinationRange.length)
+            return (line, reference.destination, range)
+        }
+        let inlineDestinationsAndTitles = inline.compactMap { span -> NSRange? in
+            guard let destination = span.linkDestinationRange else { return nil }
+            return NSRange(location: destination.location, length: NSMaxRange(span.sourceRange) - destination.location)
+        }
+        let referenceDestinationsAndTitles = referenceValues.map {
+            NSRange(location: $0.range.location, length: NSMaxRange($0.line) - $0.range.location)
+        }
+        let commentOpenersExcluded = MarkdownRangeOverlapIndex(
+            structuralRanges + literalRanges + inlineDestinationsAndTitles + referenceDestinationsAndTitles
+        )
+        let comments = commentRanges(in: source, markdown: markdown, parser: parser, excluded: commentOpenersExcluded)
+        let literalAndCommentRanges = structuralRanges + literalRanges + comments
+        let excluded = MarkdownRangeOverlapIndex(literalAndCommentRanges + references.map(\.sourceRange))
         let candidates = inline.filter { $0.linkDestinationRange != nil }.sorted {
             if $0.sourceRange.location == $1.sourceRange.location {
                 return $0.sourceRange.length > $1.sourceRange.length
@@ -76,7 +117,6 @@ public enum MarkdownRelativeReferenceRebaser {
             return $0.sourceRange.location < $1.sourceRange.location
         }
         var enclosing: [MarkdownSpan] = []
-        var tokens: [NSRange: String] = [:]
         for span in candidates {
             guard let range = span.linkDestinationRange, range.length > 0,
                   !excluded.intersects(span.openingMarkupRange), !excluded.intersects(range) else { continue }
@@ -99,13 +139,10 @@ public enum MarkdownRelativeReferenceRebaser {
                 break
             }
         }
-        for block in references {
-            let line = source.substring(with: block.sourceRange)
-            guard let reference = parser.referenceDefinition(from: line),
-                  let path = relativePath(reference.destination) else { continue }
-            let range = NSRange(location: block.sourceRange.location + reference.destinationRange.location,
-                                length: reference.destinationRange.length)
-            guard !literalIndex.intersects(NSRange(location: block.sourceRange.location, length: 1)) else { continue }
+        let excludedReferences = MarkdownRangeOverlapIndex(literalAndCommentRanges)
+        for (line, destination, range) in referenceValues {
+            guard !excludedReferences.intersects(NSRange(location: line.location, length: 1)),
+                  let path = relativePath(destination) else { continue }
             tokens[range] = replacement(for: source.substring(with: range), path: path, isImage: false)
         }
         guard !tokens.isEmpty else { return (markdown, selections) }
@@ -150,25 +187,28 @@ public enum MarkdownRelativeReferenceRebaser {
     }
 
     private static func rewrittenToken(
-        _ token: String, path: String, prefix: [String], isImage: Bool, replacementPath: String? = nil
+        _ token: String, isImage: Bool, transformPath: (Substring) -> String?
     ) -> String? {
         // A destination spanning a quote's soft break includes the next
         // line's quote prefix in source. Keep that unusual token intact.
         guard !token.contains(where: \.isNewline) else { return nil }
         let angled = token.hasPrefix("<") && token.hasSuffix(">")
         let authored = angled ? token.dropFirst().dropLast() : token[...]
-        var pathToken = isImage ? authored : authored.prefix { $0 != "#" }
+        let pathToken = isImage ? authored : authored.prefix { $0 != "#" }
         let suffix = authored.dropFirst(pathToken.count)
-        if let replacementPath {
-            let destination = replacementPath + suffix
-            return angled ? "<" + destination + ">" : destination
-        }
-        if path.removingPercentEncoding == nil {
-            // The resolver treats the entire path literally if any percent
-            // escape is invalid. Encode its literal % before prepending a
-            // directory whose own generated percent escapes must decode.
-            pathToken = pathToken.replacingOccurrences(of: "%", with: "%25")[...]
-        }
+        guard let path = transformPath(pathToken) else { return nil }
+        let destination = path + suffix
+        return angled ? "<" + destination + ">" : destination
+    }
+
+    private static func percentEscapedIfNeeded(_ token: Substring, path: String) -> Substring {
+        // The resolver treats the entire path literally if any percent escape
+        // is invalid. Escape literal % before adding encoded directory names.
+        path.removingPercentEncoding == nil ? token.replacingOccurrences(of: "%", with: "%25")[...] : token
+    }
+
+    private static func prefixedPath(_ token: Substring, prefix: [String]) -> String {
+        var pathToken = token
         var directories = prefix
         // Cancel adjacent ascent/descent only in the generated relative
         // prefix. The remaining filename, escape spelling, and fragment are
@@ -183,8 +223,7 @@ public enum MarkdownRelativeReferenceRebaser {
             }
         }
         let base = directories.isEmpty ? "." : directories.joined(separator: "/")
-        let destination = base + "/" + pathToken + suffix
-        return angled ? "<" + destination + ">" : destination
+        return base + "/" + pathToken
     }
 
     private static func quotedFenceRanges(in blocks: [MarkdownBlock], source: NSString, parser: MarkdownParser) -> [NSRange] {
@@ -237,7 +276,7 @@ public enum MarkdownRelativeReferenceRebaser {
         let directory = base.pathComponents
         let common = zip(destination, directory).prefix { $0.utf8.elementsEqual($1.utf8) }.count
         return Array(repeating: "..", count: directory.count - common)
-            + destination.dropFirst(common).map(percentEncodePathComponent)
+            + destination.dropFirst(common)
     }
 
     private static func percentEncodePathComponent(_ component: String) -> String {

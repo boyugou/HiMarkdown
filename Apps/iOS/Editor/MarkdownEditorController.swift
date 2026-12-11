@@ -544,6 +544,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         // method still owns (mirrors macOS's hasMarkedText gates).
         guard textView.markedTextRange == nil else { return true }
         let source = textView.textStorage.string
+        if text.isEmpty, selectFencedBlockBeforeDeleting(range, in: source as NSString) { return false }
 
         // Return: list/blockquote/code continuation and block finishing,
         // then the prose paragraph break — one Enter starts a new paragraph
@@ -848,7 +849,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     }
 
     func toggleTaskList() {
-        applyRenumberedBlockEdit { MarkdownBlockEditor.taskListEdit(text: $0, selectedRange: $1) }
+        applyBlockEdit { MarkdownBlockEditor.taskListEdit(text: $0, selectedRange: $1) }
     }
 
     func toggleBlockquote() {
@@ -883,12 +884,12 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     @discardableResult
     func toggleTaskCheckboxAtCaret() -> Bool {
         let source = textView.textStorage.string
-        guard let edit = MarkdownBlockEditor.taskListCompletionEditOnLine(
-            text: source, characterLocation: textView.selectedRange.location
-        ) else { return false }
+        let selection = textView.selectedRange
+        guard let edit = MarkdownBlockEditor.taskListCompletionEditOnLine(text: source, characterLocation: selection.location),
+              !MarkdownBlockEditor.taskMarkerIsLiteral(edit.replacementRange, in: parsedDocument(for: source)) else { return false }
         apply(replacementRange: edit.replacementRange,
               replacementString: edit.replacementString,
-              selectedAfter: edit.selectedRangeAfterEdit)
+              selectedAfter: selection)
         return true
     }
 

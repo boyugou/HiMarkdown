@@ -653,3 +653,6 @@
 "Link address" = "Endereço do link";
 "Changes apply to this link only." = "As alterações se aplicam apenas a este link.";
 "Remove Link" = "Remover Link";
+"Open the folder containing the image to show it." = "Abra a pasta que contém a imagem para exibi-la.";
+"Replacement canceled" = "Substituição cancelada";
+"A match covers only part of a character. Search for the full character and try again." = "Uma correspondência abrange apenas parte de um caractere. Busque pelo caractere inteiro e tente novamente.";

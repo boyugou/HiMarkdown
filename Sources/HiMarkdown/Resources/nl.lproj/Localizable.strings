@@ -653,3 +653,6 @@
 "Link address" = "Linkadres";
 "Changes apply to this link only." = "Wijzigingen gelden alleen voor deze link.";
 "Remove Link" = "Link verwijderen";
+"Open the folder containing the image to show it." = "Open de map waarin de afbeelding staat om deze weer te geven.";
+"Replacement canceled" = "Vervanging geannuleerd";
+"A match covers only part of a character. Search for the full character and try again." = "Een zoekresultaat omvat slechts een deel van een teken. Zoek op het volledige teken en probeer het opnieuw.";

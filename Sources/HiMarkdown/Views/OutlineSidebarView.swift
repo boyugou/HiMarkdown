@@ -235,9 +235,11 @@ struct OutlineSidebarView: View {
     }
 
     private func moveSection(_ item: MarkdownOutlineItem, up: Bool) {
+        guard let window = hostingWindow.window else { return }
         NotificationCenter.default.post(
             name: up ? .moveHiMarkdownSectionUp : .moveHiMarkdownSectionDown,
-            object: NSNumber(value: item.sourceRange.location)
+            object: window,
+            userInfo: [OutlineMoveNotificationKey.heading: item]
         )
     }
 

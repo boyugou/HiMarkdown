@@ -10,6 +10,9 @@ extension ContentView {
     /// comfortable bound.
     func applyingNotificationHandlers(_ content: some View) -> some View {
         applyingFileNotificationHandlers(applyingTabNotificationHandlers(content))
+            .onChange(of: alertState.isPresented) { _, isPresented in
+                if !isPresented { alertState.presentPendingOpenErrors() }
+            }
             .onReceive(NotificationCenter.default.publisher(for: .hiMarkdownTableCellDirtyStateChanged)) { note in
                 guard hostingWindow.isFromHostedWindow(note), let field = note.object as? MarkdownTableCellField else { return }
                 pendingTableCellChanges = field.hasPendingChanges
@@ -17,15 +20,24 @@ extension ContentView {
     }
 
     func activateDocument(id: UUID) {
+        documentOpenRequests.preserveCurrentTab()
         guard workspace.activeDocumentID != id else { return }
         linkedHeading?.cancel()
+        newDocumentFocusRequest?.invalidate()
         finishEditingActiveTab()
         workspace.setActive(id: id)
+        checkForExternalFileChanges(sessionID: id)
     }
 
     func addDocument(_ newDocument: MarkdownDocument = .empty) {
+        documentOpenRequests.preserveCurrentTab()
         finishEditingActiveTab()
         workspace.addNew(newDocument)
+        newDocumentFocusRequest?.invalidate()
+        let activeWorkspace = $workspace
+        newDocumentFocusRequest = MarkdownNewDocumentFocusRequest(sessionID: newDocument.sessionID) {
+            activeWorkspace.wrappedValue.activeDocumentID
+        }
         documentSessionState.markEnteredEditor()
         autoShowSidebarIfMultipleDocuments()
     }
@@ -34,13 +46,13 @@ extension ContentView {
     private func applyingTabNotificationHandlers(_ content: some View) -> some View {
         content
             .onReceive(NotificationCenter.default.publisher(for: .newHiMarkdownDocument)) { _ in
-                guard hostingWindow.isCommandTargetWindow else { return }
+                guard hostingWindow.isExternalOpenTarget else { return }
                 // Multi-tab workspace: a new document always opens in a fresh tab
                 // alongside whatever the user already has open. No replace prompt.
                 addDocument()
             }
             .onReceive(NotificationCenter.default.publisher(for: .newHiMarkdownDocumentFromSelection)) { notification in
-                guard hostingWindow.isCommandTargetWindow else { return }
+                guard hostingWindow.isExternalOpenTarget else { return }
                 guard let text = notification.object as? String else { return }
                 PendingServicesText.shared.remove(text)
                 createDocument(fromServicesText: text)
@@ -97,10 +109,18 @@ extension ContentView {
                 findInFolderPresented = true
             }
             .onReceive(NotificationCenter.default.publisher(for: .openHiMarkdownFileURL)) { notification in
-                guard hostingWindow.isCommandTargetWindow else { return }
+                guard hostingWindow.isExternalOpenTarget else { return }
                 guard let url = notification.object as? URL else { return }
-                PendingExternalOpenURLs.shared.remove(url)
-                openDocument(at: url)
+                requestDocumentOpen([url])
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .openHiMarkdownExternalFiles)) { notification in
+                guard hostingWindow.isExternalOpenTarget,
+                      let pending = notification.object as? PendingExternalOpenURLs else { return }
+                requestDocumentOpen(pending.drain())
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { notification in
+                guard let window = hostingWindow.window, notification.object as? NSWindow === window else { return }
+                requestDocumentOpen(PendingExternalOpenURLs.shared.drain())
             }
             .onReceive(NotificationCenter.default.publisher(for: .openHiMarkdownWikilink)) { notification in
                 guard hostingWindow.isCommandTargetWindow else { return }
@@ -109,7 +129,7 @@ extension ContentView {
             }
             .onReceive(NotificationCenter.default.publisher(for: .saveHiMarkdownDocument)) { _ in
                 guard hostingWindow.isCommandTargetWindow else { return }
-                saveDocument()
+                saveCurrentDocument()
             }
             .onReceive(NotificationCenter.default.publisher(for: .saveHiMarkdownDocumentAs)) { _ in
                 guard hostingWindow.isCommandTargetWindow else { return }
@@ -137,8 +157,7 @@ extension ContentView {
                 reopenActiveDocumentWithChosenEncoding()
             }
             .onReceive(NotificationCenter.default.publisher(for: .showHiMarkdownExportError)) { notification in
-                guard hostingWindow.isCommandTargetWindow else { return }
-                guard let exportError = notification.object as? HiMarkdownExportErrorNotification else { return }
+                guard let exportError = HiMarkdownExportErrorNotification.delivered(notification, to: hostingWindow.window) else { return }
                 alertState.present(.exportError(exportError))
             }
     }

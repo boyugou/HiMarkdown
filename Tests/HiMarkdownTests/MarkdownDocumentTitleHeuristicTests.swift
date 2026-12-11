@@ -81,6 +81,12 @@ final class MarkdownDocumentTitleHeuristicTests: XCTestCase {
                        "Underlined Title")
     }
 
+    func testIgnoresAtxAndSetextTextInAnOpenTildeFence() {
+        let source = ["~~~~text", "# Code comment", "~~~", "Example separator", "---", "~~~~ still code", "# Also code"].joined(separator: "\r\n")
+        XCTAssertNil(suggest(source))
+        XCTAssertEqual(suggest(source + "\r\n~~~~\r\n\r\nActual document\r\n========="), "Actual document")
+    }
+
     func testSkipsLeadingProseToFindFirstHeading() {
         let source = "Intro paragraph\n\n## Section One\n\nMore"
         XCTAssertEqual(suggest(source), "Section One")

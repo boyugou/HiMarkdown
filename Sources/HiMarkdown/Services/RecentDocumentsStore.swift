@@ -61,11 +61,19 @@ public final class RecentDocumentsStore: @unchecked Sendable {
     /// Promotes `url` to the front of the recent list, deduping by normalized
     /// path and truncating to ``maxEntries``. Posts ``didChangeNotification``.
     public func record(_ url: URL) {
-        let normalized = Self.normalize(url).path
+        recordResolvedPath(Self.normalize(url).path)
+    }
+
+    /// Startup already read the file from its resolved bookmark URL.
+    func recordResolvedPath(_ normalized: String, promote: Bool = true) {
         lock.lock()
         var paths = storedPathsUnsafe()
-        paths.removeAll { $0 == normalized }
-        paths.insert(normalized, at: 0)
+        if promote {
+            paths.removeAll { $0 == normalized }
+            paths.insert(normalized, at: 0)
+        } else if !paths.contains(normalized) {
+            paths.append(normalized)
+        }
         if paths.count > Self.maxEntries {
             paths = Array(paths.prefix(Self.maxEntries))
         }

@@ -3,6 +3,13 @@ import Foundation
 struct DocumentAutoSaveResult: Sendable {
     let document: MarkdownDocument?
     let alert: AppAlertPresentation?
+    let externalChange: ExternalChangeWarning?
+
+    init(document: MarkdownDocument?, alert: AppAlertPresentation?, externalChange: ExternalChangeWarning? = nil) {
+        self.document = document
+        self.alert = alert
+        self.externalChange = externalChange
+    }
 }
 
 struct DocumentAutoSaveController {
@@ -42,7 +49,7 @@ struct DocumentAutoSaveController {
         let result = documentSaveController.save(&savedDocument, to: url)
 
         guard result.didSave else {
-            return DocumentAutoSaveResult(document: nil, alert: result.alert)
+            return DocumentAutoSaveResult(document: nil, alert: result.alert, externalChange: result.externalChange)
         }
 
         if shouldPreserveUntitledIdentity {

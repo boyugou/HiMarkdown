@@ -19,10 +19,14 @@ struct SavedDocumentCleanupController {
         self.init(clearRecoveryDraft: crashRecoveryStore.clearRecoveryDraft(sessionID:))
     }
 
-    func cleanupAfterSuccessfulSave(previousDocument: MarkdownDocument) -> AppAlertPresentation? {
+    func cleanupAfterSuccessfulSave(
+        previousDocument: MarkdownDocument, savedURL: URL?
+    ) -> AppAlertPresentation? {
         do {
             if previousDocument.isAutosavedUntitled,
                let fileURL = previousDocument.fileURL,
+               let savedURL,
+               fileURL.canonicalDocumentPath != savedURL.canonicalDocumentPath,
                shouldRemoveAutosavedUntitledFile(fileURL),
                fileManager.fileExists(atPath: fileURL.path) {
                 try fileManager.removeItem(at: fileURL)

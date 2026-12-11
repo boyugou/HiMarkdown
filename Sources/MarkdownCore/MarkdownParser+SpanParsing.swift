@@ -2,6 +2,14 @@ import Foundation
 
 extension MarkdownParser {
 
+    /// Inline editors can inspect a formatted span's label without losing
+    /// references whose definitions live elsewhere in the document.
+    package func parseInlineSpans(_ text: String, resolvingReferencesIn document: ParsedMarkdown) -> [MarkdownSpan] {
+        let definitions = (text as NSString).rangeOfCharacter(from: Self.openBracketCharacterSet).location == NSNotFound
+            ? nil : parseReferenceDefinitions(document.source, blocks: document.blocks)
+        return parseSpans(text, blocks: [], resolvingReferencesWith: definitions)
+    }
+
     private static let starCharacterSet = CharacterSet(charactersIn: "*")
     private static let underscoreCharacterSet = CharacterSet(charactersIn: "_")
     private static let tildeCharacterSet = CharacterSet(charactersIn: "~")
@@ -52,7 +60,9 @@ extension MarkdownParser {
             spans.append(contentsOf: parseSubscriptSpans(source))
         }
         if syntaxOptions.superscript {
-            spans.append(contentsOf: parseSuperscriptSpans(source))
+            let scanSource = syntaxOptions.footnotes && hasOpenBracket
+                ? sourceReservingFootnoteCarets(source) : source
+            spans.append(contentsOf: parseSuperscriptSpans(scanSource))
         }
         // All four inline-HTML passes require a `<`; one scan lets a document
         // without any angle bracket skip all of them (each is a full-source

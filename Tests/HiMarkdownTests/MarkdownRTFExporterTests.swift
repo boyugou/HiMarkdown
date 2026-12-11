@@ -151,6 +151,20 @@ final class MarkdownRTFExporterTests: XCTestCase {
         XCTAssertTrue(rtf.contains("\\u9745?"), "expected checked checkbox symbol")
     }
 
+    func testNumberedTaskListEmitsBothNumbersAndCheckboxes() throws {
+        let rtf = try rtfString("5. [ ] Collect\n6. Label\n7. [x] Store")
+        XCTAssertTrue(rtf.contains("5. \\u9744?"))
+        XCTAssertTrue(rtf.contains("6.\\tab Label"))
+        XCTAssertTrue(rtf.contains("7. \\u9745?"))
+    }
+
+    func testTaskNumberingRestartsAfterMixedListMarkers() throws {
+        let rtf = try rtfString("9. [ ] Start\n- [ ] Interrupt\n20. [x] Restart\n13) [ ] Parenthesis")
+        XCTAssertTrue(rtf.contains("9. \\u9744?"))
+        XCTAssertTrue(rtf.contains("20. \\u9745?"))
+        XCTAssertTrue(rtf.contains("13) \\u9744?"))
+    }
+
     func testCodeBlockUsesMonospaceAndPreservesLines() throws {
         let rtf = try rtfString("```\nlet x = 1\nlet y = 2\n```")
         XCTAssertTrue(rtf.contains("\\f1"), "code should switch to the monospace font")

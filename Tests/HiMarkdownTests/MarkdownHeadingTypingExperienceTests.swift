@@ -49,6 +49,62 @@ final class MarkdownHeadingTypingExperienceTests: XCTestCase {
         }
     }
 
+    func testReturnFromTheFirstHeadingUsesTheBodyCaretBeforeTyping() throws {
+        try assertBodyCaretAfterHeading(followingText: "", firstInput: "b", theme: .daylight)
+    }
+
+    func testReturnFromAHeadingWithBodyTextBelowKeepsTheNewWritingLine() throws {
+        try assertBodyCaretAfterHeading(followingText: "\r\n\r\nFollowing paragraph.", firstInput: "中", theme: .midnight)
+    }
+
+    private func assertBodyCaretAfterHeading(followingText: String, firstInput: String, theme: EditorTheme) throws {
+        let host = makeMarkdownTextViewFocusedEditor()
+        let container = host.container
+        let view = container.textView
+        container.renderSettings = EditorRenderSettings(
+            bodyFontSize: 17, lineHeightMultiple: 1.18, palette: ThemePalette(theme: theme)
+        )
+        host.window.layoutIfNeeded()
+        container.updateText(followingText)
+        let coordinator = MarkdownEditorCoordinator(text: .constant(followingText))
+        view.delegate = coordinator
+        defer { withExtendedLifetime(coordinator) {} }
+        view.setSelectedRange(NSRange(location: 0, length: 0))
+
+        for key in ["#", " ", "t"] {
+            view.insertText(key, replacementRange: NSRange(location: NSNotFound, length: 0))
+            container.applyMarkdownRendering(preservingSelection: true)
+        }
+        let headingY = try lineMinY(view, character: 2)
+        let newline = followingText.isEmpty ? "\n" : "\r\n"
+        let prefix = "# t" + newline + newline
+        func caret() -> NSRect {
+            let screen = view.firstRect(forCharacterRange: view.selectedRange(), actualRange: nil)
+            return view.convert(host.window.convertFromScreen(screen), from: nil)
+        }
+
+        view.insertNewline(nil)
+        XCTAssertEqual(view.string, prefix + followingText)
+        XCTAssertEqual(view.selectedRange(), NSRange(location: prefix.utf16.count, length: 0))
+        let empty = caret()
+        XCTAssertGreaterThan(empty.minY, headingY)
+        XCTAssertGreaterThan(empty.height, 10)
+        try drawCapture(view, name: "heading-body-empty-\(theme.name.lowercased())")
+
+        view.insertText(firstInput, replacementRange: NSRange(location: NSNotFound, length: 0))
+        let immediate = caret()
+        container.applyMarkdownRendering(preservingSelection: true)
+        let styled = caret()
+        XCTAssertEqual(view.string, prefix + firstInput + followingText)
+        XCTAssertEqual(try lineMinY(view, character: 2), headingY, accuracy: 0.5)
+        for (phase, rect) in [("native input", immediate), ("styled render", styled)] {
+            XCTAssertEqual(rect.minY, empty.minY, accuracy: 1, phase)
+            XCTAssertEqual(rect.height, empty.height, accuracy: 1, phase)
+        }
+        XCTAssertEqual(empty.minY, try lineMinY(view, character: prefix.utf16.count), accuracy: 1)
+        try drawCapture(view, name: "heading-body-typed-\(theme.name.lowercased())")
+    }
+
     func testAnUnfinishedHeadingIsStillReadableAfterTheCaretLeaves() throws {
         let fixtures: [(EditorTheme, String, String)] = [
             (.daylight, "#", "\n"),

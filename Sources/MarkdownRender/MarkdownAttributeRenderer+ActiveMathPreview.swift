@@ -37,7 +37,8 @@ public extension MarkdownAttributeRenderer {
     func activeMathPreviewMap(
         blocks: [MarkdownBlock],
         source: String,
-        activeRanges: [NSRange]
+        activeRanges: [NSRange],
+        width: CGFloat
     ) -> [Int: (image: PlatformImage, drawSize: CGSize)] {
         // No preview-below host (iOS): reserve no gap below the closing fence.
         guard drawsActiveMathBlockPreview, !activeRanges.isEmpty else { return [:] }
@@ -45,9 +46,17 @@ public extension MarkdownAttributeRenderer {
         for block in blocks where block.kind == .mathBlock {
             guard activeRanges.contains(where: { $0 == block.sourceRange }),
                   let preview = renderedMathPreview(for: block, source: source) else { continue }
-            previews[block.sourceRange.location] = preview
+            previews[block.sourceRange.location] = (preview.image, activeDiagramPreviewSize(preview.drawSize, columnWidth: width))
         }
         return previews
+    }
+
+    internal func activeDiagramPreviewSize(_ naturalSize: CGSize, columnWidth: CGFloat) -> CGSize {
+        let availableWidth = columnWidth > 0
+            ? max(1, columnWidth - 2 * MarkdownCodeBlockMetrics.activeMathSourceHorizontalInset)
+            : 680
+        let width = min(680, availableWidth, naturalSize.width)
+        return CGSize(width: width, height: naturalSize.height * (width / naturalSize.width))
     }
 
     func mathBlockFenceAttributes(preview: (image: PlatformImage, drawSize: CGSize)? = nil) -> [NSAttributedString.Key: Any] {

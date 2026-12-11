@@ -100,7 +100,10 @@ extension MarkdownHTMLExporter {
         switch block.kind {
         case .unorderedListItem: return .unordered(marker: unorderedMarker(for: block, in: nsSource))
         case .orderedListItem: return .ordered(separator: orderedSeparator(for: block, in: nsSource))
-        case .taskListItem(let isCompleted): return .task(checked: isCompleted)
+        case .taskListItem(let isCompleted, let isOrdered):
+            return isOrdered
+                ? .ordered(separator: orderedSeparator(for: block, in: nsSource), checked: isCompleted)
+                : .task(checked: isCompleted)
         default: return nil
         }
     }

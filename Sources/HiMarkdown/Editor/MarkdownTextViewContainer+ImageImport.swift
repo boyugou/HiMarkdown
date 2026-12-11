@@ -1,6 +1,10 @@
 import AppKit
 
 extension MarkdownTextViewContainer {
+    func allowsImageInsertion(at range: NSRange) -> Bool {
+        inlineCodeSpans(touching: clampedRange(range, in: textView.string)).isEmpty
+    }
+
     func insertImageReference(for imageURL: URL, at characterLocation: Int) -> Bool {
         insertImageReference(for: imageURL, replacementRange: NSRange(location: characterLocation, length: 0), altText: nil)
     }
@@ -18,7 +22,7 @@ extension MarkdownTextViewContainer {
     @discardableResult
     func importImageFiles(_ imageURLs: [URL], replacing replacementRange: NSRange) -> Bool {
         let filtered = imageURLs.filter { $0.isFileURL && MarkdownImageImporter.isImageURL($0) }
-        guard !filtered.isEmpty else {
+        guard !filtered.isEmpty, allowsImageInsertion(at: replacementRange) else {
             return false
         }
 
@@ -137,6 +141,7 @@ extension MarkdownTextViewContainer {
 
     @discardableResult
     func handleDroppedImageFiles(_ imageURLs: [URL], replacing replacementRange: NSRange) -> Bool {
+        guard !imageURLs.isEmpty, allowsImageInsertion(at: replacementRange) else { return false }
         switch DroppedImageFileHandling.decision(for: imageURLs, documentURL: documentURL, behavior: EditorPreferences.imageInsertBehavior()) {
         case .ignore:
             return false
@@ -159,15 +164,12 @@ extension MarkdownTextViewContainer {
     }
 
     func insertImageReferenceFromPasteboard(_ pasteboard: NSPasteboard = .general) -> Bool {
-        guard let imageURL = MarkdownImageDropResolver.imageURL(from: pasteboard) else {
-            return false
-        }
-
+        guard let imageURL = MarkdownImageDropResolver.imageURL(from: pasteboard) else { return false }
         return insertImageReferenceReplacingSelection(for: imageURL)
     }
 
     func insertSelectedImageFileReference() -> Bool {
-        guard let selectedRange = singleSelectedRange(),
+        guard let selectedRange = singleSelectedRange(), allowsImageInsertion(at: selectedRange),
               let imageURL = selectImageURL() else {
             return false
         }
@@ -204,6 +206,7 @@ extension MarkdownTextViewContainer {
     }
 
     func insertImageReference(for imageURL: URL, replacementRange: NSRange, altText: String?) -> Bool {
+        guard allowsImageInsertion(at: replacementRange) else { return false }
         let markup = MarkdownImageDropResolver.markdownImageMarkup(
             for: imageURL,
             documentURL: documentURL,

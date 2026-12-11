@@ -39,7 +39,7 @@ extension MarkdownTextViewContainer {
             // A heading jump can land before the queued initial pass. Restore
             // its destination after the delegate and full layout settle.
             if !revealPendingLinkedHeading() {
-                if let readingAnchor = currentHeadingViewportAnchor() {
+                if let readingAnchor = currentWritingViewportAnchor() {
                     restoreModeViewportAnchor(readingAnchor)
                 } else if shouldCenterOnOpen {
                     recenterCursorIfNeeded()
@@ -69,6 +69,26 @@ extension MarkdownTextViewContainer {
         }
     }
 
+    struct TableCellViewportAnchor {
+        weak var field: MarkdownTableCellField?
+        let viewportOffset: CGFloat
+        let revealsInsertionLine: Bool
+    }
+
+    func rememberTableCellViewport(revealingInsertionLine: Bool = true) {
+        guard let field = textView.activeTableCellField, let editor = field.currentEditor(),
+              textView.window?.firstResponder === editor else {
+            tableCellViewportAnchor = nil
+            return
+        }
+        let clip = scrollView.contentView
+        let cell = clip.convert(field.frame, from: textView)
+        tableCellViewportAnchor = clip.bounds.intersects(cell)
+            ? TableCellViewportAnchor(field: field, viewportOffset: cell.minY - clip.bounds.minY,
+                                      revealsInsertionLine: revealingInsertionLine)
+            : nil
+    }
+
     /// Completes the one-shot TextKit width thaw after a resize burst.
     ///
     /// During split-view and window resize animations the text container is
@@ -82,38 +102,40 @@ extension MarkdownTextViewContainer {
     /// `syncTextContainerWidthToMagnification`'s pin and let the wrap width
     /// snap back to the magnified clip view's shrunk bounds).
     func finalizeDeferredWidthTracking() {
-        let field = textView.activeTableCellField
-        let viewport = textView.visibleRect
-        let cellOffset: CGFloat?
-        if let field, let editor = field.currentEditor(), textView.window?.firstResponder === editor,
-           viewport.intersects(field.frame) {
-            cellOffset = field.frame.minY - viewport.minY
-        } else {
-            cellOffset = nil
-        }
-
+        let anchor = isDeferringWidthTracking ? tableCellViewportAnchor : nil
         isDeferringWidthTracking = false
         restoreTextContainerWidthTrackingIfNotMagnified(relayout: false)
         updateTextContainerInset()
         applyMarkdownRendering(preservingSelection: true)
         forceVisibleTextLayout()
-        if let field, let cellOffset, textView.activeTableCellField === field {
-            // Rewrapping the rows above can move this cell by several screens.
-            // Keep the visible cell at its prior offset, then reveal its caret.
-            let clip = scrollView.contentView
-            let y = field.frame.minY - cellOffset
-            if abs(y - clip.bounds.minY) > 0.5 {
-                clip.scroll(to: NSPoint(x: clip.bounds.minX, y: y))
-                scrollView.reflectScrolledClipView(clip)
+        if let anchor, let field = restoreTableCellViewport(anchor) {
+            if anchor.revealsInsertionLine {
+                field.revealInsertionLine(in: textView)
+            } else {
+                rememberTableCellViewport(revealingInsertionLine: false)
             }
-            field.revealInsertionLine(in: textView)
         }
-        if let toolbar = textView.tableToolbar, !toolbar.isHidden {
+        if textView.tableToolbar?.hasAnchor == true {
             textView.updateTableToolbar()
         }
         textView.refreshTableOfContentsHover()
         invalidateVisibleEditorDisplay()
         scrollView.contentView.setNeedsDisplay(scrollView.contentView.bounds)
+    }
+
+    @discardableResult
+    func restoreTableCellViewport(_ anchor: TableCellViewportAnchor) -> MarkdownTableCellField? {
+        guard let field = anchor.field, textView.activeTableCellField === field,
+              let editor = field.currentEditor(), textView.window?.firstResponder === editor else { return nil }
+        let clip = scrollView.contentView
+        var target = clip.bounds
+        target.origin.y = clip.convert(field.frame, from: textView).minY - anchor.viewportOffset
+        let origin = clip.constrainBoundsRect(target).origin
+        if abs(origin.y - clip.bounds.minY) > 0.5 {
+            clip.scroll(to: origin)
+            scrollView.reflectScrolledClipView(clip)
+        }
+        return field
     }
 
     /// Forces just enough TextKit layout for the visible editor viewport.

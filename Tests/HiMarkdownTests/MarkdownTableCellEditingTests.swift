@@ -694,7 +694,7 @@ final class MarkdownTableCellFieldLifecycleTests: XCTestCase {
         field.stringValue = "saved"
         field.currentEditor()?.string = "saved"
 
-        NotificationCenter.default.post(name: .commitHiMarkdownPendingCellEdits, object: nil)
+        NotificationCenter.default.post(name: .commitHiMarkdownPendingEditorEdits, object: nil)
 
         XCTAssertNil(container.textView.activeTableCellField)
         XCTAssertTrue(container.textView.string.contains("| saved | B |"),
@@ -709,7 +709,7 @@ final class MarkdownTableCellFieldLifecycleTests: XCTestCase {
         let secondInput = try XCTUnwrap(second.field.currentEditor() as? NSTextView)
         secondInput.insertText("Other draft", replacementRange: secondInput.selectedRange())
 
-        NotificationCenter.default.post(name: .commitHiMarkdownPendingCellEdits, object: first.window)
+        NotificationCenter.default.post(name: .commitHiMarkdownPendingEditorEdits, object: first.window)
 
         XCTAssertNil(first.container.textView.activeTableCellField)
         XCTAssertTrue(first.container.textView.string.hasPrefix("| First window |"))

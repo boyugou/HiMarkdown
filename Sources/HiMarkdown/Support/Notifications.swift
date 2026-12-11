@@ -16,6 +16,7 @@ extension Notification.Name {
     static let switchToNextHiMarkdownTab = Notification.Name("switchToNextHiMarkdownTab")
     static let openHiMarkdownDocument = Notification.Name("openHiMarkdownDocument")
     static let openHiMarkdownFileURL = Notification.Name("openHiMarkdownFileURL")
+    static let openHiMarkdownExternalFiles = Notification.Name("openHiMarkdownExternalFiles")
     static let openHiMarkdownFolder = Notification.Name("openHiMarkdownFolder")
     static let reopenHiMarkdownWithEncoding = Notification.Name("reopenHiMarkdownWithEncoding")
     static let openHiMarkdownWikilink = Notification.Name("openHiMarkdownWikilink")
@@ -57,7 +58,7 @@ extension Notification.Name {
     /// Posted (synchronously) before close/quit dirty checks and before
     /// opening the find bar: every container commits its open table cell
     /// field so pending cell text reaches the document first.
-    static let commitHiMarkdownPendingCellEdits = Notification.Name("commitHiMarkdownPendingCellEdits")
+    static let commitHiMarkdownPendingEditorEdits = Notification.Name("commitHiMarkdownPendingEditorEdits")
     static let hiMarkdownTableCellDirtyStateChanged = Notification.Name("hiMarkdownTableCellDirtyStateChanged")
     static let applyHiMarkdownStrikethrough = Notification.Name("applyHiMarkdownStrikethrough")
     static let applyHiMarkdownUnderline = Notification.Name("applyHiMarkdownUnderline")
@@ -137,6 +138,12 @@ extension Notification.Name {
 enum SelectionNotificationKey {
     static let location = "location"
     static let statistics = "statistics"
+}
+
+/// The heading selected in the Outline. The posting window is the
+/// notification object so commands reach the matching editor.
+enum OutlineMoveNotificationKey {
+    static let heading = "heading"
 }
 
 /// userInfo keys for the title-bar rename notification. The committed new name

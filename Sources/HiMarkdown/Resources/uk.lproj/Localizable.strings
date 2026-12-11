@@ -653,3 +653,6 @@
 "Link address" = "Адреса посилання";
 "Changes apply to this link only." = "Зміни стосуються лише цього посилання.";
 "Remove Link" = "Видалити посилання";
+"Open the folder containing the image to show it." = "Відкрийте папку із зображенням, щоб його відобразити.";
+"Replacement canceled" = "Заміну скасовано";
+"A match covers only part of a character. Search for the full character and try again." = "Один зі збігів охоплює лише частину символу. Знайдіть символ цілком і спробуйте ще раз.";

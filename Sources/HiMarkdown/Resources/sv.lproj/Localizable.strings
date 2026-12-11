@@ -653,3 +653,6 @@
 "Link address" = "Länkadress";
 "Changes apply to this link only." = "Ändringarna gäller bara den här länken.";
 "Remove Link" = "Ta bort länk";
+"Open the folder containing the image to show it." = "Öppna mappen som innehåller bilden för att visa den.";
+"Replacement canceled" = "Ersättningen avbröts";
+"A match covers only part of a character. Search for the full character and try again." = "En sökträff omfattar bara en del av ett tecken. Sök efter hela tecknet och försök igen.";

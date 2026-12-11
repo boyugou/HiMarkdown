@@ -33,7 +33,7 @@ public extension MarkdownAttributeRenderer {
         // Delimiter blocks can be visited before their owning `.mathBlock`
         // because parsed block groups are not source-ordered, so this must be
         // precomputed before the main styling pass.
-        let mathPreviewByConstructStart = activeMathPreviewMap(blocks: orderedBlocks, source: source, activeRanges: activeMathRanges)
+        let mathPreviewByConstructStart = activeMathPreviewMap(blocks: orderedBlocks, source: source, activeRanges: activeMathRanges, width: width)
         let unclosedMathOpenerLocations = unclosedMathBlockOpenerLocations(in: orderedBlocks)
         // Preserve the parser's original block visitation order for full renders,
         // but let partial renders use the source-ordered reparse window so they
@@ -66,7 +66,8 @@ public extension MarkdownAttributeRenderer {
                 // made H6 read as a muted caption with less presence than the body.
                 applyHeadingParagraphSpacing(to: attributed, block: block, paragraphSpacingBefore: 8, paragraphSpacing: 6, weight: .semibold, level: 6, source: source, visibilityPolicy: visibilityPolicy)
             case .quote:
-                styleQuoteBlock(in: attributed, block: block, source: source, visibilityPolicy: visibilityPolicy)
+                styleQuoteBlock(in: attributed, block: block, source: source,
+                                visibilityPolicy: visibilityPolicy, orderedBlocks: orderedBlocks)
             case .unorderedListItem:
                 // A bare marker (`-`/`*`/`+` with no following space) is not yet
                 // a committed list item — the space is what commits it. Render it
@@ -102,22 +103,12 @@ public extension MarkdownAttributeRenderer {
                 if let markup = block.markupRange {
                     applyOrderedListMarkerStyle(in: attributed, range: markup)
                 }
-            case .taskListItem(isCompleted: let isCompleted):
-                attributed.addAttribute(
-                    .paragraphStyle, // hangingExtra: hang wrapped lines under the text, past the checkbox
-                    value: listParagraphStyle(indent: listIndent(base: listBaseIndent, depth: listDepths.depth(of: block.markupRange)), hangingExtra: checkboxBoxWidth),
-                    range: listLineParagraphRange(block)
-                )
-                if isCompleted {
-                    attributed.addAttributes([
-                        .foregroundColor: settings.palette.color(.secondaryText),
-                        .strikethroughStyle: NSUnderlineStyle.single.rawValue
-                    ], range: block.contentRange)
-                }
+            case .taskListItem:
+                guard let task = MarkdownTaskListMarker(in: nsSource, line: block.sourceRange) else { break }
                 styleFrozenBlockMarkup(in: attributed, block: block, visibilityPolicy: visibilityPolicy)
-                // Frozen-render: checkbox glyph always replaces the literal
-                // `[ ]` / `[x]` marker, regardless of caret position.
-                applyTaskCheckboxAttachment(in: attributed, block: block, source: document.source, isChecked: isCompleted)
+                let base = listIndent(base: listBaseIndent, depth: listDepths.depth(of: block.markupRange))
+                applyTaskListStyle(in: attributed, task: task, paragraphRange: listLineParagraphRange(block),
+                                   source: nsSource, base: base)
             case .fencedCodeDelimiter:
                 // Partial renders can install a diagram preview before styling its closing
                 // fence. Restore that space after applying the normal fence style so full
@@ -166,7 +157,7 @@ public extension MarkdownAttributeRenderer {
                     applySyntaxHighlighting(to: attributed, contentRange: block.contentRange, language: language, source: source)
                     applyCodeLineNumberAttributes(to: attributed, range: bodyRows, source: source as NSString, language: language)
                     if editingDiagram {
-                        applyActiveFencedDiagramPreview(to: attributed, block: block, language: language?.lowercased(), source: source, mermaidImageProvider: mermaidImageProvider)
+                        applyActiveFencedDiagramPreview(to: attributed, block: block, language: language?.lowercased(), source: source, width: width, mermaidImageProvider: mermaidImageProvider)
                     }
                 }
             case .mathBlockDelimiter:
@@ -234,24 +225,10 @@ public extension MarkdownAttributeRenderer {
             case .tableDataRow:
                 applyTableDataRow(to: attributed, block: block, source: source, plan: tablePlan)
             case .alert(let alertKind):
-                let accent = alertAccentColor(for: alertKind)
-                attributed.addAttributes([
-                    .paragraphStyle: quoteParagraphStyle(),
-                    .foregroundColor: settings.palette.color(.secondaryText)
-                ], range: block.sourceRange)
-                styleBlockMarkup(in: attributed, block: block, visibilityPolicy: visibilityPolicy)
-                // Accent the `[!KIND]` title AFTER styleBlockMarkup (which would otherwise dim it).
-                if let markupRange = block.markupRange,
-                   markupRange.location != NSNotFound,
-                   markupRange.length > 0 {
-                    attributed.addAttributes([
-                        .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize), weight: .bold),
-                        .foregroundColor: accent
-                    ], range: markupRange)
-                }
-                if visibilityPolicy.visibility(for: block) == .concealed {
-                    applyAlertConcealedDecoration(in: attributed, block: block, source: source, kind: alertKind, accent: accent)
-                }
+                styleAlertBlock(
+                    in: attributed, block: block, source: nsSource, kind: alertKind,
+                    markerVisibility: visibilityPolicy.markupVisibility(for: block), restrictedTo: restrictedTo
+                )
             case .footnoteDefinition:
                 attributed.addAttributes(metadataBlockAttributes(), range: block.sourceRange)
                 // Readable label, like ordered-list numbers: the `[^1]:`

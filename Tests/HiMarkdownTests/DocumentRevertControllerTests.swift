@@ -201,6 +201,24 @@ final class DocumentRevertControllerTests: XCTestCase {
         XCTAssertTrue(reverted.isDirty)
     }
 
+    func testCancelingDeletedFileRevertKeepsTheOnlyCopyEvenWithoutLocalEdits() throws {
+        let url = URL(fileURLWithPath: "/tmp/Deleted.md")
+        let document = fileBackedDocument(url: url, displayName: "Deleted.md", text: "# Original\n")
+        let controller = DocumentRevertController(
+            loadDocument: { _ in
+                XCTFail("Canceled reverts should not load from disk.")
+                throw CocoaError(.fileReadNoSuchFile)
+            },
+            confirmRevert: { _ in false },
+            fileExists: { _ in false }
+        )
+
+        let reverted = try controller.revertedDocument(from: document)
+
+        XCTAssertEqual(reverted, document)
+        XCTAssertFalse(reverted.isDirty)
+    }
+
     private func fileBackedDocument(
         url: URL,
         displayName: String,

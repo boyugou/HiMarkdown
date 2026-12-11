@@ -6,11 +6,12 @@ extension ContentView {
             return
         }
 
-        openDocument(at: url)
+        requestDocumentOpen([url])
     }
 
     @discardableResult
     func openDocument(at url: URL) -> UUID? {
+        documentOpenRequests.preserveCurrentTab()
         let result = documentOpenController.open(url)
         if let openedDocument = result.document {
             finishEditingActiveTab()
@@ -20,7 +21,8 @@ extension ContentView {
             workspace.addOrActivate(openedDocument)
             autoShowSidebarIfMultipleDocuments()
             documentSessionState.markEnteredEditor()
-            externalChangeWarningState.clear()
+            externalChangeWarningState.update(for: workspace.activeDocument)
+            checkForExternalFileChanges(sessionID: workspace.activeDocumentID)
             return workspace.activeDocumentID
         }
         if let alert = result.alert {
@@ -29,104 +31,70 @@ extension ContentView {
         return nil
     }
 
-    /// Closes the tab at the given index. When the tab has unsaved changes the
-    /// user is asked whether to save, discard, or cancel — same prompt the
-    /// app uses elsewhere — so closing never silently drops edits.
-    func closeDocument(at index: Int) {
-        guard workspace.documents.indices.contains(index) else { return }
-        if index == workspace.activeIndex || workspace.documents[index].needsUserSaveDecision {
-            finishEditingActiveTab()
-        }
-        let target = workspace.documents[index]
-        // Closing a BACKGROUND tab returns to the tab the user was on,
-        // whatever the prompt outcome; closing the active tab falls to a
-        // neighbor (workspace.close's index adjustment).
-        let previousActiveID = workspace.activeIndex != index
-            ? workspace.documents[workspace.activeIndex].sessionID
-            : nil
-
-        if target.isDirty || target.isAutosavedUntitled {
-            workspace.setActive(id: target.sessionID)
-            let allowed = documentReplacementController.canReplace(target)
-            // On cancel, restore focus. When "Save" was chosen canReplace
-            // already cleaned the doc, so the close below removes it.
-            if !allowed {
-                if let previousActiveID { workspace.setActive(id: previousActiveID) }
-                return
-            }
-        }
-
-        let closingDocument = workspace.documents[index]
-        workspace.close(at: index, recordForReopen: shouldRecordClosedDocumentForReopen(closingDocument))
-        if let previousActiveID {
-            workspace.setActive(id: previousActiveID)
-        }
-    }
-
     func reopenLastClosedDocument() {
         guard !workspace.recentlyClosedDocuments.isEmpty else { return }
+        documentOpenRequests.preserveCurrentTab()
         finishEditingActiveTab()
         guard workspace.reopenLastClosed() else { return }
         documentSessionState.markEnteredEditor()
         autoShowSidebarIfMultipleDocuments()
-        externalChangeWarningState.clear()
+        externalChangeWarningState.update(for: workspace.activeDocument)
+        checkForExternalFileChanges(sessionID: workspace.activeDocumentID)
     }
 
-    private func shouldRecordClosedDocumentForReopen(_ document: MarkdownDocument) -> Bool {
-        document.fileURL != nil && !document.isDirty && !document.isAutosavedUntitled
+    func saveCurrentDocument() {
+        let id = workspace.activeDocumentID
+        autoSaveScheduler.afterAutosaves(for: [id]) {
+            _ = saveOpenDocument(id: id)
+        }
     }
 
-    func saveDocument() {
-        if case .save = DocumentSaveDestinationPolicy().destination(for: document), let window = hostingWindow.window {
-            NotificationCenter.default.post(name: .commitHiMarkdownPendingCellEdits, object: window,
+    func saveDocumentAs() {
+        let id = workspace.activeDocumentID
+        autoSaveScheduler.afterAutosaves(for: [id]) {
+            _ = saveOpenDocument(id: id, choosingDestination: true)
+        }
+    }
+
+    /// Save by session so a background tab can be saved without replacing the
+    /// active editor or ending any cell draft in a different tab.
+    func saveOpenDocument(id: UUID, choosingDestination: Bool = false) -> Bool {
+        guard let target = workspace.documents.first(where: { $0.sessionID == id }) else { return false }
+        autoSaveScheduler.suspend()
+        defer { autoSaveScheduler.resume() }
+        let destination = choosingDestination ? .saveAs : DocumentSaveDestinationPolicy().destination(for: target)
+        let selectedURL: URL?
+        switch destination {
+        case .save: selectedURL = nil
+        case .saveAs:
+            guard let url = saveDocumentPanelPresenter.selectedURL(for: target) else { return false }
+            selectedURL = url
+        }
+
+        // Commit in place only after a destination was chosen. If saving fails,
+        // the cell editor remains available with its text, selection and undo.
+        if id == workspace.activeDocumentID, let window = hostingWindow.window {
+            NotificationCenter.default.post(name: .commitHiMarkdownPendingEditorEdits, object: window,
                                             userInfo: [TableCellSaveOption.continueEditing: true])
         }
-        _ = saveCurrentDocument()
-    }
-
-    @discardableResult
-    func saveCurrentDocument() -> Bool {
-        switch DocumentSaveDestinationPolicy().destination(for: document) {
-        case .saveAs:
-            return saveDocumentAs()
-        case .save(let url):
-            let previousDocument = document
-            let result = documentSaveController.save(&document, to: url)
-            if result.didSave {
-                finishSuccessfulSave(previousDocument: previousDocument)
-                return true
-            }
-
-            alertState.present(result.alert)
-            return false
-        }
-    }
-
-    @discardableResult
-    func saveDocumentAs() -> Bool {
-        finishEditingActiveTab()
-        guard let selectedURL = saveDocumentPanelPresenter.selectedURL(for: document) else {
+        guard let previousDocument = workspace.documents.first(where: { $0.sessionID == id }),
+              previousDocument.fileURL == target.fileURL else { return false }
+        var savedDocument = previousDocument
+        let result: DocumentSaveResult
+        if let selectedURL {
+            result = documentSaveAsController.saveAs(&savedDocument, selectedURL: selectedURL)
+        } else if case .save(let url) = DocumentSaveDestinationPolicy().destination(for: previousDocument) {
+            result = documentSaveController.save(&savedDocument, to: url)
+        } else {
             return false
         }
 
-        let previousDocument = document
-        let result = documentSaveAsController.saveAs(&document, selectedURL: selectedURL)
-        if result.didSave {
-            finishSuccessfulSave(previousDocument: previousDocument)
-            return true
+        guard result.didSave else {
+            presentSaveFailure(result, for: previousDocument)
+            return false
         }
-
-        alertState.present(result.alert)
-        return false
-    }
-
-    func finishSuccessfulSave(previousDocument: MarkdownDocument) {
-        externalChangeWarningState.clear()
-        if let alert = clearSavedDraft(previousDocument) {
-            alertState.present(alert)
-        }
-        // A save may have created a new file inside the browsed folder; rebuild
-        // the tree so it appears (no-op when no folder is open).
-        refreshWorkspaceFolder()
+        workspace.replaceDocument(sessionID: id, with: savedDocument)
+        finishSuccessfulSave(previousDocument: previousDocument, savedURL: savedDocument.fileURL)
+        return true
     }
 }

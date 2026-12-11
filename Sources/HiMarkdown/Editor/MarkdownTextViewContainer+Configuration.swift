@@ -7,10 +7,12 @@ extension MarkdownTextViewContainer {
             syntaxOptions: syntaxOptions,
             remoteImageProvider: remoteImageProvider()
         )
+        configureLocalImageLoading()
         applyThemedTextViewColors()
     }
 
     func configureTextView() {
+        configureLocalImageLoading()
         textView.isRichText = false
         textView.importsGraphics = false
         textView.registerForDraggedTypes([.fileURL, .png, .tiff])
@@ -83,6 +85,12 @@ extension MarkdownTextViewContainer {
             name: NSScrollView.willStartLiveScrollNotification,
             object: scrollView
         )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleScrollViewDidLiveScroll(_:)),
+            name: NSScrollView.didLiveScrollNotification,
+            object: scrollView
+        )
         scrollView.onMagnificationWillChange = { [weak self] magnification in
             if magnification > 1 { self?.pinCanvasWidth() }
         }
@@ -145,9 +153,10 @@ extension MarkdownTextViewContainer {
         // source while the attributes still describe the previous layout.
         // Normalizing or re-rendering that intermediate selection can send the
         // caret into a different item before the scheduled reparse runs.
-        guard !isApplyingRendering, !isApplyingStructuredEdit else { return }
-        if let headingViewportAnchor, headingViewportAnchor.selection != singleSelectedRange() {
-            self.headingViewportAnchor = nil
+        guard !isApplyingRendering, !isApplyingExternalUpdate, !isApplyingStructuredEdit else { return }
+        pendingDocumentViewport = nil
+        if let writingViewportAnchor, writingViewportAnchor.selection != singleSelectedRange() {
+            self.writingViewportAnchor = nil
         }
         if let pair = pendingEmphasisPair, singleSelectedRange() != pair.caret {
             pendingEmphasisPair = nil
@@ -158,11 +167,19 @@ extension MarkdownTextViewContainer {
     }
 
     @objc private func handleScrollViewWillStartLiveScroll(_ notification: Notification) {
-        headingViewportAnchor = nil
+        pendingDocumentViewport = nil
+        writingViewportAnchor = nil
+        scrollView.discardScrollerReflow()
         guard typewriterMode else { return }
         (scrollView.contentView as? MarkdownWritingClipView)?.discardDeferredReadingOrigin()
         cancelTypewriterRecenter()
         preservesTypewriterReadingPosition = true
+    }
+
+    @objc private func handleScrollViewDidLiveScroll(_ notification: Notification) {
+        // Record deliberate scrolling while the cell is focused. Split views can
+        // reset the scroll origin before the editor receives a width change.
+        rememberTableCellViewport(revealingInsertionLine: false)
     }
 
     @objc private func handleScrollViewDidEndLiveMagnify(_ notification: Notification) {
@@ -174,7 +191,7 @@ extension MarkdownTextViewContainer {
 
     @objc private func handleScrollViewWillStartLiveMagnify(_ notification: Notification) {
         guard scrollView.allowsMagnification else { return }
-        headingViewportAnchor = nil
+        writingViewportAnchor = nil
         isLiveMagnifying = true
         pinCanvasWidth()
     }
@@ -183,8 +200,6 @@ extension MarkdownTextViewContainer {
         syncTextContainerWidthToMagnification()
         updateLayoutForViewportWidthChange()
         textView.refreshTableOfContentsHover()
-        if let toolbar = textView.tableToolbar, !toolbar.isHidden {
-            toolbar.updateViewport(textView.visibleRect)
-        }
+        textView.tableToolbar?.updateViewport(textView.visibleRect)
     }
 }

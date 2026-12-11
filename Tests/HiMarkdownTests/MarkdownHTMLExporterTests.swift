@@ -498,6 +498,12 @@ final class MarkdownHTMLExporterTests: XCTestCase {
         XCTAssertEqual(html, "<ul><li>A<ul><li>B<ul><li>C</li></ul></li></ul></li></ul>")
     }
 
+    func testNumberedTasksAndPlainItemsShareOneOrderedList() {
+        let html = MarkdownHTMLExporter.htmlBody(from: "5) [ ] Collect\n6) Label\n7) [x] Store")
+        XCTAssertEqual(html, "<ol start=\"5\"><li><input type=\"checkbox\" disabled> Collect</li>"
+            + "<li>Label</li><li><input type=\"checkbox\" disabled checked> Store</li></ol>")
+    }
+
     func testNestedTaskList() {
         let html = MarkdownHTMLExporter.htmlBody(from: "- [ ] A\n  - [x] B")
         XCTAssertEqual(
@@ -509,9 +515,9 @@ final class MarkdownHTMLExporterTests: XCTestCase {
 
     func testFootnoteHasBackReferenceLink() {
         let html = MarkdownHTMLExporter.htmlBody(from: "Cite[^1] it.\n\n[^1]: the note")
-        XCTAssertTrue(html.contains("<sup id=\"fnref-1\">"), html)            // reference anchor target
-        XCTAssertTrue(html.contains("<li id=\"fn-1\">"), html)               // definition target
-        XCTAssertTrue(html.contains("href=\"#fnref-1\" class=\"footnote-backref\""), html)  // back-link
+        XCTAssertTrue(html.contains("<sup id=\"fnref:1:1\">"), html)            // reference anchor target
+        XCTAssertTrue(html.contains("<li id=\"fn:1\">"), html)               // definition target
+        XCTAssertTrue(html.contains("href=\"#fnref:1:1\" class=\"footnote-backref\""), html)  // back-link
     }
 
     func testFootnotesSectionOrdersByFirstReferenceNotDefinition() {
@@ -519,8 +525,8 @@ final class MarkdownHTMLExporterTests: XCTestCase {
         // section must list a before b (first-reference order, the near-universal
         // footnote convention) rather than definition order.
         let html = MarkdownHTMLExporter.htmlBody(from: "First[^a] second[^b].\n\n[^b]: bee\n\n[^a]: ay\n")
-        guard let aIndex = html.range(of: "<li id=\"fn-a\">")?.lowerBound,
-              let bIndex = html.range(of: "<li id=\"fn-b\">")?.lowerBound else {
+        guard let aIndex = html.range(of: ">ay <a")?.lowerBound,
+              let bIndex = html.range(of: ">bee <a")?.lowerBound else {
             return XCTFail("expected both footnote items in: \(html)")
         }
         XCTAssertLessThan(aIndex, bIndex, "footnote a (referenced first) must precede b: \(html)")
@@ -531,12 +537,12 @@ final class MarkdownHTMLExporterTests: XCTestCase {
         // additional paragraphs inside the footnote item, not a separate code
         // block.
         let html = MarkdownHTMLExporter.htmlBody(from: "ref[^1]\n\n[^1]: First para.\n\n    Second para.")
-        XCTAssertTrue(html.contains("<li id=\"fn-1\"><p>First para.</p>"), html)
+        XCTAssertTrue(html.contains("<li id=\"fn:1\"><p>First para.</p>"), html)
         XCTAssertTrue(html.contains("<p>Second para.</p>"), html)
         XCTAssertFalse(html.contains("<pre spellcheck=\"false\"><code>"), html)  // not a code block
         // Single-paragraph footnotes are unchanged (no <p> wrap).
         let single = MarkdownHTMLExporter.htmlBody(from: "ref[^1]\n\n[^1]: just one")
-        XCTAssertTrue(single.contains("<li id=\"fn-1\">just one"), single)
+        XCTAssertTrue(single.contains("<li id=\"fn:1\">just one"), single)
     }
 
     func testMathFenceExportsAsDisplayMath() {
@@ -601,7 +607,7 @@ final class MarkdownHTMLExporterTests: XCTestCase {
         XCTAssertFalse(html.contains("footnotes"), html)
         XCTAssertTrue(html.contains("==mark=="), html)
         XCTAssertTrue(html.contains("$x$"), html)
-        XCTAssertFalse(html.contains("href=\"#fn-1\""), html)
+        XCTAssertFalse(html.contains("href=\"#fn:1\""), html)
     }
 
     func testHTMLBlockPassesThroughVerbatim() {
@@ -762,9 +768,9 @@ final class MarkdownHTMLExporterTests: XCTestCase {
         // Recursive inline rendering (table cells, alert bodies) used to lose
         // the document's footnote-definition set and emit literal `[^1]`.
         let tableHTML = MarkdownHTMLExporter.htmlBody(from: "| [^1] | x |\n| - | - |\n| a | b |\n\n[^1]: note")
-        XCTAssertTrue(tableHTML.contains("<sup id=\"fnref-1\">"), tableHTML)
+        XCTAssertTrue(tableHTML.contains("<sup id=\"fnref:1:1\">"), tableHTML)
         let alertHTML = MarkdownHTMLExporter.htmlBody(from: "> [!NOTE]\n> See[^a]\n\n[^a]: defined")
-        XCTAssertTrue(alertHTML.contains("<sup id=\"fnref-a\">"), alertHTML)
+        XCTAssertTrue(alertHTML.contains("<sup id=\"fnref:1:1\">"), alertHTML)
     }
 
     func testMermaidAndMathFencesInsideListItemsRenderSpecialContainers() {
@@ -989,10 +995,9 @@ final class MarkdownHTMLExporterTests: XCTestCase {
     }
 
     func testDuplicateFootnoteDefinitionDoesNotEmitDuplicateIDs() {
-        // Two definitions for the same label used to produce two `<li id="fn-a">`
-        // anchors. Only the first definition is kept.
+        // Keep the first definition when the same label appears twice.
         let html = MarkdownHTMLExporter.htmlBody(from: "[^a]\n\n[^a]: first\n[^a]: second")
-        let count = html.components(separatedBy: "id=\"fn-a\"").count - 1
+        let count = html.components(separatedBy: "id=\"fn:1\"").count - 1
         XCTAssertEqual(count, 1, html)
         XCTAssertTrue(html.contains("first"), html)
         XCTAssertFalse(html.contains("second"), html)
@@ -1077,7 +1082,7 @@ final class MarkdownHTMLExporterTests: XCTestCase {
     func testForwardFootnoteReferenceResolves() {
         // Reference appears before its definition; pre-pass collects both.
         let html = MarkdownHTMLExporter.htmlBody(from: "ref [^x] later\n\n[^x]: ok")
-        XCTAssertTrue(html.contains("<sup id=\"fnref-x\">"), html)
+        XCTAssertTrue(html.contains("<sup id=\"fnref:1:1\">"), html)
     }
 
     func testLinkTextDoesNotProduceNestedAnchor() {
@@ -1287,9 +1292,9 @@ final class MarkdownHTMLExporterTests: XCTestCase {
 final class MarkdownHTMLExporterIdentifierTests: XCTestCase {
     func testTwiceReferencedFootnoteGetsDistinctReferenceIds() {
         let html = MarkdownHTMLExporter.htmlBody(from: "a[^1] b[^1]\n\n[^1]: note\n")
-        XCTAssertTrue(html.contains("id=\"fnref-1\""))
-        XCTAssertTrue(html.contains("id=\"fnref-1-2\""), "the second reference gets its own id")
-        XCTAssertEqual(html.components(separatedBy: "id=\"fnref-1\"").count - 1, 1)
+        XCTAssertTrue(html.contains("id=\"fnref:1:1\""))
+        XCTAssertTrue(html.contains("id=\"fnref:1:2\""), "the second reference gets its own id")
+        XCTAssertEqual(html.components(separatedBy: "id=\"fnref:1:1\"").count - 1, 1)
     }
 
     func testHeadingSlugDedupeChecksTheFinalAssignedSet() {

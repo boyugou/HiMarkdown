@@ -12,6 +12,11 @@ which is an optional third-party dependency: the app must work without it, must
 not bundle it, and the build must remain App-Store-safe. Formats requiring it
 are unavailable until the user installs the engine and points the app at it.
 
+On Mac, Export and Print act on the open document from anywhere in its
+window, including the Outline filter. Both capture the current text, an
+in-progress table cell edit, and the document's image location before
+opening the dialog.
+
 ## Format summary
 
 The native exporters (HTML, PDF, RTF, Word, PNG) render from Hi Markdown's own pipeline.

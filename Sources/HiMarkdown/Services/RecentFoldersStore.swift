@@ -37,10 +37,19 @@ public final class RecentFoldersStore: @unchecked Sendable {
     /// Pinned folders (in pin order) followed by recents (most-recent-first,
     /// excluding pinned), each filtered to those still present on disk.
     public var folders: [URL] {
+        menuEntries().map(\.url)
+    }
+
+    func menuEntries() -> [RecentFolderMenuEntry] {
         let (recents, pinned) = snapshot()
         let pinnedSet = Set(pinned)
         let ordered = pinned + recents.filter { !pinnedSet.contains($0) }
-        return ordered.filter(folderExists).map { URL(fileURLWithPath: $0) }
+        return ordered.compactMap { path in
+            guard !Task.isCancelled, folderExists(path) else { return nil }
+            return RecentFolderMenuEntry(
+                url: URL(fileURLWithPath: path, isDirectory: true), isPinned: pinnedSet.contains(path)
+            )
+        }
     }
 
     public func isPinned(_ url: URL) -> Bool {
@@ -104,4 +113,11 @@ public final class RecentFoldersStore: @unchecked Sendable {
     private static func normalize(_ url: URL) -> URL {
         url.resolvingSymlinksInPath().standardizedFileURL
     }
+}
+
+struct RecentFolderMenuEntry: Identifiable, Sendable {
+    let url: URL
+    let isPinned: Bool
+
+    var id: URL { url }
 }

@@ -5,12 +5,15 @@ extension MarkdownTextViewContainer {
 
     /// The first delete command selects the rendered block. Its selection
     /// covers the visible block only, so the adjoining paragraphs stay clear.
-    func handleRenderedBlockDeletion(forward: Bool) -> Bool {
+    func handleRenderedBlockDeletion(forward: Bool, crossesBlankLines: Bool = false) -> Bool {
         guard !sourceCodeMode, let selection = singleSelectedRange() else { return false }
         let source = sourceTextStorage.string as NSString
 
         if selection.length > 0 {
-            guard currentRenderedBlock(at: selection.location, selection: selection) == selection else { return false }
+            let fenced = MarkdownFencedBlockDeletion.openingMarker(in: selection, source: source).flatMap {
+                currentFencedBlock(at: $0, opening: true, source: source)
+            }
+            guard fenced == selection || currentRenderedBlock(at: selection.location, selection: selection) == selection else { return false }
             let removal = removalRange(for: selection, in: source)
             textView.breakUndoCoalescing()
             apply(MarkdownBlockEdit(
@@ -22,10 +25,39 @@ extension MarkdownTextViewContainer {
             return true
         }
 
-        let adjacent = forward ? selection.location : selection.location - 1
+        let line = source.lineRange(for: selection)
+        let quote = MarkdownBlockquote.markerRun(atLineStart: line.location, in: source)
+        let atQuotedContentStart = !forward && quote.depth > 0 && selection.location == NSMaxRange(quote.range)
+        let boundaryCaret = atQuotedContentStart ? line.location : selection.location
+        let adjacent = forward ? boundaryCaret : boundaryCaret - 1
         guard (0..<source.length).contains(adjacent) else { return false }
         let character = source.character(at: adjacent)
         guard character == 0x0A || character == 0x0D else { return false }
+
+        if atQuotedContentStart {
+            // A literal greater-than sign can also start a line in an
+            // unquoted math or code block. Only bridge the quote prefix if
+            // the neighboring fence could belong to the same quote.
+            let previous = source.lineRange(for: NSRange(location: adjacent, length: 0))
+            guard MarkdownBlockquote.markerRun(atLineStart: previous.location, in: source).depth == quote.depth
+            else { return false }
+        }
+
+        if let marker = MarkdownFencedBlockDeletion.adjacentMarker(
+            in: source, caret: boundaryCaret, forward: forward, crossesBlankLines: crossesBlankLines
+        ) {
+            for opening in [forward, !forward] where !atQuotedContentStart || opening {
+                if let block = currentFencedBlock(at: marker, opening: opening, source: source),
+                   MarkdownFencedBlockDeletion.protectsBoundary(
+                       of: block, caret: selection.location, forward: forward, opening: opening
+                   ) {
+                    textView.setSelectedRange(block)
+                    return true
+                }
+            }
+        }
+
+        guard !atQuotedContentStart else { return false }
         let searchRange = forward
             ? NSRange(location: adjacent, length: source.length - adjacent)
             : NSRange(location: 0, length: adjacent + 1)
@@ -37,6 +69,19 @@ extension MarkdownTextViewContainer {
               forward ? selection.location < block.location : NSMaxRange(block) < selection.location else { return false }
         textView.setSelectedRange(block)
         return true
+    }
+
+    private func currentFencedBlock(at marker: Int, opening: Bool, source: NSString) -> NSRange? {
+        if lastRenderedTextVersion == textVersion, let blocks = lastRenderedReparseBlocks {
+            return MarkdownFencedBlockDeletion.blockRange(
+                at: marker, opening: opening, source: source, sourceOrderedBlocks: blocks, index: lastRenderedBlockIndex
+            )
+        }
+        let document = currentParsedDocument(source: sourceTextStorage.string)
+        return MarkdownFencedBlockDeletion.blockRange(
+            at: marker, opening: opening, source: source,
+            sourceOrderedBlocks: MarkdownReparseWindowPlanner.sourceOrderedBlocks(document.blocks)
+        )
     }
 
     private func currentRenderedBlock(at location: Int, selection: NSRange) -> NSRange? {

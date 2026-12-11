@@ -23,23 +23,6 @@ extension MarkdownTextViewContainer {
         applyBlockquoteEdit()
     }
 
-    @objc func applyAlertStyle(_ notification: Notification) {
-        guard let raw = notification.object as? String,
-              let kind = MarkdownBlock.AlertKind(rawValue: raw) else {
-            return
-        }
-        guard isActiveEditor,
-              let selectedRange = singleSelectedRange(),
-              let edit = MarkdownBlockEditor.alertEdit(
-                kind: kind,
-                text: textView.string,
-                selectedRange: selectedRange
-              ) else {
-            return
-        }
-        apply(edit, actionName: "Alert")
-    }
-
     @objc func applyCodeBlockStyle() {
         applyCodeBlockEdit()
     }
@@ -95,7 +78,7 @@ extension MarkdownTextViewContainer {
 
     @objc func applyWikilinkStyle() {
         guard isActiveEditor,
-              let selectedRange = singleSelectedRange(),
+              let selectedRange = singleSelectedRange(), allowsInlineProseFormatting(in: selectedRange),
               let edit = MarkdownInlineEditor.wikilinkEdit(
                 text: textView.string,
                 selectedRange: selectedRange
@@ -108,7 +91,7 @@ extension MarkdownTextViewContainer {
 
     @objc func applyHTMLCommentStyle() {
         guard isActiveEditor,
-              let selectedRange = singleSelectedRange(),
+              let selectedRange = singleSelectedRange(), allowsInlineProseFormatting(in: selectedRange),
               let edit = MarkdownInlineEditor.htmlCommentEdit(
                 text: textView.string,
                 selectedRange: selectedRange
@@ -180,7 +163,8 @@ extension MarkdownTextViewContainer {
             field.applyInlineEdit(MarkdownUnderlineEditor.edit)
             return
         }
-        guard isActiveEditor, let selectedRange = singleSelectedRange() else { return }
+        guard isActiveEditor, let selectedRange = singleSelectedRange(),
+              allowsInlineProseFormatting(in: selectedRange) else { return }
 
         // Inside math, underline is `\underline{…}` (core LaTeX) rather than the
         // `<u>…</u>` HTML the Markdown underline command emits, which math can't render.
@@ -207,6 +191,7 @@ extension MarkdownTextViewContainer {
         }
 
         guard isActiveEditor, let selectedRange = singleSelectedRange() else { return }
+        guard !handleInlineCodeFormatting(style, in: selectedRange) else { return }
 
         // Inside math, bold/italic use LaTeX macros (`\mathbf`/`\mathit`) rather
         // than Markdown `**`/`*`, which aren't valid there. Other styles have no
@@ -241,5 +226,4 @@ extension MarkdownTextViewContainer {
 
         apply(edit, actionName: style.actionName)
     }
-
 }

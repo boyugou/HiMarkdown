@@ -288,6 +288,32 @@ final class MarkdownTextViewContainerResizeTests: XCTestCase {
         XCTAssertEqual(container.textView.textContainerInset.height, MarkdownTextViewContainer.defaultTextInset.height, accuracy: 0.01)
     }
 
+    func testDeferredResizeRewrapsTextWhenTheInsetStaysTheSame() throws {
+        let host = makeMarkdownTextViewFocusedEditor()
+        let container = host.container
+        container.applyLayoutOptions(EditorLayoutOptions(
+            preferredLineWidth: 720,
+            centersTextColumn: true,
+            usesFullWidth: true
+        ))
+        container.setFrameSize(NSSize(width: 380, height: 480))
+        container.layoutSubtreeIfNeeded()
+        container.finalizeDeferredWidthTracking()
+        let textContainer = try XCTUnwrap(container.textView.textContainer)
+        let narrowWidth = textContainer.size.width
+        let inset = container.textView.textContainerInset
+
+        container.setFrameSize(NSSize(width: 640, height: 480))
+        container.layoutSubtreeIfNeeded()
+        XCTAssertTrue(container.isDeferringWidthTracking)
+        XCTAssertEqual(textContainer.size.width, narrowWidth, accuracy: 1)
+        container.finalizeDeferredWidthTracking()
+
+        XCTAssertEqual(container.textView.textContainerInset, inset)
+        XCTAssertGreaterThan(textContainer.size.width, narrowWidth)
+        XCTAssertEqual(textContainer.size.width, container.currentTextColumnWidth(), accuracy: 1)
+    }
+
     func testVisibleLayoutRectUsesTextContainerCoordinates() {
         let container = MarkdownTextViewContainer()
         container.setFrameSize(NSSize(width: 1_200, height: 520))

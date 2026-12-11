@@ -1,6 +1,11 @@
 import Foundation
 import MarkdownCore
 
+enum ExternalDiskObservation {
+    case unchanged(DocumentDiskIdentity?)
+    case changed(ExternalFileFingerprint, MarkdownDocument?)
+}
+
 struct MarkdownFileService {
     enum FileError: Error, Equatable {
         case externalModificationDetected
@@ -29,17 +34,58 @@ struct MarkdownFileService {
 
     func load(_ url: URL) throws -> MarkdownDocument {
         try fileAccess.withReadAccess(to: url) { coordinatedURL in
-            let data = try Data(contentsOf: coordinatedURL)
-            let decoded = try TextEncoding.decode(data)
-            return MarkdownDocument(
-                displayName: coordinatedURL.lastPathComponent,
-                text: decoded.text,
-                fileURL: coordinatedURL,
-                savedText: decoded.text,
-                loadedFileModificationDate: try modificationDate(for: coordinatedURL),
-                lineEnding: LineEnding.detect(in: decoded.text),
-                textEncoding: decoded.encoding
-            )
+            let attributes = try FileManager.default.attributesOfItem(atPath: coordinatedURL.path)
+            return try loadContents(at: coordinatedURL, attributes: attributes)
+        }
+    }
+
+    private func loadContents(at url: URL, attributes: [FileAttributeKey: Any]) throws -> MarkdownDocument {
+        let decoded = try TextEncoding.decode(Data(contentsOf: url))
+        var document = MarkdownDocument(
+            displayName: url.lastPathComponent,
+            text: decoded.text,
+            fileURL: url,
+            savedText: decoded.text,
+            loadedFileModificationDate: attributes[.modificationDate] as? Date ?? .distantPast,
+            lineEnding: LineEnding.detect(in: decoded.text),
+            textEncoding: decoded.encoding
+        )
+        document.diskIdentity = DocumentDiskIdentity(attributes: attributes)
+        return document
+    }
+
+    /// Read the reload candidate and its warning together. The save path and
+    /// this probe use the same comparison against the document's saved bytes.
+    func observeExternalDisk(
+        for document: MarkdownDocument, requiring expectedIdentity: DocumentDiskIdentity? = nil
+    ) throws -> ExternalDiskObservation {
+        guard let url = document.fileURL, document.loadedFileModificationDate != nil || expectedIdentity != nil else {
+            return .unchanged(document.diskIdentity)
+        }
+        return try fileAccess.withReadAccess(to: url) { coordinatedURL in
+            guard isSameFileURL(url, coordinatedURL),
+                  let attributes = try fileAttributesIfPresent(for: coordinatedURL) else { return .changed(.missing, nil) }
+            let fingerprint = externalFileFingerprint(from: attributes)
+            let identity = DocumentDiskIdentity(attributes: attributes)
+            if let expectedIdentity, identity != expectedIdentity { return .changed(.missing, nil) }
+            guard document.loadedFileModificationDate != nil else { return .unchanged(identity) }
+            if document.comparesExternalChangesByDate {
+                // An explicitly reopened legacy encoding cannot be inferred
+                // again safely. Keep the current text and offer a reload.
+                return fingerprint.modificationDate == document.loadedFileModificationDate
+                    ? .unchanged(identity) : .changed(fingerprint, nil)
+            }
+            do {
+                let loaded = try loadContents(at: coordinatedURL, attributes: attributes)
+                guard differsFromSaved(document, text: loaded.text, encoding: loaded.textEncoding) else {
+                    return .unchanged(identity)
+                }
+                return .changed(fingerprint, loaded)
+            } catch TextEncoding.DecodeError.unsupportedEncoding {
+                // The saved baseline was readable. These bytes represent an
+                // outside change that cannot be reloaded automatically.
+                return .changed(fingerprint, nil)
+            }
         }
     }
 
@@ -52,7 +98,11 @@ struct MarkdownFileService {
     }
 
     private func write(_ document: inout MarkdownDocument, to url: URL, rebaseUsing syntaxOptions: MarkdownSyntaxOptions?) throws {
+        let replacesOriginal = isSameFileURL(document.fileURL, url)
         try fileAccess.withWriteAccess(to: url) { coordinatedURL in
+            if replacesOriginal || syntaxOptions != nil, !isSameFileURL(url, coordinatedURL) {
+                throw FileError.externalDeletionDetected
+            }
             if let externalChangeKind = try externalChangeKind(for: document, comparedTo: coordinatedURL) {
                 throw externalChangeKind.fileError
             }
@@ -75,12 +125,13 @@ struct MarkdownFileService {
             FileQuarantine.remove(from: coordinatedURL)
             // A file provider can delay metadata even after a successful atomic write.
             // The saved-byte snapshot still supports external-change detection.
-            let modificationDate = (try? modificationDate(for: coordinatedURL)) ?? .distantPast
             document.fileURL = coordinatedURL
             document.displayName = coordinatedURL.lastPathComponent
             document.text = source
             document.savedText = source
-            document.loadedFileModificationDate = modificationDate
+            let attributes = try? FileManager.default.attributesOfItem(atPath: coordinatedURL.path)
+            document.loadedFileModificationDate = attributes?[.modificationDate] as? Date ?? .distantPast
+            document.diskIdentity = attributes.flatMap(DocumentDiskIdentity.init(attributes:))
             document.comparesExternalChangesByDate = false
             document.lineEnding = LineEnding.detect(in: textToWrite)
             document.isAutosavedUntitled = false
@@ -120,24 +171,29 @@ struct MarkdownFileService {
             return nil
         }
 
-        guard FileManager.default.fileExists(atPath: url.path) else {
-            return .deleted
-        }
+        let fingerprint = try externalFileFingerprint(for: url)
+        guard fingerprint.exists else { return .deleted }
 
         // Post-"Reopen with Encoding": the bytes on disk are legacy-encoded,
         // so re-decoding them for the content comparison below would always
         // read as modified. Compare by modification date until the next save.
         if document.comparesExternalChangesByDate {
-            let currentDate = try modificationDate(for: url)
-            return currentDate == document.loadedFileModificationDate ? nil : .modified
+            return (fingerprint.modificationDate ?? .distantPast) == document.loadedFileModificationDate ? nil : .modified
         }
 
         let currentData = try Data(contentsOf: url)
-        let current = try TextEncoding.decode(currentData)
-        let hasModifiedContent = current.encoding != document.textEncoding ||
-            lineEndingChanged(from: document.lineEnding, to: LineEnding.detect(in: current.text)) ||
-            !textForComparison(current.text).isLiterallyEqual(to: textForComparison(document.savedText))
-        return hasModifiedContent ? .modified : nil
+        do {
+            let current = try TextEncoding.decode(currentData)
+            return differsFromSaved(document, text: current.text, encoding: current.encoding) ? .modified : nil
+        } catch TextEncoding.DecodeError.unsupportedEncoding {
+            return .modified
+        }
+    }
+
+    private func differsFromSaved(_ document: MarkdownDocument, text: String, encoding: TextEncoding) -> Bool {
+        encoding != document.textEncoding ||
+            lineEndingChanged(from: document.lineEnding, to: LineEnding.detect(in: text)) ||
+            !textForComparison(text).isLiterallyEqual(to: textForComparison(document.savedText))
     }
 
     private func lineEndingChanged(from loaded: LineEnding, to current: LineEnding) -> Bool {
@@ -163,21 +219,24 @@ struct MarkdownFileService {
     }
 
     private func isSameFileURL(_ lhs: URL?, _ rhs: URL) -> Bool {
-        lhs?.standardizedFileURL == rhs.standardizedFileURL
-    }
-
-    private func modificationDate(for url: URL) throws -> Date {
-        let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
-        return attributes[.modificationDate] as? Date ?? .distantPast
+        lhs?.standardizedFileURL == rhs.standardizedFileURL ||
+            lhs?.canonicalDocumentPath == rhs.canonicalDocumentPath
     }
 
     private func externalFileFingerprint(for url: URL) throws -> ExternalFileFingerprint {
-        guard FileManager.default.fileExists(atPath: url.path) else {
-            return .missing
-        }
+        try fileAttributesIfPresent(for: url).map(externalFileFingerprint(from:)) ?? .missing
+    }
 
-        let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
-        return ExternalFileFingerprint(
+    private func fileAttributesIfPresent(for url: URL) throws -> [FileAttributeKey: Any]? {
+        do {
+            return try FileManager.default.attributesOfItem(atPath: url.path)
+        } catch let error as CocoaError where error.code == .fileNoSuchFile || error.code == .fileReadNoSuchFile {
+            return nil
+        }
+    }
+
+    private func externalFileFingerprint(from attributes: [FileAttributeKey: Any]) -> ExternalFileFingerprint {
+        ExternalFileFingerprint(
             exists: true,
             modificationDate: attributes[.modificationDate] as? Date,
             fileSize: (attributes[.size] as? NSNumber)?.uint64Value

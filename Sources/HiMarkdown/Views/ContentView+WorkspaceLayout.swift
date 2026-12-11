@@ -9,36 +9,25 @@ extension ContentView {
             set: { workspace.replaceDocument(sessionID: snapshot.sessionID, with: $0) }
         )
     }
+
     var workspaceSplitView: some View {
-        NavigationSplitView(columnVisibility: $sidebarVisibility) {
-            SidebarView(
-                workspace: workspace,
-                onSelectDocument: activateDocument(id:),
-                onAddDocument: { addDocument() },
-                onCloseDocument: closeDocument(at:),
-                workspaceFolder: workspaceFolder,
-                onOpenFolder: openWorkspaceFolder,
-                onCloseFolder: closeWorkspaceFolder,
-                onOpenFile: openFileFromWorkspaceFolder,
-                onNewFile: newFileInWorkspaceFolder,
-                onNewFolder: newFolderInWorkspaceFolder,
-                onRevealInFinder: revealInFinder,
-                onCopyPath: copyPathToPasteboard,
-                onRename: renameWorkspaceFile,
-                onDuplicate: duplicateWorkspaceFile,
-                onMoveToTrash: moveWorkspaceFileToTrash,
-                onSortChanged: refreshWorkspaceFolder,
-                onOpenFolderURL: { openWorkspaceFolder(at: $0) }
-            )
-        } detail: {
+        withWorkspaceSidebar {
             if documentSessionState.shouldShowWelcome(for: document) {
                 WelcomeView()
             } else {
                 EditorWorkspaceView(
                     document: activeDocumentBinding,
-                    externalChangeWarning: externalChangeWarningState.lastWarning,
+                    openDocumentSessionIDs: Set(workspace.documents.map(\.sessionID)),
+                    newDocumentFocusRequest: newDocumentFocusRequest,
+                    externalChangeWarning: externalChangeWarningState.warning(for: document),
+                    saveConflictCopy: saveDocumentAs,
+                    revertConflict: revertDocument,
                     linkedHeading: linkedHeading,
-                    onOpenLocalDocumentLink: followLocalDocumentLink
+                    onOpenLocalDocumentLink: followLocalDocumentLink,
+                    workspaceImageAccess: WorkspaceImageAccess(
+                        folderURL: workspaceFolder?.url, revision: workspaceImageAccessRevision
+                    ),
+                    onOpenImageFolder: openFolderForLocalImages
                 )
             }
         }
@@ -46,6 +35,10 @@ extension ContentView {
             if let request = linkedHeading, request.sessionID != sessionID {
                 request.cancel()
                 linkedHeading = nil
+            }
+            if let request = newDocumentFocusRequest, request.sessionID != workspace.activeDocumentID {
+                request.invalidate()
+                newDocumentFocusRequest = nil
             }
         }
     }

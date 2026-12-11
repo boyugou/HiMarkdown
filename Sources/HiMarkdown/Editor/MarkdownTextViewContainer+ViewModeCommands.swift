@@ -35,6 +35,31 @@ extension MarkdownTextViewContainer {
         scrollView.reflectScrolledClipView(clip)
     }
 
+    func revealInsertionLineAfterTableOfContents() {
+        guard isActiveEditor else { return }
+        if typewriterMode {
+            recenterCursorIfNeeded()
+            return
+        }
+        guard let caret = singleSelectedRange(), caret.length == 0,
+              let line = editorLineRect(at: caret.location, affinity: textView.selectionAffinity) else { return }
+        let clip = scrollView.contentView
+        let viewport = clip.bounds
+        guard !viewport.isEmpty else { return }
+        // Leave enough preceding context to show the final directory row
+        // next to the editable line, including when correcting an overscroll.
+        let padding = min(line.height * 2, max(0, (viewport.height - line.height) / 2))
+        let top = line.minY - padding
+        // TextKit's empty final fragment temporarily adds paragraph spacing
+        // beyond the line. Avoid scrolling into that area before typing.
+        let bottom = line.maxY + (caret.location == sourceTextStorage.length ? 0 : padding)
+        let targetY = min(max(viewport.minY, bottom - viewport.height), top)
+        guard abs(targetY - viewport.minY) > 0.5 else { return }
+        let target = NSRect(x: viewport.minX, y: targetY, width: viewport.width, height: viewport.height)
+        clip.scroll(to: clip.constrainBoundsRect(target).origin)
+        scrollView.reflectScrolledClipView(clip)
+    }
+
     /// A styled render can move the insertion line after a keyboard event.
     /// Preserve an existing writing position. A reader who has scrolled away
     /// from it keeps their viewport.
@@ -59,10 +84,10 @@ extension MarkdownTextViewContainer {
         let horizontalOrigin: CGFloat
     }
 
-    func currentHeadingViewportAnchor() -> ModeViewportAnchor? {
-        guard let headingViewportAnchor, headingViewportAnchor.version == textVersion, textView.activeTableCellField == nil,
-              singleSelectedRange() == headingViewportAnchor.selection else { return nil }
-        return headingViewportAnchor.anchor
+    func currentWritingViewportAnchor() -> ModeViewportAnchor? {
+        guard let writingViewportAnchor, writingViewportAnchor.version == textVersion, textView.activeTableCellField == nil,
+              singleSelectedRange() == writingViewportAnchor.selection else { return nil }
+        return writingViewportAnchor.anchor
     }
 
     private struct ModeTableGrid {
@@ -84,8 +109,12 @@ extension MarkdownTextViewContainer {
     /// may already paint the new mode, but it keeps the same physical rows.
     func applyRenderingPreservingViewportAnchor() {
         let session = installedDocumentSessionID
-        let anchor = captureModeViewportAnchor()
-        textView.dismissTableCellEditor(commit: true)
+        let readingAnchor = captureModeViewportAnchor()
+        let cellTarget = sourceCodeMode ? captureTableSourceEditingTarget() : nil
+        // A visually empty column can be absent from a ragged source row.
+        // Give it a real source slot so typing cannot fill a different column.
+        textView.dismissTableCellEditor(commit: true, materializesEmptyCell: cellTarget != nil)
+        guard installedDocumentSessionID == session else { return }
         if isDeferringWidthTracking {
             // Resolve the new mode against the final column width so the
             // queued resize cannot reflow the document after restoring it.
@@ -95,8 +124,12 @@ extension MarkdownTextViewContainer {
         } else {
             applyMarkdownRendering(preservingSelection: true)
         }
-        guard let anchor, installedDocumentSessionID == session else { return }
-        restoreModeViewportAnchor(anchor)
+        guard installedDocumentSessionID == session else { return }
+        // Even an unchanged cell leaves concealed grid attributes in place
+        // until the source projection is installed. Map its selection after that.
+        let cellAnchor = cellTarget.flatMap(restoreTableSourceEditingTarget)
+        guard let anchor = cellAnchor ?? readingAnchor else { return }
+        restoreModeViewportAnchor(anchor, afterGlobalReflow: cellAnchor != nil)
     }
 
     func captureModeViewportAnchor(prefersInsertion: Bool = true) -> ModeViewportAnchor? {
@@ -136,7 +169,9 @@ extension MarkdownTextViewContainer {
                                   yInViewport: rect.minY - viewport.minY, horizontalOrigin: viewport.minX)
     }
 
-    func restoreModeViewportAnchor(_ anchor: ModeViewportAnchor, afterGlobalReflow: Bool = false) {
+    func restoreModeViewportAnchor(
+        _ anchor: ModeViewportAnchor, afterGlobalReflow: Bool = false, previousOriginY: CGFloat? = nil
+    ) {
         let starts = sourceTextStorage.sourceLineStarts
         guard starts.indices.contains(anchor.sourceLine) else { return }
         let start = starts[anchor.sourceLine]
@@ -162,6 +197,13 @@ extension MarkdownTextViewContainer {
         }
         guard let firstTarget = viewportForAnchor() else { return }
         var target = firstTarget
+        if !afterGlobalReflow, let previousOriginY, abs(firstTarget.minY - previousOriginY) > 1 {
+            // On tab reuse TextKit may still estimate the height of unlaid
+            // paragraphs above this fragment. Materialize the prefix only if
+            // the estimated position differs from its last measured position.
+            ensureLayoutThroughSourceLocation(location)
+            if let resolved = viewportForAnchor() { target = resolved }
+        }
         if clip.constrainBoundsRect(target).minY < target.minY - 1,
            let manager = textView.layoutManager, let textContainer = textView.textContainer {
             // TextKit can report a provisional document height after a full

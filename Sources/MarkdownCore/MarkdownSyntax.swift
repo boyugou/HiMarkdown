@@ -27,7 +27,7 @@ public struct MarkdownBlock: Equatable, Sendable {
         case quote
         case unorderedListItem
         case orderedListItem
-        case taskListItem(isCompleted: Bool)
+        case taskListItem(isCompleted: Bool, isOrdered: Bool = false)
         case fencedCodeDelimiter
         case fencedCodeBlock(language: String?)
         case mathBlockDelimiter
@@ -72,6 +72,14 @@ public struct MarkdownBlock: Equatable, Sendable {
     public var isEmptyHeading: Bool {
         if case .heading = kind { return contentRange.length == 0 }
         return false
+    }
+
+    /// Setext heading markup occupies its own source line below the title.
+    public var setextUnderlineRange: NSRange? {
+        guard case .heading = kind, let markupRange,
+              markupRange.location != NSNotFound, contentRange.location != NSNotFound,
+              markupRange.location >= NSMaxRange(contentRange) else { return nil }
+        return markupRange
     }
 
     /// Per-column alignment for table header and data rows, parsed from the

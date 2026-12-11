@@ -653,3 +653,6 @@
 "Link address" = "Address ng link";
 "Changes apply to this link only." = "Sa link na ito lang ilalapat ang mga pagbabago.";
 "Remove Link" = "Alisin ang Link";
+"Open the folder containing the image to show it." = "Buksan ang folder na kinalalagyan ng larawan para maipakita ito.";
+"Replacement canceled" = "Kinansela ang pagpapalit";
+"A match covers only part of a character. Search for the full character and try again." = "Bahagi lang ng isang karakter ang tumugma sa paghahanap. Hanapin ang buong karakter at subukang muli.";

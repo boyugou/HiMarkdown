@@ -1,5 +1,4 @@
 import AppKit
-import Combine
 import SwiftUI
 
 /// Pure predicate deciding whether the welcome screen should replace the editor
@@ -24,7 +23,7 @@ enum WelcomeViewVisibility {
 /// so ``ContentView`` performs the actual document swap through its existing
 /// unsaved-changes plumbing.
 struct WelcomeView: View {
-    @StateObject private var recents = RecentRowsModel()
+    @ObservedObject private var recents = RecentDocumentsMenuModel.shared
 
     var body: some View {
         ZStack {
@@ -88,6 +87,7 @@ struct WelcomeView: View {
                     .padding(.bottom, 16)
             }
         }
+        .onAppear { recents.refreshAvailability() }
     }
 
     private var appIcon: some View {
@@ -163,25 +163,6 @@ private struct RecentRow: View {
         .onHover { hovering in
             isHovered = hovering
         }
-    }
-}
-
-/// Observable wrapper around ``RecentDocumentsStore/shared`` that republishes
-/// the current ``urls`` whenever the store posts
-/// ``RecentDocumentsStore/didChangeNotification``, so SwiftUI views rebuild on
-/// recent-list mutations.
-private final class RecentRowsModel: ObservableObject {
-    @Published var urls: [URL]
-    private var cancellable: AnyCancellable?
-
-    init() {
-        self.urls = RecentDocumentsStore.shared.urls
-        self.cancellable = NotificationCenter.default
-            .publisher(for: RecentDocumentsStore.didChangeNotification)
-            .receive(on: RunLoop.main)
-            .sink { [weak self] _ in
-                self?.urls = RecentDocumentsStore.shared.urls
-            }
     }
 }
 

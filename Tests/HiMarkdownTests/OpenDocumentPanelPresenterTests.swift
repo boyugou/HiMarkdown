@@ -4,6 +4,17 @@ import XCTest
 
 @MainActor
 final class OpenDocumentPanelPresenterTests: XCTestCase {
+    func testImageFolderPanelStartsInTheDocumentFolder() {
+        let folder = URL(fileURLWithPath: "/fixture/Notes", isDirectory: true)
+        let presenter = OpenDocumentPanelPresenter { configuration in
+            XCTAssertEqual(configuration.initialDirectoryURL, folder)
+            XCTAssertTrue(configuration.canChooseDirectories)
+            XCTAssertFalse(configuration.canChooseFiles)
+            return folder
+        }
+        XCTAssertEqual(presenter.selectedFolderURL(startingAt: folder), folder)
+    }
+
     func testSelectedURLUsesMarkdownOpenConfiguration() {
         let expectedURL = URL(fileURLWithPath: "/tmp/Notes.md")
         var receivedConfiguration: MarkdownDocumentPanelConfiguration?

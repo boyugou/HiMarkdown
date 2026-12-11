@@ -2,7 +2,19 @@ import AppKit
 
 extension MarkdownTextView {
     func selectedSourceForPasteboard(using plan: MarkdownSelectionReplacementPlan) -> String? {
-        plan.selectedText(in: string as NSString)
+        guard let container = markdownContainer, !container.sourceCodeMode else {
+            return plan.selectedText(in: string as NSString)
+        }
+        let source = string as NSString
+        let result = plan.sourceRanges.filter { $0.length > 0 }.map { range in
+            if range.location == 0, range.length == source.length { return source as String }
+            switch container.formattedSelection(in: range, copying: true)?.clipboardFragment() {
+            case .markdown(let markdown): return markdown
+            case .plainText: return plainCopyText(for: [range]) ?? ""
+            case nil: return source.substring(with: range)
+            }
+        }.joined(separator: "\n")
+        return result.isEmpty ? nil : result
     }
 
     func writeSelectedSourceToPasteboard(_ selectedSource: String) {

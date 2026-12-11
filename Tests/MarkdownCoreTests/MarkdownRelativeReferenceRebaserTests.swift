@@ -86,6 +86,80 @@ struct MarkdownRelativeReferenceRebaserTests {
         #expect(MarkdownRelativeReferenceRebaser.rebase(source, from: original, to: copy) == expected)
     }
 
+    @Test func imagesKeepTheirFrontMatterBaseAndCoverAcrossFolders() {
+        let source = """
+        ---
+        title: South
+        root-url: 'site images'
+        cover-image: "./cover%20photo.png"
+        ---
+        ![Route](/maps/route.png)
+        """
+        let expected = source
+            .replacingOccurrences(of: "'site images'", with: "'../South #1/site images'")
+            .replacingOccurrences(of: "./cover%20photo.png", with: "../South%20%231/cover%20photo.png")
+        #expect(MarkdownRelativeReferenceRebaser.rebase(source, from: original, to: copy) == expected)
+
+        let absolute = "+++\nroot-url: /site\ncover-image: /images/cover.png\n+++\n"
+        #expect(MarkdownRelativeReferenceRebaser.rebase(absolute, from: original, to: copy) == absolute)
+        let metadataOnly = "---\nroot-url: site\n...\n"
+        #expect(MarkdownRelativeReferenceRebaser.rebase(metadataOnly, from: original, to: copy)
+                == "---\nroot-url: \"../South #1/site\"\n...\n")
+        let body = "# Note\n\nroot-url: site\n"
+        #expect(MarkdownRelativeReferenceRebaser.rebase(body, from: original, to: copy) == body)
+    }
+
+    @Test func movingANoteWithItsAssetsKeepsTheReferencesRelativeToTheirNewLocations() {
+        let source = """
+        ---
+        root-url: 'site images'
+        cover-image: "./cover%20photo.png"
+        ---
+        ![Route](/maps/route.png)
+        [Detail](./Detail.md#map "Leave <!-- in the title")
+
+        <!-- [literal]: ./unused.md -->
+        [reference]: ./Detail.md#map
+        """
+        let oldDirectory = original.deletingLastPathComponent()
+        let newDirectory = copy.deletingLastPathComponent()
+        let movedTogether = MarkdownRelativeReferenceRebaser.rebase(source, from: original, to: copy) { target in
+            guard target.pathComponents.starts(with: oldDirectory.pathComponents) else { return nil }
+            return target.pathComponents.dropFirst(oldDirectory.pathComponents.count)
+                .reduce(newDirectory) { $0.appendingPathComponent($1) }
+        }
+        #expect(movedTogether == source)
+
+        let paths = [
+            oldDirectory.appendingPathComponent("site images"): newDirectory.appendingPathComponent("New Parent/site images"),
+            oldDirectory.appendingPathComponent("cover photo.png"): newDirectory.appendingPathComponent("New Parent/cover photo.png"),
+            oldDirectory.appendingPathComponent("Detail.md"): newDirectory.appendingPathComponent("New Parent/Detail.md")
+        ]
+        let movedToSubfolder = MarkdownRelativeReferenceRebaser.rebase(source, from: original, to: copy) { target in
+            paths[target.standardizedFileURL]
+        }
+        #expect(movedToSubfolder == source
+            .replacingOccurrences(of: "'site images'", with: "'New Parent/site images'")
+            .replacingOccurrences(of: "./cover%20photo.png", with: "New%20Parent/cover%20photo.png")
+            .replacingOccurrences(of: "./Detail.md#map", with: "New%20Parent/Detail.md#map"))
+    }
+
+    @Test func onlyActualCommentsProtectReferenceDefinitions() {
+        let source = """
+        [One](one.md "Literal <!-- in the title") and [Two](two.md) <!-- actual comment -->
+
+        Text <!--
+        [example]: ./literal.md
+        -->
+        [live]: ./live.md
+        """
+        let expected = source
+            .replacingOccurrences(of: "(one.md", with: "(../South%20%231/one.md")
+            .replacingOccurrences(of: "(two.md", with: "(../South%20%231/two.md")
+            .replacingOccurrences(of: ": ./live.md", with: ": ../South%20%231/live.md")
+        #expect(MarkdownRelativeReferenceRebaser.rebase(source, from: original, to: copy) == expected)
+    }
+
     @Test func modelMatchesEditorMathSettings() {
         let source = #"\([sample](sample.md)\) and $[literal](math.md)$"#
         let expected = #"\([sample](sample.md)\) and $[literal](../South%20%231/math.md)$"#

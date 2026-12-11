@@ -1,6 +1,12 @@
 import AppKit
 
 extension MarkdownTextViewContainer {
+    func updateTableContextAvailability(_ isAvailable: Bool) {
+        guard tableContextAvailable != isAvailable else { return }
+        tableContextAvailable = isAvailable
+        tableContextAvailabilityChanged?(isAvailable)
+    }
+
     func isTableContextAvailable(at characterLocation: Int) -> Bool {
         tableContextRange(at: characterLocation) != nil
     }

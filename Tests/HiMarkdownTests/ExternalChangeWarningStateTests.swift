@@ -128,7 +128,7 @@ final class ExternalChangeWarningStateTests: XCTestCase {
         XCTAssertEqual(state.warning(for: first), warning)
     }
 
-    func testPerDocumentRecordClearsOnlyThatDocumentWarning() {
+    func testClearingOneDocumentPreservesTheOtherDocumentsWarning() {
         let firstURL = URL(fileURLWithPath: "/tmp/First.md")
         let secondURL = URL(fileURLWithPath: "/tmp/Second.md")
         let first = document(fileURL: firstURL)
@@ -139,7 +139,7 @@ final class ExternalChangeWarningStateTests: XCTestCase {
         state.record(ExternalChangeCheckResult(warning: firstWarning, alert: .documentError("Changed")), for: first)
         state.record(ExternalChangeCheckResult(warning: secondWarning, alert: .documentError("Changed")), for: second)
 
-        state.record(ExternalChangeCheckResult(warning: nil, alert: nil), for: second)
+        state.clear(for: second)
         state.update(for: first)
 
         XCTAssertEqual(state.lastWarning, firstWarning)

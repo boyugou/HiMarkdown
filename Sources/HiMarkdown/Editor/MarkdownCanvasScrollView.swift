@@ -8,6 +8,56 @@ final class MarkdownCanvasScrollView: NSScrollView {
     var onMagnificationDidChange: (() -> Void)?
     private(set) var isChangingMagnification = false
 
+    private var tiledScrollerStyle: NSScroller.Style?
+    private struct ScrollerReflow {
+        let session: UUID?
+        let version: Int
+        let sourceMode: Bool
+        let selection: [NSValue]
+        let anchor: MarkdownTextViewContainer.ModeViewportAnchor
+    }
+    private var pendingScrollerReflow: ScrollerReflow?
+
+    override func tile() {
+        let previousStyle = tiledScrollerStyle
+        let style = scrollerStyle
+        tiledScrollerStyle = style
+        guard let previousStyle, previousStyle != style, !isChangingMagnification,
+              let clip = contentView as? MarkdownWritingClipView, !clip.bounds.isEmpty,
+              let editor = documentView as? MarkdownTextView, let container = editor.markdownContainer,
+              !container.isLiveMagnifying, !container.isUpdatingCanvasLayout else {
+            super.tile()
+            return
+        }
+        // Switching between overlay and legacy scrollers resizes the document.
+        // Hold the native origin during tiling, then preserve the source
+        // location if the gutter changes wrapping in the later render.
+        let previousWidth = container.currentTextColumnWidth()
+        let reflow = container.captureModeViewportAnchor().map {
+            ScrollerReflow(session: container.installedDocumentSessionID, version: container.textVersion,
+                           sourceMode: container.sourceCodeMode, selection: editor.selectedRanges, anchor: $0)
+        }
+        clip.resizeDocumentPreservingReadingOrigin(textVersion: container.textVersion) {
+            super.tile()
+        }
+        if abs(container.currentTextColumnWidth() - previousWidth) > 0.5 {
+            pendingScrollerReflow = reflow
+            container.scheduleMarkdownRendering(preservingSelection: true)
+        }
+    }
+
+    func restoreScrollerReflow(in container: MarkdownTextViewContainer) {
+        guard !container.isDeferringWidthTracking, let reflow = pendingScrollerReflow else { return }
+        pendingScrollerReflow = nil
+        guard reflow.session == container.installedDocumentSessionID, reflow.version == container.textVersion,
+              reflow.sourceMode == container.sourceCodeMode, reflow.selection == container.textView.selectedRanges else { return }
+        container.restoreModeViewportAnchor(reflow.anchor, afterGlobalReflow: true)
+    }
+
+    func discardScrollerReflow() {
+        pendingScrollerReflow = nil
+    }
+
     func setTypewriterMode(_ enabled: Bool) {
         guard let clip = contentView as? MarkdownWritingClipView,
               clip.centersEditingLine != enabled else { return }
@@ -86,11 +136,10 @@ final class MarkdownWritingClipView: NSClipView {
             scroll(to: restored)
             enclosingScrollView?.reflectScrolledClipView(self)
         }
-        // TextKit may report a shorter frame before the rest of the layout
-        // is available. Clamp now and recover the position if it grows back
-        // without a new scroll or source edit.
+        // Typewriter's later protected resizes can recover a position that
+        // TextKit temporarily clamped before the rest of the layout appeared.
         let clampedY = bounds.minY
-        deferredReadingOrigin = abs(clampedY - requestedY) > 0.5
+        deferredReadingOrigin = centersEditingLine && abs(clampedY - requestedY) > 0.5
             ? DeferredReadingOrigin(textVersion: textVersion, requestedY: requestedY, clampedY: clampedY)
             : nil
     }
@@ -107,10 +156,11 @@ final class MarkdownWritingClipView: NSClipView {
     }
 
     override func constrainBoundsRect(_ proposedBounds: NSRect) -> NSRect {
-        var bounds = super.constrainBoundsRect(proposedBounds)
+        var request = proposedBounds
+        if let readingOriginDuringResize { request.origin.y = readingOriginDuringResize }
+        var bounds = super.constrainBoundsRect(request)
         guard let vertical = verticalScrollExtent(forViewportHeight: bounds.height) else { return bounds }
-        let requestedY = readingOriginDuringResize ?? proposedBounds.minY
-        bounds.origin.y = min(max(requestedY, vertical.minY), vertical.maxY - bounds.height)
+        bounds.origin.y = min(max(request.minY, vertical.minY), vertical.maxY - bounds.height)
         return bounds
     }
 

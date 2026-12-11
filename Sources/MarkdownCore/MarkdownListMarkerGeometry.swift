@@ -23,6 +23,8 @@ public struct MarkdownListMarkerGeometry {
     /// Includes the marker and its first separating space, when present.
     public let prefixRange: NSRange
     public let hasSeparatingWhitespace: Bool
+    /// Start of list content after valid marker padding.
+    public let contentLocation: Int
 
     public init?(in source: NSString, line: NSRange) {
         let start = line.location
@@ -58,6 +60,9 @@ public struct MarkdownListMarkerGeometry {
         // marker padding. The rest of the gap belongs to the item body.
         if cursor == end || contentColumn - markerEndColumn > 4 {
             contentColumn = markerEndColumn + 1
+            contentLocation = NSMaxRange(prefixRange)
+        } else {
+            contentLocation = cursor
         }
 
         if digits == 0 {

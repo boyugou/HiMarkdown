@@ -12,7 +12,7 @@ final class HTMLMarkdownRenderer {
     static let hardBreak = "\u{2}"
 
     private static let blockElements: Set<String> = [
-        "p", "div", "section", "article", "header", "footer", "main", "aside",
+        "html", "body", "p", "div", "section", "article", "header", "footer", "main", "aside",
         "ul", "ol", "blockquote", "pre", "hr", "table", "figure", "figcaption",
         "details", "summary", "dl",
         "h1", "h2", "h3", "h4", "h5", "h6"
@@ -54,6 +54,10 @@ final class HTMLMarkdownRenderer {
     private func renderBlock(_ node: HTMLNode) -> [String] {
         guard case let .element(name, attributes, children) = node else { return [] }
         switch name {
+        case "html", "body":
+            // Clipboard HTML can include a document envelope. Its children
+            // must still render in block context, just like a bare fragment.
+            return renderBlocks(children)
         case "h1", "h2", "h3", "h4", "h5", "h6":
             let level = Int(String(name.dropFirst())) ?? 1
             let text = finalizeParagraph(
@@ -150,6 +154,8 @@ final class HTMLMarkdownRenderer {
 
     private func renderInlineElement(name: String, attributes: [String: String], children: [HTMLNode]) -> String {
         switch name {
+        case "head", "title", "script", "style":
+            return ""
         case "br":
             return Self.hardBreak
         case "strong", "b":

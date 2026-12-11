@@ -39,7 +39,8 @@ enum MarkdownPDFExporter {
         to url: URL,
         syntaxOptions: MarkdownSyntaxOptions = .default,
         imageBaseURL: URL? = nil,
-        documentURL: URL? = nil
+        documentURL: URL? = nil,
+        workspaceFolderURL: URL? = nil
     ) async throws {
         _ = NSApplication.shared
         // The theme CSS reads the app appearance and preference store, so it is
@@ -61,8 +62,12 @@ enum MarkdownPDFExporter {
         // resolve relative paths nor read file:// subresources. Reading and
         // base64-encoding them is pure CPU/IO, so it runs off the main actor.
         let html = await Task.detached(priority: .userInitiated) {
-            MarkdownExportImageScope.holdingDocumentScope(for: documentURL ?? imageBaseURL) {
-                MarkdownExportImageInliner.inlineLocalImages(in: mermaidHTML, imageBaseURL: imageBaseURL, imageRootURL: MarkdownImageRootURL.resolved(forSource: source, documentBaseURL: imageBaseURL))
+            MarkdownExportImageScope.holdingDocumentScope(for: documentURL ?? imageBaseURL, workspaceFolderURL: workspaceFolderURL) {
+                MarkdownExportImageInliner.inlineLocalImages(
+                    in: mermaidHTML, imageBaseURL: imageBaseURL,
+                    imageRootURL: MarkdownImageRootURL.resolved(forSource: source, documentBaseURL: imageBaseURL),
+                    readImage: MarkdownExportImageScope.assetReader
+                )
             }
         }.value
         let printInfo = makePDFPrintInfo(savingTo: url)
@@ -87,12 +92,27 @@ enum MarkdownPDFExporter {
         let loader = PDFLoadDelegate()
         webView.navigationDelegate = loader
 
-        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            loader.continuation = continuation
-            webView.loadHTMLString(html, baseURL: nil)
+        func loadOriginalHTML() async throws {
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                loader.continuation = continuation
+                webView.loadHTMLString(html, baseURL: nil)
+            }
+            await waitForLayout(in: webView)
         }
 
-        await waitForLayout(in: webView)
+        try await loadOriginalHTML()
+
+        if parsed.blocks.contains(where: { $0.kind == .tableHeaderRow }) {
+            do {
+                try await MarkdownPDFTablePagination.prepare(in: webView) { probe in
+                    try await printPDF(from: webView, to: probe, in: window, printInfo: makePDFPrintInfo(savingTo: probe))
+                }
+            } catch {
+                // A failed measurement should never leak probe links into the
+                // user's PDF or prevent exporting the original document.
+                try await loadOriginalHTML()
+            }
+        }
 
         try await printPDF(from: webView, to: url, in: window, printInfo: printInfo)
         FileQuarantine.remove(from: url)

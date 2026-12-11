@@ -25,6 +25,10 @@ final class MarkdownFootnoteNavigationTests: XCTestCase {
         XCTAssertNil(MarkdownFootnoteNavigation.counterpartLocation(in: source, characterLocation: loc("more")))
     }
 
+    func testFootnoteBodyDoesNotActivateTheDefinitionMarker() {
+        XCTAssertNil(MarkdownFootnoteNavigation.counterpartLocation(in: source, characterLocation: loc("The note body")))
+    }
+
     func testMultipleReferencesJumpToFirst() {
         let src = "A[^a] B[^a].\n\n[^a]: note."
         let ns = src as NSString

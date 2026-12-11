@@ -34,49 +34,33 @@ extension MarkdownTextView {
     }
 
     func drawImagePreviews(in dirtyRect: NSRect) {
-        guard let textStorage,
-              let layoutManager,
-              textContainer != nil,
-              textStorage.length > 0 else {
-            return
-        }
-
-        guard let visibleCharacterRange = imagePreviewCharacterRange(for: dirtyRect) else {
-            return
-        }
+        guard let textStorage, let visibleCharacterRange = imagePreviewCharacterRange(for: dirtyRect) else { return }
 
         textStorage.enumerateAttribute(.hiMarkdownImagePreview, in: visibleCharacterRange) { value, range, _ in
-            guard let preview = value as? MarkdownImagePreview else {
-                return
-            }
-
-            guard let glyphRange = renderableGlyphRange(forCharacterRange: range) else {
-                return
-            }
-
-            let containerOrigin = textContainerOrigin
-            // Anchor to the glyph's LINE FRAGMENT, not `boundingRect(forGlyphRange:)`.
-            // The image's carrier glyph carries a clear font sized to the image
-            // height to reserve the line; its glyph bounding box is oversized and
-            // mis-anchored (it can report a negative origin), which drew the image
-            // at the top of the view over the heading/preceding lines. The line
-            // fragment is stable. (Mirrors `blockImageGlyphDrawRect`, fixed the
-            // same way for tables/math after headings.)
-            let lineRect = layoutManager.lineFragmentRect(forGlyphAt: glyphRange.location, effectiveRange: nil)
-            let glyphLocation = layoutManager.location(forGlyphAt: glyphRange.location)
-            var drawingRect = NSRect(origin: .zero, size: preview.bounds.size)
-            drawingRect.origin.x = lineRect.minX + glyphLocation.x + containerOrigin.x + preview.bounds.origin.x
-            // Center the image within its (image-height-tall) line fragment.
-            drawingRect.origin.y = lineRect.minY + containerOrigin.y
-                + max(0, (lineRect.height - preview.bounds.height) / 2)
+            guard let preview = value as? MarkdownImagePreview,
+                  let drawingRect = imagePreviewDrawRect(preview, carrierRange: range) else { return }
 
             preview.image.draw(
                 in: drawingRect,
                 from: NSRect(origin: .zero, size: preview.image.size),
                 operation: .sourceOver,
-                fraction: 1
+                fraction: 1,
+                respectFlipped: true,
+                hints: nil
             )
         }
+    }
+
+    func imagePreviewDrawRect(_ preview: MarkdownImagePreview, carrierRange: NSRange) -> NSRect? {
+        guard let layoutManager, let glyphRange = renderableGlyphRange(forCharacterRange: carrierRange) else { return nil }
+        // Center within the reserved line fragment. A hidden carrier's own
+        // glyph bounds can extend above the image into the preceding paragraph.
+        let line = layoutManager.lineFragmentRect(forGlyphAt: glyphRange.location, effectiveRange: nil)
+        let glyph = layoutManager.location(forGlyphAt: glyphRange.location)
+        let origin = textContainerOrigin
+        return NSRect(x: line.minX + glyph.x + origin.x + preview.bounds.minX,
+                      y: line.minY + origin.y + max(0, (line.height - preview.bounds.height) / 2),
+                      width: preview.bounds.width, height: preview.bounds.height)
     }
 
     func imagePreviewCharacterRange(for dirtyRect: NSRect) -> NSRange? {

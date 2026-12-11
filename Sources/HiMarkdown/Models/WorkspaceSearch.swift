@@ -54,6 +54,28 @@ struct WorkspaceSearchOptions: Equatable, Sendable {
     static let `default` = WorkspaceSearchOptions()
 }
 
+struct WorkspaceSearchRequest: Equatable {
+    let query: String
+    let options: WorkspaceSearchOptions
+}
+
+enum WorkspaceSearchPresentation: Equatable {
+    case idle
+    case searching(WorkspaceSearchRequest)
+    case finished(WorkspaceSearchRequest, [WorkspaceSearchFileResult])
+
+    var request: WorkspaceSearchRequest? {
+        switch self {
+        case .idle: nil
+        case .searching(let request), .finished(let request, _): request
+        }
+    }
+
+    func forRequest(_ currentRequest: WorkspaceSearchRequest) -> Self {
+        request == currentRequest ? self : .idle
+    }
+}
+
 /// Content search across workspace files, with optional case-sensitivity,
 /// whole-word, and regular-expression matching.
 ///
@@ -73,10 +95,8 @@ enum WorkspaceSearch {
         case invalid
     }
 
-    /// Whether `query` is usable under `options`. Only a regular-expression
-    /// query can be unusable (a malformed pattern); literal queries are always
-    /// valid. The Find in Folder palette uses this to flag a bad regex instead
-    /// of silently showing no matches.
+    /// Whether the prepared query is nonempty and can be compiled with the
+    /// selected matching options.
     static func isValidQuery(_ query: String, options: WorkspaceSearchOptions) -> Bool {
         if case .invalid = compile(prepared(query, options: options), options: options) { return false }
         return true
@@ -92,6 +112,7 @@ enum WorkspaceSearch {
         options: WorkspaceSearchOptions = .default
     ) -> [WorkspaceSearchFileResult] {
         let diskContents = WorkspaceFolderService.readContents(accessURL: input.accessURL, files: input.files)
+        guard !Task.isCancelled else { return [] }
         var diskByPath: [String: String] = [:]
         for entry in diskContents {
             diskByPath[entry.url.standardizedFileURL.path] = entry.text
@@ -125,13 +146,14 @@ enum WorkspaceSearch {
         var remaining = matchLimit
 
         for entry in contents {
+            guard !Task.isCancelled else { return [] }
             guard remaining > 0 else { break }
             let matches = matches(of: compiled, in: entry.text, fileURL: entry.url, limit: remaining)
             guard !matches.isEmpty else { continue }
             remaining -= matches.count
             results.append(WorkspaceSearchFileResult(fileURL: entry.url, matches: matches))
         }
-        return results
+        return Task.isCancelled ? [] : results
     }
 
     /// A regex query keeps significant leading/trailing whitespace; a literal
@@ -169,7 +191,7 @@ enum WorkspaceSearch {
         var lineNumber = 0
         ns.enumerateSubstrings(in: NSRange(location: 0, length: ns.length), options: [.byLines]) { line, lineRange, _, stop in
             lineNumber += 1
-            guard matches.count < limit else { stop.pointee = true; return }
+            guard !Task.isCancelled, matches.count < limit else { stop.pointee = true; return }
             matches += lineMatches(
                 compiled, line: line ?? "", lineNumber: lineNumber,
                 lineStart: lineRange.location, fileURL: fileURL, limit: limit - matches.count

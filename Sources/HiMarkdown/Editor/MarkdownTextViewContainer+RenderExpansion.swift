@@ -60,15 +60,14 @@ extension MarkdownTextViewContainer {
 
         // One pass over the source-ordered blocks up to the probe: a block that
         // reveals as a WHOLE on caret entry — display math, a fenced code block
-        // (which includes Mermaid), or an alert callout — widens the render to its
-        // full source range, so every body line re-conceals on exit and a fenced
-        // block's two delimiter lines re-conceal too, not just the probed paragraph.
+        // (which includes Mermaid) — widens the render to its full source range.
+        // Alert callouts stay rendered; their marker reveals on just its own line.
         if let blocks {
             for block in blocks {
                 if block.sourceRange.location > probeRange.upperBound { break }
                 guard block.sourceRange.intersectsOrTouches(probeRange) else { continue }
                 switch block.kind {
-                case .mathBlock, .fencedCodeBlock, .alert:
+                case .mathBlock, .fencedCodeBlock:
                     expansion = NSUnionRange(expansion, block.sourceRange.clamped(to: fullRange))
                 default:
                     break

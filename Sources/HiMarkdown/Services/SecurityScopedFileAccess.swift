@@ -31,6 +31,12 @@ struct SecurityScopedFileAccess {
         return try operation()
     }
 
+    func withAccess<T>(to urls: [URL], _ operation: () throws -> T) rethrows -> T {
+        let active = urls.filter(startAccessing)
+        defer { for url in active.reversed() { stopAccessing(url) } }
+        return try operation()
+    }
+
     func withReadAccess<T>(to url: URL, _ operation: (URL) throws -> T) throws -> T {
         try withCoordinatedAccess(to: url, coordinate: coordinateReading, operation)
     }

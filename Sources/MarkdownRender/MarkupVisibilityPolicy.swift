@@ -48,9 +48,37 @@ public struct MarkupVisibilityPolicy {
         self.literalTableCaret = literalTableCaret
     }
 
-    public func showsEmptyQuoteSource(_ block: MarkdownBlock, marker: NSRange) -> Bool {
-        block.kind == .quote && NSMaxRange(marker) == NSMaxRange(block.sourceRange)
-            && isActive(block.sourceRange)
+    /// Leave the prefix visible while starting a quote. An empty line
+    /// continuing an established quote keeps the rendered layout.
+    public func showsUncommittedQuoteMarker(
+        _ block: MarkdownBlock,
+        marker: MarkdownBlockquote.MarkerRun,
+        in source: NSString,
+        orderedBlocks: [MarkdownBlock]
+    ) -> Bool {
+        guard marker.isEmpty(on: block), isActive(block.sourceRange) else { return false }
+        let start = block.sourceRange.location
+        guard start > 0 else { return true }
+        let previous = source.lineRange(for: NSRange(location: start - 1, length: 0)).location
+        var lower = 0
+        var upper = orderedBlocks.count
+        while lower < upper {
+            let middle = lower + (upper - lower) / 2
+            if orderedBlocks[middle].sourceRange.location < previous { lower = middle + 1 }
+            else { upper = middle }
+        }
+        // A raw quote-like prefix in a code or HTML block does not commit a
+        // new quote on the next line.
+        for preceding in orderedBlocks[lower...] {
+            guard preceding.sourceRange.location == previous else { break }
+            switch preceding.kind {
+            case .quote, .alert:
+                return MarkdownBlockquote.markerRun(atLineStart: previous, in: source).depth < marker.depth
+            default:
+                continue
+            }
+        }
+        return true
     }
 
     public func visibility(for block: MarkdownBlock) -> MarkupVisibility {
@@ -70,6 +98,9 @@ public struct MarkupVisibilityPolicy {
     /// (paragraph, blockquote, list, code) follow the caret-driven reveal
     /// model so the raw markers stay visible while editing.
     public func markupVisibility(for block: MarkdownBlock) -> MarkupVisibility {
+        if case .alert = block.kind, let marker = block.markupRange {
+            return alertMarkerVisibility(in: marker)
+        }
         if markupRevealClass(for: block) == .frozenMarkup {
             return .concealed
         }
@@ -78,6 +109,9 @@ public struct MarkupVisibilityPolicy {
 
     public func revealClass(for block: MarkdownBlock) -> MarkdownBlockRevealClass {
         switch block.kind {
+        case .alert:
+            // Body editing preserves the callout. Only its marker reveals.
+            return .frozenPresentation
         case .mathBlock, .thematicBreak:
             // A horizontal rule has no inline source worth editing — clicking it
             // should keep the rule drawn, not reveal the bare `---`/`***` and make
@@ -108,6 +142,11 @@ public struct MarkupVisibilityPolicy {
         default:
             return .caretScopedMarkup
         }
+    }
+
+    /// At the end of a callout marker, the caret still edits that header line.
+    func alertMarkerVisibility(in range: NSRange) -> MarkupVisibility {
+        isActive(range) ? .revealed : .concealed
     }
 
     public func visibility(for span: MarkdownSpan) -> MarkupVisibility {

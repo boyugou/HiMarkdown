@@ -14,7 +14,7 @@ extension MarkdownRTFExporter.Renderer {
     func renderListRun(_ source: NSString, _ ordered: [MarkdownBlock], from index: Int) -> (rtf: String, runEnd: Int) {
         var output = String()
         var listDepths = MarkdownListIndent.DepthResolver(source: source)
-        var counters: [Int: Int] = [:]   // depth -> next ordinal
+        var counters: [Int: (delimiter: unichar, next: Int)] = [:]
         var lastItemDepth = 0
         var i = index
         loop: while i < ordered.count {
@@ -29,7 +29,7 @@ extension MarkdownRTFExporter.Renderer {
                 let content = source === nsSource
                     ? renderInline(in: block.contentRange)
                     : renderInlineMarkdown(substring(source, block.contentRange))
-                let marker = listMarker(block: block, depth: depth, counters: &counters)
+                let marker = listMarker(block: block, source: source, depth: depth, counters: &counters)
                 // Deeper levels reset when we step back out, so clear counters
                 // strictly deeper than the current item.
                 for key in counters.keys where key > depth { counters[key] = nil }
@@ -55,29 +55,32 @@ extension MarkdownRTFExporter.Renderer {
     /// The marker run for a list item: `\bullet` for unordered, `n.` for
     /// ordered (advancing the per-depth counter), and an empty/checked box
     /// symbol for task items.
-    private func listMarker(block: MarkdownBlock, depth: Int, counters: inout [Int: Int]) -> String {
+    private func listMarker(
+        block: MarkdownBlock, source: NSString, depth: Int, counters: inout [Int: (delimiter: unichar, next: Int)]
+    ) -> String {
+        let checkbox: String
+        if case .taskListItem(let isCompleted, _) = block.kind {
+            checkbox = MarkdownRTFExporter.escapeText(isCompleted ? "\u{2611}" : "\u{2610}")
+        } else {
+            checkbox = ""
+        }
         switch block.kind {
-        case .taskListItem(let isCompleted):
-            // U+2611 ballot box with check, U+2610 empty ballot box.
-            let scalar: Unicode.Scalar = isCompleted ? "\u{2611}" : "\u{2610}"
-            return MarkdownRTFExporter.escapeText(String(scalar))
-        case .orderedListItem:
-            // A new run starts at the item's literal number, so `5. five`
-            // renders as 5. — matching the HTML and DOCX exporters.
-            let ordinal = counters[depth] ?? literalOrderedStart(of: block) ?? 1
-            counters[depth] = ordinal + 1
-            return MarkdownRTFExporter.escapeText("\(ordinal).")
+        case .taskListItem(_, isOrdered: false):
+            counters[depth] = nil
+            return checkbox
+        case .orderedListItem, .taskListItem(_, isOrdered: true):
+            let marker = MarkdownListMarkerGeometry(in: source, line: block.sourceRange)
+            let delimiter = marker?.delimiter ?? 0x2E
+            let start = marker?.numberRange.flatMap { Int(source.substring(with: $0)) } ?? 1
+            let counter = counters[depth]
+            let ordinal = counter?.delimiter == delimiter ? counter?.next ?? start : start
+            counters[depth] = (delimiter, ordinal + 1)
+            let symbol = delimiter == 0x29 ? ")" : "."
+            return MarkdownRTFExporter.escapeText("\(ordinal)\(symbol)") + (checkbox.isEmpty ? "" : " " + checkbox)
         default:
-            counters[depth] = 1
+            counters[depth] = nil
             return "\\bullet"
         }
     }
 
-    /// The literal number of an ordered item's marker (`5.` → 5).
-    private func literalOrderedStart(of block: MarkdownBlock) -> Int? {
-        guard let markupRange = block.markupRange else { return nil }
-        let markup = substring(nsSource, markupRange)
-        let digits = markup.drop { $0 == " " || $0 == "\t" }.prefix { $0.isNumber }
-        return Int(digits)
-    }
 }

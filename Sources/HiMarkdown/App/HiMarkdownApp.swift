@@ -41,6 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let pendingExternalOpenURLs: PendingExternalOpenURLs
     private let diagnostics: AppDiagnostics
     private var sourceCodeModeShortcutMonitor: Any?
+    private var isDeferringTermination = false
     // NSApplication.servicesProvider does not retain its target. Created in
     // applicationDidFinishLaunching (not as a stored-property default value),
     // since ServicesProvider is @MainActor and this class's init isn't.
@@ -121,10 +122,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard !supported.isEmpty else { return }
 
         diagnostics.record(.openedExternalDocument)
-        for url in supported {
-            pendingExternalOpenURLs.enqueue(url)
-            NotificationCenter.default.post(name: .openHiMarkdownFileURL, object: url)
-        }
+        pendingExternalOpenURLs.submit(supported)
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -132,14 +130,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        for window in windowsForTermination() {
-            if let shouldClose = window.delegate?.windowShouldClose?(window), !shouldClose {
-                diagnostics.record(.terminationCancelledForUnsavedWindow)
-                return .terminateCancel
-            }
+        guard !isDeferringTermination else { return .terminateLater }
+        let reply = WindowCloseGuardDelegate.requestApplicationClose(windowsForTermination()) { allowed in
+            self.isDeferringTermination = false
+            self.recordTerminationDecision(allowed)
+            sender.reply(toApplicationShouldTerminate: allowed)
         }
+        isDeferringTermination = reply == .terminateLater
+        if !isDeferringTermination { recordTerminationDecision(reply == .terminateNow) }
+        return reply
+    }
 
-        diagnostics.record(.terminationAllowed)
-        return .terminateNow
+    private func recordTerminationDecision(_ allowed: Bool) {
+        diagnostics.record(allowed ? .terminationAllowed : .terminationCancelledForUnsavedWindow)
     }
 }

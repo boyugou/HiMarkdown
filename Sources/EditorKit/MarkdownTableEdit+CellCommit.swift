@@ -31,7 +31,8 @@ public extension MarkdownTableEditor {
         row: Int,
         column: Int,
         newText: String,
-        syntaxOptions: MarkdownSyntaxOptions = .default
+        syntaxOptions: MarkdownSyntaxOptions = .default,
+        materializesEmptyCell: Bool = false
     ) -> MarkdownBlockEdit? {
         let source = text as NSString
         guard isValidSelectionRange(selectedRange, in: source),
@@ -49,12 +50,15 @@ public extension MarkdownTableEditor {
         let parsed = MarkdownTableRow(raw)
         let stored = table.cells[row].indices.contains(column) ? table.cells[row][column] : ""
         let input = newText.trimmingCharacters(in: .whitespaces)
-        guard !input.isLiterallyEqual(to: MarkdownTableModel.editingText(forSourceCell: stored, syntaxOptions: syntaxOptions)) else { return nil }
+        let existingRange = parsed.contentRange(column: column)
+        guard (materializesEmptyCell && existingRange == nil)
+                || !input.isLiterallyEqual(to: MarkdownTableModel.editingText(forSourceCell: stored, syntaxOptions: syntaxOptions))
+        else { return nil }
         let value = MarkdownTableModel.sourceCell(forEditingText: input, preservingBreaksIn: stored, syntaxOptions: syntaxOptions)
         var replacementRange = rowRange
         var replacement: String
         var contentEdit: (range: NSRange, value: String)?
-        if let range = parsed.contentRange(column: column) {
+        if let range = existingRange {
             var insertion = value
             // A trailing backslash must not escape a compact row's next delimiter.
             if insertion.utf8.last == UInt8(ascii: "\\"), NSMaxRange(range) < parsed.contentEnd,
@@ -118,7 +122,9 @@ public extension MarkdownTableEditor {
             return (raw as NSString).replacingCharacters(in: NSRange(location: NSMaxRange(last) + 1, length: 0),
                                                          with: " " + contents + " |")
         }
-        return raw + " | " + contents
+        // An empty final cell needs a closing pipe. A trailing separator
+        // followed only by whitespace would still look like a missing cell.
+        return raw + " | " + contents + (value.isEmpty ? " |" : "")
     }
 
     /// Resolves a stored source-form table cell to the display text shown in the

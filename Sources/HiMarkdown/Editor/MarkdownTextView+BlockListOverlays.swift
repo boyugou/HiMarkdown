@@ -230,18 +230,16 @@ extension MarkdownTextView {
         return palette.color(.secondaryText).withAlphaComponent(0.45)
     }
 
-    /// Paints the tinted rounded background behind each concealed alert
-    /// callout. Block-list driven for the same reason as
+    /// Paints the tinted rounded background behind each alert callout,
+    /// including while editing its header or body. Block-list driven like
     /// `drawBlockListThematicBreaks`.
     func drawBlockListAlertBackgrounds(in dirtyRect: NSRect) {
         guard let ctx = overlayContext(in: dirtyRect),
               let blocks = visibleOverlayBlocks(in: ctx) else { return }
-        let policy = currentVisibilityPolicy()
         for block in blocks {
             if block.sourceRange.location > ctx.visibleCharacterRange.upperBound { break }
             guard blockCanAffectOverlay(block, in: ctx) else { continue }
             guard case .alert(let kind) = block.kind else { continue }
-            guard policy.visibility(for: block) == .concealed else { continue }
             guard let painted = alertBackgroundRect(for: block, in: ctx) else { continue }
             guard painted.intersects(dirtyRect) else { continue }
             let accent = alertAccent(for: kind)
@@ -283,7 +281,6 @@ extension MarkdownTextView {
     /// is installed by `applyQuotedAlertStyle`.
     func drawBlockListNestedAlertBackgrounds(in dirtyRect: NSRect) {
         guard let ctx = overlayContext(in: dirtyRect), let blocks = visibleOverlayBlocks(in: ctx) else { return }
-        let policy = currentVisibilityPolicy()
         let source = string as NSString
         let blockArray = Array(blocks)
         var i = 0
@@ -291,7 +288,6 @@ extension MarkdownTextView {
             let block = blockArray[i]
             if block.sourceRange.location > ctx.visibleCharacterRange.upperBound { break }
             guard block.kind == .quote,
-                  policy.visibility(for: block) == .concealed,
                   let kind = nestedAlertKind(atLineStart: block.sourceRange.location, source: source) else { i += 1; continue }
             var runEnd = i
             while runEnd + 1 < blockArray.count {
@@ -348,10 +344,17 @@ extension MarkdownTextView {
     /// distinguishable from a plain indent (this was the user-reported
     /// regression across themes).
     func drawBlockListBlockquoteBars(in dirtyRect: NSRect) {
+        let color = blockquoteBarColor
+        enumerateBlockquoteBarRects(in: dirtyRect) { bar in
+            color.setFill()
+            NSBezierPath(roundedRect: bar, xRadius: 2, yRadius: 2).fill()
+        }
+    }
+
+    func enumerateBlockquoteBarRects(in dirtyRect: NSRect, _ visit: (NSRect) -> Void) {
         guard let ctx = overlayContext(in: dirtyRect),
-              let blocks = visibleOverlayBlocks(in: ctx) else { return }
+              let blocks = visibleOverlayBlocks(in: ctx), let storage = textStorage else { return }
         let barWidth: CGFloat = 4
-        let barColor = blockquoteBarColor
         let barX = ctx.origin.x + 6
         let source = string as NSString
 
@@ -359,7 +362,6 @@ extension MarkdownTextView {
         // Coalesce consecutive quote lines into a run and paint one continuous bar
         // per nesting level (spanning the contiguous lines that reach that depth),
         // so the rail reads as a single bar instead of per-line dashes with gaps.
-        let policy = currentVisibilityPolicy()
         var run: [(rect: NSRect, depth: Int)] = []
         func flushRun() {
             guard !run.isEmpty else { return }
@@ -372,10 +374,7 @@ extension MarkdownTextView {
                             x: barX + CGFloat(level) * MarkdownAttributeRenderer.quoteIndentStep,
                             y: s.minY + 1, width: barWidth, height: max(0, s.height - 2)
                         )
-                        if bar.intersects(dirtyRect) {
-                            barColor.setFill()
-                            NSBezierPath(roundedRect: bar, xRadius: 2, yRadius: 2).fill()
-                        }
+                        if bar.intersects(dirtyRect) { visit(bar) }
                     }
                     segment = nil
                 }
@@ -393,19 +392,7 @@ extension MarkdownTextView {
 
         for block in blocks {
             if block.sourceRange.location > ctx.visibleCharacterRange.upperBound { break }
-            let marker = MarkdownBlockquote.markerRun(atLineStart: block.sourceRange.location, in: source)
-            // Coalesce by quote MEMBERSHIP, not block kind: a quote that holds a
-            // heading, list, table, code, or a nested alert is one continuous rail.
-            // For a plain quote line every `>` level is a gray rail; for an
-            // alert the innermost `>` is the alert's own marker (drawn as a colored
-            // band), so only the CONTAINING blockquote levels get a rail — a
-            // top-level alert (depth 1) gets none.
-            let railDepth: Int
-            switch block.kind {
-            case .quote: railDepth = policy.showsEmptyQuoteSource(block, marker: marker.range) ? 0 : marker.depth
-            case .alert: railDepth = marker.depth - 1
-            default: railDepth = 0
-            }
+            let railDepth = MarkdownBlockquote.railDepth(for: block, in: storage, source: source)
             guard railDepth >= 1 else {
                 flushRun()
                 continue
@@ -436,9 +423,16 @@ extension MarkdownTextView {
     /// Driven from the cached block list so the divider stays stable across
     /// in-flight edits and never depends on a transient attribute marker.
     func drawBlockListHeadingDividers(in dirtyRect: NSRect) {
-        guard let ctx = overlayContext(in: dirtyRect),
-              let blocks = visibleOverlayBlocks(in: ctx) else { return }
-        let dividerColor = headingDividerColor
+        headingDividerColor.setFill()
+        for rect in headingDividerRects(in: dirtyRect) { rect.fill() }
+    }
+
+    func headingDividerRects(in dirtyRect: NSRect) -> [NSRect] {
+        // The divider can be dirty even when its title is just above the clip.
+        guard let ctx = overlayContext(in: dirtyRect.insetBy(dx: 0, dy: -12)),
+              let blocks = visibleOverlayBlocks(in: ctx) else { return [] }
+        let policy = currentVisibilityPolicy()
+        var dividers: [NSRect] = []
         for block in blocks {
             if block.sourceRange.location > ctx.visibleCharacterRange.upperBound { break }
             guard blockCanAffectOverlay(block, in: ctx) else { continue }
@@ -449,13 +443,16 @@ extension MarkdownTextView {
             case .heading(level: 2): underHang = 6
             default: continue
             }
-            guard let rect = blockBoundingRect(for: block.sourceRange, in: ctx) else { continue }
+            let isSetext = block.setextUnderlineRange != nil
+            // The literal underline supplies its own divider when revealed.
+            guard !isSetext || policy.markupVisibility(for: block) == .concealed else { continue }
+            let title = isSetext ? block.contentRange : block.sourceRange
+            guard let rect = blockBoundingRect(for: title, in: ctx) else { continue }
             let y = (rect.maxY + underHang).rounded() + 0.5
             let line = NSRect(x: ctx.left, y: y, width: ctx.right - ctx.left, height: 1)
-            guard line.intersects(dirtyRect) else { continue }
-            dividerColor.setFill()
-            line.fill()
+            if line.intersects(dirtyRect) { dividers.append(line) }
         }
+        return dividers
     }
 
     var headingDividerColor: NSColor {

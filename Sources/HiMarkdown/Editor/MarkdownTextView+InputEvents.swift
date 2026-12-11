@@ -11,7 +11,7 @@ extension MarkdownTextView {
         guard event.modifierFlags.contains(.command),
               !event.hasPreciseScrollingDeltas,
               EditorPreferences.gestureZoom() else {
-            markdownContainer?.headingViewportAnchor = nil
+            markdownContainer?.writingViewportAnchor = nil
             super.scrollWheel(with: event)
             return
         }
@@ -27,7 +27,7 @@ extension MarkdownTextView {
 
     override func keyDown(with event: NSEvent) {
         markdownContainer?.revealLinkedHeadingBeforeInput()
-        markdownContainer?.headingViewportAnchor = nil
+        markdownContainer?.writingViewportAnchor = nil
         // AppKit can map Shift-Return to insertNewline: when the menu
         // equivalent does not claim it. Handle the modifier before that
         // mapping so this path and the Writing menu perform the same edit.
@@ -40,6 +40,10 @@ extension MarkdownTextView {
     }
 
     override func insertText(_ insertString: Any, replacementRange: NSRange) {
+        if let candidate = insertString as? String ?? (insertString as? NSAttributedString)?.string,
+           commitFormattedComposition(with: candidate, replacing: replacementRange) {
+            return
+        }
         // While an input method is composing (marked text present), the system
         // can route a commit through insertText before the marked text is
         // cleared. Paired-delimiter and smart-punctuation auto-edits apply a
@@ -47,6 +51,15 @@ extension MarkdownTextView {
         // corrupt the composition (a hazard for CJK and dead-key input), so they
         // are suppressed until composition finishes — super handles the commit.
         if !hasMarkedText() {
+            if handleLiteralBacktick(insertString, replacing: replacementRange) { return }
+
+            if let typed = insertString as? String,
+               MarkdownPairedDelimiterTyping.handles(typed) || typed == " " || typed == "\t" || typed == "$",
+               markdownContainer?.replaceFormattedSelection(
+                   in: replacementRange.location == NSNotFound ? selectedRange() : replacementRange, with: typed
+               ) == true {
+                return
+            }
             if insertString as? String == "$", !isPerformingPaste,
                markdownContainer?.applyClosingDisplayMathDollar(replacing: replacementRange) == true {
                 return
@@ -80,7 +93,9 @@ extension MarkdownTextView {
             }
         }
 
-        super.insertText(insertString, replacementRange: replacementRange)
+        preservingTerminalContentsViewport(for: insertString, replacing: replacementRange) {
+            super.insertText(insertString, replacementRange: replacementRange)
+        }
         // Only auto-show completion on single-character typing — not on a
         // multi-character paste/replacement — so the list never pops while
         // dropping a block of text in.

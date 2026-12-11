@@ -653,3 +653,6 @@
 "Link address" = "عنوان الرابط";
 "Changes apply to this link only." = "تنطبق التغييرات على هذا الرابط فقط.";
 "Remove Link" = "إزالة الرابط";
+"Open the folder containing the image to show it." = "افتح المجلد الذي يحتوي على الصورة لعرضها.";
+"Replacement canceled" = "تم إلغاء الاستبدال";
+"A match covers only part of a character. Search for the full character and try again." = "تطابق إحدى النتائج جزءًا فقط من حرف. ابحث عن الحرف كاملًا وحاول مرة أخرى.";

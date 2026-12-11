@@ -25,6 +25,14 @@ struct WorkspaceFolderView: View {
 
     @AppStorage(EditorPreferences.workspaceFolderSortKey) private var sortRaw = WorkspaceFolderSort.nameAscending.rawValue
     @AppStorage(EditorPreferences.workspaceFolderBrowserModeKey) private var browserMode = "tree"
+    @State private var recentFolders: [RecentFolderMenuEntry] = []
+    @State private var pinState: RecentFolderMenuEntry?
+    @State private var recentsRevision = 0
+
+    private struct RecentsRequest: Equatable {
+        let folderURL: URL?
+        let revision: Int
+    }
 
     private var currentSort: WorkspaceFolderSort { WorkspaceFolderSort(rawValue: sortRaw) ?? .nameAscending }
 
@@ -63,6 +71,26 @@ struct WorkspaceFolderView: View {
                     .frame(minHeight: 120, maxHeight: 280)
                 }
             }
+        }
+        .task(id: RecentsRequest(folderURL: folder?.url, revision: recentsRevision)) {
+            let folderURL = folder?.url
+            let worker = Task.detached(priority: .utility) {
+                let store = RecentFoldersStore.shared
+                let entries = store.menuEntries()
+                let pin = folderURL.map { RecentFolderMenuEntry(url: $0, isPinned: store.isPinned($0)) }
+                return (entries, pin)
+            }
+            let (entries, pin) = await withTaskCancellationHandler {
+                await worker.value
+            } onCancel: {
+                worker.cancel()
+            }
+            guard !Task.isCancelled else { return }
+            recentFolders = entries
+            pinState = pin
+        }
+        .onReceive(NotificationCenter.default.publisher(for: RecentFoldersStore.didChangeNotification)) { _ in
+            recentsRevision &+= 1
         }
     }
 
@@ -107,9 +135,9 @@ struct WorkspaceFolderView: View {
                         Text(L("Flat List")).tag("flat")
                     }
                     Divider()
-                    if let folder {
-                        Button(RecentFoldersStore.shared.isPinned(folder.url) ? L("Unpin Folder") : L("Pin Folder")) {
-                            RecentFoldersStore.shared.togglePin(folder.url)
+                    if let folder, let pinState, pinState.url == folder.url {
+                        Button(pinState.isPinned ? L("Unpin Folder") : L("Pin Folder")) {
+                            RecentFoldersStore.shared.togglePin(pinState.url)
                         }
                     }
                     recentFoldersMenu
@@ -135,15 +163,13 @@ struct WorkspaceFolderView: View {
     /// history, in which case nothing is shown.
     @ViewBuilder
     private var recentFoldersMenu: some View {
-        let recents = RecentFoldersStore.shared.folders
-        if !recents.isEmpty {
+        if !recentFolders.isEmpty {
             Menu(L("Recent Folders")) {
-                ForEach(recents, id: \.self) { url in
+                ForEach(recentFolders) { entry in
                     Button {
-                        onOpenFolderURL(url)
+                        onOpenFolderURL(entry.url)
                     } label: {
-                        Label(url.lastPathComponent,
-                              systemImage: RecentFoldersStore.shared.isPinned(url) ? "pin.fill" : "folder")
+                        Label(entry.url.lastPathComponent, systemImage: entry.isPinned ? "pin.fill" : "folder")
                     }
                 }
             }

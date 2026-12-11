@@ -24,7 +24,9 @@ extension MarkdownTextViewContainer {
     }
 
     func handleReturnCommand(selectedRange: NSRange) -> Bool {
-        applyReturnEdit(in: selectedRange)
+        applyTableOfContentsReturnEdit(in: selectedRange)
+            || applySetextHeadingReturnEdit(in: selectedRange)
+            || applyReturnEdit(in: selectedRange)
             || applyParagraphBreakReturnEdit(in: selectedRange)
             || applySingleReturnOverPendingEmphasisPair(in: selectedRange)
     }

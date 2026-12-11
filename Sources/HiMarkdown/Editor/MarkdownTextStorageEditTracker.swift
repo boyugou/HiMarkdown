@@ -31,18 +31,22 @@ final class MarkdownTextStorageEditTracker: NSObject, NSTextStorageDelegate {
         // hop back to the main queue for anything else instead of trapping.
         if Thread.isMainThread {
             MainActor.assumeIsolated {
-                container?.textVersion &+= 1
-                container?.remapPendingReparseRange(forEditedRange: editedRange, delta: delta)
-                container?.cancelTableCellEditorAfterForeignEdit()
+                sourceDidChange(editedRange, delta: delta)
             }
         } else {
             DispatchQueue.main.async { [weak self] in
                 MainActor.assumeIsolated {
-                    self?.container?.textVersion &+= 1
-                    self?.container?.remapPendingReparseRange(forEditedRange: editedRange, delta: delta)
-                    self?.container?.cancelTableCellEditorAfterForeignEdit()
+                    self?.sourceDidChange(editedRange, delta: delta)
                 }
             }
         }
+    }
+
+    private func sourceDidChange(_ editedRange: NSRange, delta: Int) {
+        guard let container else { return }
+        container.textVersion &+= 1
+        container.footnoteHistory.sourceDidChange(editedRange: editedRange, delta: delta)
+        container.remapPendingReparseRange(forEditedRange: editedRange, delta: delta)
+        container.cancelTableCellEditorAfterForeignEdit()
     }
 }

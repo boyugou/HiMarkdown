@@ -173,8 +173,10 @@ final class MarkdownTableCellPresentationTests: XCTestCase {
             let (controller, field) = try editor(row: 1, column: column)
             let context = try XCTUnwrap(field.context)
             let gridFrame = try XCTUnwrap(controller.textView.tableGlyphFrame(forCarrierAt: 0))
-            let nativeWidth = try XCTUnwrap(controller.textView.tableGlyphNativeWidth(forCarrierAt: 0))
-            let padding = MarkdownTableGridLayout.defaultCellPadX * gridFrame.width / nativeWidth
+            let glyph = try XCTUnwrap(controller.textView.textStorage
+                .attribute(.hiMarkdownBlockImageGlyph, at: 0, effectiveRange: nil) as? MarkdownBlockImageGlyph)
+            let layout = try XCTUnwrap(glyph.tableLayout)
+            let padding = layout.cellPadX * gridFrame.width / layout.totalWidth
             field.layoutIfNeeded()
             let textRect = field.bounds.inset(by: field.textContainerInset).offsetBy(dx: field.frame.minX, dy: field.frame.minY)
             XCTAssertEqual(textRect.minX, context.cellRect.minX + padding, accuracy: 0.01)

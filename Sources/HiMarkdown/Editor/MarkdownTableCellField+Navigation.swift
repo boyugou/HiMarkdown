@@ -92,32 +92,43 @@ extension MarkdownTableCellField {
         }
     }
 
-    /// Keep the insertion line in the document viewport after a focus handoff.
-    /// A wrapped cell can start on screen while its caret is several lines below it.
+    /// Reveal the caret inside the cell first, then reveal its on-grid
+    /// position in the document. Each viewport scrolls independently.
     func revealInsertionLine(in host: MarkdownTextView) {
-        guard let editor = currentEditor() as? NSTextView, let line = insertionLineRect(in: editor) else { return }
-        let rect = host.convert(line, from: editor)
-        let visible = host.visibleRect
-        guard rect.height > 0, !visible.isEmpty else { return }
-        // Reveal one line without pulling the document horizontally.
-        let band = NSRect(x: visible.midX, y: rect.minY, width: 1, height: min(rect.height, visible.height))
-        if !visible.contains(band) { host.scrollToVisible(band) }
-    }
+        guard let editor = currentEditor() as? NSTextView,
+              let clip = host.enclosingScrollView?.contentView else { return }
+        defer { host.markdownContainer?.rememberTableCellViewport() }
+        let cell = clip.convert(frame, from: host)
+        let line = insertionLineRect(in: editor)
+        if let line {
+            revealInsertionLineAfterReflow(in: editor, line: line)
+        }
 
-    /// Rewrapping a draft can move its insertion line beyond the field's clip.
-    /// Scroll only the native field's clip while keeping the selection and marked text.
-    func revealInsertionLineAfterReflow(in editor: NSTextView) {
-        let selection = editor.selectedRange()
-        guard selection.length == 0, !editor.hasMarkedText(),
-              let clip = editor.superview as? NSClipView, let line = insertionLineRect(in: editor) else { return }
-        let viewport = editor.convert(clip.bounds, from: clip)
-        guard line.height > 0, viewport.height > 0 else { return }
-        if line.minY < viewport.minY || line.maxY > viewport.maxY {
-            editor.scrollRangeToVisible(selection)
+        // When coming back from another part of the document, show the
+        // entire cell if it fits. For a tall row, prioritize the caret.
+        if !clip.bounds.intersects(cell), cell.height <= clip.bounds.height {
+            clip.revealVertically(cell)
+        } else if let line {
+            let onGrid = clip.convert(line, from: editor).intersection(cell)
+            clip.revealVertically(onGrid.isEmpty ? cell : onGrid)
+        } else if !clip.bounds.intersects(cell) {
+            clip.revealVertically(cell)
         }
     }
 
-    private func insertionLineRect(in editor: NSTextView) -> NSRect? {
+    /// Rewrapping a draft can move its insertion line beyond the field's clip.
+    func revealInsertionLineAfterReflow(in editor: NSTextView) {
+        guard let line = insertionLineRect(in: editor) else { return }
+        revealInsertionLineAfterReflow(in: editor, line: line)
+    }
+
+    private func revealInsertionLineAfterReflow(in editor: NSTextView, line: NSRect) {
+        guard editor.selectedRange().length == 0 || editor.hasMarkedText(),
+              let clip = editor.superview as? NSClipView else { return }
+        clip.revealVertically(clip.convert(line, from: editor))
+    }
+
+    func insertionLineRect(in editor: NSTextView) -> NSRect? {
         insertionLine(in: editor)?.rect.offsetBy(dx: editor.textContainerOrigin.x, dy: editor.textContainerOrigin.y)
     }
 
@@ -157,6 +168,27 @@ extension MarkdownTableCellField {
               CharacterSet.newlines.contains(scalar) else { return nil }
         if scalar == "\n", offset > 1, source.character(at: offset - 2) == 0x0D { return offset - 2 }
         return offset - 1
+    }
+}
+
+private extension NSClipView {
+    /// Avoid cascading NSTextView's scroll request through ancestor clips.
+    func revealVertically(_ rect: NSRect) {
+        guard bounds.height > 0, rect.height > 0, rect.minY.isFinite, rect.maxY.isFinite else { return }
+        var proposed = bounds
+        if rect.minY < bounds.minY {
+            proposed.origin.y = rect.minY
+        } else if rect.maxY > bounds.maxY {
+            proposed.origin.y = min(rect.minY, rect.maxY - bounds.height)
+        } else {
+            return
+        }
+        let origin = constrainBoundsRect(proposed).origin
+        guard origin != bounds.origin else { return }
+        scroll(to: origin)
+        if let scrollView = enclosingScrollView, scrollView.contentView === self {
+            scrollView.reflectScrolledClipView(self)
+        }
     }
 }
 

@@ -5,10 +5,25 @@ extension ContentView {
     /// disk: surfaces any write error and applies the saved metadata to its tab.
     /// The write itself ran off the main actor on the scheduler's IO queue.
     func handleAutoSaveResult(original documentToSave: MarkdownDocument, result: DocumentAutoSaveResult) {
-        // An outstanding external change fails EVERY debounced autosave;
-        // presenting each failure looped a modal alert after every typing
-        // pause. Present a given failure once per document until it changes
-        // or an autosave succeeds.
+        let sessionID = documentToSave.sessionID
+        defer {
+            if externalChangeScanGeneration.takeDeferredScan(for: sessionID) {
+                checkForExternalFileChanges(sessionID: sessionID)
+            }
+        }
+        if let url = documentToSave.fileURL,
+           workspace.documents.first(where: { $0.sessionID == sessionID })?.fileURL != url {
+            return
+        }
+        if let warning = result.externalChange {
+            if let current = workspace.documents.first(where: { $0.sessionID == sessionID }),
+               current.savedText.isLiterallyEqual(to: documentToSave.savedText),
+               current.loadedFileModificationDate == documentToSave.loadedFileModificationDate {
+                recordSaveConflict(warning, for: current)
+            }
+            return
+        }
+        // Keep repeated background I/O failures from reopening a dialog.
         if let alert = result.alert {
             let fingerprint = documentToSave.sessionID.uuidString + "|" + String(describing: alert)
             if fingerprint != lastAutoSaveAlertFingerprint.value {
@@ -45,27 +60,8 @@ extension ContentView {
         // so its existing draft already reflects that text — persisting the stale
         // snapshot here would regress it.
         if application == .appliedSnapshot {
+            externalChangeWarningState.clear(for: savedDocument)
             persistRecoveryDraft(for: savedDocument)
         }
-    }
-
-    /// Imports crash-recovery drafts WITHOUT stealing the active tab — used
-    /// by the external-open launch path, where the explicitly opened file
-    /// stays frontmost. Latch semantics match `restoreStartupDocumentIfAvailable`.
-    func restoreRecoveryDraftsKeepingActiveTab() {
-        guard !StartupDocumentRestoreGuard.hasRestored else { return }
-        StartupDocumentRestoreGuard.hasRestored = true
-
-        let result = recoveryDraftController.restoreRecoveryDraftsIfAvailable()
-        guard !result.documents.isEmpty || result.alert != nil else { return }
-        let activeID = workspace.activeDocument.sessionID
-        for restoredDocument in result.documents {
-            workspace.addOrActivate(restoredDocument)
-        }
-        workspace.setActive(id: activeID)
-        if !result.documents.isEmpty {
-            documentSessionState.markEnteredEditor()
-        }
-        alertState.presentIfNotNil(result.alert)
     }
 }

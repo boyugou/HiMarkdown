@@ -653,3 +653,6 @@
 "Link address" = "ที่อยู่ลิงก์";
 "Changes apply to this link only." = "การเปลี่ยนแปลงจะมีผลกับลิงก์นี้เท่านั้น";
 "Remove Link" = "นำลิงก์ออก";
+"Open the folder containing the image to show it." = "เปิดโฟลเดอร์ที่เก็บรูปภาพเพื่อแสดงรูป";
+"Replacement canceled" = "ยกเลิกการแทนที่แล้ว";
+"A match covers only part of a character. Search for the full character and try again." = "ผลการค้นหารายการหนึ่งตรงกับอักขระเพียงบางส่วน ค้นหาด้วยอักขระทั้งตัวแล้วลองอีกครั้ง";

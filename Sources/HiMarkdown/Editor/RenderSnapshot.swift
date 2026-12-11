@@ -4,6 +4,7 @@ struct RenderSnapshot: Equatable {
     let text: String
     let width: CGFloat
     let activeRanges: [NSRange]
+    let tableFocusRange: NSRange?
     let imageBaseURL: URL?
     let renderSettings: EditorRenderSettings
     let syntaxOptions: MarkdownSyntaxOptions
@@ -11,11 +12,15 @@ struct RenderSnapshot: Equatable {
     let focusMode: Bool
     let activeLineHighlight: Bool
 
-    /// The same snapshot with other active ranges: the previous render's ranges, carried through
-    /// the edits made since, so they describe the current text.
-    func replacingActiveRanges(_ ranges: [NSRange]) -> RenderSnapshot {
+    var focusRanges: [NSRange] {
+        tableFocusRange.map { [$0] } ?? activeRanges
+    }
+
+    /// Carries the previous render's positions through an edit to the current source.
+    func remappingRanges(_ transform: (NSRange) -> NSRange) -> RenderSnapshot {
         RenderSnapshot(
-            text: text, width: width, activeRanges: ranges, imageBaseURL: imageBaseURL,
+            text: text, width: width, activeRanges: activeRanges.map(transform),
+            tableFocusRange: tableFocusRange.map(transform), imageBaseURL: imageBaseURL,
             renderSettings: renderSettings, syntaxOptions: syntaxOptions, sourceCodeMode: sourceCodeMode,
             focusMode: focusMode, activeLineHighlight: activeLineHighlight
         )
@@ -25,6 +30,7 @@ struct RenderSnapshot: Equatable {
         text: String,
         width: CGFloat,
         activeRanges: [NSRange],
+        tableFocusRange: NSRange? = nil,
         imageBaseURL: URL?,
         renderSettings: EditorRenderSettings,
         syntaxOptions: MarkdownSyntaxOptions = .default,
@@ -35,6 +41,7 @@ struct RenderSnapshot: Equatable {
         self.text = text
         self.width = width
         self.activeRanges = activeRanges
+        self.tableFocusRange = tableFocusRange
         self.imageBaseURL = imageBaseURL
         self.renderSettings = renderSettings
         self.syntaxOptions = syntaxOptions
@@ -46,6 +53,7 @@ struct RenderSnapshot: Equatable {
     static func == (lhs: RenderSnapshot, rhs: RenderSnapshot) -> Bool {
         lhs.width == rhs.width
             && lhs.activeRanges == rhs.activeRanges
+            && lhs.tableFocusRange == rhs.tableFocusRange
             && lhs.imageBaseURL == rhs.imageBaseURL
             && lhs.renderSettings == rhs.renderSettings
             && lhs.syntaxOptions == rhs.syntaxOptions

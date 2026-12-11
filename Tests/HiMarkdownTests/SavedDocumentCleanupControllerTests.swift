@@ -18,12 +18,34 @@ final class SavedDocumentCleanupControllerTests: XCTestCase {
         )
         let previousDocument = autosavedUntitledDocument(fileURL: autosaveURL)
 
-        let alert = controller.cleanupAfterSuccessfulSave(previousDocument: previousDocument)
+        let alert = controller.cleanupAfterSuccessfulSave(
+            previousDocument: previousDocument, savedURL: directory.appendingPathComponent("Saved.md")
+        )
 
         XCTAssertNil(alert)
         XCTAssertFalse(FileManager.default.fileExists(atPath: autosaveURL.path))
         XCTAssertTrue(didClearRecoveryDraft)
         XCTAssertEqual(clearedSessionID, previousDocument.sessionID)
+    }
+
+    func testSavingToAutosavePathKeepsNewlySavedFile() throws {
+        let directory = try makeTemporaryDirectory()
+        let autosaveURL = directory.appendingPathComponent("Untitled.md")
+        try "# Saved by user\n".write(to: autosaveURL, atomically: true, encoding: .utf8)
+        var didClearRecoveryDraft = false
+        let controller = SavedDocumentCleanupController(
+            clearRecoveryDraft: { _ in didClearRecoveryDraft = true },
+            shouldRemoveAutosavedUntitledFile: { $0 == autosaveURL }
+        )
+
+        let alert = controller.cleanupAfterSuccessfulSave(
+            previousDocument: autosavedUntitledDocument(fileURL: autosaveURL),
+            savedURL: autosaveURL
+        )
+
+        XCTAssertNil(alert)
+        XCTAssertEqual(try String(contentsOf: autosaveURL, encoding: .utf8), "# Saved by user\n")
+        XCTAssertTrue(didClearRecoveryDraft)
     }
 
     func testSavingNormalFileBackedDocumentDoesNotDeleteUserFileButClearsRecoveryDraft() throws {
@@ -42,7 +64,9 @@ final class SavedDocumentCleanupControllerTests: XCTestCase {
             loadedFileModificationDate: nil
         )
 
-        let alert = controller.cleanupAfterSuccessfulSave(previousDocument: previousDocument)
+        let alert = controller.cleanupAfterSuccessfulSave(
+            previousDocument: previousDocument, savedURL: userFileURL
+        )
 
         XCTAssertNil(alert)
         XCTAssertTrue(FileManager.default.fileExists(atPath: userFileURL.path))
@@ -59,7 +83,9 @@ final class SavedDocumentCleanupControllerTests: XCTestCase {
         )
         let previousDocument = autosavedUntitledDocument(fileURL: autosaveURL)
 
-        let alert = controller.cleanupAfterSuccessfulSave(previousDocument: previousDocument)
+        let alert = controller.cleanupAfterSuccessfulSave(
+            previousDocument: previousDocument, savedURL: directory.appendingPathComponent("Saved.md")
+        )
 
         XCTAssertNil(alert)
         XCTAssertTrue(didClearRecoveryDraft)
@@ -76,7 +102,9 @@ final class SavedDocumentCleanupControllerTests: XCTestCase {
         )
         let previousDocument = autosavedUntitledDocument(fileURL: userFileURL)
 
-        let alert = controller.cleanupAfterSuccessfulSave(previousDocument: previousDocument)
+        let alert = controller.cleanupAfterSuccessfulSave(
+            previousDocument: previousDocument, savedURL: directory.appendingPathComponent("Saved.md")
+        )
 
         XCTAssertNil(alert)
         XCTAssertTrue(FileManager.default.fileExists(atPath: userFileURL.path))
@@ -95,7 +123,9 @@ final class SavedDocumentCleanupControllerTests: XCTestCase {
             loadedFileModificationDate: nil
         )
 
-        let alert = controller.cleanupAfterSuccessfulSave(previousDocument: previousDocument)
+        let alert = controller.cleanupAfterSuccessfulSave(
+            previousDocument: previousDocument, savedURL: URL(fileURLWithPath: "/tmp/Draft.md")
+        )
 
         XCTAssertEqual(alert?.title, "Document Error")
         XCTAssertTrue(alert?.message.contains("Saved Draft.md, but could not clear its local recovery draft.") == true)

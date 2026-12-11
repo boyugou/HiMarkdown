@@ -38,7 +38,10 @@ public enum MarkdownEPUBImageBundler {
 
     /// Rewrites `bodyHTML` and returns the images to bundle. A no-image body is
     /// returned unchanged with an empty image list.
-    public static func bundle(bodyHTML html: String, imageBaseURL: URL?, imageRootURL: URL?) -> Result {
+    public static func bundle(
+        bodyHTML html: String, imageBaseURL: URL?, imageRootURL: URL?,
+        readImage: (URL) -> Data? = { try? Data(contentsOf: $0) }
+    ) -> Result {
         guard let imgTagPattern, let srcAttributePattern else { return Result(html: html, images: []) }
         let nsHTML = html as NSString
         let tagMatches = imgTagPattern.matches(in: html, range: NSRange(location: 0, length: nsHTML.length))
@@ -59,7 +62,7 @@ public enum MarkdownEPUBImageBundler {
 
             let source = unescapeAttribute(tagNS.substring(with: valueRange))
             guard let url = MarkdownLocalImageResolver.resolve(
-                    destination: source, imageBaseURL: imageBaseURL, rootURL: imageRootURL, requireReadable: true
+                    destination: source, imageBaseURL: imageBaseURL, rootURL: imageRootURL
                   ),
                   let mediaType = epubMediaType(forExtension: url.pathExtension) else { continue }
 
@@ -67,7 +70,7 @@ public enum MarkdownEPUBImageBundler {
             if let existing = pathByURL[url] {
                 packagePath = existing
             } else {
-                guard let data = try? Data(contentsOf: url) else { continue }
+                guard let data = readImage(url) else { continue }
                 let id = "img-\(images.count + 1)"
                 packagePath = "images/\(id).\(url.pathExtension.lowercased())"
                 pathByURL[url] = packagePath
@@ -141,13 +144,16 @@ public enum MarkdownEPUBImageBundler {
     /// manifest id, or nil when the key is absent, unresolvable, unreadable, or
     /// not a core raster type. Relative paths resolve against the document folder
     /// (`imageBaseURL`); a `root-url`-rooted path resolves below the root.
-    public static func coverImage(source: String, imageBaseURL: URL?, imageRootURL: URL?) -> BundledImage? {
+    public static func coverImage(
+        source: String, imageBaseURL: URL?, imageRootURL: URL?,
+        readImage: (URL) -> Data? = { try? Data(contentsOf: $0) }
+    ) -> BundledImage? {
         guard let raw = MarkdownImageRootURL.frontMatterValue(forKey: "cover-image", in: source), !raw.isEmpty,
               let url = MarkdownLocalImageResolver.resolve(
-                  destination: raw, imageBaseURL: imageBaseURL, rootURL: imageRootURL, requireReadable: true
+                  destination: raw, imageBaseURL: imageBaseURL, rootURL: imageRootURL
               ),
               let mediaType = epubMediaType(forExtension: url.pathExtension),
-              let data = try? Data(contentsOf: url) else { return nil }
+              let data = readImage(url) else { return nil }
         return BundledImage(
             packagePath: "images/cover.\(url.pathExtension.lowercased())",
             manifestID: "cover-image", mediaType: mediaType, data: data
