@@ -71,6 +71,7 @@ extension MarkdownTableCellField {
         editor.selectedTextAttributes = host.selectedTextAttributes
         if let fieldEditor = editor as? MarkdownTableNativeFieldEditor {
             fieldEditor.draftStyler.invalidate()
+            fieldEditor.refreshDraftAppearance()
             fieldEditor.scheduleDraftUpdate()
         }
     }
