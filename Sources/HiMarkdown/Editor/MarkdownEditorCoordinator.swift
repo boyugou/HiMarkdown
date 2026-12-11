@@ -173,6 +173,7 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
         }
 
         let handled = container.applyTableOfContentsReturnEdit(in: affectedCharRange)
+            || container.applySetextHeadingReturnEdit(in: affectedCharRange)
             || container.applyReturnEdit(in: affectedCharRange)
             || container.applySingleReturnOverPendingEmphasisPair(in: affectedCharRange)
         pendingAffectedRange = handled ? nil : affectedCharRange
@@ -222,6 +223,7 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
 
         if commandSelector == #selector(NSResponder.deleteBackward(_:)) {
             return container.handleRenderedBlockDeletion(forward: false)
+                || container.moveAcrossSetextHeadingBoundary(forward: false)
                 || container.applyHardLineBreakBackwardDeletionEdit()
                 || container.applyEmptyMarkupPairDeletionEdit()
                 || container.applyListMarkerBackspaceEdit()
@@ -231,16 +233,19 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
 
         if commandSelector == #selector(NSResponder.deleteForward(_:)) {
             return container.handleRenderedBlockDeletion(forward: true)
+                || container.moveAcrossSetextHeadingBoundary(forward: true)
                 || container.applyEmptyMarkupPairForwardDeletionEdit()
                 || container.applyParagraphMergeForwardDeletionEdit()
         }
 
         if commandSelector == #selector(NSResponder.deleteWordBackward(_:)) {
             return container.handleRenderedBlockDeletion(forward: false)
+                || container.moveAcrossSetextHeadingBoundary(forward: false)
         }
 
         if commandSelector == #selector(NSResponder.deleteWordForward(_:)) {
             return container.handleRenderedBlockDeletion(forward: true)
+                || container.moveAcrossSetextHeadingBoundary(forward: true)
         }
 
         return false
