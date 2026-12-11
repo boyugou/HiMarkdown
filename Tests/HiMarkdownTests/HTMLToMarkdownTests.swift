@@ -27,6 +27,8 @@ final class HTMLToMarkdownTests: XCTestCase {
     func testDocumentTitleTreatsAngleBracketsAndClosingTagPrefixesAsText() {
         let html = "<html><head><title>Progress < 50% </titleish> draft</TITLE ><body><h1>Keep</h1></body></html>"
         XCTAssertEqual(HTMLToMarkdown.convert(html), "# Keep")
+        let qualified = "<html><head><x:title>Metadata</x:title><body><h1>Keep</h1></body></html>"
+        XCTAssertEqual(HTMLToMarkdown.convert(qualified), "# Keep")
     }
 
     func testPointyBracketLinkDestinationPercentEncodesEmbeddedAngles() {

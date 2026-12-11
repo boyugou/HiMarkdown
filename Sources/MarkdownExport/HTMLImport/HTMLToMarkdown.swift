@@ -92,7 +92,8 @@ enum HTMLTokenizer {
                 // closing tag so literal '<' in a title cannot consume it.
                 if case let .startTag(name, _, selfClosing) = token,
                    (name == "script" || name == "style" || name == "title"), !selfClosing {
-                    index = skipRawElement(scalars, from: tagEnd + 1, tag: name, into: &tokens)
+                    let spelling = raw.split(whereSeparator: \.isWhitespace).first.map(String.init) ?? name
+                    index = skipRawElement(scalars, from: tagEnd + 1, tag: name, spelling: spelling, into: &tokens)
                     continue
                 }
             }
@@ -187,9 +188,10 @@ enum HTMLTokenizer {
         _ scalars: [Character],
         from start: Int,
         tag: String,
+        spelling: String,
         into tokens: inout [HTMLToken]
     ) -> Int {
-        let closing = "</" + tag
+        let closing = "</" + spelling
         let closingLength = closing.count
         var cursor = start
         while cursor < scalars.count {
