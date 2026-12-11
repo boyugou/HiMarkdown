@@ -333,6 +333,27 @@ final class MarkdownEditorControllerParityTests: XCTestCase {
         XCTAssertEqual(controller.source, "first.second.\n")
     }
 
+    func testBackspaceProtectsClosingFenceAndSelectsOnlyTheCodeBlock() {
+        for newline in ["\n", "\r\n"] {
+            let block = ["```swift", "let fruit = \"mango\"", "", "```"].joined(separator: newline)
+            let after = "Afterward." + newline + newline + "Still prose."
+            for separator in [newline, newline + newline] {
+                let source = block + separator + after
+                let controller = makeController(source: source)
+                let view = controller.textView
+                let caret = (source as NSString).range(of: "Afterward.").location
+                view.selectedRange = NSRange(location: caret, length: 0)
+                let deletion = NSRange(location: caret - newline.utf16.count, length: newline.utf16.count)
+                let allowsDeletion = controller.textView(view, shouldChangeTextIn: deletion, replacementText: "")
+                XCTAssertEqual(allowsDeletion, separator == newline + newline)
+                XCTAssertEqual(view.selectedRange, separator == newline
+                    ? NSRange(location: 0, length: block.utf16.count)
+                    : NSRange(location: caret, length: 0))
+                XCTAssertEqual(controller.source, source)
+            }
+        }
+    }
+
     func testEmptyPairBackspaceDeletesBothDelimiters() {
         let source = "a **** b"
         let controller = makeController(source: source)

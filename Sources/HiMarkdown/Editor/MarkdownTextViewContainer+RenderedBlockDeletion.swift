@@ -5,12 +5,15 @@ extension MarkdownTextViewContainer {
 
     /// The first delete command selects the rendered block. Its selection
     /// covers the visible block only, so the adjoining paragraphs stay clear.
-    func handleRenderedBlockDeletion(forward: Bool) -> Bool {
+    func handleRenderedBlockDeletion(forward: Bool, crossesBlankLines: Bool = false) -> Bool {
         guard !sourceCodeMode, let selection = singleSelectedRange() else { return false }
         let source = sourceTextStorage.string as NSString
 
         if selection.length > 0 {
-            guard currentRenderedBlock(at: selection.location, selection: selection) == selection else { return false }
+            let fenced = MarkdownFencedBlockDeletion.openingMarker(in: selection, source: source).flatMap {
+                currentFencedBlock(at: $0, opening: true, source: source)
+            }
+            guard fenced == selection || currentRenderedBlock(at: selection.location, selection: selection) == selection else { return false }
             let removal = removalRange(for: selection, in: source)
             textView.breakUndoCoalescing()
             apply(MarkdownBlockEdit(
@@ -26,6 +29,15 @@ extension MarkdownTextViewContainer {
         guard (0..<source.length).contains(adjacent) else { return false }
         let character = source.character(at: adjacent)
         guard character == 0x0A || character == 0x0D else { return false }
+
+        if let marker = MarkdownFencedBlockDeletion.adjacentMarker(
+            in: source, caret: selection.location, forward: forward, crossesBlankLines: crossesBlankLines
+        ), let block = currentFencedBlock(at: marker, opening: forward, source: source),
+           forward ? selection.location < block.location : NSMaxRange(block) < selection.location {
+            textView.setSelectedRange(block)
+            return true
+        }
+
         let searchRange = forward
             ? NSRange(location: adjacent, length: source.length - adjacent)
             : NSRange(location: 0, length: adjacent + 1)
@@ -37,6 +49,19 @@ extension MarkdownTextViewContainer {
               forward ? selection.location < block.location : NSMaxRange(block) < selection.location else { return false }
         textView.setSelectedRange(block)
         return true
+    }
+
+    private func currentFencedBlock(at marker: Int, opening: Bool, source: NSString) -> NSRange? {
+        if lastRenderedTextVersion == textVersion, let blocks = lastRenderedReparseBlocks {
+            return MarkdownFencedBlockDeletion.blockRange(
+                at: marker, opening: opening, source: source, sourceOrderedBlocks: blocks, index: lastRenderedBlockIndex
+            )
+        }
+        let document = currentParsedDocument(source: sourceTextStorage.string)
+        return MarkdownFencedBlockDeletion.blockRange(
+            at: marker, opening: opening, source: source,
+            sourceOrderedBlocks: MarkdownReparseWindowPlanner.sourceOrderedBlocks(document.blocks)
+        )
     }
 
     private func currentRenderedBlock(at location: Int, selection: NSRange) -> NSRange? {
