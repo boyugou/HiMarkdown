@@ -135,11 +135,59 @@ final class MarkdownTypewriterModeTests: XCTestCase {
         let readingLine = try lineRect(in: view, at: 0)
         clip.scroll(to: NSPoint(x: clip.bounds.minX, y: readingLine.midY))
         container.scrollView.reflectScrolledClipView(clip)
-        let readingOffset = readingLine.minY - clip.bounds.minY
+        let readingOrigin = clip.bounds.origin
+        let readingOffset = readingLine.minY - readingOrigin.y
+
         container.applyMarkdownRendering(preservingSelection: true)
+        XCTAssertEqual(clip.bounds.minY, readingOrigin.y, accuracy: 1)
         await finishNativeInput()
-        XCTAssertEqual(try lineRect(in: view, at: 0).minY - clip.bounds.minY, readingOffset, accuracy: 1)
+        XCTAssertEqual(try lineRect(in: view, at: 0).minY - clip.bounds.minY, readingOffset, accuracy: 1,
+                       "Deferred native layout must retain the reading position")
         XCTAssertTrue(source.hasSuffix("\nhi"))
+    }
+
+    func testReadingResizeClampsAndRecoversWithoutOverridingAnExplicitScroll() {
+        let clip = MarkdownWritingClipView(frame: NSRect(x: 0, y: 0, width: 320, height: 200))
+        let document = NSView(frame: NSRect(x: 0, y: 0, width: 320, height: 600))
+        clip.documentView = document
+        clip.centersEditingLine = true
+        clip.scroll(to: NSPoint(x: 0, y: 160))
+        XCTAssertEqual(clip.bounds.minY, 160, accuracy: 0.5)
+
+        clip.resizeDocumentPreservingReadingOrigin(textVersion: 1) {
+            document.setFrameSize(NSSize(width: 320, height: 220))
+            clip.resizeDocumentPreservingReadingOrigin(textVersion: 1) {
+                let proposal = NSRect(origin: .zero, size: clip.bounds.size)
+                let constrained = clip.constrainBoundsRect(proposal)
+                XCTAssertEqual(constrained.minY, 120, accuracy: 0.5)
+                clip.scroll(to: constrained.origin)
+            }
+        }
+
+        XCTAssertEqual(clip.bounds.minY, 120, accuracy: 0.5)
+        clip.resizeDocumentPreservingReadingOrigin(textVersion: 1) {
+            document.setFrameSize(NSSize(width: 320, height: 600))
+        }
+        XCTAssertEqual(clip.bounds.minY, 160, accuracy: 0.5)
+
+        clip.resizeDocumentPreservingReadingOrigin(textVersion: 1) {
+            document.setFrameSize(NSSize(width: 320, height: 220))
+        }
+        let proposedUserScroll = NSRect(x: 0, y: 10, width: 320, height: 200)
+        clip.scroll(to: clip.constrainBoundsRect(proposedUserScroll).origin)
+        clip.resizeDocumentPreservingReadingOrigin(textVersion: 1) {
+            document.setFrameSize(NSSize(width: 320, height: 600))
+        }
+        XCTAssertEqual(clip.bounds.minY, 10, accuracy: 0.5)
+
+        clip.scroll(to: NSPoint(x: 0, y: 160))
+        clip.resizeDocumentPreservingReadingOrigin(textVersion: 1) {
+            document.setFrameSize(NSSize(width: 320, height: 220))
+        }
+        clip.resizeDocumentPreservingReadingOrigin(textVersion: 2) {
+            document.setFrameSize(NSSize(width: 320, height: 600))
+        }
+        XCTAssertEqual(clip.bounds.minY, 120, accuracy: 0.5)
     }
 
     func testFirstLineCentersAndDisablingModeClampsTheExtraScrollSpace() throws {
