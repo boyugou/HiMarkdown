@@ -84,8 +84,12 @@ extension MarkdownTextViewContainer {
     /// may already paint the new mode, but it keeps the same physical rows.
     func applyRenderingPreservingViewportAnchor() {
         let session = installedDocumentSessionID
-        let anchor = captureModeViewportAnchor()
-        textView.dismissTableCellEditor(commit: true)
+        let readingAnchor = captureModeViewportAnchor()
+        let cellTarget = sourceCodeMode ? captureTableSourceEditingTarget() : nil
+        // A visually empty column can be absent from a ragged source row.
+        // Give it a real source slot so typing cannot fill a different column.
+        textView.dismissTableCellEditor(commit: true, materializesEmptyCell: cellTarget != nil)
+        guard installedDocumentSessionID == session else { return }
         if isDeferringWidthTracking {
             // Resolve the new mode against the final column width so the
             // queued resize cannot reflow the document after restoring it.
@@ -95,8 +99,12 @@ extension MarkdownTextViewContainer {
         } else {
             applyMarkdownRendering(preservingSelection: true)
         }
-        guard let anchor, installedDocumentSessionID == session else { return }
-        restoreModeViewportAnchor(anchor)
+        guard installedDocumentSessionID == session else { return }
+        // Even an unchanged cell leaves concealed grid attributes in place
+        // until the source projection is installed. Map its selection after that.
+        let cellAnchor = cellTarget.flatMap(restoreTableSourceEditingTarget)
+        guard let anchor = cellAnchor ?? readingAnchor else { return }
+        restoreModeViewportAnchor(anchor, afterGlobalReflow: cellAnchor != nil)
     }
 
     func captureModeViewportAnchor(prefersInsertion: Bool = true) -> ModeViewportAnchor? {

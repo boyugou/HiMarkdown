@@ -57,7 +57,7 @@ extension MarkdownTextViewContainer {
         return marker
     }
 
-    func applyMarkdownRendering(preservingSelection: Bool, restoringTableCell: Bool = false) {
+    func applyMarkdownRendering(preservingSelection: Bool, restoringTableCellAt: Int? = nil) {
         guard !isApplyingRendering else { return }
         guard !isApplyingExternalUpdate || preservingSelection else { return }
         guard !textView.hasMarkedText() else { return }
@@ -89,14 +89,20 @@ extension MarkdownTextViewContainer {
         // The field editor owns selection while a cell is open. A background
         // document selection must not expose pipe source under the live field.
         // On Undo, paint the grid before opening the restored field as well.
-        let drawsDocumentSelection = textView.activeTableCellField == nil && !restoringTableCell
+        let cellField = textView.activeTableCellField
+        let drawsDocumentSelection = cellField == nil && restoringTableCellAt == nil
         let activeRanges = drawsDocumentSelection ? selectedRanges.map(\.rangeValue) : []
+        // The grid is drawn at its carrier. Use the same focus target while undo
+        // paints the grid and after it reopens the native field.
+        let tableCarrier = focusMode ? textView.focusedTableCarrier(for: cellField) ?? restoringTableCellAt : nil
+        let tableFocusRange = tableCarrier.map { NSRange(location: $0, length: 0) }
         let imageBaseURL = documentURL?.deletingLastPathComponent()
         let renderWidth = currentTextColumnWidth()
         let snapshot = RenderSnapshot(
             text: textView.string,
             width: renderWidth,
             activeRanges: activeRanges,
+            tableFocusRange: tableFocusRange,
             imageBaseURL: imageBaseURL,
             renderSettings: renderSettings,
             syntaxOptions: syntaxOptions,
@@ -182,8 +188,8 @@ extension MarkdownTextViewContainer {
         } else if followsTypewriterCaret {
             if globalReflow { ensureLayoutThroughSourceLocation(textView.selectedRange().location) }
             recenterCursorIfNeeded()
-        } else if !typewriterMode, isSelectionDrivenRender, activeRanges.count == 1, activeRanges[0].length == 0,
-                  !caretIsVisibleInViewport() {
+        } else if !typewriterMode, isSelectionDrivenRender, textView.window?.firstResponder === textView,
+                  activeRanges.count == 1, activeRanges[0].length == 0, !caretIsVisibleInViewport() {
             textView.scrollRangeToVisible(activeRanges[0])
         }
     }
@@ -268,7 +274,8 @@ extension MarkdownTextViewContainer {
               snapshot.activeLineHighlight == previous.activeLineHighlight else {
             return true
         }
-        if !snapshot.sourceCodeMode, snapshot.activeRanges != previous.activeRanges {
+        if !snapshot.sourceCodeMode,
+           snapshot.activeRanges != previous.activeRanges || snapshot.tableFocusRange != previous.tableFocusRange {
             return true
         }
 
@@ -361,7 +368,8 @@ extension MarkdownTextViewContainer {
                 width: contentColumnWidth,
                 activeRanges: activeRanges,
                 imageBaseURL: imageBaseURL,
-                focusMode: focusMode,
+                focusMode: snapshot.focusMode,
+                focusRanges: snapshot.tableFocusRange.map { [$0] },
                 activeLineHighlight: activeLineHighlightEnabled,
                 nestedEmphasisSpans: resolution.nestedEmphasis,
                 nestedLinkSpans: resolution.nestedLinks,

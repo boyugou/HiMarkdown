@@ -38,21 +38,7 @@ struct MarkdownEditorView: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: MarkdownTextViewContainer, context: Context) {
-        let previousURL = nsView.installedDocumentSessionID == documentSessionID ? nsView.documentURL : nil
-        nsView.installDocumentSession(documentSessionID)
-        // Keep outgoing callbacks on their original session, and read the live
-        // binding after behavior changes that may synchronously commit a cell.
-        context.coordinator.installTextBinding($text)
-        configure(nsView)
-        // Defer the markdown styling pass: tab-switches and document binding
-        // changes hand the editor the new text immediately and let the render
-        // scheduler put styling on the next tick (~16 ms). Doing it inline
-        // synchronously cost ~100 ms per swap on 30+ KB docs.
-        let changedDocument = nsView.isChangingDocumentTab
-        nsView.updateTextDeferringRender(context.coordinator.currentText, relocatingFrom: previousURL)
-        nsView.discardClosedDocumentSessions(keeping: openDocumentSessionIDs)
-        if changedDocument { context.coordinator.publishSelectionAfterDocumentChange(in: nsView) }
-        consumePendingReveal(in: nsView)
+        updateEditor(nsView, coordinator: context.coordinator)
     }
 
     func makeCoordinator() -> Coordinator {

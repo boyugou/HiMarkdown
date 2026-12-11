@@ -18,6 +18,15 @@ public extension MarkdownTableEditor {
         return projection.translate(edit)
     }
 
+    internal static func quotedSourceCellRange(
+        text: String, tableRange: NSRange, carrier: Int, row: Int, column: Int
+    ) -> NSRange? {
+        guard let projection = QuotedTableSource(text: text, range: tableRange),
+              let offset = projection.projectedOffset(at: carrier),
+              let range = sourceCellRange(text: projection.markdown, containing: offset, row: row, column: column) else { return nil }
+        return projection.originalCellRange(range)
+    }
+
     static func quotedTableDisplayCell(text: String, tableRange: NSRange, caret: Int) -> (row: Int, column: Int)? {
         guard let projection = QuotedTableSource(text: text, range: tableRange),
               let offset = projection.projectedOffset(at: caret),
@@ -76,6 +85,11 @@ private struct QuotedTableSource {
         guard let row = rows.last(where: { $0.body.location <= original }),
               original <= NSMaxRange(row.body) else { return nil }
         return row.offset + original - row.body.location
+    }
+
+    func originalCellRange(_ range: NSRange) -> NSRange {
+        let start = originalOffset(at: range.location)
+        return NSRange(location: start, length: range.length)
     }
 
     func translate(_ edit: MarkdownBlockEdit) -> MarkdownBlockEdit? {

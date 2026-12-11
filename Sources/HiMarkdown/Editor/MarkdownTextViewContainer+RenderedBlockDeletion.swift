@@ -34,6 +34,15 @@ extension MarkdownTextViewContainer {
         let character = source.character(at: adjacent)
         guard character == 0x0A || character == 0x0D else { return false }
 
+        if atQuotedContentStart {
+            // A literal greater-than sign can also start a line in an
+            // unquoted math or code block. Only bridge the quote prefix if
+            // the neighboring fence could belong to the same quote.
+            let previous = source.lineRange(for: NSRange(location: adjacent, length: 0))
+            guard MarkdownBlockquote.markerRun(atLineStart: previous.location, in: source).depth == quote.depth
+            else { return false }
+        }
+
         if let marker = MarkdownFencedBlockDeletion.adjacentMarker(
             in: source, caret: boundaryCaret, forward: forward, crossesBlankLines: crossesBlankLines
         ) {

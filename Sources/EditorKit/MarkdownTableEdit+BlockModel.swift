@@ -104,11 +104,21 @@ public extension MarkdownTableEditor {
     /// row/column is out of range. `row` is the block-relative row (header 0,
     /// separator 1, data 2+), matching the rendered editor's source row.
     static func cellCursorLocation(text: String, containing cursorLocation: Int, row: Int, column: Int) -> Int? {
+        sourceCellRange(text: text, containing: cursorLocation, row: row, column: column)?.location
+    }
+
+    static func sourceCellRange(text: String, containing cursorLocation: Int, row: Int, column: Int,
+                                quotedTableRange: NSRange? = nil) -> NSRange? {
+        if let quotedTableRange {
+            return quotedSourceCellRange(text: text, tableRange: quotedTableRange, carrier: cursorLocation,
+                                         row: row, column: column)
+        }
+
         guard let table = parseTableBlock(text: text, cursorLocation: cursorLocation, allowHeaderless: true) else { return nil }
         let source = text as NSString
-        guard let range = sourceRowRange(row, in: table, source: source),
-              let cell = MarkdownTableRow(source.substring(with: range)).contentRange(column: column) else { return nil }
-        return range.location + cell.location
+        guard let range = sourceRowRange(row, in: table, source: source) else { return nil }
+        guard let cell = MarkdownTableRow(source.substring(with: range)).contentRange(column: column) else { return nil }
+        return NSRange(location: range.location + cell.location, length: cell.length)
     }
 
     internal static func sourceRowRange(_ row: Int, in table: TableBlock, source: NSString) -> NSRange? {

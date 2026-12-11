@@ -235,7 +235,11 @@ extension MarkdownTextView {
         if selectAll { field.currentEditor()?.selectAll(nil) }
         if let container = markdownContainer {
             container.forceVisibleTextLayout()
-            container.refreshActiveTableCellLayout(previousSettings: container.renderSettings)
+            if container.focusMode {
+                container.applyMarkdownRendering(preservingSelection: true)
+            } else {
+                container.refreshActiveTableCellLayout(previousSettings: container.renderSettings)
+            }
         }
         if let verticalArrival { field.placeVerticalCaret(verticalArrival) }
         // Focus and its resulting layout can both scroll the document.
@@ -303,12 +307,17 @@ extension MarkdownTextView {
         subviews.first { $0 is MarkdownTableCellField } as? MarkdownTableCellField
     }
 
-    func dismissTableCellEditor(commit: Bool, documentCaret: Int? = nil, paragraphAfterTable: MarkdownBlockEdit? = nil) {
+    func dismissTableCellEditor(commit: Bool, documentCaret: Int? = nil, paragraphAfterTable: MarkdownBlockEdit? = nil,
+                                materializesEmptyCell: Bool = false) {
         cancelPendingTableCellOpen()
         guard let field = activeTableCellField else { return }
         if let documentCaret { setSelectedRange(NSRange(location: documentCaret, length: 0)) }
-        if commit { field.commitEdit(documentCaret: documentCaret, paragraphAfterTable: paragraphAfterTable) }
-        else { field.invalidateForForeignEdit() }
+        if commit {
+            field.commitEdit(documentCaret: documentCaret, paragraphAfterTable: paragraphAfterTable,
+                             materializesEmptyCell: materializesEmptyCell)
+        } else {
+            field.invalidateForForeignEdit()
+        }
         field.reportPendingChanges(false)
         field.removeFromSuperview()
         markdownContainer?.editorFocusChanged?(window?.firstResponder === self ? .document : .elsewhere)
@@ -323,17 +332,26 @@ extension MarkdownTextView {
     /// is positioned at the carrier (inside the table) so the table parser
     /// resolves the right block.
     func applyTableCellEdit(carrierLocation: Int, sourceRow: Int, column: Int, newText: String,
-                            quotedSourceRange: NSRange? = nil, documentCaret: Int? = nil) {
+                            quotedSourceRange: NSRange? = nil, documentCaret: Int? = nil, materializesEmptyCell: Bool = false) {
         guard let container = markdownContainer,
               let edit = tableCellSourceEdit(at: carrierLocation, row: sourceRow, column: column,
-                                             draft: newText, quotedSourceRange: quotedSourceRange) else { return }
+                                             draft: newText, quotedSourceRange: quotedSourceRange,
+                                             materializesEmptyCell: materializesEmptyCell) else { return }
         let caret = documentCaret ?? documentCaretBeforeTable(carrierLocation: carrierLocation).location
         let previousCaret = NSRange(location: caret, length: 0)
         let outsideTable = tableDocumentSelection(at: caret, after: edit)
+        let activeCell = activeTableCellField?.editContext
+        let historyCell = activeCell.flatMap { context in
+            context.carrierLocation == carrierLocation && context.sourceRow == sourceRow && context.column == column
+                ? context : nil
+        }
+        let before = MarkdownStructuredUndoSelection(tableCell: historyCell, documentCaret: previousCaret, source: string,
+                                                      missingCellLocation: edit.replacementRange.location)
+        let originalLength = string.utf16.count
         // Keep the grid in place during the edit. A keyboard exit reveals the
         // final document caret after AppKit finishes the focus handoff.
-        // Native text undo selects the replaced source range. Keep a
-        // document caret on both undo and redo so the next key cannot erase it.
+        // Native undo selects the replaced source. Restore the editing cell
+        // with a collapsed document caret as a fallback when it cannot open.
         let manager = undoManager
         manager?.beginUndoGrouping()
         container.apply(
@@ -347,7 +365,10 @@ extension MarkdownTextView {
             // full-document reparse on every cell commit.
             rewritesExistingLinesInPlace: true
         )
-        container.registerStructuredSelectionUndo(from: [NSValue(range: previousCaret)], to: [NSValue(range: outsideTable)])
+        let after = MarkdownStructuredUndoSelection(tableCell: documentCaret == nil ? historyCell : nil,
+                                                     documentCaret: outsideTable, source: string,
+                                                     lengthChange: string.utf16.count - originalLength)
+        container.registerStructuredSelectionUndo(from: before, to: after)
         manager?.endUndoGrouping()
         // Re-render synchronously rather than waiting for the debounced pass.
         // Changing the table content invalidates its rendered grid
@@ -356,7 +377,7 @@ extension MarkdownTextView {
         // default caret placement inside the table, and the table collapses to
         // raw pipe source. Rendering now reinstalls the grid glyph immediately so
         // the next click resolves to a cell and the grid stays concealed.
-        container.applyMarkdownRendering(preservingSelection: true)
+        if !container.sourceCodeMode { container.applyMarkdownRendering(preservingSelection: true) }
     }
 
     func visibleCaretLocationBeforeBlock(at blockLocation: Int) -> Int {
@@ -371,58 +392,6 @@ extension MarkdownTextView {
             }
         }
         return location
-    }
-}
-
-/// Direction for moving the in-place table cell editor to a neighboring cell.
-enum TableCellNavigation {
-    case forward   // Tab: next column, wrapping to the next row's first column
-    case backward  // Shift-Tab: previous column, wrapping to the prior row's last
-}
-
-/// Carries the resolved target of an in-place table cell edit.
-struct TableCellEditContext {
-    let carrierLocation: Int
-    /// Row index into `TableBlock.cells` (separator row included at index 1).
-    let sourceRow: Int
-    /// Column index (shared by source and display — only the separator row is
-    /// dropped from the grid, never a column).
-    let column: Int
-    /// Row index in the drawn grid (header = 0, separator dropped).
-    let displayRow: Int
-    let columnCount: Int
-    let displayRowCount: Int
-    var cellFrame: NSRect
-    let initialText: String
-    /// The grid image's on-screen scale (drawn width / native width). The field
-    /// matches the grid's visual text size by scaling the body font by this, so
-    /// the cell text doesn't jump in size when the editor opens over it.
-    var cellScale: CGFloat
-    /// Whether this is the header row, so the field matches the grid's header
-    /// weight (semibold) rather than the body weight.
-    let isHeader: Bool
-    /// The column's alignment (from the separator row's colon markers), so the
-    /// field's text alignment matches the grid image it's overlaid on.
-    let alignment: MarkdownColumnAlignment
-    var horizontalPadding = MarkdownTableGridLayout.defaultCellPadX
-    /// Resizing can replace the drawn grid with literal source while the field
-    /// still holds a draft. Keep the original quoted interval for its commit.
-    var quotedSourceRange: NSRange? = nil
-
-    /// The display (row, column) of the neighbor in `navigation`, or nil at the
-    /// grid's edge. Column/row counts are stable across a cell-text edit (only
-    /// the text changes), so these bounds stay valid after a commit.
-    func adjacentCell(_ navigation: TableCellNavigation) -> (displayRow: Int, displayColumn: Int)? {
-        switch navigation {
-        case .forward:
-            var row = displayRow, col = column + 1
-            if col >= columnCount { col = 0; row += 1 }
-            return row < displayRowCount ? (row, col) : nil
-        case .backward:
-            var row = displayRow, col = column - 1
-            if col < 0 { col = columnCount - 1; row -= 1 }
-            return row >= 0 ? (row, col) : nil
-        }
     }
 }
 
@@ -557,20 +526,22 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
         editor.setSelectedRange(edit.selectedRangeAfterEdit)
     }
 
-    func commitEdit(documentCaret: Int? = nil, paragraphAfterTable: MarkdownBlockEdit? = nil) {
+    func commitEdit(documentCaret: Int? = nil, paragraphAfterTable: MarkdownBlockEdit? = nil,
+                    materializesEmptyCell: Bool = false) {
         guard !didCommit, let editContext, let host else { return }
         didCommit = true
         let version = host.markdownContainer?.textVersion
         let draft = acceptEditingText(in: currentEditor() as? NSTextView)
         guard host.activeTableCellField === self, host.markdownContainer?.textVersion == version,
-              paragraphAfterTable != nil || !draft.isLiterallyEqual(to: editContext.initialText) else { return }
+              paragraphAfterTable != nil || materializesEmptyCell || !draft.isLiterallyEqual(to: editContext.initialText) else { return }
         if let paragraphAfterTable {
             host.commitTableCellAndParagraph(editContext, draft: draft, paragraph: paragraphAfterTable)
             return
         }
         host.applyTableCellEdit(carrierLocation: editContext.carrierLocation, sourceRow: editContext.sourceRow,
                                 column: editContext.column, newText: draft,
-                                quotedSourceRange: editContext.quotedSourceRange, documentCaret: documentCaret)
+                                quotedSourceRange: editContext.quotedSourceRange, documentCaret: documentCaret,
+                                materializesEmptyCell: materializesEmptyCell)
     }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {

@@ -445,9 +445,13 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
             let undo = try XCTUnwrap(view.undoManager)
             undo.undo()
             XCTAssertEqual(Array(view.string.utf8), Array(source.utf8))
-            XCTAssertEqual(view.selectedRange(), NSRange(location: "Before".utf16.count, length: 0))
-            undo.redo()
+            let restored = try XCTUnwrap(view.activeTableCellField)
+            XCTAssertEqual(restored.editContext?.displayRow, 1)
+            XCTAssertEqual(restored.editContext?.column, 0)
+            XCTAssertTrue(host.window.firstResponder === restored.currentEditor())
+            restored.performDocumentHistory(redo: true)
             XCTAssertEqual(Array(view.string.utf8), Array(expected.utf8))
+            XCTAssertTrue(host.window.firstResponder === view)
             XCTAssertEqual(view.selectedRange(), NSRange(location: expected.utf16.count, length: 0))
 
             view.insertText("Next | prose", replacementRange: NSRange(location: NSNotFound, length: 0))
@@ -678,14 +682,9 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
             let undo = try XCTUnwrap(view.undoManager)
             undo.undo()
             XCTAssertEqual(Array(view.string.utf8), Array(source.utf8))
-            if priorText.isEmpty {
-                let restored = try XCTUnwrap(view.activeTableCellField?.currentEditor() as? NSTextView)
-                XCTAssertTrue(host.window.firstResponder === restored)
-                XCTAssertTrue(restored.tryToPerform(NSSelectorFromString("redo:"), with: nil))
-            } else {
-                XCTAssertEqual(view.selectedRange().location, "Before".utf16.count)
-                undo.redo()
-            }
+            let restored = try XCTUnwrap(view.activeTableCellField?.currentEditor() as? NSTextView)
+            XCTAssertTrue(host.window.firstResponder === restored)
+            XCTAssertTrue(restored.tryToPerform(NSSelectorFromString("redo:"), with: nil))
             XCTAssertEqual(view.selectedRange(), destination)
             XCTAssertTrue(view.tableToolbar?.isHidden ?? true)
             let screen = view.firstRect(forCharacterRange: destination, actualRange: nil)
