@@ -28,22 +28,48 @@ struct MarkdownFileService {
 
     func load(_ url: URL) throws -> MarkdownDocument {
         try fileAccess.withReadAccess(to: url) { coordinatedURL in
-            let data = try Data(contentsOf: coordinatedURL)
-            let decoded = try TextEncoding.decode(data)
-            return MarkdownDocument(
-                displayName: coordinatedURL.lastPathComponent,
-                text: decoded.text,
-                fileURL: coordinatedURL,
-                savedText: decoded.text,
-                loadedFileModificationDate: try modificationDate(for: coordinatedURL),
-                lineEnding: LineEnding.detect(in: decoded.text),
-                textEncoding: decoded.encoding
-            )
+            try loadContents(at: coordinatedURL, modifiedAt: modificationDate(for: coordinatedURL))
+        }
+    }
+
+    private func loadContents(at url: URL, modifiedAt: Date?) throws -> MarkdownDocument {
+        let decoded = try TextEncoding.decode(Data(contentsOf: url))
+        return MarkdownDocument(
+            displayName: url.lastPathComponent,
+            text: decoded.text,
+            fileURL: url,
+            savedText: decoded.text,
+            loadedFileModificationDate: modifiedAt,
+            lineEnding: LineEnding.detect(in: decoded.text),
+            textEncoding: decoded.encoding
+        )
+    }
+
+    /// Read the reload candidate and its warning together. The save path and
+    /// this probe use the same comparison against the document's saved bytes.
+    func externalDiskChange(for document: MarkdownDocument) throws -> (ExternalFileFingerprint, MarkdownDocument?)? {
+        guard let url = document.fileURL, document.loadedFileModificationDate != nil else { return nil }
+        return try fileAccess.withReadAccess(to: url) { coordinatedURL in
+            let fingerprint = try externalFileFingerprint(for: coordinatedURL)
+            guard fingerprint.exists else { return (.missing, nil) }
+            if document.comparesExternalChangesByDate {
+                // An explicitly reopened legacy encoding cannot be inferred
+                // again safely. Keep the current text and offer a reload.
+                return fingerprint.modificationDate == document.loadedFileModificationDate
+                    ? nil : (fingerprint, nil)
+            }
+            let loaded = try loadContents(at: coordinatedURL, modifiedAt: fingerprint.modificationDate ?? .distantPast)
+            guard differsFromSaved(document, text: loaded.text, encoding: loaded.textEncoding) else { return nil }
+            return (fingerprint, loaded)
         }
     }
 
     func save(_ document: inout MarkdownDocument, to url: URL) throws {
+        let replacesOriginal = isSameFileURL(document.fileURL, url)
         try fileAccess.withWriteAccess(to: url) { coordinatedURL in
+            if replacesOriginal, !isSameFileURL(url, coordinatedURL) {
+                throw FileError.externalDeletionDetected
+            }
             if let externalChangeKind = try externalChangeKind(for: document, comparedTo: coordinatedURL) {
                 throw externalChangeKind.fileError
             }
@@ -113,10 +139,13 @@ struct MarkdownFileService {
 
         let currentData = try Data(contentsOf: url)
         let current = try TextEncoding.decode(currentData)
-        let hasModifiedContent = current.encoding != document.textEncoding ||
-            lineEndingChanged(from: document.lineEnding, to: LineEnding.detect(in: current.text)) ||
-            !textForComparison(current.text).isLiterallyEqual(to: textForComparison(document.savedText))
-        return hasModifiedContent ? .modified : nil
+        return differsFromSaved(document, text: current.text, encoding: current.encoding) ? .modified : nil
+    }
+
+    private func differsFromSaved(_ document: MarkdownDocument, text: String, encoding: TextEncoding) -> Bool {
+        encoding != document.textEncoding ||
+            lineEndingChanged(from: document.lineEnding, to: LineEnding.detect(in: text)) ||
+            !textForComparison(text).isLiterallyEqual(to: textForComparison(document.savedText))
     }
 
     private func lineEndingChanged(from loaded: LineEnding, to current: LineEnding) -> Bool {
@@ -142,7 +171,8 @@ struct MarkdownFileService {
     }
 
     private func isSameFileURL(_ lhs: URL?, _ rhs: URL) -> Bool {
-        lhs?.standardizedFileURL == rhs.standardizedFileURL
+        lhs?.standardizedFileURL == rhs.standardizedFileURL ||
+            lhs?.canonicalDocumentPath == rhs.canonicalDocumentPath
     }
 
     private func modificationDate(for url: URL) throws -> Date {

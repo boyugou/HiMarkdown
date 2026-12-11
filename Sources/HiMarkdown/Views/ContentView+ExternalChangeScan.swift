@@ -1,86 +1,77 @@
+import AppKit
 import SwiftUI
 
 extension ContentView {
-    /// Scans every open tab for on-disk changes when the window becomes active.
-    ///
-    /// The byte read + decode + compare for each document runs off the main
-    /// actor: bookmark resolution (main-actor state) produces a `Sendable`
-    /// target per document, a detached task probes each with the exact same
-    /// check the synchronous path uses (``ExternalChangeProbe``), and the
-    /// results are applied back on the main actor. The alert-suppression and
-    /// warning-state threading stay on-main in
-    /// ``ExternalChangeWorkspaceScanner`` — only the disk work moved.
-    ///
-    /// Probes run sequentially in the detached task rather than in parallel: a
-    /// window has few open tabs of small `.md` files, and the goal is to free
-    /// the main actor (achieved by the single detached hop), not to shorten the
-    /// off-main wall-clock nobody is blocked on. Sequential probing also keeps
-    /// the scanner's stop-at-first-alert order trivially identical to the
-    /// synchronous path.
+    /// Resolve access on the main actor, read on the worker, and reconcile each
+    /// tab only if its saved baseline still matches the one that was checked.
     func checkForExternalFileChanges() {
-        let documents = documentsStartingWithActiveTab()
+        checkForExternalFileChanges(sessionID: nil)
+    }
+
+    func checkForExternalFileChanges(sessionID: UUID?) {
+        let documents = workspace.documents.filter { document in
+            document.fileURL != nil && (sessionID == nil || document.sessionID == sessionID)
+        }
         guard !documents.isEmpty else { return }
         let targets = documents.map { documentAccessService.resolvedExternalChangeTarget(for: $0) }
-        externalChangeScanGeneration.value &+= 1
-        let generation = externalChangeScanGeneration.value
+        let generation = externalChangeScanGeneration.begin(
+            for: documents.map(\.sessionID), keeping: Set(workspace.documents.map(\.sessionID))
+        )
         Task {
-            let outcomes = await Task.detached(priority: .userInitiated) {
+            let outcomes = await Task.detached(priority: .utility) {
                 targets.map { $0.map(ExternalChangeProbe.run) }
             }.value
-            // A newer scan (another scene-active/focus) supersedes this one, so
-            // an older in-flight result never clobbers fresher warning state.
-            guard externalChangeScanGeneration.value == generation else { return }
-            applyExternalChangeScan(documents: documents, outcomes: outcomes)
+            applyExternalChangeScan(documents: documents, outcomes: outcomes, generation: generation)
         }
     }
 
-    /// Feeds off-main probe outcomes through the on-main scanner, reproducing
-    /// the synchronous path's decision logic exactly: a `.changed` outcome reads
-    /// as an external change (its precomputed warning used verbatim), a
-    /// `.failure` rethrows the probe error so the scanner reports the same
-    /// per-document failure, and everything else reads as unchanged. The
-    /// scanner's `lastWarning` comparison and stop-at-first-alert short-circuit
-    /// run here on-main against live warning state, unchanged.
     private func applyExternalChangeScan(
-        documents: [MarkdownDocument],
-        outcomes: [ExternalChangeProbeOutcome?]
+        documents: [MarkdownDocument], outcomes: [ExternalChangeProbeOutcome?], generation: UInt64
     ) {
-        var outcomeByID: [UUID: ExternalChangeProbeOutcome] = [:]
-        for (document, outcome) in zip(documents, outcomes) {
-            if let outcome { outcomeByID[document.sessionID] = outcome }
-        }
-        let controller = ExternalChangeController(
-            hasExternalChanges: { document in
-                switch outcomeByID[document.sessionID] {
-                case .failure(let message):
-                    throw ExternalChangeProbeError(message: message)
-                case .changed:
-                    return true
-                case .unchanged, .none:
-                    return false
-                }
-            },
-            externalChangeWarning: { document in
-                if case .changed(let warning) = outcomeByID[document.sessionID] {
-                    return warning
-                }
-                return nil
+        let hasMarkedText = (hostingWindow.window?.firstResponder as? NSTextView)?.hasMarkedText() == true
+        let protectsEditor = pendingTableCellChanges || hasMarkedText
+        for (original, outcome) in zip(documents, outcomes) {
+            let sessionID = original.sessionID
+            guard let outcome, externalChangeScanGeneration.isCurrent(generation, for: sessionID) else { continue }
+            // The app may have written a draft that the user has already
+            // undone. Wait for autosave to advance the baseline before deciding
+            // whether this is an outside change.
+            guard !autoSaveScheduler.isWriting(sessionID: sessionID) else {
+                externalChangeScanGeneration.deferUntilSaved(sessionID)
+                continue
             }
-        )
-        let scanner = ExternalChangeWorkspaceScanner(controller: controller)
-        if let outcome = scanner.scan(documents: documents, warningState: &externalChangeWarningState) {
-            activateDocument(id: outcome.document.sessionID)
-            if let alert = outcome.alert {
-                alertState.present(alert)
-            } else if let error = outcome.error {
-                alertState.present(controller.alertForFailedCheck(document: outcome.document, error: error))
+            switch workspace.applyExternalFileChange(outcome, checked: original, protectingActiveEditor: protectsEditor) {
+            case .discarded:
+                break
+            case .unchanged, .reloaded:
+                _ = externalChangeScanGeneration.recordFailure(nil, for: sessionID)
+                externalChangeWarningState.record(.init(warning: nil, alert: nil), for: original)
+            case .warning(let warning):
+                _ = externalChangeScanGeneration.recordFailure(nil, for: sessionID)
+                // Inline recovery follows the affected tab. An event from a
+                // background file must not steal the active editing focus.
+                externalChangeWarningState.record(.init(warning: warning, alert: nil), for: original)
+            case .relocated(let bookmark, let warning):
+                _ = externalChangeScanGeneration.recordFailure(nil, for: sessionID)
+                guard let updated = workspace.documents.first(where: { $0.sessionID == original.sessionID }),
+                      let url = updated.fileURL else { continue }
+                let bookmarks = SecurityScopedBookmarkStore()
+                bookmarks.remember(bookmark, for: url)
+                if let oldURL = original.fileURL { bookmarks.forget(oldURL) }
+                autoSaveScheduler.cancelPendingAutoSave(for: original)
+                externalChangeWarningState.record(.init(warning: warning, alert: nil), for: updated)
+                persistRecoveryDraft(for: updated)
+                if updated.isDirty && warning == nil { requestAutoSave(for: updated) }
+            case .failure(let message):
+                let error = NSError(domain: NSCocoaErrorDomain, code: NSFileReadUnknownError, userInfo: [
+                    NSLocalizedDescriptionKey: message
+                ])
+                if workspace.activeDocumentID == sessionID,
+                   externalChangeScanGeneration.recordFailure(message, for: sessionID) {
+                    alertState.present(externalChangeController.alertForFailedCheck(document: original, error: error))
+                }
             }
         }
-    }
-
-    private func documentsStartingWithActiveTab() -> [MarkdownDocument] {
-        guard !workspace.documents.isEmpty else { return [] }
-        let activeIndex = min(max(workspace.activeIndex, 0), workspace.documents.count - 1)
-        return Array(workspace.documents[activeIndex...]) + Array(workspace.documents[..<activeIndex])
+        externalChangeWarningState.update(for: workspace.activeDocument)
     }
 }

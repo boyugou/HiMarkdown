@@ -17,63 +17,72 @@ struct ResolvedExternalChangeTarget: Sendable {
     let documentToCheck: MarkdownDocument
 }
 
-/// One document's off-main external-change probe result, carrying only the two
-/// disk-derived facts the on-main decision logic needs: whether the file
-/// changed and, when it did, the fingerprint-backed warning.
-///
-/// `failure` carries the check error's localized text rather than the error
-/// itself: an arbitrary `Error` is not `Sendable` and cannot cross the actor
-/// boundary, and the "could not check …" alert only ever renders
-/// `localizedDescription`.
+/// A newly confirmed location and its security-scoped grant. A move can
+/// also carry a changed disk version, which still needs conflict handling.
+struct ExternalFileRelocation: Sendable, Equatable {
+    let url: URL
+    let bookmark: Data
+    let warning: ExternalChangeWarning?
+    let reload: MarkdownDocument?
+}
+
+/// The worker returns a complete reload candidate so the main actor can
+/// decide whether it is safe to install without re-reading the file.
 enum ExternalChangeProbeOutcome: Sendable, Equatable {
     case unchanged
-    case changed(ExternalChangeWarning?)
+    case changed(warning: ExternalChangeWarning, reload: MarkdownDocument?)
+    case relocated(ExternalFileRelocation)
     case failure(message: String)
 }
 
-/// A probe failure surfaced back on the main actor. `errorDescription` is the
-/// original check error's `localizedDescription`, so the "could not check …"
-/// alert reads identically to the synchronous path.
-struct ExternalChangeProbeError: LocalizedError {
-    let message: String
-    var errorDescription: String? { message }
-}
-
-/// Runs the byte-read + decode + compare external-change check off the main
-/// actor.
-///
-/// This is the exact check `DocumentAccessService.hasExternalChanges` /
-/// `externalChangeWarning` perform today — reproduced here so the disk work runs
-/// off-main, while the decision and warning-state logic stay on-main in
-/// ``ExternalChangeController`` and ``ExternalChangeWorkspaceScanner``. Nothing
-/// about *what* is checked changes: it constructs a default ``MarkdownFileService``
-/// and ``SecurityScopedFileAccess`` (matching a default-constructed
-/// ``DocumentAccessService``), and reads the fingerprint only after the content
-/// check reports a change, matching the on-main call order.
-///
-/// `nonisolated` and self-contained (captures no non-`Sendable` state), so it
-/// runs inside a detached task. Security-scoped access is process-wide, not
-/// thread-bound, so acquiring it here off-main is correct — the same property
-/// ``WorkspaceFolderService/readContents(accessURL:files:maxBytes:maxFiles:maxTotalBytes:)``
-/// relies on.
 enum ExternalChangeProbe {
     nonisolated static func run(_ target: ResolvedExternalChangeTarget) -> ExternalChangeProbeOutcome {
-        let fileAccess = SecurityScopedFileAccess()
-        let fileService = MarkdownFileService()
+        let files = MarkdownFileService()
         let accessURL = target.documentToCheck.fileURL ?? target.originalURL
+        let originalPath = target.originalURL.canonicalDocumentPath
+        let resolvedPath = accessURL.canonicalDocumentPath
+        let missing = ExternalChangeWarning(url: target.originalURL, fingerprint: .missing)
+
         do {
-            let hasChanges = try fileAccess.withAccess(to: accessURL) {
-                try fileService.hasExternalChanges(for: target.documentToCheck)
+            if resolvedPath != originalPath {
+                let relocation = try confirmedSameFolderRename(target, originalPath: originalPath,
+                                                               resolvedPath: resolvedPath, scopedURL: accessURL)
+                return relocation.map(ExternalChangeProbeOutcome.relocated)
+                    ?? .changed(warning: missing, reload: nil)
             }
-            guard hasChanges else { return .unchanged }
-            let fingerprint = try fileAccess.withAccess(to: accessURL) {
-                try fileService.externalFileFingerprint(for: target.documentToCheck)
+            guard let (fingerprint, loaded) = try files.externalDiskChange(for: target.documentToCheck) else {
+                return .unchanged
             }
-            return .changed(fingerprint.map {
-                ExternalChangeWarning(url: target.originalURL, fingerprint: $0)
-            })
+            if let url = loaded?.fileURL, url.canonicalDocumentPath != originalPath {
+                return .changed(warning: missing, reload: nil)
+            }
+            return .changed(warning: ExternalChangeWarning(url: target.originalURL, fingerprint: fingerprint), reload: loaded)
         } catch {
             return .failure(message: error.localizedDescription)
+        }
+    }
+
+    private nonisolated static func confirmedSameFolderRename(
+        _ target: ResolvedExternalChangeTarget, originalPath: URL, resolvedPath: URL, scopedURL: URL
+    ) throws -> ExternalFileRelocation? {
+        guard resolvedPath.deletingLastPathComponent() == originalPath.deletingLastPathComponent(),
+              WorkspaceFolderTree.markdownExtensions.contains(resolvedPath.pathExtension.lowercased()),
+              !resolvedPath.isInsideTrashFolder else { return nil }
+        return try SecurityScopedFileAccess().withAccess(to: scopedURL) {
+            let fileManager = FileManager.default
+            guard (try? scopedURL.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true,
+                  !fileManager.fileExists(atPath: originalPath.path)
+                    || WorkspaceFileMutation.isSameFile(originalPath, resolvedPath),
+                  let bookmark = try? scopedURL.bookmarkData(options: [.withSecurityScope],
+                                                             includingResourceValuesForKeys: nil, relativeTo: nil) else {
+                return nil
+            }
+
+            let change = try MarkdownFileService().externalDiskChange(for: target.documentToCheck)
+            if change?.0 == .missing { return nil }
+            return ExternalFileRelocation(url: scopedURL, bookmark: bookmark,
+                                          warning: change.map { ExternalChangeWarning(url: scopedURL, fingerprint: $0.0) },
+                                          reload: change?.1)
         }
     }
 }

@@ -35,6 +35,7 @@ extension ContentView {
     func startWatchingWorkspaceFolder(_ folderURL: URL) {
         workspaceFolderWatcher.start(url: folderURL) {
             refreshWorkspaceFolder()
+            checkForExternalFileChanges()
         }
     }
 

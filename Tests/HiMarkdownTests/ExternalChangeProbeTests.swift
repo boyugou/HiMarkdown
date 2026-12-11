@@ -28,12 +28,12 @@ final class ExternalChangeProbeTests: XCTestCase {
 
         try "# Changed elsewhere\n".write(to: url, atomically: true, encoding: .utf8)
 
-        guard case .changed(let warning) = ExternalChangeProbe.run(target) else {
+        guard case .changed(let warning, let reload) = ExternalChangeProbe.run(target) else {
             return XCTFail("Expected a content change to be detected")
         }
-        let unwrapped = try XCTUnwrap(warning)
-        XCTAssertEqual(unwrapped.url, url)
-        XCTAssertTrue(unwrapped.fingerprint.exists)
+        XCTAssertEqual(warning.url, url)
+        XCTAssertTrue(warning.fingerprint.exists)
+        XCTAssertEqual(try XCTUnwrap(reload).text, "# Changed elsewhere\n")
     }
 
     /// The defended guarantee mirrored from
@@ -69,16 +69,13 @@ final class ExternalChangeProbeTests: XCTestCase {
 
         XCTAssertEqual(
             ExternalChangeProbe.run(target),
-            .changed(ExternalChangeWarning(url: url, fingerprint: .missing))
+            .changed(warning: ExternalChangeWarning(url: url, fingerprint: .missing), reload: nil)
         )
     }
 
-    /// The warning names the document's own URL even though the read holds scope
-    /// on the (possibly bookmark-resolved) `documentToCheck.fileURL`, matching
-    /// `DocumentAccessService.externalChangeWarning`.
-    func testProbeReportsWarningWithOriginalURLWhileReadingResolvedURL() throws {
+    func testMovedBookmarkOutsideTheOriginalFolderDoesNotReplaceTheTab() throws {
         let resolvedURL = try writeFile("# Original\n", named: "Resolved.md")
-        let originalURL = resolvedURL.deletingLastPathComponent().appendingPathComponent("Requested.md")
+        let originalURL = resolvedURL.deletingLastPathComponent().appendingPathComponent("Other folder/Requested.md")
         let document = try MarkdownFileService().load(resolvedURL)
         let target = ResolvedExternalChangeTarget(
             sessionID: document.sessionID,
@@ -86,12 +83,8 @@ final class ExternalChangeProbeTests: XCTestCase {
             documentToCheck: document
         )
 
-        try "# Changed elsewhere\n".write(to: resolvedURL, atomically: true, encoding: .utf8)
-
-        guard case .changed(let warning) = ExternalChangeProbe.run(target) else {
-            return XCTFail("Expected a content change to be detected")
-        }
-        XCTAssertEqual(try XCTUnwrap(warning).url, originalURL)
+        XCTAssertEqual(ExternalChangeProbe.run(target),
+                       .changed(warning: ExternalChangeWarning(url: originalURL, fingerprint: .missing), reload: nil))
     }
 
     /// Structural proof that the check runs off the main actor: `run` is
@@ -125,6 +118,7 @@ final class ExternalChangeProbeTests: XCTestCase {
             .appendingPathComponent("HiMarkdownTests", isDirectory: true)
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        addTeardownBlock { try FileManager.default.removeItem(at: directory) }
         let url = directory.appendingPathComponent(name)
         try contents.write(to: url, atomically: true, encoding: .utf8)
         return url

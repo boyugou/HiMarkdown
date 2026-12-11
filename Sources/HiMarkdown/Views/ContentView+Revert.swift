@@ -19,8 +19,8 @@ extension ContentView {
             // the next launch (mirrors cleanupDiscardedDocument).
             recoveryDraftScheduler.cancelPendingPersistence(for: document.sessionID)
             try? crashRecoveryStore.clearRecoveryDraft(sessionID: document.sessionID)
+            externalChangeWarningState.clear(for: document)
             document = revertedDocument
-            externalChangeWarningState.clear()
         } catch {
             alertState.present(DocumentRevertErrorPresentation(document: document, error: error).alert)
         }

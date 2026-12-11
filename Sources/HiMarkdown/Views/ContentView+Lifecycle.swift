@@ -127,7 +127,7 @@ extension ContentView {
             && workspace.isLoneEmptyDefault
             && !documentSessionState.hasEnteredEditor
         if workspace.applyStartupRestoration(result, canActivateRestoredDocument: canActivate) {
-            if canActivate { externalChangeWarningState.clear() }
+            if canActivate { externalChangeWarningState.update(for: workspace.activeDocument) }
             documentSessionState.markEnteredEditor()
             autoShowSidebarIfMultipleDocuments()
             if result.source == .recent, let url = result.document?.fileURL {

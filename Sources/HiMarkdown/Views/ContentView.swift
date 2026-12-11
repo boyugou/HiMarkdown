@@ -144,7 +144,7 @@ struct ContentView: View {
             Text(alertState.message)
         }
 
-        return applyingNotificationHandlers(coreView)
+        return observingOpenDocumentChanges(applyingNotificationHandlers(coreView), scenePhase: scenePhase)
         .background(HostingWindowReader(box: hostingWindow))
         .focusedValue(\.hiMarkdownWorkspaceFolderAvailable, workspaceFolder != nil)
         .focusedValue(\.hiMarkdownRecentlyClosedDocumentAvailable, !workspace.recentlyClosedDocuments.isEmpty)

@@ -27,7 +27,10 @@ extension ContentView {
             if appliedFile {
                 documentSessionState.markEnteredEditor()
                 autoShowSidebarIfMultipleDocuments()
-                if activate { externalChangeWarningState.clear() }
+                if activate {
+                    externalChangeWarningState.update(for: workspace.activeDocument)
+                    checkForExternalFileChanges(sessionID: workspace.activeDocumentID)
+                }
             }
             alertState.reportDocumentOpenErrors(results.compactMap(\.alert))
         }

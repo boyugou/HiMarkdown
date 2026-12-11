@@ -24,6 +24,7 @@ extension ContentView {
         guard workspace.activeDocumentID != id else { return }
         finishEditingActiveTab()
         workspace.setActive(id: id)
+        checkForExternalFileChanges(sessionID: id)
     }
 
     func addDocument(_ newDocument: MarkdownDocument = .empty) {

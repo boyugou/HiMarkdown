@@ -30,6 +30,10 @@ final class AutoSaveScheduler {
     private var nextInFlightID = 0
     private var suspensions = 0
 
+    func isWriting(sessionID: UUID) -> Bool {
+        inFlightApplies.values.contains { $0.document.sessionID == sessionID }
+    }
+
     private func slotKey(for document: MarkdownDocument) -> String {
         document.fileURL?.standardizedFileURL.path ?? document.sessionID.uuidString
     }

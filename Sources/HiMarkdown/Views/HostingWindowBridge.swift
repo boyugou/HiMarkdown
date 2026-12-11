@@ -92,14 +92,46 @@ final class WorkspaceFolderRefreshGeneration {
     var value: UInt64 = 0
 }
 
-/// Monotonic token for `checkForExternalFileChanges`: the byte read + decode +
-/// compare runs off the main actor, so a later scene-active/focus scan
-/// supersedes an in-flight older one's results instead of both writing warning
-/// state. Reference-boxed (not @State) because bumping it must not invalidate
-/// the view body.
+/// A newer probe supersedes an older result for the same open tab.
 @MainActor
 final class ExternalChangeScanGeneration {
-    var value: UInt64 = 0
+    private var value: UInt64 = 0
+    private var latest: [UUID: UInt64] = [:]
+    private var deferred: Set<UUID> = []
+    private var failures: [UUID: String] = [:]
+
+    func begin(for sessions: [UUID], keeping openSessions: Set<UUID>) -> UInt64 {
+        latest = latest.filter { openSessions.contains($0.key) }
+        failures = failures.filter { openSessions.contains($0.key) }
+        deferred.formIntersection(openSessions)
+        value &+= 1
+        for id in sessions { latest[id] = value }
+        return value
+    }
+
+    func isCurrent(_ generation: UInt64, for session: UUID) -> Bool {
+        latest[session] == generation
+    }
+
+    func deferUntilSaved(_ session: UUID) {
+        deferred.insert(session)
+    }
+
+    func takeDeferredScan(for session: UUID) -> Bool {
+        deferred.remove(session) != nil
+    }
+
+    func recordFailure(_ message: String?, for session: UUID) -> Bool {
+        let wasDifferent = failures[session] != message
+        failures[session] = message
+        return wasDifferent
+    }
+
+    func invalidate() {
+        latest.removeAll()
+        deferred.removeAll()
+        failures.removeAll()
+    }
 }
 
 /// Last autosave-failure fingerprint, deduping the repeated alert an

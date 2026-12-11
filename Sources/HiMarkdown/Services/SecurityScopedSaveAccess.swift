@@ -48,6 +48,32 @@ struct SecurityScopedSaveAccess: @unchecked Sendable {
         }
     }
 
+    /// A bookmarked file can move while a tab is still displaying its old
+    /// path. Keep in-place saves bound to that path until the editor adopts the
+    /// new location. Save As still writes to an explicitly chosen destination.
+    func writeDocument(
+        _ document: inout MarkdownDocument, to url: URL,
+        save: (inout MarkdownDocument, URL) throws -> Void,
+        afterSave: (URL) throws -> Void = { _ in }
+    ) throws {
+        let requestedPath = url.canonicalDocumentPath
+        let isInPlace = document.fileURL?.canonicalDocumentPath == requestedPath
+        try write(to: url) { target in
+            guard target.canonicalDocumentPath == requestedPath else {
+                throw MarkdownFileService.FileError.externalDeletionDetected
+            }
+            var writing = document
+            if isInPlace {
+                // Keep the conflict comparison armed for equivalent spellings
+                // of the same path while holding the resolved bookmark's scope.
+                writing.fileURL = target
+            }
+            try save(&writing, target)
+            document = writing
+            try afterSave(document.fileURL ?? target)
+        }
+    }
+
     func resolvedBookmarkIfAvailable(for url: URL) -> ResolvedSecurityScopedBookmark? {
         do {
             let resolved = try resolveBookmark(url)
@@ -74,6 +100,14 @@ struct SecurityScopedSaveAccess: @unchecked Sendable {
 }
 
 extension URL {
+    /// Resolve a document and its existing parent, including when the file
+    /// itself is missing or has yet to be created by Save As.
+    var canonicalDocumentPath: URL {
+        let resolved = resolvingSymlinksInPath().standardizedFileURL
+        let parent = resolved.deletingLastPathComponent().resolvingSymlinksInPath()
+        return parent.appendingPathComponent(resolved.lastPathComponent, isDirectory: false).standardizedFileURL
+    }
+
     /// Whether the path lies in a Trash folder: `~/.Trash`, or a volume's `.Trashes`.
     var isInsideTrashFolder: Bool {
         standardizedFileURL.pathComponents.contains { $0 == ".Trash" || $0 == ".Trashes" }

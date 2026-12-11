@@ -20,7 +20,8 @@ extension ContentView {
             workspace.addOrActivate(openedDocument)
             autoShowSidebarIfMultipleDocuments()
             documentSessionState.markEnteredEditor()
-            externalChangeWarningState.clear()
+            externalChangeWarningState.update(for: workspace.activeDocument)
+            checkForExternalFileChanges(sessionID: workspace.activeDocumentID)
         }
         if let alert = result.alert {
             alertState.present(alert)
@@ -56,6 +57,7 @@ extension ContentView {
         }
 
         let closingDocument = workspace.documents[index]
+        externalChangeWarningState.clear(for: closingDocument)
         workspace.close(at: index, recordForReopen: shouldRecordClosedDocumentForReopen(closingDocument))
         if let previousActiveID {
             workspace.setActive(id: previousActiveID)
@@ -69,7 +71,8 @@ extension ContentView {
         guard workspace.reopenLastClosed() else { return }
         documentSessionState.markEnteredEditor()
         autoShowSidebarIfMultipleDocuments()
-        externalChangeWarningState.clear()
+        externalChangeWarningState.update(for: workspace.activeDocument)
+        checkForExternalFileChanges(sessionID: workspace.activeDocumentID)
     }
 
     private func shouldRecordClosedDocumentForReopen(_ document: MarkdownDocument) -> Bool {
@@ -121,7 +124,6 @@ extension ContentView {
     }
 
     func finishSuccessfulSave(previousDocument: MarkdownDocument) {
-        externalChangeWarningState.clear()
         if let alert = clearSavedDraft(previousDocument) {
             alertState.present(alert)
         }

@@ -8,7 +8,7 @@ struct ExternalFileFingerprint: Equatable, Hashable {
     static let missing = ExternalFileFingerprint(exists: false, modificationDate: nil, fileSize: nil)
 }
 
-struct ExternalChangeWarning: Equatable {
+struct ExternalChangeWarning: Equatable, Sendable {
     let url: URL
     let fingerprint: ExternalFileFingerprint
 }
