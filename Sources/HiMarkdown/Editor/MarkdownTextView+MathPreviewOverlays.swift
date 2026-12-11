@@ -34,8 +34,11 @@ extension MarkdownTextView {
                 closingFenceRect: rect,
                 fallback: fallbackEdges
             )
+            guard let imageRect = MarkdownActiveMathPreviewGeometry.imageRect(
+                for: glyph.drawSize, separatorY: layout.separatorY, edges: layout.edges
+            ) else { return }
             drawActiveMathPreviewSeparator(y: layout.separatorY, edges: layout.edges)
-            drawActiveMathPreviewImage(glyph, separatorY: layout.separatorY, edges: layout.edges)
+            drawActiveMathPreviewImage(glyph.image, in: imageRect)
         }
     }
 
@@ -52,15 +55,12 @@ extension MarkdownTextView {
     }
 
     private func drawActiveMathPreviewImage(
-        _ glyph: MarkdownMathPreviewGlyph,
-        separatorY: CGFloat,
-        edges: (left: CGFloat, right: CGFloat)
+        _ image: NSImage,
+        in imageRect: NSRect
     ) {
-        let x = max(edges.left, edges.left + (edges.right - edges.left - glyph.drawSize.width) / 2)
-        let y = separatorY + 10
-        glyph.image.draw(
-            in: NSRect(x: x, y: y, width: glyph.drawSize.width, height: glyph.drawSize.height),
-            from: NSRect(origin: .zero, size: glyph.image.size),
+        image.draw(
+            in: imageRect,
+            from: NSRect(origin: .zero, size: image.size),
             operation: .sourceOver,
             fraction: 1.0,
             respectFlipped: true,
