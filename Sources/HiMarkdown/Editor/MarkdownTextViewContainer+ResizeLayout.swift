@@ -76,6 +76,7 @@ extension MarkdownTextViewContainer {
     }
 
     func rememberTableCellViewport(revealingInsertionLine: Bool = true) {
+        tableCellViewportRevision &+= 1
         guard let field = textView.activeTableCellField, let editor = field.currentEditor(),
               textView.window?.firstResponder === editor else {
             tableCellViewportAnchor = nil
@@ -113,12 +114,8 @@ extension MarkdownTextViewContainer {
         updateTextContainerInset()
         applyMarkdownRendering(preservingSelection: true)
         forceVisibleTextLayout()
-        if let anchor, let field = restoreTableCellViewport(anchor) {
-            if anchor.revealsInsertionLine {
-                field.revealInsertionLine(in: textView)
-            } else {
-                rememberTableCellViewport(revealingInsertionLine: false)
-            }
+        if let anchor {
+            settleTableCellViewportAfterResize(anchor)
         }
         if textView.tableToolbar?.hasAnchor == true {
             textView.updateTableToolbar()
@@ -126,6 +123,28 @@ extension MarkdownTextViewContainer {
         textView.refreshTableOfContentsHover()
         invalidateVisibleEditorDisplay()
         scrollView.contentView.setNeedsDisplay(scrollView.contentView.bounds)
+    }
+
+    private func settleTableCellViewportAfterResize(_ anchor: TableCellViewportAnchor) {
+        guard let field = restoreTableCellViewport(anchor) else { return }
+        let clip = scrollView.contentView
+        let positioned = abs(clip.convert(field.frame, from: textView).minY - clip.bounds.minY - anchor.viewportOffset) <= 1
+        if positioned, anchor.revealsInsertionLine {
+            field.revealInsertionLine(in: textView)
+        }
+
+        // AppKit can settle the document frame and scroll origin separately.
+        // Recheck after that layout, unless a user scroll or cell handoff
+        // established a more recent position in the meantime.
+        let settledAnchor = positioned ? tableCellViewportAnchor ?? anchor : anchor
+        let revision = tableCellViewportRevision
+        DispatchQueue.main.async { [weak self] in
+            guard let self, !isDeferringWidthTracking, tableCellViewportRevision == revision,
+                  let field = restoreTableCellViewport(settledAnchor) else { return }
+            if !positioned, settledAnchor.revealsInsertionLine {
+                field.revealInsertionLine(in: textView)
+            }
+        }
     }
 
     @discardableResult

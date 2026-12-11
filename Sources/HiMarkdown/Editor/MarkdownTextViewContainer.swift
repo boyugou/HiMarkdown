@@ -180,6 +180,7 @@ final class MarkdownTextViewContainer: NSView {
     /// True while a post-launch resize burst defers TextKit width tracking.
     var isDeferringWidthTracking = false
     var tableCellViewportAnchor: TableCellViewportAnchor?
+    var tableCellViewportRevision: UInt64 = 0
     /// Last unscaled viewport width. A scroller can appear during a pinch;
     /// the canvas must keep the layout from before that geometry change.
     var naturalViewportWidth: CGFloat?
