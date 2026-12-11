@@ -145,6 +145,28 @@ struct MarkdownDocumentWorkspace: Equatable {
         activeIndex = documents.count - 1
     }
 
+    /// An automatic recent file only replaces the untouched launch
+    /// placeholder. Recovered work can still be added beside an active tab.
+    @discardableResult
+    mutating func applyStartupRestoration(
+        _ result: StartupDocumentRestorationResult, canActivateRestoredDocument: Bool
+    ) -> Bool {
+        guard canActivateRestoredDocument || result.source == .recovery else { return false }
+        let originalActive = activeDocumentID
+        var addedDocument = false
+        for document in result.documents {
+            guard !documents.contains(where: { $0.sessionID == document.sessionID }) else { continue }
+            if canActivateRestoredDocument {
+                addOrActivate(document)
+            } else {
+                addNew(document)
+            }
+            addedDocument = true
+        }
+        if !canActivateRestoredDocument { setActive(id: originalActive) }
+        return addedDocument
+    }
+
     /// Adds the document or activates an existing tab when the same file is
     /// already open. The workspace's single empty default tab is reused
     /// (replaced) instead of accumulating a stale Untitled when the user

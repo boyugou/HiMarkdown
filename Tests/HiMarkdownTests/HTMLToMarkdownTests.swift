@@ -8,6 +8,27 @@ final class HTMLToMarkdownTests: XCTestCase {
         XCTAssertEqual(HTMLToMarkdown.convert("<h1>Hi <em>There</em></h1>"), "# Hi *There*")
     }
 
+    func testDocumentAndBodyWrappersPreserveTheTableRepresentation() throws {
+        let body = "<body><table><tr><th>Route</th></tr><tr><td><b>Pier</b></td></tr></table></body>"
+        for html in [body, "<!doctype html><html><head><title>Field report</title>" + body + "</html>"] {
+            let fragment = try XCTUnwrap(HTMLToMarkdown.convertFragment(html))
+            XCTAssertTrue(fragment.containsTable)
+            XCTAssertEqual(fragment.markdown, "| Route |\n| --- |\n| **Pier** |")
+        }
+    }
+
+    func testDocumentAllowsImplicitEndOfHeadBeforeBodyContent() {
+        XCTAssertEqual(HTMLToMarkdown.convert("<html><head><title>Page title</title><h1>Heading</h1>"), "# Heading")
+        XCTAssertEqual(HTMLToMarkdown.convert("<html><head><title>Page title</title>Body text"), "Body text")
+        XCTAssertEqual(HTMLToMarkdown.convert("<html><head><title>Page title</title><hr><p>Body</p>"), "---\n\nBody")
+        XCTAssertNil(HTMLToMarkdown.convert("<html><head><title>Page title</title></head><body></body></html>"))
+    }
+
+    func testDocumentTitleTreatsAngleBracketsAndClosingTagPrefixesAsText() {
+        let html = "<html><head><title>Progress < 50% </titleish> draft</TITLE ><body><h1>Keep</h1></body></html>"
+        XCTAssertEqual(HTMLToMarkdown.convert(html), "# Keep")
+    }
+
     func testPointyBracketLinkDestinationPercentEncodesEmbeddedAngles() {
         // A URL that needs the `<...>` form (here, an embedded space) and also
         // carries a `>` must percent-encode the angle bracket: a CommonMark

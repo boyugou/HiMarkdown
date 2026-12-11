@@ -58,9 +58,6 @@ struct ContentView: View {
     let crashRecoveryStore = CrashRecoveryStore()
     let recoveryDraftScheduler = RecoveryDraftScheduler()
     let autoSaveScheduler = AutoSaveScheduler()
-    var recoveryDraftController: RecoveryDraftController {
-        RecoveryDraftController(store: crashRecoveryStore)
-    }
     var externalChangeController: ExternalChangeController {
         ExternalChangeController(
             hasExternalChanges: documentAccessService.hasExternalChanges,
@@ -181,10 +178,11 @@ struct ContentView: View {
             requestAutoSave(for: updatedDocument)
             persistRecoveryDraft(for: updatedDocument)
         }
-        .onAppear {
-            restoreLaunchStateAfterExternalOpenDelivery()
+        .task {
+            await restoreLaunchStateAfterExternalOpenDelivery()
         }
         .onDisappear {
+            workspaceFolderWatcher.stop()
             flushAutoSave()
             flushRecoveryDraft()
         }

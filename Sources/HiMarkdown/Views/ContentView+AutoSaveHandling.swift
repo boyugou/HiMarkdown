@@ -48,24 +48,4 @@ extension ContentView {
             persistRecoveryDraft(for: savedDocument)
         }
     }
-
-    /// Imports crash-recovery drafts WITHOUT stealing the active tab — used
-    /// by the external-open launch path, where the explicitly opened file
-    /// stays frontmost. Latch semantics match `restoreStartupDocumentIfAvailable`.
-    func restoreRecoveryDraftsKeepingActiveTab() {
-        guard !StartupDocumentRestoreGuard.hasRestored else { return }
-        StartupDocumentRestoreGuard.hasRestored = true
-
-        let result = recoveryDraftController.restoreRecoveryDraftsIfAvailable()
-        guard !result.documents.isEmpty || result.alert != nil else { return }
-        let activeID = workspace.activeDocument.sessionID
-        for restoredDocument in result.documents {
-            workspace.addOrActivate(restoredDocument)
-        }
-        workspace.setActive(id: activeID)
-        if !result.documents.isEmpty {
-            documentSessionState.markEnteredEditor()
-        }
-        alertState.presentIfNotNil(result.alert)
-    }
 }

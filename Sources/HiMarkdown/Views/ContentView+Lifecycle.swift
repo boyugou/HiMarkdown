@@ -89,65 +89,54 @@ extension ContentView {
         autoSaveScheduler.flushPendingAutoSave()
     }
 
-    func restoreLaunchStateAfterExternalOpenDelivery() {
-        DispatchQueue.main.async {
-            let externalOpenURLs = PendingExternalOpenURLs.shared.drain()
-            let servicesTexts = PendingServicesText.shared.drain()
-            if !externalOpenURLs.isEmpty || !servicesTexts.isEmpty {
-                for url in externalOpenURLs {
-                    openDocument(at: url)
-                }
-                for text in servicesTexts {
-                    createDocument(fromServicesText: text)
-                }
-                // Recovered unsaved work still surfaces on an external-open
-                // launch (and the restore latch is set, so a later window
-                // doesn't import a surprise draft) — only the last-document
-                // restore yields to the explicitly opened files. The user's
-                // file keeps the active tab.
-                restoreRecoveryDraftsKeepingActiveTab()
-                return
-            }
+    func restoreLaunchStateAfterExternalOpenDelivery() async {
+        // Let AppKit deliver any startup Open Documents event before choosing
+        // between the explicitly requested documents and the recent file.
+        await withCheckedContinuation { continuation in
+            DispatchQueue.main.async { continuation.resume() }
+        }
+        guard !Task.isCancelled else { return }
 
-            restoreStartupDocumentIfAvailable()
-            restoreWorkspaceFolderIfAvailable()
+        let externalOpenURLs = PendingExternalOpenURLs.shared.drain()
+        let servicesTexts = PendingServicesText.shared.drain()
+        if !externalOpenURLs.isEmpty || !servicesTexts.isEmpty {
+            for url in externalOpenURLs { openDocument(at: url) }
+            for text in servicesTexts { createDocument(fromServicesText: text) }
+            await restoreStartupDocumentIfAvailable(includeRecentDocument: false)
+        } else {
+            async let folderRestore: Void = restoreWorkspaceFolderIfAvailable()
+            await restoreStartupDocumentIfAvailable(includeRecentDocument: true)
+            await folderRestore
         }
     }
 
-    func restoreStartupDocumentIfAvailable() {
-        // Startup restore (recovery drafts + last-document) is a launch-once
-        // concern: the drafts stay on disk until saved/discarded, and every
-        // window's onAppear calls this, so without a process-level guard a second
-        // window (Cmd-N or window restoration) would re-import the same drafts and
-        // duplicate the recovered tabs across windows.
-        guard !StartupDocumentRestoreGuard.hasRestored else { return }
-        StartupDocumentRestoreGuard.hasRestored = true
+    private func restoreStartupDocumentIfAvailable(includeRecentDocument: Bool) async {
+        let firstDocumentID = workspace.activeDocumentID
+        let recoveryStore = crashRecoveryStore
+        guard let result = await StartupDocumentRestoreCoordinator.shared.claimResult({
+            StartupDocumentRestorationController(
+                recoveryDraftStore: recoveryStore, includeRecentDocument: includeRecentDocument
+            )
+        }) else { return }
 
-        let controller = StartupDocumentRestorationController(
-            recoveryDraftController: recoveryDraftController,
-            documentOpenController: documentOpenController
-        )
-        let result = controller.restoreStartupDocument()
-        if !result.documents.isEmpty {
-            for restoredDocument in result.documents {
-                workspace.addOrActivate(restoredDocument)
-            }
-            externalChangeWarningState.clear()
+        let canActivate = (includeRecentDocument || result.source == .recovery)
+            && firstDocumentID == workspace.activeDocumentID
+            && workspace.isLoneEmptyDefault
+            && !documentSessionState.hasEnteredEditor
+        if workspace.applyStartupRestoration(result, canActivateRestoredDocument: canActivate) {
+            if canActivate { externalChangeWarningState.clear() }
             documentSessionState.markEnteredEditor()
+            autoShowSidebarIfMultipleDocuments()
+            if result.source == .recent, let url = result.document?.fileURL {
+                RecentDocumentsStore.shared.recordResolvedPath(url.standardizedFileURL.path)
+            }
         }
-        if let alert = result.alert {
-            alertState.present(alert)
+        if canActivate || result.source == .recovery {
+            alertState.presentIfNotNil(result.alert)
         }
     }
 
     func flushRecoveryDraft() {
         recoveryDraftScheduler.flushPendingPersistence()
     }
-}
-
-/// Process-level latch ensuring startup document/recovery restore runs only for
-/// the first window of a launch, so additional windows do not re-import the same
-/// still-on-disk recovery drafts.
-enum StartupDocumentRestoreGuard {
-    @MainActor static var hasRestored = false
 }

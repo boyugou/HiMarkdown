@@ -64,6 +64,25 @@ final class SecurityScopedBookmarkStoreTests: XCTestCase {
         XCTAssertEqual(storedBookmarks, [:])
     }
 
+    func testFailedResolutionDoesNotForgetANewerBookmarkForTheSameURL() throws {
+        let defaults = try makeUserDefaults()
+        let url = URL(fileURLWithPath: "/tmp/Note.md")
+        let newStore = SecurityScopedBookmarkStore(userDefaults: defaults)
+        let newerBookmark = Data([4, 5, 6])
+        let store = SecurityScopedBookmarkStore(
+            userDefaults: defaults,
+            makeBookmarkData: { _ in Data([1, 2, 3]) },
+            resolveBookmarkData: { _ in
+                newStore.remember(newerBookmark, for: url)
+                throw CocoaError(.fileReadCorruptFile)
+            }
+        )
+        try store.remember(url)
+        XCTAssertThrowsError(try store.resolveBookmark(for: url))
+        let entries = defaults.dictionary(forKey: "HiMarkdown.SecurityScopedBookmarks") as? [String: Data]
+        XCTAssertEqual(entries?[url.standardizedFileURL.path], newerBookmark)
+    }
+
     private func makeUserDefaults() throws -> UserDefaults {
         let suiteName = "HiMarkdownTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))

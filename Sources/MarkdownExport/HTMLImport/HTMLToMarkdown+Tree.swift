@@ -43,16 +43,18 @@ enum HTMLTreeBuilder {
         for token in tokens {
             switch token {
             case let .text(value):
+                if stack.last?.name == "head", value.contains(where: { !$0.isWhitespace }) {
+                    closeTop()
+                }
                 append(.text(value))
 
             case let .startTag(name, attributes, selfClosing):
+                if let topName = stack.last?.name, shouldImplicitlyClose(open: topName, before: name) {
+                    closeTop()
+                }
                 if voidElements.contains(name) || selfClosing {
                     append(.element(name: name, attributes: attributes, children: []))
                     continue
-                }
-                // Implicit close for auto-closing siblings (`<li>` then `<li>`).
-                if let topName = stack.last?.name, shouldImplicitlyClose(open: topName, before: name) {
-                    closeTop()
                 }
                 // Drop nesting past the cap; its later end tag finds no match and
                 // is ignored, so the tree stays bounded.
@@ -72,12 +74,12 @@ enum HTMLTreeBuilder {
         return rootChildren
     }
 
-    /// Whether an open element should be implicitly closed when `next` opens as
-    /// its sibling — the HTML "optional end tag" cases the converter cares about.
+    /// The optional end-tag cases needed for document envelopes and fragments.
     private static func shouldImplicitlyClose(open: String, before next: String) -> Bool {
         switch open {
         case "li": return next == "li"
         case "p": return blockStarters.contains(next)
+        case "head": return !headElements.contains(next)
         case "dt", "dd": return next == "dt" || next == "dd"
         default: return false
         }
@@ -86,6 +88,10 @@ enum HTMLTreeBuilder {
     private static let blockStarters: Set<String> = [
         "p", "ul", "ol", "div", "blockquote", "pre", "hr", "table",
         "h1", "h2", "h3", "h4", "h5", "h6"
+    ]
+
+    private static let headElements: Set<String> = [
+        "base", "link", "meta", "noscript", "script", "style", "template", "title"
     ]
 }
 
