@@ -48,7 +48,57 @@ final class MarkdownCanvasScrollView: NSScrollView {
 /// Typewriter scrolling can center the first and last lines without adding
 /// height to the text view, changing wrapping, or storing blank content.
 final class MarkdownWritingClipView: NSClipView {
-    var centersEditingLine = false
+    var centersEditingLine = false {
+        didSet { if !centersEditingLine { discardDeferredReadingOrigin() } }
+    }
+
+    private struct DeferredReadingOrigin {
+        let textVersion: Int
+        let requestedY: CGFloat
+        let clampedY: CGFloat
+    }
+
+    private var readingOriginDuringResize: CGFloat?
+    private var deferredReadingOrigin: DeferredReadingOrigin?
+
+    func discardDeferredReadingOrigin() {
+        deferredReadingOrigin = nil
+    }
+
+    func resizeDocumentPreservingReadingOrigin(textVersion: Int, _ resize: () -> Void) {
+        // TextKit can resize the text view again while updating the scroll
+        // view. Keep the position from the outermost resize.
+        guard readingOriginDuringResize == nil else {
+            resize()
+            return
+        }
+        var requestedY = bounds.minY
+        if let deferredReadingOrigin, deferredReadingOrigin.textVersion == textVersion,
+           abs(requestedY - deferredReadingOrigin.clampedY) <= 0.5 {
+            requestedY = deferredReadingOrigin.requestedY
+        }
+        readingOriginDuringResize = requestedY
+        defer { readingOriginDuringResize = nil }
+
+        resize()
+        let restored = constrainBoundsRect(bounds).origin
+        if abs(restored.y - bounds.minY) > 0.5 {
+            scroll(to: restored)
+            enclosingScrollView?.reflectScrolledClipView(self)
+        }
+        // TextKit may report a shorter frame before the rest of the layout
+        // is available. Clamp now and recover the position if it grows back
+        // without a new scroll or source edit.
+        let clampedY = bounds.minY
+        deferredReadingOrigin = abs(clampedY - requestedY) > 0.5
+            ? DeferredReadingOrigin(textVersion: textVersion, requestedY: requestedY, clampedY: clampedY)
+            : nil
+    }
+
+    override func scroll(to newOrigin: NSPoint) {
+        if readingOriginDuringResize == nil { discardDeferredReadingOrigin() }
+        super.scroll(to: newOrigin)
+    }
 
     override var documentRect: NSRect {
         let document = super.documentRect
@@ -59,7 +109,8 @@ final class MarkdownWritingClipView: NSClipView {
     override func constrainBoundsRect(_ proposedBounds: NSRect) -> NSRect {
         var bounds = super.constrainBoundsRect(proposedBounds)
         guard let vertical = verticalScrollExtent(forViewportHeight: bounds.height) else { return bounds }
-        bounds.origin.y = min(max(proposedBounds.minY, vertical.minY), vertical.maxY - bounds.height)
+        let requestedY = readingOriginDuringResize ?? proposedBounds.minY
+        bounds.origin.y = min(max(requestedY, vertical.minY), vertical.maxY - bounds.height)
         return bounds
     }
 
