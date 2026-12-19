@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 # Fast static checks: no build, no launch, tracked files only. Run before every
-# push; it finishes in seconds. The Swift-side guards (brand deny-list, hotspot
-# line ceilings, platform scope) live in OpenSourceReadinessTests and run with
-# `swift test`; this script covers what must hold before any build exists.
+# push; it finishes in seconds. Product behavior is tested in Swift/XCTest.
 set -uo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -33,7 +31,7 @@ hits="$(git grep -n -o -I -E '/Users/[A-Za-z0-9._-]+|/private/var/folders|/home/
 [[ -z "$hits" ]] || fail "machine-local paths in tracked files:"$'\n'"$hits"
 
 section "Repository hygiene"
-hits="$(git ls-files | grep -E '\.xcodeproj/|(^|/)CLAUDE\.local\.md$|(^|/)\.DS_Store$|(^|/)(dist|DerivedData|BenchmarkResults|perf-fixtures|\.codex|\.claude|\.swiftpm|\.build)/|(^|/)(CLAUDE|ROADMAP|ENGINEERING_TRAPS)\.md$|\.(xcarchive|xcresult|dSYM)/|\.(ipa|dmg|pkg)$' || true)"
+hits="$(git ls-files | grep -E '\.xcodeproj/|(^|/)CLAUDE\.local\.md$|(^|/)(\.DS_Store|Thumbs\.db|desktop\.ini)$|(^|/)(dist|DerivedData|BenchmarkResults|perf-fixtures|\.codex|\.claude|\.swiftpm|\.build)/|(^|/)(CLAUDE|ROADMAP|ENGINEERING_TRAPS)\.md$|\.(xcarchive|xcresult|dSYM)/|\.(ipa|dmg|pkg)$' || true)"
 [[ -z "$hits" ]] || fail "generated or machine-local files are tracked:"$'\n'"$hits"
 hits="$(git ls-files -s script | awk '$1 != "100755" && $4 ~ /^script\/[^\/]+\.sh$/ {print $4}' || true)"
 [[ -z "$hits" ]] || fail "scripts without the executable bit:"$'\n'"$hits"
@@ -44,6 +42,63 @@ hits="$(git ls-files -z | xargs -0 ls -l 2>/dev/null | awk '$5 > 4000000 {print 
 # Source files describe behavior in words; literal emoji belong in tests and samples only.
 hits="$(git grep -n -I -P '[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}]' -- Sources Apps ':!Sources/*/Resources' ':!Sources/MarkdownCore/EmojiShortcodes.swift' ':!Apps/iOSTests' ':!Apps/iOSUITests' || true)"
 [[ -z "$hits" ]] || fail "emoji in source files:"$'\n'"$hits"
+
+section "Public repository and platform scope"
+for required in README.md CONTRIBUTING.md LICENSE NOTICE script/run_benchmarks.sh script/capture_benchmarks.sh; do
+  git --literal-pathspecs ls-files --error-unmatch -- "$required" >/dev/null 2>&1 && [[ -f "$required" ]] ||
+    fail "missing tracked repository file: $required"
+done
+grep -q 'Apache License' LICENSE && grep -q 'Version 2.0, January 2004' LICENSE &&
+  grep -q 'Hi Markdown' NOTICE && grep -q 'Apache License, Version 2.0' NOTICE ||
+  fail "LICENSE and NOTICE must identify the project's Apache 2.0 license"
+git check-ignore -q BenchmarkResults/results.log || fail "local benchmark logs must be ignored"
+hits="$(git grep -l -I -i -E 'typ[o]ra|git[l]ab|sol[a]rized|markdown-[i]t' -- . || true)"
+[[ -z "$hits" ]] || fail "unrelated product names in tracked files:"$'\n'"$hits"
+hits="$(git grep -n -I -i -E 'watchos|tvos' -- project.yml Apps/QuickLook/project.yml Package.swift || true)"
+[[ -z "$hits" ]] || fail "unsupported platform in build manifest:"$'\n'"$hits"
+hits="$(git grep -n -I -E '^[[:space:]]*(@[[:alnum:]_]+[[:space:]]+)*import[[:space:]]+(WatchKit|ClockKit|CarPlay|TVUIKit|TVMLKit)([[:space:].]|$)' -- ':(glob)Sources/**/*.swift' ':(glob)Apps/**/*.swift' || true)"
+[[ -z "$hits" ]] || fail "unsupported platform framework:"$'\n'"$hits"
+
+section "Swift source size and packaged resource access"
+# Carry over the existing package source/test limits. Use physical line counts
+# and leave more specific ownership decisions to review.
+while IFS= read -r file; do
+  case "$file" in
+    Sources/*) limit=700 ;;
+    Tests/*) limit=2600 ;;
+    *) continue ;;
+  esac
+  [[ -f "$file" ]] || continue
+  count="$(awk 'END {print NR}' "$file")"
+  [[ "$count" -le "$limit" ]] || fail "$file has $count lines (limit $limit)"
+done < <(git ls-files '*.swift')
+# The generated SwiftPM accessor can trap in the staged app. Comments may
+# explain the restriction; executable references must use the bundle resolver.
+hits="$(git grep -n -I -E 'Bundle[[:space:]]*\.[[:space:]]*module' -- ':(glob)Sources/**/*.swift' |
+  awk '{sub(/\/\/.*/, ""); if ($0 ~ /Bundle[[:space:]]*\.[[:space:]]*module/) print}' || true)"
+[[ -z "$hits" ]] || fail "packaged resource access must use SwiftPMResourceBundle:"$'\n'"$hits"
+
+section "CI verification"
+# Read the workflow as data so job names, step labels, runner versions and
+# formatting can change without requiring updates to the guard.
+if ! ruby -ryaml -e '
+  workflow = YAML.safe_load(File.read(".github/workflows/ci.yml"), aliases: true)
+  triggers = workflow["on"] || workflow[true] # YAML 1.1 parses on as a boolean.
+  abort "CI must verify pull requests and main pushes" unless triggers.is_a?(Hash) &&
+    triggers.key?("pull_request") && Array(triggers.dig("push", "branches")).include?("main")
+  commands = workflow.fetch("jobs").values.flat_map do |job|
+    next [] unless job["runs-on"].to_s.include?("macos") && !job.key?("if")
+    job.fetch("steps").reject { |step| step.key?("if") || step["continue-on-error"] }
+      .flat_map { |step| step["run"].to_s.lines.map(&:strip) }
+  end
+  required = [/^\.\/script\/static_checks\.sh(?:\s|$)/, /^swift build(?:\s|$)/,
+    /^swift test(?:\s|$)/, /^\.\/script\/app_store_preflight\.sh(?:\s|$)/]
+  required.each do |gate|
+    abort "Missing macOS CI gate: #{gate.inspect}" unless commands.any? { |command| gate.match?(command) }
+  end
+'; then
+  fail "CI must run the verification workflow"
+fi
 
 section "Shell scripts and property lists"
 for script in script/*.sh script/lib/*.sh; do
@@ -93,6 +148,10 @@ section "Markdown links and the docs index"
 # link syntax (`[text](url)`) is not a file reference, so only targets that
 # look like repository paths are checked.
 while IFS= read -r file; do
+  case "$file" in
+    Samples/*|Tests/*|docs/markdown-feature-reference.md) continue ;;
+    docs/spec/*) [[ "$file" == "docs/spec/README.md" ]] || continue ;;
+  esac
   dir="$(dirname "$file")"
   while IFS= read -r link; do
     case "$link" in http://*|https://*|mailto:*|data:*|\#*|'') continue ;; esac
@@ -100,14 +159,40 @@ while IFS= read -r file; do
     target="${target%%\?*}"
     [[ "$target" =~ (\.(md|swift|sh|yml|yaml|json|png|jpg|svg|pdf|txt|plist|html)|/)$ ]] || continue
     if [[ "$target" == /* ]]; then path="$ROOT_DIR$target"; else path="$dir/$target"; fi
-    [[ -e "$path" ]] || fail "$file links to a missing path: $link"
+    if [[ ! -e "$path" ]] || ! git --literal-pathspecs ls-files --error-unmatch -- "$path" >/dev/null 2>&1; then
+      fail "$file links to a missing or untracked path: $link"
+    fi
   done < <(awk '/^[[:space:]]*```/ { fence = !fence; next } !fence' "$file" | sed -E 's/`[^`]*`//g' | grep -o -E '\]\([^)[:space:]]+\)' | sed -E 's/^\]\(//; s/\)$//')
-done < <(git ls-files '*.md' | grep -v -E '^(Samples|Tests)/|^docs/markdown-feature-reference\.md$|^docs/spec/')
+done < <(git ls-files '*.md')
 while IFS= read -r doc; do
   name="$(basename "$doc")"
   [[ "$name" == "README.md" ]] && continue
   grep -q "$name" docs/README.md || fail "docs/README.md does not link $doc"
 done < <(git ls-files | grep -E '^docs/[^/]+\.md$')
+
+section "Product specification status"
+statuses=0
+while IFS= read -r doc; do
+  [[ "$doc" == "docs/spec/README.md" ]] && continue
+  if status_count="$(awk '
+    /^\*\*Status:/ {
+      count++
+      label = $0
+      sub(/^\*\*Status:(\*\*)?[[:space:]]*/, "", label)
+      sub(/[^A-Za-z].*/, "", label)
+      if (label !~ /^(Supported|Partial|Planned)$/) {
+        print FILENAME ":" FNR ": invalid status: " $0 > "/dev/stderr"
+        bad = 1
+      }
+    }
+    END {print count + 0; exit (bad || count == 0)}
+  ' "$doc")"; then
+    statuses=$((statuses + status_count))
+  else
+    fail "$doc must use Supported, Partial or Planned status labels"
+  fi
+done < <(git ls-files 'docs/spec/*.md')
+[[ "$statuses" -gt 50 ]] || fail "the product specification is missing its feature status inventory"
 
 echo
 if [[ "$FAILURES" -eq 0 ]]; then

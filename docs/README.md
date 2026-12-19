@@ -46,6 +46,8 @@ For contributors reading or extending the codebase. Start with
   and captured baselines, with the commands to reproduce them.
 - **[iOS/iPadOS "My Files"](ios-my-files.md)** — the design stance behind the
   touch app's document storage and browser.
+- **[Engineering guidance audit](qa/agent-guidance-audit.md)** — a repository
+  inventory, a controlled coding trial, and executable-check migration results.
 
 ## Building and releasing
 
@@ -66,5 +68,3 @@ For anyone producing a distributable build.
   request checklist.
 - **[Security policy](../SECURITY.md)** — how to report a vulnerability.
 - **[Code of conduct](../CODE_OF_CONDUCT.md)** — community expectations.
-</content>
-</invoke>

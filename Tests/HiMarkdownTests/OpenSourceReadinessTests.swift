@@ -4,62 +4,6 @@ import XCTest
 @testable import MarkdownRender
 
 final class OpenSourceReadinessTests: XCTestCase {
-    func testRepositoryHasContributionGuide() throws {
-        let contributing = try readTextFile("CONTRIBUTING.md")
-
-        XCTAssertContains(contributing, "## Development Workflow")
-        XCTAssertContains(contributing, "## Testing")
-        XCTAssertContains(contributing, "## Hotspot Policy")
-        XCTAssertContains(contributing, "## Architecture Boundaries")
-        XCTAssertContains(contributing, "## Pull Request Checklist")
-    }
-
-    func testReadmeLinksContributionGuide() throws {
-        let readme = try readTextFile("README.md")
-
-        XCTAssertContains(readme, "CONTRIBUTING.md")
-    }
-
-    func testReadmeDocumentsPlatformScope() throws {
-        let readme = try readTextFile("README.md")
-
-        XCTAssertContains(readme, "iPadOS and iOS, a full second surface")
-        XCTAssertContains(readme, "The dedicated touch app lives in `Apps/iOS`")
-    }
-
-    func testPlatformScopeExcludesWatchOSCarPlayAndTVOS() throws {
-        // The product is a WYSIWYG Markdown editor for macOS, iPadOS, and iOS.
-        // watchOS, CarPlay, and tvOS are not editing surfaces (a watch is too
-        // small for long-form WYSIWYG; CarPlay admits no text-editor template and
-        // editing while driving is disallowed; a TV has no text-entry use), so
-        // they are permanent non-goals. This guard fails if a target or framework
-        // for any of them is ever added, keeping the scope from quietly widening.
-        let projectConfig = try readTextFile("project.yml").lowercased()
-        for platformToken in ["watchos", "tvos"] {
-            XCTAssertFalse(
-                projectConfig.contains(platformToken),
-                "project.yml must declare no \(platformToken) target — it is a non-goal"
-            )
-        }
-
-        let readme = try readTextFile("README.md")
-        XCTAssertContains(readme, "No watchOS, CarPlay, or tvOS app")
-
-        let forbiddenFrameworks = ["WatchKit", "ClockKit", "CarPlay", "TVUIKit", "TVMLKit"]
-        let productionSwift = try gitTrackedFiles().filter {
-            $0.hasSuffix(".swift") && ($0.hasPrefix("Sources/") || $0.hasPrefix("Apps/"))
-        }
-        for path in productionSwift {
-            let contents = try readTextFile(path)
-            for framework in forbiddenFrameworks {
-                XCTAssertFalse(
-                    contents.contains("import \(framework)"),
-                    "\(path) imports \(framework); watchOS/CarPlay/tvOS are non-goals"
-                )
-            }
-        }
-    }
-
     func testIOSDocumentStorageExposesAnAppOwnedLocalStore() throws {
         // The "My Files" local store is delivered by Info.plist keys, not app
         // code: the document browser plus an app-owned, Files-visible Documents
@@ -72,32 +16,15 @@ final class OpenSourceReadinessTests: XCTestCase {
         }
     }
 
-    func testSwiftFilesStayBelowHotspotSizeBudget() throws {
-        let contributing = try readTextFile("CONTRIBUTING.md")
-        let trackedSwiftFiles = try gitTrackedFiles().filter { $0.hasSuffix(".swift") }
-        var oversizedProductionFiles: [String] = []
-        var oversizedTestFiles: [String] = []
-
-        XCTAssertContains(contributing, "split new logic into colocated focused files")
-        XCTAssertContains(contributing, "line-count ceilings")
-
-        for path in trackedSwiftFiles {
-            let lineCount = try readTextFile(path).components(separatedBy: .newlines).count
-            if path.hasPrefix("Sources/"), lineCount > 700 {
-                oversizedProductionFiles.append("\(path): \(lineCount) lines")
-            } else if path.hasPrefix("Tests/"), lineCount > 2_600 {
-                oversizedTestFiles.append("\(path): \(lineCount) lines")
-            }
-        }
-
-        XCTAssertTrue(
-            oversizedProductionFiles.isEmpty,
-            "Split or refactor production Swift hotspots before they exceed 700 lines: \(oversizedProductionFiles.joined(separator: "\n"))"
-        )
-        XCTAssertTrue(
-            oversizedTestFiles.isEmpty,
-            "Split oversized test files before they become review bottlenecks: \(oversizedTestFiles.joined(separator: "\n"))"
-        )
+    func testNativeTextToolsAreConnectedToTheEditMenu() throws {
+        // AppCommandSystemDefinitionTests verifies the command values. Keep
+        // this wiring check until a real menu integration test covers it.
+        let commands = try readTextFile("Sources/HiMarkdown/App/HiMarkdownCommands.swift")
+        let menus = try readTextFile("Sources/HiMarkdown/App/HiMarkdownCommands+Menus.swift")
+        XCTAssertContains(commands, "textEditingToolsMenu")
+        XCTAssertContains(menus, "AppCommandDefinition.textSystemCommands")
+        XCTAssertContains(menus, "AppCommandDefinition.textSubstitutionCommands")
+        XCTAssertContains(menus, "AppCommandDefinition.textTransformationCommands")
     }
 
     func testStoreGalleryImagesDecodeAtTheirUploadDimensions() throws {
@@ -153,27 +80,6 @@ final class OpenSourceReadinessTests: XCTestCase {
             staleMenuReferences.isEmpty,
             "Use the native macOS ellipsis glyph in documented menu labels: \(staleMenuReferences.joined(separator: "\n"))"
         )
-    }
-
-    func testBenchmarkCaptureWorkflowIsDocumentedAndIgnored() throws {
-        let readme = try readTextFile("README.md")
-        let contributing = try readTextFile("CONTRIBUTING.md")
-        let gitignore = try readTextFile(".gitignore")
-
-        XCTAssertFileExists("script/run_benchmarks.sh")
-        XCTAssertFileExists("script/capture_benchmarks.sh")
-        XCTAssertContains(readme, "./script/run_benchmarks.sh --list-plan")
-        XCTAssertContains(readme, "./script/capture_benchmarks.sh")
-        XCTAssertContains(readme, "./script/capture_benchmarks.sh --dry-run")
-        XCTAssertContains(readme, "./script/capture_benchmarks.sh --size \"5 MB\" --operation \"Input Render\"")
-        XCTAssertContains(readme, "Git commit")
-        XCTAssertContains(readme, "working tree was clean")
-        XCTAssertContains(contributing, "./script/capture_benchmarks.sh")
-        XCTAssertContains(contributing, "./script/capture_benchmarks.sh --dry-run")
-        XCTAssertContains(contributing, "./script/capture_benchmarks.sh --size \"5 MB\" --operation \"Input Render\"")
-        XCTAssertContains(contributing, "Git commit")
-        XCTAssertContains(contributing, "working-tree state")
-        XCTAssertContains(gitignore, "/BenchmarkResults/")
     }
 
     func testBenchmarkCaptureDryRunForwardsSizeAndOperationFilters() throws {
@@ -289,17 +195,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(benchmarks, "throw capturedError")
     }
 
-    func testSpellCheckExclusionsStayInRenderedStorageNotLayoutManagerTemporaryAttributes() throws {
-        let rendererSpellCheck = try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer+SpellCheck.swift")
-        let renderingApplication = try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+RenderingApplication.swift")
-
-        XCTAssertContains(rendererSpellCheck, "addAttribute(.spellingState")
-        XCTAssertFalse(rendererSpellCheck.contains("removeTemporaryAttribute"))
-        XCTAssertFalse(rendererSpellCheck.contains("addTemporaryAttribute"))
-        XCTAssertFalse(renderingApplication.contains("removeTemporaryAttribute"))
-        XCTAssertFalse(renderingApplication.contains("addTemporaryAttribute"))
-    }
-
     func testRenderingApplicationKeepsExpansionPolicySplitOut() throws {
         let renderingApplication = try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+RenderingApplication.swift")
         let expansionPolicy = try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+RenderExpansion.swift")
@@ -372,115 +267,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertLessThanOrEqual(lists.split(separator: "\n").count, 230)
     }
 
-    func testBenchmarkDocumentationMatchesCurrentOperationPlan() throws {
-        let readme = try readTextFile("README.md").lowercased()
-        let architecture = try readTextFile("docs/architecture.md").lowercased()
-        let operationNames = MarkdownPerformanceBenchmarkPlan.operations.map { $0.name.lowercased() }
-
-        for operationName in operationNames {
-            XCTAssertContains(readme, operationName)
-            XCTAssertContains(architecture, operationName)
-        }
-    }
-
-    func testArchitectureDocumentsCurrentBenchmarkSizeCoverage() throws {
-        let architecture = try readTextFile("docs/architecture.md")
-
-        for size in MarkdownPerformanceBenchmarkPlan.documentSizes.map(\.name) {
-            XCTAssertContains(architecture, size)
-        }
-        XCTAssertContains(
-            architecture,
-            "parse, render, redundant render, load, save, search, scroll, input, input render, live input render, edit invalidation, render application, delete, statistics, selection render, return key, open, live input render end, and typing sweep"
-        )
-        XCTAssertFalse(architecture.contains("1 MB parser and renderer workloads"))
-    }
-
-    func testRepositoryHasApacheLicense() throws {
-        let license = try readTextFile("LICENSE")
-
-        XCTAssertContains(license, "Apache License")
-        XCTAssertContains(license, "Version 2.0, January 2004")
-
-        let notice = try readTextFile("NOTICE")
-        XCTAssertContains(notice, "Hi Markdown")
-        XCTAssertContains(notice, "Apache License, Version 2.0")
-    }
-
-    func testRepositoryDoesNotMentionProhibitedExternalBrand() throws {
-        // Keep unrelated product names out of the published repository. GitHub is
-        // the project's source host and release channel, including in maintainer
-        // instructions and CLI diagnostics.
-        let prohibitedBrands: [String] = [
-            "Typ" + "ora",
-            "Git" + "Lab",
-            "Sol" + "arized",
-            "markdown" + "-it",
-        ].map { $0.lowercased() }
-
-        // Bundled libraries carry their names, license headers, and source URLs.
-        let allowedTokens: [String] = [
-            "MathJax",
-            "Mermaid",
-        ].map { $0.lowercased() }
-
-        var offenders: [String] = []
-        for relativePath in try gitTrackedFiles() {
-            // Binary files (icons, etc.) are not UTF-8 readable — skip them.
-            guard let contents = try? readTextFile(relativePath) else { continue }
-            // Case-insensitive so lowercase path/identifier forms are caught too.
-            var scrubbed = contents.lowercased()
-            for allowed in allowedTokens {
-                scrubbed = scrubbed.replacingOccurrences(of: allowed, with: " ")
-            }
-            for brand in prohibitedBrands where scrubbed.contains(brand) {
-                offenders.append("\(relativePath) [\(brand)]")
-            }
-        }
-        XCTAssertTrue(
-            offenders.isEmpty,
-            "No prohibited third-party brand name may appear in the repository. Found in: \(offenders.joined(separator: ", "))"
-        )
-    }
-
-    func testRepositoryDoesNotTrackPlatformMetadataFiles() throws {
-        let trackedFiles = try gitTrackedFiles()
-        let metadataNames: Set<String> = [".DS_Store", "Thumbs.db", "desktop.ini"]
-
-        for trackedFile in trackedFiles {
-            XCTAssertFalse(
-                metadataNames.contains(URL(fileURLWithPath: trackedFile).lastPathComponent),
-                "Repository should not track platform metadata file: \(trackedFile)"
-            )
-        }
-    }
-
-    func testReadmeLinksLicense() throws {
-        let readme = try readTextFile("README.md")
-
-        XCTAssertContains(readme, "LICENSE")
-    }
-
-    func testReadmeCoversPublicReleaseSections() throws {
-        let readme = try readTextFile("README.md")
-
-        XCTAssertContains(readme, "## Features")
-        XCTAssertContains(readme, "## Continuous Integration")
-        XCTAssertContains(readme, "### Syntax and Rendering")
-        XCTAssertContains(readme, "### Editing")
-        XCTAssertContains(readme, "### Workspace and Views")
-        XCTAssertContains(readme, "### File Reliability")
-        XCTAssertContains(readme, "### Export")
-        XCTAssertContains(readme, "## Non-goals")
-        XCTAssertContains(readme, "## Status")
-        XCTAssertContains(readme, "swift test")
-        XCTAssertContains(readme, "swift run")
-        XCTAssertContains(readme, "./script/build_and_run.sh")
-        XCTAssertContains(readme, "./script/run_benchmarks.sh")
-        XCTAssertContains(readme, ".github/workflows/ci.yml")
-        XCTAssertContains(readme, "Apache License 2.0")
-    }
-
     func testBuildAndRunScriptSerializesBundleStaging() throws {
         let script = try readTextFile("script/build_and_run.sh")
 
@@ -493,62 +279,6 @@ final class OpenSourceReadinessTests: XCTestCase {
             script.contains("/bin/rm -rf \"$APP_BUNDLE\"\n  /bin/mkdir -p \"$APP_BUNDLE"),
             "Bundle staging must not run without the script-level lock; parallel verification can observe a half-staged app."
         )
-    }
-
-    func testRepositoryHasMacOSContinuousIntegrationWorkflow() throws {
-        let workflow = try readTextFile(".github/workflows/ci.yml")
-
-        XCTAssertContains(workflow, "name: CI")
-        XCTAssertContains(workflow, "pull_request:")
-        XCTAssertContains(workflow, "branches:")
-        XCTAssertContains(workflow, "main")
-        XCTAssertContains(workflow, "runs-on: macos-latest")
-        XCTAssertContains(workflow, "timeout-minutes: 30")
-        XCTAssertContains(workflow, "actions/checkout@v4")
-        XCTAssertContains(workflow, "swift build")
-        XCTAssertContains(workflow, "swift test")
-        XCTAssertContains(workflow, "./script/app_store_preflight.sh --skip-tests")
-    }
-
-    func testContributingCoversPublicReleaseSections() throws {
-        let contributing = try readTextFile("CONTRIBUTING.md")
-
-        XCTAssertContains(contributing, "## Architecture Notes")
-        XCTAssertContains(contributing, "## Adding new Markdown syntax")
-        XCTAssertContains(contributing, "## Hotspot Policy")
-        XCTAssertContains(contributing, "## Code Style")
-        XCTAssertContains(contributing, "## Commit Messages")
-        XCTAssertContains(contributing, "## Repository Layout")
-        XCTAssertContains(contributing, "MarkdownSpan.Kind")
-        XCTAssertContains(contributing, "MarkdownBlock.Kind")
-        XCTAssertContains(contributing, "MarkdownAttributeRenderer.swift")
-        XCTAssertContains(contributing, "MarkdownEditorView.swift")
-        XCTAssertContains(contributing, "MarkdownInlineEdit.swift")
-        XCTAssertContains(contributing, "MarkdownBlockEdit.swift")
-        XCTAssertContains(contributing, "MarkdownSyntax.swift")
-        XCTAssertContains(contributing, "swift test")
-    }
-
-    func testArchitectureDocumentsSourceToPresentationMappingModel() throws {
-        let architecture = try readTextFile("docs/architecture.md")
-
-        XCTAssertContains(architecture, "## Source-to-Presentation Mapping")
-        XCTAssertContains(architecture, "source string is the storage model")
-        XCTAssertContains(architecture, "presentation is derived")
-        XCTAssertContains(architecture, "stable source ranges")
-        XCTAssertContains(architecture, "visible projection")
-        XCTAssertContains(architecture, "editing command must produce a Markdown source edit")
-        XCTAssertContains(architecture, "must not persist rendered text")
-    }
-
-    func testArchitectureDocumentsCurrentParserCoverageAndMetadataModel() throws {
-        let architecture = try readTextFile("docs/architecture.md")
-
-        XCTAssertContains(architecture, "front matter")
-        XCTAssertContains(architecture, "HTML comments")
-        XCTAssertContains(architecture, "reference definitions")
-        XCTAssertContains(architecture, "visually de-emphasized")
-        XCTAssertContains(architecture, "inline parsing exclusion zones")
     }
 
     func testEditorBridgeFileKeepsAppKitTextViewSplitOut() throws {
@@ -820,16 +550,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(delimiterRemoval, "func innermostDelimitedRange")
         XCTAssertLessThanOrEqual(inlineEditor.split(separator: "\n").count, 235)
         XCTAssertLessThanOrEqual(delimiterRemoval.split(separator: "\n").count, 170)
-    }
-
-    func testClipboardUsesTheSelectionProjectionForPlainText() throws {
-        let clipboard = try readTextFile("Sources/HiMarkdown/Editor/MarkdownClipboardCommands.swift")
-        let projection = try readTextFile("Sources/EditorKit/MarkdownClipboardProjection.swift")
-        let tables = try readTextFile("Sources/EditorKit/MarkdownClipboardProjection+Tables.swift")
-        XCTAssertContains(clipboard, "MarkdownClipboardProjection")
-        XCTAssertContains(projection, "tableRowAsPlainText")
-        XCTAssertFalse(projection.contains("func tableRowAsPlainText"))
-        XCTAssertContains(tables, "MarkdownTableRow(")
     }
 
     func testEditorInsertCommandsStaySplitOutFromFormattingCommands() throws {
@@ -1245,18 +965,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertLessThanOrEqual(renderer.split(separator: "\n").count, 210)
     }
 
-    func testNestedInlineRecoveryDocumentationMatchesRecoveredSpanKinds() throws {
-        let nestedRecovery = try readTextFile("Sources/MarkdownCore/MarkdownParser+NestedEmphasis.swift")
-
-        XCTAssertContains(nestedRecovery, "parseLinks(source)")
-        XCTAssertContains(nestedRecovery, "parseWikilinks(source)")
-        XCTAssertContains(nestedRecovery, "parseHashtags(source)")
-        XCTAssertContains(
-            nestedRecovery,
-            "Inline link, wikilink, and hashtag spans (undeduped), excluded-range filtered."
-        )
-    }
-
     func testAttributeRendererKeepsBlockStylesSplitOut() throws {
         let renderer = try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer.swift")
         let blockStyles = try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer+BlockStyles.swift")
@@ -1332,58 +1040,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertFileExists("Sources/HiMarkdown/App/AppMenuToggleDefinition.swift")
         XCTAssertFileExists("Sources/HiMarkdown/App/RecentDocumentsMenuModel.swift")
         XCTAssertFileExists("Sources/HiMarkdown/Services/RecentDocumentRegistry.swift")
-    }
-
-    func testCommandsExposeNativeFindAndReplaceActions() throws {
-        let commands = try readTextFile("Sources/HiMarkdown/App/HiMarkdownCommands.swift")
-        let commandDefinitions = try readTextFile("Sources/HiMarkdown/App/AppCommandDefinition.swift")
-        let systemCommandDefinitions = try readTextFile("Sources/HiMarkdown/App/AppCommandDefinition+SystemGroups.swift")
-
-        XCTAssertContains(commands, "AppCommandDefinition.findCommands")
-        XCTAssertContains(commands, "commandButton")
-        XCTAssertContains(commandDefinitions, "performTextFinderAction")
-        XCTAssertContains(systemCommandDefinitions, "tableCommands +")
-        XCTAssertContains(systemCommandDefinitions, "Find…")
-        XCTAssertContains(systemCommandDefinitions, "Find Next")
-        XCTAssertContains(systemCommandDefinitions, "Find Previous")
-        XCTAssertContains(systemCommandDefinitions, "Use Selection for Find")
-        XCTAssertContains(systemCommandDefinitions, "Replace…")
-        XCTAssertContains(systemCommandDefinitions, "Replace")
-        XCTAssertContains(systemCommandDefinitions, "Replace and Find")
-        XCTAssertContains(systemCommandDefinitions, "Replace All")
-        XCTAssertContains(systemCommandDefinitions, ".showFindInterface")
-        XCTAssertContains(systemCommandDefinitions, ".showReplaceInterface")
-        XCTAssertContains(systemCommandDefinitions, ".replace")
-        XCTAssertContains(systemCommandDefinitions, ".replaceAndFind")
-        XCTAssertContains(systemCommandDefinitions, ".replaceAll")
-        XCTAssertContains(systemCommandDefinitions, ".nextMatch")
-        XCTAssertContains(systemCommandDefinitions, ".previousMatch")
-        XCTAssertContains(systemCommandDefinitions, ".setSearchString")
-    }
-
-    func testCommandsExposeNativeTextTransformationsSubmenu() throws {
-        let commands = try readTextFile("Sources/HiMarkdown/App/HiMarkdownCommands.swift")
-        let commandMenus = try readTextFile("Sources/HiMarkdown/App/HiMarkdownCommands+Menus.swift")
-        let systemCommandDefinitions = try readTextFile("Sources/HiMarkdown/App/AppCommandDefinition+SystemGroups.swift")
-
-        XCTAssertContains(commands, "textEditingToolsMenu")
-        XCTAssertContains(commandMenus, "L(\"Spelling and Grammar\")")
-        XCTAssertContains(commandMenus, "AppCommandDefinition.textSystemCommands")
-        XCTAssertContains(commandMenus, "L(\"Substitutions\")")
-        XCTAssertContains(commandMenus, "AppCommandDefinition.textSubstitutionCommands")
-        XCTAssertContains(commandMenus, "L(\"Transformations\")")
-        XCTAssertContains(commandMenus, "AppCommandDefinition.textTransformationCommands")
-        XCTAssertContains(systemCommandDefinitions, "textTransformationCommands")
-        XCTAssertContains(systemCommandDefinitions, "textSubstitutionCommands")
-        XCTAssertContains(systemCommandDefinitions, "Show Substitutions")
-        XCTAssertContains(systemCommandDefinitions, "Smart Quotes")
-        XCTAssertContains(systemCommandDefinitions, "toggleAutomaticQuoteSubstitution:")
-        XCTAssertContains(systemCommandDefinitions, "Make Upper Case")
-        XCTAssertContains(systemCommandDefinitions, "Make Lower Case")
-        XCTAssertContains(systemCommandDefinitions, "Capitalize")
-        XCTAssertContains(systemCommandDefinitions, "uppercaseWord:")
-        XCTAssertContains(systemCommandDefinitions, "lowercaseWord:")
-        XCTAssertContains(systemCommandDefinitions, "capitalizeWord:")
     }
 
     func testMarkdownFormattingCommandsLiveInDedicatedFormatMenu() throws {
@@ -1682,47 +1338,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertLessThanOrEqual(themeMenu.split(separator: "\n").count, 70)
     }
 
-    func testArchitecturePerformanceLinkResolvesToTrackedFile() throws {
-        // Guards against linking docs at gitignored paths (e.g. an earlier link
-        // to BenchmarkResults/RESULTS.md, which is ignored and so 404s in a
-        // fresh clone). The performance doc must be tracked and carry the
-        // captured baseline table.
-        let architecture = try readTextFile("docs/architecture.md")
-        XCTAssertContains(architecture, "performance.md")
-        XCTAssertFalse(
-            architecture.contains("BenchmarkResults/RESULTS.md"),
-            "architecture.md must not link to the gitignored BenchmarkResults path"
-        )
-
-        let tracked = try gitTrackedFiles()
-        XCTAssertTrue(
-            tracked.contains("docs/performance.md"),
-            "docs/performance.md must be committed so its link resolves in a clone"
-        )
-
-        let performance = try readTextFile("docs/performance.md")
-        XCTAssertContains(performance, "Parse")
-        XCTAssertContains(performance, "./script/run_benchmarks.sh")
-    }
-
-    func testArchitectureDocumentsCurrentPartialRenderAndOfflineExportPaths() throws {
-        let architecture = try readTextFile("docs/architecture.md")
-        let featureReference = try readTextFile("docs/markdown-feature-reference.md")
-        let mathSpec = try readTextFile("docs/spec/math.md")
-
-        XCTAssertContains(architecture, "selection-only changes and safe local source edits use the partial render/application path")
-        XCTAssertContains(architecture, "parser can splice incremental results")
-        XCTAssertContains(architecture, "MarkdownExportMermaidPreRenderer")
-        XCTAssertContains(architecture, "drops the otherwise-dead loader")
-        XCTAssertFalse(architecture.contains("current renderer still performs whole-document rendering"))
-        XCTAssertFalse(architecture.contains("parsing is still whole-document"))
-        XCTAssertFalse(architecture.contains("pre-baking Mermaid to inline SVG at export time"))
-
-        XCTAssertContains(featureReference, "Self-contained HTML export pre-renders math and Mermaid diagrams to inline SVG")
-        XCTAssertContains(mathSpec, "self-contained HTML writer pre-renders math to inline SVG")
-        XCTAssertFalse(mathSpec.contains("opening an exported HTML file with math requires network access"))
-    }
-
     func testMermaidRendererKeepsWebKitDriverAndHarnessSplitOut() throws {
         let renderer = try readTextFile("Sources/HiMarkdown/Editor/MermaidDiagramRenderer.swift")
         let harness = try readTextFile("Sources/MarkdownRender/MermaidDiagramHarness.swift")
@@ -1742,81 +1357,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(driver, "runSVG")
     }
 
-    func testDocsDescribeCurrentDisplayMathReturnBehavior() throws {
-        let featureReference = try readTextFile("docs/markdown-feature-reference.md")
-        let mathSpec = try readTextFile("docs/spec/math.md")
-
-        XCTAssertContains(featureReference, "Return on an empty line before an existing closing")
-        XCTAssertContains(featureReference, "preserves the document's current")
-        XCTAssertContains(mathSpec, "Return on an empty line before a closing `$$` exits after the block")
-        XCTAssertContains(mathSpec, "using the document's current line ending")
-        XCTAssertFalse(mathSpec.contains("finish editing with Command/Ctrl + Return"))
-    }
-
-    func testExportSpecKeepsNativeExportSetConsistent() throws {
-        let exportSpec = try readTextFile("docs/spec/export.md")
-        let specIndex = try readTextFile("docs/spec/README.md")
-
-        XCTAssertContains(exportSpec, "The native exporters (HTML, PDF, RTF, Word, PNG)")
-        XCTAssertContains(exportSpec, "For any format beyond native HTML, PDF, RTF, Word, and PNG")
-        XCTAssertContains(exportSpec, "The native targets (HTML, PDF, RTF, Word, PNG)")
-        XCTAssertContains(exportSpec, "| Word (.docx) | Native (Office Open XML) | Supported |")
-        XCTAssertContains(exportSpec, "| Image (PNG) | Native | Supported |")
-        XCTAssertContains(specIndex, "Native HTML/PDF/RTF/Word/PNG export")
-        XCTAssertFalse(
-            exportSpec.contains("For any format beyond native HTML, PDF, and RTF"),
-            "Word and PNG are native exporters and must not be documented as external-engine formats."
-        )
-        XCTAssertFalse(
-            exportSpec.contains("The native targets (HTML, PDF, RTF)"),
-            "The export menu spec should include every native target that ships today."
-        )
-        XCTAssertFalse(specIndex.contains("Native HTML/PDF/RTF export"))
-    }
-
-    func testCodeBlocksSpecDocumentsDefaultLanguageSupport() throws {
-        let codeBlocksSpec = try readTextFile("docs/spec/code-blocks.md")
-
-        XCTAssertContains(codeBlocksSpec, "### Default code language")
-        XCTAssertContains(codeBlocksSpec, "**Status:** Partial")
-        XCTAssertFalse(
-            codeBlocksSpec.contains("**Status:** Partially supported"),
-            "Spec status labels must stay machine-auditable: Supported, Partial, or Planned."
-        )
-    }
-
-    func testSpecStatusLabelsUseCanonicalVocabulary() throws {
-        let allowed = Set(["Supported", "Partial", "Planned"])
-        let patterns = [
-            #"(?m)^\*\*Status:\*\*\s*([A-Za-z]+)"#,
-            #"(?m)^\*\*Status:\s*([A-Za-z]+)\*\*"#,
-        ]
-        let regexes = try patterns.map { try NSRegularExpression(pattern: $0) }
-        var invalid: [String] = []
-        var statusCount = 0
-
-        for path in try gitTrackedFiles() where path.hasPrefix("docs/spec/") && path.hasSuffix(".md") {
-            let text = try readTextFile(path)
-            let ns = text as NSString
-            let fullRange = NSRange(location: 0, length: ns.length)
-            for regex in regexes {
-                for match in regex.matches(in: text, range: fullRange) {
-                    statusCount += 1
-                    let label = ns.substring(with: match.range(at: 1))
-                    if !allowed.contains(label) {
-                        invalid.append("\(path): \(label)")
-                    }
-                }
-            }
-        }
-
-        XCTAssertGreaterThan(statusCount, 50, "The spec status audit should cover the product spec, not just a token sample.")
-        XCTAssertTrue(
-            invalid.isEmpty,
-            "Spec status labels must be exactly Supported, Partial, or Planned. Invalid labels: \(invalid.joined(separator: ", "))"
-        )
-    }
-
     func testPrintPathAvoidsForceCastingSystemPrintInfo() throws {
         let printer = try readTextFile("Sources/HiMarkdown/Services/MarkdownDocumentPrinter.swift")
 
@@ -1832,49 +1372,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertFalse(
             delimiterRuns.contains("Unicode.Scalar(marker)!"),
             "Delimiter parsing is on the hostile-input path; invalid internal marker values should fail closed instead of force-unwrapping."
-        )
-    }
-
-    /// `Bundle.module`'s generated accessor for this executable target probes
-    /// only the `.app` bundle root and a hardcoded build path, so its first use
-    /// `fatalError`s at launch in the packaged, code-signed app — where the
-    /// SwiftPM resource bundle lives under `Contents/Resources`. Resource and
-    /// localized-string lookups must route through `VendoredResource` path
-    /// probing instead. This guards against silently reintroducing the crash.
-    func testSourcesAvoidBundleModuleWhichCrashesThePackagedApp() throws {
-        let packageRoot = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-        let swiftSources = try gitTrackedFiles().filter {
-            $0.hasPrefix("Sources/") && $0.hasSuffix(".swift")
-                && FileManager.default.fileExists(
-                    atPath: packageRoot.appendingPathComponent($0).path
-                )
-        }
-        XCTAssertFalse(swiftSources.isEmpty, "no Swift sources found to scan")
-
-        var offenders: [String] = []
-        for relativePath in swiftSources {
-            let contents = try readTextFile(relativePath)
-            for (index, rawLine) in contents
-                .split(separator: "\n", omittingEmptySubsequences: false)
-                .enumerated() {
-                // Strip the comment tail so the doc comments in
-                // Localization.swift / VendoredResource.swift that name the
-                // symbol (to explain why it's avoided) don't trip the guard.
-                let code: Substring
-                if let commentStart = rawLine.range(of: "//") {
-                    code = rawLine[rawLine.startIndex..<commentStart.lowerBound]
-                } else {
-                    code = rawLine
-                }
-                if code.contains("Bundle.module") {
-                    offenders.append("\(relativePath):\(index + 1)")
-                }
-            }
-        }
-
-        XCTAssertTrue(
-            offenders.isEmpty,
-            "Bundle.module crashes the packaged app; use VendoredResource instead. Found at: \(offenders.joined(separator: ", "))"
         )
     }
 

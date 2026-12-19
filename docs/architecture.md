@@ -1,6 +1,6 @@
 # Hi Markdown Architecture
 
-Hi Markdown is a native macOS Markdown editor. The core architecture optimizes for four product constraints:
+Hi Markdown is a native Markdown editor for macOS, iPadOS, and iOS. The core architecture optimizes for four product constraints:
 
 1. Plain `.md` files remain the source of truth.
 2. The editing surface feels like a native rich text editor.
@@ -39,7 +39,7 @@ Rendering works by attributing the raw Markdown source in place: fonts, colors, 
 - `MarkdownSpan` records inline kind, full source range, opening markup range, content range, and closing markup range.
 - Every range is an `NSRange` in the original source string, matching TextKit and `NSTextStorage` APIs.
 
-The parser is deliberately conservative. It recognizes the syntax the editor core needs. Block-level: headings, quotes, unordered/ordered/task list items, definition lists, fenced and indented code blocks, math blocks, thematic breaks, front matter, HTML comments and HTML blocks, reference definitions, tables (header, separator, and data rows), footnote definitions, alert callouts, and a table-of-contents marker. Inline: strong/emphasis/strong-emphasis, strikethrough, highlight, code spans, inline math, subscript and superscript, inline HTML (underline and an allow-listed tag set such as `kbd`/`mark`), ruby annotations, hard line breaks, escapes, autolinks and bare URLs, inline and reference links, inline and reference images, footnote references, wikilinks, hashtags, and emoji shortcodes. Unsupported Markdown remains ordinary paragraph text instead of being rewritten or normalized.
+The [Markdown feature reference](markdown-feature-reference.md) describes the supported syntax. The parser leaves constructs it does not understand as source text and preserves their ranges.
 
 Fenced code blocks are block-level exclusion zones. Inline Markdown spans are not parsed inside them, so code such as `**not strong**` or `[not a link](...)` remains code instead of being styled as prose Markdown. This matters for trust: the editor must not reinterpret code content as document structure.
 
@@ -278,35 +278,17 @@ The launch path checks crash recovery before reopening recent files, so unsaved 
 
 ## Performance Requirements
 
-Long-document behavior must be measured. The editor should maintain benchmark fixtures for 1 MB, 5 MB, and 10 MB Markdown documents and track:
+Measure opening, rendering, scrolling, editing, searching, and saving with long
+documents. The [performance guide](performance.md) records the fixtures,
+methodology, and captured baselines. The current workload matrix is defined by
+the executable benchmark plan and reported by
+`./script/run_benchmarks.sh --list-plan`. Use the matching workload when
+measuring a change and `./script/capture_benchmarks.sh` to record results.
 
-- open latency
-- first render latency
-- scroll responsiveness
-- typing latency
-- deletion latency
-- search latency
-- save latency
-
-The architecture should avoid full-document reparsing on every keystroke once the initial spike is proven.
-
-The repository now includes opt-in XCTest benchmarks across deterministic 1 MB, 5 MB, and 10 MB documents. They measure parse, render, redundant render, load, save, search, scroll, input, input render, live input render, edit invalidation, render application, delete, statistics, selection render, return key, open, live input render end, and typing sweep paths, and are skipped during ordinary `swift test` runs. Execute them through:
-
-```sh
-./script/run_benchmarks.sh
-```
-
-Use `./script/capture_benchmarks.sh` when comparing changes over time. It writes timestamped local logs under `BenchmarkResults/` so parse, render, redundant render, load, save, search, scroll, input, input render, live input render, edit invalidation, render application, delete, statistics, selection render, return key, open, live input render end, and typing sweep measurements can be inspected after the run without committing machine-specific output. The capture script accepts the same `--size` and `--operation` filters as `run_benchmarks.sh`, so focused regressions can be captured with commands such as `./script/capture_benchmarks.sh --size "5 MB" --operation "Input Render"`. `./script/capture_benchmarks.sh --dry-run` verifies the capture path without running the heavy benchmark suite.
-
-The benchmark fixture is deterministic and intentionally includes headings, prose, links, image spans, thematic breaks, quotes, lists, and fenced code blocks so parser and renderer work resembles real Markdown documents more closely than repeated plain text.
-
-Captured baselines and the full operation table live in [`docs/performance.md`](performance.md). (`BenchmarkResults/` itself is gitignored: `capture_benchmarks.sh` writes machine-specific logs there.) Current local averages (debug build, Apple Silicon):
-
-| Document | Parse | Render |
-| -------- | ----: | -----: |
-| 1 MB     | 0.50 s | 1.58 s |
-| 5 MB     | 2.35 s | 6.93 s |
-| 10 MB    | 4.71 s | — |
+Avoid whole-document work on local edits when the incremental path can prove
+the affected source range. The deterministic benchmark fixtures include prose,
+headings, links, images, lists, and fenced blocks to exercise the same paths as
+real documents.
 
 Parsing scales linearly with document size: span post-filtering runs a location-ordered sweep rather than a pairwise comparison, and block/span range-membership queries route through a sorted `MarkdownRangeOverlapIndex` (`O(log n)` per query) instead of linear scans. See [`performance.md`](performance.md) for methodology and captured baselines.
 
