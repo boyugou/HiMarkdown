@@ -23,6 +23,9 @@ jobs:
       - name: Check repository hygiene
         run: ./script/static_checks.sh
 
+      - name: Check Swift formatting and production code
+        run: ./script/swift_checks.sh
+
       - name: Scan the tracked snapshot for secrets
         run: |
           command -v gitleaks >/dev/null || brew install gitleaks

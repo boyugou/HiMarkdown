@@ -2,12 +2,19 @@ import Foundation
 import PlatformKit
 import MarkdownCore
 
+extension EditorTheme {
+    // The final byte is a persisted identifier, independent of the menu order.
+    static func builtInID(_ code: UInt8) -> UUID {
+        UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, code))
+    }
+}
+
 public extension EditorTheme {
     /// The default theme: specifies no colors, so every token resolves to its
     /// system semantic default — identical to the pre-theming appearance and
     /// adapting to light/dark automatically.
     static let system = EditorTheme(
-        id: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!,
+        id: builtInID(1),
         name: "System",
         isBuiltIn: true
     )
@@ -16,7 +23,7 @@ public extension EditorTheme {
     /// palette (foreground `#1F2328`, link `#0969da`, code surface `#f6f8fa`,
     /// and a crisp set of syntax-highlight hues). Forces light.
     static let daylight = EditorTheme(
-        id: UUID(uuidString: "00000000-0000-0000-0000-000000000006")!,
+        id: builtInID(6),
         name: "Daylight",
         isBuiltIn: true,
         prefersDarkAppearance: false,
@@ -48,7 +55,7 @@ public extension EditorTheme {
     /// (canvas `#0D1117`, foreground `#E6EDF3`, link `#2F81F7`, code surface
     /// `#161B22`, and a matching set of dark syntax hues).
     static let midnight = EditorTheme(
-        id: UUID(uuidString: "00000000-0000-0000-0000-000000000007")!,
+        id: builtInID(7),
         name: "Midnight",
         isBuiltIn: true,
         prefersDarkAppearance: true,
@@ -78,7 +85,7 @@ public extension EditorTheme {
     /// system colors) so code blocks stay in the warm key; headings, body, and
     /// highlight are tuned to the paper tone.
     static let sepia = EditorTheme(
-        id: UUID(uuidString: "00000000-0000-0000-0000-000000000002")!,
+        id: builtInID(2),
         name: "Sepia",
         isBuiltIn: true,
         prefersDarkAppearance: false,
@@ -112,7 +119,7 @@ public extension EditorTheme {
     /// accent palette (blue, green, cyan, magenta, yellow, violet) tuned for
     /// long reading sessions.
     static let solsticeLight = EditorTheme(
-        id: UUID(uuidString: "00000000-0000-0000-0000-000000000003")!,
+        id: builtInID(3),
         name: "Solstice Light",
         isBuiltIn: true,
         prefersDarkAppearance: false,
@@ -127,7 +134,7 @@ public extension EditorTheme {
     /// Solstice Dark — the same accent palette inverted onto a deep teal
     /// ground (the accent hues are shared between the light and dark variants).
     static let solsticeDark = EditorTheme(
-        id: UUID(uuidString: "00000000-0000-0000-0000-000000000004")!,
+        id: builtInID(4),
         name: "Solstice Dark",
         isBuiltIn: true,
         prefersDarkAppearance: true,
@@ -171,7 +178,7 @@ public extension EditorTheme {
     /// (body, heading, syntax) chosen to clear WCAG AAA (7:1) against the white
     /// ground. Forces light. Verified by `BuiltInThemeContrastTests`.
     static let highContrast = EditorTheme(
-        id: UUID(uuidString: "00000000-0000-0000-0000-000000000005")!,
+        id: builtInID(5),
         name: "High Contrast",
         isBuiltIn: true,
         prefersDarkAppearance: false,

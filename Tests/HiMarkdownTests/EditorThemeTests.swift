@@ -279,6 +279,17 @@ final class EditorThemeTests: XCTestCase {
         XCTAssertEqual(ThemePalette(theme: .system).color(.heading), NSColor.labelColor)
     }
 
+    func testExistingThemeSelectionsKeepTheirPersistedIDs() {
+        let selections: [EditorTheme] = [
+            .system, .sepia, .solsticeLight, .solsticeDark, .highContrast, .daylight,
+            .midnight, .dusk, .typewriter, .highContrastDark, .glacier,
+        ]
+        for (offset, theme) in selections.enumerated() {
+            let expected = String(format: "00000000-0000-0000-0000-%012X", offset + 1)
+            XCTAssertEqual(theme.id.uuidString, expected, theme.name)
+        }
+    }
+
     func testBuiltInThemeIDsAreUnique() {
         let ids = EditorTheme.builtInThemes.map(\.id)
         XCTAssertEqual(ids.count, Set(ids).count)

@@ -17,19 +17,19 @@ public enum MarkdownHandoffStream {
     public static func send(_ data: Data, over output: OutputStream) {
         output.open()
         defer { output.close() }
-        let bytes = [UInt8](data)
-        var offset = 0
-        while offset < bytes.count {
-            guard output.hasSpaceAvailable else {
-                if isFinished(output.streamStatus) { return }
-                usleep(2_000)
-                continue
+        data.withUnsafeBytes { raw in
+            guard let bytes = raw.bindMemory(to: UInt8.self).baseAddress else { return }
+            var offset = 0
+            while offset < raw.count {
+                guard output.hasSpaceAvailable else {
+                    if isFinished(output.streamStatus) { return }
+                    usleep(2_000)
+                    continue
+                }
+                let written = output.write(bytes.advanced(by: offset), maxLength: raw.count - offset)
+                guard written > 0 else { return }
+                offset += written
             }
-            let written = bytes.withUnsafeBufferPointer { buffer in
-                output.write(buffer.baseAddress!.advanced(by: offset), maxLength: bytes.count - offset)
-            }
-            if written <= 0 { return }
-            offset += written
         }
     }
 

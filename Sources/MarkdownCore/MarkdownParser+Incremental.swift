@@ -481,12 +481,8 @@ extension MarkdownParser {
             }
             while position < stretchEnd {
                 let count = min(buffer.count, stretchEnd - position)
-                let containsTick = buffer.withUnsafeMutableBufferPointer { pointer -> Bool in
-                    ns.getCharacters(pointer.baseAddress!, range: NSRange(location: position, length: count))
-                    for index in 0..<count where pointer[index] == 0x60 { return true }
-                    return false
-                }
-                if containsTick { return true }
+                ns.getCharacters(&buffer, range: NSRange(location: position, length: count))
+                if buffer.prefix(count).contains(0x60) { return true }
                 position += count
             }
         }

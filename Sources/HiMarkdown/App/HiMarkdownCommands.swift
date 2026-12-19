@@ -1,4 +1,5 @@
 import AppKit
+import PlatformKit
 import SwiftUI
 
 struct HiMarkdownCommands: Commands {
@@ -112,7 +113,9 @@ struct HiMarkdownCommands: Commands {
         topLevelMenus
 
         CommandGroup(after: .help) {
-            Link(L("Privacy Policy"), destination: URL(string: "https://boyugou.github.io/HiMarkdown/privacy.html")!)
+            if let policy = MarkdownLinks.privacyPolicy {
+                Link(L("Privacy Policy"), destination: policy)
+            }
 
             Button(L("Acknowledgements…")) {
                 openWindow(id: "acknowledgements")

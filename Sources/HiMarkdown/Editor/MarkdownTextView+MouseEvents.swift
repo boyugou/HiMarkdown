@@ -9,7 +9,7 @@ extension MarkdownTextView {
         commitInputMethodComposition()
 
         let point = convert(event.locationInWindow, from: nil)
-        let unmodified = event.modifierFlags.intersection([.shift, .option, .control, .command]).isEmpty
+        let unmodified = event.modifierFlags.isDisjoint(with: [.shift, .option, .control, .command])
         if unmodified, handleTableCellClick(at: point, clickCount: event.clickCount) { return }
         if activeTableCellField != nil {
             dismissTableCellEditor(commit: true)

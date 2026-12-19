@@ -1,3 +1,4 @@
+import PlatformKit
 import SwiftUI
 import MarkdownRender
 
@@ -178,7 +179,9 @@ struct MarkdownSettingsView: View {
                 Spacer()
                 Text(Self.appVersion).foregroundStyle(.secondary)
             }
-            Link(L("Privacy Policy"), destination: URL(string: "https://boyugou.github.io/HiMarkdown/privacy.html")!)
+            if let policy = MarkdownLinks.privacyPolicy {
+                Link(L("Privacy Policy"), destination: policy)
+            }
         } header: {
             Text(L("About"))
         }

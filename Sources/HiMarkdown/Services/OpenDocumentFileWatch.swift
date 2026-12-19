@@ -32,7 +32,7 @@ enum OpenDocumentFileWatch {
                     if scoped { url.stopAccessingSecurityScopedResource() }
                 }
                 source.setEventHandler {
-                    if source.data.intersection(invalidation).isEmpty {
+                    if source.data.isDisjoint(with: invalidation) {
                         continuation.yield(.changed)
                     } else {
                         continuation.yield(.invalidated)

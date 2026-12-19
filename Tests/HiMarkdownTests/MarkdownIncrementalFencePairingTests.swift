@@ -64,6 +64,20 @@ final class MarkdownIncrementalFencePairingTests: XCTestCase {
         XCTAssertEqual(full.spans.filter { if case .code = $0.kind { return true } else { return false } }.count, 1)
     }
 
+    func testPairingChecksBothSidesOfTheUTF16ScanBoundary() {
+        let body = document(withParagraph: "Call `render()` and keep writing")
+        for offset in [4095, 4096, 4097] {
+            let prefix = String(repeating: "界", count: offset - 2) + "🦊"
+            XCTAssertEqual(prefix.utf16.count, offset)
+            for marker in ["`", "x"] {
+                let base = prefix + marker + "\n\n" + body
+                let (result, full) = incrementalResult(for: base, typing: "x", after: "keep writing")
+                XCTAssertEqual(result.reparsedSliceBlocks == nil, marker == "`", "offset \(offset)")
+                XCTAssertEqual(result.document.spans, full.spans)
+            }
+        }
+    }
+
     func testAnUnpairedTickOutsideCodeStillForcesAFullParse() {
         // A lone tick in a paragraph can pair with a tick typed elsewhere, so the
         // splice must stay conservative here.

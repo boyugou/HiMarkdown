@@ -27,6 +27,19 @@ final class MarkdownTableWrappingTests: XCTestCase {
         return (ranges, rects, manager.usedRect(for: container).height)
     }
 
+    func testWrappingPreservesRunsAndLeavesTheOriginalCellUntouched() throws {
+        let original = NSMutableAttributedString(attributedString: cell("abc"))
+        original.addAttribute(.underlineStyle, value: 1, range: NSRange(location: 1, length: 1))
+        let wrapped = MarkdownTableGridLayout.wrappedCell(original, alignment: .right)
+        XCTAssertNil(original.attribute(.paragraphStyle, at: 0, effectiveRange: nil))
+        let style = try XCTUnwrap(wrapped.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle)
+        XCTAssertEqual(style.alignment, .right)
+        XCTAssertNil(wrapped.attribute(.underlineStyle, at: 0, effectiveRange: nil))
+        XCTAssertEqual(wrapped.attribute(.underlineStyle, at: 1, effectiveRange: nil) as? Int, 1)
+        original.replaceCharacters(in: NSRange(location: 0, length: 1), with: "Z")
+        XCTAssertEqual(wrapped.string, "abc")
+    }
+
     func testOrdinaryWordsStayWholeWhenTheyFitAColumn() {
         let text = cell("Alpha Beta Gamma Delta")
         let width = cell("123456789").size().width + 1

@@ -1,50 +1,48 @@
 import UIKit
 
-/// The brand accent resolved for surfaces that run outside the main app process
-/// (the share extension), read from the App Group preference the app mirrors
-/// there. Falls back to the brand teal when no choice has been mirrored yet or
-/// the group is unreachable. Compiled into both targets.
-///
-/// The palette intentionally mirrors `MarkdownAccent.all` rather than importing
-/// it: the extension should not compile the app's accent machinery
-/// (`EditorPreferenceStore`, the change notification) just to tint one button.
+/// The app and share extension compile the same palette. Only the app needs
+/// editor preferences and scene updates.
 enum SharedAccentColor {
-    /// The `UserDefaults` key the app writes its chosen accent id under, in both
-    /// its standard domain and the App Group suite (see `EditorPreferenceStore`).
     static let accentColorIDKey = "himarkdown.accentColorID"
 
-    /// id -> (light 0xRRGGBB, dark 0xRRGGBB), mirroring `MarkdownAccent.all`.
-    private static let palette: [String: (light: UInt32, dark: UInt32)] = [
-        "teal": (0x1F6F78, 0x4CBBC8),
-        "blue": (0x2B6CE6, 0x5B9BFF),
-        "indigo": (0x4F46E5, 0x8983F7),
-        "purple": (0x7C3AED, 0xB794F6),
-        "green": (0x2E7D5B, 0x57C99A),
-        "amber": (0xB45309, 0xF0A85C),
-        "rose": (0xBE2E5B, 0xF2789F),
-        "graphite": (0x4A5560, 0x9AA6B2)
+    static func resolved() -> UIColor {
+        let id = UserDefaults(suiteName: ShareInboxContainer.appGroupIdentifier)?
+            .string(forKey: accentColorIDKey) ?? MarkdownAccent.default.id
+        return MarkdownAccent.preset(forID: id).color
+    }
+}
+
+/// A small palette of brand accent choices for the app chrome — the folder and
+/// document glyphs, the row selection, and the tinted controls. Calm,
+/// editor-appropriate hues with light/dark variants tuned for contrast on each
+/// side. The default is the app icon's teal.
+struct MarkdownAccent: Equatable {
+    let id: String
+    let name: String
+    private let light: UInt32  // 0xRRGGBB
+    private let dark: UInt32
+
+    /// A dynamic color that resolves to the appropriate variant per appearance.
+    var color: UIColor {
+        UIColor { traits in
+            UIColor(rgb: traits.userInterfaceStyle == .dark ? self.dark : self.light)
+        }
+    }
+
+    static let `default` = MarkdownAccent(id: "teal", name: "Teal", light: 0x1F6F78, dark: 0x4CBBC8)
+    static let all: [MarkdownAccent] = [
+        .default,
+        MarkdownAccent(id: "blue", name: "Blue", light: 0x2B6CE6, dark: 0x5B9BFF),
+        MarkdownAccent(id: "indigo", name: "Indigo", light: 0x4F46E5, dark: 0x8983F7),
+        MarkdownAccent(id: "purple", name: "Purple", light: 0x7C3AED, dark: 0xB794F6),
+        MarkdownAccent(id: "green", name: "Green", light: 0x2E7D5B, dark: 0x57C99A),
+        MarkdownAccent(id: "amber", name: "Amber", light: 0xB45309, dark: 0xF0A85C),
+        MarkdownAccent(id: "rose", name: "Rose", light: 0xBE2E5B, dark: 0xF2789F),
+        MarkdownAccent(id: "graphite", name: "Graphite", light: 0x4A5560, dark: 0x9AA6B2)
     ]
 
-    private static let defaultID = "teal"
-
-    /// A dynamic color for the accent id currently mirrored into the App Group,
-    /// resolving light/dark per appearance.
-    static func resolved() -> UIColor {
-        color(forID: mirroredAccentID())
-    }
-
-    /// The mirrored accent id, or the teal default when the group is unreachable
-    /// or nothing has been mirrored.
-    static func mirroredAccentID() -> String {
-        UserDefaults(suiteName: ShareInboxContainer.appGroupIdentifier)?
-            .string(forKey: accentColorIDKey) ?? defaultID
-    }
-
-    static func color(forID id: String) -> UIColor {
-        let entry = palette[id] ?? palette[defaultID]!
-        return UIColor { traits in
-            UIColor(rgb: traits.userInterfaceStyle == .dark ? entry.dark : entry.light)
-        }
+    static func preset(forID id: String) -> MarkdownAccent {
+        all.first { $0.id == id } ?? .default
     }
 }
 

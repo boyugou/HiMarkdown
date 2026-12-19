@@ -51,8 +51,23 @@ Use the normal entry points from the repository root:
 ```sh
 ./script/build_and_run.sh
 ./script/static_checks.sh
+./script/swift_checks.sh
 swift test
 ```
+
+The Swift check runs on macOS and downloads checksum-pinned tools into
+`build/swift-tools/` on first use. It runs in CI, outside app builds.
+Add new files to Git before checking. Run `./script/swift_checks.sh format`
+to fix whitespace in tracked Swift files, then review the diff. Both modes
+report lint errors without rewriting logic.
+
+[SwiftFormat](.swiftformat) preserves deliberate wrapping and alignment.
+A trial of the toolchain formatter flagged 922 of 1,296 files even with
+four-space indentation and 120 columns. The narrower rules removed 39
+redundant blank lines. [SwiftLint](.swiftlint.yml) checks production code
+for unsafe operations, suspicious conditions and unnecessary collection work.
+Tests may force known fixtures. Expand either rule set only after checking
+the proposed diagnostics against the whole tree.
 
 For behavior changes, establish a failing focused regression test, fix it,
 and run the relevant suite. Keep tests about observable results, computed

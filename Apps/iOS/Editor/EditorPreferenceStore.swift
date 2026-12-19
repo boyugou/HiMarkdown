@@ -64,13 +64,13 @@ enum EditorPreferenceStore {
         set { UserDefaults.standard.set(newValue, forKey: outlineVisibleKey) }
     }
 
-    private static let accentColorIDKey = "himarkdown.accentColorID"
+    private static let accentColorIDKey = SharedAccentColor.accentColorIDKey
 
     /// The chosen brand accent preset id (see `MarkdownAccent`). Defaults to the
     /// app icon's teal. Mirrored into the App Group suite so the share extension
     /// (a separate process) can tint its sheet with the same accent.
     static var accentColorID: String {
-        get { UserDefaults.standard.string(forKey: accentColorIDKey) ?? "teal" }
+        get { UserDefaults.standard.string(forKey: accentColorIDKey) ?? MarkdownAccent.default.id }
         set {
             UserDefaults.standard.set(newValue, forKey: accentColorIDKey)
             UserDefaults(suiteName: ShareInboxContainer.appGroupIdentifier)?
