@@ -2070,4 +2070,3 @@ struct MarkdownBlockEditTests {
         #expect(result.contains("---"), "the thematic break survives: \(result)")
     }
 }
-

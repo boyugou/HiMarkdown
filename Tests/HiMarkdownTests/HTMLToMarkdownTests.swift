@@ -587,4 +587,3 @@ final class HTMLToMarkdownFidelityTests: XCTestCase {
         )
     }
 }
-

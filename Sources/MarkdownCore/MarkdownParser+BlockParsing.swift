@@ -265,5 +265,4 @@ extension MarkdownParser {
         referenceDefinition(from: line) != nil
     }
 
-
 }

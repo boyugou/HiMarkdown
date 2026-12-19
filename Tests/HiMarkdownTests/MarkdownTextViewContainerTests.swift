@@ -564,7 +564,6 @@ final class MarkdownTextViewContainerTests: XCTestCase {
         XCTAssertEqual(container.pendingReparseRange, NSRange(location: 17, length: 8))
     }
 
-
     @MainActor
     func testStructuredReplacementsApplyInSourceOrderRegardlessOfInputOrder() {
         let container = MarkdownTextViewContainer()

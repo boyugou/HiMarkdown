@@ -43,4 +43,3 @@ final class MarkdownAccessibilityTaskToggleTests: XCTestCase {
         XCTAssertEqual(container.textView.string, "- [x] task\n")
     }
 }
-

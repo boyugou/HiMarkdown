@@ -344,7 +344,6 @@ final class EditorViewController: UIViewController {
         }
     }
 
-
     /// The editor's options menu: share the document and adjust the reader text
     /// size (persisted across documents and relaunches).
     private func makeOptionsButton() -> UIBarButtonItem {
@@ -463,7 +462,6 @@ final class EditorViewController: UIViewController {
     func requestNewDocument() {
         (splitViewController as? WorkspaceSplitViewController)?.rootBrowser.createDocument()
     }
-
 
     /// Presents the reader settings sheet (theme, text size, typing). Changes
     /// apply live to the open editor via `applyReaderSettings`.

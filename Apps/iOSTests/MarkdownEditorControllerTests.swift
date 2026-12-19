@@ -195,7 +195,6 @@ final class MarkdownEditorControllerTests: XCTestCase {
                        "Toggling a list inside front matter must leave the metadata unchanged; got \(controller.source.debugDescription)")
     }
 
-
     // MARK: - List-marker backspace
 
     func testBackspaceAtBulletContentStartRemovesMarker() {
@@ -220,7 +219,6 @@ final class MarkdownEditorControllerTests: XCTestCase {
         let allow = controller.textView(controller.textView, shouldChangeTextIn: NSRange(location: 3, length: 1), replacementText: "")
         XCTAssertTrue(allow, "Backspace inside the text should delete normally")
     }
-
 
     func testToolbarHeadingAddsHashes() {
         let controller = makeController(source: "Title")
@@ -1396,4 +1394,3 @@ final class MarkdownEditorControllerChaosTests: XCTestCase {
         XCTAssertGreaterThanOrEqual((textView.textStorage.string as NSString).length, 0)
     }
 }
-

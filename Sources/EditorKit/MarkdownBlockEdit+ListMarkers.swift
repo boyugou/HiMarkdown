@@ -217,7 +217,6 @@ public extension MarkdownBlockEditor {
     }
 }
 
-
 private func isBlankLine(_ line: String) -> Bool {
     line.allSatisfy { $0 == " " || $0 == "\t" || $0.isNewline }
 }

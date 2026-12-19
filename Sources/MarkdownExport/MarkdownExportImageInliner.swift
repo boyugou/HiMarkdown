@@ -74,7 +74,6 @@ public enum MarkdownExportImageInliner {
         return "data:\(mime);base64,\(data.base64EncodedData().withUnsafeBytes { String(decoding: $0, as: UTF8.self) })"
     }
 
-
     private static func unescapeAttribute(_ text: String) -> String {
         text
             .replacingOccurrences(of: "&quot;", with: "\"")

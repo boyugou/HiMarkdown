@@ -327,4 +327,3 @@ final class MarkdownRTFExporterRoundFourTests: XCTestCase {
         XCTAssertEqual(soft.components(separatedBy: "\\line").count - 1, 1, soft)
     }
 }
-

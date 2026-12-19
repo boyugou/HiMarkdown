@@ -151,4 +151,3 @@ final class MarkdownAlertCaretToggleTests: XCTestCase {
         XCTAssertEqual(view.string, warning.replacingOccurrences(of: "Review the plan.", with: "Review the plan.!"))
     }
 }
-

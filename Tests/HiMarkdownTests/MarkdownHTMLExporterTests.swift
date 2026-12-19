@@ -1306,4 +1306,3 @@ final class MarkdownHTMLExporterIdentifierTests: XCTestCase {
         XCTAssertTrue(html.contains("id=\"setup-2\""))
     }
 }
-

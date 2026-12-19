@@ -162,7 +162,6 @@ private extension NSRange {
         NSRange(location: location, length: 0)
     }
 
-
     func intersectsOrTouches(_ other: NSRange) -> Bool {
         location <= other.upperBound && other.location <= upperBound
     }

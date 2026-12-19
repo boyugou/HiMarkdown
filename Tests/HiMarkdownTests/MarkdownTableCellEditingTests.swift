@@ -832,5 +832,3 @@ final class MarkdownCellNavigationSeamTests: XCTestCase {
                       "the queued cancel targets only the disarmed instance; the replacement stays open")
     }
 }
-
-
