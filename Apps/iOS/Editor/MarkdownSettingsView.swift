@@ -116,7 +116,7 @@ struct MarkdownSettingsView: View {
                     in: EditorPreferenceStore.minBodyFontSize...EditorPreferenceStore.maxBodyFontSize,
                     step: 1
                 ) { Text(L("Text Size")) }
-                .onChange(of: bodyFontSize) { newValue in
+                .onChange(of: bodyFontSize) { _, newValue in
                     EditorPreferenceStore.bodyFontSize = newValue
                     onApply()
                 }
@@ -137,14 +137,14 @@ struct MarkdownSettingsView: View {
             Toggle(isOn: $smartPunctuation) {
                 Text(L("Smart Punctuation"))
             }
-            .onChange(of: smartPunctuation) { newValue in
+            .onChange(of: smartPunctuation) { _, newValue in
                 EditorPreferenceStore.smartPunctuation = newValue
                 onApply()
             }
             Toggle(isOn: $preferEmDashes) {
                 Text(L("Prefer Em Dashes"))
             }
-            .onChange(of: preferEmDashes) { newValue in
+            .onChange(of: preferEmDashes) { _, newValue in
                 EditorPreferenceStore.preferEmDashes = newValue
                 onApply()
             }
@@ -161,7 +161,7 @@ struct MarkdownSettingsView: View {
             Toggle(isOn: $loadRemoteImages) {
                 Text(L("Load Remote Images"))
             }
-            .onChange(of: loadRemoteImages) { newValue in
+            .onChange(of: loadRemoteImages) { _, newValue in
                 EditorPreferenceStore.loadRemoteImages = newValue
                 onApply()
             }

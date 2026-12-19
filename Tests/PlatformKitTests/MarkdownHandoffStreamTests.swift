@@ -18,8 +18,8 @@ final class MarkdownHandoffStreamTests: XCTestCase {
         var input: InputStream?
         var output: OutputStream?
         Stream.getBoundStreams(withBufferSize: 4096, inputStream: &input, outputStream: &output)
-        let inStream = try XCTUnwrap(input)
-        let outStream = try XCTUnwrap(output)
+        let reader = HandoffStreamBox(stream: try XCTUnwrap(input))
+        let writer = HandoffStreamBox(stream: try XCTUnwrap(output))
 
         let payload = MarkdownHandoffPayload(
             fileName: "Big Note.md",
@@ -28,17 +28,16 @@ final class MarkdownHandoffStreamTests: XCTestCase {
         let encoded = payload.encoded()
 
         let done = expectation(description: "received")
-        var received = Data()
         DispatchQueue.global().async {
-            received = MarkdownHandoffStream.receiveAll(from: inStream)
+            let received = MarkdownHandoffStream.receiveAll(from: reader.stream)
+            XCTAssertEqual(received, encoded)
+            XCTAssertEqual(MarkdownHandoffPayload.decode(received), payload)
             done.fulfill()
         }
         DispatchQueue.global().async {
-            MarkdownHandoffStream.send(encoded, over: outStream)
+            MarkdownHandoffStream.send(encoded, over: writer.stream)
         }
 
         wait(for: [done], timeout: 10)
-        XCTAssertEqual(received, encoded)
-        XCTAssertEqual(MarkdownHandoffPayload.decode(received), payload)
     }
 }

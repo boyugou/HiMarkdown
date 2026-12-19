@@ -14,6 +14,7 @@ extension MarkdownAccent {
     /// Applies the current accent to every connected scene's windows (the tint
     /// cascades to nav bars and buttons) and notifies the browsers to re-tint
     /// the glyphs they color explicitly.
+    @MainActor
     static func applyToConnectedScenes() {
         let color = currentColor
         for scene in UIApplication.shared.connectedScenes {
