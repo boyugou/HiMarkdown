@@ -8,15 +8,14 @@ public enum MarkdownFileNameSanitizer {
     /// is not hidden), and collapses whitespace runs. Returns "" when nothing usable remains, so
     /// the caller applies its default name.
     public static func component(_ name: String) -> String {
-        let illegal: Set<Character> = ["/", ":", "\\", "\u{0}"]
-        let spaced = String(name.map { illegal.contains($0) || $0.isNewline ? " " : $0 })
-        var words = spaced.trimmingCharacters(in: .whitespaces)
-            .split(separator: " ", omittingEmptySubsequences: true)
-            .map(String.init)
-            .filter { !$0.allSatisfy { $0 == "." } }
-        guard var first = words.first else { return "" }
-        while first.hasPrefix(".") { first.removeFirst() }
-        words[0] = first
-        return words.joined(separator: " ")
+        // Inspect scalars: a combining mark can make a path separator or
+        // leading dot part of a larger Character.
+        var words = name.unicodeScalars.split { scalar in
+            scalar == "/" || scalar == ":" || scalar == "\\" ||
+                scalar.properties.isWhitespace || scalar.properties.generalCategory == .control
+        }.filter { !$0.allSatisfy { $0 == "." } }
+        guard let first = words.first else { return "" }
+        words[0] = first.drop(while: { $0 == "." })
+        return words.map(String.init).joined(separator: " ")
     }
 }
