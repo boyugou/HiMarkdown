@@ -10,7 +10,7 @@ import UIKit
 extension MarkdownEditorController {
     struct TableCellContext {
         let carrierLocation: Int
-        let sourceRevision: UInt64
+        fileprivate(set) var sourceRevision: UInt64
         let tableRange: NSRange
         let isQuoted: Bool
         let displayRow: Int
@@ -329,6 +329,27 @@ extension MarkdownEditorController {
         guard let field = activeCellField else { return }
         field.removeFromSuperview()
         if activeCellField === field { activeCellField = nil }
+    }
+
+    /// A shortcut can append while the cell field owns the selection. Its
+    /// offsets remain valid only when the original document is an exact prefix.
+    func appendDocumentSuffix(_ suffix: String) throws {
+        guard !suffix.isEmpty else { return }
+        let field = activeCellField
+        if let field, field.context.map(isCurrentCellSource) != true {
+            throw CocoaError(.fileWriteUnknown)
+        }
+
+        let storage = textView.textStorage
+        let end = NSRange(location: storage.length, length: 0)
+        let expected = field == nil ? nil : storage.string + suffix
+        apply(replacementRange: end, replacementString: suffix, selectedAfter: textView.selectedRange)
+        guard storage.length == end.location + suffix.utf16.count else { throw CocoaError(.fileWriteUnknown) }
+
+        if let field, field === activeCellField, let expected {
+            guard storage.string.isLiterallyEqual(to: expected) else { throw CocoaError(.fileWriteUnknown) }
+            field.context?.sourceRevision = parseCache.characterRevision
+        }
     }
 
     private func isCurrentCellSource(_ context: TableCellContext) -> Bool {

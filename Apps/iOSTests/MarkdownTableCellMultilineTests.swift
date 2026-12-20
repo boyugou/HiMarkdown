@@ -17,6 +17,29 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
         return (controller, try XCTUnwrap(controller.activeCellField))
     }
 
+    func testRepeatedAppendsPreserveDraftAndSelection() throws {
+        let (controller, field) = try editor()
+        let original = controller.source
+        field.text = "Draft"
+        field.selectedRange = NSRange(location: 2, length: 2)
+        try controller.appendDocumentSuffix("\nOne")
+        try controller.appendDocumentSuffix("\n二")
+        XCTAssertIdentical(controller.activeCellField, field)
+        XCTAssertEqual(field.selectedRange, NSRange(location: 2, length: 2))
+        controller.commitPendingInput()
+        XCTAssertEqual(controller.source, original.replacingOccurrences(of: detail, with: "Draft") + "\nOne\n二")
+    }
+
+    func testAppendCannotReviveCellOffsetsAfterAnUnrelatedEdit() throws {
+        let (controller, field) = try editor()
+        field.text = "Stale draft"
+        let original = controller.source
+        controller.textView.textStorage.replaceCharacters(in: NSRange(location: 0, length: 0), with: "Prefix\n")
+        XCTAssertThrowsError(try controller.appendDocumentSuffix("\nNew"))
+        controller.commitPendingInput()
+        XCTAssertEqual(controller.source, "Prefix\n" + original)
+    }
+
     func testWrappedCellUsesMultipleNativeTextLines() throws {
         let (_, field) = try editor()
         let input = try XCTUnwrap((field as UIView) as? UITextView, "wrapped cells need a multiline native editor")

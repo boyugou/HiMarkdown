@@ -550,8 +550,7 @@ final class EditorViewController: UIViewController {
                     LineEnding.lf.normalizedTextForSaving(text),
                     after: controller.source
                 )
-                let end = NSRange(location: view.textStorage.length, length: 0)
-                controller.apply(replacementRange: end, replacementString: suffix, selectedAfter: view.selectedRange)
+                try controller.appendDocumentSuffix(suffix)
                 let saved = await withCheckedContinuation { continuation in
                     document.autosave { continuation.resume(returning: $0) }
                 }
