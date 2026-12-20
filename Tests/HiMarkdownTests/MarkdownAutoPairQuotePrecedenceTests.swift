@@ -16,17 +16,17 @@ final class MarkdownAutoPairQuotePrecedenceTests: XCTestCase {
     private var savedSmart: Any?
     private var savedAutoPair: Any?
 
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         savedSmart = UserDefaults.standard.object(forKey: smartKey)
         savedAutoPair = UserDefaults.standard.object(forKey: autoPairKey)
         UserDefaults.standard.set(true, forKey: autoPairKey)
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         UserDefaults.standard.set(savedSmart, forKey: smartKey)
         UserDefaults.standard.set(savedAutoPair, forKey: autoPairKey)
-        super.tearDown()
+        try await super.tearDown()
     }
 
     private let leftDouble = "\u{201C}"

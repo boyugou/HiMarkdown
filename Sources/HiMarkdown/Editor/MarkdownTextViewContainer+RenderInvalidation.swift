@@ -35,7 +35,7 @@ extension MarkdownTextViewContainer {
     /// (Return, list/quote continuation, hard break, line move/duplicate) splits
     /// one line into two adjacent lines the incremental splice already handles,
     /// so it does NOT force a full reparse — keeping per-keystroke editing fast.
-    static func insertSpansMultipleLines(_ text: String) -> Bool {
+    nonisolated static func insertSpansMultipleLines(_ text: String) -> Bool {
         var breaks = 0
         for character in text where character.isNewline {
             breaks += 1

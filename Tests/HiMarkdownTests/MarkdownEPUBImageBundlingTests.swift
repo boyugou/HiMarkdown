@@ -11,10 +11,10 @@ final class MarkdownEPUBImageBundlingTests: XCTestCase {
     // A real 1x1 transparent PNG.
     private let pngBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
 
-    private var dir: URL!
+    private let dir = URL(fileURLWithPath: NSTemporaryDirectory())
+        .appendingPathComponent("epub-img-\(UUID().uuidString)")
 
     override func setUpWithError() throws {
-        dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("epub-img-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     }
 

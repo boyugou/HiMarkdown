@@ -4,11 +4,10 @@ import XCTest
 
 @MainActor
 final class TitlebarRenameServiceTests: XCTestCase {
-    private var dir: URL!
+    private let dir = URL(fileURLWithPath: NSTemporaryDirectory())
+        .appendingPathComponent("himd-title-rename-\(UUID().uuidString)")
 
     override func setUpWithError() throws {
-        dir = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("himd-title-rename-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     }
 

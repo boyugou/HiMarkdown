@@ -1,4 +1,5 @@
 import AppKit
+import os
 import XCTest
 @testable import HiMarkdown
 
@@ -45,25 +46,35 @@ final class DocumentTitleRenameViewTests: XCTestCase {
         XCTAssertEqual(control.editingFieldText, "Report.md", "the field is seeded with the current title")
     }
 
+    private struct Rename: Sendable {
+        let name: String?
+        let window: ObjectIdentifier?
+    }
+
+    private func renames(during action: () -> Void) -> [Rename] {
+        let events = OSAllocatedUnfairLock(initialState: [Rename]())
+        let token = NotificationCenter.default.addObserver(
+            forName: .renameHiMarkdownDocument, object: nil, queue: nil
+        ) { note in
+            let window = note.userInfo?[RenameNotificationKey.window] as? NSWindow
+            let event = Rename(name: note.object as? String, window: window.map(ObjectIdentifier.init))
+            events.withLock { $0.append(event) }
+        }
+        defer { NotificationCenter.default.removeObserver(token) }
+        action()
+        return events.withLock { $0 }
+    }
+
     func testCommittingADifferentNamePostsRenameWithThatName() {
         let (control, window) = installedControl(title: "Report.md", renameEnabled: true)
         control.startRename()
         control.editingFieldText = "Quarterly"
 
-        var postedName: String?
-        var postedWindow: NSWindow?
-        let token = NotificationCenter.default.addObserver(
-            forName: .renameHiMarkdownDocument, object: nil, queue: nil
-        ) { note in
-            postedName = note.object as? String
-            postedWindow = note.userInfo?[RenameNotificationKey.window] as? NSWindow
-        }
-        defer { NotificationCenter.default.removeObserver(token) }
+        let events = renames { control.commitRename() }
 
-        control.commitRename()
-
-        XCTAssertEqual(postedName, "Quarterly", "commit routes the entered name to the rename path")
-        XCTAssertTrue(postedWindow === window, "the post carries the control's own window for routing")
+        XCTAssertEqual(events.count, 1)
+        XCTAssertEqual(events.first?.name, "Quarterly")
+        XCTAssertEqual(events.first?.window, ObjectIdentifier(window))
         XCTAssertFalse(control.isRenaming, "committing returns to the label")
         XCTAssertFalse(control.isPresentingEditField)
     }
@@ -73,15 +84,9 @@ final class DocumentTitleRenameViewTests: XCTestCase {
         control.startRename()
         // Leave the field at the seeded title.
 
-        var posted = false
-        let token = NotificationCenter.default.addObserver(
-            forName: .renameHiMarkdownDocument, object: nil, queue: nil
-        ) { _ in posted = true }
-        defer { NotificationCenter.default.removeObserver(token) }
+        let events = renames { control.commitRename() }
 
-        control.commitRename()
-
-        XCTAssertFalse(posted, "an unchanged name is a no-op, not a rename")
+        XCTAssertTrue(events.isEmpty, "an unchanged name is a no-op, not a rename")
         XCTAssertFalse(control.isRenaming)
     }
 
@@ -90,15 +95,9 @@ final class DocumentTitleRenameViewTests: XCTestCase {
         control.startRename()
         control.editingFieldText = "   "
 
-        var posted = false
-        let token = NotificationCenter.default.addObserver(
-            forName: .renameHiMarkdownDocument, object: nil, queue: nil
-        ) { _ in posted = true }
-        defer { NotificationCenter.default.removeObserver(token) }
+        let events = renames { control.commitRename() }
 
-        control.commitRename()
-
-        XCTAssertFalse(posted, "an empty name never renames")
+        XCTAssertTrue(events.isEmpty, "an empty name never renames")
         XCTAssertFalse(control.isRenaming)
     }
 
@@ -107,15 +106,9 @@ final class DocumentTitleRenameViewTests: XCTestCase {
         control.startRename()
         control.editingFieldText = "Discarded"
 
-        var posted = false
-        let token = NotificationCenter.default.addObserver(
-            forName: .renameHiMarkdownDocument, object: nil, queue: nil
-        ) { _ in posted = true }
-        defer { NotificationCenter.default.removeObserver(token) }
+        let events = renames { control.cancelRename() }
 
-        control.cancelRename()
-
-        XCTAssertFalse(posted, "cancel never renames")
+        XCTAssertTrue(events.isEmpty, "cancel never renames")
         XCTAssertFalse(control.isRenaming)
         XCTAssertEqual(control.displayedLabelText, "Keep.md", "cancel restores the original title")
     }

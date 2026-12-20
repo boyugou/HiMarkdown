@@ -90,7 +90,7 @@ extension ContentView {
             openDocument(at: fileURL)
             return
         }
-        workspaceFolderService.withFolderAccess(folder) {
+        _ = workspaceFolderService.withFolderAccess(folder) {
             openDocument(at: fileURL)
         }
     }
@@ -208,7 +208,7 @@ extension ContentView {
     func duplicateWorkspaceFile(_ url: URL) {
         guard let folder = workspaceFolder else { return }
         do {
-            try workspaceFolderService.withFolderAccess(folder) {
+            _ = try workspaceFolderService.withFolderAccess(folder) {
                 try WorkspaceFileMutation.duplicate(url)
             }
             refreshWorkspaceFolder()
@@ -222,7 +222,7 @@ extension ContentView {
     func moveWorkspaceFileToTrash(_ url: URL) {
         guard let folder = workspaceFolder, confirmMoveToTrash(url) else { return }
         do {
-            try workspaceFolderService.withFolderAccess(folder) {
+            _ = try workspaceFolderService.withFolderAccess(folder) {
                 try WorkspaceFileMutation.moveToTrash(url)
             }
             refreshWorkspaceFolder()

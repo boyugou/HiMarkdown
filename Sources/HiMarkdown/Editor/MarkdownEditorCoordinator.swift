@@ -68,6 +68,7 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
         container.updateCodeBlockContextAvailabilityForCurrentSelection()
     }
 
+    @MainActor
     func structuredEditDidFinish(in textView: NSTextView, textChanged: Bool) {
         guard let container = textView.hiMarkdownContainer else { return }
         if textChanged { text.wrappedValue = textView.string }
@@ -116,6 +117,7 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
         publishSelection(in: textView)
     }
 
+    @MainActor
     private func publishSelection(in textView: NSTextView) {
         let selectionLocation = MarkdownSelectedRangeResolver.notificationLocation(
             from: textView.selectedRanges.map(\.rangeValue),
