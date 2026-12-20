@@ -58,16 +58,14 @@ swift test
 The Swift check runs on macOS and downloads checksum-pinned tools into
 `build/swift-tools/` on first use. It runs in CI, outside app builds.
 Add new files to Git before checking. Run `./script/swift_checks.sh format`
-to fix whitespace in tracked Swift files, then review the diff. Both modes
-report lint errors without rewriting logic.
+to apply [SwiftFormat](.swiftformat) to tracked Swift files, then review the
+diff. It sorts imports, uses four spaces and aims for 120 columns. Long literals
+and comments can exceed that width. Both modes run [SwiftLint](.swiftlint.yml)
+on production code for unsafe operations, suspicious conditions and unnecessary
+collection work. Tests may force known fixtures.
 
-[SwiftFormat](.swiftformat) preserves deliberate wrapping and alignment.
-A trial of the toolchain formatter flagged 922 of 1,296 files even with
-four-space indentation and 120 columns. The narrower rules removed 39
-redundant blank lines. [SwiftLint](.swiftlint.yml) checks production code
-for unsafe operations, suspicious conditions and unnecessary collection work.
-Tests may force known fixtures. Expand either rule set only after checking
-the proposed diagnostics against the whole tree.
+To see authorship before the repository-wide formatting pass, use
+`git blame --ignore-revs-file .git-blame-ignore-revs -- path/to/File.swift`.
 
 For behavior changes, establish a failing focused regression test, fix it,
 and run the relevant suite. Keep tests about observable results, computed

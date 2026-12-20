@@ -60,18 +60,18 @@ hits="$(git grep -n -I -E '^[[:space:]]*(@[[:alnum:]_]+[[:space:]]+)*import[[:sp
 [[ -z "$hits" ]] || fail "unsupported platform framework:"$'\n'"$hits"
 
 section "Swift source size and packaged resource access"
-# Carry over the existing package source/test limits. Use physical line counts
-# and leave more specific ownership decisions to review.
-while IFS= read -r file; do
+# Count physical lines consistently across targets. Tests check responsibility boundaries.
+while IFS= read -r -d '' file; do
   case "$file" in
     Sources/*) limit=700 ;;
-    Tests/*) limit=2600 ;;
+    Apps/iOS/*|Apps/ShareExtension/*|Apps/QuickLook/*) limit=800 ;;
+    Tests/*|Apps/iOSTests/*|Apps/iOSUITests/*) limit=2600 ;;
     *) continue ;;
   esac
   [[ -f "$file" ]] || continue
   count="$(awk 'END {print NR}' "$file")"
   [[ "$count" -le "$limit" ]] || fail "$file has $count lines (limit $limit)"
-done < <(git ls-files '*.swift')
+done < <(git ls-files -z '*.swift')
 # The generated SwiftPM accessor can trap in the staged app. Comments may
 # explain the restriction; executable references must use the bundle resolver.
 hits="$(git grep -n -I -E 'Bundle[[:space:]]*\.[[:space:]]*module' -- ':(glob)Sources/**/*.swift' |

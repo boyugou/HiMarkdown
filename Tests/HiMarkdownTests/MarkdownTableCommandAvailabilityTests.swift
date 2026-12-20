@@ -174,13 +174,19 @@ final class MarkdownTableCommandAvailabilityTests: XCTestCase {
 
     func testCodeBlockContextAvailabilityDoesNotFallbackToFullParse() throws {
         let source =
-            try String(contentsOfFile: "Sources/HiMarkdown/Editor/MarkdownTextViewContainer+CodeBlockContext.swift")
+            try String(
+                contentsOfFile: "Sources/HiMarkdown/Editor/MarkdownTextViewContainer+CodeBlockContext.swift",
+                encoding: .utf8
+            )
         XCTAssertFalse(source.contains("renderer.parse(textView.string)"))
     }
 
     func testCodeBlockContextAvailabilityStartsFromCaretBlock() throws {
         let source =
-            try String(contentsOfFile: "Sources/HiMarkdown/Editor/MarkdownTextViewContainer+CodeBlockContext.swift")
+            try String(
+                contentsOfFile: "Sources/HiMarkdown/Editor/MarkdownTextViewContainer+CodeBlockContext.swift",
+                encoding: .utf8
+            )
 
         XCTAssertTrue(source.contains("lastRenderedFencedCodeBlockRanges"))
         XCTAssertTrue(source.contains("ranges[mid].location <= characterLocation"))
@@ -189,7 +195,10 @@ final class MarkdownTableCommandAvailabilityTests: XCTestCase {
     }
 
     func testContextMenuComputesAvailabilityOncePerMenuBuild() throws {
-        let source = try String(contentsOfFile: "Sources/HiMarkdown/Editor/MarkdownTextView+ContextMenu.swift")
+        let source = try String(
+            contentsOfFile: "Sources/HiMarkdown/Editor/MarkdownTextView+ContextMenu.swift",
+            encoding: .utf8
+        )
         let writingBody = try functionBody(named: "appendWritingContextMenuItems", in: source)
         let commandBody = try functionBody(named: "contextMenuCommandIsEnabled", in: source)
 
@@ -234,10 +243,19 @@ final class MarkdownTableCommandAvailabilityTests: XCTestCase {
 
     func testTableContextAvailabilityUsesCachedRangeLookupInHotPaths() throws {
         let context =
-            try String(contentsOfFile: "Sources/HiMarkdown/Editor/MarkdownTextViewContainer+TableContext.swift")
-        let textView = try String(contentsOfFile: "Sources/HiMarkdown/Editor/MarkdownTextView.swift")
-        let menu = try String(contentsOfFile: "Sources/HiMarkdown/Editor/MarkdownTextView+ContextMenu.swift")
-        let toolbar = try String(contentsOfFile: "Sources/HiMarkdown/Editor/MarkdownTextView+TableToolbar.swift")
+            try String(
+                contentsOfFile: "Sources/HiMarkdown/Editor/MarkdownTextViewContainer+TableContext.swift",
+                encoding: .utf8
+            )
+        let textView = try String(contentsOfFile: "Sources/HiMarkdown/Editor/MarkdownTextView.swift", encoding: .utf8)
+        let menu = try String(
+            contentsOfFile: "Sources/HiMarkdown/Editor/MarkdownTextView+ContextMenu.swift",
+            encoding: .utf8
+        )
+        let toolbar = try String(
+            contentsOfFile: "Sources/HiMarkdown/Editor/MarkdownTextView+TableToolbar.swift",
+            encoding: .utf8
+        )
 
         XCTAssertTrue(context.contains("lastRenderedTableBlockRanges"))
         XCTAssertTrue(context.contains("ranges[mid].location <= characterLocation"))

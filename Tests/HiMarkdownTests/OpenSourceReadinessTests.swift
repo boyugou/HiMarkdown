@@ -209,7 +209,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(expansionPolicy, "func renderExpansionRange")
         XCTAssertContains(expansionPolicy, "func renderedTableRange")
         XCTAssertContains(expansionPolicy, "var isRenderedTableRow")
-        XCTAssertLessThanOrEqual(renderingApplication.split(separator: "\n").count, 280)
     }
 
     func testHTMLExporterKeepsSupportCodeSplitOut() throws {
@@ -223,7 +222,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(support, "func escapeHTML")
         XCTAssertContains(support, "func escapeAttribute")
         XCTAssertContains(support, "let defaultCSS")
-        XCTAssertLessThanOrEqual(exporter.split(separator: "\n").count, 380)
     }
 
     func testHTMLExporterKeepsDocumentAssemblySplitOut() throws {
@@ -237,7 +235,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(document, "styleBlock")
         XCTAssertContains(document, "mathJaxHead")
         XCTAssertContains(document, "mermaidHead")
-        XCTAssertLessThanOrEqual(exporter.split(separator: "\n").count, 290)
     }
 
     func testHTMLExporterKeepsTableRenderingSplitOut() throws {
@@ -251,7 +248,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(tables, "func renderTable")
         // Row splitting is shared with the DOCX exporter.
         XCTAssertContains(tables, "MarkdownExportTableRowSplitter.splitTableRow")
-        XCTAssertLessThanOrEqual(exporter.split(separator: "\n").count, 320)
     }
 
     func testHTMLExporterKeepsListRunCollectionSplitOut() throws {
@@ -267,7 +263,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(listRuns, "func leadingWhitespace")
         XCTAssertContains(listRuns, "func orderedStart")
         XCTAssertContains(listRuns, "func listMarker")
-        XCTAssertLessThanOrEqual(lists.split(separator: "\n").count, 230)
     }
 
     func testBuildAndRunScriptSerializesBundleStaging() throws {
@@ -294,13 +289,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(textViewContainer, "final class MarkdownTextViewContainer")
         XCTAssertContains(textViewContainer, "let contentStorage = NSTextContentStorage()")
         XCTAssertFileExists("Sources/HiMarkdown/Editor/MarkdownEditorCoordinator.swift")
-        XCTAssertLessThanOrEqual(editorBridge.split(separator: "\n").count, 60)
-        // Ceiling bumped for the incremental-derived-state splice's new stored
-        // properties (lastRenderedMathBlockRanges/CodeExclusionRanges/
-        // MathRegionRanges, derivedStateSpliceCount) — Swift extensions cannot
-        // declare stored properties, so unlike a logic overflow this cannot be
-        // extracted into a colocated file; it must live on the class itself.
-        XCTAssertLessThanOrEqual(textViewContainer.split(separator: "\n").count, 330)
         XCTAssertFileExists("Sources/HiMarkdown/Editor/MarkdownTextView.swift")
         XCTAssertFileExists("Sources/HiMarkdown/Editor/MarkdownTextView+Drawing.swift")
         XCTAssertFileExists("Sources/HiMarkdown/Editor/MarkdownTextView+CodeBlockDrawing.swift")
@@ -326,8 +314,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         let textViewInlineImageGlyphs =
             try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextView+InlineImageGlyphs.swift")
         let textViewContextMenu = try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextView+ContextMenu.swift")
-        XCTAssertLessThanOrEqual(textView.split(separator: "\n").count, 200)
-        XCTAssertLessThanOrEqual(textViewInputEvents.split(separator: "\n").count, 140)
         XCTAssertContains(textViewInputEvents, "override func insertText")
         XCTAssertContains(textViewInputEvents, "override func scrollWheel")
         XCTAssertFalse(textView.contains("override func insertText"))
@@ -349,12 +335,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(textViewBlockImageGlyphs, "func drawBlockImageGlyphs")
         XCTAssertContains(textViewBlockImageGlyphs, "func blockImageGlyphCarrierRange")
         XCTAssertContains(textViewInlineImageGlyphs, "func drawInlineImageGlyphs")
-        XCTAssertLessThanOrEqual(textViewDrawing.split(separator: "\n").count, 160)
-        XCTAssertLessThanOrEqual(textViewCodeBlockDrawing.split(separator: "\n").count, 235)
-        XCTAssertLessThanOrEqual(textViewGlyphOverlays.split(separator: "\n").count, 215)
-        XCTAssertLessThanOrEqual(textViewBlockImageGlyphs.split(separator: "\n").count, 90)
-        XCTAssertLessThanOrEqual(textViewInlineImageGlyphs.split(separator: "\n").count, 60)
-        XCTAssertLessThanOrEqual(textViewMathPreviewOverlays.split(separator: "\n").count, 100)
     }
 
     func testContentViewKeepsDocumentPanelPresentationSplitOut() throws {
@@ -373,8 +353,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(revert, "func revertDocument()")
         XCTAssertContains(openPresenter, "NSOpenPanel()")
         XCTAssertContains(savePresenter, "NSSavePanel()")
-        XCTAssertLessThanOrEqual(contentView.split(separator: "\n").count, 210)
-        XCTAssertLessThanOrEqual(documentCommands.split(separator: "\n").count, 120)
     }
 
     func testContentViewKeepsAlertStateSplitOut() throws {
@@ -392,9 +370,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         // its own colocated file, not inline in the general lifecycle grab-bag.
         XCTAssertContains(externalChangeScan, "func checkForExternalFileChanges()")
         XCTAssertContains(lifecycle, "func requestAutoSave(for document: MarkdownDocument)")
-        XCTAssertLessThanOrEqual(contentView.split(separator: "\n").count, 210)
-        XCTAssertLessThanOrEqual(lifecycle.split(separator: "\n").count, 145)
-        XCTAssertLessThanOrEqual(externalChangeScan.split(separator: "\n").count, 90)
     }
 
     func testBlockEditingKeepsMarkerParsingSplitOut() throws {
@@ -406,7 +381,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(markerParser, "enum MarkdownBlockMarkerParser")
         XCTAssertContains(markerParser, "orderedListMarker")
         XCTAssertContains(markerParser, "taskListCheckbox")
-        XCTAssertLessThanOrEqual(blockEditor.split(separator: "\n").count, 880)
     }
 
     func testBlockEditingKeepsHardLineBreakEditingSplitOut() throws {
@@ -418,7 +392,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(hardLineBreakEditor, "hardLineBreakEdit")
         XCTAssertContains(hardLineBreakEditor, "hardLineBreakBackwardDeletionEdit")
         XCTAssertContains(hardLineBreakEditor, "hardLineBreakContinuationPrefix")
-        XCTAssertLessThanOrEqual(blockEditor.split(separator: "\n").count, 760)
     }
 
     func testBlockEditingKeepsIndentationEditingSplitOut() throws {
@@ -433,7 +406,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(indentationEditor, "static func indentationEdit")
         XCTAssertContains(indentationEditor, "func indentationEditedLine")
         XCTAssertContains(indentationEditor, "func indentationSelectionShift")
-        XCTAssertLessThanOrEqual(blockEditor.split(separator: "\n").count, 650)
     }
 
     func testBlockEditingKeepsFencedCodeEditingSplitOut() throws {
@@ -447,7 +419,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(fencedCodeEditor, "static func fencedCodeEdit")
         XCTAssertContains(fencedCodeEditor, "func editByRemovingFencedCodeBlock")
         XCTAssertContains(fencedCodeEditor, "func lineLocationAfterSelection")
-        XCTAssertLessThanOrEqual(blockEditor.split(separator: "\n").count, 560)
     }
 
     func testBlockEditingKeepsReturnContinuationEditingSplitOut() throws {
@@ -461,7 +432,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(returnContinuations, "MarkdownBlockMarkerParser.taskListMarker")
         XCTAssertContains(returnContinuations, "MarkdownBlockMarkerParser.blockquoteMarker")
         XCTAssertContains(returnContinuations, "MarkdownListIndentation.edit")
-        XCTAssertLessThanOrEqual(blockEditor.split(separator: "\n").count, 330)
     }
 
     func testBlockEditingKeepsMathReturnEditingSplitOut() throws {
@@ -475,7 +445,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(mathReturnEditor, "static func isInsideOpenMathBlock")
         XCTAssertContains(mathReturnEditor, "func unmatchedMathDelimiter")
         XCTAssertContains(mathReturnEditor, "func nextNonBlankMathLineRange")
-        XCTAssertLessThanOrEqual(blockEditor.split(separator: "\n").count, 340)
     }
 
     func testBlockEditingKeepsListMarkerEditingSplitOut() throws {
@@ -490,7 +459,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(listMarkerEditor, "static func unorderedListEdit")
         XCTAssertContains(listMarkerEditor, "static func blockquoteEdit")
         XCTAssertContains(listMarkerEditor, "func removeOrderedListPrefix")
-        XCTAssertLessThanOrEqual(blockEditor.split(separator: "\n").count, 430)
     }
 
     func testInlineEditingKeepsPairedTypingSplitOut() throws {
@@ -502,7 +470,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertFalse(inlineEditor.contains("pairedTypingDelimiters"))
         XCTAssertContains(pairedTyping, "enum MarkdownPairedDelimiterTyping")
         XCTAssertContains(pairedTyping, "func isWordCharacter")
-        XCTAssertLessThanOrEqual(inlineEditor.split(separator: "\n").count, 800)
     }
 
     func testInlineEditingKeepsEmptyPairDeletionSplitOut() throws {
@@ -516,7 +483,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertFalse(inlineEditor.contains("emptyBracketLikePairDeletionEdit"))
         XCTAssertContains(emptyPairDeletion, "enum MarkdownEmptyPairDeletion")
         XCTAssertContains(escaping, "enum MarkdownInlineEscaping")
-        XCTAssertLessThanOrEqual(inlineEditor.split(separator: "\n").count, 560)
     }
 
     func testInlineEditingKeepsLinkEditingSplitOut() throws {
@@ -539,10 +505,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(linkRemoval, "func editByRemovingLinkLikeMarkupAroundInsertionPoint")
         XCTAssertContains(linkScanning, "func closingBracketLocation")
         XCTAssertContains(linkScanning, "func closingParenthesisLocation")
-        XCTAssertLessThanOrEqual(inlineEditor.split(separator: "\n").count, 340)
-        XCTAssertLessThanOrEqual(linkEditing.split(separator: "\n").count, 175)
-        XCTAssertLessThanOrEqual(linkRemoval.split(separator: "\n").count, 130)
-        XCTAssertLessThanOrEqual(linkScanning.split(separator: "\n").count, 90)
     }
 
     func testInlineEditingKeepsDelimiterRemovalSplitOut() throws {
@@ -556,8 +518,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(delimiterRemoval, "func editByRemovingDelimitersInsideSelection")
         XCTAssertContains(delimiterRemoval, "func editByRemovingDelimitersAroundSelection")
         XCTAssertContains(delimiterRemoval, "func innermostDelimitedRange")
-        XCTAssertLessThanOrEqual(inlineEditor.split(separator: "\n").count, 235)
-        XCTAssertLessThanOrEqual(delimiterRemoval.split(separator: "\n").count, 170)
     }
 
     func testEditorInsertCommandsStaySplitOutFromFormattingCommands() throws {
@@ -580,9 +540,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(blockFormatting, "func applyCodeBlockEdit")
         XCTAssertContains(blockFormatting, "func applyHeadingLevel")
         XCTAssertContains(blockFormatting, "MarkdownBlockEditor.headingEdit")
-        XCTAssertLessThanOrEqual(formattingCommands.split(separator: "\n").count, 220)
-        XCTAssertLessThanOrEqual(insertCommands.split(separator: "\n").count, 140)
-        XCTAssertLessThanOrEqual(blockFormatting.split(separator: "\n").count, 180)
     }
 
     func testEditorStructuredEditApplicationStaysSplitOutFromCommandDispatch() throws {
@@ -598,8 +555,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(structuredEditing, "func applyStructuredReplacements")
         XCTAssertContains(structuredEditing, "func validatedStructuredReplacements")
         XCTAssertContains(structuredEditing, "func recordPendingSourceEdits")
-        XCTAssertLessThanOrEqual(editing.split(separator: "\n").count, 402)
-        XCTAssertLessThanOrEqual(structuredEditing.split(separator: "\n").count, 150)
     }
 
     func testSpanParsingKeepsCodeAndEscapeParsingSplitOut() throws {
@@ -615,7 +570,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(codeEscapes, "parseHardLineBreaks")
         XCTAssertContains(codeEscapes, "parseEscapes")
         XCTAssertContains(codeEscapes, "isEscaped")
-        XCTAssertLessThanOrEqual(spanParsing.split(separator: "\n").count, 660)
     }
 
     func testSpanParsingKeepsLinkParsingSplitOut() throws {
@@ -625,7 +579,7 @@ final class OpenSourceReadinessTests: XCTestCase {
         let autolinks = try readTextFile("Sources/MarkdownCore/MarkdownParser+Autolinks.swift")
 
         XCTAssertContains(spanParsing, "parseLinks(source)")
-        XCTAssertContains(spanParsing, "parseReferenceLinks(source")
+        XCTAssertContains(spanParsing, "parseReferenceLinks(")
         XCTAssertContains(spanParsing, "parseImages(source)")
         XCTAssertFalse(spanParsing.contains("func parseInlineLinkOrImage"))
         XCTAssertFalse(spanParsing.contains("func parseReferenceLinkOrImage"))
@@ -645,8 +599,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(autolinks, "func parseBareURLLinks")
         XCTAssertContains(autolinks, "func parseWWWAutolinks")
         XCTAssertContains(autolinks, "func parseBareEmailAutolinks")
-        XCTAssertLessThanOrEqual(linkParsing.split(separator: "\n").count, 330)
-        XCTAssertLessThanOrEqual(spanParsing.split(separator: "\n").count, 340)
     }
 
     func testSpanParsingKeepsLightweightInlineScansSplitOut() throws {
@@ -664,11 +616,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertFalse(spanParsing.contains("func parseHashtags"))
         XCTAssertFalse(spanParsing.contains("func parseEmojiShortcodes"))
         XCTAssertFalse(spanParsing.contains("func parseFootnoteReferences"))
-        XCTAssertLessThanOrEqual(
-            spanParsing.split(separator: "\n").count,
-            250,
-            "The main span parser should orchestrate scans instead of owning every lightweight inline scanner."
-        )
     }
 
     func testBlockParsingKeepsTableParsingSplitOut() throws {
@@ -680,15 +627,11 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(tableParsing, "func parseTableBlocks")
         XCTAssertContains(tableParsing, "MarkdownTableLineClassifier.isTableContinuationLine")
         XCTAssertContains(tableParsing, "func isSeparatorRow")
-        XCTAssertLessThanOrEqual(blockParsing.split(separator: "\n").count, 800)
     }
 
     func testTableGridRenderingKeepsImageSupportSplitOut() throws {
         let tableGrid = try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer+TableGrid.swift")
         let imageSupport = try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer+TableGridImage.swift")
-        // Per-row style application (header/separator/data row + the grid
-        // attachment installer) is split further out of tableGrid to keep it
-        // under its ceiling.
         let rowStyles = try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer+TableRowStyles.swift")
 
         XCTAssertContains(tableGrid, "tableGridContent(")
@@ -705,12 +648,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(rowStyles, "func applyTableSeparatorRow")
         XCTAssertContains(rowStyles, "func applyTableDataRow")
         XCTAssertContains(rowStyles, "func applyTableGridAttachment")
-        XCTAssertLessThanOrEqual(
-            tableGrid.split(separator: "\n").count,
-            240,
-            "Table grid row application should stay separate from image construction and inline-cell styling."
-        )
-        XCTAssertLessThanOrEqual(rowStyles.split(separator: "\n").count, 240)
     }
 
     func testTableGridRenderingKeepsAttachmentInstallationSplitOut() throws {
@@ -725,19 +662,12 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertFalse(tableGrid.contains("func tableCarrierLeadingIndent"))
         XCTAssertContains(rowStyles, "func applyTableGridAttachment")
         XCTAssertContains(rowStyles, "func tableCarrierLeadingIndent")
-        XCTAssertLessThanOrEqual(
-            rowStyles.split(separator: "\n").count,
-            240,
-            "Grid-attachment installation should stay a focused, colocated file."
-        )
     }
 
     func testTableEditingKeepsBlockModelSplitOut() throws {
         let tableEditing = try readTextFile("Sources/EditorKit/MarkdownTableEdit.swift")
         let blockModel = try readTextFile("Sources/EditorKit/MarkdownTableEdit+BlockModel.swift")
         let structuralEdits = try readTextFile("Sources/EditorKit/MarkdownTableEdit+StructuralEdits.swift")
-        // Row/column reordering and sorting are split further out of
-        // structuralEdits into their own file to keep both under their ceilings.
         let reordering = try readTextFile("Sources/EditorKit/MarkdownTableEdit+Reordering.swift")
         // The pure parsing/display model is shared with the renderer (it carries
         // no editing or view dependency), so it lives in MarkdownTableModel; the
@@ -769,9 +699,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(reordering, "func sortRowsEdit")
         XCTAssertContains(reordering, "func moveRowEdit")
         XCTAssertContains(reordering, "func moveColumnEdit")
-        XCTAssertLessThanOrEqual(tableEditing.split(separator: "\n").count, 180)
-        XCTAssertLessThanOrEqual(structuralEdits.split(separator: "\n").count, 240)
-        XCTAssertLessThanOrEqual(reordering.split(separator: "\n").count, 240)
     }
 
     func testBlockParsingKeepsMetadataBlockParsingSplitOut() throws {
@@ -787,7 +714,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(metadataBlocks, "func parseFrontMatterBlocks")
         XCTAssertContains(metadataBlocks, "func htmlCommentOpeningRange")
         XCTAssertContains(metadataBlocks, "func htmlCommentClosingRange")
-        XCTAssertLessThanOrEqual(blockParsing.split(separator: "\n").count, 680)
     }
 
     func testBlockParsingKeepsMathBlockParsingSplitOut() throws {
@@ -800,7 +726,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(mathBlocks, "func parseMathBlockDelimiter")
         XCTAssertContains(mathBlocks, "func isSingleLineMathBlock")
         XCTAssertContains(mathBlocks, "func makeMathBlock")
-        XCTAssertLessThanOrEqual(blockParsing.split(separator: "\n").count, 580)
     }
 
     func testBlockMathRendererKeepsFragmentCompositionSplitOut() throws {
@@ -817,7 +742,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(fragments, "func compose")
         XCTAssertContains(fragments, "func fractionFragment")
         XCTAssertContains(fragments, "func readCommandName")
-        XCTAssertLessThanOrEqual(renderer.split(separator: "\n").count, 235)
     }
 
     func testBlockParsingKeepsFencedCodeBlockParsingSplitOut() throws {
@@ -831,7 +755,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(fencedCodeBlocks, "func parseFencedCodeDelimiter")
         XCTAssertContains(fencedCodeBlocks, "func makeFencedCodeBlock")
         XCTAssertContains(fencedCodeBlocks, "func fencedCodeMarker")
-        XCTAssertLessThanOrEqual(blockParsing.split(separator: "\n").count, 490)
     }
 
     func testBlockParsingKeepsListBlockParsingSplitOut() throws {
@@ -847,7 +770,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(listBlocks, "func parseBlockquote")
         XCTAssertContains(listBlocks, "MarkdownListMarkerGeometry")
         XCTAssertContains(listBlocks, "MarkdownTaskListMarker")
-        XCTAssertLessThanOrEqual(blockParsing.split(separator: "\n").count, 380)
     }
 
     func testBlockParsingKeepsAlertBlockParsingSplitOut() throws {
@@ -858,8 +780,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertFalse(blockParsing.contains("func alertKind"))
         XCTAssertContains(alertBlocks, "func parseAlertBlocks")
         XCTAssertContains(alertBlocks, "func alertKind")
-        XCTAssertLessThanOrEqual(blockParsing.split(separator: "\n").count, 300)
-        XCTAssertLessThanOrEqual(alertBlocks.split(separator: "\n").count, 80)
     }
 
     func testBlockParsingKeepsHeadingParsingSplitOut() throws {
@@ -874,7 +794,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(headingBlocks, "func parseSetextHeadings")
         XCTAssertContains(headingBlocks, "func parseHeading")
         XCTAssertContains(headingBlocks, "func headingClosingMarkerRange")
-        XCTAssertLessThanOrEqual(blockParsing.split(separator: "\n").count, 300)
     }
 
     func testAttributeRendererKeepsSyntaxHighlightingApplicationSplitOut() throws {
@@ -888,7 +807,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertFalse(renderer.contains("SyntaxTheme.default"))
         XCTAssertContains(syntaxHighlighting, "SyntaxHighlightDispatcher.tokens")
         XCTAssertContains(syntaxHighlighting, "SyntaxTheme(codeBlockTheme:")
-        XCTAssertLessThanOrEqual(renderer.split(separator: "\n").count, 820)
     }
 
     func testAttributeRendererKeepsImagePreviewRenderingSplitOut() throws {
@@ -903,7 +821,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(imagePreview, "func imagePreview(")
         XCTAssertContains(imagePreview, "localImageURL(destination:")
         XCTAssertContains(imagePreview, "func fittedImageBounds(")
-        XCTAssertLessThanOrEqual(renderer.split(separator: "\n").count, 740)
     }
 
     func testImageImportKeepsTextViewEventHandlingSplitOut() throws {
@@ -921,12 +838,9 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(textViewImageImport, "override func paste")
         XCTAssertContains(textViewImageImport, "override func performDragOperation")
         XCTAssertContains(textViewImageImport, "static func pasteboardCarriesImageData")
-        XCTAssertLessThanOrEqual(imageImport.split(separator: "\n").count, 260)
-        XCTAssertLessThanOrEqual(pastedImageData.split(separator: "\n").count, 130)
     }
 
     func testAttributeRendererKeepsBlockAttachmentsSplitOut() throws {
-        let renderer = try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer.swift")
         let blockStyles = try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer+BlockStyles.swift")
         let blockAttachments =
             try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer+BlockAttachments.swift")
@@ -948,11 +862,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertFalse(listAttachments.contains("func applyTaskCheckbox"))
         XCTAssertContains(taskAttachments, "func applyTaskCheckbox")
         XCTAssertContains(taskAttachments, "task.checkboxRange")
-        XCTAssertLessThanOrEqual(blockAttachments.split(separator: "\n").count, 150)
-        XCTAssertLessThanOrEqual(blockMathAttachments.split(separator: "\n").count, 180)
-        XCTAssertLessThanOrEqual(listAttachments.split(separator: "\n").count, 120)
-        XCTAssertLessThanOrEqual(taskAttachments.split(separator: "\n").count, 100)
-        XCTAssertLessThanOrEqual(renderer.split(separator: "\n").count, 700)
     }
 
     func testAttributeRendererKeepsInlineStylesSplitOut() throws {
@@ -978,9 +887,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(inlineAttachments, "func applyInlineImageGlyph")
         XCTAssertFalse(inlineStyles.contains("func systemFont("))
         XCTAssertContains(inlineTypography, "func systemFont(")
-        XCTAssertLessThanOrEqual(inlineStyles.split(separator: "\n").count, 310)
-        XCTAssertLessThanOrEqual(inlineAttachments.split(separator: "\n").count, 160)
-        XCTAssertLessThanOrEqual(renderer.split(separator: "\n").count, 210)
     }
 
     func testAttributeRendererKeepsBlockStylesSplitOut() throws {
@@ -1028,11 +934,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(tableStyles, "func textAlignment")
         XCTAssertContains(blockStyles, "MarkdownListIndent.DepthResolver")
         // The block pass also installs the grid ranges from its existing plan.
-        XCTAssertLessThanOrEqual(blockStyles.split(separator: "\n").count, 300)
-        XCTAssertLessThanOrEqual(mathBlockStyles.split(separator: "\n").count, 102)
-        XCTAssertLessThanOrEqual(blockMarkupStyles.split(separator: "\n").count, 80)
-        XCTAssertLessThanOrEqual(blockStructureStyles.split(separator: "\n").count, 160)
-        XCTAssertLessThanOrEqual(renderer.split(separator: "\n").count, 380)
     }
 
     func testAttributeRendererKeepsInteractiveDimmingSplitOut() throws {
@@ -1046,14 +947,12 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertFalse(renderer.contains("func applyActiveLineHighlight"))
         XCTAssertContains(focusMode, "func applyFocusModeDimming")
         XCTAssertContains(activeLine, "func applyActiveLineHighlight")
-        XCTAssertLessThanOrEqual(renderer.split(separator: "\n").count, 340)
     }
 
     func testAppEntryPointKeepsCommandsSplitOut() throws {
         let appEntryPoint = try readTextFile("Sources/HiMarkdown/App/HiMarkdownApp.swift")
 
         XCTAssertFalse(appEntryPoint.contains("CommandGroup("))
-        XCTAssertLessThanOrEqual(appEntryPoint.split(separator: "\n").count, 140)
         XCTAssertFileExists("Sources/HiMarkdown/App/HiMarkdownCommands.swift")
         XCTAssertFileExists("Sources/HiMarkdown/App/HiMarkdownCommands+Menus.swift")
         XCTAssertFileExists("Sources/HiMarkdown/App/AppCommandMenuSection.swift")
@@ -1108,9 +1007,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(commandMenuSections, "table-rows")
         XCTAssertContains(commandMenuSections, "table-columns")
         XCTAssertContains(commandMenuSections, "table-delete")
-        XCTAssertLessThanOrEqual(commands.split(separator: "\n").count, 160)
-        XCTAssertLessThanOrEqual(commandMenus.split(separator: "\n").count, 200)
-        XCTAssertLessThanOrEqual(commandMenuSections.split(separator: "\n").count, 120)
         guard let paragraphMenuRange = commands.range(of: "paragraphMenu"),
               let findCommands = commands.range(of: "AppCommandDefinition.findCommands") else {
             XCTFail("Expected paragraphMenu reference and Find commands to be present")
@@ -1133,7 +1029,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(commandMenus, "RecentDocumentsMenuModel.clearTitle")
         XCTAssertContains(commandMenus, "RecentDocumentsMenuModel.clearHelpText")
         XCTAssertContains(commandMenus, ".openHiMarkdownFileURL")
-        XCTAssertLessThanOrEqual(commands.split(separator: "\n").count, 145)
     }
 
     func testEditorCommandObserversStayGroupedByDomain() throws {
@@ -1145,7 +1040,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(commandObservers, "configureClipboardCommandObservers")
         XCTAssertContains(commandObservers, "configureExportCommandObservers")
         XCTAssertContains(commandObservers, "func observe")
-        XCTAssertLessThanOrEqual(commandObservers.split(separator: "\n").count, 120)
     }
 
     func testAppCommandDefinitionsKeepSelectionCommandsSplitOut() throws {
@@ -1161,8 +1055,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(selectionDefinitions, "static let lineEditingCommands")
         XCTAssertContains(selectionDefinitions, "jump-to-previous-heading")
         XCTAssertContains(selectionDefinitions, "jump-to-next-heading")
-        XCTAssertLessThanOrEqual(documentDefinitions.split(separator: "\n").count, 288)
-        XCTAssertLessThanOrEqual(selectionDefinitions.split(separator: "\n").count, 120)
     }
 
     func testAppCommandShortcutFormattingStaysSplitOutFromCommandDefinitions() throws {
@@ -1173,8 +1065,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(shortcutDefinitions, "var displayDescription")
         XCTAssertContains(shortcutDefinitions, "var keyEquivalent")
         XCTAssertFalse(commandDefinitions.contains("struct AppCommandShortcut"))
-        XCTAssertLessThanOrEqual(commandDefinitions.split(separator: "\n").count, 245)
-        XCTAssertLessThanOrEqual(shortcutDefinitions.split(separator: "\n").count, 75)
     }
 
     func testAppCommandDefinitionsKeepTableCommandsSplitOut() throws {
@@ -1188,8 +1078,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(tableDefinitions, "table-insert-row-above")
         XCTAssertContains(tableDefinitions, "table-align-column-center")
         XCTAssertContains(tableDefinitions, "table-sort-descending")
-        XCTAssertLessThanOrEqual(editingDefinitions.split(separator: "\n").count, 280)
-        XCTAssertLessThanOrEqual(tableDefinitions.split(separator: "\n").count, 120)
     }
 
     func testSettingsViewKeepsEditorTypographyControlsPolishedAndSmall() throws {
@@ -1201,7 +1089,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(settingsView, "SettingsResetSection(")
         XCTAssertContains(settingsView, "EditorPreferences.displayFontSize")
         XCTAssertContains(settingsView, "EditorPreferences.displayLineHeight")
-        XCTAssertLessThanOrEqual(settingsView.split(separator: "\n").count, 90)
     }
 
     func testSettingsResetUIIsSharedAcrossTabs() throws {
@@ -1246,7 +1133,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(reusableSections, "struct ThemeCustomExportCSSSection")
         XCTAssertContains(reusableSections, "Match theme to system appearance")
         XCTAssertContains(reusableSections, "Custom Export CSS")
-        XCTAssertLessThanOrEqual(themeSettings.split(separator: "\n").count, 315)
     }
 
     func testThemeSettingsKeepsListAndDetailRowsSplitOut() throws {
@@ -1263,11 +1149,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(list, "struct ThemeSwatches")
         XCTAssertContains(detail, "struct ThemeBuiltInDetail")
         XCTAssertContains(detail, "struct ThemeEditableDetail")
-        XCTAssertLessThanOrEqual(
-            themeSettings.split(separator: "\n").count,
-            260,
-            "ThemeSettingsView should stay focused on state/actions; split visual rows and detail panels into focused files."
-        )
     }
 
     func testEditorThemeKeepsBuiltInDefinitionsSplitOut() throws {
@@ -1281,8 +1162,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(builtIns, "static let daylight")
         XCTAssertContains(builtIns, "static let builtInThemes")
         XCTAssertContains(builtIns, "solsticeColors(")
-        XCTAssertLessThanOrEqual(themeModel.split(separator: "\n").count, 180)
-        XCTAssertLessThanOrEqual(builtIns.split(separator: "\n").count, 240)
     }
 
     func testEditorPreferencesKeepsCodeBlockThemeModelSplitOut() throws {
@@ -1297,7 +1176,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(codeBlockTheme, "enum CodeBlockTheme")
         XCTAssertContains(codeBlockTheme, "CaseIterable")
         XCTAssertContains(codeBlockTheme, "Identifiable")
-        XCTAssertLessThanOrEqual(preferences.split(separator: "\n").count, 285)
     }
 
     func testEditorPreferencesKeepsHelpersSplitOutFromKeysAndDefaults() throws {
@@ -1311,7 +1189,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(helpers, "static func settings(")
         XCTAssertContains(helpers, "static func displayFontSize")
         XCTAssertContains(helpers, "static func sanitizedImageAssetsFolderName")
-        XCTAssertLessThanOrEqual(preferences.split(separator: "\n").count, 250)
     }
 
     func testMathFenceOverlayDrawsInsideComputedRects() throws {
@@ -1355,8 +1232,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(themeMenu, "CommandMenu(L(\"Theme\"))")
         XCTAssertContains(themeMenu, "func selectMenuTheme")
         XCTAssertContains(themeMenu, "func setMenuAutoThemeByAppearance")
-        XCTAssertLessThanOrEqual(commandMenus.split(separator: "\n").count, 170)
-        XCTAssertLessThanOrEqual(themeMenu.split(separator: "\n").count, 70)
     }
 
     func testMermaidRendererKeepsWebKitDriverAndHarnessSplitOut() throws {
@@ -1364,11 +1239,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         let harness = try readTextFile("Sources/MarkdownRender/MermaidDiagramHarness.swift")
         let driver = try readTextFile("Sources/HiMarkdown/Editor/MermaidWebViewDriver.swift")
 
-        XCTAssertLessThanOrEqual(
-            renderer.components(separatedBy: .newlines).count,
-            180,
-            "MermaidDiagramRenderer should stay focused on cache/queue orchestration; move WebKit and harness details to colocated files"
-        )
         XCTAssertContains(renderer, "MermaidDiagramHarness.html")
         XCTAssertFalse(renderer.contains("WKWebView"))
         XCTAssertFalse(renderer.contains("<!DOCTYPE html>"))

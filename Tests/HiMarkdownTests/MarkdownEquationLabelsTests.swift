@@ -154,6 +154,6 @@ final class MarkdownEquationLabelsTests: XCTestCase {
     private func readSourceFile(_ relativePath: String) throws -> String {
         let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
         let url = root.appendingPathComponent(relativePath)
-        return try String(contentsOf: url)
+        return try String(contentsOf: url, encoding: .utf8)
     }
 }

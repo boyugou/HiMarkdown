@@ -98,7 +98,7 @@ final class MarkdownTextViewBlockAccessibilityElementsTests: XCTestCase {
         input.insertText("draft", replacementRange: NSRange(location: 0, length: 1))
         let children = try XCTUnwrap(textView.accessibilityChildren())
         XCTAssertEqual(children.filter { ($0 as AnyObject) === field }.count, 1)
-        XCTAssertEqual(field.accessibilityValue() as? String, "draft")
+        XCTAssertEqual(field.accessibilityValue(), "draft")
         input.setSelectedRange(NSRange(location: 1, length: 2))
         XCTAssertTrue(cell.accessibilityPerformPress())
         XCTAssertTrue(textView.activeTableCellField === field)

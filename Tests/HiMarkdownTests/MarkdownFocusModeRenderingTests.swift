@@ -122,8 +122,14 @@ final class MarkdownFocusModeRenderingTests: XCTestCase {
     }
 
     func testFocusModeDimmingReceivesPartialRenderRestriction() throws {
-        let rendererSource = try String(contentsOfFile: "Sources/MarkdownRender/MarkdownAttributeRenderer.swift")
-        let focusSource = try String(contentsOfFile: "Sources/MarkdownRender/MarkdownAttributeRenderer+FocusMode.swift")
+        let rendererSource = try String(
+            contentsOfFile: "Sources/MarkdownRender/MarkdownAttributeRenderer.swift",
+            encoding: .utf8
+        )
+        let focusSource = try String(
+            contentsOfFile: "Sources/MarkdownRender/MarkdownAttributeRenderer+FocusMode.swift",
+            encoding: .utf8
+        )
 
         XCTAssertTrue(rendererSource.contains("restrictedTo: restrictedTo"))
         XCTAssertTrue(focusSource.contains("restrictedTo: NSRange? = nil"))
