@@ -414,4 +414,3 @@ final class CrashRecoveryStoreOrderingTests: XCTestCase {
         wait(for: [surfaced], timeout: 5.0)
     }
 }
-

@@ -235,7 +235,7 @@ public struct MarkdownTableGridLayout {
     /// breaks overlong tokens and handles languages without spaces, keeping
     /// measurement and drawing within the same column width.
     public static func wrappedCell(_ cell: NSAttributedString, alignment: NSTextAlignment) -> NSAttributedString {
-        let mutable = cell.mutableCopy() as! NSMutableAttributedString
+        let mutable = NSMutableAttributedString(attributedString: cell)
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineBreakMode = cellLineBreakMode
         paragraph.alignment = alignment

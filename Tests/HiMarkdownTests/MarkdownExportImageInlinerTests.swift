@@ -48,7 +48,6 @@ final class MarkdownExportImageInlinerTests: XCTestCase {
         XCTAssertTrue(inlined.contains("data:image/png;base64,"))
     }
 
-
     func testInlinesRawHTMLImagesRegardlessOfAttributeOrderAndQuoting() {
         // Sanitized raw HTML keeps the author's tag shape: src may not be first,
         // may be single-quoted, and the tag name may be uppercased. All must
@@ -86,4 +85,3 @@ final class MarkdownExportImageInlinerTests: XCTestCase {
         XCTAssertTrue(inlined.contains("data:image/png;base64,"), "rooted path inlines: \(inlined)")
     }
 }
-

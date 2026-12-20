@@ -494,4 +494,3 @@ extension MarkdownDOCXExporterOrderedNumberingTests {
         XCTAssertEqual(xml.components(separatedBy: "<w:gridCol").count - 1, 2)
     }
 }
-

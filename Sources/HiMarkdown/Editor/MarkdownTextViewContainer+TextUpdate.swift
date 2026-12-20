@@ -99,7 +99,6 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
         return panel.url
     }
 
-
     /// Replaces the editor's text with `newText` and synchronously renders
     /// the markdown styling. Use this from non-UI code paths and from tests
     /// that need the rendered attributes available immediately after the

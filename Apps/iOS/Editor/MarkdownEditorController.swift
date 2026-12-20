@@ -963,7 +963,6 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         textView.findInteraction?.presentFindNavigator(showingReplace: true)
     }
 
-
     // MARK: - Edit application
 
     /// Applies a pure edit plan as a real source mutation through the text input

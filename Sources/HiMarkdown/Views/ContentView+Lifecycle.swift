@@ -53,7 +53,6 @@ extension ContentView {
         )
     }
 
-
     func flushAutoSave() {
         autoSaveScheduler.flushPendingAutoSave()
     }

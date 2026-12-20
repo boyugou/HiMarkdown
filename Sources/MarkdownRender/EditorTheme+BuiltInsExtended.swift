@@ -10,7 +10,7 @@ public extension EditorTheme {
     /// to Midnight's crisp neutral dark. Warm near-black canvas, soft parchment
     /// text, an amber accent, and a syntax set kept in the warm key.
     static let dusk = EditorTheme(
-        id: UUID(uuidString: "00000000-0000-0000-0000-000000000008")!,
+        id: builtInID(8),
         name: "Dusk",
         isBuiltIn: true,
         prefersDarkAppearance: true,
@@ -40,7 +40,7 @@ public extension EditorTheme {
     /// ink-ribbon accents. Both fonts ship on macOS and iOS; the renderer falls
     /// back to the system fonts if either is unavailable.
     static let typewriter = EditorTheme(
-        id: UUID(uuidString: "00000000-0000-0000-0000-000000000009")!,
+        id: builtInID(9),
         name: "Typewriter",
         isBuiltIn: true,
         prefersDarkAppearance: false,
@@ -71,7 +71,7 @@ public extension EditorTheme {
     /// Dusk's warm dark and a distinct hue from Midnight's neutral and Solstice
     /// Dark's teal.
     static let glacier = EditorTheme(
-        id: UUID(uuidString: "00000000-0000-0000-0000-00000000000B")!,
+        id: builtInID(11),
         name: "Glacier",
         isBuiltIn: true,
         prefersDarkAppearance: true,
@@ -101,7 +101,7 @@ public extension EditorTheme {
     /// for color-coded syntax. The dark counterpart to High Contrast. Forces
     /// dark; verified by `BuiltInThemeContrastTests`.
     static let highContrastDark = EditorTheme(
-        id: UUID(uuidString: "00000000-0000-0000-0000-00000000000A")!,
+        id: builtInID(10),
         name: "High Contrast Dark",
         isBuiltIn: true,
         prefersDarkAppearance: true,

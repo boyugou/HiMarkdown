@@ -248,7 +248,6 @@ final class MarkdownTextViewContainerInteractionTests: XCTestCase {
         )
     }
 
-
     @MainActor
     func testAwaitingFirstLayoutInstallsTextWithoutRendering() {
         // The makeNSView path installs the text and leaves styling to the
@@ -334,4 +333,3 @@ final class MarkdownTextViewContainerInteractionTests: XCTestCase {
         )
     }
 }
-

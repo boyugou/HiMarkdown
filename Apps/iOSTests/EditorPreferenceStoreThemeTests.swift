@@ -25,6 +25,19 @@ final class EditorPreferenceStoreThemeTests: XCTestCase {
         super.tearDown()
     }
 
+    func testAccentPresetsResolveSavedIDsAndFallBackToTeal() {
+        XCTAssertEqual(MarkdownAccent.preset(forID: "missing").id, "teal")
+        for accent in MarkdownAccent.all {
+            XCTAssertEqual(MarkdownAccent.preset(forID: accent.id), accent)
+        }
+        for (style, rgb) in [(UIUserInterfaceStyle.light, 0x1F6F78), (.dark, 0x4CBBC8)] {
+            let color = MarkdownAccent.default.color.resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
+            let expected = UIColor(red: CGFloat(rgb >> 16) / 255, green: CGFloat((rgb >> 8) & 255) / 255,
+                                   blue: CGFloat(rgb & 255) / 255, alpha: 1)
+            XCTAssertEqual(color, expected)
+        }
+    }
+
     func testDefaultsToSystemThemeWhenNothingStored() {
         UserDefaults.standard.removeObject(forKey: themeKey)
         XCTAssertEqual(EditorPreferenceStore.selectedTheme.id, EditorTheme.system.id)

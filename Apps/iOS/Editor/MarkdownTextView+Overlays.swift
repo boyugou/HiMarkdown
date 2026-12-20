@@ -708,7 +708,7 @@ extension MarkdownTextView {
             guard box.insetBy(dx: -10, dy: -8).contains(point) else { return }
             let center = CGPoint(x: box.midX, y: box.midY)
             let distance = hypot(center.x - point.x, center.y - point.y)
-            if best == nil || distance < best!.distance {
+            if distance < (best?.distance ?? .infinity) {
                 best = (markerRange.location, distance)
             }
         }

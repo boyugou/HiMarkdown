@@ -91,7 +91,7 @@ if ! ruby -ryaml -e '
     job.fetch("steps").reject { |step| step.key?("if") || step["continue-on-error"] }
       .flat_map { |step| step["run"].to_s.lines.map(&:strip) }
   end
-  required = [/^\.\/script\/static_checks\.sh(?:\s|$)/, /^swift build(?:\s|$)/,
+  required = [/^\.\/script\/static_checks\.sh(?:\s|$)/, /^\.\/script\/swift_checks\.sh( check)?$/, /^swift build(?:\s|$)/,
     /^swift test(?:\s|$)/, /^\.\/script\/app_store_preflight\.sh(?:\s|$)/]
   required.each do |gate|
     abort "Missing macOS CI gate: #{gate.inspect}" unless commands.any? { |command| gate.match?(command) }

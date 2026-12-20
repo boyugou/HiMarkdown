@@ -1,6 +1,18 @@
+import PlatformKit
 import SwiftUI
 
 extension HiMarkdownCommands {
+    @ViewBuilder
+    var helpMenuItems: some View {
+        if let policy = MarkdownLinks.privacyPolicy {
+            Link(L("Privacy Policy"), destination: policy)
+        }
+
+        Button(L("Acknowledgements…")) {
+            openWindow(id: "acknowledgements")
+        }
+    }
+
     var openRecentMenu: some View {
         Menu(L("Open Recent")) {
             if recentDocuments.isEmpty {

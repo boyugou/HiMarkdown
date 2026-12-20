@@ -177,4 +177,3 @@ final class MarkdownQuotedOrderedRenumberTests: XCTestCase {
         XCTAssertNil(renumbered("> 1. a\n> prose\n> 1. fresh\n"))
     }
 }
-

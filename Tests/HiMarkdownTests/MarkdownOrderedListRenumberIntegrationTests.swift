@@ -403,4 +403,3 @@ extension MarkdownOrderedListRenumberIntegrationTests {
         XCTAssertEqual(container.textView.string, source, "the continuation and renumber undo as one step")
     }
 }
-

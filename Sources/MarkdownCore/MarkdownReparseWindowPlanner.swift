@@ -421,10 +421,6 @@ public struct MarkdownReparseWindowPlanner {
         return false
     }
 
-
-
-
-
     /// Whether the edit can form a setext heading with a line outside the
     /// touched range. `headingRanges` are the pre-edit heading block ranges
     /// mapped into post-edit coordinates; underline lines inside them belong to
@@ -513,7 +509,6 @@ public struct MarkdownReparseWindowPlanner {
 
         return false
     }
-
 
     /// Matches the parser's setext underline acceptance (`setextHeadingLevel`):
     /// a non-empty run of only `=` or only `-`. Indentation is not checked —

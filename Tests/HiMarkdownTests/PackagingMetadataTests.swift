@@ -1,3 +1,4 @@
+import PlatformKit
 import XCTest
 
 final class PackagingMetadataTests: XCTestCase {
@@ -461,7 +462,10 @@ final class PackagingMetadataTests: XCTestCase {
         XCTAssertFalse(metadata.localizedCaseInsensitiveContains("TBD"))
         XCTAssertTrue(metadata.contains("https://boyugou.github.io/HiMarkdown/support.html"))
         XCTAssertTrue(metadata.contains("https://boyugou.github.io/HiMarkdown/"))
-        XCTAssertTrue(metadata.contains("https://boyugou.github.io/HiMarkdown/privacy.html"))
+        let policy = try XCTUnwrap(MarkdownLinks.privacyPolicy)
+        XCTAssertEqual(policy.scheme, "https")
+        XCTAssertEqual(policy.path, "/HiMarkdown/privacy.html")
+        XCTAssertTrue(metadata.contains(policy.absoluteString))
     }
 
     func testAppStoreMetadataDocumentsLocalDiagnosticsPolicy() throws {

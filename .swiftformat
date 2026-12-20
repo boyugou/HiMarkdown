@@ -1,0 +1,4 @@
+# Whitespace only. Preserve deliberate alignment, wrapping and range styles.
+--swift-version 6.0
+--ranges preserve
+--rules consecutiveBlankLines,trailingSpace,linebreakAtEndOfFile,spaceAroundOperators,spaceInsideBraces,spaceInsideParens,spaceInsideBrackets,spaceAroundBraces,spaceAroundParens,spaceAroundBrackets
