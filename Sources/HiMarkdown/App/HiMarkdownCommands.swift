@@ -1,5 +1,3 @@
-import AppKit
-import PlatformKit
 import SwiftUI
 
 struct HiMarkdownCommands: Commands {
@@ -31,7 +29,7 @@ struct HiMarkdownCommands: Commands {
     @FocusedValue(\.hiMarkdownRevertableDocumentAvailable) var revertableDocumentAvailable
     @FocusedValue(\.hiMarkdownSaveableDocumentsAvailable) var saveableDocumentsAvailable
     @FocusedValue(\.hiMarkdownMultipleDocumentsAvailable) var multipleDocumentsAvailable
-    @Environment(\.openWindow) private var openWindow
+    @Environment(\.openWindow) var openWindow
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
@@ -113,13 +111,7 @@ struct HiMarkdownCommands: Commands {
         topLevelMenus
 
         CommandGroup(after: .help) {
-            if let policy = MarkdownLinks.privacyPolicy {
-                Link(L("Privacy Policy"), destination: policy)
-            }
-
-            Button(L("Acknowledgements…")) {
-                openWindow(id: "acknowledgements")
-            }
+            helpMenuItems
         }
     }
 
