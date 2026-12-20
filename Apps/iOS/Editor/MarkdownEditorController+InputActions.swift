@@ -9,7 +9,7 @@ extension MarkdownEditorController {
             self?.applyRendering(preservingSelection: true)
         }
         textView.onTableCellViewportChange = { [weak self] contentWidthChanged in
-            self?.reflowActiveCellEditorAfterResize(contentWidthChanged: contentWidthChanged)
+            self?.reflowActiveCellEditor(rebuildGrid: contentWidthChanged)
         }
         // Hardware-keyboard formatting shortcuts (⌘B / ⌘I / ⌘K).
         textView.onToggleBold = { [weak self] in self?.toggleInlineStyle(.strong) }

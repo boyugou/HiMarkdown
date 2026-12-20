@@ -139,7 +139,7 @@ final class MarkdownQuotedTableEditingTests: XCTestCase {
         field.text = "Reviewed"
         controller.textView.frame.size.width = 250
         controller.textView.layoutIfNeeded()
-        controller.reflowActiveCellEditorAfterResize(contentWidthChanged: true)
+        controller.reflowActiveCellEditor(rebuildGrid: true)
 
         XCTAssertNil(controller.activeCellField)
         XCTAssertEqual(controller.source, source.replacingOccurrences(of: "Ready", with: "Reviewed"))

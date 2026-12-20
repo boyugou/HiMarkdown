@@ -35,6 +35,36 @@ final class MarkdownTableCompletionTests: XCTestCase {
         return try XCTUnwrap(controller.activeCellField)
     }
 
+    func testDoneAfterAppendKeepsTheNewRowAndUsesTheFollowingParagraph() throws {
+        let source = "| Item | Status |\n| --- | --- |\n| One | Ready |"
+        let (controller, window) = editor(source: source, width: 390)
+        defer { window.isHidden = true }
+        let field = try tapCell(in: controller, carrier: 0, row: 1, column: 1)
+        field.text = "Saved"
+        let suffix = "\n| Two | Open |\n\nAfter."
+        try controller.appendDocumentSuffix(suffix)
+        XCTAssertIdentical(controller.activeCellField, field)
+        XCTAssertEqual(field.context?.displayRowCount, 3)
+        field.onCommit?(field, .done)
+
+        let expected = source.replacingOccurrences(of: "Ready", with: "Saved") + suffix
+        XCTAssertEqual(controller.source, expected)
+        XCTAssertEqual(controller.textView.selectedRange.location, (expected as NSString).range(of: "After.").location)
+    }
+
+    func testTapAppendedRowCommitsThePreviousDraft() throws {
+        let source = "| Item | Status |\n| --- | --- |\n| One | Ready |"
+        let (controller, window) = editor(source: source, width: 390)
+        defer { window.isHidden = true }
+        let first = try tapCell(in: controller, carrier: 0, row: 1, column: 1)
+        first.text = "Updated"
+        let suffix = "\n| Two | Open |"
+        try controller.appendDocumentSuffix(suffix)
+        let next = try tapCell(in: controller, carrier: 0, row: 2, column: 1)
+        XCTAssertEqual(next.text, "Open")
+        XCTAssertEqual(controller.source, source.replacingOccurrences(of: "Ready", with: "Updated") + suffix)
+    }
+
     func testDoneSavesTheDraftAndCreatesTheSmallestParagraphBreak() throws {
         for (suffix, added) in [("", "\r\n\r\n"), ("\r\n", "\r\n"), ("\r\n\r\n", ""), ("\r\n  ", "\r\n")] {
             let source = "Before\r\n\r\n| Item | Status |\r\n| --- | --- |\r\n| One | Ready |" + suffix

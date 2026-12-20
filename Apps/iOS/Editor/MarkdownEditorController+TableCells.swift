@@ -274,29 +274,28 @@ extension MarkdownEditorController {
         field.scrollRangeToVisible(field.selectedRange)
     }
 
-    func reflowActiveCellEditorAfterResize(contentWidthChanged: Bool) {
+    func reflowActiveCellEditor(rebuildGrid: Bool) {
         guard let field = activeCellField, let context = field.context else { return }
         guard isCurrentCellSource(context) else {
             cancelActiveCellEditor()
             applyRendering(preservingSelection: true)
             return
         }
-        // Width changes need a new grid raster. Only attributes are rebuilt;
-        // the field keeps its draft, native selection, and marked text while
-        // the unchanged source supplies the new cell geometry.
-        if contentWidthChanged {
+        // Keep the native field and its marked text while rebuilding the
+        // underlying grid after a width change or a verified append.
+        if rebuildGrid {
             activeCellField = nil
             applyRendering(preservingSelection: true)
             activeCellField = field
         }
-        if let resized = tableCellContext(
+        if let updated = tableCellContext(
             carrierLocation: context.carrierLocation,
             displayRow: context.displayRow,
             displayColumn: context.displayColumn
         ) {
-            field.context = resized
+            field.context = updated
             updateActiveCellEditorViewport()
-        } else if contentWidthChanged {
+        } else if rebuildGrid {
             // A narrower column can leave a table in source form. Write the
             // draft into its captured source interval before closing the field.
             commitCellEditor(field)
@@ -349,6 +348,9 @@ extension MarkdownEditorController {
         if let field, field === activeCellField, let expected {
             guard storage.string.isLiterallyEqual(to: expected) else { throw CocoaError(.fileWriteUnknown) }
             field.context?.sourceRevision = parseCache.characterRevision
+            // A suffix can add rows to this very table. Refresh hit testing
+            // and the destination for Done before the next user action.
+            reflowActiveCellEditor(rebuildGrid: true)
         }
     }
 
