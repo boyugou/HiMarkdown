@@ -102,7 +102,9 @@ extension MarkdownParser {
         }
         spans.append(contentsOf: parseAutolinks(source))
         if syntaxOptions.autolinks {
-            spans += parseBareURLLinks(source) + parseWWWAutolinks(source) + parseBareEmailAutolinks(source)
+            spans.append(contentsOf: parseBareURLLinks(source))
+            spans.append(contentsOf: parseWWWAutolinks(source))
+            spans.append(contentsOf: parseBareEmailAutolinks(source))
         }
         let links = hasOpenBracket ? parseLinks(source) : []
         let referenceLinks = hasOpenBracket
@@ -121,11 +123,14 @@ extension MarkdownParser {
         // drops any that coincide with a single-line match.
         let multiLineSpans = multiLineInlineSpans(source, blocks: blocks)
         spans.append(contentsOf: multiLineSpans)
-        let primary = filteredSpans(spans, excluding: excludedRanges + referenceDefinitions.sourceRanges)
+        let excludedLinks = MarkdownRangeOverlapIndex(excludedRanges + referenceDefinitions.sourceRanges)
+        let primary = filteredSpans(spans, excluding: excludedLinks)
             .sorted { $0.sourceRange.location < $1.sourceRange.location }
         guard includeNested else { return (primary, [], []) }
-        let excluded = MarkdownRangeOverlapIndex(excludedRanges)
-        let excludedLinks = MarkdownRangeOverlapIndex(excludedRanges + referenceDefinitions.sourceRanges)
+        // Nested emphasis only excludes block ranges. Reuse the index when they coincide.
+        let excluded = referenceDefinitions.sourceRanges.isEmpty
+            ? excludedLinks
+            : MarkdownRangeOverlapIndex(excludedRanges)
         return (
             primary,
             nestedEmphasisSpans(
@@ -143,14 +148,15 @@ extension MarkdownParser {
         )
     }
 
-    private func filteredSpans(_ spans: [MarkdownSpan], excluding excludedRanges: [NSRange]) -> [MarkdownSpan] {
-        let excludedIndex = MarkdownRangeOverlapIndex(excludedRanges)
-        let withoutExcluded = spans.filter { !excludedIndex.intersects($0.sourceRange) }
-        return removingProseOverlappingLinkSpans(
-            removingEmphasisOverlappingMathSpans(
-                removingSpansOverlappingCode(removingSpansContainedInLargerSpan(withoutExcluded))
-            )
-        )
+    private func filteredSpans(
+        _ spans: [MarkdownSpan],
+        excluding excludedIndex: MarkdownRangeOverlapIndex
+    ) -> [MarkdownSpan] {
+        let allowed = spans.filter { !excludedIndex.intersects($0.sourceRange) }
+        let outer = removingSpansContainedInLargerSpan(allowed)
+        let outsideCode = removingSpansOverlappingCode(outer)
+        let outsideMath = removingEmphasisOverlappingMathSpans(outsideCode)
+        return removingProseOverlappingLinkSpans(outsideMath)
     }
 
     /// Removes spans fully contained within a strictly larger span using a

@@ -62,6 +62,31 @@ final class MarkdownParserTests: XCTestCase {
         XCTAssertEqual(document.blocks[0].trailingMarkupRange, NSRange(location: 10, length: 3))
     }
 
+    func testSetextHeadingsStartFreshAfterLiteralContainers() {
+        let containers = [
+            "---\nkey: value\n---",
+            "<!--\nHidden\n===\n-->",
+            "<div>\nHidden\n===\n</div>\n",
+            "```\nHidden\n===\n```",
+            "$$\nHidden\n===\n$$",
+        ]
+        for container in containers {
+            let source = container + "\nVisible\n===\n"
+            let headings = MarkdownParser().parse(source).blocks.compactMap { block -> String? in
+                guard case .heading = block.kind else { return nil }
+                return (source as NSString).substring(with: block.contentRange)
+            }
+            XCTAssertEqual(headings, ["Visible"], container)
+        }
+    }
+
+    func testHeadingAfterByteOrderMarkRetainsUnicodeTitle() throws {
+        let source = "\u{FEFF}# 标题 🪶\n正文"
+        let heading = try XCTUnwrap(MarkdownParser().parse(source).blocks.first)
+        XCTAssertEqual(heading.kind, .heading(level: 1))
+        XCTAssertEqual((source as NSString).substring(with: heading.contentRange), "标题 🪶")
+    }
+
     func testParsesSetextHeadingWithSourceAndMarkupRanges() {
         let source = "Title\n====\nBody"
         let document = MarkdownParser().parse(source)

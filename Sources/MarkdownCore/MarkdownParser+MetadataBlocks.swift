@@ -76,7 +76,7 @@ extension MarkdownParser {
     /// whitespace, or end of line — returning the lowercased tag name and
     /// whether it is a closing tag (`</tag>`). Returns `nil` when the line is
     /// not such a tag.
-    static func htmlBlockOpener(_ line: String) -> (tag: String, isClosing: Bool)? {
+    package static func htmlBlockOpener(_ line: String) -> (tag: String, isClosing: Bool)? {
         var chars = Substring(line)
         var leadingSpaces = 0
         while let c = chars.first, c == " " {

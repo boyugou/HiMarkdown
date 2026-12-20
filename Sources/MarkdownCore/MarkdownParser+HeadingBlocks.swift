@@ -4,9 +4,8 @@ extension MarkdownParser {
     func parseSetextHeadings(
         from blocks: [MarkdownBlock],
         source: String,
-        excludedRanges: [NSRange]
+        excluding excludedIndex: MarkdownRangeOverlapIndex
     ) -> [MarkdownBlock] {
-        let excludedIndex = MarkdownRangeOverlapIndex(excludedRanges)
         var parsedBlocks: [MarkdownBlock] = []
         var index = 0
 

@@ -265,6 +265,24 @@ final class MarkdownOutlineTests: XCTestCase {
         XCTAssertEqual(items.first?.title, "Foo")
     }
 
+    func testLiteralHTMLDoesNotSupplyOutlineOrSuggestedDocumentName() {
+        let text = "<!--\nHidden\n===\n-->\r\n<div>\n# Hidden too\n</div>\n\nVisible\n===\n"
+        let items = MarkdownOutline.items(for: text)
+        XCTAssertEqual(items.map(\.title), ["Visible"])
+        XCTAssertEqual(MarkdownOutline.firstTitledItem(for: text), items.first)
+        XCTAssertEqual(items.first?.sourceRange, (text as NSString).range(of: "Visible\n==="))
+    }
+
+    func testUnclosedCommentAndFencedHTMLDoNotSwallowLaterHeadings() {
+        let text = "```html\n<!--\n```\n# First\n<!--\n# Last"
+        XCTAssertEqual(MarkdownOutline.items(for: text).map(\.title), ["First", "Last"])
+    }
+
+    func testOutlineSharesHeadingRulesForBOMTabAndLiteralHash() {
+        let items = MarkdownOutline.items(for: "\u{FEFF}# 标题 🪶\n##\tC#\n### Title ###")
+        XCTAssertEqual(items.map(\.title), ["标题 🪶", "C#", "Title"])
+    }
+
     func testSetextH1IsRecognized() {
         let text = "Title\n===\n"
         let items = MarkdownOutline.items(for: text)

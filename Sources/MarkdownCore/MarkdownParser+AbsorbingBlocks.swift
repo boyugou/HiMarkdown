@@ -8,6 +8,10 @@ extension MarkdownParser {
         var htmlBlocks: [MarkdownBlock] = []
         var fencedCode: [MarkdownBlock] = []
         var math: [MarkdownBlock] = []
+
+        var all: [MarkdownBlock] {
+            frontMatter + htmlComments + htmlBlocks + fencedCode + math
+        }
     }
 
     /// Assembles the front matter, fenced code, display math, HTML comment, and raw HTML blocks
