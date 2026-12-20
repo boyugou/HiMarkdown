@@ -55,21 +55,52 @@ final class MarkdownEditCommandRobustnessTests: XCTestCase {
         ]
     }
 
-    private func assertBlockEditApplies(_ edit: MarkdownBlockEdit?, to text: String, file: StaticString = #filePath, line: UInt = #line) {
+    private func assertBlockEditApplies(
+        _ edit: MarkdownBlockEdit?,
+        to text: String,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
         guard let edit else { return }
-        assertEditApplies(replacementRange: edit.replacementRange, replacementString: edit.replacementString, selectedRangeAfterEdit: edit.selectedRangeAfterEdit, to: text, file: file, line: line)
+        assertEditApplies(
+            replacementRange: edit.replacementRange,
+            replacementString: edit.replacementString,
+            selectedRangeAfterEdit: edit.selectedRangeAfterEdit,
+            to: text,
+            file: file,
+            line: line
+        )
     }
 
-    private func assertInlineEditApplies(_ edit: MarkdownInlineEdit?, to text: String, file: StaticString = #filePath, line: UInt = #line) {
+    private func assertInlineEditApplies(
+        _ edit: MarkdownInlineEdit?,
+        to text: String,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
         guard let edit else { return }
-        assertEditApplies(replacementRange: edit.replacementRange, replacementString: edit.replacementString, selectedRangeAfterEdit: edit.selectedRangeAfterEdit, to: text, file: file, line: line)
+        assertEditApplies(
+            replacementRange: edit.replacementRange,
+            replacementString: edit.replacementString,
+            selectedRangeAfterEdit: edit.selectedRangeAfterEdit,
+            to: text,
+            file: file,
+            line: line
+        )
     }
 
     /// Validates both the replacement range and — crucially — the post-edit
     /// caret. The apply path silently drops an edit whose `selectedRangeAfterEdit`
     /// is out of bounds, so a caret-math off-by-one would otherwise ship as
     /// "command does nothing" with green tests.
-    private func assertEditApplies(replacementRange: NSRange, replacementString: String, selectedRangeAfterEdit: NSRange, to text: String, file: StaticString, line: UInt) {
+    private func assertEditApplies(
+        replacementRange: NSRange,
+        replacementString: String,
+        selectedRangeAfterEdit: NSRange,
+        to text: String,
+        file: StaticString,
+        line: UInt
+    ) {
         let length = (text as NSString).length
         XCTAssertGreaterThanOrEqual(replacementRange.location, 0, file: file, line: line)
         XCTAssertLessThanOrEqual(replacementRange.location + replacementRange.length, length, file: file, line: line)
@@ -86,17 +117,32 @@ final class MarkdownEditCommandRobustnessTests: XCTestCase {
     func testBlockEditorsSurviveEdgeSelections() {
         for text in documents {
             for range in edgeRanges(for: text) {
-                assertBlockEditApplies(MarkdownBlockEditor.thematicBreakEdit(text: text, selectedRange: range), to: text)
+                assertBlockEditApplies(
+                    MarkdownBlockEditor.thematicBreakEdit(text: text, selectedRange: range),
+                    to: text
+                )
                 for level in 0...6 {
-                    assertBlockEditApplies(MarkdownBlockEditor.headingEdit(text: text, selectedRange: range, level: level), to: text)
+                    assertBlockEditApplies(
+                        MarkdownBlockEditor.headingEdit(text: text, selectedRange: range, level: level),
+                        to: text
+                    )
                 }
                 assertBlockEditApplies(MarkdownBlockEditor.returnEdit(text: text, selectedRange: range), to: text)
                 assertBlockEditApplies(MarkdownBlockEditor.fencedCodeEdit(text: text, selectedRange: range), to: text)
                 assertBlockEditApplies(MarkdownBlockEditor.orderedListEdit(text: text, selectedRange: range), to: text)
-                assertBlockEditApplies(MarkdownBlockEditor.unorderedListEdit(text: text, selectedRange: range), to: text)
+                assertBlockEditApplies(
+                    MarkdownBlockEditor.unorderedListEdit(text: text, selectedRange: range),
+                    to: text
+                )
                 assertBlockEditApplies(MarkdownBlockEditor.blockquoteEdit(text: text, selectedRange: range), to: text)
-                assertBlockEditApplies(MarkdownBlockEditor.hardLineBreakEdit(text: text, selectedRange: range), to: text)
-                assertBlockEditApplies(MarkdownBlockEditor.hardLineBreakBackwardDeletionEdit(text: text, selectedRange: range), to: text)
+                assertBlockEditApplies(
+                    MarkdownBlockEditor.hardLineBreakEdit(text: text, selectedRange: range),
+                    to: text
+                )
+                assertBlockEditApplies(
+                    MarkdownBlockEditor.hardLineBreakBackwardDeletionEdit(text: text, selectedRange: range),
+                    to: text
+                )
                 _ = MarkdownHeadingLevelDetector.currentLevel(text: text, selectedRange: range)
             }
         }
@@ -134,7 +180,11 @@ final class MarkdownEditCommandRobustnessTests: XCTestCase {
                 XCTFail("expected an edit for \(text)")
                 continue
             }
-            XCTAssertEqual(result.selectedRangeAfterEdit.location, 0, "caret jumped into the unchanged first line for \(text)")
+            XCTAssertEqual(
+                result.selectedRangeAfterEdit.location,
+                0,
+                "caret jumped into the unchanged first line for \(text)"
+            )
         }
     }
 
@@ -143,7 +193,11 @@ final class MarkdownEditCommandRobustnessTests: XCTestCase {
         // outside the pair (a delimiter next to whitespace is non-flanking and
         // renders literally); code/quote/bracket pairs keep the interior space.
         func applied(_ text: String, _ length: Int, _ delimiter: String) -> String {
-            guard let edit = MarkdownPairedDelimiterTyping.edit(text: text, selectedRange: NSRange(location: 0, length: length), delimiter: delimiter) else {
+            guard let edit = MarkdownPairedDelimiterTyping.edit(
+                text: text,
+                selectedRange: NSRange(location: 0, length: length),
+                delimiter: delimiter
+            ) else {
                 return "nil"
             }
             return (text as NSString).replacingCharacters(in: edit.replacementRange, with: edit.replacementString)
@@ -159,14 +213,26 @@ final class MarkdownEditCommandRobustnessTests: XCTestCase {
         for text in documents {
             for range in edgeRanges(for: text) {
                 for style in [MarkdownInlineStyle.code, .emphasis, .strong, .strikethrough] {
-                    assertInlineEditApplies(MarkdownInlineEditor.edit(text: text, selectedRange: range, style: style), to: text)
+                    assertInlineEditApplies(
+                        MarkdownInlineEditor.edit(text: text, selectedRange: range, style: style),
+                        to: text
+                    )
                 }
-                assertInlineEditApplies(MarkdownInlineEditor.emptyPairDeletionEdit(text: text, selectedRange: range), to: text)
-                assertInlineEditApplies(MarkdownInlineEditor.emptyPairForwardDeletionEdit(text: text, selectedRange: range), to: text)
+                assertInlineEditApplies(
+                    MarkdownInlineEditor.emptyPairDeletionEdit(text: text, selectedRange: range),
+                    to: text
+                )
+                assertInlineEditApplies(
+                    MarkdownInlineEditor.emptyPairForwardDeletionEdit(text: text, selectedRange: range),
+                    to: text
+                )
                 assertInlineEditApplies(MarkdownInlineEditor.imageEdit(text: text, selectedRange: range), to: text)
                 assertInlineEditApplies(MarkdownInlineEditor.linkEdit(text: text, selectedRange: range), to: text)
                 for delimiter in ["*", "_", "`", "[", "(", "~"] {
-                    assertInlineEditApplies(MarkdownPairedDelimiterTyping.edit(text: text, selectedRange: range, delimiter: delimiter), to: text)
+                    assertInlineEditApplies(
+                        MarkdownPairedDelimiterTyping.edit(text: text, selectedRange: range, delimiter: delimiter),
+                        to: text
+                    )
                 }
                 assertBlockEditApplies(MarkdownClearFormatter.edit(text: text, selectedRange: range), to: text)
             }
@@ -183,9 +249,17 @@ final class MarkdownEditCommandRobustnessTests: XCTestCase {
                 XCTAssertNil(MarkdownInlineEditor.emptyPairForwardDeletionEdit(text: text, selectedRange: range))
                 XCTAssertNil(MarkdownInlineEditor.imageEdit(text: text, selectedRange: range))
                 XCTAssertNil(MarkdownInlineEditor.linkEdit(text: text, selectedRange: range))
-                XCTAssertNil(MarkdownInlineEditor.linkEdit(text: text, selectedRange: range, destination: "https://example.com"))
+                XCTAssertNil(MarkdownInlineEditor.linkEdit(
+                    text: text,
+                    selectedRange: range,
+                    destination: "https://example.com"
+                ))
                 for delimiter in ["*", "_", "`", "[", "(", "~"] {
-                    XCTAssertNil(MarkdownPairedDelimiterTyping.edit(text: text, selectedRange: range, delimiter: delimiter))
+                    XCTAssertNil(MarkdownPairedDelimiterTyping.edit(
+                        text: text,
+                        selectedRange: range,
+                        delimiter: delimiter
+                    ))
                 }
                 XCTAssertNil(MarkdownClearFormatter.edit(text: text, selectedRange: range))
             }
@@ -195,10 +269,22 @@ final class MarkdownEditCommandRobustnessTests: XCTestCase {
     func testTableEditorsSurviveEdgeSelections() {
         for text in documents {
             for range in edgeRanges(for: text) {
-                assertBlockEditApplies(MarkdownTableEditor.insertRowEdit(text: text, selectedRange: range, below: true), to: text)
-                assertBlockEditApplies(MarkdownTableEditor.insertRowEdit(text: text, selectedRange: range, below: false), to: text)
-                assertBlockEditApplies(MarkdownTableEditor.insertColumnEdit(text: text, selectedRange: range, after: true), to: text)
-                assertBlockEditApplies(MarkdownTableEditor.insertColumnEdit(text: text, selectedRange: range, after: false), to: text)
+                assertBlockEditApplies(
+                    MarkdownTableEditor.insertRowEdit(text: text, selectedRange: range, below: true),
+                    to: text
+                )
+                assertBlockEditApplies(
+                    MarkdownTableEditor.insertRowEdit(text: text, selectedRange: range, below: false),
+                    to: text
+                )
+                assertBlockEditApplies(
+                    MarkdownTableEditor.insertColumnEdit(text: text, selectedRange: range, after: true),
+                    to: text
+                )
+                assertBlockEditApplies(
+                    MarkdownTableEditor.insertColumnEdit(text: text, selectedRange: range, after: false),
+                    to: text
+                )
                 assertBlockEditApplies(MarkdownTableEditor.deleteRowEdit(text: text, selectedRange: range), to: text)
                 assertBlockEditApplies(MarkdownTableEditor.deleteColumnEdit(text: text, selectedRange: range), to: text)
                 _ = MarkdownTableEditor.tabNavigation(text: text, selectedRange: range, isBackward: false)

@@ -1,12 +1,21 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Manual Bash / shell tokenizer. Recognizes `#` line comments, single and
 /// double-quoted strings, numeric literals, a hardcoded keyword list, and
 /// `$variable` / `${variable}` references as attributes.
 public enum BashSyntaxHighlighter: SyntaxHighlighter {
-    public static let languages: [String] = ["bash", "sh", "shell", "zsh", "ksh", "console", "shell-session", "shellscript"]
+    public static let languages: [String] = [
+        "bash",
+        "sh",
+        "shell",
+        "zsh",
+        "ksh",
+        "console",
+        "shell-session",
+        "shellscript"
+    ]
 
     private static let keywords: Set<String> = [
         "if", "then", "else", "elif", "fi", "case", "esac", "for", "select",
@@ -37,12 +46,21 @@ public enum BashSyntaxHighlighter: SyntaxHighlighter {
                 }
             }
             if u == SyntaxScannerASCII.quote,
-               let range = SyntaxScannerHelpers.scanQuotedString(&scanner, quote: SyntaxScannerASCII.quote, allowsNewlines: true) {
+               let range = SyntaxScannerHelpers.scanQuotedString(
+                   &scanner,
+                   quote: SyntaxScannerASCII.quote,
+                   allowsNewlines: true
+               ) {
                 tokens.append(SyntaxToken(range: range, kind: .string))
                 continue
             }
             if u == SyntaxScannerASCII.apostrophe,
-               let range = SyntaxScannerHelpers.scanQuotedString(&scanner, quote: SyntaxScannerASCII.apostrophe, allowsNewlines: true, honorsEscapes: false) {
+               let range = SyntaxScannerHelpers.scanQuotedString(
+                   &scanner,
+                   quote: SyntaxScannerASCII.apostrophe,
+                   allowsNewlines: true,
+                   honorsEscapes: false
+               ) {
                 tokens.append(SyntaxToken(range: range, kind: .string))
                 continue
             }
@@ -54,13 +72,19 @@ public enum BashSyntaxHighlighter: SyntaxHighlighter {
                         scanner.advance()
                     }
                     if scanner.peek() == 0x7D { scanner.advance() }
-                    tokens.append(SyntaxToken(range: NSRange(location: start, length: scanner.index - start), kind: .attribute))
+                    tokens.append(SyntaxToken(
+                        range: NSRange(location: start, length: scanner.index - start),
+                        kind: .attribute
+                    ))
                     continue
                 }
                 if SyntaxScannerASCII.isIdentStart(next) {
                     scanner.advance()
                     _ = SyntaxScannerHelpers.scanIdentifier(&scanner)
-                    tokens.append(SyntaxToken(range: NSRange(location: start, length: scanner.index - start), kind: .attribute))
+                    tokens.append(SyntaxToken(
+                        range: NSRange(location: start, length: scanner.index - start),
+                        kind: .attribute
+                    ))
                     continue
                 }
             }

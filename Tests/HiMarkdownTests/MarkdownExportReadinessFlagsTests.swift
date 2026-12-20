@@ -1,6 +1,6 @@
 import XCTest
-@testable import MarkdownExport
 @testable import HiMarkdown
+@testable import MarkdownExport
 @testable import MarkdownRender
 
 /// Exported HTML signals when MathJax / Mermaid have finished typesetting so

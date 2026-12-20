@@ -1,6 +1,6 @@
-import XCTest
 import MarkdownCore
 import MarkdownRender
+import XCTest
 @testable import HiMarkdowniOS
 
 final class ShareInboxImportTests: XCTestCase {
@@ -22,8 +22,16 @@ final class ShareInboxImportTests: XCTestCase {
 
     @discardableResult
     private func stage(_ bytes: Data, kind: ShareInboxItemKind = .text, title: String = "Notes") throws -> URL {
-        try ShareInboxWriter.write(kind: kind, payload: bytes, payloadFileExtension: kind == .image ? "png" : nil,
-                                   urlString: nil, suggestedTitle: title, sourceApp: nil, createdAt: Date(), into: inbox)
+        try ShareInboxWriter.write(
+            kind: kind,
+            payload: bytes,
+            payloadFileExtension: kind == .image ? "png" : nil,
+            urlString: nil,
+            suggestedTitle: title,
+            sourceApp: nil,
+            createdAt: Date(),
+            into: inbox
+        )
     }
 
     private func names() throws -> [String] {
@@ -81,8 +89,16 @@ final class ShareInboxImportTests: XCTestCase {
         }
         let draft = ShareDraft.image(jpeg, fileExtension: "tmp", suggestedTitle: "Photo")
         XCTAssertTrue(["jpeg", "jpg"].contains(draft.payloadFileExtension ?? ""))
-        try ShareInboxWriter.write(kind: draft.kind, payload: draft.payload, payloadFileExtension: draft.payloadFileExtension,
-                                   urlString: nil, suggestedTitle: draft.suggestedBaseName, sourceApp: nil, createdAt: Date(), into: inbox)
+        try ShareInboxWriter.write(
+            kind: draft.kind,
+            payload: draft.payload,
+            payloadFileExtension: draft.payloadFileExtension,
+            urlString: nil,
+            suggestedTitle: draft.suggestedBaseName,
+            sourceApp: nil,
+            createdAt: Date(),
+            into: inbox
+        )
         let arrived = await ShareInboxImporter.shared.importPending(from: inbox, into: documents)
         let note = try XCTUnwrap(arrived.first)
         let editor = MarkdownEditorController()
@@ -154,7 +170,10 @@ final class ShareInboxImportTests: XCTestCase {
         try stage(Data("second".utf8))
         let first = await ShareInboxImporter.shared.importPending(from: inbox, into: documents)
         XCTAssertEqual(first.map(\.lastPathComponent), ["Notes.md"])
-        XCTAssertEqual(ShareInboxDrain.pendingItems(in: inbox).map { $0.directory.lastPathComponent }, [missing.lastPathComponent])
+        XCTAssertEqual(
+            ShareInboxDrain.pendingItems(in: inbox).map { $0.directory.lastPathComponent },
+            [missing.lastPathComponent]
+        )
         try Data("recovered".utf8).write(to: payload)
         let retry = await ShareInboxImporter.shared.importPending(from: inbox, into: documents)
         XCTAssertEqual(retry.map(\.lastPathComponent), ["Notes 2.md"])
@@ -175,8 +194,17 @@ final class ShareInboxImportTests: XCTestCase {
 
     func testRenamingAWebSharePreservesPageTitleAndTappableDestination() async throws {
         let address = "https://example.com/a)b?x=1"
-        try ShareInboxWriter.write(kind: .url, payload: nil, payloadFileExtension: nil, urlString: address,
-                                   linkTitle: "图 ] 表", suggestedTitle: "Reading list", sourceApp: nil, createdAt: Date(), into: inbox)
+        try ShareInboxWriter.write(
+            kind: .url,
+            payload: nil,
+            payloadFileExtension: nil,
+            urlString: address,
+            linkTitle: "图 ] 表",
+            suggestedTitle: "Reading list",
+            sourceApp: nil,
+            createdAt: Date(),
+            into: inbox
+        )
         let arrived = await ShareInboxImporter.shared.importPending(from: inbox, into: documents)
         let note = try XCTUnwrap(arrived.first)
         let markdown = try String(contentsOf: note, encoding: .utf8)

@@ -39,7 +39,7 @@ extension MarkdownTextViewContainer {
     /// Pure math-region test over a parsed document: true when `location` (or the
     /// character just before it) falls inside a math block, a math-block delimiter
     /// line, or an inline-math span.
-    static func locationIsInMath(_ location: Int, blocks: [MarkdownBlock], spans: [MarkdownSpan]) -> Bool {
+    nonisolated static func locationIsInMath(_ location: Int, blocks: [MarkdownBlock], spans: [MarkdownSpan]) -> Bool {
         for block in blocks where block.kind == .mathBlock || block.kind == .mathBlockDelimiter {
             if rangeContains(block.sourceRange, location) { return true }
         }
@@ -52,7 +52,7 @@ extension MarkdownTextViewContainer {
     /// Pure code-region test over a parsed document: true when `location` (or the
     /// character just before it) falls inside a fenced/indented code block or an
     /// inline code span.
-    static func locationIsInCode(_ location: Int, blocks: [MarkdownBlock], spans: [MarkdownSpan]) -> Bool {
+    nonisolated static func locationIsInCode(_ location: Int, blocks: [MarkdownBlock], spans: [MarkdownSpan]) -> Bool {
         for block in blocks {
             switch block.kind {
             case .fencedCodeBlock, .fencedCodeDelimiter, .indentedCodeBlock:
@@ -68,12 +68,16 @@ extension MarkdownTextViewContainer {
     }
 
     /// Pure literal-region test over a parsed document: code or math.
-    static func locationIsInLiteralTypingContext(_ location: Int, blocks: [MarkdownBlock], spans: [MarkdownSpan]) -> Bool {
+    nonisolated static func locationIsInLiteralTypingContext(
+        _ location: Int,
+        blocks: [MarkdownBlock],
+        spans: [MarkdownSpan]
+    ) -> Bool {
         locationIsInCode(location, blocks: blocks, spans: spans)
             || locationIsInMath(location, blocks: blocks, spans: spans)
     }
 
-    private static func rangeContains(_ range: NSRange, _ location: Int) -> Bool {
+    private nonisolated static func rangeContains(_ range: NSRange, _ location: Int) -> Bool {
         NSLocationInRange(location, range) || (location > 0 && NSLocationInRange(location - 1, range))
     }
 }

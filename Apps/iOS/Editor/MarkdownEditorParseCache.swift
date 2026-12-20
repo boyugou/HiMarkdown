@@ -1,7 +1,7 @@
-import UIKit
-import MarkdownCore
 import EditorKit
+import MarkdownCore
 import MarkdownRender
+import UIKit
 
 /// Only immutable source and parser output cross the boundary to the editor.
 struct MarkdownOpeningParse: Sendable {
@@ -15,7 +15,8 @@ struct MarkdownOpeningParse: Sendable {
         var statistics = ParseStatistics()
         self.options = options
         state = MarkdownParser(syntaxOptions: options)
-            .resolveParse(source: source, prior: nil, pendingRange: nil, spliceAllowed: false, statistics: &statistics).state
+            .resolveParse(source: source, prior: nil, pendingRange: nil, spliceAllowed: false, statistics: &statistics)
+            .state
         self.statistics = statistics
     }
 }
@@ -32,6 +33,7 @@ final class MarkdownEditorParseCache: NSObject {
             cachedRotorTargets = nil
         }
     }
+
     private var cachedOutline: DocumentOutline?
     private var cachedRotorTargets: DocumentRotorTargets?
     private(set) var renderIndex: MarkdownEditorRenderIndex?
@@ -47,8 +49,12 @@ final class MarkdownEditorParseCache: NSObject {
         self.storage = storage
         self.parser = MarkdownParser(syntaxOptions: syntaxOptions)
         super.init()
-        NotificationCenter.default.addObserver(self, selector: #selector(storageChanged(_:)),
-                                              name: NSTextStorage.willProcessEditingNotification, object: storage)
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(storageChanged(_:)),
+            name: NSTextStorage.willProcessEditingNotification,
+            object: storage
+        )
     }
 
     func reset(syntaxOptions: MarkdownSyntaxOptions) {
@@ -91,7 +97,12 @@ final class MarkdownEditorParseCache: NSObject {
         }
         edits.remap(forEditedRange: range, delta: delta)
         let replaced = NSRange(location: range.location, length: range.length - delta)
-        edits.recordEdit(affectedRange: replaced, source: source, parsed: renderIndex.planningState, sourceCodeMode: false)
+        edits.recordEdit(
+            affectedRange: replaced,
+            source: source,
+            parsed: renderIndex.planningState,
+            sourceCodeMode: false
+        )
     }
 
     /// A live-view lookup can use the parse immediately between edits. During
@@ -106,8 +117,13 @@ final class MarkdownEditorParseCache: NSObject {
             return parseSnapshot(source)
         }
         if let state, parsedRevision == characterRevision { return state }
-        let resolution = parser.resolveParse(source: storage.string, prior: state?.asPrior, pendingRange: edits.pendingRange,
-                                             spliceAllowed: !edits.forcesFullReparse, statistics: &statistics)
+        let resolution = parser.resolveParse(
+            source: storage.string,
+            prior: state?.asPrior,
+            pendingRange: edits.pendingRange,
+            spliceAllowed: !edits.forcesFullReparse,
+            statistics: &statistics
+        )
         let result = resolution.state
         let index = MarkdownEditorRenderIndex(result, previous: renderIndex, window: resolution.incrementalWindow)
         if paintedSelection != nil {
@@ -151,7 +167,10 @@ final class MarkdownEditorParseCache: NSObject {
         textProjection(for: current(), includesParagraphEmphasis: true)
     }
 
-    private func textProjection(for parsed: MarkdownParseState, includesParagraphEmphasis: Bool) -> MarkdownClipboardProjection {
+    private func textProjection(
+        for parsed: MarkdownParseState,
+        includesParagraphEmphasis: Bool
+    ) -> MarkdownClipboardProjection {
         // An open storage transaction has its own transient parse and source ranges.
         let index = storage.editedMask.contains(.editedCharacters) ? nil : renderIndex
         return MarkdownClipboardProjection(
@@ -203,12 +222,20 @@ final class MarkdownEditorParseCache: NSObject {
     }
 
     private func parseSnapshot(_ source: String) -> MarkdownParseState {
-        parser.resolveParse(source: source, prior: nil, pendingRange: nil,
-                            spliceAllowed: false, statistics: &statistics).state
+        parser.resolveParse(
+            source: source,
+            prior: nil,
+            pendingRange: nil,
+            spliceAllowed: false,
+            statistics: &statistics
+        ).state
     }
 
-    private static func affectedRange(for window: MarkdownIncrementalWindow, previous: MarkdownEditorRenderIndex,
-                                      current: MarkdownEditorRenderIndex) -> NSRange? {
+    private static func affectedRange(
+        for window: MarkdownIncrementalWindow,
+        previous: MarkdownEditorRenderIndex,
+        current: MarkdownEditorRenderIndex
+    ) -> NSRange? {
         let slice = window.safeRange
         guard previous.footnoteBodies == current.footnoteBodies else { return nil }
         let oldSlice = NSRange(location: slice.location, length: slice.length - window.lengthDelta)

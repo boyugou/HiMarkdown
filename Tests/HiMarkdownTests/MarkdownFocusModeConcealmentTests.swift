@@ -37,16 +37,22 @@ final class MarkdownFocusModeConcealmentTests: XCTestCase {
         )
 
         // The concealed carrier must STAY transparent (the regression).
-        XCTAssertEqual(color(attributed, at: 0)?.alphaComponent, 0,
-                       "focus dimming must not recolor a concealed (clear) carrier glyph")
+        XCTAssertEqual(
+            color(attributed, at: 0)?.alphaComponent,
+            0,
+            "focus dimming must not recolor a concealed (clear) carrier glyph"
+        )
         // Visible text in the inactive paragraph must be dimmed (no longer black,
         // and not transparent).
         let dimmedB = color(attributed, at: 1)
         XCTAssertNotEqual(dimmedB, NSColor.black, "visible inactive text should be dimmed")
         XCTAssertNotEqual(dimmedB?.alphaComponent, 0, "visible inactive text should remain drawn")
         // The active paragraph keeps its original color.
-        XCTAssertEqual(color(attributed, at: 3), NSColor.black,
-                       "active paragraph text must not be dimmed")
+        XCTAssertEqual(
+            color(attributed, at: 3),
+            NSColor.black,
+            "active paragraph text must not be dimmed"
+        )
     }
 
     func testConcealedBlockImageCarrierStaysHiddenUnderFocusMode() {
@@ -69,7 +75,10 @@ final class MarkdownFocusModeConcealmentTests: XCTestCase {
         )
 
         let carrierColor = rendered.attribute(.foregroundColor, at: mathBody.location, effectiveRange: nil) as? NSColor
-        XCTAssertEqual(carrierColor?.alphaComponent, 0,
-                       "block-image source carrier must stay concealed under focus mode, not be recolored visible")
+        XCTAssertEqual(
+            carrierColor?.alphaComponent,
+            0,
+            "block-image source carrier must stay concealed under focus mode, not be recolored visible"
+        )
     }
 }

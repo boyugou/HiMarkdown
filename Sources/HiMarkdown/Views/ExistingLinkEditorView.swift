@@ -9,8 +9,12 @@ struct ExistingLinkEditorView: View {
     @State private var address: String
     @FocusState private var addressFocused: Bool
 
-    init(link: MarkdownExistingLink, onSave: @escaping (String) -> Void,
-         onRemove: @escaping () -> Void, onCancel: @escaping () -> Void) {
+    init(
+        link: MarkdownExistingLink,
+        onSave: @escaping (String) -> Void,
+        onRemove: @escaping () -> Void,
+        onCancel: @escaping () -> Void
+    ) {
         self.link = link
         self.onSave = onSave
         self.onRemove = onRemove

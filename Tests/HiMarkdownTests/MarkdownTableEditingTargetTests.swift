@@ -24,7 +24,11 @@ final class MarkdownTableEditingTargetTests: XCTestCase {
         container.finalizeDeferredWidthTracking()
         container.ensureFullDocumentLayout()
 
-        let cell = try XCTUnwrap(view.makeTableCellContext(carrierLocation: intro.utf16.count, displayRow: 1, displayColumn: 1))
+        let cell = try XCTUnwrap(view.makeTableCellContext(
+            carrierLocation: intro.utf16.count,
+            displayRow: 1,
+            displayColumn: 1
+        ))
         view.scrollToVisible(cell.cellFrame.insetBy(dx: 0, dy: -28))
         XCTAssertTrue(view.openTableCellEditor(carrierLocation: intro.utf16.count, displayRow: 1, displayColumn: 1))
         await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
@@ -37,9 +41,12 @@ final class MarkdownTableEditingTargetTests: XCTestCase {
         // commits the cell. The native edit must survive this representable update.
         var behavior = EditorBehaviorOptions.default
         behavior.sourceCodeMode = true
-        let editor = MarkdownEditorView(text: Binding(get: { original }, set: { source = $0 }),
-                                        documentSessionID: session, openDocumentSessionIDs: [session],
-                                        behaviorOptions: behavior)
+        let editor = MarkdownEditorView(
+            text: Binding(get: { original }, set: { source = $0 }),
+            documentSessionID: session,
+            openDocumentSessionIDs: [session],
+            behaviorOptions: behavior
+        )
         editor.updateEditor(container, coordinator: coordinator)
         await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
 
@@ -57,7 +64,10 @@ final class MarkdownTableEditingTargetTests: XCTestCase {
         undo.redo()
         XCTAssertEqual(view.selectedRange(), NSRange(location: NSMaxRange(content), length: 0))
         view.insertText("!", replacementRange: NSRange(location: NSNotFound, length: 0))
-        XCTAssertEqual(source, intro + table.replacingOccurrences(of: "Pending", with: "Ready!") + "\n\nAfter the table.")
+        XCTAssertEqual(
+            source,
+            intro + table.replacingOccurrences(of: "Pending", with: "Ready!") + "\n\nAfter the table."
+        )
     }
 
     func testUndoAfterTabAndEscapeRestoresTheEditedCellForTyping() async throws {
@@ -200,8 +210,14 @@ final class MarkdownTableEditingTargetTests: XCTestCase {
         for word in ["bc", "next"] {
             let inDraft = draftText.range(of: word)
             let inSource = raw.range(of: word)
-            XCTAssertEqual(MarkdownTableModel.sourceOffset(forEditingOffset: inDraft.location, in: cell, draft: draft), inSource.location)
-            XCTAssertEqual(MarkdownTableModel.sourceOffset(forEditingOffset: NSMaxRange(inDraft), in: cell, draft: draft), NSMaxRange(inSource))
+            XCTAssertEqual(
+                MarkdownTableModel.sourceOffset(forEditingOffset: inDraft.location, in: cell, draft: draft),
+                inSource.location
+            )
+            XCTAssertEqual(
+                MarkdownTableModel.sourceOffset(forEditingOffset: NSMaxRange(inDraft), in: cell, draft: draft),
+                NSMaxRange(inSource)
+            )
         }
     }
 }

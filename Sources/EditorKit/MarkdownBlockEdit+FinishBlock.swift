@@ -6,7 +6,11 @@ public extension MarkdownBlockEditor {
     ///   editor's cached parse so a Cmd-Return inside a fence on a large document
     ///   does not trigger a fresh whole-document parse on the keystroke; defaults
     ///   to parsing `text` so the helper stays usable standalone.
-    static func finishBlockEdit(text: String, selectedRange: NSRange, document: ParsedMarkdown? = nil) -> MarkdownBlockEdit? {
+    static func finishBlockEdit(
+        text: String,
+        selectedRange: NSRange,
+        document: ParsedMarkdown? = nil
+    ) -> MarkdownBlockEdit? {
         let source = text as NSString
         guard selectedRange.length == 0,
               isValidSelectionRange(selectedRange, in: source),
@@ -40,7 +44,10 @@ public extension MarkdownBlockEditor {
         NSLocationInRange(location, range) || location == NSMaxRange(range)
     }
 
-    internal static func finishEditAfterBlockLine(_ range: NSRange, in source: NSString) -> (location: Int, replacement: String) {
+    internal static func finishEditAfterBlockLine(
+        _ range: NSRange,
+        in source: NSString
+    ) -> (location: Int, replacement: String) {
         guard range.location != NSNotFound, range.length > 0 else {
             return (range.location, "")
         }

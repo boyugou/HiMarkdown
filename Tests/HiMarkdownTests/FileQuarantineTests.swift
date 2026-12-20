@@ -4,7 +4,8 @@ import XCTest
 
 final class FileQuarantineTests: XCTestCase {
     private func makeTempFile() throws -> URL {
-        let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("himd-quarantine-\(UUID().uuidString)")
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("himd-quarantine-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
         let file = dir.appendingPathComponent("note.md")

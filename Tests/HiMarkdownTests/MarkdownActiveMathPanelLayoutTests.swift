@@ -136,7 +136,11 @@ final class MarkdownActiveMathPanelLayoutTests: XCTestCase {
 
         let closingRect = rect(for: closingFence)
         let preview = try XCTUnwrap(
-            textView.textStorage?.attribute(.hiMarkdownMathPreview, at: closingFence.location, effectiveRange: nil) as? MarkdownMathPreviewGlyph
+            textView.textStorage?.attribute(
+                .hiMarkdownMathPreview,
+                at: closingFence.location,
+                effectiveRange: nil
+            ) as? MarkdownMathPreviewGlyph
         )
         let panel = try XCTUnwrap(textView.codeBlockPanels().first?.rect)
         let separatorY = MarkdownActiveMathPreviewGeometry.separatorY(panelRect: panel, closingFenceRect: closingRect)
@@ -178,7 +182,11 @@ final class MarkdownActiveMathPanelLayoutTests: XCTestCase {
 
         let storage = try XCTUnwrap(textView.textStorage)
         for fence in [openingFence, closingFence] {
-            let color = try XCTUnwrap(storage.attribute(.foregroundColor, at: fence.location, effectiveRange: nil) as? NSColor)
+            let color = try XCTUnwrap(storage.attribute(
+                .foregroundColor,
+                at: fence.location,
+                effectiveRange: nil
+            ) as? NSColor)
             XCTAssertEqual(color, NSColor.clear)
             XCTAssertNotNil(storage.attribute(.hiMarkdownMathFenceGlyph, at: fence.location, effectiveRange: nil))
         }
@@ -272,7 +280,8 @@ final class MarkdownActiveMathPanelLayoutTests: XCTestCase {
             let glyphRange = layoutManager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
             XCTAssertNotEqual(glyphRange.location, NSNotFound)
             let line = layoutManager.lineFragmentRect(forGlyphAt: glyphRange.location, effectiveRange: nil)
-            return textView.textContainerOrigin.x + line.minX + layoutManager.location(forGlyphAt: glyphRange.location).x
+            return textView.textContainerOrigin.x + line.minX + layoutManager.location(forGlyphAt: glyphRange.location)
+                .x
         }
 
         let panel = try XCTUnwrap(textView.codeBlockPanels().first?.rect)
@@ -323,7 +332,8 @@ final class MarkdownActiveMathPanelLayoutTests: XCTestCase {
             let glyphRange = layoutManager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
             XCTAssertNotEqual(glyphRange.location, NSNotFound)
             let line = layoutManager.lineFragmentRect(forGlyphAt: glyphRange.location, effectiveRange: nil)
-            return textView.textContainerOrigin.x + line.minX + layoutManager.location(forGlyphAt: glyphRange.location).x
+            return textView.textContainerOrigin.x + line.minX + layoutManager.location(forGlyphAt: glyphRange.location)
+                .x
         }
 
         let panel = try XCTUnwrap(textView.codeBlockPanels().first?.rect)
@@ -367,7 +377,11 @@ final class MarkdownActiveMathPanelLayoutTests: XCTestCase {
         XCTAssertEqual(overlays.count, 2)
         XCTAssertTrue(overlays.allSatisfy { $0.text == "$$" })
         for overlay in overlays {
-            XCTAssertEqual(overlay.rect.minX, panel.minX + MarkdownCodeBlockMetrics.activeMathFenceGlyphInset, accuracy: 0.5)
+            XCTAssertEqual(
+                overlay.rect.minX,
+                panel.minX + MarkdownCodeBlockMetrics.activeMathFenceGlyphInset,
+                accuracy: 0.5
+            )
             XCTAssertGreaterThanOrEqual(overlay.rect.minX, panel.minX)
             XCTAssertLessThanOrEqual(overlay.rect.maxX, panel.maxX)
         }
@@ -399,7 +413,11 @@ final class MarkdownActiveMathPanelLayoutTests: XCTestCase {
         let opening = try XCTUnwrap(overlays.first { $0.range.location == openingFence.location })
         let closing = try XCTUnwrap(overlays.first { $0.range.location == closingFence.location })
 
-        XCTAssertEqual(opening.rect.minX, panel.minX + MarkdownCodeBlockMetrics.activeMathFenceGlyphInset, accuracy: 0.5)
+        XCTAssertEqual(
+            opening.rect.minX,
+            panel.minX + MarkdownCodeBlockMetrics.activeMathFenceGlyphInset,
+            accuracy: 0.5
+        )
         XCTAssertEqual(closing.rect.minX, opening.rect.minX, accuracy: 0.5)
         XCTAssertEqual(
             opening.rect.minX,
@@ -875,7 +893,11 @@ final class MarkdownActiveMathPanelLayoutTests: XCTestCase {
 
         let overlays = textView.mathFenceGlyphDrawRects(in: closingRect.insetBy(dx: -4, dy: -4))
         let closingOverlay = try XCTUnwrap(overlays.first { $0.range.location == closingFence.location })
-        XCTAssertEqual(closingOverlay.rect.minX, panel.minX + MarkdownCodeBlockMetrics.activeMathFenceGlyphInset, accuracy: 0.5)
+        XCTAssertEqual(
+            closingOverlay.rect.minX,
+            panel.minX + MarkdownCodeBlockMetrics.activeMathFenceGlyphInset,
+            accuracy: 0.5
+        )
         XCTAssertTrue(
             panel.insetBy(dx: -0.5, dy: -0.5).contains(closingOverlay.rect),
             "partial repaint of the closing fence should use the full active math panel, not the raw TextKit line rect"
@@ -921,7 +943,11 @@ final class MarkdownActiveMathPanelLayoutTests: XCTestCase {
             overlays.first { $0.range.location == closingFence.location },
             "a repaint clipped to the raw TextKit closing fence still needs to erase stale source glyphs and redraw the aligned overlay"
         )
-        XCTAssertEqual(closingOverlay.rect.minX, panel.minX + MarkdownCodeBlockMetrics.activeMathFenceGlyphInset, accuracy: 0.5)
+        XCTAssertEqual(
+            closingOverlay.rect.minX,
+            panel.minX + MarkdownCodeBlockMetrics.activeMathFenceGlyphInset,
+            accuracy: 0.5
+        )
         XCTAssertTrue(closingOverlay.cleanupRect.contains(fullOverlay.sourceRect))
     }
 
@@ -955,7 +981,11 @@ final class MarkdownActiveMathPanelLayoutTests: XCTestCase {
 
         XCTAssertEqual(overlays.count, 2)
         for overlay in overlays {
-            XCTAssertEqual(overlay.rect.minX, panel.minX + MarkdownCodeBlockMetrics.activeMathFenceGlyphInset, accuracy: 0.5)
+            XCTAssertEqual(
+                overlay.rect.minX,
+                panel.minX + MarkdownCodeBlockMetrics.activeMathFenceGlyphInset,
+                accuracy: 0.5
+            )
             XCTAssertLessThanOrEqual(overlay.cleanupRect.minX, panel.minX)
             XCTAssertGreaterThanOrEqual(overlay.cleanupRect.maxX, panel.maxX - 0.5)
         }
@@ -1028,7 +1058,11 @@ final class MarkdownActiveMathPanelLayoutTests: XCTestCase {
         closingRect.origin.y += textView.textContainerOrigin.y
 
         let preview = try XCTUnwrap(
-            textView.textStorage?.attribute(.hiMarkdownMathPreview, at: closingFence.location, effectiveRange: nil) as? MarkdownMathPreviewGlyph
+            textView.textStorage?.attribute(
+                .hiMarkdownMathPreview,
+                at: closingFence.location,
+                effectiveRange: nil
+            ) as? MarkdownMathPreviewGlyph
         )
         let panel = try XCTUnwrap(textView.codeBlockPanels().first?.rect)
         let separatorY = MarkdownActiveMathPreviewGeometry.separatorY(panelRect: panel, closingFenceRect: closingRect)

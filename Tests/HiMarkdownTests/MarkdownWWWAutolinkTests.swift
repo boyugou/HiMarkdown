@@ -1,6 +1,6 @@
 import XCTest
-@testable import MarkdownExport
 @testable import HiMarkdown
+@testable import MarkdownExport
 @testable import MarkdownRender
 
 /// Bare `www.` URLs (no scheme) autolink as a common Markdown extension, with the link

@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public extension MarkdownAttributeRenderer {
     func applyInlineStyles(
@@ -194,7 +194,12 @@ public extension MarkdownAttributeRenderer {
             // A sole-line block image with a preview is frozen (see
             // `shouldFreezeBlockImage`): rendered and concealed regardless of the
             // caret, so a click can't collapse it to source and jolt the page.
-            let blockImageFreeze = shouldFreezeBlockImage(span, source: document.source, width: width, imageBaseURL: imageBaseURL)
+            let blockImageFreeze = shouldFreezeBlockImage(
+                span,
+                source: document.source,
+                width: width,
+                imageBaseURL: imageBaseURL
+            )
             let imageVisibility: MarkupVisibility = blockImageFreeze ? .concealed : visibility
             // Conceal/reveal the delimiter markup before installing any inline
             // image glyph. The glyph helpers reserve the rendered image's width
@@ -248,7 +253,13 @@ public extension MarkdownAttributeRenderer {
             collapseInlineDataURLPayload(in: attributed, span: span, source: document.source)
             applyEmojiAttachmentIfNeeded(to: attributed, span: span, visibility: visibility)
             applyRubyAttachmentIfNeeded(to: attributed, span: span, source: document.source, visibility: visibility)
-            applyInlineMathAttachmentIfNeeded(to: attributed, span: span, source: document.source, visibility: visibility, equationNumbers: { indexes.equationNumbers() })
+            applyInlineMathAttachmentIfNeeded(
+                to: attributed,
+                span: span,
+                source: document.source,
+                visibility: visibility,
+                equationNumbers: { indexes.equationNumbers() }
+            )
         }
     }
 

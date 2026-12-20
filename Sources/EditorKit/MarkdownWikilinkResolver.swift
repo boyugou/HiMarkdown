@@ -13,7 +13,11 @@ import MarkdownCore
 public enum MarkdownWikilinkResolver {
     public static func target(in source: String, characterLocation: Int, documentURL: URL?) -> URL? {
         guard characterLocation >= 0, let documentURL else { return nil }
-        return target(in: MarkdownParser().parse(source), characterLocation: characterLocation, documentURL: documentURL)
+        return target(
+            in: MarkdownParser().parse(source),
+            characterLocation: characterLocation,
+            documentURL: documentURL
+        )
     }
 
     public static func target(in document: ParsedMarkdown, characterLocation: Int, documentURL: URL?) -> URL? {
@@ -45,8 +49,10 @@ public enum MarkdownWikilinkResolver {
         // Drop a `|Label` alias, then a `#section` heading anchor — both name
         // the same target file (`[[Page#Heading]]` and `[[Page|Label]]` link to
         // Page.md). Scrolling to the section is a future enhancement.
-        let beforeAlias = rawName.split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? rawName
-        let target = beforeAlias.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? beforeAlias
+        let beforeAlias = rawName.split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false).first
+            .map(String.init) ?? rawName
+        let target = beforeAlias.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false).first
+            .map(String.init) ?? beforeAlias
         let trimmed = target.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !trimmed.hasPrefix("/") else { return nil }
         let withExtension = (trimmed as NSString).pathExtension.isEmpty ? "\(trimmed).md" : trimmed

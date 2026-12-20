@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public final class MarkdownImagePreview: NSObject {
     public let image: PlatformImage

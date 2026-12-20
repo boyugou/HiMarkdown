@@ -72,7 +72,11 @@ final class MarkdownLocalImageAccessTests: XCTestCase {
         let preview = try XCTUnwrap(container.sourceTextStorage.attribute(
             .hiMarkdownImagePreview, at: blockAlt, effectiveRange: nil
         ) as? MarkdownImagePreview)
-        XCTAssertNotNil(container.sourceTextStorage.attribute(.hiMarkdownImagePreview, at: inlineAlt, effectiveRange: nil))
+        XCTAssertNotNil(container.sourceTextStorage.attribute(
+            .hiMarkdownImagePreview,
+            at: inlineAlt,
+            effectiveRange: nil
+        ))
         let counts = scope.withLock { $0 }
         XCTAssertGreaterThan(counts.starts, 0)
         XCTAssertEqual(counts.starts, counts.stops)
@@ -153,24 +157,40 @@ final class MarkdownLocalImageAccessTests: XCTestCase {
         container.workspaceImageAccess = WorkspaceImageAccess(folderURL: images, revision: 1)
         container.applyMarkdownRendering(preservingSelection: true)
         try await waitForLocalImageRender {
-            container.sourceTextStorage.attribute(.hiMarkdownImagePreview, at: range.location, effectiveRange: nil) != nil
+            container.sourceTextStorage
+                .attribute(.hiMarkdownImagePreview, at: range.location, effectiveRange: nil) != nil
         }
         XCTAssertFalse(scope.withLock { $0.failNextStart })
         XCTAssertNil(container.localImages.deniedImageFolder)
-        XCTAssertNotNil(container.sourceTextStorage.attribute(.hiMarkdownImagePreview, at: range.location, effectiveRange: nil))
+        XCTAssertNotNil(container.sourceTextStorage.attribute(
+            .hiMarkdownImagePreview,
+            at: range.location,
+            effectiveRange: nil
+        ))
         let reopened = MarkdownTextViewContainer(localImageReader: access)
         reopened.localImages.bookmarks = bookmarks
         reopened.documentURL = notes.appendingPathComponent("Survey.md")
         reopened.updateText(source)
         try await waitForLocalImageRender {
-            reopened.sourceTextStorage.attribute(.hiMarkdownImagePreview, at: range.location, effectiveRange: nil) != nil
+            reopened.sourceTextStorage
+                .attribute(.hiMarkdownImagePreview, at: range.location, effectiveRange: nil) != nil
         }
 
         XCTAssertNil(reopened.workspaceImageAccess)
         XCTAssertNil(reopened.localImages.deniedImageFolder)
-        XCTAssertNotNil(reopened.sourceTextStorage.attribute(.hiMarkdownImagePreview, at: range.location, effectiveRange: nil))
-        let exportAccess = SecurityScopedFileAccess(startAccessing: access.startAccessing, stopAccessing: access.stopAccessing)
-        XCTAssertEqual(MarkdownExportImageScope.readAsset(at: imageURL, bookmarkStore: bookmarks, fileAccess: exportAccess), bytes)
+        XCTAssertNotNil(reopened.sourceTextStorage.attribute(
+            .hiMarkdownImagePreview,
+            at: range.location,
+            effectiveRange: nil
+        ))
+        let exportAccess = SecurityScopedFileAccess(
+            startAccessing: access.startAccessing,
+            stopAccessing: access.stopAccessing
+        )
+        XCTAssertEqual(
+            MarkdownExportImageScope.readAsset(at: imageURL, bookmarkStore: bookmarks, fileAccess: exportAccess),
+            bytes
+        )
         let counts = scope.withLock { $0 }
         XCTAssertEqual(counts.starts, counts.stops)
         XCTAssertFalse(counts.starts.isEmpty)

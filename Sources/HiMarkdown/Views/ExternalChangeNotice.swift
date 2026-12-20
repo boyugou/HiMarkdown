@@ -51,8 +51,10 @@ struct ExternalChangeNotice: View {
             .help(L("Keep your local edits by saving this document to a new file."))
             .accessibilityLabel(L("Save local edits as a new file"))
         Button(L(fileExists ? "Revert to Saved" : "Discard"), action: revert)
-            .help(L(fileExists
-                ? "Reload the version currently on disk."
-                : "Discard the local document state for the deleted file."))
+            .help(L(
+                fileExists
+                    ? "Reload the version currently on disk."
+                    : "Discard the local document state for the deleted file."
+            ))
     }
 }

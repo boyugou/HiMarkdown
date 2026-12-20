@@ -16,11 +16,19 @@ public enum MarkdownHeadingAnchor {
         headingLocation(forDestination: destination, in: MarkdownParser().parse(source), source: source)
     }
 
-    public static func headingLocation(forDestination destination: String, in document: ParsedMarkdown, source: String) -> Int? {
+    public static func headingLocation(
+        forDestination destination: String,
+        in document: ParsedMarkdown,
+        source: String
+    ) -> Int? {
         heading(forDestination: destination, in: document, source: source)?.sourceRange.location
     }
 
-    public static func heading(forDestination destination: String, in document: ParsedMarkdown, source: String) -> MarkdownBlock? {
+    public static func heading(
+        forDestination destination: String,
+        in document: ParsedMarkdown,
+        source: String
+    ) -> MarkdownBlock? {
         guard destination.hasPrefix("#") else { return nil }
         let encoded = String(destination.dropFirst())
         let fragment = (encoded.removingPercentEncoding ?? encoded).lowercased()

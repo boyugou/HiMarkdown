@@ -17,7 +17,11 @@ final class ThemeAutoAppearanceTests: XCTestCase {
         let (store, defaults) = store()
         defaults.set(EditorTheme.sepia.id.uuidString, forKey: ThemeStore.selectedIDKey)
         XCTAssertEqual(store.activeTheme(systemIsDark: false).id, EditorTheme.sepia.id)
-        XCTAssertEqual(store.activeTheme(systemIsDark: true).id, EditorTheme.sepia.id, "selection ignores appearance when auto is off")
+        XCTAssertEqual(
+            store.activeTheme(systemIsDark: true).id,
+            EditorTheme.sepia.id,
+            "selection ignores appearance when auto is off"
+        )
     }
 
     func testOnPicksSlotByAppearance() {

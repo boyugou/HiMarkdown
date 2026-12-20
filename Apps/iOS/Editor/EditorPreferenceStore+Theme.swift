@@ -1,6 +1,6 @@
 import Foundation
-import UIKit
 import MarkdownRender
+import UIKit
 
 /// Theme selection for the iOS reader: which built-in editor theme the renderer
 /// uses, persisted alongside the other reader preferences. The macOS app carries
@@ -37,7 +37,9 @@ extension EditorPreferenceStore {
     /// hierarchy); callers with a trait collection should always pass it.
     static func themedRenderSettings(scaledFor traitCollection: UITraitCollection? = nil) -> EditorRenderSettings {
         let contrast = traitCollection?.accessibilityContrast ?? .unspecified
-        let increaseContrast = contrast == .unspecified ? UIAccessibility.isDarkerSystemColorsEnabled : contrast == .high
+        let increaseContrast = contrast == .unspecified
+            ? UIAccessibility.isDarkerSystemColorsEnabled
+            : contrast == .high
         let base = bodyFontSize
         let effectiveBodyFontSize = traitCollection.map { scaledBodyFontSize(base, compatibleWith: $0) } ?? base
         return EditorRenderSettings(

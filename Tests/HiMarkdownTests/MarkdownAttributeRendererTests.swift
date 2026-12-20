@@ -1,5 +1,5 @@
-import XCTest
 import AppKit
+import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
 
@@ -22,7 +22,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         After.
         """
         let caret = (source as NSString).range(of: "After").location
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: caret, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: caret, length: 0)]
+        )
         func headIndent(of text: String) -> CGFloat? {
             let loc = (source as NSString).range(of: text).location
             return (rendered.attribute(.paragraphStyle, at: loc, effectiveRange: nil) as? NSParagraphStyle)?.headIndent
@@ -32,7 +36,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         XCTAssertNotNil(topIndent)
         XCTAssertNotNil(nestedIndent)
         XCTAssertGreaterThan(nestedIndent!, topIndent!, "a nested item must sit deeper than its parent")
-        XCTAssertEqual(headIndent(of: "second top item"), topIndent, "a sibling after a nested child resets to the top-level indent")
+        XCTAssertEqual(
+            headIndent(of: "second top item"),
+            topIndent,
+            "a sibling after a nested child resets to the top-level indent"
+        )
     }
 
     func testNestedTaskListInsideCalloutStepsIndentPerLevel() {
@@ -44,7 +52,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         After.
         """
         let caret = (source as NSString).range(of: "After").location
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: caret, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: caret, length: 0)]
+        )
         func headIndent(of text: String) -> CGFloat? {
             let loc = (source as NSString).range(of: text).location
             return (rendered.attribute(.paragraphStyle, at: loc, effectiveRange: nil) as? NSParagraphStyle)?.headIndent
@@ -70,9 +82,16 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         After.
         """
         let caret = (source as NSString).range(of: "After").location
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: caret, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: caret, length: 0)]
+        )
         var depthsByLocation: [Int: Int] = [:]
-        rendered.enumerateAttribute(.hiMarkdownBulletGlyph, in: NSRange(location: 0, length: rendered.length)) { value, range, _ in
+        rendered.enumerateAttribute(.hiMarkdownBulletGlyph, in: NSRange(
+            location: 0,
+            length: rendered.length
+        )) { value, range, _ in
             if let glyph = value as? MarkdownBulletGlyph { depthsByLocation[range.location] = glyph.depth }
         }
         let topBulletLocation = (source as NSString).range(of: "- top item").location
@@ -91,7 +110,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         [^1]: The note body.
         """
         let rendered = MarkdownAttributeRenderer().render(source, width: 800)
-        let refRange = (source as NSString).range(of: "[^1]", options: [], range: NSRange(location: 0, length: (source as NSString).range(of: "\n").location))
+        let refRange = (source as NSString).range(
+            of: "[^1]",
+            options: [],
+            range: NSRange(location: 0, length: (source as NSString).range(of: "\n").location)
+        )
         let attrs = rendered.attributes(at: refRange.location, effectiveRange: nil)
         XCTAssertNotNil(attrs[.baselineOffset], "footnote reference renders as superscript even inside a quote")
         XCTAssertEqual(attrs[.toolTip] as? String, "The note body.")
@@ -113,7 +136,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         After.
         """
         let caret = (source as NSString).range(of: "After").location
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: caret, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: caret, length: 0)]
+        )
         func headIndent(of text: String) -> CGFloat? {
             let loc = (source as NSString).range(of: text).location
             return (rendered.attribute(.paragraphStyle, at: loc, effectiveRange: nil) as? NSParagraphStyle)?.headIndent
@@ -123,14 +150,25 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         XCTAssertNotNil(topIndent)
         XCTAssertNotNil(nestedIndent)
         XCTAssertGreaterThan(nestedIndent!, topIndent!, "a nested ordered item must sit deeper than its parent")
-        XCTAssertEqual(headIndent(of: "second top item"), topIndent, "a sibling after a nested child resets to the top-level indent")
+        XCTAssertEqual(
+            headIndent(of: "second top item"),
+            topIndent,
+            "a sibling after a nested child resets to the top-level indent"
+        )
 
         let markerLoc = (source as NSString).range(of: "1.").location
         let markerFont = rendered.attribute(.font, at: markerLoc, effectiveRange: nil) as? NSFont
         let expectedFont = MarkdownAttributeRenderer().orderedMarkerFont()
-        XCTAssertEqual(markerFont, expectedFont, "the marker uses the tabular-figure ordered-marker font, matching a top-level ordered item")
+        XCTAssertEqual(
+            markerFont,
+            expectedFont,
+            "the marker uses the tabular-figure ordered-marker font, matching a top-level ordered item"
+        )
         let trailingSpaceLoc = markerLoc + 2
-        XCTAssertNotNil(rendered.attribute(.kern, at: trailingSpaceLoc, effectiveRange: nil), "the marker's trailing space is kerned, matching the top-level ordered marker")
+        XCTAssertNotNil(
+            rendered.attribute(.kern, at: trailingSpaceLoc, effectiveRange: nil),
+            "the marker's trailing space is kerned, matching the top-level ordered marker"
+        )
         XCTAssertEqual(rendered.string, source, "source fidelity preserved")
     }
 
@@ -166,9 +204,16 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         After.
         """
         let caret = (source as NSString).range(of: "After").location
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: caret, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: caret, length: 0)]
+        )
         var checkboxGlyphCount = 0
-        rendered.enumerateAttribute(.hiMarkdownCheckboxGlyph, in: NSRange(location: 0, length: rendered.length)) { value, _, _ in
+        rendered.enumerateAttribute(.hiMarkdownCheckboxGlyph, in: NSRange(
+            location: 0,
+            length: rendered.length
+        )) { value, _, _ in
             if value != nil { checkboxGlyphCount += 1 }
         }
         XCTAssertEqual(checkboxGlyphCount, 2, "both tasks in the callout get a checkbox glyph")
@@ -217,7 +262,10 @@ final class MarkdownAttributeRendererTests: XCTestCase {
     }
 
     func testHTMLImageBlockRendersAsImageWhenConcealed() throws {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
+            UUID().uuidString,
+            isDirectory: true
+        )
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let imageURL = directory.appendingPathComponent("pic.png")
@@ -238,14 +286,21 @@ final class MarkdownAttributeRendererTests: XCTestCase {
     func testHTMLImageBlockStaysRawWhenCaretInside() {
         let source = #"<img src="missing.png">"#
         // Caret inside the block → revealed → no image preview, raw tag editable.
-        let rendered = MarkdownAttributeRenderer().render(source, width: 600, activeRanges: [NSRange(location: 0, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 600,
+            activeRanges: [NSRange(location: 0, length: 0)]
+        )
         XCTAssertNil(rendered.attribute(.hiMarkdownImagePreview, at: 0, effectiveRange: nil))
     }
 
     func testHeadingSpacingScalesWithBodySizeButUnchangedAtDefault() {
         let ns = "# H1\n\nbody" as NSString
         func h1Spacing(bodySize: Double) -> CGFloat {
-            let r = MarkdownAttributeRenderer(settings: EditorRenderSettings(bodyFontSize: bodySize, lineHeightMultiple: 1.18))
+            let r = MarkdownAttributeRenderer(settings: EditorRenderSettings(
+                bodyFontSize: bodySize,
+                lineHeightMultiple: 1.18
+            ))
             let rendered = r.render("# H1\n\nbody", width: 800)
             let loc = ns.range(of: "H1").location
             let style = rendered.attribute(.paragraphStyle, at: loc, effectiveRange: nil) as? NSParagraphStyle
@@ -302,7 +357,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         let underline = rendered.attribute(.underlineStyle, at: range.location, effectiveRange: nil) != nil
         XCTAssertEqual(color, NSColor.linkColor, "link text should be link-colored")
         XCTAssertTrue(underline, "link text should be underlined")
-        XCTAssertGreaterThanOrEqual(NSFontManager.shared.weight(of: font ?? NSFont.systemFont(ofSize: 12)), 7, "link text should be bold")
+        XCTAssertGreaterThanOrEqual(
+            NSFontManager.shared.weight(of: font ?? NSFont.systemFont(ofSize: 12)),
+            7,
+            "link text should be bold"
+        )
     }
 
     func testRendererConcealsNestedAliasedWikilinkPrefix() {
@@ -317,7 +376,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         let prefixColor = rendered.attribute(.foregroundColor, at: prefix.location, effectiveRange: nil) as? NSColor
         XCTAssertEqual(prefixColor, .clear, "the `target|` prefix of a nested aliased wikilink must be concealed")
         // The alias stays visible.
-        let aliasColor = rendered.attribute(.foregroundColor, at: ns.range(of: "Label").location, effectiveRange: nil) as? NSColor
+        let aliasColor = rendered.attribute(
+            .foregroundColor,
+            at: ns.range(of: "Label").location,
+            effectiveRange: nil
+        ) as? NSColor
         XCTAssertNotEqual(aliasColor, .clear, "the alias must remain visible")
     }
 
@@ -332,7 +395,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         let font = rendered.attribute(.font, at: innerRange.location, effectiveRange: nil) as? NSFont
         let traits = NSFontManager.shared.traits(of: font ?? NSFont.systemFont(ofSize: 12))
         XCTAssertTrue(traits.contains(.italicFontMask), "inner should be italic")
-        XCTAssertGreaterThanOrEqual(NSFontManager.shared.weight(of: font ?? NSFont.systemFont(ofSize: 12)), 7, "inner should be bold")
+        XCTAssertGreaterThanOrEqual(
+            NSFontManager.shared.weight(of: font ?? NSFont.systemFont(ofSize: 12)),
+            7,
+            "inner should be bold"
+        )
         // Same-marker nesting too.
         let same = "*a **b** c*"
         let r2 = MarkdownAttributeRenderer().render(same, width: 800)
@@ -348,7 +415,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
             settings: EditorRenderSettings(bodyFontSize: 20, lineHeightMultiple: 1.34)
         ).render(source, width: 800)
         let font = try! XCTUnwrap(rendered.attribute(.font, at: 0, effectiveRange: nil) as? NSFont)
-        let paragraph = try! XCTUnwrap(rendered.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle)
+        let paragraph = try! XCTUnwrap(rendered.attribute(
+            .paragraphStyle,
+            at: 0,
+            effectiveRange: nil
+        ) as? NSParagraphStyle)
 
         XCTAssertEqual(font.pointSize, 20)
         XCTAssertEqual(paragraph.lineHeightMultiple, 1.34, accuracy: 0.001)
@@ -371,7 +442,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
 
     func testRendererConcealsInactiveInlineMarkup() {
         let source = "This is **bold** text."
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: 0, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: 0, length: 0)]
+        )
         let openingMarkerColor = rendered.attribute(.foregroundColor, at: 8, effectiveRange: nil) as? NSColor
 
         XCTAssertEqual(openingMarkerColor, .clear)
@@ -379,7 +454,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
 
     func testRendererRevealsActiveInlineMarkup() {
         let source = "This is **bold** text."
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: 11, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: 11, length: 0)]
+        )
         let openingMarkerColor = rendered.attribute(.foregroundColor, at: 8, effectiveRange: nil) as? NSColor
 
         XCTAssertNotEqual(openingMarkerColor, .clear)
@@ -387,7 +466,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
 
     func testRendererRevealsHardLineBreakMarkupWhileEditingItsLine() {
         let source = "First line  \nSecond line"
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: 3, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: 3, length: 0)]
+        )
         let markerLocation = (source as NSString).range(of: "  \n").location
         let markerColor = rendered.attribute(.foregroundColor, at: markerLocation, effectiveRange: nil) as? NSColor
 
@@ -413,9 +496,21 @@ final class MarkdownAttributeRendererTests: XCTestCase {
     func testRendererConcealsInactiveHeadingClosingMarker() {
         let source = "## Title ##\nPlain"
         let paragraphLocation = (source as NSString).range(of: "Plain").location
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: paragraphLocation, length: 0)])
-        let closingMarkerLocation = (source as NSString).range(of: "##", options: [], range: NSRange(location: 3, length: 8)).location
-        let closingMarkerColor = rendered.attribute(.foregroundColor, at: closingMarkerLocation, effectiveRange: nil) as? NSColor
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: paragraphLocation, length: 0)]
+        )
+        let closingMarkerLocation = (source as NSString).range(
+            of: "##",
+            options: [],
+            range: NSRange(location: 3, length: 8)
+        ).location
+        let closingMarkerColor = rendered.attribute(
+            .foregroundColor,
+            at: closingMarkerLocation,
+            effectiveRange: nil
+        ) as? NSColor
 
         XCTAssertEqual(closingMarkerColor, .clear)
     }
@@ -423,7 +518,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
     func testRendererConcealsInactiveIndentedHeadingMarkup() {
         let source = "  ## Title ##\nPlain"
         let paragraphLocation = (source as NSString).range(of: "Plain").location
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: paragraphLocation, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: paragraphLocation, length: 0)]
+        )
         let openingMarkerColor = rendered.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor
         let closingMarkerColor = rendered.attribute(.foregroundColor, at: 10, effectiveRange: nil) as? NSColor
 
@@ -434,7 +533,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
     func testRendererStylesSetextHeadingAndConcealsInactiveUnderline() {
         let source = "Title\n====\nPlain"
         let paragraphLocation = (source as NSString).range(of: "Plain").location
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: paragraphLocation, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: paragraphLocation, length: 0)]
+        )
         let titleFont = try! XCTUnwrap(rendered.attribute(.font, at: 0, effectiveRange: nil) as? NSFont)
         let underlineColor = rendered.attribute(.foregroundColor, at: 6, effectiveRange: nil) as? NSColor
 
@@ -445,7 +548,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
     func testRendererKeepsInactiveOrderedListMarkerSubtlyVisible() {
         let source = "12. Ordered item\nPlain paragraph"
         let paragraphLocation = (source as NSString).range(of: "Plain").location
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: paragraphLocation, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: paragraphLocation, length: 0)]
+        )
         let markerColor = rendered.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor
 
         XCTAssertEqual(markerColor, systemSubtleMarkupColor)
@@ -462,7 +569,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
             )
         )
         let paragraphLocation = (source as NSString).range(of: "Plain").location
-        let rendered = renderer.render(source, width: 800, activeRanges: [NSRange(location: paragraphLocation, length: 0)])
+        let rendered = renderer.render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: paragraphLocation, length: 0)]
+        )
         let markerColor = rendered.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor
 
         XCTAssertEqual(markerColor, palette.color(.secondaryText).withAlphaComponent(0.72))
@@ -474,7 +585,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         // foreground color goes clear.
         let source = "- List item\nPlain paragraph"
         let paragraphLocation = (source as NSString).range(of: "Plain").location
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: paragraphLocation, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: paragraphLocation, length: 0)]
+        )
         let markerColor = rendered.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor
         let attachment = rendered.attribute(.hiMarkdownBulletGlyph, at: 0, effectiveRange: nil) as? MarkdownBulletGlyph
 
@@ -489,9 +604,17 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         // visible (caret-scoped) when inactive.
         let source = "-\n1.\nPlain paragraph"
         let paragraphLocation = (source as NSString).range(of: "Plain").location
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: paragraphLocation, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: paragraphLocation, length: 0)]
+        )
         let bulletColor = rendered.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor
-        let bulletAttachment = rendered.attribute(.hiMarkdownBulletGlyph, at: 0, effectiveRange: nil) as? MarkdownBulletGlyph
+        let bulletAttachment = rendered.attribute(
+            .hiMarkdownBulletGlyph,
+            at: 0,
+            effectiveRange: nil
+        ) as? MarkdownBulletGlyph
         let orderedMarkerColor = rendered.attribute(.foregroundColor, at: 2, effectiveRange: nil) as? NSColor
 
         XCTAssertNotEqual(bulletColor, .clear, "A bare `-` should stay visible literal text, not be concealed")
@@ -504,9 +627,17 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         // bullet renders and the marker is concealed even on an inactive line.
         let source = "- \nPlain paragraph"
         let paragraphLocation = (source as NSString).range(of: "Plain").location
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: paragraphLocation, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: paragraphLocation, length: 0)]
+        )
         let markerColor = rendered.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor
-        let bulletAttachment = rendered.attribute(.hiMarkdownBulletGlyph, at: 0, effectiveRange: nil) as? MarkdownBulletGlyph
+        let bulletAttachment = rendered.attribute(
+            .hiMarkdownBulletGlyph,
+            at: 0,
+            effectiveRange: nil
+        ) as? MarkdownBulletGlyph
 
         XCTAssertEqual(markerColor, .clear, "A committed `- ` marker is concealed under the bullet")
         XCTAssertNotNil(bulletAttachment, "A `- ` with a trailing space commits the bullet")
@@ -517,7 +648,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         // as attachment glyphs, concealing the literal source.
         let source = "- [ ] Task item\nPlain paragraph"
         let paragraphLocation = (source as NSString).range(of: "Plain").location
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: paragraphLocation, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: paragraphLocation, length: 0)]
+        )
 
         XCTAssertEqual(rendered.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor, .clear)
         XCTAssertTrue(rendered.attribute(.hiMarkdownCheckboxGlyph, at: 2, effectiveRange: nil) is MarkdownCheckboxGlyph)
@@ -529,7 +664,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         // `drawBlockListBlockquoteBars` from the cached block list.
         let source = "  > Quote\nPlain paragraph"
         let paragraphLocation = (source as NSString).range(of: "Plain").location
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: paragraphLocation, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: paragraphLocation, length: 0)]
+        )
         let markerColor = rendered.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor
 
         XCTAssertEqual(markerColor, .clear)
@@ -541,7 +680,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         // a blockquote must not flash the raw marker or shift the text.
         let source = "> Quote\nPlain paragraph"
         let quoteLocation = (source as NSString).range(of: "Quote").location
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: quoteLocation, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: quoteLocation, length: 0)]
+        )
         let markerColor = rendered.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor
 
         XCTAssertEqual(markerColor, .clear)
@@ -558,8 +701,16 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         let active = renderer.render(source, width: 800, activeRanges: [NSRange(location: activeLocation, length: 0)])
 
         XCTAssertEqual(active.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor, .clear)
-        let inactiveIndent = (inactive.attribute(.paragraphStyle, at: activeLocation, effectiveRange: nil) as? NSParagraphStyle)?.firstLineHeadIndent
-        let activeIndent = (active.attribute(.paragraphStyle, at: activeLocation, effectiveRange: nil) as? NSParagraphStyle)?.firstLineHeadIndent
+        let inactiveIndent = (inactive.attribute(
+            .paragraphStyle,
+            at: activeLocation,
+            effectiveRange: nil
+        ) as? NSParagraphStyle)?.firstLineHeadIndent
+        let activeIndent = (active.attribute(
+            .paragraphStyle,
+            at: activeLocation,
+            effectiveRange: nil
+        ) as? NSParagraphStyle)?.firstLineHeadIndent
         XCTAssertEqual(inactiveIndent, activeIndent)
     }
 
@@ -567,7 +718,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         let source = "- List item"
         let rendered = MarkdownAttributeRenderer().render(source, width: 800)
         let contentLocation = (source as NSString).range(of: "List").location
-        let paragraph = try! XCTUnwrap(rendered.attribute(.paragraphStyle, at: contentLocation, effectiveRange: nil) as? NSParagraphStyle)
+        let paragraph = try! XCTUnwrap(rendered.attribute(
+            .paragraphStyle,
+            at: contentLocation,
+            effectiveRange: nil
+        ) as? NSParagraphStyle)
 
         XCTAssertEqual(paragraph.firstLineHeadIndent, 24)
         // Native list typography hangs wrapped lines under the item text, so
@@ -581,7 +736,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         let rendered = MarkdownAttributeRenderer().render(source, width: 800)
         func paragraph(atWord word: String) -> NSParagraphStyle {
             let location = (source as NSString).range(of: word).location
-            return try! XCTUnwrap(rendered.attribute(.paragraphStyle, at: location, effectiveRange: nil) as? NSParagraphStyle)
+            return try! XCTUnwrap(rendered.attribute(
+                .paragraphStyle,
+                at: location,
+                effectiveRange: nil
+            ) as? NSParagraphStyle)
         }
         let oneDigit = paragraph(atWord: "one")
         let twoDigit = paragraph(atWord: "ten")
@@ -600,8 +759,13 @@ final class MarkdownAttributeRendererTests: XCTestCase {
     func testUnorderedSitsAtSharedBaseWhileOrderedReservesNumberColumn() {
         let ordered = MarkdownAttributeRenderer().render("10. One", width: 800)
         let unordered = MarkdownAttributeRenderer().render("- One", width: 800)
-        let orderedParagraph = try! XCTUnwrap(ordered.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle)
-        let unorderedIndent = (unordered.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle)?.firstLineHeadIndent
+        let orderedParagraph = try! XCTUnwrap(ordered.attribute(
+            .paragraphStyle,
+            at: 0,
+            effectiveRange: nil
+        ) as? NSParagraphStyle)
+        let unorderedIndent = (unordered.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle)?
+            .firstLineHeadIndent
 
         // The unordered marker sits at the shared list base edge.
         XCTAssertEqual(unorderedIndent, 24)
@@ -614,7 +778,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
     func testRendererKeepsParenOrderedListMarkerSubtlyVisible() {
         let source = "7) Ordered item\nPlain paragraph"
         let paragraphLocation = (source as NSString).range(of: "Plain").location
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: paragraphLocation, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: paragraphLocation, length: 0)]
+        )
         let markerColor = rendered.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor
 
         XCTAssertEqual(markerColor, systemSubtleMarkupColor)
@@ -656,7 +824,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         Outside
         """
         let outsideLocation = (source as NSString).range(of: "Outside").location
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: outsideLocation, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: outsideLocation, length: 0)]
+        )
         let openingFenceColor = rendered.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor
 
         XCTAssertEqual(openingFenceColor, .clear)
@@ -754,7 +926,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         let rendered = MarkdownAttributeRenderer().render(source, width: 800)
         let imageLocation = (source as NSString).range(of: "Alt text").location
         let color = rendered.attribute(.foregroundColor, at: imageLocation, effectiveRange: nil) as? NSColor
-        let preview = rendered.attribute(.hiMarkdownImagePreview, at: imageLocation, effectiveRange: nil) as? MarkdownImagePreview
+        let preview = rendered.attribute(
+            .hiMarkdownImagePreview,
+            at: imageLocation,
+            effectiveRange: nil
+        ) as? MarkdownImagePreview
 
         XCTAssertEqual(color, .controlAccentColor)
         XCTAssertNil(preview)
@@ -779,7 +955,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
             imageBaseURL: directory
         )
         let imageLocation = (source as NSString).range(of: "Diagram").location
-        let preview = try XCTUnwrap(rendered.attribute(.hiMarkdownImagePreview, at: imageLocation, effectiveRange: nil) as? MarkdownImagePreview)
+        let preview = try XCTUnwrap(rendered.attribute(
+            .hiMarkdownImagePreview,
+            at: imageLocation,
+            effectiveRange: nil
+        ) as? MarkdownImagePreview)
 
         XCTAssertEqual(rendered.string, source)
         XCTAssertNil(rendered.attribute(.attachment, at: imageLocation, effectiveRange: nil))
@@ -808,7 +988,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         )
         let ns = source as NSString
         let carrierLocation = ns.range(of: "alt").location
-        let preview = try XCTUnwrap(rendered.attribute(.hiMarkdownImagePreview, at: carrierLocation, effectiveRange: nil) as? MarkdownImagePreview)
+        let preview = try XCTUnwrap(rendered.attribute(
+            .hiMarkdownImagePreview,
+            at: carrierLocation,
+            effectiveRange: nil
+        ) as? MarkdownImagePreview)
         let font = try XCTUnwrap(rendered.attribute(.font, at: carrierLocation, effectiveRange: nil) as? NSFont)
         let kern = (rendered.attribute(.kern, at: carrierLocation, effectiveRange: nil) as? CGFloat) ?? 0
         let carrierChar = ns.substring(with: NSRange(location: carrierLocation, length: 1))
@@ -839,7 +1023,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
             imageBaseURL: directory
         )
         let imageLocation = (source as NSString).range(of: "Diagram").location
-        let preview = rendered.attribute(.hiMarkdownImagePreview, at: imageLocation, effectiveRange: nil) as? MarkdownImagePreview
+        let preview = rendered.attribute(
+            .hiMarkdownImagePreview,
+            at: imageLocation,
+            effectiveRange: nil
+        ) as? MarkdownImagePreview
 
         XCTAssertNotNil(preview)
     }
@@ -867,7 +1055,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
             imageBaseURL: directory
         )
         let imageLocation = (source as NSString).range(of: "Diagram").location
-        let preview = try XCTUnwrap(rendered.attribute(.hiMarkdownImagePreview, at: imageLocation, effectiveRange: nil) as? MarkdownImagePreview)
+        let preview = try XCTUnwrap(rendered.attribute(
+            .hiMarkdownImagePreview,
+            at: imageLocation,
+            effectiveRange: nil
+        ) as? MarkdownImagePreview)
 
         XCTAssertEqual(rendered.string, source)
         XCTAssertNil(rendered.attribute(.attachment, at: imageLocation, effectiveRange: nil))
@@ -893,16 +1085,28 @@ final class MarkdownAttributeRendererTests: XCTestCase {
             activeRanges: [NSRange(location: imageLocation, length: 0)],
             imageBaseURL: directory
         )
-        let preview = rendered.attribute(.hiMarkdownImagePreview, at: imageLocation, effectiveRange: nil) as? MarkdownImagePreview
+        let preview = rendered.attribute(
+            .hiMarkdownImagePreview,
+            at: imageLocation,
+            effectiveRange: nil
+        ) as? MarkdownImagePreview
 
         XCTAssertNil(preview)
     }
 
     func testRendererStylesAutolinkAsLinkAndConcealsInactiveAngleBrackets() {
         let source = "Visit <https://example.com> today."
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: 0, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: 0, length: 0)]
+        )
         let linkLocation = (source as NSString).range(of: "https://example.com").location
-        let openingColor = rendered.attribute(.foregroundColor, at: (source as NSString).range(of: "<").location, effectiveRange: nil) as? NSColor
+        let openingColor = rendered.attribute(
+            .foregroundColor,
+            at: (source as NSString).range(of: "<").location,
+            effectiveRange: nil
+        ) as? NSColor
         let linkColor = rendered.attribute(.foregroundColor, at: linkLocation, effectiveRange: nil) as? NSColor
         let underline = rendered.attribute(.underlineStyle, at: linkLocation, effectiveRange: nil) as? Int
 
@@ -1053,7 +1257,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
 
     func testRendererConcealsInactiveTrailingSpacesForHardLineBreak() {
         let source = "First line  \nSecond line"
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: (source as NSString).length, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: (source as NSString).length, length: 0)]
+        )
         let firstTrailingSpaceColor = rendered.attribute(.foregroundColor, at: 10, effectiveRange: nil) as? NSColor
 
         XCTAssertEqual(firstTrailingSpaceColor, .clear)
@@ -1062,7 +1270,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
 
     func testRendererRevealsActiveHardLineBreakMarkup() {
         let source = "First line\\\nSecond line"
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: 10, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: 10, length: 0)]
+        )
         let markerColor = rendered.attribute(.foregroundColor, at: 10, effectiveRange: nil) as? NSColor
 
         XCTAssertEqual(markerColor, .secondaryLabelColor)
@@ -1082,7 +1294,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
 
     func testRendererConcealsInactiveEscapeBackslash() {
         let source = #"Use \*literal\* emphasis markers."#
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: (source as NSString).length, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: (source as NSString).length, length: 0)]
+        )
         let firstBackslashColor = rendered.attribute(.foregroundColor, at: 4, effectiveRange: nil) as? NSColor
         let escapedAsteriskColor = rendered.attribute(.foregroundColor, at: 5, effectiveRange: nil) as? NSColor
 
@@ -1093,7 +1309,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
 
     func testRendererRevealsActiveEscapeBackslash() {
         let source = #"Use \*literal\* emphasis markers."#
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: 5, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: 5, length: 0)]
+        )
         let firstBackslashColor = rendered.attribute(.foregroundColor, at: 4, effectiveRange: nil) as? NSColor
 
         XCTAssertEqual(firstBackslashColor, .secondaryLabelColor)
@@ -1103,7 +1323,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
     func testRendererRevealsEscapeBackslashWhileEditingItsLine() {
         let source = #"Use \*literal\* emphasis markers."#
         let literalLocation = (source as NSString).range(of: "literal").location
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: literalLocation, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: literalLocation, length: 0)]
+        )
         let firstBackslashColor = rendered.attribute(.foregroundColor, at: 4, effectiveRange: nil) as? NSColor
 
         XCTAssertEqual(firstBackslashColor, .secondaryLabelColor)
@@ -1113,7 +1337,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
     func testRendererConcealsEscapeBackslashWhenEditingAnotherLine() {
         let source = #"Use \*literal\* emphasis markers."# + "\nPlain"
         let plainLocation = (source as NSString).range(of: "Plain").location
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: plainLocation, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: plainLocation, length: 0)]
+        )
         let firstBackslashColor = rendered.attribute(.foregroundColor, at: 4, effectiveRange: nil) as? NSColor
 
         XCTAssertEqual(firstBackslashColor, .clear)
@@ -1149,7 +1377,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
 
     func testRendererConcealsInactiveCodeSpanPadding() {
         let source = "Use ` code ` here."
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: (source as NSString).length, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: (source as NSString).length, length: 0)]
+        )
         let leadingPaddingColor = rendered.attribute(.foregroundColor, at: 5, effectiveRange: nil) as? NSColor
         let codeLocation = (source as NSString).range(of: "code").location
         let codeColor = rendered.attribute(.foregroundColor, at: codeLocation, effectiveRange: nil) as? NSColor
@@ -1172,8 +1404,14 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         let keyLocation = (source as NSString).range(of: "Cmd").location
         let sampleLocation = (source as NSString).range(of: "OK").location
 
-        XCTAssertEqual(rendered.attribute(.foregroundColor, at: keyLocation, effectiveRange: nil) as? NSColor, palette.color(.codeText))
-        XCTAssertEqual(rendered.attribute(.foregroundColor, at: sampleLocation, effectiveRange: nil) as? NSColor, palette.color(.codeText))
+        XCTAssertEqual(
+            rendered.attribute(.foregroundColor, at: keyLocation, effectiveRange: nil) as? NSColor,
+            palette.color(.codeText)
+        )
+        XCTAssertEqual(
+            rendered.attribute(.foregroundColor, at: sampleLocation, effectiveRange: nil) as? NSColor,
+            palette.color(.codeText)
+        )
     }
 
     func testRendererStylesStrongEmphasisAsBoldItalic() {
@@ -1190,7 +1428,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
     func testRendererConcealsInactiveTaskListMarkup() {
         let source = "- [ ] Todo\nPlain paragraph"
         let paragraphLocation = (source as NSString).range(of: "Plain").location
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: paragraphLocation, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: paragraphLocation, length: 0)]
+        )
         let markerColor = rendered.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor
 
         XCTAssertEqual(markerColor, .clear)
@@ -1203,7 +1445,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         // toggling between checked / unchecked still works because the
         // attachment is rebuilt every render from `isCompleted`.
         let source = "- [ ]"
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: 2, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: 2, length: 0)]
+        )
 
         XCTAssertTrue(rendered.attribute(.hiMarkdownCheckboxGlyph, at: 2, effectiveRange: nil) is MarkdownCheckboxGlyph)
     }
@@ -1211,7 +1457,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
     func testInactiveEmptyTaskShowsUncheckedGlyph() {
         let source = "- [ ]\nPlain"
         let plain = (source as NSString).range(of: "Plain").location
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: plain, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: plain, length: 0)]
+        )
         XCTAssertTrue(rendered.attribute(.hiMarkdownCheckboxGlyph, at: 2, effectiveRange: nil) is MarkdownCheckboxGlyph)
     }
 
@@ -1227,9 +1477,17 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         )
         let plain = (source as NSString).range(of: "Plain").location
         let rendered = renderer.render(source, width: 800, activeRanges: [NSRange(location: plain, length: 0)])
-        let unchecked = try XCTUnwrap(rendered.attribute(.hiMarkdownCheckboxGlyph, at: 2, effectiveRange: nil) as? MarkdownCheckboxGlyph)
+        let unchecked = try XCTUnwrap(rendered.attribute(
+            .hiMarkdownCheckboxGlyph,
+            at: 2,
+            effectiveRange: nil
+        ) as? MarkdownCheckboxGlyph)
         let checkedLocation = (source as NSString).range(of: "[x]").location
-        let checked = try XCTUnwrap(rendered.attribute(.hiMarkdownCheckboxGlyph, at: checkedLocation, effectiveRange: nil) as? MarkdownCheckboxGlyph)
+        let checked = try XCTUnwrap(rendered.attribute(
+            .hiMarkdownCheckboxGlyph,
+            at: checkedLocation,
+            effectiveRange: nil
+        ) as? MarkdownCheckboxGlyph)
 
         XCTAssertEqual(unchecked.color, palette.color(.secondaryText))
         XCTAssertEqual(checked.color, palette.color(.accent))
@@ -1333,9 +1591,17 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         # Body
         """
         let bodyLocation = (source as NSString).range(of: "Body").location
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: bodyLocation, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: bodyLocation, length: 0)]
+        )
         let openingDelimiterColor = rendered.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor
-        let titleColor = rendered.attribute(.foregroundColor, at: (source as NSString).range(of: "title").location, effectiveRange: nil) as? NSColor
+        let titleColor = rendered.attribute(
+            .foregroundColor,
+            at: (source as NSString).range(of: "title").location,
+            effectiveRange: nil
+        ) as? NSColor
 
         XCTAssertEqual(openingDelimiterColor, .clear)
         XCTAssertEqual(titleColor, systemMetadataTextColor)
@@ -1377,11 +1643,17 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         let titleLoc = (source as NSString).range(of: "title").location
         let bodyLoc = (source as NSString).range(of: "Body").location
 
-        let panel = rendered.attribute(.hiMarkdownCodeBlock, at: titleLoc, effectiveRange: nil) as? MarkdownCodeBlockBackground
+        let panel = rendered.attribute(
+            .hiMarkdownCodeBlock,
+            at: titleLoc,
+            effectiveRange: nil
+        ) as? MarkdownCodeBlockBackground
         XCTAssertNotNil(panel, "front matter should carry a metadata card panel background")
         XCTAssertNil(panel?.language, "the metadata card draws no language label")
-        XCTAssertNil(rendered.attribute(.hiMarkdownCodeBlock, at: bodyLoc, effectiveRange: nil),
-                     "body text outside the front matter has no card")
+        XCTAssertNil(
+            rendered.attribute(.hiMarkdownCodeBlock, at: bodyLoc, effectiveRange: nil),
+            "body text outside the front matter has no card"
+        )
         XCTAssertEqual(rendered.string, source)
     }
 
@@ -1392,9 +1664,21 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         // looking like ordinary dimmed prose.
         let source = "Before\n<!-- hidden note -->\nAfter"
         let afterLocation = (source as NSString).range(of: "After").location
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: afterLocation, length: 0)])
-        let openingColor = rendered.attribute(.foregroundColor, at: (source as NSString).range(of: "<!--").location, effectiveRange: nil) as? NSColor
-        let commentColor = rendered.attribute(.foregroundColor, at: (source as NSString).range(of: "hidden").location, effectiveRange: nil) as? NSColor
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: afterLocation, length: 0)]
+        )
+        let openingColor = rendered.attribute(
+            .foregroundColor,
+            at: (source as NSString).range(of: "<!--").location,
+            effectiveRange: nil
+        ) as? NSColor
+        let commentColor = rendered.attribute(
+            .foregroundColor,
+            at: (source as NSString).range(of: "hidden").location,
+            effectiveRange: nil
+        ) as? NSColor
 
         XCTAssertEqual(openingColor, systemMetadataTextColor)
         XCTAssertEqual(commentColor, systemMetadataTextColor)
@@ -1438,7 +1722,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
 
     func testRendererConcealsInactiveStrikethroughMarkup() {
         let source = "Mark ~~deleted~~ text."
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: 0, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: 0, length: 0)]
+        )
         let openingMarkerColor = rendered.attribute(.foregroundColor, at: 5, effectiveRange: nil) as? NSColor
 
         XCTAssertEqual(openingMarkerColor, .clear)
@@ -1455,7 +1743,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
             )
         )
         let shortcodeLocation = (source as NSString).range(of: ":smile:").location
-        let rendered = renderer.render(source, width: 800, activeRanges: [NSRange(location: shortcodeLocation + 2, length: 0)])
+        let rendered = renderer.render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: shortcodeLocation + 2, length: 0)]
+        )
         let color = rendered.attribute(.foregroundColor, at: shortcodeLocation, effectiveRange: nil) as? NSColor
 
         XCTAssertEqual(color, palette.color(.secondaryText))
@@ -1478,10 +1770,17 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         // the nested span is dropped from the primary span list by containment
         // dedup. Concealed, the `_` must be hidden and "italic" bold+italic.
         let source = "top line\nNested **bold _italic_** end."
-        let rendered = MarkdownAttributeRenderer().render(source, width: 700, activeRanges: [NSRange(location: 0, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 700,
+            activeRanges: [NSRange(location: 0, length: 0)]
+        )
         let ns = source as NSString
         let underscoreLocation = ns.range(of: "_italic_").location
-        XCTAssertEqual(rendered.attribute(.foregroundColor, at: underscoreLocation, effectiveRange: nil) as? NSColor, .clear)
+        XCTAssertEqual(
+            rendered.attribute(.foregroundColor, at: underscoreLocation, effectiveRange: nil) as? NSColor,
+            .clear
+        )
 
         let italicLocation = ns.range(of: "italic").location
         let font = try! XCTUnwrap(rendered.attribute(.font, at: italicLocation, effectiveRange: nil) as? NSFont)
@@ -1499,9 +1798,15 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         let rendered = MarkdownAttributeRenderer().render(source, width: 800)
         let ns = source as NSString
         let bFont = rendered.attribute(.font, at: ns.range(of: "b").location, effectiveRange: nil) as? NSFont
-        XCTAssertFalse(bFont?.fontDescriptor.symbolicTraits.contains(.italic) ?? false,
-                       "code-span content must not be italicized by the nested pass")
-        let starColor = rendered.attribute(.foregroundColor, at: ns.range(of: "*").location, effectiveRange: nil) as? NSColor
+        XCTAssertFalse(
+            bFont?.fontDescriptor.symbolicTraits.contains(.italic) ?? false,
+            "code-span content must not be italicized by the nested pass"
+        )
+        let starColor = rendered.attribute(
+            .foregroundColor,
+            at: ns.range(of: "*").location,
+            effectiveRange: nil
+        ) as? NSColor
         XCTAssertNotEqual(starColor, NSColor.clear, "a `*` inside a code span must stay visible, not be concealed")
     }
 
@@ -1512,14 +1817,20 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         let rendered = MarkdownAttributeRenderer().render(source, width: 800)
         let ns = source as NSString
         let aFont = rendered.attribute(.font, at: ns.range(of: "a `b`").location, effectiveRange: nil) as? NSFont
-        XCTAssertTrue(aFont?.fontDescriptor.symbolicTraits.contains(.bold) ?? false,
-                      "strong containing a code span must keep bold around it")
+        XCTAssertTrue(
+            aFont?.fontDescriptor.symbolicTraits.contains(.bold) ?? false,
+            "strong containing a code span must keep bold around it"
+        )
     }
 
     func testActiveNestedEmphasisRevealsInnerDelimiters() {
         let source = "Nested **bold _italic_** end."
         let underscore = (source as NSString).range(of: "_italic_").location
-        let rendered = MarkdownAttributeRenderer().render(source, width: 700, activeRanges: [NSRange(location: underscore, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 700,
+            activeRanges: [NSRange(location: underscore, length: 0)]
+        )
         // Caret inside the span: the `_` is shown (not concealed/clear) for editing.
         XCTAssertNotEqual(rendered.attribute(.foregroundColor, at: underscore, effectiveRange: nil) as? NSColor, .clear)
     }
@@ -1530,15 +1841,26 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         // A concrete-appearance palette (daylight) so the kind accent is a
         // stable color rather than the auto theme's dynamic one.
         let renderer = MarkdownAttributeRenderer(
-            settings: EditorRenderSettings(bodyFontSize: 17, lineHeightMultiple: 1.18, palette: ThemePalette(theme: .daylight))
+            settings: EditorRenderSettings(
+                bodyFontSize: 17,
+                lineHeightMultiple: 1.18,
+                palette: ThemePalette(theme: .daylight)
+            )
         )
         let rendered = renderer.render(source, width: 700, activeRanges: [NSRange(location: after, length: 0)])
         let ns = source as NSString
         let bracketLocation = ns.range(of: "[!NOTE]").location
 
         // Icon attachment on the `[`; the `!` and `]` are concealed; "NOTE" accent.
-        XCTAssertTrue(rendered.attribute(.hiMarkdownInlineImageGlyph, at: bracketLocation, effectiveRange: nil) is MarkdownInlineImageGlyph)
-        XCTAssertEqual(rendered.attribute(.foregroundColor, at: bracketLocation + 1, effectiveRange: nil) as? NSColor, .clear)
+        XCTAssertTrue(rendered.attribute(
+            .hiMarkdownInlineImageGlyph,
+            at: bracketLocation,
+            effectiveRange: nil
+        ) is MarkdownInlineImageGlyph)
+        XCTAssertEqual(
+            rendered.attribute(.foregroundColor, at: bracketLocation + 1, effectiveRange: nil) as? NSColor,
+            .clear
+        )
         let noteLocation = ns.range(of: "NOTE").location
         XCTAssertEqual(
             rendered.attribute(.foregroundColor, at: noteLocation, effectiveRange: nil) as? NSColor,
@@ -1551,9 +1873,16 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         let ns = source as NSString
         let bodyMarker = ns.range(of: "> body").location
         let bodyText = ns.range(of: "body").location
-        let rendered = MarkdownAttributeRenderer().render(source, width: 700, activeRanges: [NSRange(location: bodyText, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 700,
+            activeRanges: [NSRange(location: bodyText, length: 0)]
+        )
         XCTAssertEqual(rendered.attribute(.foregroundColor, at: bodyMarker, effectiveRange: nil) as? NSColor, .clear)
-        XCTAssertEqual(rendered.attribute(.hiMarkdownFrozenBlockMarkup, at: bodyMarker, effectiveRange: nil) as? Bool, true)
+        XCTAssertEqual(
+            rendered.attribute(.hiMarkdownFrozenBlockMarkup, at: bodyMarker, effectiveRange: nil) as? Bool,
+            true
+        )
     }
 
     func testRendererThemesAlertBodyAsSecondaryText() {
@@ -1575,10 +1904,17 @@ final class MarkdownAttributeRendererTests: XCTestCase {
 
     func testEditingTheAlertMarkerShowsItsLiteralCharacters() {
         let source = "> [!NOTE]\n> Body."
-        let rendered = MarkdownAttributeRenderer().render(source, width: 700, activeRanges: [NSRange(location: 3, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 700,
+            activeRanges: [NSRange(location: 3, length: 0)]
+        )
         let bracketLocation = (source as NSString).range(of: "[!NOTE]").location
         XCTAssertNil(rendered.attribute(.hiMarkdownInlineImageGlyph, at: bracketLocation, effectiveRange: nil))
-        XCTAssertNotEqual(rendered.attribute(.foregroundColor, at: bracketLocation, effectiveRange: nil) as? NSColor, .clear)
+        XCTAssertNotEqual(
+            rendered.attribute(.foregroundColor, at: bracketLocation, effectiveRange: nil) as? NSColor,
+            .clear
+        )
     }
 
     func testAlertMarkerKeepsAccentColorNotDimmedMarkup() {
@@ -1588,7 +1924,11 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         let source = "> [!NOTE]\n> Body of the note.\n\nAfter."
         let after = (source as NSString).range(of: "After").location
         let renderer = MarkdownAttributeRenderer(
-            settings: EditorRenderSettings(bodyFontSize: 17, lineHeightMultiple: 1.18, palette: ThemePalette(theme: .daylight))
+            settings: EditorRenderSettings(
+                bodyFontSize: 17,
+                lineHeightMultiple: 1.18,
+                palette: ThemePalette(theme: .daylight)
+            )
         )
         let rendered = renderer.render(source, width: 700, activeRanges: [NSRange(location: after, length: 0)])
         let noteLocation = (source as NSString).range(of: "NOTE").location
@@ -1616,8 +1956,16 @@ final class MarkdownAttributeRendererTests: XCTestCase {
             )
         )
 
-        let rendered = renderer.render(source, width: 700, activeRanges: [NSRange(location: body.location + 2, length: 0)])
-        let color = try XCTUnwrap(rendered.attribute(NSAttributedString.Key.foregroundColor, at: body.location, effectiveRange: nil) as? NSColor)
+        let rendered = renderer.render(
+            source,
+            width: 700,
+            activeRanges: [NSRange(location: body.location + 2, length: 0)]
+        )
+        let color = try XCTUnwrap(rendered.attribute(
+            NSAttributedString.Key.foregroundColor,
+            at: body.location,
+            effectiveRange: nil
+        ) as? NSColor)
         let resolved = try XCTUnwrap(color.usingColorSpace(NSColorSpace.sRGB))
 
         XCTAssertEqual(ThemeColor.hex(from: resolved), ThemeColor.hex(from: palette.color(.mathSource)))

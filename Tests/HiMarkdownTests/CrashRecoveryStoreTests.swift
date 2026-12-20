@@ -58,7 +58,9 @@ final class CrashRecoveryStoreTests: XCTestCase {
         let cleanAutosavedUntitledDocument = MarkdownDocument(
             displayName: "Untitled.md",
             text: "# Protected\n",
-            fileURL: URL(fileURLWithPath: "/Users/example/Library/Application Support/Hi Markdown/Autosaved Untitled/Untitled.md"),
+            fileURL: URL(
+                fileURLWithPath: "/Users/example/Library/Application Support/Hi Markdown/Autosaved Untitled/Untitled.md"
+            ),
             savedText: "# Protected\n",
             loadedFileModificationDate: nil,
             lineEnding: .lf,
@@ -75,7 +77,8 @@ final class CrashRecoveryStoreTests: XCTestCase {
         let restoredDirty = try XCTUnwrap(drafts.first { $0.sessionID == dirtyDocument.sessionID }).restoredDocument()
         XCTAssertTrue(restoredDirty.isDirty, "a dirty document reopens dirty after recovery")
 
-        let restoredClean = try XCTUnwrap(drafts.first { $0.sessionID == cleanAutosavedUntitledDocument.sessionID }).restoredDocument()
+        let restoredClean = try XCTUnwrap(drafts.first { $0.sessionID == cleanAutosavedUntitledDocument.sessionID })
+            .restoredDocument()
         // Autosaved-untitled documents always reopen dirty regardless of the
         // persisted isDirty bit — restoredDocument() forces savedText to ""
         // for that case, since there is no on-disk user file to consider the
@@ -101,8 +104,11 @@ final class CrashRecoveryStoreTests: XCTestCase {
         try Data("not json".utf8).write(to: corrupt)
 
         let drafts = try store.loadAllRecoveryDrafts()
-        XCTAssertEqual(drafts.map(\.text), ["# Recoverable\n"],
-                       "the valid draft is still recovered despite a corrupt sibling")
+        XCTAssertEqual(
+            drafts.map(\.text),
+            ["# Recoverable\n"],
+            "the valid draft is still recovered despite a corrupt sibling"
+        )
     }
 
     func testRemovesRecoveryDraftForCleanDocument() throws {
@@ -198,7 +204,10 @@ final class CrashRecoveryStoreTests: XCTestCase {
         let directory = try makeTemporaryDirectory()
         let createdAt = Date(timeIntervalSince1970: 789)
         let store = CrashRecoveryStore(directory: directory, now: { createdAt })
-        let autosaveURL = URL(fileURLWithPath: "/Users/example/Library/Application Support/Hi Markdown/Autosaved Untitled/Untitled.md")
+        let autosaveURL =
+            URL(
+                fileURLWithPath: "/Users/example/Library/Application Support/Hi Markdown/Autosaved Untitled/Untitled.md"
+            )
         let document = MarkdownDocument(
             displayName: "Untitled.md",
             text: "# Protected draft\n",
@@ -256,7 +265,8 @@ final class CrashRecoveryStoreTests: XCTestCase {
         XCTAssertNoThrow(try store.loadAllRecoveryDrafts())
 
         XCTAssertFalse(FileManager.default.fileExists(atPath: recoveryURL.path))
-        let quarantinedURL = directory.appendingPathComponent("\(recoveryURL.deletingPathExtension().lastPathComponent).invalid-1234.json")
+        let quarantinedURL = directory
+            .appendingPathComponent("\(recoveryURL.deletingPathExtension().lastPathComponent).invalid-1234.json")
         XCTAssertEqual(try Data(contentsOf: quarantinedURL), corruptData)
         XCTAssertNil(try store.loadRecoveryDraft())
     }
@@ -264,7 +274,8 @@ final class CrashRecoveryStoreTests: XCTestCase {
     func testCorruptRecoveryDraftQuarantineAvoidsOverwritingEarlierInvalidDraft() throws {
         let directory = try makeTemporaryDirectory()
         let recoveryURL = directory.appendingPathComponent("RecoveryDraft-\(UUID().uuidString).json")
-        let firstQuarantineURL = directory.appendingPathComponent("\(recoveryURL.deletingPathExtension().lastPathComponent).invalid-1234.json")
+        let firstQuarantineURL = directory
+            .appendingPathComponent("\(recoveryURL.deletingPathExtension().lastPathComponent).invalid-1234.json")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try Data("older corrupt draft".utf8).write(to: firstQuarantineURL)
         try Data("new corrupt draft".utf8).write(to: recoveryURL)
@@ -276,7 +287,8 @@ final class CrashRecoveryStoreTests: XCTestCase {
         XCTAssertNoThrow(try store.loadAllRecoveryDrafts())
 
         XCTAssertEqual(try String(contentsOf: firstQuarantineURL, encoding: .utf8), "older corrupt draft")
-        let secondQuarantineURL = directory.appendingPathComponent("\(recoveryURL.deletingPathExtension().lastPathComponent).invalid-1234-2.json")
+        let secondQuarantineURL = directory
+            .appendingPathComponent("\(recoveryURL.deletingPathExtension().lastPathComponent).invalid-1234-2.json")
         XCTAssertEqual(try String(contentsOf: secondQuarantineURL, encoding: .utf8), "new corrupt draft")
     }
 
@@ -309,7 +321,9 @@ final class CrashRecoveryStoreTests: XCTestCase {
         let draft = RecoveredMarkdownDraft(
             displayName: "Untitled.md",
             text: "# Protected draft\n",
-            fileURL: URL(fileURLWithPath: "/Users/example/Library/Application Support/Hi Markdown/Autosaved Untitled/Untitled.md"),
+            fileURL: URL(
+                fileURLWithPath: "/Users/example/Library/Application Support/Hi Markdown/Autosaved Untitled/Untitled.md"
+            ),
             savedText: "# Protected draft\n",
             lineEnding: .lf,
             textEncoding: .utf8,

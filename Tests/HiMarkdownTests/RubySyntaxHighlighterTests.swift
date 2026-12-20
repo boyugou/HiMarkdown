@@ -58,8 +58,10 @@ final class RubySyntaxHighlighterTests: XCTestCase {
 
     func testResolvesViaAliases() {
         for alias in ["ruby", "rb", "gemfile", "rake"] {
-            XCTAssertNotNil(SyntaxHighlightDispatcher.tokens(in: "def f; end", language: alias),
-                            "\(alias) should resolve to the Ruby highlighter")
+            XCTAssertNotNil(
+                SyntaxHighlightDispatcher.tokens(in: "def f; end", language: alias),
+                "\(alias) should resolve to the Ruby highlighter"
+            )
         }
     }
 }

@@ -134,15 +134,26 @@ public enum MarkdownInlineEditor {
         return MarkdownInlineEdit(
             replacementRange: selectedRange,
             replacementString: replacement,
-            selectedRangeAfterEdit: NSRange(location: selectedRange.location + leadingLength + delimiterLength, length: coreLength)
+            selectedRangeAfterEdit: NSRange(
+                location: selectedRange.location + leadingLength + delimiterLength,
+                length: coreLength
+            )
         )
     }
 
-    public static func emptyPairDeletionEdit(text: String, selectedRange: NSRange, protectedSpans: (() -> [MarkdownSpan])? = nil) -> MarkdownInlineEdit? {
+    public static func emptyPairDeletionEdit(
+        text: String,
+        selectedRange: NSRange,
+        protectedSpans: (() -> [MarkdownSpan])? = nil
+    ) -> MarkdownInlineEdit? {
         MarkdownEmptyPairDeletion.backwardEdit(text: text, selectedRange: selectedRange, protectedSpans: protectedSpans)
     }
 
-    public static func emptyPairForwardDeletionEdit(text: String, selectedRange: NSRange, protectedSpans: (() -> [MarkdownSpan])? = nil) -> MarkdownInlineEdit? {
+    public static func emptyPairForwardDeletionEdit(
+        text: String,
+        selectedRange: NSRange,
+        protectedSpans: (() -> [MarkdownSpan])? = nil
+    ) -> MarkdownInlineEdit? {
         MarkdownEmptyPairDeletion.forwardEdit(text: text, selectedRange: selectedRange, protectedSpans: protectedSpans)
     }
 

@@ -1,5 +1,5 @@
-import XCTest
 import MarkdownCore
+import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
 

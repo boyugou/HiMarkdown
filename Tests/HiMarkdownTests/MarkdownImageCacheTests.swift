@@ -140,8 +140,16 @@ final class MarkdownImageCacheTests: XCTestCase {
             imageBaseURL: directory
         )
 
-        let narrowPreview = try XCTUnwrap(narrow.attribute(.hiMarkdownImagePreview, at: imageLocation, effectiveRange: nil) as? MarkdownImagePreview)
-        let widePreview = try XCTUnwrap(wide.attribute(.hiMarkdownImagePreview, at: imageLocation, effectiveRange: nil) as? MarkdownImagePreview)
+        let narrowPreview = try XCTUnwrap(narrow.attribute(
+            .hiMarkdownImagePreview,
+            at: imageLocation,
+            effectiveRange: nil
+        ) as? MarkdownImagePreview)
+        let widePreview = try XCTUnwrap(wide.attribute(
+            .hiMarkdownImagePreview,
+            at: imageLocation,
+            effectiveRange: nil
+        ) as? MarkdownImagePreview)
 
         XCTAssertLessThan(narrowPreview.bounds.width, widePreview.bounds.width)
         XCTAssertEqual(narrowPreview.bounds.width / narrowPreview.bounds.height, 2.0, accuracy: 0.01)
@@ -173,10 +181,18 @@ final class MarkdownImageCacheTests: XCTestCase {
         let paragraph = try XCTUnwrap(
             rendered.attribute(.paragraphStyle, at: imageLocation, effectiveRange: nil) as? NSParagraphStyle
         )
-        XCTAssertEqual(paragraph.minimumLineHeight, preview.bounds.height, accuracy: 0.5,
-                       "the block image's line reserves the full image height")
-        XCTAssertEqual(paragraph.maximumLineHeight, preview.bounds.height, accuracy: 0.5,
-                       "the body line-height cap must not shrink the image's line below the image")
+        XCTAssertEqual(
+            paragraph.minimumLineHeight,
+            preview.bounds.height,
+            accuracy: 0.5,
+            "the block image's line reserves the full image height"
+        )
+        XCTAssertEqual(
+            paragraph.maximumLineHeight,
+            preview.bounds.height,
+            accuracy: 0.5,
+            "the body line-height cap must not shrink the image's line below the image"
+        )
     }
 
     private func makeTemporaryDirectory() throws -> URL {

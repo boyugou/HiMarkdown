@@ -1,7 +1,7 @@
 import XCTest
 @testable import HiMarkdown
-@testable import MarkdownRender
 @testable import MarkdownCore
+@testable import MarkdownRender
 
 /// An inserted (or cleared-to-empty) `|  |  |` row is a valid empty-cell data
 /// row WITHIN a table. The parser's continuation scan and the editing model's
@@ -24,7 +24,11 @@ final class MarkdownTableEmptyRowTests: XCTestCase {
         // Five rows: header, separator, two data, plus the inserted empty data row.
         // None must fall out as a paragraph.
         XCTAssertFalse(kinds(result).contains("paragraph"), "a row de-tabled: \(result)\n\(kinds(result))")
-        XCTAssertEqual(kinds(result).filter { $0.contains("tableDataRow") }.count, 3, "3 data rows incl. the blank: \(result)")
+        XCTAssertEqual(
+            kinds(result).filter { $0.contains("tableDataRow") }.count,
+            3,
+            "3 data rows incl. the blank: \(result)"
+        )
     }
 
     func testEditingModelSeesTheWholeTableFromTheEmptyRow() throws {
@@ -34,7 +38,10 @@ final class MarkdownTableEmptyRowTests: XCTestCase {
         let emptyRow = (source as NSString).range(of: "|  |  |").location + 2
         let table = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(text: source, cursorLocation: emptyRow))
         XCTAssertEqual(table.cells.count, 5, "header + separator + 3 data rows")
-        XCTAssertTrue(table.cells[3].allSatisfy { $0.trimmingCharacters(in: .whitespaces).isEmpty }, "row 3 is the empty row")
+        XCTAssertTrue(
+            table.cells[3].allSatisfy { $0.trimmingCharacters(in: .whitespaces).isEmpty },
+            "row 3 is the empty row"
+        )
     }
 
     func testClearingTheOnlyContentCellDoesNotDeTable() throws {
@@ -43,7 +50,8 @@ final class MarkdownTableEmptyRowTests: XCTestCase {
         let source = "| H |\n| --- |\n| a |"
         let caret = NSRange(location: (source as NSString).range(of: "a").location, length: 0)
         let edit = try XCTUnwrap(MarkdownTableEditor.setCellTextEdit(
-            text: source, selectedRange: caret, row: 2, column: 0, newText: ""))
+            text: source, selectedRange: caret, row: 2, column: 0, newText: ""
+        ))
         let result = apply(edit, to: source)
         XCTAssertFalse(kinds(result).contains("paragraph"), "cleared cell de-tabled: \(result)")
     }
@@ -58,6 +66,10 @@ final class MarkdownTableEmptyRowTests: XCTestCase {
         // A blank line (no pipe) terminates the table; a `|  |  |` after it is a
         // separate, non-table line.
         let source = "| A | B |\n| --- | --- |\n| 1 | 2 |\n\n|  |  |"
-        XCTAssertEqual(kinds(source).filter { $0.contains("tableDataRow") }.count, 1, "only `| 1 | 2 |` is in the table")
+        XCTAssertEqual(
+            kinds(source).filter { $0.contains("tableDataRow") }.count,
+            1,
+            "only `| 1 | 2 |` is in the table"
+        )
     }
 }

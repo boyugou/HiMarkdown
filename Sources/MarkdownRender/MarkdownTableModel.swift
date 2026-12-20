@@ -1,6 +1,6 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Pure parsing/display model for Markdown pipe tables, used by the renderer to rasterize
 /// a table grid and by the editing layer (`MarkdownTableEditor`, which delegates
@@ -39,7 +39,15 @@ public enum MarkdownTableModel {
         /// no-header-band presentation off this flag.
         public let isHeaderless: Bool
 
-        public init(blockRange: NSRange, cells: [[String]], rowIndex: Int, columnIndex: Int, newline: String, leadingIndent: String = "", isHeaderless: Bool = false) {
+        public init(
+            blockRange: NSRange,
+            cells: [[String]],
+            rowIndex: Int,
+            columnIndex: Int,
+            newline: String,
+            leadingIndent: String = "",
+            isHeaderless: Bool = false
+        ) {
             self.blockRange = blockRange
             self.cells = cells
             self.rowIndex = rowIndex
@@ -60,7 +68,10 @@ public enum MarkdownTableModel {
 
     /// Shows authored hard breaks as editable lines while leaving code and escaped
     /// tags literal. Parsing before substitution keeps the source offsets intact.
-    public static func editingText(forSourceCell cell: String, syntaxOptions: MarkdownSyntaxOptions = .default) -> String {
+    public static func editingText(
+        forSourceCell cell: String,
+        syntaxOptions: MarkdownSyntaxOptions = .default
+    ) -> String {
         MarkdownParser(syntaxOptions: syntaxOptions).textWithInlineHTMLBreaks(displayText(forSourceCell: cell))
     }
 
@@ -80,7 +91,8 @@ public enum MarkdownTableModel {
         while index < scalars.endIndex {
             let scalar = scalars[index]
             scalars.formIndex(after: &index)
-            if scalar == "|" || (scalar == "\\" && index < scalars.endIndex && (scalars[index] == "|" || scalars[index] == "\\")) {
+            if scalar == "|" ||
+                (scalar == "\\" && index < scalars.endIndex && (scalars[index] == "|" || scalars[index] == "\\")) {
                 result.append("\\")
             }
             result.unicodeScalars.append(scalar)
@@ -91,7 +103,11 @@ public enum MarkdownTableModel {
     /// Identifies the contiguous run of table lines surrounding `cursorLocation`
     /// and splits each into cells. See `MarkdownTableEditor.parseTableBlock` for
     /// the `allowHeaderless` contract.
-    public static func parseTableBlock(text: String, cursorLocation: Int, allowHeaderless: Bool = false) -> TableBlock? {
+    public static func parseTableBlock(
+        text: String,
+        cursorLocation: Int,
+        allowHeaderless: Bool = false
+    ) -> TableBlock? {
         let source = text as NSString
         guard cursorLocation >= 0, cursorLocation <= source.length else { return nil }
 
@@ -104,7 +120,8 @@ public enum MarkdownTableModel {
         // rows past it. The separator validation below confirms table identity.
         // This mirrors the parser, keeping the editing
         // model and the rendered block in lockstep (`MarkdownTableLineParityTests`).
-        guard MarkdownTableLineClassifier.isTableContinuationLine(source.substring(with: cursorLineRange)) else { return nil }
+        guard MarkdownTableLineClassifier.isTableContinuationLine(source.substring(with: cursorLineRange))
+        else { return nil }
 
         var firstLineRange = cursorLineRange
         while firstLineRange.location > 0 {

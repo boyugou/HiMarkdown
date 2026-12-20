@@ -10,6 +10,7 @@ public struct MarkdownOutlineItem: Identifiable, Equatable, Sendable {
     public var id: String {
         "\(sourceRange.location):\(sourceRange.length):\(level):\(title)"
     }
+
     public let level: Int
     public let title: String
     public let sourceRange: NSRange
@@ -40,6 +41,7 @@ public struct MarkdownLinkItem: Identifiable, Equatable, Sendable {
     public var id: String {
         "\(sourceRange.location):\(sourceRange.length):\(contentRange.location):\(contentRange.length)"
     }
+
     public let sourceRange: NSRange
     public let contentRange: NSRange
     public let label: String
@@ -205,7 +207,10 @@ public enum MarkdownOutline {
         // pointing into the metadata). Mirrors the block parser's rule.
         var index = MarkdownFrontMatter.leadingBlockEnd(in: ns)
         var fence: (marker: Character, count: Int)?
+        let parser = MarkdownParser()
         var inMath = false
+        var inHTML = false
+        var commentsMayClose = true
         var lastLineStart = 0
         var lastLineText: String? = nil
 
@@ -216,6 +221,10 @@ public enum MarkdownOutline {
             let line = contentRange.length > 0 ? ns.substring(with: contentRange) : ""
             index = NSMaxRange(lineRange)
 
+            if inHTML {
+                inHTML = !line.allSatisfy { $0 == " " || $0 == "\t" }
+                continue
+            }
             if let opener = fence {
                 if MarkdownParser.isFenceCloser(line, forOpener: opener) { fence = nil }
                 continue
@@ -246,11 +255,41 @@ public enum MarkdownOutline {
                 continue
             }
 
-            if let (level, title) = atxHeading(in: line) {
-                guard visit(MarkdownOutlineItem(level: level, title: stripInlineMarkup(title), sourceRange: contentRange)) else { return }
+            if trimmedLine.first == "<" {
+                // A closed comment consumes its final line. An unmatched opener
+                // is ordinary text, and no later opener can have a closer.
+                if commentsMayClose, trimmedLine.hasPrefix("<!--") {
+                    let opening = ns.range(of: "<!--", range: contentRange)
+                    let start = NSMaxRange(opening)
+                    let close = ns.range(of: "-->", range: NSRange(location: start, length: length - start))
+                    if close.location != NSNotFound {
+                        index = NSMaxRange(ns.lineRange(for: close))
+                        lastLineText = nil
+                        continue
+                    }
+                    commentsMayClose = false
+                }
+                if MarkdownParser.htmlBlockOpener(line) != nil {
+                    inHTML = true
+                    lastLineText = nil
+                    continue
+                }
+            }
+
+            if trimmedLine.first == "#" || trimmedLine.first == "\u{FEFF}",
+               let heading = parser.parseATXHeadingLine(line),
+               case .heading(let level) = heading.kind {
+                let title = (line as NSString).substring(with: heading.contentRange)
+                    .trimmingCharacters(in: .whitespaces)
+                guard visit(MarkdownOutlineItem(
+                    level: level,
+                    title: stripInlineMarkup(title),
+                    sourceRange: contentRange
+                )) else { return }
             } else if let level = setextLevel(of: trimmedLine), let prev = lastLineText, isSetextContentLine(prev) {
                 let range = NSRange(location: lastLineStart, length: lineContentEnd - lastLineStart)
-                guard visit(MarkdownOutlineItem(level: level, title: stripInlineMarkup(prev), sourceRange: range)) else { return }
+                guard visit(MarkdownOutlineItem(level: level, title: stripInlineMarkup(prev), sourceRange: range))
+                else { return }
             }
 
             lastLineText = line
@@ -267,29 +306,6 @@ public enum MarkdownOutline {
             if prev == 0x0A || prev == 0x0D { end -= 1 } else { break }
         }
         return end
-    }
-
-    private static func atxHeading(in line: String) -> (Int, String)? {
-        var rest = Substring(line)
-        // Allow up to 3 leading spaces per CommonMark.
-        var leadingSpaces = 0
-        while let c = rest.first, c == " ", leadingSpaces < 3 {
-            rest = rest.dropFirst()
-            leadingSpaces += 1
-        }
-        var hashes = 0
-        while let c = rest.first, c == "#", hashes < 6 {
-            rest = rest.dropFirst()
-            hashes += 1
-        }
-        guard hashes >= 1, hashes <= 6 else { return nil }
-        guard rest.isEmpty || rest.first == " " else { return nil }
-        var content = String(rest.drop(while: { $0 == " " }))
-        // Trim optional trailing run of spaces + hashes (closing form).
-        while let last = content.last, last == " " || last == "#" {
-            content.removeLast()
-        }
-        return (hashes, content.trimmingCharacters(in: .whitespaces))
     }
 
     private static func setextLevel(of trimmed: String) -> Int? {
@@ -323,8 +339,8 @@ public enum MarkdownOutline {
         let breakMarkers = rest.filter { $0 != " " && $0 != "\t" }
         if breakMarkers.count >= 3,
            (breakMarkers.allSatisfy { $0 == "-" }
-            || breakMarkers.allSatisfy { $0 == "*" }
-            || breakMarkers.allSatisfy { $0 == "_" }) {
+               || breakMarkers.allSatisfy { $0 == "*" }
+               || breakMarkers.allSatisfy { $0 == "_" }) {
             return false
         }
         // Unordered/task bullet: -, *, + followed by whitespace or end of line.

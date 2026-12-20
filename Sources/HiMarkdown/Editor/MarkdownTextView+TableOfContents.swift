@@ -184,7 +184,10 @@ extension MarkdownTextView {
     /// anchored to the line fragment so its height equals the reserved list height.
     private func tableOfContentsCarrierRect(carrierRange: NSRange) -> NSRect? {
         guard let layoutManager,
-              let glyphRange = renderableGlyphRange(forCharacterRange: NSRange(location: carrierRange.location, length: 1)) else { return nil }
+              let glyphRange = renderableGlyphRange(forCharacterRange: NSRange(
+                  location: carrierRange.location,
+                  length: 1
+              )) else { return nil }
         var rect = layoutManager.lineFragmentRect(forGlyphAt: glyphRange.location, effectiveRange: nil)
         rect.origin.x += textContainerOrigin.x
         rect.origin.y += textContainerOrigin.y

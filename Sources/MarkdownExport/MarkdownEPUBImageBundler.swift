@@ -56,13 +56,18 @@ public enum MarkdownEPUBImageBundler {
         for tagMatch in tagMatches {
             let tag = nsHTML.substring(with: tagMatch.range)
             let tagNS = tag as NSString
-            guard let srcMatch = srcAttributePattern.firstMatch(in: tag, range: NSRange(location: 0, length: tagNS.length)) else { continue }
-            let valueRange = srcMatch.range(at: 1).location != NSNotFound ? srcMatch.range(at: 1) : srcMatch.range(at: 2)
+            guard let srcMatch = srcAttributePattern.firstMatch(
+                in: tag,
+                range: NSRange(location: 0, length: tagNS.length)
+            ) else { continue }
+            let valueRange = srcMatch.range(at: 1).location != NSNotFound
+                ? srcMatch.range(at: 1)
+                : srcMatch.range(at: 2)
             guard valueRange.location != NSNotFound else { continue }
 
             let source = unescapeAttribute(tagNS.substring(with: valueRange))
             guard let url = MarkdownLocalImageResolver.resolve(
-                    destination: source, imageBaseURL: imageBaseURL, rootURL: imageRootURL
+                      destination: source, imageBaseURL: imageBaseURL, rootURL: imageRootURL
                   ),
                   let mediaType = epubMediaType(forExtension: url.pathExtension) else { continue }
 

@@ -43,7 +43,11 @@ public enum MarkdownCodeBlockIndentEdit {
             // Re-cover the edited lines so a repeated Tab keeps acting on them.
             newSelection = NSRange(location: affected.location, length: (replacement as NSString).length)
         }
-        return MarkdownBlockEdit(replacementRange: affected, replacementString: replacement, selectedRangeAfterEdit: newSelection)
+        return MarkdownBlockEdit(
+            replacementRange: affected,
+            replacementString: replacement,
+            selectedRangeAfterEdit: newSelection
+        )
     }
 
     private static func indented(_ line: String, direction: MarkdownBlockIndentationDirection) -> String {
@@ -66,7 +70,10 @@ public enum MarkdownCodeBlockIndentEdit {
         _ affected: NSRange, text: String, syntaxOptions: MarkdownSyntaxOptions
     ) -> Bool {
         let source = text as NSString
-        let lastLineStart = source.lineRange(for: NSRange(location: max(affected.location, NSMaxRange(affected) - 1), length: 0)).location
+        let lastLineStart = source.lineRange(for: NSRange(
+            location: max(affected.location, NSMaxRange(affected) - 1),
+            length: 0
+        )).location
         let parsed = MarkdownParser(syntaxOptions: syntaxOptions).parse(text)
         for block in parsed.blocks {
             guard case .fencedCodeBlock = block.kind else { continue }

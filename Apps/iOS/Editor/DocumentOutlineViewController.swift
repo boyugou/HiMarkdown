@@ -1,6 +1,6 @@
-import UIKit
-import MarkdownCore
 import EditorKit
+import MarkdownCore
+import UIKit
 
 /// One heading in the document outline: its nesting level, display title, and the
 /// source character offset to scroll to. `id` is the source location, stable
@@ -62,7 +62,10 @@ private final class OutlineCell: UICollectionViewListCell {
         contentConfiguration = content
 
         isAccessibilityElement = true
-        accessibilityAttributedLabel = NSAttributedString(string: title, attributes: [.accessibilityTextHeadingLevel: level])
+        accessibilityAttributedLabel = NSAttributedString(
+            string: title,
+            attributes: [.accessibilityTextHeadingLevel: level]
+        )
     }
 
     override var accessibilityTraits: UIAccessibilityTraits {
@@ -121,7 +124,10 @@ final class DocumentOutlineViewController: UIViewController {
     }
 
     private func configureDataSource() {
-        dataSource = UICollectionViewDiffableDataSource<Section, OutlineEntry>(collectionView: collectionView) { [weak self] collectionView, indexPath, entry in
+        dataSource = UICollectionViewDiffableDataSource<
+            Section,
+            OutlineEntry
+        >(collectionView: collectionView) { [weak self] collectionView, indexPath, entry in
             guard let self else { return nil }
             return collectionView.dequeueConfiguredReusableCell(using: self.registration, for: indexPath, item: entry)
         }

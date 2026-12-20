@@ -1,6 +1,6 @@
 import XCTest
-@testable import MarkdownExport
 @testable import HiMarkdown
+@testable import MarkdownExport
 @testable import MarkdownRender
 
 /// Exported display math must carry the same sequential equation numbers the

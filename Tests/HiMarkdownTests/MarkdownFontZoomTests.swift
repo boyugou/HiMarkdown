@@ -35,5 +35,4 @@ final class MarkdownFontZoomTests: XCTestCase {
         XCTAssertEqual(MarkdownFontZoom.scrollMagnification(deltaY: 500), 0.1, accuracy: 0.0001)
         XCTAssertEqual(MarkdownFontZoom.scrollMagnification(deltaY: -500), -0.1, accuracy: 0.0001)
     }
-
 }

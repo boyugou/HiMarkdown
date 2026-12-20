@@ -12,8 +12,10 @@ final class SQLSyntaxHighlighterTests: XCTestCase {
         let lower = SQLSyntaxHighlighter.tokens(in: "select * from t")
         XCTAssertTrue(upper.contains { $0.kind == .keyword })
         XCTAssertTrue(lower.contains { $0.kind == .keyword })
-        XCTAssertEqual(upper.filter { $0.kind == .keyword }.count,
-                       lower.filter { $0.kind == .keyword }.count)
+        XCTAssertEqual(
+            upper.filter { $0.kind == .keyword }.count,
+            lower.filter { $0.kind == .keyword }.count
+        )
     }
 
     func testDashAndBlockComments() {

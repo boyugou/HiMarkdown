@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Caches compact grid images by cells, alignment, column width and scale.
 /// Also retains the most recent tall layout for repeated rendering passes.
@@ -37,7 +37,13 @@ public final class MarkdownTableGridImageCache {
         /// cache identity (folded into `scalePercent`).
         let scale: CGFloat
 
-        init(cells: [[String]], alignments: [MarkdownColumnAlignment], contentWidth: CGFloat, scaleMultiplier: CGFloat = 1, isHeaderless: Bool = false) {
+        init(
+            cells: [[String]],
+            alignments: [MarkdownColumnAlignment],
+            contentWidth: CGFloat,
+            scaleMultiplier: CGFloat = 1,
+            isHeaderless: Bool = false
+        ) {
             self.cells = cells
             self.alignments = alignments
             self.isHeaderless = isHeaderless
@@ -111,7 +117,10 @@ public final class MarkdownTableGridImageCache {
     }
 
     func insert(_ image: PlatformImage, for key: Key, drawing: MarkdownTableDrawing) {
-        storage.insert(Raster(image: image, width: key.rasterWidth, layout: drawing.layout, drawing: drawing), forKey: key)
+        storage.insert(
+            Raster(image: image, width: key.rasterWidth, layout: drawing.layout, drawing: drawing),
+            forKey: key
+        )
     }
 
     /// Drops every cached grid. The cache key intentionally omits appearance

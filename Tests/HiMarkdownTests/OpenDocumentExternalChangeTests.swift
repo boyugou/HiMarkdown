@@ -11,8 +11,11 @@ final class OpenDocumentExternalChangeTests: XCTestCase {
             let url = try XCTUnwrap(original.fileURL)
             try "External version\r\n".write(to: url, atomically: atomic, encoding: .utf8)
 
-            XCTAssertEqual(workspace.applyExternalFileChange(try probe(original), checked: original,
-                                                            protectingActiveEditor: false), .reloaded)
+            XCTAssertEqual(workspace.applyExternalFileChange(
+                try probe(original),
+                checked: original,
+                protectingActiveEditor: false
+            ), .reloaded)
 
             XCTAssertEqual(workspace.activeDocumentID, other.sessionID)
             workspace.setActive(id: original.sessionID)
@@ -35,8 +38,11 @@ final class OpenDocumentExternalChangeTests: XCTestCase {
             if !pendingDraft { local.text = "Local version\n" }
             var workspace = MarkdownDocumentWorkspace(initial: local)
 
-            guard case .warning = workspace.applyExternalFileChange(observed, checked: original,
-                                                                     protectingActiveEditor: pendingDraft) else {
+            guard case .warning = workspace.applyExternalFileChange(
+                observed,
+                checked: original,
+                protectingActiveEditor: pendingDraft
+            ) else {
                 return XCTFail("An edit or editor draft needs the inline recovery warning")
             }
             XCTAssertEqual(workspace.activeDocument, local)
@@ -53,8 +59,11 @@ final class OpenDocumentExternalChangeTests: XCTestCase {
         let current = original.refreshed(fromDisk: try MarkdownFileService().load(url))
         var workspace = MarkdownDocumentWorkspace(initial: current)
 
-        XCTAssertEqual(workspace.applyExternalFileChange(observed, checked: original,
-                                                        protectingActiveEditor: false), .discarded)
+        XCTAssertEqual(workspace.applyExternalFileChange(
+            observed,
+            checked: original,
+            protectingActiveEditor: false
+        ), .discarded)
         XCTAssertEqual(workspace.activeDocument, current)
     }
 
@@ -64,9 +73,14 @@ final class OpenDocumentExternalChangeTests: XCTestCase {
         var workspace = MarkdownDocumentWorkspace(initial: original)
         try FileManager.default.removeItem(at: url)
 
-        XCTAssertEqual(workspace.applyExternalFileChange(try probe(original), checked: original,
-                                                        protectingActiveEditor: false),
-                       .warning(ExternalChangeWarning(url: url, fingerprint: .missing)))
+        XCTAssertEqual(
+            workspace.applyExternalFileChange(
+                try probe(original),
+                checked: original,
+                protectingActiveEditor: false
+            ),
+            .warning(ExternalChangeWarning(url: url, fingerprint: .missing))
+        )
         XCTAssertEqual(workspace.activeDocument, original)
         XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
     }
@@ -84,7 +98,11 @@ final class OpenDocumentExternalChangeTests: XCTestCase {
             resolveBookmark: { _ in ResolvedSecurityScopedBookmark(url: after, isStale: true) },
             forgetBookmark: { _ in }
         )
-        let autosave = BackgroundAutoSaveWriter(saveAccess: access, saveFile: files.save, untitledAutosaveURL: { _ in nil })
+        let autosave = BackgroundAutoSaveWriter(
+            saveAccess: access,
+            saveFile: files.save,
+            untitledAutosaveURL: { _ in nil }
+        )
 
         let result = autosave.autoSave(original)
         XCTAssertNil(result.document)
@@ -100,9 +118,14 @@ final class OpenDocumentExternalChangeTests: XCTestCase {
         var workspace = MarkdownDocumentWorkspace(initial: original)
         workspace.activeDocument.text = "Local draft\n"
 
-        XCTAssertEqual(workspace.applyExternalFileChange(.relocated(relocation), checked: original,
-                                                        protectingActiveEditor: false),
-                       .relocated(bookmark: relocation.bookmark, warning: nil))
+        XCTAssertEqual(
+            workspace.applyExternalFileChange(
+                .relocated(relocation),
+                checked: original,
+                protectingActiveEditor: false
+            ),
+            .relocated(bookmark: relocation.bookmark, warning: nil)
+        )
         XCTAssertEqual(workspace.activeDocumentID, original.sessionID)
         XCTAssertEqual(workspace.activeDocument.displayName, "Renamed.md")
         XCTAssertTrue(workspace.activeDocument.isDirty)
@@ -111,8 +134,12 @@ final class OpenDocumentExternalChangeTests: XCTestCase {
         let access = SecurityScopedSaveAccess(
             fileAccess: SecurityScopedFileAccess(), resolveBookmark: { _ in
                 var stale = false
-                let resolved = try URL(resolvingBookmarkData: relocation.bookmark, options: [.withSecurityScope, .withoutUI],
-                                       relativeTo: nil, bookmarkDataIsStale: &stale)
+                let resolved = try URL(
+                    resolvingBookmarkData: relocation.bookmark,
+                    options: [.withSecurityScope, .withoutUI],
+                    relativeTo: nil,
+                    bookmarkDataIsStale: &stale
+                )
                 return ResolvedSecurityScopedBookmark(url: resolved, isStale: stale)
             }, forgetBookmark: { _ in }
         )
@@ -128,28 +155,49 @@ final class OpenDocumentExternalChangeTests: XCTestCase {
         workspace.activeDocument.text = "Local draft\n"
         let warning = try XCTUnwrap(relocation.warning)
 
-        XCTAssertEqual(workspace.applyExternalFileChange(.relocated(relocation), checked: original,
-                                                        protectingActiveEditor: false),
-                       .relocated(bookmark: relocation.bookmark, warning: warning))
+        XCTAssertEqual(
+            workspace.applyExternalFileChange(
+                .relocated(relocation),
+                checked: original,
+                protectingActiveEditor: false
+            ),
+            .relocated(bookmark: relocation.bookmark, warning: warning)
+        )
         XCTAssertEqual(warning.url, relocation.url)
         XCTAssertEqual(workspace.activeDocument.fileURL, relocation.url)
         XCTAssertEqual(workspace.activeDocument.text, "Local draft\n")
         XCTAssertEqual(try String(contentsOf: relocation.url, encoding: .utf8), "External version\n")
     }
 
-    private func renameAndProbe(_ original: MarkdownDocument, editingTo text: String? = nil) throws -> ExternalFileRelocation {
+    private func renameAndProbe(
+        _ original: MarkdownDocument,
+        editingTo text: String? = nil
+    ) throws -> ExternalFileRelocation {
         let before = try XCTUnwrap(original.fileURL)
-        let bookmark = try before.bookmarkData(options: [.withSecurityScope], includingResourceValuesForKeys: nil, relativeTo: nil)
+        let bookmark = try before.bookmarkData(
+            options: [.withSecurityScope],
+            includingResourceValuesForKeys: nil,
+            relativeTo: nil
+        )
         let after = before.deletingLastPathComponent().appendingPathComponent("Renamed.md")
         try FileManager.default.moveItem(at: before, to: after)
         if let text { try text.write(to: after, atomically: false, encoding: .utf8) }
         var stale = false
-        let resolved = try URL(resolvingBookmarkData: bookmark, options: [.withSecurityScope, .withoutUI],
-                               relativeTo: nil, bookmarkDataIsStale: &stale)
+        let resolved = try URL(
+            resolvingBookmarkData: bookmark,
+            options: [.withSecurityScope, .withoutUI],
+            relativeTo: nil,
+            bookmarkDataIsStale: &stale
+        )
         var checking = original
         checking.fileURL = resolved
-        let target = ResolvedExternalChangeTarget(sessionID: original.sessionID, originalURL: before, documentToCheck: checking)
-        guard case .relocated(let relocation) = ExternalChangeProbe.run(target) else { throw WatchTestError.renameNotRecognized }
+        let target = ResolvedExternalChangeTarget(
+            sessionID: original.sessionID,
+            originalURL: before,
+            documentToCheck: checking
+        )
+        guard case .relocated(let relocation) = ExternalChangeProbe.run(target)
+        else { throw WatchTestError.renameNotRecognized }
         XCTAssertEqual(relocation.url.resolvingSymlinksInPath(), after.resolvingSymlinksInPath())
         return relocation
     }
@@ -169,7 +217,10 @@ final class OpenDocumentExternalChangeTests: XCTestCase {
 
         var workspace = MarkdownDocumentWorkspace(initial: reopened)
         let disk = try probe(reopened)
-        XCTAssertEqual(workspace.applyExternalFileChange(disk, checked: reopened, protectingActiveEditor: false), .reloaded)
+        XCTAssertEqual(
+            workspace.applyExternalFileChange(disk, checked: reopened, protectingActiveEditor: false),
+            .reloaded
+        )
         XCTAssertEqual(workspace.activeDocument.text, "In-place change\n")
     }
 

@@ -35,12 +35,20 @@ final class MarkdownDocumentOutputTests: XCTestCase {
         container.documentURL = url
         container.workspaceImageAccess = WorkspaceImageAccess(folderURL: folder, revision: 1)
         let carrier = (original as NSString).range(of: "| Item").location
-        XCTAssertTrue(view.openTableCellEditor(carrierLocation: carrier, displayRow: 1, displayColumn: 1, selectAll: true))
+        XCTAssertTrue(view.openTableCellEditor(
+            carrierLocation: carrier,
+            displayRow: 1,
+            displayColumn: 1,
+            selectAll: true
+        ))
         await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
         let field = try XCTUnwrap(view.activeTableCellField)
         let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
-        input.setMarkedText("茶|ready", selectedRange: NSRange(location: 7, length: 0),
-                            replacementRange: input.selectedRange())
+        input.setMarkedText(
+            "茶|ready",
+            selectedRange: NSRange(location: 7, length: 0),
+            replacementRange: input.selectedRange()
+        )
         XCTAssertTrue(input.hasMarkedText())
         let selection = input.selectedRange()
         let snapshot = container.documentOutputSnapshot()
@@ -76,8 +84,11 @@ final class MarkdownDocumentOutputTests: XCTestCase {
         defer { withExtendedLifetime(coordinator) {} }
         host.container.updateText(original)
         view.setSelectedRange((original as NSString).range(of: "b** and [c"))
-        view.setMarkedText("你", selectedRange: NSRange(location: 1, length: 0),
-                           replacementRange: NSRange(location: NSNotFound, length: 0))
+        view.setMarkedText(
+            "你",
+            selectedRange: NSRange(location: 1, length: 0),
+            replacementRange: NSRange(location: NSNotFound, length: 0)
+        )
         XCTAssertEqual(source, original)
         XCTAssertTrue(view.hasMarkedText())
 
@@ -91,7 +102,10 @@ final class MarkdownDocumentOutputTests: XCTestCase {
     func testOutputFailureIsDeliveredOnlyToItsOriginatingWindow() {
         let initiating = makeMarkdownTextViewFocusedEditor()
         let other = makeMarkdownTextViewFocusedEditor()
-        let failure = HiMarkdownExportErrorNotification(title: "Test output error", message: "Could not write the test file.")
+        let failure = HiMarkdownExportErrorNotification(
+            title: "Test output error",
+            message: "Could not write the test file."
+        )
         var notifications: [HiMarkdownExportErrorNotification] = []
         let observer = NotificationCenter.default.publisher(for: .showHiMarkdownExportError).sink { note in
             XCTAssertNil(HiMarkdownExportErrorNotification.delivered(note, to: other.window))

@@ -13,17 +13,22 @@ extension MarkdownTextViewContainer {
             let source = textView.string as NSString
             let line = source.lineRange(for: selection)
             let hasRenderedCode = selection.location < sourceTextStorage.length
-                && sourceTextStorage.attribute(.hiMarkdownInlineCode, at: selection.location, effectiveRange: nil) != nil
+                && sourceTextStorage
+                .attribute(.hiMarkdownInlineCode, at: selection.location, effectiveRange: nil) != nil
             guard source.range(of: "`", options: [], range: line).location != NSNotFound
-                    || hasRenderedCode else { return [] }
+                || hasRenderedCode else { return [] }
             spans = resolveCurrentSourceParse(previousOptions: lastRenderedSnapshot?.syntaxOptions).state.document.spans
         }
         return spans.filter {
             $0.kind == .code
                 && ($0.contentRange.location >= sourceTextStorage.length
-                    || sourceTextStorage.attribute(.hiMarkdownCodeBlock, at: $0.contentRange.location, effectiveRange: nil) == nil)
+                    || sourceTextStorage.attribute(
+                        .hiMarkdownCodeBlock,
+                        at: $0.contentRange.location,
+                        effectiveRange: nil
+                    ) == nil)
                 && (MarkdownInlineCodeEdit.touches(selection, span: $0)
-                || includingEdges && MarkdownInlineCodeEdit.reachesEdge(selection, of: $0))
+                    || includingEdges && MarkdownInlineCodeEdit.reachesEdge(selection, of: $0))
         }
     }
 
@@ -36,8 +41,11 @@ extension MarkdownTextViewContainer {
         if style == .code, let span = code.first,
            MarkdownInlineCodeEdit.contains(selection, in: span.contentRange) || selection == span.sourceRange {
             let edit = MarkdownInlineCodeEdit.unwrap(span, in: textView.string as NSString, selection: selection)
-            applyStructuredReplacements([(edit.replacementRange, edit.replacementString)],
-                                        selectedRangeAfterEdit: edit.selectedRangeAfterEdit, actionName: style.actionName)
+            applyStructuredReplacements(
+                [(edit.replacementRange, edit.replacementString)],
+                selectedRangeAfterEdit: edit.selectedRangeAfterEdit,
+                actionName: style.actionName
+            )
             return true
         }
         guard MarkdownInlineCodeEdit.allowsProseFormatting(selection, across: code) else { return true }
@@ -45,8 +53,11 @@ extension MarkdownTextViewContainer {
            !code.isEmpty || !inlineCodeSpans(touching: selection, includingEdges: true).isEmpty {
             if let text = textView.plainCopyText(for: [selection]),
                let edit = MarkdownInlineCodeEdit.wrap(text, replacing: selection, in: textView.string as NSString) {
-                applyStructuredReplacements([(edit.replacementRange, edit.replacementString)],
-                                            selectedRangeAfterEdit: edit.selectedRangeAfterEdit, actionName: style.actionName)
+                applyStructuredReplacements(
+                    [(edit.replacementRange, edit.replacementString)],
+                    selectedRangeAfterEdit: edit.selectedRangeAfterEdit,
+                    actionName: style.actionName
+                )
             }
             return true
         }
@@ -104,7 +115,12 @@ extension MarkdownTextViewContainer {
         in range: NSRange, replacement: String, spans: [MarkdownSpan], source: NSString, force: Bool = false
     ) -> Bool {
         let edits = [(range: range, replacement: replacement)]
-        guard let plan = MarkdownInlineCodeEdit.plan(in: source, spans: spans, replacements: edits, syntaxOptions: syntaxOptions),
+        guard let plan = MarkdownInlineCodeEdit.plan(
+                  in: source,
+                  spans: spans,
+                  replacements: edits,
+                  syntaxOptions: syntaxOptions
+              ),
               let content = plan.contents.first else { return true }
         guard force || !plan.boundaries.isEmpty || content.replacement != replacement else { return false }
         let offset = boundaryDelta(before: range.location, for: plan.boundaries)

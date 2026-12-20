@@ -21,7 +21,10 @@ final class MarkdownMathBlockParsingTests: XCTestCase {
         let source = "Intro paragraph.\n\n$$ saved the file to disk\n\nMore prose here."
         let document = MarkdownParser().parse(source)
 
-        XCTAssertTrue(document.blocks.filter { $0.kind == .mathBlock }.isEmpty, "no math block should form from a prose `$$` line")
+        XCTAssertTrue(
+            document.blocks.filter { $0.kind == .mathBlock }.isEmpty,
+            "no math block should form from a prose `$$` line"
+        )
         XCTAssertTrue(source.contains("More prose here."))
     }
 
@@ -88,7 +91,10 @@ final class MarkdownMathBlockParsingTests: XCTestCase {
         let document = MarkdownParser().parse(source)
 
         XCTAssertTrue(document.blocks.contains { $0.kind == .mathBlock })
-        XCTAssertTrue(document.spans.isEmpty, "no inline spans should be parsed inside math block, got \(document.spans)")
+        XCTAssertTrue(
+            document.spans.isEmpty,
+            "no inline spans should be parsed inside math block, got \(document.spans)"
+        )
     }
 
     func testAbsorbingBlocksAreAssembledInOnePassWithoutRangeScans() throws {

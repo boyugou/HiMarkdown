@@ -1,6 +1,6 @@
 import AppKit
-import MarkdownExport
 import Foundation
+import MarkdownExport
 
 extension MarkdownDOCXExporter {
     /// XML-escapes element text content (`&`, `<`, `>`). Tab and newline are
@@ -134,7 +134,11 @@ extension MarkdownDOCXExporter.DocumentBuilder {
         let child = MarkdownDOCXExporter.DocumentBuilder(
             inlineSource: text, spans: spans, syntaxOptions: syntaxOptions, parent: self
         )
-        return child.renderInlineRuns(in: NSRange(location: 0, length: (text as NSString).length), style: style, depth: depth + 1)
+        return child.renderInlineRuns(
+            in: NSRange(location: 0, length: (text as NSString).length),
+            style: style,
+            depth: depth + 1
+        )
     }
 
     func renderSpan(_ span: MarkdownSpan, style: RunStyle, depth: Int) -> String {

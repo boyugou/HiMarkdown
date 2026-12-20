@@ -1,6 +1,6 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Manual PHP tokenizer. Recognizes `//` and `#` line comments and `/* */` block
 /// comments, single/double-quoted strings, numbers, the keyword list (including
@@ -31,11 +31,17 @@ public enum PHPSyntaxHighlighter: SyntaxHighlighter {
             guard let u = scanner.peek() else { break }
 
             if u == SyntaxScannerASCII.hash {
-                tokens.append(SyntaxToken(range: SyntaxScannerHelpers.scanToLineEnd(&scanner, start: scanner.index), kind: .comment))
+                tokens.append(SyntaxToken(
+                    range: SyntaxScannerHelpers.scanToLineEnd(&scanner, start: scanner.index),
+                    kind: .comment
+                ))
                 continue
             }
             if u == SyntaxScannerASCII.slash, scanner.peek(1) == SyntaxScannerASCII.slash {
-                tokens.append(SyntaxToken(range: SyntaxScannerHelpers.scanToLineEnd(&scanner, start: scanner.index), kind: .comment))
+                tokens.append(SyntaxToken(
+                    range: SyntaxScannerHelpers.scanToLineEnd(&scanner, start: scanner.index),
+                    kind: .comment
+                ))
                 continue
             }
             if u == SyntaxScannerASCII.slash, scanner.peek(1) == SyntaxScannerASCII.star,
@@ -62,7 +68,10 @@ public enum PHPSyntaxHighlighter: SyntaxHighlighter {
                 let start = scanner.index
                 scanner.advance()
                 _ = SyntaxScannerHelpers.scanIdentifier(&scanner)
-                tokens.append(SyntaxToken(range: NSRange(location: start, length: scanner.index - start), kind: .attribute))
+                tokens.append(SyntaxToken(
+                    range: NSRange(location: start, length: scanner.index - start),
+                    kind: .attribute
+                ))
                 continue
             }
             if SyntaxScannerASCII.isIdentStart(u), let range = SyntaxScannerHelpers.scanIdentifier(&scanner) {

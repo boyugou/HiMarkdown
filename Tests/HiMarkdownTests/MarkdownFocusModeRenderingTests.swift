@@ -1,5 +1,5 @@
-import XCTest
 import AppKit
+import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
 
@@ -103,8 +103,16 @@ final class MarkdownFocusModeRenderingTests: XCTestCase {
             sourceOrderedSpans: MarkdownReparseWindowPlanner.sourceOrderedSpans(document.spans)
         )
 
-        let dimmedColor = rendered.attribute(.foregroundColor, at: restrictedRange.location, effectiveRange: nil) as? NSColor
-        let untouchedColor = rendered.attribute(.foregroundColor, at: untouchedLocation, effectiveRange: nil) as? NSColor
+        let dimmedColor = rendered.attribute(
+            .foregroundColor,
+            at: restrictedRange.location,
+            effectiveRange: nil
+        ) as? NSColor
+        let untouchedColor = rendered.attribute(
+            .foregroundColor,
+            at: untouchedLocation,
+            effectiveRange: nil
+        ) as? NSColor
 
         XCTAssertEqual(dimmedColor, ThemePalette(theme: .system).color(.secondaryText).withAlphaComponent(0.68))
         XCTAssertNil(
@@ -114,8 +122,14 @@ final class MarkdownFocusModeRenderingTests: XCTestCase {
     }
 
     func testFocusModeDimmingReceivesPartialRenderRestriction() throws {
-        let rendererSource = try String(contentsOfFile: "Sources/MarkdownRender/MarkdownAttributeRenderer.swift")
-        let focusSource = try String(contentsOfFile: "Sources/MarkdownRender/MarkdownAttributeRenderer+FocusMode.swift")
+        let rendererSource = try String(
+            contentsOfFile: "Sources/MarkdownRender/MarkdownAttributeRenderer.swift",
+            encoding: .utf8
+        )
+        let focusSource = try String(
+            contentsOfFile: "Sources/MarkdownRender/MarkdownAttributeRenderer+FocusMode.swift",
+            encoding: .utf8
+        )
 
         XCTAssertTrue(rendererSource.contains("restrictedTo: restrictedTo"))
         XCTAssertTrue(focusSource.contains("restrictedTo: NSRange? = nil"))

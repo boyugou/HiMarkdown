@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Converts a LaTeX inline-math body into a display `NSAttributedString` using
 /// Unicode symbol substitution (see `InlineMathSymbols`) plus super/subscript
@@ -67,7 +67,11 @@ public enum InlineMathRenderer {
         return false
     }
 
-    public static func attributedString(forLatex latex: String, pointSize: CGFloat, color: PlatformColor) -> NSAttributedString {
+    public static func attributedString(
+        forLatex latex: String,
+        pointSize: CGFloat,
+        color: PlatformColor
+    ) -> NSAttributedString {
         let baseFont = PlatformFont.systemFont(ofSize: pointSize)
         let result = NSMutableAttributedString()
         let chars = Array(latex)
@@ -81,11 +85,34 @@ public enum InlineMathRenderer {
             let ch = chars[index]
             switch ch {
             case "\\":
-                index = consumeCommand(chars, from: index, into: result, baseFont: baseFont, color: color, pointSize: pointSize)
+                index = consumeCommand(
+                    chars,
+                    from: index,
+                    into: result,
+                    baseFont: baseFont,
+                    color: color,
+                    pointSize: pointSize
+                )
             case "^":
-                index = consumeScript(chars, from: index + 1, isSuperscript: true, into: result, baseFont: baseFont, color: color, pointSize: pointSize)
+                index = consumeScript(
+                    chars,
+                    from: index + 1,
+                    isSuperscript: true,
+                    into: result,
+                    baseFont: baseFont,
+                    color: color,
+                    pointSize: pointSize
+                )
             case "_":
-                index = consumeScript(chars, from: index + 1, isSuperscript: false, into: result, baseFont: baseFont, color: color, pointSize: pointSize)
+                index = consumeScript(
+                    chars,
+                    from: index + 1,
+                    isSuperscript: false,
+                    into: result,
+                    baseFont: baseFont,
+                    color: color,
+                    pointSize: pointSize
+                )
             case "{", "}":
                 index += 1
             default:
@@ -127,12 +154,18 @@ public enum InlineMathRenderer {
             // nothing.
             if let spacing = Self.spacingMacro(symbol) {
                 if !spacing.isEmpty {
-                    result.append(NSAttributedString(string: spacing, attributes: [.font: baseFont, .foregroundColor: color]))
+                    result.append(NSAttributedString(
+                        string: spacing,
+                        attributes: [.font: baseFont, .foregroundColor: color]
+                    ))
                 }
                 return index + 1
             }
             // Escaped non-letter such as `\{`; emit it literally without the backslash.
-            result.append(NSAttributedString(string: String(symbol), attributes: [.font: baseFont, .foregroundColor: color]))
+            result.append(NSAttributedString(
+                string: String(symbol),
+                attributes: [.font: baseFont, .foregroundColor: color]
+            ))
             return index + 1
         }
         if name == "frac" {
@@ -146,7 +179,10 @@ public enum InlineMathRenderer {
             result.append(NSAttributedString(string: glyph, attributes: [.font: baseFont, .foregroundColor: color]))
         } else {
             // Unknown command: pass through verbatim including the backslash.
-            result.append(NSAttributedString(string: "\\" + name, attributes: [.font: baseFont, .foregroundColor: color]))
+            result.append(NSAttributedString(
+                string: "\\" + name,
+                attributes: [.font: baseFont, .foregroundColor: color]
+            ))
         }
         return index
     }
@@ -207,7 +243,10 @@ public enum InlineMathRenderer {
         let allHaveUnicodeForm = !resolved.isEmpty && resolved.allSatisfy { table[$0] != nil }
         for character in resolved {
             if allHaveUnicodeForm, let mapped = table[character] {
-                result.append(NSAttributedString(string: String(mapped), attributes: [.font: baseFont, .foregroundColor: color]))
+                result.append(NSAttributedString(
+                    string: String(mapped),
+                    attributes: [.font: baseFont, .foregroundColor: color]
+                ))
             } else {
                 result.append(NSAttributedString(string: String(character), attributes: [
                     .font: scriptFont,

@@ -10,30 +10,63 @@ struct AppCommandMenuSection: Identifiable {
 extension AppCommandMenuSection {
     static let paragraphFormatMenu: [AppCommandMenuSection] = [
         AppCommandMenuSection(id: "headings", commands: AppCommandDefinition.headingCommands),
-        section("lists", ["blockquote", "bulleted-list", "numbered-list", "task-list", "toggle-task-checkbox"], from: AppCommandDefinition.blockFormattingCommands),
-        section("indentation", ["increase-indent", "decrease-indent"], from: AppCommandDefinition.blockFormattingCommands),
-        section("blocks", ["code-block", "math-block", "thematic-break"], from: AppCommandDefinition.blockFormattingCommands),
+        section(
+            "lists",
+            ["blockquote", "bulleted-list", "numbered-list", "task-list", "toggle-task-checkbox"],
+            from: AppCommandDefinition.blockFormattingCommands
+        ),
+        section(
+            "indentation",
+            ["increase-indent", "decrease-indent"],
+            from: AppCommandDefinition.blockFormattingCommands
+        ),
+        section(
+            "blocks",
+            ["code-block", "math-block", "thematic-break"],
+            from: AppCommandDefinition.blockFormattingCommands
+        ),
     ]
 
     static let inlineFormatMenu: [AppCommandMenuSection] = [
-        section("inline-style", ["bold", "italic", "underline", "strikethrough", "highlight"], from: AppCommandDefinition.inlineFormattingCommands),
-        section("inline-code-math", ["code", "inline-math", "refresh-math-preview"], from: AppCommandDefinition.inlineFormattingCommands),
+        section(
+            "inline-style",
+            ["bold", "italic", "underline", "strikethrough", "highlight"],
+            from: AppCommandDefinition.inlineFormattingCommands
+        ),
+        section(
+            "inline-code-math",
+            ["code", "inline-math", "refresh-math-preview"],
+            from: AppCommandDefinition.inlineFormattingCommands
+        ),
         section("inline-links", ["link", "wikilink", "open-link"], from: AppCommandDefinition.inlineFormattingCommands),
-        section("inline-cleanup", ["toggle-comment", "clear-formatting"], from: AppCommandDefinition.inlineFormattingCommands),
+        section(
+            "inline-cleanup",
+            ["toggle-comment", "clear-formatting"],
+            from: AppCommandDefinition.inlineFormattingCommands
+        ),
     ]
 
     static let insertFormatMenu: [AppCommandMenuSection] = [
         AppCommandMenuSection(
             id: "insert-structure",
-            commands: AppCommandDefinition.commands(withIDs: ["insert-table"], from: AppCommandDefinition.insertCommands)
+            commands: AppCommandDefinition.commands(
+                withIDs: ["insert-table"],
+                from: AppCommandDefinition.insertCommands
+            )
         ),
         AppCommandMenuSection(
             id: "insert-text",
-            commands: AppCommandDefinition.commands(withIDs: ["hard-line-break", "footnote"], from: AppCommandDefinition.insertCommands)
+            commands: AppCommandDefinition.commands(
+                withIDs: ["hard-line-break", "footnote"],
+                from: AppCommandDefinition.insertCommands
+            )
         ),
         AppCommandMenuSection(
             id: "insert-media",
-            commands: AppCommandDefinition.commands(withIDs: ["image", "image-file"], from: AppCommandDefinition.insertCommands)
+            commands: AppCommandDefinition.commands(
+                withIDs: ["image", "image-file"],
+                from: AppCommandDefinition.insertCommands
+            )
         ),
     ]
 
@@ -94,7 +127,11 @@ extension AppCommandMenuSection {
         AppCommandMenuSection(id: "text-width", commands: AppCommandDefinition.layoutCommands),
     ]
 
-    private static func section(_ id: String, _ commandIDs: [String], from commands: [AppCommandDefinition]) -> AppCommandMenuSection {
+    private static func section(
+        _ id: String,
+        _ commandIDs: [String],
+        from commands: [AppCommandDefinition]
+    ) -> AppCommandMenuSection {
         AppCommandMenuSection(id: id, commands: AppCommandDefinition.commands(withIDs: commandIDs, from: commands))
     }
 }

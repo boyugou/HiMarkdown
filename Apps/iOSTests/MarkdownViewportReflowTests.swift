@@ -1,5 +1,5 @@
-import XCTest
 import MarkdownRender
+import XCTest
 @testable import HiMarkdowniOS
 
 @MainActor
@@ -19,7 +19,11 @@ final class MarkdownViewportReflowTests: XCTestCase {
     }
 
     private func grid(in view: MarkdownTextView) throws -> MarkdownBlockImageGlyph {
-        try XCTUnwrap(view.textStorage.attribute(.hiMarkdownBlockImageGlyph, at: 0, effectiveRange: nil) as? MarkdownBlockImageGlyph)
+        try XCTUnwrap(view.textStorage.attribute(
+            .hiMarkdownBlockImageGlyph,
+            at: 0,
+            effectiveRange: nil
+        ) as? MarkdownBlockImageGlyph)
     }
 
     func testReadingTableReflowsWhenNarrowGuttersStayTheSame() throws {
@@ -66,7 +70,10 @@ final class MarkdownViewportReflowTests: XCTestCase {
             let imageRange = (source as NSString).lineRange(for: NSRange(location: 0, length: 0))
             let layout = controller.textView.layoutManager
             var lines = 0
-            layout.enumerateLineFragments(forGlyphRange: layout.glyphRange(forCharacterRange: imageRange, actualCharacterRange: nil)) { _, _, _, _, _ in
+            layout.enumerateLineFragments(forGlyphRange: layout.glyphRange(
+                forCharacterRange: imageRange,
+                actualCharacterRange: nil
+            )) { _, _, _, _, _ in
                 lines += 1
             }
             XCTAssertEqual(lines, 1, "hidden image source must not reserve extra image-height lines")
@@ -98,7 +105,11 @@ final class MarkdownViewportReflowTests: XCTestCase {
         view.maxContentWidth = 680
         view.layoutIfNeeded()
         XCTAssertEqual(notifications, 3, "a changed reading measure needs a new render")
-        XCTAssertEqual(view.bounds.width - view.textContainerInset.left - view.textContainerInset.right, 680, accuracy: 0.01)
+        XCTAssertEqual(
+            view.bounds.width - view.textContainerInset.left - view.textContainerInset.right,
+            680,
+            accuracy: 0.01
+        )
     }
 
     func testResizeKeepsCompositionAndReflowsAfterItCommits() async throws {
@@ -137,13 +148,18 @@ final class MarkdownViewportReflowTests: XCTestCase {
         func lineY() -> CGFloat {
             view.layoutManager.ensureLayout(for: view.textContainer)
             let glyph = view.layoutManager.glyphIndexForCharacter(at: location)
-            return view.layoutManager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).minY + view.textContainerInset.top
+            return view.layoutManager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).minY + view
+                .textContainerInset.top
         }
         view.contentOffset.y = lineY() - 20
         for width: CGFloat in [620, 280, 900, 390] {
             resize(view, width: width)
-            XCTAssertEqual(lineY() - view.contentOffset.y, 20, accuracy: 1,
-                           "resizing must keep the visible paragraph instead of its old pixel offset")
+            XCTAssertEqual(
+                lineY() - view.contentOffset.y,
+                20,
+                accuracy: 1,
+                "resizing must keep the visible paragraph instead of its old pixel offset"
+            )
             XCTAssertEqual(view.selectedRange.location, 0, "reading position must be independent of the caret")
         }
     }

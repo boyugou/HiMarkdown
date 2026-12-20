@@ -30,7 +30,11 @@ final class MarkdownTableCellFocusModeTests: XCTestCase {
             let view = container.textView
             host.window.layoutIfNeeded()
             let palette = ThemePalette(theme: theme)
-            container.renderSettings = EditorRenderSettings(bodyFontSize: 17, lineHeightMultiple: 1.18, palette: palette)
+            container.renderSettings = EditorRenderSettings(
+                bodyFontSize: 17,
+                lineHeightMultiple: 1.18,
+                palette: palette
+            )
             container.updateText(source)
             let storage = try XCTUnwrap(view.textStorage)
 
@@ -57,7 +61,11 @@ final class MarkdownTableCellFocusModeTests: XCTestCase {
                 XCTAssertEqual(view.selectedRange().location, previous)
 
                 if row == 1 {
-                    try captureAffordance(view, rect: view.visibleRect, name: "table-cell-focus-\(theme.name.lowercased())")
+                    try captureAffordance(
+                        view,
+                        rect: view.visibleRect,
+                        name: "table-cell-focus-\(theme.name.lowercased())"
+                    )
                     first.doCommand(by: #selector(NSResponder.insertTab(_:)))
                     let second = try XCTUnwrap(view.activeTableCellField?.currentEditor() as? NSTextView)
                     XCTAssertTrue(host.window.firstResponder === second)
@@ -84,7 +92,8 @@ final class MarkdownTableCellFocusModeTests: XCTestCase {
         let container = host.container
         let view = container.textView
         host.window.layoutIfNeeded()
-        let paragraphs = (1...80).map { "Paragraph \($0) with enough text to separate the two editing locations in this test." }
+        let paragraphs = (1...80)
+            .map { "Paragraph \($0) with enough text to separate the two editing locations in this test." }
         let table = "> | Key | Value |\n> | --- | --- |\n> | Item | Ready |"
         let source = (paragraphs + [table, "After the grid."]).joined(separator: "\n\n")
         let nsSource = source as NSString
@@ -136,5 +145,4 @@ final class MarkdownTableCellFocusModeTests: XCTestCase {
         }
         XCTAssertNil(container.lastRenderedSnapshot?.tableFocusRange)
     }
-
 }

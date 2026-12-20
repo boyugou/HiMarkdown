@@ -59,8 +59,8 @@ final class WorkspaceFolderWatcher: @unchecked Sendable {
         )
         let flags = FSEventStreamCreateFlags(
             kFSEventStreamCreateFlagFileEvents |
-            kFSEventStreamCreateFlagNoDefer |
-            kFSEventStreamCreateFlagUseCFTypes
+                kFSEventStreamCreateFlagNoDefer |
+                kFSEventStreamCreateFlagUseCFTypes
         )
         guard let stream = FSEventStreamCreate(
             nil,

@@ -94,7 +94,10 @@ final class MarkdownSelectionMathRenderingTests: XCTestCase {
         let path = "Sources/HiMarkdown/Editor/MarkdownTextViewContainer+RenderingApplication.swift"
         let source = try String(contentsOfFile: path, encoding: .utf8)
         let oldOverlayInvalidation = try XCTUnwrap(source.range(of: "textView.invalidateRenderedGlyphOverlays("))
-        let partialApply = try XCTUnwrap(source.range(of: "applyRenderedAttributes(from: piece.attributed, to: storage, in: window)"))
+        let partialApply = try XCTUnwrap(
+            source
+                .range(of: "applyRenderedAttributes(from: piece.attributed, to: storage, in: window)")
+        )
 
         XCTAssertLessThan(
             oldOverlayInvalidation.lowerBound,
@@ -185,7 +188,10 @@ final class MarkdownSelectionMathRenderingTests: XCTestCase {
             forCharacterRange: firstLine,
             candidatePreviewRanges: [mathBlock]
         )
-        XCTAssertNotNil(invalidation, "the active preview must be found for invalidation even from a non-adjacent apply range")
+        XCTAssertNotNil(
+            invalidation,
+            "the active preview must be found for invalidation even from a non-adjacent apply range"
+        )
     }
 
     @MainActor
@@ -236,7 +242,8 @@ final class MarkdownSelectionMathRenderingTests: XCTestCase {
         let source = "Intro.\n\n$$\n\\frac{1}{2}\n$$\n\nAfter."
         let container = MarkdownTextViewContainer(frame: NSRect(x: 0, y: 0, width: 600, height: 400))
         container.renderSettings = EditorRenderSettings(
-            bodyFontSize: 17, lineHeightMultiple: 1.18, palette: ThemePalette(theme: .daylight))
+            bodyFontSize: 17, lineHeightMultiple: 1.18, palette: ThemePalette(theme: .daylight)
+        )
         container.updateText(source)
         let document = MarkdownParser().parse(source)
         let mathBlock = try XCTUnwrap(document.blocks.first { $0.kind == .mathBlock })
@@ -245,7 +252,8 @@ final class MarkdownSelectionMathRenderingTests: XCTestCase {
             RenderSnapshot(
                 text: source, width: 560, activeRanges: [NSRange(location: caret, length: 0)],
                 imageBaseURL: nil, renderSettings: container.renderSettings,
-                sourceCodeMode: false, focusMode: false, activeLineHighlight: false)
+                sourceCodeMode: false, focusMode: false, activeLineHighlight: false
+            )
         }
         let inside = snapshot(caret: mathBlock.sourceRange.location + 1)
         let atUpperBound = snapshot(caret: NSMaxRange(mathBlock.sourceRange))
@@ -253,13 +261,17 @@ final class MarkdownSelectionMathRenderingTests: XCTestCase {
         XCTAssertFalse(
             container.activeMathSetDidToggle(
                 previousSnapshot: inside, snapshot: atUpperBound,
-                document: document, sourceOrderedBlocks: document.blocks),
-            "the end of the fence still belongs to the equation’s editable source")
+                document: document, sourceOrderedBlocks: document.blocks
+            ),
+            "the end of the fence still belongs to the equation’s editable source"
+        )
         XCTAssertTrue(
             container.activeMathSetDidToggle(
                 previousSnapshot: atUpperBound,
                 snapshot: snapshot(caret: NSMaxRange(mathBlock.sourceRange) + 1),
-                document: document, sourceOrderedBlocks: document.blocks),
-            "leaving the fence’s physical line must clear the old live preview")
+                document: document, sourceOrderedBlocks: document.blocks
+            ),
+            "leaving the fence’s physical line must clear the old live preview"
+        )
     }
 }

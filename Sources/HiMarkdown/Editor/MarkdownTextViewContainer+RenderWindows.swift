@@ -59,7 +59,11 @@ extension MarkdownTextViewContainer {
             if let expansionBlocks {
                 for location in [pending.location, max(pending.location, NSMaxRange(pending) - 1)] {
                     let probe = NSRange(location: location, length: 0)
-                    if let table = renderer.quotedTableRange(containing: probe, orderedBlocks: expansionBlocks, source: source) {
+                    if let table = renderer.quotedTableRange(
+                        containing: probe,
+                        orderedBlocks: expansionBlocks,
+                        source: source
+                    ) {
                         pieces.append(source.paragraphRange(for: table.clamped(to: fullRange)))
                     }
                 }

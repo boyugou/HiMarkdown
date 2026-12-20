@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public extension MarkdownAttributeRenderer {
     /// Tags whose raw HTML block renders richly in the editor: the structural tag

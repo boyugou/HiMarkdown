@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public extension MarkdownAttributeRenderer {
     func styleAlertBlock(
@@ -60,14 +60,22 @@ public extension MarkdownAttributeRenderer {
             .font: PlatformFont.systemFont(ofSize: Self.concealedMarkupFontSize)
         ]
         if open.location > range.location {
-            attributed.addAttributes(collapse, range: NSRange(location: range.location, length: open.location - range.location))
+            attributed.addAttributes(
+                collapse,
+                range: NSRange(location: range.location, length: open.location - range.location)
+            )
         }
         attributed.addAttributes(collapse, range: open)
         attributed.addAttributes(collapse, range: close)
         let icon = MarkdownAlertIconAttachment(kind: kind, color: accent, pointSize: CGFloat(settings.bodyFontSize))
         if let image = icon.image {
-            applyInlineImageGlyph(to: attributed, sourceRange: NSRange(location: open.location, length: 1),
-                                  image: image, drawSize: icon.bounds.size, baselineOffset: icon.bounds.origin.y)
+            applyInlineImageGlyph(
+                to: attributed,
+                sourceRange: NSRange(location: open.location, length: 1),
+                image: image,
+                drawSize: icon.bounds.size,
+                baselineOffset: icon.bounds.origin.y
+            )
         }
     }
 
@@ -75,13 +83,23 @@ public extension MarkdownAttributeRenderer {
     /// (`alertBackgroundRect`) stops at the last line's text, excluding this
     /// margin, so consecutive callouts read as separate cards with a clear gap
     /// instead of one continuous tinted column.
-    private func applyAlertSeparatorMargin(in attributed: NSMutableAttributedString, block: MarkdownBlock, source ns: NSString) {
+    private func applyAlertSeparatorMargin(
+        in attributed: NSMutableAttributedString,
+        block: MarkdownBlock,
+        source ns: NSString
+    ) {
         let probe = max(block.sourceRange.location, NSMaxRange(block.sourceRange) - 1)
-        let clamped = NSIntersectionRange(ns.lineRange(for: NSRange(location: probe, length: 0)),
-                                          NSRange(location: 0, length: attributed.length))
+        let clamped = NSIntersectionRange(
+            ns.lineRange(for: NSRange(location: probe, length: 0)),
+            NSRange(location: 0, length: attributed.length)
+        )
         guard clamped.length > 0,
-              let para = (attributed.attribute(.paragraphStyle, at: clamped.location, effectiveRange: nil) as? NSParagraphStyle)?
-                .mutableCopy() as? NSMutableParagraphStyle else { return }
+              let para = (attributed.attribute(
+                  .paragraphStyle,
+                  at: clamped.location,
+                  effectiveRange: nil
+              ) as? NSParagraphStyle)?
+                  .mutableCopy() as? NSMutableParagraphStyle else { return }
         para.paragraphSpacing = max(para.paragraphSpacing, 16 * CGFloat(settings.bodyFontSize) / 17.0)
         attributed.addAttribute(.paragraphStyle, value: para, range: clamped)
     }
@@ -107,10 +125,23 @@ public extension MarkdownAttributeRenderer {
                 attributed.addAttributes(collapse, range: NSRange(location: index, length: markerLength))
                 // Render a task / bullet written on this body line, reusing the
                 // quoted-construct helpers (a callout body is `> …` like a quote).
-                let bodyLine = NSRange(location: lineRange.location, length: min(NSMaxRange(lineRange), end) - lineRange.location)
+                let bodyLine = NSRange(
+                    location: lineRange.location,
+                    length: min(NSMaxRange(lineRange), end) - lineRange.location
+                )
                 applyQuotedTaskStyle(in: attributed, lineRange: bodyLine, innerStart: index + markerLength, source: ns)
-                applyQuotedUnorderedListStyle(in: attributed, lineRange: bodyLine, innerStart: index + markerLength, source: ns)
-                applyQuotedOrderedListStyle(in: attributed, lineRange: bodyLine, innerStart: index + markerLength, source: ns)
+                applyQuotedUnorderedListStyle(
+                    in: attributed,
+                    lineRange: bodyLine,
+                    innerStart: index + markerLength,
+                    source: ns
+                )
+                applyQuotedOrderedListStyle(
+                    in: attributed,
+                    lineRange: bodyLine,
+                    innerStart: index + markerLength,
+                    source: ns
+                )
             }
             location = NSMaxRange(lineRange)
         }

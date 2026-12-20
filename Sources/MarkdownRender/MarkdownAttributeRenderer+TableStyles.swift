@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public extension MarkdownAttributeRenderer {
     /// Vertical space reserved above an active table's first row so the floating
@@ -54,7 +54,11 @@ public extension MarkdownAttributeRenderer {
               NSMaxRange(firstRowRange) <= attributed.length else { return }
 
         let anchor = NSRange(location: firstRowRange.location, length: 1)
-        let existing = attributed.attribute(.paragraphStyle, at: anchor.location, effectiveRange: nil) as? NSParagraphStyle
+        let existing = attributed.attribute(
+            .paragraphStyle,
+            at: anchor.location,
+            effectiveRange: nil
+        ) as? NSParagraphStyle
         let paragraph = (existing?.mutableCopy() as? NSMutableParagraphStyle) ?? NSMutableParagraphStyle()
         paragraph.paragraphSpacingBefore = MarkdownAttributeRenderer.activeTableToolbarReservation
         attributed.addAttribute(.paragraphStyle, value: paragraph, range: anchor)

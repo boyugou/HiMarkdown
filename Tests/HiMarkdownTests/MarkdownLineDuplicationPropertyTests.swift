@@ -38,14 +38,22 @@ final class MarkdownLineDuplicationPropertyTests: XCTestCase {
                 }
                 let before = lines(doc)
                 let after = lines(result)
-                XCTAssertEqual(after.count, before.count + 1, "expected one extra line: \(doc.debugDescription) caret \(caret)")
+                XCTAssertEqual(
+                    after.count,
+                    before.count + 1,
+                    "expected one extra line: \(doc.debugDescription) caret \(caret)"
+                )
 
                 var remaining = countByLine(after)
                 for line in before {
                     remaining[line, default: 0] -= 1
                 }
                 let extras = remaining.filter { $0.value != 0 }
-                XCTAssertEqual(extras.count, 1, "expected exactly one duplicated line: \(doc.debugDescription) caret \(caret)")
+                XCTAssertEqual(
+                    extras.count,
+                    1,
+                    "expected exactly one duplicated line: \(doc.debugDescription) caret \(caret)"
+                )
                 if let extra = extras.first {
                     XCTAssertEqual(extra.value, 1, "the extra line should appear once more")
                     XCTAssertTrue(before.contains(extra.key), "the duplicate must be a line that already existed")

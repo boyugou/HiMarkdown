@@ -42,7 +42,10 @@ extension MarkdownTextView {
         // Replace back-to-front so each replacement's own range stays valid
         // relative to `range`'s start, independent of earlier replacements.
         for substitution in substitutions.sorted(by: { $0.range.location > $1.range.location }) {
-            let localRange = NSRange(location: substitution.range.location - range.location, length: substitution.range.length)
+            let localRange = NSRange(
+                location: substitution.range.location - range.location,
+                length: substitution.range.length
+            )
             guard localRange.location >= 0, NSMaxRange(localRange) <= result.length else { continue }
             result.replaceCharacters(in: localRange, with: substitution.spokenText)
         }

@@ -164,7 +164,11 @@ public final class MarkdownRemoteImageLoader {
     /// would run the byte-accumulation loop (up to megabytes) and the image
     /// decode on the main actor, hitching typing while a large image streams.
     /// The freshly decoded image transfers to the caller via `sending`.
-    private nonisolated static func fetch(url: URL, session: URLSession, maxBytes: Int) async -> sending PlatformImage? {
+    private nonisolated static func fetch(
+        url: URL,
+        session: URLSession,
+        maxBytes: Int
+    ) async -> sending PlatformImage? {
         var request = URLRequest(url: url)
         request.httpShouldHandleCookies = false
         do {

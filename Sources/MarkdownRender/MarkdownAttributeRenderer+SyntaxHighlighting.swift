@@ -1,8 +1,7 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public extension MarkdownAttributeRenderer {
-
     /// Applies token colors for a fenced code block to absolute document
     /// ranges. Unknown languages and invalid ranges are no-ops so rendering
     /// stays robust while the user edits incomplete fences.

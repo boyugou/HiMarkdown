@@ -31,6 +31,7 @@ final class MarkdownOrderedListRenumberIntegrationTests: XCTestCase {
             withExtendedLifetime(coordinator) {}
         }
     }
+
     func testTabUsesRealOrderedListIndentAndStopsWithoutAnotherParent() {
         let editor = makeMarkdownTextViewFocusedEditor()
         let container = editor.container
@@ -72,10 +73,16 @@ final class MarkdownOrderedListRenumberIntegrationTests: XCTestCase {
 
         editor.container.textView.insertNewline(nil)
 
-        XCTAssertEqual(editor.container.textView.string, "1. a\n2. \n3. b\n4. c",
-                       "the new item is 2., and b/c renumber to 3./4.")
-        XCTAssertEqual(editor.container.textView.selectedRange(), NSRange(location: 8, length: 0),
-                       "caret sits after the new `2. ` marker")
+        XCTAssertEqual(
+            editor.container.textView.string,
+            "1. a\n2. \n3. b\n4. c",
+            "the new item is 2., and b/c renumber to 3./4."
+        )
+        XCTAssertEqual(
+            editor.container.textView.selectedRange(),
+            NSRange(location: 8, length: 0),
+            "caret sits after the new `2. ` marker"
+        )
     }
 
     func testReturnMidListIsASingleUndo() {
@@ -88,8 +95,11 @@ final class MarkdownOrderedListRenumberIntegrationTests: XCTestCase {
         XCTAssertEqual(editor.container.textView.string, "1. a\n2. \n3. b")
 
         editor.container.undoManager?.undo()
-        XCTAssertEqual(editor.container.textView.string, "1. a\n2. b",
-                       "one undo reverts both the inserted item and the renumber")
+        XCTAssertEqual(
+            editor.container.textView.string,
+            "1. a\n2. b",
+            "one undo reverts both the inserted item and the renumber"
+        )
     }
 
     func testReturnUndoAndRedoPublishOnlyTheirFinalSourceAndSelection() throws {
@@ -115,7 +125,11 @@ final class MarkdownOrderedListRenumberIntegrationTests: XCTestCase {
         view.setSelectedRange(originalCaret)
         let undoManager = try XCTUnwrap(container.undoManager)
         var reportedLocations: [Int] = []
-        let observer = NotificationCenter.default.addObserver(forName: .hiMarkdownSelectionDidChange, object: view, queue: nil) { note in
+        let observer = NotificationCenter.default.addObserver(
+            forName: .hiMarkdownSelectionDidChange,
+            object: view,
+            queue: nil
+        ) { note in
             if let location = (note.userInfo?[SelectionNotificationKey.location] as? NSNumber)?.intValue {
                 MainActor.assumeIsolated { reportedLocations.append(location) }
             }
@@ -195,8 +209,10 @@ final class MarkdownOrderedListRenumberIntegrationTests: XCTestCase {
 
         container.textView.insertNewline(nil)
 
-        XCTAssertEqual(container.textView.string,
-                       "1. first\n2. \n3. second\n\n> 1. citation\n> 2. source\n\n10. appendix\n42. reference")
+        XCTAssertEqual(
+            container.textView.string,
+            "1. first\n2. \n3. second\n\n> 1. citation\n> 2. source\n\n10. appendix\n42. reference"
+        )
     }
 
     func testIndentedQuoteStaysInTheParentList() {
@@ -235,8 +251,11 @@ final class MarkdownOrderedListRenumberIntegrationTests: XCTestCase {
 
         editor.container.deleteCurrentLine()
 
-        XCTAssertEqual(editor.container.textView.string, "1. a\n2. c",
-                       "deleting item 2 renumbers c from 3 to 2")
+        XCTAssertEqual(
+            editor.container.textView.string,
+            "1. a\n2. c",
+            "deleting item 2 renumbers c from 3 to 2"
+        )
     }
 
     func testDeletingFirstItemKeepsTheAuthoredStartAndSelection() {
@@ -342,8 +361,10 @@ final class MarkdownOrderedListRenumberIntegrationTests: XCTestCase {
 
         container.deleteCurrentLine()
 
-        XCTAssertEqual(container.textView.string,
-                       "1. first\r\n\r\n\r\n2. last\r\n\r\n# Other\r\n\r\n9. authored\r\n25. authored too")
+        XCTAssertEqual(
+            container.textView.string,
+            "1. first\r\n\r\n\r\n2. last\r\n\r\n# Other\r\n\r\n9. authored\r\n25. authored too"
+        )
     }
 
     func testDeletingAdjacentProsePreservesAuthoredListNumbers() {
@@ -366,8 +387,11 @@ final class MarkdownOrderedListRenumberIntegrationTests: XCTestCase {
 
         editor.container.moveCurrentLineDown()
 
-        XCTAssertEqual(editor.container.textView.string, "1. a\n2. c\n3. b",
-                       "moving b below c renumbers markers to match the new visual order")
+        XCTAssertEqual(
+            editor.container.textView.string,
+            "1. a\n2. c\n3. b",
+            "moving b below c renumbers markers to match the new visual order"
+        )
     }
 
     func testOutdentRenumbersJoinedRun() {
@@ -381,8 +405,11 @@ final class MarkdownOrderedListRenumberIntegrationTests: XCTestCase {
 
         XCTAssertTrue(editor.container.applyIndentationEdit(.outdent))
 
-        XCTAssertEqual(editor.container.textView.string, "1. a\n2. b\n3. c",
-                       "outdented b becomes item 2 and c renumbers to 3")
+        XCTAssertEqual(
+            editor.container.textView.string,
+            "1. a\n2. b\n3. c",
+            "outdented b becomes item 2 and c renumbers to 3"
+        )
     }
 }
 

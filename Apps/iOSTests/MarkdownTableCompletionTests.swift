@@ -20,10 +20,49 @@ final class MarkdownTableCompletionTests: XCTestCase {
         return (controller, window)
     }
 
-    private func tapCell(in controller: MarkdownEditorController, carrier: Int, row: Int, column: Int) throws -> TableCellField {
-        let context = try XCTUnwrap(controller.tableCellContext(carrierLocation: carrier, displayRow: row, displayColumn: column))
+    private func tapCell(
+        in controller: MarkdownEditorController,
+        carrier: Int,
+        row: Int,
+        column: Int
+    ) throws -> TableCellField {
+        let context = try XCTUnwrap(controller.tableCellContext(
+            carrierLocation: carrier,
+            displayRow: row,
+            displayColumn: column
+        ))
         XCTAssertTrue(controller.beginTableCellEdit(at: CGPoint(x: context.cellRect.midX, y: context.cellRect.midY)))
         return try XCTUnwrap(controller.activeCellField)
+    }
+
+    func testDoneAfterAppendKeepsTheNewRowAndUsesTheFollowingParagraph() throws {
+        let source = "| Item | Status |\n| --- | --- |\n| One | Ready |"
+        let (controller, window) = editor(source: source, width: 390)
+        defer { window.isHidden = true }
+        let field = try tapCell(in: controller, carrier: 0, row: 1, column: 1)
+        field.text = "Saved"
+        let suffix = "\n| Two | Open |\n\nAfter."
+        try controller.appendDocumentSuffix(suffix)
+        XCTAssertIdentical(controller.activeCellField, field)
+        XCTAssertEqual(field.context?.displayRowCount, 3)
+        field.onCommit?(field, .done)
+
+        let expected = source.replacingOccurrences(of: "Ready", with: "Saved") + suffix
+        XCTAssertEqual(controller.source, expected)
+        XCTAssertEqual(controller.textView.selectedRange.location, (expected as NSString).range(of: "After.").location)
+    }
+
+    func testTapAppendedRowCommitsThePreviousDraft() throws {
+        let source = "| Item | Status |\n| --- | --- |\n| One | Ready |"
+        let (controller, window) = editor(source: source, width: 390)
+        defer { window.isHidden = true }
+        let first = try tapCell(in: controller, carrier: 0, row: 1, column: 1)
+        first.text = "Updated"
+        let suffix = "\n| Two | Open |"
+        try controller.appendDocumentSuffix(suffix)
+        let next = try tapCell(in: controller, carrier: 0, row: 2, column: 1)
+        XCTAssertEqual(next.text, "Open")
+        XCTAssertEqual(controller.source, source.replacingOccurrences(of: "Ready", with: "Updated") + suffix)
     }
 
     func testDoneSavesTheDraftAndCreatesTheSmallestParagraphBreak() throws {
@@ -139,7 +178,10 @@ final class MarkdownTableCompletionTests: XCTestCase {
         let undo = try XCTUnwrap(view.undoManager)
         undo.undo()
         XCTAssertEqual(Array(controller.source.utf8), Array(source.utf8))
-        XCTAssertEqual(view.selectedRange, NSRange(location: (source as NSString).range(of: "After").location, length: 0))
+        XCTAssertEqual(
+            view.selectedRange,
+            NSRange(location: (source as NSString).range(of: "After").location, length: 0)
+        )
         undo.redo()
         XCTAssertEqual(view.selectedRange, NSRange(location: heading.location, length: 0))
         view.insertText("Revised ")
@@ -158,7 +200,10 @@ final class MarkdownTableCompletionTests: XCTestCase {
         XCTAssertNil(controller.activeCellField)
         XCTAssertFalse(view.isFirstResponder)
         XCTAssertEqual(controller.source, source)
-        XCTAssertEqual(view.selectedRange, NSRange(location: (source as NSString).range(of: "let value").location, length: 0))
+        XCTAssertEqual(
+            view.selectedRange,
+            NSRange(location: (source as NSString).range(of: "let value").location, length: 0)
+        )
         XCTAssertEqual(view.undoManager?.canUndo, false)
     }
 
@@ -176,7 +221,10 @@ final class MarkdownTableCompletionTests: XCTestCase {
 
             XCTAssertTrue(field.handleCellKey(.keyboardReturnOrEnter, modifiers: []))
             XCTAssertTrue(view.isFirstResponder)
-            XCTAssertEqual(view.selectedRange, NSRange(location: (source as NSString).range(of: "After").location, length: 0))
+            XCTAssertEqual(
+                view.selectedRange,
+                NSRange(location: (source as NSString).range(of: "After").location, length: 0)
+            )
             view.insertText("New ")
             XCTAssertEqual(controller.source, source.replacingOccurrences(of: "After", with: "New After"))
         }
@@ -226,7 +274,10 @@ final class MarkdownTableCompletionTests: XCTestCase {
         let field = try tapCell(in: controller, carrier: 0, row: 1, column: 1)
 
         XCTAssertTrue(field.handleCellKey(.keyboardReturnOrEnter, modifiers: []))
-        XCTAssertEqual(view.selectedRange, NSRange(location: (source as NSString).range(of: "After").location, length: 0))
+        XCTAssertEqual(
+            view.selectedRange,
+            NSRange(location: (source as NSString).range(of: "After").location, length: 0)
+        )
         view.insertText("New ")
         XCTAssertEqual(controller.source, source.replacingOccurrences(of: "After", with: "New After"))
     }

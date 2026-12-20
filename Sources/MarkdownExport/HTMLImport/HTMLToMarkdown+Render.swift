@@ -319,5 +319,4 @@ final class HTMLMarkdownRenderer {
             .replacingOccurrences(of: ">", with: "%3E")
         return "<\(escaped)>"
     }
-
 }

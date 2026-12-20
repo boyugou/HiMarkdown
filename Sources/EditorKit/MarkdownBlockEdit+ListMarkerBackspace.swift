@@ -23,10 +23,13 @@ public extension MarkdownBlockEditor {
             // Backspace first removes indentation within the quote. A
             // top-level item becomes ordinary quoted text.
             let length = leading > 0 ? leading : task.contentRange.location - start
-            return MarkdownBlockEdit(replacementRange: NSRange(location: start, length: length),
-                                     replacementString: "", selectedRangeAfterEdit: NSRange(
-                                         location: selectedRange.location - length, length: 0
-                                     ))
+            return MarkdownBlockEdit(
+                replacementRange: NSRange(location: start, length: length),
+                replacementString: "",
+                selectedRangeAfterEdit: NSRange(
+                    location: selectedRange.location - length, length: 0
+                )
+            )
         }
         let line = lineContentString(source, lineRange)
         guard let markerLength = listMarkerPrefixLength(in: line) else { return nil }
@@ -38,7 +41,12 @@ public extension MarkdownBlockEditor {
 
         let leading = leadingWhitespaceLength(line)
         if leading > 0 {
-            return MarkdownListIndentation.edit(in: source, affectedLines: lineRange, selection: selectedRange, direction: .outdent)
+            return MarkdownListIndentation.edit(
+                in: source,
+                affectedLines: lineRange,
+                selection: selectedRange,
+                direction: .outdent
+            )
         }
         return paragraphAfterRemovingMarker(in: source, lineRange: lineRange, markerLength: markerLength)
     }

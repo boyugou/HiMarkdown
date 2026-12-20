@@ -106,7 +106,10 @@ final class MarkdownListHardBreakLayoutTests: XCTestCase {
         XCTAssertGreaterThan(row(for: blankGlyph).height, 10)
         let caretBefore = view.firstRect(forCharacterRange: expectedCaret, actualRange: nil)
         XCTAssertGreaterThan(caretBefore.height, 10)
-        let parentRect = view.firstRect(forCharacterRange: NSRange(location: parent.location, length: 0), actualRange: nil)
+        let parentRect = view.firstRect(
+            forCharacterRange: NSRange(location: parent.location, length: 0),
+            actualRange: nil
+        )
         XCTAssertEqual(caretBefore.minX, parentRect.minX, accuracy: 1.5, initial)
         let childAfterBreak = childRowY()
         if let childBefore, let childAfterBreak {

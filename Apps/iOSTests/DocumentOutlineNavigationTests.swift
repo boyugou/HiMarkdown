@@ -56,7 +56,10 @@ final class DocumentOutlineNavigationTests: XCTestCase {
         let (largeCell, large) = try row()
         XCTAssertGreaterThan(large.textProperties.font.pointSize, normal.textProperties.font.pointSize * 1.5)
         XCTAssertGreaterThan(largeCell.bounds.height, height)
-        let content = try XCTUnwrap(largeCell.contentView as? UIListContentView ?? largeCell.contentView.subviews.compactMap { $0 as? UIListContentView }.first)
+        let content = try XCTUnwrap(
+            largeCell.contentView as? UIListContentView ?? largeCell.contentView.subviews
+                .compactMap { $0 as? UIListContentView }.first
+        )
         let labelFrame = try XCTUnwrap(content.textLayoutGuide).layoutFrame
         let needed = (title as NSString).boundingRect(
             with: CGSize(width: labelFrame.width, height: .greatestFiniteMagnitude),
@@ -69,7 +72,11 @@ final class DocumentOutlineNavigationTests: XCTestCase {
         XCTAssertEqual(largeCell.accessibilityLabel, title)
         XCTAssertTrue(largeCell.accessibilityTraits.contains(.header))
         XCTAssertTrue(largeCell.accessibilityTraits.contains(.selected))
-        XCTAssertEqual(largeCell.accessibilityAttributedLabel?.attribute(.accessibilityTextHeadingLevel, at: 0, effectiveRange: nil) as? Int, 6)
+        XCTAssertEqual(
+            largeCell.accessibilityAttributedLabel?
+                .attribute(.accessibilityTextHeadingLevel, at: 0, effectiveRange: nil) as? Int,
+            6
+        )
         panel.update(outline: outline, activeLocation: outline.entries[1].location)
         XCTAssertFalse(largeCell.accessibilityTraits.contains(.selected))
     }
@@ -93,7 +100,10 @@ final class DocumentOutlineNavigationTests: XCTestCase {
         view.setMarkedText("zhong", selectedRange: NSRange(location: 5, length: 0))
         let selection = view.selectedRange
         resize(550, to: .regular)
-        XCTAssertFalse(host.isOutlineInlineShown, "The Files sidebar can narrow the editor without changing its size class")
+        XCTAssertFalse(
+            host.isOutlineInlineShown,
+            "The Files sidebar can narrow the editor without changing its size class"
+        )
         XCTAssertEqual(view.bounds.width, 550, accuracy: 1)
         resize(390, to: .compact)
         XCTAssertFalse(host.isOutlineInlineShown)
@@ -190,8 +200,10 @@ final class DocumentOutlineNavigationTests: XCTestCase {
             await Task.yield()
             view.layoutIfNeeded()
             XCTAssertEqual(view.layoutManager.allowsNonContiguousLayout, allowsGaps)
-            let point = CGPoint(x: view.textContainerInset.left + 10,
-                                y: view.bounds.minY + view.adjustedContentInset.top + 60)
+            let point = CGPoint(
+                x: view.textContainerInset.left + 10,
+                y: view.bounds.minY + view.adjustedContentInset.top + 60
+            )
             let position = try XCTUnwrap(view.closestPosition(to: point))
             let offset = view.offset(from: view.beginningOfDocument, to: position)
             XCTAssertTrue((start..<end).contains(offset), "Visible source offset \(offset) outside \(start)..<\(end)")
@@ -221,7 +233,11 @@ final class DocumentOutlineNavigationTests: XCTestCase {
         XCTAssertFalse(view.isFirstResponder)
         XCTAssertEqual(controller.source, source)
         controller.scrollToSourceLocation(source.utf16.count + 100)
-        XCTAssertEqual(view.contentOffset.y, view.contentSize.height - view.bounds.height + view.adjustedContentInset.bottom, accuracy: 1)
+        XCTAssertEqual(
+            view.contentOffset.y,
+            view.contentSize.height - view.bounds.height + view.adjustedContentInset.bottom,
+            accuracy: 1
+        )
         controller.scrollToSourceLocation(-1)
         XCTAssertEqual(view.contentOffset.y, -view.adjustedContentInset.top, accuracy: 1)
     }

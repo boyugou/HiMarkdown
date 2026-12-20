@@ -72,7 +72,10 @@ public extension MarkdownBlockEditor {
         return MarkdownBlockEdit(
             replacementRange: selectedRange,
             replacementString: replacement,
-            selectedRangeAfterEdit: NSRange(location: selectedRange.location + (replacement as NSString).length, length: 0)
+            selectedRangeAfterEdit: NSRange(
+                location: selectedRange.location + (replacement as NSString).length,
+                length: 0
+            )
         )
     }
 
@@ -206,7 +209,8 @@ public extension MarkdownBlockEditor {
             // Allocation-free peek: only lines whose first non-blank char can
             // begin a fence are substring-ed and parsed.
             if MarkdownFenceMarkerParser.lineStartsWithCandidate(
-                in: source, lineRange: lineRange, candidates: { (char: unichar) -> Bool in char == 0x60 || char == 0x7E }
+                in: source, lineRange: lineRange,
+                candidates: { (char: unichar) -> Bool in char == 0x60 || char == 0x7E }
             ) {
                 let line = source.substring(with: lineContentRange(in: source, lineRange: lineRange))
                 if let fence = MarkdownFenceMarkerParser.marker(in: line) {

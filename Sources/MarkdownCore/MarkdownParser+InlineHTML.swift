@@ -31,7 +31,10 @@ extension MarkdownParser {
             let baseRange = match.range(at: 1)
             let readingRange = match.range(at: 2)
             let opening = NSRange(location: match.range.location, length: baseRange.location - match.range.location)
-            let closing = NSRange(location: NSMaxRange(baseRange), length: NSMaxRange(match.range) - NSMaxRange(baseRange))
+            let closing = NSRange(
+                location: NSMaxRange(baseRange),
+                length: NSMaxRange(match.range) - NSMaxRange(baseRange)
+            )
             return MarkdownSpan(
                 kind: .ruby(reading: nsSource.substring(with: readingRange)),
                 sourceRange: match.range,

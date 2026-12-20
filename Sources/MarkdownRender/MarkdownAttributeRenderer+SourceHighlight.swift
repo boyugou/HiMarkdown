@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public extension MarkdownAttributeRenderer {
     /// Source Code Mode presents the original Markdown with syntax colors.
@@ -23,7 +23,10 @@ public extension MarkdownAttributeRenderer {
     /// Native editors can draw numbers from their live text-storage line index
     /// while highlighting is debounced.
     func sourceHighlighting(_ text: String, gutterWidth: CGFloat) -> NSMutableAttributedString {
-        let attributed = NSMutableAttributedString(string: text, attributes: sourceTypingAttributes(gutterWidth: gutterWidth))
+        let attributed = NSMutableAttributedString(
+            string: text,
+            attributes: sourceTypingAttributes(gutterWidth: gutterWidth)
+        )
         guard attributed.length > 0 else { return attributed }
 
         let document = parser.parse(text)
@@ -64,7 +67,10 @@ public extension MarkdownAttributeRenderer {
     func sourceLineNumberGutterWidth(lineCount: Int) -> CGFloat {
         let digits = max(2, String(lineCount).count)
         let digitWidth = ("0" as NSString)
-            .size(withAttributes: [.font: PlatformFont.monospacedDigitSystemFont(ofSize: max(9, CGFloat(settings.bodyFontSize) - 6), weight: .regular)]).width
+            .size(withAttributes: [.font: PlatformFont.monospacedDigitSystemFont(
+                ofSize: max(9, CGFloat(settings.bodyFontSize) - 6),
+                weight: .regular
+            )]).width
         return ceil(CGFloat(digits) * digitWidth) + 20
     }
 
@@ -94,7 +100,11 @@ public extension MarkdownAttributeRenderer {
                 tintMarkup(block.markupRange, in: attributed)
             case .fencedCodeBlock:
                 tintSource(.codeText, block.sourceRange, in: attributed)
-                attributed.addAttribute(.hiMarkdownSourceFenceOrigin, value: block.sourceRange.location, range: block.sourceRange)
+                attributed.addAttribute(
+                    .hiMarkdownSourceFenceOrigin,
+                    value: block.sourceRange.location,
+                    range: block.sourceRange
+                )
             case .indentedCodeBlock, .mathBlock:
                 tintSource(.codeText, block.sourceRange, in: attributed)
             case .fencedCodeDelimiter, .mathBlockDelimiter, .thematicBreak,
@@ -152,7 +162,11 @@ public extension MarkdownAttributeRenderer {
         )
     }
 
-    private func applySourceTrait(_ traits: PlatformFontTraits, _ range: NSRange?, in attributed: NSMutableAttributedString) {
+    private func applySourceTrait(
+        _ traits: PlatformFontTraits,
+        _ range: NSRange?,
+        in attributed: NSMutableAttributedString
+    ) {
         guard let clamped = clampToContents(range, in: attributed) else { return }
         attributed.enumerateAttribute(.font, in: clamped) { value, subRange, _ in
             let font = (value as? PlatformFont) ?? codeFont(ofSize: CGFloat(settings.bodyFontSize))

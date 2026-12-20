@@ -1,6 +1,6 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Manual SQL tokenizer. Recognizes `--` and `/* */` comments, single-quoted
 /// string literals, numbers, and SQL keywords (matched case-insensitively, as
@@ -33,7 +33,10 @@ public enum SQLSyntaxHighlighter: SyntaxHighlighter {
             guard let u = scanner.peek() else { break }
 
             if u == SyntaxScannerASCII.dash, scanner.peek(1) == SyntaxScannerASCII.dash {
-                tokens.append(SyntaxToken(range: SyntaxScannerHelpers.scanToLineEnd(&scanner, start: scanner.index), kind: .comment))
+                tokens.append(SyntaxToken(
+                    range: SyntaxScannerHelpers.scanToLineEnd(&scanner, start: scanner.index),
+                    kind: .comment
+                ))
                 continue
             }
             if u == SyntaxScannerASCII.slash, scanner.peek(1) == SyntaxScannerASCII.star,

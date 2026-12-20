@@ -55,7 +55,8 @@ extension MarkdownDOCXExporter.DocumentBuilder {
                 var runEnd = index + 1
                 while runEnd < blocks.count {
                     if blocks[runEnd].kind == .quote { runEnd += 1; continue }
-                    if case .paragraph = blocks[runEnd].kind, blocks[runEnd - 1].kind == .quote || blocks[runEnd - 1].kind == .paragraph {
+                    if case .paragraph = blocks[runEnd].kind,
+                       blocks[runEnd - 1].kind == .quote || blocks[runEnd - 1].kind == .paragraph {
                         runEnd += 1; continue
                     }
                     break

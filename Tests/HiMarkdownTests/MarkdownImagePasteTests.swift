@@ -38,14 +38,22 @@ final class MarkdownImagePasteTests: XCTestCase {
         XCTAssertEqual(view.selectedRange(), NSRange(location: source.utf16.count, length: 0))
         let caret = view.firstRect(forCharacterRange: view.selectedRange(), actualRange: nil)
         let carrier = insertion.location + 2
-        let image = try XCTUnwrap(view.textStorage?.attribute(.hiMarkdownImagePreview, at: carrier, effectiveRange: nil) as? MarkdownImagePreview)
+        let image = try XCTUnwrap(view.textStorage?.attribute(
+            .hiMarkdownImagePreview,
+            at: carrier,
+            effectiveRange: nil
+        ) as? MarkdownImagePreview)
         let glyph = layout.glyphIndexForCharacter(at: carrier)
         let fragment = layout.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
         XCTAssertGreaterThan(fragment.height, 100)
         XCTAssertGreaterThan(caret.height, 10)
         XCTAssertLessThanOrEqual(caret.height, prose.height * 1.5)
-        let imageRightEdge = NSRect(x: view.textContainerOrigin.x + fragment.minX + layout.location(forGlyphAt: glyph).x + image.bounds.width,
-                                    y: 0, width: 0, height: 0)
+        let imageRightEdge = NSRect(
+            x: view.textContainerOrigin.x + fragment.minX + layout.location(forGlyphAt: glyph).x + image.bounds.width,
+            y: 0,
+            width: 0,
+            height: 0
+        )
         let screenEdge = editor.window.convertToScreen(view.convert(imageRightEdge, to: nil))
         XCTAssertEqual(caret.minX, screenEdge.minX, accuracy: 3)
 
@@ -77,7 +85,11 @@ final class MarkdownImagePasteTests: XCTestCase {
         editor.container.applyMarkdownRendering(preservingSelection: true)
 
         layout.ensureLayout(for: try XCTUnwrap(view.textContainer))
-        let carrier = try XCTUnwrap(view.textStorage?.attribute(.hiMarkdownImagePreview, at: 2, effectiveRange: nil) as? MarkdownImagePreview)
+        let carrier = try XCTUnwrap(view.textStorage?.attribute(
+            .hiMarkdownImagePreview,
+            at: 2,
+            effectiveRange: nil
+        ) as? MarkdownImagePreview)
         let glyph = layout.glyphIndexForCharacter(at: 2)
         let fragment = layout.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
         let crop = NSRect(
@@ -111,7 +123,10 @@ final class MarkdownImagePasteTests: XCTestCase {
 
         XCTAssertTrue(MarkdownTextView.pasteboardCanPasteImage(pasteboard))
         XCTAssertTrue(container.textView.pasteMarkdown(from: pasteboard))
-        XCTAssertEqual(container.textView.string, "Before ![image](data:image/png;base64,\(png.base64EncodedString())) after")
+        XCTAssertEqual(
+            container.textView.string,
+            "Before ![image](data:image/png;base64,\(png.base64EncodedString())) after"
+        )
 
         let reopened = MarkdownTextViewContainer()
         reopened.frame = NSRect(x: 0, y: 0, width: 640, height: 480)

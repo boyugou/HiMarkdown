@@ -16,40 +16,72 @@ struct EditorWorkspaceView: View {
     /// Window gate/filter for the app-global selection and command
     /// notifications; see `HostingWindowBox`.
     @StateObject private var hostingWindow = HostingWindowBox()
-    @AppStorage(EditorPreferences.editorWidthKey) private var editorWidth = EditorPreferences.defaultEditorWidth
-    @AppStorage(EditorPreferences.centerEditorKey) private var centerEditor = EditorPreferences.defaultCenterEditor
-    @AppStorage(EditorPreferences.fullWidthEditorKey) private var fullWidthEditor = EditorPreferences.defaultFullWidthEditor
-    @AppStorage(EditorPreferences.fontSizeKey) private var editorFontSize = EditorPreferences.defaultFontSize
-    @AppStorage(EditorPreferences.fontFamilyKey) private var editorFontFamily = EditorPreferences.defaultFontFamily
-    @AppStorage(EditorPreferences.codeFontFamilyKey) private var editorCodeFontFamily = EditorPreferences.defaultCodeFontFamily
-    @AppStorage(EditorPreferences.lineHeightKey) private var lineHeightMultiple = EditorPreferences.defaultLineHeight
-    @AppStorage(EditorPreferences.codeBlockThemeKey) private var codeBlockThemeRaw = EditorPreferences.defaultCodeBlockTheme
-    @AppStorage(EditorPreferences.codeBlockLineNumbersKey) private var codeBlockLineNumbers = EditorPreferences.defaultCodeBlockLineNumbers
-    @AppStorage(EditorPreferences.codeBlockLineWrappingKey) private var codeBlockLineWrapping = EditorPreferences.defaultCodeBlockLineWrapping
-    @AppStorage(EditorPreferences.codeBlockTabWidthKey) private var codeBlockTabWidth = EditorPreferences.defaultCodeBlockTabWidth
-    @AppStorage(EditorPreferences.revealSimpleBlockMarkupKey) private var revealSimpleBlockMarkup = EditorPreferences.defaultRevealSimpleBlockMarkup
-    @AppStorage(EditorPreferences.loadRemoteImagesKey) private var loadRemoteImages = EditorPreferences.defaultLoadRemoteImages
-    @AppStorage(EditorPreferences.activeLineHighlightKey) private var activeLineHighlight = EditorPreferences.defaultActiveLineHighlight
-    @AppStorage(EditorPreferences.typewriterModeKey) private var typewriterMode = EditorPreferences.defaultTypewriterMode
-    @AppStorage(EditorPreferences.focusModeKey) private var focusMode = EditorPreferences.defaultFocusMode
-    @AppStorage(EditorPreferences.sourceCodeModeKey) private var sourceCodeMode = EditorPreferences.defaultSourceCodeMode
-    @AppStorage(EditorPreferences.markdownSubscriptKey) private var enableSubscript = EditorPreferences.defaultMarkdownSubscript
-    @AppStorage(EditorPreferences.markdownSuperscriptKey) private var enableSuperscript = EditorPreferences.defaultMarkdownSuperscript
-    @AppStorage(EditorPreferences.markdownHighlightKey) private var enableHighlight = EditorPreferences.defaultMarkdownHighlight
-    @AppStorage(EditorPreferences.markdownInlineMathKey) private var enableInlineMath = EditorPreferences.defaultMarkdownInlineMath
-    @AppStorage(EditorPreferences.markdownFootnotesKey) private var enableFootnotes = EditorPreferences.defaultMarkdownFootnotes
-    @AppStorage(EditorPreferences.markdownAutolinksKey) private var enableAutolinks = EditorPreferences.defaultMarkdownAutolinks
-    @AppStorage(EditorPreferences.markdownLatexMathDelimitersKey) private var enableLatexMathDelimiters = EditorPreferences.defaultMarkdownLatexMathDelimiters
-    @AppStorage(EditorPreferences.outlineVisibleKey) private var showOutline = EditorPreferences.defaultOutlineVisible
-    @AppStorage(EditorPreferences.statusBarVisibleKey) private var showStatusBar = EditorPreferences.defaultStatusBarVisible
-    @AppStorage(ThemeStore.selectedIDKey) private var selectedThemeID = ""
-    @AppStorage(ThemeStore.autoByAppearanceKey) private var autoThemeByAppearance = false
-    @AppStorage(ThemeStore.lightThemeIDKey) private var lightThemeID = ""
-    @AppStorage(ThemeStore.darkThemeIDKey) private var darkThemeID = ""
+    @AppStorage(EditorPreferences.editorWidthKey)
+    private var editorWidth = EditorPreferences.defaultEditorWidth
+    @AppStorage(EditorPreferences.centerEditorKey)
+    private var centerEditor = EditorPreferences.defaultCenterEditor
+    @AppStorage(EditorPreferences.fullWidthEditorKey)
+    private var fullWidthEditor = EditorPreferences.defaultFullWidthEditor
+    @AppStorage(EditorPreferences.fontSizeKey)
+    private var editorFontSize = EditorPreferences.defaultFontSize
+    @AppStorage(EditorPreferences.fontFamilyKey)
+    private var editorFontFamily = EditorPreferences.defaultFontFamily
+    @AppStorage(EditorPreferences.codeFontFamilyKey)
+    private var editorCodeFontFamily = EditorPreferences.defaultCodeFontFamily
+    @AppStorage(EditorPreferences.lineHeightKey)
+    private var lineHeightMultiple = EditorPreferences.defaultLineHeight
+    @AppStorage(EditorPreferences.codeBlockThemeKey)
+    private var codeBlockThemeRaw = EditorPreferences.defaultCodeBlockTheme
+    @AppStorage(EditorPreferences.codeBlockLineNumbersKey)
+    private var codeBlockLineNumbers = EditorPreferences.defaultCodeBlockLineNumbers
+    @AppStorage(EditorPreferences.codeBlockLineWrappingKey)
+    private var codeBlockLineWrapping = EditorPreferences.defaultCodeBlockLineWrapping
+    @AppStorage(EditorPreferences.codeBlockTabWidthKey)
+    private var codeBlockTabWidth = EditorPreferences.defaultCodeBlockTabWidth
+    @AppStorage(EditorPreferences.revealSimpleBlockMarkupKey)
+    private var revealSimpleBlockMarkup = EditorPreferences.defaultRevealSimpleBlockMarkup
+    @AppStorage(EditorPreferences.loadRemoteImagesKey)
+    private var loadRemoteImages = EditorPreferences.defaultLoadRemoteImages
+    @AppStorage(EditorPreferences.activeLineHighlightKey)
+    private var activeLineHighlight = EditorPreferences.defaultActiveLineHighlight
+    @AppStorage(EditorPreferences.typewriterModeKey)
+    private var typewriterMode = EditorPreferences.defaultTypewriterMode
+    @AppStorage(EditorPreferences.focusModeKey)
+    private var focusMode = EditorPreferences.defaultFocusMode
+    @AppStorage(EditorPreferences.sourceCodeModeKey)
+    private var sourceCodeMode = EditorPreferences.defaultSourceCodeMode
+    @AppStorage(EditorPreferences.markdownSubscriptKey)
+    private var enableSubscript = EditorPreferences.defaultMarkdownSubscript
+    @AppStorage(EditorPreferences.markdownSuperscriptKey)
+    private var enableSuperscript = EditorPreferences.defaultMarkdownSuperscript
+    @AppStorage(EditorPreferences.markdownHighlightKey)
+    private var enableHighlight = EditorPreferences.defaultMarkdownHighlight
+    @AppStorage(EditorPreferences.markdownInlineMathKey)
+    private var enableInlineMath = EditorPreferences.defaultMarkdownInlineMath
+    @AppStorage(EditorPreferences.markdownFootnotesKey)
+    private var enableFootnotes = EditorPreferences.defaultMarkdownFootnotes
+    @AppStorage(EditorPreferences.markdownAutolinksKey)
+    private var enableAutolinks = EditorPreferences.defaultMarkdownAutolinks
+    @AppStorage(EditorPreferences.markdownLatexMathDelimitersKey)
+    private var enableLatexMathDelimiters =
+        EditorPreferences.defaultMarkdownLatexMathDelimiters
+    @AppStorage(EditorPreferences.outlineVisibleKey)
+    private var showOutline = EditorPreferences.defaultOutlineVisible
+    @AppStorage(EditorPreferences.statusBarVisibleKey)
+    private var showStatusBar = EditorPreferences.defaultStatusBarVisible
+    @AppStorage(ThemeStore.selectedIDKey)
+    private var selectedThemeID = ""
+    @AppStorage(ThemeStore.autoByAppearanceKey)
+    private var autoThemeByAppearance = false
+    @AppStorage(ThemeStore.lightThemeIDKey)
+    private var lightThemeID = ""
+    @AppStorage(ThemeStore.darkThemeIDKey)
+    private var darkThemeID = ""
     // Bumped on every theme save; observed so editing the active theme's colors
     // live-refreshes the editor even in auto-by-appearance mode (where the
     // rendered theme comes from the light/dark slot, not `selectedThemeID`).
-    @AppStorage(ThemeStore.userThemesRevisionKey) private var userThemesRevision = 0
+    @AppStorage(ThemeStore.userThemesRevisionKey)
+    private var userThemesRevision = 0
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @State private var selectionStatistics: SelectionStatistics = .empty
@@ -175,7 +207,10 @@ struct EditorWorkspaceView: View {
             .focusedValue(\.hiMarkdownTableContextAvailable, tableContextAvailable)
             .focusedValue(\.hiMarkdownTaskContextAvailable, taskContextAvailable)
             .focusedValue(\.hiMarkdownCodeBlockContextAvailable, codeBlockContextAvailable)
-            .focusedValue(\.hiMarkdownDocumentFileAvailable, EditorDocumentLocationPolicy.documentURL(for: document) != nil)
+            .focusedValue(
+                \.hiMarkdownDocumentFileAvailable,
+                EditorDocumentLocationPolicy.documentURL(for: document) != nil
+            )
     }
 
     private var editorSurface: some View {
@@ -220,7 +255,8 @@ struct EditorWorkspaceView: View {
                 // it a second window's status bar showed the first window's
                 // selection counts.
                 guard hostingWindow.isFromHostedWindow(note) else { return }
-                selectionStatistics = (note.userInfo?[SelectionNotificationKey.statistics] as? SelectionStatistics) ?? .empty
+                selectionStatistics = (note.userInfo?[SelectionNotificationKey.statistics] as? SelectionStatistics) ??
+                    .empty
             }
             .onReceive(NotificationCenter.default.publisher(for: .showHiMarkdownDocumentStatistics)) { _ in
                 guard hostingWindow.isCommandTargetWindow else { return }
@@ -328,7 +364,6 @@ struct EditorWorkspaceView: View {
             usesFullWidth: fullWidthEditor
         )
     }
-
 }
 
 private struct EditorToolbarView: View {

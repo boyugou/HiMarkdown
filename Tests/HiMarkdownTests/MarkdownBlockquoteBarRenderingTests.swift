@@ -1,5 +1,5 @@
-import XCTest
 import AppKit
+import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
 
@@ -28,8 +28,10 @@ final class MarkdownBlockquoteBarRenderingTests: XCTestCase {
         let source = "<!--\n> End of comment -->\n>"
         let caret = NSRange(location: source.utf16.count, length: 0)
         let rendered = MarkdownAttributeRenderer().render(source, width: 640, activeRanges: [caret])
-        XCTAssertNotEqual(rendered.attribute(.foregroundColor, at: caret.location - 1, effectiveRange: nil) as? NSColor,
-                          .clear)
+        XCTAssertNotEqual(
+            rendered.attribute(.foregroundColor, at: caret.location - 1, effectiveRange: nil) as? NSColor,
+            .clear
+        )
     }
 
     func testQuoteMarkerAfterALeadingTabIsIndentedCode() {
@@ -45,8 +47,11 @@ final class MarkdownBlockquoteBarRenderingTests: XCTestCase {
         let hashLoc = ns.range(of: "###").location
 
         let headingFont = rendered.attribute(.font, at: headingLoc, effectiveRange: nil) as? NSFont
-        XCTAssertGreaterThan(headingFont?.pointSize ?? 0, CGFloat(EditorRenderSettings.default.bodyFontSize),
-                             "a heading written inside a quote should use the larger heading font")
+        XCTAssertGreaterThan(
+            headingFont?.pointSize ?? 0,
+            CGFloat(EditorRenderSettings.default.bodyFontSize),
+            "a heading written inside a quote should use the larger heading font"
+        )
         let markerFont = rendered.attribute(.font, at: hashLoc, effectiveRange: nil) as? NSFont
         XCTAssertLessThan(markerFont?.pointSize ?? 99, 1.0, "the quoted heading's ### marker is concealed")
         XCTAssertEqual(rendered.string, source, "source fidelity preserved")
@@ -57,8 +62,10 @@ final class MarkdownBlockquoteBarRenderingTests: XCTestCase {
         let rendered = MarkdownAttributeRenderer().render(source, width: 800)
         let ns = source as NSString
         let bracketLoc = ns.range(of: "[").location
-        XCTAssertNotNil(rendered.attribute(.hiMarkdownCheckboxGlyph, at: bracketLoc, effectiveRange: nil),
-                        "a task item inside a quote should draw a checkbox glyph")
+        XCTAssertNotNil(
+            rendered.attribute(.hiMarkdownCheckboxGlyph, at: bracketLoc, effectiveRange: nil),
+            "a task item inside a quote should draw a checkbox glyph"
+        )
         let contentLoc = ns.range(of: "finished").location
         let strike = rendered.attribute(.strikethroughStyle, at: contentLoc, effectiveRange: nil) as? Int
         XCTAssertEqual(strike, NSUnderlineStyle.single.rawValue, "a completed quoted task's text is struck through")
@@ -70,19 +77,25 @@ final class MarkdownBlockquoteBarRenderingTests: XCTestCase {
         let rendered = MarkdownAttributeRenderer().render(source, width: 800)
         let ns = source as NSString
         let bracketLoc = ns.range(of: "[").location
-        XCTAssertNotNil(rendered.attribute(.hiMarkdownCheckboxGlyph, at: bracketLoc, effectiveRange: nil),
-                        "an open task inside a quote should draw a checkbox glyph")
+        XCTAssertNotNil(
+            rendered.attribute(.hiMarkdownCheckboxGlyph, at: bracketLoc, effectiveRange: nil),
+            "an open task inside a quote should draw a checkbox glyph"
+        )
         let contentLoc = ns.range(of: "open item").location
-        XCTAssertNil(rendered.attribute(.strikethroughStyle, at: contentLoc, effectiveRange: nil),
-                     "an open quoted task is not struck through")
+        XCTAssertNil(
+            rendered.attribute(.strikethroughStyle, at: contentLoc, effectiveRange: nil),
+            "an open quoted task is not struck through"
+        )
     }
 
     func testQuotedUnorderedListItemRendersBulletGlyph() {
         let source = "> - a quoted bullet item"
         let rendered = MarkdownAttributeRenderer().render(source, width: 800)
         let dashLoc = (source as NSString).range(of: "-").location
-        XCTAssertNotNil(rendered.attribute(.hiMarkdownBulletGlyph, at: dashLoc, effectiveRange: nil),
-                        "an unordered list item inside a quote should draw a bullet glyph")
+        XCTAssertNotNil(
+            rendered.attribute(.hiMarkdownBulletGlyph, at: dashLoc, effectiveRange: nil),
+            "an unordered list item inside a quote should draw a bullet glyph"
+        )
         XCTAssertEqual(rendered.string, source)
     }
 
@@ -93,8 +106,16 @@ final class MarkdownBlockquoteBarRenderingTests: XCTestCase {
         let source = "> - top\n>   - nested\n"
         let rendered = MarkdownAttributeRenderer().render(source, width: 800)
         let ns = source as NSString
-        let topIndent = (rendered.attribute(.paragraphStyle, at: ns.range(of: "top").location, effectiveRange: nil) as? NSParagraphStyle)?.headIndent
-        let nestedIndent = (rendered.attribute(.paragraphStyle, at: ns.range(of: "nested").location, effectiveRange: nil) as? NSParagraphStyle)?.headIndent
+        let topIndent = (rendered.attribute(
+            .paragraphStyle,
+            at: ns.range(of: "top").location,
+            effectiveRange: nil
+        ) as? NSParagraphStyle)?.headIndent
+        let nestedIndent = (rendered.attribute(
+            .paragraphStyle,
+            at: ns.range(of: "nested").location,
+            effectiveRange: nil
+        ) as? NSParagraphStyle)?.headIndent
         XCTAssertNotNil(topIndent)
         XCTAssertNotNil(nestedIndent)
         XCTAssertGreaterThan(nestedIndent!, topIndent!)
@@ -107,11 +128,16 @@ final class MarkdownBlockquoteBarRenderingTests: XCTestCase {
         let ns = source as NSString
 
         let codeLoc = ns.range(of: "let x").location
-        XCTAssertNotNil(rendered.attribute(.hiMarkdownCodeBlock, at: codeLoc, effectiveRange: nil),
-                        "code content inside a quote should carry the code panel background")
+        XCTAssertNotNil(
+            rendered.attribute(.hiMarkdownCodeBlock, at: codeLoc, effectiveRange: nil),
+            "code content inside a quote should carry the code panel background"
+        )
         let codeFont = rendered.attribute(.font, at: codeLoc, effectiveRange: nil) as? NSFont
-        XCTAssertNotEqual(codeFont?.pointSize ?? 0, CGFloat(EditorRenderSettings.default.bodyFontSize),
-                          "quoted code uses the code font, not the body font")
+        XCTAssertNotEqual(
+            codeFont?.pointSize ?? 0,
+            CGFloat(EditorRenderSettings.default.bodyFontSize),
+            "quoted code uses the code font, not the body font"
+        )
 
         let fenceLoc = ns.range(of: "```swift").location
         let fenceFont = rendered.attribute(.font, at: fenceLoc, effectiveRange: nil) as? NSFont
@@ -123,7 +149,10 @@ final class MarkdownBlockquoteBarRenderingTests: XCTestCase {
         let source = "> | k | v |\n> | --- | --- |\n> | 1 | one |\n> | 2 | two |\n"
         let rendered = MarkdownAttributeRenderer().render(source, width: 800)
         var hasGrid = false
-        rendered.enumerateAttribute(.hiMarkdownBlockImageGlyph, in: NSRange(location: 0, length: rendered.length)) { value, _, stop in
+        rendered.enumerateAttribute(.hiMarkdownBlockImageGlyph, in: NSRange(
+            location: 0,
+            length: rendered.length
+        )) { value, _, stop in
             if value != nil { hasGrid = true; stop.pointee = true }
         }
         XCTAssertTrue(hasGrid, "a table inside a quote should render as a grid image")
@@ -137,11 +166,16 @@ final class MarkdownBlockquoteBarRenderingTests: XCTestCase {
         // accented (the `[!` `]` brackets conceal; see MarkdownNestedAlertCalloutTests).
         let kindLoc = (source as NSString).range(of: "WARNING").location
         let font = rendered.attribute(.font, at: kindLoc, effectiveRange: nil) as? NSFont
-        XCTAssertTrue(font?.fontDescriptor.symbolicTraits.contains(.bold) ?? false,
-                      "a nested alert's KIND label reads as a bold callout header")
+        XCTAssertTrue(
+            font?.fontDescriptor.symbolicTraits.contains(.bold) ?? false,
+            "a nested alert's KIND label reads as a bold callout header"
+        )
         let color = rendered.attribute(.foregroundColor, at: kindLoc, effectiveRange: nil) as? NSColor
-        XCTAssertNotEqual(color, EditorRenderSettings.default.palette.color(.secondaryText),
-                          "the KIND label is in the alert accent, not the default quote color")
+        XCTAssertNotEqual(
+            color,
+            EditorRenderSettings.default.palette.color(.secondaryText),
+            "the KIND label is in the alert accent, not the default quote color"
+        )
         XCTAssertEqual(rendered.string, source)
     }
 
@@ -197,6 +231,10 @@ final class MarkdownBlockquoteBarRenderingTests: XCTestCase {
         XCTAssertTrue(parsed.blocks.contains { if case .alert = $0.kind { return true }; return false })
 
         let bracket = ns.range(of: "[!NOTE]").location
-        XCTAssertTrue(rendered.attribute(.hiMarkdownInlineImageGlyph, at: bracket, effectiveRange: nil) is MarkdownInlineImageGlyph)
+        XCTAssertTrue(rendered.attribute(
+            .hiMarkdownInlineImageGlyph,
+            at: bracket,
+            effectiveRange: nil
+        ) is MarkdownInlineImageGlyph)
     }
 }

@@ -22,9 +22,11 @@ extension MarkdownTextView {
     func blockImageGlyphDrawRects(in dirtyRect: NSRect = .infinite) -> [(carrierRange: NSRange, rect: NSRect)] {
         guard let textStorage, textStorage.length > 0 else { return [] }
         let fullRange = NSRange(location: 0, length: textStorage.length)
-        let scanRange = dirtyRect.isInfinite ? fullRange : visibleCharacterRange(for: dirtyRect).map {
-            NSIntersectionRange($0, fullRange)
-        }
+        let scanRange = dirtyRect.isInfinite
+            ? fullRange
+            : visibleCharacterRange(for: dirtyRect).map {
+                NSIntersectionRange($0, fullRange)
+            }
         guard let scanRange else { return [] }
 
         var rects: [(carrierRange: NSRange, rect: NSRect)] = []
@@ -40,10 +42,10 @@ extension MarkdownTextView {
         guard let textStorage, carrierLocation >= 0, carrierLocation < textStorage.length else { return nil }
         var effectiveRange = NSRange(location: 0, length: 0)
         guard let glyph = textStorage.attribute(
-            .hiMarkdownBlockImageGlyph,
-            at: carrierLocation,
-            effectiveRange: &effectiveRange
-        ) as? MarkdownBlockImageGlyph,
+                  .hiMarkdownBlockImageGlyph,
+                  at: carrierLocation,
+                  effectiveRange: &effectiveRange
+              ) as? MarkdownBlockImageGlyph,
               effectiveRange.location == carrierLocation,
               let rect = blockImageGlyphDrawRect(glyph: glyph, carrierRange: effectiveRange) else {
             return nil
@@ -53,7 +55,10 @@ extension MarkdownTextView {
 
     private func blockImageGlyphDrawRect(glyph: MarkdownBlockImageGlyph, carrierRange: NSRange) -> NSRect? {
         guard let layoutManager, let textContainer,
-              let glyphRange = renderableGlyphRange(forCharacterRange: NSRange(location: carrierRange.location, length: 1)) else { return nil }
+              let glyphRange = renderableGlyphRange(forCharacterRange: NSRange(
+                  location: carrierRange.location,
+                  length: 1
+              )) else { return nil }
         // Anchor to the line fragment, not the oversized clear carrier glyph
         // bounds, so tables after headings cannot bleed into the divider gap.
         var carrierRect = layoutManager.lineFragmentRect(forGlyphAt: glyphRange.location, effectiveRange: nil)
@@ -62,7 +67,11 @@ extension MarkdownTextView {
         // Honor the carrier paragraph's head indent so a block image nested in a
         // blockquote (a quoted table) sits inside the quote — indented past the
         // bar — instead of drawing from the column edge and covering the rail.
-        let headIndent = (textStorage?.attribute(.paragraphStyle, at: carrierRange.location, effectiveRange: nil) as? NSParagraphStyle)?.firstLineHeadIndent ?? 0
+        let headIndent = (textStorage?.attribute(
+            .paragraphStyle,
+            at: carrierRange.location,
+            effectiveRange: nil
+        ) as? NSParagraphStyle)?.firstLineHeadIndent ?? 0
         let leftEdge = textContainerOrigin.x + 4 + headIndent
         let rightEdge = textContainerOrigin.x + textContainer.size.width - 4
         // Clamp to the CURRENT text column at draw time, not the render-time
@@ -86,5 +95,4 @@ extension MarkdownTextView {
         let y = carrierRect.minY + (carrierRect.height - drawHeight) / 2
         return NSRect(x: x, y: y, width: drawWidth, height: drawHeight)
     }
-
 }

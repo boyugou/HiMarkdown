@@ -163,18 +163,48 @@ extension AppCommandDefinition {
     ]
 
     static let exportCommands: [AppCommandDefinition] = [
-        .notification(id: "export-html", title: "Export as HTML…", name: .exportHiMarkdownAsHTML, availability: .openDocument),
+        .notification(
+            id: "export-html",
+            title: "Export as HTML…",
+            name: .exportHiMarkdownAsHTML,
+            availability: .openDocument
+        ),
         .notification(
             id: "export-html-no-styles",
             title: "Export as HTML (No Styles)…",
             name: .exportHiMarkdownAsHTMLNoStyles,
             availability: .openDocument
         ),
-        .notification(id: "export-pdf", title: "Export as PDF…", name: .exportHiMarkdownAsPDF, availability: .openDocument),
-        .notification(id: "export-rtf", title: "Export as RTF…", name: .exportHiMarkdownAsRTF, availability: .openDocument),
-        .notification(id: "export-docx", title: "Export as Word (.docx)…", name: .exportHiMarkdownAsDOCX, availability: .openDocument),
-        .notification(id: "export-image", title: "Export as Image (.png)…", name: .exportHiMarkdownAsPNG, availability: .openDocument),
-        .notification(id: "export-epub", title: "Export as EPUB…", name: .exportHiMarkdownAsEPUB, availability: .openDocument),
+        .notification(
+            id: "export-pdf",
+            title: "Export as PDF…",
+            name: .exportHiMarkdownAsPDF,
+            availability: .openDocument
+        ),
+        .notification(
+            id: "export-rtf",
+            title: "Export as RTF…",
+            name: .exportHiMarkdownAsRTF,
+            availability: .openDocument
+        ),
+        .notification(
+            id: "export-docx",
+            title: "Export as Word (.docx)…",
+            name: .exportHiMarkdownAsDOCX,
+            availability: .openDocument
+        ),
+        .notification(
+            id: "export-image",
+            title: "Export as Image (.png)…",
+            name: .exportHiMarkdownAsPNG,
+            availability: .openDocument
+        ),
+        .notification(
+            id: "export-epub",
+            title: "Export as EPUB…",
+            name: .exportHiMarkdownAsEPUB,
+            availability: .openDocument
+        ),
     ]
 
     static let viewCommands: [AppCommandDefinition] = [
@@ -299,5 +329,4 @@ extension AppCommandDefinition {
             helpDescription: "Share the current Markdown file with other apps."
         ),
     ]
-
 }

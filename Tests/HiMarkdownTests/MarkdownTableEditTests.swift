@@ -3,7 +3,6 @@ import XCTest
 @testable import MarkdownRender
 
 final class MarkdownTableEditTests: XCTestCase {
-
     // MARK: - Tab forward navigation
 
     func testTabMovesToNextCellInTableRow() {
@@ -167,7 +166,10 @@ final class MarkdownTableEditTests: XCTestCase {
         // New row has the same column count (3 pipes for 2 columns).
         XCTAssertEqual(rows[3].filter { $0 == "|" }.count, 3)
         // Cursor lands inside the new (last) row.
-        XCTAssertGreaterThanOrEqual(edit!.selectedRangeAfterEdit.location, (result as NSString).range(of: "\n", options: .backwards).location)
+        XCTAssertGreaterThanOrEqual(
+            edit!.selectedRangeAfterEdit.location,
+            (result as NSString).range(of: "\n", options: .backwards).location
+        )
     }
 
     func testInsertRowOutsideTableReturnsNil() {
@@ -187,7 +189,11 @@ final class MarkdownTableEditTests: XCTestCase {
         // toolbar silently dead and Tab unable to grow a header-only table.
         let source = "| A | B |\n| --- | --- |\n| 1 | 2 |"
         let selectedRange = NSRange(location: 2, length: 0)  // in header cell A
-        let edit = try XCTUnwrap(MarkdownTableEditor.insertRowEdit(text: source, selectedRange: selectedRange, below: true))
+        let edit = try XCTUnwrap(MarkdownTableEditor.insertRowEdit(
+            text: source,
+            selectedRange: selectedRange,
+            below: true
+        ))
         let result = (source as NSString).replacingCharacters(in: edit.replacementRange, with: edit.replacementString)
         XCTAssertEqual(result, "| A | B |\n| --- | --- |\n|  |  |\n| 1 | 2 |")
     }
@@ -195,7 +201,11 @@ final class MarkdownTableEditTests: XCTestCase {
     func testTabGrowsAHeaderOnlyTable() throws {
         let source = "| A | B |\n| --- | --- |"
         let selectedRange = NSRange(location: 2, length: 0)
-        let edit = try XCTUnwrap(MarkdownTableEditor.insertRowEdit(text: source, selectedRange: selectedRange, below: true))
+        let edit = try XCTUnwrap(MarkdownTableEditor.insertRowEdit(
+            text: source,
+            selectedRange: selectedRange,
+            below: true
+        ))
         let result = (source as NSString).replacingCharacters(in: edit.replacementRange, with: edit.replacementString)
         XCTAssertEqual(result, "| A | B |\n| --- | --- |\n|  |  |")
     }
@@ -302,7 +312,8 @@ final class MarkdownTableEditTests: XCTestCase {
 
         // Insert column right of the first column -> 4 columns.
         source = applied(source, MarkdownTableEditor.insertColumnEdit(
-            text: source, selectedRange: NSRange(location: 2, length: 0), after: true))
+            text: source, selectedRange: NSRange(location: 2, length: 0), after: true
+        ))
         XCTAssertEqual(columnCount(source), 4)
 
         // Delete the inserted (second) column -> back to 3. Place the cursor just
@@ -315,13 +326,15 @@ final class MarkdownTableEditTests: XCTestCase {
             if pipeCount == 2 { secondPipe = i; break }
         }
         source = applied(source, MarkdownTableEditor.deleteColumnEdit(
-            text: source, selectedRange: NSRange(location: secondPipe + 1, length: 0)))
+            text: source, selectedRange: NSRange(location: secondPipe + 1, length: 0)
+        ))
         XCTAssertEqual(columnCount(source), 3)
 
         // Insert a row below the first data row, still 3 columns.
         let dataLoc = (source as NSString).range(of: "1").location
         source = applied(source, MarkdownTableEditor.insertRowEdit(
-            text: source, selectedRange: NSRange(location: dataLoc, length: 0), below: true))
+            text: source, selectedRange: NSRange(location: dataLoc, length: 0), below: true
+        ))
         XCTAssertEqual(columnCount(source), 3)
         XCTAssertEqual(source.split(separator: "\n", omittingEmptySubsequences: false).count, 4)
     }
@@ -339,12 +352,18 @@ final class MarkdownTableEditTests: XCTestCase {
         let source = "| A | B | C |\n| --- | --- | --- |\n| 1 | 2 | 3 |"
         let bCursor = NSRange(location: (source as NSString).range(of: "B").location, length: 0)
         XCTAssertEqual(
-            applied(source, MarkdownTableEditor.setColumnAlignmentEdit(text: source, selectedRange: bCursor, alignment: .center)),
+            applied(
+                source,
+                MarkdownTableEditor.setColumnAlignmentEdit(text: source, selectedRange: bCursor, alignment: .center)
+            ),
             "| A | B | C |\n| --- | :---: | --- |\n| 1 | 2 | 3 |"
         )
         let cCursor = NSRange(location: (source as NSString).range(of: "C").location, length: 0)
         XCTAssertEqual(
-            applied(source, MarkdownTableEditor.setColumnAlignmentEdit(text: source, selectedRange: cCursor, alignment: .right)),
+            applied(
+                source,
+                MarkdownTableEditor.setColumnAlignmentEdit(text: source, selectedRange: cCursor, alignment: .right)
+            ),
             "| A | B | C |\n| --- | --- | ---: |\n| 1 | 2 | 3 |"
         )
     }
@@ -472,13 +491,19 @@ final class MarkdownTableEditTests: XCTestCase {
     func testMoveRowUpSwapsWithRowAbove() {
         // Cursor in the last data row (3 | 4); moving up swaps it above (1 | 2).
         let range = NSRange(location: (moveSource as NSString).range(of: "3").location, length: 0)
-        let result = applied(moveSource, MarkdownTableEditor.moveRowEdit(text: moveSource, selectedRange: range, up: true))
+        let result = applied(
+            moveSource,
+            MarkdownTableEditor.moveRowEdit(text: moveSource, selectedRange: range, up: true)
+        )
         XCTAssertEqual(result, "| A | B |\n| --- | --- |\n| 3 | 4 |\n| 1 | 2 |")
     }
 
     func testMoveRowDownSwapsWithRowBelow() {
         let range = NSRange(location: (moveSource as NSString).range(of: "1").location, length: 0)
-        let result = applied(moveSource, MarkdownTableEditor.moveRowEdit(text: moveSource, selectedRange: range, up: false))
+        let result = applied(
+            moveSource,
+            MarkdownTableEditor.moveRowEdit(text: moveSource, selectedRange: range, up: false)
+        )
         XCTAssertEqual(result, "| A | B |\n| --- | --- |\n| 3 | 4 |\n| 1 | 2 |")
     }
 
@@ -496,7 +521,10 @@ final class MarkdownTableEditTests: XCTestCase {
     func testMoveColumnSwapsAcrossAllRows() {
         // Cursor in column B; moving left swaps columns A and B everywhere.
         let range = NSRange(location: (moveSource as NSString).range(of: "B").location, length: 0)
-        let result = applied(moveSource, MarkdownTableEditor.moveColumnEdit(text: moveSource, selectedRange: range, left: true))
+        let result = applied(
+            moveSource,
+            MarkdownTableEditor.moveColumnEdit(text: moveSource, selectedRange: range, left: true)
+        )
         XCTAssertEqual(result, "| B | A |\n| --- | --- |\n| 2 | 1 |\n| 4 | 3 |")
     }
 
@@ -507,7 +535,12 @@ final class MarkdownTableEditTests: XCTestCase {
 
     /// Applies a block edit to source text, returning the resulting string. Fails the
     /// test if the edit is nil.
-    private func applied(_ source: String, _ edit: MarkdownBlockEdit?, file: StaticString = #filePath, line: UInt = #line) -> String {
+    private func applied(
+        _ source: String,
+        _ edit: MarkdownBlockEdit?,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) -> String {
         guard let edit else {
             XCTFail("Expected a non-nil edit", file: file, line: line)
             return source

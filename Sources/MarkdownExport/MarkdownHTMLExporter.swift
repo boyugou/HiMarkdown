@@ -35,8 +35,13 @@ public enum MarkdownHTMLExporter {
         syntaxOptions: MarkdownSyntaxOptions = .default,
         nestingDepth: Int = 0
     ) -> String {
-        renderBody(from: source, parsed: parsed, syntaxOptions: syntaxOptions, nestingDepth: nestingDepth,
-                   footnoteScope: MarkdownHTMLFootnoteScope(source: syntaxOptions.footnotes ? source : ""))
+        renderBody(
+            from: source,
+            parsed: parsed,
+            syntaxOptions: syntaxOptions,
+            nestingDepth: nestingDepth,
+            footnoteScope: MarkdownHTMLFootnoteScope(source: syntaxOptions.footnotes ? source : "")
+        )
     }
 
     static func renderBody(
@@ -54,8 +59,13 @@ public enum MarkdownHTMLExporter {
         // paragraph-run range pick them up as top-level spans.
         let spansByLocation = (parsed.spans + parser.multiLineEmphasisSpans(source, blocks: parsed.blocks))
             .sorted { $0.sourceRange.location < $1.sourceRange.location }
-        let renderer = Renderer(source: source, spans: spansByLocation, syntaxOptions: syntaxOptions,
-                                nestingDepth: nestingDepth, footnoteScope: footnoteScope)
+        let renderer = Renderer(
+            source: source,
+            spans: spansByLocation,
+            syntaxOptions: syntaxOptions,
+            nestingDepth: nestingDepth,
+            footnoteScope: footnoteScope
+        )
         let body = renderer.render(blocks: sortedBlocks)
         // Strip XML-illegal control characters (C0 except TAB/LF/CR) once at
         // the top level, matching the DOCX/EPUB emitters; browsers tolerate
@@ -78,8 +88,14 @@ public enum MarkdownHTMLExporter {
         let nestingDepth: Int
         let footnoteScope: MarkdownHTMLFootnoteScope
 
-        init(source: String, spans: [MarkdownSpan], syntaxOptions: MarkdownSyntaxOptions,
-             suppressLinks: Bool = false, nestingDepth: Int = 0, footnoteScope: MarkdownHTMLFootnoteScope) {
+        init(
+            source: String,
+            spans: [MarkdownSpan],
+            syntaxOptions: MarkdownSyntaxOptions,
+            suppressLinks: Bool = false,
+            nestingDepth: Int = 0,
+            footnoteScope: MarkdownHTMLFootnoteScope
+        ) {
             self.nsSource = source as NSString
             // Keep spans ordered by start location so `renderInline` can binary
             // search the window covering a block's range instead of scanning the

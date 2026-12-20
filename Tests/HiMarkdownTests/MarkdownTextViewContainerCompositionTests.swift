@@ -29,8 +29,11 @@ final class MarkdownTextViewContainerCompositionTests: XCTestCase {
         let insertion = NSRange(location: 2, length: 0)
         view.setSelectedRange(insertion)
         for candidate in ["n", "ni", "你好"] {
-            view.setMarkedText(candidate, selectedRange: NSRange(location: candidate.utf16.count, length: 0),
-                               replacementRange: NSRange(location: NSNotFound, length: 0))
+            view.setMarkedText(
+                candidate,
+                selectedRange: NSRange(location: candidate.utf16.count, length: 0),
+                replacementRange: NSRange(location: NSNotFound, length: 0)
+            )
             container.applyMarkdownRendering(preservingSelection: true)
             XCTAssertTrue(view.hasMarkedText())
             XCTAssertEqual(view.string, "# " + candidate)
@@ -59,8 +62,11 @@ final class MarkdownTextViewContainerCompositionTests: XCTestCase {
         container.installDocumentSession(session)
         container.updateText("")
         let view = container.textView
-        view.setMarkedText("ni", selectedRange: NSRange(location: 2, length: 0),
-                           replacementRange: NSRange(location: 0, length: 0))
+        view.setMarkedText(
+            "ni",
+            selectedRange: NSRange(location: 2, length: 0),
+            replacementRange: NSRange(location: 0, length: 0)
+        )
         container.installDocumentSession(session)
         XCTAssertTrue(view.hasMarkedText())
         container.installDocumentSession(UUID())

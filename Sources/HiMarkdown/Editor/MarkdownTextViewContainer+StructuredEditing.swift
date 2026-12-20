@@ -28,7 +28,14 @@ extension MarkdownTextViewContainer {
     /// - Parameter rewritesExistingLinesInPlace: asserts the replacement rewrites
     ///   only the lines `replacementRange` spans (e.g. a table cell edit), keeping
     ///   the incremental path — see `multilineEditNeedsFullReparse`.
-    func apply(replacementString: String, replacementRange: NSRange, selectedRangeAfterEdit: NSRange, actionName: String? = nil, preservesScrollOrigin: Bool = false, rewritesExistingLinesInPlace: Bool = false) {
+    func apply(
+        replacementString: String,
+        replacementRange: NSRange,
+        selectedRangeAfterEdit: NSRange,
+        actionName: String? = nil,
+        preservesScrollOrigin: Bool = false,
+        rewritesExistingLinesInPlace: Bool = false
+    ) {
         textView.commitInputMethodComposition()
         let source = textView.string as NSString
         guard MarkdownSelectionRangeValidator.isValid(replacementRange, in: source) else {
@@ -43,7 +50,11 @@ extension MarkdownTextViewContainer {
         let preservedScrollOrigin = preservesScrollOrigin ? scrollView.contentView.bounds.origin : nil
         withStructuredEdit {
             recordPendingSourceEdit(affectedRange: replacementRange, editApplied: false)
-            if Self.multilineEditNeedsFullReparse(replacement: replacementString, replacedText: source.substring(with: replacementRange), rewritesExistingLinesInPlace: rewritesExistingLinesInPlace) {
+            if Self.multilineEditNeedsFullReparse(
+                replacement: replacementString,
+                replacedText: source.substring(with: replacementRange),
+                rewritesExistingLinesInPlace: rewritesExistingLinesInPlace
+            ) {
                 recordPendingFullReparse()
             }
             if actionName != nil {
@@ -107,8 +118,11 @@ extension MarkdownTextViewContainer {
                 }
             }
             if recordsSelectionUndo {
-                registerStructuredSelectionUndo(from: selectionBeforeEdit, to: textView.selectedRanges,
-                                                revealsSelection: revealsSelectionAfterEdit)
+                registerStructuredSelectionUndo(
+                    from: selectionBeforeEdit,
+                    to: textView.selectedRanges,
+                    revealsSelection: revealsSelectionAfterEdit
+                )
             }
         }
     }
@@ -128,7 +142,10 @@ extension MarkdownTextViewContainer {
             return $0.range.location < $1.range.location
         }
 
-        guard sourceOrderedReplacements.allSatisfy({ MarkdownSelectionRangeValidator.isValid($0.range, sourceLength: sourceLength) }),
+        guard sourceOrderedReplacements.allSatisfy({ MarkdownSelectionRangeValidator.isValid(
+                  $0.range,
+                  sourceLength: sourceLength
+              ) }),
               !containsOverlappingStructuredReplacementRanges(sourceOrderedReplacements.map(\.range)) else {
             return nil
         }

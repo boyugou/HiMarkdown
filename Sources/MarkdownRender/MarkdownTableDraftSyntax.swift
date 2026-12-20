@@ -37,9 +37,14 @@ struct MarkdownTableDraftSyntax {
             return NSRange(location: start, length: offsets[NSMaxRange(range)] - start)
         }
         spans = parser.parseInlineSpans(display).map { span in
-            MarkdownSpan(kind: span.kind, sourceRange: map(span.sourceRange), openingMarkupRange: map(span.openingMarkupRange),
-                         contentRange: map(span.contentRange), closingMarkupRange: map(span.closingMarkupRange),
-                         linkDestinationRange: span.linkDestinationRange.map(map))
+            MarkdownSpan(
+                kind: span.kind,
+                sourceRange: map(span.sourceRange),
+                openingMarkupRange: map(span.openingMarkupRange),
+                contentRange: map(span.contentRange),
+                closingMarkupRange: map(span.closingMarkupRange),
+                linkDestinationRange: span.linkDestinationRange.map(map)
+            )
         }
     }
 

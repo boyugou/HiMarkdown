@@ -22,8 +22,16 @@ final class MarkdownInteractionHitTestingPerformanceTests: XCTestCase {
     private func functionBody(named marker: String, in source: String) throws -> Substring {
         let start = try XCTUnwrap(source.range(of: marker))
         let tail = source[start.lowerBound...]
-        let nextFunction = tail.range(of: "\n    func ", options: [], range: tail.index(after: tail.startIndex)..<tail.endIndex)
-            ?? tail.range(of: "\n    private func ", options: [], range: tail.index(after: tail.startIndex)..<tail.endIndex)
+        let nextFunction = tail.range(
+            of: "\n    func ",
+            options: [],
+            range: tail.index(after: tail.startIndex)..<tail.endIndex
+        )
+            ?? tail.range(
+                of: "\n    private func ",
+                options: [],
+                range: tail.index(after: tail.startIndex)..<tail.endIndex
+            )
         return nextFunction.map { source[start.lowerBound..<$0.lowerBound] } ?? tail
     }
 

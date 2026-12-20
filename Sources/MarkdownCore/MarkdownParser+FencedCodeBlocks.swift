@@ -27,7 +27,8 @@ extension MarkdownParser {
     public static func fenceOpener(inLine line: String) -> (marker: Character, count: Int)? {
         var indentationLength = 0
         for character in line {
-            if character == " " || character == "\t" || character == "\u{FEFF}" { indentationLength += 1 } else { break }
+            if character == " " || character == "\t" || character == "\u{FEFF}" { indentationLength += 1 }
+            else { break }
         }
         guard indentationLength <= 3 else { return nil }
         let markerStart = line.index(line.startIndex, offsetBy: indentationLength)
@@ -51,7 +52,8 @@ extension MarkdownParser {
     public static func isFenceCloser(_ line: String, forOpener opener: (marker: Character, count: Int)) -> Bool {
         var indentationLength = 0
         for character in line {
-            if character == " " || character == "\t" || character == "\u{FEFF}" { indentationLength += 1 } else { break }
+            if character == " " || character == "\t" || character == "\u{FEFF}" { indentationLength += 1 }
+            else { break }
         }
         guard indentationLength <= 3 else { return false }
         let markerStart = line.index(line.startIndex, offsetBy: indentationLength)
@@ -65,7 +67,10 @@ extension MarkdownParser {
 
     func makeFencedCodeBlock(opening: MarkdownBlock, closing: MarkdownBlock?, source: String) -> MarkdownBlock {
         let language = fenceLanguage(for: opening, source: source)
-        let contentStart = opening.sourceRange.location + opening.sourceRange.length + lineBreakLength(after: opening.sourceRange, in: source)
+        let contentStart = opening.sourceRange.location + opening.sourceRange.length + lineBreakLength(
+            after: opening.sourceRange,
+            in: source
+        )
         let closingStart = closing?.sourceRange.location ?? (source as NSString).length
         let contentEnd = max(contentStart, closingStart - lineBreakLength(before: closingStart, in: source))
         let contentLength = max(0, contentEnd - contentStart)
@@ -77,7 +82,10 @@ extension MarkdownParser {
 
         return MarkdownBlock(
             kind: .fencedCodeBlock(language: language),
-            sourceRange: NSRange(location: opening.sourceRange.location, length: max(0, blockEnd - opening.sourceRange.location)),
+            sourceRange: NSRange(
+                location: opening.sourceRange.location,
+                length: max(0, blockEnd - opening.sourceRange.location)
+            ),
             markupRange: opening.sourceRange,
             trailingMarkupRange: closing?.sourceRange,
             contentRange: NSRange(location: contentStart, length: contentLength)

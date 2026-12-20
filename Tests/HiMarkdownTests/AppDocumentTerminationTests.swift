@@ -104,8 +104,14 @@ private struct DiscardableWindowDocument {
         backingFile = directory.appendingPathComponent("Untitled.md")
         store = CrashRecoveryStore(directory: directory.appendingPathComponent("Recovery"))
         try "# Original".write(to: backingFile, atomically: true, encoding: .utf8)
-        document = MarkdownDocument(displayName: "Untitled.md", text: "# Edited", fileURL: backingFile,
-                                    savedText: "# Original", loadedFileModificationDate: nil, isAutosavedUntitled: true)
+        document = MarkdownDocument(
+            displayName: "Untitled.md",
+            text: "# Edited",
+            fileURL: backingFile,
+            savedText: "# Original",
+            loadedFileModificationDate: nil,
+            isAutosavedUntitled: true
+        )
         try store.storeRecoveryDraft(for: document)
     }
 

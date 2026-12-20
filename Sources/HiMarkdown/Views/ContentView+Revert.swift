@@ -16,7 +16,8 @@ extension ContentView {
         let current = document
         // Use the document's bookmarked access. An unavailable permission is
         // not proof of deletion, and a failed reload must preserve the draft.
-        let diskFileExists = (try? documentAccessService.externalChangeWarning(for: current))?.fingerprint.exists ?? true
+        let diskFileExists = (try? documentAccessService.externalChangeWarning(for: current))?.fingerprint
+            .exists ?? true
         let fileExists: (URL) -> Bool = { _ in diskFileExists }
         let prompt = DocumentRevertPrompt(fileExists: fileExists)
         let controller = DocumentRevertController(

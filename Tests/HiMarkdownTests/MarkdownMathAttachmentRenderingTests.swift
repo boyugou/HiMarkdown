@@ -126,10 +126,18 @@ final class MarkdownMathAttachmentRenderingTests: XCTestCase {
         ).render(source, width: 800, activeRanges: [])
 
         let smallGlyph = try XCTUnwrap(
-            small.attribute(.hiMarkdownBlockImageGlyph, at: (source as NSString).range(of: "\\int").location, effectiveRange: nil) as? MarkdownBlockImageGlyph
+            small.attribute(
+                .hiMarkdownBlockImageGlyph,
+                at: (source as NSString).range(of: "\\int").location,
+                effectiveRange: nil
+            ) as? MarkdownBlockImageGlyph
         )
         let largeGlyph = try XCTUnwrap(
-            large.attribute(.hiMarkdownBlockImageGlyph, at: (source as NSString).range(of: "\\int").location, effectiveRange: nil) as? MarkdownBlockImageGlyph
+            large.attribute(
+                .hiMarkdownBlockImageGlyph,
+                at: (source as NSString).range(of: "\\int").location,
+                effectiveRange: nil
+            ) as? MarkdownBlockImageGlyph
         )
 
         XCTAssertGreaterThan(largeGlyph.drawSize.height, smallGlyph.drawSize.height * 1.4)
@@ -146,7 +154,10 @@ final class MarkdownMathAttachmentRenderingTests: XCTestCase {
             activeRanges: [NSRange(location: bodyLocation, length: 0)]
         )
         XCTAssertEqual(glyphCount(.hiMarkdownBlockImageGlyph, in: rendered), 0)
-        XCTAssertNotEqual(rendered.attribute(.foregroundColor, at: bodyLocation, effectiveRange: nil) as? NSColor, NSColor.clear)
+        XCTAssertNotEqual(
+            rendered.attribute(.foregroundColor, at: bodyLocation, effectiveRange: nil) as? NSColor,
+            NSColor.clear
+        )
     }
 
     func testActiveBlockMathShowsPreviewBelowClosingFence() throws {
@@ -197,7 +208,11 @@ final class MarkdownMathAttachmentRenderingTests: XCTestCase {
         )
 
         let panel = try XCTUnwrap(
-            rendered.attribute(.hiMarkdownCodeBlock, at: bodyLocation, effectiveRange: nil) as? MarkdownCodeBlockBackground
+            rendered.attribute(
+                .hiMarkdownCodeBlock,
+                at: bodyLocation,
+                effectiveRange: nil
+            ) as? MarkdownCodeBlockBackground
         )
         XCTAssertEqual(panel.language, "Math")
         XCTAssertNotNil(rendered.attribute(.hiMarkdownCodeBlock, at: openingFence.location, effectiveRange: nil))
@@ -277,7 +292,11 @@ final class MarkdownMathAttachmentRenderingTests: XCTestCase {
         )
 
         let bodyFont = try XCTUnwrap(rendered.attribute(.font, at: bodyLocation, effectiveRange: nil) as? NSFont)
-        let fenceGlyph = try XCTUnwrap(rendered.attribute(.hiMarkdownMathFenceGlyph, at: openingFence.location, effectiveRange: nil) as? MarkdownMathFenceGlyph)
+        let fenceGlyph = try XCTUnwrap(rendered.attribute(
+            .hiMarkdownMathFenceGlyph,
+            at: openingFence.location,
+            effectiveRange: nil
+        ) as? MarkdownMathFenceGlyph)
         let expected = try XCTUnwrap(NSFont(name: "Courier New", size: CGFloat(settings.bodyFontSize - 1.5)))
 
         XCTAssertEqual(bodyFont.familyName, expected.familyName)
@@ -336,8 +355,14 @@ final class MarkdownMathAttachmentRenderingTests: XCTestCase {
         )
 
         XCTAssertGreaterThan(glyphCount(.hiMarkdownBlockImageGlyph, in: rendered), 0)
-        XCTAssertEqual(rendered.attribute(.foregroundColor, at: body.location, effectiveRange: nil) as? NSColor, NSColor.clear)
-        XCTAssertTrue(isVisuallyConcealed(rendered, at: body.location + 1), "display math source should stay concealed when caret is outside it")
+        XCTAssertEqual(
+            rendered.attribute(.foregroundColor, at: body.location, effectiveRange: nil) as? NSColor,
+            NSColor.clear
+        )
+        XCTAssertTrue(
+            isVisuallyConcealed(rendered, at: body.location + 1),
+            "display math source should stay concealed when caret is outside it"
+        )
         XCTAssertEqual(rendered.string, source)
     }
 
@@ -360,7 +385,10 @@ final class MarkdownMathAttachmentRenderingTests: XCTestCase {
             activeRanges: [NSRange(location: caret, length: 0)]
         )
 
-        XCTAssertEqual(rendered.attribute(.foregroundColor, at: body.location, effectiveRange: nil) as? NSColor, NSColor.clear)
+        XCTAssertEqual(
+            rendered.attribute(.foregroundColor, at: body.location, effectiveRange: nil) as? NSColor,
+            NSColor.clear
+        )
         XCTAssertNil(
             rendered.attribute(.backgroundColor, at: body.location, effectiveRange: nil),
             "concealed display math should not leave the raw TeX code-panel background visible"
@@ -522,13 +550,27 @@ final class MarkdownMathAttachmentRenderingTests: XCTestCase {
         let wide = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [])
         let narrow = MarkdownAttributeRenderer().render(source, width: 200, activeRanges: [])
 
-        let wideGlyph = try XCTUnwrap(wide.attribute(.hiMarkdownBlockImageGlyph, at: bodyLocation, effectiveRange: nil) as? MarkdownBlockImageGlyph)
-        let narrowGlyph = try XCTUnwrap(narrow.attribute(.hiMarkdownBlockImageGlyph, at: bodyLocation, effectiveRange: nil) as? MarkdownBlockImageGlyph)
+        let wideGlyph = try XCTUnwrap(wide.attribute(
+            .hiMarkdownBlockImageGlyph,
+            at: bodyLocation,
+            effectiveRange: nil
+        ) as? MarkdownBlockImageGlyph)
+        let narrowGlyph = try XCTUnwrap(narrow.attribute(
+            .hiMarkdownBlockImageGlyph,
+            at: bodyLocation,
+            effectiveRange: nil
+        ) as? MarkdownBlockImageGlyph)
 
-        XCTAssertGreaterThan(wideGlyph.drawSize.width, 200,
-                             "the equation is naturally wider than the narrow column, so the clamp is meaningful")
-        XCTAssertLessThanOrEqual(narrowGlyph.drawSize.width, 201,
-                                 "a narrow text column must clamp the drawn equation width so it does not overflow and clip")
+        XCTAssertGreaterThan(
+            wideGlyph.drawSize.width,
+            200,
+            "the equation is naturally wider than the narrow column, so the clamp is meaningful"
+        )
+        XCTAssertLessThanOrEqual(
+            narrowGlyph.drawSize.width,
+            201,
+            "a narrow text column must clamp the drawn equation width so it does not overflow and clip"
+        )
         XCTAssertLessThan(narrowGlyph.drawSize.width, wideGlyph.drawSize.width)
     }
 
@@ -546,14 +588,25 @@ final class MarkdownMathAttachmentRenderingTests: XCTestCase {
         renderer.drawsActiveMathBlockPreview = false
         let rendered = renderer.render(source, width: 800, activeRanges: [NSRange(location: caret, length: 0)])
 
-        let spacing = (rendered.attribute(.paragraphStyle, at: closingFence.location, effectiveRange: nil) as? NSParagraphStyle)?.paragraphSpacing ?? 0
+        let spacing = (rendered.attribute(
+            .paragraphStyle,
+            at: closingFence.location,
+            effectiveRange: nil
+        ) as? NSParagraphStyle)?.paragraphSpacing ?? 0
         XCTAssertLessThan(spacing, 30, "with preview drawing off, no tall gap is reserved below the active math block")
-        XCTAssertNil(rendered.attribute(.hiMarkdownMathPreview, at: closingFence.location, effectiveRange: nil),
-                     "no preview glyph is installed when preview drawing is off")
-        XCTAssertNil(rendered.attribute(.hiMarkdownMathFenceGlyph, at: openingFence.location, effectiveRange: nil),
-                     "the $$ fence is not concealed behind an unpainted glyph")
-        XCTAssertNotEqual(rendered.attribute(.foregroundColor, at: openingFence.location, effectiveRange: nil) as? NSColor, NSColor.clear,
-                          "the $$ delimiter stays visible source instead of rendering as an empty line")
+        XCTAssertNil(
+            rendered.attribute(.hiMarkdownMathPreview, at: closingFence.location, effectiveRange: nil),
+            "no preview glyph is installed when preview drawing is off"
+        )
+        XCTAssertNil(
+            rendered.attribute(.hiMarkdownMathFenceGlyph, at: openingFence.location, effectiveRange: nil),
+            "the $$ fence is not concealed behind an unpainted glyph"
+        )
+        XCTAssertNotEqual(
+            rendered.attribute(.foregroundColor, at: openingFence.location, effectiveRange: nil) as? NSColor,
+            NSColor.clear,
+            "the $$ delimiter stays visible source instead of rendering as an empty line"
+        )
     }
 }
 

@@ -69,7 +69,11 @@ final class ThemePaletteContrastBoostTests: XCTestCase {
         let boosted = ThemePalette(theme: .sepia, contrastBoost: true)
 
         for token: ThemeColorToken in [.background, .text, .heading, .codeBackground, .highlight] {
-            XCTAssertEqual(plain.color(token), boosted.color(token), "\(token.rawValue) should be untouched by contrastBoost")
+            XCTAssertEqual(
+                plain.color(token),
+                boosted.color(token),
+                "\(token.rawValue) should be untouched by contrastBoost"
+            )
         }
     }
 

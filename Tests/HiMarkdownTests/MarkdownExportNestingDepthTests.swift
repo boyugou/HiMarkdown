@@ -1,6 +1,6 @@
 import XCTest
-@testable import MarkdownExport
 @testable import HiMarkdown
+@testable import MarkdownExport
 @testable import MarkdownRender
 
 /// Deeply nested blockquotes previously overflowed the stack in HTML export

@@ -1,6 +1,6 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Manual Python tokenizer. Recognizes `#` comments, single/double-quoted and
 /// triple-quoted strings, numeric literals, a hardcoded keyword list, and a

@@ -71,19 +71,31 @@ final class SelectionStatisticsTests: XCTestCase {
         }
 
         textView.setSelectedRange(NSRange(location: 0, length: 0))
-        coordinator.textViewDidChangeSelection(Notification(name: NSTextView.didChangeSelectionNotification, object: textView))
-        coordinator.textViewDidChangeSelection(Notification(name: NSTextView.didChangeSelectionNotification, object: textView))
+        coordinator.textViewDidChangeSelection(Notification(
+            name: NSTextView.didChangeSelectionNotification,
+            object: textView
+        ))
+        coordinator.textViewDidChangeSelection(Notification(
+            name: NSTextView.didChangeSelectionNotification,
+            object: textView
+        ))
 
         XCTAssertEqual(recorder.selectionLocations, [0])
         XCTAssertEqual(recorder.stats, [.empty])
 
         textView.setSelectedRange(NSRange(location: 0, length: 5))
-        coordinator.textViewDidChangeSelection(Notification(name: NSTextView.didChangeSelectionNotification, object: textView))
+        coordinator.textViewDidChangeSelection(Notification(
+            name: NSTextView.didChangeSelectionNotification,
+            object: textView
+        ))
         XCTAssertEqual(recorder.selectionLocations, [0])
         XCTAssertEqual(recorder.stats.last, SelectionStatistics(words: 1, characters: 5))
 
         textView.setSelectedRange(NSRange(location: 6, length: 0))
-        coordinator.textViewDidChangeSelection(Notification(name: NSTextView.didChangeSelectionNotification, object: textView))
+        coordinator.textViewDidChangeSelection(Notification(
+            name: NSTextView.didChangeSelectionNotification,
+            object: textView
+        ))
 
         XCTAssertEqual(recorder.selectionLocations, [0, 6])
         XCTAssertEqual(recorder.stats.last, .empty)

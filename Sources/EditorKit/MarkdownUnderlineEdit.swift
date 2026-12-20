@@ -36,7 +36,10 @@ public enum MarkdownUnderlineEditor {
                 return MarkdownInlineEdit(
                     replacementRange: selectedRange,
                     replacementString: inner,
-                    selectedRangeAfterEdit: NSRange(location: selectedRange.location, length: (inner as NSString).length)
+                    selectedRangeAfterEdit: NSRange(
+                        location: selectedRange.location,
+                        length: (inner as NSString).length
+                    )
                 )
             }
         }
@@ -82,7 +85,10 @@ public enum MarkdownUnderlineEditor {
             return MarkdownInlineEdit(
                 replacementRange: selectedRange,
                 replacementString: open + selectedText + close,
-                selectedRangeAfterEdit: NSRange(location: selectedRange.location + openLength, length: selectedRange.length)
+                selectedRangeAfterEdit: NSRange(
+                    location: selectedRange.location + openLength,
+                    length: selectedRange.length
+                )
             )
         }
 
@@ -92,7 +98,10 @@ public enum MarkdownUnderlineEditor {
         return MarkdownInlineEdit(
             replacementRange: selectedRange,
             replacementString: replacement,
-            selectedRangeAfterEdit: NSRange(location: selectedRange.location + leadingLength + openLength, length: coreLength)
+            selectedRangeAfterEdit: NSRange(
+                location: selectedRange.location + leadingLength + openLength,
+                length: coreLength
+            )
         )
     }
 

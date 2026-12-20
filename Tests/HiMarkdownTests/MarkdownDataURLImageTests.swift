@@ -45,9 +45,18 @@ final class MarkdownDataURLImageTests: XCTestCase {
 
     @MainActor
     func testLongBlockImageSourceOccupiesOnePreviewLineWithoutABadge() throws {
-        let bitmap = try XCTUnwrap(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 300, pixelsHigh: 150,
-                                                   bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
-                                                   isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+        let bitmap = try XCTUnwrap(NSBitmapImageRep(
+            bitmapDataPlanes: nil,
+            pixelsWide: 300,
+            pixelsHigh: 150,
+            bitsPerSample: 8,
+            samplesPerPixel: 4,
+            hasAlpha: true,
+            isPlanar: false,
+            colorSpaceName: .deviceRGB,
+            bytesPerRow: 0,
+            bitsPerPixel: 0
+        ))
         let bytes = try XCTUnwrap(bitmap.bitmapData)
         var seed: UInt32 = 73
         for index in 0..<(bitmap.bytesPerRow * bitmap.pixelsHigh) {
@@ -70,7 +79,10 @@ final class MarkdownDataURLImageTests: XCTestCase {
             layout.ensureLayout(for: container)
             let imageRange = (source as NSString).lineRange(for: NSRange(location: 0, length: 0))
             var lines = 0
-            layout.enumerateLineFragments(forGlyphRange: layout.glyphRange(forCharacterRange: imageRange, actualCharacterRange: nil)) { _, _, _, _, _ in
+            layout.enumerateLineFragments(forGlyphRange: layout.glyphRange(
+                forCharacterRange: imageRange,
+                actualCharacterRange: nil
+            )) { _, _, _, _, _ in
                 lines += 1
             }
             XCTAssertEqual(lines, 1, "hidden source must not add image-height rows")

@@ -24,7 +24,15 @@ final class MarkdownEmphasisTypingExperienceTests: XCTestCase {
     }
 
     func testLeadingEmphasisAndListMarkersStayLiteralThroughTyping() throws {
-        for line in ["***both***", "___both___", "**strong**", "*emphasis*", "> ***both***", "- ***both***", "* groceries"] {
+        for line in [
+            "***both***",
+            "___both___",
+            "**strong**",
+            "*emphasis*",
+            "> ***both***",
+            "- ***both***",
+            "* groceries"
+        ] {
             let (editor, coordinator) = makeEditor()
             defer { withExtendedLifetime(coordinator) {} }
             for character in line {
@@ -34,7 +42,10 @@ final class MarkdownEmphasisTypingExperienceTests: XCTestCase {
             XCTAssertEqual(view.string, line)
             XCTAssertEqual(view.selectedRange().location, line.utf16.count)
             if line.contains("both") {
-                XCTAssertEqual(editor.container.currentParsedDocument(source: view.string).spans.first?.kind, .strongEmphasis)
+                XCTAssertEqual(
+                    editor.container.currentParsedDocument(source: view.string).spans.first?.kind,
+                    .strongEmphasis
+                )
             }
         }
     }
@@ -52,7 +63,10 @@ final class MarkdownEmphasisTypingExperienceTests: XCTestCase {
             }
             type("bold", in: editor)
             type(delimiter + delimiter + delimiter, in: editor, oneKeyAtATime: true)
-            XCTAssertEqual(view.string, prefix + String(repeating: delimiter, count: 3) + "bold" + String(repeating: delimiter, count: 3))
+            XCTAssertEqual(
+                view.string,
+                prefix + String(repeating: delimiter, count: 3) + "bold" + String(repeating: delimiter, count: 3)
+            )
             XCTAssertEqual(view.selectedRange().location, view.string.utf16.count)
         }
     }

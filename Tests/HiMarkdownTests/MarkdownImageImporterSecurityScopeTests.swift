@@ -31,9 +31,15 @@ final class MarkdownImageImporterSecurityScopeTests: XCTestCase {
         let relative = MarkdownImageImporter.importImage(at: source, alongside: documentURL, fileAccess: fileAccess)
 
         XCTAssertEqual(relative, "assets/photo.png")
-        XCTAssertEqual(startedURLs, [documentURL, source],
-                       "the copy holds the document folder's scope (for the write) and the source image's own scope (for the read)")
-        XCTAssertTrue(destinationExistedAtStop, "the copy must complete WHILE the scope is held, not after it is released")
+        XCTAssertEqual(
+            startedURLs,
+            [documentURL, source],
+            "the copy holds the document folder's scope (for the write) and the source image's own scope (for the read)"
+        )
+        XCTAssertTrue(
+            destinationExistedAtStop,
+            "the copy must complete WHILE the scope is held, not after it is released"
+        )
     }
 
     func testSaveImageDataHoldsDocumentScopeDuringWrite() throws {
@@ -46,10 +52,18 @@ final class MarkdownImageImporterSecurityScopeTests: XCTestCase {
         var assetsFolderExistedAtStop = false
         let fileAccess = SecurityScopedFileAccess(
             startAccessing: { _ in started = true; return true },
-            stopAccessing: { _ in assetsFolderExistedAtStop = FileManager.default.fileExists(atPath: dir.appendingPathComponent("assets").path) }
+            stopAccessing: { _ in
+                assetsFolderExistedAtStop = FileManager.default
+                    .fileExists(atPath: dir.appendingPathComponent("assets").path)
+            }
         )
 
-        let relative = MarkdownImageImporter.saveImageData(Data([0x1, 0x2, 0x3]), suggestedExtension: "png", alongside: documentURL, fileAccess: fileAccess)
+        let relative = MarkdownImageImporter.saveImageData(
+            Data([0x1, 0x2, 0x3]),
+            suggestedExtension: "png",
+            alongside: documentURL,
+            fileAccess: fileAccess
+        )
 
         XCTAssertNotNil(relative)
         XCTAssertTrue(started, "pasted-image write must be wrapped in the document's security scope")

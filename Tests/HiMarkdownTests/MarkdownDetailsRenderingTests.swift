@@ -1,5 +1,5 @@
-import XCTest
 import AppKit
+import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
 
@@ -80,14 +80,30 @@ final class MarkdownDetailsRenderingTests: XCTestCase {
         // (not merely conceal their glyphs) so they leave no blank gap — the bug
         // was the opener concealing its text but keeping full body line height.
         func lineHeight(at location: Int) throws -> CGFloat {
-            let para = try XCTUnwrap(rendered.attribute(.paragraphStyle, at: location, effectiveRange: nil) as? NSParagraphStyle)
+            let para = try XCTUnwrap(rendered.attribute(
+                .paragraphStyle,
+                at: location,
+                effectiveRange: nil
+            ) as? NSParagraphStyle)
             return para.maximumLineHeight
         }
-        XCTAssertLessThan(try lineHeight(at: ns.range(of: "<details>").location), 1, "the `<details>` opener line should collapse")
-        XCTAssertLessThan(try lineHeight(at: ns.range(of: "</details>").location), 1, "the `</details>` closer line should collapse")
+        XCTAssertLessThan(
+            try lineHeight(at: ns.range(of: "<details>").location),
+            1,
+            "the `<details>` opener line should collapse"
+        )
+        XCTAssertLessThan(
+            try lineHeight(at: ns.range(of: "</details>").location),
+            1,
+            "the `</details>` closer line should collapse"
+        )
 
         // The summary line keeps a normal line height so its bold title is visible.
-        XCTAssertGreaterThan(try lineHeight(at: ns.range(of: "Click me").location), 10, "the summary header line keeps full height")
+        XCTAssertGreaterThan(
+            try lineHeight(at: ns.range(of: "Click me").location),
+            10,
+            "the summary header line keeps full height"
+        )
     }
 
     /// Markdown inside the raw HTML block is not reparsed: `**bold**` in a summary
@@ -101,7 +117,10 @@ final class MarkdownDetailsRenderingTests: XCTestCase {
 
         XCTAssertFalse(isConcealed(rendered, at: asterisk), "summary `**` stays literal, not concealed")
         let font = try XCTUnwrap(rendered.attribute(.font, at: asterisk, effectiveRange: nil) as? NSFont)
-        XCTAssertTrue(font.fontDescriptor.symbolicTraits.contains(.bold), "the literal `**` carries the bold summary font")
+        XCTAssertTrue(
+            font.fontDescriptor.symbolicTraits.contains(.bold),
+            "the literal `**` carries the bold summary font"
+        )
     }
 
     /// Compact form — no blank line before `</details>`, so the whole disclosure
@@ -114,12 +133,23 @@ final class MarkdownDetailsRenderingTests: XCTestCase {
         let ns = source as NSString
 
         let closeLocation = ns.range(of: "</details>").location
-        XCTAssertTrue(isConcealed(rendered, at: closeLocation), "the compact `</details>` should conceal, not leak as literal text")
-        let para = try XCTUnwrap(rendered.attribute(.paragraphStyle, at: closeLocation, effectiveRange: nil) as? NSParagraphStyle)
+        XCTAssertTrue(
+            isConcealed(rendered, at: closeLocation),
+            "the compact `</details>` should conceal, not leak as literal text"
+        )
+        let para = try XCTUnwrap(rendered.attribute(
+            .paragraphStyle,
+            at: closeLocation,
+            effectiveRange: nil
+        ) as? NSParagraphStyle)
         XCTAssertLessThan(para.maximumLineHeight, 1, "the compact `</details>` line should collapse to no gap")
 
         // The summary still renders as a visible bold title.
-        let font = try XCTUnwrap(rendered.attribute(.font, at: ns.range(of: "Click me").location, effectiveRange: nil) as? NSFont)
+        let font = try XCTUnwrap(rendered.attribute(
+            .font,
+            at: ns.range(of: "Click me").location,
+            effectiveRange: nil
+        ) as? NSFont)
         XCTAssertTrue(font.fontDescriptor.symbolicTraits.contains(.bold), "the compact-form summary still bolds")
     }
 

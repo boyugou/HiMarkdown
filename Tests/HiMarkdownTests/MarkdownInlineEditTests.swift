@@ -26,7 +26,8 @@ struct MarkdownInlineEditTests {
         let text = "a **word** b"
         let range = (text as NSString).range(of: "**word**")
         let result = try #require(MarkdownInlineEditor.edit(text: text, selectedRange: range, style: .strong))
-        #expect((text as NSString).replacingCharacters(in: result.replacementRange, with: result.replacementString) == "a word b")
+        #expect((text as NSString)
+            .replacingCharacters(in: result.replacementRange, with: result.replacementString) == "a word b")
     }
 
     @Test("Toggling emphasis with the caret just past a closing delimiter does not merge adjacent spans")
@@ -35,8 +36,15 @@ struct MarkdownInlineEditTests {
         // `*`. Toggling must not pair that closing delimiter with the next
         // span's opening delimiter (which would delete both → `*one two*`).
         let text = "*one* *two*"
-        let edit = MarkdownInlineEditor.edit(text: text, selectedRange: NSRange(location: 5, length: 0), style: .emphasis)
-        let result = edit.map { (text as NSString).replacingCharacters(in: $0.replacementRange, with: $0.replacementString) } ?? text
+        let edit = MarkdownInlineEditor.edit(
+            text: text,
+            selectedRange: NSRange(location: 5, length: 0),
+            style: .emphasis
+        )
+        let result = edit.map { (text as NSString).replacingCharacters(
+            in: $0.replacementRange,
+            with: $0.replacementString
+        ) } ?? text
         #expect(result != "*one two*")
         #expect(result.contains("*one*"))
         #expect(result.contains("*two*"))
@@ -63,7 +71,10 @@ struct MarkdownInlineEditTests {
             selectedRange: NSRange(location: 1, length: 3),
             style: .strong
         ))
-        let applied = ("a   b" as NSString).replacingCharacters(in: result.replacementRange, with: result.replacementString)
+        let applied = ("a   b" as NSString).replacingCharacters(
+            in: result.replacementRange,
+            with: result.replacementString
+        )
         #expect(applied == "a****   b")
         #expect(result.selectedRangeAfterEdit == NSRange(location: 3, length: 0))
     }
@@ -71,8 +82,15 @@ struct MarkdownInlineEditTests {
     @Test("Toggling emphasis off with the caret inside a span removes its delimiters")
     func togglesOffFromCaretInsideSpan() throws {
         let text = "*one* *two*"
-        let result = try #require(MarkdownInlineEditor.edit(text: text, selectedRange: NSRange(location: 2, length: 0), style: .emphasis))
-        let applied = (text as NSString).replacingCharacters(in: result.replacementRange, with: result.replacementString)
+        let result = try #require(MarkdownInlineEditor.edit(
+            text: text,
+            selectedRange: NSRange(location: 2, length: 0),
+            style: .emphasis
+        ))
+        let applied = (text as NSString).replacingCharacters(
+            in: result.replacementRange,
+            with: result.replacementString
+        )
         #expect(applied == "one *two*")
     }
 
@@ -83,8 +101,15 @@ struct MarkdownInlineEditTests {
         // match the escaped `\*` at index 3 as the close — which corrupted the
         // text to "a\b*".
         let text = "*a\\*b*"
-        let result = try #require(MarkdownInlineEditor.edit(text: text, selectedRange: NSRange(location: 2, length: 0), style: .emphasis))
-        let applied = (text as NSString).replacingCharacters(in: result.replacementRange, with: result.replacementString)
+        let result = try #require(MarkdownInlineEditor.edit(
+            text: text,
+            selectedRange: NSRange(location: 2, length: 0),
+            style: .emphasis
+        ))
+        let applied = (text as NSString).replacingCharacters(
+            in: result.replacementRange,
+            with: result.replacementString
+        )
         #expect(applied == "a\\*b")
     }
 
@@ -93,8 +118,15 @@ struct MarkdownInlineEditTests {
         // Selection "b" inside `*a\*b*`: the candidate closing just past the
         // selection must be the real `*` at the end, not the escaped one.
         let text = "*a\\*b*"
-        let edit = MarkdownInlineEditor.edit(text: text, selectedRange: NSRange(location: 4, length: 1), style: .emphasis)
-        let applied = edit.map { (text as NSString).replacingCharacters(in: $0.replacementRange, with: $0.replacementString) } ?? text
+        let edit = MarkdownInlineEditor.edit(
+            text: text,
+            selectedRange: NSRange(location: 4, length: 1),
+            style: .emphasis
+        )
+        let applied = edit.map { (text as NSString).replacingCharacters(
+            in: $0.replacementRange,
+            with: $0.replacementString
+        ) } ?? text
         // Whatever it does, it must never strip or split on the escaped `\*`.
         #expect(!applied.contains("a\\b"))
     }
@@ -105,8 +137,15 @@ struct MarkdownInlineEditTests {
         // `*b*` is not real emphasis. Toggling the selected `*b*` must not strip
         // those characters down to `b` (which corrupted the source to `a\bc`).
         let text = "a\\*b*c"
-        let edit = MarkdownInlineEditor.edit(text: text, selectedRange: NSRange(location: 2, length: 3), style: .emphasis)
-        let applied = edit.map { (text as NSString).replacingCharacters(in: $0.replacementRange, with: $0.replacementString) } ?? text
+        let edit = MarkdownInlineEditor.edit(
+            text: text,
+            selectedRange: NSRange(location: 2, length: 3),
+            style: .emphasis
+        )
+        let applied = edit.map { (text as NSString).replacingCharacters(
+            in: $0.replacementRange,
+            with: $0.replacementString
+        ) } ?? text
         #expect(applied != "a\\bc")
     }
 
@@ -115,8 +154,15 @@ struct MarkdownInlineEditTests {
         // The escape-aware closing scan must work for every single-character
         // emphasis delimiter, not just `*`. `_a\_b_` carries a literal `\_`.
         let text = "_a\\_b_"
-        let result = try #require(MarkdownInlineEditor.edit(text: text, selectedRange: NSRange(location: 2, length: 0), style: .emphasis))
-        let applied = (text as NSString).replacingCharacters(in: result.replacementRange, with: result.replacementString)
+        let result = try #require(MarkdownInlineEditor.edit(
+            text: text,
+            selectedRange: NSRange(location: 2, length: 0),
+            style: .emphasis
+        ))
+        let applied = (text as NSString).replacingCharacters(
+            in: result.replacementRange,
+            with: result.replacementString
+        )
         #expect(applied == "a\\_b")
     }
 

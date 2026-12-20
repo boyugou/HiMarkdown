@@ -1,5 +1,5 @@
-import UIKit
 import MarkdownCore
+import UIKit
 
 /// Rotor positions are the ranges returned to UIKit. In particular, the
 /// visible label of a link starts after its opening markup.
@@ -55,7 +55,10 @@ extension MarkdownTextView {
         set { super.accessibilityCustomRotors = newValue }
     }
 
-    private func rotorResult(in ranges: [NSRange], for predicate: UIAccessibilityCustomRotorSearchPredicate) -> UIAccessibilityCustomRotorItemResult? {
+    private func rotorResult(
+        in ranges: [NSRange],
+        for predicate: UIAccessibilityCustomRotorSearchPredicate
+    ) -> UIAccessibilityCustomRotorItemResult? {
         let forward = predicate.searchDirection == .next
         let target: NSRange?
         if let item = predicate.currentItem as UIAccessibilityCustomRotorItemResult?, item.targetElement === self {

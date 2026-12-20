@@ -83,8 +83,16 @@ final class MarkdownEmptyPairDeletionTests: XCTestCase {
         let source = String(repeating: "plain prose ", count: 1_000)
         let caret = NSRange(location: 120, length: 0)
         let unexpectedParse: () -> [MarkdownSpan] = { XCTFail("Ordinary deletion must not parse"); return [] }
-        XCTAssertNil(MarkdownEmptyPairDeletion.backwardEdit(text: source, selectedRange: caret, protectedSpans: unexpectedParse))
-        XCTAssertNil(MarkdownEmptyPairDeletion.forwardEdit(text: source, selectedRange: caret, protectedSpans: unexpectedParse))
+        XCTAssertNil(MarkdownEmptyPairDeletion.backwardEdit(
+            text: source,
+            selectedRange: caret,
+            protectedSpans: unexpectedParse
+        ))
+        XCTAssertNil(MarkdownEmptyPairDeletion.forwardEdit(
+            text: source,
+            selectedRange: caret,
+            protectedSpans: unexpectedParse
+        ))
     }
 
     func testLiteralPairInsideInlineCodeIsNotAutoDeleted() {

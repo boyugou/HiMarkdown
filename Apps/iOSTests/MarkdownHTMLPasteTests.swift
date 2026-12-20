@@ -1,5 +1,5 @@
-import XCTest
 import UIKit
+import XCTest
 @testable import HiMarkdowniOS
 
 /// Verifies the iOS HTML-paste glue: a web/rich HTML pasteboard flavor is
@@ -39,7 +39,10 @@ final class MarkdownHTMLPasteTests: XCTestCase {
         pasteHTML("<p>Some <strong>bold</strong> and a <a href=\"https://example.com\">link</a>.</p>", into: controller)
         let source = controller.source
         XCTAssertTrue(source.contains("**bold**"), "expected converted strong; got \(source.debugDescription)")
-        XCTAssertTrue(source.contains("[link](https://example.com)"), "expected converted link; got \(source.debugDescription)")
+        XCTAssertTrue(
+            source.contains("[link](https://example.com)"),
+            "expected converted link; got \(source.debugDescription)"
+        )
     }
 
     func testPasteHTMLTableMidParagraphGetsStandaloneSeparation() {
@@ -48,8 +51,14 @@ final class MarkdownHTMLPasteTests: XCTestCase {
         let controller = makeController(source: "intro", caret: 5)
         pasteHTML("<table><tr><th>A</th></tr><tr><td>1</td></tr></table>", into: controller)
         let source = controller.source
-        XCTAssertTrue(source.hasPrefix("intro\n|"), "table should start on its own line; got \(source.debugDescription)")
-        XCTAssertTrue(source.hasSuffix("\n"), "block should close with a trailing newline; got \(source.debugDescription)")
+        XCTAssertTrue(
+            source.hasPrefix("intro\n|"),
+            "table should start on its own line; got \(source.debugDescription)"
+        )
+        XCTAssertTrue(
+            source.hasSuffix("\n"),
+            "block should close with a trailing newline; got \(source.debugDescription)"
+        )
     }
 
     func testPasteHTMLInsideCodeBlockFallsBackToLiteralText() {
@@ -58,17 +67,24 @@ final class MarkdownHTMLPasteTests: XCTestCase {
         let source = "```\n\n```\n"
         let controller = makeController(source: source, caret: 4) // on the blank line inside the fence
         pasteHTML("<b>literal</b>", into: controller, plain: "<b>literal</b>")
-        XCTAssertTrue(controller.source.contains("<b>literal</b>"),
-                      "inside a code block the literal text should land, not bold; got \(controller.source.debugDescription)")
-        XCTAssertFalse(controller.source.contains("**literal**"),
-                       "conversion must not run inside a code block")
+        XCTAssertTrue(
+            controller.source.contains("<b>literal</b>"),
+            "inside a code block the literal text should land, not bold; got \(controller.source.debugDescription)"
+        )
+        XCTAssertFalse(
+            controller.source.contains("**literal**"),
+            "conversion must not run inside a code block"
+        )
     }
 
     func testNativePasteRecognizesQuotedSpreadsheetAndKeepsItsRowsInCRLFSource() {
         let controller = makeController(source: "left right\r\nend", caret: 4)
         UIPasteboard.general.string = "Key\tNotes\r\n一\t\"a\r\nb\""
         controller.textView.paste(nil)
-        XCTAssertEqual(controller.source, "left\r\n| Key | Notes |\r\n| --- | --- |\r\n| 一 | a<br>b |\r\n\r\n right\r\nend")
+        XCTAssertEqual(
+            controller.source,
+            "left\r\n| Key | Notes |\r\n| --- | --- |\r\n| 一 | a<br>b |\r\n\r\n right\r\nend"
+        )
     }
 
     func testSpreadsheetPastePreservesDelimitersWhenAnotherViewOwnsTheKeyboard() async throws {
@@ -111,12 +127,20 @@ final class MarkdownHTMLPasteTests: XCTestCase {
     func testPastePrefersTSVToGenericHTMLButKeepsRealHTMLTableFormatting() {
         let controller = makeController(source: "", caret: 0)
         let board = UIPasteboard.general
-        board.items = [["public.html": Data("<!-- <table> --><p>Flattened</p>".utf8), "public.utf8-plain-text": "A\tB\n1\t2"]]
+        board.items = [[
+            "public.html": Data("<!-- <table> --><p>Flattened</p>".utf8),
+            "public.utf8-plain-text": "A\tB\n1\t2"
+        ]]
         controller.textView.paste(nil)
         XCTAssertTrue(controller.source.contains("| 1 | 2 |"), controller.source)
         controller.source = ""
-        board.items = [["public.html": Data("<table><tr><th>A</th><th>B</th></tr><tr><td><b>One</b><br>Two &lt;BR /&gt;</td><td>Z</td></tr></table>".utf8),
-                        "public.utf8-plain-text": "A\tB\n1\t2"]]
+        board.items = [[
+            "public.html": Data(
+                "<table><tr><th>A</th><th>B</th></tr><tr><td><b>One</b><br>Two &lt;BR /&gt;</td><td>Z</td></tr></table>"
+                    .utf8
+            ),
+            "public.utf8-plain-text": "A\tB\n1\t2"
+        ]]
         controller.textView.paste(nil)
         XCTAssertTrue(controller.source.contains("| **One**<br>Two \\<BR /> | Z |"), controller.source)
     }

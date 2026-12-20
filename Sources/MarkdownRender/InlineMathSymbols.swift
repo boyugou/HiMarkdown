@@ -1,6 +1,6 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Lookup tables backing `InlineMathRenderer`. Maps LaTeX command names (without
 /// the leading backslash) to single Unicode glyphs, and individual characters to

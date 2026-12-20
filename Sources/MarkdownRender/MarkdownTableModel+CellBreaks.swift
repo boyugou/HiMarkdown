@@ -92,7 +92,8 @@ public extension MarkdownTableModel {
         }
         var tail = 0
         while head + tail < limit,
-              previousLines[previousLines.count - 1 - tail].utf8.elementsEqual(editedLines[editedLines.count - 1 - tail].utf8) {
+              previousLines[previousLines.count - 1 - tail].utf8
+                  .elementsEqual(editedLines[editedLines.count - 1 - tail].utf8) {
             tags[breakCount - 1 - tail] = originalTags[originalTags.count - 1 - tail]
             tail += 1
         }

@@ -34,8 +34,10 @@ final class CSharpSyntaxHighlighterTests: XCTestCase {
 
     func testResolvesViaAliases() {
         for alias in ["csharp", "cs", "c#", "dotnet"] {
-            XCTAssertNotNil(SyntaxHighlightDispatcher.tokens(in: "void F(){}", language: alias),
-                            "\(alias) should resolve to the C# highlighter")
+            XCTAssertNotNil(
+                SyntaxHighlightDispatcher.tokens(in: "void F(){}", language: alias),
+                "\(alias) should resolve to the C# highlighter"
+            )
         }
     }
 

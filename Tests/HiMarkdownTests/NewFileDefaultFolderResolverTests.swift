@@ -9,7 +9,11 @@ final class NewFileDefaultFolderResolverTests: XCTestCase {
     func testFallsBackToAutomaticWhenNoFolderChosen() throws {
         let resolver = NewFileDefaultFolderResolver(
             chosenFolderPath: { nil },
-            resolveBookmark: { _ in XCTFail("bookmark should not be consulted when automatic"); throw SecurityScopedBookmarkStore.BookmarkError.bookmarkMissing },
+            resolveBookmark: { _ in
+                XCTFail("bookmark should not be consulted when automatic"); throw SecurityScopedBookmarkStore
+                    .BookmarkError
+                    .bookmarkMissing
+            },
             automaticDirectory: { self.automaticURL }
         )
 

@@ -11,12 +11,21 @@ public struct MarkdownBlockEdit: Equatable {
     let sourceLineOrigins: [Int: Int]
 
     public init(replacementRange: NSRange, replacementString: String, selectedRangeAfterEdit: NSRange) {
-        self.init(replacementRange: replacementRange, replacementString: replacementString,
-                  selectedRangeAfterEdit: selectedRangeAfterEdit, tableRowOrigins: nil)
+        self.init(
+            replacementRange: replacementRange,
+            replacementString: replacementString,
+            selectedRangeAfterEdit: selectedRangeAfterEdit,
+            tableRowOrigins: nil
+        )
     }
 
-    init(replacementRange: NSRange, replacementString: String, selectedRangeAfterEdit: NSRange,
-         tableRowOrigins: [Int?]? = nil, sourceLineOrigins: [Int: Int] = [:]) {
+    init(
+        replacementRange: NSRange,
+        replacementString: String,
+        selectedRangeAfterEdit: NSRange,
+        tableRowOrigins: [Int?]? = nil,
+        sourceLineOrigins: [Int: Int] = [:]
+    ) {
         self.replacementRange = replacementRange
         self.replacementString = replacementString
         self.selectedRangeAfterEdit = selectedRangeAfterEdit
@@ -45,7 +54,11 @@ public enum MarkdownBlockEditor {
         if selectedRange.length > 0 {
             let affectedRange = affectedLineRange(in: source, selectedRange: selectedRange)
             let selectedText = source.substring(with: affectedRange)
-            let newline = inferredNewline(in: source, lineRange: affectedRange, insertionLocation: selectedRange.location)
+            let newline = inferredNewline(
+                in: source,
+                lineRange: affectedRange,
+                insertionLocation: selectedRange.location
+            )
             let replacement = "---" + (hasTrailingLineEnding(selectedText) ? newline : "")
 
             return MarkdownBlockEdit(
@@ -59,7 +72,10 @@ public enum MarkdownBlockEditor {
         }
 
         let newline = lineEndingBeforeInsertion(in: source, insertionLocation: selectedRange.location) ?? "\n"
-        let needsLeadingNewline = selectedRange.location > 0 && !isAtLineStart(in: source, location: selectedRange.location)
+        let needsLeadingNewline = selectedRange.location > 0 && !isAtLineStart(
+            in: source,
+            location: selectedRange.location
+        )
         let replacement = (needsLeadingNewline ? newline : "") + "---" + newline
 
         return MarkdownBlockEdit(
@@ -111,7 +127,13 @@ public enum MarkdownBlockEditor {
         var replacement = level == 0 ? content : String(repeating: "#", count: level) + " " + content
         var replacementRange = contentRange
         if parsedHeading == nil, !content.trimmingCharacters(in: .whitespaces).isEmpty {
-            consumeSetextUnderline(in: source, lineRange: lineRange, contentRange: contentRange, replacementRange: &replacementRange, replacement: &replacement)
+            consumeSetextUnderline(
+                in: source,
+                lineRange: lineRange,
+                contentRange: contentRange,
+                replacementRange: &replacementRange,
+                replacement: &replacement
+            )
         }
         let delta = (replacement as NSString).length - replacementRange.length
         let selectionShift = headingSelectionShift(
@@ -324,5 +346,4 @@ public enum MarkdownBlockEditor {
         let previous = source.substring(with: NSRange(location: location - 1, length: 1))
         return previous == "\n" || previous == "\r"
     }
-
 }

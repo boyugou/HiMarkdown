@@ -53,8 +53,11 @@ public enum MarkdownBlockquote {
             end = index
         }
 
-        return MarkerRun(depth: depth, range: NSRange(location: lineStart, length: end - lineStart),
-                         lastMarkerLocation: lastMarkerLocation)
+        return MarkerRun(
+            depth: depth,
+            range: NSRange(location: lineStart, length: end - lineStart),
+            lastMarkerLocation: lastMarkerLocation
+        )
     }
 
     /// Draw from the rendered marker state so the text and rail cannot commit
@@ -65,7 +68,9 @@ public enum MarkdownBlockquote {
             let marker = markerRun(atLineStart: block.sourceRange.location, in: source)
             if marker.isEmpty(on: block) {
                 guard marker.range.location < storage.length,
-                      storage.attribute(.hiMarkdownFrozenBlockMarkup, at: marker.range.location, effectiveRange: nil) != nil else {
+                      storage
+                          .attribute(.hiMarkdownFrozenBlockMarkup, at: marker.range.location, effectiveRange: nil) != nil
+                else {
                     return 0
                 }
             }

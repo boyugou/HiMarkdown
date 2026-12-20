@@ -62,7 +62,10 @@ final class MarkdownTextViewTableCommandTests: XCTestCase {
             set: { source = $0 }
         ))
 
-        XCTAssertFalse(coordinator.textView(container.textView, doCommandBy: #selector(NSResponder.insertNewlineIgnoringFieldEditor(_:))))
+        XCTAssertFalse(coordinator.textView(
+            container.textView,
+            doCommandBy: #selector(NSResponder.insertNewlineIgnoringFieldEditor(_:))
+        ))
         XCTAssertEqual(container.textView.string, source)
         XCTAssertEqual(container.textView.selectedRange(), NSRange(location: caret, length: 0))
     }

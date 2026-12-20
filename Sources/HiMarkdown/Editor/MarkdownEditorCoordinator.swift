@@ -59,7 +59,8 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
 
         // Keep reparse bookkeeping for every native mutation. The enclosing
         // command publishes the final source and selection together.
-        guard !container.isApplyingStructuredEdit, (textView as? MarkdownTextView)?.formattedComposition == nil else { return }
+        guard !container.isApplyingStructuredEdit,
+              (textView as? MarkdownTextView)?.formattedComposition == nil else { return }
         text.wrappedValue = textView.string
         container.renderAfterTextChange(at: editLocation)
         container.scheduleTypewriterRecenter()
@@ -67,6 +68,7 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
         container.updateCodeBlockContextAvailabilityForCurrentSelection()
     }
 
+    @MainActor
     func structuredEditDidFinish(in textView: NSTextView, textChanged: Bool) {
         guard let container = textView.hiMarkdownContainer else { return }
         if textChanged { text.wrappedValue = textView.string }
@@ -115,6 +117,7 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
         publishSelection(in: textView)
     }
 
+    @MainActor
     private func publishSelection(in textView: NSTextView) {
         let selectionLocation = MarkdownSelectedRangeResolver.notificationLocation(
             from: textView.selectedRanges.map(\.rangeValue),
@@ -179,7 +182,7 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
 
         if let replacementString, replacementString != "\n",
            container.repairInlineCodeTextChange(in: affectedCharRange, replacement: replacementString)
-            || container.replaceFormattedSelection(in: affectedCharRange, with: replacementString) {
+           || container.replaceFormattedSelection(in: affectedCharRange, with: replacementString) {
             return false
         }
 

@@ -1,5 +1,5 @@
-import XCTest
 import AppKit
+import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
 
@@ -46,7 +46,11 @@ final class MarkdownStructuralHTMLRenderingTests: XCTestCase {
     /// visible line either leaves `maximumLineHeight` unbounded (`0`) or sets a
     /// full body cap, so a strictly-positive cap under 1 uniquely marks a collapse.
     private func isCollapsedLine(_ rendered: NSAttributedString, at location: Int) throws -> Bool {
-        let para = try XCTUnwrap(rendered.attribute(.paragraphStyle, at: location, effectiveRange: nil) as? NSParagraphStyle)
+        let para = try XCTUnwrap(rendered.attribute(
+            .paragraphStyle,
+            at: location,
+            effectiveRange: nil
+        ) as? NSParagraphStyle)
         return para.maximumLineHeight > 0 && para.maximumLineHeight < 1
     }
 
@@ -57,10 +61,22 @@ final class MarkdownStructuralHTMLRenderingTests: XCTestCase {
         let rendered = render(source)
         let ns = source as NSString
 
-        XCTAssertTrue(isConcealed(rendered, at: ns.range(of: "<figure>").location), "the `<figure>` opener should conceal")
-        XCTAssertTrue(isConcealed(rendered, at: ns.range(of: "<figcaption>").location), "the `<figcaption>` open tag should conceal")
-        XCTAssertTrue(isConcealed(rendered, at: ns.range(of: "</figcaption>").location), "the `</figcaption>` close tag should conceal")
-        XCTAssertTrue(isConcealed(rendered, at: ns.range(of: "</figure>").location), "the `</figure>` closer should conceal")
+        XCTAssertTrue(
+            isConcealed(rendered, at: ns.range(of: "<figure>").location),
+            "the `<figure>` opener should conceal"
+        )
+        XCTAssertTrue(
+            isConcealed(rendered, at: ns.range(of: "<figcaption>").location),
+            "the `<figcaption>` open tag should conceal"
+        )
+        XCTAssertTrue(
+            isConcealed(rendered, at: ns.range(of: "</figcaption>").location),
+            "the `</figcaption>` close tag should conceal"
+        )
+        XCTAssertTrue(
+            isConcealed(rendered, at: ns.range(of: "</figure>").location),
+            "the `</figure>` closer should conceal"
+        )
     }
 
     func testFigcaptionInnerTextRendersAsCaption() throws {
@@ -72,18 +88,30 @@ final class MarkdownStructuralHTMLRenderingTests: XCTestCase {
         XCTAssertGreaterThan(font.pointSize, 1, "the caption text stays readable, not concealed")
         XCTAssertTrue(font.fontDescriptor.symbolicTraits.contains(.italic), "the caption renders italic")
 
-        let color = try XCTUnwrap(rendered.attribute(.foregroundColor, at: captionLocation, effectiveRange: nil) as? NSColor)
+        let color = try XCTUnwrap(rendered.attribute(
+            .foregroundColor,
+            at: captionLocation,
+            effectiveRange: nil
+        ) as? NSColor)
         let secondary = MarkdownAttributeRenderer().settings.palette.color(.secondaryText)
         XCTAssertEqual(color, secondary, "the caption uses the secondary text color")
 
-        let para = try XCTUnwrap(rendered.attribute(.paragraphStyle, at: captionLocation, effectiveRange: nil) as? NSParagraphStyle)
+        let para = try XCTUnwrap(rendered.attribute(
+            .paragraphStyle,
+            at: captionLocation,
+            effectiveRange: nil
+        ) as? NSParagraphStyle)
         XCTAssertEqual(para.alignment, .center, "the caption is centered")
 
         // TextKit reads a line's alignment from its FIRST character, so the centered
         // paragraph style must span the whole line (leading indent + concealed open
         // tag), not just the inner text, or the line renders left-aligned.
         let lineStart = (source as NSString).range(of: "  <figcaption>").location
-        let linePara = try XCTUnwrap(rendered.attribute(.paragraphStyle, at: lineStart, effectiveRange: nil) as? NSParagraphStyle)
+        let linePara = try XCTUnwrap(rendered.attribute(
+            .paragraphStyle,
+            at: lineStart,
+            effectiveRange: nil
+        ) as? NSParagraphStyle)
         XCTAssertEqual(linePara.alignment, .center, "the caption line centers from its first character")
     }
 
@@ -92,9 +120,18 @@ final class MarkdownStructuralHTMLRenderingTests: XCTestCase {
         let rendered = render(source)
         let ns = source as NSString
 
-        XCTAssertTrue(try isCollapsedLine(rendered, at: ns.range(of: "<figure>").location), "the `<figure>` opener line collapses")
-        XCTAssertTrue(try isCollapsedLine(rendered, at: ns.range(of: "</figure>").location), "the `</figure>` closer line collapses")
-        XCTAssertFalse(try isCollapsedLine(rendered, at: ns.range(of: "A caption.").location), "the caption line keeps height")
+        XCTAssertTrue(
+            try isCollapsedLine(rendered, at: ns.range(of: "<figure>").location),
+            "the `<figure>` opener line collapses"
+        )
+        XCTAssertTrue(
+            try isCollapsedLine(rendered, at: ns.range(of: "</figure>").location),
+            "the `</figure>` closer line collapses"
+        )
+        XCTAssertFalse(
+            try isCollapsedLine(rendered, at: ns.range(of: "A caption.").location),
+            "the caption line keeps height"
+        )
     }
 
     func testFigcaptionMarkdownNotReparsed() throws {
@@ -120,8 +157,16 @@ final class MarkdownStructuralHTMLRenderingTests: XCTestCase {
         // Not concealed, not collapsed: shown as dim monospace source.
         XCTAssertFalse(isConcealed(rendered, at: divLocation), "an unknown `<div>` block stays visible as source")
         XCTAssertFalse(try isCollapsedLine(rendered, at: divLocation), "the `<div>` line keeps full height")
-        let color = try XCTUnwrap(rendered.attribute(.foregroundColor, at: divLocation, effectiveRange: nil) as? NSColor)
-        XCTAssertEqual(color, MarkdownAttributeRenderer().metadataBlockTextColor, "the `<div>` uses the dim metadata source color")
+        let color = try XCTUnwrap(rendered.attribute(
+            .foregroundColor,
+            at: divLocation,
+            effectiveRange: nil
+        ) as? NSColor)
+        XCTAssertEqual(
+            color,
+            MarkdownAttributeRenderer().metadataBlockTextColor,
+            "the `<div>` uses the dim metadata source color"
+        )
     }
 
     // MARK: blank-gap collapse

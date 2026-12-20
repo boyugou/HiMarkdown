@@ -1,5 +1,5 @@
-import UIKit
 import MarkdownRender
+import UIKit
 
 extension MarkdownTextView {
     /// The source interval that produced this grid, including any quote markers.
@@ -7,7 +7,8 @@ extension MarkdownTextView {
         let full = NSRange(location: 0, length: textStorage.length)
         guard NSLocationInRange(carrier, full) else { return nil }
         var table = NSRange()
-        guard textStorage.attribute(.hiMarkdownRenderedTable, at: carrier, longestEffectiveRange: &table, in: full) != nil else {
+        guard textStorage
+            .attribute(.hiMarkdownRenderedTable, at: carrier, longestEffectiveRange: &table, in: full) != nil else {
             return nil
         }
         return table
@@ -22,13 +23,15 @@ extension MarkdownTextView {
         return (hit.carrierLocation, hit.rect)
     }
 
-    private func tableGlyph(at point: CGPoint) -> (carrierLocation: Int, rect: CGRect, layout: MarkdownTableGridLayout)? {
+    private func tableGlyph(at point: CGPoint)
+        -> (carrierLocation: Int, rect: CGRect, layout: MarkdownTableGridLayout)? {
         let band = CGRect(origin: point, size: CGSize(width: 1, height: 1))
         var hit: (Int, CGRect, MarkdownTableGridLayout)?
         enumerateOverlay(.hiMarkdownBlockImageGlyph, in: band) { value, carrier in
             guard hit == nil, let glyph = value as? MarkdownBlockImageGlyph, glyph.tableCells != nil,
                   let layout = glyph.tableLayout,
-                  let rect = blockImageGlyphDrawRect(glyph: glyph, carrierRange: carrier), rect.contains(point) else { return }
+                  let rect = blockImageGlyphDrawRect(glyph: glyph, carrierRange: carrier),
+                  rect.contains(point) else { return }
             hit = (carrier.location, rect, layout)
         }
         return hit
@@ -43,7 +46,11 @@ extension MarkdownTextView {
     /// Width of the drawn grid before scaling to the text column, in points.
     func tableGlyphNativeWidth(forCarrierAt carrierLocation: Int) -> CGFloat? {
         guard carrierLocation >= 0, carrierLocation < textStorage.length,
-              let glyph = textStorage.attribute(.hiMarkdownBlockImageGlyph, at: carrierLocation, effectiveRange: nil) as? MarkdownBlockImageGlyph else {
+              let glyph = textStorage.attribute(
+                  .hiMarkdownBlockImageGlyph,
+                  at: carrierLocation,
+                  effectiveRange: nil
+              ) as? MarkdownBlockImageGlyph else {
             return nil
         }
         return glyph.tableLayout?.totalWidth
@@ -56,7 +63,11 @@ extension MarkdownTextView {
     /// on a known cell rather than from a touch point.
     func tableGlyphFrame(forCarrierAt carrierLocation: Int) -> CGRect? {
         guard carrierLocation >= 0, carrierLocation < textStorage.length,
-              let glyph = textStorage.attribute(.hiMarkdownBlockImageGlyph, at: carrierLocation, effectiveRange: nil) as? MarkdownBlockImageGlyph,
+              let glyph = textStorage.attribute(
+                  .hiMarkdownBlockImageGlyph,
+                  at: carrierLocation,
+                  effectiveRange: nil
+              ) as? MarkdownBlockImageGlyph,
               glyph.tableCells != nil, glyph.tableLayout != nil else {
             return nil
         }

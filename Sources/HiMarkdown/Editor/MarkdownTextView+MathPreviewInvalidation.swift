@@ -12,7 +12,8 @@ extension MarkdownTextView {
 
         let fallbackEdges = (
             left: textContainerOrigin.x + MarkdownCodeBlockMetrics.activeMathSourceHorizontalInset,
-            right: textContainerOrigin.x + textContainer.size.width - MarkdownCodeBlockMetrics.activeMathSourceHorizontalInset
+            right: textContainerOrigin.x + textContainer.size.width - MarkdownCodeBlockMetrics
+                .activeMathSourceHorizontalInset
         )
         var previewRect: NSRect?
         // Product partial renders pass the old/new active math block ranges so
@@ -60,8 +61,13 @@ extension MarkdownTextView {
         guard let textStorage,
               location >= 0,
               location < textStorage.length,
-              let style = textStorage.attribute(.hiMarkdownCodeBlock, at: location, effectiveRange: nil) as? MarkdownCodeBlockBackground,
-              let panel = codeBlockPanels(in: closingFenceRect).first(where: { $0.style.blockOriginID == style.blockOriginID }) else {
+              let style = textStorage.attribute(
+                  .hiMarkdownCodeBlock,
+                  at: location,
+                  effectiveRange: nil
+              ) as? MarkdownCodeBlockBackground,
+              let panel = codeBlockPanels(in: closingFenceRect)
+                  .first(where: { $0.style.blockOriginID == style.blockOriginID }) else {
             return (fallback, fallbackSeparatorY, nil)
         }
         return (

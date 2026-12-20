@@ -1,7 +1,7 @@
 import Foundation
-import PlatformKit
-import MarkdownCore
 import JavaScriptCore
+import MarkdownCore
+import PlatformKit
 
 /// Renders LaTeX to a self-contained SVG string using a DOM-free MathJax build
 /// hosted in a JavaScriptCore context.

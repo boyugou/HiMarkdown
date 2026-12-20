@@ -143,8 +143,14 @@ struct MarkdownDocument: Equatable, Sendable {
 
     /// Each new tab needs its own session for selection, autosave and recovery.
     static var empty: MarkdownDocument {
-        MarkdownDocument(displayName: "Untitled.md", text: "", fileURL: nil, savedText: "",
-                         loadedFileModificationDate: nil, lineEnding: LineEnding.none)
+        MarkdownDocument(
+            displayName: "Untitled.md",
+            text: "",
+            fileURL: nil,
+            savedText: "",
+            loadedFileModificationDate: nil,
+            lineEnding: LineEnding.none
+        )
     }
 
     static let sample = MarkdownDocument(

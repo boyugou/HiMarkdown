@@ -15,7 +15,12 @@ extension MarkdownTextView {
         using makeEdit: (String, NSRange) -> MarkdownBlockEdit?
     ) -> MarkdownBlockEdit? {
         if let table = quotedSourceRange ?? quoteTableRange(at: carrierLocation) {
-            return MarkdownTableEditor.editQuotedTable(text: string, tableRange: table, caret: carrierLocation, using: makeEdit)
+            return MarkdownTableEditor.editQuotedTable(
+                text: string,
+                tableRange: table,
+                caret: carrierLocation,
+                using: makeEdit
+            )
         }
         return makeEdit(string, NSRange(location: carrierLocation, length: 0))
     }
@@ -38,13 +43,25 @@ extension MarkdownTextView {
         return NSRange(location: caret + delta, length: 0)
     }
 
-    func tableCellSourceEdit(at carrier: Int, row: Int, column: Int, draft: String, quotedSourceRange: NSRange?,
-                             materializesEmptyCell: Bool = false) -> MarkdownBlockEdit? {
+    func tableCellSourceEdit(
+        at carrier: Int,
+        row: Int,
+        column: Int,
+        draft: String,
+        quotedSourceRange: NSRange?,
+        materializesEmptyCell: Bool = false
+    ) -> MarkdownBlockEdit? {
         guard let container = markdownContainer else { return nil }
         return editRenderedTable(at: carrier, quotedSourceRange: quotedSourceRange) { text, caret in
-            MarkdownTableEditor.setCellTextEdit(text: text, selectedRange: caret, row: row, column: column,
-                                                newText: draft, syntaxOptions: container.syntaxOptions,
-                                                materializesEmptyCell: materializesEmptyCell)
+            MarkdownTableEditor.setCellTextEdit(
+                text: text,
+                selectedRange: caret,
+                row: row,
+                column: column,
+                newText: draft,
+                syntaxOptions: container.syntaxOptions,
+                materializesEmptyCell: materializesEmptyCell
+            )
         }
     }
 
@@ -52,8 +69,13 @@ extension MarkdownTextView {
         guard hasCurrentTableGridSource, let storage = textStorage,
               let container = markdownContainer, let blocks = container.lastRenderedReparseBlocks,
               let index = container.lastRenderedBlockIndex else { return nil }
-        return MarkdownTableEditor.writingCaret(beside: table, forward: forward, in: storage,
-                                                orderedBlocks: blocks, blockIndex: index)
+        return MarkdownTableEditor.writingCaret(
+            beside: table,
+            forward: forward,
+            in: storage,
+            orderedBlocks: blocks,
+            blockIndex: index
+        )
     }
 
     /// Publish the draft and the paragraph as a single native source change.
@@ -61,27 +83,40 @@ extension MarkdownTextView {
     func commitTableCellAndParagraph(_ context: TableCellEditContext, draft: String, paragraph: MarkdownBlockEdit) {
         guard let container = markdownContainer,
               let table = frozenTableBlock(containing: context.carrierLocation) else { return }
-        let cell = tableCellSourceEdit(at: context.carrierLocation, row: context.sourceRow, column: context.column,
-                                       draft: draft, quotedSourceRange: context.quotedSourceRange)
+        let cell = tableCellSourceEdit(
+            at: context.carrierLocation,
+            row: context.sourceRow,
+            column: context.column,
+            draft: draft,
+            quotedSourceRange: context.quotedSourceRange
+        )
         if cell == nil, paragraph.replacementString.isEmpty {
             setSelectedRange(paragraph.selectedRangeAfterEdit)
             return
         }
 
-        guard let edit = MarkdownTableEditor.finishTableEdit(in: string as NSString, cell: cell, inserting: paragraph) else { return }
+        guard let edit = MarkdownTableEditor.finishTableEdit(in: string as NSString, cell: cell, inserting: paragraph)
+        else { return }
         let selection = edit.selectedRangeAfterEdit
         let undoCaret = writingCaretBesideTable(table, forward: false)
             ?? (paragraph.replacementString.isEmpty ? paragraph.selectedRangeAfterEdit.location : nil)
         // Undo can reopen the cell when the document has focus. Keep the
         // background selection collapsed even when reopening is unavailable.
         let before = NSRange(location: undoCaret ?? NSMaxRange(table), length: 0)
-        let history = MarkdownStructuredUndoSelection(tableCell: cell != nil || undoCaret == nil ? context : nil,
-                                                       documentCaret: before, source: string)
+        let history = MarkdownStructuredUndoSelection(
+            tableCell: cell != nil || undoCaret == nil ? context : nil,
+            documentCaret: before,
+            source: string
+        )
         let manager = undoManager
         manager?.beginUndoGrouping()
-        container.apply(replacementString: edit.replacementString,
-                        replacementRange: edit.replacementRange,
-                        selectedRangeAfterEdit: selection, actionName: "Edit Table Cell", preservesScrollOrigin: true)
+        container.apply(
+            replacementString: edit.replacementString,
+            replacementRange: edit.replacementRange,
+            selectedRangeAfterEdit: selection,
+            actionName: "Edit Table Cell",
+            preservesScrollOrigin: true
+        )
         container.registerStructuredSelectionUndo(
             from: history,
             to: MarkdownStructuredUndoSelection(ranges: [NSValue(range: selection)], tableCell: nil)
@@ -92,16 +127,22 @@ extension MarkdownTextView {
 
     func quoteTableRange(at carrierLocation: Int) -> NSRange? {
         guard let table = frozenTableBlock(containing: carrierLocation),
-              MarkdownBlockquote.markerRun(atLineStart: table.location, in: string as NSString).depth > 0 else { return nil }
+              MarkdownBlockquote.markerRun(atLineStart: table.location, in: string as NSString).depth > 0
+        else { return nil }
         return table
     }
 
     func resumeEditingQuotedTable(at location: Int) {
         guard let table = quoteTableRange(at: location),
               let rendered = renderedGrid(in: table),
-              let cell = MarkdownTableEditor.quotedTableDisplayCell(text: string, tableRange: table, caret: location) else { return }
-        moveCellEditor(toDisplayRow: cell.row, displayColumn: cell.column,
-                       carrierLocation: rendered.carrierRange.location, caretAtStart: true)
+              let cell = MarkdownTableEditor.quotedTableDisplayCell(text: string, tableRange: table, caret: location)
+        else { return }
+        moveCellEditor(
+            toDisplayRow: cell.row,
+            displayColumn: cell.column,
+            carrierLocation: rendered.carrierRange.location,
+            caretAtStart: true
+        )
     }
 
     /// Find the drawn geometry from its source block. Quoted grids carry the
@@ -114,7 +155,8 @@ extension MarkdownTextView {
         var result: (carrierRange: NSRange, rect: NSRect, glyph: MarkdownBlockImageGlyph)?
         textStorage.enumerateAttribute(.hiMarkdownBlockImageGlyph, in: header) { value, carrier, stop in
             guard let glyph = value as? MarkdownBlockImageGlyph, glyph.tableLayout != nil,
-                  let rect = blockImageGlyphDrawRect(forCarrierAt: carrier.location)?.rect, !rect.isEmpty else { return }
+                  let rect = blockImageGlyphDrawRect(forCarrierAt: carrier.location)?.rect,
+                  !rect.isEmpty else { return }
             result = (carrier, rect, glyph)
             stop.pointee = true
         }

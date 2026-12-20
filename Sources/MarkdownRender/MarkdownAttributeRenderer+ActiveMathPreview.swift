@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public extension MarkdownAttributeRenderer {
     func applyActiveBlockMathPreviewIfNeeded(
@@ -9,7 +9,10 @@ public extension MarkdownAttributeRenderer {
     ) {
         let fenceAttributes = mathBlockFenceAttributes()
         if let opening = block.markupRange {
-            attributed.addAttributes(fenceAttributes, range: mathFenceParagraphRange(for: opening, in: attributed.string))
+            attributed.addAttributes(
+                fenceAttributes,
+                range: mathFenceParagraphRange(for: opening, in: attributed.string)
+            )
             // When the host does not draw the fence glyph (iOS), leave the `$$`
             // as visible source instead of concealing it behind an unpainted
             // glyph, which would render as an empty delimiter line.
@@ -23,7 +26,10 @@ public extension MarkdownAttributeRenderer {
             }
         }
         guard let closing = block.trailingMarkupRange else { return }
-        attributed.addAttributes(mathBlockFenceAttributes(preview: preview), range: mathFenceParagraphRange(for: closing, in: attributed.string))
+        attributed.addAttributes(
+            mathBlockFenceAttributes(preview: preview),
+            range: mathFenceParagraphRange(for: closing, in: attributed.string)
+        )
         if drawsActiveMathBlockPreview {
             applyActiveMathFenceGlyph(
                 to: attributed,
@@ -46,7 +52,10 @@ public extension MarkdownAttributeRenderer {
         for block in blocks where block.kind == .mathBlock {
             guard activeRanges.contains(where: { $0 == block.sourceRange }),
                   let preview = renderedMathPreview(for: block, source: source) else { continue }
-            previews[block.sourceRange.location] = (preview.image, activeDiagramPreviewSize(preview.drawSize, columnWidth: width))
+            previews[block.sourceRange.location] = (
+                preview.image,
+                activeDiagramPreviewSize(preview.drawSize, columnWidth: width)
+            )
         }
         return previews
     }
@@ -59,7 +68,8 @@ public extension MarkdownAttributeRenderer {
         return CGSize(width: width, height: naturalSize.height * (width / naturalSize.width))
     }
 
-    func mathBlockFenceAttributes(preview: (image: PlatformImage, drawSize: CGSize)? = nil) -> [NSAttributedString.Key: Any] {
+    func mathBlockFenceAttributes(preview: (image: PlatformImage, drawSize: CGSize)? = nil)
+        -> [NSAttributedString.Key: Any] {
         let paragraph = mathBlockSourceParagraphStyle()
         var attributes: [NSAttributedString.Key: Any] = [
             .font: mathSourceFont(),
@@ -78,7 +88,10 @@ public extension MarkdownAttributeRenderer {
             let previewChrome: CGFloat = 34
             let previewBottomMargin: CGFloat = 16
             paragraph.paragraphSpacing = preview.drawSize.height + previewChrome + previewBottomMargin
-            attributes[.hiMarkdownMathPreview] = MarkdownMathPreviewGlyph(image: preview.image, drawSize: preview.drawSize)
+            attributes[.hiMarkdownMathPreview] = MarkdownMathPreviewGlyph(
+                image: preview.image,
+                drawSize: preview.drawSize
+            )
         }
         return attributes
     }
@@ -112,7 +125,10 @@ public extension MarkdownAttributeRenderer {
               range.location < NSMaxRange(full) else {
             return NSIntersectionRange(range, full)
         }
-        return NSIntersectionRange((source as NSString).lineRange(for: NSRange(location: range.location, length: 0)), full)
+        return NSIntersectionRange(
+            (source as NSString).lineRange(for: NSRange(location: range.location, length: 0)),
+            full
+        )
     }
 
     func mathBlockPanelRange(for block: MarkdownBlock, in source: String) -> NSRange {

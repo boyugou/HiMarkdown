@@ -1,7 +1,6 @@
 import Foundation
 
 extension MarkdownParser {
-
     // MARK: - Shared helpers (internal: also used by span parsing)
 
     func leadingMarkdownIndentLength(in line: String) -> Int {
@@ -30,6 +29,7 @@ extension MarkdownParser {
         var lineBlocks: [MarkdownBlock] = []
         let nsSource = source as NSString
         let lineIndex = SourceLineIndex(source)
+        lineBlocks.reserveCapacity(lineIndex.lines.count)
 
         for line in lineIndex.lines {
             let lineText = nsSource.substring(with: line.contentRange)
@@ -38,27 +38,14 @@ extension MarkdownParser {
         demoteIndentedLinesContinuingParagraphs(&lineBlocks)
 
         let absorbing = parseAbsorbingBlocks(from: lineBlocks, source: source)
-        let frontMatterBlocks = absorbing.frontMatter
-        let fencedCodeBlocks = absorbing.fencedCode
-        let mathBlocks = absorbing.math
-        let htmlCommentBlocks = absorbing.htmlComments
-        let htmlBlocks = absorbing.htmlBlocks
-        let setextBlocks = parseSetextHeadings(
-            from: lineBlocks,
-            source: source,
-            // HTML comments must be excluded like every other container: a
-            // comment line is a paragraph at the raw line level, so without
-            // the exclusion a setext run could absorb it, and the assembled
-            // heading — intersecting the comment block — was dropped by the
-            // container filter, leaving the heading's lines with NO block at
-            // all (a coverage hole the renderer left unstyled).
-            excludedRanges: frontMatterBlocks.map(\.sourceRange) + fencedCodeBlocks.map(\.sourceRange) + mathBlocks.map(\.sourceRange) + htmlCommentBlocks.map(\.sourceRange) + htmlBlocks.map(\.sourceRange)
-        )
-        // After setext headings so a setext-consumed paragraph is not re-promoted to a term.
+        let containers = absorbing.all
+        // Use the same boundaries for setext and filtering. Otherwise a heading
+        // can absorb a comment and be dropped along with it, leaving unstyled lines.
+        let containerIndex = MarkdownRangeOverlapIndex(containers.map(\.sourceRange))
+        let setextBlocks = parseSetextHeadings(from: lineBlocks, source: source, excluding: containerIndex)
+        // A setext heading cannot also become a definition term.
         let definitionBlocks = parseDefinitionLists(from: setextBlocks, source: source)
-        let containerBlocks = frontMatterBlocks + htmlCommentBlocks + htmlBlocks + fencedCodeBlocks + mathBlocks
-        let containerIndex = MarkdownRangeOverlapIndex(containerBlocks.map(\.sourceRange))
-        let retainedDelimiterKeys = retainedFencedCodeDelimiterKeys(for: fencedCodeBlocks)
+        let retainedDelimiterKeys = retainedFencedCodeDelimiterKeys(for: absorbing.fencedCode)
         let blocks = definitionBlocks.filter { block in
             guard containerIndex.intersects(block.sourceRange) else { return true }
             return retainedDelimiterKeys.contains(rangeKey(block.sourceRange))
@@ -75,7 +62,7 @@ extension MarkdownParser {
         let alertIndex = MarkdownRangeOverlapIndex(alertBlocks.map(\.sourceRange))
         let nonAlertBlocks = nonTableBlocks.filter { !alertIndex.intersects($0.sourceRange) }
 
-        return nonAlertBlocks + frontMatterBlocks + htmlCommentBlocks + htmlBlocks + fencedCodeBlocks + mathBlocks + tableBlocks + alertBlocks
+        return nonAlertBlocks + containers + tableBlocks + alertBlocks
     }
 
     private func retainedFencedCodeDelimiterKeys(for blocks: [MarkdownBlock]) -> Set<Int64> {
@@ -118,11 +105,18 @@ extension MarkdownParser {
         if let blockquote = parseBlockquote(line: line, lineRange: lineRange) { return blockquote }
 
         if isThematicBreakLine(line) {
-            return MarkdownBlock(kind: .thematicBreak, sourceRange: lineRange, markupRange: lineRange, contentRange: lineRange)
+            return MarkdownBlock(
+                kind: .thematicBreak,
+                sourceRange: lineRange,
+                markupRange: lineRange,
+                contentRange: lineRange
+            )
         }
 
         if let listItem = parseListItem(line: line, lineRange: lineRange) { return listItem }
-        if let fencedCodeDelimiter = parseFencedCodeDelimiter(line: line, lineRange: lineRange) { return fencedCodeDelimiter }
+        if let fencedCodeDelimiter = parseFencedCodeDelimiter(line: line, lineRange: lineRange) {
+            return fencedCodeDelimiter
+        }
         if let indentedCodeBlock = parseIndentedCodeBlock(line: line, lineRange: lineRange) { return indentedCodeBlock }
 
         if syntaxOptions.footnotes, let footnoteBlock = parseFootnoteDefinition(line: line, lineRange: lineRange) {
@@ -130,10 +124,17 @@ extension MarkdownParser {
         }
 
         if let tableOfContents = parseTableOfContents(line: line, lineRange: lineRange) { return tableOfContents }
-        if let definitionDescription = parseDefinitionDescription(line: line, lineRange: lineRange) { return definitionDescription }
+        if let definitionDescription = parseDefinitionDescription(line: line, lineRange: lineRange) {
+            return definitionDescription
+        }
 
         if referenceDefinitionMarker(from: line) {
-            return MarkdownBlock(kind: .referenceDefinition, sourceRange: lineRange, markupRange: lineRange, contentRange: lineRange)
+            return MarkdownBlock(
+                kind: .referenceDefinition,
+                sourceRange: lineRange,
+                markupRange: lineRange,
+                contentRange: lineRange
+            )
         }
 
         return MarkdownBlock(kind: .paragraph, sourceRange: lineRange, markupRange: nil, contentRange: lineRange)
@@ -151,11 +152,9 @@ extension MarkdownParser {
         var firstByte: UInt8?
         // A leading UTF-8 BOM (EF BB BF) at line start should be treated as
         // whitespace so a BOM-prefixed first heading still classifies.
-        var bytes = Array(line.utf8)
-        if bytes.count >= 3, bytes[0] == 0xEF, bytes[1] == 0xBB, bytes[2] == 0xBF {
-            bytes.removeFirst(3)
-        }
-        for byte in bytes {
+        let bytes = line.utf8
+        let bomLength = bytes.starts(with: [0xEF, 0xBB, 0xBF]) ? 3 : 0
+        for byte in bytes.dropFirst(bomLength) {
             // A leading tab counts as four columns per CommonMark, so any tab
             // in the leading whitespace makes the line a candidate for an
             // indented code block; defer to the full classifier.
@@ -264,5 +263,4 @@ extension MarkdownParser {
     private func referenceDefinitionMarker(from line: String) -> Bool {
         referenceDefinition(from: line) != nil
     }
-
 }

@@ -52,11 +52,12 @@ extension MarkdownTextView {
         // a cell editor or seeding a caret at a glyph carrier.
         if isPlainPrimaryClick,
            handleCodeLanguageLabelClick(at: point)
-               || handleBlockImageGlyphClick(at: point) {
+           || handleBlockImageGlyphClick(at: point) {
             return
         }
 
-        if !event.modifierFlags.contains(.shift), let redirectedLocation = paragraphSeparatorCaretLocation(forCharacterIndex: characterLocation) {
+        if !event.modifierFlags.contains(.shift),
+           let redirectedLocation = paragraphSeparatorCaretLocation(forCharacterIndex: characterLocation) {
             setSelectedRange(NSRange(location: redirectedLocation, length: 0))
             return
         }

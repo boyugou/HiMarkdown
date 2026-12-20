@@ -11,7 +11,9 @@ extension ContentView {
         guard let url = document.fileURL else {
             AlertPresenter.presentMessage(
                 title: L("Save the document first"),
-                informativeText: L("Reopen with Encoding re-reads the file on disk, so the document must be saved to a file before it can be reopened in another encoding.")
+                informativeText: L(
+                    "Reopen with Encoding re-reads the file on disk, so the document must be saved to a file before it can be reopened in another encoding."
+                )
             )
             return
         }
@@ -24,12 +26,16 @@ extension ContentView {
             guard let text = encoding.decode(data) else {
                 AlertPresenter.presentMessage(
                     title: L("Could not decode the file"),
-                    informativeText: String(format: L("The file's bytes are not valid %@. Try a different encoding."), encoding.displayName)
+                    informativeText: String(
+                        format: L("The file's bytes are not valid %@. Try a different encoding."),
+                        encoding.displayName
+                    )
                 )
                 return
             }
             var reopened = document
-            let modificationDate = (try? FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate]) as? Date
+            let modificationDate = (try? FileManager.default
+                .attributesOfItem(atPath: url.path)[.modificationDate]) as? Date
             reopened.applyManualEncodingReopen(text, fileModificationDate: modificationDate)
             document = reopened
             externalChangeWarningState.clear(for: reopened)

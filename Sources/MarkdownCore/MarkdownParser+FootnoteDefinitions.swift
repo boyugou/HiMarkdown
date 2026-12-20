@@ -14,8 +14,11 @@ extension MarkdownParser {
         var scan: NSMutableString?
         var start = 0
         while start + 1 < original.length {
-            let opener = original.range(of: "[^", options: .literal,
-                                        range: NSRange(location: start, length: original.length - start))
+            let opener = original.range(
+                of: "[^",
+                options: .literal,
+                range: NSRange(location: start, length: original.length - start)
+            )
             guard opener.location != NSNotFound else { break }
             if !isEscaped(location: opener.location, in: original) {
                 if scan == nil { scan = NSMutableString(string: source) }
@@ -45,7 +48,11 @@ extension MarkdownParser {
         guard nsLine.length >= 5,
               nsLine.substring(with: NSRange(location: 0, length: 2)) == "[^",
               let regex = MarkdownRegexCache.regex(Self.footnoteMarkerPattern + ":"),
-              let match = regex.firstMatch(in: line, options: .anchored, range: NSRange(location: 0, length: nsLine.length)) else {
+              let match = regex.firstMatch(
+                  in: line,
+                  options: .anchored,
+                  range: NSRange(location: 0, length: nsLine.length)
+              ) else {
             return nil
         }
         let markerLength = match.range.length

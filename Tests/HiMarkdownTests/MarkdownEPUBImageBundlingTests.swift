@@ -11,10 +11,10 @@ final class MarkdownEPUBImageBundlingTests: XCTestCase {
     // A real 1x1 transparent PNG.
     private let pngBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
 
-    private var dir: URL!
+    private let dir = URL(fileURLWithPath: NSTemporaryDirectory())
+        .appendingPathComponent("epub-img-\(UUID().uuidString)")
 
     override func setUpWithError() throws {
-        dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("epub-img-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     }
 
@@ -94,7 +94,13 @@ final class MarkdownEPUBImageBundlingTests: XCTestCase {
 
         XCTAssertEqual(try extractData(epub, entry: "OEBPS/images/cover.png"), pngData)
         let opf = try extractString(epub, entry: "OEBPS/content.opf")
-        XCTAssertTrue(opf.contains(#"<item id="cover-image" href="images/cover.png" media-type="image/png" properties="cover-image"/>"#), opf)
+        XCTAssertTrue(
+            opf
+                .contains(
+                    #"<item id="cover-image" href="images/cover.png" media-type="image/png" properties="cover-image"/>"#
+                ),
+            opf
+        )
         XCTAssertTrue(opf.contains(#"<meta name="cover" content="cover-image"/>"#), opf)
     }
 
@@ -130,7 +136,11 @@ final class MarkdownEPUBImageBundlingTests: XCTestCase {
 
     func testMermaidLeftAsSourceWhenProviderHasNoImage() async throws {
         let source = "# D\n\n```mermaid\ngraph TD; A-->B;\n```\n"
-        let renderedEpub = await MarkdownEPUBExporter.epubData(from: source, title: "D", mermaidImageProvider: { _ in nil })
+        let renderedEpub = await MarkdownEPUBExporter.epubData(
+            from: source,
+            title: "D",
+            mermaidImageProvider: { _ in nil }
+        )
         let epub = try XCTUnwrap(renderedEpub)
         let names = try entries(epub).filter { $0.contains("/diagram-") }
         XCTAssertTrue(names.isEmpty, "no diagram image is bundled when the provider returns nil")
@@ -176,15 +186,24 @@ final class MarkdownEPUBImageBundlingTests: XCTestCase {
         // The provider saw each diagram's body (the exporter probes stripped
         // first, so the recorded source is the diagram DSL without fence noise).
         let recorded = await log.sources
-        XCTAssertTrue(recorded.contains { $0.contains("graph TD; A-->B;") }, "provider was asked to render the first diagram: \(recorded)")
-        XCTAssertTrue(recorded.contains { $0.contains("graph LR; C-->D;") }, "provider was asked to render the second diagram: \(recorded)")
+        XCTAssertTrue(
+            recorded.contains { $0.contains("graph TD; A-->B;") },
+            "provider was asked to render the first diagram: \(recorded)"
+        )
+        XCTAssertTrue(
+            recorded.contains { $0.contains("graph LR; C-->D;") },
+            "provider was asked to render the second diagram: \(recorded)"
+        )
     }
 
     func testNoImagesYieldsNoImageEntries() async throws {
         let renderedEpub = await MarkdownEPUBExporter.epubData(from: "# Plain\n\nNo pictures here.", title: "Plain")
         let epub = try XCTUnwrap(renderedEpub)
         let names = try entries(epub)
-        XCTAssertFalse(names.contains { $0.hasPrefix("OEBPS/images/") }, "a no-image document must add no image entries")
+        XCTAssertFalse(
+            names.contains { $0.hasPrefix("OEBPS/images/") },
+            "a no-image document must add no image entries"
+        )
         XCTAssertTrue(names.contains("OEBPS/content.opf"))
     }
 

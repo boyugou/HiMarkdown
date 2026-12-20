@@ -131,8 +131,11 @@ final class MarkdownParagraphBreakReturnTests: XCTestCase {
         editor.window.layoutIfNeeded()
         editor.container.sourceCodeMode = true
         let empty = caretRect(in: editor, at: 0)
-        view.setMarkedText("ni", selectedRange: NSRange(location: 2, length: 0),
-                           replacementRange: view.selectedRange())
+        view.setMarkedText(
+            "ni",
+            selectedRange: NSRange(location: 2, length: 0),
+            replacementRange: view.selectedRange()
+        )
         editor.container.applyMarkdownRendering(preservingSelection: true)
         XCTAssertTrue(view.hasMarkedText())
         XCTAssertEqual(caretRect(in: editor, at: 0), empty)
@@ -152,20 +155,41 @@ final class MarkdownParagraphBreakReturnTests: XCTestCase {
     func testReturnSplitsExistingFormattingAndKeepsTypingInsideTheNewRun() throws {
         let examples = [
             ("Keep the **bright lamp** near the bag.", "lamp", "Keep the **bright**\n\n**lamp** near the bag."),
-            ("Read the [trail map](<https://example.org/map> \"Survey map\") before leaving.", "map",
-             "Read the [trail](<https://example.org/map> \"Survey map\")\n\n[map](<https://example.org/map> \"Survey map\") before leaving."),
-            ("Use [**field notes**](notes.md) today.\r\n", "notes",
-             "Use [**field**](notes.md)\r\n\r\n[**notes**](notes.md) today.\r\n"),
-            ("Keep the **bright\r\nlamp** near the bag.\r\n", "lamp",
-             "Keep the **bright**\r\n\r\n**lamp** near the bag.\r\n"),
-            ("Keep the **bright\u{00A0}lamp** near the bag.", "lamp",
-             "Keep the **bright**\n\n**lamp** near the bag."),
-            ("Use **folder\\name** here.", "name",
-             "Use **folder\\\\**\n\n**name** here."),
-            ("Read [trail map][] today.\n\n[trail map]: /map \"Survey\"",
-             "map", "Read [trail][trail map]\n\n[map][trail map] today.\n\n[trail map]: /map \"Survey\""),
-            ("Read **[trail map][guide]** today.\n\n[guide]: /map \"Survey\"",
-             "map", "Read **[trail][guide]**\n\n**[map][guide]** today.\n\n[guide]: /map \"Survey\"")
+            (
+                "Read the [trail map](<https://example.org/map> \"Survey map\") before leaving.",
+                "map",
+                "Read the [trail](<https://example.org/map> \"Survey map\")\n\n[map](<https://example.org/map> \"Survey map\") before leaving."
+            ),
+            (
+                "Use [**field notes**](notes.md) today.\r\n",
+                "notes",
+                "Use [**field**](notes.md)\r\n\r\n[**notes**](notes.md) today.\r\n"
+            ),
+            (
+                "Keep the **bright\r\nlamp** near the bag.\r\n",
+                "lamp",
+                "Keep the **bright**\r\n\r\n**lamp** near the bag.\r\n"
+            ),
+            (
+                "Keep the **bright\u{00A0}lamp** near the bag.",
+                "lamp",
+                "Keep the **bright**\n\n**lamp** near the bag."
+            ),
+            (
+                "Use **folder\\name** here.",
+                "name",
+                "Use **folder\\\\**\n\n**name** here."
+            ),
+            (
+                "Read [trail map][] today.\n\n[trail map]: /map \"Survey\"",
+                "map",
+                "Read [trail][trail map]\n\n[map][trail map] today.\n\n[trail map]: /map \"Survey\""
+            ),
+            (
+                "Read **[trail map][guide]** today.\n\n[guide]: /map \"Survey\"",
+                "map",
+                "Read **[trail][guide]**\n\n**[map][guide]** today.\n\n[guide]: /map \"Survey\""
+            )
         ]
         let editor = makeMarkdownTextViewFocusedEditor()
         let view = editor.container.textView
@@ -181,13 +205,19 @@ final class MarkdownParagraphBreakReturnTests: XCTestCase {
             view.insertNewline(nil)
 
             XCTAssertEqual(published, expected)
-            let newLine = try XCTUnwrap(expected.components(separatedBy: .newlines).first { $0.hasPrefix("[") || $0.hasPrefix("**") })
+            let newLine = try XCTUnwrap(
+                expected.components(separatedBy: .newlines)
+                    .first { $0.hasPrefix("[") || $0.hasPrefix("**") }
+            )
             let word = try XCTUnwrap(newLine.range(of: right))
             let start = (expected as NSString).range(of: newLine).location
             let position = start + newLine[..<word.lowerBound].utf16.count
             XCTAssertEqual(view.selectedRange(), NSRange(location: position, length: 0))
             view.insertText("X", replacementRange: NSRange(location: NSNotFound, length: 0))
-            XCTAssertEqual(published, (expected as NSString).replacingCharacters(in: NSRange(location: position, length: 0), with: "X"))
+            XCTAssertEqual(
+                published,
+                (expected as NSString).replacingCharacters(in: NSRange(location: position, length: 0), with: "X")
+            )
         }
     }
 
@@ -305,15 +335,19 @@ final class MarkdownParagraphBreakReturnTests: XCTestCase {
         // code stays a literal newline rather than a paragraph break.
         let container = renderedEditor("```\n123\n```")
         let caret = (container.textView.string as NSString).range(of: "123").location + 3
-        XCTAssertFalse(pressReturn(container, at: caret),
-                       "code-fence content must not expand to a paragraph break")
+        XCTAssertFalse(
+            pressReturn(container, at: caret),
+            "code-fence content must not expand to a paragraph break"
+        )
     }
 
     func testReturnInsideTableDoesNotParagraphBreak() {
         let container = renderedEditor("| A | B |\n| --- | --- |\n| 1 | 2 |")
         let caret = (container.textView.string as NSString).range(of: "1").location
-        XCTAssertFalse(pressReturn(container, at: caret),
-                       "a table row must not expand to a paragraph break")
+        XCTAssertFalse(
+            pressReturn(container, at: caret),
+            "a table row must not expand to a paragraph break"
+        )
     }
 
     func testReturnAfterPipeRowBeforeSeparatorDoesNotParagraphBreak() {
@@ -323,8 +357,10 @@ final class MarkdownParagraphBreakReturnTests: XCTestCase {
         // separator the user is about to type, and the table never forms.
         let container = renderedEditor("| Name | Score |")
         let caret = (container.textView.string as NSString).length
-        XCTAssertFalse(pressReturn(container, at: caret),
-                       "a pipe row keeps the default single newline so the table can form")
+        XCTAssertFalse(
+            pressReturn(container, at: caret),
+            "a pipe row keeps the default single newline so the table can form"
+        )
     }
 
     func testHandTypingAContiguousTableParsesAsATable() {
@@ -345,11 +381,14 @@ final class MarkdownParagraphBreakReturnTests: XCTestCase {
                 container.textView.insertText("\n", replacementRange: NSRange(location: afterLine, length: 0))
             }
         }
-        XCTAssertFalse(container.textView.string.contains("\n\n"),
-                       "rows stay contiguous with no blank-line paragraph breaks")
+        XCTAssertFalse(
+            container.textView.string.contains("\n\n"),
+            "rows stay contiguous with no blank-line paragraph breaks"
+        )
         let blocks = MarkdownParser().parse(container.textView.string).blocks
         let hasTableRows = blocks.contains {
-            switch $0.kind { case .tableHeaderRow, .tableSeparatorRow, .tableDataRow: return true; default: return false }
+            switch $0
+                .kind { case .tableHeaderRow, .tableSeparatorRow, .tableDataRow: return true; default: return false }
         }
         XCTAssertTrue(hasTableRows, "the hand-typed rows parse as a table")
     }

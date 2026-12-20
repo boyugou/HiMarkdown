@@ -6,8 +6,21 @@ import XCTest
 @MainActor
 final class MarkdownIndexedRenderTests: XCTestCase {
     func testIndexedWindowsMatchFullRenderAtLineAndUnicodeBoundaries() {
-        let lines = ["# Title", "", "First **bold** paragraph with `code`.", "soft line with \u{4F60}\u{597D} \u{1F600} cafe\u{301}.",
-                     "", "", "```swift", "let value = 1", "", "print(value)", "```", "", "Last paragraph."]
+        let lines = [
+            "# Title",
+            "",
+            "First **bold** paragraph with `code`.",
+            "soft line with \u{4F60}\u{597D} \u{1F600} cafe\u{301}.",
+            "",
+            "",
+            "```swift",
+            "let value = 1",
+            "",
+            "print(value)",
+            "```",
+            "",
+            "Last paragraph."
+        ]
         let renderer = MarkdownAttributeRenderer()
         for newline in ["\n", "\r\n", "\r"] {
             let prefix = String(repeating: "Unrelated paragraph.\(newline)\(newline)", count: 30)
@@ -29,7 +42,9 @@ final class MarkdownIndexedRenderTests: XCTestCase {
                     partial.attributedSubstring(from: window), full.attributedSubstring(from: window)
                 )
                 guard divergence == nil else {
-                    return XCTFail("Window \(window) with \(newline.debugDescription): \(String(describing: divergence))")
+                    return XCTFail(
+                        "Window \(window) with \(newline.debugDescription): \(String(describing: divergence))"
+                    )
                 }
                 XCTAssertEqual(Array(partial.string.utf8), Array(source.utf8))
             }
@@ -39,10 +54,26 @@ final class MarkdownIndexedRenderTests: XCTestCase {
     func testSpellCheckWindowKeepsEnclosingBlocksAndSpans() {
         let source = String(repeating: "a", count: 200)
         let blocks = [
-            MarkdownBlock(kind: .fencedCodeBlock(language: nil), sourceRange: .init(location: 0, length: 150), markupRange: nil, contentRange: .init(location: 0, length: 150)),
-            MarkdownBlock(kind: .paragraph, sourceRange: .init(location: 10, length: 10), markupRange: nil, contentRange: .init(location: 10, length: 10))
+            MarkdownBlock(
+                kind: .fencedCodeBlock(language: nil),
+                sourceRange: .init(location: 0, length: 150),
+                markupRange: nil,
+                contentRange: .init(location: 0, length: 150)
+            ),
+            MarkdownBlock(
+                kind: .paragraph,
+                sourceRange: .init(location: 10, length: 10),
+                markupRange: nil,
+                contentRange: .init(location: 10, length: 10)
+            )
         ]
-        let spans = [MarkdownSpan(kind: .code, sourceRange: .init(location: 1, length: 149), openingMarkupRange: .init(location: 1, length: 1), contentRange: .init(location: 2, length: 147), closingMarkupRange: .init(location: 149, length: 1))]
+        let spans = [MarkdownSpan(
+            kind: .code,
+            sourceRange: .init(location: 1, length: 149),
+            openingMarkupRange: .init(location: 1, length: 1),
+            contentRange: .init(location: 2, length: 147),
+            closingMarkupRange: .init(location: 149, length: 1)
+        )]
         let document = ParsedMarkdown(source: source, blocks: blocks, spans: spans)
         let window = NSRange(location: 80, length: 1)
         XCTAssertEqual(
@@ -66,7 +97,10 @@ final class MarkdownIndexedRenderTests: XCTestCase {
                 let range = NSRange(location: 3, length: 0)
                 live.textView.textStorage?.replaceCharacters(in: range, with: insertion)
                 live.recordPendingSourceEdit(affectedRange: range)
-                live.textView.setSelectedRange(NSRange(location: (live.textView.string as NSString).length - 4, length: 0))
+                live.textView.setSelectedRange(NSRange(
+                    location: (live.textView.string as NSString).length - 4,
+                    length: 0
+                ))
                 live.applyMarkdownRendering(preservingSelection: true)
                 reference.updateText(live.textView.string)
                 reference.textView.setSelectedRange(live.textView.selectedRange())

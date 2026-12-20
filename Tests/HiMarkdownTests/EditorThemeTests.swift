@@ -106,8 +106,10 @@ final class EditorThemeTests: XCTestCase {
             ThemePalette(theme: .sepia).color(.codeText),
             "inline code should use the theme's code text color, not the global accent"
         )
-        XCTAssertNil(rendered.attribute(.backgroundColor, at: codeLocation, effectiveRange: nil),
-                     "inline code should not set a flat background; the badge is drawn")
+        XCTAssertNil(
+            rendered.attribute(.backgroundColor, at: codeLocation, effectiveRange: nil),
+            "inline code should not set a flat background; the badge is drawn"
+        )
     }
 
     @MainActor
@@ -122,7 +124,10 @@ final class EditorThemeTests: XCTestCase {
         let firstContent = nsSource.range(of: "CONTRIBUTING.md")
         let firstOpeningTick = nsSource.range(of: "`")
         let firstClosingTick = NSRange(location: NSMaxRange(firstContent), length: 1)
-        XCTAssertEqual(rendered.attribute(.hiMarkdownInlineCode, at: firstContent.location, effectiveRange: nil) as? Bool, true)
+        XCTAssertEqual(
+            rendered.attribute(.hiMarkdownInlineCode, at: firstContent.location, effectiveRange: nil) as? Bool,
+            true
+        )
         XCTAssertNil(rendered.attribute(.hiMarkdownInlineCode, at: firstOpeningTick.location, effectiveRange: nil))
         XCTAssertNil(rendered.attribute(.hiMarkdownInlineCode, at: firstClosingTick.location, effectiveRange: nil))
         XCTAssertNil(rendered.attribute(.hiMarkdownInlineCode, at: NSMaxRange(firstClosingTick), effectiveRange: nil))
@@ -130,9 +135,20 @@ final class EditorThemeTests: XCTestCase {
         let secondContent = nsSource.range(of: "docs/architecture.md")
         let normalizedPaddingBefore = NSRange(location: secondContent.location - 1, length: 1)
         let normalizedPaddingAfter = NSRange(location: NSMaxRange(secondContent), length: 1)
-        XCTAssertEqual(rendered.attribute(.hiMarkdownInlineCode, at: secondContent.location, effectiveRange: nil) as? Bool, true)
-        XCTAssertNil(rendered.attribute(.hiMarkdownInlineCode, at: normalizedPaddingBefore.location, effectiveRange: nil))
-        XCTAssertNil(rendered.attribute(.hiMarkdownInlineCode, at: normalizedPaddingAfter.location, effectiveRange: nil))
+        XCTAssertEqual(
+            rendered.attribute(.hiMarkdownInlineCode, at: secondContent.location, effectiveRange: nil) as? Bool,
+            true
+        )
+        XCTAssertNil(rendered.attribute(
+            .hiMarkdownInlineCode,
+            at: normalizedPaddingBefore.location,
+            effectiveRange: nil
+        ))
+        XCTAssertNil(rendered.attribute(
+            .hiMarkdownInlineCode,
+            at: normalizedPaddingAfter.location,
+            effectiveRange: nil
+        ))
     }
 
     func testInlineCodeBadgeLayoutUsesCompactCenteredChipMetrics() {
@@ -242,8 +258,16 @@ final class EditorThemeTests: XCTestCase {
         XCTAssertEqual(ThemeColor.hex(from: keyword), "#F47067")
         XCTAssertEqual(ThemeColor.hex(from: string), "#8BCB88")
         XCTAssertEqual(ThemeColor.hex(from: number), "#D7BA7D")
-        XCTAssertLessThan(keyword.blueComponent, 0.55, "dark keywords should read as a calm red, not neon pink or purple")
-        XCTAssertLessThan(string.greenComponent, 0.82, "dark strings should stay readable without glowing against the dark code panel")
+        XCTAssertLessThan(
+            keyword.blueComponent,
+            0.55,
+            "dark keywords should read as a calm red, not neon pink or purple"
+        )
+        XCTAssertLessThan(
+            string.greenComponent,
+            0.82,
+            "dark strings should stay readable without glowing against the dark code panel"
+        )
     }
 
     func testAutoSyntaxColorsResolveToLightAndDarkPalettes() throws {

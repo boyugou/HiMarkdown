@@ -1,5 +1,5 @@
-import XCTest
 import AppKit
+import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
 
@@ -70,7 +70,8 @@ final class MarkdownHeadingInlineEmphasisRenderingTests: XCTestCase {
         XCTAssertEqual(italicFont.pointSize, plainFont.pointSize)
         XCTAssertTrue(italicFont.fontDescriptor.symbolicTraits.contains(.italic))
         XCTAssertGreaterThan(
-            boldFont.fontDescriptor.object(forKey: .traits).flatMap { ($0 as? [NSFontDescriptor.TraitKey: Any])?[.weight] as? CGFloat } ?? 0,
+            boldFont.fontDescriptor.object(forKey: .traits)
+                .flatMap { ($0 as? [NSFontDescriptor.TraitKey: Any])?[.weight] as? CGFloat } ?? 0,
             0,
             "bold body text renders above regular weight"
         )

@@ -1,6 +1,6 @@
-import UIKit
-import PhotosUI
 import MarkdownExport
+import PhotosUI
+import UIKit
 import UniformTypeIdentifiers
 
 /// Inserting an image from the photo library into the document: pick a photo

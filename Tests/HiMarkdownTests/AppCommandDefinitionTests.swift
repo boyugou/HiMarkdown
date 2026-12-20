@@ -8,11 +8,39 @@ final class AppCommandDefinitionTests: XCTestCase {
     func testDocumentCommandsExposeExpectedNativeShortcuts() {
         XCTAssertEqual(
             AppCommandDefinition.documentCommands.map(\.title),
-            ["New Document", "New Tab", "Open…", "Close Document", "Reopen Closed File", "Open Folder…", "Open Quickly…", "Find in Folder…", "Save", "Save As…", "Save All", "Revert to Saved", "Reopen with Encoding…", "Print…"]
+            [
+                "New Document",
+                "New Tab",
+                "Open…",
+                "Close Document",
+                "Reopen Closed File",
+                "Open Folder…",
+                "Open Quickly…",
+                "Find in Folder…",
+                "Save",
+                "Save As…",
+                "Save All",
+                "Revert to Saved",
+                "Reopen with Encoding…",
+                "Print…"
+            ]
         )
         XCTAssertEqual(
             AppCommandDefinition.documentCommands.compactMap(\.shortcut?.description),
-            ["command+n", "command+t", "command+o", "command+w", "command+shift+t", "command+shift+o", "command+shift+p", "command+shift+f", "command+s", "command+shift+s", "command+option+s", "command+p"]
+            [
+                "command+n",
+                "command+t",
+                "command+o",
+                "command+w",
+                "command+shift+t",
+                "command+shift+o",
+                "command+shift+p",
+                "command+shift+f",
+                "command+s",
+                "command+shift+s",
+                "command+option+s",
+                "command+p"
+            ]
         )
     }
 
@@ -217,7 +245,10 @@ final class AppCommandDefinitionTests: XCTestCase {
         let cellCommands = mutatingCommands.filter {
             $0.isEnabled(workspaceFolderAvailable: false, tableCellEditorAvailable: true)
         }
-        XCTAssertEqual(Set(cellCommands.map(\.id)), ["bold", "italic", "underline", "strikethrough", "highlight", "code", "inline-math"])
+        XCTAssertEqual(
+            Set(cellCommands.map(\.id)),
+            ["bold", "italic", "underline", "strikethrough", "highlight", "code", "inline-math"]
+        )
         XCTAssertTrue(mutatingCommands.allSatisfy {
             !$0.isEnabled(workspaceFolderAvailable: true, editableEditorAvailable: false)
         })
@@ -311,7 +342,10 @@ final class AppCommandDefinitionTests: XCTestCase {
         )
         XCTAssertEqual(togglesByID["center-text-column"]?.helpText, "Center the writing column in the editor window.")
         XCTAssertNil(togglesByID["center-text-column"]?.shortcut)
-        XCTAssertEqual(togglesByID["full-width-editor"]?.helpText, "Use the full editor width while keeping comfortable page margins.")
+        XCTAssertEqual(
+            togglesByID["full-width-editor"]?.helpText,
+            "Use the full editor width while keeping comfortable page margins."
+        )
         XCTAssertNil(togglesByID["full-width-editor"]?.shortcut)
     }
 
@@ -520,8 +554,8 @@ final class AppCommandDefinitionTests: XCTestCase {
         let submenuCommandIDs = Set(
             (
                 AppCommandDefinition.inlineFormattingCommands
-                + AppCommandDefinition.blockFormattingCommands
-                + AppCommandDefinition.insertCommands
+                    + AppCommandDefinition.blockFormattingCommands
+                    + AppCommandDefinition.insertCommands
             ).map(\.id)
         )
 
@@ -546,7 +580,21 @@ final class AppCommandDefinitionTests: XCTestCase {
         )
         XCTAssertEqual(
             AppCommandDefinition.inlineFormattingCommands.map(\.title),
-            ["Bold", "Italic", "Underline", "Strikethrough", "Highlight", "Code", "Inline Math", "Refresh Math Preview", "Link", "Wikilink", "Open Link", "Toggle Comment", "Clear Formatting"]
+            [
+                "Bold",
+                "Italic",
+                "Underline",
+                "Strikethrough",
+                "Highlight",
+                "Code",
+                "Inline Math",
+                "Refresh Math Preview",
+                "Link",
+                "Wikilink",
+                "Open Link",
+                "Toggle Comment",
+                "Clear Formatting"
+            ]
         )
         XCTAssertEqual(
             AppCommandDefinition.insertCommands.map(\.title),
@@ -566,7 +614,17 @@ final class AppCommandDefinitionTests: XCTestCase {
         XCTAssertEqual(
             AppCommandMenuSection.paragraphFormatMenu.map { $0.commands.map(\.title) },
             [
-                ["Paragraph", "Heading 1", "Heading 2", "Heading 3", "Heading 4", "Heading 5", "Heading 6", "Increase Heading Level", "Decrease Heading Level"],
+                [
+                    "Paragraph",
+                    "Heading 1",
+                    "Heading 2",
+                    "Heading 3",
+                    "Heading 4",
+                    "Heading 5",
+                    "Heading 6",
+                    "Increase Heading Level",
+                    "Decrease Heading Level"
+                ],
                 ["Blockquote", "Bulleted List", "Numbered List", "Task List", "Toggle Task Checkbox"],
                 ["Increase Indent", "Decrease Indent"],
                 ["Code Block", "Math Block", "Thematic Break"],
@@ -649,7 +707,10 @@ final class AppCommandDefinitionTests: XCTestCase {
     }
 
     func testIndentCommandsExposeNativeMenuShortcuts() {
-        let commandsByID = Dictionary(uniqueKeysWithValues: AppCommandDefinition.blockFormattingCommands.map { ($0.id, $0) })
+        let commandsByID = Dictionary(uniqueKeysWithValues: AppCommandDefinition.blockFormattingCommands.map { (
+            $0.id,
+            $0
+        ) })
 
         XCTAssertEqual(commandsByID["increase-indent"]?.notificationName, .increaseHiMarkdownIndent)
         XCTAssertEqual(commandsByID["increase-indent"]?.shortcut?.description, "command+]")
@@ -718,7 +779,10 @@ final class AppCommandDefinitionTests: XCTestCase {
         XCTAssertEqual(commandsByID["save"]?.helpText, "Save the current Markdown file. (⌘S)")
         XCTAssertEqual(commandsByID["save-all"]?.helpText, "Save every open Markdown document. (⌥⌘S)")
         XCTAssertEqual(commandsByID["save"]?.accessibilityLabel, "Save")
-        XCTAssertEqual(commandsByID["revert-to-saved"]?.helpText, "Discard local edits and restore the last saved document state.")
+        XCTAssertEqual(
+            commandsByID["revert-to-saved"]?.helpText,
+            "Discard local edits and restore the last saved document state."
+        )
         XCTAssertEqual(commandsByID["revert-to-saved"]?.accessibilityLabel, "Revert to Saved")
     }
 
@@ -726,14 +790,26 @@ final class AppCommandDefinitionTests: XCTestCase {
         let commandsByID = Dictionary(uniqueKeysWithValues: AppCommandDefinition.allCommands.map { ($0.id, $0) })
 
         XCTAssertEqual(commandsByID["new-document"]?.helpText, "Create a new Markdown document. (⌘N)")
-        XCTAssertEqual(commandsByID["show-document-statistics"]?.helpText, "Show word, character, and reading-time statistics.")
-        XCTAssertEqual(commandsByID["go-to-line"]?.helpText, "Move the insertion point to a specific source line. (⌥⌘G)")
+        XCTAssertEqual(
+            commandsByID["show-document-statistics"]?.helpText,
+            "Show word, character, and reading-time statistics."
+        )
+        XCTAssertEqual(
+            commandsByID["go-to-line"]?.helpText,
+            "Move the insertion point to a specific source line. (⌥⌘G)"
+        )
         XCTAssertEqual(commandsByID["code-block"]?.helpText, "Wrap the current block in a fenced code block. (⌥⌘C)")
         XCTAssertEqual(commandsByID["find"]?.helpText, "Open the native find bar. (⌘F)")
-        XCTAssertEqual(commandsByID["show-spelling-and-grammar"]?.helpText, "Open the native spelling and grammar panel. (⌘:)")
+        XCTAssertEqual(
+            commandsByID["show-spelling-and-grammar"]?.helpText,
+            "Open the native spelling and grammar panel. (⌘:)"
+        )
         XCTAssertEqual(commandsByID["source-code-mode"]?.helpText, "Toggle plain Markdown source editing. (⌘/)")
         XCTAssertEqual(commandsByID["alert-note"]?.helpText, "Toggle an alert callout around the selected paragraphs.")
-        XCTAssertEqual(commandsByID["refresh-math-preview"]?.helpText, "Refresh rendered math and diagram previews in the current document.")
+        XCTAssertEqual(
+            commandsByID["refresh-math-preview"]?.helpText,
+            "Refresh rendered math and diagram previews in the current document."
+        )
     }
 
     func testEveryMenuCommandUsesSpecificHelpCopy() {
@@ -741,7 +817,10 @@ final class AppCommandDefinitionTests: XCTestCase {
             $0.helpDescription == nil && AppCommandHelpText.description(for: $0.id) == nil
         }
 
-        XCTAssertTrue(commandsMissingSpecificHelp.isEmpty, commandsMissingSpecificHelp.map(\.id).joined(separator: ", "))
+        XCTAssertTrue(
+            commandsMissingSpecificHelp.isEmpty,
+            commandsMissingSpecificHelp.map(\.id).joined(separator: ", ")
+        )
     }
 
     func testRiskyAndFileLocationCommandsExposeSpecificHelpText() {
@@ -750,7 +829,10 @@ final class AppCommandDefinitionTests: XCTestCase {
         XCTAssertEqual(commandsByID["save-as"]?.helpText, "Save this document to a new Markdown file. (⇧⌘S)")
         XCTAssertEqual(commandsByID["copy-file-path"]?.helpText, "Copy the current Markdown file's full path. (⌥⇧⌘C)")
         XCTAssertEqual(commandsByID["reveal-in-finder"]?.helpText, "Show the current Markdown file in Finder.")
-        XCTAssertEqual(commandsByID["delete-line"]?.helpText, "Delete every line touched by the current selection. (⇧⌘K)")
+        XCTAssertEqual(
+            commandsByID["delete-line"]?.helpText,
+            "Delete every line touched by the current selection. (⇧⌘K)"
+        )
     }
 
     func testNotificationBackedCommandsHaveNotificationNames() {

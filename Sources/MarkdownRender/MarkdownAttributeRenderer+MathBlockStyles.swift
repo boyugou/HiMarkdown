@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public extension MarkdownAttributeRenderer {
     func applyMathBlockDelimiterStyle(
@@ -68,7 +68,13 @@ public extension MarkdownAttributeRenderer {
                 range: mathBlockPanelRange(for: block, in: attributed.string)
             )
         } else {
-            applyBlockMathAttachmentIfNeeded(to: attributed, block: block, source: source, width: width, equationNumber: equationNumber)
+            applyBlockMathAttachmentIfNeeded(
+                to: attributed,
+                block: block,
+                source: source,
+                width: width,
+                equationNumber: equationNumber
+            )
         }
     }
 

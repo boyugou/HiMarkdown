@@ -42,7 +42,11 @@ struct ThemeEditableDetail: View {
                     Text(L("Dark")).tag(Int?.some(1))
                 }
                 .pickerStyle(.segmented)
-                .help(L("Light/Dark re-skin the whole window to match this theme and let unset colors resolve correctly. Choose the side your background was designed for."))
+                .help(
+                    L(
+                        "Light/Dark re-skin the whole window to match this theme and let unset colors resolve correctly. Choose the side your background was designed for."
+                    )
+                )
 
                 ForEach(ThemeColorToken.allCases, id: \.self) { token in
                     ColorPicker(L(label(token)), selection: color(token), supportsOpacity: false)

@@ -4,7 +4,10 @@ import XCTest
 @MainActor
 final class DocumentLifecycleTests: XCTestCase {
     private func file(_ source: String) throws -> URL {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
+            UUID().uuidString,
+            isDirectory: true
+        )
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let url = directory.appendingPathComponent("Trip Notes.md")
@@ -167,8 +170,10 @@ final class DocumentLifecycleTests: XCTestCase {
             host.flushAndCloseDocument { continuation.resume(returning: $0) }
         }
         XCTAssertTrue(closed)
-        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8),
-                       source.replacingOccurrences(of: "Café", with: "未提交") + "尾注")
+        XCTAssertEqual(
+            try String(contentsOf: url, encoding: .utf8),
+            source.replacingOccurrences(of: "Café", with: "未提交") + "尾注"
+        )
     }
 
     func testFailedCloseRestoresLoadedSourceAndAllowsRetry() async throws {
@@ -203,8 +208,11 @@ final class DocumentLifecycleTests: XCTestCase {
         host.loadViewIfNeeded()
         host.viewWillAppear(false)
         try await waitFor { host.controller.source == "Saved" }
-        host.controller.apply(replacementRange: NSRange(location: 5, length: 0), replacementString: " draft",
-                              selectedAfter: NSRange(location: 11, length: 0))
+        host.controller.apply(
+            replacementRange: NSRange(location: 5, length: 0),
+            replacementString: " draft",
+            selectedAfter: NSRange(location: 11, length: 0)
+        )
         let item = MyFilesItem(url: url, isDirectory: false, modifiedDate: Date(), size: 5)
         var cancelled = false
         split.changeFile(item, onCloseFailure: { cancelled = true }) {

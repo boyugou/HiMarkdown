@@ -15,8 +15,11 @@ final class MarkdownTableContextMenuInteractionTests: XCTestCase {
         let carrier = (source as NSString).range(of: "| Key").location
         let cell = try XCTUnwrap(view.makeTableCellContext(carrierLocation: carrier, displayRow: 2, displayColumn: 1))
         let selection = view.selectedRange()
-        let menu = try tableMenu(in: view, hostWindow: host.window,
-                                 point: NSPoint(x: cell.cellFrame.midX, y: cell.cellFrame.midY))
+        let menu = try tableMenu(
+            in: view,
+            hostWindow: host.window,
+            point: NSPoint(x: cell.cellFrame.midX, y: cell.cellFrame.midY)
+        )
         XCTAssertEqual(view.selectedRange(), selection)
         XCTAssertNil(view.activeTableCellField)
         let grid = try XCTUnwrap(view.blockImageGlyphDrawRect(forCarrierAt: carrier)).rect
@@ -46,8 +49,11 @@ final class MarkdownTableContextMenuInteractionTests: XCTestCase {
 
         let carrier = (source as NSString).range(of: "| Later").location
         let cell = try XCTUnwrap(view.makeTableCellContext(carrierLocation: carrier, displayRow: 1, displayColumn: 1))
-        let menu = try tableMenu(in: view, hostWindow: host.window,
-                                 point: NSPoint(x: cell.cellFrame.midX, y: cell.cellFrame.midY))
+        let menu = try tableMenu(
+            in: view,
+            hostWindow: host.window,
+            point: NSPoint(x: cell.cellFrame.midX, y: cell.cellFrame.midY)
+        )
         XCTAssertEqual(view.string, source, "opening the menu keeps the draft live")
         XCTAssertTrue(host.window.firstResponder === input)
         try choose("Delete Column", from: menu)
@@ -71,8 +77,11 @@ final class MarkdownTableContextMenuInteractionTests: XCTestCase {
         await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
         let input = try XCTUnwrap(view.activeTableCellField?.currentEditor() as? NSTextView)
         input.insertText("Draft", replacementRange: NSRange(location: 0, length: input.string.utf16.count))
-        let menu = try tableMenu(in: input, hostWindow: host.window,
-                                 point: NSPoint(x: input.visibleRect.midX, y: input.visibleRect.midY))
+        let menu = try tableMenu(
+            in: input,
+            hostWindow: host.window,
+            point: NSPoint(x: input.visibleRect.midX, y: input.visibleRect.midY)
+        )
         XCTAssertTrue(host.window.firstResponder === input)
         XCTAssertEqual(view.string, source)
         try choose("Move Row Up", from: menu)
@@ -96,9 +105,16 @@ final class MarkdownTableContextMenuInteractionTests: XCTestCase {
             container.updateText(source)
             container.layoutSubtreeIfNeeded()
             container.finalizeDeferredWidthTracking()
-            let cell = try XCTUnwrap(view.makeTableCellContext(carrierLocation: carrier, displayRow: 1, displayColumn: 2))
-            let menu = try tableMenu(in: view, hostWindow: host.window,
-                                     point: NSPoint(x: cell.cellFrame.midX, y: cell.cellFrame.midY))
+            let cell = try XCTUnwrap(view.makeTableCellContext(
+                carrierLocation: carrier,
+                displayRow: 1,
+                displayColumn: 2
+            ))
+            let menu = try tableMenu(
+                in: view,
+                hostWindow: host.window,
+                point: NSPoint(x: cell.cellFrame.midX, y: cell.cellFrame.midY)
+            )
             try choose(action, from: menu)
             XCTAssertEqual(view.string, "Intro\n\n" + expected + "\n\nAfter")
         }
@@ -131,8 +147,11 @@ final class MarkdownTableContextMenuInteractionTests: XCTestCase {
         let field = try XCTUnwrap(view.activeTableCellField)
         let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
         input.insertText("Pending", replacementRange: NSRange(location: 0, length: input.string.utf16.count))
-        let menu = try tableMenu(in: input, hostWindow: host.window,
-                                 point: NSPoint(x: input.visibleRect.midX, y: input.visibleRect.midY))
+        let menu = try tableMenu(
+            in: input,
+            hostWindow: host.window,
+            point: NSPoint(x: input.visibleRect.midX, y: input.visibleRect.midY)
+        )
         try choose("Move Row Up", from: menu)
         XCTAssertEqual(view.string, source)
         XCTAssertTrue(view.activeTableCellField === field)
@@ -150,8 +169,11 @@ final class MarkdownTableContextMenuInteractionTests: XCTestCase {
         container.layoutSubtreeIfNeeded()
         container.finalizeDeferredWidthTracking()
         let cell = try XCTUnwrap(view.makeTableCellContext(carrierLocation: 0, displayRow: 1, displayColumn: 0))
-        let menu = try tableMenu(in: view, hostWindow: host.window,
-                                 point: NSPoint(x: cell.cellFrame.midX, y: cell.cellFrame.midY))
+        let menu = try tableMenu(
+            in: view,
+            hostWindow: host.window,
+            point: NSPoint(x: cell.cellFrame.midX, y: cell.cellFrame.midY)
+        )
         container.installDocumentSession(UUID())
         container.updateText(source)
         try choose("Delete Row", from: menu)

@@ -16,7 +16,10 @@ final class MarkdownTableToolbar: NSView {
         ("table-align-column-right", "text.alignright"),
         ("table-insert-row-below", "arrow.down.to.line"),
     ]
-    private static let commands = Dictionary(uniqueKeysWithValues: AppCommandDefinition.tableCommands.map { ($0.id, $0) })
+    private static let commands = Dictionary(
+        uniqueKeysWithValues: AppCommandDefinition.tableCommands
+            .map { ($0.id, $0) }
+    )
     private static let inset: CGFloat = 4
     private static let buttonWidth: CGFloat = 28
     private static let groupSpacing: CGFloat = 4
@@ -24,7 +27,11 @@ final class MarkdownTableToolbar: NSView {
     static let height: CGFloat = 28
 
     private var primaryButtons: [NSButton] = []
-    private lazy var actionsButton = makeButton(symbol: "ellipsis", label: L("Table"), action: #selector(showActions(_:)))
+    private lazy var actionsButton = makeButton(
+        symbol: "ellipsis",
+        label: L("Table"),
+        action: #selector(showActions(_:))
+    )
     private var menuOnly = false
     private var palette: ThemePalette = EditorRenderSettings.default.palette
     private var anchor: Anchor?
@@ -48,7 +55,11 @@ final class MarkdownTableToolbar: NSView {
         layer?.borderWidth = 1
         primaryButtons = Self.primaryCommands.compactMap { item in
             guard let command = Self.commands[item.id] else { return nil }
-            let button = makeButton(symbol: item.symbol, label: command.accessibilityLabel, action: #selector(primaryTapped(_:)))
+            let button = makeButton(
+                symbol: item.symbol,
+                label: command.accessibilityLabel,
+                action: #selector(primaryTapped(_:))
+            )
             button.toolTip = command.helpText
             button.identifier = NSUserInterfaceItemIdentifier(item.id)
             return button

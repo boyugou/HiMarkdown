@@ -1,6 +1,6 @@
 import XCTest
-@testable import MarkdownExport
 @testable import HiMarkdown
+@testable import MarkdownExport
 @testable import MarkdownRender
 
 /// extended autolink trailing-punctuation rules — the cases hand-written parsers
@@ -35,8 +35,10 @@ final class MarkdownAutolinkPunctuationTests: XCTestCase {
 
     func testBalancedParensKept() {
         // Markdown: a trailing ")" is part of the link when matched by a "(" inside it.
-        XCTAssertEqual(href("https://en.wikipedia.org/wiki/Foo_(bar)"),
-                       "https://en.wikipedia.org/wiki/Foo_(bar)")
+        XCTAssertEqual(
+            href("https://en.wikipedia.org/wiki/Foo_(bar)"),
+            "https://en.wikipedia.org/wiki/Foo_(bar)"
+        )
     }
 
     func testTrailingPeriodExcludedFromEmail() {

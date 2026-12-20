@@ -3,15 +3,25 @@ import SwiftUI
 /// Appearance preferences: code block theme picker plus informational notes
 /// about accent color and light/dark mode (both of which follow the system).
 struct AppearanceSettingsView: View {
-    @AppStorage(EditorPreferences.appearanceModeKey) private var appearanceModeRaw = EditorPreferences.defaultAppearanceMode
-    @AppStorage(EditorPreferences.codeBlockThemeKey) private var codeBlockThemeRaw = EditorPreferences.defaultCodeBlockTheme
-    @AppStorage(EditorPreferences.codeBlockLineNumbersKey) private var codeBlockLineNumbers = EditorPreferences.defaultCodeBlockLineNumbers
-    @AppStorage(EditorPreferences.codeBlockLineWrappingKey) private var codeBlockLineWrapping = EditorPreferences.defaultCodeBlockLineWrapping
-    @AppStorage(EditorPreferences.codeBlockTabWidthKey) private var codeBlockTabWidth = EditorPreferences.defaultCodeBlockTabWidth
-    @AppStorage(EditorPreferences.exportMatchesEditorAppearanceKey) private var exportMatchesEditorAppearance = EditorPreferences.defaultExportMatchesEditorAppearance
-    @AppStorage(EditorPreferences.revealExportedFileKey) private var revealExportedFile = EditorPreferences.defaultRevealExportedFile
-    @AppStorage(EditorPreferences.exportDefaultFolderKey) private var exportDefaultFolderRaw = EditorPreferences.defaultExportDefaultFolder.rawValue
-    @AppStorage(EditorPreferences.gestureZoomKey) private var gestureZoom = EditorPreferences.defaultGestureZoom
+    @AppStorage(EditorPreferences.appearanceModeKey)
+    private var appearanceModeRaw = EditorPreferences.defaultAppearanceMode
+    @AppStorage(EditorPreferences.codeBlockThemeKey)
+    private var codeBlockThemeRaw = EditorPreferences.defaultCodeBlockTheme
+    @AppStorage(EditorPreferences.codeBlockLineNumbersKey)
+    private var codeBlockLineNumbers = EditorPreferences.defaultCodeBlockLineNumbers
+    @AppStorage(EditorPreferences.codeBlockLineWrappingKey)
+    private var codeBlockLineWrapping = EditorPreferences.defaultCodeBlockLineWrapping
+    @AppStorage(EditorPreferences.codeBlockTabWidthKey)
+    private var codeBlockTabWidth = EditorPreferences.defaultCodeBlockTabWidth
+    @AppStorage(EditorPreferences.exportMatchesEditorAppearanceKey)
+    private var exportMatchesEditorAppearance =
+        EditorPreferences.defaultExportMatchesEditorAppearance
+    @AppStorage(EditorPreferences.revealExportedFileKey)
+    private var revealExportedFile = EditorPreferences.defaultRevealExportedFile
+    @AppStorage(EditorPreferences.exportDefaultFolderKey)
+    private var exportDefaultFolderRaw = EditorPreferences.defaultExportDefaultFolder.rawValue
+    @AppStorage(EditorPreferences.gestureZoomKey)
+    private var gestureZoom = EditorPreferences.defaultGestureZoom
 
     private var codeBlockTheme: Binding<CodeBlockTheme> {
         Binding(
@@ -67,9 +77,13 @@ struct AppearanceSettingsView: View {
 
             Section(L("Export")) {
                 Toggle(L("Export using the current theme"), isOn: $exportMatchesEditorAppearance)
-                Text(L("HTML and PDF export use the editor's theme colors. Turn off for a neutral light page (e.g. for printing)."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Text(
+                    L(
+                        "HTML and PDF export use the editor's theme colors. Turn off for a neutral light page (e.g. for printing)."
+                    )
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
                 Picker(L("Default export folder"), selection: exportDefaultFolder) {
                     ForEach(ExportDefaultFolder.allCases) { folder in
                         Text(folder.displayName).tag(folder)

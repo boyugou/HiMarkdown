@@ -35,8 +35,17 @@ final class MarkdownBlockImageClampLayoutTests: XCTestCase {
 
         let narrowRect = try XCTUnwrap(textView.blockImageGlyphDrawRects().first?.rect)
         let rightEdge = textView.textContainerOrigin.x + textContainer.size.width
-        XCTAssertLessThanOrEqual(narrowRect.maxX, rightEdge, "the grid must not draw past the narrowed column's right edge")
+        XCTAssertLessThanOrEqual(
+            narrowRect.maxX,
+            rightEdge,
+            "the grid must not draw past the narrowed column's right edge"
+        )
         XCTAssertLessThan(narrowRect.width, wideRect.width, "the grid scales down to fit the narrower column")
-        XCTAssertEqual(narrowRect.width / narrowRect.height, wideRect.width / wideRect.height, accuracy: 0.02, "the grid scales uniformly (aspect preserved)")
+        XCTAssertEqual(
+            narrowRect.width / narrowRect.height,
+            wideRect.width / wideRect.height,
+            accuracy: 0.02,
+            "the grid scales uniformly (aspect preserved)"
+        )
     }
 }

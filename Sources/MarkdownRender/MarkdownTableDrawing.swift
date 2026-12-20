@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// One table layout serves painting and hit testing. In a tall grid the editor
 /// paints only the rows intersecting the current slice of the view.
@@ -12,10 +12,19 @@ struct MarkdownTableDrawing {
 
     var size: CGSize { CGSize(width: layout.totalWidth, height: layout.totalHeight) }
 
-    init?(rows: [[MarkdownTableCellPresentation]], alignments: [MarkdownColumnAlignment], style: MarkdownTableImageRenderer.Style,
-          targetWidth: CGFloat, hasHeader: Bool, allowsTallGrid: Bool) {
-        guard let layout = MarkdownTableGridLayout.measure(rows: rows.map { $0.map(\.text) }, targetWidth: targetWidth,
-                                                           allowsTallGrid: allowsTallGrid) else { return nil }
+    init?(
+        rows: [[MarkdownTableCellPresentation]],
+        alignments: [MarkdownColumnAlignment],
+        style: MarkdownTableImageRenderer.Style,
+        targetWidth: CGFloat,
+        hasHeader: Bool,
+        allowsTallGrid: Bool
+    ) {
+        guard let layout = MarkdownTableGridLayout.measure(
+            rows: rows.map { $0.map(\.text) },
+            targetWidth: targetWidth,
+            allowsTallGrid: allowsTallGrid
+        ) else { return nil }
         self.layout = layout
         self.rows = rows
         self.alignments = alignments
@@ -40,7 +49,8 @@ struct MarkdownTableDrawing {
         for row in visibleRows {
             guard let firstCell = layout.cellRect(row: row, column: 0) else { continue }
             let top = firstCell.minY - border / 2
-            let fill: PlatformColor? = hasHeader && row == 0 ? style.headerFill
+            let fill: PlatformColor? = hasHeader && row == 0
+                ? style.headerFill
                 : ((row - (hasHeader ? 1 : 0)) % 2 == 1 ? style.zebraFill : nil)
             if let fill {
                 fill.setFill()
@@ -82,7 +92,10 @@ struct MarkdownTableDrawing {
         guard rows.indices.contains(row), rows[row].indices.contains(column),
               let rect = layout.cellRect(row: row, column: column) else { return nil }
         let alignment = alignments.indices.contains(column) ? alignments[column] : .none
-        let wrapped = MarkdownTableGridLayout.wrappedCell(rows[row][column].text, alignment: Self.textAlignment(for: alignment))
+        let wrapped = MarkdownTableGridLayout.wrappedCell(
+            rows[row][column].text,
+            alignment: Self.textAlignment(for: alignment)
+        )
         return MarkdownTableLaidOutCell(text: wrapped, cellRect: rect.insetBy(dx: layout.cellPadX, dy: 0))
     }
 

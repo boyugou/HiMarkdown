@@ -1,6 +1,6 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Manual Swift tokenizer. Recognizes `//` and `/* */` comments, double-quoted
 /// strings (plus the triple-quoted form), numeric literals, a hardcoded

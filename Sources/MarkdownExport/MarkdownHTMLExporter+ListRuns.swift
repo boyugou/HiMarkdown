@@ -65,7 +65,8 @@ extension MarkdownHTMLExporter {
                 var lookahead = end
                 while lookahead < blocks.count, isBlank(blocks[lookahead]) { lookahead += 1 }
                 guard lookahead < blocks.count,
-                      listMarker(for: blocks[lookahead], in: nsSource) != nil || isContinuation(blocks[lookahead]) else { break }
+                      listMarker(for: blocks[lookahead], in: nsSource) != nil || isContinuation(blocks[lookahead])
+                else { break }
                 end = lookahead
             } else {
                 break

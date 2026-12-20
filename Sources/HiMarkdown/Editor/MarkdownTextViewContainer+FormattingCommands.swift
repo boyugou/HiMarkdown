@@ -5,9 +5,9 @@ extension MarkdownTextViewContainer {
         guard isActiveEditor,
               let selectedRange = singleSelectedRange(),
               let edit = MarkdownClearFormatter.edit(
-                text: textView.string,
-                selectedRange: selectedRange,
-                document: currentParsedDocument(source: textView.string)
+                  text: textView.string,
+                  selectedRange: selectedRange,
+                  document: currentParsedDocument(source: textView.string)
               ) else {
             return
         }
@@ -80,8 +80,8 @@ extension MarkdownTextViewContainer {
         guard isActiveEditor,
               let selectedRange = singleSelectedRange(), allowsInlineProseFormatting(in: selectedRange),
               let edit = MarkdownInlineEditor.wikilinkEdit(
-                text: textView.string,
-                selectedRange: selectedRange
+                  text: textView.string,
+                  selectedRange: selectedRange
               ) else {
             return
         }
@@ -93,8 +93,8 @@ extension MarkdownTextViewContainer {
         guard isActiveEditor,
               let selectedRange = singleSelectedRange(), allowsInlineProseFormatting(in: selectedRange),
               let edit = MarkdownInlineEditor.htmlCommentEdit(
-                text: textView.string,
-                selectedRange: selectedRange
+                  text: textView.string,
+                  selectedRange: selectedRange
               ) else {
             return
         }
@@ -169,7 +169,10 @@ extension MarkdownTextViewContainer {
         // Inside math, underline is `\underline{…}` (core LaTeX) rather than the
         // `<u>…</u>` HTML the Markdown underline command emits, which math can't render.
         if locationIsInMath(selectedRange.location),
-           let mathEdit = MarkdownMathInlineFormatEdit.underlineEdit(text: textView.string, selectedRange: selectedRange) {
+           let mathEdit = MarkdownMathInlineFormatEdit.underlineEdit(
+               text: textView.string,
+               selectedRange: selectedRange
+           ) {
             apply(mathEdit, actionName: "Underline")
             return
         }
@@ -197,7 +200,11 @@ extension MarkdownTextViewContainer {
         // than Markdown `**`/`*`, which aren't valid there. Other styles have no
         // math equivalent and fall through to the normal handling.
         if locationIsInMath(selectedRange.location),
-           let mathEdit = MarkdownMathInlineFormatEdit.edit(text: textView.string, selectedRange: selectedRange, style: style) {
+           let mathEdit = MarkdownMathInlineFormatEdit.edit(
+               text: textView.string,
+               selectedRange: selectedRange,
+               style: style
+           ) {
             apply(mathEdit, actionName: style.actionName)
             return
         }

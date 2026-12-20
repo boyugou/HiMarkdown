@@ -11,7 +11,8 @@ extension MarkdownTextView {
             // Align the image to the text baseline rather than centering it on
             // the line: tall inline math otherwise visually floats above text.
             let lineRect = layoutManager.lineFragmentRect(forGlyphAt: glyphRange.location, effectiveRange: nil)
-            let baselineY = self.textContainerOrigin.y + lineRect.minY + layoutManager.location(forGlyphAt: glyphRange.location).y
+            let baselineY = self.textContainerOrigin.y + lineRect.minY + layoutManager
+                .location(forGlyphAt: glyphRange.location).y
             // baselineOffset is the renderer's content descent below baseline,
             // stored negative to match NSTextAttachment bounds.origin.y.
             let y = baselineY - glyph.drawSize.height - glyph.baselineOffset

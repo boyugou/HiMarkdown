@@ -1,6 +1,6 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public extension MarkdownAttributeRenderer {
     func sanitizedActiveRanges(_ ranges: [NSRange], sourceLength: Int) -> [NSRange] {

@@ -26,11 +26,17 @@ extension MarkdownParser {
         guard let marker = MarkdownListMarkerGeometry(in: source, line: localRange) else { return nil }
         let isOrdered = marker.numberRange != nil
         if let task = MarkdownTaskListMarker(in: source, line: localRange, list: marker) {
-            return prefixedBlock(kind: .taskListItem(isCompleted: task.isCompleted, isOrdered: isOrdered),
-                                 prefixLength: task.contentRange.location, lineRange: lineRange)
+            return prefixedBlock(
+                kind: .taskListItem(isCompleted: task.isCompleted, isOrdered: isOrdered),
+                prefixLength: task.contentRange.location,
+                lineRange: lineRange
+            )
         }
-        return prefixedBlock(kind: isOrdered ? .orderedListItem : .unorderedListItem,
-                             prefixLength: marker.prefixRange.length, lineRange: lineRange)
+        return prefixedBlock(
+            kind: isOrdered ? .orderedListItem : .unorderedListItem,
+            prefixLength: marker.prefixRange.length,
+            lineRange: lineRange
+        )
     }
 
     private func leadingListIndentLength(in line: String) -> Int {

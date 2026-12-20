@@ -3,7 +3,6 @@ import XCTest
 @testable import MarkdownRender
 
 final class MarkdownTableContextTests: XCTestCase {
-
     private let table = "| A | B |\n| --- | --- |\n| C | D |"
 
     func testTrueOnHeaderRow() {

@@ -28,7 +28,12 @@ final class LocalizationTests: XCTestCase {
     private func strings(for localization: String) throws -> [String: String] {
         let bundle = try localizationBundle()
         let url = try XCTUnwrap(
-            bundle.url(forResource: "Localizable", withExtension: "strings", subdirectory: nil, localization: localization),
+            bundle.url(
+                forResource: "Localizable",
+                withExtension: "strings",
+                subdirectory: nil,
+                localization: localization
+            ),
             "\(localization) Localizable.strings is not bundled"
         )
         return try XCTUnwrap(NSDictionary(contentsOf: url) as? [String: String])
@@ -37,7 +42,12 @@ final class LocalizationTests: XCTestCase {
     private func rawStringKeys(for localization: String) throws -> [String] {
         let bundle = try localizationBundle()
         let url = try XCTUnwrap(
-            bundle.url(forResource: "Localizable", withExtension: "strings", subdirectory: nil, localization: localization),
+            bundle.url(
+                forResource: "Localizable",
+                withExtension: "strings",
+                subdirectory: nil,
+                localization: localization
+            ),
             "\(localization) Localizable.strings is not bundled"
         )
         let source = try String(contentsOf: url, encoding: .utf8)
@@ -227,10 +237,15 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(strings["Reset Appearance settings to their defaults?"], "将“外观”设置恢复为默认值？")
         XCTAssertEqual(strings["Reset General settings to their defaults?"], "将“通用”设置恢复为默认值？")
         XCTAssertEqual(strings["Reset Markdown settings to their defaults?"], "将“Markdown”设置恢复为默认值？")
-        XCTAssertEqual(strings["Disabling an extension stops it from being parsed in newly opened documents."], "禁用某个扩展后，将不再在新打开的文档中解析它。")
+        XCTAssertEqual(
+            strings["Disabling an extension stops it from being parsed in newly opened documents."],
+            "禁用某个扩展后，将不再在新打开的文档中解析它。"
+        )
         XCTAssertEqual(strings[#"LaTeX math delimiters (\(…\), \[…\])"#], #"LaTeX 公式分隔符（\(…\)、\[…\]）"#)
         XCTAssertEqual(
-            strings[#"Treats \(…\) as inline and \[…\] as display math. Off by default because \[…\] also escapes a literal bracket."#],
+            strings[
+                #"Treats \(…\) as inline and \[…\] as display math. Off by default because \[…\] also escapes a literal bracket."#
+            ],
             #"将 \(…\) 视为行内公式，将 \[…\] 视为展示公式。默认关闭，因为 \[…\] 也可用于转义字面量方括号。"#
         )
     }
@@ -250,10 +265,15 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(strings["Show or hide the document outline sidebar."], "显示或隐藏文档大纲侧边栏。")
         XCTAssertEqual(strings["Toggle an alert callout around the selected paragraphs."], "在所选段落周围切换警示框。")
         XCTAssertEqual(strings["Center the writing column in the editor window."], "在编辑器窗口中居中写作栏。")
-        XCTAssertEqual(strings["Type curly quotes and en dashes automatically (skipped in code)."], "自动输入弯引号和短横线（代码中跳过）。")
+        XCTAssertEqual(
+            strings["Type curly quotes and en dashes automatically (skipped in code)."],
+            "自动输入弯引号和短横线（代码中跳过）。"
+        )
         XCTAssertEqual(strings["Choose the text encoding to re-read this file's bytes."], "选择用于重新读取此文件字节的文本编码。")
         XCTAssertEqual(
-            strings["Reopen with Encoding re-reads the file on disk, so the document must be saved to a file before it can be reopened in another encoding."],
+            strings[
+                "Reopen with Encoding re-reads the file on disk, so the document must be saved to a file before it can be reopened in another encoding."
+            ],
             "“以编码重新打开”会重新读取磁盘上的文件，因此必须先将文档保存为文件，才能用另一种编码重新打开。"
         )
         XCTAssertEqual(
@@ -261,10 +281,15 @@ final class LocalizationTests: XCTestCase {
             "%@ 在你打开后已在磁盘上更改。选择“复原到已存储”以重新加载磁盘版本。"
         )
         XCTAssertEqual(
-            strings["%@ was deleted on disk while you also have unsaved edits. Hi Markdown will not recreate or overwrite that path automatically. Use Save As to keep your local edits in a new Markdown file, or choose Revert to Saved to discard them."],
+            strings[
+                "%@ was deleted on disk while you also have unsaved edits. Hi Markdown will not recreate or overwrite that path automatically. Use Save As to keep your local edits in a new Markdown file, or choose Revert to Saved to discard them."
+            ],
             "%@ 已从磁盘删除，同时你还有未保存的编辑。Hi Markdown 不会自动重新创建或覆盖该路径。使用“存储为”将本地编辑保存到新的 Markdown 文件，或选择“复原到已存储”以放弃它们。"
         )
-        XCTAssertEqual(strings["The file's bytes are not valid %@. Try a different encoding."], "此文件的字节不是有效的 %@。请尝试另一种编码。")
+        XCTAssertEqual(
+            strings["The file's bytes are not valid %@. Try a different encoding."],
+            "此文件的字节不是有效的 %@。请尝试另一种编码。"
+        )
         XCTAssertEqual(strings["Start writing in Markdown…"], "开始用 Markdown 写作…")
         XCTAssertEqual(strings["Line number"], "行号")
     }

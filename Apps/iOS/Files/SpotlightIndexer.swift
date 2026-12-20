@@ -1,5 +1,5 @@
-import Foundation
 import CoreSpotlight
+import Foundation
 import UniformTypeIdentifiers
 
 /// Indexes the local Markdown store into Core Spotlight so documents surface in

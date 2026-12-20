@@ -9,10 +9,15 @@ final class MarkdownOverlayViewportTests: XCTestCase {
         view.frame = CGRect(x: 0, y: 0, width: 320, height: 210)
         let quotes = String(repeating: "> First level\n>> Second level\n", count: 12)
         let code = "```swift\n" + String(repeating: "let value = 42\n", count: 16) + "```\n"
-        let items = String(repeating: "- text `a code span wraps around the edge of the reading column` here\n", count: 8)
+        let items = String(
+            repeating: "- text `a code span wraps around the edge of the reading column` here\n",
+            count: 8
+        )
         let table = "| Name | Value |\n| --- | --- |\n" + String(repeating: "| cell | 42 |\n", count: 12)
         let header = "# Reading\n\n[toc]\n\n- [ ] Task\n\n---\n\n> [!NOTE]\n> With inline $a + b$.\n\n"
-        controller.source = header + items + "\n" + quotes + "\n" + code + "\n## Table\n\n" + table + "\n$$\na + b\n$$\n\n" + items
+        controller
+            .source = header + items + "\n" + quotes + "\n" + code + "\n## Table\n\n" + table + "\n$$\na + b\n$$\n\n" +
+            items
         view.layoutIfNeeded()
         view.layoutManager.ensureLayout(for: view.textContainer)
         let end = view.layoutManager.usedRect(for: view.textContainer).maxY + view.textContainerInset.top
@@ -31,10 +36,15 @@ final class MarkdownOverlayViewportTests: XCTestCase {
             let width = Int(size.width), height = Int(size.height)
             var result = Data(count: width * height * 4)
             try result.withUnsafeMutableBytes { bytes in
-                let context = try XCTUnwrap(CGContext(data: bytes.baseAddress, width: width, height: height,
-                                                      bitsPerComponent: 8, bytesPerRow: width * 4,
-                                                      space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+                let context = try XCTUnwrap(CGContext(
+                    data: bytes.baseAddress,
+                    width: width,
+                    height: height,
+                    bitsPerComponent: 8,
+                    bytesPerRow: width * 4,
+                    space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+                ))
                 context.translateBy(x: 0, y: size.height)
                 context.scaleBy(x: 1, y: -1)
                 context.translateBy(x: -viewport.minX, y: -viewport.minY)

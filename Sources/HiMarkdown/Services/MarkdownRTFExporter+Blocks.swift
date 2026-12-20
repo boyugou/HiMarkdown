@@ -188,13 +188,21 @@ extension MarkdownRTFExporter.Renderer {
         // whole quote in its own indented paragraph block when it is plain
         // prose; for structured inner content the inner paragraphs already
         // carry `\pard`, so re-inject indent markers.
-        body = MarkdownRTFExporter.appendingToParagraphMarks(body, suffix: "\\li360\\box\\brdrl\\brdrw30\\brdrcf\(colorIndex(for: NSColor.systemGray))")
+        body = MarkdownRTFExporter.appendingToParagraphMarks(
+            body,
+            suffix: "\\li360\\box\\brdrl\\brdrw30\\brdrcf\(colorIndex(for: NSColor.systemGray))"
+        )
         return body
     }
 
     /// Alert callout: strip the `>` markers, render the body, and prefix the
     /// kind as a bold label paragraph.
-    private func alertBlock(kind: MarkdownBlock.AlertKind, block: MarkdownBlock, source: NSString, depth: Int) -> String {
+    private func alertBlock(
+        kind: MarkdownBlock.AlertKind,
+        block: MarkdownBlock,
+        source: NSString,
+        depth: Int
+    ) -> String {
         let raw = substring(source, block.contentRange)
         let stripped = raw.split(separator: "\n", omittingEmptySubsequences: false)
             .map { line -> String in
@@ -238,7 +246,10 @@ extension MarkdownRTFExporter.Renderer {
         })
         let used = footnotes.filter { referenced.contains($0.label) }
         guard !used.isEmpty else { return "" }
-        var output = "\\pard\\sb240\\brdrt\\brdrs\\brdrw10\\sa120 " + group("\\b ", MarkdownRTFExporter.escapeText("Notes")) + "\\par\n"
+        var output = "\\pard\\sb240\\brdrt\\brdrs\\brdrw10\\sa120 " + group(
+            "\\b ",
+            MarkdownRTFExporter.escapeText("Notes")
+        ) + "\\par\n"
         for note in used {
             let marker = group("\\super ", MarkdownRTFExporter.escapeText(footnoteNumberText(for: note.label)))
             output += "\\pard\\li240\\sa80 " + marker + " " + note.body + "\\par\n"
@@ -255,7 +266,8 @@ extension MarkdownRTFExporter.Renderer {
         var continuationLines: [String] = []
         while contEnd < ordered.count {
             if case .blank = ordered[contEnd].kind { continuationLines.append(""); contEnd += 1; continue }
-            guard MarkdownRTFExporter.leadingWhitespace(of: ordered[contEnd].sourceRange, in: source) >= 4 else { break }
+            guard MarkdownRTFExporter.leadingWhitespace(of: ordered[contEnd].sourceRange, in: source) >= 4
+            else { break }
             let line = substring(source, ordered[contEnd].sourceRange)
             continuationLines.append(String(line.drop { $0 == " " || $0 == "\t" }))
             contEnd += 1
@@ -320,5 +332,4 @@ extension MarkdownRTFExporter {
         }
         return out
     }
-
 }

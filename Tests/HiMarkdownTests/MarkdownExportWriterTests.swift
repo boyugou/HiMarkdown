@@ -1,6 +1,6 @@
 import XCTest
-@testable import MarkdownExport
 @testable import HiMarkdown
+@testable import MarkdownExport
 @testable import MarkdownRender
 
 final class MarkdownExportWriterTests: XCTestCase {
@@ -21,7 +21,10 @@ final class MarkdownExportWriterTests: XCTestCase {
         XCTAssertFalse(exported.contains(#"\[x = y + 1\]"#), "math delimiters should be inlined away")
         // With every expression inlined, the CDN loader is dropped — no external
         // references remain for math, so the file is fully self-contained.
-        XCTAssertFalse(exported.contains("tex-mml-chtml.js"), "CDN MathJax loader should be removed when all math inlined")
+        XCTAssertFalse(
+            exported.contains("tex-mml-chtml.js"),
+            "CDN MathJax loader should be removed when all math inlined"
+        )
     }
 
     @MainActor

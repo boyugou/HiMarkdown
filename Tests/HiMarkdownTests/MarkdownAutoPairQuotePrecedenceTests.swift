@@ -16,17 +16,17 @@ final class MarkdownAutoPairQuotePrecedenceTests: XCTestCase {
     private var savedSmart: Any?
     private var savedAutoPair: Any?
 
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         savedSmart = UserDefaults.standard.object(forKey: smartKey)
         savedAutoPair = UserDefaults.standard.object(forKey: autoPairKey)
         UserDefaults.standard.set(true, forKey: autoPairKey)
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         UserDefaults.standard.set(savedSmart, forKey: smartKey)
         UserDefaults.standard.set(savedAutoPair, forKey: autoPairKey)
-        super.tearDown()
+        try await super.tearDown()
     }
 
     private let leftDouble = "\u{201C}"
@@ -57,8 +57,11 @@ final class MarkdownAutoPairQuotePrecedenceTests: XCTestCase {
 
         editor.container.textView.insertText("\"", replacementRange: NSRange(location: 2, length: 0))
 
-        XCTAssertEqual(editor.container.textView.string, "ab\(rightDouble)",
-                       "a quote after a letter is a closing curly quote, not a straight pair")
+        XCTAssertEqual(
+            editor.container.textView.string,
+            "ab\(rightDouble)",
+            "a quote after a letter is a closing curly quote, not a straight pair"
+        )
         XCTAssertFalse(editor.container.textView.string.contains("\"\""), "no straight `\"\"` pair should be inserted")
     }
 
@@ -70,8 +73,11 @@ final class MarkdownAutoPairQuotePrecedenceTests: XCTestCase {
 
         editor.container.textView.insertText("\"", replacementRange: NSRange(location: 2, length: 0))
 
-        XCTAssertEqual(editor.container.textView.string, "ab\"\"",
-                       "with Smart Punctuation off, the quote auto-pairs straight")
+        XCTAssertEqual(
+            editor.container.textView.string,
+            "ab\"\"",
+            "with Smart Punctuation off, the quote auto-pairs straight"
+        )
     }
 
     func testSmartPunctuationOnStillStraightPairsInsideInlineCode() {
@@ -86,8 +92,10 @@ final class MarkdownAutoPairQuotePrecedenceTests: XCTestCase {
 
         editor.container.textView.insertText("\"", replacementRange: NSRange(location: caret, length: 0))
 
-        XCTAssertTrue(editor.container.textView.string.contains("\"\""),
-                      "inside inline code the quote pairs straight; Smart Punctuation stays literal there")
+        XCTAssertTrue(
+            editor.container.textView.string.contains("\"\""),
+            "inside inline code the quote pairs straight; Smart Punctuation stays literal there"
+        )
         XCTAssertFalse(editor.container.textView.string.contains(leftDouble), "no curly quote inside code")
         XCTAssertFalse(editor.container.textView.string.contains(rightDouble), "no curly quote inside code")
     }
@@ -100,8 +108,11 @@ final class MarkdownAutoPairQuotePrecedenceTests: XCTestCase {
 
         editor.container.textView.insertText("\"", replacementRange: NSRange(location: 0, length: 4))
 
-        XCTAssertEqual(editor.container.textView.string, "\"word\"",
-                       "a selection is wrapped with straight quotes; a directional quote cannot wrap a run")
+        XCTAssertEqual(
+            editor.container.textView.string,
+            "\"word\"",
+            "a selection is wrapped with straight quotes; a directional quote cannot wrap a run"
+        )
     }
 }
 
@@ -117,8 +128,15 @@ final class MarkdownLiteralTypingContextTests: XCTestCase {
         let doc = parse(source)
         let inside = (source as NSString).range(of: "code").location + 1
         XCTAssertTrue(MarkdownTextViewContainer.locationIsInCode(inside, blocks: doc.blocks, spans: doc.spans))
-        XCTAssertTrue(MarkdownTextViewContainer.locationIsInLiteralTypingContext(inside, blocks: doc.blocks, spans: doc.spans))
-        XCTAssertFalse(MarkdownTextViewContainer.locationIsInCode(0, blocks: doc.blocks, spans: doc.spans), "leading prose is not code")
+        XCTAssertTrue(MarkdownTextViewContainer.locationIsInLiteralTypingContext(
+            inside,
+            blocks: doc.blocks,
+            spans: doc.spans
+        ))
+        XCTAssertFalse(
+            MarkdownTextViewContainer.locationIsInCode(0, blocks: doc.blocks, spans: doc.spans),
+            "leading prose is not code"
+        )
     }
 
     func testFencedCodeBlockIsDetectedAsCode() {
@@ -132,13 +150,21 @@ final class MarkdownLiteralTypingContextTests: XCTestCase {
         let source = "just some prose"
         let doc = parse(source)
         XCTAssertFalse(MarkdownTextViewContainer.locationIsInCode(4, blocks: doc.blocks, spans: doc.spans))
-        XCTAssertFalse(MarkdownTextViewContainer.locationIsInLiteralTypingContext(4, blocks: doc.blocks, spans: doc.spans))
+        XCTAssertFalse(MarkdownTextViewContainer.locationIsInLiteralTypingContext(
+            4,
+            blocks: doc.blocks,
+            spans: doc.spans
+        ))
     }
 
     func testMathIsLiteralButNotCode() {
         let source = "a $x+1$ b"
         let doc = parse(source)
         XCTAssertFalse(MarkdownTextViewContainer.locationIsInCode(4, blocks: doc.blocks, spans: doc.spans))
-        XCTAssertTrue(MarkdownTextViewContainer.locationIsInLiteralTypingContext(4, blocks: doc.blocks, spans: doc.spans))
+        XCTAssertTrue(MarkdownTextViewContainer.locationIsInLiteralTypingContext(
+            4,
+            blocks: doc.blocks,
+            spans: doc.spans
+        ))
     }
 }

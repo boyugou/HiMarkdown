@@ -23,7 +23,8 @@ public extension MarkdownTableEditor {
     ) -> NSRange? {
         guard let projection = QuotedTableSource(text: text, range: tableRange),
               let offset = projection.projectedOffset(at: carrier),
-              let range = sourceCellRange(text: projection.markdown, containing: offset, row: row, column: column) else { return nil }
+              let range = sourceCellRange(text: projection.markdown, containing: offset, row: row, column: column)
+        else { return nil }
         return projection.originalCellRange(range)
     }
 
@@ -72,7 +73,12 @@ private struct QuotedTableSource {
             let body = NSRange(location: start, length: end - start)
             let raw = source.substring(with: body)
             let lineEnding = raw.last.flatMap { $0.isNewline ? String($0) : nil }
-            rows.append(Row(body: body, offset: offset, prefix: source.substring(with: marker.range), lineEnding: lineEnding))
+            rows.append(Row(
+                body: body,
+                offset: offset,
+                prefix: source.substring(with: marker.range),
+                lineEnding: lineEnding
+            ))
             parts.append(raw)
             offset += body.length
             position = end
@@ -97,7 +103,8 @@ private struct QuotedTableSource {
         let sourceLength = markdown.utf16.count
         guard MarkdownSelectionRangeValidator.isValid(editRange, sourceLength: sourceLength),
               MarkdownSelectionRangeValidator.isValid(
-                  edit.selectedRangeAfterEdit, sourceLength: sourceLength - editRange.length + edit.replacementString.utf16.count
+                  edit.selectedRangeAfterEdit,
+                  sourceLength: sourceLength - editRange.length + edit.replacementString.utf16.count
               ),
               let first = rowIndex(at: editRange.location) else { return nil }
         let start = originalOffset(at: editRange.location)

@@ -182,22 +182,31 @@ enum WorkspaceSearch {
         return .regex(expression)
     }
 
-    private static func matches(of compiled: CompiledQuery, in text: String, fileURL: URL, limit: Int) -> [WorkspaceSearchMatch] {
+    private static func matches(
+        of compiled: CompiledQuery,
+        in text: String,
+        fileURL: URL,
+        limit: Int
+    ) -> [WorkspaceSearchMatch] {
         var matches: [WorkspaceSearchMatch] = []
         // `.byLines` recognizes every line terminator (LF, CRLF, and a bare CR),
         // so a CR-only file is split into real lines instead of collapsing to one;
         // `lineRange.location` is the line's UTF-16 offset for the hit's range.
         let ns = text as NSString
         var lineNumber = 0
-        ns.enumerateSubstrings(in: NSRange(location: 0, length: ns.length), options: [.byLines]) { line, lineRange, _, stop in
-            lineNumber += 1
-            guard !Task.isCancelled, matches.count < limit else { stop.pointee = true; return }
-            matches += lineMatches(
-                compiled, line: line ?? "", lineNumber: lineNumber,
-                lineStart: lineRange.location, fileURL: fileURL, limit: limit - matches.count
-            )
-            if matches.count >= limit { stop.pointee = true }
-        }
+        ns
+            .enumerateSubstrings(
+                in: NSRange(location: 0, length: ns.length),
+                options: [.byLines]
+            ) { line, lineRange, _, stop in
+                lineNumber += 1
+                guard !Task.isCancelled, matches.count < limit else { stop.pointee = true; return }
+                matches += lineMatches(
+                    compiled, line: line ?? "", lineNumber: lineNumber,
+                    lineStart: lineRange.location, fileURL: fileURL, limit: limit - matches.count
+                )
+                if matches.count >= limit { stop.pointee = true }
+            }
         return matches
     }
 

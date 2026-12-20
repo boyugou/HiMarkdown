@@ -31,8 +31,11 @@ final class MarkdownInteractiveEditingFlowTests: XCTestCase {
 
     func testTypingInsertsTheExactSourceBytes() {
         let container = makeTypedEditor("format this word")
-        XCTAssertEqual(container.textView.string, "format this word",
-                       "typed characters land in the source verbatim")
+        XCTAssertEqual(
+            container.textView.string,
+            "format this word",
+            "typed characters land in the source verbatim"
+        )
     }
 
     func testBoldWrapsTheSelectedWordWithStrongDelimiters() {
@@ -41,8 +44,11 @@ final class MarkdownInteractiveEditingFlowTests: XCTestCase {
 
         container.applyStrongStyle()
 
-        XCTAssertEqual(container.textView.string, "format this **word**",
-                       "Format > Bold wraps the selection in ** in the source")
+        XCTAssertEqual(
+            container.textView.string,
+            "format this **word**",
+            "Format > Bold wraps the selection in ** in the source"
+        )
         // The post-edit selection hugs the wrapped word so a follow-up command
         // (or typing) replaces the content, not the delimiters.
         let selected = (container.textView.string as NSString).substring(with: container.textView.selectedRange())
@@ -55,8 +61,11 @@ final class MarkdownInteractiveEditingFlowTests: XCTestCase {
 
         container.applyEmphasisStyle()
 
-        XCTAssertEqual(container.textView.string, "format this *word*",
-                       "Format > Italic wraps the selection in * in the source")
+        XCTAssertEqual(
+            container.textView.string,
+            "format this *word*",
+            "Format > Italic wraps the selection in * in the source"
+        )
     }
 
     func testBoldTwiceRoundTripsBackToPlainText() {
@@ -68,8 +77,11 @@ final class MarkdownInteractiveEditingFlowTests: XCTestCase {
         // Re-select the now-wrapped inner word and toggle Bold off.
         select("word", in: container)
         container.applyStrongStyle()
-        XCTAssertEqual(container.textView.string, "format this word",
-                       "applying Bold to an already-bold word removes the delimiters")
+        XCTAssertEqual(
+            container.textView.string,
+            "format this word",
+            "applying Bold to an already-bold word removes the delimiters"
+        )
     }
 
     func testBoldWithNoSelectionInsertsAnEmptyPairWithTheCaretBetween() {
@@ -79,11 +91,16 @@ final class MarkdownInteractiveEditingFlowTests: XCTestCase {
 
         container.applyStrongStyle()
 
-        XCTAssertEqual(container.textView.string, "ab****",
-                       "Bold with no selection inserts an empty ** pair")
-        XCTAssertEqual(container.textView.selectedRange(),
-                       NSRange(location: end + 2, length: 0),
-                       "the caret parks between the two delimiters, ready to type")
+        XCTAssertEqual(
+            container.textView.string,
+            "ab****",
+            "Bold with no selection inserts an empty ** pair"
+        )
+        XCTAssertEqual(
+            container.textView.selectedRange(),
+            NSRange(location: end + 2, length: 0),
+            "the caret parks between the two delimiters, ready to type"
+        )
     }
 
     func testRenderingAfterTheEditPreservesSourceFidelity() {
@@ -94,7 +111,10 @@ final class MarkdownInteractiveEditingFlowTests: XCTestCase {
 
         // The rendered attributed string carries attributes over the source; its
         // backing string must still equal the exact source bytes on disk.
-        XCTAssertEqual(container.textView.textStorage?.string, "format this **word**",
-                       "rendering adds attributes only; the source bytes are unchanged")
+        XCTAssertEqual(
+            container.textView.textStorage?.string,
+            "format this **word**",
+            "rendering adds attributes only; the source bytes are unchanged"
+        )
     }
 }

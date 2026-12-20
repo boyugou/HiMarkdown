@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 extension MarkdownAttributeRenderer {
     /// Only a paragraph's last source line keeps this trailing gap. Interior
@@ -67,10 +67,14 @@ public extension MarkdownAttributeRenderer {
                        MarkdownRenderRange.canEndHardBreak(ns.character(at: end - 1)),
                        end + parser.lineBreakLength(after: preceding, in: source) == line.location {
                         let precedingLine = ns.lineRange(for: preceding)
-                        let rendersPreceding = restrictedTo.map { MarkdownRenderRange.intersects(precedingLine, $0) } ?? true
+                        let rendersPreceding = restrictedTo
+                            .map { MarkdownRenderRange.intersects(precedingLine, $0) } ?? true
                         if rendersLine || rendersPreceding {
                             if hardBreakEnds == nil {
-                                hardBreakEnds = Set(spans.lazy.filter { $0.kind == .hardLineBreak }.map { NSMaxRange($0.sourceRange) })
+                                hardBreakEnds = Set(
+                                    spans.lazy.filter { $0.kind == .hardLineBreak }
+                                        .map { NSMaxRange($0.sourceRange) }
+                                )
                             }
                             followsHardBreak = hardBreakEnds?.contains(end) == true
                             if followsHardBreak, rendersPreceding {
@@ -83,7 +87,8 @@ public extension MarkdownAttributeRenderer {
 
                 let base = listIndent(base: listBaseIndent, depth: listDepths.depth(of: marker))
                 let isOrderedTask: Bool
-                if case .taskListItem(_, isOrdered: true) = item.kind { isOrderedTask = true } else { isOrderedTask = false }
+                if case .taskListItem(_, isOrdered: true) = item.kind { isOrderedTask = true }
+                else { isOrderedTask = false }
                 if followsHardBreak || isOrderedTask && indent.column >= (list?.contentColumn ?? marker.length) {
                     let contentIndent = base + listContentMarkerWidth(for: item.kind)
                     let prefix = ns.substring(with: NSRange(location: line.location, length: indent.length)) as NSString
@@ -97,9 +102,11 @@ public extension MarkdownAttributeRenderer {
                     ), range: fullLine)
                     if block.kind == .blank { preservedBlanks.insert(line.location) }
                 } else {
-                    attributed.addAttribute(.paragraphStyle,
-                                            value: listParagraphStyle(indent: base + bulletBoxWidth),
-                                            range: listLineParagraphRange(block))
+                    attributed.addAttribute(
+                        .paragraphStyle,
+                        value: listParagraphStyle(indent: base + bulletBoxWidth),
+                        range: listLineParagraphRange(block)
+                    )
                 }
             default:
                 pendingItem = nil
@@ -109,7 +116,11 @@ public extension MarkdownAttributeRenderer {
     }
 
     private func removeListItemGap(in attributed: NSMutableAttributedString, line: NSRange) {
-        guard let style = attributed.attribute(.paragraphStyle, at: line.location, effectiveRange: nil) as? NSParagraphStyle,
+        guard let style = attributed.attribute(
+                  .paragraphStyle,
+                  at: line.location,
+                  effectiveRange: nil
+              ) as? NSParagraphStyle,
               let paragraph = style.mutableCopy() as? NSMutableParagraphStyle else { return }
         paragraph.paragraphSpacing = 0
         attributed.addAttribute(.paragraphStyle, value: paragraph, range: line)
@@ -170,16 +181,41 @@ public extension MarkdownAttributeRenderer {
         blockIndex: MarkdownSourceRangeIndex? = nil
     ) {
         unifyFencedCodeBlockDecoration(to: attributed, blocks: document.blocks, restrictedTo: restrictedTo)
-        tightenSoftWrappedParagraphSpacing(to: attributed, orderedBlocks: orderedBlocks, restrictedTo: restrictedTo, blockIndex: blockIndex)
-        let editableListBlanks = applyListItemContinuationIndent(
-            to: attributed, orderedBlocks: orderedBlocks, spans: document.spans, source: source, restrictedTo: restrictedTo
+        tightenSoftWrappedParagraphSpacing(
+            to: attributed,
+            orderedBlocks: orderedBlocks,
+            restrictedTo: restrictedTo,
+            blockIndex: blockIndex
         )
-        applyParagraphSeparatorBlankStyles(to: attributed, document: document, orderedBlocks: orderedBlocks, source: source,
-                                           restrictedTo: restrictedTo, blockIndex: blockIndex, preserving: editableListBlanks,
-                                           activeRanges: visibilityPolicy.activeRanges)
+        let editableListBlanks = applyListItemContinuationIndent(
+            to: attributed, orderedBlocks: orderedBlocks, spans: document.spans, source: source,
+            restrictedTo: restrictedTo
+        )
+        applyParagraphSeparatorBlankStyles(
+            to: attributed,
+            document: document,
+            orderedBlocks: orderedBlocks,
+            source: source,
+            restrictedTo: restrictedTo,
+            blockIndex: blockIndex,
+            preserving: editableListBlanks,
+            activeRanges: visibilityPolicy.activeRanges
+        )
         restyleFootnoteContinuationLines(to: attributed, orderedBlocks: orderedBlocks, restrictedTo: restrictedTo)
-        styleQuotedFencedCodeRuns(to: attributed, orderedBlocks: orderedBlocks, source: source, restrictedTo: restrictedTo)
-        styleQuotedTableRuns(to: attributed, orderedBlocks: orderedBlocks, source: source, width: width, visibilityPolicy: visibilityPolicy, restrictedTo: restrictedTo)
+        styleQuotedFencedCodeRuns(
+            to: attributed,
+            orderedBlocks: orderedBlocks,
+            source: source,
+            restrictedTo: restrictedTo
+        )
+        styleQuotedTableRuns(
+            to: attributed,
+            orderedBlocks: orderedBlocks,
+            source: source,
+            width: width,
+            visibilityPolicy: visibilityPolicy,
+            restrictedTo: restrictedTo
+        )
     }
 
     /// `orderedBlocks` must be `document.blocks` in source order (location
@@ -209,7 +245,11 @@ public extension MarkdownAttributeRenderer {
             return
         }
 
-        let protectedRanges = paragraphSpacingProtectedRanges(in: orderedBlocks, restrictedTo: restrictedTo, blockIndex: blockIndex)
+        let protectedRanges = paragraphSpacingProtectedRanges(
+            in: orderedBlocks,
+            restrictedTo: restrictedTo,
+            blockIndex: blockIndex
+        )
         let protectedIndex = MarkdownRangeOverlapIndex(protectedRanges)
 
         for candidate in candidates {

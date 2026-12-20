@@ -53,8 +53,16 @@ public extension MarkdownInlineEditor {
               !MarkdownInlineEscaping.isEscaped(location: closingLocation, in: text),
               source.substring(with: NSRange(location: openingLocation, length: delimiterLength)) == delimiter,
               source.substring(with: NSRange(location: closingLocation, length: delimiterLength)) == delimiter,
-              isStandaloneDelimiter(in: source, range: NSRange(location: openingLocation, length: delimiterLength), delimiter: delimiter),
-              isStandaloneDelimiter(in: source, range: NSRange(location: closingLocation, length: delimiterLength), delimiter: delimiter) else {
+              isStandaloneDelimiter(
+                  in: source,
+                  range: NSRange(location: openingLocation, length: delimiterLength),
+                  delimiter: delimiter
+              ),
+              isStandaloneDelimiter(
+                  in: source,
+                  range: NSRange(location: closingLocation, length: delimiterLength),
+                  delimiter: delimiter
+              ) else {
             return nil
         }
         return MarkdownInlineEdit(
@@ -125,7 +133,10 @@ public extension MarkdownInlineEditor {
             }
 
             let contentStart = openingRange.location + delimiterLength
-            if delimiterFlanks(delimiter), contentStart >= source.length || isWhitespaceCharacter(source, at: contentStart) {
+            if delimiterFlanks(delimiter), contentStart >= source.length || isWhitespaceCharacter(
+                source,
+                at: contentStart
+            ) {
                 searchEnd = openingRange.location
                 continue
             }

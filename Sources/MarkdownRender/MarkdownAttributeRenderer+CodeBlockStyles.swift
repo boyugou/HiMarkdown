@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public extension MarkdownAttributeRenderer {
     func codeBlockAttributes(
@@ -88,7 +88,8 @@ public extension MarkdownAttributeRenderer {
             )
             attributed.addAttribute(.hiMarkdownCodeBlock, value: blockBackground, range: block.sourceRange)
             if let opening = block.markupRange { applyOpeningFenceSpacing(to: attributed, openingFence: opening) }
-            if let closing = block.trailingMarkupRange { applyClosingFenceSpacing(to: attributed, closingFence: closing) }
+            if let closing = block
+                .trailingMarkupRange { applyClosingFenceSpacing(to: attributed, closingFence: closing) }
         }
     }
 
@@ -99,7 +100,11 @@ public extension MarkdownAttributeRenderer {
     /// spacing. Preserves the code paragraph style already applied to that line.
     func applyOpeningFenceSpacing(to attributed: NSMutableAttributedString, openingFence markup: NSRange) {
         guard markup.length > 0, NSMaxRange(markup) <= attributed.length else { return }
-        let base = (attributed.attribute(.paragraphStyle, at: markup.location, effectiveRange: nil) as? NSParagraphStyle)?
+        let base = (attributed.attribute(
+            .paragraphStyle,
+            at: markup.location,
+            effectiveRange: nil
+        ) as? NSParagraphStyle)?
             .mutableCopy() as? NSMutableParagraphStyle ?? NSMutableParagraphStyle()
         base.paragraphSpacingBefore = 14 * CGFloat(settings.bodyFontSize) / 17.0
         attributed.addAttribute(.paragraphStyle, value: base, range: markup)
@@ -117,7 +122,11 @@ public extension MarkdownAttributeRenderer {
         // (`applyActiveFencedDiagramPreview`). Leave it intact — shrinking it to
         // the default code-block gap would let the preview overlap the next block.
         if attributed.attribute(.hiMarkdownMathPreview, at: markup.location, effectiveRange: nil) != nil { return }
-        let base = (attributed.attribute(.paragraphStyle, at: markup.location, effectiveRange: nil) as? NSParagraphStyle)?
+        let base = (attributed.attribute(
+            .paragraphStyle,
+            at: markup.location,
+            effectiveRange: nil
+        ) as? NSParagraphStyle)?
             .mutableCopy() as? NSMutableParagraphStyle ?? NSMutableParagraphStyle()
         base.paragraphSpacing = 14 * CGFloat(settings.bodyFontSize) / 17.0
         attributed.addAttribute(.paragraphStyle, value: base, range: markup)
@@ -289,7 +298,11 @@ public extension MarkdownAttributeRenderer {
         let drawSize = activeDiagramPreviewSize(naturalSize, columnWidth: width)
         let fenceLine = mathFenceParagraphRange(for: closing, in: attributed.string)
         guard fenceLine.length > 0 else { return }
-        let paragraph: NSMutableParagraphStyle = (attributed.attribute(.paragraphStyle, at: fenceLine.location, effectiveRange: nil) as? NSParagraphStyle)
+        let paragraph: NSMutableParagraphStyle = (attributed.attribute(
+            .paragraphStyle,
+            at: fenceLine.location,
+            effectiveRange: nil
+        ) as? NSParagraphStyle)
             .flatMap { $0.mutableCopy() as? NSMutableParagraphStyle } ?? NSMutableParagraphStyle()
         // Same chrome budget as active math (panel pad + separator + image gap +
         // a bottom margin) so the diagram clears the next block.
@@ -318,7 +331,13 @@ public extension MarkdownAttributeRenderer {
         switch language?.lowercased() {
         case "mermaid":
             guard let provider = mermaidImageProvider else { return false }
-            return applyMermaidAttachmentIfAvailable(to: attributed, block: block, source: source, width: width, provider: provider)
+            return applyMermaidAttachmentIfAvailable(
+                to: attributed,
+                block: block,
+                source: source,
+                width: width,
+                provider: provider
+            )
         case "math":
             // A `math`-tagged fence (the fenced-math convention) is display math.
             applyBlockMathAttachmentIfNeeded(to: attributed, block: block, source: source, width: width)
@@ -341,7 +360,11 @@ public extension MarkdownAttributeRenderer {
         return attributed.attribute(.hiMarkdownBlockImageGlyph, at: contentRange.location, effectiveRange: nil) != nil
     }
 
-    func codeBlockBackground(blockOriginID: Int = 0, language: String? = nil, leadingInset: CGFloat = 0) -> MarkdownCodeBlockBackground {
+    func codeBlockBackground(
+        blockOriginID: Int = 0,
+        language: String? = nil,
+        leadingInset: CGFloat = 0
+    ) -> MarkdownCodeBlockBackground {
         MarkdownCodeBlockBackground(
             fill: codeBlockBackgroundColor(),
             border: codeBlockBorderColor(),

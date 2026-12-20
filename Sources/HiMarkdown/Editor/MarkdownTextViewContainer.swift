@@ -9,6 +9,7 @@ final class MarkdownTextViewContainer: NSView {
             scheduleRenderingForDocumentURLChange()
         }
     }
+
     var localImages = LocalImageAccessState()
     var preferredLineEnding: LineEnding = .none
     var footnoteHistory = MarkdownFootnoteNavigation.History()
@@ -29,6 +30,7 @@ final class MarkdownTextViewContainer: NSView {
             textView.invalidateSourceLineNumbers()
         }
     }
+
     var syntaxOptions: MarkdownSyntaxOptions = .default {
         didSet {
             guard syntaxOptions != oldValue else {
@@ -39,6 +41,7 @@ final class MarkdownTextViewContainer: NSView {
             applyMarkdownRendering(preservingSelection: true)
         }
     }
+
     var sourceCodeMode: Bool = false {
         didSet {
             guard sourceCodeMode != oldValue else { return }
@@ -47,6 +50,7 @@ final class MarkdownTextViewContainer: NSView {
             textView.needsDisplay = true
         }
     }
+
     var pendingTypewriterRecenter: DispatchWorkItem?
     var preservesTypewriterReadingPosition = false
     var writingViewportAnchor: (version: Int, selection: NSRange, anchor: ModeViewportAnchor)?
@@ -60,6 +64,7 @@ final class MarkdownTextViewContainer: NSView {
             recenterCursorIfNeeded()
         }
     }
+
     var focusMode: Bool = false {
         didSet {
             if focusMode != oldValue {
@@ -67,6 +72,7 @@ final class MarkdownTextViewContainer: NSView {
             }
         }
     }
+
     var activeLineHighlightEnabled: Bool = false {
         didSet {
             if activeLineHighlightEnabled != oldValue {
@@ -74,6 +80,7 @@ final class MarkdownTextViewContainer: NSView {
             }
         }
     }
+
     var layoutOptions: EditorLayoutOptions = .default {
         didSet {
             guard layoutOptions != oldValue else {
@@ -114,6 +121,7 @@ final class MarkdownTextViewContainer: NSView {
             refreshLastRenderedDerivedState(document: lastRenderedDocument)
         }
     }
+
     var lastRenderedMathRangeIndex: MarkdownMathRangeIndex?
     var lastRenderedReparseBlocks: [MarkdownBlock]?
     var lastRenderedBlockIndex: MarkdownSourceRangeIndex?
@@ -168,6 +176,7 @@ final class MarkdownTextViewContainer: NSView {
     var textVersion: Int = 0 {
         didSet { pendingEmphasisPair = nil }
     }
+
     var lastRenderedTextVersion: Int = -1
     var taskContextParse: (version: Int, syntax: MarkdownSyntaxOptions, document: ParsedMarkdown)?
     var textStorageEditTracker: MarkdownTextStorageEditTracker?
@@ -193,15 +202,18 @@ final class MarkdownTextViewContainer: NSView {
         get { reparseTracker.pendingRange }
         set { reparseTracker.pendingRange = newValue }
     }
+
     var lastConsumedReparseRange: NSRange? {
         get { reparseTracker.lastConsumedRange }
         set { reparseTracker.lastConsumedRange = newValue }
     }
+
     /// Forces a full reparse next render — see `recordPendingFullReparse`.
     var pendingForceFullReparse: Bool {
         get { reparseTracker.forcesFullReparse }
         set { reparseTracker.forcesFullReparse = newValue }
     }
+
     var isApplyingExternalUpdate = false
     var isApplyingRendering = false
     var structuredEditStart: (version: Int, selection: [NSValue])?
@@ -220,7 +232,8 @@ final class MarkdownTextViewContainer: NSView {
         frame frameRect: NSRect = .zero,
         openURL: @escaping (URL) -> Void = { NSWorkspace.shared.open($0) },
         selectImageURL: @escaping @MainActor () -> URL? = MarkdownTextViewContainer.selectImageURLFromPanel,
-        requestLineNumber: @escaping @MainActor (NSWindow?, Int) -> Int? = MarkdownTextViewContainer.requestLineNumberFromPanel,
+        requestLineNumber: @escaping @MainActor (NSWindow?, Int) -> Int? = MarkdownTextViewContainer
+            .requestLineNumberFromPanel,
         renderScheduler: RenderScheduler = RenderScheduler(),
         localImageReader: LocalImageFileReader = LocalImageFileReader(),
         revealDocumentInFinder: @escaping ([URL]) -> Void = {
@@ -345,5 +358,4 @@ final class MarkdownTextViewContainer: NSView {
         configureScrollView()
         configureCommandObservers()
     }
-
 }

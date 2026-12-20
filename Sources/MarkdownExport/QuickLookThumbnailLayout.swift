@@ -1,5 +1,5 @@
-import Foundation
 import CoreGraphics
+import Foundation
 
 /// Pure geometry for the Finder / Quick Look thumbnail the `.md` thumbnail
 /// extension draws. The thumbnail is a synthetic "document page" — a bordered

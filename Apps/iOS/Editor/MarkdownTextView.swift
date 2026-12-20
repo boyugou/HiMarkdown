@@ -1,6 +1,6 @@
-import UIKit
 import MarkdownCore
 import MarkdownRender
+import UIKit
 
 /// The iOS WYSIWYG text surface: a `UITextView` whose `textStorage.string` is
 /// always the verbatim Markdown source, with the shared
@@ -104,6 +104,7 @@ final class MarkdownTextView: UITextView {
             onAppearanceChange?()
         }
     }
+
     /// Called when a tap lands on a task checkbox glyph (character index of
     /// the marker). Returning true means the tap was consumed as a toggle.
     var onCheckboxTap: ((Int) -> Bool)?
@@ -149,7 +150,12 @@ final class MarkdownTextView: UITextView {
         }
         var commands: [UIKeyCommand] = []
         func add(_ title: String, _ input: String, _ flags: UIKeyModifierFlags, _ action: Selector) {
-            let command = UIKeyCommand(title: NSLocalizedString(title, comment: ""), action: action, input: input, modifierFlags: flags)
+            let command = UIKeyCommand(
+                title: NSLocalizedString(title, comment: ""),
+                action: action,
+                input: input,
+                modifierFlags: flags
+            )
             command.wantsPriorityOverSystemBehavior = true
             commands.append(command)
         }
@@ -221,6 +227,7 @@ final class MarkdownTextView: UITextView {
         guard let input = sender.input, let level = Int(input) else { return }
         onCommand?(.heading(level))
     }
+
     @objc private func newDocumentCommand() { onCommand?(.newDocument) }
     @objc private func exportCommand() { onCommand?(.export) }
     @objc private func zoomInCommand() { onCommand?(.zoomIn) }
@@ -276,7 +283,10 @@ final class MarkdownTextView: UITextView {
     func flashSearchMatch(_ match: NSRange) {
         clearSearchIndicator()
         let containerBounds = bounds.offsetBy(dx: -textContainerInset.left, dy: -textContainerInset.top)
-        let glyphs = layoutManager.glyphRange(forBoundingRectWithoutAdditionalLayout: containerBounds, in: textContainer)
+        let glyphs = layoutManager.glyphRange(
+            forBoundingRectWithoutAdditionalLayout: containerBounds,
+            in: textContainer
+        )
         let characters = layoutManager.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
         let visible = NSIntersectionRange(match, characters)
         guard visible.length > 0, let range = textRange(forSourceRange: visible) else { return }
@@ -294,9 +304,13 @@ final class MarkdownTextView: UITextView {
         }
         addSubview(indicator)
         searchIndicator = indicator
-        UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.2, delay: 2,
-                       options: [.allowUserInteraction], animations: { indicator.alpha = 0 },
-                       completion: { _ in indicator.removeFromSuperview() })
+        UIView.animate(
+            withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.2,
+            delay: 2,
+            options: [.allowUserInteraction],
+            animations: { indicator.alpha = 0 },
+            completion: { _ in indicator.removeFromSuperview() }
+        )
     }
 
     override func draw(_ rect: CGRect) {
@@ -343,8 +357,11 @@ final class MarkdownTextView: UITextView {
     }
 
     var contentWidth: CGFloat {
-        max(1, bounds.width - textContainerInset.left - textContainerInset.right
-            - 2 * textContainer.lineFragmentPadding)
+        max(
+            1,
+            bounds.width - textContainerInset.left - textContainerInset.right
+                - 2 * textContainer.lineFragmentPadding
+        )
     }
 
     /// Called after the actual text-column width changes, so the controller can

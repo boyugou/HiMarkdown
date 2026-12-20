@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Turns a MathJax SVG string (from `MathJaxSVGRenderer`) into a tinted
 /// `PlatformImage` sized to the surrounding text.
@@ -57,7 +57,10 @@ public enum MathJaxSVGImage {
         #if canImport(AppKit)
         guard let base = PlatformImage(data: Data(sized.svg.utf8)),
               base.size.width > 0, base.size.height > 0 else { return nil }
-        return Rendering(image: tinted(base, displaySize: sized.pointSize, with: color), baselineDepth: sized.baselineDepth)
+        return Rendering(
+            image: tinted(base, displaySize: sized.pointSize, with: color),
+            baselineDepth: sized.baselineDepth
+        )
         #else
         guard Thread.isMainThread else { return nil }
         let base = MainActor.assumeIsolated { svgRasterizer?(sized.svg) }
@@ -75,7 +78,11 @@ public enum MathJaxSVGImage {
     /// part below the baseline is the depth, scaled by the same pixels-per-unit
     /// the height resolves to. Falls back to the em scale if the `ex` attributes
     /// are missing. Returns `nil` if the `<svg>` or its `viewBox` is missing.
-    private static func pixelSizedSVG(from svg: String, pointSize: CGFloat, renderScale: CGFloat) -> (svg: String, pointSize: CGSize, baselineDepth: CGFloat)? {
+    private static func pixelSizedSVG(
+        from svg: String,
+        pointSize: CGFloat,
+        renderScale: CGFloat
+    ) -> (svg: String, pointSize: CGSize, baselineDepth: CGFloat)? {
         guard let open = svg.range(of: "<svg"),
               let close = svg.range(of: "</svg>") else { return nil }
         let element = String(svg[open.lowerBound..<close.upperBound])
@@ -113,8 +120,16 @@ public enum MathJaxSVGImage {
         // SVG decoder produces extra source pixels; callers display the image at
         // the point size, so the downscale stays sharp on Retina.
         let sized = element
-            .replacingOccurrences(of: "width=\"[0-9.]+ex\"", with: "width=\"\(widthPx * Double(renderScale))\"", options: .regularExpression)
-            .replacingOccurrences(of: "height=\"[0-9.]+ex\"", with: "height=\"\(heightPx * Double(renderScale))\"", options: .regularExpression)
+            .replacingOccurrences(
+                of: "width=\"[0-9.]+ex\"",
+                with: "width=\"\(widthPx * Double(renderScale))\"",
+                options: .regularExpression
+            )
+            .replacingOccurrences(
+                of: "height=\"[0-9.]+ex\"",
+                with: "height=\"\(heightPx * Double(renderScale))\"",
+                options: .regularExpression
+            )
         return (sized, CGSize(width: widthPx, height: heightPx), CGFloat(depthPx))
     }
 
@@ -139,7 +154,11 @@ public enum MathJaxSVGImage {
     /// (`BlockMathRenderer` draws flipped) and the block-math glyph overlay, which
     /// draw every math image the same way; a non-flipped tint left MathJax-path
     /// math (`\sqrt`, matrices, `align`, `\lim`, …) upside-down.
-    private static func tinted(_ image: PlatformImage, displaySize: CGSize, with color: PlatformColor) -> PlatformImage {
+    private static func tinted(
+        _ image: PlatformImage,
+        displaySize: CGSize,
+        with color: PlatformColor
+    ) -> PlatformImage {
         return PlatformImage(size: displaySize, flipped: true) { _ in
             image.draw(in: CGRect(origin: .zero, size: displaySize), from: .zero, operation: .sourceOver, fraction: 1.0)
             color.set()

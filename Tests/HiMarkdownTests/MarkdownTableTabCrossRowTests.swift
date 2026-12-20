@@ -16,7 +16,11 @@ final class MarkdownTableTabCrossRowTests: XCTestCase {
     }
 
     private func tabForward(at location: Int, in source: String) -> TabNavigationResult? {
-        MarkdownTableEditor.tabNavigation(text: source, selectedRange: NSRange(location: location, length: 0), isBackward: false)
+        MarkdownTableEditor.tabNavigation(
+            text: source,
+            selectedRange: NSRange(location: location, length: 0),
+            isBackward: false
+        )
     }
 
     func testTabAndShiftTabCrossBorderlessRowsWithEscapedPipes() throws {
@@ -25,7 +29,11 @@ final class MarkdownTableTabCrossRowTests: XCTestCase {
         let b = ns.range(of: "B").location
         let first = ns.range(of: "𠀀").location
         guard case .moveCursor(let moved)? = tabForward(at: b, in: source),
-              case .moveCursor(let back)? = MarkdownTableEditor.tabNavigation(text: source, selectedRange: moved, isBackward: true)
+              case .moveCursor(let back)? = MarkdownTableEditor.tabNavigation(
+                  text: source,
+                  selectedRange: moved,
+                  isBackward: true
+              )
         else { return XCTFail("Expected navigation between the header and first data row") }
         XCTAssertEqual(moved.location, first)
         XCTAssertEqual(back.location, b)
@@ -33,7 +41,11 @@ final class MarkdownTableTabCrossRowTests: XCTestCase {
         else { return XCTFail("Expected a new data row") }
         let edited = ns.replacingCharacters(in: edit.replacementRange, with: edit.replacementString)
         XCTAssertEqual(edited, source.replacingOccurrences(of: "D\r\n", with: "D\r\n|    |    |\r\n"))
-        XCTAssertEqual(MarkdownTableModel.parseTableBlock(text: edited, cursorLocation: edit.selectedRangeAfterEdit.location)?.rowIndex, 3)
+        XCTAssertEqual(
+            MarkdownTableModel.parseTableBlock(text: edited, cursorLocation: edit.selectedRangeAfterEdit.location)?
+                .rowIndex,
+            3
+        )
     }
 
     func testTabAppendsBelowTheSeparatorOfAHeaderOnlyTable() {

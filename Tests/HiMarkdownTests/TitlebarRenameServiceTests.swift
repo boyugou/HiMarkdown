@@ -4,11 +4,10 @@ import XCTest
 
 @MainActor
 final class TitlebarRenameServiceTests: XCTestCase {
-    private var dir: URL!
+    private let dir = URL(fileURLWithPath: NSTemporaryDirectory())
+        .appendingPathComponent("himd-title-rename-\(UUID().uuidString)")
 
     override func setUpWithError() throws {
-        dir = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("himd-title-rename-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     }
 
@@ -105,10 +104,14 @@ final class TitlebarRenameServiceTests: XCTestCase {
 
     func testMutationErrorHasLocalizedDescription() {
         let collision = WorkspaceFileMutation.MutationError.destinationExists(URL(fileURLWithPath: "/tmp/taken.md"))
-        XCTAssertTrue(collision.localizedDescription.contains("taken.md"),
-                      "the collision error names the conflicting file")
+        XCTAssertTrue(
+            collision.localizedDescription.contains("taken.md"),
+            "the collision error names the conflicting file"
+        )
         let invalid = WorkspaceFileMutation.MutationError.invalidName("")
-        XCTAssertFalse(invalid.localizedDescription.isEmpty,
-                       "the invalid-name error has a user-facing sentence")
+        XCTAssertFalse(
+            invalid.localizedDescription.isEmpty,
+            "the invalid-name error has a user-facing sentence"
+        )
     }
 }

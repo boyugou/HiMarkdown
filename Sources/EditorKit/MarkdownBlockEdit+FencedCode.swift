@@ -64,12 +64,17 @@ public extension MarkdownBlockEditor {
         language: String
     ) -> MarkdownBlockEdit? {
         let source = text as NSString
-        guard let token = CodeFenceLanguageCompletion.languageToken(in: source, at: openingFenceLineLocation, allowingQuote: true) else { return nil }
+        guard let token = CodeFenceLanguageCompletion.languageToken(
+            in: source,
+            at: openingFenceLineLocation,
+            allowingQuote: true
+        ) else { return nil }
         let tokenEnd = NSMaxRange(token.range)
         let options = source.substring(with: NSRange(location: tokenEnd, length: NSMaxRange(token.line) - tokenEnd))
         let trimmedLanguage = language.trimmingCharacters(in: .whitespacesAndNewlines)
         let replacement = trimmedLanguage.isEmpty && options.contains(where: { !$0.isWhitespace })
-            ? CodeFenceLanguageCompletion.explicitPlainTextLanguage : trimmedLanguage
+            ? CodeFenceLanguageCompletion.explicitPlainTextLanguage
+            : trimmedLanguage
         guard replacement != source.substring(with: token.range) else { return nil }
         return MarkdownBlockEdit(
             replacementRange: token.range,
@@ -138,5 +143,4 @@ public extension MarkdownBlockEditor {
 
         return selectedEnd
     }
-
 }

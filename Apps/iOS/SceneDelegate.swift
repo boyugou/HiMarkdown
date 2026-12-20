@@ -1,5 +1,5 @@
-import UIKit
 import PlatformKit
+import UIKit
 
 /// Per-scene window setup. Each scene owns its own `WorkspaceSplitViewController`
 /// (My Files browser + editor), so the iPad's two-documents-side-by-side

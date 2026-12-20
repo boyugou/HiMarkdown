@@ -1,6 +1,6 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Manual Rust tokenizer. Recognizes `//` and `/* */` comments, string,
 /// raw-string (`r"…"`, `r#"…"#`, `br#"…"#`) and character literals, numbers,
@@ -28,7 +28,10 @@ public enum RustSyntaxHighlighter: SyntaxHighlighter {
             guard let u = scanner.peek() else { break }
 
             if u == SyntaxScannerASCII.slash, scanner.peek(1) == SyntaxScannerASCII.slash {
-                tokens.append(SyntaxToken(range: SyntaxScannerHelpers.scanToLineEnd(&scanner, start: scanner.index), kind: .comment))
+                tokens.append(SyntaxToken(
+                    range: SyntaxScannerHelpers.scanToLineEnd(&scanner, start: scanner.index),
+                    kind: .comment
+                ))
                 continue
             }
             if u == SyntaxScannerASCII.slash, scanner.peek(1) == SyntaxScannerASCII.star,

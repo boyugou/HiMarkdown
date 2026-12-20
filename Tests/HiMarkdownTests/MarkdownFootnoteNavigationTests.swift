@@ -26,7 +26,10 @@ final class MarkdownFootnoteNavigationTests: XCTestCase {
     }
 
     func testFootnoteBodyDoesNotActivateTheDefinitionMarker() {
-        XCTAssertNil(MarkdownFootnoteNavigation.counterpartLocation(in: source, characterLocation: loc("The note body")))
+        XCTAssertNil(MarkdownFootnoteNavigation.counterpartLocation(
+            in: source,
+            characterLocation: loc("The note body")
+        ))
     }
 
     func testMultipleReferencesJumpToFirst() {
@@ -39,6 +42,9 @@ final class MarkdownFootnoteNavigationTests: XCTestCase {
 
     func testReferenceWithoutDefinitionReturnsNil() {
         let src = "Orphan[^x] reference."
-        XCTAssertNil(MarkdownFootnoteNavigation.counterpartLocation(in: src, characterLocation: (src as NSString).range(of: "[^x]").location + 1))
+        XCTAssertNil(MarkdownFootnoteNavigation.counterpartLocation(
+            in: src,
+            characterLocation: (src as NSString).range(of: "[^x]").location + 1
+        ))
     }
 }

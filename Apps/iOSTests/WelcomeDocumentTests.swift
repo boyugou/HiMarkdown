@@ -37,8 +37,10 @@ final class WelcomeDocumentTests: XCTestCase {
 
     func testDoesNotReseedAfterFirstLaunch() {
         XCTAssertNotNil(WelcomeDocument.seedIfFirstLaunch(into: tempRoot, defaults: defaults))
-        XCTAssertNil(WelcomeDocument.seedIfFirstLaunch(into: tempRoot, defaults: defaults),
-                     "the flag should suppress a second seed")
+        XCTAssertNil(
+            WelcomeDocument.seedIfFirstLaunch(into: tempRoot, defaults: defaults),
+            "the flag should suppress a second seed"
+        )
         let mdCount = (try? FileManager.default.contentsOfDirectory(atPath: tempRoot.path))?
             .filter { $0.hasSuffix(".md") }.count ?? 0
         XCTAssertEqual(mdCount, 1)
@@ -48,8 +50,10 @@ final class WelcomeDocumentTests: XCTestCase {
         let url = try XCTUnwrap(WelcomeDocument.seedIfFirstLaunch(into: tempRoot, defaults: defaults))
         try FileManager.default.removeItem(at: url)
         XCTAssertNil(WelcomeDocument.seedIfFirstLaunch(into: tempRoot, defaults: defaults))
-        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path),
-                       "a deleted welcome must stay deleted")
+        XCTAssertFalse(
+            FileManager.default.fileExists(atPath: url.path),
+            "a deleted welcome must stay deleted"
+        )
     }
 
     func testBodyCarriesShowcaseContentIntact() {

@@ -1,7 +1,7 @@
 import AppKit
-@testable import MarkdownExport
 import XCTest
 @testable import HiMarkdown
+@testable import MarkdownExport
 @testable import MarkdownRender
 
 /// Adversarial inputs must never crash the exporters and must preserve the

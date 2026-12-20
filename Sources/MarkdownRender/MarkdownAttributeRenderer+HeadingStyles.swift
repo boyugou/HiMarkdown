@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public extension MarkdownAttributeRenderer {
     /// Applies a heading's font, color, and paragraph spacing to `block`, with
@@ -34,7 +34,11 @@ public extension MarkdownAttributeRenderer {
         visibilityPolicy: MarkupVisibilityPolicy
     ) {
         if block.setextUnderlineRange == nil {
-            attributed.addAttribute(.hiMarkdownATXHeadingHasTitle, value: !block.isEmptyHeading, range: block.sourceRange)
+            attributed.addAttribute(
+                .hiMarkdownATXHeadingHasTitle,
+                value: !block.isEmptyHeading,
+                range: block.sourceRange
+            )
         }
         // Keep an unfinished heading readable and its line geometry steady
         // while the user moves between it and the rest of the document.
@@ -42,7 +46,10 @@ public extension MarkdownAttributeRenderer {
         attributed.addAttributes([
             .font: bodyFont(ofSize: headingFontSize(forLevel: level), weight: weight),
             .foregroundColor: settings.palette.color(.heading),
-            .paragraphStyle: headingParagraphStyle(paragraphSpacingBefore: paragraphSpacingBefore, paragraphSpacing: paragraphSpacing)
+            .paragraphStyle: headingParagraphStyle(
+                paragraphSpacingBefore: paragraphSpacingBefore,
+                paragraphSpacing: paragraphSpacing
+            )
         ], range: block.sourceRange)
         styleFrozenBlockMarkup(in: attributed, block: block, visibilityPolicy: visibilityPolicy)
 
@@ -56,7 +63,10 @@ public extension MarkdownAttributeRenderer {
         // the title's own lines sit together; keep the full gap on the last line.
         if lastContentLineStart > block.sourceRange.location {
             let interior = NSIntersectionRange(
-                NSRange(location: block.sourceRange.location, length: lastContentLineStart - block.sourceRange.location),
+                NSRange(
+                    location: block.sourceRange.location,
+                    length: lastContentLineStart - block.sourceRange.location
+                ),
                 full
             )
             if interior.length > 0 {
@@ -74,7 +84,10 @@ public extension MarkdownAttributeRenderer {
         guard visibilityPolicy.markupVisibility(for: block) == .concealed, underline.length > 0 else {
             return
         }
-        let underlineLine = NSIntersectionRange(ns.lineRange(for: NSRange(location: underline.location, length: 0)), full)
+        let underlineLine = NSIntersectionRange(
+            ns.lineRange(for: NSRange(location: underline.location, length: 0)),
+            full
+        )
         if underlineLine.length > 0 {
             attributed.addAttribute(.paragraphStyle, value: collapsedSetextUnderlineStyle(), range: underlineLine)
         }
@@ -94,8 +107,12 @@ public extension MarkdownAttributeRenderer {
         let source = storage.string as NSString
         var start = 0
         var contentsEnd = 0
-        source.getLineStart(&start, end: nil, contentsEnd: &contentsEnd,
-                            for: NSRange(location: editLocation, length: 0))
+        source.getLineStart(
+            &start,
+            end: nil,
+            contentsEnd: &contentsEnd,
+            for: NSRange(location: editLocation, length: 0)
+        )
         guard start < contentsEnd,
               let hadTitle = storage.attribute(key, at: start, effectiveRange: nil) as? Bool else { return false }
         let quote = MarkdownBlockquote.markerRun(atLineStart: start, in: source)

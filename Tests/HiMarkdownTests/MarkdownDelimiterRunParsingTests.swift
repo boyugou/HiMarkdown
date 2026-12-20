@@ -1,5 +1,5 @@
-import XCTest
 import MarkdownCore
+import XCTest
 @testable import MarkdownExport
 
 final class MarkdownDelimiterRunParsingTests: XCTestCase {
@@ -56,20 +56,31 @@ final class MarkdownDelimiterRunParsingTests: XCTestCase {
 
     func testMixedMarkerNestingDoesNotCreateCrossingSpans() {
         XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "*one _two* three_"), "<p><em>one _two</em> three_</p>")
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "**outer *inner***"), "<p><strong>outer <em>inner</em></strong></p>")
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "*outer **inner***"), "<p><em>outer <strong>inner</strong></em></p>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "**outer *inner***"),
+            "<p><strong>outer <em>inner</em></strong></p>"
+        )
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "*outer **inner***"),
+            "<p><em>outer <strong>inner</strong></em></p>"
+        )
     }
 
     func testCombinedEmphasisExportsTheSpecifiedNestingOrder() {
         XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "***both***"), "<p><em><strong>both</strong></em></p>")
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "_____both_____"), "<p><em><strong><strong>both</strong></strong></em></p>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "_____both_____"),
+            "<p><em><strong><strong>both</strong></strong></em></p>"
+        )
     }
 
     func testInlineCodeDelimitersCannotConsumeSurroundingEmphasis() {
         for source in ["*a `*`*", "_a `_`_"] {
             let marker = String(source.first!)
-            XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: source),
-                           "<p><em>a <code spellcheck=\"false\">\(marker)</code></em></p>")
+            XCTAssertEqual(
+                MarkdownHTMLExporter.htmlBody(from: source),
+                "<p><em>a <code spellcheck=\"false\">\(marker)</code></em></p>"
+            )
             XCTAssertTrue(MarkdownParser().parse(source).spans.contains { $0.kind == .emphasis })
         }
     }
@@ -80,7 +91,10 @@ final class MarkdownDelimiterRunParsingTests: XCTestCase {
             let document = parser.parse(source)
             let fullRange = NSRange(location: 0, length: source.utf16.count)
             XCTAssertTrue(document.spans.contains { $0.sourceRange == fullRange })
-            XCTAssertTrue(parser.nestedEmphasisSpans(source, blocks: document.blocks).contains { $0.sourceRange == fullRange })
+            XCTAssertTrue(
+                parser.nestedEmphasisSpans(source, blocks: document.blocks)
+                    .contains { $0.sourceRange == fullRange }
+            )
         }
     }
 }

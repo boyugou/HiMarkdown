@@ -27,7 +27,11 @@ final class MarkdownQuotedBlockIndentLayoutTests: XCTestCase {
         // The bar is painted at origin.x + 6 (width 4); a quoted panel inset by the
         // quote step (18) starts well past it, leaving the rail visible.
         XCTAssertEqual(panel.style.leadingInset, MarkdownAttributeRenderer.quoteIndentStep, accuracy: 0.5)
-        XCTAssertGreaterThan(panel.rect.minX, textView.textContainerOrigin.x + 14, "quoted code panel must clear the quote bar")
+        XCTAssertGreaterThan(
+            panel.rect.minX,
+            textView.textContainerOrigin.x + 14,
+            "quoted code panel must clear the quote bar"
+        )
     }
 
     @MainActor
@@ -39,7 +43,11 @@ final class MarkdownQuotedBlockIndentLayoutTests: XCTestCase {
         let source = "> | k | v |\n> | - | - |\n> | 1 | one |\n> | 2 | two |\n"
         let textView = try layOut(source, caretLocation: (source as NSString).length)
         let table = try XCTUnwrap(textView.blockImageGlyphDrawRects().first)
-        XCTAssertGreaterThan(table.rect.minX, textView.textContainerOrigin.x + 14, "quoted table grid must clear the quote bar")
+        XCTAssertGreaterThan(
+            table.rect.minX,
+            textView.textContainerOrigin.x + 14,
+            "quoted table grid must clear the quote bar"
+        )
     }
 
     @MainActor
@@ -54,11 +62,18 @@ final class MarkdownQuotedBlockIndentLayoutTests: XCTestCase {
         let table = try XCTUnwrap(textView.blockImageGlyphDrawRects().first)
         let storage = try XCTUnwrap(textView.textStorage)
         let para = try XCTUnwrap(storage.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle)
-        XCTAssertEqual(para.maximumLineHeight, table.rect.height, accuracy: 1.0,
-                       "the quoted table's first line is capped to the image height, not left at the normal quote line height")
+        XCTAssertEqual(
+            para.maximumLineHeight,
+            table.rect.height,
+            accuracy: 1.0,
+            "the quoted table's first line is capped to the image height, not left at the normal quote line height"
+        )
         let line = (source as NSString).lineRange(for: NSRange(location: 0, length: 0))
         for index in line.location..<NSMaxRange(line) {
-            XCTAssertEqual(storage.attribute(.paragraphStyle, at: index, effectiveRange: nil) as? NSParagraphStyle, para)
+            XCTAssertEqual(
+                storage.attribute(.paragraphStyle, at: index, effectiveRange: nil) as? NSParagraphStyle,
+                para
+            )
         }
     }
 
@@ -83,6 +98,10 @@ final class MarkdownQuotedBlockIndentLayoutTests: XCTestCase {
         let textView = try layOut("```go\npackage main\nfunc main() {}\n```\n")
         let panel = try XCTUnwrap(textView.codeBlockPanels().first)
         XCTAssertEqual(panel.style.leadingInset, 0, "an unquoted code panel has no quote inset")
-        XCTAssertLessThan(panel.rect.minX, textView.textContainerOrigin.x + 10, "unquoted panel sits at the column edge")
+        XCTAssertLessThan(
+            panel.rect.minX,
+            textView.textContainerOrigin.x + 10,
+            "unquoted panel sits at the column edge"
+        )
     }
 }

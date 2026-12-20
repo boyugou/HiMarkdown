@@ -1,5 +1,6 @@
 import Foundation
 import MarkdownCore
+
 public struct MarkdownFenceMarker: Equatable {
     public let character: Character
     public let length: Int

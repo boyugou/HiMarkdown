@@ -49,7 +49,8 @@ final class MarkdownTextViewAccessibilityElementsTests: XCTestCase {
         let container = renderedContainer("- [ ] first\n- [x] second\n- [ ] third\n")
 
         let children = try XCTUnwrap(container.textView.accessibilityChildren())
-        let checkboxes = children.compactMap { $0 as? NSAccessibilityElement }.filter { $0.accessibilityRole() == .checkBox }
+        let checkboxes = children.compactMap { $0 as? NSAccessibilityElement }
+            .filter { $0.accessibilityRole() == .checkBox }
 
         XCTAssertEqual(checkboxes.count, 3)
     }
@@ -58,7 +59,8 @@ final class MarkdownTextViewAccessibilityElementsTests: XCTestCase {
         let container = renderedContainer("just a paragraph, no tasks here\n")
 
         let children = container.textView.accessibilityChildren() ?? []
-        let checkboxes = children.compactMap { $0 as? NSAccessibilityElement }.filter { $0.accessibilityRole() == .checkBox }
+        let checkboxes = children.compactMap { $0 as? NSAccessibilityElement }
+            .filter { $0.accessibilityRole() == .checkBox }
 
         XCTAssertTrue(checkboxes.isEmpty)
     }

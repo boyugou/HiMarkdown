@@ -38,11 +38,18 @@ final class MarkdownAlertConcealmentContainerTests: XCTestCase {
             return manager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).minY
         }
         func assertBodyRendered(file: StaticString = #filePath, line: UInt = #line) {
-            XCTAssertEqual(storage.attribute(.foregroundColor, at: location(of: "> Check"), effectiveRange: nil) as? NSColor,
-                           .clear, file: file, line: line)
+            XCTAssertEqual(
+                storage.attribute(.foregroundColor, at: location(of: "> Check"), effectiveRange: nil) as? NSColor,
+                .clear,
+                file: file,
+                line: line
+            )
             for marker in ["[ ]", "[x]"] {
-                XCTAssertNotNil(storage.attribute(.hiMarkdownCheckboxGlyph, at: location(of: marker), effectiveRange: nil),
-                                file: file, line: line)
+                XCTAssertNotNil(
+                    storage.attribute(.hiMarkdownCheckboxGlyph, at: location(of: marker), effectiveRange: nil),
+                    file: file,
+                    line: line
+                )
             }
         }
         func alertIcon() -> Any? {
@@ -62,7 +69,10 @@ final class MarkdownAlertConcealmentContainerTests: XCTestCase {
         render(withCaretAt: location(of: "NOTE") + 1)
         assertBodyRendered()
         XCTAssertNil(alertIcon(), "the alert marker must remain directly editable")
-        XCTAssertNotEqual(storage.attribute(.foregroundColor, at: location(of: "[!NOTE]") + 1, effectiveRange: nil) as? NSColor, .clear)
+        XCTAssertNotEqual(
+            storage.attribute(.foregroundColor, at: location(of: "[!NOTE]") + 1, effectiveRange: nil) as? NSColor,
+            .clear
+        )
 
         render(withCaretAt: location(of: "Charge") + 1)
         assertBodyRendered()

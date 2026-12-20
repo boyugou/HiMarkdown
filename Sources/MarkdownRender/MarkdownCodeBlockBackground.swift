@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Carries the colors for a fenced/indented code block's background panel.
 ///
@@ -28,7 +28,14 @@ public final class MarkdownCodeBlockBackground {
     /// indented past the quote bar — instead of covering the rail.
     public let leadingInset: CGFloat
 
-    public init(fill: PlatformColor, border: PlatformColor, labelColor: PlatformColor, blockOriginID: Int, language: String? = nil, leadingInset: CGFloat = 0) {
+    public init(
+        fill: PlatformColor,
+        border: PlatformColor,
+        labelColor: PlatformColor,
+        blockOriginID: Int,
+        language: String? = nil,
+        leadingInset: CGFloat = 0
+    ) {
         self.fill = fill
         self.border = border
         self.labelColor = labelColor

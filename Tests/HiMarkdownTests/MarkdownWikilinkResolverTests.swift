@@ -82,7 +82,8 @@ final class MarkdownWikilinkResolverTests: XCTestCase {
         let source = "See **[[Page]]** now."
         let location = (source as NSString).range(of: "Page").location
         XCTAssertEqual(
-            MarkdownWikilinkResolver.target(in: source, characterLocation: location, documentURL: doc)?.standardizedFileURL.path,
+            MarkdownWikilinkResolver.target(in: source, characterLocation: location, documentURL: doc)?
+                .standardizedFileURL.path,
             "/notes/Page.md"
         )
     }

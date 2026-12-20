@@ -93,7 +93,11 @@ final class MarkdownEditorAccessoryView: UIView {
 
     private func makePill(for actions: [Action]) -> UIView {
         Self.wrapInPill(actions.map { action in
-            let button = Self.pillButton(symbol: action.symbol, accessibilityLabel: action.accessibilityLabel, handler: action.handler)
+            let button = Self.pillButton(
+                symbol: action.symbol,
+                accessibilityLabel: action.accessibilityLabel,
+                handler: action.handler
+            )
             if let key = action.key { buttonsByKey[key] = button }
             return button
         })
@@ -103,7 +107,11 @@ final class MarkdownEditorAccessoryView: UIView {
         // A glass-material capsule, matching the system Notes toolbar pills, that
         // stays legible on both the iOS 26 glass accessory bar and the flat
         // accessory of earlier iOS.
-        let pill = UIVisualEffectView(effect: UIAccessibility.isReduceTransparencyEnabled ? nil : UIBlurEffect(style: .systemChromeMaterial))
+        let pill = UIVisualEffectView(
+            effect: UIAccessibility.isReduceTransparencyEnabled
+                ? nil
+                : UIBlurEffect(style: .systemChromeMaterial)
+        )
         pill.layer.cornerRadius = pillHeight / 2
         pill.layer.cornerCurve = .continuous
         pill.clipsToBounds = true
@@ -126,9 +134,16 @@ final class MarkdownEditorAccessoryView: UIView {
         return pill
     }
 
-    private static func pillButton(symbol: String, accessibilityLabel: String, handler: @escaping () -> Void) -> UIButton {
+    private static func pillButton(
+        symbol: String,
+        accessibilityLabel: String,
+        handler: @escaping () -> Void
+    ) -> UIButton {
         var config = UIButton.Configuration.plain()
-        config.image = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .regular))
+        config.image = UIImage(
+            systemName: symbol,
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .regular)
+        )
         config.baseForegroundColor = .label
         config.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 8, bottom: 6, trailing: 8)
         let button = UIButton(configuration: config, primaryAction: UIAction { _ in handler() })

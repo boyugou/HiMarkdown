@@ -36,8 +36,12 @@ final class MarkdownCodeFenceSpacingContainerTests: XCTestCase {
         let editLoc = (container.textView.string as NSString).range(of: "let x").location + 3
         type("z", at: editLoc, in: container)
         let after = closingFenceSpacing(container)
-        XCTAssertEqual(after, before, accuracy: 0.5,
-                       "closing fence spacing collapsed after editing inside the block: \(before) -> \(after)")
+        XCTAssertEqual(
+            after,
+            before,
+            accuracy: 0.5,
+            "closing fence spacing collapsed after editing inside the block: \(before) -> \(after)"
+        )
     }
 
     func testFenceSpacingSurvivesEditOnFenceLine() {
@@ -52,8 +56,12 @@ final class MarkdownCodeFenceSpacingContainerTests: XCTestCase {
         let editLoc = (container.textView.string as NSString).range(of: "```swift").location + "```swift".count
         type("3", at: editLoc, in: container)
         let after = closingFenceSpacing(container)
-        XCTAssertEqual(after, before, accuracy: 0.5,
-                       "closing fence spacing collapsed after editing the fence line: \(before) -> \(after)")
+        XCTAssertEqual(
+            after,
+            before,
+            accuracy: 0.5,
+            "closing fence spacing collapsed after editing the fence line: \(before) -> \(after)"
+        )
     }
 
     func testClosingFenceSpacingSurvivesNearbyEdit() {
@@ -80,8 +88,12 @@ final class MarkdownCodeFenceSpacingContainerTests: XCTestCase {
         container.applyMarkdownRendering(preservingSelection: true)
         let after = closeSpacing()
 
-        XCTAssertEqual(after, before, accuracy: 0.5,
-                       "closing fence spacing collapsed after a nearby edit: \(before) -> \(after)")
+        XCTAssertEqual(
+            after,
+            before,
+            accuracy: 0.5,
+            "closing fence spacing collapsed after a nearby edit: \(before) -> \(after)"
+        )
     }
 
     /// The panel renderer groups `.hiMarkdownCodeBlock` runs by `blockOriginID`,
@@ -109,7 +121,11 @@ final class MarkdownCodeFenceSpacingContainerTests: XCTestCase {
             guard let storage = container.textView.textStorage else { return (nil, nil, nil) }
             func id(at loc: Int) -> Int? {
                 guard loc < storage.length,
-                      let bg = storage.attribute(.hiMarkdownCodeBlock, at: loc, effectiveRange: nil) as? MarkdownCodeBlockBackground
+                      let bg = storage.attribute(
+                          .hiMarkdownCodeBlock,
+                          at: loc,
+                          effectiveRange: nil
+                      ) as? MarkdownCodeBlockBackground
                 else { return nil }
                 return bg.blockOriginID
             }
@@ -126,12 +142,21 @@ final class MarkdownCodeFenceSpacingContainerTests: XCTestCase {
         container.applyMarkdownRendering(preservingSelection: true)
 
         let after = originIDs()
-        XCTAssertEqual(after.open, after.content,
-                       "opening fence split off the panel after caret entry: \(String(describing: after))")
-        XCTAssertEqual(after.close, after.content,
-                       "closing fence split off the panel after caret entry: \(String(describing: after))")
-        XCTAssertEqual(after.content, before.content,
-                       "panel instance id changed across the partial render")
+        XCTAssertEqual(
+            after.open,
+            after.content,
+            "opening fence split off the panel after caret entry: \(String(describing: after))"
+        )
+        XCTAssertEqual(
+            after.close,
+            after.content,
+            "closing fence split off the panel after caret entry: \(String(describing: after))"
+        )
+        XCTAssertEqual(
+            after.content,
+            before.content,
+            "panel instance id changed across the partial render"
+        )
     }
 
     func testClosingFenceSpacingSurvivesCaretEntry() {
@@ -165,9 +190,17 @@ final class MarkdownCodeFenceSpacingContainerTests: XCTestCase {
         let afterClose = spacing(at: closeLoc) { $0.paragraphSpacing }
         let afterOpen = spacing(at: openLoc) { $0.paragraphSpacingBefore }
 
-        XCTAssertEqual(afterClose, beforeClose, accuracy: 0.5,
-                       "closing fence paragraphSpacing collapsed on caret entry: \(beforeClose) -> \(afterClose)")
-        XCTAssertEqual(afterOpen, beforeOpen, accuracy: 0.5,
-                       "opening fence paragraphSpacingBefore collapsed on caret entry: \(beforeOpen) -> \(afterOpen)")
+        XCTAssertEqual(
+            afterClose,
+            beforeClose,
+            accuracy: 0.5,
+            "closing fence paragraphSpacing collapsed on caret entry: \(beforeClose) -> \(afterClose)"
+        )
+        XCTAssertEqual(
+            afterOpen,
+            beforeOpen,
+            accuracy: 0.5,
+            "opening fence paragraphSpacingBefore collapsed on caret entry: \(beforeOpen) -> \(afterOpen)"
+        )
     }
 }

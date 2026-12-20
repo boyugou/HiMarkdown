@@ -8,6 +8,10 @@ extension MarkdownParser {
         var htmlBlocks: [MarkdownBlock] = []
         var fencedCode: [MarkdownBlock] = []
         var math: [MarkdownBlock] = []
+
+        var all: [MarkdownBlock] {
+            frontMatter + htmlComments + htmlBlocks + fencedCode + math
+        }
     }
 
     /// Assembles the front matter, fenced code, display math, HTML comment, and raw HTML blocks
@@ -44,7 +48,12 @@ extension MarkdownParser {
             }
 
             if commentsMayClose, let openingRange = htmlCommentOpeningRange(in: line, source: nsSource) {
-                if let comment = assembleHTMLComment(openingAt: index, openingRange: openingRange, in: lineBlocks, source: nsSource) {
+                if let comment = assembleHTMLComment(
+                    openingAt: index,
+                    openingRange: openingRange,
+                    in: lineBlocks,
+                    source: nsSource
+                ) {
                     result.htmlComments.append(comment.block)
                     index = comment.nextIndex
                     continue
@@ -62,7 +71,12 @@ extension MarkdownParser {
                 while next < lineBlocks.count, lineBlocks[next].kind != .blank { next += 1 }
                 let end = NSMaxRange(lineBlocks[next - 1].sourceRange)
                 let range = NSRange(location: line.sourceRange.location, length: end - line.sourceRange.location)
-                result.htmlBlocks.append(MarkdownBlock(kind: .htmlBlock, sourceRange: range, markupRange: nil, contentRange: range))
+                result.htmlBlocks.append(MarkdownBlock(
+                    kind: .htmlBlock,
+                    sourceRange: range,
+                    markupRange: nil,
+                    contentRange: range
+                ))
                 index = next
                 continue
             }
@@ -118,7 +132,12 @@ extension MarkdownParser {
         while closingIndex < lineBlocks.count {
             let candidate = lineBlocks[closingIndex]
             if candidate.kind == .mathBlockDelimiter, !isSingleLineMathBlock(trimmed(candidate)) {
-                blocks.append(makeMathBlock(opening: opening, closing: candidate, source: source as String, singleLine: false))
+                blocks.append(makeMathBlock(
+                    opening: opening,
+                    closing: candidate,
+                    source: source as String,
+                    singleLine: false
+                ))
                 return closingIndex + 1
             }
             closingIndex += 1
@@ -137,18 +156,29 @@ extension MarkdownParser {
     ) -> (block: MarkdownBlock, nextIndex: Int)? {
         let opening = lineBlocks[index]
         var closingIndex = index
-        var closingRange = htmlCommentClosingRange(in: opening, source: source, searchLocation: NSMaxRange(openingRange))
+        var closingRange = htmlCommentClosingRange(
+            in: opening,
+            source: source,
+            searchLocation: NSMaxRange(openingRange)
+        )
         while closingRange == nil {
             closingIndex += 1
             guard closingIndex < lineBlocks.count else { return nil }
-            closingRange = htmlCommentClosingRange(in: lineBlocks[closingIndex], source: source, searchLocation: lineBlocks[closingIndex].sourceRange.location)
+            closingRange = htmlCommentClosingRange(
+                in: lineBlocks[closingIndex],
+                source: source,
+                searchLocation: lineBlocks[closingIndex].sourceRange.location
+            )
         }
         guard let closingRange else { return nil }
         let sourceEnd = NSMaxRange(lineBlocks[closingIndex].sourceRange)
         let contentStart = NSMaxRange(openingRange)
         let block = MarkdownBlock(
             kind: .htmlComment,
-            sourceRange: NSRange(location: opening.sourceRange.location, length: sourceEnd - opening.sourceRange.location),
+            sourceRange: NSRange(
+                location: opening.sourceRange.location,
+                length: sourceEnd - opening.sourceRange.location
+            ),
             markupRange: openingRange,
             trailingMarkupRange: closingRange,
             contentRange: NSRange(location: contentStart, length: max(0, closingRange.location - contentStart))

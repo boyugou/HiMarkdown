@@ -9,9 +9,9 @@ extension MarkdownTextViewContainer {
         guard isActiveEditor,
               let selectedRange = singleSelectedRange(),
               let edit = MarkdownBlockEditor.alertEdit(
-                kind: kind,
-                text: textView.string,
-                selectedRange: selectedRange
+                  kind: kind,
+                  text: textView.string,
+                  selectedRange: selectedRange
               ) else {
             return
         }
@@ -27,9 +27,11 @@ extension MarkdownTextViewContainer {
         guard isActiveEditor,
               let selectedRange = singleSelectedRange(),
               let edit = MarkdownBlockEditor.fencedCodeEdit(
-                text: textView.string,
-                selectedRange: selectedRange,
-                defaultLanguage: UserDefaults.standard.string(forKey: EditorPreferences.defaultCodeBlockLanguageKey) ?? EditorPreferences.defaultCodeBlockLanguage
+                  text: textView.string,
+                  selectedRange: selectedRange,
+                  defaultLanguage: UserDefaults.standard
+                      .string(forKey: EditorPreferences.defaultCodeBlockLanguageKey) ?? EditorPreferences
+                      .defaultCodeBlockLanguage
               ) else {
             return
         }
@@ -41,8 +43,8 @@ extension MarkdownTextViewContainer {
         guard isActiveEditor,
               let selectedRange = singleSelectedRange(),
               let edit = MarkdownBlockEditor.mathBlockEdit(
-                text: textView.string,
-                selectedRange: selectedRange
+                  text: textView.string,
+                  selectedRange: selectedRange
               ) else {
             return
         }
@@ -54,8 +56,8 @@ extension MarkdownTextViewContainer {
         guard isActiveEditor,
               let selectedRange = singleSelectedRange(),
               let edit = MarkdownBlockEditor.thematicBreakEdit(
-                text: textView.string,
-                selectedRange: selectedRange
+                  text: textView.string,
+                  selectedRange: selectedRange
               ) else {
             return
         }
@@ -67,8 +69,8 @@ extension MarkdownTextViewContainer {
         guard isActiveEditor,
               let selectedRange = singleSelectedRange(),
               let edit = MarkdownBlockEditor.blockquoteEdit(
-                text: textView.string,
-                selectedRange: selectedRange
+                  text: textView.string,
+                  selectedRange: selectedRange
               ) else {
             return
         }
@@ -81,8 +83,8 @@ extension MarkdownTextViewContainer {
               singleSelectedRange().map({ !locationIsInLeadingFrontMatter($0.location) }) ?? false,
               let selectedRange = singleSelectedRange(),
               let edit = MarkdownBlockEditor.unorderedListEdit(
-                text: textView.string,
-                selectedRange: selectedRange
+                  text: textView.string,
+                  selectedRange: selectedRange
               ) else {
             return
         }
@@ -97,8 +99,8 @@ extension MarkdownTextViewContainer {
               singleSelectedRange().map({ !locationIsInLeadingFrontMatter($0.location) }) ?? false,
               let selectedRange = singleSelectedRange(),
               let edit = MarkdownBlockEditor.taskListEdit(
-                text: textView.string,
-                selectedRange: selectedRange
+                  text: textView.string,
+                  selectedRange: selectedRange
               ) else {
             return
         }
@@ -112,8 +114,8 @@ extension MarkdownTextViewContainer {
               singleSelectedRange().map({ !locationIsInLeadingFrontMatter($0.location) }) ?? false,
               let selectedRange = singleSelectedRange(),
               let edit = MarkdownBlockEditor.orderedListEdit(
-                text: textView.string,
-                selectedRange: selectedRange
+                  text: textView.string,
+                  selectedRange: selectedRange
               ) else {
             return
         }
@@ -127,9 +129,9 @@ extension MarkdownTextViewContainer {
         guard isActiveEditor,
               let selectedRange = singleSelectedRange(),
               let edit = MarkdownBlockEditor.headingEdit(
-                text: textView.string,
-                selectedRange: selectedRange,
-                level: level
+                  text: textView.string,
+                  selectedRange: selectedRange,
+                  level: level
               ) else {
             return
         }

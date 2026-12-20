@@ -8,8 +8,13 @@ final class SmartPunctuationTests: XCTestCase {
         var caret = 0
         while caret <= source.length {
             for typed in ["\"", "'", "-", "a"] {
-                XCTAssertEqual(SmartPunctuation.substitution(forTyped: typed, in: source, at: caret),
-                               SmartPunctuation.substitution(forTyped: typed, precedingText: source.substring(to: caret)))
+                XCTAssertEqual(
+                    SmartPunctuation.substitution(forTyped: typed, in: source, at: caret),
+                    SmartPunctuation.substitution(
+                        forTyped: typed,
+                        precedingText: source.substring(to: caret)
+                    )
+                )
             }
             if caret == source.length { break }
             caret = NSMaxRange(source.rangeOfComposedCharacterSequence(at: caret))
@@ -21,7 +26,10 @@ final class SmartPunctuationTests: XCTestCase {
 
     func testOpeningDoubleQuoteAtStartAndAfterSpace() {
         XCTAssertEqual(SmartPunctuation.substitution(forTyped: "\"", precedingText: "")?.replacement, "\u{201C}")
-        XCTAssertEqual(SmartPunctuation.substitution(forTyped: "\"", precedingText: "He said ")?.replacement, "\u{201C}")
+        XCTAssertEqual(
+            SmartPunctuation.substitution(forTyped: "\"", precedingText: "He said ")?.replacement,
+            "\u{201C}"
+        )
     }
 
     func testClosingDoubleQuoteAfterWord() {

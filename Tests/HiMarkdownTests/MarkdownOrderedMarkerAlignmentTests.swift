@@ -1,5 +1,5 @@
-import XCTest
 import AppKit
+import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
 
@@ -23,7 +23,11 @@ final class MarkdownOrderedMarkerAlignmentTests: XCTestCase {
         let ns = source as NSString
         let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [])
         func firstLineIndent(at marker: String) -> CGFloat? {
-            let style = rendered.attribute(.paragraphStyle, at: ns.range(of: marker).location, effectiveRange: nil) as? NSParagraphStyle
+            let style = rendered.attribute(
+                .paragraphStyle,
+                at: ns.range(of: marker).location,
+                effectiveRange: nil
+            ) as? NSParagraphStyle
             return style?.firstLineHeadIndent
         }
         guard let i1 = firstLineIndent(at: "1."),

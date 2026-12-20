@@ -8,7 +8,6 @@ import XCTest
 /// hover availability, code-gated pair deletion, Escape math exit, document
 /// swaps, and multi-range structured replacements.
 final class MarkdownTextViewContainerInteractionTests: XCTestCase {
-
     @MainActor
     func testSaveAsKeepsSelectionOnTheSameWordBelowRewrittenDestinations() {
         let container = MarkdownTextViewContainer()
@@ -189,7 +188,10 @@ final class MarkdownTextViewContainerInteractionTests: XCTestCase {
             let location = (source as NSString).range(of: "\n$", options: .backwards).upperBound
             container.textView.setSelectedRange(NSRange(location: location, length: 0))
             container.textView.insertText("$", replacementRange: NSRange(location: NSNotFound, length: 0))
-            XCTAssertEqual(container.textView.string, (source as NSString).replacingCharacters(in: NSRange(location: location, length: 0), with: "$"))
+            XCTAssertEqual(
+                container.textView.string,
+                (source as NSString).replacingCharacters(in: NSRange(location: location, length: 0), with: "$")
+            )
         }
     }
 
@@ -239,12 +241,24 @@ final class MarkdownTextViewContainerInteractionTests: XCTestCase {
         let full = MarkdownParser().parse(container.textView.string)
         let rendered = try XCTUnwrap(container.lastRenderedDocument)
         XCTAssertEqual(
-            rendered.spans.sorted { ($0.sourceRange.location, $0.sourceRange.length) < ($1.sourceRange.location, $1.sourceRange.length) },
-            full.spans.sorted { ($0.sourceRange.location, $0.sourceRange.length) < ($1.sourceRange.location, $1.sourceRange.length) }
+            rendered.spans.sorted { ($0.sourceRange.location, $0.sourceRange.length) < (
+                $1.sourceRange.location,
+                $1.sourceRange.length
+            ) },
+            full.spans.sorted { ($0.sourceRange.location, $0.sourceRange.length) < (
+                $1.sourceRange.location,
+                $1.sourceRange.length
+            ) }
         )
         XCTAssertEqual(
-            rendered.blocks.sorted { ($0.sourceRange.location, $0.sourceRange.length) < ($1.sourceRange.location, $1.sourceRange.length) },
-            full.blocks.sorted { ($0.sourceRange.location, $0.sourceRange.length) < ($1.sourceRange.location, $1.sourceRange.length) }
+            rendered.blocks.sorted { ($0.sourceRange.location, $0.sourceRange.length) < (
+                $1.sourceRange.location,
+                $1.sourceRange.length
+            ) },
+            full.blocks.sorted { ($0.sourceRange.location, $0.sourceRange.length) < (
+                $1.sourceRange.location,
+                $1.sourceRange.length
+            ) }
         )
     }
 
@@ -272,7 +286,10 @@ final class MarkdownTextViewContainerInteractionTests: XCTestCase {
         container.textView.setSelectedRange(NSRange(location: 6, length: 0))
 
         XCTAssertTrue(container.applyParagraphBreakReturnEdit(in: NSRange(location: 6, length: 0)))
-        XCTAssertTrue(container.textView.string.hasPrefix("alphax\n\n beta") || container.textView.string.hasPrefix("alphax\n\nbeta"))
+        XCTAssertTrue(
+            container.textView.string.hasPrefix("alphax\n\n beta") || container.textView.string
+                .hasPrefix("alphax\n\nbeta")
+        )
     }
 
     @MainActor

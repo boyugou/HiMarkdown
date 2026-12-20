@@ -1,7 +1,7 @@
-import XCTest
-import UIKit
 import MarkdownCore
 import MarkdownRender
+import UIKit
+import XCTest
 
 /// The iOS code-block panel draws a language label ("SWIFT") in its bottom-right
 /// chrome, matching the macOS editor. This pins the two halves the iOS draw
@@ -12,7 +12,10 @@ final class MarkdownCodeLanguageLabelTests: XCTestCase {
     private func codeBlockStyle(in source: String) -> MarkdownCodeBlockBackground? {
         let rendered = MarkdownAttributeRenderer().render(source, width: 360)
         var found: MarkdownCodeBlockBackground?
-        rendered.enumerateAttribute(.hiMarkdownCodeBlock, in: NSRange(location: 0, length: rendered.length)) { value, _, stop in
+        rendered.enumerateAttribute(.hiMarkdownCodeBlock, in: NSRange(
+            location: 0,
+            length: rendered.length
+        )) { value, _, stop in
             if let style = value as? MarkdownCodeBlockBackground, style.language != nil {
                 found = style
                 stop.pointee = true
@@ -23,7 +26,11 @@ final class MarkdownCodeLanguageLabelTests: XCTestCase {
 
     func testFencedBlockCarriesItsLanguageOnTheStyle() throws {
         let style = try XCTUnwrap(codeBlockStyle(in: "```swift\nlet x = 1\n```\n"))
-        XCTAssertEqual(style.language, "swift", "the fence info string rides on the code-block style for the panel to label")
+        XCTAssertEqual(
+            style.language,
+            "swift",
+            "the fence info string rides on the code-block style for the panel to label"
+        )
     }
 
     func testLabelTextUppercasesTheLanguage() {

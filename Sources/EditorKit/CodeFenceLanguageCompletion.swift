@@ -37,12 +37,18 @@ public enum CodeFenceLanguageCompletion {
         return (token.range, source.substring(with: prefixRange))
     }
 
-    static func languageToken(in source: NSString, at location: Int, allowingQuote: Bool = false) -> (line: NSRange, range: NSRange)? {
+    static func languageToken(
+        in source: NSString,
+        at location: Int,
+        allowingQuote: Bool = false
+    ) -> (line: NSRange, range: NSRange)? {
         guard (0...source.length).contains(location) else { return nil }
         var start = 0
         var end = 0
         source.getLineStart(&start, end: nil, contentsEnd: &end, for: NSRange(location: location, length: 0))
-        let fenceStart = allowingQuote ? NSMaxRange(MarkdownBlockquote.markerRun(atLineStart: start, in: source).range) : start
+        let fenceStart = allowingQuote
+            ? NSMaxRange(MarkdownBlockquote.markerRun(atLineStart: start, in: source).range)
+            : start
         var markerStart = fenceStart
         while markerStart < end {
             let unit = source.character(at: markerStart)

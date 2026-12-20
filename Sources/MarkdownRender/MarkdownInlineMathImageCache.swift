@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// LRU cache of rendered inline-math (`$…$`) glyphs keyed by `MathImageCacheKey`
 /// (the LaTeX body, point size, and text color). Building a

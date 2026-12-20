@@ -1,7 +1,7 @@
-import UIKit
-import UniformTypeIdentifiers
 import EditorKit
 import MarkdownExport
+import UIKit
+import UniformTypeIdentifiers
 
 extension MarkdownEditorController {
     /// Keep rich table formatting when available. A spreadsheet's TSV carries
@@ -55,9 +55,44 @@ extension MarkdownEditorController {
     }
 
     private func insertMarkdownTable(_ table: String) {
-        guard let edit = MarkdownTablePaste.insertionEdit(table: table, in: textView.textStorage.string as NSString,
-                                                          selection: textView.selectedRange) else { return }
-        apply(replacementRange: edit.replacementRange, replacementString: edit.replacementString,
-              selectedAfter: edit.selectedRangeAfterEdit)
+        guard let edit = MarkdownTablePaste.insertionEdit(
+            table: table,
+            in: textView.textStorage.string as NSString,
+            selection: textView.selectedRange
+        ) else { return }
+        apply(
+            replacementRange: edit.replacementRange,
+            replacementString: edit.replacementString,
+            selectedAfter: edit.selectedRangeAfterEdit
+        )
+    }
+
+    /// Inserts pasted text, first dropping invisible C0/C1/DEL control bytes
+    /// that would otherwise land verbatim in the source (the same sanitizer the
+    /// macOS plain-paste path runs). Routed through the programmatic-edit path
+    /// rather than insertText so it bypasses the structured-typing handlers — a
+    /// pasted "*" or "- " stays literal instead of auto-pairing or continuing a
+    /// list. Tab/LF/CR are preserved.
+    func pasteSanitized(_ raw: String) {
+        commitActiveCellEditor()
+        let sanitized = MarkdownPasteSanitizer.stripInvisibleControlCharacters(raw)
+        let range = textView.selectedRange
+        apply(
+            replacementRange: range,
+            replacementString: sanitized,
+            selectedAfter: NSRange(location: range.location + (sanitized as NSString).length, length: 0)
+        )
+    }
+
+    /// Sanitize-inserts `raw` at a specific source `location` (not the current
+    /// caret) — the editor's drag-and-drop path uses this to drop plain text
+    /// where it was released. Clamps the location into range, then runs the same
+    /// invisible-control-byte sanitizer `pasteSanitized(_:)` applies.
+    func pasteSanitizedAtDropLocation(_ raw: String, at location: NSRange) {
+        let offset = commitActiveCellEditor(preservingLocation: location.location)
+        let length = (textView.textStorage.string as NSString).length
+        let clamped = NSRange(location: min(max(0, offset), length), length: 0)
+        textView.selectedRange = clamped
+        pasteSanitized(raw)
     }
 }

@@ -61,7 +61,8 @@ public extension MarkdownBlockEditor {
         let typeStart = afterMarker.index(afterMarker.startIndex, offsetBy: 2)
         guard typeStart <= closing else { return nil }
         let typeText = afterMarker[typeStart..<closing].trimmingCharacters(in: .whitespaces).lowercased()
-        guard afterMarker[afterMarker.index(after: closing)...].trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+        guard afterMarker[afterMarker.index(after: closing)...].trimmingCharacters(in: .whitespaces).isEmpty
+        else { return nil }
         return MarkdownBlock.AlertKind(rawValue: typeText)
     }
 
@@ -71,7 +72,9 @@ public extension MarkdownBlockEditor {
         var offset = location
         var replacements: [MarkdownBlockEdit.SourceReplacement] = []
         for (index, line) in lines.enumerated() {
-            let length = index == 0 ? line.utf16.count : MarkdownBlockMarkerParser.blockquoteRemovalPrefixLength(in: line)
+            let length = index == 0
+                ? line.utf16.count
+                : MarkdownBlockMarkerParser.blockquoteRemovalPrefixLength(in: line)
             if let length {
                 replacements.append(.init(range: NSRange(location: offset, length: length), text: ""))
             }
@@ -131,5 +134,4 @@ public extension MarkdownBlockEditor {
         }
         return expanded
     }
-
 }

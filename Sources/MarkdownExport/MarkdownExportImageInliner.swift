@@ -48,14 +48,23 @@ public enum MarkdownExportImageInliner {
         for tagMatch in tagMatches.reversed() {
             let tag = nsHTML.substring(with: tagMatch.range)
             let tagNS = tag as NSString
-            guard let srcMatch = srcAttributePattern.firstMatch(in: tag, range: NSRange(location: 0, length: tagNS.length)) else { continue }
-            let valueRange = srcMatch.range(at: 1).location != NSNotFound ? srcMatch.range(at: 1) : srcMatch.range(at: 2)
+            guard let srcMatch = srcAttributePattern.firstMatch(
+                in: tag,
+                range: NSRange(location: 0, length: tagNS.length)
+            ) else { continue }
+            let valueRange = srcMatch.range(at: 1).location != NSNotFound
+                ? srcMatch.range(at: 1)
+                : srcMatch.range(at: 2)
             guard valueRange.location != NSNotFound else { continue }
             let escapedSource = tagNS.substring(with: valueRange)
             guard let dataURI = dataURI(
-                forEscapedSource: escapedSource, imageBaseURL: imageBaseURL, imageRootURL: imageRootURL, readImage: readImage
+                forEscapedSource: escapedSource, imageBaseURL: imageBaseURL, imageRootURL: imageRootURL,
+                readImage: readImage
             ) else { continue }
-            let absoluteRange = NSRange(location: tagMatch.range.location + valueRange.location, length: valueRange.length)
+            let absoluteRange = NSRange(
+                location: tagMatch.range.location + valueRange.location,
+                length: valueRange.length
+            )
             guard let swiftRange = Range(absoluteRange, in: result) else { continue }
             result.replaceSubrange(swiftRange, with: dataURI)
         }
@@ -67,7 +76,7 @@ public enum MarkdownExportImageInliner {
     ) -> String? {
         let source = unescapeAttribute(escapedSource)
         guard let url = MarkdownLocalImageResolver.resolve(
-                destination: source, imageBaseURL: imageBaseURL, rootURL: imageRootURL
+                  destination: source, imageBaseURL: imageBaseURL, rootURL: imageRootURL
               ),
               let mime = MarkdownRasterImageMIME.exportSafeMimeType(forExtension: url.pathExtension),
               let data = readImage(url) else { return nil }

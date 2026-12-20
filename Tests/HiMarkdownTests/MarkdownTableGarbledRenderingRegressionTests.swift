@@ -1,6 +1,6 @@
 import XCTest
-@testable import MarkdownExport
 @testable import HiMarkdown
+@testable import MarkdownExport
 @testable import MarkdownRender
 
 /// Regression for a user-reported table that rendered as overlapping garbled
@@ -12,15 +12,15 @@ import XCTest
 @MainActor
 final class MarkdownTableGarbledRenderingRegressionTests: XCTestCase {
     private let source = """
-| If the value changes per invocation... | BT Pattern | Anti-pattern |
-|---|---|---|
-| Text typed into an input | `action(type, value=data.X)` | Hardcoded string in BT |
-| Which item to pick from a group | `action(select, value=data.X)` on group selector | Fixed selector for one item |
-| How many times to click a button | `while_loop` + `extract` comparing `bb.*` to `data.*` | N hardcoded click nodes |
-| Which state to navigate to | `while_loop` + `extract` + condition | Fixed number of "next" clicks |
-| Whether to take a branch | `if` or `selector` with condition | Always/never executing |
-| Multiple items to process in order | `for_loop` over `data.*` list | Copy-pasted repeated nodes |
-"""
+    | If the value changes per invocation... | BT Pattern | Anti-pattern |
+    |---|---|---|
+    | Text typed into an input | `action(type, value=data.X)` | Hardcoded string in BT |
+    | Which item to pick from a group | `action(select, value=data.X)` on group selector | Fixed selector for one item |
+    | How many times to click a button | `while_loop` + `extract` comparing `bb.*` to `data.*` | N hardcoded click nodes |
+    | Which state to navigate to | `while_loop` + `extract` + condition | Fixed number of "next" clicks |
+    | Whether to take a branch | `if` or `selector` with condition | Always/never executing |
+    | Multiple items to process in order | `for_loop` over `data.*` list | Copy-pasted repeated nodes |
+    """
 
     func testParserEmitsOneHeaderOneSeparatorAndSixDataRows() {
         let parser = MarkdownParser()
@@ -35,7 +35,8 @@ final class MarkdownTableGarbledRenderingRegressionTests: XCTestCase {
     }
 
     func testTableBlockParserExtractsSevenRowsOfThreeCellsEach() {
-        guard let block = MarkdownTableEditor.parseTableBlock(text: source, cursorLocation: 0, allowHeaderless: false) else {
+        guard let block = MarkdownTableEditor.parseTableBlock(text: source, cursorLocation: 0, allowHeaderless: false)
+        else {
             XCTFail("table block did not parse"); return
         }
         // Header + separator + 6 data rows.
@@ -51,11 +52,11 @@ final class MarkdownTableGarbledRenderingRegressionTests: XCTestCase {
     /// header line into the preceding paragraph and degrade the rest of the rows.
     func testTableImmediatelyAfterParagraphStillParses() {
         let withParagraphAbove = """
-Classify each interaction for generalization:
-\(source)
+        Classify each interaction for generalization:
+        \(source)
 
-Step 3: Find and verify selectors
-"""
+        Step 3: Find and verify selectors
+        """
         let parsed = MarkdownParser().parse(withParagraphAbove)
         let kinds = parsed.blocks.map { "\($0.kind)" }
         let headers = parsed.blocks.filter { $0.kind == .tableHeaderRow }
@@ -79,9 +80,17 @@ Step 3: Find and verify selectors
         guard let image = entry?.content.image else { return }
         // 7 rendered rows; even after width-scale-down to 680, the image must be
         // tall enough that each row gets at least ~8 vertical points.
-        XCTAssertGreaterThan(image.size.height, 56, "image height \(image.size.height) too short for 7 rows; width=\(image.size.width)")
+        XCTAssertGreaterThan(
+            image.size.height,
+            56,
+            "image height \(image.size.height) too short for 7 rows; width=\(image.size.width)"
+        )
         // Aspect should not be wildly off — sanity check.
-        XCTAssertLessThan(image.size.width / image.size.height, 30, "image is implausibly wide-and-short: \(image.size)")
+        XCTAssertLessThan(
+            image.size.width / image.size.height,
+            30,
+            "image is implausibly wide-and-short: \(image.size)"
+        )
 
         // Drive the real glyph sizing the editor uses: when scaled to
         // maxWidth 680, each rendered row should still have at least ~10
@@ -90,11 +99,16 @@ Step 3: Find and verify selectors
         // reserves this height.
         let drawSize = MarkdownAttributeRenderer().blockImageDrawSize(image: image, maxWidth: 680)
         let perRow = drawSize.height / 7
-        XCTAssertGreaterThan(perRow, 10, "per-row glyph space too small (\(perRow)pt) — table would render as overlapping text. drawSize=\(drawSize), imageSize=\(image.size)")
+        XCTAssertGreaterThan(
+            perRow,
+            10,
+            "per-row glyph space too small (\(perRow)pt) — table would render as overlapping text. drawSize=\(drawSize), imageSize=\(image.size)"
+        )
     }
 
     func testGridImageHeightLeavesRoomForAllRows() {
-        guard let block = MarkdownTableEditor.parseTableBlock(text: source, cursorLocation: 0, allowHeaderless: false) else {
+        guard let block = MarkdownTableEditor.parseTableBlock(text: source, cursorLocation: 0, allowHeaderless: false)
+        else {
             XCTFail("table block did not parse"); return
         }
         // tableGridImage skips the separator (cells[1]); the renderer thus gets

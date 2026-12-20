@@ -3,7 +3,10 @@ import AppKit
 extension MarkdownTextViewContainer {
     func handleTabCommand(isBackward: Bool) -> Bool {
         applyTableTabNavigation(isBackward: isBackward)
-            || (!isBackward && applyEmphasisPairWhitespaceEdit("\t", replacementRange: NSRange(location: NSNotFound, length: 0)))
+            || (!isBackward && applyEmphasisPairWhitespaceEdit(
+                "\t",
+                replacementRange: NSRange(location: NSNotFound, length: 0)
+            ))
             || (!isBackward && commitOrderedListMarkerWithTab())
             || applyIndentationEdit(isBackward ? .outdent : .indent)
             || caretIsOnListWithoutIndentTarget()

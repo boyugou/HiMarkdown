@@ -1,5 +1,5 @@
-import UIKit
 import PlatformKit
+import UIKit
 
 /// The app's root on iPad/iPhone: a two-column split of the My Files browser
 /// (primary) and the open document's editor (secondary). On a regular width
@@ -9,7 +9,8 @@ import PlatformKit
 /// stack: the browser, pushing the editor when a document opens. The browser
 /// routes every open request here through `openDocument`, so create / tap /
 /// import / Handoff all land in the same column.
-final class WorkspaceSplitViewController: UISplitViewController, UISplitViewControllerDelegate, UINavigationControllerDelegate {
+final class WorkspaceSplitViewController: UISplitViewController, UISplitViewControllerDelegate,
+    UINavigationControllerDelegate {
     private let browser = MyFilesViewController()
     private var currentEditor: EditorViewController?
     private let makeDocument: (URL) -> MarkdownUIDocument
@@ -245,7 +246,11 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
 
     /// Wait for the last save before touching the open file or a containing
     /// folder. A document the user is still reading follows the change.
-    func changeFile(_ item: MyFilesItem, onCloseFailure: @escaping () -> Void = {}, perform change: @escaping () -> URL?) {
+    func changeFile(
+        _ item: MyFilesItem,
+        onCloseFailure: @escaping () -> Void = {},
+        perform change: @escaping () -> URL?
+    ) {
         changeFiles([item], onCloseFailure: onCloseFailure) { complete in
             complete([(item, change())])
         }
@@ -265,7 +270,10 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
                     for (item, newURL) in changed {
                         guard let relative = item.relativePath(to: pending.url) else { continue }
                         self.pendingOpen = newURL.map { root in
-                            OpenRequest(url: relative.reduce(root) { $0.appendingPathComponent($1) }, query: pending.query)
+                            OpenRequest(
+                                url: relative.reduce(root) { $0.appendingPathComponent($1) },
+                                query: pending.query
+                            )
                         }
                         break
                     }

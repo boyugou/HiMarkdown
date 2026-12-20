@@ -5,7 +5,10 @@ import Foundation
 struct OpenDocumentPanelPresenter {
     private let selectURL: @MainActor (MarkdownDocumentPanelConfiguration) -> URL?
 
-    init(selectURL: @escaping @MainActor (MarkdownDocumentPanelConfiguration) -> URL? = OpenDocumentPanelPresenter.presentOpenPanel) {
+    init(
+        selectURL: @escaping @MainActor (MarkdownDocumentPanelConfiguration) -> URL? = OpenDocumentPanelPresenter
+            .presentOpenPanel
+    ) {
         self.selectURL = selectURL
     }
 

@@ -14,7 +14,10 @@ final class MarkdownHeadingNavigationExperienceTests: XCTestCase {
         for theme: EditorTheme in [.daylight, .midnight] {
             let host = layOut(source, theme: theme)
             let heading = (source as NSString).range(of: "## Field notes")
-            host.container.handleScrollToRange(Notification(name: .scrollToHiMarkdownRange, object: NSValue(range: heading)))
+            host.container.handleScrollToRange(Notification(
+                name: .scrollToHiMarkdownRange,
+                object: NSValue(range: heading)
+            ))
             try assertNearViewportTop(heading.location, in: host.container)
             XCTAssertEqual(host.container.textView.selectedRange(), NSRange(location: NSMaxRange(heading), length: 0))
             try captureViewport(host.container, name: "heading-navigation-\(theme.name.lowercased())")
@@ -43,7 +46,10 @@ final class MarkdownHeadingNavigationExperienceTests: XCTestCase {
         try assertNearViewportTop(heading, in: container)
         XCTAssertEqual(view.selectedRange().location, (source as NSString).range(of: "Field notes").location)
         XCTAssertEqual(view.string, source)
-        NotificationCenter.default.post(name: NSScrollView.willStartLiveScrollNotification, object: container.scrollView)
+        NotificationCenter.default.post(
+            name: NSScrollView.willStartLiveScrollNotification,
+            object: container.scrollView
+        )
         XCTAssertNil(container.currentWritingViewportAnchor())
     }
 
@@ -67,7 +73,10 @@ final class MarkdownHeadingNavigationExperienceTests: XCTestCase {
     }
 
     func testOutlineJumpResolvesThePendingNarrowerColumn() throws {
-        let prose = Array(repeating: "The field team will write down the wind speed and the tide height before setting out.\n\n", count: 24).joined()
+        let prose = Array(
+            repeating: "The field team will write down the wind speed and the tide height before setting out.\n\n",
+            count: 24
+        ).joined()
         let source = "# Overview\n\n\(prose)## Field notes\n\n\(later)"
         let host = layOut(source)
         let container = host.container
@@ -140,8 +149,11 @@ final class MarkdownHeadingNavigationExperienceTests: XCTestCase {
     private func layOut(_ source: String, theme: EditorTheme = .daylight) -> MarkdownTextViewFocusedEditor {
         let host = makeMarkdownTextViewFocusedEditor()
         host.container.textView.layoutManager?.delegate = host.container.spellCheckLayoutDelegate
-        host.container.renderSettings = EditorRenderSettings(bodyFontSize: 17, lineHeightMultiple: 1.2,
-                                                              palette: ThemePalette(theme: theme))
+        host.container.renderSettings = EditorRenderSettings(
+            bodyFontSize: 17,
+            lineHeightMultiple: 1.2,
+            palette: ThemePalette(theme: theme)
+        )
         host.container.updateText(source)
         host.container.layoutSubtreeIfNeeded()
         host.container.finalizeDeferredWidthTracking()
@@ -179,8 +191,12 @@ final class MarkdownHeadingNavigationExperienceTests: XCTestCase {
             .write(to: directory.appendingPathComponent(name + ".png"), options: .atomic)
     }
 
-    private func assertNearViewportTop(_ location: Int, in container: MarkdownTextViewContainer,
-                                       file: StaticString = #filePath, line: UInt = #line) throws {
+    private func assertNearViewportTop(
+        _ location: Int,
+        in container: MarkdownTextViewContainer,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws {
         let view = container.textView
         let manager = try XCTUnwrap(view.layoutManager)
         let glyph = manager.glyphIndexForCharacter(at: location)

@@ -1,5 +1,5 @@
-import UIKit
 import MarkdownCore
+import UIKit
 
 enum MarkdownDocumentAppendError: Error, Equatable {
     case documentNotFound

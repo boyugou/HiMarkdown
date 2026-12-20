@@ -117,7 +117,12 @@ extension MarkdownDOCXExporter.DocumentBuilder {
     private func codeRun(_ line: String) -> String {
         var runs = ""
         for segment in line.split(separator: "\t", omittingEmptySubsequences: false).map(String.init).enumerated() {
-            if segment.offset > 0 { runs += "<w:r><w:rPr><w:rFonts w:ascii=\"Consolas\" w:hAnsi=\"Consolas\" w:cs=\"Consolas\"/></w:rPr><w:tab/></w:r>" }
+            if segment
+                .offset >
+                0 {
+                runs +=
+                    "<w:r><w:rPr><w:rFonts w:ascii=\"Consolas\" w:hAnsi=\"Consolas\" w:cs=\"Consolas\"/></w:rPr><w:tab/></w:r>"
+            }
             runs += MarkdownDOCXExporter.run(segment.element, style: codeStyle)
         }
         return runs

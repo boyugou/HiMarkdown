@@ -73,8 +73,11 @@ final class MarkdownEditorStorageTests: XCTestCase {
         let middle = (source as NSString).range(of: "Untouched middle.")
         XCTAssertFalse(recorder.ranges.isEmpty)
         for range in recorder.ranges {
-            XCTAssertEqual(NSIntersectionRange(range, middle).length, 0,
-                           "A distant selection must not fix attributes across the gap: \(range)")
+            XCTAssertEqual(
+                NSIntersectionRange(range, middle).length,
+                0,
+                "A distant selection must not fix attributes across the gap: \(range)"
+            )
         }
     }
 }
@@ -82,8 +85,12 @@ final class MarkdownEditorStorageTests: XCTestCase {
 private final class StorageEditRangeRecorder: NSObject, NSTextStorageDelegate {
     var ranges: [NSRange] = []
 
-    func textStorage(_ textStorage: NSTextStorage, didProcessEditing editedMask: NSTextStorageEditActions,
-                     range editedRange: NSRange, changeInLength delta: Int) {
+    func textStorage(
+        _ textStorage: NSTextStorage,
+        didProcessEditing editedMask: NSTextStorageEditActions,
+        range editedRange: NSRange,
+        changeInLength delta: Int
+    ) {
         ranges.append(editedRange)
     }
 }

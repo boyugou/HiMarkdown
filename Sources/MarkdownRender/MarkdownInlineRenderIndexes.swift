@@ -1,6 +1,6 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Lazily builds the document-scoped indexes the inline styling pass needs:
 /// footnote definition bodies (for reference tooltips) and equation numbers

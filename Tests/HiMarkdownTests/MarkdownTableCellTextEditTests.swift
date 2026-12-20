@@ -63,7 +63,11 @@ final class MarkdownTableCellTextEditTests: XCTestCase {
             let document = MarkdownParser().parse(edited)
             XCTAssertEqual(document.blocks.contains { $0.kind == .tableHeaderRow }, !headerless)
             XCTAssertTrue(document.blocks.contains { $0.kind == .tableDataRow })
-            let model = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(text: edited, cursorLocation: 0, allowHeaderless: true))
+            let model = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(
+                text: edited,
+                cursorLocation: 0,
+                allowHeaderless: true
+            ))
             XCTAssertEqual(model.isHeaderless, headerless)
             XCTAssertEqual(model.cells[row], ["", ""])
         }
@@ -75,7 +79,10 @@ final class MarkdownTableCellTextEditTests: XCTestCase {
             let position = (note as NSString).range(of: value, options: .literal).location
             let model = try XCTUnwrap(MarkdownTableModel.parseTableBlock(text: note, cursorLocation: position))
             XCTAssertEqual(model.columnIndex, column)
-            XCTAssertEqual(MarkdownTableEditor.cellCursorLocation(text: note, containing: 0, row: 2, column: column), position)
+            XCTAssertEqual(
+                MarkdownTableEditor.cellCursorLocation(text: note, containing: 0, row: 2, column: column),
+                position
+            )
             XCTAssertEqual(model.newline, "\r\n")
         }
     }
@@ -126,7 +133,12 @@ final class MarkdownTableCellTextEditTests: XCTestCase {
         ] {
             let edited = try XCTUnwrap(apply(prefix + row, cursor: 0, row: 2, column: column, newText: value))
             XCTAssertEqual(edited, prefix + expected)
-            XCTAssertEqual(MarkdownTableModel.parseTableBlock(text: edited, cursorLocation: 0)?.cells[2].count, row == "|" ? 1 : 2)
+            XCTAssertEqual(
+                MarkdownTableModel.parseTableBlock(text: edited, cursorLocation: 0)?.cells[2].count,
+                row == "|"
+                    ? 1
+                    : 2
+            )
         }
     }
 
@@ -134,7 +146,10 @@ final class MarkdownTableCellTextEditTests: XCTestCase {
         let source = "A|B\r\n:--|--:\r\n1|2|3|4"
         let edited = try XCTUnwrap(apply(source, cursor: 0, row: 0, column: 3, newText: "Fourth"))
         XCTAssertEqual(edited, "A|B |  | Fourth\r\n:--|--: | --- | ---\r\n1|2|3|4")
-        XCTAssertEqual(MarkdownTableModel.parseTableBlock(text: edited, cursorLocation: 0)?.cells[0], ["A", "B", "", "Fourth"])
+        XCTAssertEqual(
+            MarkdownTableModel.parseTableBlock(text: edited, cursorLocation: 0)?.cells[0],
+            ["A", "B", "", "Fourth"]
+        )
     }
 
     func testPipeInPrecedingProseStaysOutsideTheTable() throws {
@@ -153,7 +168,13 @@ final class MarkdownTableCellTextEditTests: XCTestCase {
     }
 
     private func apply(_ text: String, cursor: Int, row: Int, column: Int, newText: String) -> String? {
-        guard let edit = MarkdownTableEditor.setCellTextEdit(text: text, selectedRange: NSRange(location: cursor, length: 0), row: row, column: column, newText: newText) else {
+        guard let edit = MarkdownTableEditor.setCellTextEdit(
+            text: text,
+            selectedRange: NSRange(location: cursor, length: 0),
+            row: row,
+            column: column,
+            newText: newText
+        ) else {
             return nil
         }
         return (text as NSString).replacingCharacters(in: edit.replacementRange, with: edit.replacementString)
@@ -186,10 +207,22 @@ final class MarkdownTableCellTextEditTests: XCTestCase {
     }
 
     func testRejectsSeparatorRow() {
-        XCTAssertNil(MarkdownTableEditor.setCellTextEdit(text: table, selectedRange: NSRange(location: 0, length: 0), row: 1, column: 0, newText: "x"))
+        XCTAssertNil(MarkdownTableEditor.setCellTextEdit(
+            text: table,
+            selectedRange: NSRange(location: 0, length: 0),
+            row: 1,
+            column: 0,
+            newText: "x"
+        ))
     }
 
     func testRejectsOutOfRangeCell() {
-        XCTAssertNil(MarkdownTableEditor.setCellTextEdit(text: table, selectedRange: NSRange(location: 0, length: 0), row: 0, column: 9, newText: "x"))
+        XCTAssertNil(MarkdownTableEditor.setCellTextEdit(
+            text: table,
+            selectedRange: NSRange(location: 0, length: 0),
+            row: 0,
+            column: 9,
+            newText: "x"
+        ))
     }
 }

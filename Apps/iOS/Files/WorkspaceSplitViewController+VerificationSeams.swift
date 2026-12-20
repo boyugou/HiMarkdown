@@ -1,6 +1,6 @@
-import UIKit
-import SwiftUI
 import EditorKit
+import SwiftUI
+import UIKit
 
 /// Headless visual-QA seams: present the reader-settings and document-statistics
 /// sheets on demand so a Simulator screenshot can capture them, without needing
@@ -34,7 +34,10 @@ extension WorkspaceSplitViewController {
             } else {
                 content = Data("# Hi Markdown\n\nSample document.\n".utf8)
             }
-            let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+            let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
+                UUID().uuidString,
+                isDirectory: true
+            )
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let url = directory.appendingPathComponent("Sample.md")
             try content.write(to: url)

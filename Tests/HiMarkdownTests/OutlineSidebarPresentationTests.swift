@@ -31,11 +31,15 @@ final class OutlineSidebarPresentationTests: XCTestCase {
         let source = try readSourceFile("Sources/HiMarkdown/Views/OutlineSidebarView.swift")
 
         XCTAssertFalse(
-            source.contains("withAnimation(.easeInOut(duration: OutlineSidebarPresentation.activeScrollAnimationDuration))"),
+            source
+                .contains(
+                    "withAnimation(.easeInOut(duration: OutlineSidebarPresentation.activeScrollAnimationDuration))"
+                ),
             "active outline row tracking should not animate on every selection change because it competes with editor scrolling and layout on the main thread"
         )
         XCTAssertFalse(
-            source.contains("withAnimation(.easeInOut(duration: OutlineSidebarPresentation.rowHoverAnimationDuration))"),
+            source
+                .contains("withAnimation(.easeInOut(duration: OutlineSidebarPresentation.rowHoverAnimationDuration))"),
             "outline hover feedback should update directly so list scrolling does not enqueue row animations"
         )
     }
@@ -83,7 +87,8 @@ final class OutlineSidebarPresentationTests: XCTestCase {
             "outline row context menus must not compute move edits during SwiftUI layout"
         )
         XCTAssertFalse(
-            sidebar.contains("MarkdownOutlineReorder.edit(\n            in: text") || row.contains("MarkdownOutlineReorder.edit(\n            in: text"),
+            sidebar.contains("MarkdownOutlineReorder.edit(\n            in: text") || row
+                .contains("MarkdownOutlineReorder.edit(\n            in: text"),
             "move availability should be computed once from current outline items, not by reparsing the document for every row"
         )
     }
@@ -102,10 +107,13 @@ final class OutlineSidebarPresentationTests: XCTestCase {
     }
 
     func testOutlineRowsConstrainPaddingInsideThePanelWidth() throws {
-        let source = try readSourceFile("Sources/HiMarkdown/Views/OutlineSidebarRowView.swift")
-
-        let leadingPadding = try XCTUnwrap(source.range(of: ".padding(.leading, OutlineSidebarPresentation.rowHorizontalPadding"))
-        let trailingPadding = try XCTUnwrap(source.range(of: ".padding(.trailing, OutlineSidebarPresentation.rowHorizontalPadding)"))
+        let source = try SwiftSourceProbe("Sources/HiMarkdown/Views/OutlineSidebarRowView.swift")
+        let leadingPadding = try XCTUnwrap(
+            source.range(of: ".padding(.leading, OutlineSidebarPresentation.rowHorizontalPadding")
+        )
+        let trailingPadding = try XCTUnwrap(
+            source.range(of: ".padding(.trailing, OutlineSidebarPresentation.rowHorizontalPadding)")
+        )
         let rowFrame = try XCTUnwrap(source.range(of: ".frame(maxWidth: .infinity, alignment: .leading)"))
 
         XCTAssertLessThan(leadingPadding.lowerBound, rowFrame.lowerBound)
@@ -117,7 +125,10 @@ final class OutlineSidebarPresentationTests: XCTestCase {
 
         let rowFrame = try XCTUnwrap(source.range(of: ".frame(maxWidth: .infinity, alignment: .leading)"))
         let plate = try XCTUnwrap(source.range(of: "rowPlate(isActive: isActive, isHovered: isHovered)"))
-        let plateInset = try XCTUnwrap(source.range(of: ".padding(.horizontal, OutlineSidebarPresentation.rowPlateHorizontalInset)"))
+        let plateInset = try XCTUnwrap(
+            source
+                .range(of: ".padding(.horizontal, OutlineSidebarPresentation.rowPlateHorizontalInset)")
+        )
         let contentShape = try XCTUnwrap(source.range(of: ".contentShape(Rectangle())"))
 
         XCTAssertLessThan(rowFrame.lowerBound, plate.lowerBound)

@@ -1,6 +1,6 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Maps source marker columns to visible list levels for layout and export.
 public enum MarkdownListIndent {
@@ -37,10 +37,17 @@ public enum MarkdownListIndent {
             guard let markup, markup.location < source.length else { return 0 }
             var start = 0
             var end = 0
-            source.getLineStart(&start, end: nil, contentsEnd: &end,
-                                for: NSRange(location: markup.location, length: 0))
+            source.getLineStart(
+                &start,
+                end: nil,
+                contentsEnd: &end,
+                for: NSRange(location: markup.location, length: 0)
+            )
             guard start == markup.location,
-                  let marker = MarkdownListMarkerGeometry(in: source, line: NSRange(location: start, length: end - start)) else {
+                  let marker = MarkdownListMarkerGeometry(
+                      in: source,
+                      line: NSRange(location: start, length: end - start)
+                  ) else {
                 return MarkdownListIndent.leadingWhitespaceColumns(of: markup, in: source) / 2
             }
             if let depth = resolved[start] { return depth }

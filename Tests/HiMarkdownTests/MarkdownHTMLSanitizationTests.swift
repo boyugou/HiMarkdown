@@ -1,6 +1,6 @@
 import XCTest
-@testable import MarkdownExport
 @testable import HiMarkdown
+@testable import MarkdownExport
 @testable import MarkdownRender
 
 /// Exported HTML runs in the app's WebKit (PNG/PDF/print) and is shared as a
@@ -188,7 +188,10 @@ final class MarkdownHTMLSanitizationTests: XCTestCase {
     }
 
     func testSanitizesEachSrcsetCandidateInRawHTMLBlock() {
-        let out = html("<picture><source srcset=\"javascript:alert(1) 1x, https://example.com/safe.png 2x\"><img src=\"safe.png\"></picture>")
+        let out =
+            html(
+                "<picture><source srcset=\"javascript:alert(1) 1x, https://example.com/safe.png 2x\"><img src=\"safe.png\"></picture>"
+            )
         XCTAssertFalse(out.lowercased().contains("javascript:"))
         XCTAssertTrue(out.contains("srcset=\"# 1x, https://example.com/safe.png 2x\""))
         XCTAssertTrue(out.contains("src=\"safe.png\""))
@@ -202,6 +205,7 @@ final class MarkdownHTMLSanitizationTests: XCTestCase {
     }
 
     // MARK: Raw HTML block element escaping
+
     //
     // The block parser validates only the opening line's tag, then absorbs the
     // rest of the block verbatim, so a non-allow-listed element can ride inside
@@ -223,7 +227,8 @@ final class MarkdownHTMLSanitizationTests: XCTestCase {
     }
 
     func testEscapesIframeAndFormInsideBlock() {
-        let out = html("<section>\n<iframe src=\"http://evil\"></iframe>\n<form action=\"/x\"><input></form>\n</section>")
+        let out =
+            html("<section>\n<iframe src=\"http://evil\"></iframe>\n<form action=\"/x\"><input></form>\n</section>")
         XCTAssertFalse(out.lowercased().contains("<iframe"))
         XCTAssertFalse(out.lowercased().contains("<form"))
         XCTAssertFalse(out.lowercased().contains("<input"))

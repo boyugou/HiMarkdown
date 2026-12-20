@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Result of attempting to lay out a block-math body.
 public enum BlockMathLayout {
@@ -93,7 +93,10 @@ public enum BlockMathRenderer {
     private static func parseGridEnvironment(_ body: String) -> MathGridLayout.Environment? {
         let beginToken = "\\begin{"
         guard body.hasPrefix(beginToken),
-              let beginNameEnd = body.range(of: "}", range: body.index(body.startIndex, offsetBy: beginToken.count)..<body.endIndex)
+              let beginNameEnd = body.range(
+                  of: "}",
+                  range: body.index(body.startIndex, offsetBy: beginToken.count)..<body.endIndex
+              )
         else { return nil }
         let nameStart = body.index(body.startIndex, offsetBy: beginToken.count)
         let name = String(body[nameStart..<beginNameEnd.lowerBound])
@@ -169,5 +172,4 @@ public enum BlockMathRenderer {
         }
         return true
     }
-
 }

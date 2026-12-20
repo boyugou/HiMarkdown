@@ -37,4 +37,12 @@ extension MarkdownEditorController {
         }
         return nil
     }
+
+    /// Whether `location` sits inside a leading front-matter block — verbatim
+    /// metadata that structured Return continuations and list/task toggles must
+    /// not rewrite as Markdown. Mirrors the macOS `locationIsInLeadingFrontMatter`.
+    func locationIsInLeadingFrontMatter(_ location: Int, in source: String) -> Bool {
+        let end = MarkdownFrontMatter.leadingBlockEnd(in: source as NSString)
+        return end > 0 && location < end
+    }
 }

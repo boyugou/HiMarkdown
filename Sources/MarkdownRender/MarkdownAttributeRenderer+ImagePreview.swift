@@ -1,8 +1,7 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public extension MarkdownAttributeRenderer {
-
     /// Renders the badge pattern `[![alt](img)](href)`: an image that is the
     /// sole content of a wrapping link. `parseSpans` drops the inner image
     /// during containment dedup, so the standard inline pass never draws it and
@@ -80,16 +79,16 @@ public extension MarkdownAttributeRenderer {
               let carrierLocation = imageCarrierLocation(for: span) else { return false }
         let carrierRange = (attributed.string as NSString).rangeOfComposedCharacterSequence(at: carrierLocation)
         guard let preview = imagePreview(
-                destination: destination,
-                width: width,
-                imageBaseURL: imageBaseURL,
-                requestedSize: MarkdownImageSize.parse(title: title),
-                altText: altText,
-                loadsPreview: visibility == .concealed,
-                onPermissionDenied: { folder in
-                    attributed.addAttribute(.hiMarkdownImageNeedsFolderAccess, value: folder, range: carrierRange)
-                }
-              ) else {
+            destination: destination,
+            width: width,
+            imageBaseURL: imageBaseURL,
+            requestedSize: MarkdownImageSize.parse(title: title),
+            altText: altText,
+            loadsPreview: visibility == .concealed,
+            onPermissionDenied: { folder in
+                attributed.addAttribute(.hiMarkdownImageNeedsFolderAccess, value: folder, range: carrierRange)
+            }
+        ) else {
             return false
         }
 
@@ -143,7 +142,11 @@ public extension MarkdownAttributeRenderer {
         // concealed source above (whose glyphs remain clear and tiny).
         // Scoped to block images so an inline image keeps the prose line height.
         guard let lineRange = blockLine else { return true }
-        let reserved = (attributed.attribute(.paragraphStyle, at: lineRange.location, effectiveRange: nil) as? NSParagraphStyle)?
+        let reserved = (attributed.attribute(
+            .paragraphStyle,
+            at: lineRange.location,
+            effectiveRange: nil
+        ) as? NSParagraphStyle)?
             .mutableCopy() as? NSMutableParagraphStyle ?? NSMutableParagraphStyle()
         reserved.minimumLineHeight = preview.bounds.height
         reserved.maximumLineHeight = preview.bounds.height
@@ -193,9 +196,13 @@ public extension MarkdownAttributeRenderer {
     private func blockImageLineRange(for span: MarkdownSpan, carrier: Int, in source: NSString) -> NSRange? {
         guard carrier < source.length, NSMaxRange(span.sourceRange) <= source.length else { return nil }
         let line = source.lineRange(for: NSRange(location: carrier, length: 0))
-        guard line.location <= span.sourceRange.location, NSMaxRange(span.sourceRange) <= NSMaxRange(line) else { return nil }
+        guard line.location <= span.sourceRange.location,
+              NSMaxRange(span.sourceRange) <= NSMaxRange(line) else { return nil }
         let prefix = NSRange(location: line.location, length: span.sourceRange.location - line.location)
-        let suffix = NSRange(location: NSMaxRange(span.sourceRange), length: NSMaxRange(line) - NSMaxRange(span.sourceRange))
+        let suffix = NSRange(
+            location: NSMaxRange(span.sourceRange),
+            length: NSMaxRange(line) - NSMaxRange(span.sourceRange)
+        )
         let content = CharacterSet.whitespacesAndNewlines.inverted
         guard source.rangeOfCharacter(from: content, range: prefix).location == NSNotFound,
               source.rangeOfCharacter(from: content, range: suffix).location == NSNotFound else { return nil }

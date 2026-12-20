@@ -23,7 +23,11 @@ final class MarkdownInlineConcealmentWidthTests: XCTestCase {
         let mathRange = (source as NSString).range(of: "$E=mc^2$")
 
         let glyph = try XCTUnwrap(
-            rendered.attribute(.hiMarkdownInlineImageGlyph, at: mathRange.location, effectiveRange: nil) as? MarkdownInlineImageGlyph
+            rendered.attribute(
+                .hiMarkdownInlineImageGlyph,
+                at: mathRange.location,
+                effectiveRange: nil
+            ) as? MarkdownInlineImageGlyph
         )
         let laidOutWidth = rendered.attributedSubstring(from: mathRange).size().width
         XCTAssertGreaterThanOrEqual(
@@ -42,7 +46,11 @@ final class MarkdownInlineConcealmentWidthTests: XCTestCase {
         let rendered = renderer.render(source, width: 800, activeRanges: [])
         let mathRange = (source as NSString).range(of: "$E=mc^2$")
         let glyph = try XCTUnwrap(
-            rendered.attribute(.hiMarkdownInlineImageGlyph, at: mathRange.location, effectiveRange: nil) as? MarkdownInlineImageGlyph
+            rendered.attribute(
+                .hiMarkdownInlineImageGlyph,
+                at: mathRange.location,
+                effectiveRange: nil
+            ) as? MarkdownInlineImageGlyph
         )
         let laidOutWidth = rendered.attributedSubstring(from: mathRange).size().width
         XCTAssertEqual(
@@ -59,7 +67,11 @@ final class MarkdownInlineConcealmentWidthTests: XCTestCase {
         let rendered = renderer.render(source, width: 800, activeRanges: [])
         let mathRange = (source as NSString).range(of: "$E=mc^2$")
         let glyph = try XCTUnwrap(
-            rendered.attribute(.hiMarkdownInlineImageGlyph, at: mathRange.location, effectiveRange: nil) as? MarkdownInlineImageGlyph
+            rendered.attribute(
+                .hiMarkdownInlineImageGlyph,
+                at: mathRange.location,
+                effectiveRange: nil
+            ) as? MarkdownInlineImageGlyph
         )
         let laidOutWidth = rendered.attributedSubstring(from: mathRange).size().width
         XCTAssertGreaterThan(

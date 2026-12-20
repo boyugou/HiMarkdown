@@ -38,7 +38,8 @@ final class WindowDocumentStateTests: XCTestCase {
     }
 
     func testAutosavedUntitledDocumentDoesNotUseInternalRepresentedURLAndStaysEdited() {
-        let autosaveURL = URL(fileURLWithPath: "/Users/alex/Library/Application Support/HiMarkdown/Autosave/Untitled.md")
+        let autosaveURL =
+            URL(fileURLWithPath: "/Users/alex/Library/Application Support/HiMarkdown/Autosave/Untitled.md")
         let document = MarkdownDocument(
             displayName: "Untitled.md",
             text: "# Draft\n",

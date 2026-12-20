@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public extension BlockMathRenderer {
     /// A laid-out fragment: its rendered drawing plus the vertical offset of

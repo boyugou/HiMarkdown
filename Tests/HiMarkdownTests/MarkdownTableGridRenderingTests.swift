@@ -21,7 +21,10 @@ final class MarkdownTableGridRenderingTests: XCTestCase {
     /// strips attachments off non-U+FFFC characters.
     private func tableAttachments(in attributed: NSAttributedString) -> [MarkdownBlockImageGlyph] {
         var found: [MarkdownBlockImageGlyph] = []
-        attributed.enumerateAttribute(.hiMarkdownBlockImageGlyph, in: NSRange(location: 0, length: attributed.length)) { value, _, _ in
+        attributed.enumerateAttribute(.hiMarkdownBlockImageGlyph, in: NSRange(
+            location: 0,
+            length: attributed.length
+        )) { value, _, _ in
             if let glyph = value as? MarkdownBlockImageGlyph { found.append(glyph) }
         }
         return found
@@ -109,7 +112,11 @@ final class MarkdownTableGridRenderingTests: XCTestCase {
         let cells = [["Alpha", "Beta"], ["---", "---"], ["1", "one"]]
         let alignments: [MarkdownColumnAlignment] = [.left, .left]
         func pixelsWide(_ multiplier: CGFloat) throws -> Int {
-            let r = MarkdownAttributeRenderer(settings: EditorRenderSettings(bodyFontSize: 17, lineHeightMultiple: 1.18, imageRasterScaleMultiplier: multiplier))
+            let r = MarkdownAttributeRenderer(settings: EditorRenderSettings(
+                bodyFontSize: 17,
+                lineHeightMultiple: 1.18,
+                imageRasterScaleMultiplier: multiplier
+            ))
             guard let image = r.tableGridImage(cells: cells, alignments: alignments, contentWidth: 320),
                   let tiff = image.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff) else {
                 throw XCTSkip("grid image unavailable in this environment")
@@ -128,11 +135,20 @@ final class MarkdownTableGridRenderingTests: XCTestCase {
         // TOP of the image, not upside down at the bottom. A distinctive red header
         // fill makes the orientation checkable from pixels.
         let cell: (String) -> NSAttributedString = {
-            NSAttributedString(string: $0, attributes: [.font: NSFont.systemFont(ofSize: 14), .foregroundColor: NSColor.black])
+            NSAttributedString(
+                string: $0,
+                attributes: [.font: NSFont.systemFont(ofSize: 14), .foregroundColor: NSColor.black]
+            )
         }
         let rows = [[cell("Head")], [cell("body")]]
         let style = MarkdownTableImageRenderer.Style(gridColor: .black, headerFill: .red, zebraFill: .clear)
-        guard let image = MarkdownTableImageRenderer.image(rows: rows, alignments: [.left], style: style, targetWidth: 160, scale: 2),
+        guard let image = MarkdownTableImageRenderer.image(
+                  rows: rows,
+                  alignments: [.left],
+                  style: style,
+                  targetWidth: 160,
+                  scale: 2
+              ),
               let tiff = image.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff) else {
             throw XCTSkip("raster unavailable in this environment")
         }
@@ -169,7 +185,11 @@ final class MarkdownTableGridRenderingTests: XCTestCase {
     func testTableGridFillsAndScalesWithColumnWidth() {
         let source = "Intro.\n\n\(table)\n\nAfter."
         func gridWidth(at width: CGFloat) -> CGFloat {
-            let rendered = MarkdownAttributeRenderer().render(source, width: width, activeRanges: [NSRange(location: 0, length: 0)])
+            let rendered = MarkdownAttributeRenderer().render(
+                source,
+                width: width,
+                activeRanges: [NSRange(location: 0, length: 0)]
+            )
             return tableAttachments(in: rendered).first?.drawSize.width ?? 0
         }
         let wide = gridWidth(at: 800)
@@ -183,7 +203,11 @@ final class MarkdownTableGridRenderingTests: XCTestCase {
     func testConcealedTableInstallsOneGridAttachment() {
         let source = "Intro paragraph.\n\n\(table)\n\nAfter."
         // Caret in the intro paragraph — outside the table.
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: 0, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: 0, length: 0)]
+        )
         XCTAssertEqual(tableAttachments(in: rendered).count, 1)
         XCTAssertEqual(rendered.string, source, "source fidelity preserved")
     }
@@ -198,9 +222,16 @@ final class MarkdownTableGridRenderingTests: XCTestCase {
         | Alpha | `code` |
         """
         let source = "Intro paragraph.\n\n\(codeTable)\n\nAfter."
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: 0, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: 0, length: 0)]
+        )
         var inlineCodeRuns = 0
-        rendered.enumerateAttribute(.hiMarkdownInlineCode, in: NSRange(location: 0, length: rendered.length)) { value, _, _ in
+        rendered.enumerateAttribute(.hiMarkdownInlineCode, in: NSRange(
+            location: 0,
+            length: rendered.length
+        )) { value, _, _ in
             if value != nil { inlineCodeRuns += 1 }
         }
         XCTAssertEqual(inlineCodeRuns, 0, "concealed table rows strip inline-code badge markers")
@@ -211,7 +242,10 @@ final class MarkdownTableGridRenderingTests: XCTestCase {
     /// glyph, in source order.
     private func gridCarrierIndents(in attributed: NSAttributedString) -> [CGFloat] {
         var indents: [(Int, CGFloat)] = []
-        attributed.enumerateAttribute(.hiMarkdownBlockImageGlyph, in: NSRange(location: 0, length: attributed.length)) { v, r, _ in
+        attributed.enumerateAttribute(.hiMarkdownBlockImageGlyph, in: NSRange(
+            location: 0,
+            length: attributed.length
+        )) { v, r, _ in
             guard v != nil else { return }
             let ps = attributed.attribute(.paragraphStyle, at: r.location, effectiveRange: nil) as? NSParagraphStyle
             indents.append((r.location, ps?.firstLineHeadIndent ?? 0))
@@ -233,14 +267,22 @@ final class MarkdownTableGridRenderingTests: XCTestCase {
 
         - Second item.
         """
-        let rendered = MarkdownAttributeRenderer().render(indented, width: 800, activeRanges: [NSRange(location: 0, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            indented,
+            width: 800,
+            activeRanges: [NSRange(location: 0, length: 0)]
+        )
         let indents = gridCarrierIndents(in: rendered)
         XCTAssertEqual(indents.count, 1, "the indented table grids")
         XCTAssertGreaterThan(indents.first ?? 0, 0, "the grid is inset to match its 2-space source indent")
         XCTAssertEqual(rendered.string, indented, "source fidelity preserved")
 
         let flush = "| Name | Score |\n|:-----|------:|\n| Alpha | 10 |"
-        let flushRendered = MarkdownAttributeRenderer().render(flush, width: 800, activeRanges: [NSRange(location: 0, length: 0)])
+        let flushRendered = MarkdownAttributeRenderer().render(
+            flush,
+            width: 800,
+            activeRanges: [NSRange(location: 0, length: 0)]
+        )
         XCTAssertEqual(gridCarrierIndents(in: flushRendered), [0], "a flush-left table grid stays at the left margin")
     }
 
@@ -259,10 +301,17 @@ final class MarkdownTableGridRenderingTests: XCTestCase {
 
         After.
         """
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [NSRange(location: 0, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 800,
+            activeRanges: [NSRange(location: 0, length: 0)]
+        )
         XCTAssertFalse(tableAttachments(in: rendered).isEmpty, "quoted table renders as a grid image")
         var inlineCodeRuns = 0
-        rendered.enumerateAttribute(.hiMarkdownInlineCode, in: NSRange(location: 0, length: rendered.length)) { value, _, _ in
+        rendered.enumerateAttribute(.hiMarkdownInlineCode, in: NSRange(
+            location: 0,
+            length: rendered.length
+        )) { value, _, _ in
             if value != nil { inlineCodeRuns += 1 }
         }
         XCTAssertEqual(inlineCodeRuns, 0, "concealed quoted-table rows strip inline-code badge markers")
@@ -284,7 +333,10 @@ final class MarkdownTableGridRenderingTests: XCTestCase {
             source, width: 800, activeRanges: [NSRange(location: bodyLocation, length: 0)]
         )
         XCTAssertFalse(tableAttachments(in: rendered).isEmpty, "a caret alone must not reveal quoted table source")
-        XCTAssertEqual(rendered.attribute(.foregroundColor, at: bodyLocation, effectiveRange: nil) as? NSColor, NSColor.clear)
+        XCTAssertEqual(
+            rendered.attribute(.foregroundColor, at: bodyLocation, effectiveRange: nil) as? NSColor,
+            NSColor.clear
+        )
         XCTAssertEqual(rendered.string, source, "source fidelity preserved")
     }
 
@@ -302,7 +354,10 @@ final class MarkdownTableGridRenderingTests: XCTestCase {
         let rendered = MarkdownAttributeRenderer().render(
             source, width: 800, activeRanges: [NSRange(location: afterLocation, length: 0)]
         )
-        XCTAssertFalse(tableAttachments(in: rendered).isEmpty, "caret elsewhere in the document keeps the quoted table frozen")
+        XCTAssertFalse(
+            tableAttachments(in: rendered).isEmpty,
+            "caret elsewhere in the document keeps the quoted table frozen"
+        )
     }
 
     func testTableGridImageIsReusedForEquivalentRenders() throws {
@@ -400,10 +455,16 @@ final class MarkdownTableGridRenderingTests: XCTestCase {
 
         XCTAssertTrue(tableGrid.contains("for run in tableRuns(in: blocks)"))
         XCTAssertTrue(tableGrid.contains("if let restrictedTo, !tableRun(run, intersects: restrictedTo)"))
-        XCTAssertTrue(tableGrid.contains("private func tableRun(_ run: TableRun, intersects restrictedTo: NSRange) -> Bool"))
+        XCTAssertTrue(
+            tableGrid
+                .contains("private func tableRun(_ run: TableRun, intersects restrictedTo: NSRange) -> Bool")
+        )
         XCTAssertTrue(rowCoverage.contains("for run in tableRuns(in: blocks)"))
         XCTAssertTrue(rowCoverage.contains("let blocksForConcealment = restrictedTo == nil"))
-        XCTAssertTrue(rowCoverage.contains("sourceOrderedBlocks ?? MarkdownReparseWindowPlanner.sourceOrderedBlocks(document.blocks)"))
+        XCTAssertTrue(
+            rowCoverage
+                .contains("sourceOrderedBlocks ?? MarkdownReparseWindowPlanner.sourceOrderedBlocks(document.blocks)")
+        )
         XCTAssertTrue(rowCoverage.contains("block.sourceRange.location > NSMaxRange(restrictedTo)"))
         XCTAssertFalse(tableGrid.contains("for header in blocks where header.kind == .tableHeaderRow"))
         XCTAssertFalse(tableGrid.contains("for separator in blocks where separator.kind == .tableSeparatorRow"))
@@ -445,7 +506,7 @@ final class MarkdownTableGridRenderingTests: XCTestCase {
     private func readSourceFile(_ relativePath: String) throws -> String {
         let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
         let url = root.appendingPathComponent(relativePath)
-        return try String(contentsOf: url)
+        return try String(contentsOf: url, encoding: .utf8)
     }
 
     func testLargePastedTableRenderBenchmark() throws {
@@ -481,7 +542,11 @@ final class MarkdownTableGridRenderingTests: XCTestCase {
             let restricted = renderer.render(document: document, width: 620, activeRanges: [], restrictedTo: line)
             let value = (source as NSString).range(of: "value249").location
             for styled in [full, restricted] {
-                let paragraph = try XCTUnwrap(styled.attribute(.paragraphStyle, at: value, effectiveRange: nil) as? NSParagraphStyle)
+                let paragraph = try XCTUnwrap(styled.attribute(
+                    .paragraphStyle,
+                    at: value,
+                    effectiveRange: nil
+                ) as? NSParagraphStyle)
                 XCTAssertEqual(paragraph.maximumLineHeight, 0.01)
                 XCTAssertNil(styled.attribute(.hiMarkdownInlineCode, at: value, effectiveRange: nil))
             }
@@ -515,8 +580,10 @@ final class MarkdownTableGridRenderingTests: XCTestCase {
         let caretInside = MarkdownAttributeRenderer().render(
             headerless, width: 800, activeRanges: [NSRange(location: 2, length: 0)]
         )
-        XCTAssertFalse(tableAttachments(in: caretInside).isEmpty,
-                       "caret inside a headerless table does NOT reveal pipe source — it stays frozen")
+        XCTAssertFalse(
+            tableAttachments(in: caretInside).isEmpty,
+            "caret inside a headerless table does NOT reveal pipe source — it stays frozen"
+        )
         XCTAssertEqual(caretInside.string, headerless, "source fidelity preserved")
     }
 
@@ -526,12 +593,15 @@ final class MarkdownTableGridRenderingTests: XCTestCase {
         // red (contrast with `testTableRasterRendersHeaderRowAtTopUpright`, which
         // paints the header at the top for a headed grid).
         let cell: (String) -> NSAttributedString = {
-            NSAttributedString(string: $0, attributes: [.font: NSFont.systemFont(ofSize: 14), .foregroundColor: NSColor.black])
+            NSAttributedString(
+                string: $0,
+                attributes: [.font: NSFont.systemFont(ofSize: 14), .foregroundColor: NSColor.black]
+            )
         }
         let rows = [[cell("first")], [cell("second")]]
         let style = MarkdownTableImageRenderer.Style(gridColor: .black, headerFill: .red, zebraFill: .clear)
         guard let image = MarkdownTableImageRenderer.image(
-                rows: rows, alignments: [.left], style: style, targetWidth: 160, scale: 2, hasHeader: false
+                  rows: rows, alignments: [.left], style: style, targetWidth: 160, scale: 2, hasHeader: false
               ),
               let tiff = image.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff) else {
             throw XCTSkip("raster unavailable in this environment")
@@ -539,5 +609,4 @@ final class MarkdownTableGridRenderingTests: XCTestCase {
         let topRed = rep.colorAt(x: rep.pixelsWide / 2, y: rep.pixelsHigh / 8)?.redComponent ?? 0
         XCTAssertLessThan(topRed, 0.5, "a headerless grid draws no header band, so the top row is not header-filled")
     }
-
 }

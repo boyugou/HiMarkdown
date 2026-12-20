@@ -46,7 +46,8 @@ struct OutlineSidebarView: View {
     @State private var filterQuery: String = ""
     /// When on, each row is prefixed with a computed hierarchical section
     /// number. Toggled from the outline row's context menu.
-    @AppStorage(EditorPreferences.outlineSectionNumberingKey) private var showSectionNumbers = EditorPreferences.defaultOutlineSectionNumbering
+    @AppStorage(EditorPreferences.outlineSectionNumberingKey)
+    private var showSectionNumbers = EditorPreferences.defaultOutlineSectionNumbering
     /// Cached section numbers keyed by stable outline id. Updated only when the
     /// outline or numbering preference changes, not during hover/selection body
     /// refreshes.
@@ -82,7 +83,8 @@ struct OutlineSidebarView: View {
             // Filter by window: without it a second window's outline derived
             // its active heading from the first window's caret offset.
             guard hostingWindow.isFromHostedWindow(notification),
-                  let location = (notification.userInfo?[SelectionNotificationKey.location] as? NSNumber)?.intValue else { return }
+                  let location = (notification.userInfo?[SelectionNotificationKey.location] as? NSNumber)?.intValue
+            else { return }
             // Record the caret without touching @State, then publish the active
             // row only if it changed — so caret moves within one section don't
             // re-render the outline.
@@ -211,8 +213,8 @@ struct OutlineSidebarView: View {
                                     moveSection(item, up: up)
                                 }
                             )
-                                .equatable()
-                                .id(item.id)
+                            .equatable()
+                            .id(item.id)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -309,7 +311,6 @@ struct OutlineSidebarView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding()
     }
-
 }
 
 #Preview {

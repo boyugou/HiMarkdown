@@ -21,8 +21,12 @@ extension MarkdownRTFExporter.Renderer {
         let inlineSpans = MarkdownParser(syntaxOptions: syntaxOptions)
             .parseInlineSpans(source)
             .sorted { $0.sourceRange.location < $1.sourceRange.location }
-        return renderInline(source: nsSub, spans: inlineSpans,
-                            in: NSRange(location: 0, length: nsSub.length), excluding: nil)
+        return renderInline(
+            source: nsSub,
+            spans: inlineSpans,
+            in: NSRange(location: 0, length: nsSub.length),
+            excluding: nil
+        )
     }
 
     /// Core inline walk, parameterized over the `source`/`spans` pair so it

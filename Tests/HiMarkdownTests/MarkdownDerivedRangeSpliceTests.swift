@@ -26,8 +26,10 @@ final class MarkdownDerivedRangeSpliceTests: XCTestCase {
             windowRanges: [(9, 2)],
             window: (8, 8), lengthDelta: 2
         )
-        XCTAssertEqual(result.map { $0.map { [$0.0, $0.1] } },
-                       [[0, 5], [9, 2], [22, 4]])
+        XCTAssertEqual(
+            result.map { $0.map { [$0.0, $0.1] } },
+            [[0, 5], [9, 2], [22, 4]]
+        )
     }
 
     func testEmptyWindowRangesLeavesPrefixAndShiftedSuffix() {

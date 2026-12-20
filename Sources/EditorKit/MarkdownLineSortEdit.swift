@@ -49,7 +49,9 @@ public enum MarkdownLineSortEdit {
 
         var replacement = sortedCore.joined(separator: separator)
         if hasTrailingNewline { replacement += separator }
-        let selectionLength = (replacement as NSString).length - (hasTrailingNewline ? (separator as NSString).length : 0)
+        let selectionLength = (replacement as NSString).length - (hasTrailingNewline
+            ? (separator as NSString).length
+            : 0)
         var destination = blockRange.location
         var lineOrigins: [Int: Int] = [:]
         for line in sortedLines {

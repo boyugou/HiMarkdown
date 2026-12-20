@@ -97,7 +97,12 @@ extension MarkdownTextView {
         return storage.attribute(.hiMarkdownGeneratedBlockLine, at: index, effectiveRange: nil) != nil
     }
 
-    private func editableCaret(beside line: NSRange, in source: NSString, forward: Bool, allowsOppositeDirection: Bool = true) -> Int? {
+    private func editableCaret(
+        beside line: NSRange,
+        in source: NSString,
+        forward: Bool,
+        allowsOppositeDirection: Bool = true
+    ) -> Int? {
         guard let storage = textStorage else { return nil }
         func boundary(forward: Bool) -> Int? {
             var cursor = forward ? NSMaxRange(line) : line.location
@@ -115,10 +120,13 @@ extension MarkdownTextView {
                         case .heading:
                             return forward ? block.contentRange.location : NSMaxRange(block.contentRange)
                         case .fencedCodeBlock(let language)
-                            where language?.lowercased() != "mermaid" && language?.lowercased() != "math" && block.contentRange.length > 0:
+                            where language?.lowercased() != "mermaid" && language?.lowercased() != "math" && block
+                            .contentRange.length > 0:
                             return forward ? block.contentRange.location : NSMaxRange(block.contentRange)
                         default:
-                            cursor = forward ? NSMaxRange(source.lineRange(for: block.sourceRange)) : block.sourceRange.location
+                            cursor = forward
+                                ? NSMaxRange(source.lineRange(for: block.sourceRange))
+                                : block.sourceRange.location
                             continue
                         }
                     }
@@ -219,16 +227,22 @@ extension MarkdownTextView {
     func frozenTableBlock(containing location: Int) -> NSRange? {
         guard let storage = textStorage, (0...storage.length).contains(location) else { return nil }
         let probe: Int
-        if location < storage.length, storage.attribute(.hiMarkdownRenderedTable, at: location, effectiveRange: nil) != nil {
+        if location < storage.length,
+           storage.attribute(.hiMarkdownRenderedTable, at: location, effectiveRange: nil) != nil {
             probe = location
-        } else if location > 0, storage.attribute(.hiMarkdownRenderedTable, at: location - 1, effectiveRange: nil) != nil {
+        } else if location > 0,
+                  storage.attribute(.hiMarkdownRenderedTable, at: location - 1, effectiveRange: nil) != nil {
             probe = location - 1
         } else {
             return nil
         }
         var range = NSRange(location: 0, length: 0)
-        _ = storage.attribute(.hiMarkdownRenderedTable, at: probe, longestEffectiveRange: &range,
-                              in: NSRange(location: 0, length: storage.length))
+        _ = storage.attribute(
+            .hiMarkdownRenderedTable,
+            at: probe,
+            longestEffectiveRange: &range,
+            in: NSRange(location: 0, length: storage.length)
+        )
         return range
     }
 

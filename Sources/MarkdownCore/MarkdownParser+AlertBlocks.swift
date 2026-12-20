@@ -38,7 +38,10 @@ extension MarkdownParser {
             alertBlocks.append(
                 MarkdownBlock(
                     kind: .alert(kind: alertKind),
-                    sourceRange: NSRange(location: markerBlock.sourceRange.location, length: sourceEnd - markerBlock.sourceRange.location),
+                    sourceRange: NSRange(
+                        location: markerBlock.sourceRange.location,
+                        length: sourceEnd - markerBlock.sourceRange.location
+                    ),
                     markupRange: markerBlock.sourceRange,
                     contentRange: NSRange(location: contentStart, length: contentLength)
                 )

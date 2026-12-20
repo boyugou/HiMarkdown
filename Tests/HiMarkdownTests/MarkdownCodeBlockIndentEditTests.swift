@@ -4,7 +4,8 @@ import XCTest
 
 final class MarkdownCodeBlockIndentEditTests: XCTestCase {
     private func apply(_ text: String, _ range: NSRange, _ dir: MarkdownBlockIndentationDirection) -> String? {
-        guard let edit = MarkdownCodeBlockIndentEdit.edit(text: text, selectedRange: range, direction: dir) else { return nil }
+        guard let edit = MarkdownCodeBlockIndentEdit.edit(text: text, selectedRange: range, direction: dir)
+        else { return nil }
         let ns = NSMutableString(string: text)
         ns.replaceCharacters(in: edit.replacementRange, with: edit.replacementString)
         return ns as String
@@ -14,15 +15,19 @@ final class MarkdownCodeBlockIndentEditTests: XCTestCase {
 
     func testIndentsSingleCodeLine() {
         let cursor = (doc as NSString).range(of: "let x").location
-        XCTAssertEqual(apply(doc, NSRange(location: cursor, length: 0), .indent),
-                       "```\n  let x = 1\nlet y = 2\n```\n")
+        XCTAssertEqual(
+            apply(doc, NSRange(location: cursor, length: 0), .indent),
+            "```\n  let x = 1\nlet y = 2\n```\n"
+        )
     }
 
     func testOutdentsSingleCodeLine() {
         let indented = "```\n    let x = 1\n```\n"
         let cursor = (indented as NSString).range(of: "let x").location
-        XCTAssertEqual(apply(indented, NSRange(location: cursor, length: 0), .outdent),
-                       "```\n  let x = 1\n```\n")  // removes one 2-space unit
+        XCTAssertEqual(
+            apply(indented, NSRange(location: cursor, length: 0), .outdent),
+            "```\n  let x = 1\n```\n"
+        )  // removes one 2-space unit
     }
 
     func testIndentsMultipleSelectedLines() {
@@ -34,8 +39,10 @@ final class MarkdownCodeBlockIndentEditTests: XCTestCase {
 
     func testReturnsNilOutsideCodeBlock() {
         let text = "a paragraph line\n"
-        XCTAssertNil(apply(text, NSRange(location: 2, length: 0), .indent),
-                     "indent must not act on prose (Tab keeps its default there)")
+        XCTAssertNil(
+            apply(text, NSRange(location: 2, length: 0), .indent),
+            "indent must not act on prose (Tab keeps its default there)"
+        )
     }
 
     func testDoesNotIndentFenceLine() {

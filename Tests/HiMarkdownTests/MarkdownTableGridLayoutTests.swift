@@ -156,7 +156,10 @@ final class MarkdownTableGridLayoutTests: XCTestCase {
             }
         }
         XCTAssertEqual(layout.cell(at: .zero)?.row, 0)
-        let last = try XCTUnwrap(layout.cell(at: CGPoint(x: layout.totalWidth.nextDown, y: layout.totalHeight.nextDown)))
+        let last = try XCTUnwrap(layout.cell(at: CGPoint(
+            x: layout.totalWidth.nextDown,
+            y: layout.totalHeight.nextDown
+        )))
         XCTAssertEqual(last.row, layout.rowCount - 1)
         XCTAssertEqual(last.column, layout.columnCount - 1)
         XCTAssertNil(layout.cell(at: CGPoint(x: layout.totalWidth, y: 0)))

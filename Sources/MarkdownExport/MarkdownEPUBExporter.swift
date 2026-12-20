@@ -79,7 +79,11 @@ public enum MarkdownEPUBExporter {
         // MathJax path) so equations render in a reader, which runs no CDN
         // script; a failed render falls back to the source markup. JavaScriptCore
         // is main-actor confined, so this stays on the main actor.
-        let mathHTML = MarkdownExportMathPreRenderer.substitutingMath(in: bodyHTML, source: source, syntaxOptions: syntaxOptions)
+        let mathHTML = MarkdownExportMathPreRenderer.substitutingMath(
+            in: bodyHTML,
+            source: source,
+            syntaxOptions: syntaxOptions
+        )
         // Substitute Mermaid diagrams with bundled PNG images when a provider
         // supplies their rendered bitmaps; otherwise they stay as source blocks.
         // Kept on the main actor because the provider drives a main-actor
@@ -102,15 +106,36 @@ public enum MarkdownEPUBExporter {
             // Pull the document's local images into the package and rewrite their
             // references to package-relative paths, before well-formedness
             // normalization, so the book renders them instead of broken links.
-            let bundled = MarkdownEPUBImageBundler.bundle(bodyHTML: workingBody, imageBaseURL: imageBaseURL, imageRootURL: imageRootURL, readImage: readImage)
-            let cover = MarkdownEPUBImageBundler.coverImage(source: source, imageBaseURL: imageBaseURL, imageRootURL: imageRootURL, readImage: readImage)
+            let bundled = MarkdownEPUBImageBundler.bundle(
+                bodyHTML: workingBody,
+                imageBaseURL: imageBaseURL,
+                imageRootURL: imageRootURL,
+                readImage: readImage
+            )
+            let cover = MarkdownEPUBImageBundler.coverImage(
+                source: source,
+                imageBaseURL: imageBaseURL,
+                imageRootURL: imageRootURL,
+                readImage: readImage
+            )
             let contentImages = diagramImages + bundled.images
-            let contentXHTML = contentDocument(title: resolvedTitle, language: language, body: XHTMLWellFormedness.normalize(bundled.html))
+            let contentXHTML = contentDocument(
+                title: resolvedTitle,
+                language: language,
+                body: XHTMLWellFormedness.normalize(bundled.html)
+            )
 
             let headings = MarkdownEPUBNav.headings(from: source, syntaxOptions: syntaxOptions)
             let navXHTML = MarkdownEPUBNav.document(title: resolvedTitle, language: language, headings: headings)
 
-            let opf = packageDocument(title: resolvedTitle, language: language, bookID: bookID, modified: modified, images: contentImages, cover: cover)
+            let opf = packageDocument(
+                title: resolvedTitle,
+                language: language,
+                bookID: bookID,
+                modified: modified,
+                images: contentImages,
+                cover: cover
+            )
             let container = containerXML()
 
             var archive = StoredZipArchive()
@@ -171,9 +196,11 @@ public enum MarkdownEPUBExporter {
     ) -> String {
         let escapedTitle = escapeXML(title)
         let escapedID = escapeXML(bookID)
-        let imageManifest = images.isEmpty ? "" : "\n" + images.map {
-            "    <item id=\"\($0.manifestID)\" href=\"\($0.packagePath)\" media-type=\"\($0.mediaType)\"/>"
-        }.joined(separator: "\n")
+        let imageManifest = images.isEmpty
+            ? ""
+            : "\n" + images.map {
+                "    <item id=\"\($0.manifestID)\" href=\"\($0.packagePath)\" media-type=\"\($0.mediaType)\"/>"
+            }.joined(separator: "\n")
         // The cover image is flagged `properties="cover-image"` (EPUB 3); the
         // legacy `<meta name="cover">` lets older readers find it too.
         let coverManifest = cover.map {

@@ -18,7 +18,13 @@ extension MarkdownRTFExporter.Renderer {
         // yields the same uniform grid the editor draws (`MarkdownTableGridLayout`
         // takes `rows.map(\.count).max()`) instead of dropping the extra cells.
         let columnCount = max(headerCells.count, maxDataRowCellCount(source, ordered, from: dataStart))
-        var output = tableRow(source, pad(headerCells, to: columnCount), columnCount: columnCount, alignments: alignments, bold: true)
+        var output = tableRow(
+            source,
+            pad(headerCells, to: columnCount),
+            columnCount: columnCount,
+            alignments: alignments,
+            bold: true
+        )
         var dataEnd = dataStart
         while dataEnd < ordered.count, ordered[dataEnd].kind == .tableDataRow {
             let cells = pad(splitRow(substring(source, ordered[dataEnd].contentRange)), to: columnCount)
@@ -33,7 +39,11 @@ extension MarkdownRTFExporter.Renderer {
 
     /// Renders a headerless table (a separator row at `separatorIndex` followed
     /// by data rows). Emits the data rows as table rows with no bold header.
-    func renderHeaderlessTable(_ source: NSString, _ ordered: [MarkdownBlock], separatorIndex: Int) -> (rtf: String, consumed: Int) {
+    func renderHeaderlessTable(
+        _ source: NSString,
+        _ ordered: [MarkdownBlock],
+        separatorIndex: Int
+    ) -> (rtf: String, consumed: Int) {
         let separator = ordered[separatorIndex]
         let alignments = separator.columnAlignments ?? []
         let columnCount = max(
@@ -55,7 +65,13 @@ extension MarkdownRTFExporter.Renderer {
     /// One RTF table row: a `\trowd` definition declaring each cell's right
     /// boundary, then a paragraph per cell terminated by `\cell`, closed with
     /// `\row`.
-    private func tableRow(_ source: NSString, _ cells: [String], columnCount: Int, alignments: [MarkdownColumnAlignment], bold: Bool) -> String {
+    private func tableRow(
+        _ source: NSString,
+        _ cells: [String],
+        columnCount: Int,
+        alignments: [MarkdownColumnAlignment],
+        bold: Bool
+    ) -> String {
         let total = 9000   // twips of usable row width
         let width = columnCount > 0 ? total / columnCount : total
         var definition = "\\trowd\\trgaph80"

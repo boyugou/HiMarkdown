@@ -12,7 +12,9 @@ extension MarkdownParser {
             // links to `Page` with display text `Label` rather than spaces.
             let target = nsSource.substring(with: targetRange).trimmingCharacters(in: .whitespaces)
             let hasDisplay = displayRange.location != NSNotFound
-            let displayText = (hasDisplay ? nsSource.substring(with: displayRange) : nsSource.substring(with: targetRange))
+            let displayText = (hasDisplay
+                ? nsSource.substring(with: displayRange)
+                : nsSource.substring(with: targetRange))
                 .trimmingCharacters(in: .whitespaces)
             let contentRange = hasDisplay ? displayRange : targetRange
             return MarkdownSpan(

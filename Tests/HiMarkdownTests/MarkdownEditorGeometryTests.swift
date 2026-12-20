@@ -8,7 +8,10 @@ final class MarkdownEditorGeometryTests: XCTestCase {
     private func sourceRows(_ view: MarkdownTextView, in rect: NSRect? = nil) -> [(number: Int, baseline: CGFloat)] {
         view.layoutManager?.ensureLayout(for: view.textContainer!)
         var rows: [(Int, CGFloat)] = []
-        view.enumerateSourceLineNumbers(in: rect ?? view.bounds) { number, _, baseline in rows.append((number, baseline)) }
+        view
+            .enumerateSourceLineNumbers(in: rect ?? view.bounds) { number, _, baseline in
+                rows.append((number, baseline))
+            }
         return rows
     }
 
@@ -16,7 +19,11 @@ final class MarkdownEditorGeometryTests: XCTestCase {
         let editor = makeMarkdownTextViewFocusedEditor()
         let container = editor.container
         let view = container.textView
-        container.renderSettings = EditorRenderSettings(bodyFontSize: 17, lineHeightMultiple: 1.18, showsCodeBlockLineNumbers: true)
+        container.renderSettings = EditorRenderSettings(
+            bodyFontSize: 17,
+            lineHeightMultiple: 1.18,
+            showsCodeBlockLineNumbers: true
+        )
         editor.window.layoutIfNeeded()
         let manager = try XCTUnwrap(view.layoutManager)
         let textContainer = try XCTUnwrap(view.textContainer)
@@ -36,7 +43,10 @@ final class MarkdownEditorGeometryTests: XCTestCase {
                 }
                 let emptyX = insertionColumn()
                 var gutterNumbers: [Int] = []
-                view.enumerateCodeBlockLineNumbers(in: view.bounds) { style, _, _ in gutterNumbers.append(style.lineNumber) }
+                view
+                    .enumerateCodeBlockLineNumbers(in: view.bounds) { style, _, _ in
+                        gutterNumbers.append(style.lineNumber)
+                    }
                 XCTAssertEqual(gutterNumbers, Array(1...number))
                 view.insertText("x", replacementRange: NSRange(location: offset, length: 0))
                 container.applyMarkdownRendering(preservingSelection: true)
@@ -82,7 +92,10 @@ final class MarkdownEditorGeometryTests: XCTestCase {
         var glyphs = NSRange()
         _ = lm.lineFragmentRect(forGlyphAt: 0, effectiveRange: &glyphs)
         let second = lm.lineFragmentRect(forGlyphAt: NSMaxRange(glyphs), effectiveRange: nil)
-        let strip = second.offsetBy(dx: view.textContainerOrigin.x, dy: view.textContainerOrigin.y).insetBy(dx: 0, dy: 2)
+        let strip = second.offsetBy(dx: view.textContainerOrigin.x, dy: view.textContainerOrigin.y).insetBy(
+            dx: 0,
+            dy: 2
+        )
         XCTAssertTrue(sourceRows(view, in: strip).isEmpty)
         XCTAssertEqual(sourceRows(view).map(\.number), [1, 2])
     }
@@ -113,7 +126,12 @@ final class MarkdownEditorGeometryTests: XCTestCase {
                 var expected = [0], position = 0
                 while position < source.length {
                     var end = 0, contents = 0
-                    source.getLineStart(nil, end: &end, contentsEnd: &contents, for: NSRange(location: position, length: 0))
+                    source.getLineStart(
+                        nil,
+                        end: &end,
+                        contentsEnd: &contents,
+                        for: NSRange(location: position, length: 0)
+                    )
                     if contents < end { expected.append(end) }
                     position = end
                 }
@@ -204,7 +222,11 @@ final class MarkdownEditorGeometryTests: XCTestCase {
         await withCheckedContinuation { next in DispatchQueue.main.async { next.resume() } }
         XCTAssertTrue(source.contains(directive + "\nx"), source.prefix(130).description)
         let lastTypedRow = try XCTUnwrap(view.tableOfContentsRowDrawItems().last)
-        XCTAssertEqual(lastTypedRow.rect.minY - clip.bounds.minY, lastBlankRow.rect.minY - blankViewport.minY, accuracy: 2)
+        XCTAssertEqual(
+            lastTypedRow.rect.minY - clip.bounds.minY,
+            lastBlankRow.rect.minY - blankViewport.minY,
+            accuracy: 2
+        )
         XCTAssertEqual(caretRect().midY - clip.bounds.minY, blank.midY - blankViewport.minY, accuracy: 2)
     }
 
@@ -333,12 +355,18 @@ final class MarkdownEditorGeometryTests: XCTestCase {
             lm.delegate = editor.container.spellCheckLayoutDelegate
             lm.ensureLayout(for: try XCTUnwrap(view.textContainer))
             let directive = (source as NSString).range(of: "[toc]")
-            let line = lm.lineFragmentRect(forGlyphAt: lm.glyphIndexForCharacter(at: directive.location), effectiveRange: nil)
+            let line = lm.lineFragmentRect(
+                forGlyphAt: lm.glyphIndexForCharacter(at: directive.location),
+                effectiveRange: nil
+            )
             XCTAssertGreaterThan(line.height, 600)
             let rows = view.tableOfContentsRowDrawItems()
             XCTAssertEqual(rows.count, 28)
             let last = try XCTUnwrap(rows.last)
-            XCTAssertEqual(view.tableOfContentsHeadingLocation(forClickAt: NSPoint(x: last.rect.midX, y: last.rect.midY)), last.entry.sourceLocation)
+            XCTAssertEqual(
+                view.tableOfContentsHeadingLocation(forClickAt: NSPoint(x: last.rect.midX, y: last.rect.midY)),
+                last.entry.sourceLocation
+            )
             for index in directive.location...NSMaxRange(directive) {
                 view.setSelectedRange(NSRange(location: index, length: 0))
                 view.scrollRangeToVisible(view.selectedRange())
@@ -409,7 +437,11 @@ final class MarkdownEditorGeometryTests: XCTestCase {
             XCTAssertEqual(field.editContext?.displayRow, 0)
             XCTAssertEqual(field.editContext?.column, 1)
             XCTAssertTrue(host.window.firstResponder === input)
-            XCTAssertEqual(view.selectedRange().length, 0, "the grid must not remain highlighted behind the cell editor")
+            XCTAssertEqual(
+                view.selectedRange().length,
+                0,
+                "the grid must not remain highlighted behind the cell editor"
+            )
             XCTAssertEqual(view.string, source)
             input.insertText("Typed", replacementRange: NSRange(location: NSNotFound, length: 0))
             view.finishTableCellKeyboardEditing(commit: true)
@@ -467,9 +499,17 @@ final class MarkdownEditorGeometryTests: XCTestCase {
         let before = host.container.scrollView.contentView.bounds.origin
         func click(_ count: Int, at p: NSPoint) throws {
             let windowPoint = view.convert(p, to: nil)
-            let event = try XCTUnwrap(NSEvent.mouseEvent(with: .leftMouseDown, location: windowPoint, modifierFlags: [],
-                                                        timestamp: 0, windowNumber: host.window.windowNumber, context: nil,
-                                                        eventNumber: count, clickCount: count, pressure: 1))
+            let event = try XCTUnwrap(NSEvent.mouseEvent(
+                with: .leftMouseDown,
+                location: windowPoint,
+                modifierFlags: [],
+                timestamp: 0,
+                windowNumber: host.window.windowNumber,
+                context: nil,
+                eventNumber: count,
+                clickCount: count,
+                pressure: 1
+            ))
             view.mouseDown(with: event)
         }
         for count in [1, 2, 3, 1, 2] { try click(count, at: point) }
@@ -486,7 +526,10 @@ final class MarkdownEditorGeometryTests: XCTestCase {
         let adjacent = NSPoint(x: live.cellFrame.midX, y: live.cellFrame.minY + live.cellScale - 0.75)
         let parent = try XCTUnwrap(view.superview)
         let recipient = view.hitTest(parent.convert(adjacent, from: view))
-        XCTAssertTrue(recipient === view, "the active field's painted border must pass its neighbor's click to the grid")
+        XCTAssertTrue(
+            recipient === view,
+            "the active field's painted border must pass its neighbor's click to the grid"
+        )
         try click(2, at: adjacent)
         await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
         host.container.applyMarkdownRendering(preservingSelection: true)
@@ -522,6 +565,5 @@ final class MarkdownEditorGeometryTests: XCTestCase {
         view.dismissTableCellEditor(commit: false)
         host.container.applyMarkdownRendering(preservingSelection: true)
         XCTAssertNil(view.blockImageGlyphDrawRect(forCarrierAt: 0))
-
     }
 }

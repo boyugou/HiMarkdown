@@ -110,9 +110,9 @@ extension MarkdownTextView {
     func invalidateBlockListOverlays(intersectingCharacterRange characterRange: NSRange) {
         guard let layoutManager, let textContainer,
               let blocks = markdownContainer?.lastRenderedReparseBlocks
-                ?? markdownContainer?.lastRenderedDocument.map({
-                    MarkdownReparseWindowPlanner.sourceOrderedBlocks($0.blocks)
-                }) else {
+              ?? markdownContainer?.lastRenderedDocument.map({
+                  MarkdownReparseWindowPlanner.sourceOrderedBlocks($0.blocks)
+              }) else {
             return
         }
         let origin = textContainerOrigin
@@ -194,17 +194,24 @@ extension MarkdownTextView {
         var rules: [NSRect] = []
         func appendRule(for block: MarkdownBlock) {
             guard blockCanAffectOverlay(block, in: ctx), policy.visibility(for: block) == .concealed,
-                  let rect = blockBoundingRect(for: block.sourceRange, in: ctx), rect.intersects(dirtyRect) else { return }
+                  let rect = blockBoundingRect(for: block.sourceRange, in: ctx),
+                  rect.intersects(dirtyRect) else { return }
             // Keep the rule heavier than a heading's hairline divider.
             let thickness: CGFloat = 2.5
             let y = (rect.midY - thickness / 2).rounded()
             rules.append(NSRect(x: ctx.left, y: y, width: ctx.right - ctx.left, height: thickness))
         }
         if let container = markdownContainer, container.lastRenderedTextVersion != container.textVersion {
-            ctx.textStorage.enumerateAttribute(.hiMarkdownThematicBreakLine, in: ctx.visibleCharacterRange) { value, range, _ in
-                guard value != nil else { return }
-                appendRule(for: MarkdownBlock(kind: .thematicBreak, sourceRange: range, markupRange: nil, contentRange: range))
-            }
+            ctx.textStorage
+                .enumerateAttribute(.hiMarkdownThematicBreakLine, in: ctx.visibleCharacterRange) { value, range, _ in
+                    guard value != nil else { return }
+                    appendRule(for: MarkdownBlock(
+                        kind: .thematicBreak,
+                        sourceRange: range,
+                        markupRange: nil,
+                        contentRange: range
+                    ))
+                }
         } else if let blocks = visibleOverlayBlocks(in: ctx) {
             for block in blocks where block.kind == .thematicBreak {
                 if block.sourceRange.location > ctx.visibleCharacterRange.upperBound { break }
@@ -260,8 +267,8 @@ extension MarkdownTextView {
     /// with a clear gap between them instead of one continuous block.
     private func alertBackgroundRect(for block: MarkdownBlock, in ctx: OverlayContext) -> NSRect? {
         guard NSIntersectionRange(block.sourceRange, ctx.visibleCharacterRange).length > 0
-                || block.sourceRange.location == ctx.visibleCharacterRange.location,
-              let glyphRange = renderableGlyphRange(forCharacterRange: block.sourceRange) else { return nil }
+            || block.sourceRange.location == ctx.visibleCharacterRange.location,
+            let glyphRange = renderableGlyphRange(forCharacterRange: block.sourceRange) else { return nil }
         let topFragment = ctx.layoutManager.lineFragmentRect(forGlyphAt: glyphRange.location, effectiveRange: nil)
         let lastGlyph = max(glyphRange.location, NSMaxRange(glyphRange) - 1)
         let bottomUsed = ctx.layoutManager.lineFragmentUsedRect(forGlyphAt: lastGlyph, effectiveRange: nil)
@@ -288,15 +295,23 @@ extension MarkdownTextView {
             let block = blockArray[i]
             if block.sourceRange.location > ctx.visibleCharacterRange.upperBound { break }
             guard block.kind == .quote,
-                  let kind = nestedAlertKind(atLineStart: block.sourceRange.location, source: source) else { i += 1; continue }
+                  let kind = nestedAlertKind(atLineStart: block.sourceRange.location, source: source)
+            else { i += 1; continue }
             var runEnd = i
             while runEnd + 1 < blockArray.count {
                 let next = blockArray[runEnd + 1]
                 guard next.kind == .quote,
-                      MarkdownBlockquote.markerRun(atLineStart: next.sourceRange.location, in: source).depth >= 2 else { break }
+                      MarkdownBlockquote.markerRun(atLineStart: next.sourceRange.location, in: source).depth >= 2
+                else { break }
                 runEnd += 1
             }
-            drawNestedAlertBand(headerBlock: block, lastBlock: blockArray[runEnd], kind: kind, in: ctx, dirtyRect: dirtyRect)
+            drawNestedAlertBand(
+                headerBlock: block,
+                lastBlock: blockArray[runEnd],
+                kind: kind,
+                in: ctx,
+                dirtyRect: dirtyRect
+            )
             i = runEnd + 1
         }
     }
@@ -313,16 +328,27 @@ extension MarkdownTextView {
         var j = i + 2
         while j < lineEnd, ns.character(at: j) != 0x5D { j += 1 }
         guard j < lineEnd else { return nil }
-        let kindText = ns.substring(with: NSRange(location: i + 2, length: j - (i + 2))).trimmingCharacters(in: .whitespaces).lowercased()
+        let kindText = ns.substring(with: NSRange(location: i + 2, length: j - (i + 2)))
+            .trimmingCharacters(in: .whitespaces).lowercased()
         return MarkdownBlock.AlertKind(rawValue: kindText)
     }
 
-    private func drawNestedAlertBand(headerBlock: MarkdownBlock, lastBlock: MarkdownBlock, kind: MarkdownBlock.AlertKind, in ctx: OverlayContext, dirtyRect: NSRect) {
-        let depth = MarkdownBlockquote.markerRun(atLineStart: headerBlock.sourceRange.location, in: string as NSString).depth
+    private func drawNestedAlertBand(
+        headerBlock: MarkdownBlock,
+        lastBlock: MarkdownBlock,
+        kind: MarkdownBlock.AlertKind,
+        in ctx: OverlayContext,
+        dirtyRect: NSRect
+    ) {
+        let depth = MarkdownBlockquote.markerRun(atLineStart: headerBlock.sourceRange.location, in: string as NSString)
+            .depth
         guard let topGlyphs = renderableGlyphRange(forCharacterRange: headerBlock.sourceRange),
               let bottomGlyphs = renderableGlyphRange(forCharacterRange: lastBlock.sourceRange) else { return }
         let topFragment = ctx.layoutManager.lineFragmentRect(forGlyphAt: topGlyphs.location, effectiveRange: nil)
-        let bottomUsed = ctx.layoutManager.lineFragmentUsedRect(forGlyphAt: max(bottomGlyphs.location, NSMaxRange(bottomGlyphs) - 1), effectiveRange: nil)
+        let bottomUsed = ctx.layoutManager.lineFragmentUsedRect(
+            forGlyphAt: max(bottomGlyphs.location, NSMaxRange(bottomGlyphs) - 1),
+            effectiveRange: nil
+        )
         let top = topFragment.minY + ctx.origin.y
         let bottom = bottomUsed.maxY + ctx.origin.y
         guard bottom > top else { return }

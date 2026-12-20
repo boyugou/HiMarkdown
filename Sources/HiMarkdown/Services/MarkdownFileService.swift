@@ -64,7 +64,8 @@ struct MarkdownFileService {
         }
         return try fileAccess.withReadAccess(to: url) { coordinatedURL in
             guard isSameFileURL(url, coordinatedURL),
-                  let attributes = try fileAttributesIfPresent(for: coordinatedURL) else { return .changed(.missing, nil) }
+                  let attributes = try fileAttributesIfPresent(for: coordinatedURL)
+            else { return .changed(.missing, nil) }
             let fingerprint = externalFileFingerprint(from: attributes)
             let identity = DocumentDiskIdentity(attributes: attributes)
             if let expectedIdentity, identity != expectedIdentity { return .changed(.missing, nil) }
@@ -73,7 +74,8 @@ struct MarkdownFileService {
                 // An explicitly reopened legacy encoding cannot be inferred
                 // again safely. Keep the current text and offer a reload.
                 return fingerprint.modificationDate == document.loadedFileModificationDate
-                    ? .unchanged(identity) : .changed(fingerprint, nil)
+                    ? .unchanged(identity)
+                    : .changed(fingerprint, nil)
             }
             do {
                 let loaded = try loadContents(at: coordinatedURL, attributes: attributes)
@@ -97,7 +99,11 @@ struct MarkdownFileService {
         try write(&document, to: url, rebaseUsing: syntaxOptions)
     }
 
-    private func write(_ document: inout MarkdownDocument, to url: URL, rebaseUsing syntaxOptions: MarkdownSyntaxOptions?) throws {
+    private func write(
+        _ document: inout MarkdownDocument,
+        to url: URL,
+        rebaseUsing syntaxOptions: MarkdownSyntaxOptions?
+    ) throws {
         let replacesOriginal = isSameFileURL(document.fileURL, url)
         try fileAccess.withWriteAccess(to: url) { coordinatedURL in
             if replacesOriginal || syntaxOptions != nil, !isSameFileURL(url, coordinatedURL) {
@@ -178,7 +184,9 @@ struct MarkdownFileService {
         // so re-decoding them for the content comparison below would always
         // read as modified. Compare by modification date until the next save.
         if document.comparesExternalChangesByDate {
-            return (fingerprint.modificationDate ?? .distantPast) == document.loadedFileModificationDate ? nil : .modified
+            return (fingerprint.modificationDate ?? .distantPast) == document.loadedFileModificationDate
+                ? nil
+                : .modified
         }
 
         let currentData = try Data(contentsOf: url)

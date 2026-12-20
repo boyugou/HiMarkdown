@@ -18,7 +18,8 @@ extension MarkdownPerformanceBenchmarks {
         try runOnlyWhenBenchmarksEnabled()
         // HIMARKDOWN_CONTIGUOUS_LAYOUT=1 measures the sweep with the layout manager's default
         // contiguous layout, to price the non-contiguous mode the editor runs.
-        MarkdownTextView.usesNonContiguousLayout = ProcessInfo.processInfo.environment["HIMARKDOWN_CONTIGUOUS_LAYOUT"] != "1"
+        MarkdownTextView.usesNonContiguousLayout = ProcessInfo.processInfo
+            .environment["HIMARKDOWN_CONTIGUOUS_LAYOUT"] != "1"
         defer { MarkdownTextView.usesNonContiguousLayout = true }
         let source = LargeMarkdownFixture.make(byteCount: try byteCount(for: name))
         let positions = TypingSweep.positions(in: source as NSString, slots: 10)
@@ -44,8 +45,16 @@ extension MarkdownPerformanceBenchmarks {
                     container.textView.setSelectedRange(NSRange(location: location, length: 0))
                     container.applyMarkdownRendering(preservingSelection: true)
                 }
-                keystrokes.record("type   at \(location) \(context)") { render(replacing: NSRange(location: location, length: 0), with: "x", caretAt: location + 1) }
-                keystrokes.record("delete at \(location) \(context)") { render(replacing: NSRange(location: location, length: 1), with: "", caretAt: location) }
+                keystrokes.record("type   at \(location) \(context)") { render(
+                    replacing: NSRange(location: location, length: 0),
+                    with: "x",
+                    caretAt: location + 1
+                ) }
+                keystrokes.record("delete at \(location) \(context)") { render(
+                    replacing: NSRange(location: location, length: 1),
+                    with: "",
+                    caretAt: location
+                ) }
             }
         }
         // One untimed pass first. Without a window nothing is laid out until the first caret

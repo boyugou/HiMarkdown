@@ -17,7 +17,10 @@ final class MarkdownCommandReturnFinishTests: XCTestCase {
             set: { source = $0 }
         ))
 
-        XCTAssertTrue(coordinator.textView(container.textView, doCommandBy: #selector(NSResponder.insertNewlineIgnoringFieldEditor(_:))))
+        XCTAssertTrue(coordinator.textView(
+            container.textView,
+            doCommandBy: #selector(NSResponder.insertNewlineIgnoringFieldEditor(_:))
+        ))
         XCTAssertEqual(container.textView.string.components(separatedBy: "\n").count, 4)
         XCTAssertEqual(container.textView.string.components(separatedBy: "\n").last?.filter { $0 == "|" }.count, 3)
     }
@@ -34,7 +37,10 @@ final class MarkdownCommandReturnFinishTests: XCTestCase {
             set: { source = $0 }
         ))
 
-        XCTAssertTrue(coordinator.textView(container.textView, doCommandBy: #selector(NSResponder.insertNewlineIgnoringFieldEditor(_:))))
+        XCTAssertTrue(coordinator.textView(
+            container.textView,
+            doCommandBy: #selector(NSResponder.insertNewlineIgnoringFieldEditor(_:))
+        ))
         XCTAssertEqual(container.textView.string, source)
         XCTAssertEqual(container.textView.selectedRange(), NSRange(location: 15, length: 0))
     }

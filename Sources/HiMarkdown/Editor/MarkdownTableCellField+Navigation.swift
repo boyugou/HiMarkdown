@@ -136,7 +136,11 @@ extension MarkdownTableCellField {
         insertionLine(in: editor, at: editor.selectedRange().location, affinity: editor.selectionAffinity)
     }
 
-    private func insertionLine(in editor: NSTextView, at location: Int, affinity: NSSelectionAffinity) -> InsertionLine? {
+    private func insertionLine(
+        in editor: NSTextView,
+        at location: Int,
+        affinity: NSSelectionAffinity
+    ) -> InsertionLine? {
         let length = editor.textStorage?.length ?? 0
         guard location != NSNotFound, let manager = editor.layoutManager,
               let container = editor.textContainer else { return nil }
@@ -148,7 +152,8 @@ extension MarkdownTableCellField {
             return InsertionLine(rect: manager.extraLineFragmentRect, start: length, followingLineStart: nil)
         }
         guard length > 0 else { return nil }
-        let upstreamWrap = affinity == .upstream && hardLineBreakStart(before: caret, in: editor.string as NSString) == nil
+        let upstreamWrap = affinity == .upstream && hardLineBreakStart(before: caret, in: editor.string as NSString) ==
+            nil
         let probe = caret > 0 && (caret == length || upstreamWrap) ? caret - 1 : caret
         let glyph = manager.glyphIndexForCharacter(at: min(probe, length - 1))
         var line = NSRange()
@@ -160,7 +165,11 @@ extension MarkdownTableCellField {
         } else {
             nextStart = manager.extraLineFragmentTextContainer === container ? length : nil
         }
-        return InsertionLine(rect: rect, start: manager.characterIndexForGlyph(at: line.location), followingLineStart: nextStart)
+        return InsertionLine(
+            rect: rect,
+            start: manager.characterIndexForGlyph(at: line.location),
+            followingLineStart: nextStart
+        )
     }
 
     private func hardLineBreakStart(before offset: Int, in source: NSString) -> Int? {
@@ -207,7 +216,10 @@ extension MarkdownTextView {
                 if paragraph == nil {
                     destination = writingCaretBesideTable(table, forward: true)
                     if destination == nil {
-                        paragraph = MarkdownTableEditor.paragraphAfterTableBeforeFollowingBlock(in: source, tableRange: table)
+                        paragraph = MarkdownTableEditor.paragraphAfterTableBeforeFollowingBlock(
+                            in: source,
+                            tableRange: table
+                        )
                     }
                 }
             } else {

@@ -40,8 +40,10 @@ final class PHPSyntaxHighlighterTests: XCTestCase {
 
     func testResolvesViaAliases() {
         for alias in ["php", "php5", "phtml"] {
-            XCTAssertNotNil(SyntaxHighlightDispatcher.tokens(in: "$x = 1;", language: alias),
-                            "\(alias) should resolve to the PHP highlighter")
+            XCTAssertNotNil(
+                SyntaxHighlightDispatcher.tokens(in: "$x = 1;", language: alias),
+                "\(alias) should resolve to the PHP highlighter"
+            )
         }
     }
 }

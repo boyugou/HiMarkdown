@@ -9,9 +9,9 @@ extension MarkdownTextViewContainer {
         guard line.trimmingCharacters(in: .whitespaces).contains("|"),
               isTableContextAvailable(at: selectedRange.location),
               let edit = MarkdownTableEditor.tabNavigation(
-                text: textView.string,
-                selectedRange: NSRange(location: lineRange.location + lineRange.length - 1, length: 0),
-                isBackward: false
+                  text: textView.string,
+                  selectedRange: NSRange(location: lineRange.location + lineRange.length - 1, length: 0),
+                  isBackward: false
               ),
               case .insertEdit(let blockEdit) = edit else {
             return false
@@ -27,9 +27,9 @@ extension MarkdownTextViewContainer {
         guard let selectedRange = singleSelectedRange(),
               isTableContextAvailable(at: selectedRange.location),
               let result = MarkdownTableEditor.tabNavigation(
-                text: textView.string,
-                selectedRange: selectedRange,
-                isBackward: isBackward
+                  text: textView.string,
+                  selectedRange: selectedRange,
+                  isBackward: isBackward
               ) else {
             return false
         }
@@ -45,71 +45,153 @@ extension MarkdownTextViewContainer {
     }
 
     @objc func insertTableRowAbove(_ sender: Any? = nil) {
-        applyTableEdit("Insert Row Above", sender: sender) { MarkdownTableEditor.insertRowEdit(text: $0, selectedRange: $1, below: false, cell: $2) }
+        applyTableEdit("Insert Row Above", sender: sender) { MarkdownTableEditor.insertRowEdit(
+            text: $0,
+            selectedRange: $1,
+            below: false,
+            cell: $2
+        ) }
     }
 
     @objc func insertTableRowBelow(_ sender: Any? = nil) {
-        applyTableEdit("Insert Row Below", sender: sender) { MarkdownTableEditor.insertRowEdit(text: $0, selectedRange: $1, below: true, cell: $2) }
+        applyTableEdit("Insert Row Below", sender: sender) { MarkdownTableEditor.insertRowEdit(
+            text: $0,
+            selectedRange: $1,
+            below: true,
+            cell: $2
+        ) }
     }
 
     @objc func insertTableColumnLeft(_ sender: Any? = nil) {
-        applyTableEdit("Insert Column Left", sender: sender) { MarkdownTableEditor.insertColumnEdit(text: $0, selectedRange: $1, after: false, cell: $2) }
+        applyTableEdit("Insert Column Left", sender: sender) { MarkdownTableEditor.insertColumnEdit(
+            text: $0,
+            selectedRange: $1,
+            after: false,
+            cell: $2
+        ) }
     }
 
     @objc func insertTableColumnRight(_ sender: Any? = nil) {
-        applyTableEdit("Insert Column Right", sender: sender) { MarkdownTableEditor.insertColumnEdit(text: $0, selectedRange: $1, after: true, cell: $2) }
+        applyTableEdit("Insert Column Right", sender: sender) { MarkdownTableEditor.insertColumnEdit(
+            text: $0,
+            selectedRange: $1,
+            after: true,
+            cell: $2
+        ) }
     }
 
     @objc func deleteTableRow(_ sender: Any? = nil) {
-        applyTableEdit("Delete Row", sender: sender) { MarkdownTableEditor.deleteRowEdit(text: $0, selectedRange: $1, cell: $2) }
+        applyTableEdit("Delete Row", sender: sender) { MarkdownTableEditor.deleteRowEdit(
+            text: $0,
+            selectedRange: $1,
+            cell: $2
+        ) }
     }
 
     @objc func deleteTableColumn(_ sender: Any? = nil) {
-        applyTableEdit("Delete Column", sender: sender) { MarkdownTableEditor.deleteColumnEdit(text: $0, selectedRange: $1, cell: $2) }
+        applyTableEdit("Delete Column", sender: sender) { MarkdownTableEditor.deleteColumnEdit(
+            text: $0,
+            selectedRange: $1,
+            cell: $2
+        ) }
     }
 
     @objc func moveTableRowUp(_ sender: Any? = nil) {
-        applyTableEdit("Move Row Up", sender: sender) { MarkdownTableEditor.moveRowEdit(text: $0, selectedRange: $1, up: true, cell: $2) }
+        applyTableEdit("Move Row Up", sender: sender) { MarkdownTableEditor.moveRowEdit(
+            text: $0,
+            selectedRange: $1,
+            up: true,
+            cell: $2
+        ) }
     }
 
     @objc func moveTableRowDown(_ sender: Any? = nil) {
-        applyTableEdit("Move Row Down", sender: sender) { MarkdownTableEditor.moveRowEdit(text: $0, selectedRange: $1, up: false, cell: $2) }
+        applyTableEdit("Move Row Down", sender: sender) { MarkdownTableEditor.moveRowEdit(
+            text: $0,
+            selectedRange: $1,
+            up: false,
+            cell: $2
+        ) }
     }
 
     @objc func moveTableColumnLeft(_ sender: Any? = nil) {
-        applyTableEdit("Move Column Left", sender: sender) { MarkdownTableEditor.moveColumnEdit(text: $0, selectedRange: $1, left: true, cell: $2) }
+        applyTableEdit("Move Column Left", sender: sender) { MarkdownTableEditor.moveColumnEdit(
+            text: $0,
+            selectedRange: $1,
+            left: true,
+            cell: $2
+        ) }
     }
 
     @objc func moveTableColumnRight(_ sender: Any? = nil) {
-        applyTableEdit("Move Column Right", sender: sender) { MarkdownTableEditor.moveColumnEdit(text: $0, selectedRange: $1, left: false, cell: $2) }
+        applyTableEdit("Move Column Right", sender: sender) { MarkdownTableEditor.moveColumnEdit(
+            text: $0,
+            selectedRange: $1,
+            left: false,
+            cell: $2
+        ) }
     }
 
     @objc func alignTableColumnLeft(_ sender: Any? = nil) {
-        applyTableEdit("Align Column Left", sender: sender) { MarkdownTableEditor.setColumnAlignmentEdit(text: $0, selectedRange: $1, alignment: .left, cell: $2) }
+        applyTableEdit("Align Column Left", sender: sender) { MarkdownTableEditor.setColumnAlignmentEdit(
+            text: $0,
+            selectedRange: $1,
+            alignment: .left,
+            cell: $2
+        ) }
     }
 
     @objc func alignTableColumnCenter(_ sender: Any? = nil) {
-        applyTableEdit("Align Column Center", sender: sender) { MarkdownTableEditor.setColumnAlignmentEdit(text: $0, selectedRange: $1, alignment: .center, cell: $2) }
+        applyTableEdit("Align Column Center", sender: sender) { MarkdownTableEditor.setColumnAlignmentEdit(
+            text: $0,
+            selectedRange: $1,
+            alignment: .center,
+            cell: $2
+        ) }
     }
 
     @objc func alignTableColumnRight(_ sender: Any? = nil) {
-        applyTableEdit("Align Column Right", sender: sender) { MarkdownTableEditor.setColumnAlignmentEdit(text: $0, selectedRange: $1, alignment: .right, cell: $2) }
+        applyTableEdit("Align Column Right", sender: sender) { MarkdownTableEditor.setColumnAlignmentEdit(
+            text: $0,
+            selectedRange: $1,
+            alignment: .right,
+            cell: $2
+        ) }
     }
 
     @objc func clearTableColumnAlignment(_ sender: Any? = nil) {
-        applyTableEdit("Clear Column Alignment", sender: sender) { MarkdownTableEditor.setColumnAlignmentEdit(text: $0, selectedRange: $1, alignment: .none, cell: $2) }
+        applyTableEdit("Clear Column Alignment", sender: sender) { MarkdownTableEditor.setColumnAlignmentEdit(
+            text: $0,
+            selectedRange: $1,
+            alignment: .none,
+            cell: $2
+        ) }
     }
 
     @objc func reflowTable(_ sender: Any? = nil) {
-        applyTableEdit("Format Table", sender: sender) { MarkdownTableEditor.reflowEdit(text: $0, selectedRange: $1, cell: $2) }
+        applyTableEdit("Format Table", sender: sender) { MarkdownTableEditor.reflowEdit(
+            text: $0,
+            selectedRange: $1,
+            cell: $2
+        ) }
     }
 
     @objc func sortTableColumnAscending(_ sender: Any? = nil) {
-        applyTableEdit("Sort Column Ascending", sender: sender) { MarkdownTableEditor.sortRowsEdit(text: $0, selectedRange: $1, ascending: true, cell: $2) }
+        applyTableEdit("Sort Column Ascending", sender: sender) { MarkdownTableEditor.sortRowsEdit(
+            text: $0,
+            selectedRange: $1,
+            ascending: true,
+            cell: $2
+        ) }
     }
 
     @objc func sortTableColumnDescending(_ sender: Any? = nil) {
-        applyTableEdit("Sort Column Descending", sender: sender) { MarkdownTableEditor.sortRowsEdit(text: $0, selectedRange: $1, ascending: false, cell: $2) }
+        applyTableEdit("Sort Column Descending", sender: sender) { MarkdownTableEditor.sortRowsEdit(
+            text: $0,
+            selectedRange: $1,
+            ascending: false,
+            cell: $2
+        ) }
     }
 
     private func applyTableEdit(
@@ -160,7 +242,8 @@ extension MarkdownTextViewContainer {
         let returnsToCell = activeCell?.carrierLocation == cell.carrierLocation
             && activeCell?.displayRow == cell.displayRow
             && activeCell?.column == cell.column
-            && textView.quoteTableRange(at: carrier).map { textView.editableCaretBesideFrozenTable($0, forward: true) == nil } == true
+            && textView.quoteTableRange(at: carrier)
+            .map { textView.editableCaretBesideFrozenTable($0, forward: true) == nil } == true
         guard let edit = textVersion == previousVersion ? beforeCommit : edit(at: carrier) else { return }
         apply(
             replacementString: edit.replacementString,

@@ -10,13 +10,23 @@ final class SyntaxLanguageAliasTests: XCTestCase {
         SyntaxHighlightDispatcher.tokens(in: source, language: language)
     }
 
-    private func assertAlias(_ alias: String, matches canonical: String, on source: String,
-                             file: StaticString = #filePath, line: UInt = #line) {
+    private func assertAlias(
+        _ alias: String,
+        matches canonical: String,
+        on source: String,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
         let aliasTokens = tokens(source, alias)
         let canonicalTokens = tokens(source, canonical)
         XCTAssertNotNil(aliasTokens, "alias \(alias) should resolve to a highlighter", file: file, line: line)
-        XCTAssertEqual(aliasTokens, canonicalTokens,
-                       "alias \(alias) should tokenize like \(canonical)", file: file, line: line)
+        XCTAssertEqual(
+            aliasTokens,
+            canonicalTokens,
+            "alias \(alias) should tokenize like \(canonical)",
+            file: file,
+            line: line
+        )
     }
 
     func testCommonAliasesResolveToCanonicalHighlighter() {

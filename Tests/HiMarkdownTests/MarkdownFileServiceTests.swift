@@ -103,7 +103,13 @@ final class MarkdownFileServiceTests: XCTestCase {
         let directory = try makeTemporaryDirectory()
         let url = directory.appendingPathComponent("Saved.md")
         let source = "# Saved\n\n`code`\n"
-        var document = MarkdownDocument(displayName: "Saved.md", text: source, fileURL: url, savedText: "", loadedFileModificationDate: nil)
+        var document = MarkdownDocument(
+            displayName: "Saved.md",
+            text: source,
+            fileURL: url,
+            savedText: "",
+            loadedFileModificationDate: nil
+        )
         let recorder = FileAccessRecorder()
 
         try MarkdownFileService(fileAccess: recorder.access).save(&document, to: url)
@@ -480,7 +486,10 @@ final class MarkdownFileServiceTests: XCTestCase {
         let legacyData = Data([0x49, 0x74, 0x92, 0x73, 0x0A])
         try legacyData.write(to: url)
         let decodedText = try XCTUnwrap(ManualTextEncoding.windowsLatin1.decode(legacyData))
-        let loadedDate = try XCTUnwrap(FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date)
+        let loadedDate = try XCTUnwrap(
+            FileManager.default
+                .attributesOfItem(atPath: url.path)[.modificationDate] as? Date
+        )
         var document = MarkdownDocument(
             displayName: "Legacy.md",
             text: "It\u{FFFD}s\n",
@@ -507,7 +516,10 @@ final class MarkdownFileServiceTests: XCTestCase {
         let legacyData = Data([0x49, 0x74, 0x92, 0x73, 0x0A])
         try legacyData.write(to: url)
         let decodedText = try XCTUnwrap(ManualTextEncoding.windowsLatin1.decode(legacyData))
-        let loadedDate = try XCTUnwrap(FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date)
+        let loadedDate = try XCTUnwrap(
+            FileManager.default
+                .attributesOfItem(atPath: url.path)[.modificationDate] as? Date
+        )
         var document = MarkdownDocument(
             displayName: "Legacy.md",
             text: decodedText,

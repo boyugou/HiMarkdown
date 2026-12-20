@@ -101,16 +101,15 @@ final class MarkdownPerformanceBenchmarkPlanTests: XCTestCase {
     }
 
     func testBlockImageGlyphPositioningUsesCarrierStartNotWholeCarrierRange() throws {
-        let source = try String(
-            contentsOf: URL(fileURLWithPath: "Sources/HiMarkdown/Editor/MarkdownTextView+BlockImageGlyphs.swift"),
-            encoding: .utf8
-        )
+        let source = try SwiftSourceProbe("Sources/HiMarkdown/Editor/MarkdownTextView+BlockImageGlyphs.swift")
 
         XCTAssertTrue(
-            source.contains("NSRange(location: carrierRange.location, length: 1)"),
+            source.contains(
+                "renderableGlyphRange(forCharacterRange: NSRange(location: carrierRange.location, length: 1))"
+            ),
             "block image glyphs only need the carrier's first line fragment for positioning; using the whole carrier range forces layout across large tables, mermaid blocks, or display math during draw/hit-test"
         )
-        XCTAssertFalse(source.contains("renderableGlyphRange(forCharacterRange: carrierRange) else { return nil }"))
+        XCTAssertFalse(source.contains("renderableGlyphRange(forCharacterRange: carrierRange)"))
     }
 
     func testOverlayInvalidationDoesNotPromoteLocalRectsToFullViewRepaint() throws {

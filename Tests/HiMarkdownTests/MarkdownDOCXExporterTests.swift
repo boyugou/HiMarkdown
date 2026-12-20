@@ -1,5 +1,5 @@
-import Foundation
 import AppKit
+import Foundation
 import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
@@ -211,8 +211,10 @@ final class MarkdownDOCXExporterTests: XCTestCase {
         XCTAssertEqual(Set(names).count, 6)
         XCTAssertEqual(Set(ids).count, 6)
         XCTAssertEqual(ids, ends.compactMap { $0.attribute(forName: "w:id")?.stringValue })
-        XCTAssertEqual(starts.map { $0.parent?.stringValue ?? "" },
-                       ["Field report", "Next section", "Setup 1", "Setup", "Setup", "中文 标题"])
+        XCTAssertEqual(
+            starts.map { $0.parent?.stringValue ?? "" },
+            ["Field report", "Next section", "Setup 1", "Setup", "Setup", "中文 标题"]
+        )
 
         let links = try document.nodes(forXPath: "//*[local-name()='hyperlink']").compactMap { $0 as? XMLElement }
         let internalLinks = links.filter { $0.attribute(forName: "w:anchor") != nil }
@@ -220,9 +222,15 @@ final class MarkdownDOCXExporterTests: XCTestCase {
         XCTAssertEqual(Array(anchors.prefix(6)), names)
         let destinations = names.enumerated().filter { [1, 4, 5].contains($0.offset) }.map(\.element)
         XCTAssertEqual(Array(anchors.dropFirst(6)), destinations)
-        XCTAssertEqual(internalLinks.suffix(3).compactMap(\.stringValue), ["Open the next section", "Second setup", "查看"])
+        XCTAssertEqual(
+            internalLinks.suffix(3).compactMap(\.stringValue),
+            ["Open the next section", "Second setup", "查看"]
+        )
         XCTAssertFalse(internalLinks.contains { $0.attribute(forName: "r:id") != nil })
-        XCTAssertEqual(try document.nodes(forXPath: "//*[local-name()='hyperlink']//*[local-name()='hyperlink']").count, 0)
+        XCTAssertEqual(
+            try document.nodes(forXPath: "//*[local-name()='hyperlink']//*[local-name()='hyperlink']").count,
+            0
+        )
         XCTAssertFalse(links.contains { $0.stringValue == "Missing heading" })
         XCTAssertTrue(document.rootElement()?.stringValue?.contains("Missing heading") == true)
         XCTAssertEqual(links.compactMap { $0.attribute(forName: "r:id")?.stringValue }.count, 2)
@@ -310,12 +318,17 @@ final class MarkdownDOCXExporterTests: XCTestCase {
         let xml = try documentXML(from: "~a^b^~")
         XCTAssertFalse(
             xml.contains(#"<w:vertAlign w:val="superscript"/><w:vertAlign w:val="subscript"/>"#),
-            "a run may carry at most one w:vertAlign: \(xml)")
+            "a run may carry at most one w:vertAlign: \(xml)"
+        )
         XCTAssertFalse(
             xml.contains(#"<w:vertAlign w:val="subscript"/><w:vertAlign w:val="superscript"/>"#),
-            "a run may carry at most one w:vertAlign")
+            "a run may carry at most one w:vertAlign"
+        )
         // The innermost level wins: `b` is superscript.
-        XCTAssertTrue(xml.contains(#"<w:vertAlign w:val="superscript"/></w:rPr><w:t xml:space="preserve">b</w:t>"#), xml)
+        XCTAssertTrue(
+            xml.contains(#"<w:vertAlign w:val="superscript"/></w:rPr><w:t xml:space="preserve">b</w:t>"#),
+            xml
+        )
     }
 
     func testNonHyperlinkLinkDropsHyperlinkStyle() throws {

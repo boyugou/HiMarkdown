@@ -1,6 +1,6 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// A small fixed-capacity least-recently-used cache. Both reads and writes mark
 /// an entry most-recently-used; inserting past `capacity` evicts the

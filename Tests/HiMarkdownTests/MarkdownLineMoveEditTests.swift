@@ -49,7 +49,8 @@ struct MarkdownLineMoveEditTests {
         // "Alpha" now occupies [5, 10) in the 10-char result; the selection is
         // clamped to that rather than overrunning to length 6.
         #expect(edit.selectedRangeAfterEdit == NSRange(location: 5, length: 5))
-        let newLength = (text as NSString).length - edit.replacementRange.length + (edit.replacementString as NSString).length
+        let newLength = (text as NSString).length - edit.replacementRange.length + (edit.replacementString as NSString)
+            .length
         #expect(edit.selectedRangeAfterEdit.location + edit.selectedRangeAfterEdit.length <= newLength)
     }
 
@@ -94,13 +95,15 @@ struct MarkdownLineMoveEditTests {
     func upThenDownRoundTrips() throws {
         let original = "one\ntwo\nthree\n"
         let up = try #require(MarkdownLineMoveEdit.edit(
-            text: original, selectedRange: NSRange(location: 4, length: 0), direction: .up))
+            text: original, selectedRange: NSRange(location: 4, length: 0), direction: .up
+        ))
         let afterUp = NSMutableString(string: original)
         afterUp.replaceCharacters(in: up.replacementRange, with: up.replacementString)
         #expect(afterUp as String == "two\none\nthree\n")
 
         let down = try #require(MarkdownLineMoveEdit.edit(
-            text: afterUp as String, selectedRange: NSRange(location: 0, length: 0), direction: .down))
+            text: afterUp as String, selectedRange: NSRange(location: 0, length: 0), direction: .down
+        ))
         let afterDown = NSMutableString(string: afterUp as String)
         afterDown.replaceCharacters(in: down.replacementRange, with: down.replacementString)
         #expect(afterDown as String == original)
@@ -109,7 +112,8 @@ struct MarkdownLineMoveEditTests {
     @Test("Preserves CRLF line endings when moving up")
     func preservesCRLFWhenMovingUp() throws {
         let edit = try #require(MarkdownLineMoveEdit.edit(
-            text: "A\r\nB\r\nC\r\n", selectedRange: NSRange(location: 3, length: 0), direction: .up))
+            text: "A\r\nB\r\nC\r\n", selectedRange: NSRange(location: 3, length: 0), direction: .up
+        ))
         let result = NSMutableString(string: "A\r\nB\r\nC\r\n")
         result.replaceCharacters(in: edit.replacementRange, with: edit.replacementString)
         #expect(result as String == "B\r\nA\r\nC\r\n")

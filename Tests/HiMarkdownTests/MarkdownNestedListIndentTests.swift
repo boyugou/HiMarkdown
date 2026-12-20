@@ -1,5 +1,5 @@
-import XCTest
 import AppKit
+import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
 
@@ -10,7 +10,8 @@ import AppKit
 /// so every nesting level renders flush-left (the bug this guards).
 final class MarkdownNestedListIndentTests: XCTestCase {
     private func headIndent(at location: Int, in rendered: NSAttributedString) -> CGFloat? {
-        (rendered.attribute(.paragraphStyle, at: location, effectiveRange: nil) as? NSParagraphStyle)?.firstLineHeadIndent
+        (rendered.attribute(.paragraphStyle, at: location, effectiveRange: nil) as? NSParagraphStyle)?
+            .firstLineHeadIndent
     }
 
     func testNestedBulletsStepInByDepth() {
@@ -29,7 +30,11 @@ final class MarkdownNestedListIndentTests: XCTestCase {
         XCTAssertNotNil(deeperIndent)
         // Each level must indent strictly more than its parent.
         XCTAssertGreaterThan(nestedIndent ?? 0, firstIndent ?? 0, "nested bullet did not step in past the top level")
-        XCTAssertGreaterThan(deeperIndent ?? 0, nestedIndent ?? 0, "deeper bullet did not step in past the nested level")
+        XCTAssertGreaterThan(
+            deeperIndent ?? 0,
+            nestedIndent ?? 0,
+            "deeper bullet did not step in past the nested level"
+        )
     }
 
     func testUnorderedListWrapsWithHangingIndent() {
@@ -39,8 +44,11 @@ final class MarkdownNestedListIndentTests: XCTestCase {
         let rendered = MarkdownAttributeRenderer().render(source, width: 700)
         let style = rendered.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle
         XCTAssertNotNil(style)
-        XCTAssertGreaterThan(style?.headIndent ?? 0, style?.firstLineHeadIndent ?? 0,
-                             "unordered list wrapped lines should hang under the text, not under the bullet")
+        XCTAssertGreaterThan(
+            style?.headIndent ?? 0,
+            style?.firstLineHeadIndent ?? 0,
+            "unordered list wrapped lines should hang under the text, not under the bullet"
+        )
     }
 
     func testDefinitionDescriptionIsIndented() {

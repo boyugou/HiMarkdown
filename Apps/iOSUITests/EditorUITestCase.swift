@@ -10,9 +10,16 @@ class EditorUITestCase: XCTestCase {
         return app
     }
 
-    func launchEditor(source: String, caret: Int? = nil, selection: NSRange? = nil, spokenValue: String? = nil,
-                      smartPunctuation: Bool? = nil, clipboard: String? = nil) throws -> XCUIApplication {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("editor-fixture-\(UUID().uuidString).md")
+    func launchEditor(
+        source: String,
+        caret: Int? = nil,
+        selection: NSRange? = nil,
+        spokenValue: String? = nil,
+        smartPunctuation: Bool? = nil,
+        clipboard: String? = nil
+    ) throws -> XCUIApplication {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("editor-fixture-\(UUID().uuidString).md")
         try Data(source.utf8).write(to: url)
         addTeardownBlock { try? FileManager.default.removeItem(at: url) }
         let app = application()
@@ -37,7 +44,10 @@ class EditorUITestCase: XCTestCase {
 
     @discardableResult
     func waitForValue(_ source: String, in textView: XCUIElement) -> Bool {
-        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", source), object: textView)
+        let expectation = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == %@", source),
+            object: textView
+        )
         return XCTWaiter.wait(for: [expectation], timeout: 5) == .completed
     }
 
@@ -46,7 +56,10 @@ class EditorUITestCase: XCTestCase {
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: dismiss)
         XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 5), .completed)
         dismiss.tap()
-        let hidden = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.keyboards.firstMatch)
+        let hidden = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == false"),
+            object: app.keyboards.firstMatch
+        )
         XCTAssertEqual(XCTWaiter.wait(for: [hidden], timeout: 5), .completed)
     }
 

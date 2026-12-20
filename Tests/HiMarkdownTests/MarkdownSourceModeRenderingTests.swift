@@ -1,5 +1,5 @@
-import XCTest
 import AppKit
+import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
 
@@ -67,7 +67,10 @@ final class MarkdownSourceModeRenderingTests: XCTestCase {
         let headingTextFont = rendered.attribute(.font, at: 3, effectiveRange: nil) as? NSFont
         let plainFont = rendered.attribute(.font, at: plainIndex, effectiveRange: nil) as? NSFont
         let bold = NSFontDescriptor.SymbolicTraits.bold
-        XCTAssertTrue(headingTextFont?.fontDescriptor.symbolicTraits.contains(bold) ?? false, "heading text should be bold")
+        XCTAssertTrue(
+            headingTextFont?.fontDescriptor.symbolicTraits.contains(bold) ?? false,
+            "heading text should be bold"
+        )
         XCTAssertFalse(plainFont?.fontDescriptor.symbolicTraits.contains(bold) ?? true, "plain text should not be bold")
     }
 
@@ -78,7 +81,10 @@ final class MarkdownSourceModeRenderingTests: XCTestCase {
         let ns = source as NSString
 
         var numbers: [Int] = []
-        rendered.enumerateAttribute(.hiMarkdownSourceLineNumbers, in: NSRange(location: 0, length: rendered.length)) { value, range, _ in
+        rendered.enumerateAttribute(.hiMarkdownSourceLineNumbers, in: NSRange(
+            location: 0,
+            length: rendered.length
+        )) { value, range, _ in
             guard let style = value as? MarkdownCodeLineNumberStyle else { return }
             // The number sits on the line's first character.
             let lineStart = ns.lineRange(for: NSRange(location: range.location, length: 0)).location

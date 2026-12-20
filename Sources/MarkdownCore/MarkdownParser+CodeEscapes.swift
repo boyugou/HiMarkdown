@@ -1,7 +1,6 @@
 import Foundation
 
 extension MarkdownParser {
-
     /// The block regions whose backticks are structural for inline pairing.
     static func structuralCodeExclusions(in blocks: [MarkdownBlock]) -> [NSRange] {
         blocks.compactMap { $0.kind.containsLiteralSource ? $0.sourceRange : nil }
@@ -83,12 +82,19 @@ extension MarkdownParser {
                     spans.append(
                         MarkdownSpan(
                             kind: .code,
-                            sourceRange: NSRange(location: location, length: closingLocation + closingLength - location),
-                            openingMarkupRange: NSRange(location: location, length: normalizedContentRange.location - location),
+                            sourceRange: NSRange(
+                                location: location,
+                                length: closingLocation + closingLength - location
+                            ),
+                            openingMarkupRange: NSRange(
+                                location: location,
+                                length: normalizedContentRange.location - location
+                            ),
                             contentRange: normalizedContentRange,
                             closingMarkupRange: NSRange(
                                 location: normalizedContentRange.location + normalizedContentRange.length,
-                                length: closingLocation + closingLength - normalizedContentRange.location - normalizedContentRange.length
+                                length: closingLocation + closingLength - normalizedContentRange
+                                    .location - normalizedContentRange.length
                             )
                         )
                     )
@@ -110,7 +116,10 @@ extension MarkdownParser {
     func normalizedCodeSpanContentRange(_ rawRange: NSRange, in source: NSString) -> NSRange {
         guard rawRange.length >= 2 else { return rawRange }
         let firstCharacter = source.substring(with: NSRange(location: rawRange.location, length: 1))
-        let lastCharacter = source.substring(with: NSRange(location: rawRange.location + rawRange.length - 1, length: 1))
+        let lastCharacter = source.substring(with: NSRange(
+            location: rawRange.location + rawRange.length - 1,
+            length: 1
+        ))
         guard firstCharacter == " ", lastCharacter == " " else { return rawRange }
         let rawContent = source.substring(with: rawRange)
         guard rawContent.contains(where: { $0 != " " }) else { return rawRange }
@@ -178,7 +187,10 @@ extension MarkdownParser {
 
     /// Source ranges of the visual break tokens, including any backslashes
     /// decoded with them. Table editing uses these ranges to retain tag spelling.
-    package func inlineHTMLBreakReplacements(in text: String, spans: [MarkdownSpan]? = nil) -> [(range: NSRange, replacement: String)] {
+    package func inlineHTMLBreakReplacements(in text: String, spans: [MarkdownSpan]? = nil) -> [(
+        range: NSRange,
+        replacement: String
+    )] {
         guard text.utf8.contains(0x3C) else { return [] }
         let source = text as NSString
         return (spans ?? parseInlineSpans(text)).compactMap { span in
@@ -246,7 +258,10 @@ extension MarkdownParser {
                 let trailingEscapedLocation = runEnd
                 let trailingSlashEscapesNextCharacter = (runEnd - runStart) % 2 == 1
                 if trailingSlashEscapesNextCharacter {
-                    let escapedCharacter = nsSource.substring(with: NSRange(location: trailingEscapedLocation, length: 1))
+                    let escapedCharacter = nsSource.substring(with: NSRange(
+                        location: trailingEscapedLocation,
+                        length: 1
+                    ))
                     if isBackslashEscapablePunctuation(escapedCharacter) {
                         spans.append(
                             MarkdownSpan(

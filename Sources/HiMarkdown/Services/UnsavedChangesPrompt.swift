@@ -10,7 +10,10 @@ enum UnsavedChangesDecision: Equatable {
 struct UnsavedChangesPrompt {
     private let presentPrompt: @MainActor (MarkdownDocument) -> UnsavedChangesDecision
 
-    init(presentPrompt: @escaping @MainActor (MarkdownDocument) -> UnsavedChangesDecision = UnsavedChangesPrompt.presentDefaultPrompt) {
+    init(
+        presentPrompt: @escaping @MainActor (MarkdownDocument) -> UnsavedChangesDecision = UnsavedChangesPrompt
+            .presentDefaultPrompt
+    ) {
         self.presentPrompt = presentPrompt
     }
 

@@ -209,8 +209,12 @@ extension MarkdownHTMLExporter.Renderer {
         // alert body rather than emitting it as escaped literal text. Wrap in a
         // `<p>` so the `blockquote.alert > :first-child`/`:last-child` margin
         // rules apply, matching the block-markup branch above.
-        let inline = MarkdownHTMLExporter.renderInlineMarkdown(trimmed, syntaxOptions: syntaxOptions, footnoteScope: footnoteScope)
-            .replacingOccurrences(of: "\n", with: "<br>")
+        let inline = MarkdownHTMLExporter.renderInlineMarkdown(
+            trimmed,
+            syntaxOptions: syntaxOptions,
+            footnoteScope: footnoteScope
+        )
+        .replacingOccurrences(of: "\n", with: "<br>")
         return "<p>\(inline)</p>"
     }
 

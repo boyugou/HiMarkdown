@@ -1,5 +1,5 @@
-import UIKit
 import PlatformKit
+import UIKit
 
 /// Handoff: an open document publishes an `NSUserActivity` so editing can
 /// continue on another device. Because the My Files store is local (the app

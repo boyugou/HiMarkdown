@@ -26,8 +26,10 @@ final class MarkdownWindowedRenderFuzzTests: XCTestCase {
         "<!-- comment -->", "    indented line", "Term", ": definition", "[^1]: note", "text[^1] here", "",
         // Text outside ASCII: CJK, surrogate pairs, a ZWJ sequence, and a combining mark all
         // change the UTF-16 length of what a delimiter or offset is measured against.
-        "\u{4F60}\u{597D}\u{FF0C}\u{4E16}\u{754C}\u{3002}\u{8FD9}\u{662F}\u{4E00}\u{4E2A}\u{6BB5}\u{843D}", "**\u{52A0}\u{7C97}**\u{6587}\u{672C}\u{548C}`\u{4EE3}\u{7801}`",
-        "emoji \u{1F600} in a line \u{1F44D}", "family \u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467} here", "cafe\u{301} au lait",
+        "\u{4F60}\u{597D}\u{FF0C}\u{4E16}\u{754C}\u{3002}\u{8FD9}\u{662F}\u{4E00}\u{4E2A}\u{6BB5}\u{843D}",
+        "**\u{52A0}\u{7C97}**\u{6587}\u{672C}\u{548C}`\u{4EE3}\u{7801}`",
+        "emoji \u{1F600} in a line \u{1F44D}", "family \u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467} here",
+        "cafe\u{301} au lait",
         "> \u{5F15}\u{7528}\u{884C}", "- \u{5217}\u{8868}\u{9879}", "| \u{4F60} | \u{597D} |"
     ]
     private static let typed = ["x", " ", "*", "`", "$", "_", "|", "-", "#", ">", "\n", "[", "]", "(", ")", "!", "=",
@@ -83,7 +85,9 @@ final class MarkdownWindowedRenderFuzzTests: XCTestCase {
             switch pick(12) {
             case 0...3:
                 let location = boundary(pick(text.length + 1))
-                let length = pick(4) == 0 ? boundary(location + pick(min(40, text.length - location) + 1)) - location : 0
+                let length = pick(4) == 0
+                    ? boundary(location + pick(min(40, text.length - location) + 1)) - location
+                    : 0
                 live.textView.setSelectedRange(NSRange(location: location, length: length))
                 action = "select \(location),\(length)"
             case 4...7:
@@ -102,7 +106,10 @@ final class MarkdownWindowedRenderFuzzTests: XCTestCase {
                 let range = NSRange(location: location, length: max(1, end - location))
                 let replacement = pick(3) == 0 ? "" : Self.typed[pick(Self.typed.count)]
                 live.textView.textStorage?.replaceCharacters(in: range, with: replacement)
-                live.textView.setSelectedRange(NSRange(location: location + (replacement as NSString).length, length: 0))
+                live.textView.setSelectedRange(NSRange(
+                    location: location + (replacement as NSString).length,
+                    length: 0
+                ))
                 live.recordPendingSourceEdit(affectedRange: range)
                 action = "replace \(range.length) at \(location) with \(replacement.debugDescription)"
             default:
@@ -115,7 +122,13 @@ final class MarkdownWindowedRenderFuzzTests: XCTestCase {
                 action = "delete \(deleted.debugDescription) at \(range.location)"
             }
             if ProcessInfo.processInfo.environment["HIMARKDOWN_RENDER_CHAIN_TRACE"] == "1" {
-                FileHandle.standardError.write(Data("FUZZTRACE seed \(seed) step \(step): \(action), length \((live.textView.string as NSString).length), selection \(live.textView.selectedRange())\n".utf8))
+                FileHandle.standardError
+                    .write(
+                        Data(
+                            "FUZZTRACE seed \(seed) step \(step): \(action), length \((live.textView.string as NSString).length), selection \(live.textView.selectedRange())\n"
+                                .utf8
+                        )
+                    )
             }
             live.applyMarkdownRendering(preservingSelection: true)
 
@@ -146,7 +159,10 @@ final class MarkdownWindowedRenderFuzzTests: XCTestCase {
                 func blocks(_ container: MarkdownTextViewContainer) -> String {
                     let probe = NSRange(location: max(0, divergence.index - 1), length: 3)
                     return (container.lastRenderedDocument?.blocks ?? [])
-                        .filter { NSIntersectionRange($0.sourceRange, probe).length > 0 || NSLocationInRange(probe.location, $0.sourceRange) }
+                        .filter { NSIntersectionRange($0.sourceRange, probe).length > 0 || NSLocationInRange(
+                            probe.location,
+                            $0.sourceRange
+                        ) }
                         .map { "\($0.kind)@\($0.sourceRange.location),\($0.sourceRange.length)" }
                         .joined(separator: " ")
                 }
@@ -159,7 +175,8 @@ final class MarkdownWindowedRenderFuzzTests: XCTestCase {
                 }
                 func nested(_ container: MarkdownTextViewContainer) -> String {
                     let probe = NSRange(location: max(0, divergence.index - 1), length: 3)
-                    let all = (container.lastRenderedNestedEmphasisSpans ?? []) + (container.lastRenderedNestedLinkSpans ?? [])
+                    let all = (container.lastRenderedNestedEmphasisSpans ?? []) +
+                        (container.lastRenderedNestedLinkSpans ?? [])
                     return all.filter { NSIntersectionRange($0.sourceRange, probe).length > 0 }
                         .map { "\($0.kind)@\($0.sourceRange.location),\($0.sourceRange.length)" }
                         .joined(separator: " ")

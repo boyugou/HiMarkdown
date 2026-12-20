@@ -5,7 +5,12 @@ import MarkdownRender
 public extension MarkdownTableEditor {
     /// Inserts a new empty row (matching the current row's column count) above
     /// or below the data row the cursor sits on.
-    static func insertRowEdit(text: String, selectedRange: NSRange, below: Bool, cell: StructuralCell? = nil) -> MarkdownBlockEdit? {
+    static func insertRowEdit(
+        text: String,
+        selectedRange: NSRange,
+        below: Bool,
+        cell: StructuralCell? = nil
+    ) -> MarkdownBlockEdit? {
         guard let table = structuralTable(text: text, selectedRange: selectedRange, cell: cell) else {
             return nil
         }
@@ -33,7 +38,12 @@ public extension MarkdownTableEditor {
     }
 
     /// Inserts a new empty column to the left or right of the cursor's column.
-    static func insertColumnEdit(text: String, selectedRange: NSRange, after: Bool, cell: StructuralCell? = nil) -> MarkdownBlockEdit? {
+    static func insertColumnEdit(
+        text: String,
+        selectedRange: NSRange,
+        after: Bool,
+        cell: StructuralCell? = nil
+    ) -> MarkdownBlockEdit? {
         guard let table = structuralTable(text: text, selectedRange: selectedRange, cell: cell) else {
             return nil
         }
@@ -70,7 +80,11 @@ public extension MarkdownTableEditor {
     }
 
     /// Deletes the column the cursor is in from every row of the table.
-    static func deleteColumnEdit(text: String, selectedRange: NSRange, cell: StructuralCell? = nil) -> MarkdownBlockEdit? {
+    static func deleteColumnEdit(
+        text: String,
+        selectedRange: NSRange,
+        cell: StructuralCell? = nil
+    ) -> MarkdownBlockEdit? {
         guard let table = structuralTable(text: text, selectedRange: selectedRange, cell: cell) else {
             return nil
         }
@@ -85,7 +99,12 @@ public extension MarkdownTableEditor {
             rows[index].remove(at: target)
         }
         let newWidest = rows.map(\.count).max() ?? 1
-        return rebuildEdit(table: table, rows: rows, cursorRow: table.rowIndex, cursorColumn: min(target, max(0, newWidest - 1)))
+        return rebuildEdit(
+            table: table,
+            rows: rows,
+            cursorRow: table.rowIndex,
+            cursorColumn: min(target, max(0, newWidest - 1))
+        )
     }
 
     /// Sets the alignment of the column the cursor is in by rewriting that

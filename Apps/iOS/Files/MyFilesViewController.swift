@@ -34,6 +34,7 @@ final class MyFilesViewController: UIViewController {
         get { MyFilesSort(rawValue: UserDefaults.standard.string(forKey: "himarkdown.myfiles.sort") ?? "") ?? .name }
         set { UserDefaults.standard.set(newValue.rawValue, forKey: "himarkdown.myfiles.sort") }
     }
+
     private var ascending: Bool {
         get { UserDefaults.standard.object(forKey: "himarkdown.myfiles.asc") as? Bool ?? true }
         set { UserDefaults.standard.set(newValue, forKey: "himarkdown.myfiles.asc") }
@@ -125,11 +126,17 @@ final class MyFilesViewController: UIViewController {
         config.showsSeparators = false
         config.trailingSwipeActionsConfigurationProvider = { [weak self] indexPath in
             guard let self, let item = self.item(at: indexPath) else { return nil }
-            let delete = UIContextualAction(style: .destructive, title: NSLocalizedString("Delete", comment: "")) { [weak self] _, _, done in
+            let delete = UIContextualAction(style: .destructive, title: NSLocalizedString(
+                "Delete",
+                comment: ""
+            )) { [weak self] _, _, done in
                 self?.confirmDelete(item); done(true)
             }
             delete.image = UIImage(systemName: "trash")
-            let rename = UIContextualAction(style: .normal, title: NSLocalizedString("Rename", comment: "")) { [weak self] _, _, done in
+            let rename = UIContextualAction(style: .normal, title: NSLocalizedString(
+                "Rename",
+                comment: ""
+            )) { [weak self] _, _, done in
                 self?.promptRename(item); done(true)
             }
             rename.image = UIImage(systemName: "pencil")
@@ -163,30 +170,34 @@ final class MyFilesViewController: UIViewController {
             collectionView.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)
         ])
 
-        listRegistration = UICollectionView.CellRegistration<UICollectionViewListCell, MyFilesItem> { [weak self] cell, _, item in
-            var content = cell.defaultContentConfiguration()
-            content.text = item.displayName
-            content.image = UIImage(systemName: item.isDirectory ? "folder.fill" : "doc.text")
-            content.imageProperties.tintColor = self?.accent ?? .tintColor
-            content.imageProperties.maximumSize = CGSize(width: 28, height: 28)
-            content.imageToTextPadding = 12
-            content.textProperties.font = .preferredFont(forTextStyle: .body)
-            content.secondaryTextProperties.font = .preferredFont(forTextStyle: .caption1)
-            content.secondaryTextProperties.color = .secondaryLabel
-            self?.configureSubtitle(for: item, in: &content)
-            content.textToSecondaryTextVerticalPadding = 2
-            cell.contentConfiguration = content
-            if self?.newlyArrivedURLs.contains(item.url.standardizedFileURL) == true, !item.isDirectory {
-                let dot = UIImageView(image: UIImage(
-                    systemName: "circle.fill",
-                    withConfiguration: UIImage.SymbolConfiguration(pointSize: 9)
-                ))
-                dot.tintColor = self?.accent
-                cell.accessories = [.customView(configuration: .init(customView: dot, placement: .trailing(displayed: .always)))]
-            } else {
-                cell.accessories = item.isDirectory ? [.disclosureIndicator()] : []
+        listRegistration = UICollectionView
+            .CellRegistration<UICollectionViewListCell, MyFilesItem> { [weak self] cell, _, item in
+                var content = cell.defaultContentConfiguration()
+                content.text = item.displayName
+                content.image = UIImage(systemName: item.isDirectory ? "folder.fill" : "doc.text")
+                content.imageProperties.tintColor = self?.accent ?? .tintColor
+                content.imageProperties.maximumSize = CGSize(width: 28, height: 28)
+                content.imageToTextPadding = 12
+                content.textProperties.font = .preferredFont(forTextStyle: .body)
+                content.secondaryTextProperties.font = .preferredFont(forTextStyle: .caption1)
+                content.secondaryTextProperties.color = .secondaryLabel
+                self?.configureSubtitle(for: item, in: &content)
+                content.textToSecondaryTextVerticalPadding = 2
+                cell.contentConfiguration = content
+                if self?.newlyArrivedURLs.contains(item.url.standardizedFileURL) == true, !item.isDirectory {
+                    let dot = UIImageView(image: UIImage(
+                        systemName: "circle.fill",
+                        withConfiguration: UIImage.SymbolConfiguration(pointSize: 9)
+                    ))
+                    dot.tintColor = self?.accent
+                    cell.accessories = [.customView(configuration: .init(
+                        customView: dot,
+                        placement: .trailing(displayed: .always)
+                    ))]
+                } else {
+                    cell.accessories = item.isDirectory ? [.disclosureIndicator()] : []
+                }
             }
-        }
 
         let refresh = UIRefreshControl()
         refresh.addTarget(self, action: #selector(pullToRefresh), for: .valueChanged)
@@ -194,9 +205,16 @@ final class MyFilesViewController: UIViewController {
     }
 
     private func configureDataSource() {
-        dataSource = UICollectionViewDiffableDataSource<Section, MyFilesItem>(collectionView: collectionView) { [weak self] collectionView, indexPath, item in
+        dataSource = UICollectionViewDiffableDataSource<
+            Section,
+            MyFilesItem
+        >(collectionView: collectionView) { [weak self] collectionView, indexPath, item in
             guard let self else { return nil }
-            return collectionView.dequeueConfiguredReusableCell(using: self.listRegistration, for: indexPath, item: item)
+            return collectionView.dequeueConfiguredReusableCell(
+                using: self.listRegistration,
+                for: indexPath,
+                item: item
+            )
         }
         let emptyHeader = UICollectionView.SupplementaryRegistration<MyFilesEmptyView>(
             elementKind: UICollectionView.elementKindSectionHeader
@@ -297,7 +315,8 @@ final class MyFilesViewController: UIViewController {
     func clearArrivedMarker(for url: URL) {
         guard newlyArrivedURLs.remove(url.standardizedFileURL) != nil else { return }
         var snapshot = dataSource.snapshot()
-        guard let item = snapshot.itemIdentifiers.first(where: { $0.url.standardizedFileURL == url.standardizedFileURL }) else { return }
+        guard let item = snapshot.itemIdentifiers
+            .first(where: { $0.url.standardizedFileURL == url.standardizedFileURL }) else { return }
         snapshot.reconfigureItems([item])
         dataSource.apply(snapshot, animatingDifferences: true)
     }
@@ -316,10 +335,19 @@ final class MyFilesViewController: UIViewController {
 
     func makeAddMenu() -> UIMenu {
         UIMenu(children: [
-            UIAction(title: NSLocalizedString("New Document", comment: ""), image: UIImage(systemName: "doc.badge.plus")) { [weak self] _ in self?.createDocument() },
-            UIAction(title: NSLocalizedString("New Folder", comment: ""), image: UIImage(systemName: "folder.badge.plus")) { [weak self] _ in self?.promptNewFolder() },
+            UIAction(
+                title: NSLocalizedString("New Document", comment: ""),
+                image: UIImage(systemName: "doc.badge.plus")
+            ) { [weak self] _ in self?.createDocument() },
+            UIAction(
+                title: NSLocalizedString("New Folder", comment: ""),
+                image: UIImage(systemName: "folder.badge.plus")
+            ) { [weak self] _ in self?.promptNewFolder() },
             UIMenu(options: .displayInline, children: [
-                UIAction(title: NSLocalizedString("Import from Files…", comment: ""), image: UIImage(systemName: "square.and.arrow.down")) { [weak self] _ in self?.importFromFiles() }
+                UIAction(
+                    title: NSLocalizedString("Import from Files…", comment: ""),
+                    image: UIImage(systemName: "square.and.arrow.down")
+                ) { [weak self] _ in self?.importFromFiles() }
             ])
         ])
     }
@@ -333,11 +361,15 @@ final class MyFilesViewController: UIViewController {
             }
         }
         let direction = UIAction(
-            title: ascending ? NSLocalizedString("Ascending", comment: "") : NSLocalizedString("Descending", comment: ""),
+            title: ascending
+                ? NSLocalizedString("Ascending", comment: "")
+                : NSLocalizedString("Descending", comment: ""),
             image: UIImage(systemName: ascending ? "arrow.up" : "arrow.down")
         ) { [weak self] _ in self?.ascending.toggle(); self?.reload(animated: true) }
-        return UIMenu(children: [UIMenu(title: NSLocalizedString("Sort By", comment: ""), options: .displayInline, children: options),
-                                 UIMenu(options: .displayInline, children: [direction])])
+        return UIMenu(children: [
+            UIMenu(title: NSLocalizedString("Sort By", comment: ""), options: .displayInline, children: options),
+            UIMenu(options: .displayInline, children: [direction])
+        ])
     }
 
     func item(at indexPath: IndexPath) -> MyFilesItem? { dataSource.itemIdentifier(for: indexPath) }
@@ -394,8 +426,11 @@ extension MyFilesViewController: UISearchResultsUpdating {
             let font = content.secondaryTextProperties.font
             if let range = MyFilesSearchEngine.match(match.query, in: match.snippet),
                let bold = font.fontDescriptor.withSymbolicTraits(.traitBold) {
-                snippet.addAttribute(.font, value: UIFont(descriptor: bold, size: 0),
-                                     range: NSRange(range, in: match.snippet))
+                snippet.addAttribute(
+                    .font,
+                    value: UIFont(descriptor: bold, size: 0),
+                    range: NSRange(range, in: match.snippet)
+                )
             }
             content.secondaryAttributedText = snippet
             return

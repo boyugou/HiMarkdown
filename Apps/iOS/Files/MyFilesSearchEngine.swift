@@ -112,7 +112,8 @@ struct MyFilesSearchEngine {
         let firstWindowEnd = text.index(line.lowerBound, offsetBy: 100, limitedBy: line.upperBound) ?? line.upperBound
         let matchLength = text[range.lowerBound..<min(line.upperBound, range.upperBound)].prefix(100).count
         let before = min(30, 100 - matchLength)
-        let start = range.upperBound <= firstWindowEnd ? line.lowerBound
+        let start = range.upperBound <= firstWindowEnd
+            ? line.lowerBound
             : text.index(range.lowerBound, offsetBy: -before, limitedBy: line.lowerBound) ?? line.lowerBound
         let end = text.index(start, offsetBy: 100, limitedBy: line.upperBound) ?? line.upperBound
         let prefix = text[start..<range.lowerBound]

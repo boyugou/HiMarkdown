@@ -62,6 +62,31 @@ final class MarkdownParserTests: XCTestCase {
         XCTAssertEqual(document.blocks[0].trailingMarkupRange, NSRange(location: 10, length: 3))
     }
 
+    func testSetextHeadingsStartFreshAfterLiteralContainers() {
+        let containers = [
+            "---\nkey: value\n---",
+            "<!--\nHidden\n===\n-->",
+            "<div>\nHidden\n===\n</div>\n",
+            "```\nHidden\n===\n```",
+            "$$\nHidden\n===\n$$",
+        ]
+        for container in containers {
+            let source = container + "\nVisible\n===\n"
+            let headings = MarkdownParser().parse(source).blocks.compactMap { block -> String? in
+                guard case .heading = block.kind else { return nil }
+                return (source as NSString).substring(with: block.contentRange)
+            }
+            XCTAssertEqual(headings, ["Visible"], container)
+        }
+    }
+
+    func testHeadingAfterByteOrderMarkRetainsUnicodeTitle() throws {
+        let source = "\u{FEFF}# 标题 🪶\n正文"
+        let heading = try XCTUnwrap(MarkdownParser().parse(source).blocks.first)
+        XCTAssertEqual(heading.kind, .heading(level: 1))
+        XCTAssertEqual((source as NSString).substring(with: heading.contentRange), "标题 🪶")
+    }
+
     func testParsesSetextHeadingWithSourceAndMarkupRanges() {
         let source = "Title\n====\nBody"
         let document = MarkdownParser().parse(source)
@@ -108,7 +133,19 @@ final class MarkdownParserTests: XCTestCase {
         let source = "This is **bold**, __also bold__, *italic*, _also italic_, ***both***, ___also both___, and `code` plus [link](https://example.com)."
         let document = MarkdownParser().parse(source)
 
-        XCTAssertEqual(document.spans.map(\.kind), [.strong, .strong, .emphasis, .emphasis, .strongEmphasis, .strongEmphasis, .code, .link(destination: "https://example.com", title: nil)])
+        XCTAssertEqual(
+            document.spans.map(\.kind),
+            [
+                .strong,
+                .strong,
+                .emphasis,
+                .emphasis,
+                .strongEmphasis,
+                .strongEmphasis,
+                .code,
+                .link(destination: "https://example.com", title: nil)
+            ]
+        )
         XCTAssertEqual(document.spans[0].sourceRange, (source as NSString).range(of: "**bold**"))
         XCTAssertEqual(document.spans[0].contentRange, (source as NSString).range(of: "bold"))
         XCTAssertEqual(document.spans[1].sourceRange, (source as NSString).range(of: "__also bold__"))
@@ -243,7 +280,10 @@ final class MarkdownParserTests: XCTestCase {
         let source = "Read https://example.com/function(arg) today."
         let document = MarkdownParser().parse(source)
 
-        XCTAssertEqual(document.spans.map(\.kind), [.link(destination: "https://example.com/function(arg)", title: nil)])
+        XCTAssertEqual(
+            document.spans.map(\.kind),
+            [.link(destination: "https://example.com/function(arg)", title: nil)]
+        )
     }
 
     func testBareURLTrimsUnbalancedTrailingParenthesis() {
@@ -300,26 +340,50 @@ final class MarkdownParserTests: XCTestCase {
         let document = MarkdownParser().parse(source)
 
         XCTAssertEqual(document.spans.map(\.kind), [.link(destination: "https://example.com", title: "Docs site")])
-        XCTAssertEqual(document.spans[0].sourceRange, (source as NSString).range(of: #"[Docs](https://example.com "Docs site")"#))
-        XCTAssertEqual(document.spans[0].closingMarkupRange, (source as NSString).range(of: #"](https://example.com "Docs site")"#))
+        XCTAssertEqual(
+            document.spans[0].sourceRange,
+            (source as NSString).range(of: #"[Docs](https://example.com "Docs site")"#)
+        )
+        XCTAssertEqual(
+            document.spans[0].closingMarkupRange,
+            (source as NSString).range(of: #"](https://example.com "Docs site")"#)
+        )
     }
 
     func testParsesImageDestinationWithOptionalTitle() {
         let source = #"Look ![Diagram](images/diagram.png "System diagram")."#
         let document = MarkdownParser().parse(source)
 
-        XCTAssertEqual(document.spans.map(\.kind), [.image(altText: "Diagram", destination: "images/diagram.png", title: "System diagram")])
-        XCTAssertEqual(document.spans[0].sourceRange, (source as NSString).range(of: #"![Diagram](images/diagram.png "System diagram")"#))
-        XCTAssertEqual(document.spans[0].closingMarkupRange, (source as NSString).range(of: #"](images/diagram.png "System diagram")"#))
+        XCTAssertEqual(
+            document.spans.map(\.kind),
+            [.image(altText: "Diagram", destination: "images/diagram.png", title: "System diagram")]
+        )
+        XCTAssertEqual(
+            document.spans[0].sourceRange,
+            (source as NSString).range(of: #"![Diagram](images/diagram.png "System diagram")"#)
+        )
+        XCTAssertEqual(
+            document.spans[0].closingMarkupRange,
+            (source as NSString).range(of: #"](images/diagram.png "System diagram")"#)
+        )
     }
 
     func testParsesLinkDestinationContainingBalancedParentheses() {
         let source = "Read [API](https://example.com/function(arg)) now."
         let document = MarkdownParser().parse(source)
 
-        XCTAssertEqual(document.spans.map(\.kind), [.link(destination: "https://example.com/function(arg)", title: nil)])
-        XCTAssertEqual(document.spans[0].sourceRange, (source as NSString).range(of: "[API](https://example.com/function(arg))"))
-        XCTAssertEqual(document.spans[0].closingMarkupRange, (source as NSString).range(of: "](https://example.com/function(arg))"))
+        XCTAssertEqual(
+            document.spans.map(\.kind),
+            [.link(destination: "https://example.com/function(arg)", title: nil)]
+        )
+        XCTAssertEqual(
+            document.spans[0].sourceRange,
+            (source as NSString).range(of: "[API](https://example.com/function(arg))")
+        )
+        XCTAssertEqual(
+            document.spans[0].closingMarkupRange,
+            (source as NSString).range(of: "](https://example.com/function(arg))")
+        )
     }
 
     func testParsesAngleBracketLinkDestinationContainingWhitespace() {
@@ -327,8 +391,14 @@ final class MarkdownParserTests: XCTestCase {
         let document = MarkdownParser().parse(source)
 
         XCTAssertEqual(document.spans.map(\.kind), [.link(destination: "https://example.com/a b", title: nil)])
-        XCTAssertEqual(document.spans[0].sourceRange, (source as NSString).range(of: "[Spec](<https://example.com/a b>)"))
-        XCTAssertEqual(document.spans[0].closingMarkupRange, (source as NSString).range(of: "](<https://example.com/a b>)"))
+        XCTAssertEqual(
+            document.spans[0].sourceRange,
+            (source as NSString).range(of: "[Spec](<https://example.com/a b>)")
+        )
+        XCTAssertEqual(
+            document.spans[0].closingMarkupRange,
+            (source as NSString).range(of: "](<https://example.com/a b>)")
+        )
     }
 
     func testParsesLinkDestinationContainingEscapedClosingParenthesis() {
@@ -336,8 +406,14 @@ final class MarkdownParserTests: XCTestCase {
         let document = MarkdownParser().parse(source)
 
         XCTAssertEqual(document.spans.map(\.kind), [.link(destination: "https://example.com/a)b", title: nil)])
-        XCTAssertEqual(document.spans[0].sourceRange, (source as NSString).range(of: #"[API](https://example.com/a\)b)"#))
-        XCTAssertEqual(document.spans[0].closingMarkupRange, (source as NSString).range(of: #"](https://example.com/a\)b)"#))
+        XCTAssertEqual(
+            document.spans[0].sourceRange,
+            (source as NSString).range(of: #"[API](https://example.com/a\)b)"#)
+        )
+        XCTAssertEqual(
+            document.spans[0].closingMarkupRange,
+            (source as NSString).range(of: #"](https://example.com/a\)b)"#)
+        )
     }
 
     func testParsesLinkLabelContainingNestedBrackets() throws {
@@ -365,7 +441,10 @@ final class MarkdownParserTests: XCTestCase {
         let document = MarkdownParser().parse(source)
         let span = try XCTUnwrap(document.spans.first)
 
-        XCTAssertEqual(document.spans.map(\.kind), [.image(altText: "https://example.com", destination: "images/pic.png", title: nil)])
+        XCTAssertEqual(
+            document.spans.map(\.kind),
+            [.image(altText: "https://example.com", destination: "images/pic.png", title: nil)]
+        )
         XCTAssertEqual(span.sourceRange, (source as NSString).range(of: "![https://example.com](images/pic.png)"))
         XCTAssertEqual(span.contentRange, (source as NSString).range(of: "https://example.com"))
     }
@@ -453,7 +532,10 @@ final class MarkdownParserTests: XCTestCase {
         let document = MarkdownParser().parse(source)
         let span = try XCTUnwrap(document.spans.first)
 
-        XCTAssertEqual(document.spans.map(\.kind), [.image(altText: "System diagram", destination: "images/diagram.png", title: "System diagram")])
+        XCTAssertEqual(
+            document.spans.map(\.kind),
+            [.image(altText: "System diagram", destination: "images/diagram.png", title: "System diagram")]
+        )
         XCTAssertEqual(span.sourceRange, (source as NSString).range(of: "![System diagram][diagram ref]"))
         XCTAssertEqual(span.openingMarkupRange, (source as NSString).range(of: "!["))
         XCTAssertEqual(span.contentRange, (source as NSString).range(of: "System diagram"))
@@ -467,7 +549,10 @@ final class MarkdownParserTests: XCTestCase {
         """
         let document = MarkdownParser().parse(source)
 
-        XCTAssertEqual(document.spans.map(\.kind), [.image(altText: "Diagram", destination: "images/diagram.png", title: nil)])
+        XCTAssertEqual(
+            document.spans.map(\.kind),
+            [.image(altText: "Diagram", destination: "images/diagram.png", title: nil)]
+        )
     }
 
     func testParsesShortcutReferenceImage() {
@@ -478,7 +563,10 @@ final class MarkdownParserTests: XCTestCase {
         """
         let document = MarkdownParser().parse(source)
 
-        XCTAssertEqual(document.spans.map(\.kind), [.image(altText: "Diagram", destination: "images/diagram.png", title: nil)])
+        XCTAssertEqual(
+            document.spans.map(\.kind),
+            [.image(altText: "Diagram", destination: "images/diagram.png", title: nil)]
+        )
     }
 
     func testParsesTwoTrailingSpacesAsHardLineBreak() throws {
@@ -509,7 +597,10 @@ final class MarkdownParserTests: XCTestCase {
         let source = "> Quote\n- Item\n12. Ordered\n```swift"
         let document = MarkdownParser().parse(source)
 
-        XCTAssertEqual(document.blocks.map(\.kind), [.quote, .unorderedListItem, .orderedListItem, .fencedCodeDelimiter, .fencedCodeBlock(language: "swift")])
+        XCTAssertEqual(
+            document.blocks.map(\.kind),
+            [.quote, .unorderedListItem, .orderedListItem, .fencedCodeDelimiter, .fencedCodeBlock(language: "swift")]
+        )
         XCTAssertEqual(document.blocks[0].markupRange, NSRange(location: 0, length: 2))
         XCTAssertEqual(document.blocks[0].contentRange, NSRange(location: 2, length: 5))
         XCTAssertEqual(document.blocks[1].markupRange, NSRange(location: 8, length: 2))
@@ -634,7 +725,10 @@ final class MarkdownParserTests: XCTestCase {
         let document = MarkdownParser().parse(source)
         let codeBlock = try! XCTUnwrap(document.blocks.first { $0.kind == .fencedCodeBlock(language: "swift") })
 
-        XCTAssertEqual((source as NSString).substring(with: codeBlock.contentRange), "let sample = \"**not strong**\"\n[not a link](https://example.com)")
+        XCTAssertEqual(
+            (source as NSString).substring(with: codeBlock.contentRange),
+            "let sample = \"**not strong**\"\n[not a link](https://example.com)"
+        )
         XCTAssertEqual(document.spans.map(\.kind), [.strong, .code])
     }
 
@@ -651,7 +745,10 @@ final class MarkdownParserTests: XCTestCase {
         let document = MarkdownParser().parse(source)
         let codeBlock = try! XCTUnwrap(document.blocks.first { $0.kind == .fencedCodeBlock(language: "swift") })
 
-        XCTAssertEqual((source as NSString).substring(with: codeBlock.contentRange), "# Not a Heading\n- not a list\n``` not closing")
+        XCTAssertEqual(
+            (source as NSString).substring(with: codeBlock.contentRange),
+            "# Not a Heading\n- not a list\n``` not closing"
+        )
         XCTAssertFalse(document.blocks.contains { block in
             if case .heading = block.kind {
                 return (source as NSString).substring(with: block.sourceRange).contains("Not a Heading")
@@ -705,7 +802,10 @@ final class MarkdownParserTests: XCTestCase {
         let document = MarkdownParser().parse(source)
         let codeBlock = try! XCTUnwrap(document.blocks.first { $0.kind == .fencedCodeBlock(language: "swift") })
 
-        XCTAssertEqual((source as NSString).substring(with: codeBlock.contentRange), "let sample = 1\n~~~\noutside text")
+        XCTAssertEqual(
+            (source as NSString).substring(with: codeBlock.contentRange),
+            "let sample = 1\n~~~\noutside text"
+        )
     }
 
     func testParsesLongerFencedCodeMarkerLanguageAfterFullMarker() {
@@ -798,7 +898,10 @@ final class MarkdownParserTests: XCTestCase {
         XCTAssertEqual(frontMatter.sourceRange, NSRange(location: 0, length: 38))
         XCTAssertEqual(frontMatter.markupRange, NSRange(location: 0, length: 3))
         XCTAssertEqual(frontMatter.trailingMarkupRange, NSRange(location: 35, length: 3))
-        XCTAssertEqual((source as NSString).substring(with: frontMatter.contentRange), "title: Draft\ntags:\n  - writing")
+        XCTAssertEqual(
+            (source as NSString).substring(with: frontMatter.contentRange),
+            "title: Draft\ntags:\n  - writing"
+        )
     }
 
     func testYAMLFrontMatterClosesOnEllipsisTerminator() {
@@ -835,10 +938,14 @@ final class MarkdownParserTests: XCTestCase {
         // `<details>` swallow its body as raw HTML.
         let source = "<details>\n<summary>More</summary>\n\nSome **bold** body.\n\n</details>"
         let document = MarkdownParser().parse(source)
-        XCTAssertTrue(document.blocks.contains { $0.kind == .paragraph },
-                      "the details body must reparse as a Markdown paragraph")
-        XCTAssertTrue(document.spans.contains { $0.kind == .strong },
-                      "Markdown inside the details body must be parsed")
+        XCTAssertTrue(
+            document.blocks.contains { $0.kind == .paragraph },
+            "the details body must reparse as a Markdown paragraph"
+        )
+        XCTAssertTrue(
+            document.spans.contains { $0.kind == .strong },
+            "Markdown inside the details body must be parsed"
+        )
     }
 
     func testParsesAllowListedHTMLBlock() {
@@ -1002,7 +1109,10 @@ final class MarkdownParserTests: XCTestCase {
         let source = "Look ![Alt text](images/pic.png) here."
         let document = MarkdownParser().parse(source)
 
-        XCTAssertEqual(document.spans.map(\.kind), [.image(altText: "Alt text", destination: "images/pic.png", title: nil)])
+        XCTAssertEqual(
+            document.spans.map(\.kind),
+            [.image(altText: "Alt text", destination: "images/pic.png", title: nil)]
+        )
         XCTAssertEqual(document.spans[0].sourceRange, (source as NSString).range(of: "![Alt text](images/pic.png)"))
         XCTAssertEqual(document.spans[0].contentRange, (source as NSString).range(of: "Alt text"))
     }

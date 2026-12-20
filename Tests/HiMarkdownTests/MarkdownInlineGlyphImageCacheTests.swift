@@ -32,7 +32,8 @@ final class MarkdownInlineGlyphImageCacheTests: XCTestCase {
     func testRubyRepeatRenderReturnsCachedImageInstance() {
         let renderer = MarkdownAttributeRenderer()
         guard let first = renderer.cachedRubyRendering(base: "漢字", reading: "かんじ", pointSize: 14, color: .textColor),
-              let second = renderer.cachedRubyRendering(base: "漢字", reading: "かんじ", pointSize: 14, color: .textColor) else {
+              let second = renderer.cachedRubyRendering(base: "漢字", reading: "かんじ", pointSize: 14, color: .textColor)
+        else {
             return XCTFail("ruby should bake to an image on the main thread")
         }
         XCTAssertTrue(first.image === second.image, "the second render must reuse the cached image")
@@ -56,11 +57,13 @@ final class MarkdownInlineGlyphImageCacheTests: XCTestCase {
 
     func testAppearanceInvalidationEvictsCache() {
         let renderer = MarkdownAttributeRenderer()
-        guard let first = renderer.cachedRubyRendering(base: "漢字", reading: "かんじ", pointSize: 14, color: .textColor) else {
+        guard let first = renderer.cachedRubyRendering(base: "漢字", reading: "かんじ", pointSize: 14, color: .textColor)
+        else {
             return XCTFail("ruby should bake")
         }
         renderer.invalidateBakedColorImageCaches()
-        guard let afterClear = renderer.cachedRubyRendering(base: "漢字", reading: "かんじ", pointSize: 14, color: .textColor) else {
+        guard let afterClear = renderer
+            .cachedRubyRendering(base: "漢字", reading: "かんじ", pointSize: 14, color: .textColor) else {
             return XCTFail("ruby should re-bake after a cache clear")
         }
         XCTAssertFalse(first.image === afterClear.image, "appearance invalidation must drop the cached glyph")

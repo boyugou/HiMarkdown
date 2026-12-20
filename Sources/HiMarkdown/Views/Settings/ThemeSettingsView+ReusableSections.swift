@@ -28,8 +28,12 @@ struct ThemeAppearanceMatchSection: View {
                         set: { darkThemeID = $0 }
                     ))
                 }
-                Text(L("Used instead of the single selected theme above. Unset slots fall back to the built-in light and dark themes."))
-                    .font(.caption).foregroundStyle(.secondary)
+                Text(
+                    L(
+                        "Used instead of the single selected theme above. Unset slots fall back to the built-in light and dark themes."
+                    )
+                )
+                .font(.caption).foregroundStyle(.secondary)
             }
         }
         .padding(12)
@@ -56,8 +60,12 @@ struct ThemeCustomExportCSSSection: View {
     var body: some View {
         DisclosureGroup(isExpanded: $showCustomCSS) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(L("Appended after the default stylesheet of HTML, PDF, PNG, and printed output, so your rules win. Does not affect the live editor."))
-                    .font(.caption).foregroundStyle(.secondary)
+                Text(
+                    L(
+                        "Appended after the default stylesheet of HTML, PDF, PNG, and printed output, so your rules win. Does not affect the live editor."
+                    )
+                )
+                .font(.caption).foregroundStyle(.secondary)
                 TextEditor(text: $customExportCSS)
                     .font(.system(.body, design: .monospaced))
                     .frame(minHeight: 90)

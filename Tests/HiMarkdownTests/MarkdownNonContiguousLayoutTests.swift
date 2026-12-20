@@ -12,7 +12,12 @@ final class MarkdownNonContiguousLayoutTests: XCTestCase {
         let source = LargeMarkdownFixture.make(byteCount: byteCount)
         let container = MarkdownTextViewContainer()
         container.frame = NSRect(x: 0, y: 0, width: 900, height: 700)
-        let window = NSWindow(contentRect: container.frame, styleMask: [.titled, .resizable], backing: .buffered, defer: false)
+        let window = NSWindow(
+            contentRect: container.frame,
+            styleMask: [.titled, .resizable],
+            backing: .buffered,
+            defer: false
+        )
         window.contentView = container
         window.orderFront(nil)
         container.updateText(source)
@@ -43,8 +48,14 @@ final class MarkdownNonContiguousLayoutTests: XCTestCase {
             textView.setSelectedRange(NSRange(location: target, length: 0))
             textView.scrollRangeToVisible(NSRange(location: target, length: 0))
 
-            let glyphRange = manager.glyphRange(forCharacterRange: NSRange(location: target, length: 0), actualCharacterRange: nil)
-            let caretRect = manager.boundingRect(forGlyphRange: NSRange(location: glyphRange.location, length: max(glyphRange.length, 1)), in: textContainer)
+            let glyphRange = manager.glyphRange(
+                forCharacterRange: NSRange(location: target, length: 0),
+                actualCharacterRange: nil
+            )
+            let caretRect = manager.boundingRect(
+                forGlyphRange: NSRange(location: glyphRange.location, length: max(glyphRange.length, 1)),
+                in: textContainer
+            )
             let caretInView = caretRect.offsetBy(dx: textView.textContainerOrigin.x, dy: textView.textContainerOrigin.y)
             XCTAssertTrue(
                 textView.visibleRect.insetBy(dx: -2, dy: -2).intersects(caretInView),

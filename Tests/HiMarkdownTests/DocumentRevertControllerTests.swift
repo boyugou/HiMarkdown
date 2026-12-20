@@ -139,7 +139,12 @@ final class DocumentRevertControllerTests: XCTestCase {
 
     func testRevertDeletedFileBackedDocumentReturnsFreshUntitledDocumentWithoutReloading() throws {
         let url = URL(fileURLWithPath: "/tmp/Deleted.md")
-        let document = fileBackedDocument(url: url, displayName: "Deleted.md", text: "# Disk version\n", savedText: "# Disk version\n")
+        let document = fileBackedDocument(
+            url: url,
+            displayName: "Deleted.md",
+            text: "# Disk version\n",
+            savedText: "# Disk version\n"
+        )
         let controller = DocumentRevertController(
             loadDocument: { _ in
                 XCTFail("Deleted documents should not be reloaded from disk.")

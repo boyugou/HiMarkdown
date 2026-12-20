@@ -18,7 +18,11 @@ final class EditorLayoutOptionsTests: XCTestCase {
     func testCenteredLayoutExpandsColumnElasticlyForWideWindows() {
         let container = MarkdownTextViewContainer(frame: NSRect(x: 0, y: 0, width: 1_200, height: 800))
 
-        container.applyLayoutOptions(EditorLayoutOptions(preferredLineWidth: 720, centersTextColumn: true, usesFullWidth: false))
+        container.applyLayoutOptions(EditorLayoutOptions(
+            preferredLineWidth: 720,
+            centersTextColumn: true,
+            usesFullWidth: false
+        ))
 
         XCTAssertEqual(container.textView.textContainerInset.width, 157.68, accuracy: 0.01)
         XCTAssertEqual(container.textColumnWidth(for: 1_200), 884.64, accuracy: 0.01)
@@ -28,7 +32,11 @@ final class EditorLayoutOptionsTests: XCTestCase {
     func testCenteredLayoutCapsElasticColumnExpansionOnVeryWideWindows() {
         let container = MarkdownTextViewContainer(frame: NSRect(x: 0, y: 0, width: 2_600, height: 800))
 
-        container.applyLayoutOptions(EditorLayoutOptions(preferredLineWidth: 720, centersTextColumn: true, usesFullWidth: false))
+        container.applyLayoutOptions(EditorLayoutOptions(
+            preferredLineWidth: 720,
+            centersTextColumn: true,
+            usesFullWidth: false
+        ))
 
         // At 2600pt the elastic surplus (2512 - 720 = 1792, * 0.42 = 752.64)
         // exceeds the 520pt cap, so the column is preferred + cap = 1240, proving
@@ -41,7 +49,11 @@ final class EditorLayoutOptionsTests: XCTestCase {
     func testCenteredLayoutUsesAvailableWidthBelowPreferredColumn() {
         let container = MarkdownTextViewContainer(frame: NSRect(x: 0, y: 0, width: 640, height: 800))
 
-        container.applyLayoutOptions(EditorLayoutOptions(preferredLineWidth: 720, centersTextColumn: true, usesFullWidth: false))
+        container.applyLayoutOptions(EditorLayoutOptions(
+            preferredLineWidth: 720,
+            centersTextColumn: true,
+            usesFullWidth: false
+        ))
 
         XCTAssertEqual(container.textView.textContainerInset.width, 44, accuracy: 0.01)
         XCTAssertEqual(container.textColumnWidth(for: 640), 552, accuracy: 0.01)
@@ -51,7 +63,11 @@ final class EditorLayoutOptionsTests: XCTestCase {
     func testNonCenteredLayoutUsesComfortableFixedHorizontalInset() {
         let container = MarkdownTextViewContainer(frame: NSRect(x: 0, y: 0, width: 1_200, height: 800))
 
-        container.applyLayoutOptions(EditorLayoutOptions(preferredLineWidth: 720, centersTextColumn: false, usesFullWidth: false))
+        container.applyLayoutOptions(EditorLayoutOptions(
+            preferredLineWidth: 720,
+            centersTextColumn: false,
+            usesFullWidth: false
+        ))
         XCTAssertEqual(container.textView.textContainerInset.width, 44)
     }
 
@@ -59,7 +75,11 @@ final class EditorLayoutOptionsTests: XCTestCase {
     func testFullWidthLayoutUsesComfortableFixedInsetEvenWhenCentered() {
         let container = MarkdownTextViewContainer(frame: NSRect(x: 0, y: 0, width: 1_200, height: 800))
 
-        container.applyLayoutOptions(EditorLayoutOptions(preferredLineWidth: 720, centersTextColumn: true, usesFullWidth: true))
+        container.applyLayoutOptions(EditorLayoutOptions(
+            preferredLineWidth: 720,
+            centersTextColumn: true,
+            usesFullWidth: true
+        ))
 
         XCTAssertEqual(container.textView.textContainerInset.width, 44)
     }

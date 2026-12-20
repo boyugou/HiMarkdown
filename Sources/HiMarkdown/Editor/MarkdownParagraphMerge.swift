@@ -19,9 +19,9 @@ extension MarkdownTextViewContainer {
               let document = lastRenderedDocument,
               document.source.isLiterallyEqual(to: textView.string),
               let edit = MarkdownParagraphMerge.backwardDeletionEdit(
-                blocks: document.blocks,
-                source: textView.string,
-                caretLocation: selectedRange.location
+                  blocks: document.blocks,
+                  source: textView.string,
+                  caretLocation: selectedRange.location
               ) else {
             return false
         }
@@ -40,9 +40,9 @@ extension MarkdownTextViewContainer {
               let document = lastRenderedDocument,
               document.source.isLiterallyEqual(to: textView.string),
               let edit = MarkdownParagraphMerge.forwardDeletionEdit(
-                blocks: document.blocks,
-                source: textView.string,
-                caretLocation: selectedRange.location
+                  blocks: document.blocks,
+                  source: textView.string,
+                  caretLocation: selectedRange.location
               ) else {
             return false
         }

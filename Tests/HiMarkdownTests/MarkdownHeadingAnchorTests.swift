@@ -1,8 +1,8 @@
+import EditorKit
+import MarkdownExport
 import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
-import EditorKit
-import MarkdownExport
 
 final class MarkdownHeadingAnchorTests: XCTestCase {
     func testSlugRules() {

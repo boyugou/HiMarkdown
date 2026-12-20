@@ -64,7 +64,12 @@ extension MarkdownParser {
         while lineStart <= length {
             var lineEnd = lineStart
             var contentsEnd = lineStart
-            ns.getLineStart(&lineStart, end: &lineEnd, contentsEnd: &contentsEnd, for: NSRange(location: lineStart, length: 0))
+            ns.getLineStart(
+                &lineStart,
+                end: &lineEnd,
+                contentsEnd: &contentsEnd,
+                for: NSRange(location: lineStart, length: 0)
+            )
             let lineRange = NSRange(location: lineStart, length: lineEnd - lineStart)
             let contentRange = NSRange(location: lineStart, length: contentsEnd - lineStart)
             let isBlank = ns.substring(with: contentRange).allSatisfy { $0 == " " || $0 == "\t" }

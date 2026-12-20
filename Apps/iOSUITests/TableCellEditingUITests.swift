@@ -31,7 +31,10 @@ final class TableCellEditingUITests: EditorUITestCase {
         field.typeText("Done")
         app.buttons["table-cell.done"].tap()
         XCTAssertFalse(field.exists)
-        XCTAssertTrue(waitForValue("Table, 2 rows, 2 columns. Row 1: Item: AlphaX, Status: Ready. Row 2: Item: Delta, Status: Done\n\nAfter.", in: editor))
+        XCTAssertTrue(waitForValue(
+            "Table, 2 rows, 2 columns. Row 1: Item: AlphaX, Status: Ready. Row 2: Item: Delta, Status: Done\n\nAfter.",
+            in: editor
+        ))
         capture("table-after-row-navigation", app: app)
     }
 
@@ -59,7 +62,10 @@ final class TableCellEditingUITests: EditorUITestCase {
         field.typeKey("z", modifierFlags: [.command, .shift])
         XCTAssertFalse(field.exists)
         editor.typeText("Next paragraph")
-        XCTAssertTrue(waitForValue(spoken.replacingOccurrences(of: "Alpha", with: "AlphaX") + "\n\nNext paragraph", in: editor))
+        XCTAssertTrue(waitForValue(
+            spoken.replacingOccurrences(of: "Alpha", with: "AlphaX") + "\n\nNext paragraph",
+            in: editor
+        ))
         capture("table-followed-by-prose", app: app)
     }
 
@@ -77,7 +83,10 @@ final class TableCellEditingUITests: EditorUITestCase {
         field.typeKey("\n", modifierFlags: [])
         XCTAssertFalse(field.exists)
         editor.typeText("Next ")
-        let updated = spoken.replacingOccurrences(of: "Alpha", with: "AlphaX").replacingOccurrences(of: "After.", with: "Next After.")
+        let updated = spoken.replacingOccurrences(of: "Alpha", with: "AlphaX").replacingOccurrences(
+            of: "After.",
+            with: "Next After."
+        )
         XCTAssertTrue(waitForValue(updated, in: editor))
         capture("table-with-following-text", app: app)
     }
@@ -91,7 +100,11 @@ final class TableCellEditingUITests: EditorUITestCase {
         textPoint(editor, x: 48, y: 80).tap()
         let field = app.textViews["table-cell.editor"]
         XCTAssertTrue(waitForValue("Alpha", in: field))
-        let returnKey = app.keyboards.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@ OR identifier ==[c] %@", "return", "return")).firstMatch
+        let returnKey = app.keyboards.descendants(matching: .any).matching(NSPredicate(
+            format: "label ==[c] %@ OR identifier ==[c] %@",
+            "return",
+            "return"
+        )).firstMatch
         guard returnKey.waitForExistence(timeout: 5) else {
             capture("cell-keyboard", app: app)
             XCTFail("Missing software Return key. \(app.keyboards.firstMatch.debugDescription)")
@@ -107,7 +120,10 @@ final class TableCellEditingUITests: EditorUITestCase {
         XCTAssertTrue(waitForValue("Next", in: field))
         field.typeText(" row")
         app.buttons["table-cell.done"].tap()
-        let expected = spoken.replacingOccurrences(of: "Alpha", with: "Alpha\nRoute 2").replacingOccurrences(of: "Next", with: "Next row")
+        let expected = spoken.replacingOccurrences(of: "Alpha", with: "Alpha\nRoute 2").replacingOccurrences(
+            of: "Next",
+            with: "Next row"
+        )
         XCTAssertTrue(waitForValue(expected, in: editor))
         capture("touch-multiline-saved", app: app)
     }
@@ -146,7 +162,9 @@ final class TableCellEditingUITests: EditorUITestCase {
         done.tap()
         if !waitForValue(spoken.replacingOccurrences(of: "第二行", with: "第二行 updated"), in: editor) {
             capture("spreadsheet-after-done", app: app)
-            XCTFail("Editor value \(String(describing: editor.value)), cell open \(field.exists). \(app.debugDescription)")
+            XCTFail(
+                "Editor value \(String(describing: editor.value)), cell open \(field.exists). \(app.debugDescription)"
+            )
         }
     }
 
@@ -175,8 +193,11 @@ final class TableCellEditingUITests: EditorUITestCase {
     }
 
     func testTallCellScrollsAndKeepsItsDraftAcrossRotation() throws {
-        let detail = String(repeating: "Long table content stays readable and editable while the caret moves through wrapped lines. ", count: 24)
-            .trimmingCharacters(in: .whitespaces)
+        let detail = String(
+            repeating: "Long table content stays readable and editable while the caret moves through wrapped lines. ",
+            count: 24
+        )
+        .trimmingCharacters(in: .whitespaces)
         let source = "| Name | Value |\n| --- | ---: |\n| \(detail) | 1 |\n\nAfter table."
         let spoken = "Table, 1 rows, 2 columns. Row 1: Name: \(detail), Value: 1\n\nAfter table."
         let app = try launchEditor(source: source, caret: 0, spokenValue: spoken)

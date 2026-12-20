@@ -160,7 +160,10 @@ final class ExternalChangeControllerTests: XCTestCase {
             throw CocoaError(.fileReadNoPermission)
         })
 
-        let result = controller.alertForFailedCheck(document: document(fileURL: url), error: CocoaError(.fileReadNoPermission))
+        let result = controller.alertForFailedCheck(
+            document: document(fileURL: url),
+            error: CocoaError(.fileReadNoPermission)
+        )
 
         XCTAssertEqual(result.title, "Document Error")
         XCTAssertTrue(result.message.contains("Could not check Notes.md for external changes"))

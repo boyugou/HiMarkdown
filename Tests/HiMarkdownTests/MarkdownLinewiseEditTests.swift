@@ -34,6 +34,7 @@ final class MarkdownLinewiseEditTests: XCTestCase {
     }
 
     // MARK: Line-wise cut composition
+
     //
     // The empty-selection `cut` override path is `lineCopyText` (clipboard) +
     // `MarkdownLineDeletionEdit.edit` (removal). These assert that composition

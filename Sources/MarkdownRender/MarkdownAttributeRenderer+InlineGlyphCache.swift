@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public extension MarkdownAttributeRenderer {
     /// The baked emoji glyph for `emoji` at `pointSize`, reusing the cached result
@@ -28,8 +28,18 @@ public extension MarkdownAttributeRenderer {
     /// `MarkdownRubyAttachment` lays out the base text with the reading centered
     /// above it and rasterizes it; caching makes a repeat render a dictionary
     /// lookup. Returns nil when the glyph does not bake to an image.
-    func cachedRubyRendering(base: String, reading: String, pointSize: CGFloat, color: PlatformColor) -> MarkdownInlineGlyphImageCache.Rendered? {
-        let key = MarkdownInlineGlyphImageCache.Key.ruby(base: base, reading: reading, pointSize: pointSize, color: color)
+    func cachedRubyRendering(
+        base: String,
+        reading: String,
+        pointSize: CGFloat,
+        color: PlatformColor
+    ) -> MarkdownInlineGlyphImageCache.Rendered? {
+        let key = MarkdownInlineGlyphImageCache.Key.ruby(
+            base: base,
+            reading: reading,
+            pointSize: pointSize,
+            color: color
+        )
         if let cached = inlineGlyphImageCache.rendering(for: key) {
             return cached
         }

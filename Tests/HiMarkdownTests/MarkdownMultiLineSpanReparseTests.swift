@@ -27,8 +27,10 @@ final class MarkdownMultiLineSpanReparseTests: XCTestCase {
 
     func testMultiLineEmphasisIsCapturedAfterRender() {
         let container = renderedContainer("intro.\n\n*foo\nbar* tail.\n")
-        XCTAssertFalse(container.lastRenderedMultiLineSpanRanges.isEmpty,
-                       "the cross-line emphasis span is captured for the incremental guard")
+        XCTAssertFalse(
+            container.lastRenderedMultiLineSpanRanges.isEmpty,
+            "the cross-line emphasis span is captured for the incremental guard"
+        )
         XCTAssertGreaterThan(container.lastRenderedNestedEmphasisSpans?.count ?? 0, 0)
     }
 
@@ -37,12 +39,18 @@ final class MarkdownMultiLineSpanReparseTests: XCTestCase {
         let editLoc = (container.textView.string as NSString).range(of: "bar").location + 1
         insert("X", at: editLoc, in: container)
 
-        XCTAssertEqual(container.pendingReparseRange, fullRange(of: container),
-                       "an edit inside a multi-line span widens the reparse window to the whole document")
+        XCTAssertEqual(
+            container.pendingReparseRange,
+            fullRange(of: container),
+            "an edit inside a multi-line span widens the reparse window to the whole document"
+        )
 
         container.applyMarkdownRendering(preservingSelection: true)
-        XCTAssertGreaterThan(container.lastRenderedNestedEmphasisSpans?.count ?? 0, 0,
-                             "the cross-line emphasis survives the edit instead of going stale")
+        XCTAssertGreaterThan(
+            container.lastRenderedNestedEmphasisSpans?.count ?? 0,
+            0,
+            "the cross-line emphasis survives the edit instead of going stale"
+        )
     }
 
     func testOrdinaryParagraphEditStaysWindowed() {
@@ -51,7 +59,10 @@ final class MarkdownMultiLineSpanReparseTests: XCTestCase {
         let editLoc = (container.textView.string as NSString).range(of: "second").location + 1
         insert("X", at: editLoc, in: container)
 
-        XCTAssertNotEqual(container.pendingReparseRange, fullRange(of: container),
-                          "an ordinary local edit keeps a narrow incremental reparse window")
+        XCTAssertNotEqual(
+            container.pendingReparseRange,
+            fullRange(of: container),
+            "an ordinary local edit keeps a narrow incremental reparse window"
+        )
     }
 }

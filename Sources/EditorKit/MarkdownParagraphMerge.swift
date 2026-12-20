@@ -105,9 +105,10 @@ public enum MarkdownParagraphMerge {
         // The nearest following content block (anything between is blank by
         // construction) must be a pure-prose paragraph.
         guard let nextBlock = sorted.first(where: {
-            $0.sourceRange.location > caretLocation && $0.kind != .blank
-        }), nextBlock.kind == .paragraph,
-            lineIsPureProse(at: nextBlock.sourceRange.location, blocks: sorted, source: ns) else {
+                  $0.sourceRange.location > caretLocation && $0.kind != .blank
+              }),
+              nextBlock.kind == .paragraph,
+              lineIsPureProse(at: nextBlock.sourceRange.location, blocks: sorted, source: ns) else {
             return nil
         }
 

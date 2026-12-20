@@ -1,5 +1,5 @@
-import XCTest
 import MarkdownCore
+import XCTest
 @testable import HiMarkdowniOS
 
 /// Verifies the toolbar heading control cycles the caret line through

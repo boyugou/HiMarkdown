@@ -71,7 +71,11 @@ public struct MarkdownReparseWindowPlanner {
         // document on every commit. A NEW separator typed on a non-table line is
         // not confined to existing table rows, so it still falls through to the
         // full reparse the freshly-formed table needs.
-        let tableTouched = touchedBlocks(intersecting: plannedRange, in: sortedBlocks, blockIndex: sourceOrderedBlockIndex)
+        let tableTouched = touchedBlocks(
+            intersecting: plannedRange,
+            in: sortedBlocks,
+            blockIndex: sourceOrderedBlockIndex
+        )
         // The SEPARATOR row is excluded from this fast path: it anchors
         // table membership, and runs recompute from raw lines, so editing it
         // can demote rows beyond the contiguous block group the prior model
@@ -255,7 +259,12 @@ public struct MarkdownReparseWindowPlanner {
         // leaving everything below stale. An edit touching the FIRST or
         // LAST line of such a block takes the full path; interior content
         // edits stay windowed.
-        if editTouchesEmbeddedDelimiterLine(source: source, plannedRange: plannedRange, in: sortedBlocks, mapped: mappedToNewCoordinates) {
+        if editTouchesEmbeddedDelimiterLine(
+            source: source,
+            plannedRange: plannedRange,
+            in: sortedBlocks,
+            mapped: mappedToNewCoordinates
+        ) {
             return fullDocumentRange
         }
 
@@ -452,7 +461,10 @@ public struct MarkdownReparseWindowPlanner {
             lastTouchedLineIsBlank = trimmed.isEmpty
             if isSetextUnderlineShaped(trimmed), lineRange.location > 0 {
                 if !intersectsHeading(lineRange) {
-                    let previousLineRange = nsSource.lineRange(for: NSRange(location: lineRange.location - 1, length: 0))
+                    let previousLineRange = nsSource.lineRange(for: NSRange(
+                        location: lineRange.location - 1,
+                        length: 0
+                    ))
                     if !trimmedLine(at: previousLineRange).isEmpty {
                         return true
                     }
@@ -660,5 +672,4 @@ private extension NSRange {
             location < other.location
         }
     }
-
 }

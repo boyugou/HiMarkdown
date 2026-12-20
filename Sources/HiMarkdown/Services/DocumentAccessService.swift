@@ -1,6 +1,6 @@
 import Foundation
-import OSLog
 import os
+import OSLog
 
 @MainActor
 struct DocumentAccessService {
@@ -12,6 +12,7 @@ struct DocumentAccessService {
         queue.maxConcurrentOperationCount = 2
         return queue
     }()
+
     private let fileLoader: DocumentFileLoader
     private let saveFile: (inout MarkdownDocument, URL) throws -> Void
     private let saveFileAs: (inout MarkdownDocument, URL) throws -> Void
@@ -116,7 +117,8 @@ struct DocumentAccessService {
             do {
                 try rememberBookmark(writtenURL)
             } catch {
-                Self.log.error("Could not persist access after Save As: \(error.localizedDescription, privacy: .private)")
+                Self.log
+                    .error("Could not persist access after Save As: \(error.localizedDescription, privacy: .private)")
             }
             recordRecentDocument(writtenURL)
         }
@@ -174,7 +176,10 @@ struct DocumentAccessService {
             documents.map { document in
                 let session = document.sessionID
                 guard isCurrent(session),
-                      let target = self.resolvedExternalChangeTarget(for: document, workspaceAccessURL: workspaceAccessURL),
+                      let target = self.resolvedExternalChangeTarget(
+                          for: document,
+                          workspaceAccessURL: workspaceAccessURL
+                      ),
                       isCurrent(session) else { return nil }
                 return ExternalChangeProbe.run(target)
             }

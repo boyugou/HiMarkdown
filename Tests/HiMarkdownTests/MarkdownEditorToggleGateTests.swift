@@ -31,7 +31,10 @@ final class MarkdownEditorToggleGateTests: XCTestCase {
 
         UserDefaults.standard.set(true, forKey: autoPairKey)
         XCTAssertTrue(
-            editor.container.applyPairedDelimiterTypingEdit(delimiter: "(", replacementRange: NSRange(location: 1, length: 0)),
+            editor.container.applyPairedDelimiterTypingEdit(
+                delimiter: "(",
+                replacementRange: NSRange(location: 1, length: 0)
+            ),
             "with auto-pair on, typing a bracket performs the paired edit"
         )
 
@@ -39,7 +42,10 @@ final class MarkdownEditorToggleGateTests: XCTestCase {
         editor.container.textView.setSelectedRange(NSRange(location: 1, length: 0))
         UserDefaults.standard.set(false, forKey: autoPairKey)
         XCTAssertFalse(
-            editor.container.applyPairedDelimiterTypingEdit(delimiter: "(", replacementRange: NSRange(location: 1, length: 0)),
+            editor.container.applyPairedDelimiterTypingEdit(
+                delimiter: "(",
+                replacementRange: NSRange(location: 1, length: 0)
+            ),
             "with auto-pair off, the paired edit is skipped so plain typing inserts the bare character"
         )
     }

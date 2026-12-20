@@ -14,7 +14,10 @@ final class MarkdownLinkActivationResolverTests: XCTestCase {
     func testDoesNotResolveInlineLinkWhenClickingMarkup() {
         let source = "Read [the docs](https://example.com/docs) today."
 
-        let url = MarkdownLinkActivationResolver.url(in: source, characterLocation: location(of: "https://example.com/docs", in: source))
+        let url = MarkdownLinkActivationResolver.url(
+            in: source,
+            characterLocation: location(of: "https://example.com/docs", in: source)
+        )
 
         XCTAssertNil(url)
     }
@@ -22,7 +25,10 @@ final class MarkdownLinkActivationResolverTests: XCTestCase {
     func testResolvesURIAutolink() {
         let source = "Open <https://example.com/docs> today."
 
-        let url = MarkdownLinkActivationResolver.url(in: source, characterLocation: location(of: "example.com", in: source))
+        let url = MarkdownLinkActivationResolver.url(
+            in: source,
+            characterLocation: location(of: "example.com", in: source)
+        )
 
         XCTAssertEqual(url?.absoluteString, "https://example.com/docs")
     }
@@ -30,7 +36,10 @@ final class MarkdownLinkActivationResolverTests: XCTestCase {
     func testResolvesEmailAutolinkAsMailtoURL() {
         let source = "Email <hello@example.com> today."
 
-        let url = MarkdownLinkActivationResolver.url(in: source, characterLocation: location(of: "example.com", in: source))
+        let url = MarkdownLinkActivationResolver.url(
+            in: source,
+            characterLocation: location(of: "example.com", in: source)
+        )
 
         XCTAssertEqual(url?.absoluteString, "mailto:hello@example.com")
     }
@@ -38,7 +47,10 @@ final class MarkdownLinkActivationResolverTests: XCTestCase {
     func testResolvesBareURL() {
         let source = "Open https://example.com/docs today."
 
-        let url = MarkdownLinkActivationResolver.url(in: source, characterLocation: location(of: "example.com", in: source))
+        let url = MarkdownLinkActivationResolver.url(
+            in: source,
+            characterLocation: location(of: "example.com", in: source)
+        )
 
         XCTAssertEqual(url?.absoluteString, "https://example.com/docs")
     }
@@ -46,7 +58,10 @@ final class MarkdownLinkActivationResolverTests: XCTestCase {
     func testResolvesBareURLWithoutTrailingPunctuation() {
         let source = "Open https://example.com/docs."
 
-        let url = MarkdownLinkActivationResolver.url(in: source, characterLocation: location(of: "example.com", in: source))
+        let url = MarkdownLinkActivationResolver.url(
+            in: source,
+            characterLocation: location(of: "example.com", in: source)
+        )
 
         XCTAssertEqual(url?.absoluteString, "https://example.com/docs")
     }
@@ -203,7 +218,10 @@ final class MarkdownLinkActivationResolverTests: XCTestCase {
         // drops the link from the primary span list.
         let source = "This is **[the docs](https://example.com/docs)** here."
 
-        let url = MarkdownLinkActivationResolver.url(in: source, characterLocation: location(of: "the docs", in: source))
+        let url = MarkdownLinkActivationResolver.url(
+            in: source,
+            characterLocation: location(of: "the docs", in: source)
+        )
 
         XCTAssertEqual(url?.absoluteString, "https://example.com/docs")
     }
@@ -211,7 +229,10 @@ final class MarkdownLinkActivationResolverTests: XCTestCase {
     func testResolvesLinkNestedInsideItalic() {
         let source = "This is *[the docs](https://example.com/docs)* here."
 
-        let url = MarkdownLinkActivationResolver.url(in: source, characterLocation: location(of: "the docs", in: source))
+        let url = MarkdownLinkActivationResolver.url(
+            in: source,
+            characterLocation: location(of: "the docs", in: source)
+        )
 
         XCTAssertEqual(url?.absoluteString, "https://example.com/docs")
     }
@@ -221,7 +242,10 @@ final class MarkdownLinkActivationResolverTests: XCTestCase {
         // literal text, not a clickable link.
         let source = "Type `[a](http://example.com)` verbatim."
 
-        let url = MarkdownLinkActivationResolver.url(in: source, characterLocation: location(of: "http://example.com", in: source))
+        let url = MarkdownLinkActivationResolver.url(
+            in: source,
+            characterLocation: location(of: "http://example.com", in: source)
+        )
 
         XCTAssertNil(url)
     }

@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Renders a Markdown pipe table written inside a blockquote (`> | a | b |` …) as a grid
 /// image, keeping the quote's indent and bar. Renderer-only: it runs as a
@@ -60,7 +60,16 @@ public extension MarkdownAttributeRenderer {
             guard orderedBlocks[i].kind == .quote else { i += 1; continue }
             var runEnd = i
             while runEnd < orderedBlocks.count, orderedBlocks[runEnd].kind == .quote { runEnd += 1 }
-            styleQuotedTablesInRun(orderedBlocks, from: i, to: runEnd, attributed: attributed, source: ns, width: width, visibilityPolicy: visibilityPolicy, restrictedTo: restrictedTo)
+            styleQuotedTablesInRun(
+                orderedBlocks,
+                from: i,
+                to: runEnd,
+                attributed: attributed,
+                source: ns,
+                width: width,
+                visibilityPolicy: visibilityPolicy,
+                restrictedTo: restrictedTo
+            )
             i = runEnd
         }
     }
@@ -85,11 +94,21 @@ public extension MarkdownAttributeRenderer {
         var j = runStart
         while j < runEnd {
             guard let row = quotedTableRow(blocks[j], ns),
-                  MarkdownTableLineClassifier.isTableContinuationLine(ns.substring(with: row.body)) else { j += 1; continue }
+                  MarkdownTableLineClassifier.isTableContinuationLine(ns.substring(with: row.body))
+            else { j += 1; continue }
             var k = j
             while k < runEnd, let next = quotedTableRow(blocks[k], ns), next.depth == row.depth,
                   MarkdownTableLineClassifier.isTableContinuationLine(ns.substring(with: next.body)) { k += 1 }
-            applyQuotedTable(blocks, start: j, end: k, attributed: attributed, source: ns, width: width, visibilityPolicy: visibilityPolicy, restrictedTo: restrictedTo)
+            applyQuotedTable(
+                blocks,
+                start: j,
+                end: k,
+                attributed: attributed,
+                source: ns,
+                width: width,
+                visibilityPolicy: visibilityPolicy,
+                restrictedTo: restrictedTo
+            )
             j = k
         }
     }
@@ -101,7 +120,10 @@ public extension MarkdownAttributeRenderer {
     ) {
         guard end - start >= 2 else { return }
         let sourceEnd = NSMaxRange(blocks[end - 1].sourceRange)
-        let candidate = NSRange(location: blocks[start].sourceRange.location, length: sourceEnd - blocks[start].sourceRange.location)
+        let candidate = NSRange(
+            location: blocks[start].sourceRange.location,
+            length: sourceEnd - blocks[start].sourceRange.location
+        )
         if let restrictedTo, !MarkdownRenderRange.intersects(candidate, restrictedTo) { return }
 
         var rows: [String] = []
@@ -117,11 +139,17 @@ public extension MarkdownAttributeRenderer {
         // A quote line with a pipe can precede the real table. Let the shared
         // parser find the header or separator, then use that source block.
         guard let lastRow = rowStarts.last,
-              let table = MarkdownTableModel.parseTableBlock(text: rows.joined(separator: "\n"),
-                                                             cursorLocation: lastRow, allowHeaderless: true),
+              let table = MarkdownTableModel.parseTableBlock(
+                  text: rows.joined(separator: "\n"),
+                  cursorLocation: lastRow,
+                  allowHeaderless: true
+              ),
               let firstRow = rowStarts.firstIndex(of: table.blockRange.location) else { return }
         let firstBlock = blocks[start + firstRow]
-        let tableRange = NSRange(location: firstBlock.sourceRange.location, length: sourceEnd - firstBlock.sourceRange.location)
+        let tableRange = NSRange(
+            location: firstBlock.sourceRange.location,
+            length: sourceEnd - firstBlock.sourceRange.location
+        )
         if let restrictedTo, !MarkdownRenderRange.intersects(tableRange, restrictedTo) { return }
         attributed.addAttribute(.hiMarkdownQuotedTableSource, value: true, range: tableRange)
         if visibilityPolicy.showsLiteralTable(tableRange) {
@@ -140,8 +168,12 @@ public extension MarkdownAttributeRenderer {
         let quoteIndent = MarkdownAttributeRenderer.quoteIndentStep * CGFloat(max(1, depth))
         let target = width - quoteIndent - 16
         guard target > 0,
-              let content = tableGridContent(cells: table.cells, alignments: alignments, contentWidth: target,
-                                           isHeaderless: table.isHeaderless) else { return }
+              let content = tableGridContent(
+                  cells: table.cells,
+                  alignments: alignments,
+                  contentWidth: target,
+                  isHeaderless: table.isHeaderless
+              ) else { return }
         guard let carrier = quotedTableRow(firstBlock, ns)?.body, carrier.length > 0 else { return }
         let full = attributed.length
         let carrierStart = carrier.location
@@ -155,7 +187,11 @@ public extension MarkdownAttributeRenderer {
         anchor.headIndent = quoteIndent
         anchor.firstLineHeadIndent = quoteIndent
         anchor.paragraphSpacingBefore = CGFloat(settings.bodyFontSize) * 0.5
-        let editableCells = MarkdownBlockImageGlyph.TableCells(rows: table.cells, alignments: alignments, isHeaderless: table.isHeaderless)
+        let editableCells = MarkdownBlockImageGlyph.TableCells(
+            rows: table.cells,
+            alignments: alignments,
+            isHeaderless: table.isHeaderless
+        )
         attributed.addAttribute(.hiMarkdownRenderedTable, value: true, range: tableRange)
         attributed.addAttributes([
             // Frozen like a top-level table grid: the caret steps over the whole
@@ -196,8 +232,11 @@ public extension MarkdownAttributeRenderer {
         // the line terminator. The collapsed characters after the carrier still
         // share this line; giving them a second style moves the grid on relayout.
         let headerLine = ns.lineRange(for: NSRange(location: firstBlock.sourceRange.location, length: 0))
-        attributed.addAttribute(.paragraphStyle, value: anchor,
-                                range: NSIntersectionRange(headerLine, NSRange(location: 0, length: full)))
+        attributed.addAttribute(
+            .paragraphStyle,
+            value: anchor,
+            range: NSIntersectionRange(headerLine, NSRange(location: 0, length: full))
+        )
     }
 
     /// The source range of the quoted pipe table (two or more table rows inside one quote

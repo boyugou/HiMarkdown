@@ -48,8 +48,11 @@ final class MarkdownTextStorageEditTrackerTests: XCTestCase {
         let before = container.textVersion
         let range = NSRange(location: 0, length: 5)
         container.textView.textStorage?.addAttribute(.foregroundColor, value: NSColor.red, range: range)
-        XCTAssertEqual(container.textVersion, before,
-                       "Pure-attribute edits must not invalidate the parse cache")
+        XCTAssertEqual(
+            container.textVersion,
+            before,
+            "Pure-attribute edits must not invalidate the parse cache"
+        )
     }
 
     func testOffMainCharacterEditDelegateHopsToMainInsteadOfTrapping() {

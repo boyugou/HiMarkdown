@@ -38,13 +38,14 @@ public extension MarkdownInlineEditor {
             }
         } else {
             guard openingBracketLocation == 0 ||
-                    source.substring(with: NSRange(location: openingBracketLocation - 1, length: 1)) != "!" else {
+                source.substring(with: NSRange(location: openingBracketLocation - 1, length: 1)) != "!" else {
                 return nil
             }
         }
 
         let destinationStart = closingBracketLocation + 2
-        guard let closingParenLocation = closingParenthesisLocation(from: destinationStart, in: source, text: text) else {
+        guard let closingParenLocation = closingParenthesisLocation(from: destinationStart, in: source, text: text)
+        else {
             return nil
         }
 
@@ -94,7 +95,11 @@ public extension MarkdownInlineEditor {
                   selectedRange.location <= closingBracketLocation,
                   closingBracketLocation + 1 < source.length,
                   source.substring(with: NSRange(location: closingBracketLocation + 1, length: 1)) == "(",
-                  let closingParenLocation = closingParenthesisLocation(from: closingBracketLocation + 2, in: source, text: text) else {
+                  let closingParenLocation = closingParenthesisLocation(
+                      from: closingBracketLocation + 2,
+                      in: source,
+                      text: text
+                  ) else {
                 searchEnd = openingRange.location
                 continue
             }

@@ -1,6 +1,6 @@
-import XCTest
 import MarkdownCore
 import MarkdownRender
+import XCTest
 @testable import HiMarkdowniOS
 
 /// Verifies the iOS editor glue: source fidelity through the render pipeline and
@@ -19,8 +19,11 @@ final class MarkdownEditorControllerTests: XCTestCase {
         let source = "# Heading\n\nSome **bold** and `code` and a [link](https://x.com).\n"
         let controller = makeController(source: source)
         controller.applyRendering(preservingSelection: false)
-        XCTAssertEqual(controller.textView.textStorage.string, source,
-                       "textStorage.string must equal the verbatim source after rendering")
+        XCTAssertEqual(
+            controller.textView.textStorage.string,
+            source,
+            "textStorage.string must equal the verbatim source after rendering"
+        )
     }
 
     func testEmojiShortcutIsLiteralInsideInlineCode() {
@@ -39,13 +42,22 @@ final class MarkdownEditorControllerTests: XCTestCase {
     func testNestedEmphasisCacheTracksSyntaxChanges() {
         let source = "*a $*$*"
         let controller = makeController(source: source)
-        XCTAssertEqual(controller.parseCache.current().nestedEmphasis.map(\.sourceRange), [NSRange(location: 0, length: 7)])
+        XCTAssertEqual(
+            controller.parseCache.current().nestedEmphasis.map(\.sourceRange),
+            [NSRange(location: 0, length: 7)]
+        )
         var options = MarkdownSyntaxOptions.default
         options.inlineMath = false
         controller.update(renderSettings: .default, syntaxOptions: options)
-        XCTAssertEqual(controller.parseCache.current().nestedEmphasis.map(\.sourceRange), [NSRange(location: 0, length: 5)])
+        XCTAssertEqual(
+            controller.parseCache.current().nestedEmphasis.map(\.sourceRange),
+            [NSRange(location: 0, length: 5)]
+        )
         controller.update(renderSettings: .default, syntaxOptions: .default)
-        XCTAssertEqual(controller.parseCache.current().nestedEmphasis.map(\.sourceRange), [NSRange(location: 0, length: 7)])
+        XCTAssertEqual(
+            controller.parseCache.current().nestedEmphasis.map(\.sourceRange),
+            [NSRange(location: 0, length: 7)]
+        )
     }
 
     func testReturnContinuesBulletList() {
@@ -57,8 +69,10 @@ final class MarkdownEditorControllerTests: XCTestCase {
         // Simulate the Return keypress the delegate intercepts.
         let allow = controller.textView(textView, shouldChangeTextIn: textView.selectedRange, replacementText: "\n")
         XCTAssertFalse(allow, "Return on a list item should be handled, not passed through")
-        XCTAssertTrue(controller.source.hasPrefix("- first\n- "),
-                      "Return should continue the bullet list; got \(controller.source.debugDescription)")
+        XCTAssertTrue(
+            controller.source.hasPrefix("- first\n- "),
+            "Return should continue the bullet list; got \(controller.source.debugDescription)"
+        )
     }
 
     func testReturnOnEmptyBulletEndsList() {
@@ -68,8 +82,10 @@ final class MarkdownEditorControllerTests: XCTestCase {
         textView.selectedRange = NSRange(location: (source as NSString).length, length: 0)
 
         _ = controller.textView(textView, shouldChangeTextIn: textView.selectedRange, replacementText: "\n")
-        XCTAssertFalse(controller.source.contains("- \n- "),
-                       "Return on an empty bullet should end the list, not add another marker")
+        XCTAssertFalse(
+            controller.source.contains("- \n- "),
+            "Return on an empty bullet should end the list, not add another marker"
+        )
     }
 
     func testPlainReturnAtParagraphEndInsertsAParagraphBreak() {
@@ -117,8 +133,11 @@ final class MarkdownEditorControllerTests: XCTestCase {
 
         let allow = controller.textView(textView, shouldChangeTextIn: textView.selectedRange, replacementText: "\n")
         XCTAssertTrue(allow, "Return inside front matter should pass through to a plain newline")
-        XCTAssertEqual(controller.source, source,
-                       "Return inside front matter must not continue a Markdown list; got \(controller.source.debugDescription)")
+        XCTAssertEqual(
+            controller.source,
+            source,
+            "Return inside front matter must not continue a Markdown list; got \(controller.source.debugDescription)"
+        )
     }
 
     func testPairedDelimiterWrapsSelection() {
@@ -180,8 +199,10 @@ final class MarkdownEditorControllerTests: XCTestCase {
         let controller = makeController(source: "line")
         controller.textView.selectedRange = NSRange(location: 0, length: 0)
         controller.toggleBulletList()
-        XCTAssertTrue(controller.source.hasPrefix("- line"),
-                      "Bullet-list toolbar action should prefix the line; got \(controller.source.debugDescription)")
+        XCTAssertTrue(
+            controller.source.hasPrefix("- line"),
+            "Bullet-list toolbar action should prefix the line; got \(controller.source.debugDescription)"
+        )
     }
 
     func testBulletToggleInLeadingFrontMatterIsInert() {
@@ -191,8 +212,11 @@ final class MarkdownEditorControllerTests: XCTestCase {
         let controller = makeController(source: source)
         controller.textView.selectedRange = NSRange(location: ("---\ntit" as NSString).length, length: 0)
         controller.toggleBulletList()
-        XCTAssertEqual(controller.source, source,
-                       "Toggling a list inside front matter must leave the metadata unchanged; got \(controller.source.debugDescription)")
+        XCTAssertEqual(
+            controller.source,
+            source,
+            "Toggling a list inside front matter must leave the metadata unchanged; got \(controller.source.debugDescription)"
+        )
     }
 
     // MARK: - List-marker backspace
@@ -200,7 +224,11 @@ final class MarkdownEditorControllerTests: XCTestCase {
     func testBackspaceAtBulletContentStartRemovesMarker() {
         let controller = makeController(source: "- item")
         controller.textView.selectedRange = NSRange(location: 2, length: 0)
-        let allow = controller.textView(controller.textView, shouldChangeTextIn: NSRange(location: 1, length: 1), replacementText: "")
+        let allow = controller.textView(
+            controller.textView,
+            shouldChangeTextIn: NSRange(location: 1, length: 1),
+            replacementText: ""
+        )
         XCTAssertFalse(allow)
         XCTAssertEqual(controller.source, "item")
     }
@@ -208,7 +236,11 @@ final class MarkdownEditorControllerTests: XCTestCase {
     func testBackspaceNestedBulletOutdents() {
         let controller = makeController(source: "  - item")
         controller.textView.selectedRange = NSRange(location: 4, length: 0)
-        let allow = controller.textView(controller.textView, shouldChangeTextIn: NSRange(location: 3, length: 1), replacementText: "")
+        let allow = controller.textView(
+            controller.textView,
+            shouldChangeTextIn: NSRange(location: 3, length: 1),
+            replacementText: ""
+        )
         XCTAssertFalse(allow)
         XCTAssertEqual(controller.source, "- item")
     }
@@ -216,7 +248,11 @@ final class MarkdownEditorControllerTests: XCTestCase {
     func testBackspaceMidTextPassesThrough() {
         let controller = makeController(source: "- item")
         controller.textView.selectedRange = NSRange(location: 4, length: 0)
-        let allow = controller.textView(controller.textView, shouldChangeTextIn: NSRange(location: 3, length: 1), replacementText: "")
+        let allow = controller.textView(
+            controller.textView,
+            shouldChangeTextIn: NSRange(location: 3, length: 1),
+            replacementText: ""
+        )
         XCTAssertTrue(allow, "Backspace inside the text should delete normally")
     }
 
@@ -224,8 +260,10 @@ final class MarkdownEditorControllerTests: XCTestCase {
         let controller = makeController(source: "Title")
         controller.textView.selectedRange = NSRange(location: 0, length: 0)
         controller.setHeadingLevel(1)
-        XCTAssertTrue(controller.source.hasPrefix("# Title"),
-                      "Heading toolbar action should prefix with '# '; got \(controller.source.debugDescription)")
+        XCTAssertTrue(
+            controller.source.hasPrefix("# Title"),
+            "Heading toolbar action should prefix with '# '; got \(controller.source.debugDescription)"
+        )
     }
 }
 
@@ -248,7 +286,11 @@ final class MarkdownEditorControllerParityTests: XCTestCase {
 
         let allow = controller.textView(controller.textView, shouldChangeTextIn: caret, replacementText: "\n")
         XCTAssertFalse(allow)
-        XCTAssertEqual(controller.source, "alpha\n\nbeta\n", "one Enter starts a new paragraph and eats the joining space")
+        XCTAssertEqual(
+            controller.source,
+            "alpha\n\nbeta\n",
+            "one Enter starts a new paragraph and eats the joining space"
+        )
     }
 
     func testReturnInOrderedListRenumbersTheRun() {
@@ -344,9 +386,12 @@ final class MarkdownEditorControllerParityTests: XCTestCase {
                 let deletion = NSRange(location: caret - newline.utf16.count, length: newline.utf16.count)
                 let allowsDeletion = controller.textView(view, shouldChangeTextIn: deletion, replacementText: "")
                 XCTAssertEqual(allowsDeletion, separator == newline + newline)
-                XCTAssertEqual(view.selectedRange, separator == newline
-                    ? NSRange(location: 0, length: block.utf16.count)
-                    : NSRange(location: caret, length: 0))
+                XCTAssertEqual(
+                    view.selectedRange,
+                    separator == newline
+                        ? NSRange(location: 0, length: block.utf16.count)
+                        : NSRange(location: caret, length: 0)
+                )
                 XCTAssertEqual(controller.source, source)
             }
         }
@@ -539,16 +584,30 @@ final class MarkdownEditorControllerReviewFixTests: XCTestCase {
         let editor = makeController(source: "")
         editor.smartPunctuationEnabled = true
         editor.preferEmDashes = false
-        for source in ["Use `tool -flag`.", "**Use `tool -flag` here**.", "Compute $a-b$.", "    tool -flag", "$$\na-b\n$$"] {
+        for source in [
+            "Use `tool -flag`.",
+            "**Use `tool -flag` here**.",
+            "Compute $a-b$.",
+            "    tool -flag",
+            "$$\na-b\n$$"
+        ] {
             editor.source = source
             let caret = NSMaxRange((source as NSString).range(of: "-"))
             editor.textView.selectedRange = NSRange(location: caret, length: 0)
-            XCTAssertTrue(editor.textView(editor.textView, shouldChangeTextIn: editor.textView.selectedRange, replacementText: "-"), source)
+            XCTAssertTrue(
+                editor
+                    .textView(editor.textView, shouldChangeTextIn: editor.textView.selectedRange, replacementText: "-"),
+                source
+            )
             XCTAssertEqual(editor.source, source)
         }
         editor.source = "prose -"
         editor.textView.selectedRange = NSRange(location: editor.textView.textStorage.length, length: 0)
-        XCTAssertFalse(editor.textView(editor.textView, shouldChangeTextIn: editor.textView.selectedRange, replacementText: "-"))
+        XCTAssertFalse(editor.textView(
+            editor.textView,
+            shouldChangeTextIn: editor.textView.selectedRange,
+            replacementText: "-"
+        ))
         XCTAssertEqual(editor.source, "prose –")
     }
 
@@ -572,7 +631,11 @@ final class MarkdownEditorControllerReviewFixTests: XCTestCase {
         controller.textView.selectedRange = NSRange(location: 0, length: 0)
 
         // Type "(" -> auto-pair; then ")" -> glide, not duplicate.
-        _ = controller.textView(controller.textView, shouldChangeTextIn: NSRange(location: 0, length: 0), replacementText: "(")
+        _ = controller.textView(
+            controller.textView,
+            shouldChangeTextIn: NSRange(location: 0, length: 0),
+            replacementText: "("
+        )
         XCTAssertEqual(controller.source, "()")
         let caret = controller.textView.selectedRange
         let allow = controller.textView(controller.textView, shouldChangeTextIn: caret, replacementText: ")")
@@ -606,12 +669,22 @@ func assertSemanticallyEqual(
         var rangeB = NSRange()
         let a = lhs.attributes(at: index, effectiveRange: &rangeA)
         let b = rhs.attributes(at: index, effectiveRange: &rangeB)
-        XCTAssertEqual(Set(a.keys.map(\.rawValue)), Set(b.keys.map(\.rawValue)),
-                       "attribute keys at \(index) for caret \(caret)", file: file, line: line)
+        XCTAssertEqual(
+            Set(a.keys.map(\.rawValue)),
+            Set(b.keys.map(\.rawValue)),
+            "attribute keys at \(index) for caret \(caret)",
+            file: file,
+            line: line
+        )
         let fontA = a[.font] as? UIFont
         let fontB = b[.font] as? UIFont
-        XCTAssertEqual(fontA?.pointSize, fontB?.pointSize,
-                       "font size at \(index) for caret \(caret)", file: file, line: line)
+        XCTAssertEqual(
+            fontA?.pointSize,
+            fontB?.pointSize,
+            "font size at \(index) for caret \(caret)",
+            file: file,
+            line: line
+        )
         // Dynamic provider colors are fresh closures per render; compare
         // them RESOLVED, not by identity.
         let traits = UITraitCollection(userInterfaceStyle: .light)
@@ -625,14 +698,43 @@ func assertSemanticallyEqual(
         let rgbaA = rgba(colorA)
         let rgbaB = rgba(colorB)
         for component in 0..<4 {
-            XCTAssertEqual(rgbaA[component], rgbaB[component], accuracy: 0.001,
-                           "color component \(component) at \(index) for caret \(caret)", file: file, line: line)
+            XCTAssertEqual(
+                rgbaA[component],
+                rgbaB[component],
+                accuracy: 0.001,
+                "color component \(component) at \(index) for caret \(caret)",
+                file: file,
+                line: line
+            )
         }
-        XCTAssertEqual(fontA?.fontDescriptor.symbolicTraits, fontB?.fontDescriptor.symbolicTraits, "font traits at \(index)", file: file, line: line)
-        XCTAssertEqual(a[.paragraphStyle] as? NSParagraphStyle, b[.paragraphStyle] as? NSParagraphStyle, "paragraph at \(index)", file: file, line: line)
-        XCTAssertEqual(a[.hiMarkdownToolTip] as? String, b[.hiMarkdownToolTip] as? String, "tooltip at \(index)", file: file, line: line)
-        XCTAssertEqual((a[.hiMarkdownTableOfContents] as? MarkdownTableOfContentsGlyph)?.entries,
-                       (b[.hiMarkdownTableOfContents] as? MarkdownTableOfContentsGlyph)?.entries, "contents at \(index)", file: file, line: line)
+        XCTAssertEqual(
+            fontA?.fontDescriptor.symbolicTraits,
+            fontB?.fontDescriptor.symbolicTraits,
+            "font traits at \(index)",
+            file: file,
+            line: line
+        )
+        XCTAssertEqual(
+            a[.paragraphStyle] as? NSParagraphStyle,
+            b[.paragraphStyle] as? NSParagraphStyle,
+            "paragraph at \(index)",
+            file: file,
+            line: line
+        )
+        XCTAssertEqual(
+            a[.hiMarkdownToolTip] as? String,
+            b[.hiMarkdownToolTip] as? String,
+            "tooltip at \(index)",
+            file: file,
+            line: line
+        )
+        XCTAssertEqual(
+            (a[.hiMarkdownTableOfContents] as? MarkdownTableOfContentsGlyph)?.entries,
+            (b[.hiMarkdownTableOfContents] as? MarkdownTableOfContentsGlyph)?.entries,
+            "contents at \(index)",
+            file: file,
+            line: line
+        )
         if fontA?.pointSize != fontB?.pointSize { return }
         index = min(NSMaxRange(rangeA), NSMaxRange(rangeB))
     }
@@ -645,23 +747,23 @@ func assertSemanticallyEqual(
 final class MarkdownEditorControllerWindowedApplyTests: XCTestCase {
     func testWindowedCaretMovesMatchFullRenders() {
         let source = """
-# Title
+        # Title
 
-Some **bold** and `code` here.
+        Some **bold** and `code` here.
 
-- item one
-- item two
+        - item one
+        - item two
 
-```swift
-let x = 1
-```
+        ```swift
+        let x = 1
+        ```
 
-$$
-x^2
-$$
+        $$
+        x^2
+        $$
 
-Tail paragraph.
-"""
+        Tail paragraph.
+        """
         let controller = MarkdownEditorController()
         controller.textViewDidBeginEditing(controller.textView)
         controller.textView.frame = CGRect(x: 0, y: 0, width: 390, height: 800)
@@ -679,8 +781,11 @@ Tail paragraph.
             controller.textView.selectedRange = NSRange(location: caret, length: 0)
             controller.applyRendering(preservingSelection: true)
 
-            let reference = fullRenderReference(for: source, frame: controller.textView.frame,
-                                                selection: controller.textView.selectedRange)
+            let reference = fullRenderReference(
+                for: source,
+                frame: controller.textView.frame,
+                selection: controller.textView.selectedRange
+            )
 
             assertSemanticallyEqual(
                 controller.textView.textStorage,
@@ -719,10 +824,16 @@ final class MarkdownEditorControllerTableWindowTests: XCTestCase {
         for index in 0..<(source as NSString).length {
             let a = controller.textView.textStorage.attributes(at: index, effectiveRange: nil)
             let b = reference.textView.textStorage.attributes(at: index, effectiveRange: nil)
-            XCTAssertEqual(Set(a.keys.map(\.rawValue)), Set(b.keys.map(\.rawValue)),
-                           "attribute keys diverge at \(index)")
-            XCTAssertEqual((a[.font] as? UIFont)?.pointSize, (b[.font] as? UIFont)?.pointSize,
-                           "font size diverges at \(index)")
+            XCTAssertEqual(
+                Set(a.keys.map(\.rawValue)),
+                Set(b.keys.map(\.rawValue)),
+                "attribute keys diverge at \(index)"
+            )
+            XCTAssertEqual(
+                (a[.font] as? UIFont)?.pointSize,
+                (b[.font] as? UIFont)?.pointSize,
+                "font size diverges at \(index)"
+            )
             if Set(a.keys.map(\.rawValue)) != Set(b.keys.map(\.rawValue)) { return }
         }
     }
@@ -807,8 +918,10 @@ final class MarkdownEditorControllerCellNavigationTests: XCTestCase {
 
         controller.navigateActiveCellEditor(forward: true)
         spinRunLoop(until: { controller.activeCellField?.context != nil })
-        XCTAssertTrue(controller.source.contains("| a1 | b1 |\n|"),
-                      "a new row was appended: \(controller.source)")
+        XCTAssertTrue(
+            controller.source.contains("| a1 | b1 |\n|"),
+            "a new row was appended: \(controller.source)"
+        )
         let context = try XCTUnwrap(controller.activeCellField?.context)
         XCTAssertEqual(context.displayColumn, 0, "editing the new row's first cell")
         XCTAssertEqual(context.displayRow, start.displayRowCount, "on the appended row")
@@ -881,8 +994,10 @@ final class MarkdownEditorControllerCellNavigationTests: XCTestCase {
 
         XCTAssertNil(controller.activeCellField, "the cell editor is dismissed")
         XCTAssertEqual(controller.source, "Replaced remotely.\n", "the incoming source wins")
-        XCTAssertFalse(sourceChanges.contains { $0.contains("EDITED") },
-                       "the stale cell edit must be discarded, not committed back over the reload")
+        XCTAssertFalse(
+            sourceChanges.contains { $0.contains("EDITED") },
+            "the stale cell edit must be discarded, not committed back over the reload"
+        )
     }
 }
 
@@ -891,7 +1006,10 @@ final class MarkdownEditorControllerCellNavigationTests: XCTestCase {
 @MainActor
 final class MarkdownEditorControllerImagePreviewTests: XCTestCase {
     func testSiblingImagePreviews() throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("img-test-\(UUID().uuidString)", isDirectory: true)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "img-test-\(UUID().uuidString)",
+            isDirectory: true
+        )
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         let imageURL = folder.appendingPathComponent("pic.png")
@@ -926,7 +1044,10 @@ final class MarkdownEditorControllerImagePreviewTests: XCTestCase {
         // the live preview, matching macOS and the iOS export path. Without the
         // renderer's imageRootURL set, `/pic.png` would resolve to the
         // filesystem root and render no preview.
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("root-img-\(UUID().uuidString)", isDirectory: true)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "root-img-\(UUID().uuidString)",
+            isDirectory: true
+        )
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         let png = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).pngData { context in
@@ -1275,8 +1396,12 @@ final class MarkdownEditorControllerAppearanceTests: XCTestCase {
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ) else { return -1 }
         // Draw the full image shifted up so its top band lands in the short context.
-        ctx.draw(cg, in: CGRect(x: 0, y: CGFloat(stripHeight) - CGFloat(cg.height),
-                                width: CGFloat(width), height: CGFloat(cg.height)))
+        ctx.draw(cg, in: CGRect(
+            x: 0,
+            y: CGFloat(stripHeight) - CGFloat(cg.height),
+            width: CGFloat(width),
+            height: CGFloat(cg.height)
+        ))
         var total: CGFloat = 0, count: CGFloat = 0
         for i in stride(from: 0, to: data.count, by: 4) {
             let a = CGFloat(data[i + 3]) / 255.0
@@ -1383,10 +1508,14 @@ final class MarkdownEditorControllerChaosTests: XCTestCase {
             let newLength = (textView.textStorage.string as NSString).length
             let sel = textView.selectedRange
             XCTAssertLessThanOrEqual(NSMaxRange(sel), newLength, "selection in bounds at step \(step)")
-            XCTAssertFalse(textView.textStorage.string.contains("\u{FFFC}"),
-                           "no attachment characters leak into the source at step \(step)")
-            XCTAssertFalse(textView.textStorage.string.contains("\u{2028}"),
-                           "no line-separator presentation characters at step \(step)")
+            XCTAssertFalse(
+                textView.textStorage.string.contains("\u{FFFC}"),
+                "no attachment characters leak into the source at step \(step)"
+            )
+            XCTAssertFalse(
+                textView.textStorage.string.contains("\u{2028}"),
+                "no line-separator presentation characters at step \(step)"
+            )
         }
 
         // The document still renders after the walk.

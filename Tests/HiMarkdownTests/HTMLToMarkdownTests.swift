@@ -1,7 +1,7 @@
+import MarkdownExport
 import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
-import MarkdownExport
 
 final class HTMLToMarkdownTests: XCTestCase {
     func testLooseOrderedTaskCheckboxesSurviveHTMLImport() {
@@ -103,7 +103,10 @@ final class HTMLToMarkdownTests: XCTestCase {
         XCTAssertEqual(md, "````\nbefore\n```\nafter\n````", md)
         // Re-parsing keeps it as one code block (the trailing text stays inside).
         let blocks = MarkdownParser().parse(md).blocks
-        XCTAssertTrue(blocks.contains { if case .fencedCodeBlock = $0.kind { true } else { false } }, "\(blocks.map(\.kind))")
+        XCTAssertTrue(
+            blocks.contains { if case .fencedCodeBlock = $0.kind { true } else { false } },
+            "\(blocks.map(\.kind))"
+        )
     }
 
     func testImageAltWithClosingBracketIsEscaped() {
@@ -234,16 +237,23 @@ final class HTMLToMarkdownTests: XCTestCase {
         // discarding the styling.
         XCTAssertEqual(HTMLToMarkdown.convert("<p>Press <kbd>S</kbd></p>"), "Press <kbd>S</kbd>")
         XCTAssertEqual(HTMLToMarkdown.convert("<p>see <u>under</u> me</p>"), "see <u>under</u> me")
-        XCTAssertEqual(HTMLToMarkdown.convert("<p><ins>added</ins> <samp>out</samp></p>"), "<ins>added</ins> <samp>out</samp>")
+        XCTAssertEqual(
+            HTMLToMarkdown.convert("<p><ins>added</ins> <samp>out</samp></p>"),
+            "<ins>added</ins> <samp>out</samp>"
+        )
     }
 
     func testRubyAnnotationRoundTrips() {
         // `<ruby>BASE<rt>READING</rt></ruby>` is preserved in the form the
         // native parser recognizes; `<rp>` fallback parens are dropped.
-        XCTAssertEqual(HTMLToMarkdown.convert("<p><ruby>漢<rt>かん</rt></ruby></p>"),
-                       "<ruby>漢<rt>かん</rt></ruby>")
-        XCTAssertEqual(HTMLToMarkdown.convert("<ruby>東京<rp>(</rp><rt>とうきょう</rt><rp>)</rp></ruby>"),
-                       "<ruby>東京<rt>とうきょう</rt></ruby>")
+        XCTAssertEqual(
+            HTMLToMarkdown.convert("<p><ruby>漢<rt>かん</rt></ruby></p>"),
+            "<ruby>漢<rt>かん</rt></ruby>"
+        )
+        XCTAssertEqual(
+            HTMLToMarkdown.convert("<ruby>東京<rp>(</rp><rt>とうきょう</rt><rp>)</rp></ruby>"),
+            "<ruby>東京<rt>とうきょう</rt></ruby>"
+        )
     }
 
     func testRubyWithoutReadingFallsBackToBaseText() {

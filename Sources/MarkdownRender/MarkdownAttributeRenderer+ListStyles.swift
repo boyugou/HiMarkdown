@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public extension MarkdownAttributeRenderer {
     /// Number of enclosing list items that contain this marker's column.
@@ -88,10 +88,18 @@ public extension MarkdownAttributeRenderer {
     func applyOrderedListMarkerStyle(in attributed: NSMutableAttributedString, range: NSRange) {
         guard range.length >= 3, NSMaxRange(range) <= attributed.length else { return }
         attributed.addAttribute(.font, value: orderedMarkerFont(), range: range)
-        attributed.addAttribute(.kern, value: orderedMarkerTrailingKern, range: NSRange(location: NSMaxRange(range) - 1, length: 1))
+        attributed.addAttribute(
+            .kern,
+            value: orderedMarkerTrailingKern,
+            range: NSRange(location: NSMaxRange(range) - 1, length: 1)
+        )
         // Remember the rendered delimiter so deleting its space can restore
         // the prose layout during the edit that removes the commitment.
-        attributed.addAttribute(.hiMarkdownOrderedListDelimiter, value: true, range: NSRange(location: NSMaxRange(range) - 2, length: 1))
+        attributed.addAttribute(
+            .hiMarkdownOrderedListDelimiter,
+            value: true,
+            range: NSRange(location: NSMaxRange(range) - 2, length: 1)
+        )
     }
 
     /// Rendered width of an ordered-list marker string (`"12. "`) in the

@@ -27,7 +27,11 @@ final class MarkdownIndentedTableEditTests: XCTestCase {
     }
 
     func testAlignColumnKeepsTheTableIndent() throws {
-        let edit = try XCTUnwrap(MarkdownTableEditor.setColumnAlignmentEdit(text: source, selectedRange: caret(on: "a"), alignment: .center))
+        let edit = try XCTUnwrap(MarkdownTableEditor.setColumnAlignmentEdit(
+            text: source,
+            selectedRange: caret(on: "a"),
+            alignment: .center
+        ))
         let result = apply(edit, to: source)
         for line in ["| A | B |", "| a"] {
             XCTAssertTrue(result.contains("   \(line)"), "table row kept its 3-space indent: \(result)")
@@ -36,7 +40,11 @@ final class MarkdownIndentedTableEditTests: XCTestCase {
     }
 
     func testInsertColumnKeepsTheTableIndent() throws {
-        let edit = try XCTUnwrap(MarkdownTableEditor.insertColumnEdit(text: source, selectedRange: caret(on: "a"), after: true))
+        let edit = try XCTUnwrap(MarkdownTableEditor.insertColumnEdit(
+            text: source,
+            selectedRange: caret(on: "a"),
+            after: true
+        ))
         let result = apply(edit, to: source)
         XCTAssertFalse(result.contains("\n| "), "no table row flattened to column 0: \(result)")
         XCTAssertTrue(result.contains("   | a "), "the data row kept its indent: \(result)")
@@ -46,7 +54,11 @@ final class MarkdownIndentedTableEditTests: XCTestCase {
         // The unindented baseline must not gain a stray indent.
         let flat = "| A | B |\n| --- | --- |\n| a | b |"
         let range = NSRange(location: (flat as NSString).range(of: "a").location, length: 0)
-        let edit = try XCTUnwrap(MarkdownTableEditor.setColumnAlignmentEdit(text: flat, selectedRange: range, alignment: .center))
+        let edit = try XCTUnwrap(MarkdownTableEditor.setColumnAlignmentEdit(
+            text: flat,
+            selectedRange: range,
+            alignment: .center
+        ))
         let result = (flat as NSString).replacingCharacters(in: edit.replacementRange, with: edit.replacementString)
         XCTAssertTrue(result.hasPrefix("| A | B |"), "top-level table stays flush left: \(result)")
     }

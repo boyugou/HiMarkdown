@@ -3,11 +3,19 @@ import AppKit
 extension MarkdownTextViewContainer {
     func inlineParagraphBreak(in selection: NSRange, paragraphSeparator: String? = nil) -> MarkdownBlockEdit? {
         guard let (document, touching) = inlineSelectionContext(for: selection) else { return nil }
-        return MarkdownInlineParagraphSplit.edit(in: document, selection: selection, spans: touching, syntaxOptions: syntaxOptions,
-                                                 paragraphSeparator: paragraphSeparator)
+        return MarkdownInlineParagraphSplit.edit(
+            in: document,
+            selection: selection,
+            spans: touching,
+            syntaxOptions: syntaxOptions,
+            paragraphSeparator: paragraphSeparator
+        )
     }
 
-    func inlineSelectionContext(for selection: NSRange, includingCopiedReferences: Bool = false) -> (ParsedMarkdown, [MarkdownSpan])? {
+    func inlineSelectionContext(
+        for selection: NSRange,
+        includingCopiedReferences: Bool = false
+    ) -> (ParsedMarkdown, [MarkdownSpan])? {
         let previousOptions = lastRenderedSnapshot?.syntaxOptions
         let document: ParsedMarkdown
         func includesSpan(_ span: MarkdownSpan) -> Bool {
@@ -19,7 +27,8 @@ extension MarkdownTextViewContainer {
         }
         var touching: [MarkdownSpan]
         if lastRenderedTextVersion == textVersion, previousOptions == syntaxOptions,
-           let current = lastRenderedDocument, let primary = lastRenderedSourceOrderedSpans, let index = lastRenderedSpanIndex {
+           let current = lastRenderedDocument, let primary = lastRenderedSourceOrderedSpans,
+           let index = lastRenderedSpanIndex {
             document = current
             touching = primary[index.candidateIndices(touching: selection)].filter(includesSpan)
             touching.append(contentsOf: (lastRenderedNestedEmphasisSpans ?? []).lazy.filter(includesSpan))
@@ -27,7 +36,8 @@ extension MarkdownTextViewContainer {
         } else {
             // The latest keystroke may have created or moved a delimiter.
             // Resolve the edit window without repainting the old paragraph.
-            guard MarkdownInlineBoundaries.mightContainFormatting(in: textView.string as NSString, at: selection) else { return nil }
+            guard MarkdownInlineBoundaries.mightContainFormatting(in: textView.string as NSString, at: selection)
+            else { return nil }
             let live = resolveCurrentSourceParse(previousOptions: previousOptions).state
             document = live.document
             touching = live.document.spans.filter(includesSpan)

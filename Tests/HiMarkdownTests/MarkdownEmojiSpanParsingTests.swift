@@ -45,7 +45,8 @@ final class MarkdownEmojiSpanParsingTests: XCTestCase {
         let source = "**Run `echo :smile: [^demo] ==sample==`** then :fire:"
         let syntax = spans(in: source)
         let inner = (source as NSString).range(of: "echo :smile: [^demo] ==sample==")
-        for span in syntax where span.sourceRange.location >= inner.location && NSMaxRange(span.sourceRange) <= NSMaxRange(inner) {
+        for span in syntax
+            where span.sourceRange.location >= inner.location && NSMaxRange(span.sourceRange) <= NSMaxRange(inner) {
             XCTFail("Markup inside a code sample should remain literal: \(span.kind)")
         }
         XCTAssertEqual(emojiSpans(in: source).map(\.sourceRange), [(source as NSString).range(of: ":fire:")])

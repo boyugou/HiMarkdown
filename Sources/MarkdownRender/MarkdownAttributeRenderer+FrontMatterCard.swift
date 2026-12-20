@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public extension MarkdownAttributeRenderer {
     /// Renders a YAML/TOML front-matter block as a metadata card: the key/value
@@ -24,14 +24,22 @@ public extension MarkdownAttributeRenderer {
             .foregroundColor: metadataBlockTextColor,
             .paragraphStyle: paragraph
         ], range: range)
-        attributed.addAttribute(.hiMarkdownCodeBlock, value: metadataPanelBackground(blockOriginID: block.sourceRange.location), range: range)
+        attributed.addAttribute(
+            .hiMarkdownCodeBlock,
+            value: metadataPanelBackground(blockOriginID: block.sourceRange.location),
+            range: range
+        )
 
         concealFrontMatterDelimiters(in: attributed, blockRange: range, source: source)
     }
 
     /// Collapses the opening and closing `---` / `+++` lines of a front-matter
     /// block to near-zero height and clear color.
-    private func concealFrontMatterDelimiters(in attributed: NSMutableAttributedString, blockRange: NSRange, source: String) {
+    private func concealFrontMatterDelimiters(
+        in attributed: NSMutableAttributedString,
+        blockRange: NSRange,
+        source: String
+    ) {
         let ns = source as NSString
         let first = ns.lineRange(for: NSRange(location: blockRange.location, length: 0))
         let last = ns.lineRange(for: NSRange(location: max(blockRange.location, NSMaxRange(blockRange) - 1), length: 0))

@@ -8,11 +8,17 @@ final class MarkdownDocumentAppenderTests: XCTestCase {
     }
 
     func testAppendingAddsASeparatingNewlineWhenTheExistingContentLacksOne() {
-        XCTAssertEqual("Existing" + MarkdownDocumentAppender.suffix("New line", after: "Existing"), "Existing\nNew line")
+        XCTAssertEqual(
+            "Existing" + MarkdownDocumentAppender.suffix("New line", after: "Existing"),
+            "Existing\nNew line"
+        )
     }
 
     func testAppendingDoesNotDoubleAnExistingTrailingNewline() {
-        XCTAssertEqual("Existing\n" + MarkdownDocumentAppender.suffix("New line", after: "Existing\n"), "Existing\nNew line")
+        XCTAssertEqual(
+            "Existing\n" + MarkdownDocumentAppender.suffix("New line", after: "Existing\n"),
+            "Existing\nNew line"
+        )
     }
 
     func testAppendingPreservesOtherWhitespaceInTheExistingContent() {
@@ -24,7 +30,10 @@ final class MarkdownDocumentAppenderTests: XCTestCase {
     }
 
     func testAppendToDocumentAtWritesToDiskWhenNotOpenInAnyEditor() async throws {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
+            UUID().uuidString,
+            isDirectory: true
+        )
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
 
@@ -47,11 +56,16 @@ final class MarkdownDocumentAppenderTests: XCTestCase {
         ]
         for (encoding, bom) in formats {
             for ending in ["\n", "\r", "\r\n"] {
-                let original = Data(bom) + (try XCTUnwrap(("Cafe\u{301}" + ending + "筆記" + ending).data(using: encoding)))
+                let original = Data(bom) +
+                    (try XCTUnwrap(("Cafe\u{301}" + ending + "筆記" + ending).data(using: encoding)))
                 try original.write(to: url)
                 try await MarkdownDocumentAppender.append("📝\n尾", toDocumentAt: url)
                 let expected = original + (try XCTUnwrap(("📝" + ending + "尾").data(using: encoding)))
-                XCTAssertEqual(try Data(contentsOf: url), expected, "encoding \(encoding), ending \(ending.debugDescription)")
+                XCTAssertEqual(
+                    try Data(contentsOf: url),
+                    expected,
+                    "encoding \(encoding), ending \(ending.debugDescription)"
+                )
             }
         }
     }

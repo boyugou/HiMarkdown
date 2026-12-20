@@ -7,12 +7,19 @@ import UniformTypeIdentifiers
 /// strings or the system pasteboard so they can be exercised in isolation
 /// from the editor view.
 enum MarkdownClipboardCommands {
-    static func plainText(from text: String, ranges: [NSRange]? = nil,
-                          options: MarkdownSyntaxOptions = .default) -> String {
+    static func plainText(
+        from text: String,
+        ranges: [NSRange]? = nil,
+        options: MarkdownSyntaxOptions = .default
+    ) -> String {
         plainContent(from: text, ranges: ranges, options: options).text
     }
 
-    static func plainContent(from text: String, ranges: [NSRange]?, options: MarkdownSyntaxOptions) -> (text: String, isTabular: Bool) {
+    static func plainContent(
+        from text: String,
+        ranges: [NSRange]?,
+        options: MarkdownSyntaxOptions
+    ) -> (text: String, isTabular: Bool) {
         let document = MarkdownParser(syntaxOptions: options).parse(text)
         let projection = MarkdownClipboardProjection(document: document, options: options)
         return projection.clipboardContent(in: ranges ?? [NSRange(location: 0, length: text.utf16.count)])

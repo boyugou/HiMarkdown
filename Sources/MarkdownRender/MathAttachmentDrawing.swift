@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public extension PlatformImage {
     /// A copy with every non-transparent pixel recolored to `color`, used to

@@ -133,9 +133,15 @@ extension MyFilesViewController {
             : String(format: NSLocalizedString("Delete %d items?", comment: ""), items.count)
         let alert = UIAlertController(title: nil, message: message, preferredStyle: .actionSheet)
         alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
-        alert.addAction(UIAlertAction(title: NSLocalizedString("Delete", comment: ""), style: .destructive) { [weak self] _ in
-            self?.performBatchDelete(items)
-        })
+        alert
+            .addAction(
+                UIAlertAction(
+                    title: NSLocalizedString("Delete", comment: ""),
+                    style: .destructive
+                ) { [weak self] _ in
+                    self?.performBatchDelete(items)
+                }
+            )
         if let popover = alert.popoverPresentationController {
             popover.barButtonItem = selectionToolbar?.items?.last
         }
@@ -173,7 +179,10 @@ extension MyFilesViewController {
                 self.presentError(MyFilesBatchError.someItemsNotDeleted)
             }
             let message = staged.count == 1
-                ? String(format: NSLocalizedString("Deleted \u{201C}%@\u{201D}", comment: ""), items.first { $0.url == staged[0].original }?.displayName ?? "")
+                ? String(
+                    format: NSLocalizedString("Deleted \u{201C}%@\u{201D}", comment: ""),
+                    items.first { $0.url == staged[0].original }?.displayName ?? ""
+                )
                 : String(format: NSLocalizedString("Deleted %d items", comment: ""), staged.count)
             UndoToast.present(
                 in: self.view,

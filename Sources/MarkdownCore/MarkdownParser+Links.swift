@@ -29,7 +29,8 @@ extension MarkdownParser {
         return definitions
     }
 
-    func referenceDefinition(from line: String) -> (label: String, destination: String, title: String?, destinationRange: NSRange)? {
+    func referenceDefinition(from line: String)
+        -> (label: String, destination: String, title: String?, destinationRange: NSRange)? {
         let nsLine = line as NSString
         let indentationLength = leadingMarkdownIndentLength(in: line)
         guard indentationLength <= 3,
@@ -61,10 +62,20 @@ extension MarkdownParser {
         }
     }
 
-    func parseReferenceImages(_ source: String, definitions: [String: String], titles: [String: String]) -> [MarkdownSpan] {
+    func parseReferenceImages(
+        _ source: String,
+        definitions: [String: String],
+        titles: [String: String]
+    ) -> [MarkdownSpan] {
         guard !definitions.isEmpty else { return [] }
         return scanLinkOpeners(source, isImage: true) { location in
-            parseReferenceLinkOrImage(source: source, openingLocation: location, isImage: true, definitions: definitions, titles: titles)
+            parseReferenceLinkOrImage(
+                source: source,
+                openingLocation: location,
+                isImage: true,
+                definitions: definitions,
+                titles: titles
+            )
         }
     }
 
@@ -74,10 +85,20 @@ extension MarkdownParser {
         }
     }
 
-    func parseReferenceLinks(_ source: String, definitions: [String: String], titles: [String: String]) -> [MarkdownSpan] {
+    func parseReferenceLinks(
+        _ source: String,
+        definitions: [String: String],
+        titles: [String: String]
+    ) -> [MarkdownSpan] {
         guard !definitions.isEmpty else { return [] }
         return scanLinkOpeners(source, isImage: false) { location in
-            parseReferenceLinkOrImage(source: source, openingLocation: location, isImage: false, definitions: definitions, titles: titles)
+            parseReferenceLinkOrImage(
+                source: source,
+                openingLocation: location,
+                isImage: false,
+                definitions: definitions,
+                titles: titles
+            )
         }
     }
 
@@ -113,7 +134,8 @@ extension MarkdownParser {
         let nsSource = source as NSString
         let openingLength = isImage ? 2 : 1
         let textStart = openingLocation + openingLength
-        guard let closingBracket = closingBracketLocation(from: textStart, in: nsSource, source: source) else { return nil }
+        guard let closingBracket = closingBracketLocation(from: textStart, in: nsSource, source: source)
+        else { return nil }
         let contentRange = NSRange(location: textStart, length: closingBracket - textStart)
         guard isImage || contentRange.length > 0 else { return nil }
 
@@ -131,9 +153,9 @@ extension MarkdownParser {
         }
 
         guard closingBracket + 1 >= nsSource.length ||
-                nsSource.substring(with: NSRange(location: closingBracket + 1, length: 1)) != "(",
-              let label = normalizedReferenceLabel(nsSource.substring(with: contentRange)),
-              let destination = definitions[label] else {
+            nsSource.substring(with: NSRange(location: closingBracket + 1, length: 1)) != "(",
+            let label = normalizedReferenceLabel(nsSource.substring(with: contentRange)),
+            let destination = definitions[label] else {
             return nil
         }
         let title = titles[label]
@@ -200,7 +222,8 @@ extension MarkdownParser {
         guard let closingBracket = closingBracketLocation(from: textStart, in: nsSource, source: source),
               closingBracket + 1 < nsSource.length,
               nsSource.substring(with: NSRange(location: closingBracket + 1, length: 1)) == "(",
-              let closingParen = closingParenthesisLocation(from: closingBracket + 2, in: nsSource, source: source) else { return nil }
+              let closingParen = closingParenthesisLocation(from: closingBracket + 2, in: nsSource, source: source)
+        else { return nil }
 
         let contentRange = NSRange(location: textStart, length: closingBracket - textStart)
         guard isImage || contentRange.length > 0 else { return nil }

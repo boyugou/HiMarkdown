@@ -61,8 +61,12 @@ public enum MarkdownTablePaste {
 
     /// Builds one undoable edit for a table pasted into prose. Both the table
     /// rows and their surrounding separators follow the insertion line's ending.
-    public static func insertionEdit(table: String, in source: NSString, selection: NSRange,
-                                     preferredEnding: LineEnding = .none) -> MarkdownBlockEdit? {
+    public static func insertionEdit(
+        table: String,
+        in source: NSString,
+        selection: NSRange,
+        preferredEnding: LineEnding = .none
+    ) -> MarkdownBlockEdit? {
         guard MarkdownSelectionRangeValidator.isValid(selection, in: source) else { return nil }
         let start = selection.location
         let end = NSMaxRange(selection)
@@ -78,8 +82,11 @@ public enum MarkdownTablePaste {
         let clean = MarkdownPasteSanitizer.stripInvisibleControlCharacters(table)
         let rows = newline == "\n" ? clean : clean.replacingOccurrences(of: "\n", with: newline)
         let replacement = prefix + rows + suffix
-        return MarkdownBlockEdit(replacementRange: selection, replacementString: replacement,
-                                 selectedRangeAfterEdit: NSRange(location: start + replacement.utf16.count, length: 0))
+        return MarkdownBlockEdit(
+            replacementRange: selection,
+            replacementString: replacement,
+            selectedRangeAfterEdit: NSRange(location: start + replacement.utf16.count, length: 0)
+        )
     }
 
     /// An open cell accepts plain editable text. The cell commit encodes its

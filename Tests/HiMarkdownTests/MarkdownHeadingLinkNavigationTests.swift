@@ -19,7 +19,10 @@ final class MarkdownHeadingLinkNavigationTests: XCTestCase {
         XCTAssertTrue(container.openLink(at: ns.range(of: "海边").location))
         let heading = ns.range(of: "## 海边观察")
         XCTAssertEqual(container.textView.selectedRange(), NSRange(location: heading.location, length: 0))
-        let glyph = try XCTUnwrap(container.textView.glyphRect(forCharacterRange: NSRange(location: heading.location + 3, length: 1)))
+        let glyph = try XCTUnwrap(container.textView.glyphRect(forCharacterRange: NSRange(
+            location: heading.location + 3,
+            length: 1
+        )))
         XCTAssertTrue(container.textView.visibleRect.intersects(glyph))
     }
 
@@ -108,7 +111,10 @@ final class MarkdownHeadingLinkNavigationTests: XCTestCase {
             return true
         }
         XCTAssertTrue(container.openLink(at: 2))
-        XCTAssertEqual(container.textView.selectedRange().location, (source as NSString).range(of: "## Details").location)
+        XCTAssertEqual(
+            container.textView.selectedRange().location,
+            (source as NSString).range(of: "## Details").location
+        )
         XCTAssertTrue(externalURLs.isEmpty)
     }
 

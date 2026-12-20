@@ -31,9 +31,14 @@ extension MarkdownTextViewContainer {
         let source = textView.string
         guard textVersion == version, textView.activeTableCellField === field, !field.didCommit,
               !draft.isLiterallyEqual(to: context.initialText),
-              let edit = textView.tableCellSourceEdit(at: context.carrierLocation, row: context.sourceRow,
-                                                     column: context.column, draft: draft,
-                                                     quotedSourceRange: context.quotedSourceRange) else { return source }
+              let edit = textView.tableCellSourceEdit(
+                  at: context.carrierLocation,
+                  row: context.sourceRow,
+                  column: context.column,
+                  draft: draft,
+                  quotedSourceRange: context.quotedSourceRange
+              )
+        else { return source }
         return (source as NSString).replacingCharacters(in: edit.replacementRange, with: edit.replacementString)
     }
 }

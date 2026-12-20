@@ -104,8 +104,11 @@ final class MarkdownTableCellEscapingTests: XCTestCase {
     func testSourceCellIsInverseOfDisplayText() {
         for display in ["a|b", #"a\b"#, #"a\*b"#, #"a\|b"#, #"a\\b"#, "plain", #"\"#, #"a\"#, #"a|b\*c"#] {
             let source = MarkdownTableModel.sourceCell(forDisplayText: display)
-            XCTAssertEqual(MarkdownTableModel.displayText(forSourceCell: source), display,
-                           "round trip failed for \(display.debugDescription) via source \(source.debugDescription)")
+            XCTAssertEqual(
+                MarkdownTableModel.displayText(forSourceCell: source),
+                display,
+                "round trip failed for \(display.debugDescription) via source \(source.debugDescription)"
+            )
         }
     }
 }

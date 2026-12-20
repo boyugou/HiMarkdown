@@ -5,14 +5,14 @@ import XCTest
 @MainActor
 final class MarkdownTableCellCloseTests: XCTestCase {
     private let source = """
-        # Close cell QA
+    # Close cell QA
 
-        | Item | Status |
-        | --- | --- |
-        | Map | Pending |
+    | Item | Status |
+    | --- | --- |
+    | Map | Pending |
 
-        After-table sentinel.
-        """
+    After-table sentinel.
+    """
 
     func testCancelLeavesTheNextKeystrokeInTheSameCell() throws {
         let (host, input) = try openCell()
@@ -48,8 +48,11 @@ final class MarkdownTableCellCloseTests: XCTestCase {
         var other = cleanDocument()
         other.text += "\nBackground edit."
         let background = other
-        input.setMarkedText("测试", selectedRange: NSRange(location: 2, length: 0),
-                            replacementRange: NSRange(location: 0, length: 7))
+        input.setMarkedText(
+            "测试",
+            selectedRange: NSRange(location: 2, length: 0),
+            replacementRange: NSRange(location: 0, length: 7)
+        )
         XCTAssertTrue(input.hasMarkedText())
         XCTAssertTrue(host.window.hasFocusedTableCellDraft)
 
@@ -86,8 +89,11 @@ final class MarkdownTableCellCloseTests: XCTestCase {
             pendingEditDocumentID: host.window.hasFocusedTableCellDraft ? document.sessionID : nil,
             promptForUnsavedChanges: { _ in .save },
             saveDocument: { target in
-                NotificationCenter.default.post(name: .commitHiMarkdownPendingEditorEdits, object: host.window,
-                                                userInfo: [TableCellSaveOption.continueEditing: true])
+                NotificationCenter.default.post(
+                    name: .commitHiMarkdownPendingEditorEdits,
+                    object: host.window,
+                    userInfo: [TableCellSaveOption.continueEditing: true]
+                )
                 var edited = target
                 edited.text = host.container.textView.string
                 return DocumentSaveController(saveDocument: service.save).save(&edited, to: url).didSave
@@ -124,8 +130,13 @@ final class MarkdownTableCellCloseTests: XCTestCase {
     }
 
     private func cleanDocument() -> MarkdownDocument {
-        MarkdownDocument(displayName: "Close cell QA.md", text: source, fileURL: nil,
-                         savedText: source, loadedFileModificationDate: nil)
+        MarkdownDocument(
+            displayName: "Close cell QA.md",
+            text: source,
+            fileURL: nil,
+            savedText: source,
+            loadedFileModificationDate: nil
+        )
     }
 
     private func openCell() throws -> (MarkdownTextViewFocusedEditor, NSTextView) {
@@ -136,7 +147,11 @@ final class MarkdownTableCellCloseTests: XCTestCase {
         let manager = try XCTUnwrap(view.layoutManager)
         manager.ensureLayout(for: try XCTUnwrap(view.textContainer))
         let carrier = (source as NSString).range(of: "| Item").location
-        let context = try XCTUnwrap(view.makeTableCellContext(carrierLocation: carrier, displayRow: 1, displayColumn: 1))
+        let context = try XCTUnwrap(view.makeTableCellContext(
+            carrierLocation: carrier,
+            displayRow: 1,
+            displayColumn: 1
+        ))
         let field = MarkdownTableCellField(frame: context.cellFrame)
         field.configure(host: view, context: context)
         view.addSubview(field)

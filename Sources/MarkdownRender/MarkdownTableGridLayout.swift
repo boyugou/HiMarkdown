@@ -1,6 +1,6 @@
 import CoreFoundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Pure geometry of a rendered table grid: column widths and row heights in the
 /// image's native coordinate space (origin top-left, y increasing downward — the
@@ -56,7 +56,11 @@ public struct MarkdownTableGridLayout {
         measure(rows: rows, targetWidth: targetWidth, allowsTallGrid: false)
     }
 
-    static func measure(rows: [[NSAttributedString]], targetWidth: CGFloat, allowsTallGrid: Bool) -> MarkdownTableGridLayout? {
+    static func measure(
+        rows: [[NSAttributedString]],
+        targetWidth: CGFloat,
+        allowsTallGrid: Bool
+    ) -> MarkdownTableGridLayout? {
         guard allowsTallGrid || canFitRows(rows.count), let header = rows.first, !header.isEmpty else { return nil }
         let columnCount = rows.map(\.count).max() ?? header.count
         guard CGFloat(columnCount) * (2 * defaultCellPadX) + defaultBorder < rasterDimensionLimit else { return nil }
@@ -274,8 +278,12 @@ public struct MarkdownTableGridLayout {
         guard let cell = cellRect(row: row, column: column) else { return nil }
         let scaleX = grid.width / totalWidth
         let scaleY = grid.height / totalHeight
-        return CGRect(x: grid.minX + cell.minX * scaleX, y: grid.minY + cell.minY * scaleY,
-                      width: cell.width * scaleX, height: cell.height * scaleY)
+        return CGRect(
+            x: grid.minX + cell.minX * scaleX,
+            y: grid.minY + cell.minY * scaleY,
+            width: cell.width * scaleX,
+            height: cell.height * scaleY
+        )
     }
 
     public func cell(at point: CGPoint, in grid: CGRect) -> (row: Int, column: Int)? {

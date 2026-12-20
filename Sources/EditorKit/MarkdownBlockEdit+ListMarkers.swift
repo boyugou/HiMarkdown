@@ -33,8 +33,12 @@ public extension MarkdownBlockEditor {
             }
             .joined()
         let delta = (replacement as NSString).length - affectedRange.length
-        let selectionShift = shouldRemove ? -firstOrderedListPrefixLength(in: lines)
-            : firstLineInsertionShift(in: lines, markerLength: 3) { MarkdownBlockMarkerParser.orderedListRemovalPrefixLength(in: $0) != nil }
+        let selectionShift = shouldRemove
+            ? -firstOrderedListPrefixLength(in: lines)
+            :
+            firstLineInsertionShift(in: lines, markerLength: 3) {
+                MarkdownBlockMarkerParser.orderedListRemovalPrefixLength(in: $0) != nil
+            }
 
         return MarkdownBlockEdit(
             replacementRange: affectedRange,
@@ -74,8 +78,12 @@ public extension MarkdownBlockEditor {
             }
             .joined()
         let delta = (replacement as NSString).length - affectedRange.length
-        let selectionShift = shouldRemove ? -firstUnorderedListPrefixLength(in: lines)
-            : firstLineInsertionShift(in: lines, markerLength: 2) { MarkdownBlockMarkerParser.unorderedListRemovalPrefixLength(in: $0) != nil }
+        let selectionShift = shouldRemove
+            ? -firstUnorderedListPrefixLength(in: lines)
+            :
+            firstLineInsertionShift(in: lines, markerLength: 2) {
+                MarkdownBlockMarkerParser.unorderedListRemovalPrefixLength(in: $0) != nil
+            }
 
         return MarkdownBlockEdit(
             replacementRange: affectedRange,
@@ -110,19 +118,28 @@ public extension MarkdownBlockEditor {
         for line in taskLines {
             if let edit = line.taskEdit(removeOnly: shouldRemove) {
                 if position == affectedRange.location { firstLineShift = edit.text.utf16.count - edit.range.length }
-                edits.append(.init(range: NSRange(location: position + edit.range.location, length: edit.range.length),
-                                   text: edit.text))
+                edits.append(.init(
+                    range: NSRange(location: position + edit.range.location, length: edit.range.length),
+                    text: edit.text
+                ))
             }
             position += line.source.length
         }
         guard let edit = MarkdownBlockEdit.replacing(edits, in: source, preserving: selectedRange) else { return nil }
-        let before = NSRange(location: affectedRange.location, length: edit.replacementRange.location - affectedRange.location)
+        let before = NSRange(
+            location: affectedRange.location,
+            length: edit.replacementRange.location - affectedRange.location
+        )
         let afterEdit = NSMaxRange(edit.replacementRange)
         let after = NSRange(location: afterEdit, length: NSMaxRange(affectedRange) - afterEdit)
         let replacement = source.substring(with: before) + edit.replacementString + source.substring(with: after)
         let selection = selectedRange == affectedRange
-            ? blockEditSelection(selectedRange: selectedRange, affectedRange: affectedRange,
-                                 selectionShift: firstLineShift, delta: replacement.utf16.count - affectedRange.length)
+            ? blockEditSelection(
+                selectedRange: selectedRange,
+                affectedRange: affectedRange,
+                selectionShift: firstLineShift,
+                delta: replacement.utf16.count - affectedRange.length
+            )
             : edit.selectedRangeAfterEdit
         return MarkdownBlockEdit(
             replacementRange: affectedRange,
@@ -157,8 +174,12 @@ public extension MarkdownBlockEditor {
             }
             .joined()
         let delta = (replacement as NSString).length - affectedRange.length
-        let selectionShift = shouldRemove ? -firstBlockquotePrefixLength(in: lines)
-            : firstLineInsertionShift(in: lines, markerLength: 2) { MarkdownBlockMarkerParser.blockquoteRemovalPrefixLength(in: $0) != nil }
+        let selectionShift = shouldRemove
+            ? -firstBlockquotePrefixLength(in: lines)
+            :
+            firstLineInsertionShift(in: lines, markerLength: 2) {
+                MarkdownBlockMarkerParser.blockquoteRemovalPrefixLength(in: $0) != nil
+            }
 
         return MarkdownBlockEdit(
             replacementRange: affectedRange,
@@ -183,7 +204,11 @@ public extension MarkdownBlockEditor {
     /// The add-mode caret shift for the first affected line: 0 when that line is
     /// blank or already carries the marker (it is left unchanged by the map, so
     /// the caret must not move), otherwise the inserted marker's length.
-    private static func firstLineInsertionShift(in lines: [String], markerLength: Int, isMarked: (String) -> Bool) -> Int {
+    private static func firstLineInsertionShift(
+        in lines: [String],
+        markerLength: Int,
+        isMarked: (String) -> Bool
+    ) -> Int {
         guard let first = lines.first else { return 0 }
         return (isBlankLine(first) || isMarked(first)) ? 0 : markerLength
     }

@@ -1,6 +1,6 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Shared UTF-16 cursor used by the per-language highlighters.
 ///
@@ -79,15 +79,19 @@ public enum SyntaxScannerASCII {
             || (u >= upperA && u <= upperA + 5)
             || (u >= lowerA && u <= lowerA + 5)
     }
+
     public static func isLetter(_ u: unichar) -> Bool {
         return (u >= upperA && u <= upperZ) || (u >= lowerA && u <= lowerZ)
     }
+
     public static func isIdentStart(_ u: unichar) -> Bool {
         return isLetter(u) || u == underscore || u == dollar
     }
+
     public static func isIdentContinue(_ u: unichar) -> Bool {
         return isLetter(u) || isDigit(u) || u == underscore || u == dollar
     }
+
     public static func isLineBreak(_ u: unichar) -> Bool { u == newline || u == cr }
 }
 
@@ -168,14 +172,18 @@ public enum SyntaxScannerHelpers {
             }
             if next == SyntaxScannerASCII.lowerB || next == 0x42 {
                 scanner.advance(2)
-                while let u = scanner.peek(), u == SyntaxScannerASCII.zero || u == (SyntaxScannerASCII.zero + 1) || u == SyntaxScannerASCII.underscore {
+                while let u = scanner.peek(),
+                      u == SyntaxScannerASCII.zero || u == (SyntaxScannerASCII.zero + 1) || u == SyntaxScannerASCII
+                          .underscore {
                     scanner.advance()
                 }
                 return NSRange(location: start, length: scanner.index - start)
             }
             if next == SyntaxScannerASCII.lowerO || next == 0x4F {
                 scanner.advance(2)
-                while let u = scanner.peek(), (u >= SyntaxScannerASCII.zero && u <= SyntaxScannerASCII.zero + 7) || u == SyntaxScannerASCII.underscore {
+                while let u = scanner.peek(),
+                      (u >= SyntaxScannerASCII.zero && u <= SyntaxScannerASCII.zero + 7) || u == SyntaxScannerASCII
+                          .underscore {
                     scanner.advance()
                 }
                 return NSRange(location: start, length: scanner.index - start)
@@ -208,7 +216,7 @@ public enum SyntaxScannerHelpers {
 
     /// Extracts the substring identified by `range` from the scanner's units.
     public static func substring(_ scanner: SyntaxScanner, range: NSRange) -> String {
-        let slice = scanner.units[range.location ..< range.location + range.length]
+        let slice = scanner.units[range.location..<range.location + range.length]
         return String(utf16CodeUnits: Array(slice), count: range.length)
     }
 }

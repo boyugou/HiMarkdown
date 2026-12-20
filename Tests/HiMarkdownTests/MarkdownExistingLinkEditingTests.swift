@@ -12,8 +12,10 @@ final class MarkdownExistingLinkEditingTests: XCTestCase {
 
         pasteURL("https://example.com/new", into: container)
 
-        XCTAssertEqual(container.textView.string,
-                       #"Read **[trail map](  <https://example.com/new> 'Survey map' )** before leaving."#)
+        XCTAssertEqual(
+            container.textView.string,
+            #"Read **[trail map](  <https://example.com/new> 'Survey map' )** before leaving."#
+        )
     }
 
     func testPastingURLOverAReferenceEditsJustThatOccurrence() {
@@ -24,8 +26,10 @@ final class MarkdownExistingLinkEditingTests: XCTestCase {
 
         pasteURL("https://example.com/new", into: container)
 
-        XCTAssertEqual(container.textView.string,
-                       "See **[trail map](https://example.com/new \"Survey map\")** and [other map][guide].\n\n[guide]: #map \"Survey map\"")
+        XCTAssertEqual(
+            container.textView.string,
+            "See **[trail map](https://example.com/new \"Survey map\")** and [other map][guide].\n\n[guide]: #map \"Survey map\""
+        )
     }
 
     func testLinkCommandLeavesExistingInlineAndReferenceLinksIntactOnOpening() {
@@ -92,8 +96,10 @@ final class MarkdownExistingLinkEditingTests: XCTestCase {
         XCTAssertTrue(editor.link.isReference)
 
         editor.onSave("#new-map")
-        XCTAssertEqual(container.textView.string,
-                       "See [first](#new-map \"Map\") and [second][guide].\n\n[guide]: #map \"Map\"")
+        XCTAssertEqual(
+            container.textView.string,
+            "See [first](#new-map \"Map\") and [second][guide].\n\n[guide]: #map \"Map\""
+        )
         XCTAssertEqual(container.textView.selectedRange(), selection)
         let undo = try XCTUnwrap(container.textView.undoManager)
         undo.undo()
@@ -123,7 +129,10 @@ final class MarkdownExistingLinkEditingTests: XCTestCase {
         XCTAssertEqual(container.textView.string, source)
     }
 
-    private func linkEditor(for selection: NSRange, in container: MarkdownTextViewContainer) throws -> ExistingLinkEditorView {
+    private func linkEditor(
+        for selection: NSRange,
+        in container: MarkdownTextViewContainer
+    ) throws -> ExistingLinkEditorView {
         let source = container.textView.string as NSString
         let spans = container.linkCommandSpans(in: source)
         let link = try XCTUnwrap(container.existingLink(for: selection, in: source, spans: spans))

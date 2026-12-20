@@ -1,5 +1,5 @@
-import XCTest
 import PlatformKit
+import XCTest
 @testable import HiMarkdown
 
 final class HandoffDocumentWriteTests: XCTestCase {
@@ -12,7 +12,10 @@ final class HandoffDocumentWriteTests: XCTestCase {
     }
 
     private func write(_ name: String, _ contents: String) throws -> URL {
-        let url = try XCTUnwrap(AppDelegate.writeHandoffDocument(MarkdownHandoffPayload(fileName: name, contents: contents)))
+        let url = try XCTUnwrap(AppDelegate.writeHandoffDocument(MarkdownHandoffPayload(
+            fileName: name,
+            contents: contents
+        )))
         written.append(url)
         return url
     }

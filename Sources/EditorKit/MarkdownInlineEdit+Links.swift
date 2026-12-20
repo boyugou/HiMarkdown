@@ -99,7 +99,8 @@ public extension MarkdownInlineEditor {
     private static func isLinkDestinationLike(_ text: String) -> Bool {
         guard !text.contains(where: { $0 == " " || $0 == "\t" || $0.isNewline }) else { return false }
         let lower = text.lowercased()
-        if lower.hasPrefix("http://") || lower.hasPrefix("https://") || lower.hasPrefix("www.") || lower.hasPrefix("mailto:") {
+        if lower.hasPrefix("http://") || lower.hasPrefix("https://") || lower.hasPrefix("www.") || lower
+            .hasPrefix("mailto:") {
             return true
         }
         // `scheme:rest` where the scheme is all letters (e.g. `mailto:`, `tel:`).
@@ -187,5 +188,4 @@ public extension MarkdownInlineEditor {
             selectedRangeAfterEdit: NSRange(location: selectionLocation, length: 0)
         )
     }
-
 }

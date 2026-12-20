@@ -6,7 +6,11 @@ extension MarkdownTextViewContainer {
     }
 
     func insertImageReference(for imageURL: URL, at characterLocation: Int) -> Bool {
-        insertImageReference(for: imageURL, replacementRange: NSRange(location: characterLocation, length: 0), altText: nil)
+        insertImageReference(
+            for: imageURL,
+            replacementRange: NSRange(location: characterLocation, length: 0),
+            altText: nil
+        )
     }
 
     /// Imports image files into the document's sibling `assets/` folder and
@@ -40,7 +44,12 @@ extension MarkdownTextViewContainer {
         var pieces: [String] = []
         var copyFailed = false
         for url in filtered {
-            pieces.append(importedImageMarkup(for: url, behavior: behavior, selectedAltText: selectedAltText, copyFailed: &copyFailed))
+            pieces.append(importedImageMarkup(
+                for: url,
+                behavior: behavior,
+                selectedAltText: selectedAltText,
+                copyFailed: &copyFailed
+            ))
         }
 
         if copyFailed {
@@ -77,22 +86,45 @@ extension MarkdownTextViewContainer {
 
         switch behavior {
         case .referenceInPlace:
-            return MarkdownImageDropResolver.markdownImageMarkup(for: url, documentURL: documentURL, altText: selectedAltText)
+            return MarkdownImageDropResolver.markdownImageMarkup(
+                for: url,
+                documentURL: documentURL,
+                altText: selectedAltText
+            )
 
         case .embedAsBase64:
             if let dataURL = MarkdownImageImporter.base64DataURL(for: url) {
-                let alt = MarkdownImageAltText.normalizedOptional(selectedAltText) ?? MarkdownImageAltText.normalized(stem)
+                let alt = MarkdownImageAltText.normalizedOptional(selectedAltText) ?? MarkdownImageAltText
+                    .normalized(stem)
                 // No percent-encoding: a data: URL's base64 payload must be emitted verbatim.
                 return "![\(alt)](\(dataURL))"
             }
             // Non-raster (e.g. SVG) or unreadable — fall back to copying.
-            return copiedImageMarkup(for: url, folderName: EditorPreferences.imageAssetsFolderName(), stem: stem, selectedAltText: selectedAltText, copyFailed: &copyFailed)
+            return copiedImageMarkup(
+                for: url,
+                folderName: EditorPreferences.imageAssetsFolderName(),
+                stem: stem,
+                selectedAltText: selectedAltText,
+                copyFailed: &copyFailed
+            )
 
         case .copyToAssetsFolder:
-            return copiedImageMarkup(for: url, folderName: EditorPreferences.imageAssetsFolderName(), stem: stem, selectedAltText: selectedAltText, copyFailed: &copyFailed)
+            return copiedImageMarkup(
+                for: url,
+                folderName: EditorPreferences.imageAssetsFolderName(),
+                stem: stem,
+                selectedAltText: selectedAltText,
+                copyFailed: &copyFailed
+            )
 
         case .copyToDocumentFolder:
-            return copiedImageMarkup(for: url, folderName: "", stem: stem, selectedAltText: selectedAltText, copyFailed: &copyFailed)
+            return copiedImageMarkup(
+                for: url,
+                folderName: "",
+                stem: stem,
+                selectedAltText: selectedAltText,
+                copyFailed: &copyFailed
+            )
         }
     }
 
@@ -104,10 +136,18 @@ extension MarkdownTextViewContainer {
         copyFailed: inout Bool
     ) -> String {
         if let relative = MarkdownImageImporter.importImage(at: url, alongside: documentURL, folderName: folderName) {
-            return MarkdownImportedImageReference.markup(relativePath: relative, fallbackAltStem: stem, selectedAltText: selectedAltText)
+            return MarkdownImportedImageReference.markup(
+                relativePath: relative,
+                fallbackAltStem: stem,
+                selectedAltText: selectedAltText
+            )
         }
         copyFailed = true
-        return MarkdownImageDropResolver.markdownImageMarkup(for: url, documentURL: documentURL, altText: selectedAltText)
+        return MarkdownImageDropResolver.markdownImageMarkup(
+            for: url,
+            documentURL: documentURL,
+            altText: selectedAltText
+        )
     }
 
     // Shared with the pasteboard-bytes path in +PastedImageData.swift.
@@ -142,7 +182,11 @@ extension MarkdownTextViewContainer {
     @discardableResult
     func handleDroppedImageFiles(_ imageURLs: [URL], replacing replacementRange: NSRange) -> Bool {
         guard !imageURLs.isEmpty, allowsImageInsertion(at: replacementRange) else { return false }
-        switch DroppedImageFileHandling.decision(for: imageURLs, documentURL: documentURL, behavior: EditorPreferences.imageInsertBehavior()) {
+        switch DroppedImageFileHandling.decision(
+            for: imageURLs,
+            documentURL: documentURL,
+            behavior: EditorPreferences.imageInsertBehavior()
+        ) {
         case .ignore:
             return false
         case .promptForSave:
@@ -196,7 +240,9 @@ extension MarkdownTextViewContainer {
         let error = NSError(
             domain: "HiMarkdown.ImageImport",
             code: 2,
-            userInfo: [NSLocalizedDescriptionKey: "Hi Markdown could not copy the image into the document's assets folder."]
+            userInfo: [
+                NSLocalizedDescriptionKey: "Hi Markdown could not copy the image into the document's assets folder."
+            ]
         )
         AlertPresenter.presentError(
             error,
@@ -213,7 +259,10 @@ extension MarkdownTextViewContainer {
             altText: altText
         )
         let insertionLocation = max(0, min(replacementRange.location, (textView.string as NSString).length))
-        let insertionLength = max(0, min(replacementRange.length, (textView.string as NSString).length - insertionLocation))
+        let insertionLength = max(
+            0,
+            min(replacementRange.length, (textView.string as NSString).length - insertionLocation)
+        )
         let insertionRange = NSRange(location: insertionLocation, length: insertionLength)
         apply(
             replacementString: markup,

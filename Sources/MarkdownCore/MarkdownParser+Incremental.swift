@@ -13,7 +13,11 @@ extension MarkdownParser {
             self.init(document: document, reparsedSliceBlocks: reparsedSliceBlocks, documentDefinitions: nil)
         }
 
-        init(document: ParsedMarkdown, reparsedSliceBlocks: [MarkdownBlock]?, documentDefinitions: ReferenceDefinitions?) {
+        init(
+            document: ParsedMarkdown,
+            reparsedSliceBlocks: [MarkdownBlock]?,
+            documentDefinitions: ReferenceDefinitions?
+        ) {
             self.document = document
             self.reparsedSliceBlocks = reparsedSliceBlocks
             self.documentDefinitions = documentDefinitions
@@ -112,7 +116,12 @@ extension MarkdownParser {
         // compare them against the post-edit text and fall back when one
         // stopped closing. (Openers are separate delimiter blocks already
         // guarded at the planner.)
-        if editDestroysEmbeddedCloser(nsSource: nsSource, prior: prior, safeRange: safeRange, lengthDelta: lengthDelta) {
+        if editDestroysEmbeddedCloser(
+            nsSource: nsSource,
+            prior: prior,
+            safeRange: safeRange,
+            lengthDelta: lengthDelta
+        ) {
             return IncrementalParseResult(document: parse(source), reparsedSliceBlocks: nil)
         }
 
@@ -188,7 +197,7 @@ extension MarkdownParser {
         func definitionCount(_ blocks: [MarkdownBlock], within range: NSRange) -> Int {
             blocks.reduce(0) { count, block in
                 guard NSIntersectionRange(block.sourceRange, range).length > 0
-                        || NSLocationInRange(block.sourceRange.location, range) else { return count }
+                    || NSLocationInRange(block.sourceRange.location, range) else { return count }
                 switch block.kind {
                 case .referenceDefinition, .footnoteDefinition:
                     return count + 1
@@ -221,7 +230,10 @@ extension MarkdownParser {
                     // Only a run of the opener's own marker character, at least as long, closes
                     // the block: a `~~~` line inside a backtick fence is content.
                     let openerLine = nsSource
-                        .substring(with: nsSource.lineRange(for: NSRange(location: min(block.sourceRange.location, nsSource.length), length: 0)))
+                        .substring(with: nsSource.lineRange(for: NSRange(
+                            location: min(block.sourceRange.location, nsSource.length),
+                            length: 0
+                        )))
                         .trimmingCharacters(in: .whitespacesAndNewlines)
                     let marker = openerLine.first.map { $0 == "~" ? Character("~") : Character("`") } ?? "`"
                     let openerRun = openerLine.prefix { $0 == marker }.count
@@ -244,7 +256,10 @@ extension MarkdownParser {
                 // offset sits ON that line even when the line is empty (probing the
                 // last character would land on the previous line's terminator).
                 let lastProbe = min(NSMaxRange(block.sourceRange), nsSource.length)
-                var lastLine = nsSource.substring(with: nsSource.lineRange(for: NSRange(location: lastProbe, length: 0)))
+                var lastLine = nsSource.substring(with: nsSource.lineRange(for: NSRange(
+                    location: lastProbe,
+                    length: 0
+                )))
                 while lastLine.hasSuffix("\n") || lastLine.hasSuffix("\r") { lastLine.removeLast() }
                 let isMultiLine = block.sourceRange.length > lastLine.count + 1
                 if isMultiLine, !closerShape(lastLine.trimmingCharacters(in: .whitespaces)) {
@@ -416,7 +431,7 @@ extension MarkdownParser {
         func kinds(_ blocks: [MarkdownBlock], within range: NSRange) -> [String] {
             blocks.compactMap { block in
                 guard NSIntersectionRange(block.sourceRange, range).length > 0
-                        || NSLocationInRange(block.sourceRange.location, range) else { return nil }
+                    || NSLocationInRange(block.sourceRange.location, range) else { return nil }
                 return "\(block.kind)"
             }.sorted()
         }
@@ -429,8 +444,10 @@ extension MarkdownParser {
                 return false
             }
             let prefixRange = NSRange(location: 0, length: min(safeRange.location, priorNS.length))
-            let suffixRange = NSRange(location: max(0, min(oldSliceUpperBound, priorNS.length)),
-                                      length: max(0, priorNS.length - max(0, min(oldSliceUpperBound, priorNS.length))))
+            let suffixRange = NSRange(
+                location: max(0, min(oldSliceUpperBound, priorNS.length)),
+                length: max(0, priorNS.length - max(0, min(oldSliceUpperBound, priorNS.length)))
+            )
             if hasPairingDelimiter(priorNS, prefixRange) || hasPairingDelimiter(priorNS, suffixRange) {
                 return true
             }
@@ -528,7 +545,7 @@ extension MarkdownParser {
             func kinds(_ blocks: [MarkdownBlock], within range: NSRange) -> [String] {
                 blocks.compactMap { block in
                     guard NSIntersectionRange(block.sourceRange, range).length > 0
-                            || NSLocationInRange(block.sourceRange.location, range) else { return nil }
+                        || NSLocationInRange(block.sourceRange.location, range) else { return nil }
                     return "\(block.kind)"
                 }.sorted()
             }

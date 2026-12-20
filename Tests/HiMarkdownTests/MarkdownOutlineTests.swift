@@ -47,26 +47,42 @@ final class MarkdownOutlineTests: XCTestCase {
     func testAdjacentHeadingForwardFindsTheNextOneAfterTheAnchor() {
         let items = MarkdownOutline.items(for: "# Alpha\n\n## Beta\n\n### Gamma")
         let beta = items[1]
-        let target = MarkdownOutline.adjacentHeading(in: items, anchorLocation: items[0].sourceRange.location, forward: true)
+        let target = MarkdownOutline.adjacentHeading(
+            in: items,
+            anchorLocation: items[0].sourceRange.location,
+            forward: true
+        )
         XCTAssertEqual(target, beta)
     }
 
     func testAdjacentHeadingBackwardFindsTheLastOneBeforeTheAnchor() {
         let items = MarkdownOutline.items(for: "# Alpha\n\n## Beta\n\n### Gamma")
         let beta = items[1]
-        let target = MarkdownOutline.adjacentHeading(in: items, anchorLocation: items[2].sourceRange.location, forward: false)
+        let target = MarkdownOutline.adjacentHeading(
+            in: items,
+            anchorLocation: items[2].sourceRange.location,
+            forward: false
+        )
         XCTAssertEqual(target, beta)
     }
 
     func testAdjacentHeadingForwardAtTheLastHeadingReturnsNil() {
         let items = MarkdownOutline.items(for: "# Alpha\n\n## Beta")
-        let target = MarkdownOutline.adjacentHeading(in: items, anchorLocation: items[1].sourceRange.location, forward: true)
+        let target = MarkdownOutline.adjacentHeading(
+            in: items,
+            anchorLocation: items[1].sourceRange.location,
+            forward: true
+        )
         XCTAssertNil(target)
     }
 
     func testAdjacentHeadingBackwardAtTheFirstHeadingReturnsNil() {
         let items = MarkdownOutline.items(for: "# Alpha\n\n## Beta")
-        let target = MarkdownOutline.adjacentHeading(in: items, anchorLocation: items[0].sourceRange.location, forward: false)
+        let target = MarkdownOutline.adjacentHeading(
+            in: items,
+            anchorLocation: items[0].sourceRange.location,
+            forward: false
+        )
         XCTAssertNil(target)
     }
 
@@ -121,25 +137,41 @@ final class MarkdownOutlineTests: XCTestCase {
 
     func testAdjacentLinkForwardFindsTheNextOneAfterTheAnchor() {
         let items = linkItems("[A](https://a.example) and [B](https://b.example) and [C](https://c.example)")
-        let target = MarkdownOutline.adjacentLink(in: items, anchorLocation: items[0].sourceRange.location, forward: true)
+        let target = MarkdownOutline.adjacentLink(
+            in: items,
+            anchorLocation: items[0].sourceRange.location,
+            forward: true
+        )
         XCTAssertEqual(target, items[1])
     }
 
     func testAdjacentLinkBackwardFindsTheLastOneBeforeTheAnchor() {
         let items = linkItems("[A](https://a.example) and [B](https://b.example) and [C](https://c.example)")
-        let target = MarkdownOutline.adjacentLink(in: items, anchorLocation: items[2].sourceRange.location, forward: false)
+        let target = MarkdownOutline.adjacentLink(
+            in: items,
+            anchorLocation: items[2].sourceRange.location,
+            forward: false
+        )
         XCTAssertEqual(target, items[1])
     }
 
     func testAdjacentLinkForwardAtTheLastLinkReturnsNil() {
         let items = linkItems("[A](https://a.example) and [B](https://b.example)")
-        let target = MarkdownOutline.adjacentLink(in: items, anchorLocation: items[1].sourceRange.location, forward: true)
+        let target = MarkdownOutline.adjacentLink(
+            in: items,
+            anchorLocation: items[1].sourceRange.location,
+            forward: true
+        )
         XCTAssertNil(target)
     }
 
     func testAdjacentLinkBackwardAtTheFirstLinkReturnsNil() {
         let items = linkItems("[A](https://a.example) and [B](https://b.example)")
-        let target = MarkdownOutline.adjacentLink(in: items, anchorLocation: items[0].sourceRange.location, forward: false)
+        let target = MarkdownOutline.adjacentLink(
+            in: items,
+            anchorLocation: items[0].sourceRange.location,
+            forward: false
+        )
         XCTAssertNil(target)
     }
 
@@ -231,6 +263,24 @@ final class MarkdownOutlineTests: XCTestCase {
         let text = "## Foo ##"
         let items = MarkdownOutline.items(for: text)
         XCTAssertEqual(items.first?.title, "Foo")
+    }
+
+    func testLiteralHTMLDoesNotSupplyOutlineOrSuggestedDocumentName() {
+        let text = "<!--\nHidden\n===\n-->\r\n<div>\n# Hidden too\n</div>\n\nVisible\n===\n"
+        let items = MarkdownOutline.items(for: text)
+        XCTAssertEqual(items.map(\.title), ["Visible"])
+        XCTAssertEqual(MarkdownOutline.firstTitledItem(for: text), items.first)
+        XCTAssertEqual(items.first?.sourceRange, (text as NSString).range(of: "Visible\n==="))
+    }
+
+    func testUnclosedCommentAndFencedHTMLDoNotSwallowLaterHeadings() {
+        let text = "```html\n<!--\n```\n# First\n<!--\n# Last"
+        XCTAssertEqual(MarkdownOutline.items(for: text).map(\.title), ["First", "Last"])
+    }
+
+    func testOutlineSharesHeadingRulesForBOMTabAndLiteralHash() {
+        let items = MarkdownOutline.items(for: "\u{FEFF}# 标题 🪶\n##\tC#\n### Title ###")
+        XCTAssertEqual(items.map(\.title), ["标题 🪶", "C#", "Title"])
     }
 
     func testSetextH1IsRecognized() {

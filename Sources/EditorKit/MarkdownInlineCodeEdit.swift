@@ -39,8 +39,10 @@ public enum MarkdownInlineCodeEdit {
         return MarkdownInlineEdit(
             replacementRange: span.sourceRange,
             replacementString: source.substring(with: body),
-            selectedRangeAfterEdit: NSRange(location: span.sourceRange.location + start - body.location,
-                                            length: end - start)
+            selectedRangeAfterEdit: NSRange(
+                location: span.sourceRange.location + start - body.location,
+                length: end - start
+            )
         )
     }
 
@@ -55,8 +57,13 @@ public enum MarkdownInlineCodeEdit {
             let edits = plan.contents.indices.filter { touches(plan.contents[$0].range, span: span) }
             guard edits.allSatisfy({ contains(plan.contents[$0].range, in: span.contentRange) }),
                   !edits.isEmpty || plan.contents.contains(where: { reachesEdge($0.range, of: span) }) else { continue }
-            var boundaries = boundaryReplacements(in: source, span: span, indices: edits, edits: plan.contents,
-                                                   syntaxOptions: syntaxOptions)
+            var boundaries = boundaryReplacements(
+                in: source,
+                span: span,
+                indices: edits,
+                edits: plan.contents,
+                syntaxOptions: syntaxOptions
+            )
             if boundaries == nil {
                 // An inline span cannot cross a paragraph break. Preserve
                 // pasted text in the span using its inline whitespace form.
@@ -64,8 +71,13 @@ public enum MarkdownInlineCodeEdit {
                     let text = plan.contents[index].replacement
                     plan.contents[index].replacement = String(text.map { $0.isNewline ? " " : $0 })
                 }
-                boundaries = boundaryReplacements(in: source, span: span, indices: edits, edits: plan.contents,
-                                                  syntaxOptions: syntaxOptions)
+                boundaries = boundaryReplacements(
+                    in: source,
+                    span: span,
+                    indices: edits,
+                    edits: plan.contents,
+                    syntaxOptions: syntaxOptions
+                )
             }
             guard let boundaries else { return nil }
             plan.boundaries.append(contentsOf: boundaries)
@@ -80,7 +92,10 @@ public enum MarkdownInlineCodeEdit {
     public static func wrap(_ text: String, replacing selection: NSRange, in source: NSString) -> MarkdownInlineEdit? {
         let body = String(text.map { $0.isNewline ? " " : $0 })
         guard !body.isEmpty else { return nil }
-        let paragraph = MarkdownSelectionHelpers.paragraphRangeExcludingNewline(in: source as String, at: selection.location)
+        let paragraph = MarkdownSelectionHelpers.paragraphRangeExcludingNewline(
+            in: source as String,
+            at: selection.location
+        )
         let nearby = source.substring(with: NSUnionRange(paragraph, selection))
         let length = max(backtickRuns(in: nearby).max() ?? 0, backtickRuns(in: body).max() ?? 0) + 1
         let delimiter = String(repeating: "`", count: length)
@@ -91,9 +106,14 @@ public enum MarkdownInlineCodeEdit {
         let separatesClosing = end < source.length && source.character(at: end) == 0x60
         let opening = (separatesOpening ? " " : "") + delimiter + pad
         let closing = pad + delimiter + (separatesClosing ? " " : "")
-        return MarkdownInlineEdit(replacementRange: selection, replacementString: opening + body + closing,
-                                  selectedRangeAfterEdit: NSRange(location: selection.location + opening.utf16.count,
-                                                                  length: body.utf16.count))
+        return MarkdownInlineEdit(
+            replacementRange: selection,
+            replacementString: opening + body + closing,
+            selectedRangeAfterEdit: NSRange(
+                location: selection.location + opening.utf16.count,
+                length: body.utf16.count
+            )
+        )
     }
 
     private static func boundaryReplacements(
@@ -126,7 +146,8 @@ public enum MarkdownInlineCodeEdit {
         let needsWidening = bodyRuns.contains(previousLength)
         let changesEdge = edits.contains { reachesEdge($0.range, of: span) }
         let surrounding = needsWidening || changesEdge
-            ? paragraphAfterReplacingSpan(in: source, span: span, with: " ", edits: edits) : nil
+            ? paragraphAfterReplacingSpan(in: source, span: span, with: " ", edits: edits)
+            : nil
         let delimiterLength: Int
         if needsWidening, let surrounding {
             // Avoid matching a stray backtick run elsewhere in the same
@@ -157,8 +178,15 @@ public enum MarkdownInlineCodeEdit {
         if previousOpening != newOpening { boundaries.append((opening, newOpening)) }
         if previousClosing != newClosing { boundaries.append((closing, newClosing)) }
         if !indices.isEmpty, text.contains(where: \.isNewline),
-           !canRepresentMultilineBody(text, span: span, in: source, opening: newOpening, closing: newClosing,
-                                      edits: edits, syntaxOptions: syntaxOptions) {
+           !canRepresentMultilineBody(
+               text,
+               span: span,
+               in: source,
+               opening: newOpening,
+               closing: newClosing,
+               edits: edits,
+               syntaxOptions: syntaxOptions
+           ) {
             return nil
         }
         return boundaries
@@ -184,7 +212,10 @@ public enum MarkdownInlineCodeEdit {
         let nearby = MarkdownSelectionHelpers.paragraphRangeExcludingNewline(
             in: source as String, at: span.sourceRange.location
         )
-        let scope = edits.lazy.filter { reachesEdge($0.range, of: span) }.reduce(NSUnionRange(nearby, span.sourceRange)) {
+        let scope = edits.lazy.filter { reachesEdge($0.range, of: span) }.reduce(NSUnionRange(
+            nearby,
+            span.sourceRange
+        )) {
             NSUnionRange($0, $1.range)
         }
         let paragraph = NSMutableString(string: source.substring(with: scope))
@@ -197,8 +228,10 @@ public enum MarkdownInlineCodeEdit {
             return $0.range.location > $1.range.location
         }
         for edit in updates {
-            paragraph.replaceCharacters(in: NSRange(location: edit.range.location - scope.location,
-                                                     length: edit.range.length), with: edit.replacement)
+            paragraph.replaceCharacters(in: NSRange(
+                location: edit.range.location - scope.location,
+                length: edit.range.length
+            ), with: edit.replacement)
         }
         for edit in external where NSMaxRange(edit.range) <= span.sourceRange.location {
             start += edit.replacement.utf16.count - edit.range.length

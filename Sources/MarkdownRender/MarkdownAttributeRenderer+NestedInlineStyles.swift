@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public extension MarkdownAttributeRenderer {
     /// Merges traits for nested emphasis spans dropped by containment dedup.
@@ -84,12 +84,19 @@ public extension MarkdownAttributeRenderer {
             var attributes: [NSAttributedString.Key: Any]
             switch span.kind {
             case .link(let destination, let title):
-                attributes = [.foregroundColor: settings.palette.color(.link), .underlineStyle: NSUnderlineStyle.single.rawValue]
+                attributes = [
+                    .foregroundColor: settings.palette.color(.link),
+                    .underlineStyle: NSUnderlineStyle.single.rawValue
+                ]
                 if let tooltip = linkTooltip(destination: destination, title: title) {
                     attributes[.hiMarkdownToolTip] = tooltip
                 }
             case .wikilink(let target, _):
-                attributes = [.foregroundColor: settings.palette.color(.link), .underlineStyle: NSUnderlineStyle.single.rawValue, .hiMarkdownToolTip: target]
+                attributes = [
+                    .foregroundColor: settings.palette.color(.link),
+                    .underlineStyle: NSUnderlineStyle.single.rawValue,
+                    .hiMarkdownToolTip: target
+                ]
             case .hashtag(let name):
                 attributes = [.foregroundColor: settings.palette.color(.accent), .hiMarkdownToolTip: "#\(name)"]
             default:

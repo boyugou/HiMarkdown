@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Renders a fenced code block written inside a blockquote (`> ```lang … > ```)
 /// as a code panel, keeping the quote's indent and left bar. Renderer-only: it
@@ -23,7 +23,13 @@ public extension MarkdownAttributeRenderer {
             var runEnd = i
             while runEnd < orderedBlocks.count, orderedBlocks[runEnd].kind == .quote { runEnd += 1 }
             for fence in MarkdownQuotedCodeFence.closedFences(in: orderedBlocks, rows: i..<runEnd, source: ns) {
-                applyQuotedCodeStyling(orderedBlocks, fence: fence, attributed: attributed, source: ns, restrictedTo: restrictedTo)
+                applyQuotedCodeStyling(
+                    orderedBlocks,
+                    fence: fence,
+                    attributed: attributed,
+                    source: ns,
+                    restrictedTo: restrictedTo
+                )
             }
             i = runEnd
         }
@@ -58,9 +64,11 @@ public extension MarkdownAttributeRenderer {
         let close = fence.closingRow
         let depth = MarkdownBlockquote.markerRun(atLineStart: blocks[open].sourceRange.location, in: ns).depth
         let quoteIndent = MarkdownAttributeRenderer.quoteIndentStep * CGFloat(max(1, depth))
-        let background = codeBlockBackground(blockOriginID: blocks[open].sourceRange.location,
-                                             language: fence.language,
-                                             leadingInset: quoteIndent)
+        let background = codeBlockBackground(
+            blockOriginID: blocks[open].sourceRange.location,
+            language: fence.language,
+            leadingInset: quoteIndent
+        )
         let paragraph = quotedCodeParagraphStyle(quoteDepth: depth)
         let codeFontForBlock = codeFont(ofSize: CGFloat(settings.bodyFontSize) - 1.5)
         let full = NSRange(location: 0, length: attributed.length)

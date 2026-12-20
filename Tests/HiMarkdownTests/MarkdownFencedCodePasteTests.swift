@@ -23,7 +23,10 @@ final class MarkdownFencedCodePasteTests: XCTestCase {
         let parsed = MarkdownParser().parse(view.string)
         let code = try XCTUnwrap(parsed.blocks.first { $0.kind == .fencedCodeBlock(language: "python") })
         XCTAssertEqual((view.string as NSString).substring(with: code.contentRange), "print(\"first\")\n\(pasted)")
-        XCTAssertFalse(NSLocationInRange((view.string as NSString).range(of: "AFTER-CODE-MARKER.").location, code.sourceRange))
+        XCTAssertFalse(NSLocationInRange(
+            (view.string as NSString).range(of: "AFTER-CODE-MARKER.").location,
+            code.sourceRange
+        ))
 
         let undo = try XCTUnwrap(view.undoManager)
         undo.undo()

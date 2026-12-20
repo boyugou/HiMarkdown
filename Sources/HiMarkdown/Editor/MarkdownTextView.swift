@@ -79,7 +79,10 @@ final class MarkdownTextView: NSTextView, @preconcurrency NSTextFinderClient {
         drawPassActive = true
         drawPassVisibleRanges.removeAll(keepingCapacity: true)
         drawPassCodeBlockPanels.removeAll(keepingCapacity: true)
-        defer { drawPassActive = false; drawPassVisibleRanges.removeAll(keepingCapacity: true); drawPassCodeBlockPanels.removeAll(keepingCapacity: true) }
+        defer {
+            drawPassActive = false; drawPassVisibleRanges.removeAll(keepingCapacity: true); drawPassCodeBlockPanels
+                .removeAll(keepingCapacity: true)
+        }
 
         // Attach the spell-check layout delegate lazily, here at draw time, where
         // accessing `layoutManager` already forces TextKit 1 compatibility. Doing

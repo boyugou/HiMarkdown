@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Grid layout for LaTeX matrix-family and `cases` environments, rendered into
 /// an `PlatformImage` using AppKit drawing. Each cell's content is converted with the

@@ -99,8 +99,14 @@ final class MarkdownTextViewContainerResizeTests: XCTestCase {
 
         XCTAssertTrue(source.contains("markdownContainer?.lastRenderedReparseBlocks"))
         XCTAssertTrue(source.contains("MarkdownReparseWindowPlanner.sourceOrderedBlocks($0.blocks)"))
-        XCTAssertTrue(source.contains("func visibleOverlayBlocks(in ctx: OverlayContext) -> ArraySlice<MarkdownBlock>?"))
-        XCTAssertTrue(source.contains("firstOverlayBlockIndex(in: blocks, visibleLocation: ctx.visibleCharacterRange.location)"))
+        XCTAssertTrue(
+            source
+                .contains("func visibleOverlayBlocks(in ctx: OverlayContext) -> ArraySlice<MarkdownBlock>?")
+        )
+        XCTAssertTrue(
+            source
+                .contains("firstOverlayBlockIndex(in: blocks, visibleLocation: ctx.visibleCharacterRange.location)")
+        )
         XCTAssertTrue(source.contains("NSMaxRange(blocks[mid].sourceRange) < visibleLocation"))
         XCTAssertTrue(source.contains("if block.sourceRange.location > ctx.visibleCharacterRange.upperBound { break }"))
         XCTAssertTrue(source.contains("blockCanAffectOverlay(block, in: ctx)"))
@@ -204,7 +210,8 @@ final class MarkdownTextViewContainerResizeTests: XCTestCase {
     }
 
     func testPartialRenderApplicationAvoidsFullStorageStringComparison() throws {
-        let application = try readSourceFile("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+RenderingApplication.swift")
+        let application =
+            try readSourceFile("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+RenderingApplication.swift")
         let windows = try readSourceFile("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+RenderWindows.swift")
 
         XCTAssertFalse(application.contains("storage.string == attributed.string"))
@@ -284,8 +291,16 @@ final class MarkdownTextViewContainerResizeTests: XCTestCase {
         container.finalizeDeferredWidthTracking()
 
         XCTAssertEqual(container.textView.textContainer?.widthTracksTextView, true)
-        XCTAssertEqual(container.textView.textContainerInset.width, MarkdownTextViewContainer.defaultTextInset.width, accuracy: 0.01)
-        XCTAssertEqual(container.textView.textContainerInset.height, MarkdownTextViewContainer.defaultTextInset.height, accuracy: 0.01)
+        XCTAssertEqual(
+            container.textView.textContainerInset.width,
+            MarkdownTextViewContainer.defaultTextInset.width,
+            accuracy: 0.01
+        )
+        XCTAssertEqual(
+            container.textView.textContainerInset.height,
+            MarkdownTextViewContainer.defaultTextInset.height,
+            accuracy: 0.01
+        )
     }
 
     func testDeferredResizeRewrapsTextWhenTheInsetStaysTheSame() throws {
@@ -327,7 +342,12 @@ final class MarkdownTextViewContainerResizeTests: XCTestCase {
         let inset = container.textView.textContainerInset
         let columnWidth = container.textColumnWidth(for: 1_200)
 
-        let rect = container.visibleTextContainerRect(for: NSRect(x: inset.width, y: inset.height, width: columnWidth, height: 400))
+        let rect = container.visibleTextContainerRect(for: NSRect(
+            x: inset.width,
+            y: inset.height,
+            width: columnWidth,
+            height: 400
+        ))
 
         XCTAssertEqual(rect.origin.x, 0, accuracy: 1.0)
         XCTAssertEqual(rect.origin.y, 0, accuracy: 0.01)

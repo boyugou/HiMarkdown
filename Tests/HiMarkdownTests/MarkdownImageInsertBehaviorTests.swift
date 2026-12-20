@@ -1,7 +1,7 @@
 import AppKit
-@testable import MarkdownExport
 import XCTest
 @testable import HiMarkdown
+@testable import MarkdownExport
 @testable import MarkdownRender
 
 /// The image-insert behavior preference and its base64-embed support.
@@ -19,7 +19,10 @@ final class MarkdownImageInsertBehaviorTests: XCTestCase {
     }
 
     func testBase64DataURLEmbedsRasterAndIsExportSafe() throws {
-        let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(
+            UUID().uuidString,
+            isDirectory: true
+        )
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
 
@@ -38,7 +41,10 @@ final class MarkdownImageInsertBehaviorTests: XCTestCase {
     }
 
     func testBase64DataURLReturnsNilForNonRaster() throws {
-        let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(
+            UUID().uuidString,
+            isDirectory: true
+        )
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         let svgURL = dir.appendingPathComponent("vec.svg")
@@ -61,7 +67,10 @@ final class MarkdownImageInsertBehaviorTests: XCTestCase {
 
     func testBase64DataURLFromDataRejectsEmptyAndNonRaster() {
         XCTAssertNil(MarkdownImageImporter.base64DataURL(forData: Data(), suggestedExtension: "png"), "empty data")
-        XCTAssertNil(MarkdownImageImporter.base64DataURL(forData: Data([0x1, 0x2]), suggestedExtension: "svg"), "SVG not export-safe")
+        XCTAssertNil(
+            MarkdownImageImporter.base64DataURL(forData: Data([0x1, 0x2]), suggestedExtension: "svg"),
+            "SVG not export-safe"
+        )
         // A raw TIFF (the fallback when PNG conversion fails) is not a sanitizer-safe data: image.
         XCTAssertNil(MarkdownImageImporter.base64DataURL(forData: Data([0x1, 0x2]), suggestedExtension: "tiff"))
     }
@@ -79,7 +88,11 @@ final class MarkdownImageInsertBehaviorTests: XCTestCase {
         defaults.set(ImageInsertBehavior.embedAsBase64.rawValue, forKey: EditorPreferences.imageInsertBehaviorKey)
         XCTAssertEqual(EditorPreferences.imageInsertBehavior(in: defaults), .embedAsBase64)
         defaults.set("nonsense", forKey: EditorPreferences.imageInsertBehaviorKey)
-        XCTAssertEqual(EditorPreferences.imageInsertBehavior(in: defaults), .copyToAssetsFolder, "unknown falls back to default")
+        XCTAssertEqual(
+            EditorPreferences.imageInsertBehavior(in: defaults),
+            .copyToAssetsFolder,
+            "unknown falls back to default"
+        )
     }
 
     func testAllBehaviorsHaveLocalizedNames() {

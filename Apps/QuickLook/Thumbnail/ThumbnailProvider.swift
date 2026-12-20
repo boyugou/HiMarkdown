@@ -1,6 +1,6 @@
 import AppKit
-import QuickLookThumbnailing
 import MarkdownExport
+import QuickLookThumbnailing
 
 /// Quick Look thumbnail generator for `.md` files. Draws a cheap synthetic
 /// "document page" (title + dimmed body lines) with Core Graphics rather than

@@ -1,7 +1,7 @@
 import Foundation
+import MarkdownExport
 import QuickLookUI
 import UniformTypeIdentifiers
-import MarkdownExport
 
 /// Quick Look preview generator for `.md` files. Reuses the app's HTML export
 /// pipeline to render the document to a self-contained HTML page (math inlined

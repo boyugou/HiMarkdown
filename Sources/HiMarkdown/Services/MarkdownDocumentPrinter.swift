@@ -49,7 +49,10 @@ final class MarkdownDocumentPrinter: NSObject, WKNavigationDelegate {
             )
             // Local images must inline: the nil-base-URL load below can neither
             // resolve relative paths nor read file:// subresources.
-            let html = MarkdownExportImageScope.holdingDocumentScope(for: documentURL ?? imageBaseURL, workspaceFolderURL: workspaceFolderURL) {
+            let html = MarkdownExportImageScope.holdingDocumentScope(
+                for: documentURL ?? imageBaseURL,
+                workspaceFolderURL: workspaceFolderURL
+            ) {
                 MarkdownExportImageInliner.inlineLocalImages(
                     in: mermaidHTML, imageBaseURL: imageBaseURL,
                     imageRootURL: MarkdownImageRootURL.resolved(forSource: source, documentBaseURL: imageBaseURL),
@@ -85,7 +88,11 @@ final class MarkdownDocumentPrinter: NSObject, WKNavigationDelegate {
         }
     }
 
-    nonisolated func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+    nonisolated func webView(
+        _ webView: WKWebView,
+        didFailProvisionalNavigation navigation: WKNavigation!,
+        withError error: Error
+    ) {
         Task { @MainActor in
             self.postPrintError()
             self.finish()
@@ -110,10 +117,19 @@ final class MarkdownDocumentPrinter: NSObject, WKNavigationDelegate {
         let operation = webView.printOperation(with: info)
         operation.showsPrintPanel = true
         operation.showsProgressPanel = true
-        operation.runModal(for: window, delegate: self, didRun: #selector(printOperationDidRun(_:success:contextInfo:)), contextInfo: nil)
+        operation.runModal(
+            for: window,
+            delegate: self,
+            didRun: #selector(printOperationDidRun(_:success:contextInfo:)),
+            contextInfo: nil
+        )
     }
 
-    @objc private func printOperationDidRun(_ operation: NSPrintOperation, success: Bool, contextInfo: UnsafeMutableRawPointer?) {
+    @objc private func printOperationDidRun(
+        _ operation: NSPrintOperation,
+        success: Bool,
+        contextInfo: UnsafeMutableRawPointer?
+    ) {
         finish()
     }
 

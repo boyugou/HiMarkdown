@@ -1,7 +1,7 @@
+import MarkdownExport
 import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
-import MarkdownExport
 
 /// The HTML→Markdown converter runs on untrusted clipboard HTML (a paste from
 /// any web page), so it must not crash or hang on hostile input. The deep-nesting

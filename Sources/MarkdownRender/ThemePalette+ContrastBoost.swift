@@ -14,7 +14,10 @@ extension ThemePalette {
         if let primaryText = map[.text] {
             for token in mutedContrastBoostTokens {
                 if let color = map[token] {
-                    boosted[token] = adjustedColor(adaptive: semanticTokens.contains(token) || semanticTokens.contains(.text)) {
+                    boosted[token] = adjustedColor(
+                        adaptive: semanticTokens.contains(token) || semanticTokens
+                            .contains(.text)
+                    ) {
                         color.mixed(toward: primaryText, fraction: 0.5)
                     }
                 }
@@ -32,7 +35,10 @@ extension ThemePalette {
 
     /// Fixed theme colors can be blended once. A semantic color needs the
     /// appearance of the view that is currently drawing it.
-    private static func adjustedColor(adaptive: Bool, resolve: @escaping @Sendable () -> PlatformColor) -> PlatformColor {
+    private static func adjustedColor(
+        adaptive: Bool,
+        resolve: @escaping @Sendable () -> PlatformColor
+    ) -> PlatformColor {
         guard adaptive else { return resolve() }
         #if canImport(AppKit)
         return PlatformColor(name: nil) { appearance in

@@ -7,7 +7,11 @@ import XCTest
 /// run, and leaving the body untouched.
 final class MarkdownFencedCodeLanguageEditTests: XCTestCase {
     private func applied(_ text: String, location: Int, language: String) -> String? {
-        guard let edit = MarkdownBlockEditor.setFencedCodeLanguageEdit(text: text, openingFenceLineLocation: location, language: language) else {
+        guard let edit = MarkdownBlockEditor.setFencedCodeLanguageEdit(
+            text: text,
+            openingFenceLineLocation: location,
+            language: language
+        ) else {
             return nil
         }
         return (text as NSString).replacingCharacters(in: edit.replacementRange, with: edit.replacementString)
@@ -35,23 +39,35 @@ final class MarkdownFencedCodeLanguageEditTests: XCTestCase {
 
     func testChangesOnlyTheLanguageInAnOpeningFenceWithMetadata() {
         let source = "\u{FEFF}  ~~~~  python\t title=\"示例 📝\" #example  \r\ncode\r\n~~~~"
-        XCTAssertEqual(applied(source, location: 0, language: "swift"),
-                       source.replacingOccurrences(of: "python", with: "swift"))
+        XCTAssertEqual(
+            applied(source, location: 0, language: "swift"),
+            source.replacingOccurrences(of: "python", with: "swift")
+        )
     }
 
     func testClearingLanguageKeepsMetadataWithAnExplicitPlainTextLanguage() {
         let source = "```swift json title=\"An example\"\nlet x = 1\n```"
-        XCTAssertEqual(applied(source, location: 0, language: ""),
-                       "```text json title=\"An example\"\nlet x = 1\n```")
+        XCTAssertEqual(
+            applied(source, location: 0, language: ""),
+            "```text json title=\"An example\"\nlet x = 1\n```"
+        )
     }
 
     func testReturnsNilOnNonFenceLine() {
         let text = "Just a paragraph."
-        XCTAssertNil(MarkdownBlockEditor.setFencedCodeLanguageEdit(text: text, openingFenceLineLocation: 0, language: "swift"))
+        XCTAssertNil(MarkdownBlockEditor.setFencedCodeLanguageEdit(
+            text: text,
+            openingFenceLineLocation: 0,
+            language: "swift"
+        ))
     }
 
     func testNoOpWhenLanguageUnchanged() {
         let text = "```swift\nx\n```"
-        XCTAssertNil(MarkdownBlockEditor.setFencedCodeLanguageEdit(text: text, openingFenceLineLocation: 0, language: "swift"))
+        XCTAssertNil(MarkdownBlockEditor.setFencedCodeLanguageEdit(
+            text: text,
+            openingFenceLineLocation: 0,
+            language: "swift"
+        ))
     }
 }

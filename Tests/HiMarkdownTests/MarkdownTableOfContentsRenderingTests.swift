@@ -10,7 +10,11 @@ final class MarkdownTableOfContentsRenderingTests: XCTestCase {
         let source = "[toc]\n\n# First\n\n## Second\n\n### Third\n"
         let rendered = MarkdownAttributeRenderer().render(source, width: 700)
         let tocLoc = (source as NSString).range(of: "[toc]").location
-        let glyph = rendered.attribute(.hiMarkdownTableOfContents, at: tocLoc, effectiveRange: nil) as? MarkdownTableOfContentsGlyph
+        let glyph = rendered.attribute(
+            .hiMarkdownTableOfContents,
+            at: tocLoc,
+            effectiveRange: nil
+        ) as? MarkdownTableOfContentsGlyph
 
         XCTAssertNotNil(glyph, "[toc] should install a table-of-contents glyph")
         XCTAssertEqual(glyph?.entries.map(\.title), ["First", "Second", "Third"])
@@ -26,7 +30,11 @@ final class MarkdownTableOfContentsRenderingTests: XCTestCase {
         let source = "[toc]\n\nAlpha\n=====\n\nBeta\n----\n"
         let rendered = MarkdownAttributeRenderer().render(source, width: 700)
         let tocLoc = (source as NSString).range(of: "[toc]").location
-        let glyph = rendered.attribute(.hiMarkdownTableOfContents, at: tocLoc, effectiveRange: nil) as? MarkdownTableOfContentsGlyph
+        let glyph = rendered.attribute(
+            .hiMarkdownTableOfContents,
+            at: tocLoc,
+            effectiveRange: nil
+        ) as? MarkdownTableOfContentsGlyph
         XCTAssertEqual(glyph?.entries.map(\.title), ["Alpha", "Beta"])
         XCTAssertEqual(glyph?.entries.map(\.level), [1, 2])
     }
@@ -37,7 +45,11 @@ final class MarkdownTableOfContentsRenderingTests: XCTestCase {
         let source = "[toc]\n\n## Section ##\n\n### C#\n"
         let rendered = MarkdownAttributeRenderer().render(source, width: 700)
         let tocLoc = (source as NSString).range(of: "[toc]").location
-        let glyph = rendered.attribute(.hiMarkdownTableOfContents, at: tocLoc, effectiveRange: nil) as? MarkdownTableOfContentsGlyph
+        let glyph = rendered.attribute(
+            .hiMarkdownTableOfContents,
+            at: tocLoc,
+            effectiveRange: nil
+        ) as? MarkdownTableOfContentsGlyph
         XCTAssertEqual(glyph?.entries.map(\.title), ["Section", "C#"])
     }
 
@@ -45,8 +57,10 @@ final class MarkdownTableOfContentsRenderingTests: XCTestCase {
         let source = "[toc]\n\nJust prose, no headings here.\n"
         let rendered = MarkdownAttributeRenderer().render(source, width: 700)
         let tocLoc = (source as NSString).range(of: "[toc]").location
-        XCTAssertNil(rendered.attribute(.hiMarkdownTableOfContents, at: tocLoc, effectiveRange: nil),
-                     "with no headings, [toc] keeps the plain directive styling (no TOC glyph)")
+        XCTAssertNil(
+            rendered.attribute(.hiMarkdownTableOfContents, at: tocLoc, effectiveRange: nil),
+            "with no headings, [toc] keeps the plain directive styling (no TOC glyph)"
+        )
         XCTAssertEqual(rendered.string, source)
     }
 }

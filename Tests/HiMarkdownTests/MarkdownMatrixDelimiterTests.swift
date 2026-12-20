@@ -41,7 +41,11 @@ final class MarkdownMatrixDelimiterTests: XCTestCase {
         // left paren's belly) equals the gap from the right edge to the last ink
         // (the right paren's belly). The bug left the whole left slot blank and
         // pushed the paren ~one slot-width inward, making `left` much larger.
-        XCTAssertEqual(CGFloat(margins.left), CGFloat(margins.right), accuracy: 5,
-                       "left/right delimiter margins should match (left=\(margins.left), right=\(margins.right))")
+        XCTAssertEqual(
+            CGFloat(margins.left),
+            CGFloat(margins.right),
+            accuracy: 5,
+            "left/right delimiter margins should match (left=\(margins.left), right=\(margins.right))"
+        )
     }
 }

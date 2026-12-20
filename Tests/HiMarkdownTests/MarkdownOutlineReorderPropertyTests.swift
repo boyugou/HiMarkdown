@@ -11,7 +11,11 @@ import XCTest
 ///    a single blank line (the normalized form the reorder emits), moving a
 ///    section down then back up restores the document exactly.
 final class MarkdownOutlineReorderPropertyTests: XCTestCase {
-    private func applyReorder(_ text: String, at location: Int, _ move: MarkdownSectionMove) -> (text: String, location: Int)? {
+    private func applyReorder(
+        _ text: String,
+        at location: Int,
+        _ move: MarkdownSectionMove
+    ) -> (text: String, location: Int)? {
         guard let edit = MarkdownOutlineReorder.edit(in: text, headingAt: location, move: move) else { return nil }
         let mutable = NSMutableString(string: text)
         mutable.replaceCharacters(in: edit.range, with: edit.replacement)

@@ -7,11 +7,18 @@ import XCTest
 final class MarkdownTaskListGeometryTests: XCTestCase {
     func testCheckboxesAlignWithTaskTextAcrossFontsAndLineSpacing() throws {
         let source = "- [x] Charge the camera\n- [ ] Pack the hand lens\n- [ ] Print the tide chart"
-        for (theme, fontName, lineHeight) in [(EditorTheme.daylight, nil as String?, 1.18), (.midnight, "Georgia", 1.55)] {
+        for (theme, fontName, lineHeight) in [
+            (EditorTheme.daylight, nil as String?, 1.18),
+            (.midnight, "Georgia", 1.55)
+        ] {
             let host = makeMarkdownTextViewFocusedEditor()
             let view = host.container.textView
-            host.container.renderSettings = EditorRenderSettings(bodyFontSize: 18, lineHeightMultiple: lineHeight,
-                                                                 bodyFontName: fontName, palette: ThemePalette(theme: theme))
+            host.container.renderSettings = EditorRenderSettings(
+                bodyFontSize: 18,
+                lineHeightMultiple: lineHeight,
+                bodyFontName: fontName,
+                palette: ThemePalette(theme: theme)
+            )
             host.container.updateText(source)
             host.container.layoutSubtreeIfNeeded()
             let storage = try XCTUnwrap(view.textStorage)
@@ -22,12 +29,17 @@ final class MarkdownTaskListGeometryTests: XCTestCase {
             for (marker, title) in [("[x]", "Charge"), ("[ ]", "Pack")] {
                 let markerIndex = (source as NSString).range(of: marker).location
                 let markerRange = NSRange(location: markerIndex, length: 1)
-                let glyph = try XCTUnwrap(storage.attribute(.hiMarkdownCheckboxGlyph, at: markerIndex, effectiveRange: nil) as? MarkdownCheckboxGlyph)
+                let glyph = try XCTUnwrap(storage.attribute(
+                    .hiMarkdownCheckboxGlyph,
+                    at: markerIndex,
+                    effectiveRange: nil
+                ) as? MarkdownCheckboxGlyph)
                 let placement = try XCTUnwrap(view.checkboxPlacement(glyph, markerRange: markerRange))
                 let titleIndex = (source as NSString).range(of: title).location
                 let titleGlyph = layoutManager.glyphIndexForCharacter(at: titleIndex)
                 let fragment = layoutManager.lineFragmentRect(forGlyphAt: titleGlyph, effectiveRange: nil)
-                let baseline = view.textContainerOrigin.y + fragment.minY + layoutManager.location(forGlyphAt: titleGlyph).y
+                let baseline = view.textContainerOrigin.y + fragment.minY + layoutManager
+                    .location(forGlyphAt: titleGlyph).y
                 let font = try XCTUnwrap(storage.attribute(.font, at: titleIndex, effectiveRange: nil) as? NSFont)
                 let lowercaseCenter = baseline - font.xHeight / 2
                 let capitalCenter = baseline - font.capHeight / 2
@@ -36,8 +48,12 @@ final class MarkdownTaskListGeometryTests: XCTestCase {
                 XCTAssertEqual(strike, glyph.isChecked ? NSUnderlineStyle.single.rawValue : 0)
                 placed.append(placement.rect)
             }
-            let capture = NSRect(x: 20, y: 8, width: view.bounds.width - 40,
-                                 height: min(view.bounds.height - 8, (placed.last?.maxY ?? 0) + 55))
+            let capture = NSRect(
+                x: 20,
+                y: 8,
+                width: view.bounds.width - 40,
+                height: min(view.bounds.height - 8, (placed.last?.maxY ?? 0) + 55)
+            )
             try captureAffordance(view, rect: capture, name: "task-list-\(theme.name.lowercased())")
         }
     }
@@ -57,18 +73,29 @@ final class MarkdownTaskListGeometryTests: XCTestCase {
         for (marker, number) in [("[ ]", "9."), ("[x]", "10.")] {
             let index = text.range(of: marker).location
             let range = NSRange(location: index, length: 1)
-            let checkbox = try XCTUnwrap(storage.attribute(.hiMarkdownCheckboxGlyph, at: index, effectiveRange: nil) as? MarkdownCheckboxGlyph)
+            let checkbox = try XCTUnwrap(storage.attribute(
+                .hiMarkdownCheckboxGlyph,
+                at: index,
+                effectiveRange: nil
+            ) as? MarkdownCheckboxGlyph)
             let target = try XCTUnwrap(view.checkboxTarget(checkbox, markerRange: range))
             targets.append(target)
 
             let numberRange = text.range(of: number)
-            let color = try XCTUnwrap(storage.attribute(.foregroundColor, at: numberRange.location, effectiveRange: nil) as? NSColor)
+            let color = try XCTUnwrap(storage.attribute(
+                .foregroundColor,
+                at: numberRange.location,
+                effectiveRange: nil
+            ) as? NSColor)
             XCTAssertGreaterThan(color.alphaComponent, 0)
             XCTAssertLessThan(try XCTUnwrap(view.glyphRect(forCharacterRange: numberRange)).maxX, target.midX)
         }
         XCTAssertEqual(targets[0].midX, targets[1].midX, accuracy: 0.75)
-        try captureAffordance(view, rect: NSRect(x: 20, y: 12, width: view.bounds.width - 40, height: 150),
-                              name: "numbered-tasks")
+        try captureAffordance(
+            view,
+            rect: NSRect(x: 20, y: 12, width: view.bounds.width - 40, height: 150),
+            name: "numbered-tasks"
+        )
 
         let selection = view.selectedRange()
         XCTAssertTrue(view.handleTaskCheckboxClick(at: NSPoint(x: targets[0].midX, y: targets[0].midY)))
@@ -118,7 +145,11 @@ final class MarkdownTaskListGeometryTests: XCTestCase {
         let text = source as NSString
         let plain = try XCTUnwrap(view.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle)
         let taskStart = text.range(of: "> \t8.").location
-        let task = try XCTUnwrap(view.attribute(.paragraphStyle, at: taskStart, effectiveRange: nil) as? NSParagraphStyle)
+        let task = try XCTUnwrap(view.attribute(
+            .paragraphStyle,
+            at: taskStart,
+            effectiveRange: nil
+        ) as? NSParagraphStyle)
         XCTAssertEqual(task.firstLineHeadIndent, plain.firstLineHeadIndent, accuracy: 0.01)
         XCTAssertGreaterThan(task.headIndent, plain.headIndent)
     }
@@ -148,7 +179,11 @@ final class MarkdownTaskListGeometryTests: XCTestCase {
 
         let index = (source as NSString).range(of: "[ ]").location
         let range = NSRange(location: index, length: 1)
-        let glyph = try XCTUnwrap(view.textStorage?.attribute(.hiMarkdownCheckboxGlyph, at: index, effectiveRange: nil) as? MarkdownCheckboxGlyph)
+        let glyph = try XCTUnwrap(view.textStorage?.attribute(
+            .hiMarkdownCheckboxGlyph,
+            at: index,
+            effectiveRange: nil
+        ) as? MarkdownCheckboxGlyph)
         let target = try XCTUnwrap(view.checkboxTarget(glyph, markerRange: range))
         let point = NSPoint(x: target.maxX - 0.5, y: target.midY)
         XCTAssertEqual(view.checkboxLocation(at: point), index)
@@ -167,7 +202,11 @@ final class MarkdownTaskListGeometryTests: XCTestCase {
         let literal = text.range(of: "[x]").location
         let actual = text.range(of: "[ ]").location
         container.updateText(source)
-        XCTAssertNil(container.textView.textStorage?.attribute(.hiMarkdownCheckboxGlyph, at: literal, effectiveRange: nil))
+        XCTAssertNil(container.textView.textStorage?.attribute(
+            .hiMarkdownCheckboxGlyph,
+            at: literal,
+            effectiveRange: nil
+        ))
         XCTAssertFalse(container.toggleTaskListCompletion(at: literal))
         XCTAssertFalse(container.toggleTaskListCompletionOnCurrentLine(at: literal))
         XCTAssertFalse(container.toggleTaskListCompletionOnCurrentLine(at: text.length))

@@ -21,7 +21,10 @@ struct MarkdownExportPanelConfiguration {
         )
     }
 
-    static func htmlWithoutStyles(documentURL: URL?, defaults: UserDefaults = .standard) -> MarkdownExportPanelConfiguration {
+    static func htmlWithoutStyles(
+        documentURL: URL?,
+        defaults: UserDefaults = .standard
+    ) -> MarkdownExportPanelConfiguration {
         configuration(
             title: "Export as HTML (No Styles)",
             extension: "html",

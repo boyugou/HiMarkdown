@@ -1,5 +1,5 @@
-import XCTest
 import MarkdownRender
+import XCTest
 @testable import HiMarkdowniOS
 
 @MainActor
@@ -205,8 +205,10 @@ final class MarkdownEditorStorageTests: XCTestCase {
         }
 
         XCTAssertFalse(recorder.masks.isEmpty)
-        XCTAssertTrue(recorder.masks.allSatisfy { $0 == .editedAttributes },
-                      "Restyling must not announce a source replacement to TextKit")
+        XCTAssertTrue(
+            recorder.masks.allSatisfy { $0 == .editedAttributes },
+            "Restyling must not announce a source replacement to TextKit"
+        )
         XCTAssertEqual(sourceChanges, 0)
     }
 
@@ -276,7 +278,11 @@ final class MarkdownEditorStorageTests: XCTestCase {
         XCTAssertTrue(recorder.ranges.allSatisfy { NSIntersectionRange($0, middle).length == 0 })
         for word in ["lé字ft", "ré字ght"] {
             let range = (view.text as NSString).range(of: word)
-            let font = try XCTUnwrap(view.textStorage.attribute(.font, at: range.location + 1, effectiveRange: nil) as? UIFont)
+            let font = try XCTUnwrap(view.textStorage.attribute(
+                .font,
+                at: range.location + 1,
+                effectiveRange: nil
+            ) as? UIFont)
             XCTAssertTrue(font.fontDescriptor.symbolicTraits.contains(.traitBold))
         }
     }
@@ -290,8 +296,11 @@ final class MarkdownEditorStorageTests: XCTestCase {
         let parsed = controller.parsedDocument(for: replacement)
         XCTAssertEqual(Array(parsed.source.utf8), Array(replacement.utf8))
         let range = (replacement as NSString).range(of: "bold")
-        let font = try XCTUnwrap(controller.textView.textStorage.attribute(.font, at: NSMaxRange(range) - 1,
-                                                                           effectiveRange: nil) as? UIFont)
+        let font = try XCTUnwrap(controller.textView.textStorage.attribute(
+            .font,
+            at: NSMaxRange(range) - 1,
+            effectiveRange: nil
+        ) as? UIFont)
         XCTAssertTrue(font.fontDescriptor.symbolicTraits.contains(.traitBold))
     }
 
@@ -306,10 +315,19 @@ final class MarkdownEditorStorageTests: XCTestCase {
         let view = controller.textView
         func compare(file: StaticString = #filePath, line: UInt = #line) {
             controller.applyRendering(preservingSelection: true)
-            let reference = fullRenderReference(for: controller.source, frame: view.frame, selection: view.selectedRange)
+            let reference = fullRenderReference(
+                for: controller.source,
+                frame: view.frame,
+                selection: view.selectedRange
+            )
             XCTAssertEqual(Array(view.textStorage.string.utf8), Array(reference.source.utf8), file: file, line: line)
-            assertSemanticallyEqual(view.textStorage, reference.textView.textStorage, caret: view.selectedRange.location,
-                                    file: file, line: line)
+            assertSemanticallyEqual(
+                view.textStorage,
+                reference.textView.textStorage,
+                caret: view.selectedRange.location,
+                file: file,
+                line: line
+            )
         }
         for text in ["second", "Header", "Cell", "early"] {
             view.selectedRange = (view.text as NSString).range(of: text)
@@ -325,9 +343,15 @@ final class MarkdownEditorStorageTests: XCTestCase {
             controller.textViewDidChangeSelection(view)
             compare()
         }
-        let toc = try XCTUnwrap(view.textStorage.attribute(.hiMarkdownTableOfContents, at: 0,
-                                                           effectiveRange: nil) as? MarkdownTableOfContentsGlyph)
-        XCTAssertEqual(toc.entries.map(\.sourceLocation), ["# An", "## Later"].map { (controller.source as NSString).range(of: $0).location })
+        let toc = try XCTUnwrap(view.textStorage.attribute(
+            .hiMarkdownTableOfContents,
+            at: 0,
+            effectiveRange: nil
+        ) as? MarkdownTableOfContentsGlyph)
+        XCTAssertEqual(
+            toc.entries.map(\.sourceLocation),
+            ["# An", "## Later"].map { (controller.source as NSString).range(of: $0).location }
+        )
     }
 
     func testReloadRestoresStylesAfterAnUnrenderedEdit() throws {
@@ -355,7 +379,11 @@ final class MarkdownEditorStorageTests: XCTestCase {
                 controller.textView.selectedRange = selection
                 controller.applyRendering(preservingSelection: true)
                 let reference = fullRenderReference(for: source, frame: controller.textView.frame, selection: selection)
-                assertSemanticallyEqual(controller.textView.textStorage, reference.textView.textStorage, caret: location)
+                assertSemanticallyEqual(
+                    controller.textView.textStorage,
+                    reference.textView.textStorage,
+                    caret: location
+                )
             }
             start += line.utf16.count + 1
         }
@@ -399,7 +427,10 @@ final class MarkdownEditorStorageTests: XCTestCase {
         let field = try XCTUnwrap(controller.activeCellField)
         field.text = "Cafe\u{301}"
         controller.commitActiveCellEditor()
-        XCTAssertEqual(Array(controller.source.utf8), Array(source.replacingOccurrences(of: "é", with: "e\u{301}").utf8))
+        XCTAssertEqual(
+            Array(controller.source.utf8),
+            Array(source.replacingOccurrences(of: "é", with: "e\u{301}").utf8)
+        )
     }
 }
 
@@ -407,8 +438,12 @@ private final class StorageEditRecorder: NSObject, NSTextStorageDelegate {
     var masks: [NSTextStorage.EditActions] = []
     var ranges: [NSRange] = []
 
-    func textStorage(_ textStorage: NSTextStorage, didProcessEditing editedMask: NSTextStorage.EditActions,
-                     range editedRange: NSRange, changeInLength delta: Int) {
+    func textStorage(
+        _ textStorage: NSTextStorage,
+        didProcessEditing editedMask: NSTextStorage.EditActions,
+        range editedRange: NSRange,
+        changeInLength delta: Int
+    ) {
         masks.append(editedMask)
         ranges.append(editedRange)
     }

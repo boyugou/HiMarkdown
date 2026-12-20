@@ -1,6 +1,6 @@
 import XCTest
-@testable import MarkdownExport
 @testable import HiMarkdown
+@testable import MarkdownExport
 @testable import MarkdownRender
 
 /// A headerless pipe table — one whose first line is the delimiter row, with no
@@ -23,17 +23,25 @@ final class MarkdownHeaderlessTableTests: XCTestCase {
     func testRendersAsTableWithEmptyHeader() {
         let html = MarkdownHTMLExporter.htmlBody(from: source)
         XCTAssertTrue(html.contains("<table>"), "headerless table should render as <table>, got: \(html)")
-        XCTAssertTrue(html.contains("<thead><tr><th></th><th></th><th></th></tr></thead>"),
-                      "expected three empty header cells, got: \(html)")
+        XCTAssertTrue(
+            html.contains("<thead><tr><th></th><th></th><th></th></tr></thead>"),
+            "expected three empty header cells, got: \(html)"
+        )
     }
 
     func testRendersEveryDataRow() {
         let html = MarkdownHTMLExporter.htmlBody(from: source)
-        XCTAssertEqual(html.components(separatedBy: "<tr>").count - 1, 7, // 1 header + 6 data
-                       "expected one header row and six data rows, got: \(html)")
+        XCTAssertEqual(
+            html.components(separatedBy: "<tr>").count - 1,
+            7, // 1 header + 6 data
+            "expected one header row and six data rows, got: \(html)"
+        )
         XCTAssertTrue(html.contains("Hardcoded string in BT"))
         XCTAssertTrue(html.contains("Copy-pasted repeated nodes"))
-        XCTAssertTrue(html.contains("<code spellcheck=\"false\">while_loop</code>"), "cell inline markdown should render")
+        XCTAssertTrue(
+            html.contains("<code spellcheck=\"false\">while_loop</code>"),
+            "cell inline markdown should render"
+        )
     }
 
     func testAlignmentCarriesFromDelimiter() {
@@ -52,8 +60,11 @@ final class MarkdownHeaderlessTableTests: XCTestCase {
         let tableRows = parsed.blocks.filter {
             $0.kind == .tableSeparatorRow || $0.kind == .tableDataRow || $0.kind == .tableHeaderRow
         }
-        XCTAssertEqual(tableRows.filter { $0.kind == .tableHeaderRow }.count, 0,
-                       "headerless table has no header block")
+        XCTAssertEqual(
+            tableRows.filter { $0.kind == .tableHeaderRow }.count,
+            0,
+            "headerless table has no header block"
+        )
         XCTAssertEqual(tableRows.filter { $0.kind == .tableSeparatorRow }.count, 1)
         XCTAssertEqual(tableRows.filter { $0.kind == .tableDataRow }.count, 6)
     }
@@ -98,16 +109,24 @@ final class MarkdownHeaderlessTableTests: XCTestCase {
         let parsed = renderer.parse(source)
         // Caret outside the table → concealed → grid built.
         let policy = MarkupVisibilityPolicy(activeRanges: [])
-        let plan = renderer.tableGridPlan(blocks: parsed.blocks, source: source,
-                                          visibilityPolicy: policy, restrictedTo: nil)
+        let plan = renderer.tableGridPlan(
+            blocks: parsed.blocks,
+            source: source,
+            visibilityPolicy: policy,
+            restrictedTo: nil
+        )
 
         let separator = parsed.blocks.first { $0.kind == .tableSeparatorRow }
         XCTAssertNotNil(separator)
-        XCTAssertNotNil(plan.attachmentByHeaderLocation[separator!.sourceRange.location],
-                        "headerless separator should carry the grid attachment")
+        XCTAssertNotNil(
+            plan.attachmentByHeaderLocation[separator!.sourceRange.location],
+            "headerless separator should carry the grid attachment"
+        )
         for dataRow in parsed.blocks where dataRow.kind == .tableDataRow {
-            XCTAssertTrue(plan.coveredRowLocations.contains(dataRow.sourceRange.location),
-                          "each data row should be covered by the grid")
+            XCTAssertTrue(
+                plan.coveredRowLocations.contains(dataRow.sourceRange.location),
+                "each data row should be covered by the grid"
+            )
         }
     }
 
@@ -121,9 +140,12 @@ final class MarkdownHeaderlessTableTests: XCTestCase {
         """
         let renderer = MarkdownAttributeRenderer()
         let parsed = renderer.parse(headed)
-        let plan = renderer.tableGridPlan(blocks: parsed.blocks, source: headed,
-                                          visibilityPolicy: MarkupVisibilityPolicy(activeRanges: []),
-                                          restrictedTo: nil)
+        let plan = renderer.tableGridPlan(
+            blocks: parsed.blocks,
+            source: headed,
+            visibilityPolicy: MarkupVisibilityPolicy(activeRanges: []),
+            restrictedTo: nil
+        )
         XCTAssertEqual(plan.attachmentByHeaderLocation.count, 1, "exactly one grid anchor for a headed table")
         let header = parsed.blocks.first { $0.kind == .tableHeaderRow }
         XCTAssertNotNil(plan.attachmentByHeaderLocation[header!.sourceRange.location])
@@ -165,7 +187,11 @@ final class MarkdownHeaderlessTableTests: XCTestCase {
         ))
         let result = applied(edit, to: smallHeaderless)
         assertStillHeaderless(result)
-        let table = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(text: result, cursorLocation: 0, allowHeaderless: true))
+        let table = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(
+            text: result,
+            cursorLocation: 0,
+            allowHeaderless: true
+        ))
         XCTAssertEqual(table.cells[2], ["X", "b"], "only the target cell changed")
         XCTAssertEqual(table.cells[3], ["c", "d"], "other data row untouched")
     }
@@ -176,7 +202,11 @@ final class MarkdownHeaderlessTableTests: XCTestCase {
         ))
         let result = applied(edit, to: smallHeaderless)
         assertStillHeaderless(result)
-        let table = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(text: result, cursorLocation: 0, allowHeaderless: true))
+        let table = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(
+            text: result,
+            cursorLocation: 0,
+            allowHeaderless: true
+        ))
         XCTAssertEqual(table.cells.count, 5, "synthetic header + separator + 3 data rows")
         XCTAssertEqual(table.cells[3], ["", ""], "an empty data row was inserted after the first")
     }
@@ -187,7 +217,11 @@ final class MarkdownHeaderlessTableTests: XCTestCase {
         ))
         let result = applied(edit, to: smallHeaderless)
         assertStillHeaderless(result)
-        let table = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(text: result, cursorLocation: 0, allowHeaderless: true))
+        let table = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(
+            text: result,
+            cursorLocation: 0,
+            allowHeaderless: true
+        ))
         XCTAssertEqual(table.cells.count, 3, "one data row remains")
         XCTAssertEqual(table.cells[2], ["a", "b"])
     }
@@ -208,7 +242,11 @@ final class MarkdownHeaderlessTableTests: XCTestCase {
         ))
         let result = applied(edit, to: smallHeaderless)
         assertStillHeaderless(result)
-        let table = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(text: result, cursorLocation: 0, allowHeaderless: true))
+        let table = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(
+            text: result,
+            cursorLocation: 0,
+            allowHeaderless: true
+        ))
         XCTAssertEqual(table.cells[2], ["a", "", "b"], "an empty column landed after column 0")
         XCTAssertEqual(table.cells[1].count, 3, "the separator grew to three columns")
     }
@@ -219,7 +257,11 @@ final class MarkdownHeaderlessTableTests: XCTestCase {
         ))
         let result = applied(edit, to: smallHeaderless)
         assertStillHeaderless(result)
-        let table = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(text: result, cursorLocation: 0, allowHeaderless: true))
+        let table = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(
+            text: result,
+            cursorLocation: 0,
+            allowHeaderless: true
+        ))
         XCTAssertEqual(table.cells[2], ["a"], "column 1 removed")
         XCTAssertEqual(table.cells[3], ["c"])
     }
@@ -230,7 +272,11 @@ final class MarkdownHeaderlessTableTests: XCTestCase {
         ))
         let centeredText = applied(centered, to: smallHeaderless)
         assertStillHeaderless(centeredText)
-        let centeredTable = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(text: centeredText, cursorLocation: 0, allowHeaderless: true))
+        let centeredTable = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(
+            text: centeredText,
+            cursorLocation: 0,
+            allowHeaderless: true
+        ))
         XCTAssertEqual(centeredTable.cells[1][0], ":---:", "column 0 separator carries the center marker")
 
         let cleared = try XCTUnwrap(MarkdownTableEditor.setColumnAlignmentEdit(
@@ -238,7 +284,11 @@ final class MarkdownHeaderlessTableTests: XCTestCase {
         ))
         let clearedText = applied(cleared, to: centeredText)
         assertStillHeaderless(clearedText)
-        let clearedTable = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(text: clearedText, cursorLocation: 0, allowHeaderless: true))
+        let clearedTable = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(
+            text: clearedText,
+            cursorLocation: 0,
+            allowHeaderless: true
+        ))
         XCTAssertEqual(clearedTable.cells[1][0], "---", "alignment cleared back to plain dashes")
     }
 
@@ -248,7 +298,11 @@ final class MarkdownHeaderlessTableTests: XCTestCase {
         ))
         let result = applied(edit, to: smallHeaderless)
         assertStillHeaderless(result)
-        let table = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(text: result, cursorLocation: 0, allowHeaderless: true))
+        let table = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(
+            text: result,
+            cursorLocation: 0,
+            allowHeaderless: true
+        ))
         XCTAssertEqual(table.cells[2], ["c", "d"], "the two data rows swapped")
         XCTAssertEqual(table.cells[3], ["a", "b"])
     }
@@ -259,7 +313,11 @@ final class MarkdownHeaderlessTableTests: XCTestCase {
         ))
         let result = applied(edit, to: smallHeaderless)
         assertStillHeaderless(result)
-        let table = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(text: result, cursorLocation: 0, allowHeaderless: true))
+        let table = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(
+            text: result,
+            cursorLocation: 0,
+            allowHeaderless: true
+        ))
         XCTAssertEqual(table.cells[2], ["b", "a"], "columns swapped in every data row")
         XCTAssertEqual(table.cells[3], ["d", "c"])
     }
@@ -271,7 +329,11 @@ final class MarkdownHeaderlessTableTests: XCTestCase {
         ))
         let result = applied(edit, to: unsorted)
         assertStillHeaderless(result)
-        let table = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(text: result, cursorLocation: 0, allowHeaderless: true))
+        let table = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(
+            text: result,
+            cursorLocation: 0,
+            allowHeaderless: true
+        ))
         XCTAssertEqual(table.cells[2], ["a", "1"], "rows sorted ascending by column 0")
         XCTAssertEqual(table.cells[3], ["b", "2"])
 
@@ -280,7 +342,11 @@ final class MarkdownHeaderlessTableTests: XCTestCase {
         ))
         let descText = applied(descEdit, to: result)
         assertStillHeaderless(descText)
-        let descTable = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(text: descText, cursorLocation: 0, allowHeaderless: true))
+        let descTable = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(
+            text: descText,
+            cursorLocation: 0,
+            allowHeaderless: true
+        ))
         XCTAssertEqual(descTable.cells[2], ["b", "2"], "descending sort reverses the order")
     }
 
@@ -294,7 +360,11 @@ final class MarkdownHeaderlessTableTests: XCTestCase {
         let firstLine = result.split(separator: "\n", omittingEmptySubsequences: false).first.map(String.init) ?? ""
         XCTAssertTrue(firstLine.contains("---"), "the reflowed first line is a padded separator, not a header")
         XCTAssertFalse(firstLine.contains("aaa"), "no data leaked into a synthesized header line")
-        let table = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(text: result, cursorLocation: 0, allowHeaderless: true))
+        let table = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(
+            text: result,
+            cursorLocation: 0,
+            allowHeaderless: true
+        ))
         XCTAssertEqual(table.cells[2], ["aaa", "b"], "cell content round-trips byte-correctly")
         XCTAssertEqual(table.cells[3], ["c", "dddd"])
     }
@@ -330,12 +400,16 @@ final class MarkdownHeaderlessTableEditingTests: XCTestCase {
 
     func testClickingAHeaderlessDataCellOpensInPlaceEditorNotSourceReveal() throws {
         let textView = try laidOutEditor()
-        let grid = try XCTUnwrap(textView.blockImageGlyphDrawRects().first,
-                                 "the headerless table renders as a frozen grid")
+        let grid = try XCTUnwrap(
+            textView.blockImageGlyphDrawRects().first,
+            "the headerless table renders as a frozen grid"
+        )
         // Top-left of a headerless grid is the FIRST DATA cell (no header band).
         let point = NSPoint(x: grid.rect.minX + 12, y: grid.rect.minY + 12)
-        let context = try XCTUnwrap(textView.tableCellEditContext(at: point),
-            "clicking a headerless grid must resolve to a cell, not fall through to raw source")
+        let context = try XCTUnwrap(
+            textView.tableCellEditContext(at: point),
+            "clicking a headerless grid must resolve to a cell, not fall through to raw source"
+        )
         XCTAssertEqual(context.sourceRow, 2, "display row 0 maps to the first data row (cells[2])")
         XCTAssertFalse(context.isHeader, "a headerless grid has no header cell")
         XCTAssertEqual(context.initialText, "Alpha")
@@ -352,8 +426,10 @@ final class MarkdownHeaderlessTableEditingTests: XCTestCase {
                 x: grid.rect.minX + grid.rect.width * fraction,
                 y: grid.rect.minY + grid.rect.height * fraction
             )
-            XCTAssertNotNil(textView.tableCellEditContext(at: point),
-                "a click inside the headerless grid must resolve to a cell, never a bare caret in pipe source")
+            XCTAssertNotNil(
+                textView.tableCellEditContext(at: point),
+                "a click inside the headerless grid must resolve to a cell, never a bare caret in pipe source"
+            )
         }
     }
 
@@ -368,17 +444,25 @@ final class MarkdownHeaderlessTableEditingTests: XCTestCase {
 
         // Source stays headerless: a headed parse fails, a headerless parse holds.
         let probe = inTableLocation("Gamma", in: textView)
-        XCTAssertNil(MarkdownTableEditor.parseTableBlock(text: textView.string, cursorLocation: probe),
-                     "no header line was silently added")
-        let parsed = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(text: textView.string, cursorLocation: probe, allowHeaderless: true))
+        XCTAssertNil(
+            MarkdownTableEditor.parseTableBlock(text: textView.string, cursorLocation: probe),
+            "no header line was silently added"
+        )
+        let parsed = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(
+            text: textView.string,
+            cursorLocation: probe,
+            allowHeaderless: true
+        ))
         XCTAssertTrue(parsed.isHeaderless)
 
         // The grid is re-installed synchronously so the next click resolves.
         let lm = try XCTUnwrap(textView.layoutManager)
         let tc = try XCTUnwrap(textView.textContainer)
         lm.ensureLayout(for: tc)
-        XCTAssertFalse(textView.blockImageGlyphDrawRects().isEmpty,
-                       "the grid stays frozen after a headerless cell commit")
+        XCTAssertFalse(
+            textView.blockImageGlyphDrawRects().isEmpty,
+            "the grid stays frozen after a headerless cell commit"
+        )
     }
 
     func testTabPastLastCellAppendsARowAndStaysHeaderless() throws {
@@ -387,7 +471,11 @@ final class MarkdownHeaderlessTableEditingTests: XCTestCase {
             text: textView.string, cursorLocation: inTableLocation("Alpha", in: textView), allowHeaderless: true
         )).blockRange.location
         // Two data rows → display rows 0 and 1; the last cell is (1, 1).
-        let lastCell = try XCTUnwrap(textView.makeTableCellContext(carrierLocation: carrier, displayRow: 1, displayColumn: 1))
+        let lastCell = try XCTUnwrap(textView.makeTableCellContext(
+            carrierLocation: carrier,
+            displayRow: 1,
+            displayColumn: 1
+        ))
         XCTAssertEqual(lastCell.displayRowCount, 2, "a headerless grid shows only its data rows")
         let field = MarkdownTableCellField(frame: lastCell.cellFrame)
         field.configure(host: textView, context: lastCell)
@@ -399,9 +487,15 @@ final class MarkdownHeaderlessTableEditingTests: XCTestCase {
         XCTAssertEqual(rowsAfter, rowsBefore + 1, "Tab past the last cell appends one new table row")
 
         let probe = inTableLocation("Beta", in: textView)
-        XCTAssertNil(MarkdownTableEditor.parseTableBlock(text: textView.string, cursorLocation: probe),
-                     "the appended row did not turn the table headed")
-        let table = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(text: textView.string, cursorLocation: probe, allowHeaderless: true))
+        XCTAssertNil(
+            MarkdownTableEditor.parseTableBlock(text: textView.string, cursorLocation: probe),
+            "the appended row did not turn the table headed"
+        )
+        let table = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(
+            text: textView.string,
+            cursorLocation: probe,
+            allowHeaderless: true
+        ))
         XCTAssertTrue(table.isHeaderless)
         XCTAssertEqual(table.cells.count, 5, "synthetic header + separator + 3 data rows after the append")
         XCTAssertEqual(table.cells.last, ["", ""], "the appended row is empty across both columns")
@@ -420,8 +514,10 @@ final class MarkdownHeaderlessTableEditingTests: XCTestCase {
         let lm = try XCTUnwrap(textView.layoutManager)
         let tc = try XCTUnwrap(textView.textContainer)
         lm.ensureLayout(for: tc)
-        XCTAssertFalse(textView.blockImageGlyphDrawRects().isEmpty,
-                       "a caret inside a headerless table does not reveal pipe source")
+        XCTAssertFalse(
+            textView.blockImageGlyphDrawRects().isEmpty,
+            "a caret inside a headerless table does not reveal pipe source"
+        )
         XCTAssertEqual(textView.string, source, "source fidelity preserved")
     }
 }

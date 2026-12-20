@@ -53,9 +53,18 @@ public enum MarkdownFootnoteNavigation {
         return counterpartLocation(in: document, source: source, characterLocation: characterLocation)
     }
 
-    public static func counterpartLocation(in document: ParsedMarkdown, source: String, characterLocation: Int) -> Int? {
+    public static func counterpartLocation(
+        in document: ParsedMarkdown,
+        source: String,
+        characterLocation: Int
+    ) -> Int? {
         var history = History()
-        return counterpartLocation(in: document, source: source, characterLocation: characterLocation, history: &history)
+        return counterpartLocation(
+            in: document,
+            source: source,
+            characterLocation: characterLocation,
+            history: &history
+        )
     }
 
     public static func counterpartLocation(
@@ -86,7 +95,8 @@ public enum MarkdownFootnoteNavigation {
                 continue
             }
             if let range = history.returnRange(for: label),
-               document.spans.contains(where: { $0.sourceRange == range && $0.kind == .footnoteReference(label: label) }) {
+               document.spans
+                   .contains(where: { $0.sourceRange == range && $0.kind == .footnoteReference(label: label) }) {
                 return range.location
             }
             return referenceLocation(forLabel: label, in: document)
@@ -94,7 +104,11 @@ public enum MarkdownFootnoteNavigation {
         return nil
     }
 
-    private static func definitionLocation(forLabel label: String, in document: ParsedMarkdown, source: NSString) -> Int? {
+    private static func definitionLocation(
+        forLabel label: String,
+        in document: ParsedMarkdown,
+        source: NSString
+    ) -> Int? {
         for block in document.blocks {
             guard case .footnoteDefinition = block.kind,
                   definitionLabel(of: block, source: source) == label else { continue }

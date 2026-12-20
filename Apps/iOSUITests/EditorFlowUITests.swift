@@ -59,7 +59,8 @@ final class EditorFlowUITests: EditorUITestCase {
         let editor = app.textViews.firstMatch
         let selection = textPoint(editor, x: 28, y: 38)
         selection.tap()
-        let copy = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Copy as Plain Text")).firstMatch
+        let copy = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Copy as Plain Text"))
+            .firstMatch
         guard copy.waitForExistence(timeout: 4) else {
             capture("selection-menu", app: app)
             XCTFail("Plain-text copy missing from selection menu: \(app.debugDescription)")

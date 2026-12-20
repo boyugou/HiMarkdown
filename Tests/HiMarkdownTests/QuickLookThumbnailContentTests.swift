@@ -1,5 +1,5 @@
-import XCTest
 import MarkdownExport
+import XCTest
 
 /// The Quick Look thumbnail's title + body-line extraction is pure text
 /// processing (heading heuristic, front-matter skip, markup stripping), verified

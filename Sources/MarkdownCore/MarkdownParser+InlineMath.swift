@@ -77,7 +77,10 @@ extension MarkdownParser {
                     continue
                 }
             }
-            let contentRange = NSRange(location: location + delimiterLength, length: closing - location - delimiterLength)
+            let contentRange = NSRange(
+                location: location + delimiterLength,
+                length: closing - location - delimiterLength
+            )
             spans.append(
                 MarkdownSpan(
                     kind: .inlineMath,

@@ -1,5 +1,5 @@
-import UIKit
 import MarkdownRender
+import UIKit
 
 /// Renders ```mermaid``` blocks to `UIImage` on iOS, mirroring the macOS
 /// renderer: a synchronous cache probe that enqueues an offscreen WKWebView
@@ -77,7 +77,12 @@ final class MermaidImageRenderer {
     private func renderAsync(key: CacheKey) async -> UIImage? {
         guard let vendoredJS else { return nil }
         let driver = MermaidWebViewDriver(
-            html: MermaidDiagramHarness.html(source: key.source, theme: key.theme, vendoredJS: vendoredJS, transparentBackground: true)
+            html: MermaidDiagramHarness.html(
+                source: key.source,
+                theme: key.theme,
+                vendoredJS: vendoredJS,
+                transparentBackground: true
+            )
         )
         return await driver.run()
     }

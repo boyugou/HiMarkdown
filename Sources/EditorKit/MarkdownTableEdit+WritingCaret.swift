@@ -11,7 +11,8 @@ public extension MarkdownTableEditor {
     ) -> Int? {
         guard MarkdownSelectionRangeValidator.isValid(table, sourceLength: storage.length) else { return nil }
         let boundary = forward ? NSMaxRange(table) : table.location
-        let search = forward ? NSRange(location: boundary, length: storage.length - boundary)
+        let search = forward
+            ? NSRange(location: boundary, length: storage.length - boundary)
             : NSRange(location: 0, length: boundary)
         guard search.length > 0 else { return nil }
         let candidates = blockIndex.candidateIndices(touching: search)
@@ -28,16 +29,23 @@ public extension MarkdownTableEditor {
                   let content = editableTableNeighborContent(block, in: source, storage: storage) else { return nil }
             return forward ? content.location : NSMaxRange(content)
         }
-        return forward ? candidates.lazy.compactMap(resolve).first : candidates.reversed().lazy.compactMap(resolve).first
+        return forward
+            ? candidates.lazy.compactMap(resolve).first
+            : candidates.reversed().lazy.compactMap(resolve).first
     }
 
-    private static func editableTableNeighborContent(_ block: MarkdownBlock, in source: NSString, storage: NSAttributedString) -> NSRange? {
+    private static func editableTableNeighborContent(
+        _ block: MarkdownBlock,
+        in source: NSString,
+        storage: NSAttributedString
+    ) -> NSRange? {
         switch block.kind {
         case .paragraph, .heading, .unorderedListItem, .orderedListItem, .taskListItem, .indentedCodeBlock:
             return block.contentRange
         case .quote:
             return editableQuotedNeighborContent(block, in: source, storage: storage)
-        case .fencedCodeBlock(let language) where language?.lowercased() != "mermaid" && language?.lowercased() != "math":
+        case .fencedCodeBlock(let language)
+            where language?.lowercased() != "mermaid" && language?.lowercased() != "math":
             return block.contentRange
         default:
             return nil
@@ -46,7 +54,11 @@ public extension MarkdownTableEditor {
 
     /// The quote parser carries one marker in its block range. Resolve the
     /// same full marker run the renderer uses, then any structure inside it.
-    private static func editableQuotedNeighborContent(_ block: MarkdownBlock, in source: NSString, storage: NSAttributedString) -> NSRange? {
+    private static func editableQuotedNeighborContent(
+        _ block: MarkdownBlock,
+        in source: NSString,
+        storage: NSAttributedString
+    ) -> NSRange? {
         let marker = MarkdownBlockquote.markerRun(atLineStart: block.sourceRange.location, in: source)
         let end = NSMaxRange(block.contentRange)
         var start = NSMaxRange(marker.range)
@@ -57,7 +69,9 @@ public extension MarkdownTableEditor {
         guard !MarkdownBlockMarkerParser.isFenceLine(line) else { return nil }
         if storage.attribute(.hiMarkdownCodeBlock, at: start, effectiveRange: nil) != nil { return inner }
         if line.hasPrefix("[!"), let closing = line.firstIndex(of: "]"),
-           MarkdownBlock.AlertKind(rawValue: line[line.index(line.startIndex, offsetBy: 2)..<closing].lowercased()) != nil { return nil }
+           MarkdownBlock
+               .AlertKind(rawValue: line[line.index(line.startIndex, offsetBy: 2)..<closing].lowercased()) !=
+               nil { return nil }
         if let heading = MarkdownBlockMarkerParser.headingMarker(in: line) {
             let content = heading.contentRange
             return content.length > 0 ? NSRange(location: start + content.location, length: content.length) : nil

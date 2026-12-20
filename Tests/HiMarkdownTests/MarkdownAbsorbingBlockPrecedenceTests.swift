@@ -1,5 +1,5 @@
-import XCTest
 import MarkdownCore
+import XCTest
 
 /// A front matter block, fenced code, display math, an HTML comment, and a raw HTML block each
 /// absorb every line between their opener and closer. The first opener wins: a line that would
@@ -98,13 +98,18 @@ final class MarkdownAbsorbingBlockPrecedenceTests: XCTestCase {
             let source = lines.joined(separator: "\n") + "\n"
             let ranges = MarkdownParser().parse(source).blocks.compactMap { block -> (String, NSRange)? in
                 switch block.kind {
-                case .frontMatter, .htmlComment, .htmlBlock, .fencedCodeBlock, .mathBlock: ("\(block.kind)", block.sourceRange)
+                case .frontMatter, .htmlComment, .htmlBlock, .fencedCodeBlock, .mathBlock: (
+                        "\(block.kind)",
+                        block.sourceRange
+                    )
                 default: nil
                 }
             }.sorted { $0.1.location < $1.1.location }
             for (index, current) in ranges.enumerated() {
                 for other in ranges[(index + 1)...] where NSIntersectionRange(current.1, other.1).length > 0 {
-                    XCTFail("round \(round): \(current.0) \(current.1) overlaps \(other.0) \(other.1) in \(source.debugDescription)")
+                    XCTFail(
+                        "round \(round): \(current.0) \(current.1) overlaps \(other.0) \(other.1) in \(source.debugDescription)"
+                    )
                     return
                 }
             }

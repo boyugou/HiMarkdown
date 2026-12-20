@@ -106,7 +106,10 @@ final class MarkdownLinkedImageTests: XCTestCase {
         let rendered = renderer.render(source, width: 600, activeRanges: [])
 
         var foundPreview = false
-        rendered.enumerateAttribute(.hiMarkdownImagePreview, in: NSRange(location: 0, length: rendered.length)) { value, _, _ in
+        rendered.enumerateAttribute(.hiMarkdownImagePreview, in: NSRange(
+            location: 0,
+            length: rendered.length
+        )) { value, _, _ in
             if value is MarkdownImagePreview { foundPreview = true }
         }
         XCTAssertTrue(foundPreview, "linked image should render as an image preview glyph")
@@ -124,7 +127,10 @@ final class MarkdownLinkedImageTests: XCTestCase {
         let rendered = renderer.render(source, width: 600, activeRanges: [NSRange(location: 1, length: 0)])
 
         var foundPreview = false
-        rendered.enumerateAttribute(.hiMarkdownImagePreview, in: NSRange(location: 0, length: rendered.length)) { value, _, _ in
+        rendered.enumerateAttribute(.hiMarkdownImagePreview, in: NSRange(
+            location: 0,
+            length: rendered.length
+        )) { value, _, _ in
             if value is MarkdownImagePreview { foundPreview = true }
         }
         XCTAssertFalse(foundPreview, "focused link should reveal source rather than the badge image")

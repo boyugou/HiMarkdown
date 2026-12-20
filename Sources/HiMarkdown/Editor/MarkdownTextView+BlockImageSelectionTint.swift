@@ -26,7 +26,10 @@ extension MarkdownTextView {
                     cursor = NSMaxRange(line)
                     let block = MarkdownBlockEditor.lineContentRange(in: source, lineRange: line)
                     guard NSIntersectionRange(selection, block) == block,
-                          let glyphs = renderableGlyphRange(forCharacterRange: NSRange(location: line.location, length: 1)) else { continue }
+                          let glyphs = renderableGlyphRange(forCharacterRange: NSRange(
+                              location: line.location,
+                              length: 1
+                          )) else { continue }
                     let rect = layoutManager.lineFragmentRect(forGlyphAt: glyphs.location, effectiveRange: nil)
                         .offsetBy(dx: textContainerOrigin.x, dy: textContainerOrigin.y).intersection(dirtyRect)
                     guard !rect.isEmpty else { continue }

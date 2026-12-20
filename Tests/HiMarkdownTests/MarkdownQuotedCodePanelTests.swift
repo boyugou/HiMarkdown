@@ -1,5 +1,5 @@
-import XCTest
 import AppKit
+import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
 
@@ -12,7 +12,10 @@ final class MarkdownQuotedCodePanelTests: XCTestCase {
     private func codeBlockRunCount(_ source: String) -> Int {
         let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [])
         var runs = 0
-        rendered.enumerateAttribute(.hiMarkdownCodeBlock, in: NSRange(location: 0, length: rendered.length)) { value, _, _ in
+        rendered.enumerateAttribute(.hiMarkdownCodeBlock, in: NSRange(
+            location: 0,
+            length: rendered.length
+        )) { value, _, _ in
             if value is MarkdownCodeBlockBackground { runs += 1 }
         }
         return runs
@@ -62,14 +65,20 @@ final class MarkdownQuotedCodePanelTests: XCTestCase {
 
     func testQuotedFencedCodeCarriesNoInlineCodePillInsidePanel() {
         let source = "> ```swift\n> let x = 1\n> let y = 2\n> ```\nPlain"
-        XCTAssertEqual(inlineCodeCharsInsideCodePanels(source), 0,
-                       "quoted code panel must carry no inline-code pill (stripe source)")
+        XCTAssertEqual(
+            inlineCodeCharsInsideCodePanels(source),
+            0,
+            "quoted code panel must carry no inline-code pill (stripe source)"
+        )
     }
 
     func testCalloutFencedCodeCarriesNoInlineCodePillInsidePanel() {
         let source = "> [!NOTE]\n> ```swift\n> let x = 1\n> let y = 2\n> ```\nPlain"
-        XCTAssertEqual(inlineCodeCharsInsideCodePanels(source), 0,
-                       "callout code panel must carry no inline-code pill (stripe source)")
+        XCTAssertEqual(
+            inlineCodeCharsInsideCodePanels(source),
+            0,
+            "callout code panel must carry no inline-code pill (stripe source)"
+        )
     }
 
     func testCalloutListThenFencedCodeCarriesNoInlineCodePillInsidePanel() {
@@ -88,8 +97,11 @@ final class MarkdownQuotedCodePanelTests: XCTestCase {
         >
         > Final body line.
         """
-        XCTAssertEqual(inlineCodeCharsInsideCodePanels(source), 0,
-                       "callout list-then-code panel must carry no inline-code pill")
+        XCTAssertEqual(
+            inlineCodeCharsInsideCodePanels(source),
+            0,
+            "callout list-then-code panel must carry no inline-code pill"
+        )
     }
 
     func testDeepNestedFencedCodeCarriesNoInlineCodePillInsidePanel() {
@@ -102,8 +114,11 @@ final class MarkdownQuotedCodePanelTests: XCTestCase {
         >   ```
         > Plain body line.
         """
-        XCTAssertEqual(inlineCodeCharsInsideCodePanels(source), 0,
-                       "deep-nested code panel must carry no inline-code pill")
+        XCTAssertEqual(
+            inlineCodeCharsInsideCodePanels(source),
+            0,
+            "deep-nested code panel must carry no inline-code pill"
+        )
     }
 
     func testProseInlineCodeOutsideAnyPanelIsPreserved() {
@@ -112,7 +127,10 @@ final class MarkdownQuotedCodePanelTests: XCTestCase {
         let source = "Some prose with `inline code` and more text.\n\n> A quote with `also inline`."
         let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [])
         var runs = 0
-        rendered.enumerateAttribute(.hiMarkdownInlineCode, in: NSRange(location: 0, length: rendered.length)) { value, _, _ in
+        rendered.enumerateAttribute(.hiMarkdownInlineCode, in: NSRange(
+            location: 0,
+            length: rendered.length
+        )) { value, _, _ in
             if value != nil { runs += 1 }
         }
         XCTAssertEqual(runs, 2, "prose inline code must keep its badge marker")

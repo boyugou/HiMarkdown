@@ -13,7 +13,8 @@ extension MarkdownTextViewContainer {
             let fenced = MarkdownFencedBlockDeletion.openingMarker(in: selection, source: source).flatMap {
                 currentFencedBlock(at: $0, opening: true, source: source)
             }
-            guard fenced == selection || currentRenderedBlock(at: selection.location, selection: selection) == selection else { return false }
+            guard fenced == selection || currentRenderedBlock(at: selection.location, selection: selection) ==
+                selection else { return false }
             let removal = removalRange(for: selection, in: source)
             textView.breakUndoCoalescing()
             apply(MarkdownBlockEdit(
@@ -66,7 +67,8 @@ extension MarkdownTextViewContainer {
         )
         guard nextContent.location != NSNotFound,
               let block = currentRenderedBlock(at: nextContent.location, selection: selection),
-              forward ? selection.location < block.location : NSMaxRange(block) < selection.location else { return false }
+              forward ? selection.location < block.location : NSMaxRange(block) < selection.location
+        else { return false }
         textView.setSelectedRange(block)
         return true
     }
@@ -101,7 +103,10 @@ extension MarkdownTextViewContainer {
             from: Self.nonWhitespace, options: .backwards, range: NSRange(location: 0, length: block.location)
         )
         let after = source.rangeOfCharacter(
-            from: Self.nonWhitespace, range: NSRange(location: NSMaxRange(block), length: source.length - NSMaxRange(block))
+            from: Self.nonWhitespace, range: NSRange(
+                location: NSMaxRange(block),
+                length: source.length - NSMaxRange(block)
+            )
         )
         let followingStart = after.location == NSNotFound ? source.length : source.lineRange(for: after).location
         guard before.location != NSNotFound else {
@@ -110,14 +115,20 @@ extension MarkdownTextViewContainer {
         let precedingLine = source.lineRange(for: before)
         if after.location == NSNotFound {
             let precedingContent = MarkdownBlockEditor.lineContentRange(in: source, lineRange: precedingLine)
-            return NSRange(location: NSMaxRange(precedingContent), length: NSMaxRange(block) - NSMaxRange(precedingContent))
+            return NSRange(
+                location: NSMaxRange(precedingContent),
+                length: NSMaxRange(block) - NSMaxRange(precedingContent)
+            )
         }
         if NSMaxRange(precedingLine) < block.location {
             return NSRange(location: block.location, length: followingStart - block.location)
         }
         if NSMaxRange(source.lineRange(for: block)) < followingStart {
             let precedingContent = MarkdownBlockEditor.lineContentRange(in: source, lineRange: precedingLine)
-            return NSRange(location: NSMaxRange(precedingContent), length: NSMaxRange(block) - NSMaxRange(precedingContent))
+            return NSRange(
+                location: NSMaxRange(precedingContent),
+                length: NSMaxRange(block) - NSMaxRange(precedingContent)
+            )
         }
         return block
     }

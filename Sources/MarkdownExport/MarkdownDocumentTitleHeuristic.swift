@@ -1,5 +1,5 @@
-import Foundation
 import EditorKit
+import Foundation
 
 /// Extracts a human-meaningful title from a Markdown document's source text so
 /// the Save panel can default to it instead of "Untitled" when the user has

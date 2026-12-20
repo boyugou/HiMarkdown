@@ -16,6 +16,7 @@ final class MarkdownCanvasScrollView: NSScrollView {
         let selection: [NSValue]
         let anchor: MarkdownTextViewContainer.ModeViewportAnchor
     }
+
     private var pendingScrollerReflow: ScrollerReflow?
 
     override func tile() {
@@ -34,8 +35,13 @@ final class MarkdownCanvasScrollView: NSScrollView {
         // location if the gutter changes wrapping in the later render.
         let previousWidth = container.currentTextColumnWidth()
         let reflow = container.captureModeViewportAnchor().map {
-            ScrollerReflow(session: container.installedDocumentSessionID, version: container.textVersion,
-                           sourceMode: container.sourceCodeMode, selection: editor.selectedRanges, anchor: $0)
+            ScrollerReflow(
+                session: container.installedDocumentSessionID,
+                version: container.textVersion,
+                sourceMode: container.sourceCodeMode,
+                selection: editor.selectedRanges,
+                anchor: $0
+            )
         }
         clip.resizeDocumentPreservingReadingOrigin(textVersion: container.textVersion) {
             super.tile()
@@ -50,7 +56,8 @@ final class MarkdownCanvasScrollView: NSScrollView {
         guard !container.isDeferringWidthTracking, let reflow = pendingScrollerReflow else { return }
         pendingScrollerReflow = nil
         guard reflow.session == container.installedDocumentSessionID, reflow.version == container.textVersion,
-              reflow.sourceMode == container.sourceCodeMode, reflow.selection == container.textView.selectedRanges else { return }
+              reflow.sourceMode == container.sourceCodeMode,
+              reflow.selection == container.textView.selectedRanges else { return }
         container.restoreModeViewportAnchor(reflow.anchor, afterGlobalReflow: true)
     }
 

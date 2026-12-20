@@ -1,6 +1,6 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 extension EditorTheme {
     // The final byte is a persisted identifier, independent of the menu order.

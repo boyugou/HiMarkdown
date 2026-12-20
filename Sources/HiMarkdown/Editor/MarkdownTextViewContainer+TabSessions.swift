@@ -30,8 +30,12 @@ struct EditorTabViewport {
 
 extension MarkdownTextViewContainer {
     private var currentTabLayout: EditorTabViewport.Layout {
-        .init(width: currentTextColumnWidth(), sourceMode: sourceCodeMode,
-              settings: renderSettings, syntax: syntaxOptions)
+        .init(
+            width: currentTextColumnWidth(),
+            sourceMode: sourceCodeMode,
+            settings: renderSettings,
+            syntax: syntaxOptions
+        )
     }
 
     /// One TextKit surface serves the window. Give each open document its own
@@ -47,9 +51,11 @@ extension MarkdownTextViewContainer {
             if !isChangingDocumentTab {
                 let origin = scrollView.contentView.bounds.origin
                 let viewport = pendingDocumentViewport.flatMap { $0.version == textVersion ? $0.viewport : nil }
-                    ?? EditorTabViewport(origin: origin,
-                                         anchor: origin == .zero ? nil : captureModeViewportAnchor(),
-                                         layout: currentTabLayout)
+                    ?? EditorTabViewport(
+                        origin: origin,
+                        anchor: origin == .zero ? nil : captureModeViewportAnchor(),
+                        layout: currentTabLayout
+                    )
                 outgoing.presentation = EditorTabPresentation(
                     source: textView.string,
                     ranges: textView.selectedRanges,
@@ -85,8 +91,11 @@ extension MarkdownTextViewContainer {
         pendingDocumentViewport = nil
         guard pending.version == textVersion else { return }
         if let anchor = pending.viewport.anchor {
-            restoreModeViewportAnchor(anchor, afterGlobalReflow: pending.viewport.layout != currentTabLayout,
-                                      previousOriginY: pending.viewport.origin.y)
+            restoreModeViewportAnchor(
+                anchor,
+                afterGlobalReflow: pending.viewport.layout != currentTabLayout,
+                previousOriginY: pending.viewport.origin.y
+            )
         } else {
             scrollToTabViewportOrigin(pending.viewport.origin)
         }

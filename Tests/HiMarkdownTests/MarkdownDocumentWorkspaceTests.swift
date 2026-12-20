@@ -241,11 +241,15 @@ final class MarkdownDocumentWorkspaceTests: XCTestCase {
         savedA.fileURL = URL(fileURLWithPath: "/tmp/Untitled-123.md")
         savedA.isAutosavedUntitled = true
 
-        let application = workspace.applyAutoSaved(savedA) { $0.sessionID == savedA.sessionID && $0.text == savedA.text }
+        let application = workspace
+            .applyAutoSaved(savedA) { $0.sessionID == savedA.sessionID && $0.text == savedA.text }
 
         XCTAssertEqual(application, .appliedSnapshot)
-        XCTAssertEqual(workspace.documents[0].fileURL, URL(fileURLWithPath: "/tmp/Untitled-123.md"),
-                       "tab A learns its autosave file URL even though B is active")
+        XCTAssertEqual(
+            workspace.documents[0].fileURL,
+            URL(fileURLWithPath: "/tmp/Untitled-123.md"),
+            "tab A learns its autosave file URL even though B is active"
+        )
         XCTAssertEqual(workspace.activeDocumentID, activeID, "the active tab is unchanged")
     }
 
@@ -253,8 +257,11 @@ final class MarkdownDocumentWorkspaceTests: XCTestCase {
         var workspace = MarkdownDocumentWorkspace(initial: sampleDocument(named: "A.md"))
         var saved = sampleDocument(named: "Ghost.md", url: URL(fileURLWithPath: "/tmp/ghost.md"))
         saved.isAutosavedUntitled = true
-        XCTAssertEqual(workspace.applyAutoSaved(saved) { _ in true }, .rejected,
-                       "an autosave for a tab that is no longer open is ignored")
+        XCTAssertEqual(
+            workspace.applyAutoSaved(saved) { _ in true },
+            .rejected,
+            "an autosave for a tab that is no longer open is ignored"
+        )
     }
 
     func testApplyAutoSavedRejectsStaleNonUntitledSnapshotWhenAcceptFails() {
@@ -291,10 +298,16 @@ final class MarkdownDocumentWorkspaceTests: XCTestCase {
         let application = workspace.applyAutoSaved(savedA) { _ in false }
 
         XCTAssertEqual(application, .claimedDestination)
-        XCTAssertEqual(workspace.documents[0].fileURL, URL(fileURLWithPath: "/tmp/Untitled-abc.md"),
-                       "the live tab claims the session-stable autosave destination")
-        XCTAssertEqual(workspace.documents[0].text, "# Live newer text\n",
-                       "the live newer text is preserved; the stale snapshot does not overwrite it")
+        XCTAssertEqual(
+            workspace.documents[0].fileURL,
+            URL(fileURLWithPath: "/tmp/Untitled-abc.md"),
+            "the live tab claims the session-stable autosave destination"
+        )
+        XCTAssertEqual(
+            workspace.documents[0].text,
+            "# Live newer text\n",
+            "the live newer text is preserved; the stale snapshot does not overwrite it"
+        )
         XCTAssertTrue(workspace.documents[0].isAutosavedUntitled)
         XCTAssertTrue(workspace.documents[0].isDirty, "the tab stays dirty against its newer text")
     }
@@ -541,7 +554,11 @@ final class MarkdownDocumentWorkspaceAutosaveBaselineTests: XCTestCase {
         let second = controller.autoSave(live)
 
         XCTAssertNil(second.document)
-        XCTAssertEqual(second.externalChange?.fingerprint.exists, true, "the unadvanced baseline reads as an external modification")
+        XCTAssertEqual(
+            second.externalChange?.fingerprint.exists,
+            true,
+            "the unadvanced baseline reads as an external modification"
+        )
     }
 
     /// End to end with real files: autosave, a rejected apply because typing

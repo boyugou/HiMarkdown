@@ -9,7 +9,10 @@ struct ExternalChangeWorkspaceScanOutcome {
         result?.alert
     }
 
-    static func alert(document: MarkdownDocument, result: ExternalChangeCheckResult) -> ExternalChangeWorkspaceScanOutcome {
+    static func alert(
+        document: MarkdownDocument,
+        result: ExternalChangeCheckResult
+    ) -> ExternalChangeWorkspaceScanOutcome {
         ExternalChangeWorkspaceScanOutcome(document: document, result: result, error: nil)
     }
 

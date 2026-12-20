@@ -40,7 +40,8 @@ public enum MarkdownOutlineReorder {
     /// outline. This is intentionally separate from `edit`: SwiftUI rows ask
     /// for menu disabled state during every layout/update pass, and calling
     /// `edit` there reparses the document for every row.
-    public static func moveAvailability(for items: [MarkdownOutlineItem]) -> [MarkdownOutlineItem.ID: MarkdownOutlineMoveAvailability] {
+    public static func moveAvailability(for items: [MarkdownOutlineItem])
+        -> [MarkdownOutlineItem.ID: MarkdownOutlineMoveAvailability] {
         guard !items.isEmpty else { return [:] }
 
         var result: [MarkdownOutlineItem.ID: MarkdownOutlineMoveAvailability] = [:]
@@ -70,10 +71,24 @@ public enum MarkdownOutlineReorder {
         switch move {
         case .down:
             guard let sibling = nextSibling(of: index, in: items) else { return nil }
-            return swapEdit(first: index, second: sibling, movedIsFirst: false, in: text, items: items, selection: selection)
+            return swapEdit(
+                first: index,
+                second: sibling,
+                movedIsFirst: false,
+                in: text,
+                items: items,
+                selection: selection
+            )
         case .up:
             guard let sibling = previousSibling(of: index, in: items) else { return nil }
-            return swapEdit(first: sibling, second: index, movedIsFirst: true, in: text, items: items, selection: selection)
+            return swapEdit(
+                first: sibling,
+                second: index,
+                movedIsFirst: true,
+                in: text,
+                items: items,
+                selection: selection
+            )
         }
     }
 

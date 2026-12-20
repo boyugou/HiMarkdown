@@ -19,8 +19,10 @@ final class MarkdownNestedAlertCalloutTests: XCTestCase {
         let bang = open + 1                    // !
         let close = NSMaxRange(bracket) - 1    // ]
 
-        XCTAssertNotNil(rendered.attribute(.hiMarkdownInlineImageGlyph, at: open, effectiveRange: nil),
-                        "the `[` carries the callout icon")
+        XCTAssertNotNil(
+            rendered.attribute(.hiMarkdownInlineImageGlyph, at: open, effectiveRange: nil),
+            "the `[` carries the callout icon"
+        )
         func concealed(_ at: Int) -> Bool {
             let color = rendered.attribute(.foregroundColor, at: at, effectiveRange: nil) as? NSColor
             let font = rendered.attribute(.font, at: at, effectiveRange: nil) as? NSFont
@@ -41,7 +43,10 @@ final class MarkdownNestedAlertCalloutTests: XCTestCase {
         let rendered = MarkdownAttributeRenderer().render(source, width: 700, activeRanges: [caret])
 
         XCTAssertNil(rendered.attribute(.hiMarkdownInlineImageGlyph, at: marker.location, effectiveRange: nil))
-        XCTAssertNotEqual(rendered.attribute(.foregroundColor, at: marker.location, effectiveRange: nil) as? NSColor, .clear)
+        XCTAssertNotEqual(
+            rendered.attribute(.foregroundColor, at: marker.location, effectiveRange: nil) as? NSColor,
+            .clear
+        )
         XCTAssertEqual(rendered.string, source)
     }
 }

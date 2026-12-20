@@ -22,7 +22,10 @@ final class MarkdownImageExporterTests: XCTestCase {
         let rep = try XCTUnwrap(NSBitmapImageRep(data: data))
         // The snapshot is configured with snapshotWidth == width; the pixel
         // width should match (allowing for backing-scale multiples).
-        XCTAssertEqual(CGFloat(rep.pixelsWide).truncatingRemainder(dividingBy: width), 0,
-                       "pixel width \(rep.pixelsWide) should be an integer multiple of \(width)")
+        XCTAssertEqual(
+            CGFloat(rep.pixelsWide).truncatingRemainder(dividingBy: width),
+            0,
+            "pixel width \(rep.pixelsWide) should be an integer multiple of \(width)"
+        )
     }
 }

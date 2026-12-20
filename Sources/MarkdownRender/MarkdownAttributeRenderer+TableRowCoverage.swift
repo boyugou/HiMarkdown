@@ -1,11 +1,15 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public extension MarkdownAttributeRenderer {
     /// The source view for an exact table match keeps every character visible.
     /// In particular, quote prefixes and inline image/formatting syntax must
     /// have real glyphs for the native Find indicator to measure.
-    func applyTableSourceSelectionPresentation(to attributed: NSMutableAttributedString, source: String, restrictedTo: NSRange?) {
+    func applyTableSourceSelectionPresentation(
+        to attributed: NSMutableAttributedString,
+        source: String,
+        restrictedTo: NSRange?
+    ) {
         let whole = NSRange(location: 0, length: attributed.length)
         let scan = restrictedTo.map { NSIntersectionRange($0, whole) } ?? whole
         guard scan.length > 0 else { return }
@@ -42,12 +46,20 @@ public extension MarkdownAttributeRenderer {
         restrictedTo: NSRange?
     ) -> TableRowCoveragePlan {
         guard let restrictedTo else {
-            let gridPlan = tableGridPlan(blocks: blocks, source: source, visibilityPolicy: visibilityPolicy, restrictedTo: nil)
+            let gridPlan = tableGridPlan(
+                blocks: blocks,
+                source: source,
+                visibilityPolicy: visibilityPolicy,
+                restrictedTo: nil
+            )
             return TableRowCoveragePlan(gridPlan: gridPlan)
         }
 
         var plan = TableRowCoveragePlan()
-        for run in tableRuns(in: blocks) where run.rows.contains(where: { isRowCoverageCandidate($0, restrictedTo: restrictedTo) }) {
+        for run in tableRuns(in: blocks) where run.rows.contains(where: { isRowCoverageCandidate(
+            $0,
+            restrictedTo: restrictedTo
+        ) }) {
             guard let table = MarkdownTableModel.parseTableBlock(
                 text: source,
                 cursorLocation: run.carrier.sourceRange.location,
@@ -103,7 +115,10 @@ public extension MarkdownAttributeRenderer {
             case .tableHeaderRow, .tableSeparatorRow:
                 if let restrictedTo, !MarkdownRenderRange.intersects(block.sourceRange, restrictedTo) { continue }
                 if plan.carrierLocations.contains(block.sourceRange.location) {
-                    let after = NSRange(location: block.sourceRange.location + 1, length: max(0, block.sourceRange.length - 1))
+                    let after = NSRange(
+                        location: block.sourceRange.location + 1,
+                        length: max(0, block.sourceRange.length - 1)
+                    )
                     applyTableRowConcealment(to: attributed, range: after)
                 } else if plan.coveredRowLocations.contains(block.sourceRange.location) {
                     applyTableRowConcealment(to: attributed, range: block.sourceRange)

@@ -1,5 +1,5 @@
-import XCTest
 import MarkdownCore
+import XCTest
 @testable import MarkdownExport
 
 /// Runs every CommonMark 0.31.2 specification example through the HTML

@@ -63,7 +63,10 @@ final class MarkdownTextViewContainerTests: XCTestCase {
         )
         container.updateText("")
 
-        XCTAssertEqual(container.textView.placeholderDrawingColor, palette.color(.secondaryText).withAlphaComponent(0.72))
+        XCTAssertEqual(
+            container.textView.placeholderDrawingColor,
+            palette.color(.secondaryText).withAlphaComponent(0.72)
+        )
     }
 
     @MainActor
@@ -76,7 +79,10 @@ final class MarkdownTextViewContainerTests: XCTestCase {
             palette: palette
         )
 
-        XCTAssertEqual(container.textView.activeMathPreviewSeparatorColor, palette.color(.secondaryText).withAlphaComponent(0.18))
+        XCTAssertEqual(
+            container.textView.activeMathPreviewSeparatorColor,
+            palette.color(.secondaryText).withAlphaComponent(0.18)
+        )
     }
 
     @MainActor
@@ -89,7 +95,10 @@ final class MarkdownTextViewContainerTests: XCTestCase {
             palette: palette
         )
 
-        XCTAssertEqual(container.textView.activeMathPreviewSeparatorColor, palette.color(.secondaryText).withAlphaComponent(0.22))
+        XCTAssertEqual(
+            container.textView.activeMathPreviewSeparatorColor,
+            palette.color(.secondaryText).withAlphaComponent(0.22)
+        )
     }
 
     @MainActor
@@ -199,7 +208,10 @@ final class MarkdownTextViewContainerTests: XCTestCase {
             }
             lm.ensureLayout(for: tc)
             let loc = (source as NSString).range(of: marker).location
-            let glyphs = lm.glyphRange(forCharacterRange: NSRange(location: loc, length: (marker as NSString).length), actualCharacterRange: nil)
+            let glyphs = lm.glyphRange(
+                forCharacterRange: NSRange(location: loc, length: (marker as NSString).length),
+                actualCharacterRange: nil
+            )
             var textRect = lm.boundingRect(forGlyphRange: glyphs, in: tc)
             textRect.origin.y += textView.textContainerOrigin.y
             let panels = textView.codeBlockPanels()
@@ -347,7 +359,10 @@ final class MarkdownTextViewContainerTests: XCTestCase {
 
         let codeBlockItem = try XCTUnwrap(writingMenu.item(withTitle: "Code Block"))
         XCTAssertEqual(codeBlockItem.keyEquivalent, "c")
-        XCTAssertEqual(codeBlockItem.keyEquivalentModifierMask.intersection(.deviceIndependentFlagsMask), [.command, .option])
+        XCTAssertEqual(
+            codeBlockItem.keyEquivalentModifierMask.intersection(.deviceIndependentFlagsMask),
+            [.command, .option]
+        )
         XCTAssertEqual(codeBlockItem.toolTip, "Wrap the current block in a fenced code block. (⌥⌘C)")
 
         let hardLineBreakItem = try XCTUnwrap(writingMenu.item(withTitle: "Hard Line Break"))
@@ -385,7 +400,10 @@ final class MarkdownTextViewContainerTests: XCTestCase {
         container.updateText(source)
         let menu = NSMenu()
 
-        container.textView.setSelectedRange(NSRange(location: (source as NSString).range(of: "Task body").location, length: 0))
+        container.textView.setSelectedRange(NSRange(
+            location: (source as NSString).range(of: "Task body").location,
+            length: 0
+        ))
         container.textView.appendWritingContextMenuItems(to: menu)
 
         let writingMenu = try XCTUnwrap(menu.item(withTitle: "Writing")?.submenu)
@@ -741,8 +759,14 @@ final class MarkdownTextViewContainerTests: XCTestCase {
         container.applyMarkdownRendering(preservingSelection: true)
 
         let storage = try XCTUnwrap(container.textView.textStorage)
-        XCTAssertEqual(storage.attribute(.foregroundColor, at: mathBody.location, effectiveRange: nil) as? NSColor, NSColor.clear)
-        XCTAssertEqual(storage.attribute(.foregroundColor, at: mathBody.location + 1, effectiveRange: nil) as? NSColor, NSColor.clear)
+        XCTAssertEqual(
+            storage.attribute(.foregroundColor, at: mathBody.location, effectiveRange: nil) as? NSColor,
+            NSColor.clear
+        )
+        XCTAssertEqual(
+            storage.attribute(.foregroundColor, at: mathBody.location + 1, effectiveRange: nil) as? NSColor,
+            NSColor.clear
+        )
         XCTAssertNotNil(storage.attribute(.hiMarkdownBlockImageGlyph, at: mathBody.location, effectiveRange: nil))
     }
 
@@ -986,7 +1010,12 @@ final class MarkdownTextViewContainerTests: XCTestCase {
             promptedLine = currentLine
             return 1
         })
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: [], backing: .buffered, defer: false)
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 400, height: 300),
+            styleMask: [],
+            backing: .buffered,
+            defer: false
+        )
         window.contentView = container
         window.makeFirstResponder(container.textView)
         container.updateText("Alpha\nBeta\nGamma")
@@ -1005,7 +1034,12 @@ final class MarkdownTextViewContainerTests: XCTestCase {
             promptedLine = currentLine
             return nil
         })
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: [], backing: .buffered, defer: false)
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 400, height: 300),
+            styleMask: [],
+            backing: .buffered,
+            defer: false
+        )
         window.contentView = container
         window.makeFirstResponder(container.textView)
         container.updateText("Alpha\nBeta\nGamma")
@@ -1240,7 +1274,10 @@ final class MarkdownTextViewContainerTests: XCTestCase {
         ))
 
         container.isApplyingRendering = true
-        coordinator.textViewDidChangeSelection(Notification(name: NSTextView.didChangeSelectionNotification, object: container.textView))
+        coordinator.textViewDidChangeSelection(Notification(
+            name: NSTextView.didChangeSelectionNotification,
+            object: container.textView
+        ))
         container.isApplyingRendering = false
 
         XCTAssertEqual(container.scrollView.contentView.bounds.origin.y, 0)
@@ -1382,7 +1419,10 @@ final class MarkdownTextViewContainerTests: XCTestCase {
             container.updateText(source)
             container.applyMarkdownRendering(preservingSelection: false)
             let location = (source as NSString).range(of: target).location
-            let expected = (source as NSString).replacingCharacters(in: NSRange(location: location - 1, length: 1), with: "")
+            let expected = (source as NSString).replacingCharacters(
+                in: NSRange(location: location - 1, length: 1),
+                with: ""
+            )
             container.textView.setSelectedRange(NSRange(location: location, length: 0))
             container.textView.doCommand(by: #selector(NSResponder.deleteBackward(_:)))
             XCTAssertEqual(container.textView.string, expected, sample)
@@ -1784,7 +1824,10 @@ final class MarkdownTextViewContainerTests: XCTestCase {
         let container = editor.container
         let source = "Read [the docs](https://example.com/docs) today."
         container.updateText(source)
-        container.textView.setSelectedRange(NSRange(location: (source as NSString).range(of: "docs").location, length: 0))
+        container.textView.setSelectedRange(NSRange(
+            location: (source as NSString).range(of: "docs").location,
+            length: 0
+        ))
 
         container.openCurrentLink()
 
@@ -1798,7 +1841,10 @@ final class MarkdownTextViewContainerTests: XCTestCase {
         let container = editor.container
         let source = "Read [docs](https://example.com/docs) today."
         container.updateText(source)
-        container.textView.setSelectedRange(NSRange(location: (source as NSString).range(of: "docs").upperBound, length: 0))
+        container.textView.setSelectedRange(NSRange(
+            location: (source as NSString).range(of: "docs").upperBound,
+            length: 0
+        ))
 
         container.openCurrentLink()
 
@@ -2016,9 +2062,14 @@ final class MarkdownTextViewContainerTests: XCTestCase {
 
         let imageLocation = (source as NSString).range(of: "Diagram").location
         try await waitForLocalImageRender {
-            container.sourceTextStorage.attribute(.hiMarkdownImagePreview, at: imageLocation, effectiveRange: nil) != nil
+            container.sourceTextStorage
+                .attribute(.hiMarkdownImagePreview, at: imageLocation, effectiveRange: nil) != nil
         }
-        let preview = try XCTUnwrap(container.textView.textStorage?.attribute(.hiMarkdownImagePreview, at: imageLocation, effectiveRange: nil) as? MarkdownImagePreview)
+        let preview = try XCTUnwrap(container.textView.textStorage?.attribute(
+            .hiMarkdownImagePreview,
+            at: imageLocation,
+            effectiveRange: nil
+        ) as? MarkdownImagePreview)
 
         XCTAssertEqual(container.textView.string, source)
         XCTAssertNil(container.textView.textStorage?.attribute(.attachment, at: imageLocation, effectiveRange: nil))
@@ -2119,7 +2170,10 @@ final class MarkdownTextViewContainerTests: XCTestCase {
         container.textView.paste(nil)
 
         XCTAssertEqual(container.textView.string, "Before ![diagram](assets/diagram.png) after")
-        XCTAssertTrue(FileManager.default.fileExists(atPath: documentDirectory.appendingPathComponent("assets/diagram.png").path))
+        XCTAssertTrue(
+            FileManager.default
+                .fileExists(atPath: documentDirectory.appendingPathComponent("assets/diagram.png").path)
+        )
     }
 
     @MainActor
@@ -2253,7 +2307,10 @@ final class MarkdownTextViewContainerTests: XCTestCase {
 
         XCTAssertTrue(container.importImageData(from: pasteboard, replacing: NSRange(location: 6, length: 11)))
 
-        XCTAssertTrue(container.textView.string.hasPrefix("Start ![drop target](assets/pasted-"), container.textView.string)
+        XCTAssertTrue(
+            container.textView.string.hasPrefix("Start ![drop target](assets/pasted-"),
+            container.textView.string
+        )
         XCTAssertTrue(container.textView.string.hasSuffix(".png) end"), container.textView.string)
     }
 
@@ -2275,9 +2332,14 @@ final class MarkdownTextViewContainerTests: XCTestCase {
 
         let imageLocation = (source as NSString).range(of: "Wide").location
         try await waitForLocalImageRender {
-            container.sourceTextStorage.attribute(.hiMarkdownImagePreview, at: imageLocation, effectiveRange: nil) != nil
+            container.sourceTextStorage
+                .attribute(.hiMarkdownImagePreview, at: imageLocation, effectiveRange: nil) != nil
         }
-        let narrowPreview = try XCTUnwrap(container.textView.textStorage?.attribute(.hiMarkdownImagePreview, at: imageLocation, effectiveRange: nil) as? MarkdownImagePreview)
+        let narrowPreview = try XCTUnwrap(container.textView.textStorage?.attribute(
+            .hiMarkdownImagePreview,
+            at: imageLocation,
+            effectiveRange: nil
+        ) as? MarkdownImagePreview)
 
         container.setFrameSize(NSSize(width: 900, height: 480))
         // setFrameSize defers the re-style to keep sidebar-collapse animation
@@ -2285,7 +2347,11 @@ final class MarkdownTextViewContainerTests: XCTestCase {
         // image preview attribute.
         container.applyMarkdownRendering(preservingSelection: true)
 
-        let widePreview = try XCTUnwrap(container.textView.textStorage?.attribute(.hiMarkdownImagePreview, at: imageLocation, effectiveRange: nil) as? MarkdownImagePreview)
+        let widePreview = try XCTUnwrap(container.textView.textStorage?.attribute(
+            .hiMarkdownImagePreview,
+            at: imageLocation,
+            effectiveRange: nil
+        ) as? MarkdownImagePreview)
 
         XCTAssertLessThan(narrowPreview.bounds.width, widePreview.bounds.width)
         // Image previews fit the text COLUMN (view width minus the centered
@@ -2318,7 +2384,10 @@ final class MarkdownTextViewContainerTests: XCTestCase {
             storage.attribute(.hiMarkdownBlockImageGlyph, at: bodyRange.location, effectiveRange: nil),
             "small documents should not flash raw display-math source while waiting for a deferred render tick"
         )
-        XCTAssertEqual(storage.attribute(.foregroundColor, at: bodyRange.location, effectiveRange: nil) as? NSColor, NSColor.clear)
+        XCTAssertEqual(
+            storage.attribute(.foregroundColor, at: bodyRange.location, effectiveRange: nil) as? NSColor,
+            NSColor.clear
+        )
     }
 
     @MainActor
@@ -2346,7 +2415,10 @@ final class MarkdownTextViewContainerTests: XCTestCase {
             storage.attribute(.hiMarkdownBlockImageGlyph, at: bodyRange.location, effectiveRange: nil),
             "medium visual documents should not flash raw display-math source on first open"
         )
-        XCTAssertEqual(storage.attribute(.foregroundColor, at: bodyRange.location, effectiveRange: nil) as? NSColor, NSColor.clear)
+        XCTAssertEqual(
+            storage.attribute(.foregroundColor, at: bodyRange.location, effectiveRange: nil) as? NSColor,
+            NSColor.clear
+        )
     }
 
     @MainActor
@@ -2373,7 +2445,10 @@ final class MarkdownTextViewContainerTests: XCTestCase {
             storage.attribute(.hiMarkdownBlockImageGlyph, at: bodyRange.location, effectiveRange: nil),
             "large documents should still defer the expensive first render to keep tab/document switches responsive"
         )
-        XCTAssertNotEqual(storage.attribute(.foregroundColor, at: bodyRange.location, effectiveRange: nil) as? NSColor, NSColor.clear)
+        XCTAssertNotEqual(
+            storage.attribute(.foregroundColor, at: bodyRange.location, effectiveRange: nil) as? NSColor,
+            NSColor.clear
+        )
     }
 
     @MainActor
@@ -2400,7 +2475,10 @@ final class MarkdownTextViewContainerTests: XCTestCase {
         container.updateText("Alpha\nBeta\n")
         container.textView.layoutManager?.ensureLayout(for: container.textView.textContainer!)
 
-        XCTAssertNil(container.textView.renderableGlyphRange(forCharacterRange: NSRange(location: NSNotFound, length: 1)))
+        XCTAssertNil(container.textView.renderableGlyphRange(forCharacterRange: NSRange(
+            location: NSNotFound,
+            length: 1
+        )))
         XCTAssertNil(container.textView.renderableGlyphRange(forCharacterRange: NSRange(location: 0, length: 0)))
         XCTAssertNil(container.textView.renderableGlyphRange(forCharacterRange: NSRange(location: 100, length: 1)))
         XCTAssertNotNil(container.textView.renderableGlyphRange(forCharacterRange: NSRange(location: 2, length: 200)))
@@ -2412,8 +2490,16 @@ final class MarkdownTextViewContainerTests: XCTestCase {
         container.renderSettings = EditorRenderSettings(bodyFontSize: 21, lineHeightMultiple: 1.4)
         container.updateText("Plain paragraph")
 
-        let font = try! XCTUnwrap(container.textView.textStorage?.attribute(.font, at: 0, effectiveRange: nil) as? NSFont)
-        let paragraph = try! XCTUnwrap(container.textView.textStorage?.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle)
+        let font = try! XCTUnwrap(container.textView.textStorage?.attribute(
+            .font,
+            at: 0,
+            effectiveRange: nil
+        ) as? NSFont)
+        let paragraph = try! XCTUnwrap(container.textView.textStorage?.attribute(
+            .paragraphStyle,
+            at: 0,
+            effectiveRange: nil
+        ) as? NSParagraphStyle)
 
         XCTAssertEqual(font.pointSize, 21)
         XCTAssertEqual(paragraph.lineHeightMultiple, 1.4, accuracy: 0.001)
@@ -2424,11 +2510,18 @@ final class MarkdownTextViewContainerTests: XCTestCase {
         let container = MarkdownTextViewContainer()
         container.updateText("Plain paragraph")
         let testKey = NSAttributedString.Key("HiMarkdownRenderSkipTest")
-        container.textView.textStorage?.addAttribute(testKey, value: "preserved", range: NSRange(location: 0, length: 1))
+        container.textView.textStorage?.addAttribute(
+            testKey,
+            value: "preserved",
+            range: NSRange(location: 0, length: 1)
+        )
 
         container.applyMarkdownRendering(preservingSelection: true)
 
-        XCTAssertEqual(container.textView.textStorage?.attribute(testKey, at: 0, effectiveRange: nil) as? String, "preserved")
+        XCTAssertEqual(
+            container.textView.textStorage?.attribute(testKey, at: 0, effectiveRange: nil) as? String,
+            "preserved"
+        )
     }
 
     @MainActor
@@ -2472,5 +2565,4 @@ final class MarkdownTextViewContainerTests: XCTestCase {
 
         XCTAssertEqual(container.textView.selectedRange(), NSRange(location: 5, length: 0))
     }
-
 }

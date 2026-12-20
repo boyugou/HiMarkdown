@@ -4,9 +4,8 @@ extension MarkdownParser {
     func parseSetextHeadings(
         from blocks: [MarkdownBlock],
         source: String,
-        excludedRanges: [NSRange]
+        excluding excludedIndex: MarkdownRangeOverlapIndex
     ) -> [MarkdownBlock] {
-        let excludedIndex = MarkdownRangeOverlapIndex(excludedRanges)
         var parsedBlocks: [MarkdownBlock] = []
         var index = 0
 
@@ -90,7 +89,11 @@ extension MarkdownParser {
         }
         guard isHorizontalWhitespace(line[afterMarkerIndex]) else { return nil }
         let markupLength = indentationLength + level + 1
-        let closingMarkerRange = headingClosingMarkerRange(line: line, lineRange: lineRange, contentStartOffset: markupLength)
+        let closingMarkerRange = headingClosingMarkerRange(
+            line: line,
+            lineRange: lineRange,
+            contentStartOffset: markupLength
+        )
         var contentEnd = closingMarkerRange?.location ?? (lineRange.location + lineRange.length)
         // Trailing space/tab on the line are not part of heading content per
         // CommonMark; trim them so the content range doesn't render trailing
@@ -129,7 +132,10 @@ extension MarkdownParser {
         let fullContent = NSRange(location: contentStart, length: max(0, contentEnd - contentStart))
         return MarkdownBlock(
             kind: .heading(level: level),
-            sourceRange: NSRange(location: firstContentBlock.sourceRange.location, length: sourceEnd - firstContentBlock.sourceRange.location),
+            sourceRange: NSRange(
+                location: firstContentBlock.sourceRange.location,
+                length: sourceEnd - firstContentBlock.sourceRange.location
+            ),
             markupRange: underlineBlock.sourceRange,
             contentRange: trailingWhitespaceTrimmedRange(fullContent, in: source)
         )
@@ -172,7 +178,8 @@ extension MarkdownParser {
             hashEnd -= 1
         }
         var hashStart = hashEnd
-        while hashStart > contentStartOffset, nsLine.substring(with: NSRange(location: hashStart - 1, length: 1)) == "#" {
+        while hashStart > contentStartOffset,
+              nsLine.substring(with: NSRange(location: hashStart - 1, length: 1)) == "#" {
             hashStart -= 1
         }
         guard hashStart < hashEnd else { return nil }

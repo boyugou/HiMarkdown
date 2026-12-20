@@ -22,7 +22,10 @@ final class EditorColumnWidthCommandTests: XCTestCase {
     func testNarrowUsesDocumentedDefaultWhenNoPreferenceExists() {
         EditorColumnWidthCommand.apply(.narrow, in: defaults)
 
-        XCTAssertEqual(defaults.double(forKey: EditorPreferences.editorWidthKey), EditorPreferences.defaultEditorWidth - 40)
+        XCTAssertEqual(
+            defaults.double(forKey: EditorPreferences.editorWidthKey),
+            EditorPreferences.defaultEditorWidth - 40
+        )
     }
 
     func testWidenStepsExistingPreferenceUp() {
@@ -36,11 +39,17 @@ final class EditorColumnWidthCommandTests: XCTestCase {
     func testColumnWidthCommandsClampToDocumentedRange() {
         defaults.set(EditorPreferences.editorWidthRange.lowerBound, forKey: EditorPreferences.editorWidthKey)
         EditorColumnWidthCommand.apply(.narrow, in: defaults)
-        XCTAssertEqual(defaults.double(forKey: EditorPreferences.editorWidthKey), EditorPreferences.editorWidthRange.lowerBound)
+        XCTAssertEqual(
+            defaults.double(forKey: EditorPreferences.editorWidthKey),
+            EditorPreferences.editorWidthRange.lowerBound
+        )
 
         defaults.set(EditorPreferences.editorWidthRange.upperBound, forKey: EditorPreferences.editorWidthKey)
         EditorColumnWidthCommand.apply(.widen, in: defaults)
-        XCTAssertEqual(defaults.double(forKey: EditorPreferences.editorWidthKey), EditorPreferences.editorWidthRange.upperBound)
+        XCTAssertEqual(
+            defaults.double(forKey: EditorPreferences.editorWidthKey),
+            EditorPreferences.editorWidthRange.upperBound
+        )
     }
 
     func testResetRemovesStoredColumnWidthPreference() {

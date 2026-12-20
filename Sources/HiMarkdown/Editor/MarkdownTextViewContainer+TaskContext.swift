@@ -24,10 +24,14 @@ extension MarkdownTextViewContainer {
 
     func isTaskContextAvailable(at characterLocation: Int) -> Bool {
         let text = textView.string
-        guard let marker = MarkdownBlockEditor.taskMarker(onLineAt: characterLocation, in: text as NSString) else { return false }
+        guard let marker = MarkdownBlockEditor.taskMarker(onLineAt: characterLocation, in: text as NSString)
+        else { return false }
         if !sourceCodeMode {
-            return textView.textStorage?.attribute(.hiMarkdownCheckboxGlyph, at: marker.checkboxRange.location,
-                                                  effectiveRange: nil) != nil
+            return textView.textStorage?.attribute(
+                .hiMarkdownCheckboxGlyph,
+                at: marker.checkboxRange.location,
+                effectiveRange: nil
+            ) != nil
         }
         return !isLiteralTaskMarker(marker.checkboxRange)
     }

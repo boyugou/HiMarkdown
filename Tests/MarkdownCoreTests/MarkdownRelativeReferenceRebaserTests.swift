@@ -104,7 +104,7 @@ struct MarkdownRelativeReferenceRebaserTests {
         #expect(MarkdownRelativeReferenceRebaser.rebase(absolute, from: original, to: copy) == absolute)
         let metadataOnly = "---\nroot-url: site\n...\n"
         #expect(MarkdownRelativeReferenceRebaser.rebase(metadataOnly, from: original, to: copy)
-                == "---\nroot-url: \"../South #1/site\"\n...\n")
+            == "---\nroot-url: \"../South #1/site\"\n...\n")
         let body = "# Note\n\nroot-url: site\n"
         #expect(MarkdownRelativeReferenceRebaser.rebase(body, from: original, to: copy) == body)
     }
@@ -131,9 +131,12 @@ struct MarkdownRelativeReferenceRebaserTests {
         #expect(movedTogether == source)
 
         let paths = [
-            oldDirectory.appendingPathComponent("site images"): newDirectory.appendingPathComponent("New Parent/site images"),
-            oldDirectory.appendingPathComponent("cover photo.png"): newDirectory.appendingPathComponent("New Parent/cover photo.png"),
-            oldDirectory.appendingPathComponent("Detail.md"): newDirectory.appendingPathComponent("New Parent/Detail.md")
+            oldDirectory.appendingPathComponent("site images"): newDirectory
+                .appendingPathComponent("New Parent/site images"),
+            oldDirectory.appendingPathComponent("cover photo.png"): newDirectory
+                .appendingPathComponent("New Parent/cover photo.png"),
+            oldDirectory.appendingPathComponent("Detail.md"): newDirectory
+                .appendingPathComponent("New Parent/Detail.md")
         ]
         let movedToSubfolder = MarkdownRelativeReferenceRebaser.rebase(source, from: original, to: copy) { target in
             paths[target.standardizedFileURL]
@@ -164,7 +167,8 @@ struct MarkdownRelativeReferenceRebaserTests {
         let source = #"\([sample](sample.md)\) and $[literal](math.md)$"#
         let expected = #"\([sample](sample.md)\) and $[literal](../South%20%231/math.md)$"#
         let options = MarkdownSyntaxOptions(inlineMath: false, latexMathDelimiters: true)
-        #expect(MarkdownRelativeReferenceRebaser.rebase(source, from: original, to: copy, syntaxOptions: options) == expected)
+        #expect(MarkdownRelativeReferenceRebaser
+            .rebase(source, from: original, to: copy, syntaxOptions: options) == expected)
     }
 
     @Test func filenamesWithMalformedPercentEscapesKeepTheirLiteralSpellingOnDisk() {

@@ -19,11 +19,15 @@ extension MarkdownClipboardProjection {
         var inner = ""
         for index in run {
             let block = blocks[index]
-            let prefix = NSRange(location: block.sourceRange.location,
-                                 length: block.contentRange.location - block.sourceRange.location)
+            let prefix = NSRange(
+                location: block.sourceRange.location,
+                length: block.contentRange.location - block.sourceRange.location
+            )
             start -= min(prefix.length, max(0, selection.location - prefix.location))
             end -= min(prefix.length, max(0, NSMaxRange(selection) - prefix.location))
-            let lineEnd = index + 1 < run.upperBound ? blocks[index + 1].sourceRange.location : NSMaxRange(block.sourceRange)
+            let lineEnd = index + 1 < run.upperBound
+                ? blocks[index + 1].sourceRange.location
+                : NSMaxRange(block.sourceRange)
             inner += source.substring(with: NSRange(location: NSMaxRange(prefix), length: lineEnd - NSMaxRange(prefix)))
         }
         let selected = NSRange(location: start, length: end - start)

@@ -1,6 +1,6 @@
-import UIKit
 import EditorKit
 import MarkdownCore
+import UIKit
 
 extension MarkdownEditorController {
     func selectFencedBlockBeforeDeleting(_ deletion: NSRange, in source: NSString) -> Bool {
@@ -24,8 +24,10 @@ extension MarkdownEditorController {
             let retained = forward
                 ? NSRange(location: editedLine.location, length: caret - editedLine.location)
                 : NSRange(location: caret, length: NSMaxRange(editedLine) - caret)
-            if forward ? retained.length == 0
-                : source.rangeOfCharacter(from: CharacterSet.whitespacesAndNewlines.inverted, range: retained).location == NSNotFound {
+            if forward
+                ? retained.length == 0
+                : source.rangeOfCharacter(from: CharacterSet.whitespacesAndNewlines.inverted, range: retained)
+                    .location == NSNotFound {
                 return false
             }
         }
@@ -33,7 +35,12 @@ extension MarkdownEditorController {
         for opening in [forward, !forward] {
             if let block = MarkdownFencedBlockDeletion.blockRange(
                 at: marker, opening: opening, source: source, sourceOrderedBlocks: blocks
-            ), MarkdownFencedBlockDeletion.protectsBoundary(of: block, caret: caret, forward: forward, opening: opening) {
+            ), MarkdownFencedBlockDeletion.protectsBoundary(
+                of: block,
+                caret: caret,
+                forward: forward,
+                opening: opening
+            ) {
                 textView.selectedRange = block
                 return true
             }

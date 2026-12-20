@@ -52,7 +52,8 @@ final class MyFilesEmptyView: UICollectionReusableView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    override func preferredLayoutAttributesFitting(_ attributes: UICollectionViewLayoutAttributes) -> UICollectionViewLayoutAttributes {
+    override func preferredLayoutAttributesFitting(_ attributes: UICollectionViewLayoutAttributes)
+        -> UICollectionViewLayoutAttributes {
         let fitted = super.preferredLayoutAttributesFitting(attributes)
         if let collection = superview as? UICollectionView {
             let insets = collection.adjustedContentInset

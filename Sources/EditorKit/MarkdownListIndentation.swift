@@ -52,9 +52,17 @@ enum MarkdownListIndentation {
                 guard let itemMarker = item.marker, itemMarker.indent == marker.indent else { break }
                 let itemEnd = endOfItem(item, marker: itemMarker, in: source)
                 if let target, moves {
-                    let startAtOne = direction == .indent && itemMarker.numberRange != nil && previousDelimiter != itemMarker.delimiter
-                    appendEdits(for: item, endingAt: itemEnd, marker: itemMarker, target: target,
-                                startAtOne: startAtOne, in: source, to: &edits)
+                    let startAtOne = direction == .indent && itemMarker
+                        .numberRange != nil && previousDelimiter != itemMarker.delimiter
+                    appendEdits(
+                        for: item,
+                        endingAt: itemEnd,
+                        marker: itemMarker,
+                        target: target,
+                        startAtOne: startAtOne,
+                        in: source,
+                        to: &edits
+                    )
                     // A later ordered run following an unordered sibling starts
                     // at one as well, so it can interrupt the previous item's body.
                     previousDelimiter = itemMarker.delimiter
@@ -66,7 +74,11 @@ enum MarkdownListIndentation {
     }
 
     static func outdentColumn(in source: NSString, lineStart: Int, marker: MarkdownListMarkerGeometry) -> Int {
-        let parent = MarkdownListMarkerGeometry.precedingItem(in: source, before: lineStart, atOrAbove: marker.indent - 1)?.marker
+        let parent = MarkdownListMarkerGeometry.precedingItem(
+            in: source,
+            before: lineStart,
+            atOrAbove: marker.indent - 1
+        )?.marker
         if let parent, marker.indent >= parent.contentColumn {
             return parent.indent
         }
@@ -112,8 +124,10 @@ enum MarkdownListIndentation {
         for item: Line, endingAt end: Int, marker: MarkdownListMarkerGeometry,
         target: Int, startAtOne: Bool, in source: NSString, to edits: inout [Replacement]
     ) {
-        edits.append(Replacement(range: NSRange(location: item.range.location, length: marker.leadingLength),
-                                 text: String(repeating: " ", count: target)))
+        edits.append(Replacement(
+            range: NSRange(location: item.range.location, length: marker.leadingLength),
+            text: String(repeating: " ", count: target)
+        ))
         var shift = target - marker.indent
         if startAtOne, let digits = marker.numberRange {
             edits.append(Replacement(range: digits, text: "1"))
@@ -124,8 +138,10 @@ enum MarkdownListIndentation {
         while cursor < end {
             let line = Line(in: source, at: cursor)
             if !line.isBlank, shift != 0 {
-                edits.append(Replacement(range: NSRange(location: cursor, length: line.indent.length),
-                                         text: String(repeating: " ", count: max(0, line.indent.column + shift))))
+                edits.append(Replacement(
+                    range: NSRange(location: cursor, length: line.indent.length),
+                    text: String(repeating: " ", count: max(0, line.indent.column + shift))
+                ))
             }
             cursor = line.end
         }

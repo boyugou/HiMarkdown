@@ -195,7 +195,9 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
             if saved != nil {
                 // Restore a known buffer without letting AppKit reset its
                 // retained native undo registrations via NSTextView.string.
-                let attributes = sourceCodeMode ? renderer.sourceTypingAttributes(gutterWidth: 0) : renderer.bodyTypingAttributes
+                let attributes = sourceCodeMode
+                    ? renderer.sourceTypingAttributes(gutterWidth: 0)
+                    : renderer.bodyTypingAttributes
                 sourceTextStorage.replaceCharacters(
                     in: NSRange(location: 0, length: sourceTextStorage.length),
                     with: NSAttributedString(string: newText, attributes: attributes)

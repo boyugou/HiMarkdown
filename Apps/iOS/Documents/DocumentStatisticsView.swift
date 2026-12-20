@@ -1,5 +1,5 @@
-import SwiftUI
 import EditorKit
+import SwiftUI
 
 /// A grouped read-out of the open document's statistics (words, characters,
 /// structure, and an estimated reading time), presented as a sheet from the

@@ -1,6 +1,6 @@
-import UIKit
-import MarkdownCore
 import EditorKit
+import MarkdownCore
+import UIKit
 
 /// Link activation for the iOS editor: while the text view is NOT being
 /// edited (no keyboard), a tap on a link opens it — URLs through the system,
@@ -77,20 +77,27 @@ extension MarkdownEditorController {
             if case .link = span.kind { return spanCovers(span) }
             return false
         })
-            || MarkdownFootnoteNavigation.counterpartLocation(in: document, source: source, characterLocation: index) != nil else {
+            || MarkdownFootnoteNavigation
+            .counterpartLocation(in: document, source: source, characterLocation: index) != nil else {
             return nil
         }
 
-        if MarkdownFootnoteNavigation.counterpartLocation(in: document, source: source, characterLocation: index) != nil {
+        if MarkdownFootnoteNavigation
+            .counterpartLocation(in: document, source: source, characterLocation: index) != nil {
             return index
         }
-        guard let destination = MarkdownLinkActivationResolver.destination(in: document, characterLocation: index) else {
+        guard let destination = MarkdownLinkActivationResolver.destination(in: document, characterLocation: index)
+        else {
             return nil
         }
         if MarkdownHeadingAnchor.headingLocation(forDestination: destination, in: document, source: source) != nil {
             return index
         }
-        if let url = MarkdownLinkActivationResolver.url(in: document, characterLocation: index, documentURL: linkDocumentURL),
+        if let url = MarkdownLinkActivationResolver.url(
+               in: document,
+               characterLocation: index,
+               documentURL: linkDocumentURL
+           ),
            let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" || scheme == "mailto" {
             return index
         }

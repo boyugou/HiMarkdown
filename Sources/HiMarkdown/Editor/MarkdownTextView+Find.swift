@@ -15,7 +15,9 @@ extension MarkdownTextView {
             if let window, window.isVisible, window.attachedSheet == nil {
                 AlertPresenter.presentMessage(
                     title: L("Replacement canceled"),
-                    informativeText: L("A match covers only part of a character. Search for the full character and try again."),
+                    informativeText: L(
+                        "A match covers only part of a character. Search for the full character and try again."
+                    ),
                     on: window
                 )
             }
@@ -62,11 +64,15 @@ extension MarkdownTextView {
         // dispatch is the earliest point where AppKit still has the caret.
         guard let item = sender as? NSMenuItem, let container = markdownContainer,
               item.tag == NSTextFinder.Action.replaceAll.rawValue
-                || item.tag == NSTextFinder.Action.replaceAllInSelection.rawValue else {
+              || item.tag == NSTextFinder.Action.replaceAllInSelection.rawValue else {
             super.performTextFinderAction(sender)
             return
         }
-        findCaretBeforeSelectionReset = (selectedRange().location, container.textVersion, container.installedDocumentSessionID)
+        findCaretBeforeSelectionReset = (
+            selectedRange().location,
+            container.textVersion,
+            container.installedDocumentSessionID
+        )
         defer { findCaretBeforeSelectionReset = nil }
         super.performTextFinderAction(sender)
     }

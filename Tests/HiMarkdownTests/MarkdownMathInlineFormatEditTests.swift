@@ -4,7 +4,8 @@ import XCTest
 
 final class MarkdownMathInlineFormatEditTests: XCTestCase {
     private func applied(_ text: String, _ range: NSRange, _ style: MarkdownInlineStyle) -> String? {
-        guard let edit = MarkdownMathInlineFormatEdit.edit(text: text, selectedRange: range, style: style) else { return nil }
+        guard let edit = MarkdownMathInlineFormatEdit.edit(text: text, selectedRange: range, style: style)
+        else { return nil }
         return (text as NSString).replacingCharacters(in: edit.replacementRange, with: edit.replacementString)
     }
 
@@ -27,17 +28,27 @@ final class MarkdownMathInlineFormatEditTests: XCTestCase {
     }
 
     func testEmptySelectionInsertsEmptyWrapperWithCaretInside() {
-        let edit = MarkdownMathInlineFormatEdit.edit(text: "$$", selectedRange: NSRange(location: 1, length: 0), style: .strong)
+        let edit = MarkdownMathInlineFormatEdit.edit(
+            text: "$$",
+            selectedRange: NSRange(location: 1, length: 0),
+            style: .strong
+        )
         let unwrapped = try? XCTUnwrap(edit)
         XCTAssertEqual(unwrapped?.replacementString, "\\mathbf{}")
         // Caret lands between the braces (after `\mathbf{`).
-        XCTAssertEqual(unwrapped?.selectedRangeAfterEdit, NSRange(location: 1 + ("\\mathbf{" as NSString).length, length: 0))
+        XCTAssertEqual(
+            unwrapped?.selectedRangeAfterEdit,
+            NSRange(location: 1 + ("\\mathbf{" as NSString).length, length: 0)
+        )
     }
 
     func testUnderlineWrapsSelectionInUnderline() {
         let text = "$x+1$"
-        let result = MarkdownMathInlineFormatEdit.underlineEdit(text: text, selectedRange: NSRange(location: 1, length: 1))
-            .map { (text as NSString).replacingCharacters(in: $0.replacementRange, with: $0.replacementString) }
+        let result = MarkdownMathInlineFormatEdit.underlineEdit(
+            text: text,
+            selectedRange: NSRange(location: 1, length: 1)
+        )
+        .map { (text as NSString).replacingCharacters(in: $0.replacementRange, with: $0.replacementString) }
         XCTAssertEqual(result, "$\\underline{x}+1$")
     }
 
@@ -56,7 +67,11 @@ final class MarkdownMathInlineFormatEditTests: XCTestCase {
 
     func testStylesWithoutMathEquivalentReturnNil() {
         for style in [MarkdownInlineStyle.code, .highlight, .inlineMath] {
-            XCTAssertNil(MarkdownMathInlineFormatEdit.edit(text: "$x$", selectedRange: NSRange(location: 1, length: 1), style: style))
+            XCTAssertNil(MarkdownMathInlineFormatEdit.edit(
+                text: "$x$",
+                selectedRange: NSRange(location: 1, length: 1),
+                style: style
+            ))
         }
     }
 }

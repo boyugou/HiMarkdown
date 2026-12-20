@@ -118,7 +118,10 @@ final class MarkdownOrderedListRenumberTests: XCTestCase {
         let expected = "9. first\n10. second\n    body\n    - child\n      - grandchild\n11. next"
         XCTAssertEqual(applied(source), expected)
         let caret = (source as NSString).range(of: "grandchild").upperBound
-        XCTAssertEqual(renumber(source, caret: caret)?.adjustedCaret, (expected as NSString).range(of: "grandchild").upperBound)
+        XCTAssertEqual(
+            renumber(source, caret: caret)?.adjustedCaret,
+            (expected as NSString).range(of: "grandchild").upperBound
+        )
     }
 
     func testRenumberingTowardOneKeepsChildrenAlignedToTheMovedMarker() {
@@ -133,7 +136,11 @@ final class MarkdownOrderedListRenumberTests: XCTestCase {
         let source = "9. a\n9. b\n"
         let caret = (source as NSString).range(of: "b").location
         let result = renumber(source, caret: caret)
-        XCTAssertEqual(result?.adjustedCaret, caret + 1, "a preceding number growing by one digit shifts the caret right")
+        XCTAssertEqual(
+            result?.adjustedCaret,
+            caret + 1,
+            "a preceding number growing by one digit shifts the caret right"
+        )
     }
 }
 

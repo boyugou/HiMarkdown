@@ -38,7 +38,10 @@ final class MarkdownExportPanelConfigurationTests: XCTestCase {
         XCTAssertEqual(configuration.prompt, "Export")
         XCTAssertEqual(configuration.allowedContentTypes, [.pdf])
         XCTAssertEqual(configuration.nameFieldStringValue, "Untitled.pdf")
-        XCTAssertEqual(configuration.directoryURL, FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first)
+        XCTAssertEqual(
+            configuration.directoryURL,
+            FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+        )
         XCTAssertEqual(configuration.documentTitle, "Untitled")
     }
 
@@ -49,7 +52,10 @@ final class MarkdownExportPanelConfigurationTests: XCTestCase {
 
         let configuration = MarkdownExportPanelConfiguration.pdf(documentURL: nil, defaults: defaults)
 
-        XCTAssertEqual(configuration.directoryURL, FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first)
+        XCTAssertEqual(
+            configuration.directoryURL,
+            FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+        )
     }
 
     func testAskEveryTimeExportDoesNotForceAStartingFolder() {

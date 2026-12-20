@@ -1,7 +1,7 @@
 import AppKit
-@testable import MarkdownExport
 import XCTest
 @testable import HiMarkdown
+@testable import MarkdownExport
 @testable import MarkdownRender
 
 /// Inline links, images, and inline math that wrap across a soft line break
@@ -188,8 +188,10 @@ final class MarkdownMultiLineInlineTests: XCTestCase {
         let code = parsed.spans.first { if case .code = $0.kind { return true }; return false }
         XCTAssertNotNil(code, "a code span spanning a soft line break must be recognized")
         XCTAssertEqual(code?.sourceRange, NSRange(location: 0, length: (source as NSString).length))
-        XCTAssertFalse(parsed.spans.contains { if case .hardLineBreak = $0.kind { return true }; return false },
-                       "no hard break inside a code span")
+        XCTAssertFalse(
+            parsed.spans.contains { if case .hardLineBreak = $0.kind { return true }; return false },
+            "no hard break inside a code span"
+        )
     }
 
     func testMultiLineCodeSpanExportsAsCode() {

@@ -41,6 +41,9 @@ final class MermaidDiagramRendererTests: XCTestCase {
         let html = MermaidDiagramHarness.html(source: "graph LR\n A-->B", theme: "light", vendoredJS: "")
         XCTAssertTrue(html.contains("__mermaidReady"), "harness signals readiness")
         XCTAssertTrue(html.contains("requestAnimationFrame"), "harness still prefers a real frame when visible")
-        XCTAssertTrue(html.contains("setTimeout"), "harness must have a timer fallback so an off-screen render isn't gated on paused rAF")
+        XCTAssertTrue(
+            html.contains("setTimeout"),
+            "harness must have a timer fallback so an off-screen render isn't gated on paused rAF"
+        )
     }
 }

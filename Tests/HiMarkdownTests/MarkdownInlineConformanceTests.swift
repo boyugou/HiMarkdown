@@ -1,6 +1,6 @@
 import XCTest
-@testable import MarkdownExport
 @testable import HiMarkdown
+@testable import MarkdownExport
 @testable import MarkdownRender
 
 /// CommonMark inline edge cases that hand-written parsers commonly get wrong.
@@ -39,8 +39,14 @@ final class MarkdownInlineConformanceTests: XCTestCase {
         // channel, so the containment dedup must not drop it (else the code would
         // render as plain bold text). Both spans must be present.
         let doc = MarkdownParser().parse("**a `b` c**")
-        XCTAssertTrue(doc.spans.contains { if case .strong = $0.kind { return true }; return false }, "strong span present")
-        XCTAssertTrue(doc.spans.contains { if case .code = $0.kind { return true }; return false }, "nested code span preserved")
+        XCTAssertTrue(
+            doc.spans.contains { if case .strong = $0.kind { return true }; return false },
+            "strong span present"
+        )
+        XCTAssertTrue(
+            doc.spans.contains { if case .code = $0.kind { return true }; return false },
+            "nested code span preserved"
+        )
 
         // End-to-end: HTML nests <code> inside <strong>.
         let out = html("**a `b` c**")
@@ -75,11 +81,17 @@ final class MarkdownInlineConformanceTests: XCTestCase {
         // CommonMark 6.5: an angle-bracket autolink's text is the literal URI —
         // `*`/`_`/`~~` inside it must not become emphasis/strikethrough. (http(s)
         // happened to be masked by the bare-URL pass; other schemes were not.)
-        XCTAssertEqual(html("<ftp://example.com/a*b*c>"),
-                       #"<p><a href="ftp://example.com/a*b*c">ftp://example.com/a*b*c</a></p>"#)
-        XCTAssertEqual(html("<ftp://example.com/_foo_>"),
-                       #"<p><a href="ftp://example.com/_foo_">ftp://example.com/_foo_</a></p>"#)
-        XCTAssertEqual(html("<irc://chat/x~~y~~z>"),
-                       #"<p><a href="irc://chat/x~~y~~z">irc://chat/x~~y~~z</a></p>"#)
+        XCTAssertEqual(
+            html("<ftp://example.com/a*b*c>"),
+            #"<p><a href="ftp://example.com/a*b*c">ftp://example.com/a*b*c</a></p>"#
+        )
+        XCTAssertEqual(
+            html("<ftp://example.com/_foo_>"),
+            #"<p><a href="ftp://example.com/_foo_">ftp://example.com/_foo_</a></p>"#
+        )
+        XCTAssertEqual(
+            html("<irc://chat/x~~y~~z>"),
+            #"<p><a href="irc://chat/x~~y~~z">irc://chat/x~~y~~z</a></p>"#
+        )
     }
 }

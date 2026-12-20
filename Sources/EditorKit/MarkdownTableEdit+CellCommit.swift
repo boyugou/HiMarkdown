@@ -52,9 +52,16 @@ public extension MarkdownTableEditor {
         let input = newText.trimmingCharacters(in: .whitespaces)
         let existingRange = parsed.contentRange(column: column)
         guard (materializesEmptyCell && existingRange == nil)
-                || !input.isLiterallyEqual(to: MarkdownTableModel.editingText(forSourceCell: stored, syntaxOptions: syntaxOptions))
+            || !input.isLiterallyEqual(to: MarkdownTableModel.editingText(
+                forSourceCell: stored,
+                syntaxOptions: syntaxOptions
+            ))
         else { return nil }
-        let value = MarkdownTableModel.sourceCell(forEditingText: input, preservingBreaksIn: stored, syntaxOptions: syntaxOptions)
+        let value = MarkdownTableModel.sourceCell(
+            forEditingText: input,
+            preservingBreaksIn: stored,
+            syntaxOptions: syntaxOptions
+        )
         var replacementRange = rowRange
         var replacement: String
         var contentEdit: (range: NSRange, value: String)?
@@ -74,7 +81,10 @@ public extension MarkdownTableEditor {
                 // Preserve the indent while protecting an empty first cell or a
                 // value that could otherwise be interpreted as a heading/list.
                 let indent = raw.prefix { $0 == " " || $0 == "\t" }
-                replacement.insert("|", at: replacement.utf16.index(replacement.utf16.startIndex, offsetBy: indent.utf16.count))
+                replacement.insert(
+                    "|",
+                    at: replacement.utf16.index(replacement.utf16.startIndex, offsetBy: indent.utf16.count)
+                )
             }
             if needsTrailingPipe { replacement += "|" }
             let newRange = NSRange(location: range.location, length: insertion.utf16.count)
@@ -101,17 +111,32 @@ public extension MarkdownTableEditor {
             let lineBreak = NSRange(location: NSMaxRange(rowRange), length: separator.location - NSMaxRange(rowRange))
             let rawSeparator = source.substring(with: separator)
             replacement += source.substring(with: lineBreak)
-            replacement += extendRow(rawSeparator, ranges: MarkdownTableRow(rawSeparator), through: column, value: "---", filler: "---")
+            replacement += extendRow(
+                rawSeparator,
+                ranges: MarkdownTableRow(rawSeparator),
+                through: column,
+                value: "---",
+                filler: "---"
+            )
             replacementRange = NSUnionRange(rowRange, separator)
         } else if let contentEdit {
             replacementRange = contentEdit.range
             replacement = contentEdit.value
         }
-        return MarkdownBlockEdit(replacementRange: replacementRange, replacementString: replacement,
-                                 selectedRangeAfterEdit: NSRange(location: selection, length: 0))
+        return MarkdownBlockEdit(
+            replacementRange: replacementRange,
+            replacementString: replacement,
+            selectedRangeAfterEdit: NSRange(location: selection, length: 0)
+        )
     }
 
-    private static func extendRow(_ raw: String, ranges: MarkdownTableRow, through column: Int, value: String, filler: String) -> String {
+    private static func extendRow(
+        _ raw: String,
+        ranges: MarkdownTableRow,
+        through column: Int,
+        value: String,
+        filler: String
+    ) -> String {
         let cells = Array(repeating: filler, count: column - ranges.cellRanges.count) + [value]
         let contents = cells.joined(separator: " | ")
         if ranges.cellRanges.isEmpty {
@@ -119,8 +144,10 @@ public extension MarkdownTableEditor {
             return raw + " " + contents + " |"
         }
         if let last = ranges.cellRanges.last, NSMaxRange(last) < ranges.contentEnd {
-            return (raw as NSString).replacingCharacters(in: NSRange(location: NSMaxRange(last) + 1, length: 0),
-                                                         with: " " + contents + " |")
+            return (raw as NSString).replacingCharacters(
+                in: NSRange(location: NSMaxRange(last) + 1, length: 0),
+                with: " " + contents + " |"
+            )
         }
         // An empty final cell needs a closing pipe. A trailing separator
         // followed only by whitespace would still look like a missing cell.

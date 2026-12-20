@@ -10,7 +10,12 @@ enum RenderFingerprint {
         var components: [Double] = []
         NSAppearance(named: .aqua)?.performAsCurrentDrawingAppearance {
             if let converted = color.usingColorSpace(.deviceRGB) {
-                components = [Double(converted.redComponent), Double(converted.greenComponent), Double(converted.blueComponent), Double(converted.alphaComponent)]
+                components = [
+                    Double(converted.redComponent),
+                    Double(converted.greenComponent),
+                    Double(converted.blueComponent),
+                    Double(converted.alphaComponent)
+                ]
             }
         }
         return components
@@ -26,7 +31,8 @@ enum RenderFingerprint {
         let keys = attributes.keys.filter { $0 != originalFontKey }.map(\.rawValue).sorted().joined(separator: ",")
         let styledFont = (attributes[originalFontKey] as? NSFont) ?? (attributes[.font] as? NSFont)
         let font = styledFont.map { "\($0.fontName)/\($0.pointSize)" } ?? "-"
-        let color = rgba(attributes[.foregroundColor] as? NSColor).map { String(format: "%.3f", $0) }.joined(separator: ",")
+        let color = rgba(attributes[.foregroundColor] as? NSColor).map { String(format: "%.3f", $0) }
+            .joined(separator: ",")
         let paragraph = (attributes[.paragraphStyle] as? NSParagraphStyle).map {
             "\($0.paragraphSpacing)/\($0.paragraphSpacingBefore)/\($0.headIndent)/\($0.firstLineHeadIndent)/\($0.minimumLineHeight)/\($0.maximumLineHeight)"
         } ?? "-"
@@ -35,7 +41,10 @@ enum RenderFingerprint {
     }
 
     /// The first character at which `live` and `full` are styled differently, if any.
-    static func firstDivergence(_ live: NSAttributedString, _ full: NSAttributedString) -> (index: Int, live: String, full: String)? {
+    static func firstDivergence(
+        _ live: NSAttributedString,
+        _ full: NSAttributedString
+    ) -> (index: Int, live: String, full: String)? {
         var index = 0
         let length = min(live.length, full.length)
         while index < length {

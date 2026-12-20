@@ -53,7 +53,9 @@ extension MarkdownDOCXExporter {
             for level in 0..<9 {
                 let indent = 720 + level * 360
                 let text = bulletText ?? "%\(level + 1)\(delimiter)"
-                let symbolFont = bulletText != nil ? "<w:rFonts w:ascii=\"Symbol\" w:hAnsi=\"Symbol\" w:hint=\"default\"/>" : ""
+                let symbolFont = bulletText != nil
+                    ? "<w:rFonts w:ascii=\"Symbol\" w:hAnsi=\"Symbol\" w:hint=\"default\"/>"
+                    : ""
                 output += """
                 <w:lvl w:ilvl="\(level)"><w:start w:val="1"/><w:numFmt w:val="\(format)"/>\
                 <w:lvlText w:val="\(docxEscapeAttribute(text))"/><w:lvlJc w:val="left"/>\
@@ -84,7 +86,9 @@ extension MarkdownDOCXExporter {
             return "<w:num w:numId=\"2\"><w:abstractNumId w:val=\"1\"/></w:num>"
         }
         return instances.enumerated().map { index, instance in
-            let override = instance.start == 1 ? "" : "<w:lvlOverride w:ilvl=\"\(instance.level)\"><w:startOverride w:val=\"\(instance.start)\"/></w:lvlOverride>"
+            let override = instance.start == 1
+                ? ""
+                : "<w:lvlOverride w:ilvl=\"\(instance.level)\"><w:startOverride w:val=\"\(instance.start)\"/></w:lvlOverride>"
             let abstractID = instance.delimiter == 0x29 ? 2 : 1
             return "<w:num w:numId=\"\(index + 2)\"><w:abstractNumId w:val=\"\(abstractID)\"/>\(override)</w:num>"
         }.joined()

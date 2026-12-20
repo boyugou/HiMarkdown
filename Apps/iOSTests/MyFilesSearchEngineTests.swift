@@ -30,7 +30,10 @@ final class MyFilesSearchEngineTests: XCTestCase {
     }
 
     private func makeFolder(_ name: String) throws {
-        try FileManager.default.createDirectory(at: root.appendingPathComponent(name), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(
+            at: root.appendingPathComponent(name),
+            withIntermediateDirectories: true
+        )
     }
 
     func testEmptyQueryReturnsNothing() {

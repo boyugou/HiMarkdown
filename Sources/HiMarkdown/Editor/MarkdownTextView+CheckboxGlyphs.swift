@@ -49,12 +49,21 @@ extension MarkdownTextView {
               let glyphRange = renderableGlyphRange(forCharacterRange: markerRange),
               let box = glyphRect(forCharacterRange: markerRange),
               let font = textStorage.attribute(.font, at: markerRange.location, effectiveRange: nil) as? NSFont,
-              let image = MarkdownCheckboxImageCache.image(isChecked: glyph.isChecked, pointSize: font.pointSize * 0.88, color: glyph.color) else { return nil }
+              let image = MarkdownCheckboxImageCache.image(
+                  isChecked: glyph.isChecked,
+                  pointSize: font.pointSize * 0.88,
+                  color: glyph.color
+              ) else { return nil }
         let fragment = layoutManager.lineFragmentRect(forGlyphAt: glyphRange.location, effectiveRange: nil)
         let baseline = textContainerOrigin.y + fragment.minY + layoutManager.location(forGlyphAt: glyphRange.location).y
         let mixedCaseHeight = (font.xHeight + font.capHeight) / 2
         let center = baseline - mixedCaseHeight / 2
-        let rect = NSRect(x: box.minX, y: center - image.size.height / 2, width: image.size.width, height: image.size.height)
+        let rect = NSRect(
+            x: box.minX,
+            y: center - image.size.height / 2,
+            width: image.size.width,
+            height: image.size.height
+        )
         return (image, rect)
     }
 }

@@ -12,12 +12,20 @@ struct MarkdownStructuredUndoSelection {
         self.revealsSelection = revealsSelection
     }
 
-    init(tableCell: TableCellEditContext?, documentCaret: NSRange, source: String,
-         lengthChange: Int = 0, missingCellLocation: Int? = nil) {
-        self.init(ranges: [NSValue(range: documentCaret)],
-                  tableCell: tableCell.map { ($0.carrierLocation, $0.displayRow, $0.column) })
+    init(
+        tableCell: TableCellEditContext?,
+        documentCaret: NSRange,
+        source: String,
+        lengthChange: Int = 0,
+        missingCellLocation: Int? = nil
+    ) {
+        self.init(
+            ranges: [NSValue(range: documentCaret)],
+            tableCell: tableCell.map { ($0.carrierLocation, $0.displayRow, $0.column) }
+        )
         if let tableCell {
-            sourceCaret = tableCell.sourceRange(in: source, lengthChange: lengthChange).map(NSMaxRange) ?? missingCellLocation
+            sourceCaret = tableCell.sourceRange(in: source, lengthChange: lengthChange)
+                .map(NSMaxRange) ?? missingCellLocation
         }
     }
 }
@@ -52,7 +60,10 @@ extension MarkdownTextViewContainer {
         )
     }
 
-    func registerStructuredSelectionUndo(from before: MarkdownStructuredUndoSelection, to after: MarkdownStructuredUndoSelection) {
+    func registerStructuredSelectionUndo(
+        from before: MarkdownStructuredUndoSelection,
+        to after: MarkdownStructuredUndoSelection
+    ) {
         textView.undoManager?.registerUndo(withTarget: self) { container in
             // Native text undo also updates the selection. Restore ours only
             // after the whole group, when all source ranges are valid again.
@@ -84,8 +95,13 @@ extension MarkdownTextViewContainer {
         }
         if let cell = selection.tableCell, !sourceCodeMode, textView.window?.firstResponder === textView {
             applyMarkdownRendering(preservingSelection: true, restoringTableCellAt: cell.carrier)
-            textView.moveCellEditor(toDisplayRow: cell.row, displayColumn: cell.column,
-                                    carrierLocation: cell.carrier, caretAtStart: false, restoresDocumentHistory: true)
+            textView.moveCellEditor(
+                toDisplayRow: cell.row,
+                displayColumn: cell.column,
+                carrierLocation: cell.carrier,
+                caretAtStart: false,
+                restoresDocumentHistory: true
+            )
             if textView.activeTableCellField == nil { scheduleMarkdownRendering(preservingSelection: true) }
         }
     }

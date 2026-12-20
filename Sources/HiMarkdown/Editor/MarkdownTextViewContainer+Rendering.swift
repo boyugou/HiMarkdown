@@ -19,8 +19,8 @@ extension MarkdownTextViewContainer {
     func renderAfterTextChange(at location: Int) {
         guard !sourceCodeMode, !textView.hasMarkedText(),
               renderer.needsImmediateATXHeadingRender(at: location, in: sourceTextStorage)
-                || renderer.needsImmediateThematicBreakExit(at: location, in: sourceTextStorage)
-                || (!isApplyingStructuredEdit && orderedListCommitmentChanged(at: location)) else {
+              || renderer.needsImmediateThematicBreakExit(at: location, in: sourceTextStorage)
+              || (!isApplyingStructuredEdit && orderedListCommitmentChanged(at: location)) else {
             scheduleMarkdownRendering(preservingSelection: true)
             return
         }
@@ -52,7 +52,10 @@ extension MarkdownTextViewContainer {
         let quote = MarkdownBlockquote.markerRun(atLineStart: start, in: source)
         let markerStart = NSMaxRange(quote.range)
         guard markerStart < end,
-              let marker = MarkdownListMarkerGeometry(in: source, line: NSRange(location: markerStart, length: end - markerStart)),
+              let marker = MarkdownListMarkerGeometry(
+                  in: source,
+                  line: NSRange(location: markerStart, length: end - markerStart)
+              ),
               marker.numberRange.map(NSMaxRange) == delimiter else { return nil }
         return marker
     }
@@ -152,7 +155,8 @@ extension MarkdownTextViewContainer {
         let keepsImageReflowAnchor = updatesImagePreviews && !isApplyingExternalUpdate
             && scrollView.contentView.bounds.minY > 0
         let readingAnchor = headingAnchor ?? (keepsReadingAnchor || keepsImageReflowAnchor
-            ? captureModeViewportAnchor(prefersInsertion: keepsImageReflowAnchor && isActiveEditor) : nil)
+            ? captureModeViewportAnchor(prefersInsertion: keepsImageReflowAnchor && isActiveEditor)
+            : nil)
         localImages.hasPendingPreviewUpdate = false
         localImages.encounteredDenial = false
         localImages.usedURLs.removeAll(keepingCapacity: true)
@@ -219,7 +223,8 @@ extension MarkdownTextViewContainer {
             guard length == 0 || textView.string.last?.isNewline == true else { return }
             textView.typingAttributes = renderer.sourceTypingAttributes(gutterWidth: 0)
         } else if length == 0
-            || sourceTextStorage.attribute(.hiMarkdownParagraphSeparatorBlank, at: length - 1, effectiveRange: nil) != nil
+            || sourceTextStorage
+            .attribute(.hiMarkdownParagraphSeparatorBlank, at: length - 1, effectiveRange: nil) != nil
             || finalEmptyLineFollowsDisplayMath()
             || finalEmptyLineFollowsTableOfContents() {
             textView.typingAttributes = renderer.bodyTypingAttributes
@@ -233,7 +238,8 @@ extension MarkdownTextViewContainer {
               activeRanges.count == 1, let caret = activeRanges.first, caret.length == 0 else { return }
         let bodyStart = sourceTextStorage.lineStart(containing: caret.location)
         guard bodyStart > 0,
-              sourceTextStorage.attribute(.hiMarkdownParagraphSeparatorBlank, at: bodyStart - 1, effectiveRange: nil) != nil else {
+              sourceTextStorage
+                  .attribute(.hiMarkdownParagraphSeparatorBlank, at: bodyStart - 1, effectiveRange: nil) != nil else {
             return
         }
 
@@ -251,9 +257,15 @@ extension MarkdownTextViewContainer {
               (1...2).contains(sourceTextStorage.length - NSMaxRange(mathRange)) else { return false }
         let source = sourceTextStorage.string as NSString
         var contentsEnd = 0
-        source.getLineStart(nil, end: nil, contentsEnd: &contentsEnd, for: NSRange(location: source.length - 1, length: 0))
+        source.getLineStart(
+            nil,
+            end: nil,
+            contentsEnd: &contentsEnd,
+            for: NSRange(location: source.length - 1, length: 0)
+        )
         guard contentsEnd == NSMaxRange(mathRange) else { return false }
-        return lastRenderedReparseBlocks?.last(where: { $0.sourceRange == mathRange && $0.kind == .mathBlock })?.trailingMarkupRange != nil
+        return lastRenderedReparseBlocks?.last(where: { $0.sourceRange == mathRange && $0.kind == .mathBlock })?
+            .trailingMarkupRange != nil
     }
 
     /// Whether the caret's line fragment intersects the visible rect.
@@ -266,7 +278,10 @@ extension MarkdownTextViewContainer {
         let caret = textView.selectedRange()
         guard caret.length == 0 else { return false }
         let glyphRange = layoutManager.glyphRange(
-            forCharacterRange: NSRange(location: min(caret.location, max(0, (textView.string as NSString).length - 1)), length: 0),
+            forCharacterRange: NSRange(
+                location: min(caret.location, max(0, (textView.string as NSString).length - 1)),
+                length: 0
+            ),
             actualCharacterRange: nil
         )
         var rect = layoutManager.boundingRect(forGlyphRange: glyphRange, in: textContainer)
@@ -371,7 +386,10 @@ extension MarkdownTextViewContainer {
     ) -> RenderOutput {
         if sourceCodeMode {
             return RenderOutput(
-                rendered: [RenderedWindow(window: nil, attributed: renderer.sourceHighlighting(textView.string, gutterWidth: 0))],
+                rendered: [RenderedWindow(
+                    window: nil,
+                    attributed: renderer.sourceHighlighting(textView.string, gutterWidth: 0)
+                )],
                 document: nil,
                 reparseBlocks: nil,
                 sourceOrderedSpans: nil,
@@ -382,12 +400,14 @@ extension MarkdownTextViewContainer {
         let resolution = resolveParseAndNestedSpans(for: snapshot, previousSnapshot: previousSnapshot)
         // An asset can occur anywhere in the document, independent of the
         // active paragraph. Restyle the images against the existing parse.
-        let windows = resolution.recomputedWholesale || updatesImagePreviews ? nil : partialRenderWindows(
-            previousSnapshot: previousSnapshot,
-            snapshot: snapshot,
-            expansionDocument: resolution.document,
-            expansionBlocks: resolution.reparseBlocks
-        )
+        let windows = resolution.recomputedWholesale || updatesImagePreviews
+            ? nil
+            : partialRenderWindows(
+                previousSnapshot: previousSnapshot,
+                snapshot: snapshot,
+                expansionDocument: resolution.document,
+                expansionBlocks: resolution.reparseBlocks
+            )
         // Render block content (tables, images, math) to the text COLUMN width
         // — where text actually wraps — not the full view width. With a centered
         // or inset column the view can be far wider, so fitting to `bounds.width`

@@ -1,6 +1,6 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Manual HTML / XML tokenizer. Recognizes `<!-- -->` comments, tag names as
 /// keywords, attribute names as attributes, and quoted attribute values as
@@ -27,7 +27,10 @@ public enum HTMLSyntaxHighlighter: SyntaxHighlighter {
                         scanner.advance()
                     }
                     if scanner.peek() == SyntaxScannerASCII.gt { scanner.advance() }
-                    tokens.append(SyntaxToken(range: NSRange(location: start, length: scanner.index - start), kind: .comment))
+                    tokens.append(SyntaxToken(
+                        range: NSRange(location: start, length: scanner.index - start),
+                        kind: .comment
+                    ))
                     continue
                 }
                 scanTag(&scanner, tokens: &tokens)
@@ -69,10 +72,18 @@ public enum HTMLSyntaxHighlighter: SyntaxHighlighter {
                 if scanner.peek() == 0x3D { // '='
                     scanner.advance()
                     if scanner.peek() == SyntaxScannerASCII.quote,
-                       let range = SyntaxScannerHelpers.scanQuotedString(&scanner, quote: SyntaxScannerASCII.quote, allowsNewlines: true) {
+                       let range = SyntaxScannerHelpers.scanQuotedString(
+                           &scanner,
+                           quote: SyntaxScannerASCII.quote,
+                           allowsNewlines: true
+                       ) {
                         tokens.append(SyntaxToken(range: range, kind: .string))
                     } else if scanner.peek() == SyntaxScannerASCII.apostrophe,
-                              let range = SyntaxScannerHelpers.scanQuotedString(&scanner, quote: SyntaxScannerASCII.apostrophe, allowsNewlines: true) {
+                              let range = SyntaxScannerHelpers.scanQuotedString(
+                                  &scanner,
+                                  quote: SyntaxScannerASCII.apostrophe,
+                                  allowsNewlines: true
+                              ) {
                         tokens.append(SyntaxToken(range: range, kind: .string))
                     }
                 }

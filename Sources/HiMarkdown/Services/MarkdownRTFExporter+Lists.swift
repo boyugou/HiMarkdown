@@ -82,5 +82,4 @@ extension MarkdownRTFExporter.Renderer {
             return "\\bullet"
         }
     }
-
 }

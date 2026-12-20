@@ -21,7 +21,10 @@ final class SecurityScopedBookmarkStoreTests: XCTestCase {
 
         try store.remember(url)
 
-        let storedBookmarks = try XCTUnwrap(defaults.dictionary(forKey: "HiMarkdown.SecurityScopedBookmarks") as? [String: Data])
+        let storedBookmarks = try XCTUnwrap(
+            defaults
+                .dictionary(forKey: "HiMarkdown.SecurityScopedBookmarks") as? [String: Data]
+        )
         XCTAssertEqual(storedBookmarks["/tmp/HiMarkdown/Note.md"], bookmarkData)
     }
 
@@ -40,7 +43,10 @@ final class SecurityScopedBookmarkStoreTests: XCTestCase {
             }
         )
 
-        XCTAssertEqual(try store.resolveBookmark(for: url), ResolvedSecurityScopedBookmark(url: resolvedURL, isStale: true))
+        XCTAssertEqual(
+            try store.resolveBookmark(for: url),
+            ResolvedSecurityScopedBookmark(url: resolvedURL, isStale: true)
+        )
     }
 
     func testResolveThrowsWhenBookmarkIsMissing() throws {

@@ -10,7 +10,9 @@ enum ThemeStoreError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .unreadableStore:
-            return L("The saved themes could not be read, so this change was not applied (to avoid overwriting your other themes). Export any themes you want to keep, then reset the theme store.")
+            return L(
+                "The saved themes could not be read, so this change was not applied (to avoid overwriting your other themes). Export any themes you want to keep, then reset the theme store."
+            )
         }
     }
 }

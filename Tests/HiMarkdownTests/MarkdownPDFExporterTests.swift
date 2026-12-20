@@ -1,7 +1,7 @@
 import PDFKit
 import XCTest
-@testable import MarkdownExport
 @testable import HiMarkdown
+@testable import MarkdownExport
 @testable import MarkdownRender
 
 @MainActor
@@ -70,7 +70,9 @@ final class MarkdownPDFExporterTests: XCTestCase {
         let rows = (1...42).map { String(format: "STATION-%03d", $0) }
         let table = (["| Station name | Log entry | Count |", "| --- | --- | ---: |"] +
             rows.map { name in
-                let note = name == rows.last ? "[Station detail](https://example.invalid/station/42)" : "A note that stays with this row."
+                let note = name == rows.last
+                    ? "[Station detail](https://example.invalid/station/42)"
+                    : "A note that stays with this row."
                 return "| \(name) | \(note) | 3 |"
             }).joined(separator: "\n")
         let source = "# Field log\n\nNotes before the table.\n\n\(table)\n\n## Next steps\n\nNotes after the table."
@@ -110,7 +112,8 @@ final class MarkdownPDFExporterTests: XCTestCase {
                 let detail = String(repeating: "Rising water covered the lower tide pools. ", count: index % 4 + 1)
                 return "| \(name) | \(detail.trimmingCharacters(in: .whitespaces)) | 6 |"
             }
-            return (["| \(labels.joined(separator: " | ")) |", "| --- | --- | ---: |"] + contents).joined(separator: "\n")
+            return (["| \(labels.joined(separator: " | ")) |", "| --- | --- | ---: |"] + contents)
+                .joined(separator: "\n")
         }
         let source = """
         # Tide chart
@@ -159,7 +162,8 @@ final class MarkdownPDFExporterTests: XCTestCase {
         for page in tablePages {
             let pageText = try XCTUnwrap(page.string)
             let firstRow = try XCTUnwrap(rows.first(where: { pageText.contains($0) }))
-            let firstRowBounds = try XCTUnwrap(document.findString(firstRow, withOptions: .literal).first).bounds(for: page)
+            let firstRowBounds = try XCTUnwrap(document.findString(firstRow, withOptions: .literal).first)
+                .bounds(for: page)
             // PDFKit may read one column at a time. Use page coordinates to
             // verify all the labels are physically above the first body row.
             for label in labels {
@@ -175,5 +179,4 @@ final class MarkdownPDFExporterTests: XCTestCase {
             }
         }
     }
-
 }

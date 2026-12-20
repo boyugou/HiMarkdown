@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public enum MarkdownCodeBlockMetrics {
     public static let panelHorizontalMargin: CGFloat = 4

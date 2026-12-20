@@ -53,10 +53,13 @@ extension MyFilesStore {
             let source = item.url.resolvingSymlinksInPath().standardizedFileURL
             guard pathKey(source.deletingLastPathComponent().path) != pathKey(targetFolder.path),
                   seen.insert(pathKey(source.path)).inserted else { continue }
-            if item.isDirectory, targetFolder.pathComponents.map(pathKey).starts(with: source.pathComponents.map(pathKey)) {
+            if item.isDirectory,
+               targetFolder.pathComponents.map(pathKey).starts(with: source.pathComponents.map(pathKey)) {
                 throw CocoaError(.fileWriteInvalidFileName, userInfo: [NSURLErrorKey: destination])
             }
-            let base = item.isDirectory ? item.url.lastPathComponent : item.url.deletingPathExtension().lastPathComponent
+            let base = item.isDirectory
+                ? item.url.lastPathComponent
+                : item.url.deletingPathExtension().lastPathComponent
             let ext = item.isDirectory ? nil : item.url.pathExtension
             let target = uniqueURL(forBaseName: base, extension: ext, in: destination) {
                 reserved.contains(nameKey($0))
@@ -68,7 +71,10 @@ extension MyFilesStore {
 
         // Keep snapshots on disk so a folder full of large notes never holds
         // two in-memory copies of every document during the transaction.
-        let staging = fileManager.temporaryDirectory.appendingPathComponent("MyFilesMove-\(UUID().uuidString)", isDirectory: true)
+        let staging = fileManager.temporaryDirectory.appendingPathComponent(
+            "MyFilesMove-\(UUID().uuidString)",
+            isDirectory: true
+        )
         try fileManager.createDirectory(at: staging, withIntermediateDirectories: false)
         defer { try? fileManager.removeItem(at: staging) }
         let rewrites = try referenceRewrites(for: moves, caseSensitive: caseSensitive, staging: staging)
@@ -96,11 +102,21 @@ extension MyFilesStore {
                     let current = try Data(contentsOf: rewrite.destination)
                     guard current == (try Data(contentsOf: rewrite.rewrittenSnapshot)) else { continue }
                     try Data(contentsOf: rewrite.originalSnapshot).write(to: rewrite.destination, options: .atomic)
-                } catch { log.error("Could not restore Markdown during move rollback: \(error.localizedDescription, privacy: .private)") }
+                } catch {
+                    log
+                        .error(
+                            "Could not restore Markdown during move rollback: \(error.localizedDescription, privacy: .private)"
+                        )
+                }
             }
             for move in moved.reversed() {
                 do { try fileManager.moveItem(at: move.destination, to: move.item.url) }
-                catch { log.error("Could not restore file location during move rollback: \(error.localizedDescription, privacy: .private)") }
+                catch {
+                    log
+                        .error(
+                            "Could not restore file location during move rollback: \(error.localizedDescription, privacy: .private)"
+                        )
+                }
             }
             throw error
         }
@@ -145,8 +161,11 @@ extension MyFilesStore {
                 let rewrittenSnapshot = staging.appendingPathComponent("\(rewrites.count)-updated")
                 try bytes.write(to: originalSnapshot)
                 try (Data(decoded.encoding.bom) + body).write(to: rewrittenSnapshot)
-                rewrites.append(Rewrite(destination: destination, originalSnapshot: originalSnapshot,
-                                        rewrittenSnapshot: rewrittenSnapshot))
+                rewrites.append(Rewrite(
+                    destination: destination,
+                    originalSnapshot: originalSnapshot,
+                    rewrittenSnapshot: rewrittenSnapshot
+                ))
             }
         }
         return rewrites

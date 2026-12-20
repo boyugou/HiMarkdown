@@ -10,8 +10,14 @@ extension MarkdownParser {
     private static let maxDestinationLookahead = 1 << 20 // 1 MB — fits big data URLs, still bounded
 
     func closingBracketLocation(from location: Int, in nsSource: NSString, source: String) -> Int? {
-        matchingCloseLocation(open: "[", close: "]", from: location, in: nsSource, source: source,
-                              maxLookahead: Self.maxLinkTextLookahead)
+        matchingCloseLocation(
+            open: "[",
+            close: "]",
+            from: location,
+            in: nsSource,
+            source: source,
+            maxLookahead: Self.maxLinkTextLookahead
+        )
     }
 
     func closingParenthesisLocation(from location: Int, in nsSource: NSString, source: String) -> Int? {
@@ -22,8 +28,14 @@ extension MarkdownParser {
         // fail to parse. `linkDestinationAndTitle` already reads the pointy form
         // the same way (first `>`); keep the two stages in agreement.
         let scanStart = parenScanStartSkippingPointyDestination(from: location, in: nsSource)
-        return matchingCloseLocation(open: "(", close: ")", from: scanStart, in: nsSource, source: source,
-                                     maxLookahead: Self.maxDestinationLookahead)
+        return matchingCloseLocation(
+            open: "(",
+            close: ")",
+            from: scanStart,
+            in: nsSource,
+            source: source,
+            maxLookahead: Self.maxDestinationLookahead
+        )
     }
 
     /// If the link payload begins (after optional leading spaces/tabs) with a
@@ -94,10 +106,14 @@ extension MarkdownParser {
         let trimmed = payload.trimmingCharacters(in: .whitespaces)
         let token = Self.linkDestinationToken(in: trimmed)
         let destination = token.hasPrefix("<") && token.hasSuffix(">") ? token.dropFirst().dropLast() : token
-        let leading = trimmed.isEmpty || payload == trimmed ? 0
+        let leading = trimmed.isEmpty || payload == trimmed
+            ? 0
             : (payload as NSString).rangeOfCharacter(from: CharacterSet.whitespaces.inverted).location
-        return (Self.unescapeBackslashEscapes(destination), title(from: trimmed[token.endIndex...]),
-                NSRange(location: leading, length: token.utf16.count))
+        return (
+            Self.unescapeBackslashEscapes(destination),
+            title(from: trimmed[token.endIndex...]),
+            NSRange(location: leading, length: token.utf16.count)
+        )
     }
 
     private static func linkDestinationToken(in payload: String) -> Substring {

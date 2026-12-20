@@ -14,7 +14,11 @@ public enum MarkdownClearFormatter {
     ///   editor's cached parse so clearing formatting on a large document does not
     ///   trigger a fresh whole-document parse; defaults to parsing `text` so the
     ///   helper stays usable standalone.
-    public static func edit(text: String, selectedRange: NSRange, document: ParsedMarkdown? = nil) -> MarkdownBlockEdit? {
+    public static func edit(
+        text: String,
+        selectedRange: NSRange,
+        document: ParsedMarkdown? = nil
+    ) -> MarkdownBlockEdit? {
         let source = text as NSString
         guard MarkdownSelectionRangeValidator.isValid(selectedRange, in: source),
               selectedRange.length > 0 else {
@@ -106,5 +110,4 @@ public enum MarkdownClearFormatter {
             return name
         }
     }
-
 }

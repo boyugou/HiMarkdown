@@ -93,11 +93,19 @@ final class MarkdownViewportWidthTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(container.textView.frame.width, naturalViewport)
         let rightEdge = naturalViewport - clip.bounds.width
         let requested = NSRect(x: rightEdge, y: clip.bounds.minY, width: clip.bounds.width, height: clip.bounds.height)
-        XCTAssertEqual(clip.constrainBoundsRect(requested).minX, rightEdge, accuracy: 0.5,
-                       "the magnified right side must remain reachable by panning")
+        XCTAssertEqual(
+            clip.constrainBoundsRect(requested).minX,
+            rightEdge,
+            accuracy: 0.5,
+            "the magnified right side must remain reachable by panning"
+        )
         let zoomedPoint = container.textView.convert(anchor, to: container)
-        XCTAssertEqual(zoomedPoint.x, screenPoint.x, accuracy: 0.5,
-                       "the content under the zoom anchor must stay in place")
+        XCTAssertEqual(
+            zoomedPoint.x,
+            screenPoint.x,
+            accuracy: 0.5,
+            "the content under the zoom anchor must stay in place"
+        )
         XCTAssertEqual(zoomedPoint.y, screenPoint.y, accuracy: 0.5)
         clip.scroll(to: requested.origin)
         container.scrollView.reflectScrolledClipView(clip)
@@ -134,19 +142,29 @@ final class MarkdownViewportWidthTests: XCTestCase {
         // Native pinch/smart-zoom notification delivery is independent of the
         // public setters. A gesture can end without ever leaving the 1x floor.
         container.scrollView.allowsMagnification = true
-        NotificationCenter.default.post(name: NSScrollView.willStartLiveMagnifyNotification, object: container.scrollView)
+        NotificationCenter.default.post(
+            name: NSScrollView.willStartLiveMagnifyNotification,
+            object: container.scrollView
+        )
         XCTAssertFalse(textContainer.widthTracksTextView)
         NotificationCenter.default.post(name: NSScrollView.didEndLiveMagnifyNotification, object: container.scrollView)
         XCTAssertTrue(textContainer.widthTracksTextView)
         container.setFrameSize(NSSize(width: 1_000, height: 400))
         container.layoutSubtreeIfNeeded()
         container.finalizeDeferredWidthTracking()
-        XCTAssertEqual(textContainer.size.width,
-                       container.textColumnWidth(for: container.scrollView.contentView.frame.width), accuracy: 0.5)
+        XCTAssertEqual(
+            textContainer.size.width,
+            container.textColumnWidth(for: container.scrollView.contentView.frame.width),
+            accuracy: 0.5
+        )
     }
 
     func testScrollerAppearingDuringMagnificationDoesNotChangeTheLayout() throws {
-        let fixture = editor(source: String(repeating: "A short paragraph.\n\n", count: 5), centered: true, autohides: true)
+        let fixture = editor(
+            source: String(repeating: "A short paragraph.\n\n", count: 5),
+            centered: true,
+            autohides: true
+        )
         let container = fixture.container
         let textContainer = try XCTUnwrap(container.textView.textContainer)
         let width = textContainer.size.width
@@ -180,7 +198,11 @@ final class MarkdownViewportWidthTests: XCTestCase {
         container.scrollView.tile()
         fixture.window.layoutIfNeeded()
         let view = container.textView
-        container.applyLayoutOptions(EditorLayoutOptions(preferredLineWidth: 720, centersTextColumn: false, usesFullWidth: true))
+        container.applyLayoutOptions(EditorLayoutOptions(
+            preferredLineWidth: 720,
+            centersTextColumn: false,
+            usesFullWidth: true
+        ))
         container.applyMarkdownRendering(preservingSelection: true)
         let cell = try XCTUnwrap(view.makeTableCellContext(carrierLocation: 0, displayRow: 3, displayColumn: 1))
         XCTAssertTrue(view.handleTableCellClick(at: NSPoint(x: cell.cellFrame.midX, y: cell.cellFrame.midY)))

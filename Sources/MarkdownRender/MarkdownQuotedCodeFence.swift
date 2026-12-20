@@ -27,14 +27,19 @@ package struct MarkdownQuotedCodeFence {
             guard let line = fenceCandidate(in: source, start: start, end: end) else { continue }
             if let opener = pending {
                 if markers.depth == opener.depth, MarkdownParser.isFenceCloser(line, forOpener: opener.fence) {
-                    result.append(MarkdownQuotedCodeFence(openingRow: opener.row, closingRow: row, language: opener.language))
+                    result.append(MarkdownQuotedCodeFence(
+                        openingRow: opener.row,
+                        closingRow: row,
+                        language: opener.language
+                    ))
                     pending = nil
                 }
                 continue
             }
             if let fence = MarkdownParser.fenceOpener(inLine: line) {
                 let unindented = line.drop { $0 == " " || $0 == "\t" || $0 == "\u{FEFF}" }
-                let language = unindented.dropFirst(fence.count).split(whereSeparator: \.isWhitespace).first.map(String.init)
+                let language = unindented.dropFirst(fence.count).split(whereSeparator: \.isWhitespace).first
+                    .map(String.init)
                 pending = (row, markers.depth, fence, language)
             }
         }
@@ -79,7 +84,10 @@ package struct MarkdownQuotedCodeFence {
         var location = content.location
         while location < NSMaxRange(content) {
             let line = source.lineRange(for: NSRange(location: location, length: 0))
-            let clamped = NSRange(location: line.location, length: min(NSMaxRange(line), NSMaxRange(content)) - line.location)
+            let clamped = NSRange(
+                location: line.location,
+                length: min(NSMaxRange(line), NSMaxRange(content)) - line.location
+            )
             rows.append(MarkdownBlock(kind: .quote, sourceRange: clamped, markupRange: nil, contentRange: clamped))
             location = NSMaxRange(line)
         }

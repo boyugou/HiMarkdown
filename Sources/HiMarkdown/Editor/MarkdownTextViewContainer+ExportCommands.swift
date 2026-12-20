@@ -39,7 +39,8 @@ extension MarkdownTextViewContainer {
                 do {
                     try MarkdownExportWriter.writeDOCX(
                         source: snapshot.source, to: url, syntaxOptions: snapshot.syntaxOptions,
-                        imageBaseURL: snapshot.imageBaseURL, documentURL: snapshot.documentURL, workspaceFolderURL: snapshot.workspaceFolderURL
+                        imageBaseURL: snapshot.imageBaseURL, documentURL: snapshot.documentURL,
+                        workspaceFolderURL: snapshot.workspaceFolderURL
                     )
                     await Self.didFinishExport(to: url)
                 } catch {
@@ -62,7 +63,8 @@ extension MarkdownTextViewContainer {
                 do {
                     try await MarkdownImageExporter.writePNG(
                         from: snapshot.source, title: title, to: url, syntaxOptions: snapshot.syntaxOptions,
-                        imageBaseURL: snapshot.imageBaseURL, documentURL: snapshot.documentURL, workspaceFolderURL: snapshot.workspaceFolderURL
+                        imageBaseURL: snapshot.imageBaseURL, documentURL: snapshot.documentURL,
+                        workspaceFolderURL: snapshot.workspaceFolderURL
                     )
                     Self.didFinishExport(to: url)
                 } catch {
@@ -85,7 +87,8 @@ extension MarkdownTextViewContainer {
                 do {
                     try await MarkdownPDFExporter.writePDF(
                         from: snapshot.source, title: title, to: url, syntaxOptions: snapshot.syntaxOptions,
-                        imageBaseURL: snapshot.imageBaseURL, documentURL: snapshot.documentURL, workspaceFolderURL: snapshot.workspaceFolderURL
+                        imageBaseURL: snapshot.imageBaseURL, documentURL: snapshot.documentURL,
+                        workspaceFolderURL: snapshot.workspaceFolderURL
                     )
                     Self.didFinishExport(to: url)
                 } catch {
@@ -108,7 +111,8 @@ extension MarkdownTextViewContainer {
                 do {
                     try await MarkdownExportWriter.writeSelfContainedHTML(
                         source: snapshot.source, title: title, to: url, syntaxOptions: snapshot.syntaxOptions,
-                        imageBaseURL: snapshot.imageBaseURL, documentURL: snapshot.documentURL, workspaceFolderURL: snapshot.workspaceFolderURL
+                        imageBaseURL: snapshot.imageBaseURL, documentURL: snapshot.documentURL,
+                        workspaceFolderURL: snapshot.workspaceFolderURL
                     )
                     Self.didFinishExport(to: url)
                 } catch {
@@ -131,7 +135,8 @@ extension MarkdownTextViewContainer {
                 do {
                     try await MarkdownExportWriter.writeHTMLWithoutStyles(
                         source: snapshot.source, title: title, to: url, syntaxOptions: snapshot.syntaxOptions,
-                        imageBaseURL: snapshot.imageBaseURL, documentURL: snapshot.documentURL, workspaceFolderURL: snapshot.workspaceFolderURL
+                        imageBaseURL: snapshot.imageBaseURL, documentURL: snapshot.documentURL,
+                        workspaceFolderURL: snapshot.workspaceFolderURL
                     )
                     Self.didFinishExport(to: url)
                 } catch {
@@ -153,7 +158,10 @@ extension MarkdownTextViewContainer {
                 // Render each Mermaid diagram to a bundled PNG (light theme, to
                 // match the export CSS), the same offscreen-WebKit path the
                 // HTML/PDF exports use.
-                let epubData = await MarkdownExportImageScope.holdingDocumentScope(for: snapshot.documentURL, workspaceFolderURL: snapshot.workspaceFolderURL) {
+                let epubData = await MarkdownExportImageScope.holdingDocumentScope(
+                    for: snapshot.documentURL,
+                    workspaceFolderURL: snapshot.workspaceFolderURL
+                ) {
                     await MarkdownEPUBExporter.epubData(
                         from: snapshot.source, title: title, syntaxOptions: snapshot.syntaxOptions,
                         imageBaseURL: snapshot.imageBaseURL,

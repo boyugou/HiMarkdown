@@ -1,8 +1,8 @@
 import XCTest
 @testable import HiMarkdown
 @testable import MarkdownCore
-@testable import MarkdownRender
 @testable import MarkdownExport
+@testable import MarkdownRender
 
 /// A dense, real-world formatting sample as a permanent cross-surface fixture: a
 /// dense, real-world sample (typographic replacements, nested quotes,
@@ -12,15 +12,20 @@ import XCTest
 /// every shared export emitter.
 final class MarkdownFormattingShowcaseFixtureTests: XCTestCase {
     private func fixture() throws -> String {
-        let url = try XCTUnwrap(Bundle.module.url(forResource: "Fixtures/formatting-showcase-demo", withExtension: "md"))
+        let url = try XCTUnwrap(Bundle.module.url(
+            forResource: "Fixtures/formatting-showcase-demo",
+            withExtension: "md"
+        ))
         return try String(contentsOf: url, encoding: .utf8)
     }
 
     func testLeadingThematicBreakIsNotFrontMatter() throws {
         let source = try fixture()
         let parsed = MarkdownParser().parse(source)
-        XCTAssertFalse(parsed.blocks.contains { $0.kind == .frontMatter },
-                       "the demo opens with an <hr>, not metadata")
+        XCTAssertFalse(
+            parsed.blocks.contains { $0.kind == .frontMatter },
+            "the demo opens with an <hr>, not metadata"
+        )
         XCTAssertEqual(parsed.blocks.first?.kind, .thematicBreak)
 
         // Real YAML front matter (contiguous key/value lines) still parses.
@@ -51,7 +56,12 @@ final class MarkdownFormattingShowcaseFixtureTests: XCTestCase {
     /// block. A pass that consumes lines into a construct a later filter
     /// drops leaves a hole the renderer silently never styles — the setext-
     /// through-comment bug's shape.
-    private func assertEveryNonBlankLineIsCovered(source: String, blocks: [MarkdownBlock], file: StaticString = #filePath, line: UInt = #line) {
+    private func assertEveryNonBlankLineIsCovered(
+        source: String,
+        blocks: [MarkdownBlock],
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
         let ns = source as NSString
         var location = 0
         while location < ns.length {
@@ -59,7 +69,12 @@ final class MarkdownFormattingShowcaseFixtureTests: XCTestCase {
             let text = ns.substring(with: lineRange).trimmingCharacters(in: .whitespacesAndNewlines)
             if !text.isEmpty {
                 let covered = blocks.contains { NSIntersectionRange($0.sourceRange, lineRange).length > 0 }
-                XCTAssertTrue(covered, "line \(text.prefix(40).debugDescription) at \(lineRange.location) has no block", file: file, line: line)
+                XCTAssertTrue(
+                    covered,
+                    "line \(text.prefix(40).debugDescription) at \(lineRange.location) has no block",
+                    file: file,
+                    line: line
+                )
                 if !covered { return }
             }
             guard NSMaxRange(lineRange) > location else { break }
@@ -147,7 +162,10 @@ final class MarkdownFormattingShowcaseFixtureTests: XCTestCase {
 
         // Both pipe tables render as frozen grids (carrier glyphs present).
         var gridCarriers = 0
-        storage.enumerateAttribute(.hiMarkdownBlockImageGlyph, in: NSRange(location: 0, length: storage.length)) { value, _, _ in
+        storage.enumerateAttribute(.hiMarkdownBlockImageGlyph, in: NSRange(
+            location: 0,
+            length: storage.length
+        )) { value, _, _ in
             if value is MarkdownBlockImageGlyph { gridCarriers += 1 }
         }
         XCTAssertGreaterThanOrEqual(gridCarriers, 2, "the Options tables draw as grids")

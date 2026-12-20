@@ -1,7 +1,7 @@
-import XCTest
 import MarkdownCore
-@testable import MarkdownRender
+import XCTest
 @testable import HiMarkdown
+@testable import MarkdownRender
 
 /// A backslash before ASCII punctuation in a link destination is an escape, not
 /// part of the path: tools that escape underscores (`foo\_bar.md`) write links

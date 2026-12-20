@@ -17,7 +17,10 @@ final class MarkdownTablePasteTests: XCTestCase {
     func testQuotedFieldsKeepNewlinesTabsQuotesPipesAndEmptyColumns() throws {
         let raw = "Name\tNotes\tExtra\r\n中文\t\"first\r\nsecond \"\"quoted\"\"\tend | x\"\t\r\n👩🏽‍💻\tOK\tlast"
         let table = try XCTUnwrap(MarkdownTablePaste.tableMarkdown(fromPasteboardText: raw))
-        XCTAssertEqual(table, "| Name | Notes | Extra |\n| --- | --- | --- |\n| 中文 | first<br>second \"quoted\"\tend \\| x |  |\n| 👩🏽‍💻 | OK | last |")
+        XCTAssertEqual(
+            table,
+            "| Name | Notes | Extra |\n| --- | --- | --- |\n| 中文 | first<br>second \"quoted\"\tend \\| x |  |\n| 👩🏽‍💻 | OK | last |"
+        )
         let plain = MarkdownClipboardCommands.plainText(from: table)
         XCTAssertEqual(plain, raw.replacingOccurrences(of: "\r\n", with: "\n"))
         XCTAssertEqual(MarkdownTablePaste.tableMarkdown(fromPasteboardText: plain), table)
@@ -44,14 +47,18 @@ final class MarkdownTablePasteTests: XCTestCase {
 
     func testUnicodeLineSeparatorsInSpreadsheetValuesStayInsideTheirCell() {
         let tsv = "Key\tNotes\nx\t\"甲\u{2028}乙\u{2029}丙\""
-        XCTAssertEqual(MarkdownTablePaste.tableMarkdown(fromPasteboardText: tsv),
-                       "| Key | Notes |\n| --- | --- |\n| x | 甲<br>乙<br>丙 |")
+        XCTAssertEqual(
+            MarkdownTablePaste.tableMarkdown(fromPasteboardText: tsv),
+            "| Key | Notes |\n| --- | --- |\n| x | 甲<br>乙<br>丙 |"
+        )
     }
 
     func testMixedPhysicalTerminatorsAndEscapedQuotesAtTheEndOfAField() {
         let text = "a\tb\rc\t\"a\"\"b\"\"\"\r\nd\te\n"
-        XCTAssertEqual(MarkdownTablePaste.tableMarkdown(fromPasteboardText: text),
-                       "| a | b |\n| --- | --- |\n| c | a\"b\" |\n| d | e |")
+        XCTAssertEqual(
+            MarkdownTablePaste.tableMarkdown(fromPasteboardText: text),
+            "| a | b |\n| --- | --- |\n| c | a\"b\" |\n| d | e |"
+        )
     }
 
     func testNonTabularPasteRecognitionBenchmark() throws {
@@ -103,7 +110,10 @@ final class MarkdownTablePasteTests: XCTestCase {
     }
 
     func testPlainProseWithCommasIsNotATable() {
-        XCTAssertNil(MarkdownTablePaste.tableMarkdown(fromPasteboardText: "Hello, world, this is prose\nSecond line, also prose"))
+        XCTAssertNil(
+            MarkdownTablePaste
+                .tableMarkdown(fromPasteboardText: "Hello, world, this is prose\nSecond line, also prose")
+        )
     }
 
     func testSingleLineIsNotATable() {

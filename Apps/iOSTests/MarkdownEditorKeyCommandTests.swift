@@ -1,8 +1,8 @@
-import XCTest
-import UIKit
+import EditorKit
 import MarkdownCore
 import MarkdownRender
-import EditorKit
+import UIKit
+import XCTest
 @testable import HiMarkdowniOS
 
 /// Hardware-keyboard parity for the iPad editor: the key-command table advertises
@@ -32,7 +32,10 @@ final class MarkdownEditorKeyCommandTests: XCTestCase {
         XCTAssertNotNil(command(textView, input: "c", [.command, .alternate]), "Code Block is command-option-C")
         XCTAssertNotNil(command(textView, input: "m", [.command, .alternate]), "Math Block is command-option-M")
         XCTAssertNotNil(command(textView, input: "\\", .command), "Clear Formatting is command-backslash")
-        XCTAssertNotNil(command(textView, input: "-", [.command, .alternate]), "Thematic Break is command-option-hyphen")
+        XCTAssertNotNil(
+            command(textView, input: "-", [.command, .alternate]),
+            "Thematic Break is command-option-hyphen"
+        )
         XCTAssertNotNil(command(textView, input: "/", [.command, .alternate]), "Toggle Comment is command-option-slash")
         XCTAssertNotNil(command(textView, input: "u", [.command, .shift]), "Toggle Task Completion is command-shift-U")
         XCTAssertNotNil(command(textView, input: "]", .command), "Increase Indent is command-]")
@@ -74,14 +77,21 @@ final class MarkdownEditorKeyCommandTests: XCTestCase {
         // Plain command-E stays Inline Code and plain command-0 stays Body Text;
         // the document-level Export/Reset variants carry shift so they don't
         // shadow those existing editor commands.
-        XCTAssertEqual(command(textView, input: "e", .command)?.action,
-                       command(textView, input: "e", .command)?.action, "command-E is still bound")
-        XCTAssertNotEqual(command(textView, input: "e", .command)?.action,
-                          command(textView, input: "e", [.command, .shift])?.action,
-                          "command-E (Inline Code) and command-shift-E (Export) are distinct")
-        XCTAssertNotEqual(command(textView, input: "0", .command)?.action,
-                          command(textView, input: "0", [.command, .shift])?.action,
-                          "command-0 (Body Text) and command-shift-0 (Reset Text Size) are distinct")
+        XCTAssertEqual(
+            command(textView, input: "e", .command)?.action,
+            command(textView, input: "e", .command)?.action,
+            "command-E is still bound"
+        )
+        XCTAssertNotEqual(
+            command(textView, input: "e", .command)?.action,
+            command(textView, input: "e", [.command, .shift])?.action,
+            "command-E (Inline Code) and command-shift-E (Export) are distinct"
+        )
+        XCTAssertNotEqual(
+            command(textView, input: "0", .command)?.action,
+            command(textView, input: "0", [.command, .shift])?.action,
+            "command-0 (Body Text) and command-shift-0 (Reset Text Size) are distinct"
+        )
     }
 
     func testNewDocumentShortcutRoutesToTheHostHook() {
@@ -118,8 +128,11 @@ final class MarkdownEditorKeyCommandTests: XCTestCase {
         controller.setBodyFontSize(base + 4)
         XCTAssertEqual(controller.bodyFontSize, base + 4, "a non-default size is in effect")
         controller.textView.perform(command(controller.textView, input: "0", [.command, .shift])?.action)
-        XCTAssertEqual(controller.bodyFontSize, EditorRenderSettings.default.bodyFontSize,
-                       "command-shift-0 resets to the default body size")
+        XCTAssertEqual(
+            controller.bodyFontSize,
+            EditorRenderSettings.default.bodyFontSize,
+            "command-shift-0 resets to the default body size"
+        )
     }
 
     func testZoomPreservesThemeImagePreferenceAndAccessibilityTextScaling() throws {
@@ -128,9 +141,13 @@ final class MarkdownEditorKeyCommandTests: XCTestCase {
         EditorPreferenceStore.bodyFontSize = 17
         let traits = UITraitCollection(preferredContentSizeCategory: .accessibilityExtraLarge)
         let initialSize = UIFontMetrics(forTextStyle: .body).scaledValue(for: 17, compatibleWith: traits)
-        let settings = EditorRenderSettings(bodyFontSize: initialSize, lineHeightMultiple: 1.4,
-                                            bodyFontName: "Georgia", palette: ThemePalette(theme: .midnight),
-                                            loadsRemoteImages: false)
+        let settings = EditorRenderSettings(
+            bodyFontSize: initialSize,
+            lineHeightMultiple: 1.4,
+            bodyFontName: "Georgia",
+            palette: ThemePalette(theme: .midnight),
+            loadsRemoteImages: false
+        )
         let controller = MarkdownEditorController(renderSettings: settings)
         let host = UIViewController()
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 700))
@@ -142,14 +159,21 @@ final class MarkdownEditorKeyCommandTests: XCTestCase {
         controller.textView.updateTraitsIfNeeded()
         controller.source = "Text with a custom font."
         controller.textView.perform(command(controller.textView, input: "=", .command)?.action)
-        let expectedSize = UIFontMetrics(forTextStyle: .body).scaledValue(for: 18, compatibleWith: controller.textView.traitCollection)
+        let expectedSize = UIFontMetrics(forTextStyle: .body).scaledValue(
+            for: 18,
+            compatibleWith: controller.textView.traitCollection
+        )
         XCTAssertGreaterThan(expectedSize, 28)
         XCTAssertGreaterThan(controller.bodyFontSize, initialSize)
         XCTAssertEqual(EditorPreferenceStore.bodyFontSize, 18)
         XCTAssertEqual(controller.bodyFontSize, expectedSize, accuracy: 0.01)
         XCTAssertEqual(controller.renderSettings.loadsRemoteImages, false)
         XCTAssertEqual(controller.textView.alertPrefersDark, true)
-        let font = try XCTUnwrap(controller.textView.textStorage.attribute(.font, at: 0, effectiveRange: nil) as? UIFont)
+        let font = try XCTUnwrap(controller.textView.textStorage.attribute(
+            .font,
+            at: 0,
+            effectiveRange: nil
+        ) as? UIFont)
         XCTAssertEqual(font.familyName, "Georgia")
         XCTAssertEqual(font.pointSize, expectedSize, accuracy: 0.01)
         controller.decreaseBodyFontSize()
@@ -176,16 +200,20 @@ final class MarkdownEditorKeyCommandTests: XCTestCase {
     func testThematicBreakCommandInsertsARule() {
         let controller = makeController("above\n", select: NSRange(location: 5, length: 0))
         controller.insertThematicBreak()
-        XCTAssertTrue(controller.textView.textStorage.string.contains("---"),
-                      "a thematic break rule is inserted: \(controller.textView.textStorage.string)")
+        XCTAssertTrue(
+            controller.textView.textStorage.string.contains("---"),
+            "a thematic break rule is inserted: \(controller.textView.textStorage.string)"
+        )
     }
 
     func testToggleCommentWrapsAndUnwrapsTheSelection() {
         let controller = makeController("draft", select: NSRange(location: 0, length: 5))
         controller.toggleComment()
         let commented = controller.textView.textStorage.string
-        XCTAssertTrue(commented.contains("<!--") && commented.contains("-->"),
-                      "the selection is wrapped in an HTML comment: \(commented)")
+        XCTAssertTrue(
+            commented.contains("<!--") && commented.contains("-->"),
+            "the selection is wrapped in an HTML comment: \(commented)"
+        )
     }
 
     func testPlaceholderShowsOnlyForAnEmptyDocument() {
@@ -194,8 +222,11 @@ final class MarkdownEditorKeyCommandTests: XCTestCase {
         XCTAssertEqual(empty.textView.textStorage.length, 0, "the document is empty so the prompt draws")
 
         let nonEmpty = makeController("# Title\n", select: NSRange(location: 0, length: 0))
-        XCTAssertGreaterThan(nonEmpty.textView.textStorage.length, 0,
-                             "a seeded document is non-empty, so the prompt is suppressed by the draw guard")
+        XCTAssertGreaterThan(
+            nonEmpty.textView.textStorage.length,
+            0,
+            "a seeded document is non-empty, so the prompt is suppressed by the draw guard"
+        )
     }
 
     func testBoldCommandWrapsTheSelection() {

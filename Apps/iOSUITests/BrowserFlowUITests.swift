@@ -1,5 +1,5 @@
-import XCTest
 import UIKit
+import XCTest
 
 final class BrowserFlowUITests: EditorUITestCase {
     func testOpeningABodySearchResultLandsInTheMatchingSection() throws {
@@ -14,7 +14,8 @@ final class BrowserFlowUITests: EditorUITestCase {
         XCTAssertTrue(search.waitForExistence(timeout: 10))
         search.tap()
         search.typeText("language label")
-        let preview = app.collectionViews.staticTexts["Fenced blocks keep a monospaced style and a language label:"].firstMatch
+        let preview = app.collectionViews.staticTexts["Fenced blocks keep a monospaced style and a language label:"]
+            .firstMatch
         XCTAssertTrue(preview.waitForExistence(timeout: 5))
         capture("body-search-preview", app: app)
         preview.tap()
@@ -97,7 +98,10 @@ final class BrowserFlowUITests: EditorUITestCase {
         textPoint(editor, x: 40, y: 46).tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         app.typeText("fresh list ")
-        let savedText = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value CONTAINS %@", "fresh list"), object: editor)
+        let savedText = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value CONTAINS %@", "fresh list"),
+            object: editor
+        )
         XCTAssertEqual(XCTWaiter.wait(for: [savedText], timeout: 5), .completed)
         let edited = try XCTUnwrap(editor.value as? String)
         let newHit = try XCTUnwrap(edited.range(of: "fresh list"))
@@ -110,7 +114,8 @@ final class BrowserFlowUITests: EditorUITestCase {
             app.navigationBars["Meeting Notes"].buttons["Done"].tap()
         }
         XCTAssertTrue(app.collectionViews.staticTexts["Grocery List"].firstMatch.waitForExistence(timeout: 5))
-        let updated = app.collectionViews.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "fresh list")).firstMatch
+        let updated = app.collectionViews.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "fresh list"))
+            .firstMatch
         XCTAssertTrue(updated.waitForExistence(timeout: 5))
         XCTAssertFalse(preview.exists)
         XCTAssertEqual(app.searchFields.firstMatch.value as? String, "list")
@@ -132,8 +137,10 @@ final class BrowserFlowUITests: EditorUITestCase {
         let text = app.textViews.firstMatch
         func contains(_ phrase: String) -> Bool {
             let predicate = NSPredicate(format: "value CONTAINS %@", phrase)
-            return XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: text)],
-                                  timeout: 5) == .completed
+            return XCTWaiter.wait(
+                for: [XCTNSPredicateExpectation(predicate: predicate, object: text)],
+                timeout: 5
+            ) == .completed
         }
         open("Meeting Notes")
         XCTAssertTrue(contains("roadmap"))

@@ -46,7 +46,10 @@ final class MarkdownEditTrackerTests: XCTestCase {
 
         let pending = try! XCTUnwrap(tracker.pendingRange)
         XCTAssertLessThanOrEqual(pending.location, (second.text as NSString).range(of: "Fixrst paragraph.").location)
-        XCTAssertGreaterThanOrEqual(NSMaxRange(pending), (second.text as NSString).range(of: "Thyird paragraph.").upperBound)
+        XCTAssertGreaterThanOrEqual(
+            NSMaxRange(pending),
+            (second.text as NSString).range(of: "Thyird paragraph.").upperBound
+        )
     }
 
     func testNoBlockListMeansTheWholeDocumentIsPending() {
@@ -107,11 +110,19 @@ final class MarkdownEditTrackerTests: XCTestCase {
     func testRemappedCollapsesPositionsInsideReplacedText() {
         // Replacing 6 characters at 10 with 2 (delta -4): a position inside the old text lands at the edit start.
         XCTAssertEqual(
-            MarkdownEditTracker.remapped(NSRange(location: 12, length: 0), throughEditOf: NSRange(location: 10, length: 2), delta: -4),
+            MarkdownEditTracker.remapped(
+                NSRange(location: 12, length: 0),
+                throughEditOf: NSRange(location: 10, length: 2),
+                delta: -4
+            ),
             NSRange(location: 10, length: 0)
         )
         XCTAssertEqual(
-            MarkdownEditTracker.remapped(NSRange(location: 30, length: 5), throughEditOf: NSRange(location: 10, length: 2), delta: -4),
+            MarkdownEditTracker.remapped(
+                NSRange(location: 30, length: 5),
+                throughEditOf: NSRange(location: 10, length: 2),
+                delta: -4
+            ),
             NSRange(location: 26, length: 5)
         )
     }

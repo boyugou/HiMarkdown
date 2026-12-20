@@ -91,7 +91,12 @@ public extension MarkdownBlockEditor {
         if content.isEmpty {
             let leadingWhitespaceLength = leadingHorizontalWhitespaceLength(in: source, lineRange: lineRange)
             if outdentEmpty, leadingWhitespaceLength > 0 {
-                return MarkdownListIndentation.edit(in: source, affectedLines: lineRange, selection: selectedRange, direction: .outdent)
+                return MarkdownListIndentation.edit(
+                    in: source,
+                    affectedLines: lineRange,
+                    selection: selectedRange,
+                    direction: .outdent
+                )
             }
 
             if outdentEmpty {
@@ -124,14 +129,22 @@ public extension MarkdownBlockEditor {
 
     /// A paragraph immediately after a list item or quote can be read as its
     /// lazy continuation. Keep a blank line at the boundary when exiting.
-    internal static func paragraphAfterRemovingMarker(in source: NSString, lineRange: NSRange, markerLength: Int) -> MarkdownBlockEdit {
+    internal static func paragraphAfterRemovingMarker(
+        in source: NSString,
+        lineRange: NSRange,
+        markerLength: Int
+    ) -> MarkdownBlockEdit {
         let replacementRange = NSRange(location: lineRange.location, length: markerLength)
         var separator = ""
         if lineRange.location > 0 {
             let previous = source.lineRange(for: NSRange(location: lineRange.location - 1, length: 0))
             if !source.substring(with: previous).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 let inferred = inferredNewline(in: source, lineRange: previous, insertionLocation: lineRange.location)
-                separator = MarkdownLineEndingInference.separatedNewline(inferred, in: source, replacing: replacementRange)
+                separator = MarkdownLineEndingInference.separatedNewline(
+                    inferred,
+                    in: source,
+                    replacing: replacementRange
+                )
             }
         }
         return MarkdownBlockEdit(

@@ -261,7 +261,11 @@ final class DocumentCloseDecisionTests: XCTestCase {
         )
 
         XCTAssertFalse(closer.shouldCloseAll([first, second]))
-        XCTAssertEqual(discarded, [], "cancelling the close must leave every document, draft, and backing file untouched")
+        XCTAssertEqual(
+            discarded,
+            [],
+            "cancelling the close must leave every document, draft, and backing file untouched"
+        )
     }
 
     func testDiscardsRunOnlyOnceEveryDecisionIsMade() {

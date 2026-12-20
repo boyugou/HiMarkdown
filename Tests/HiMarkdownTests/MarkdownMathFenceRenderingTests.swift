@@ -20,10 +20,14 @@ final class MarkdownMathFenceRenderingTests: XCTestCase {
         let source = "```math\n\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}\n```"
         let rendered = MarkdownAttributeRenderer().render(source, width: 700)
 
-        XCTAssertTrue(attribute(.hiMarkdownBlockImageGlyph, anywhereIn: rendered),
-                      "a ```math fence should install a display-math image glyph")
-        XCTAssertFalse(attribute(.hiMarkdownCodeBlock, anywhereIn: rendered),
-                       "a rendered ```math fence must not draw a code panel")
+        XCTAssertTrue(
+            attribute(.hiMarkdownBlockImageGlyph, anywhereIn: rendered),
+            "a ```math fence should install a display-math image glyph"
+        )
+        XCTAssertFalse(
+            attribute(.hiMarkdownCodeBlock, anywhereIn: rendered),
+            "a rendered ```math fence must not draw a code panel"
+        )
         XCTAssertEqual(rendered.string, source, "source fidelity preserved")
     }
 
@@ -31,9 +35,13 @@ final class MarkdownMathFenceRenderingTests: XCTestCase {
         // Guard the routing: a non-math/mermaid language stays a code panel.
         let source = "```swift\nlet x = 1\n```"
         let rendered = MarkdownAttributeRenderer().render(source, width: 700)
-        XCTAssertTrue(attribute(.hiMarkdownCodeBlock, anywhereIn: rendered),
-                      "an ordinary fenced code block keeps its code panel")
-        XCTAssertFalse(attribute(.hiMarkdownBlockImageGlyph, anywhereIn: rendered),
-                       "an ordinary code block installs no block image")
+        XCTAssertTrue(
+            attribute(.hiMarkdownCodeBlock, anywhereIn: rendered),
+            "an ordinary fenced code block keeps its code panel"
+        )
+        XCTAssertFalse(
+            attribute(.hiMarkdownBlockImageGlyph, anywhereIn: rendered),
+            "an ordinary code block installs no block image"
+        )
     }
 }

@@ -24,7 +24,8 @@ extension MarkdownTextView {
         guard let textStorage, let textContainer, let range = visibleCharacterRange(for: dirtyRect) else { return }
         let fallbackEdges = (
             left: textContainerOrigin.x + MarkdownCodeBlockMetrics.activeMathSourceHorizontalInset,
-            right: textContainerOrigin.x + textContainer.size.width - MarkdownCodeBlockMetrics.activeMathSourceHorizontalInset
+            right: textContainerOrigin.x + textContainer.size.width - MarkdownCodeBlockMetrics
+                .activeMathSourceHorizontalInset
         )
         textStorage.enumerateAttribute(.hiMarkdownMathPreview, in: range) { value, fenceRange, _ in
             guard let glyph = value as? MarkdownMathPreviewGlyph,
@@ -77,12 +78,17 @@ extension MarkdownTextView {
         guard let textStorage,
               location >= 0,
               location < textStorage.length,
-              let style = textStorage.attribute(.hiMarkdownCodeBlock, at: location, effectiveRange: nil) as? MarkdownCodeBlockBackground,
+              let style = textStorage.attribute(
+                  .hiMarkdownCodeBlock,
+                  at: location,
+                  effectiveRange: nil
+              ) as? MarkdownCodeBlockBackground,
               // Bound the panel scan to the closing fence's neighborhood (the
               // method insets by ±2000pt internally, covering the whole math
               // block) instead of `.infinite`, which would force a boundingRect
               // over every code block in the document on each preview-draw frame.
-              let panel = codeBlockPanels(in: closingFenceRect).first(where: { $0.style.blockOriginID == style.blockOriginID }) else {
+              let panel = codeBlockPanels(in: closingFenceRect)
+                  .first(where: { $0.style.blockOriginID == style.blockOriginID }) else {
             return (fallback, fallbackSeparatorY)
         }
         return (

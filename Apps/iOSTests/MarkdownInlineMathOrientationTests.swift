@@ -1,6 +1,6 @@
+import MarkdownRender
 import UIKit
 import XCTest
-import MarkdownRender
 
 /// Guards the inline MathJax image orientation on iOS. The rasterized math image
 /// is upright (the WKWebView canvas renders top-down), and the iOS inline glyph
@@ -57,8 +57,10 @@ final class MarkdownInlineMathOrientationTests: XCTestCase {
         let inputFraction = firstHalfInkFraction(input)
         // Sanity: the synthetic image is genuinely vertically weighted, so a flip
         // would be detectable (it would invert this fraction).
-        XCTAssertTrue(inputFraction > 0.8 || inputFraction < 0.2,
-                      "the synthetic input must be top/bottom weighted, got \(inputFraction)")
+        XCTAssertTrue(
+            inputFraction > 0.8 || inputFraction < 0.2,
+            "the synthetic input must be top/bottom weighted, got \(inputFraction)"
+        )
 
         let output = MarkdownInlineMathAttachment.rasterizeForInlineOverlay(input, to: size)
         let outputFraction = firstHalfInkFraction(output)

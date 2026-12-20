@@ -85,7 +85,10 @@ final class ShareInboxTests: XCTestCase {
         let manifest = try XCTUnwrap(ShareInboxDrain.pendingItems(in: root).first?.manifest)
 
         let document = try publish(directory, manifest)
-        XCTAssertTrue(document.deletingPathExtension().lastPathComponent.hasPrefix("Shared "), "expected a dated fallback, got \(document.deletingPathExtension().lastPathComponent)")
+        XCTAssertTrue(
+            document.deletingPathExtension().lastPathComponent.hasPrefix("Shared "),
+            "expected a dated fallback, got \(document.deletingPathExtension().lastPathComponent)"
+        )
     }
 
     func testDrainMarkdownFileLandsVerbatim() throws {
@@ -101,7 +104,11 @@ final class ShareInboxTests: XCTestCase {
         let manifest = try XCTUnwrap(ShareInboxDrain.pendingItems(in: root).first?.manifest)
 
         let document = try publish(directory, manifest)
-        XCTAssertEqual(try String(contentsOf: document, encoding: .utf8), source, "source fidelity: shared .md content must land verbatim")
+        XCTAssertEqual(
+            try String(contentsOf: document, encoding: .utf8),
+            source,
+            "source fidelity: shared .md content must land verbatim"
+        )
     }
 
     func testDrainURLWithATitleUsesItAsTheLinkText() throws {
@@ -116,7 +123,10 @@ final class ShareInboxTests: XCTestCase {
         let manifest = try XCTUnwrap(ShareInboxDrain.pendingItems(in: root).first?.manifest)
 
         let document = try publish(directory, manifest)
-        XCTAssertEqual(try String(contentsOf: document, encoding: .utf8), "[An Interesting Article](https://example.com/article)\n")
+        XCTAssertEqual(
+            try String(contentsOf: document, encoding: .utf8),
+            "[An Interesting Article](https://example.com/article)\n"
+        )
         XCTAssertEqual(document.deletingPathExtension().lastPathComponent, "An Interesting Article")
     }
 
@@ -132,7 +142,10 @@ final class ShareInboxTests: XCTestCase {
         let manifest = try XCTUnwrap(ShareInboxDrain.pendingItems(in: root).first?.manifest)
 
         let document = try publish(directory, manifest)
-        XCTAssertEqual(try String(contentsOf: document, encoding: .utf8), "[example.com/article](https://example.com/article)\n")
+        XCTAssertEqual(
+            try String(contentsOf: document, encoding: .utf8),
+            "[example.com/article](https://example.com/article)\n"
+        )
     }
 
     func testDrainImageProducesASiblingFileAndABareReference() throws {
@@ -148,7 +161,10 @@ final class ShareInboxTests: XCTestCase {
         let manifest = try XCTUnwrap(ShareInboxDrain.pendingItems(in: root).first?.manifest)
 
         let document = try publish(directory, manifest)
-        let files = try FileManager.default.contentsOfDirectory(at: document.deletingLastPathComponent(), includingPropertiesForKeys: nil)
+        let files = try FileManager.default.contentsOfDirectory(
+            at: document.deletingLastPathComponent(),
+            includingPropertiesForKeys: nil
+        )
         let sibling = try XCTUnwrap(files.first { $0.pathExtension == "jpg" })
         XCTAssertEqual(try Data(contentsOf: sibling), imageData)
         XCTAssertEqual(try String(contentsOf: document, encoding: .utf8), "![](\(sibling.lastPathComponent))\n")

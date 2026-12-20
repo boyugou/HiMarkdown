@@ -1,6 +1,6 @@
-import XCTest
 import UIKit
 import UniformTypeIdentifiers
+import XCTest
 @testable import HiMarkdowniOS
 
 /// Drag-and-drop INTO the editor text. `UIDropSession`/`UIDropInteraction` are
@@ -65,12 +65,17 @@ final class EditorDragDropTests: XCTestCase {
         let source = vc.controller.source
         XCTAssertTrue(source.contains("![]("), "expected an image reference, got \(source.debugDescription)")
         XCTAssertTrue(source.contains(".png)"))
-        XCTAssertEqual(vc.controller.textView.textStorage.string, source,
-                       "textStorage.string must equal the source — a dropped image must not become an NSTextAttachment")
+        XCTAssertEqual(
+            vc.controller.textView.textStorage.string,
+            source,
+            "textStorage.string must equal the source — a dropped image must not become an NSTextAttachment"
+        )
         // U+FFFC OBJECT REPLACEMENT CHARACTER is what an NSTextAttachment would
         // insert; the source must not contain it.
-        XCTAssertFalse(source.unicodeScalars.contains(UnicodeScalar(0xFFFC)!),
-                       "the source must not contain the attachment character")
+        XCTAssertFalse(
+            source.unicodeScalars.contains(UnicodeScalar(0xFFFC)!),
+            "the source must not contain the attachment character"
+        )
 
         // The image file was written beside the document.
         let directory = vc.documentFileURL.deletingLastPathComponent()
@@ -112,7 +117,10 @@ final class EditorDragDropTests: XCTestCase {
 
     func testURLDropTitleDropsWWWAndUsesHost() {
         XCTAssertEqual(EditorViewController.linkTitle(for: URL(string: "https://www.example.com/path")!), "example.com")
-        XCTAssertEqual(EditorViewController.linkTitle(for: URL(string: "https://docs.example.org")!), "docs.example.org")
+        XCTAssertEqual(
+            EditorViewController.linkTitle(for: URL(string: "https://docs.example.org")!),
+            "docs.example.org"
+        )
         // A mailto URL carries no host; the address (the path component) is the title.
         XCTAssertEqual(EditorViewController.linkTitle(for: URL(string: "mailto:a@b.com")!), "a@b.com")
     }
@@ -133,8 +141,11 @@ final class EditorDragDropTests: XCTestCase {
         // preserved tab — pasteSanitized strips the former, keeps the latter.
         let raw = "a\u{0007}b\tc"
         controller.pasteSanitizedAtDropLocation(raw, at: NSRange(location: 1, length: 0))
-        XCTAssertEqual(controller.source, "Xab\tcY\n",
-                       "the drop must strip invisible control bytes and land at the drop offset")
+        XCTAssertEqual(
+            controller.source,
+            "Xab\tcY\n",
+            "the drop must strip invisible control bytes and land at the drop offset"
+        )
     }
 
     func testTextDropLocationIsClampedIntoRange() {
@@ -173,8 +184,10 @@ final class EditorDragDropTests: XCTestCase {
 
     func testEditorInstallsSuppressingTextDropDelegate() {
         let vc = makeEditorViewController()
-        XCTAssertTrue(vc.controller.textView.textDropDelegate is EditorTextDropSuppressor,
-                      "the editor must install the suppressor so the built-in text-drop path is disabled")
+        XCTAssertTrue(
+            vc.controller.textView.textDropDelegate is EditorTextDropSuppressor,
+            "the editor must install the suppressor so the built-in text-drop path is disabled"
+        )
         // And a UIDropInteraction is registered on the text view (the sole handler).
         XCTAssertTrue(vc.controller.textView.interactions.contains { $0 is UIDropInteraction })
     }

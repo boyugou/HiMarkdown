@@ -90,9 +90,14 @@ final class ExternalChangeProbeTests: XCTestCase {
         XCTAssertNil(relocation.warning)
         var tabs = MarkdownDocumentWorkspace(initial: target.documentToCheck)
         tabs.activeDocument.text += "Edited in the existing tab.\n"
-        XCTAssertEqual(tabs.applyExternalFileChange(.relocated(relocation), checked: target.documentToCheck,
-                                                     protectingActiveEditor: false),
-                       .relocated(bookmark: relocation.bookmark, warning: nil))
+        XCTAssertEqual(
+            tabs.applyExternalFileChange(
+                .relocated(relocation),
+                checked: target.documentToCheck,
+                protectingActiveEditor: false
+            ),
+            .relocated(bookmark: relocation.bookmark, warning: nil)
+        )
         XCTAssertEqual(tabs.activeDocumentID, target.sessionID)
         var edited = tabs.activeDocument
         try MarkdownFileService().save(&edited, to: relocation.url)
@@ -127,8 +132,10 @@ final class ExternalChangeProbeTests: XCTestCase {
         XCTAssertEqual(target.documentToCheck.diskIdentity?.linkCount, 2)
         try FileManager.default.removeItem(at: before)
 
-        XCTAssertEqual(ExternalChangeProbe.run(target),
-                       .changed(warning: ExternalChangeWarning(url: before, fingerprint: .missing), reload: nil))
+        XCTAssertEqual(
+            ExternalChangeProbe.run(target),
+            .changed(warning: ExternalChangeWarning(url: before, fingerprint: .missing), reload: nil)
+        )
     }
 
     func testCoordinatedReadChecksRequiredIdentityEvenBeforeFirstSaveBaseline() throws {
@@ -158,12 +165,19 @@ final class ExternalChangeProbeTests: XCTestCase {
             return XCTFail("The unchanged contents now belong to a new disk identity.")
         }
         XCTAssertNotEqual(identity, initial.documentToCheck.diskIdentity)
-        XCTAssertEqual(tabs.applyExternalFileChange(outcome, checked: initial.documentToCheck,
-                                                     protectingActiveEditor: false), .unchanged)
+        XCTAssertEqual(tabs.applyExternalFileChange(
+            outcome,
+            checked: initial.documentToCheck,
+            protectingActiveEditor: false
+        ), .unchanged)
         let moved = folder.appendingPathComponent("After.md")
         try FileManager.default.moveItem(at: url, to: moved)
-        let updated = ResolvedExternalChangeTarget(sessionID: tabs.activeDocumentID, originalURL: url,
-                                                   documentToCheck: tabs.activeDocument, workspaceAccessURL: folder)
+        let updated = ResolvedExternalChangeTarget(
+            sessionID: tabs.activeDocumentID,
+            originalURL: url,
+            documentToCheck: tabs.activeDocument,
+            workspaceAccessURL: folder
+        )
         guard case .relocated(let relocation) = ExternalChangeProbe.run(updated) else {
             return XCTFail("A later rename must match the atomically replaced file.")
         }
@@ -180,8 +194,10 @@ final class ExternalChangeProbeTests: XCTestCase {
             documentToCheck: document
         )
 
-        XCTAssertEqual(ExternalChangeProbe.run(target),
-                       .changed(warning: ExternalChangeWarning(url: originalURL, fingerprint: .missing), reload: nil))
+        XCTAssertEqual(
+            ExternalChangeProbe.run(target),
+            .changed(warning: ExternalChangeWarning(url: originalURL, fingerprint: .missing), reload: nil)
+        )
     }
 
     /// Structural proof that the check runs off the main actor: `run` is

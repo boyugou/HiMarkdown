@@ -63,7 +63,10 @@ final class MarkdownTextViewEditMenuTests: XCTestCase {
         let view = controller.textView
         let textRange = try XCTUnwrap(view.selectedTextRange)
         let menu = try XCTUnwrap(view.editMenu(for: textRange, suggestedActions: []))
-        let action = try XCTUnwrap(menu.children.compactMap { $0 as? UIAction }.first { $0.title == L("Copy as Plain Text") })
+        let action = try XCTUnwrap(
+            menu.children.compactMap { $0 as? UIAction }
+                .first { $0.title == L("Copy as Plain Text") }
+        )
         let control = UIControl()
         control.addAction(action, for: .primaryActionTriggered)
         control.sendActions(for: .primaryActionTriggered)

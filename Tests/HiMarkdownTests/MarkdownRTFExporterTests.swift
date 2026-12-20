@@ -61,10 +61,12 @@ final class MarkdownRTFExporterTests: XCTestCase {
         let table = try XCTUnwrap(rtf.range(of: "{\\colortbl;"))
         let after = rtf[table.upperBound...]
         let firstEntry = String(after.prefix(while: { $0 != ";" }))
-        XCTAssertTrue(firstEntry.contains("\\red0\\green0\\blue0")
-                      || firstEntry.contains("\\red1\\")
-                      || firstEntry.contains("\\red2\\"),
-                      "body color should be dark, got: \(firstEntry)")
+        XCTAssertTrue(
+            firstEntry.contains("\\red0\\green0\\blue0")
+                || firstEntry.contains("\\red1\\")
+                || firstEntry.contains("\\red2\\"),
+            "body color should be dark, got: \(firstEntry)"
+        )
         // And the document loads with that color (or the dark default) applied.
         let data = try XCTUnwrap(MarkdownRTFExporter.rtfData(from: "Plain body text."))
         let decoded = try XCTUnwrap(NSAttributedString(rtf: data, documentAttributes: nil))
@@ -247,7 +249,10 @@ final class MarkdownRTFExporterTests: XCTestCase {
         let rtf = try rtfString("[click](javascript:alert(1))")
         XCTAssertFalse(rtf.contains("HYPERLINK"), "javascript: link must not produce a HYPERLINK field: \(rtf)")
         XCTAssertFalse(rtf.lowercased().contains("javascript"), "dangerous scheme must not be emitted: \(rtf)")
-        let decoded = try XCTUnwrap(NSAttributedString(rtf: XCTUnwrap(MarkdownRTFExporter.rtfData(from: "[click](javascript:alert(1))")), documentAttributes: nil))
+        let decoded = try XCTUnwrap(NSAttributedString(
+            rtf: XCTUnwrap(MarkdownRTFExporter.rtfData(from: "[click](javascript:alert(1))")),
+            documentAttributes: nil
+        ))
         XCTAssertTrue(decoded.string.contains("click"), "link text should survive: \(decoded.string)")
     }
 
@@ -261,7 +266,10 @@ final class MarkdownRTFExporterTests: XCTestCase {
             rtf: XCTUnwrap(MarkdownRTFExporter.rtfData(from: "$$\nE = mc^2\n$$")),
             documentAttributes: nil
         ))
-        XCTAssertTrue(decoded.string.contains("Equation"), "math block should carry an Equation caption: \(decoded.string)")
+        XCTAssertTrue(
+            decoded.string.contains("Equation"),
+            "math block should carry an Equation caption: \(decoded.string)"
+        )
         XCTAssertTrue(decoded.string.contains("E = mc^2"), "LaTeX source should survive: \(decoded.string)")
     }
 
@@ -270,7 +278,10 @@ final class MarkdownRTFExporterTests: XCTestCase {
             rtf: XCTUnwrap(MarkdownRTFExporter.rtfData(from: "```mermaid\ngraph TD\nA-->B\n```")),
             documentAttributes: nil
         ))
-        XCTAssertTrue(decoded.string.contains("Diagram (Mermaid)"), "mermaid block should carry a diagram caption: \(decoded.string)")
+        XCTAssertTrue(
+            decoded.string.contains("Diagram (Mermaid)"),
+            "mermaid block should carry a diagram caption: \(decoded.string)"
+        )
         XCTAssertTrue(decoded.string.contains("graph TD"), "diagram source should survive: \(decoded.string)")
     }
 
@@ -320,8 +331,11 @@ final class MarkdownRTFExporterRoundFourTests: XCTestCase {
         // paragraph join — yielding `\line \line` (a blank line).
         let rtf = String(decoding: try XCTUnwrap(MarkdownRTFExporter.rtfData(from: "a  \nb")), as: UTF8.self)
         XCTAssertFalse(rtf.contains("\\line \\line"), "hard line break doubled: \(rtf)")
-        XCTAssertEqual(rtf.components(separatedBy: "\\line").count - 1, 1,
-                       "one hard break must emit exactly one \\line: \(rtf)")
+        XCTAssertEqual(
+            rtf.components(separatedBy: "\\line").count - 1,
+            1,
+            "one hard break must emit exactly one \\line: \(rtf)"
+        )
         // A soft break (no trailing spaces) still emits its single join \line.
         let soft = String(decoding: try XCTUnwrap(MarkdownRTFExporter.rtfData(from: "x\ny")), as: UTF8.self)
         XCTAssertEqual(soft.components(separatedBy: "\\line").count - 1, 1, soft)

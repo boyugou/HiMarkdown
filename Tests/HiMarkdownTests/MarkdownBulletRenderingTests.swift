@@ -1,5 +1,5 @@
-import XCTest
 import AppKit
+import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
 
@@ -27,7 +27,11 @@ final class MarkdownBulletRenderingTests: XCTestCase {
             activeRanges: [NSRange(location: paragraphLocation, length: 0)]
         )
         let markerLocation = (source as NSString).range(of: "- 123").location
-        let glyph = rendered.attribute(.hiMarkdownBulletGlyph, at: markerLocation, effectiveRange: nil) as? MarkdownBulletGlyph
+        let glyph = rendered.attribute(
+            .hiMarkdownBulletGlyph,
+            at: markerLocation,
+            effectiveRange: nil
+        ) as? MarkdownBulletGlyph
 
         XCTAssertNotNil(glyph)
         XCTAssertEqual(glyph?.depth, 1)
@@ -48,7 +52,11 @@ final class MarkdownBulletRenderingTests: XCTestCase {
         func depth(beforeLabel label: String) -> Int? {
             let markerRange = ns.range(of: "- " + label)
             guard markerRange.location != NSNotFound else { return nil }
-            return (rendered.attribute(.hiMarkdownBulletGlyph, at: markerRange.location, effectiveRange: nil) as? MarkdownBulletGlyph)?.depth
+            return (rendered.attribute(
+                .hiMarkdownBulletGlyph,
+                at: markerRange.location,
+                effectiveRange: nil
+            ) as? MarkdownBulletGlyph)?.depth
         }
 
         XCTAssertEqual(depth(beforeLabel: "L1"), 0, "level 1 -> disc")

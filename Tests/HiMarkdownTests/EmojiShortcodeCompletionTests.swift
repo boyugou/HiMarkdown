@@ -34,13 +34,17 @@ final class EmojiShortcodeCompletionTests: XCTestCase {
     func testMatchesAreColonWrappedAndPrefixFiltered() {
         let smile = EmojiShortcodeCompletion.matches(forPrefix: "smi")
         XCTAssertTrue(smile.allSatisfy { $0.hasPrefix(":") && $0.hasSuffix(":") })
-        XCTAssertTrue(smile.contains(":smile:") || smile.contains(":smiley:"),
-                      "expected a smile shortcode, got \(smile)")
+        XCTAssertTrue(
+            smile.contains(":smile:") || smile.contains(":smiley:"),
+            "expected a smile shortcode, got \(smile)"
+        )
     }
 
     func testEmptyPrefixYieldsNoMatches() {
-        XCTAssertTrue(EmojiShortcodeCompletion.matches(forPrefix: "").isEmpty,
-                      "a bare colon must not dump the whole emoji table")
+        XCTAssertTrue(
+            EmojiShortcodeCompletion.matches(forPrefix: "").isEmpty,
+            "a bare colon must not dump the whole emoji table"
+        )
     }
 
     func testMatchesAreCappedAndSorted() {

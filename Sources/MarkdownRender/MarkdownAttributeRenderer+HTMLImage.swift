@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public extension MarkdownAttributeRenderer {
     /// Renders a lone `<img>` raw-HTML block as an inline image preview when the
@@ -23,15 +23,18 @@ public extension MarkdownAttributeRenderer {
               NSMaxRange(block.sourceRange) <= ns.length,
               let parsed = MarkdownHTMLImageTag.parse(ns.substring(with: block.sourceRange)),
               let preview = imagePreview(
-                destination: parsed.src,
-                width: width,
-                imageBaseURL: imageBaseURL,
-                requestedSize: (parsed.width, parsed.height),
-                loadsPreview: visibilityPolicy.visibility(for: block) == .concealed,
-                onPermissionDenied: { folder in
-                    attributed.addAttribute(.hiMarkdownImageNeedsFolderAccess, value: folder,
-                                            range: NSRange(location: block.sourceRange.location, length: 1))
-                }
+                  destination: parsed.src,
+                  width: width,
+                  imageBaseURL: imageBaseURL,
+                  requestedSize: (parsed.width, parsed.height),
+                  loadsPreview: visibilityPolicy.visibility(for: block) == .concealed,
+                  onPermissionDenied: { folder in
+                      attributed.addAttribute(
+                          .hiMarkdownImageNeedsFolderAccess,
+                          value: folder,
+                          range: NSRange(location: block.sourceRange.location, length: 1)
+                      )
+                  }
               ) else {
             return false
         }

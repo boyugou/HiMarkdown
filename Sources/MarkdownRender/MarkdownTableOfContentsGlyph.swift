@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// One entry in a rendered `[toc]` table of contents: a heading's level, its
 /// title text, and the source location to scroll to when the row is clicked.

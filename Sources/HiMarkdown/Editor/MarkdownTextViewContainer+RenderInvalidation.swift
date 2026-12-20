@@ -35,7 +35,7 @@ extension MarkdownTextViewContainer {
     /// (Return, list/quote continuation, hard break, line move/duplicate) splits
     /// one line into two adjacent lines the incremental splice already handles,
     /// so it does NOT force a full reparse — keeping per-keystroke editing fast.
-    static func insertSpansMultipleLines(_ text: String) -> Bool {
+    nonisolated static func insertSpansMultipleLines(_ text: String) -> Bool {
         var breaks = 0
         for character in text where character.isNewline {
             breaks += 1
@@ -57,7 +57,11 @@ extension MarkdownTextViewContainer {
     /// lets a caller assert the replacement only rewrites lines its range already
     /// spans (e.g. a table cell edit), so a same-or-fewer-line replacement —
     /// whose lines the window already covers — stays on the incremental path.
-    static func multilineEditNeedsFullReparse(replacement: String, replacedText: String, rewritesExistingLinesInPlace: Bool) -> Bool {
+    static func multilineEditNeedsFullReparse(
+        replacement: String,
+        replacedText: String,
+        rewritesExistingLinesInPlace: Bool
+    ) -> Bool {
         guard insertSpansMultipleLines(replacement) else { return false }
         if rewritesExistingLinesInPlace, lineBreakCount(in: replacement) <= lineBreakCount(in: replacedText) {
             return false

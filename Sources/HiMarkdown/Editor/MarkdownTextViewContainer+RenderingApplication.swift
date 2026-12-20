@@ -43,8 +43,10 @@ extension MarkdownTextViewContainer {
             // replace is also the path that populates storage on a document load.)
             // Assert in debug to catch a future renderer that mutates text, so it
             // can't silently rewrite — and thus save — the document.
-            assert(attributed.string.utf16.elementsEqual(snapshot.text.utf16),
-                   "Renderer changed source text: a full-render apply would rewrite the document")
+            assert(
+                attributed.string.utf16.elementsEqual(snapshot.text.utf16),
+                "Renderer changed source text: a full-render apply would rewrite the document"
+            )
             withRenderingSpellCheckingSuppressed(when: true) {
                 assert(storage === sourceTextStorage)
                 sourceTextStorage.setRenderedContent(
@@ -147,5 +149,4 @@ private extension NSRange {
     var upperBound: Int {
         location + length
     }
-
 }

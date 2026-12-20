@@ -127,7 +127,11 @@ extension MarkdownParser {
         // paints the image glyph instead of showing the literal source, exactly
         // the gap `nestedLinkSpans` closes for ordinary nested links. A link that
         // fully contains a code span (the code lives inside its content) is kept.
-        let codeRanges = parseCodeSpans(source, structuralExclusions: Self.structuralCodeExclusions(in: blocks), blockBoundaries: blocks.map(\.sourceRange)).compactMap { span -> NSRange? in
+        let codeRanges = parseCodeSpans(
+            source,
+            structuralExclusions: Self.structuralCodeExclusions(in: blocks),
+            blockBoundaries: blocks.map(\.sourceRange)
+        ).compactMap { span -> NSRange? in
             if case .code = span.kind { return span.sourceRange }
             return nil
         }
