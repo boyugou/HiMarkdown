@@ -205,13 +205,13 @@ final class MarkdownParagraphSpacingRenderingTests: XCTestCase {
     }
 
     func testParagraphSpacingReusesPipelineSourceOrderedBlocks() throws {
-        let paragraphSpacing = try Self
-            .readSource("Sources/MarkdownRender/MarkdownAttributeRenderer+ParagraphSpacing.swift")
-        let blockStyles = try Self.readSource("Sources/MarkdownRender/MarkdownAttributeRenderer+BlockStyles.swift")
-        let lazyEquationNumbers = try Self.readSource("Sources/MarkdownRender/MarkdownLazyEquationBlockNumbers.swift")
-        let activeMathRanges = try Self
-            .readSource("Sources/MarkdownRender/MarkdownAttributeRenderer+ActiveMathRanges.swift")
-        let rendering = try Self.readSource("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+Rendering.swift")
+        let paragraphSpacing =
+            try SwiftSourceProbe("Sources/MarkdownRender/MarkdownAttributeRenderer+ParagraphSpacing.swift")
+        let blockStyles = try SwiftSourceProbe("Sources/MarkdownRender/MarkdownAttributeRenderer+BlockStyles.swift")
+        let lazyEquationNumbers = try SwiftSourceProbe("Sources/MarkdownRender/MarkdownLazyEquationBlockNumbers.swift")
+        let activeMathRanges =
+            try SwiftSourceProbe("Sources/MarkdownRender/MarkdownAttributeRenderer+ActiveMathRanges.swift")
+        let rendering = try SwiftSourceProbe("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+Rendering.swift")
 
         // The whole-document re-sort on every render is gone; the neighbor probe
         // walks an injected source-ordered block list instead.
@@ -268,8 +268,8 @@ final class MarkdownParagraphSpacingRenderingTests: XCTestCase {
     }
 
     func testParagraphSpacingSkipsProtectedIndexWhenRestrictedRenderHasNoBlankCandidates() throws {
-        let paragraphSpacing = try Self
-            .readSource("Sources/MarkdownRender/MarkdownAttributeRenderer+ParagraphSpacing.swift")
+        let paragraphSpacing =
+            try SwiftSourceProbe("Sources/MarkdownRender/MarkdownAttributeRenderer+ParagraphSpacing.swift")
         guard let candidatesRange = paragraphSpacing.range(of: "let candidates = paragraphSeparatorBlankCandidates"),
               let emptyGuardRange = paragraphSpacing.range(of: "guard !candidates.isEmpty else"),
               let indexRange = paragraphSpacing.range(of: "MarkdownRangeOverlapIndex(protectedRanges)") else {
@@ -291,10 +291,6 @@ final class MarkdownParagraphSpacingRenderingTests: XCTestCase {
     private static func performanceFixtureSource() -> String? {
         let url = sourceRoot().appendingPathComponent("Samples/showcase.md")
         return try? String(contentsOf: url, encoding: .utf8)
-    }
-
-    private static func readSource(_ relativePath: String) throws -> String {
-        try String(contentsOf: sourceRoot().appendingPathComponent(relativePath), encoding: .utf8)
     }
 
     private static func sourceRoot() -> URL {

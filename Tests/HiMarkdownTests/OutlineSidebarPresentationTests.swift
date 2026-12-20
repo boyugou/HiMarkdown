@@ -107,18 +107,14 @@ final class OutlineSidebarPresentationTests: XCTestCase {
     }
 
     func testOutlineRowsConstrainPaddingInsideThePanelWidth() throws {
-        let source = try readSourceFile("Sources/HiMarkdown/Views/OutlineSidebarRowView.swift")
-            .filter { !$0.isWhitespace }
-
+        let source = try SwiftSourceProbe("Sources/HiMarkdown/Views/OutlineSidebarRowView.swift")
         let leadingPadding = try XCTUnwrap(
-            source
-                .range(of: ".padding(.leading,OutlineSidebarPresentation.rowHorizontalPadding")
+            source.range(of: ".padding(.leading, OutlineSidebarPresentation.rowHorizontalPadding")
         )
         let trailingPadding = try XCTUnwrap(
-            source
-                .range(of: ".padding(.trailing,OutlineSidebarPresentation.rowHorizontalPadding)")
+            source.range(of: ".padding(.trailing, OutlineSidebarPresentation.rowHorizontalPadding)")
         )
-        let rowFrame = try XCTUnwrap(source.range(of: ".frame(maxWidth:.infinity,alignment:.leading)"))
+        let rowFrame = try XCTUnwrap(source.range(of: ".frame(maxWidth: .infinity, alignment: .leading)"))
 
         XCTAssertLessThan(leadingPadding.lowerBound, rowFrame.lowerBound)
         XCTAssertLessThan(trailingPadding.lowerBound, rowFrame.lowerBound)
