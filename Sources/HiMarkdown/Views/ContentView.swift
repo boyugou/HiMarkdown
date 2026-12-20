@@ -3,7 +3,8 @@ import SwiftUI
 
 struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
-    @AppStorage(EditorPreferences.saveUntitledByDefaultKey) var saveUntitledByDefault = EditorPreferences.defaultSaveUntitledByDefault
+    @AppStorage(EditorPreferences.saveUntitledByDefaultKey)
+    var saveUntitledByDefault = EditorPreferences.defaultSaveUntitledByDefault
 
     @State var workspace = MarkdownDocumentWorkspace()
     @State var documentOpenRequests = DocumentOpenRequests()
@@ -55,12 +56,15 @@ struct ContentView: View {
             externalChangeWarning: documentAccessService.externalChangeWarning
         )
     }
+
     var documentSaveController: DocumentSaveController {
         DocumentSaveController(saveDocument: documentAccessService.save)
     }
+
     var documentSaveAsController: DocumentSaveAsController {
         DocumentSaveAsController(saveDocument: documentAccessService.saveAs)
     }
+
     var backgroundAutoSaveWriter: BackgroundAutoSaveWriter {
         let resolver = NewFileDefaultFolderResolver(
             automaticDirectory: UntitledDocumentAutosaveDestination.defaultAutosaveDirectory
@@ -70,80 +74,90 @@ struct ContentView: View {
             untitledAutosaveURL: { try destination.url(forSessionID: $0.sessionID) }
         )
     }
+
     var discardedDocumentCleanupController: DiscardedDocumentCleanupController {
         DiscardedDocumentCleanupController(crashRecoveryStore: crashRecoveryStore)
     }
+
     var savedDocumentCleanupController: SavedDocumentCleanupController {
         SavedDocumentCleanupController(crashRecoveryStore: crashRecoveryStore)
     }
+
     var documentOpenController: DocumentOpenController {
         DocumentOpenController(loadDocument: documentAccessService.loadAtPath)
     }
 
     var body: some View {
         let coreView = workspaceSplitView
-        .alert(alertState.title, isPresented: errorBinding) {
-            Button(L("OK"), role: .cancel) {
-                alertState.updatePresentation(isPresented: false)
+            .alert(alertState.title, isPresented: errorBinding) {
+                Button(L("OK"), role: .cancel) {
+                    alertState.updatePresentation(isPresented: false)
+                }
+            } message: {
+                Text(alertState.message)
             }
-        } message: {
-            Text(alertState.message)
-        }
 
         return observingOpenDocumentChanges(applyingNotificationHandlers(coreView), scenePhase: scenePhase)
-        .background(HostingWindowReader(box: hostingWindow))
-        .focusedSceneValue(\.hiMarkdownWorkspaceFolderAvailable, workspaceFolder != nil)
-        .focusedValue(\.hiMarkdownRecentlyClosedDocumentAvailable, !workspace.recentlyClosedDocuments.isEmpty)
-        .focusedValue(\.hiMarkdownCloseableDocumentAvailable, !workspace.isLoneEmptyDefault)
-        .focusedValue(\.hiMarkdownRevertableDocumentAvailable, workspace.canRevertActiveDocument)
-        .focusedSceneValue(\.hiMarkdownDocumentOpen, !documentSessionState.shouldShowWelcome(for: document))
-        .focusedSceneValue(\.hiMarkdownSaveableDocumentsAvailable, pendingTableCellChanges || workspace.hasSaveableDocuments)
-        .focusedValue(\.hiMarkdownMultipleDocumentsAvailable, workspace.documents.count > 1)
-        .sheet(isPresented: $quickOpenPresented) {
-            QuickOpenView(
-                files: WorkspaceQuickOpen.flattenFiles(workspaceFolder?.nodes ?? []),
-                workspaceRoot: workspaceFolder?.url,
-                recentURLs: RecentDocumentsStore.shared.urls,
-                onOpen: { url in
-                    quickOpenPresented = false
-                    openFileFromWorkspaceFolder(url)
-                },
-                onCancel: { quickOpenPresented = false }
+            .background(HostingWindowReader(box: hostingWindow))
+            .focusedSceneValue(\.hiMarkdownWorkspaceFolderAvailable, workspaceFolder != nil)
+            .focusedValue(\.hiMarkdownRecentlyClosedDocumentAvailable, !workspace.recentlyClosedDocuments.isEmpty)
+            .focusedValue(\.hiMarkdownCloseableDocumentAvailable, !workspace.isLoneEmptyDefault)
+            .focusedValue(\.hiMarkdownRevertableDocumentAvailable, workspace.canRevertActiveDocument)
+            .focusedSceneValue(\.hiMarkdownDocumentOpen, !documentSessionState.shouldShowWelcome(for: document))
+            .focusedSceneValue(
+                \.hiMarkdownSaveableDocumentsAvailable,
+                pendingTableCellChanges || workspace.hasSaveableDocuments
             )
-        }
-        .sheet(isPresented: $findInFolderPresented) {
-            FindInFolderView(
-                search: searchWorkspaceFolder,
-                workspaceRoot: workspaceFolder?.url,
-                onOpenMatch: openWorkspaceSearchMatch,
-                onCancel: { findInFolderPresented = false },
-                initialQuery: findInFolderInitialQuery
-            )
-        }
-        .onChange(of: workspace.activeDocument) { _, updatedDocument in
-            externalChangeWarningState.update(for: updatedDocument)
-            requestAutoSave(for: updatedDocument)
-            persistRecoveryDraft(for: updatedDocument)
-        }
-        .task {
-            await restoreLaunchStateAfterExternalOpenDelivery()
-        }
-        .onDisappear {
-            newDocumentFocusRequest?.invalidate()
-            documentOpenRequests.cancelPendingRequests()
-            workspaceFolderWatcher.stop()
-            flushAutoSave()
-            flushRecoveryDraft()
-        }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active {
-                checkForExternalFileChanges()
-            } else {
+            .focusedValue(\.hiMarkdownMultipleDocumentsAvailable, workspace.documents.count > 1)
+            .sheet(isPresented: $quickOpenPresented) {
+                QuickOpenView(
+                    files: WorkspaceQuickOpen.flattenFiles(workspaceFolder?.nodes ?? []),
+                    workspaceRoot: workspaceFolder?.url,
+                    recentURLs: RecentDocumentsStore.shared.urls,
+                    onOpen: { url in
+                        quickOpenPresented = false
+                        openFileFromWorkspaceFolder(url)
+                    },
+                    onCancel: { quickOpenPresented = false }
+                )
+            }
+            .sheet(isPresented: $findInFolderPresented) {
+                FindInFolderView(
+                    search: searchWorkspaceFolder,
+                    workspaceRoot: workspaceFolder?.url,
+                    onOpenMatch: openWorkspaceSearchMatch,
+                    onCancel: { findInFolderPresented = false },
+                    initialQuery: findInFolderInitialQuery
+                )
+            }
+            .onChange(of: workspace.activeDocument) { _, updatedDocument in
+                externalChangeWarningState.update(for: updatedDocument)
+                requestAutoSave(for: updatedDocument)
+                persistRecoveryDraft(for: updatedDocument)
+            }
+            .task {
+                await restoreLaunchStateAfterExternalOpenDelivery()
+            }
+            .onDisappear {
+                newDocumentFocusRequest?.invalidate()
+                documentOpenRequests.cancelPendingRequests()
+                workspaceFolderWatcher.stop()
                 flushAutoSave()
                 flushRecoveryDraft()
             }
-        }
-        .windowCloseGuard(willClose: discardFocusedCellEdit, autoSave: autoSaveScheduler, planClose: planWindowClose)
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active {
+                    checkForExternalFileChanges()
+                } else {
+                    flushAutoSave()
+                    flushRecoveryDraft()
+                }
+            }
+            .windowCloseGuard(
+                willClose: discardFocusedCellEdit,
+                autoSave: autoSaveScheduler,
+                planClose: planWindowClose
+            )
     }
 
     private var errorBinding: Binding<Bool> {

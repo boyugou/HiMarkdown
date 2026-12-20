@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public extension MarkdownAttributeRenderer {
     /// Dims paragraphs that do not contain any active-range character by

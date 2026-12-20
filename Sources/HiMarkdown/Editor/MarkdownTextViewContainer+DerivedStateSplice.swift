@@ -42,12 +42,22 @@ extension MarkdownTextViewContainer {
         // Slice the merged lists. A nil result means a boundary element extends
         // into the slice, violating the clean-partition precondition, so a full
         // recompute is the safe answer.
-        guard let sliceBlocks = MarkdownDerivedRangeSplice.windowSlice(sourceOrderedBlocks, window: window, range: { $0.sourceRange }),
-              let sliceSpans = MarkdownDerivedRangeSplice.windowSlice(sourceOrderedSpans, window: window, range: { $0.sourceRange }),
+        guard let sliceBlocks = MarkdownDerivedRangeSplice.windowSlice(
+                  sourceOrderedBlocks,
+                  window: window,
+                  range: { $0.sourceRange }
+              ),
+              let sliceSpans = MarkdownDerivedRangeSplice.windowSlice(
+                  sourceOrderedSpans,
+                  window: window,
+                  range: { $0.sourceRange }
+              ),
               let sliceNestedEmphasis = MarkdownDerivedRangeSplice.windowSlice(
-                lastRenderedSourceOrderedNestedEmphasisSpans ?? [], window: window, range: { $0.sourceRange }),
+                  lastRenderedSourceOrderedNestedEmphasisSpans ?? [], window: window, range: { $0.sourceRange }
+              ),
               let sliceNestedLinks = MarkdownDerivedRangeSplice.windowSlice(
-                lastRenderedSourceOrderedNestedLinkSpans ?? [], window: window, range: { $0.sourceRange }) else {
+                  lastRenderedSourceOrderedNestedLinkSpans ?? [], window: window, range: { $0.sourceRange }
+              ) else {
             return false
         }
 
@@ -76,7 +86,8 @@ extension MarkdownTextViewContainer {
 
         // Pass 3: math hit-test regions (math blocks/delimiters + inline math).
         let windowMathRegion = MarkdownMathRangeIndex.regionRanges(blocks: sliceBlocks, spans: sliceSpans)
-        guard let mathRegion = spliceRanges(prior: priorMathRegion, windowRanges: windowMathRegion, coalesce: false) else {
+        guard let mathRegion = spliceRanges(prior: priorMathRegion, windowRanges: windowMathRegion, coalesce: false)
+        else {
             return false
         }
 

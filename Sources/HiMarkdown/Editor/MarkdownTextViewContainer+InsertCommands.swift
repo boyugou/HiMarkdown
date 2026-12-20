@@ -25,8 +25,8 @@ extension MarkdownTextViewContainer {
         guard isActiveEditor,
               let selectedRange = singleSelectedRange(),
               let edit = MarkdownFootnoteEdit.edit(
-                text: textView.string,
-                selectedRange: selectedRange
+                  text: textView.string,
+                  selectedRange: selectedRange
               ) else {
             return
         }

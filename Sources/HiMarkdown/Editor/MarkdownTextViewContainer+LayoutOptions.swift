@@ -34,7 +34,8 @@ extension MarkdownTextViewContainer {
             return max(Self.minimumTextColumnWidth, textContainer.size.width)
         }
         let viewportWidth = isCanvasMagnified || canvasWidthPin != nil
-            ? naturalViewportWidth ?? availableViewportWidth() : availableViewportWidth()
+            ? naturalViewportWidth ?? availableViewportWidth()
+            : availableViewportWidth()
         return max(Self.minimumTextColumnWidth, textColumnWidth(for: viewportWidth))
     }
 
@@ -64,7 +65,10 @@ extension MarkdownTextViewContainer {
         // six digits where there is room, leaving the native wrap column
         // usable when the editor sits between two sidebars.
         let sourceInset = sourceCodeMode
-            ? min(renderer.sourceLineNumberGutterWidth(lineCount: 999_999), (containerWidth - Self.minimumTextColumnWidth) / 2)
+            ? min(
+                renderer.sourceLineNumberGutterWidth(lineCount: 999_999),
+                (containerWidth - Self.minimumTextColumnWidth) / 2
+            )
             : 0
         let minimumInset = max(Self.defaultTextInset.width, sourceInset)
         let horizontalInset: CGFloat

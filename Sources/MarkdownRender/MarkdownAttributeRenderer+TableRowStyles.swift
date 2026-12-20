@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Per-row style application for table rows (header, separator, data) and the
 /// grid-attachment installer, split out of `MarkdownAttributeRenderer+TableGrid.swift`
@@ -18,8 +18,13 @@ public extension MarkdownAttributeRenderer {
         plan: TableGridPlan
     ) {
         if let grid = plan.attachmentByHeaderLocation[block.sourceRange.location] {
-            applyTableGridAttachment(to: attributed, carrierRange: grid.fullRange, content: grid.content,
-                                     maxWidth: grid.displayWidth, cells: grid.cells)
+            applyTableGridAttachment(
+                to: attributed,
+                carrierRange: grid.fullRange,
+                content: grid.content,
+                maxWidth: grid.displayWidth,
+                cells: grid.cells
+            )
         } else if plan.coveredRowLocations.contains(block.sourceRange.location) {
             applyTableRowConcealment(to: attributed, range: block.sourceRange)
         } else {
@@ -42,13 +47,21 @@ public extension MarkdownAttributeRenderer {
         plan: TableGridPlan
     ) {
         if let grid = plan.attachmentByHeaderLocation[block.sourceRange.location] {
-            applyTableGridAttachment(to: attributed, carrierRange: grid.fullRange, content: grid.content,
-                                     maxWidth: grid.displayWidth, cells: grid.cells)
+            applyTableGridAttachment(
+                to: attributed,
+                carrierRange: grid.fullRange,
+                content: grid.content,
+                maxWidth: grid.displayWidth,
+                cells: grid.cells
+            )
         } else if plan.coveredRowLocations.contains(block.sourceRange.location) {
             applyTableRowConcealment(to: attributed, range: block.sourceRange)
         } else {
             attributed.addAttributes([
-                .font: PlatformFont.monospacedSystemFont(ofSize: CGFloat(settings.bodyFontSize - 1.5), weight: .regular),
+                .font: PlatformFont.monospacedSystemFont(
+                    ofSize: CGFloat(settings.bodyFontSize - 1.5),
+                    weight: .regular
+                ),
                 .foregroundColor: settings.palette.color(.secondaryText)
             ], range: block.sourceRange)
         }
@@ -85,8 +98,13 @@ public extension MarkdownAttributeRenderer {
         layout: MarkdownTableGridLayout,
         maxWidth: CGFloat
     ) {
-        applyTableGridAttachment(to: attributed, carrierRange: carrierRange, content: .raster(image, layout),
-                                 maxWidth: maxWidth, cells: nil)
+        applyTableGridAttachment(
+            to: attributed,
+            carrierRange: carrierRange,
+            content: .raster(image, layout),
+            maxWidth: maxWidth,
+            cells: nil
+        )
     }
 
     private func applyTableGridAttachment(

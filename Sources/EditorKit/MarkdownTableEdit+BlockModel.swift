@@ -41,7 +41,8 @@ public extension MarkdownTableEditor {
         cell: StructuralCell?
     ) -> TableBlock? {
         guard MarkdownSelectionRangeValidator.isValid(selectedRange, in: text as NSString),
-              let table = parseTableBlock(text: text, cursorLocation: selectedRange.location, allowHeaderless: true) else {
+              let table = parseTableBlock(text: text, cursorLocation: selectedRange.location, allowHeaderless: true)
+        else {
             return nil
         }
         guard let cell else { return table }
@@ -107,17 +108,29 @@ public extension MarkdownTableEditor {
         sourceCellRange(text: text, containing: cursorLocation, row: row, column: column)?.location
     }
 
-    static func sourceCellRange(text: String, containing cursorLocation: Int, row: Int, column: Int,
-                                quotedTableRange: NSRange? = nil) -> NSRange? {
+    static func sourceCellRange(
+        text: String,
+        containing cursorLocation: Int,
+        row: Int,
+        column: Int,
+        quotedTableRange: NSRange? = nil
+    ) -> NSRange? {
         if let quotedTableRange {
-            return quotedSourceCellRange(text: text, tableRange: quotedTableRange, carrier: cursorLocation,
-                                         row: row, column: column)
+            return quotedSourceCellRange(
+                text: text,
+                tableRange: quotedTableRange,
+                carrier: cursorLocation,
+                row: row,
+                column: column
+            )
         }
 
-        guard let table = parseTableBlock(text: text, cursorLocation: cursorLocation, allowHeaderless: true) else { return nil }
+        guard let table = parseTableBlock(text: text, cursorLocation: cursorLocation, allowHeaderless: true)
+        else { return nil }
         let source = text as NSString
         guard let range = sourceRowRange(row, in: table, source: source) else { return nil }
-        guard let cell = MarkdownTableRow(source.substring(with: range)).contentRange(column: column) else { return nil }
+        guard let cell = MarkdownTableRow(source.substring(with: range)).contentRange(column: column)
+        else { return nil }
         return NSRange(location: range.location + cell.location, length: cell.length)
     }
 

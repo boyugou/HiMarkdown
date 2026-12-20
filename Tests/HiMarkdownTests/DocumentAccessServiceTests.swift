@@ -95,7 +95,13 @@ final class DocumentAccessServiceTests: XCTestCase {
         let saveURL = URL(fileURLWithPath: "/tmp/Saved.md")
         let recorder = DocumentAccessRecorder()
         let service = makeService(recorder: recorder)
-        var document = MarkdownDocument(displayName: "Draft.md", text: "# Draft\n", fileURL: nil, savedText: "", loadedFileModificationDate: nil)
+        var document = MarkdownDocument(
+            displayName: "Draft.md",
+            text: "# Draft\n",
+            fileURL: nil,
+            savedText: "",
+            loadedFileModificationDate: nil
+        )
 
         try service.save(&document, to: saveURL)
 
@@ -112,7 +118,13 @@ final class DocumentAccessServiceTests: XCTestCase {
         let recorder = DocumentAccessRecorder()
         recorder.savedDocumentURL = writtenURL
         let service = makeService(recorder: recorder)
-        var document = MarkdownDocument(displayName: "Draft.md", text: "# Draft\n", fileURL: nil, savedText: "", loadedFileModificationDate: nil)
+        var document = MarkdownDocument(
+            displayName: "Draft.md",
+            text: "# Draft\n",
+            fileURL: nil,
+            savedText: "",
+            loadedFileModificationDate: nil
+        )
 
         try service.save(&document, to: requestedURL)
 
@@ -132,8 +144,13 @@ final class DocumentAccessServiceTests: XCTestCase {
             XCTAssertEqual(url, original, "Only resolve the source's bookmark")
             return ResolvedSecurityScopedBookmark(url: moved, isStale: false)
         }
-        var document = MarkdownDocument(displayName: "Note.md", text: "# New", fileURL: original,
-                                        savedText: "# Old", loadedFileModificationDate: Date())
+        var document = MarkdownDocument(
+            displayName: "Note.md",
+            text: "# New",
+            fileURL: original,
+            savedText: "# Old",
+            loadedFileModificationDate: Date()
+        )
 
         try service.saveAs(&document, to: selected)
 
@@ -157,7 +174,13 @@ final class DocumentAccessServiceTests: XCTestCase {
             XCTAssertEqual(url, requestedURL)
             return ResolvedSecurityScopedBookmark(url: resolvedURL, isStale: false)
         }
-        var document = MarkdownDocument(displayName: "Draft.md", text: "# Draft\n", fileURL: nil, savedText: "", loadedFileModificationDate: nil)
+        var document = MarkdownDocument(
+            displayName: "Draft.md",
+            text: "# Draft\n",
+            fileURL: nil,
+            savedText: "",
+            loadedFileModificationDate: nil
+        )
 
         try service.save(&document, to: requestedURL)
 
@@ -302,7 +325,13 @@ final class DocumentAccessServiceTests: XCTestCase {
     func testExternalChangeCheckReturnsFalseForUnsavedDocument() throws {
         let recorder = DocumentAccessRecorder()
         let service = makeService(recorder: recorder)
-        let document = MarkdownDocument(displayName: "Untitled.md", text: "# Local\n", fileURL: nil, savedText: "# Local\n", loadedFileModificationDate: nil)
+        let document = MarkdownDocument(
+            displayName: "Untitled.md",
+            text: "# Local\n",
+            fileURL: nil,
+            savedText: "# Local\n",
+            loadedFileModificationDate: nil
+        )
 
         XCTAssertFalse(try service.hasExternalChanges(for: document))
         XCTAssertEqual(recorder.externalChangeCheckDocuments.map(\.fileURL), [])

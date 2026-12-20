@@ -22,7 +22,8 @@ struct MarkdownFileEncoding {
             ([0xFE, 0xFF], .utf16BigEndian)
         ]
         for (prefix, encoding) in boms where data.starts(with: prefix) {
-            guard let text = MarkdownUnicodeDecoder.decodeBody(data.dropFirst(prefix.count), as: encoding) else { return nil }
+            guard let text = MarkdownUnicodeDecoder.decodeBody(data.dropFirst(prefix.count), as: encoding)
+            else { return nil }
             return (text, MarkdownFileEncoding(bom: prefix, encoding: encoding))
         }
         guard let text = MarkdownUnicodeDecoder.decodeBody(data, as: .utf8) else { return nil }

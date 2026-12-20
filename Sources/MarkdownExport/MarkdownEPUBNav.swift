@@ -1,6 +1,6 @@
+import EditorKit
 import Foundation
 import MarkdownCore
-import EditorKit
 
 /// Builds the EPUB 3 navigation document (`nav.xhtml`) for a Markdown source.
 ///
@@ -42,7 +42,11 @@ enum MarkdownEPUBNav {
                 slug = candidate
             }
             let display = MarkdownHeadingSlug.strippedMarkup(rawText).trimmingCharacters(in: .whitespacesAndNewlines)
-            result.append(Heading(level: max(1, min(6, level)), slug: slug, text: display.isEmpty ? candidate : display))
+            result.append(Heading(
+                level: max(1, min(6, level)),
+                slug: slug,
+                text: display.isEmpty ? candidate : display
+            ))
         }
         return result
     }

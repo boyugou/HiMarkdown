@@ -41,8 +41,12 @@ public enum MarkdownExportMathPreRenderer {
         for block in parsed.blocks where block.kind == .mathBlock {
             let number = equationNumbers[block.sourceRange.location]
             let raw = MarkdownEquationLabels.exportBody(ns.substring(with: block.contentRange), number: number)
-            let latex = MarkdownEquationLabels.exportBody(stripCommonLeadingIndent(ns.substring(with: block.contentRange)), number: number)
-            guard let svg = MathJaxSVGRenderer.shared.svg(forLatex: latex, display: true).map(sanitizeInlineSVG) else { continue }
+            let latex = MarkdownEquationLabels.exportBody(
+                stripCommonLeadingIndent(ns.substring(with: block.contentRange)),
+                number: number
+            )
+            guard let svg = MathJaxSVGRenderer.shared.svg(forLatex: latex, display: true).map(sanitizeInlineSVG)
+            else { continue }
             let replacement = #"<div class="math math-block">\#(svg)</div>"#
             for body in Set([raw, latex]) {
                 let needle = #"<div class="math math-block">\[\#(escapeHTML(body))\]</div>"#
@@ -60,7 +64,8 @@ public enum MarkdownExportMathPreRenderer {
                   language?.lowercased() == "math" else { continue }
             let raw = ns.substring(with: block.contentRange)
             let stripped = stripCommonLeadingIndent(raw)
-            guard let svg = MathJaxSVGRenderer.shared.svg(forLatex: stripped, display: true).map(sanitizeInlineSVG) else { continue }
+            guard let svg = MathJaxSVGRenderer.shared.svg(forLatex: stripped, display: true).map(sanitizeInlineSVG)
+            else { continue }
             let replacement = #"<div class="math math-block">\#(svg)</div>"#
             for body in Set([raw, stripped]) {
                 let needle = #"<div class="math math-block">\[\#(escapeHTML(body))\]</div>"#
@@ -80,7 +85,8 @@ public enum MarkdownExportMathPreRenderer {
             // the command as SVG would be wrong. Leave it to the emitted text.
             if MarkdownEquationLabels.resolvedReference(latex: latex, numbers: referenceNumbers) != nil { continue }
             let isDisplay = ns.substring(with: span.openingMarkupRange).hasPrefix(#"\["#)
-            guard let svg = MathJaxSVGRenderer.shared.svg(forLatex: latex, display: isDisplay).map(sanitizeInlineSVG) else { continue }
+            guard let svg = MathJaxSVGRenderer.shared.svg(forLatex: latex, display: isDisplay).map(sanitizeInlineSVG)
+            else { continue }
             let cssClass = isDisplay ? "math-block" : "math-inline"
             let openDelim = isDisplay ? #"\["# : #"\("#
             let closeDelim = isDisplay ? #"\]"# : #"\)"#

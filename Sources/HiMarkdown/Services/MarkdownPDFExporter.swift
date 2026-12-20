@@ -26,7 +26,12 @@ enum MarkdownPDFExporter {
         syntaxOptions: MarkdownSyntaxOptions = .default,
         customCSS: String = ""
     ) -> String {
-        MarkdownHTMLExporter.htmlDocument(from: source, title: title, syntaxOptions: syntaxOptions, customCSS: customCSS)
+        MarkdownHTMLExporter.htmlDocument(
+            from: source,
+            title: title,
+            syntaxOptions: syntaxOptions,
+            customCSS: customCSS
+        )
     }
 
     /// Renders `source` to a PDF file at `url`. Builds the HTML, loads it into an
@@ -50,7 +55,13 @@ enum MarkdownPDFExporter {
         let customCSS = MarkdownExportThemeCSS.combinedCustomCSS()
         let (parsed, baseHTML) = await Task.detached(priority: .userInitiated) {
             let parsed = MarkdownParser(syntaxOptions: syntaxOptions).parse(source)
-            let baseHTML = MarkdownHTMLExporter.htmlDocument(from: source, title: title, parsed: parsed, syntaxOptions: syntaxOptions, customCSS: customCSS)
+            let baseHTML = MarkdownHTMLExporter.htmlDocument(
+                from: source,
+                title: title,
+                parsed: parsed,
+                syntaxOptions: syntaxOptions,
+                customCSS: customCSS
+            )
             return (parsed, baseHTML)
         }.value
         // Pre-render math and Mermaid diagrams to inline SVG offline so the PDF
@@ -62,7 +73,10 @@ enum MarkdownPDFExporter {
         // resolve relative paths nor read file:// subresources. Reading and
         // base64-encoding them is pure CPU/IO, so it runs off the main actor.
         let html = await Task.detached(priority: .userInitiated) {
-            MarkdownExportImageScope.holdingDocumentScope(for: documentURL ?? imageBaseURL, workspaceFolderURL: workspaceFolderURL) {
+            MarkdownExportImageScope.holdingDocumentScope(
+                for: documentURL ?? imageBaseURL,
+                workspaceFolderURL: workspaceFolderURL
+            ) {
                 MarkdownExportImageInliner.inlineLocalImages(
                     in: mermaidHTML, imageBaseURL: imageBaseURL,
                     imageRootURL: MarkdownImageRootURL.resolved(forSource: source, documentBaseURL: imageBaseURL),
@@ -105,7 +119,12 @@ enum MarkdownPDFExporter {
         if parsed.blocks.contains(where: { $0.kind == .tableHeaderRow }) {
             do {
                 try await MarkdownPDFTablePagination.prepare(in: webView) { probe in
-                    try await printPDF(from: webView, to: probe, in: window, printInfo: makePDFPrintInfo(savingTo: probe))
+                    try await printPDF(
+                        from: webView,
+                        to: probe,
+                        in: window,
+                        printInfo: makePDFPrintInfo(savingTo: probe)
+                    )
                 }
             } catch {
                 // A failed measurement should never leak probe links into the
@@ -162,7 +181,12 @@ enum MarkdownPDFExporter {
         webView.layoutSubtreeIfNeeded()
     }
 
-    private static func printPDF(from webView: WKWebView, to url: URL, in window: NSWindow, printInfo: NSPrintInfo) async throws {
+    private static func printPDF(
+        from webView: WKWebView,
+        to url: URL,
+        in window: NSWindow,
+        printInfo: NSPrintInfo
+    ) async throws {
         try? FileManager.default.removeItem(at: url)
         let operation = webView.printOperation(with: printInfo)
         operation.showsPrintPanel = false
@@ -181,11 +205,10 @@ enum MarkdownPDFExporter {
     }
 
     private static func isPDFWritten(at url: URL) -> Bool {
-        guard
-            let values = try? url.resourceValues(forKeys: [.fileSizeKey]),
-            let fileSize = values.fileSize,
-            fileSize > 4,
-            let data = try? Data(contentsOf: url, options: .mappedIfSafe)
+        guard let values = try? url.resourceValues(forKeys: [.fileSizeKey]),
+              let fileSize = values.fileSize,
+              fileSize > 4,
+              let data = try? Data(contentsOf: url, options: .mappedIfSafe)
         else {
             return false
         }
@@ -207,7 +230,11 @@ enum MarkdownPDFExporter {
             continuation = nil
         }
 
-        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        func webView(
+            _ webView: WKWebView,
+            didFailProvisionalNavigation navigation: WKNavigation!,
+            withError error: Error
+        ) {
             continuation?.resume(throwing: error)
             continuation = nil
         }
@@ -254,7 +281,11 @@ enum MarkdownPDFExporter {
         // (EXC_BREAKPOINT). Stay `nonisolated`: the continuation resumes from any
         // context, the once-guard is lock-backed, and the main-actor `active`
         // cleanup hops onto the main actor.
-        @objc nonisolated private func printOperationDidRun(_ operation: NSPrintOperation, success: Bool, contextInfo: UnsafeMutableRawPointer?) {
+        @objc nonisolated private func printOperationDidRun(
+            _ operation: NSPrintOperation,
+            success: Bool,
+            contextInfo: UnsafeMutableRawPointer?
+        ) {
             resume(success: success)
         }
 

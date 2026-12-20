@@ -12,7 +12,9 @@ enum ExternalChangeMessageFormatter {
 
         if document.isDirty {
             return String(
-                format: L("%@ changed on disk while you also have unsaved edits. Hi Markdown will not overwrite either version automatically. Use Save As to keep your local edits, or choose Revert to Saved if you want to discard them and reload the disk version."),
+                format: L(
+                    "%@ changed on disk while you also have unsaved edits. Hi Markdown will not overwrite either version automatically. Use Save As to keep your local edits, or choose Revert to Saved if you want to discard them and reload the disk version."
+                ),
                 document.displayName
             )
         }
@@ -26,13 +28,17 @@ enum ExternalChangeMessageFormatter {
     private static func deletedFileMessage(for document: MarkdownDocument) -> String {
         if document.isDirty {
             return String(
-                format: L("%@ was deleted on disk while you also have unsaved edits. Hi Markdown will not recreate or overwrite that path automatically. Use Save As to keep your local edits in a new Markdown file, or choose Revert to Saved to discard them."),
+                format: L(
+                    "%@ was deleted on disk while you also have unsaved edits. Hi Markdown will not recreate or overwrite that path automatically. Use Save As to keep your local edits in a new Markdown file, or choose Revert to Saved to discard them."
+                ),
                 document.displayName
             )
         }
 
         return String(
-            format: L("%@ was deleted on disk since you opened it. Hi Markdown will not recreate that path automatically. Choose Revert to Saved to close the missing disk version, or use Save As if you want to keep a new copy."),
+            format: L(
+                "%@ was deleted on disk since you opened it. Hi Markdown will not recreate that path automatically. Choose Revert to Saved to close the missing disk version, or use Save As if you want to keep a new copy."
+            ),
             document.displayName
         )
     }

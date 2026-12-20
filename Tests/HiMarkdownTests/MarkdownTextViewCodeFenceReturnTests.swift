@@ -55,7 +55,10 @@ final class MarkdownTextViewCodeFenceReturnTests: XCTestCase {
 
         XCTAssertFalse(coordinator.textView(container.textView, doCommandBy: #selector(NSResponder.insertNewline(_:))))
         container.textView.insertText("\n", replacementRange: container.textView.selectedRange())
-        container.textView.setSelectedRange(NSRange(location: (container.textView.string as NSString).length, length: 0))
+        container.textView.setSelectedRange(NSRange(
+            location: (container.textView.string as NSString).length,
+            length: 0
+        ))
 
         XCTAssertTrue(coordinator.textView(container.textView, doCommandBy: #selector(NSResponder.insertNewline(_:))))
         XCTAssertEqual(container.textView.string, "```\ncode\n```\n")
@@ -185,7 +188,10 @@ final class MarkdownTextViewCodeFenceReturnTests: XCTestCase {
             replacementString: "\n"
         ))
         container.textView.insertText("\n", replacementRange: container.textView.selectedRange())
-        container.textView.setSelectedRange(NSRange(location: (container.textView.string as NSString).length, length: 0))
+        container.textView.setSelectedRange(NSRange(
+            location: (container.textView.string as NSString).length,
+            length: 0
+        ))
 
         XCTAssertFalse(coordinator.textView(
             container.textView,
@@ -634,8 +640,12 @@ final class MarkdownTextViewCodeFenceReturnTests: XCTestCase {
         let range = view.rangeForUserCompletion
         XCTAssertEqual(range, NSRange(location: 3, length: 2))
 
-        view.insertCompletion("python", forPartialWordRange: range,
-                              movement: NSTextMovement.return.rawValue, isFinal: true)
+        view.insertCompletion(
+            "python",
+            forPartialWordRange: range,
+            movement: NSTextMovement.return.rawValue,
+            isFinal: true
+        )
 
         let expected = source.replacingOccurrences(of: "pyzz", with: "python")
         XCTAssertEqual(view.string, expected)
@@ -653,12 +663,25 @@ final class MarkdownTextViewCodeFenceReturnTests: XCTestCase {
             let prefix = (source as NSString).range(of: "py")
             view.setSelectedRange(NSRange(location: NSMaxRange(prefix), length: 0))
             XCTAssertEqual(view.rangeForUserCompletion, prefix)
-            view.insertCompletion("python", forPartialWordRange: prefix,
-                                  movement: NSTextMovement.down.rawValue, isFinal: false)
+            view.insertCompletion(
+                "python",
+                forPartialWordRange: prefix,
+                movement: NSTextMovement.down.rawValue,
+                isFinal: false
+            )
             XCTAssertEqual(view.selectedRange(), NSRange(location: NSMaxRange(prefix), length: 4))
-            view.insertCompletion(movement == .cancel ? "py" : "python", forPartialWordRange: prefix,
-                                  movement: movement.rawValue, isFinal: true)
-            XCTAssertEqual(view.string, movement == .cancel ? source : source.replacingOccurrences(of: "pyzz", with: "python"))
+            view.insertCompletion(
+                movement == .cancel ? "py" : "python",
+                forPartialWordRange: prefix,
+                movement: movement.rawValue,
+                isFinal: true
+            )
+            XCTAssertEqual(
+                view.string,
+                movement == .cancel
+                    ? source
+                    : source.replacingOccurrences(of: "pyzz", with: "python")
+            )
         }
     }
 
@@ -670,8 +693,12 @@ final class MarkdownTextViewCodeFenceReturnTests: XCTestCase {
         host.container.updateText(source)
         let prefix = (source as NSString).range(of: "py")
         view.setSelectedRange(NSRange(location: NSMaxRange(prefix), length: 0))
-        view.insertCompletion("python", forPartialWordRange: prefix,
-                              movement: NSTextMovement.return.rawValue, isFinal: true)
+        view.insertCompletion(
+            "python",
+            forPartialWordRange: prefix,
+            movement: NSTextMovement.return.rawValue,
+            isFinal: true
+        )
         let firstLine = "~~~python title=Sample\r\n"
         XCTAssertEqual(view.string, firstLine + "\r\n~~~")
         XCTAssertEqual(view.selectedRange(), NSRange(location: firstLine.utf16.count, length: 0))
@@ -692,8 +719,12 @@ final class MarkdownTextViewCodeFenceReturnTests: XCTestCase {
         container.updateText(source)
         let token = (source as NSString).range(of: "sw")
         view.setSelectedRange(NSRange(location: NSMaxRange(token), length: 0))
-        view.insertCompletion("swift", forPartialWordRange: token,
-                              movement: NSTextMovement.return.rawValue, isFinal: true)
+        view.insertCompletion(
+            "swift",
+            forPartialWordRange: token,
+            movement: NSTextMovement.return.rawValue,
+            isFinal: true
+        )
         XCTAssertEqual(view.string, source.replacingOccurrences(of: "```sw", with: "```swift"))
     }
 
@@ -710,7 +741,10 @@ final class MarkdownTextViewCodeFenceReturnTests: XCTestCase {
         view.setSelectedRange(NSRange(location: NSMaxRange(prefix) + 1, length: 0))
         XCTAssertNotEqual(container.lastRenderedTextVersion, container.textVersion)
         var selectedItem = 0
-        let answers = view.completions(forPartialWordRange: view.rangeForUserCompletion, indexOfSelectedItem: &selectedItem)
+        let answers = view.completions(
+            forPartialWordRange: view.rangeForUserCompletion,
+            indexOfSelectedItem: &selectedItem
+        )
         XCTAssertFalse(answers?.contains("tsx") ?? false)
     }
 

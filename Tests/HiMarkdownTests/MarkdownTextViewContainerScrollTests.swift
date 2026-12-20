@@ -150,7 +150,11 @@ final class MarkdownTextViewContainerScrollTests: XCTestCase {
             let row = 17 - (header.isEmpty ? 1 : 0)
             let carrier = (intro + lead + prefix).utf16.count
             if !lead.isEmpty {
-                XCTAssertNil(container.sourceTextStorage.attribute(.hiMarkdownRenderedTable, at: intro.utf16.count, effectiveRange: nil))
+                XCTAssertNil(container.sourceTextStorage.attribute(
+                    .hiMarkdownRenderedTable,
+                    at: intro.utf16.count,
+                    effectiveRange: nil
+                ))
             }
             func rowTop() throws -> CGFloat {
                 let glyph = try XCTUnwrap(container.sourceTextStorage.attribute(
@@ -240,13 +244,21 @@ final class MarkdownTextViewContainerScrollTests: XCTestCase {
         // Pinch performs canvas magnification (inspect a region without
         // reflowing), distinct from font-size zoom; the floor is the natural 1.0
         // layout so a pinch-out never shrinks below it.
-        XCTAssertEqual(scrollView.allowsMagnification, EditorPreferences.gestureZoom() && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+        XCTAssertEqual(
+            scrollView.allowsMagnification,
+            EditorPreferences.gestureZoom() && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        )
         XCTAssertEqual(scrollView.minMagnification, 1.0, accuracy: 0.001)
         XCTAssertGreaterThan(scrollView.maxMagnification, 1.0)
 
         // setMagnification clamps to the configured floor.
         scrollView.setMagnification(0.5, centeredAt: .zero)
-        XCTAssertEqual(scrollView.magnification, 1.0, accuracy: 0.001, "magnification cannot drop below the natural size")
+        XCTAssertEqual(
+            scrollView.magnification,
+            1.0,
+            accuracy: 0.001,
+            "magnification cannot drop below the natural size"
+        )
     }
 
     @MainActor
@@ -256,8 +268,10 @@ final class MarkdownTextViewContainerScrollTests: XCTestCase {
         // magnification tick — visible as stutter, since this text view's draw
         // pass runs the full WYSIWYG overlay pipeline. See `configureScrollView`.
         let container = scrollableEditor("# Title\n\nbody")
-        XCTAssertTrue(container.scrollView.wantsLayer,
-                      "the scroll view must be layer-backed for the live pinch to use the compositor's cheap scale path")
+        XCTAssertTrue(
+            container.scrollView.wantsLayer,
+            "the scroll view must be layer-backed for the live pinch to use the compositor's cheap scale path"
+        )
     }
 
     @MainActor
@@ -286,8 +300,12 @@ final class MarkdownTextViewContainerScrollTests: XCTestCase {
         while magnification <= 3.0 {
             scrollView.setMagnification(magnification, centeredAt: center)
             container.layoutSubtreeIfNeeded()
-            XCTAssertEqual(textView.textContainer?.size.width ?? -1, naturalWidth, accuracy: 0.5,
-                           "canvas magnification must not reflow the text container's wrap width (mag=\(magnification))")
+            XCTAssertEqual(
+                textView.textContainer?.size.width ?? -1,
+                naturalWidth,
+                accuracy: 0.5,
+                "canvas magnification must not reflow the text container's wrap width (mag=\(magnification))"
+            )
             magnification += 0.3
         }
 
@@ -295,8 +313,10 @@ final class MarkdownTextViewContainerScrollTests: XCTestCase {
         // an ordinary window/pane resize afterward still rewraps as expected.
         scrollView.setMagnification(1.0, centeredAt: center)
         container.layoutSubtreeIfNeeded()
-        XCTAssertTrue(textView.textContainer?.widthTracksTextView ?? false,
-                      "returning to the natural 1.0 floor must restore automatic width tracking")
+        XCTAssertTrue(
+            textView.textContainer?.widthTracksTextView ?? false,
+            "returning to the natural 1.0 floor must restore automatic width tracking"
+        )
     }
 
     @MainActor
@@ -309,12 +329,16 @@ final class MarkdownTextViewContainerScrollTests: XCTestCase {
         }
 
         defaults.set(false, forKey: key)
-        XCTAssertFalse(scrollableEditor("# Off").scrollView.allowsMagnification,
-                       "with pinch zoom disabled the scroll view must not magnify")
+        XCTAssertFalse(
+            scrollableEditor("# Off").scrollView.allowsMagnification,
+            "with pinch zoom disabled the scroll view must not magnify"
+        )
 
         defaults.set(true, forKey: key)
-        XCTAssertEqual(scrollableEditor("# On").scrollView.allowsMagnification,
-                       !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+        XCTAssertEqual(
+            scrollableEditor("# On").scrollView.allowsMagnification,
+            !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        )
     }
 
     @MainActor
@@ -366,8 +390,12 @@ final class MarkdownTextViewContainerScrollTests: XCTestCase {
 
         container.canvasMagnificationDidSettle(scrollView.magnification)
 
-        XCTAssertEqual(scrollView.magnification, 2.0, accuracy: 0.001,
-                       "the settle re-render must preserve the canvas magnification, not snap back to 1.0")
+        XCTAssertEqual(
+            scrollView.magnification,
+            2.0,
+            accuracy: 0.001,
+            "the settle re-render must preserve the canvas magnification, not snap back to 1.0"
+        )
     }
 
     @MainActor
@@ -400,16 +428,26 @@ final class MarkdownTextViewContainerScrollTests: XCTestCase {
         XCTAssertFalse(container.sourceCodeMode, "toggling a checkbox must not flip the document into source mode")
         let rendered = textView.attributedString()
         var sawConcealedHeadingMarkup = false
-        rendered.enumerateAttribute(.foregroundColor, in: NSRange(location: 0, length: rendered.length)) { value, range, _ in
+        rendered.enumerateAttribute(.foregroundColor, in: NSRange(
+            location: 0,
+            length: rendered.length
+        )) { value, range, _ in
             if range.length > 0, (value as? NSColor) == .clear { sawConcealedHeadingMarkup = true }
         }
-        XCTAssertTrue(sawConcealedHeadingMarkup, "heading/list markup must still be concealed, not reverted to raw source")
+        XCTAssertTrue(
+            sawConcealedHeadingMarkup,
+            "heading/list markup must still be concealed, not reverted to raw source"
+        )
 
         // Not "runaway container width": still pinned to the natural column
         // width while the canvas stays magnified, not tracking the magnified
         // clip view's bounds (which would grow or shrink it away from natural).
-        XCTAssertEqual(textView.textContainer?.size.width ?? -1, naturalWidth, accuracy: 0.5,
-                       "an edit while magnified must not let the text container width drift from natural")
+        XCTAssertEqual(
+            textView.textContainer?.size.width ?? -1,
+            naturalWidth,
+            accuracy: 0.5,
+            "an edit while magnified must not let the text container width drift from natural"
+        )
         XCTAssertTrue(textView.string.contains("[x]"), "the checkbox still toggled")
     }
 
@@ -431,9 +469,12 @@ final class MarkdownTextViewContainerScrollTests: XCTestCase {
         XCTAssertTrue(container.toggleTaskListCompletion(at: checkbox.location))
 
         let originAfter = scrollView.contentView.bounds.origin
-        XCTAssertEqual(originAfter.y, originBefore.y, accuracy: 1.0,
-                       "toggling a checkbox must not scroll the editor away from where the user was looking")
+        XCTAssertEqual(
+            originAfter.y,
+            originBefore.y,
+            accuracy: 1.0,
+            "toggling a checkbox must not scroll the editor away from where the user was looking"
+        )
         XCTAssertTrue(textView.string.contains("[x]"), "the checkbox still toggled")
     }
-
 }

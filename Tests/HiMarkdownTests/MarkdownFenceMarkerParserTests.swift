@@ -1,6 +1,6 @@
 import XCTest
-@testable import MarkdownCore
 @testable import EditorKit
+@testable import MarkdownCore
 
 /// Pins MarkdownFenceMarkerParser's acceptance to the block parser's: the
 /// two previously disagreed (unbounded indent, no backtick-info rule), so

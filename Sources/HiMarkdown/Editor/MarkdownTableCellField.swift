@@ -34,6 +34,7 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
         hasPendingChanges = pending
         NotificationCenter.default.post(name: .hiMarkdownTableCellDirtyStateChanged, object: self)
     }
+
     override func draw(_ dirtyRect: NSRect) {
         // AppKit's cell draws inside the text inset. Cover the full overlay so
         // a rewrapped grid cannot show slivers of the saved text beside a draft.
@@ -67,7 +68,8 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
         editContext = context
         let contentGeometryChanged = old?.cellFrame.size != context.cellFrame.size
             || old?.cellScale != context.cellScale || old?.horizontalPadding != context.horizontalPadding
-        guard refreshAppearance || contentGeometryChanged || old?.cellFrame.origin != context.cellFrame.origin else { return }
+        guard refreshAppearance || contentGeometryChanged || old?.cellFrame.origin != context.cellFrame.origin
+        else { return }
         updateGridTextInset(for: context, cell: padded)
         frame = context.cellFrame
         if refreshAppearance || old?.cellScale != context.cellScale {
@@ -86,9 +88,15 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
             storage, renderer: renderer, selection: editor.selectedRange(), isHeader: context.isHeader,
             scale: context.cellScale, alignment: alignment, undoManager: editor.undoManager
         )
-        let typing = MarkdownTableDraftStyler.typingAttributes(editor.typingAttributes, in: storage,
-                                                              at: editor.selectedRange(), font: font, color: textColor)
-        if !NSDictionary(dictionary: typing).isEqual(NSDictionary(dictionary: editor.typingAttributes)) { editor.typingAttributes = typing }
+        let typing = MarkdownTableDraftStyler.typingAttributes(
+            editor.typingAttributes,
+            in: storage,
+            at: editor.selectedRange(),
+            font: font,
+            color: textColor
+        )
+        if !NSDictionary(dictionary: typing)
+            .isEqual(NSDictionary(dictionary: editor.typingAttributes)) { editor.typingAttributes = typing }
         if changed {
             alignEditorContent(editor)
             revealInsertionLineAfterReflow(in: editor)
@@ -101,8 +109,13 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
     /// click; otherwise it goes to the text end, or the start when `caretAtStart`
     /// (Right into the next cell starts at its first insertion point). Must run
     /// after `makeFirstResponder`, once the editor exists.
-    func placeCaret(forFocusPoint focusPoint: NSPoint?, in view: NSView, editingOffset: Int? = nil,
-                    clickCount: Int = 1, caretAtStart: Bool = false) {
+    func placeCaret(
+        forFocusPoint focusPoint: NSPoint?,
+        in view: NSView,
+        editingOffset: Int? = nil,
+        clickCount: Int = 1,
+        caretAtStart: Bool = false
+    ) {
         guard let editor = currentEditor() as? NSTextView else { return }
         (editor as? MarkdownTableNativeFieldEditor)?.forgetVerticalColumn()
         let end = (editor.string as NSString).length
@@ -127,28 +140,38 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
         guard let editor = currentEditor() as? NSTextView else { return }
         let draft = acceptEditingText(in: editor)
         guard let edit = makeEdit(draft, editor.selectedRange()),
-              editor.shouldChangeText(in: edit.replacementRange, replacementString: edit.replacementString) else { return }
+              editor.shouldChangeText(in: edit.replacementRange, replacementString: edit.replacementString)
+        else { return }
         editor.replaceCharacters(in: edit.replacementRange, with: edit.replacementString)
         editor.didChangeText()
         editor.setSelectedRange(edit.selectedRangeAfterEdit)
     }
 
-    func commitEdit(documentCaret: Int? = nil, paragraphAfterTable: MarkdownBlockEdit? = nil,
-                    materializesEmptyCell: Bool = false) {
+    func commitEdit(
+        documentCaret: Int? = nil,
+        paragraphAfterTable: MarkdownBlockEdit? = nil,
+        materializesEmptyCell: Bool = false
+    ) {
         guard !didCommit, let editContext, let host else { return }
         didCommit = true
         let version = host.markdownContainer?.textVersion
         let draft = acceptEditingText(in: currentEditor() as? NSTextView)
         guard host.activeTableCellField === self, host.markdownContainer?.textVersion == version,
-              paragraphAfterTable != nil || materializesEmptyCell || !draft.isLiterallyEqual(to: editContext.initialText) else { return }
+              paragraphAfterTable != nil || materializesEmptyCell || !draft
+                  .isLiterallyEqual(to: editContext.initialText) else { return }
         if let paragraphAfterTable {
             host.commitTableCellAndParagraph(editContext, draft: draft, paragraph: paragraphAfterTable)
             return
         }
-        host.applyTableCellEdit(carrierLocation: editContext.carrierLocation, sourceRow: editContext.sourceRow,
-                                column: editContext.column, newText: draft,
-                                quotedSourceRange: editContext.quotedSourceRange, documentCaret: documentCaret,
-                                materializesEmptyCell: materializesEmptyCell)
+        host.applyTableCellEdit(
+            carrierLocation: editContext.carrierLocation,
+            sourceRow: editContext.sourceRow,
+            column: editContext.column,
+            newText: draft,
+            quotedSourceRange: editContext.quotedSourceRange,
+            documentCaret: documentCaret,
+            materializesEmptyCell: materializesEmptyCell
+        )
     }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
@@ -170,18 +193,23 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
         case #selector(NSResponder.moveUp(_:)), #selector(NSResponder.moveDown(_:)):
             let forward = commandSelector == #selector(NSResponder.moveDown(_:))
             guard !canMoveVerticallyWithinCell(textView, forward: forward) else { return false }
-            host?.navigateTableCellEditorToRow(TableCellVerticalArrival(column: insertionColumn(in: textView), forward: forward))
+            host?.navigateTableCellEditorToRow(TableCellVerticalArrival(
+                column: insertionColumn(in: textView),
+                forward: forward
+            ))
             return true
         case #selector(NSResponder.moveLeft(_:)):
             // At the cell's start, Left moves to the previous cell; otherwise let
             // the field editor move the caret within the cell text.
-            guard let editor = currentEditor(), editor.selectedRange == NSRange(location: 0, length: 0) else { return false }
+            guard let editor = currentEditor(),
+                  editor.selectedRange == NSRange(location: 0, length: 0) else { return false }
             host?.navigateTableCellEditor(.backward, isArrowKey: true)
             return true
         case #selector(NSResponder.moveRight(_:)):
             // At the cell's end, Right moves to the next cell; otherwise move the
             // caret within the cell text.
-            guard textView.selectedRange() == NSRange(location: textView.string.utf16.count, length: 0) else { return false }
+            guard textView.selectedRange() == NSRange(location: textView.string.utf16.count, length: 0)
+            else { return false }
             host?.navigateTableCellEditor(.forward, isArrowKey: true, caretAtStart: true)
             return true
         case #selector(NSResponder.cancelOperation(_:)):
@@ -259,13 +287,33 @@ final class MarkdownTableCellFieldCell: NSTextFieldCell {
         super.titleRect(forBounds: contentRect(in: rect))
     }
 
-    override func edit(withFrame rect: NSRect, in controlView: NSView, editor: NSText, delegate: Any?, event: NSEvent?) {
+    override func edit(
+        withFrame rect: NSRect,
+        in controlView: NSView,
+        editor: NSText,
+        delegate: Any?,
+        event: NSEvent?
+    ) {
         super.edit(withFrame: contentRect(in: rect), in: controlView, editor: editor, delegate: delegate, event: event)
         if let editor = editor as? NSTextView { (controlView as? MarkdownTableCellField)?.alignEditorContent(editor) }
     }
 
-    override func select(withFrame rect: NSRect, in controlView: NSView, editor: NSText, delegate: Any?, start: Int, length: Int) {
-        super.select(withFrame: contentRect(in: rect), in: controlView, editor: editor, delegate: delegate, start: start, length: length)
+    override func select(
+        withFrame rect: NSRect,
+        in controlView: NSView,
+        editor: NSText,
+        delegate: Any?,
+        start: Int,
+        length: Int
+    ) {
+        super.select(
+            withFrame: contentRect(in: rect),
+            in: controlView,
+            editor: editor,
+            delegate: delegate,
+            start: start,
+            length: length
+        )
         if let editor = editor as? NSTextView { (controlView as? MarkdownTableCellField)?.alignEditorContent(editor) }
     }
 }

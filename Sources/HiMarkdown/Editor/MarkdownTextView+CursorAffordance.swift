@@ -36,7 +36,13 @@ extension MarkdownTextView {
         super.updateTrackingAreas()
         guard tableOfContentsTrackingArea == nil else { return }
         let tracking = NSTrackingArea(
-            rect: .zero, options: [.inVisibleRect, .activeInKeyWindow, .mouseMoved, .mouseEnteredAndExited, .cursorUpdate],
+            rect: .zero, options: [
+                .inVisibleRect,
+                .activeInKeyWindow,
+                .mouseMoved,
+                .mouseEnteredAndExited,
+                .cursorUpdate
+            ],
             owner: self, userInfo: nil
         )
         addTrackingArea(tracking)

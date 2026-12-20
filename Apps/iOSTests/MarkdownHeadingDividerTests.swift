@@ -1,6 +1,6 @@
-import XCTest
-import UIKit
 import MarkdownCore
+import UIKit
+import XCTest
 @testable import HiMarkdowniOS
 
 /// The iOS editor draws a hairline rule under H1 and H2 headings (matching the
@@ -20,8 +20,11 @@ final class MarkdownHeadingDividerTests: XCTestCase {
 
     func testDividersDrawnUnderH1AndH2Only() {
         let textView = laidOutTextView("# Title\n\nBody.\n\n## Section\n\nMore.\n\n### Sub\n\nText.\n")
-        XCTAssertEqual(textView.headingDividerRects().count, 2,
-                       "a rule under the H1 and the H2, but not the H3 or paragraphs")
+        XCTAssertEqual(
+            textView.headingDividerRects().count,
+            2,
+            "a rule under the H1 and the H2, but not the H3 or paragraphs"
+        )
     }
 
     func testNoDividersWithoutHeadings() {
@@ -34,7 +37,11 @@ final class MarkdownHeadingDividerTests: XCTestCase {
         let view = laidOutTextView(source)
         XCTAssertEqual(view.headingDividerRects().count, 1)
         for hash in [0, 3, (source as NSString).range(of: "> > #").location + 4] {
-            let color = try XCTUnwrap(view.textStorage.attribute(.foregroundColor, at: hash, effectiveRange: nil) as? UIColor)
+            let color = try XCTUnwrap(view.textStorage.attribute(
+                .foregroundColor,
+                at: hash,
+                effectiveRange: nil
+            ) as? UIColor)
             XCTAssertGreaterThan(color.cgColor.alpha, 0.5, "the literal marker remains visible at offset \(hash)")
         }
     }

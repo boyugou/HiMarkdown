@@ -1,6 +1,6 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public struct EditorRenderSettings: Equatable, Sendable {
     public static let `default` = EditorRenderSettings(bodyFontSize: 17, lineHeightMultiple: 1.18)

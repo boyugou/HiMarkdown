@@ -26,7 +26,13 @@ extension MarkdownDOCXExporter.DocumentBuilder {
         guard let embedded = addImageMedia(data: data, fileExtension: ext, contentType: contentType) else { return nil }
         let (widthEMU, heightEMU) = emuSize(for: embedded.size)
         let docPrName = altText.isEmpty ? "image" : altText
-        return drawingXML(relationshipID: embedded.relationshipID, drawingID: embedded.mediaNumber, name: docPrName, widthEMU: widthEMU, heightEMU: heightEMU)
+        return drawingXML(
+            relationshipID: embedded.relationshipID,
+            drawingID: embedded.mediaNumber,
+            name: docPrName,
+            widthEMU: widthEMU,
+            heightEMU: heightEMU
+        )
     }
 
     private func localImageURL(for destination: String) -> URL? {
@@ -54,7 +60,8 @@ extension MarkdownDOCXExporter.DocumentBuilder {
         if hasPrefix([0x47, 0x49, 0x46]) { return "gif" }
         if hasPrefix([0x49, 0x49, 0x2A, 0x00]) || hasPrefix([0x4D, 0x4D, 0x00, 0x2A]) { return "tiff" }
         if hasPrefix([0x42, 0x4D]) { return "bmp" }
-        if hasPrefix([0x52, 0x49, 0x46, 0x46]), bytes.count >= 12, Array(bytes[8..<12]) == [0x57, 0x45, 0x42, 0x50] { return "webp" }
+        if hasPrefix([0x52, 0x49, 0x46, 0x46]), bytes.count >= 12,
+           Array(bytes[8..<12]) == [0x57, 0x45, 0x42, 0x50] { return "webp" }
         return fallback
     }
 
@@ -74,7 +81,13 @@ extension MarkdownDOCXExporter.DocumentBuilder {
     }
 
     /// A minimal DrawingML inline picture anchored to the embed relationship.
-    private func drawingXML(relationshipID: String, drawingID: Int, name: String, widthEMU: Int, heightEMU: Int) -> String {
+    private func drawingXML(
+        relationshipID: String,
+        drawingID: Int,
+        name: String,
+        widthEMU: Int,
+        heightEMU: Int
+    ) -> String {
         let safeName = MarkdownDOCXExporter.docxEscapeAttribute(name)
         let safeID = MarkdownDOCXExporter.docxEscapeAttribute(relationshipID)
         // wp:docPr/@id must be document-unique; reuse the per-image media number.

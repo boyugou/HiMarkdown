@@ -144,13 +144,17 @@ final class MarkdownDerivedStateDifferentialTests: XCTestCase {
             // Long plain-prose paragraph so most interior positions splice; a few
             // sections carry inline markup / a fence / a table to keep every pass
             // represented without saturating the doc in delimiters.
-            chainLines.append("This is an ordinary prose paragraph number \(index) with several plain "
-                + "words that stretch across the line so an interior edit stays well inside a single "
-                + "paragraph and away from any structural delimiter run in section \(index) here.")
+            chainLines.append(
+                "This is an ordinary prose paragraph number \(index) with several plain "
+                    + "words that stretch across the line so an interior edit stays well inside a single "
+                    + "paragraph and away from any structural delimiter run in section \(index) here."
+            )
             chainLines.append("")
             if index % 6 == 0 {
-                chainLines.append("It also has **bold \(index)** and `code\(index)` and a "
-                    + "[link\(index)](https://example.com/\(index)) inline span in the prose.")
+                chainLines.append(
+                    "It also has **bold \(index)** and `code\(index)` and a "
+                        + "[link\(index)](https://example.com/\(index)) inline span in the prose."
+                )
                 chainLines.append("")
             }
             if index == 8 {
@@ -349,16 +353,32 @@ final class MarkdownDerivedStateDifferentialTests: XCTestCase {
         editor: MarkdownTextViewContainer, oracle: MarkdownTextViewContainer,
         post: String, label: String
     ) {
-        XCTAssertEqual(editor.lastRenderedContainsMathBlock, oracle.lastRenderedContainsMathBlock,
-                       "containsMathBlock mismatch \(label)")
-        XCTAssertEqual(editor.lastRenderedContainsFencedCodeBlock, oracle.lastRenderedContainsFencedCodeBlock,
-                       "containsFencedCodeBlock mismatch \(label)")
+        XCTAssertEqual(
+            editor.lastRenderedContainsMathBlock,
+            oracle.lastRenderedContainsMathBlock,
+            "containsMathBlock mismatch \(label)"
+        )
+        XCTAssertEqual(
+            editor.lastRenderedContainsFencedCodeBlock,
+            oracle.lastRenderedContainsFencedCodeBlock,
+            "containsFencedCodeBlock mismatch \(label)"
+        )
         assertRanges(editor.lastRenderedMathBlockRanges, oracle.lastRenderedMathBlockRanges, "math blocks", label)
-        assertRanges(editor.lastRenderedFencedCodeBlockRanges, oracle.lastRenderedFencedCodeBlockRanges, "fenced", label)
+        assertRanges(
+            editor.lastRenderedFencedCodeBlockRanges,
+            oracle.lastRenderedFencedCodeBlockRanges,
+            "fenced",
+            label
+        )
         assertRanges(editor.lastRenderedTableBlockRanges, oracle.lastRenderedTableBlockRanges, "table", label)
         assertRanges(editor.lastRenderedCodeExclusionRanges, oracle.lastRenderedCodeExclusionRanges, "exclusion", label)
         assertRanges(editor.lastRenderedMathRegionRanges, oracle.lastRenderedMathRegionRanges, "math region", label)
-        assertRanges(editor.lastRenderedMultiLineSpanRanges, oracle.lastRenderedMultiLineSpanRanges, "multi-line", label)
+        assertRanges(
+            editor.lastRenderedMultiLineSpanRanges,
+            oracle.lastRenderedMultiLineSpanRanges,
+            "multi-line",
+            label
+        )
 
         // Index surfaces the consumers actually query.
         let length = (post as NSString).length

@@ -192,20 +192,31 @@ final class MarkdownSetextHeadingExperienceTests: XCTestCase {
                 let bodyGlyph = manager.glyphIndexForCharacter(at: bodyLocation)
                 let bodyLine = manager.lineFragmentRect(forGlyphAt: bodyGlyph, effectiveRange: nil)
                 let baseline = view.textContainerOrigin.y + bodyLine.minY + manager.location(forGlyphAt: bodyGlyph).y
-                let font = try XCTUnwrap(view.textStorage?.attribute(.font, at: bodyLocation, effectiveRange: nil) as? NSFont)
+                let font = try XCTUnwrap(view.textStorage?.attribute(
+                    .font,
+                    at: bodyLocation,
+                    effectiveRange: nil
+                ) as? NSFont)
                 XCTAssertLessThan(divider.maxY + 2, baseline - font.capHeight, title)
                 let stripe = divider.insetBy(dx: 0, dy: -0.5)
                 XCTAssertEqual(view.headingDividerRects(in: stripe), [divider], title)
                 let renderRect = NSRect(x: 0, y: 0, width: view.bounds.width, height: baseline + 20)
-                try captureAffordance(view, rect: renderRect, name: "setext-divider-\(theme.name.lowercased())-\(index)")
+                try captureAffordance(
+                    view,
+                    rect: renderRect,
+                    name: "setext-divider-\(theme.name.lowercased())-\(index)"
+                )
             }
         }
     }
 
     private func editor(_ source: String, theme: EditorTheme = .daylight) -> MarkdownTextViewFocusedEditor {
         let host = makeMarkdownTextViewFocusedEditor()
-        host.container.renderSettings = EditorRenderSettings(bodyFontSize: 17, lineHeightMultiple: 1.18,
-                                                             palette: ThemePalette(theme: theme))
+        host.container.renderSettings = EditorRenderSettings(
+            bodyFontSize: 17,
+            lineHeightMultiple: 1.18,
+            palette: ThemePalette(theme: theme)
+        )
         host.window.layoutIfNeeded()
         host.container.updateText(source)
         host.container.forceVisibleTextLayout()

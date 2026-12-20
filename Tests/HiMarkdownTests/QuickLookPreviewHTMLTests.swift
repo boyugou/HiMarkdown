@@ -1,5 +1,5 @@
-import XCTest
 import MarkdownExport
+import XCTest
 
 /// The Quick Look preview reuses the HTML export pipeline to produce a
 /// self-contained page. Math pre-rendering runs in JavaScriptCore, which is

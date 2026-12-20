@@ -18,12 +18,22 @@ extension MarkdownParser {
     public func nestedEmphasisSpans(_ source: String, blocks: [MarkdownBlock]) -> [MarkdownSpan] {
         let opaque = emphasisOpaqueSpans(source, blocks: blocks)
         let emphasis = emphasisFamilySpans(source, excluding: opaque.map(\.sourceRange))
-        return nestedEmphasisSpans(source, blocks: blocks, emphasis: emphasis, opaque: opaque,
-                                   excluded: MarkdownRangeOverlapIndex(Self.inlineExclusions(in: blocks)))
+        return nestedEmphasisSpans(
+            source,
+            blocks: blocks,
+            emphasis: emphasis,
+            opaque: opaque,
+            excluded: MarkdownRangeOverlapIndex(Self.inlineExclusions(in: blocks))
+        )
     }
 
-    func nestedEmphasisSpans(_ source: String, blocks: [MarkdownBlock], emphasis: [MarkdownSpan],
-                             opaque: [MarkdownSpan], excluded: MarkdownRangeOverlapIndex) -> [MarkdownSpan] {
+    func nestedEmphasisSpans(
+        _ source: String,
+        blocks: [MarkdownBlock],
+        emphasis: [MarkdownSpan],
+        opaque: [MarkdownSpan],
+        excluded: MarkdownRangeOverlapIndex
+    ) -> [MarkdownSpan] {
         var spans = emphasis.filter { span in
             switch span.kind {
             case .strong, .emphasis, .strongEmphasis:
@@ -63,14 +73,20 @@ extension MarkdownParser {
     func nestedLinkSpans(
         _ source: String, blocks: [MarkdownBlock], resolvingReferencesWith documentDefinitions: ReferenceDefinitions?
     ) -> [MarkdownSpan] {
-        let hasBracket = (source as NSString).rangeOfCharacter(from: Self.openBracketCharacterSet).location != NSNotFound
+        let hasBracket = (source as NSString).rangeOfCharacter(from: Self.openBracketCharacterSet)
+            .location != NSNotFound
         let localDefinitions = hasBracket && blocks.contains(where: { $0.kind == .referenceDefinition })
-            ? parseReferenceDefinitions(source, blocks: blocks) : ReferenceDefinitions()
+            ? parseReferenceDefinitions(source, blocks: blocks)
+            : ReferenceDefinitions()
         let definitions = documentDefinitions ?? localDefinitions
         var spans: [MarkdownSpan] = []
         if hasBracket {
             spans = parseLinks(source)
-            spans.append(contentsOf: parseReferenceLinks(source, definitions: definitions.destinationsByLabel, titles: definitions.titlesByLabel))
+            spans.append(contentsOf: parseReferenceLinks(
+                source,
+                definitions: definitions.destinationsByLabel,
+                titles: definitions.titlesByLabel
+            ))
             spans.append(contentsOf: parseWikilinks(source))
         }
         spans.append(contentsOf: parseHashtags(source))
@@ -78,10 +94,19 @@ extension MarkdownParser {
             spans.append(contentsOf: multiLineInlineSpans(source, blocks: blocks).filter(Self.isLinkSpan))
         }
         guard !spans.isEmpty else { return [] }
-        let code = parseCodeSpans(source, structuralExclusions: Self.structuralCodeExclusions(in: blocks),
-                                  blockBoundaries: blocks.map(\.sourceRange))
-        return nestedLinkSpans(spans, opaque: code,
-                               excluded: MarkdownRangeOverlapIndex(Self.inlineExclusions(in: blocks) + localDefinitions.sourceRanges))
+        let code = parseCodeSpans(
+            source,
+            structuralExclusions: Self.structuralCodeExclusions(in: blocks),
+            blockBoundaries: blocks.map(\.sourceRange)
+        )
+        return nestedLinkSpans(
+            spans,
+            opaque: code,
+            excluded: MarkdownRangeOverlapIndex(
+                Self.inlineExclusions(in: blocks) + localDefinitions
+                    .sourceRanges
+            )
+        )
     }
 
     static func isLinkSpan(_ span: MarkdownSpan) -> Bool {
@@ -89,7 +114,11 @@ extension MarkdownParser {
         return false
     }
 
-    func nestedLinkSpans(_ spans: [MarkdownSpan], opaque: [MarkdownSpan], excluded: MarkdownRangeOverlapIndex) -> [MarkdownSpan] {
+    func nestedLinkSpans(
+        _ spans: [MarkdownSpan],
+        opaque: [MarkdownSpan],
+        excluded: MarkdownRangeOverlapIndex
+    ) -> [MarkdownSpan] {
         let included = spans.filter { !excluded.intersects($0.sourceRange) }
         guard !included.isEmpty, !opaque.isEmpty else { return included }
         return removingLinkFamilyOverlappingCodeSpans(included, codeSpans: opaque)

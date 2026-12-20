@@ -233,10 +233,20 @@ public enum MarkdownOrderedListRenumber {
                     stack[topIndex].items.append(item)
                 } else {
                     completed.append(stack[topIndex].items)
-                    stack[topIndex] = OpenRun(indent: item.indent, separator: item.separator, quoteDepth: item.quoteDepth, items: [item])
+                    stack[topIndex] = OpenRun(
+                        indent: item.indent,
+                        separator: item.separator,
+                        quoteDepth: item.quoteDepth,
+                        items: [item]
+                    )
                 }
             } else {
-                stack.append(OpenRun(indent: item.indent, separator: item.separator, quoteDepth: item.quoteDepth, items: [item]))
+                stack.append(OpenRun(
+                    indent: item.indent,
+                    separator: item.separator,
+                    quoteDepth: item.quoteDepth,
+                    items: [item]
+                ))
             }
         }
 

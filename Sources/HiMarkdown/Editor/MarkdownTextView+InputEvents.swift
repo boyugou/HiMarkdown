@@ -68,8 +68,8 @@ extension MarkdownTextView {
             if markdownContainer?.isApplyingStructuredEdit != true,
                let delimiter = insertString as? String,
                markdownContainer?.applyPairedDelimiterTypingEdit(
-                delimiter: delimiter,
-                replacementRange: replacementRange
+                   delimiter: delimiter,
+                   replacementRange: replacementRange
                ) == true {
                 return
             }
@@ -77,8 +77,8 @@ extension MarkdownTextView {
             if markdownContainer?.isApplyingStructuredEdit != true,
                let typed = insertString as? String, typed == " " || typed == "\t",
                markdownContainer?.applyEmphasisPairWhitespaceEdit(
-                typed,
-                replacementRange: replacementRange
+                   typed,
+                   replacementRange: replacementRange
                ) == true {
                 return
             }
@@ -86,8 +86,8 @@ extension MarkdownTextView {
             if markdownContainer?.isApplyingStructuredEdit != true,
                let typed = insertString as? String,
                markdownContainer?.applySmartPunctuationEdit(
-                typed: typed,
-                replacementRange: replacementRange.location == NSNotFound ? selectedRange() : replacementRange
+                   typed: typed,
+                   replacementRange: replacementRange.location == NSNotFound ? selectedRange() : replacementRange
                ) == true {
                 return
             }
@@ -130,7 +130,8 @@ extension MarkdownTextView {
     /// Tab block-indents the selected lines when several are selected inside a
     /// code block; a single caret keeps the default tab insertion.
     override func insertTab(_ sender: Any?) {
-        if markdownContainer?.handleDirectTabCommand(selectionSpansMultipleLines: selectionSpansMultipleLines()) == true {
+        if markdownContainer?
+            .handleDirectTabCommand(selectionSpansMultipleLines: selectionSpansMultipleLines()) == true {
             return
         }
         super.insertTab(sender)

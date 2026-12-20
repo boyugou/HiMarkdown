@@ -1,7 +1,7 @@
 import AppKit
 import XCTest
-@testable import MarkdownExport
 @testable import HiMarkdown
+@testable import MarkdownExport
 @testable import MarkdownRender
 
 /// Pandoc-style definition lists: a term line directly followed by one or more
@@ -23,8 +23,11 @@ final class MarkdownDefinitionListTests: XCTestCase {
         let rendered = MarkdownAttributeRenderer().render(source, width: 700)
         let colonLoc = (source as NSString).range(of: ":").location
         let font = rendered.attribute(.font, at: colonLoc, effectiveRange: nil) as? NSFont
-        XCTAssertLessThan(font?.pointSize ?? 99, 1.0,
-                          "the `:` definition marker should collapse to the concealed font in the rendered view")
+        XCTAssertLessThan(
+            font?.pointSize ?? 99,
+            1.0,
+            "the `:` definition marker should collapse to the concealed font in the rendered view"
+        )
         XCTAssertEqual(rendered.string, source, "source fidelity preserved")
     }
 

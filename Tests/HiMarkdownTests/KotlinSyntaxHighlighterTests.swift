@@ -34,8 +34,10 @@ final class KotlinSyntaxHighlighterTests: XCTestCase {
 
     func testResolvesViaAliases() {
         for alias in ["kotlin", "kt", "kts"] {
-            XCTAssertNotNil(SyntaxHighlightDispatcher.tokens(in: "fun f() {}", language: alias),
-                            "\(alias) should resolve to the Kotlin highlighter")
+            XCTAssertNotNil(
+                SyntaxHighlightDispatcher.tokens(in: "fun f() {}", language: alias),
+                "\(alias) should resolve to the Kotlin highlighter"
+            )
         }
     }
 }

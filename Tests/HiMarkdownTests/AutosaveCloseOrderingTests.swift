@@ -161,7 +161,12 @@ final class AutosaveCloseOrderingTests: XCTestCase {
 
         // Release the writer as the isolated modal loop goes to sleep.
         // The reply has to wake it before the timeout timer can fire.
-        let observer = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.beforeWaiting.rawValue, false, 0) { _, _ in
+        let observer = CFRunLoopObserverCreateWithHandler(
+            nil,
+            CFRunLoopActivity.beforeWaiting.rawValue,
+            false,
+            0
+        ) { _, _ in
             MainActor.assumeIsolated { fixture.unblock() }
         }
         CFRunLoopAddObserver(loop, observer, mode)
@@ -251,25 +256,37 @@ private final class PendingUntitledAutosave {
         directory = try makeMarkdownTextViewTemporaryDirectory()
         backingFile = directory.appendingPathComponent("Untitled.md")
         store = CrashRecoveryStore(directory: directory.appendingPathComponent("Recovery"))
-        document = MarkdownDocument(displayName: "Untitled.md", text: "# Pending save", fileURL: nil,
-                                    savedText: "", loadedFileModificationDate: nil)
+        document = MarkdownDocument(
+            displayName: "Untitled.md",
+            text: "# Pending save",
+            fileURL: nil,
+            savedText: "",
+            loadedFileModificationDate: nil
+        )
         window.isReleasedWhenClosed = false
         try store.storeRecoveryDraft(for: document)
     }
 
     func start(onApply: @escaping @MainActor () -> Void = {}) {
-        scheduler.requestAutoSave(document, allowsUntitledDocuments: true, write: { [gate, writeStarted, backingFile] document in
-            writeStarted.fulfill()
-            guard gate.wait(timeout: .now() + 5) == .success else {
-                return DocumentAutoSaveResult(document: nil, alert: nil)
+        scheduler.requestAutoSave(
+            document,
+            allowsUntitledDocuments: true,
+            write: { [gate, writeStarted, backingFile] document in
+                writeStarted.fulfill()
+                guard gate.wait(timeout: .now() + 5) == .success else {
+                    return DocumentAutoSaveResult(document: nil, alert: nil)
+                }
+                return DocumentAutoSaveController(
+                    saveDocument: MarkdownFileService().save,
+                    untitledAutosaveURL: { _ in backingFile }
+                ).autoSave(document)
+            },
+            applyResult: { [self] _, result in
+                if let savedDocument = result.document { document = savedDocument }
+                writeApplied.fulfill()
+                onApply()
             }
-            return DocumentAutoSaveController(saveDocument: MarkdownFileService().save,
-                                              untitledAutosaveURL: { _ in backingFile }).autoSave(document)
-        }, applyResult: { [self] _, result in
-            if let savedDocument = result.document { document = savedDocument }
-            writeApplied.fulfill()
-            onApply()
-        })
+        )
     }
 
     func makeCloseGuard(

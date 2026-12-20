@@ -41,7 +41,8 @@ extension MarkdownTextView {
             guard let textStorage, location < textStorage.length else { return nil }
             return textStorage.attribute(.hiMarkdownSourceFenceOrigin, at: location, effectiveRange: nil) as? Int
         }
-        guard let blocks = container.lastRenderedReparseBlocks, let index = container.lastRenderedBlockIndex else { return nil }
+        guard let blocks = container.lastRenderedReparseBlocks,
+              let index = container.lastRenderedBlockIndex else { return nil }
         let point = NSRange(location: location, length: 0)
         for candidate in index.candidateIndices(touching: point) {
             let block = blocks[candidate]
@@ -132,7 +133,12 @@ extension MarkdownTextView {
         let updated = string as NSString
         var end = 0
         var contentEnd = 0
-        updated.getLineStart(nil, end: &end, contentsEnd: &contentEnd, for: NSRange(location: fence.lineStart, length: 0))
+        updated.getLineStart(
+            nil,
+            end: &end,
+            contentsEnd: &contentEnd,
+            for: NSRange(location: fence.lineStart, length: 0)
+        )
         if end == contentEnd {
             setSelectedRange(NSRange(location: contentEnd, length: 0))
             insertNewline(nil)
@@ -150,7 +156,8 @@ extension MarkdownTextView {
         }
     }
 
-    private func fenceBeingCompleted(in range: NSRange) -> (token: NSRange, lineStart: Int, closerFollowsOpeningLine: Bool)? {
+    private func fenceBeingCompleted(in range: NSRange)
+        -> (token: NSRange, lineStart: Int, closerFollowsOpeningLine: Bool)? {
         let caret = selectedRange().location
         guard let context = CodeFenceLanguageCompletion.infoStringContext(in: string, caretLocation: caret),
               context.range.location == range.location,
@@ -168,10 +175,16 @@ extension MarkdownTextView {
             source.getLineStart(nil, end: nil, contentsEnd: &followingEnd, for: NSRange(location: end, length: 0))
             let opening = source.substring(with: NSRange(location: start, length: contentEnd - start))
             let following = source.substring(with: NSRange(location: end, length: max(0, followingEnd - end)))
-            let closes = MarkdownParser.fenceOpener(inLine: opening).map { MarkdownParser.isFenceCloser(following, forOpener: $0) } ?? false
+            let closes = MarkdownParser.fenceOpener(inLine: opening).map { MarkdownParser.isFenceCloser(
+                following,
+                forOpener: $0
+            ) } ?? false
             return (context.range, start, closes)
         }
-        guard let fence = container.currentParsedDocument(source: string).blocks.first(where: { isFenceOpening($0, at: start) }) else { return nil }
+        guard let fence = container.currentParsedDocument(source: string).blocks.first(where: { isFenceOpening(
+            $0,
+            at: start
+        ) }) else { return nil }
         return (context.range, start, fence.trailingMarkupRange?.location == end)
     }
 

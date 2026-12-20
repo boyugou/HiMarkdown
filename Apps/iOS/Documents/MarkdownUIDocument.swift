@@ -1,5 +1,5 @@
-import UIKit
 import MarkdownCore
+import UIKit
 
 /// A `UIDocument` over a plain `.md` file. The on-disk bytes are the verbatim
 /// Markdown source; this type only bridges them to/from a `String` for the

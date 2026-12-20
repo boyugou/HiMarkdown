@@ -1,7 +1,7 @@
-import XCTest
-@testable import MarkdownExport
 import AppKit
+import XCTest
 @testable import HiMarkdown
+@testable import MarkdownExport
 @testable import MarkdownRender
 
 /// The source-fidelity invariant: rendering is attributes + overlays *over* the
@@ -51,8 +51,11 @@ final class MarkdownSourceFidelityFuzzTests: XCTestCase {
         let renderer = MarkdownAttributeRenderer()
         for source in Self.inputs {
             let rendered = renderer.render(source, width: 700)
-            XCTAssertEqual(rendered.string, source,
-                           "render mutated source characters for input: \(source.debugDescription.prefix(80))")
+            XCTAssertEqual(
+                rendered.string,
+                source,
+                "render mutated source characters for input: \(source.debugDescription.prefix(80))"
+            )
         }
     }
 
@@ -62,8 +65,11 @@ final class MarkdownSourceFidelityFuzzTests: XCTestCase {
         for source in Self.inputs where !source.isEmpty {
             let mid = (source as NSString).length / 2
             let rendered = renderer.render(source, width: 700, activeRanges: [NSRange(location: mid, length: 0)])
-            XCTAssertEqual(rendered.string, source,
-                           "active-range render mutated source for: \(source.debugDescription.prefix(80))")
+            XCTAssertEqual(
+                rendered.string,
+                source,
+                "active-range render mutated source for: \(source.debugDescription.prefix(80))"
+            )
         }
     }
 

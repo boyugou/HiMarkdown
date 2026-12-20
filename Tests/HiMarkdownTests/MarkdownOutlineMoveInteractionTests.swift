@@ -26,14 +26,27 @@ final class MarkdownOutlineMoveInteractionTests: XCTestCase {
         container.updateText(doc)
         view.setSelectedRange(NSRange(location: NSMaxRange((doc as NSString).range(of: "ARRIVAL-🧭.")), length: 0))
         let arrival = MarkdownOutline.items(for: doc).first { $0.title == "Arrival" }!
-        container.handleMoveSectionDown(outlineMoveNotification(.moveHiMarkdownSectionDown, heading: arrival, window: editor.window))
+        container.handleMoveSectionDown(outlineMoveNotification(
+            .moveHiMarkdownSectionDown,
+            heading: arrival,
+            window: editor.window
+        ))
 
         let moved = view.string
-        XCTAssertLessThan((moved as NSString).range(of: "## Departure").location, (moved as NSString).range(of: "## Arrival").location)
-        XCTAssertEqual(view.selectedRange(), NSRange(location: NSMaxRange((moved as NSString).range(of: "ARRIVAL-🧭.")), length: 0))
+        XCTAssertLessThan(
+            (moved as NSString).range(of: "## Departure").location,
+            (moved as NSString).range(of: "## Arrival").location
+        )
+        XCTAssertEqual(
+            view.selectedRange(),
+            NSRange(location: NSMaxRange((moved as NSString).range(of: "ARRIVAL-🧭.")), length: 0)
+        )
         view.insertText("z", replacementRange: NSRange(location: NSNotFound, length: 0))
         XCTAssertEqual(view.string, moved.replacingOccurrences(of: "ARRIVAL-🧭.", with: "ARRIVAL-🧭.z"))
-        XCTAssertEqual(MarkdownOutline.items(for: view.string).map(\.title), ["Journal", "Departure", "Arrival", "Setup"])
+        XCTAssertEqual(
+            MarkdownOutline.items(for: view.string).map(\.title),
+            ["Journal", "Departure", "Arrival", "Setup"]
+        )
     }
 
     func testOutlineSectionMoveKeepsAppendixCaretWhenTheSwapChangesLength() throws {
@@ -45,7 +58,11 @@ final class MarkdownOutlineMoveInteractionTests: XCTestCase {
         view.setSelectedRange(NSRange(location: (original as NSString).length, length: 0))
         let second = try XCTUnwrap(MarkdownOutline.items(for: original).first { $0.title == "Second" })
 
-        container.handleMoveSectionUp(outlineMoveNotification(.moveHiMarkdownSectionUp, heading: second, window: editor.window))
+        container.handleMoveSectionUp(outlineMoveNotification(
+            .moveHiMarkdownSectionUp,
+            heading: second,
+            window: editor.window
+        ))
 
         let reordered = view.string
         XCTAssertLessThan(reordered.utf16.count, original.utf16.count)
@@ -54,7 +71,11 @@ final class MarkdownOutlineMoveInteractionTests: XCTestCase {
         XCTAssertEqual(view.string, reordered + "q")
     }
 
-    private func outlineMoveNotification(_ name: Notification.Name, heading: MarkdownOutlineItem, window: NSWindow) -> Notification {
+    private func outlineMoveNotification(
+        _ name: Notification.Name,
+        heading: MarkdownOutlineItem,
+        window: NSWindow
+    ) -> Notification {
         Notification(name: name, object: window, userInfo: [OutlineMoveNotificationKey.heading: heading])
     }
 
@@ -66,7 +87,11 @@ final class MarkdownOutlineMoveInteractionTests: XCTestCase {
         other.container.updateText(source)
         let heading = try XCTUnwrap(MarkdownOutline.items(for: source).first)
 
-        NotificationCenter.default.post(outlineMoveNotification(.moveHiMarkdownSectionDown, heading: heading, window: target.window))
+        NotificationCenter.default.post(outlineMoveNotification(
+            .moveHiMarkdownSectionDown,
+            heading: heading,
+            window: target.window
+        ))
 
         XCTAssertTrue(target.container.textView.string.hasPrefix("# Departure"))
         XCTAssertEqual(other.container.textView.string, source)
@@ -98,11 +123,19 @@ final class MarkdownOutlineMoveInteractionTests: XCTestCase {
             XCTAssertIdentical(editor.window.firstResponder, view, file: file, line: line)
             let screenRect = view.firstRect(forCharacterRange: view.selectedRange(), actualRange: nil)
             let caret = view.convert(editor.window.convertFromScreen(screenRect), from: nil)
-            XCTAssertTrue(view.visibleRect.insetBy(dx: -2, dy: -2).contains(NSPoint(x: caret.midX, y: caret.midY)),
-                          "The writing position must be visible after the editor lays out the text", file: file, line: line)
+            XCTAssertTrue(
+                view.visibleRect.insetBy(dx: -2, dy: -2).contains(NSPoint(x: caret.midX, y: caret.midY)),
+                "The writing position must be visible after the editor lays out the text",
+                file: file,
+                line: line
+            )
         }
 
-        container.handleMoveSectionDown(outlineMoveNotification(.moveHiMarkdownSectionDown, heading: heading, window: editor.window))
+        container.handleMoveSectionDown(outlineMoveNotification(
+            .moveHiMarkdownSectionDown,
+            heading: heading,
+            window: editor.window
+        ))
         let movedCaret = NSMaxRange((view.string as NSString).range(of: "BODY."))
         assertVisible(movedCaret)
 
@@ -125,7 +158,11 @@ final class MarkdownOutlineMoveInteractionTests: XCTestCase {
         container.applyMarkdownRendering(preservingSelection: true)
         let heading = try XCTUnwrap(MarkdownOutline.items(for: original).first)
 
-        container.handleMoveSectionDown(outlineMoveNotification(.moveHiMarkdownSectionDown, heading: heading, window: editor.window))
+        container.handleMoveSectionDown(outlineMoveNotification(
+            .moveHiMarkdownSectionDown,
+            heading: heading,
+            window: editor.window
+        ))
 
         let moved = view.string
         let startOfTitle = (moved as NSString).range(of: "First").location
@@ -175,7 +212,11 @@ final class MarkdownOutlineMoveInteractionTests: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(0.02))
 
         let heading = try XCTUnwrap(MarkdownOutline.items(for: typedBeforeMove).first)
-        container.handleMoveSectionDown(outlineMoveNotification(.moveHiMarkdownSectionDown, heading: heading, window: editor.window))
+        container.handleMoveSectionDown(outlineMoveNotification(
+            .moveHiMarkdownSectionDown,
+            heading: heading,
+            window: editor.window
+        ))
         let moved = view.string
         XCTAssertEqual(moved, "# B\n\nbbb\n\n# A\n\naaax\n")
         RunLoop.current.run(until: Date().addingTimeInterval(0.02))

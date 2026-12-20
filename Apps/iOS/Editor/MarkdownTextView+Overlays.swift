@@ -1,6 +1,6 @@
-import UIKit
 import MarkdownCore
 import MarkdownRender
+import UIKit
 
 /// Paints the manually-rendered glyphs that replace concealed source markup —
 /// list bullets, task checkboxes, and block / inline rendered images (tables,
@@ -49,8 +49,12 @@ extension MarkdownTextView {
         guard full.length > 0, !rect.isInfinite else { return full }
         guard !rect.isNull, rect.height > 0, textContainer.size.width > 0 else { return NSRange() }
         let padding = max(24, bodyFontSize * 2)
-        let band = CGRect(x: 0, y: rect.minY - textContainerInset.top - padding,
-                          width: textContainer.size.width, height: rect.height + 2 * padding)
+        let band = CGRect(
+            x: 0,
+            y: rect.minY - textContainerInset.top - padding,
+            width: textContainer.size.width,
+            height: rect.height + 2 * padding
+        )
         let glyphs = layoutManager.glyphRange(forBoundingRect: band, in: textContainer)
         return layoutManager.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
     }
@@ -93,7 +97,8 @@ extension MarkdownTextView {
             // center = baseline - xHeight/2. Mirrors the macOS editor.
             let glyphIndex = layoutManager.glyphIndexForCharacter(at: markerRange.location)
             let lineRect = layoutManager.lineFragmentRect(forGlyphAt: glyphIndex, effectiveRange: nil)
-            let baselineY = self.textContainerInset.top + lineRect.minY + layoutManager.location(forGlyphAt: glyphIndex).y
+            let baselineY = self.textContainerInset.top + lineRect.minY + layoutManager.location(forGlyphAt: glyphIndex)
+                .y
             let font = (textStorage.attribute(.font, at: markerRange.location, effectiveRange: nil) as? UIFont)
                 ?? UIFont.systemFont(ofSize: 16)
             let centerY = baselineY - font.xHeight / 2
@@ -149,7 +154,11 @@ extension MarkdownTextView {
     /// the carrier glyph's bounding box: the renderer reserves the list height
     /// with a tall clear font whose ink bounds overshoot the clamped line, so
     /// `boundingRect` would scatter the rows outside the reserved region.
-    func tableOfContentsRowDrawItems(in rect: CGRect = .infinite) -> [(rect: CGRect, entry: MarkdownTOCEntry, carrierRange: NSRange)] {
+    func tableOfContentsRowDrawItems(in rect: CGRect = .infinite) -> [(
+        rect: CGRect,
+        entry: MarkdownTOCEntry,
+        carrierRange: NSRange
+    )] {
         var items: [(rect: CGRect, entry: MarkdownTOCEntry, carrierRange: NSRange)] = []
         enumerateOverlay(.hiMarkdownTableOfContents, in: rect) { value, charRange in
             guard let glyph = value as? MarkdownTableOfContentsGlyph,
@@ -189,7 +198,11 @@ extension MarkdownTextView {
             guard let glyph = value as? MarkdownCheckboxGlyph,
                   let box = glyphRect(forCharacterRange: markerRange) else { return }
             let pointSize = box.height * 0.72
-            guard let image = MarkdownCheckboxImageCache.image(isChecked: glyph.isChecked, pointSize: pointSize, color: glyph.color) else { return }
+            guard let image = MarkdownCheckboxImageCache.image(
+                isChecked: glyph.isChecked,
+                pointSize: pointSize,
+                color: glyph.color
+            ) else { return }
             let size = image.size
             image.draw(in: CGRect(x: box.minX, y: box.midY - size.height / 2, width: size.width, height: size.height))
         }
@@ -239,7 +252,11 @@ extension MarkdownTextView {
     /// which maps a tap to a cell via `frame.rect.width / layout.totalWidth`.
     func blockImageGlyphDrawRect(glyph: MarkdownBlockImageGlyph, carrierRange: NSRange) -> CGRect? {
         guard let line = lineFragmentRect(forCharacterAt: carrierRange.location) else { return nil }
-        let headIndent = (textStorage.attribute(.paragraphStyle, at: carrierRange.location, effectiveRange: nil) as? NSParagraphStyle)?.firstLineHeadIndent ?? 0
+        let headIndent = (textStorage.attribute(
+            .paragraphStyle,
+            at: carrierRange.location,
+            effectiveRange: nil
+        ) as? NSParagraphStyle)?.firstLineHeadIndent ?? 0
         let size = glyph.drawSize
         let leftEdge = textContainerInset.left + 4 + headIndent
         let x: CGFloat
@@ -259,8 +276,10 @@ extension MarkdownTextView {
     private func blockBoundingRect(for sourceRange: NSRange) -> CGRect? {
         guard let layoutManager = optionalLayoutManager else { return nil }
         let length = (textStorage.string as NSString).length
-        let clamped = NSRange(location: min(sourceRange.location, length),
-                              length: min(sourceRange.length, max(0, length - min(sourceRange.location, length))))
+        let clamped = NSRange(
+            location: min(sourceRange.location, length),
+            length: min(sourceRange.length, max(0, length - min(sourceRange.location, length)))
+        )
         guard clamped.length > 0 else { return nil }
         let glyphRange = layoutManager.glyphRange(forCharacterRange: clamped, actualCharacterRange: nil)
         guard glyphRange.length > 0 else { return nil }
@@ -286,8 +305,12 @@ extension MarkdownTextView {
                 var segment: CGRect?
                 func emit() {
                     if let s = segment {
-                        let bar = CGRect(x: barX + CGFloat(level) * quoteIndentStep,
-                                         y: s.minY + 1, width: barWidth, height: max(0, s.height - 2))
+                        let bar = CGRect(
+                            x: barX + CGFloat(level) * quoteIndentStep,
+                            y: s.minY + 1,
+                            width: barWidth,
+                            height: max(0, s.height - 2)
+                        )
                         quoteBarColor.setFill()
                         UIBezierPath(roundedRect: bar, cornerRadius: 2).fill()
                     }
@@ -502,7 +525,8 @@ extension MarkdownTextView {
     /// label too wide for a narrow panel is dropped rather than overrunning code.
     private func drawCodeLanguageLabel(_ language: String?, color: UIColor, in panel: CGRect) {
         guard let label = MarkdownCodeLanguageLabelLayout.labelText(for: language),
-              let frame = MarkdownCodeLanguageLabelLayout.frame(for: language, in: panel, bodyFontSize: bodyFontSize) else { return }
+              let frame = MarkdownCodeLanguageLabelLayout.frame(for: language, in: panel, bodyFontSize: bodyFontSize)
+        else { return }
         (label as NSString).draw(
             at: frame.origin,
             withAttributes: MarkdownCodeLanguageLabelLayout.attributes(color: color, bodyFontSize: bodyFontSize)
@@ -543,7 +567,10 @@ extension MarkdownTextView {
             accent.withAlphaComponent(0.10).setFill()
             UIBezierPath(roundedRect: band, cornerRadius: 6).fill()
             accent.setFill()
-            UIBezierPath(roundedRect: CGRect(x: band.minX, y: band.minY, width: 4, height: band.height), cornerRadius: 2).fill()
+            UIBezierPath(
+                roundedRect: CGRect(x: band.minX, y: band.minY, width: 4, height: band.height),
+                cornerRadius: 2
+            ).fill()
         }
     }
 
@@ -564,17 +591,26 @@ extension MarkdownTextView {
             let block = renderedBlocks[i]
             guard block.kind == .quote,
                   NSMaxRange(block.sourceRange) <= length,
-                  let kind = nestedAlertKind(atLineStart: block.sourceRange.location, source: source) else { i += 1; continue }
+                  let kind = nestedAlertKind(atLineStart: block.sourceRange.location, source: source)
+            else { i += 1; continue }
             var runEnd = i
             while runEnd + 1 < renderedBlocks.count {
                 let next = renderedBlocks[runEnd + 1]
                 guard next.kind == .quote,
                       NSMaxRange(next.sourceRange) <= length,
-                      MarkdownBlockquote.markerRun(atLineStart: next.sourceRange.location, in: source).depth >= 2 else { break }
+                      MarkdownBlockquote.markerRun(atLineStart: next.sourceRange.location, in: source).depth >= 2
+                else { break }
                 runEnd += 1
             }
-            drawNestedAlertBand(headerBlock: block, lastBlock: renderedBlocks[runEnd], kind: kind,
-                                source: source, layoutManager: layoutManager, columnRight: columnRight, rect: rect)
+            drawNestedAlertBand(
+                headerBlock: block,
+                lastBlock: renderedBlocks[runEnd],
+                kind: kind,
+                source: source,
+                layoutManager: layoutManager,
+                columnRight: columnRight,
+                rect: rect
+            )
             i = runEnd + 1
         }
     }
@@ -591,12 +627,20 @@ extension MarkdownTextView {
         var j = i + 2
         while j < lineEnd, ns.character(at: j) != 0x5D { j += 1 }
         guard j < lineEnd else { return nil }
-        let kindText = ns.substring(with: NSRange(location: i + 2, length: j - (i + 2))).trimmingCharacters(in: .whitespaces).lowercased()
+        let kindText = ns.substring(with: NSRange(location: i + 2, length: j - (i + 2)))
+            .trimmingCharacters(in: .whitespaces).lowercased()
         return MarkdownBlock.AlertKind(rawValue: kindText)
     }
 
-    private func drawNestedAlertBand(headerBlock: MarkdownBlock, lastBlock: MarkdownBlock, kind: MarkdownBlock.AlertKind,
-                                     source ns: NSString, layoutManager: NSLayoutManager, columnRight: CGFloat, rect: CGRect) {
+    private func drawNestedAlertBand(
+        headerBlock: MarkdownBlock,
+        lastBlock: MarkdownBlock,
+        kind: MarkdownBlock.AlertKind,
+        source ns: NSString,
+        layoutManager: NSLayoutManager,
+        columnRight: CGFloat,
+        rect: CGRect
+    ) {
         let depth = MarkdownBlockquote.markerRun(atLineStart: headerBlock.sourceRange.location, in: ns).depth
         let topGlyph = layoutManager.glyphIndexForCharacter(at: headerBlock.sourceRange.location)
         let topFragment = layoutManager.lineFragmentRect(forGlyphAt: topGlyph, effectiveRange: nil)
@@ -607,13 +651,17 @@ extension MarkdownTextView {
         let bottom = bottomUsed.maxY + textContainerInset.top
         guard bottom > top else { return }
         let bandLeft = textContainerInset.left + 6 + CGFloat(max(0, depth - 1)) * quoteIndentStep
-        let band = CGRect(x: bandLeft, y: top, width: columnRight - bandLeft, height: bottom - top).insetBy(dx: 0, dy: -4)
+        let band = CGRect(x: bandLeft, y: top, width: columnRight - bandLeft, height: bottom - top).insetBy(
+            dx: 0,
+            dy: -4
+        )
         guard band.width > 0, band.intersects(rect) else { return }
         let accent = MarkdownAttributeRenderer.alertAccent(for: kind, prefersDark: alertPrefersDark)
         accent.withAlphaComponent(0.10).setFill()
         UIBezierPath(roundedRect: band, cornerRadius: 6).fill()
         accent.setFill()
-        UIBezierPath(roundedRect: CGRect(x: bandLeft, y: band.minY, width: 4, height: band.height), cornerRadius: 2).fill()
+        UIBezierPath(roundedRect: CGRect(x: bandLeft, y: band.minY, width: 4, height: band.height), cornerRadius: 2)
+            .fill()
     }
 
     // MARK: - Inline images (inline math, emoji, alert icons)
@@ -627,7 +675,10 @@ extension MarkdownTextView {
         let length = (textStorage.string as NSString).length
         var index = 0
         if length > 0 {
-            textStorage.enumerateAttribute(.hiMarkdownImagePreview, in: NSRange(location: 0, length: length)) { value, carrierRange, _ in
+            textStorage.enumerateAttribute(.hiMarkdownImagePreview, in: NSRange(
+                location: 0,
+                length: length
+            )) { value, carrierRange, _ in
                 guard let preview = value as? MarkdownImagePreview else { return }
                 // Anchor to the carrier's LINE FRAGMENT, not its glyph bounding
                 // box: the carrier's clear font is sized to the image height and
@@ -641,8 +692,11 @@ extension MarkdownTextView {
                 let size = preview.bounds.size
                 let x = lineRect.minX + glyphLocation.x + textContainerInset.left + preview.bounds.origin.x
                 let y = lineRect.minY + textContainerInset.top + max(0, (lineRect.height - size.height) / 2)
-                positionImagePreviewLayer(at: index, image: preview.image,
-                                          frame: CGRect(x: x, y: y, width: size.width, height: size.height))
+                positionImagePreviewLayer(
+                    at: index,
+                    image: preview.image,
+                    frame: CGRect(x: x, y: y, width: size.width, height: size.height)
+                )
                 index += 1
             }
         }
@@ -702,7 +756,10 @@ extension MarkdownTextView {
         // NEAREST box center rather than the first within range, so a tap on
         // a checkbox's upper edge never toggles the line above.
         var best: (index: Int, distance: CGFloat)?
-        textStorage.enumerateAttribute(.hiMarkdownCheckboxGlyph, in: NSRange(location: 0, length: length)) { value, markerRange, _ in
+        textStorage.enumerateAttribute(.hiMarkdownCheckboxGlyph, in: NSRange(
+            location: 0,
+            length: length
+        )) { value, markerRange, _ in
             guard value is MarkdownCheckboxGlyph,
                   let box = glyphRect(forCharacterRange: markerRange) else { return }
             guard box.insetBy(dx: -10, dy: -8).contains(point) else { return }

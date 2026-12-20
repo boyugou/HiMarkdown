@@ -40,7 +40,11 @@ struct OutlineSidebarRowView: View, Equatable {
                 .equatable()
                 Spacer(minLength: 0)
             }
-            .padding(.leading, OutlineSidebarPresentation.rowHorizontalPadding + CGFloat(max(0, item.level - 1)) * OutlineSidebarPresentation.levelIndent)
+            .padding(
+                .leading,
+                OutlineSidebarPresentation
+                    .rowHorizontalPadding + CGFloat(max(0, item.level - 1)) * OutlineSidebarPresentation.levelIndent
+            )
             .padding(.trailing, OutlineSidebarPresentation.rowHorizontalPadding)
             .padding(.vertical, OutlineSidebarPresentation.rowVerticalPadding)
             .frame(maxWidth: .infinity, alignment: .leading)

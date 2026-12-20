@@ -1,5 +1,5 @@
-import XCTest
 import MarkdownCore
+import XCTest
 @testable import MarkdownRender
 
 /// An indented code block cannot interrupt a paragraph: a line indented four
@@ -52,7 +52,10 @@ final class MarkdownIndentedContinuationTests: XCTestCase {
                 source, width: 600, activeRanges: [NSRange(location: 0, length: 0)], imageBaseURL: nil
             )
             var runs = 0
-            rendered.enumerateAttribute(.hiMarkdownCodeBlock, in: NSRange(location: 0, length: rendered.length)) { value, _, _ in
+            rendered.enumerateAttribute(.hiMarkdownCodeBlock, in: NSRange(
+                location: 0,
+                length: rendered.length
+            )) { value, _, _ in
                 if value != nil { runs += 1 }
             }
             return runs

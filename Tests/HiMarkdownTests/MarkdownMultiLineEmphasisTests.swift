@@ -1,14 +1,13 @@
-import XCTest
-@testable import MarkdownExport
 import AppKit
+import XCTest
 @testable import HiMarkdown
+@testable import MarkdownExport
 @testable import MarkdownRender
 
 /// Emphasis (`strong`, `emphasis`, `strongEmphasis`, `strikethrough`) must pair
 /// across a single soft line break within one paragraph or one blockquote, but
 /// never across a blank line (paragraph break) or into a different block.
 final class MarkdownMultiLineEmphasisTests: XCTestCase {
-
     // MARK: - HTML export
 
     func testInlineExportPairsWrappedBoldWithNativeLineEndings() {
@@ -107,12 +106,15 @@ final class MarkdownMultiLineEmphasisTests: XCTestCase {
     private func font(_ s: NSAttributedString, at loc: Int) -> NSFont? {
         s.attribute(.font, at: loc, effectiveRange: nil) as? NSFont
     }
+
     private func isBold(_ s: NSAttributedString, at loc: Int) -> Bool {
         font(s, at: loc)?.fontDescriptor.symbolicTraits.contains(.bold) ?? false
     }
+
     private func isItalic(_ s: NSAttributedString, at loc: Int) -> Bool {
         font(s, at: loc)?.fontDescriptor.symbolicTraits.contains(.italic) ?? false
     }
+
     private func isStruck(_ s: NSAttributedString, at loc: Int) -> Bool {
         ((s.attribute(.strikethroughStyle, at: loc, effectiveRange: nil) as? Int) ?? 0) != 0
     }

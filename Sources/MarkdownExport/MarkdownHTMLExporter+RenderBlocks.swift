@@ -21,7 +21,11 @@ extension MarkdownHTMLExporter.Renderer {
         let tableRenderer = MarkdownHTMLTableRenderer(
             nsSource: nsSource,
             renderInlineSnippet: {
-                MarkdownHTMLExporter.renderInlineMarkdown($0, syntaxOptions: self.syntaxOptions, footnoteScope: self.footnoteScope)
+                MarkdownHTMLExporter.renderInlineMarkdown(
+                    $0,
+                    syntaxOptions: self.syntaxOptions,
+                    footnoteScope: self.footnoteScope
+                )
             }
         )
         var output: [String] = []
@@ -47,7 +51,10 @@ extension MarkdownHTMLExporter.Renderer {
                 // opening/closing `---`/`+++` delimiter lines.
                 let content = safeSubstring(block.contentRange)
                 if !content.isEmpty {
-                    output.append("<pre class=\"front-matter\" spellcheck=\"false\"><code>\(escapeHTML(content))</code></pre>")
+                    output
+                        .append(
+                            "<pre class=\"front-matter\" spellcheck=\"false\"><code>\(escapeHTML(content))</code></pre>"
+                        )
                 }
                 index += 1
             case .htmlBlock:
@@ -105,7 +112,10 @@ extension MarkdownHTMLExporter.Renderer {
                     // replaces it with the rendered diagram (loader in <head>).
                     output.append("<pre spellcheck=\"false\" class=\"mermaid\">\(body)</pre>")
                 } else if let language, !language.isEmpty {
-                    output.append("<pre spellcheck=\"false\"><code class=\"language-\(escapeAttribute(language))\">\(MarkdownHTMLExporter.highlightedCodeHTML(safeSubstring(block.contentRange), language: language))</code></pre>")
+                    output
+                        .append(
+                            "<pre spellcheck=\"false\"><code class=\"language-\(escapeAttribute(language))\">\(MarkdownHTMLExporter.highlightedCodeHTML(safeSubstring(block.contentRange), language: language))</code></pre>"
+                        )
                 } else {
                     output.append("<pre spellcheck=\"false\"><code>\(body)</code></pre>")
                 }
@@ -139,7 +149,10 @@ extension MarkdownHTMLExporter.Renderer {
                 // Wrap the LaTeX in MathJax display delimiters so the
                 // exported document renders the math when MathJax is loaded
                 // (injected in <head> only when the document contains math).
-                output.append(displayMathBlockHTML(safeSubstring(block.contentRange), location: block.sourceRange.location))
+                output.append(displayMathBlockHTML(
+                    safeSubstring(block.contentRange),
+                    location: block.sourceRange.location
+                ))
                 index += 1
             case .definitionTerm, .definitionDescription:
                 let (html, runEnd) = renderDefinitionListRun(blocks: blocks, from: index)

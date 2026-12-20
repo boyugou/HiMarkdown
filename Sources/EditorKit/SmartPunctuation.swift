@@ -26,17 +26,27 @@ public enum SmartPunctuation {
     /// Looks behind a UTF-16 caret in native text storage. Quote direction needs
     /// the preceding character, and a dash may also need the character before
     /// the hyphen. Keep the entire grapheme at the beginning of that prefix.
-    public static func substitution(forTyped character: String, in source: NSString, at caret: Int,
-                                    preferEmDashes: Bool = false) -> Substitution? {
+    public static func substitution(
+        forTyped character: String,
+        in source: NSString,
+        at caret: Int,
+        preferEmDashes: Bool = false
+    ) -> Substitution? {
         guard character == "\"" || character == "'" || character == "-",
               caret >= 0, caret <= source.length else { return nil }
         let start = caret > 0 ? source.rangeOfComposedCharacterSequence(at: max(0, caret - 2)).location : 0
         let precedingText = source.substring(with: NSRange(location: start, length: caret - start))
         switch character {
         case "\"":
-            return Substitution(replacement: opensQuote(after: precedingText) ? "\u{201C}" : "\u{201D}", replaceLengthBeforeCaret: 0)
+            return Substitution(
+                replacement: opensQuote(after: precedingText) ? "\u{201C}" : "\u{201D}",
+                replaceLengthBeforeCaret: 0
+            )
         case "'":
-            return Substitution(replacement: opensQuote(after: precedingText) ? "\u{2018}" : "\u{2019}", replaceLengthBeforeCaret: 0)
+            return Substitution(
+                replacement: opensQuote(after: precedingText) ? "\u{2018}" : "\u{2019}",
+                replaceLengthBeforeCaret: 0
+            )
         case "-":
             // A hyphen typed right after an en dash (itself produced from `--`)
             // upgrades it to an em dash, so `---` typed in sequence becomes `—`.
@@ -61,7 +71,11 @@ public enum SmartPunctuation {
         }
     }
 
-    public static func substitution(forTyped character: String, precedingText: String, preferEmDashes: Bool = false) -> Substitution? {
+    public static func substitution(
+        forTyped character: String,
+        precedingText: String,
+        preferEmDashes: Bool = false
+    ) -> Substitution? {
         let source = precedingText as NSString
         return substitution(forTyped: character, in: source, at: source.length, preferEmDashes: preferEmDashes)
     }

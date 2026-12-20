@@ -4,7 +4,12 @@ extension MarkdownTextView {
     func invalidateSourceLineNumbers() {
         guard markdownContainer?.sourceCodeMode == true else { return }
         let viewport = visibleRect
-        let gutter = NSRect(x: bounds.minX, y: viewport.minY, width: textContainerOrigin.x - bounds.minX, height: viewport.height)
+        let gutter = NSRect(
+            x: bounds.minX,
+            y: viewport.minY,
+            width: textContainerOrigin.x - bounds.minX,
+            height: viewport.height
+        )
         setNeedsDisplay(gutter, avoidAdditionalLayout: true)
     }
 
@@ -35,8 +40,12 @@ extension MarkdownTextView {
             // wrapped continuation must not paint a second number beside it.
             let start = source.lineRange(for: NSRange(location: visibleRun.location, length: 0)).location
             guard start >= scanRange.location,
-                  let glyph = renderableGlyphRange(forCharacterRange: NSRange(location: start, length: 1))?.location else { return }
-            let row = layoutManager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).offsetBy(dx: origin.x, dy: origin.y)
+                  let glyph = renderableGlyphRange(forCharacterRange: NSRange(location: start, length: 1))?.location
+            else { return }
+            let row = layoutManager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).offsetBy(
+                dx: origin.x,
+                dy: origin.y
+            )
             if row.intersects(band) {
                 draw(style, row, row.minY + layoutManager.location(forGlyphAt: glyph).y)
             }
@@ -49,7 +58,13 @@ extension MarkdownTextView {
         let availableWidth = max(1, rightEdge - bounds.minX - 6)
         let color = container.renderer.codeLineNumberColor()
         enumerateSourceLineNumbers(in: dirtyRect) { number, _, baseline in
-            drawCodeLineNumber(number, rightEdge: rightEdge, color: color, baseline: baseline, availableWidth: availableWidth)
+            drawCodeLineNumber(
+                number,
+                rightEdge: rightEdge,
+                color: color,
+                baseline: baseline,
+                availableWidth: availableWidth
+            )
         }
     }
 
@@ -71,8 +86,12 @@ extension MarkdownTextView {
             while index < starts.count, starts[index] < NSMaxRange(visible) {
                 let location = starts[index]
                 if location >= visible.location,
-                   let glyph = renderableGlyphRange(forCharacterRange: NSRange(location: location, length: 1))?.location {
-                    let rect = layoutManager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).offsetBy(dx: origin.x, dy: origin.y)
+                   let glyph = renderableGlyphRange(forCharacterRange: NSRange(location: location, length: 1))?
+                       .location {
+                    let rect = layoutManager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).offsetBy(
+                        dx: origin.x,
+                        dy: origin.y
+                    )
                     if rect.intersects(band) {
                         // A newline glyph sits at the bottom of its fragment.
                         // Use the code font's baseline for both kinds of empty row.
@@ -86,7 +105,8 @@ extension MarkdownTextView {
             }
         }
 
-        guard starts.last == storage.length, layoutManager.extraLineFragmentTextContainer === textContainer else { return }
+        guard starts.last == storage.length,
+              layoutManager.extraLineFragmentTextContainer === textContainer else { return }
         let rect = layoutManager.extraLineFragmentRect.offsetBy(dx: origin.x, dy: origin.y)
         guard rect.intersects(band) else { return }
         draw(starts.count, rect, rect.maxY - descent)
@@ -110,7 +130,10 @@ extension MarkdownTextView {
         ]
         var size = string.size(withAttributes: attributes)
         if size.width > availableWidth {
-            font = NSFont.monospacedDigitSystemFont(ofSize: font.pointSize * availableWidth / size.width, weight: .regular)
+            font = NSFont.monospacedDigitSystemFont(
+                ofSize: font.pointSize * availableWidth / size.width,
+                weight: .regular
+            )
             attributes[.font] = font
             size = string.size(withAttributes: attributes)
         }

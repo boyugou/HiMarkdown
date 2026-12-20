@@ -44,7 +44,10 @@ final class StoreGalleryCaptureTests: XCTestCase {
         await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
         let field = try XCTUnwrap(view.activeTableCellField)
         let editor = try XCTUnwrap(field.currentEditor() as? NSTextView)
-        editor.insertText("Hermit crabs in shallows", replacementRange: NSRange(location: 0, length: editor.string.utf16.count))
+        editor.insertText(
+            "Hermit crabs in shallows",
+            replacementRange: NSRange(location: 0, length: editor.string.utf16.count)
+        )
         XCTAssertEqual(view.string, source)
         host.container.layoutSubtreeIfNeeded()
         let rect = view.visibleRect

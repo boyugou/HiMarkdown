@@ -58,7 +58,11 @@ private enum EmphasisDelimiterRuns {
             guard marker == 42 || marker == 95 else { index += 1; continue }
             let start = index
             while index < units.count, units[index] == marker { index += 1 }
-            let (canOpen, canClose) = flanking(marker: marker, before: scalar(before: start, in: units), after: scalar(at: index, in: units))
+            let (canOpen, canClose) = flanking(
+                marker: marker,
+                before: scalar(before: start, in: units),
+                after: scalar(at: index, in: units)
+            )
             guard canOpen || canClose else { continue }
             runs.append(Run(
                 marker: marker, originalLength: index - start, canOpen: canOpen, canClose: canClose,
@@ -76,8 +80,10 @@ private enum EmphasisDelimiterRuns {
         let after = classification(of: after)
         let left = !after.whitespace && (!after.punctuation || before.whitespace || before.punctuation)
         let right = !before.whitespace && (!before.punctuation || after.whitespace || after.punctuation)
-        return (left && (marker == 42 || !right || before.punctuation),
-                right && (marker == 42 || !left || after.punctuation))
+        return (
+            left && (marker == 42 || !right || before.punctuation),
+            right && (marker == 42 || !left || after.punctuation)
+        )
     }
 
     private static func appendPairs(from runs: inout [Run], to result: inout [MarkdownSpan]) {

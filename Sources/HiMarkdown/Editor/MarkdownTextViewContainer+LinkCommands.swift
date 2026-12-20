@@ -33,7 +33,8 @@ extension MarkdownTextViewContainer {
         }
 
         let probe = selectedRange.length == 0 && selectedRange.location < source.length
-            ? NSRange(location: selectedRange.location, length: 1) : selectedRange
+            ? NSRange(location: selectedRange.location, length: 1)
+            : selectedRange
         guard !currentParsedDocument(source: source as String).overlapsLiteralSource(probe),
               !spans.contains(where: {
                   let intersection = NSIntersectionRange($0.sourceRange, selectedRange)
@@ -57,10 +58,10 @@ extension MarkdownTextViewContainer {
     func insertLink(destination: String, replacing selectedRange: NSRange) -> Bool {
         guard allowsInlineProseFormatting(in: selectedRange),
               let edit = MarkdownInlineEditor.linkEdit(
-            text: textView.string,
-            selectedRange: selectedRange,
-            destination: destination
-        ) else {
+                  text: textView.string,
+                  selectedRange: selectedRange,
+                  destination: destination
+              ) else {
             return false
         }
 
@@ -83,7 +84,8 @@ extension MarkdownTextViewContainer {
         guard let pastedURL = Self.supportedPastedURLString(from: pasteboard) else {
             return false
         }
-        guard let first = selectionPlan.sourceRanges.first, let last = selectionPlan.sourceRanges.last else { return false }
+        guard let first = selectionPlan.sourceRanges.first,
+              let last = selectionPlan.sourceRanges.last else { return false }
         let code = inlineCodeSpans(touching: NSUnionRange(first, last))
         guard !selectionPlan.sourceRanges.contains(where: { range in
             code.contains { MarkdownInlineCodeEdit.touches(range, span: $0) }
@@ -116,16 +118,18 @@ extension MarkdownTextViewContainer {
                     cursor = NSRange(location: NSMaxRange(label) + delta, length: 0)
                     continue
                 }
-                guard let change = link.updatingDestination(to: pastedURL, source: source, selection: label) else { return false }
+                guard let change = link.updatingDestination(to: pastedURL, source: source, selection: label)
+                else { return false }
                 edit = change
             } else {
                 // Don't wrap part of a link plus surrounding text in a new
                 // link. A normal paste keeps its ordinary text semantics.
-                guard !spans.contains(where: { NSIntersectionRange($0.sourceRange, range).length > 0 }) else { return false }
+                guard !spans.contains(where: { NSIntersectionRange($0.sourceRange, range).length > 0 })
+                else { return false }
                 let selectedText = source.substring(with: range)
                 guard !selectedText.contains(where: { $0.isNewline || $0 == "[" || $0 == "]" }),
                       let insertion = MarkdownInlineEditor.linkEdit(
-                        text: source as String, selectedRange: range, destination: pastedURL
+                          text: source as String, selectedRange: range, destination: pastedURL
                       ) else { return false }
                 edit = insertion
             }
@@ -135,7 +139,12 @@ extension MarkdownTextViewContainer {
         }
 
         if let cursor, !edits.isEmpty {
-            applyStructuredReplacements(edits, selectedRangeAfterEdit: cursor, actionName: "Paste Link", revealsSelectionAfterEdit: true)
+            applyStructuredReplacements(
+                edits,
+                selectedRangeAfterEdit: cursor,
+                actionName: "Paste Link",
+                revealsSelectionAfterEdit: true
+            )
         }
         return !edits.isEmpty || !visited.isEmpty
     }

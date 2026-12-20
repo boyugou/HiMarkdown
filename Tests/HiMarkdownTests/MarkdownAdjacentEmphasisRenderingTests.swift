@@ -13,7 +13,8 @@ final class MarkdownAdjacentEmphasisRenderingTests: XCTestCase {
         XCTAssertFalse(bold.fontDescriptor.symbolicTraits.contains(.italic))
         XCTAssertTrue(italic.fontDescriptor.symbolicTraits.contains(.italic))
         XCTAssertGreaterThan(
-            bold.fontDescriptor.object(forKey: .traits).flatMap { ($0 as? [NSFontDescriptor.TraitKey: Any])?[.weight] as? CGFloat } ?? 0,
+            bold.fontDescriptor.object(forKey: .traits)
+                .flatMap { ($0 as? [NSFontDescriptor.TraitKey: Any])?[.weight] as? CGFloat } ?? 0,
             0, "the bold span keeps its heavier weight"
         )
         for location in [0, 1, 6, 7, 8, 15] {

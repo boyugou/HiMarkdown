@@ -1,6 +1,6 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Manual JavaScript / TypeScript tokenizer. Recognizes `//` and `/* */`
 /// comments, single/double/backtick strings, numeric literals, a union of JS
@@ -49,7 +49,11 @@ public enum JavaScriptSyntaxHighlighter: SyntaxHighlighter {
                 continue
             }
             if u == SyntaxScannerASCII.backtick,
-               let range = SyntaxScannerHelpers.scanQuotedString(&scanner, quote: SyntaxScannerASCII.backtick, allowsNewlines: true) {
+               let range = SyntaxScannerHelpers.scanQuotedString(
+                   &scanner,
+                   quote: SyntaxScannerASCII.backtick,
+                   allowsNewlines: true
+               ) {
                 tokens.append(SyntaxToken(range: range, kind: .string))
                 continue
             }

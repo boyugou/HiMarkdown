@@ -1,6 +1,6 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Manual YAML tokenizer. Recognizes `#` comments, mapping keys (the text before
 /// a `:` at the start of a line or list item) as attributes, single/double
@@ -35,16 +35,25 @@ public enum YAMLSyntaxHighlighter: SyntaxHighlighter {
             }
             // `#` here is at line start or after whitespace we just skipped — a comment.
             if u == SyntaxScannerASCII.hash {
-                tokens.append(SyntaxToken(range: SyntaxScannerHelpers.scanToLineEnd(&scanner, start: scanner.index), kind: .comment))
+                tokens.append(SyntaxToken(
+                    range: SyntaxScannerHelpers.scanToLineEnd(&scanner, start: scanner.index),
+                    kind: .comment
+                ))
                 atLineStart = false
                 continue
             }
-            if u == SyntaxScannerASCII.quote, let range = SyntaxScannerHelpers.scanQuotedString(&scanner, quote: SyntaxScannerASCII.quote) {
+            if u == SyntaxScannerASCII.quote, let range = SyntaxScannerHelpers.scanQuotedString(
+                &scanner,
+                quote: SyntaxScannerASCII.quote
+            ) {
                 tokens.append(SyntaxToken(range: range, kind: .string))
                 atLineStart = false
                 continue
             }
-            if u == SyntaxScannerASCII.apostrophe, let range = SyntaxScannerHelpers.scanQuotedString(&scanner, quote: SyntaxScannerASCII.apostrophe) {
+            if u == SyntaxScannerASCII.apostrophe, let range = SyntaxScannerHelpers.scanQuotedString(
+                &scanner,
+                quote: SyntaxScannerASCII.apostrophe
+            ) {
                 tokens.append(SyntaxToken(range: range, kind: .string))
                 atLineStart = false
                 continue
@@ -70,7 +79,8 @@ public enum YAMLSyntaxHighlighter: SyntaxHighlighter {
                     let runRange = NSRange(location: start, length: scanner.index - start)
                     var lookahead = scanner.index
                     while lookahead < scanner.units.count,
-                          scanner.units[lookahead] == SyntaxScannerASCII.space || scanner.units[lookahead] == SyntaxScannerASCII.tab {
+                          scanner.units[lookahead] == SyntaxScannerASCII.space || scanner
+                              .units[lookahead] == SyntaxScannerASCII.tab {
                         lookahead += 1
                     }
                     if lookahead < scanner.units.count, scanner.units[lookahead] == SyntaxScannerASCII.colon {

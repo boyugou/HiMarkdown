@@ -1,9 +1,9 @@
 import AppKit
+import MarkdownExport
+import MarkdownRender
 import SwiftUI
 import XCTest
 @testable import HiMarkdown
-import MarkdownExport
-import MarkdownRender
 
 @MainActor
 final class MarkdownFootnoteRecoveryTests: XCTestCase {
@@ -62,22 +62,32 @@ final class MarkdownFootnoteRecoveryTests: XCTestCase {
             let broken = nsSource.range(of: "[^\(label)\(punctuation)")
             let next = nsSource.range(of: prose.trimmingCharacters(in: .whitespaces)).location
             let intact = nsSource.range(of: "[^\(label)]").location + 2
-            XCTAssertEqual(storage.attribute(.foregroundColor, at: broken.location, effectiveRange: nil) as? NSColor,
-                           container.renderSettings.palette.color(.text))
+            XCTAssertEqual(
+                storage.attribute(.foregroundColor, at: broken.location, effectiveRange: nil) as? NSColor,
+                container.renderSettings.palette.color(.text)
+            )
             XCTAssertNil(storage.attribute(.baselineOffset, at: next, effectiveRange: nil))
             XCTAssertEqual(storage.attribute(.baselineOffset, at: intact, effectiveRange: nil) as? CGFloat, 4)
             XCTAssertNil(MarkdownFootnoteNavigation.counterpartLocation(in: source, characterLocation: next))
-            XCTAssertEqual(MarkdownFootnoteNavigation.counterpartLocation(in: source, characterLocation: intact),
-                           nsSource.range(of: "[^\(label)]:").location)
-            try captureAffordance(view, rect: NSRect(x: 20, y: 12, width: view.bounds.width - 40, height: 140),
-                                  name: "footnote-recovery-\(theme.name.lowercased())")
+            XCTAssertEqual(
+                MarkdownFootnoteNavigation.counterpartLocation(in: source, characterLocation: intact),
+                nsSource.range(of: "[^\(label)]:").location
+            )
+            try captureAffordance(
+                view,
+                rect: NSRect(x: 20, y: 12, width: view.bounds.width - 40, height: 140),
+                name: "footnote-recovery-\(theme.name.lowercased())"
+            )
 
             view.setSelectedRange(NSRange(location: NSMaxRange(broken) - 1, length: 0))
             view.insertText("]", replacementRange: view.selectedRange())
             view.setSelectedRange(NSRange(location: source.utf16.count, length: 0))
             container.applyMarkdownRendering(preservingSelection: true)
             XCTAssertEqual(source, original)
-            XCTAssertEqual(storage.attribute(.baselineOffset, at: broken.location + 2, effectiveRange: nil) as? CGFloat, 4)
+            XCTAssertEqual(
+                storage.attribute(.baselineOffset, at: broken.location + 2, effectiveRange: nil) as? CGFloat,
+                4
+            )
         }
     }
 

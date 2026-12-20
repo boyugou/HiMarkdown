@@ -28,26 +28,54 @@ extension MarkdownEditorController {
                     Haptics.created()
                 }
             ],
-            [action("number", NSLocalizedString("Heading", comment: ""), key: "heading") { [weak self] in self?.cycleHeading(); Haptics.created() }],
+            [action("number", NSLocalizedString("Heading", comment: ""), key: "heading") { [weak self] in
+                self?.cycleHeading(); Haptics.created()
+            }],
             [
-                action("bold", NSLocalizedString("Bold", comment: ""), key: "bold") { [weak self] in self?.toggleInlineStyle(.strong); Haptics.created() },
-                action("italic", NSLocalizedString("Italic", comment: ""), key: "italic") { [weak self] in self?.toggleInlineStyle(.emphasis); Haptics.created() },
-                action("chevron.left.forwardslash.chevron.right", NSLocalizedString("Code", comment: ""), key: "code") { [weak self] in self?.toggleInlineStyle(.code); Haptics.created() },
-                action("strikethrough", NSLocalizedString("Strikethrough", comment: ""), key: "strike") { [weak self] in self?.toggleInlineStyle(.strikethrough); Haptics.created() }
+                action("bold", NSLocalizedString("Bold", comment: ""), key: "bold") { [weak self] in
+                    self?.toggleInlineStyle(.strong); Haptics.created()
+                },
+                action("italic", NSLocalizedString("Italic", comment: ""), key: "italic") { [weak self] in
+                    self?.toggleInlineStyle(.emphasis); Haptics.created()
+                },
+                action(
+                    "chevron.left.forwardslash.chevron.right",
+                    NSLocalizedString("Code", comment: ""),
+                    key: "code"
+                ) { [weak self] in self?.toggleInlineStyle(.code); Haptics.created() },
+                action("strikethrough", NSLocalizedString("Strikethrough", comment: ""), key: "strike") { [weak self] in
+                    self?.toggleInlineStyle(.strikethrough); Haptics.created()
+                }
             ],
             [
-                action("list.bullet", NSLocalizedString("Bulleted List", comment: ""), key: "bullet") { [weak self] in self?.toggleBulletList(); Haptics.created() },
-                action("list.number", NSLocalizedString("Numbered List", comment: ""), key: "numbered") { [weak self] in self?.toggleNumberedList(); Haptics.created() },
-                action("checklist", NSLocalizedString("Task List", comment: ""), key: "task") { [weak self] in self?.toggleTaskList(); Haptics.created() },
-                action("text.quote", NSLocalizedString("Quote", comment: ""), key: "quote") { [weak self] in self?.toggleBlockquote(); Haptics.created() }
+                action("list.bullet", NSLocalizedString("Bulleted List", comment: ""), key: "bullet") { [weak self] in
+                    self?.toggleBulletList(); Haptics.created()
+                },
+                action("list.number", NSLocalizedString("Numbered List", comment: ""), key: "numbered") { [weak self] in
+                    self?.toggleNumberedList(); Haptics.created()
+                },
+                action("checklist", NSLocalizedString("Task List", comment: ""), key: "task") { [weak self] in
+                    self?.toggleTaskList(); Haptics.created()
+                },
+                action("text.quote", NSLocalizedString("Quote", comment: ""), key: "quote") { [weak self] in
+                    self?.toggleBlockquote(); Haptics.created()
+                }
             ],
             [
-                action("curlybraces", NSLocalizedString("Code Block", comment: "")) { [weak self] in self?.insertCodeBlock(); Haptics.created() },
-                action("function", NSLocalizedString("Math Block", comment: "")) { [weak self] in self?.insertMathBlock(); Haptics.created() }
+                action("curlybraces", NSLocalizedString("Code Block", comment: "")) { [weak self] in
+                    self?.insertCodeBlock(); Haptics.created()
+                },
+                action("function", NSLocalizedString("Math Block", comment: "")) { [weak self] in
+                    self?.insertMathBlock(); Haptics.created()
+                }
             ],
             [
-                action("link", NSLocalizedString("Link", comment: "")) { [weak self] in self?.wrapInLink(); Haptics.created() },
-                action("photo", NSLocalizedString("Insert Image", comment: "")) { [weak self] in self?.onRequestImageInsertion?() }
+                action("link", NSLocalizedString("Link", comment: "")) { [weak self] in
+                    self?.wrapInLink(); Haptics.created()
+                },
+                action("photo", NSLocalizedString("Insert Image", comment: "")) { [weak self] in
+                    self?.onRequestImageInsertion?()
+                }
             ]
         ]
 

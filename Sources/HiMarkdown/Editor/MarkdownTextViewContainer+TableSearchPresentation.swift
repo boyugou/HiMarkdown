@@ -8,7 +8,8 @@ extension MarkdownTextViewContainer {
     func tableSelectionChangesPresentation() -> Bool {
         guard !sourceCodeMode, !isApplyingExternalUpdate, !textView.hasMarkedText(),
               textView.renderedBlockSelectionGesture == nil, textView.activeTableCellField == nil,
-              let previous = lastRenderedSnapshot?.activeRanges, let storage = textView.textStorage else { return false }
+              let previous = lastRenderedSnapshot?.activeRanges,
+              let storage = textView.textStorage else { return false }
         let current = textView.selectedRanges.map(\.rangeValue)
         let renderIsCurrent = lastRenderedTextVersion == textVersion
         guard previous != current || !renderIsCurrent else { return false }
@@ -33,8 +34,11 @@ extension MarkdownTextViewContainer {
         return isInLiteralTable ? caret.location : nil
     }
 
-    private func tablesTouchedBySelection(_ selections: [NSRange], markedBy attribute: NSAttributedString.Key,
-                                          in storage: NSTextStorage) -> Set<NSRange> {
+    private func tablesTouchedBySelection(
+        _ selections: [NSRange],
+        markedBy attribute: NSAttributedString.Key,
+        in storage: NSTextStorage
+    ) -> Set<NSRange> {
         let source = NSRange(location: 0, length: storage.length)
         var tables: Set<NSRange> = []
         for selection in selections {

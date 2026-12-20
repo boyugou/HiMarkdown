@@ -85,8 +85,11 @@ extension MarkdownTextViewContainer {
         let clip = scrollView.contentView
         let cell = clip.convert(field.frame, from: textView)
         tableCellViewportAnchor = clip.bounds.intersects(cell)
-            ? TableCellViewportAnchor(field: field, viewportOffset: cell.minY - clip.bounds.minY,
-                                      revealsInsertionLine: revealingInsertionLine)
+            ? TableCellViewportAnchor(
+                field: field,
+                viewportOffset: cell.minY - clip.bounds.minY,
+                revealsInsertionLine: revealingInsertionLine
+            )
             : nil
     }
 
@@ -128,7 +131,10 @@ extension MarkdownTextViewContainer {
     private func settleTableCellViewportAfterResize(_ anchor: TableCellViewportAnchor) {
         guard let field = restoreTableCellViewport(anchor) else { return }
         let clip = scrollView.contentView
-        let positioned = abs(clip.convert(field.frame, from: textView).minY - clip.bounds.minY - anchor.viewportOffset) <= 1
+        let positioned = abs(
+            clip.convert(field.frame, from: textView).minY - clip.bounds.minY - anchor.viewportOffset
+        ) <=
+            1
         if positioned, anchor.revealsInsertionLine {
             field.revealInsertionLine(in: textView)
         }

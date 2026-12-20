@@ -146,7 +146,12 @@ final class MarkdownOrderedListTypingExperienceTests: XCTestCase {
         return view.convert(editor.window.convertFromScreen(rect), from: nil)
     }
 
-    private func assertSameCaret(_ before: NSRect, _ after: NSRect, file: StaticString = #filePath, line: UInt = #line) {
+    private func assertSameCaret(
+        _ before: NSRect,
+        _ after: NSRect,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
         XCTAssertGreaterThan(before.height, 10, file: file, line: line)
         XCTAssertEqual(before.minX, after.minX, accuracy: 1, file: file, line: line)
         XCTAssertEqual(before.minY, after.minY, accuracy: 1, file: file, line: line)

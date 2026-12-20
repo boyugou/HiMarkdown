@@ -1,8 +1,8 @@
 import Foundation
 import ImageIO
-import UniformTypeIdentifiers
 import MarkdownExport
 import PlatformKit
+import UniformTypeIdentifiers
 
 /// A share resolved to everything the share sheet needs to preview and name it,
 /// and everything `ShareInboxWriter.write` needs to stage it into the App Group
@@ -77,7 +77,8 @@ struct ShareDraft: Equatable {
         let imageType = CGImageSourceCreateWithData(data as CFData, nil).flatMap(CGImageSourceGetType)
         let detected = imageType.flatMap { UTType($0 as String)?.preferredFilenameExtension }
         let ext = fileExtension.lowercased()
-        let valid = !ext.isEmpty && ext.utf8.count <= 12 && ext.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) }
+        let valid = !ext.isEmpty && ext.utf8.count <= 12 && ext
+            .allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) }
         return ShareDraft(
             kind: .image,
             payload: data,

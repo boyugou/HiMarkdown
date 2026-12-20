@@ -2,25 +2,39 @@ import AppKit
 import SwiftUI
 
 struct EditorSettingsView: View {
-    @AppStorage(EditorPreferences.fontSizeKey) private var editorFontSize = EditorPreferences.defaultFontSize
-    @AppStorage(EditorPreferences.fontFamilyKey) private var editorFontFamily = EditorPreferences.defaultFontFamily
-    @AppStorage(EditorPreferences.codeFontFamilyKey) private var editorCodeFontFamily = EditorPreferences.defaultCodeFontFamily
-    @AppStorage(EditorPreferences.lineHeightKey) private var lineHeightMultiple = EditorPreferences.defaultLineHeight
+    @AppStorage(EditorPreferences.fontSizeKey)
+    private var editorFontSize = EditorPreferences.defaultFontSize
+    @AppStorage(EditorPreferences.fontFamilyKey)
+    private var editorFontFamily = EditorPreferences.defaultFontFamily
+    @AppStorage(EditorPreferences.codeFontFamilyKey)
+    private var editorCodeFontFamily = EditorPreferences.defaultCodeFontFamily
+    @AppStorage(EditorPreferences.lineHeightKey)
+    private var lineHeightMultiple = EditorPreferences.defaultLineHeight
 
     private let fontFamilies = NSFontManager.shared.availableFontFamilies.sorted()
     private let monospaceFontFamilies = NSFontManager.shared.availableFontFamilies
         .filter { NSFont(name: $0, size: 12)?.isFixedPitch == true }
         .sorted()
-    @AppStorage(EditorPreferences.activeLineHighlightKey) private var activeLineHighlight = EditorPreferences.defaultActiveLineHighlight
-    @AppStorage(EditorPreferences.typewriterModeKey) private var typewriterMode = EditorPreferences.defaultTypewriterMode
-    @AppStorage(EditorPreferences.focusModeKey) private var focusMode = EditorPreferences.defaultFocusMode
-    @AppStorage(EditorPreferences.sourceCodeModeKey) private var sourceCodeMode = EditorPreferences.defaultSourceCodeMode
-    @AppStorage(EditorPreferences.autoPairDelimitersKey) private var autoPairDelimiters = EditorPreferences.defaultAutoPairDelimiters
-    @AppStorage(EditorPreferences.emojiAutocompleteKey) private var emojiAutocomplete = EditorPreferences.defaultEmojiAutocomplete
-    @AppStorage(EditorPreferences.revealSimpleBlockMarkupKey) private var revealSimpleBlockMarkup = EditorPreferences.defaultRevealSimpleBlockMarkup
-    @AppStorage(EditorPreferences.copyPlainTextByDefaultKey) private var copyPlainTextByDefault = EditorPreferences.defaultCopyPlainTextByDefault
-    @AppStorage(EditorPreferences.smartPunctuationKey) private var smartPunctuation = EditorPreferences.defaultSmartPunctuation
-    @AppStorage(EditorPreferences.preferEmDashesKey) private var preferEmDashes = EditorPreferences.defaultPreferEmDashes
+    @AppStorage(EditorPreferences.activeLineHighlightKey)
+    private var activeLineHighlight = EditorPreferences.defaultActiveLineHighlight
+    @AppStorage(EditorPreferences.typewriterModeKey)
+    private var typewriterMode = EditorPreferences.defaultTypewriterMode
+    @AppStorage(EditorPreferences.focusModeKey)
+    private var focusMode = EditorPreferences.defaultFocusMode
+    @AppStorage(EditorPreferences.sourceCodeModeKey)
+    private var sourceCodeMode = EditorPreferences.defaultSourceCodeMode
+    @AppStorage(EditorPreferences.autoPairDelimitersKey)
+    private var autoPairDelimiters = EditorPreferences.defaultAutoPairDelimiters
+    @AppStorage(EditorPreferences.emojiAutocompleteKey)
+    private var emojiAutocomplete = EditorPreferences.defaultEmojiAutocomplete
+    @AppStorage(EditorPreferences.revealSimpleBlockMarkupKey)
+    private var revealSimpleBlockMarkup = EditorPreferences.defaultRevealSimpleBlockMarkup
+    @AppStorage(EditorPreferences.copyPlainTextByDefaultKey)
+    private var copyPlainTextByDefault = EditorPreferences.defaultCopyPlainTextByDefault
+    @AppStorage(EditorPreferences.smartPunctuationKey)
+    private var smartPunctuation = EditorPreferences.defaultSmartPunctuation
+    @AppStorage(EditorPreferences.preferEmDashesKey)
+    private var preferEmDashes = EditorPreferences.defaultPreferEmDashes
 
     var body: some View {
         Form {
@@ -41,9 +55,21 @@ struct EditorSettingsView: View {
                     }
                 }
 
-                sliderRow(L("Font Size"), value: $editorFontSize, range: EditorPreferences.fontSizeRange, step: 1, display: EditorPreferences.displayFontSize(editorFontSize))
+                sliderRow(
+                    L("Font Size"),
+                    value: $editorFontSize,
+                    range: EditorPreferences.fontSizeRange,
+                    step: 1,
+                    display: EditorPreferences.displayFontSize(editorFontSize)
+                )
 
-                sliderRow(L("Line Height"), value: $lineHeightMultiple, range: EditorPreferences.lineHeightRange, step: 0.02, display: EditorPreferences.displayLineHeight(lineHeightMultiple))
+                sliderRow(
+                    L("Line Height"),
+                    value: $lineHeightMultiple,
+                    range: EditorPreferences.lineHeightRange,
+                    step: 0.02,
+                    display: EditorPreferences.displayLineHeight(lineHeightMultiple)
+                )
             }
 
             EditorBehaviorSettingsSection(
@@ -84,7 +110,13 @@ struct EditorSettingsView: View {
         .padding()
     }
 
-    private func sliderRow(_ label: String, value: Binding<Double>, range: ClosedRange<Double>, step: Double, display: String) -> some View {
+    private func sliderRow(
+        _ label: String,
+        value: Binding<Double>,
+        range: ClosedRange<Double>,
+        step: Double,
+        display: String
+    ) -> some View {
         LabeledContent(label) {
             HStack {
                 Slider(value: value, in: range, step: step).frame(width: 220)

@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Caches the rasterized, tinted task-list checkbox glyph so it is built once
 /// per distinct (checked-state, point size, color) rather than re-rendered on

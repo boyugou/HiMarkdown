@@ -14,7 +14,8 @@ extension ContentView {
                 if !isPresented { alertState.presentPendingOpenErrors() }
             }
             .onReceive(NotificationCenter.default.publisher(for: .hiMarkdownTableCellDirtyStateChanged)) { note in
-                guard hostingWindow.isFromHostedWindow(note), let field = note.object as? MarkdownTableCellField else { return }
+                guard hostingWindow.isFromHostedWindow(note),
+                      let field = note.object as? MarkdownTableCellField else { return }
                 pendingTableCellChanges = field.hasPendingChanges
             }
     }
@@ -157,7 +158,10 @@ extension ContentView {
                 reopenActiveDocumentWithChosenEncoding()
             }
             .onReceive(NotificationCenter.default.publisher(for: .showHiMarkdownExportError)) { notification in
-                guard let exportError = HiMarkdownExportErrorNotification.delivered(notification, to: hostingWindow.window) else { return }
+                guard let exportError = HiMarkdownExportErrorNotification.delivered(
+                    notification,
+                    to: hostingWindow.window
+                ) else { return }
                 alertState.present(.exportError(exportError))
             }
     }

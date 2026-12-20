@@ -1,7 +1,7 @@
-import UIKit
 import EditorKit
-import UniformTypeIdentifiers
 import MarkdownRender
+import UIKit
+import UniformTypeIdentifiers
 
 /// Keeps the grid's text inset while editing. Its accessory actions target the
 /// cell; inheriting the document toolbar would format the underlying caret.
@@ -59,12 +59,20 @@ final class TableCellField: UITextView, UITextViewDelegate {
             textStorage, renderer: renderer, selection: selectedRange, isHeader: context.isHeader,
             scale: context.scale, alignment: context.textAlignment, undoManager: undoManager
         )
-        let font = renderer.bodyFont(ofSize: CGFloat(renderer.settings.bodyFontSize) * context.scale,
-                                     weight: context.isHeader ? .semibold : .regular)
+        let font = renderer.bodyFont(
+            ofSize: CGFloat(renderer.settings.bodyFontSize) * context.scale,
+            weight: context.isHeader ? .semibold : .regular
+        )
         baseFont = font
-        let typing = MarkdownTableDraftStyler.typingAttributes(typingAttributes, in: textStorage, at: selectedRange,
-                                                              font: font, color: renderer.settings.palette.color(.text))
-        if !NSDictionary(dictionary: typing).isEqual(NSDictionary(dictionary: typingAttributes)) { typingAttributes = typing }
+        let typing = MarkdownTableDraftStyler.typingAttributes(
+            typingAttributes,
+            in: textStorage,
+            at: selectedRange,
+            font: font,
+            color: renderer.settings.palette.color(.text)
+        )
+        if !NSDictionary(dictionary: typing)
+            .isEqual(NSDictionary(dictionary: typingAttributes)) { typingAttributes = typing }
         if changed {
             revealCaretAfterEdit = true
             setNeedsLayout()
@@ -100,7 +108,10 @@ final class TableCellField: UITextView, UITextViewDelegate {
                     let offset = min(lastOffset, caret.maxY + minimumVerticalInset - bounds.height)
                     setContentOffset(CGPoint(x: contentOffset.x, y: offset), animated: false)
                 } else if caret.minY < bounds.minY {
-                    setContentOffset(CGPoint(x: contentOffset.x, y: max(0, caret.minY - minimumVerticalInset)), animated: false)
+                    setContentOffset(
+                        CGPoint(x: contentOffset.x, y: max(0, caret.minY - minimumVerticalInset)),
+                        animated: false
+                    )
                 }
             }
         }
@@ -176,27 +187,43 @@ final class TableCellField: UITextView, UITextViewDelegate {
         smartDashesType = .no
         smartQuotesType = .no
         smartInsertDeleteType = .no
-        let cancel = UIBarButtonItem(systemItem: .cancel, primaryAction: UIAction { [weak self] _ in self?.onCancel?() })
+        let cancel = UIBarButtonItem(
+            systemItem: .cancel,
+            primaryAction: UIAction { [weak self] _ in self?.onCancel?() }
+        )
         cancel.accessibilityIdentifier = "table-cell.cancel"
         let done = UIBarButtonItem(systemItem: .done, primaryAction: UIAction { [weak self] _ in
             guard let self else { return }
             self.onCommit?(self, .done)
         })
         done.accessibilityIdentifier = "table-cell.done"
-        let previous = navigationItem(forward: false, symbol: "chevron.backward", label: NSLocalizedString("Previous Cell", comment: ""))
+        let previous = navigationItem(
+            forward: false,
+            symbol: "chevron.backward",
+            label: NSLocalizedString("Previous Cell", comment: "")
+        )
         previous.isEnabled = context.displayRow > 0 || context.displayColumn > 0
-        let atEnd = context.displayRow == context.displayRowCount - 1 && context.displayColumn == context.columnCount - 1
-        let next = navigationItem(forward: true, symbol: atEnd ? "plus" : "chevron.forward",
-                                  label: atEnd ? NSLocalizedString("Insert Row Below", comment: "") : NSLocalizedString("Next Cell", comment: ""))
+        let atEnd = context.displayRow == context.displayRowCount - 1 && context.displayColumn == context
+            .columnCount - 1
+        let next = navigationItem(
+            forward: true,
+            symbol: atEnd ? "plus" : "chevron.forward",
+            label: atEnd
+                ? NSLocalizedString("Insert Row Below", comment: "")
+                : NSLocalizedString("Next Cell", comment: "")
+        )
         inputAccessoryView = TableCellAccessoryView(previous: previous, next: next, cancel: cancel, done: done)
     }
 
     func installDocumentHistory(_ action: @escaping (TableCellField, Bool) -> Bool) {
         onDocumentHistory = action
-        let redo = UIBarButtonItem(image: UIImage(systemName: "arrow.uturn.forward"), primaryAction: UIAction { [weak self] _ in
-            guard let self, self.markedTextRange == nil else { return }
-            if self.onDocumentHistory?(self, true) != true { self.undoManager?.redo() }
-        })
+        let redo = UIBarButtonItem(
+            image: UIImage(systemName: "arrow.uturn.forward"),
+            primaryAction: UIAction { [weak self] _ in
+                guard let self, self.markedTextRange == nil else { return }
+                if self.onDocumentHistory?(self, true) != true { self.undoManager?.redo() }
+            }
+        )
         redo.accessibilityIdentifier = "table-cell.redo"
         redo.accessibilityLabel = NSLocalizedString("Redo", comment: "")
         redoItem = redo
@@ -289,7 +316,10 @@ private final class TableCellAccessoryView: UIView {
         super.init(frame: CGRect(x: 0, y: 0, width: 320, height: 64))
         autoresizingMask = .flexibleWidth
         placeActions()
-        registerForTraitChanges([UITraitHorizontalSizeClass.self]) { (view: TableCellAccessoryView, _: UITraitCollection) in
+        registerForTraitChanges([UITraitHorizontalSizeClass.self]) { (
+            view: TableCellAccessoryView,
+            _: UITraitCollection
+        ) in
             view.placeActions()
         }
         toolbar.translatesAutoresizingMaskIntoConstraints = false

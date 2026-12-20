@@ -1,9 +1,9 @@
-import UIKit
-import UniformTypeIdentifiers
+import EditorKit
 import MarkdownCore
 import MarkdownExport
 import MarkdownRender
-import EditorKit
+import UIKit
+import UniformTypeIdentifiers
 
 /// Drives the iOS WYSIWYG editor: owns the renderer, applies styled output to
 /// the text view on every text/selection change, and routes structural typing
@@ -33,8 +33,10 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     /// Inputs that decide whether the last applied presentation can be reused.
     private var lastRender: (revision: UInt64, width: CGFloat, dark: Bool, imageBaseURL: URL?, revealsSelection: Bool)?
     var hasCurrentRenderedSource: Bool {
-        lastRender?.revision == parseCache.characterRevision && !textView.textStorage.editedMask.contains(.editedCharacters)
+        lastRender?.revision == parseCache.characterRevision && !textView.textStorage.editedMask
+            .contains(.editedCharacters)
     }
+
     /// The keyboard accessory bar, retained so its block-format buttons can be
     /// highlighted for the line the caret sits in.
     private weak var accessoryToolbar: MarkdownEditorAccessoryView?
@@ -62,8 +64,14 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     }
 
     func tableCellEditorStyle(for context: TableCellContext) -> (font: UIFont, text: UIColor, background: UIColor) {
-        (renderer.bodyFont(ofSize: CGFloat(renderSettings.bodyFontSize), weight: context.isHeader ? .semibold : .regular),
-         renderSettings.palette.color(.text), tableCellEditorBackground(for: context))
+        (
+            renderer.bodyFont(
+                ofSize: CGFloat(renderSettings.bodyFontSize),
+                weight: context.isHeader ? .semibold : .regular
+            ),
+            renderSettings.palette.color(.text),
+            tableCellEditorBackground(for: context)
+        )
     }
 
     private func tableCellEditorBackground(for context: TableCellContext) -> UIColor {
@@ -130,6 +138,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     private enum OutlineAnchor {
         case selection, viewport, destination(Int)
     }
+
     private var outlineAnchor = OutlineAnchor.selection
 
     /// The last deliberate navigation decides which section is active. Reading
@@ -139,8 +148,11 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         case .selection: return textView.selectedRange.location
         case .destination(let location): return location
         case .viewport:
-            let point = CGPoint(x: textView.textContainerInset.left,
-                                y: textView.bounds.minY + textView.adjustedContentInset.top + textView.textContainerInset.top)
+            let point = CGPoint(
+                x: textView.textContainerInset.left,
+                y: textView.bounds.minY + textView.adjustedContentInset.top + textView
+                    .textContainerInset.top
+            )
             guard let position = textView.closestPosition(to: point) else { return textView.selectedRange.location }
             return textView.offset(from: textView.beginningOfDocument, to: position)
         }
@@ -168,7 +180,10 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         let bottom = max(top, textView.contentSize.height - textView.bounds.height + inset.bottom)
         let offset = target == length ? bottom : line.minY - inset.top
         outlineAnchor = .destination(target)
-        textView.setContentOffset(CGPoint(x: textView.contentOffset.x, y: min(bottom, max(top, offset))), animated: false)
+        textView.setContentOffset(
+            CGPoint(x: textView.contentOffset.x, y: min(bottom, max(top, offset))),
+            animated: false
+        )
         onOutlineChange?()
     }
 
@@ -202,7 +217,9 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         self.renderer = MarkdownAttributeRenderer(
             settings: renderSettings,
             syntaxOptions: syntaxOptions,
-            remoteImageProvider: renderSettings.loadsRemoteImages ? { MarkdownRemoteImageLoader.shared.image(for: $0) } : nil
+            remoteImageProvider: renderSettings.loadsRemoteImages
+                ? { MarkdownRemoteImageLoader.shared.image(for: $0) }
+                : nil
         )
         self.textView = MarkdownTextView(syntaxOptions: syntaxOptions)
         super.init()
@@ -287,11 +304,17 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
             name: Self.renderedImageAvailableNotification, object: nil
         )
         MermaidImageRenderer.shared.onImageAvailable = {
-            NotificationCenter.default.post(name: MarkdownEditorController.renderedImageAvailableNotification, object: nil)
+            NotificationCenter.default.post(
+                name: MarkdownEditorController.renderedImageAvailableNotification,
+                object: nil
+            )
         }
         MarkdownRemoteImageLoader.shared.addImageObserver(self)
         MathSVGImageRenderer.shared.onImageAvailable = {
-            NotificationCenter.default.post(name: MarkdownEditorController.renderedImageAvailableNotification, object: nil)
+            NotificationCenter.default.post(
+                name: MarkdownEditorController.renderedImageAvailableNotification,
+                object: nil
+            )
         }
         // Foregrounding retries diagrams that failed transiently (a cold-
         // start timeout was remembered for the app's lifetime) and re-renders
@@ -309,7 +332,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         let content = parseCache.textProjection().clipboardContent(in: [range])
         if content.isTabular {
             UIPasteboard.general.items = [[UTType.utf8PlainText.identifier: content.text,
-                                          UTType.utf8TabSeparatedText.identifier: Data(content.text.utf8)]]
+                                           UTType.utf8TabSeparatedText.identifier: Data(content.text.utf8)]]
         } else {
             UIPasteboard.general.string = content.text
         }
@@ -400,7 +423,8 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         // debounce firings, repeated selection notifications).
         let revision = parseCache.characterRevision
         let imageBaseURL = linkDocumentURL?.deletingLastPathComponent()
-        let samePresentation = lastRender?.width == width && lastRender?.dark == dark && lastRender?.imageBaseURL == imageBaseURL
+        let samePresentation = lastRender?.width == width && lastRender?.dark == dark && lastRender?
+            .imageBaseURL == imageBaseURL
         if samePresentation, lastRender?.revision == revision, lastRender?.revealsSelection == revealsSelection,
            parseCache.paintedSelection == selectedRange {
             return
@@ -425,16 +449,19 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         // authoritative trait so every dynamic color resolves to the live
         // appearance.
         let windows = samePresentation ? parseCache.renderWindows(selection: selectedRange) : nil
-        let index = initialDocument.map { MarkdownEditorRenderIndex($0, previous: nil, window: nil) } ?? parseCache.renderIndex
+        let index = initialDocument.map { MarkdownEditorRenderIndex($0, previous: nil, window: nil) } ?? parseCache
+            .renderIndex
         let full = NSRange(location: 0, length: index?.source.length ?? textView.textStorage.length)
         textView.traitCollection.performAsCurrent {
             for window in windows ?? [full] where window.length > 0 {
                 let attributed = renderer.render(
-                    document: document, width: width, activeRanges: revealsSelection ? [selectedRange] : [], imageBaseURL: imageBaseURL,
+                    document: document, width: width, activeRanges: revealsSelection ? [selectedRange] : [],
+                    imageBaseURL: imageBaseURL,
                     nestedEmphasisSpans: parsed.nestedEmphasis, nestedLinkSpans: parsed.nestedLinks,
                     sourceOrderedNestedEmphasisSpans: parsed.sourceOrderedNestedEmphasis,
                     sourceOrderedNestedLinkSpans: parsed.sourceOrderedNestedLinks,
-                    linkedImageSpans: parsed.linkedImages, sourceOrderedLinkedImageSpans: parsed.sourceOrderedLinkedImages,
+                    linkedImageSpans: parsed.linkedImages,
+                    sourceOrderedLinkedImageSpans: parsed.sourceOrderedLinkedImages,
                     restrictedTo: window == full ? nil : window,
                     sourceOrderedBlocks: parsed.sourceOrderedBlocks, sourceOrderedSpans: parsed.sourceOrderedSpans,
                     sourceOrderedBlockIndex: index?.blockIndex, sourceOrderedSpanIndex: index?.spanIndex,
@@ -483,7 +510,11 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         // The empty final paragraph has no character of its own. UIKit would
         // otherwise inherit the tiny clear font of its Markdown separator.
         if clamped == NSRange(location: length, length: 0),
-           length == 0 || textView.textStorage.attribute(.hiMarkdownParagraphSeparatorBlank, at: length - 1, effectiveRange: nil) != nil {
+           length == 0 || textView.textStorage.attribute(
+               .hiMarkdownParagraphSeparatorBlank,
+               at: length - 1,
+               effectiveRange: nil
+           ) != nil {
             textView.typingAttributes = renderer.bodyTypingAttributes
         }
         textView.bodyFontSize = CGFloat(renderSettings.bodyFontSize)
@@ -526,7 +557,9 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         self.renderer = MarkdownAttributeRenderer(
             settings: renderSettings,
             syntaxOptions: syntaxOptions,
-            remoteImageProvider: renderSettings.loadsRemoteImages ? { MarkdownRemoteImageLoader.shared.image(for: $0) } : nil
+            remoteImageProvider: renderSettings.loadsRemoteImages
+                ? { MarkdownRemoteImageLoader.shared.image(for: $0) }
+                : nil
         )
         lastRender = nil
         applyRendering(preservingSelection: true)
@@ -556,22 +589,29 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
             // break. Mirrors the macOS Return gate.
             if !locationIsInLeadingFrontMatter(range.location, in: source) {
                 if let ordinary = MarkdownBlockEditor.returnEdit(text: source, selectedRange: range) {
-                    let edit = pendingEmphasisPair?.returnEdit(in: source, selection: range, applying: ordinary) ?? ordinary
+                    let edit = pendingEmphasisPair?
+                        .returnEdit(in: source, selection: range, applying: ordinary) ?? ordinary
                     applyRenumbering(edit)
                     return false
                 }
                 if caretIsInProseBlock(at: range.location, source: source),
                    let ordinary = MarkdownBlockEditor.paragraphBreakReturnEdit(text: source, selectedRange: range) {
-                    let edit = pendingEmphasisPair?.returnEdit(in: source, selection: range, applying: ordinary) ?? ordinary
-                    apply(replacementRange: edit.replacementRange,
-                          replacementString: edit.replacementString,
-                          selectedAfter: edit.selectedRangeAfterEdit)
+                    let edit = pendingEmphasisPair?
+                        .returnEdit(in: source, selection: range, applying: ordinary) ?? ordinary
+                    apply(
+                        replacementRange: edit.replacementRange,
+                        replacementString: edit.replacementString,
+                        selectedAfter: edit.selectedRangeAfterEdit
+                    )
                     return false
                 }
             }
             if let edit = pendingEmphasisPair?.lineBreakEdit(in: source, selection: range) {
-                apply(replacementRange: edit.replacementRange, replacementString: edit.replacementString,
-                      selectedAfter: edit.selectedRangeAfterEdit)
+                apply(
+                    replacementRange: edit.replacementRange,
+                    replacementString: edit.replacementString,
+                    selectedAfter: edit.selectedRangeAfterEdit
+                )
                 return false
             }
             return true
@@ -591,9 +631,11 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
             if isForwardDelete {
                 let caret = NSRange(location: range.location, length: 0)
                 if let edit = forwardDeletionEdit(source: source, caret: caret) {
-                    apply(replacementRange: edit.replacementRange,
-                          replacementString: edit.replacementString,
-                          selectedAfter: edit.selectedRangeAfterEdit)
+                    apply(
+                        replacementRange: edit.replacementRange,
+                        replacementString: edit.replacementString,
+                        selectedAfter: edit.selectedRangeAfterEdit
+                    )
                     return false
                 }
                 return true
@@ -613,13 +655,20 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         // Directional quotes take precedence over straight auto-pairs in prose.
         // Selections still wrap, and literal regions keep their ordinary input.
         if smartPunctuationEnabled, range.length == 0,
-           let sub = SmartPunctuation.substitution(forTyped: text, in: source as NSString, at: range.location,
-                                                   preferEmDashes: preferEmDashes),
+           let sub = SmartPunctuation.substitution(
+               forTyped: text,
+               in: source as NSString,
+               at: range.location,
+               preferEmDashes: preferEmDashes
+           ),
            typingRegion(at: range.location) == nil {
             let start = range.location - sub.replaceLengthBeforeCaret
             let replaceRange = NSRange(location: start, length: sub.replaceLengthBeforeCaret)
-            apply(replacementRange: replaceRange, replacementString: sub.replacement,
-                  selectedAfter: NSRange(location: start + sub.replacement.utf16.count, length: 0))
+            apply(
+                replacementRange: replaceRange,
+                replacementString: sub.replacement,
+                selectedAfter: NSRange(location: start + sub.replacement.utf16.count, length: 0)
+            )
             return false
         }
 
@@ -629,16 +678,22 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         // (LaTeX never uses `**`; the closer was an unwanted extra char).
         if MarkdownPairedDelimiterTyping.handles(text),
            !("*_".contains(text) && typingRegion(at: range.location) == .math),
-           let plan = MarkdownPairedDelimiterTyping.plan(text: source, selectedRange: range, delimiter: text,
-                                                         emphasisPair: pendingEmphasisPair) {
+           let plan = MarkdownPairedDelimiterTyping.plan(
+               text: source,
+               selectedRange: range,
+               delimiter: text,
+               emphasisPair: pendingEmphasisPair
+           ) {
             applyDelimiterTypingPlan(plan)
             return false
         }
 
         if let edit = pendingEmphasisPair?.whitespaceEdit(in: source, selection: range, whitespace: text) {
-            apply(replacementRange: edit.replacementRange,
-                  replacementString: edit.replacementString,
-                  selectedAfter: edit.selectedRangeAfterEdit)
+            apply(
+                replacementRange: edit.replacementRange,
+                replacementString: edit.replacementString,
+                selectedAfter: edit.selectedRangeAfterEdit
+            )
             return false
         }
 
@@ -647,8 +702,11 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
 
     private func applyDelimiterTypingPlan(_ plan: MarkdownPairedDelimiterTyping.Plan) {
         let edit = plan.edit
-        apply(replacementRange: edit.replacementRange, replacementString: edit.replacementString,
-              selectedAfter: edit.selectedRangeAfterEdit)
+        apply(
+            replacementRange: edit.replacementRange,
+            replacementString: edit.replacementString,
+            selectedAfter: edit.selectedRangeAfterEdit
+        )
         pendingEmphasisPair = plan.emphasisPair
     }
 
@@ -675,7 +733,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         onSourceChange?(textView.textStorage.string)
         if literalReplacement == nil,
            renderer.needsImmediateATXHeadingRender(at: textView.selectedRange.location, in: textView.textStorage)
-            || renderer.needsImmediateThematicBreakExit(at: textView.selectedRange.location, in: textView.textStorage) {
+           || renderer.needsImmediateThematicBreakExit(at: textView.selectedRange.location, in: textView.textStorage) {
             applyRendering(preservingSelection: true)
         } else {
             scheduleRender()
@@ -766,9 +824,11 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
            let mathEdit = MarkdownMathInlineFormatEdit.edit(
                text: source, selectedRange: textView.selectedRange, style: style
            ) {
-            apply(replacementRange: mathEdit.replacementRange,
-                  replacementString: mathEdit.replacementString,
-                  selectedAfter: mathEdit.selectedRangeAfterEdit)
+            apply(
+                replacementRange: mathEdit.replacementRange,
+                replacementString: mathEdit.replacementString,
+                selectedAfter: mathEdit.selectedRangeAfterEdit
+            )
             return
         }
         if let multiLine = MarkdownInlineEditor.multiLineWrapReplacements(
@@ -859,7 +919,9 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     /// Moves selected list items one level using the same structure as the Mac editor.
     func indentSelection(_ direction: MarkdownBlockIndentationDirection) {
         guard typingRegion(at: textView.selectedRange.location) != .codeBlock else { return }
-        applyRenumberedBlockEdit { MarkdownBlockEditor.indentationEdit(text: $0, selectedRange: $1, direction: direction) }
+        applyRenumberedBlockEdit {
+            MarkdownBlockEditor.indentationEdit(text: $0, selectedRange: $1, direction: direction)
+        }
     }
 
     /// Wraps the selection (or inserts an empty scaffold) in a fenced code block.
@@ -875,7 +937,9 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     /// Strips inline markup (bold, italic, code, links, …) from the selection,
     /// the keyboard counterpart (command-\) of the Mac editor's Clear Formatting.
     func clearFormatting() {
-        applyBlockEdit { MarkdownClearFormatter.edit(text: $0, selectedRange: $1, document: self.parsedDocument(for: $0)) }
+        applyBlockEdit {
+            MarkdownClearFormatter.edit(text: $0, selectedRange: $1, document: self.parsedDocument(for: $0))
+        }
     }
 
     /// Toggles the checkbox of the task-list item on the caret's line — the
@@ -885,11 +949,17 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     func toggleTaskCheckboxAtCaret() -> Bool {
         let source = textView.textStorage.string
         let selection = textView.selectedRange
-        guard let edit = MarkdownBlockEditor.taskListCompletionEditOnLine(text: source, characterLocation: selection.location),
-              !MarkdownBlockEditor.taskMarkerIsLiteral(edit.replacementRange, in: parsedDocument(for: source)) else { return false }
-        apply(replacementRange: edit.replacementRange,
-              replacementString: edit.replacementString,
-              selectedAfter: selection)
+        guard let edit = MarkdownBlockEditor.taskListCompletionEditOnLine(
+                  text: source,
+                  characterLocation: selection.location
+              ),
+              !MarkdownBlockEditor.taskMarkerIsLiteral(edit.replacementRange, in: parsedDocument(for: source))
+        else { return false }
+        apply(
+            replacementRange: edit.replacementRange,
+            replacementString: edit.replacementString,
+            selectedAfter: selection
+        )
         return true
     }
 
@@ -943,17 +1013,21 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     private func applyInlineEdit(_ make: (String, NSRange) -> MarkdownInlineEdit?) {
         let source = textView.textStorage.string
         guard let edit = make(source, textView.selectedRange) else { return }
-        apply(replacementRange: edit.replacementRange,
-              replacementString: edit.replacementString,
-              selectedAfter: edit.selectedRangeAfterEdit)
+        apply(
+            replacementRange: edit.replacementRange,
+            replacementString: edit.replacementString,
+            selectedAfter: edit.selectedRangeAfterEdit
+        )
     }
 
     private func applyBlockEdit(_ make: (String, NSRange) -> MarkdownBlockEdit?) {
         let source = textView.textStorage.string
         guard let edit = make(source, textView.selectedRange) else { return }
-        apply(replacementRange: edit.replacementRange,
-              replacementString: edit.replacementString,
-              selectedAfter: edit.selectedRangeAfterEdit)
+        apply(
+            replacementRange: edit.replacementRange,
+            replacementString: edit.replacementString,
+            selectedAfter: edit.selectedRangeAfterEdit
+        )
     }
 
     // MARK: - Find
@@ -1102,7 +1176,10 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
             return false
         }
         var inProse = false
-        for block in parseCache.current().document.blocks where NSLocationInRange(lineRange.location, block.sourceRange) {
+        for block in parseCache.current().document.blocks where NSLocationInRange(
+            lineRange.location,
+            block.sourceRange
+        ) {
             switch block.kind {
             case .paragraph, .heading: inProse = true
             case .blank: continue
@@ -1143,10 +1220,14 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
 
     private func forwardDeletionEdit(source: String, caret: NSRange) -> MarkdownBlockEdit? {
         if typingRegion(at: caret.location) != .codeBlock,
-           let pair = MarkdownInlineEditor.emptyPairForwardDeletionEdit(text: source, selectedRange: caret, protectedSpans: {
-               let parsed = self.parseCache.current()
-               return parsed.document.spans + parsed.nestedEmphasis
-           }) {
+           let pair = MarkdownInlineEditor.emptyPairForwardDeletionEdit(
+               text: source,
+               selectedRange: caret,
+               protectedSpans: {
+                   let parsed = self.parseCache.current()
+                   return parsed.document.spans + parsed.nestedEmphasis
+               }
+           ) {
             return MarkdownBlockEdit(
                 replacementRange: pair.replacementRange,
                 replacementString: pair.replacementString,
@@ -1222,17 +1303,18 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         guard location >= 0, location < storage.length,
               storage.attribute(.hiMarkdownCheckboxGlyph, at: location, effectiveRange: nil) != nil,
               let edit = MarkdownBlockEditor.taskListCompletionEdit(
-                text: storage.string, characterLocation: location
+                  text: storage.string, characterLocation: location
               ) else {
             return false
         }
-        apply(replacementRange: edit.replacementRange,
-              replacementString: edit.replacementString,
-              selectedAfter: edit.selectedRangeAfterEdit)
+        apply(
+            replacementRange: edit.replacementRange,
+            replacementString: edit.replacementString,
+            selectedAfter: edit.selectedRangeAfterEdit
+        )
         Haptics.created()
         return true
     }
-
 }
 
 extension MarkdownEditorController: AsyncRenderedImageObserver {

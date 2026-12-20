@@ -1,7 +1,6 @@
 import Foundation
 
 extension MarkdownParser {
-
     /// Classifies a single line as a pandoc-style definition description:
     /// `^ {0,3}: ` followed by definition text. Indentation is capped at 3
     /// columns so a `:` led line indented 4+ columns stays an indented code

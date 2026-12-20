@@ -10,7 +10,11 @@ final class MarkdownParagraphSpacingRenderingTests: XCTestCase {
         let blankLineBreak = (source as NSString).range(of: "\n\n").location + 1
 
         let style = rendered.attribute(.paragraphStyle, at: blankLineBreak, effectiveRange: nil) as? NSParagraphStyle
-        let separatorMarker = rendered.attribute(NSAttributedString.Key("HiMarkdownParagraphSeparatorBlank"), at: blankLineBreak, effectiveRange: nil)
+        let separatorMarker = rendered.attribute(
+            NSAttributedString.Key("HiMarkdownParagraphSeparatorBlank"),
+            at: blankLineBreak,
+            effectiveRange: nil
+        )
 
         XCTAssertLessThanOrEqual(style?.minimumLineHeight ?? .greatestFiniteMagnitude, 1.5)
         XCTAssertLessThanOrEqual(style?.maximumLineHeight ?? .greatestFiniteMagnitude, 1.5)
@@ -25,10 +29,17 @@ final class MarkdownParagraphSpacingRenderingTests: XCTestCase {
                 let source = "Text" + newline + newline + suffix
                 let rendered = renderer.render(source, width: 700)
                 var separators: [NSRange] = []
-                rendered.enumerateAttribute(.hiMarkdownParagraphSeparatorBlank, in: NSRange(location: 0, length: rendered.length)) { value, range, _ in
+                rendered.enumerateAttribute(
+                    .hiMarkdownParagraphSeparatorBlank,
+                    in: NSRange(location: 0, length: rendered.length)
+                ) { value, range, _ in
                     if value != nil { separators.append(range) }
                 }
-                XCTAssertEqual(separators, [NSRange(location: 4 + newline.utf16.count, length: newline.utf16.count)], source.debugDescription)
+                XCTAssertEqual(
+                    separators,
+                    [NSRange(location: 4 + newline.utf16.count, length: newline.utf16.count)],
+                    source.debugDescription
+                )
             }
         }
     }
@@ -37,7 +48,10 @@ final class MarkdownParagraphSpacingRenderingTests: XCTestCase {
         let renderer = MarkdownAttributeRenderer()
         for source in ["\n\n", "\n\nText", "Text\n  "] {
             let rendered = renderer.render(source, width: 700)
-            rendered.enumerateAttribute(.hiMarkdownParagraphSeparatorBlank, in: NSRange(location: 0, length: rendered.length)) { value, _, _ in
+            rendered.enumerateAttribute(
+                .hiMarkdownParagraphSeparatorBlank,
+                in: NSRange(location: 0, length: rendered.length)
+            ) { value, _, _ in
                 XCTAssertNil(value, source.debugDescription)
             }
         }
@@ -57,14 +71,26 @@ final class MarkdownParagraphSpacingRenderingTests: XCTestCase {
         }
 
         // Interior soft-wrapped lines: no trailing paragraph gap.
-        XCTAssertEqual(spacing(at: "Line one"), 0, accuracy: 0.001,
-                       "first interior line of a soft-wrapped paragraph kept the full paragraph gap")
-        XCTAssertEqual(spacing(at: "Line two"), 0, accuracy: 0.001,
-                       "interior line of a soft-wrapped paragraph kept the full paragraph gap")
+        XCTAssertEqual(
+            spacing(at: "Line one"),
+            0,
+            accuracy: 0.001,
+            "first interior line of a soft-wrapped paragraph kept the full paragraph gap"
+        )
+        XCTAssertEqual(
+            spacing(at: "Line two"),
+            0,
+            accuracy: 0.001,
+            "interior line of a soft-wrapped paragraph kept the full paragraph gap"
+        )
         // The paragraph's last line keeps the trailing gap that separates it from
         // the next block.
-        XCTAssertEqual(spacing(at: "Line three"), 7, accuracy: 0.001,
-                       "the paragraph's last line lost its trailing gap")
+        XCTAssertEqual(
+            spacing(at: "Line three"),
+            7,
+            accuracy: 0.001,
+            "the paragraph's last line lost its trailing gap"
+        )
         XCTAssertEqual(rendered.string, source)
     }
 
@@ -73,8 +99,11 @@ final class MarkdownParagraphSpacingRenderingTests: XCTestCase {
         let rendered = MarkdownAttributeRenderer().render(source, width: 800)
         let contLoc = (source as NSString).range(of: "continuation").location
         let style = rendered.attribute(.paragraphStyle, at: contLoc, effectiveRange: nil) as? NSParagraphStyle
-        XCTAssertGreaterThan(style?.firstLineHeadIndent ?? 0, 0,
-                             "a lazy continuation line should be indented under the list item, not flush at the margin")
+        XCTAssertGreaterThan(
+            style?.firstLineHeadIndent ?? 0,
+            0,
+            "a lazy continuation line should be indented under the list item, not flush at the margin"
+        )
         XCTAssertEqual(rendered.string, source)
     }
 
@@ -83,8 +112,12 @@ final class MarkdownParagraphSpacingRenderingTests: XCTestCase {
         let rendered = MarkdownAttributeRenderer().render(source, width: 800)
         let pLoc = (source as NSString).range(of: "normal").location
         let style = rendered.attribute(.paragraphStyle, at: pLoc, effectiveRange: nil) as? NSParagraphStyle
-        XCTAssertEqual(style?.firstLineHeadIndent ?? 0, 0, accuracy: 0.5,
-                       "a non-indented paragraph after a list stays at the margin")
+        XCTAssertEqual(
+            style?.firstLineHeadIndent ?? 0,
+            0,
+            accuracy: 0.5,
+            "a non-indented paragraph after a list stays at the margin"
+        )
     }
 
     func testBlankLineInsideFencedCodeBlockKeepsCodeLineHeight() {
@@ -93,7 +126,11 @@ final class MarkdownParagraphSpacingRenderingTests: XCTestCase {
         let blankLineBreak = (source as NSString).range(of: "\n\n").location + 1
 
         let style = rendered.attribute(.paragraphStyle, at: blankLineBreak, effectiveRange: nil) as? NSParagraphStyle
-        let separatorMarker = rendered.attribute(NSAttributedString.Key("HiMarkdownParagraphSeparatorBlank"), at: blankLineBreak, effectiveRange: nil)
+        let separatorMarker = rendered.attribute(
+            NSAttributedString.Key("HiMarkdownParagraphSeparatorBlank"),
+            at: blankLineBreak,
+            effectiveRange: nil
+        )
 
         XCTAssertEqual(style?.lineHeightMultiple ?? 0, 1.25, accuracy: 0.001)
         XCTAssertNil(separatorMarker)
@@ -168,43 +205,71 @@ final class MarkdownParagraphSpacingRenderingTests: XCTestCase {
     }
 
     func testParagraphSpacingReusesPipelineSourceOrderedBlocks() throws {
-        let paragraphSpacing = try Self.readSource("Sources/MarkdownRender/MarkdownAttributeRenderer+ParagraphSpacing.swift")
+        let paragraphSpacing = try Self
+            .readSource("Sources/MarkdownRender/MarkdownAttributeRenderer+ParagraphSpacing.swift")
         let blockStyles = try Self.readSource("Sources/MarkdownRender/MarkdownAttributeRenderer+BlockStyles.swift")
         let lazyEquationNumbers = try Self.readSource("Sources/MarkdownRender/MarkdownLazyEquationBlockNumbers.swift")
-        let activeMathRanges = try Self.readSource("Sources/MarkdownRender/MarkdownAttributeRenderer+ActiveMathRanges.swift")
+        let activeMathRanges = try Self
+            .readSource("Sources/MarkdownRender/MarkdownAttributeRenderer+ActiveMathRanges.swift")
         let rendering = try Self.readSource("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+Rendering.swift")
 
         // The whole-document re-sort on every render is gone; the neighbor probe
         // walks an injected source-ordered block list instead.
         XCTAssertFalse(paragraphSpacing.contains("document.blocks.sorted"))
         XCTAssertFalse(paragraphSpacing.contains("document.blocks.compactMap"))
-        XCTAssertTrue(paragraphSpacing.contains("paragraphSpacingProtectedRanges(in: orderedBlocks, restrictedTo: restrictedTo, blockIndex: blockIndex)"))
-        XCTAssertTrue(paragraphSpacing.contains("if let restrictedTo, block.sourceRange.location > NSMaxRange(restrictedTo) { break }"))
+        XCTAssertTrue(
+            paragraphSpacing
+                .contains(
+                    "paragraphSpacingProtectedRanges(in: orderedBlocks, restrictedTo: restrictedTo, blockIndex: blockIndex)"
+                )
+        )
+        XCTAssertTrue(
+            paragraphSpacing
+                .contains("if let restrictedTo, block.sourceRange.location > NSMaxRange(restrictedTo) { break }")
+        )
         XCTAssertTrue(blockStyles.contains("MarkdownReparseWindowPlanner.sourceOrderedBlocks(document.blocks)"))
         XCTAssertTrue(blockStyles.contains("tableGridPlan(blocks: orderedBlocks"))
-        XCTAssertTrue(blockStyles.contains("let activeMathRanges = activeMathRanges(in: orderedBlocks, visibilityPolicy: visibilityPolicy)"))
-        XCTAssertTrue(activeMathRanges.contains("let probeLowerBound = visibilityPolicy.activeRanges.map(\\.location).min()"))
+        XCTAssertTrue(
+            blockStyles
+                .contains(
+                    "let activeMathRanges = activeMathRanges(in: orderedBlocks, visibilityPolicy: visibilityPolicy)"
+                )
+        )
+        XCTAssertTrue(
+            activeMathRanges
+                .contains("let probeLowerBound = visibilityPolicy.activeRanges.map(\\.location).min()")
+        )
         XCTAssertTrue(activeMathRanges.contains("if block.sourceRange.location > probeUpperBound { break }"))
         XCTAssertTrue(blockStyles.contains("activeMathPreviewMap(blocks: orderedBlocks"))
         // Full renders keep parser block order, while restricted renders reuse
         // source ordering and stop once the local render window is passed.
-        XCTAssertTrue(blockStyles.contains("let blocksForStyling = restrictedTo == nil ? document.blocks : orderedBlocks"))
+        XCTAssertTrue(
+            blockStyles
+                .contains("let blocksForStyling = restrictedTo == nil ? document.blocks : orderedBlocks")
+        )
         XCTAssertTrue(blockStyles.contains("block.sourceRange.location > NSMaxRange(restrictedTo)"))
         XCTAssertTrue(blockStyles.contains("sourceOrderedBlockIndex?.candidateIndices(touching: $0)"))
         // Equation numbering reuses the same ordered list and is built lazily,
         // so non-math renders and non-math restricted renders avoid this full
         // document pass entirely.
-        XCTAssertTrue(blockStyles.contains("var equationNumbers = MarkdownLazyEquationBlockNumbers(blocks: orderedBlocks)"))
+        XCTAssertTrue(
+            blockStyles
+                .contains("var equationNumbers = MarkdownLazyEquationBlockNumbers(blocks: orderedBlocks)")
+        )
         XCTAssertTrue(blockStyles.contains("equationNumber: equationNumbers.number(for: block)"))
         XCTAssertTrue(lazyEquationNumbers.contains("mutating func number(for block: MarkdownBlock) -> Int"))
-        XCTAssertTrue(lazyEquationNumbers.contains("numbersByLocation = MarkdownEquationLabels.numbersByBlockLocation(in: blocks)"))
+        XCTAssertTrue(
+            lazyEquationNumbers
+                .contains("numbersByLocation = MarkdownEquationLabels.numbersByBlockLocation(in: blocks)")
+        )
         XCTAssertFalse(blockStyles.contains("document.blocks.filter { $0.kind == .mathBlock }"))
         // The pipeline hands the cached source-ordered reparse blocks to render().
         XCTAssertTrue(rendering.contains("sourceOrderedBlocks: resolution.reparseBlocks"))
     }
 
     func testParagraphSpacingSkipsProtectedIndexWhenRestrictedRenderHasNoBlankCandidates() throws {
-        let paragraphSpacing = try Self.readSource("Sources/MarkdownRender/MarkdownAttributeRenderer+ParagraphSpacing.swift")
+        let paragraphSpacing = try Self
+            .readSource("Sources/MarkdownRender/MarkdownAttributeRenderer+ParagraphSpacing.swift")
         guard let candidatesRange = paragraphSpacing.range(of: "let candidates = paragraphSeparatorBlankCandidates"),
               let emptyGuardRange = paragraphSpacing.range(of: "guard !candidates.isEmpty else"),
               let indexRange = paragraphSpacing.range(of: "MarkdownRangeOverlapIndex(protectedRanges)") else {
@@ -215,7 +280,12 @@ final class MarkdownParagraphSpacingRenderingTests: XCTestCase {
         XCTAssertLessThan(candidatesRange.lowerBound, emptyGuardRange.lowerBound)
         XCTAssertLessThan(emptyGuardRange.lowerBound, indexRange.lowerBound)
         XCTAssertTrue(paragraphSpacing.contains("restrictedTo.map({ MarkdownRenderRange.intersects(blankRange, $0) })"))
-        XCTAssertTrue(paragraphSpacing.contains("paragraphSpacingProtectedRanges(in: orderedBlocks, restrictedTo: restrictedTo, blockIndex: blockIndex)"))
+        XCTAssertTrue(
+            paragraphSpacing
+                .contains(
+                    "paragraphSpacingProtectedRanges(in: orderedBlocks, restrictedTo: restrictedTo, blockIndex: blockIndex)"
+                )
+        )
     }
 
     private static func performanceFixtureSource() -> String? {

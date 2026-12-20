@@ -67,8 +67,13 @@ final class MarkdownIncrementalDifferentialTests: XCTestCase {
         """
         let standalone = parser.parse(source)
         var statistics = ParseStatistics()
-        let cold = parser.resolveParse(source: source, prior: nil, pendingRange: nil, spliceAllowed: false,
-                                       statistics: &statistics).state
+        let cold = parser.resolveParse(
+            source: source,
+            prior: nil,
+            pendingRange: nil,
+            spliceAllowed: false,
+            statistics: &statistics
+        ).state
         XCTAssertEqual(cold.document.blocks, standalone.blocks)
         XCTAssertEqual(cold.document.spans, standalone.spans)
         XCTAssertEqual(cold.nestedEmphasis, parser.nestedEmphasisSpans(source, blocks: standalone.blocks))
@@ -312,7 +317,8 @@ final class MarkdownIncrementalDifferentialTests: XCTestCase {
             // a run) explore guard directions insertion never reaches.
             if pick(4) == 0, ns.length > 1 {
                 let deletedRange = NSRange(location: pick(ns.length), length: 1)
-                guard deletionTakesIncrementalPath(deletedRange: deletedRange, base: source, multiLine: multiLine) else {
+                guard deletionTakesIncrementalPath(deletedRange: deletedRange, base: source, multiLine: multiLine)
+                else {
                     source = ns.replacingCharacters(in: deletedRange, with: "")
                     prior = parser.parse(source)
                     continue
@@ -323,8 +329,12 @@ final class MarkdownIncrementalDifferentialTests: XCTestCase {
                     editRange: deletedRange, editDelta: -1,
                     parsedBlocksAreSourceOrdered: false
                 )
-                let validRange = MarkdownSelectionRangeValidator.isValid(planned, sourceLength: (newSource as NSString).length)
-                    ? planned : NSRange(location: 0, length: (newSource as NSString).length)
+                let validRange = MarkdownSelectionRangeValidator.isValid(
+                    planned,
+                    sourceLength: (newSource as NSString).length
+                )
+                    ? planned
+                    : NSRange(location: 0, length: (newSource as NSString).length)
                 let reparseRange = (newSource as NSString).paragraphRange(for: validRange)
                 let incremental = parser.parseIncremental(source: newSource, prior: prior, safeRange: reparseRange)
                 let full = parser.parse(newSource)
@@ -481,7 +491,12 @@ final class MarkdownIncrementalDifferentialTests: XCTestCase {
                         XCTFail(mismatch)
                         return
                     }
-                    if replacementTakesIncrementalPath(range: range, replacement: replacement, base: base, multiLine: multiLine) {
+                    if replacementTakesIncrementalPath(
+                        range: range,
+                        replacement: replacement,
+                        base: base,
+                        multiLine: multiLine
+                    ) {
                         checked += 1
                     }
                 }
@@ -496,7 +511,8 @@ final class MarkdownIncrementalDifferentialTests: XCTestCase {
         base: String, prior: ParsedMarkdown, multiLine: [NSRange],
         range: NSRange, replacement: String
     ) -> String? {
-        guard replacementTakesIncrementalPath(range: range, replacement: replacement, base: base, multiLine: multiLine) else {
+        guard replacementTakesIncrementalPath(range: range, replacement: replacement, base: base, multiLine: multiLine)
+        else {
             return nil
         }
         let ns = base as NSString
@@ -510,7 +526,8 @@ final class MarkdownIncrementalDifferentialTests: XCTestCase {
             parsedBlocksAreSourceOrdered: false
         )
         let validRange = MarkdownSelectionRangeValidator.isValid(planned, sourceLength: (newSource as NSString).length)
-            ? planned : NSRange(location: 0, length: (newSource as NSString).length)
+            ? planned
+            : NSRange(location: 0, length: (newSource as NSString).length)
         let reparseRange = (newSource as NSString).paragraphRange(for: validRange)
 
         let incremental = parser.parseIncremental(source: newSource, prior: prior, safeRange: reparseRange)
@@ -522,10 +539,21 @@ final class MarkdownIncrementalDifferentialTests: XCTestCase {
         if spanSignature(incremental.spans) != spanSignature(full.spans) {
             return "Span divergence replacing \(range) with \(escaped(replacement)):\n  inc:  \(spanSignature(incremental.spans))\n  full: \(spanSignature(full.spans))"
         }
-        return nestedSpanDivergence(prior: prior, newSource: newSource, reparseRange: reparseRange, full: full, label: "replacing \(range) with \(escaped(replacement))")
+        return nestedSpanDivergence(
+            prior: prior,
+            newSource: newSource,
+            reparseRange: reparseRange,
+            full: full,
+            label: "replacing \(range) with \(escaped(replacement))"
+        )
     }
 
-    private func replacementTakesIncrementalPath(range: NSRange, replacement: String, base: String, multiLine: [NSRange]) -> Bool {
+    private func replacementTakesIncrementalPath(
+        range: NSRange,
+        replacement: String,
+        base: String,
+        multiLine: [NSRange]
+    ) -> Bool {
         let ns = base as NSString
         guard MarkdownSelectionRangeValidator.isValid(range, sourceLength: ns.length) else { return false }
         // Multi-line replacement strings force a full reparse (pendingInsertSpansLines).
@@ -557,7 +585,8 @@ final class MarkdownIncrementalDifferentialTests: XCTestCase {
             parsedBlocksAreSourceOrdered: false
         )
         let validRange = MarkdownSelectionRangeValidator.isValid(planned, sourceLength: (newSource as NSString).length)
-            ? planned : NSRange(location: 0, length: (newSource as NSString).length)
+            ? planned
+            : NSRange(location: 0, length: (newSource as NSString).length)
         let reparseRange = (newSource as NSString).paragraphRange(for: validRange)
 
         let incremental = parser.parseIncremental(source: newSource, prior: prior, safeRange: reparseRange)
@@ -569,7 +598,13 @@ final class MarkdownIncrementalDifferentialTests: XCTestCase {
         if spanSignature(incremental.spans) != spanSignature(full.spans) {
             return "Span divergence deleting at \(deletedRange.location):\n  inc:  \(spanSignature(incremental.spans))\n  full: \(spanSignature(full.spans))"
         }
-        return nestedSpanDivergence(prior: prior, newSource: newSource, reparseRange: reparseRange, full: full, label: "deleting at \(deletedRange.location)")
+        return nestedSpanDivergence(
+            prior: prior,
+            newSource: newSource,
+            reparseRange: reparseRange,
+            full: full,
+            label: "deleting at \(deletedRange.location)"
+        )
     }
 
     /// The container records the deleted (pre-edit) range; the same multi-line and
@@ -620,7 +655,13 @@ final class MarkdownIncrementalDifferentialTests: XCTestCase {
         if spanSignature(incremental.spans) != spanSignature(full.spans) {
             return "Span divergence inserting \(escaped(insert)) at \(location):\n  inc:  \(spanSignature(incremental.spans))\n  full: \(spanSignature(full.spans))"
         }
-        return nestedSpanDivergence(prior: prior, newSource: newSource, reparseRange: reparseRange, full: full, label: "inserting \(escaped(insert)) at \(location)")
+        return nestedSpanDivergence(
+            prior: prior,
+            newSource: newSource,
+            reparseRange: reparseRange,
+            full: full,
+            label: "inserting \(escaped(insert)) at \(location)"
+        )
     }
 
     /// Check the editor's actual nested scans against the standalone full scan
@@ -631,8 +672,13 @@ final class MarkdownIncrementalDifferentialTests: XCTestCase {
     ) -> String? {
         var statistics = ParseStatistics()
         if nestedPrior?.document.source.isLiterallyEqual(to: prior.source) != true {
-            nestedPrior = parser.resolveParse(source: prior.source, prior: nil, pendingRange: nil,
-                                             spliceAllowed: false, statistics: &statistics).state.asPrior
+            nestedPrior = parser.resolveParse(
+                source: prior.source,
+                prior: nil,
+                pendingRange: nil,
+                spliceAllowed: false,
+                statistics: &statistics
+            ).state.asPrior
         }
         let resolved = parser.resolveParse(
             source: newSource, prior: nestedPrior, pendingRange: reparseRange,

@@ -1,5 +1,5 @@
-import XCTest
 import AppKit
+import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
 
@@ -38,11 +38,19 @@ final class MarkdownTK2LayoutGeometryTests: XCTestCase {
         plain
         """
         let plain = (source as NSString).range(of: "plain").location
-        let rendered = MarkdownAttributeRenderer().render(source, width: 700, activeRanges: [NSRange(location: plain, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 700,
+            activeRanges: [NSRange(location: plain, length: 0)]
+        )
         let height = layoutHeightOfCarrierLine(rendered, carrierLocation: 0)
         // 3 visible rows (header + 2 data) must reserve clearly more than a
         // single text line (~20pt). If the tall-font reservation failed, this
         // collapses to ~1 line and the grid would overlap following text.
-        XCTAssertGreaterThan(height, 50, "table carrier line did not reserve grid height (got \(height)pt) — grid would overlap text")
+        XCTAssertGreaterThan(
+            height,
+            50,
+            "table carrier line did not reserve grid height (got \(height)pt) — grid would overlap text"
+        )
     }
 }

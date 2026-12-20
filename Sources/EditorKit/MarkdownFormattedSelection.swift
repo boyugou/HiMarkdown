@@ -46,25 +46,38 @@ public struct MarkdownFormattedSelection {
             || !opening.isEmpty || !closing.isEmpty
         let rewritesReferences = spans.contains { span in
             isReferenceLink(span) && span.sourceRange.location >= start && NSMaxRange(span.sourceRange) <= end
-                && clipboardCloser(for: span, keeping: includedDefinitions) != source.substring(with: span.closingMarkupRange)
+                && clipboardCloser(for: span, keeping: includedDefinitions) != source
+                .substring(with: span.closingMarkupRange)
         }
         guard changesBoundaries || rewritesReferences else { return nil }
 
         let left = trimBoundary(at: start, envelopes: opening, fromLeft: true, limit: end, crossedSpans: spans)
-        let right = trimBoundary(at: end, envelopes: closing, fromLeft: false, limit: left.location, crossedSpans: spans)
+        let right = trimBoundary(
+            at: end,
+            envelopes: closing,
+            fromLeft: false,
+            limit: left.location,
+            crossedSpans: spans
+        )
         guard left.location < right.location else { return .plainText }
 
         let leading = open(left.envelopes)
-        let trailing = right.envelopes.reversed().map { clipboardCloser(for: $0, keeping: includedDefinitions) }.joined()
+        let trailing = right.envelopes.reversed().map { clipboardCloser(for: $0, keeping: includedDefinitions) }
+            .joined()
         let body = clipboardBody(from: left.location, to: right.location, keeping: includedDefinitions)
-        return .markdown(left.spaces + leading + body + escapeBeforeCloser(trailing, at: right.location) + trailing + right.spaces)
+        return .markdown(
+            left
+                .spaces + leading + body + escapeBeforeCloser(trailing, at: right.location) + trailing + right.spaces
+        )
     }
 
     public func replacing(with text: String) -> Replacement? {
         guard !isExplicitMarkupSelection else { return nil }
         var expanded = selection
         for span in spans where isPartiallySelectedLiteral(span)
-            && (NSIntersectionRange(span.contentRange, selection) != selection || text.isEmpty && span.contentRange == selection) {
+            &&
+            (NSIntersectionRange(span.contentRange, selection) != selection || text.isEmpty && span
+                .contentRange == selection) {
             expanded = NSUnionRange(expanded, span.sourceRange)
         }
         if expanded != selection { return .select(expanded) }
@@ -84,7 +97,13 @@ public struct MarkdownFormattedSelection {
             || !closing.isEmpty || !opening.isEmpty else { return nil }
 
         let left = trimBoundary(at: start, envelopes: closing, fromLeft: false, limit: 0, crossedSpans: crossed)
-        let right = trimBoundary(at: end, envelopes: opening, fromLeft: true, limit: source.length, crossedSpans: crossed)
+        let right = trimBoundary(
+            at: end,
+            envelopes: opening,
+            fromLeft: true,
+            limit: source.length,
+            crossedSpans: crossed
+        )
         var leftEnvelopes = left.envelopes
         var rightEnvelopes = right.envelopes
 
@@ -109,11 +128,15 @@ public struct MarkdownFormattedSelection {
             let before = trailing.dropLast(length).unicodeScalars.last ?? scalarBefore(left.location)
             let after = (middle + opener).unicodeScalars.first ?? scalarAt(right.location)
             if !MarkdownParser.emphasisFlanking(marker: mark, before: before, after: after).closes {
-                guard mark == 0x5F, MarkdownParser.emphasisFlanking(marker: 0x2A, before: before, after: after).closes else {
+                guard mark == 0x5F,
+                      MarkdownParser.emphasisFlanking(marker: 0x2A, before: before, after: after).closes else {
                     return .select(NSUnionRange(selection, outer.sourceRange))
                 }
                 editStart = outer.openingMarkupRange.location
-                let remaining = NSRange(location: NSMaxRange(outer.openingMarkupRange), length: left.location - NSMaxRange(outer.openingMarkupRange))
+                let remaining = NSRange(
+                    location: NSMaxRange(outer.openingMarkupRange),
+                    length: left.location - NSMaxRange(outer.openingMarkupRange)
+                )
                 let stars = String(repeating: "*", count: length)
                 retainedLeft = stars + source.substring(with: remaining)
                 trailing = trailing.dropLast(length) + stars
@@ -150,7 +173,10 @@ public struct MarkdownFormattedSelection {
             let suffix = alternative ?? Boundaries.closer(for: span, in: source)
             let raw = source.substring(with: span.closingMarkupRange)
             guard suffix != raw, span.closingMarkupRange.location >= editEnd else { continue }
-            replacement += source.substring(with: NSRange(location: editEnd, length: span.closingMarkupRange.location - editEnd))
+            replacement += source.substring(with: NSRange(
+                location: editEnd,
+                length: span.closingMarkupRange.location - editEnd
+            ))
             replacement += suffix
             editEnd = NSMaxRange(span.closingMarkupRange)
         }
@@ -211,11 +237,14 @@ public struct MarkdownFormattedSelection {
     }
 
     private func escapeBeforeCloser(_ closer: String, at location: Int) -> String {
-        !closer.isEmpty && !Boundaries.trailingBackslashCount(before: location, in: source).isMultiple(of: 2) ? "\\" : ""
+        !closer.isEmpty && !Boundaries.trailingBackslashCount(before: location, in: source).isMultiple(of: 2)
+            ? "\\"
+            : ""
     }
 
     private func isReferenceLink(_ span: MarkdownSpan) -> Bool {
-        guard case .link = span.kind, span.openingMarkupRange.length > 0, span.closingMarkupRange.length > 0 else { return false }
+        guard case .link = span.kind, span.openingMarkupRange.length > 0,
+              span.closingMarkupRange.length > 0 else { return false }
         return source.character(at: span.openingMarkupRange.location) == 0x5B
             && !source.substring(with: span.closingMarkupRange).hasPrefix("](")
     }

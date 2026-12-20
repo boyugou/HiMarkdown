@@ -64,7 +64,12 @@ final class MarkdownTextStorage: NSTextStorage {
 
     func lineStart(containing location: Int) -> Int {
         var start = 0
-        backing.mutableString.getLineStart(&start, end: nil, contentsEnd: nil, for: NSRange(location: location, length: 0))
+        backing.mutableString.getLineStart(
+            &start,
+            end: nil,
+            contentsEnd: nil,
+            for: NSRange(location: location, length: 0)
+        )
         return start
     }
 
@@ -84,15 +89,28 @@ final class MarkdownTextStorage: NSTextStorage {
     // Native attribute fixing probes individual keys across many runs. Forward
     // those queries directly so each probe does not bridge every key and value
     // through the Swift dictionary returned by the primitive above.
-    override func attribute(_ attrName: NSAttributedString.Key, at location: Int, effectiveRange range: NSRangePointer?) -> Any? {
+    override func attribute(
+        _ attrName: NSAttributedString.Key,
+        at location: Int,
+        effectiveRange range: NSRangePointer?
+    ) -> Any? {
         backing.attribute(attrName, at: location, effectiveRange: range)
     }
 
-    override func attribute(_ attrName: NSAttributedString.Key, at location: Int, longestEffectiveRange range: NSRangePointer?, in rangeLimit: NSRange) -> Any? {
+    override func attribute(
+        _ attrName: NSAttributedString.Key,
+        at location: Int,
+        longestEffectiveRange range: NSRangePointer?,
+        in rangeLimit: NSRange
+    ) -> Any? {
         backing.attribute(attrName, at: location, longestEffectiveRange: range, in: rangeLimit)
     }
 
-    override func attributes(at location: Int, longestEffectiveRange range: NSRangePointer?, in rangeLimit: NSRange) -> [NSAttributedString.Key: Any] {
+    override func attributes(
+        at location: Int,
+        longestEffectiveRange range: NSRangePointer?,
+        in rangeLimit: NSRange
+    ) -> [NSAttributedString.Key: Any] {
         backing.attributes(at: location, longestEffectiveRange: range, in: rangeLimit)
     }
 

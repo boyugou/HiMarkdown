@@ -29,7 +29,11 @@ extension MarkdownTableCellField {
         )
     }
 
-    func applyGridAppearance(host: MarkdownTextView, context: TableCellEditContext, cell padded: MarkdownTableCellFieldCell) {
+    func applyGridAppearance(
+        host: MarkdownTextView,
+        context: TableCellEditContext,
+        cell padded: MarkdownTableCellFieldCell
+    ) {
         let scale = max(0.1, context.cellScale)
         padded.isEditable = true
         padded.isSelectable = true
@@ -64,7 +68,8 @@ extension MarkdownTableCellField {
     /// Refresh appearance without reinitializing the live NSTextFieldCell
     /// editor, which reapplies plain attributes to a formatted draft.
     func refreshGridEditorAppearance(
-        _ editor: NSTextView, host: MarkdownTextView, context: TableCellEditContext, cell padded: MarkdownTableCellFieldCell
+        _ editor: NSTextView, host: MarkdownTextView, context: TableCellEditContext,
+        cell padded: MarkdownTableCellFieldCell
     ) {
         applyGridAppearance(host: host, context: context, cell: padded)
         editor.insertionPointColor = host.insertionPointColor

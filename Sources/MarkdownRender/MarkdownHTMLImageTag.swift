@@ -1,7 +1,7 @@
 import CoreGraphics
-import PlatformKit
-import MarkdownCore
 import Foundation
+import MarkdownCore
+import PlatformKit
 
 /// Parses a raw-HTML block whose meaningful content is a single `<img>` tag,
 /// so the editor can render it as an actual image (with optional `width` /

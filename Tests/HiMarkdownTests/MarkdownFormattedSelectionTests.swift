@@ -185,8 +185,11 @@ final class MarkdownFormattedSelectionTests: XCTestCase {
         defer { withExtendedLifetime(coordinator) {} }
         host.container.updateText(original)
         view.setSelectedRange((original as NSString).range(of: "b** and [c"))
-        view.setMarkedText("你", selectedRange: NSRange(location: 1, length: 0),
-                           replacementRange: NSRange(location: NSNotFound, length: 0))
+        view.setMarkedText(
+            "你",
+            selectedRange: NSRange(location: 1, length: 0),
+            replacementRange: NSRange(location: NSNotFound, length: 0)
+        )
         XCTAssertEqual(source, original)
 
         NotificationCenter.default.post(name: .commitHiMarkdownPendingEditorEdits, object: host.window)
@@ -206,8 +209,11 @@ final class MarkdownFormattedSelectionTests: XCTestCase {
         host.container.updateText(original)
         let selection = (original as NSString).range(of: "b** and [c")
         view.setSelectedRange(selection)
-        view.setMarkedText("ni", selectedRange: NSRange(location: 2, length: 0),
-                           replacementRange: NSRange(location: NSNotFound, length: 0))
+        view.setMarkedText(
+            "ni",
+            selectedRange: NSRange(location: 2, length: 0),
+            replacementRange: NSRange(location: NSNotFound, length: 0)
+        )
         XCTAssertTrue(view.hasMarkedText())
         XCTAssertEqual(source, original, "Provisional unbalanced source must not reach autosave")
         host.container.updateTextDeferringRender(source)
@@ -221,8 +227,11 @@ final class MarkdownFormattedSelectionTests: XCTestCase {
         undo.redo()
         XCTAssertEqual(source, "**a**你[d](note.md)")
         undo.undo()
-        view.setMarkedText("n", selectedRange: NSRange(location: 1, length: 0),
-                           replacementRange: NSRange(location: NSNotFound, length: 0))
+        view.setMarkedText(
+            "n",
+            selectedRange: NSRange(location: 1, length: 0),
+            replacementRange: NSRange(location: NSNotFound, length: 0)
+        )
         view.setMarkedText("ni", selectedRange: NSRange(location: 2, length: 0), replacementRange: view.markedRange())
         XCTAssertEqual(source, original)
         view.setMarkedText("", selectedRange: NSRange(location: 0, length: 0), replacementRange: view.markedRange())

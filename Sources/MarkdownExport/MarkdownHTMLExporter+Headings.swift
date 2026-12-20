@@ -1,6 +1,6 @@
+import EditorKit
 import Foundation
 import MarkdownCore
-import EditorKit
 
 extension MarkdownHTMLExporter {
     /// A unique slug for every heading block, keyed by its `sourceRange`

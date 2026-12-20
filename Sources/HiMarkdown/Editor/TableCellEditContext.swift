@@ -38,8 +38,13 @@ struct TableCellEditContext {
 
     func sourceRange(in text: String, lengthChange: Int = 0) -> NSRange? {
         let quotedRange = quotedSourceRange.map { NSRange(location: $0.location, length: $0.length + lengthChange) }
-        return MarkdownTableEditor.sourceCellRange(text: text, containing: carrierLocation, row: sourceRow,
-                                                    column: column, quotedTableRange: quotedRange)
+        return MarkdownTableEditor.sourceCellRange(
+            text: text,
+            containing: carrierLocation,
+            row: sourceRow,
+            column: column,
+            quotedTableRange: quotedRange
+        )
     }
 
     /// The display (row, column) of the neighbor in `navigation`, or nil at the

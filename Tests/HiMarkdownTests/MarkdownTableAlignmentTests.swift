@@ -1,7 +1,7 @@
-import XCTest
-@testable import MarkdownExport
 import AppKit
+import XCTest
 @testable import HiMarkdown
+@testable import MarkdownExport
 @testable import MarkdownRender
 
 final class MarkdownTableAlignmentTests: XCTestCase {

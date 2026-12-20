@@ -1,5 +1,5 @@
-import XCTest
 import AppKit
+import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
 
@@ -13,8 +13,10 @@ final class MarkdownFootnoteDefinitionRenderingTests: XCTestCase {
         let source = "Body[^a].\n\n[^a]: First line of the note\n    continued body line\n"
         let rendered = MarkdownAttributeRenderer().render(source, width: 800)
         let contLoc = (source as NSString).range(of: "continued body").location
-        XCTAssertNil(rendered.attribute(.hiMarkdownCodeBlock, at: contLoc, effectiveRange: nil),
-                     "a footnote continuation line must not carry a code-block panel")
+        XCTAssertNil(
+            rendered.attribute(.hiMarkdownCodeBlock, at: contLoc, effectiveRange: nil),
+            "a footnote continuation line must not carry a code-block panel"
+        )
         XCTAssertEqual(rendered.string, source)
     }
 

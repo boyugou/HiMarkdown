@@ -59,7 +59,11 @@ struct QuickOpenView: View {
                             Section {
                                 ForEach(section.files) { node in
                                     Button { onOpen(node.url) } label: {
-                                        row(for: node, isSelected: results.indices.contains(selection) && results[selection].id == node.id)
+                                        row(
+                                            for: node,
+                                            isSelected: results.indices.contains(selection) && results[selection]
+                                                .id == node.id
+                                        )
                                     }
                                     .buttonStyle(.plain)
                                     .id(node.id)

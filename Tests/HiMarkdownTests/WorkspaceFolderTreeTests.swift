@@ -22,7 +22,10 @@ final class WorkspaceFolderTreeTests: XCTestCase {
     }
 
     private func mkdir(_ relativePath: String) throws {
-        try FileManager.default.createDirectory(at: root.appendingPathComponent(relativePath), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(
+            at: root.appendingPathComponent(relativePath),
+            withIntermediateDirectories: true
+        )
     }
 
     func testIncludesMarkdownFilesAndSkipsOthers() throws {

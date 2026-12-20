@@ -19,7 +19,10 @@ final class MermaidAttachmentRenderingTests: XCTestCase {
     /// strips attachments off non-U+FFFC characters.
     private func attachments(in attributed: NSAttributedString) -> [MarkdownBlockImageGlyph] {
         var found: [MarkdownBlockImageGlyph] = []
-        attributed.enumerateAttribute(.hiMarkdownBlockImageGlyph, in: NSRange(location: 0, length: attributed.length)) { value, _, _ in
+        attributed.enumerateAttribute(.hiMarkdownBlockImageGlyph, in: NSRange(
+            location: 0,
+            length: attributed.length
+        )) { value, _, _ in
             if let glyph = value as? MarkdownBlockImageGlyph { found.append(glyph) }
         }
         return found
@@ -66,7 +69,10 @@ final class MermaidAttachmentRenderingTests: XCTestCase {
             mermaidImageProvider: { _ in self.stubImage() }
         )
         var panelCount = 0
-        rendered.enumerateAttribute(.hiMarkdownCodeBlock, in: NSRange(location: 0, length: rendered.length)) { value, _, _ in
+        rendered.enumerateAttribute(.hiMarkdownCodeBlock, in: NSRange(
+            location: 0,
+            length: rendered.length
+        )) { value, _, _ in
             if value != nil { panelCount += 1 }
         }
         XCTAssertEqual(panelCount, 0, "a rendered mermaid diagram must carry no code panel background")
@@ -84,7 +90,10 @@ final class MermaidAttachmentRenderingTests: XCTestCase {
             mermaidImageProvider: { _ in nil }
         )
         var panelCount = 0
-        rendered.enumerateAttribute(.hiMarkdownCodeBlock, in: NSRange(location: 0, length: rendered.length)) { value, _, _ in
+        rendered.enumerateAttribute(.hiMarkdownCodeBlock, in: NSRange(
+            location: 0,
+            length: rendered.length
+        )) { value, _, _ in
             if value != nil { panelCount += 1 }
         }
         XCTAssertGreaterThan(panelCount, 0, "a still-rendering mermaid block stays an editable code panel")
@@ -106,7 +115,10 @@ final class MermaidAttachmentRenderingTests: XCTestCase {
 
     private func lineNumberAttributeCount(in attributed: NSAttributedString) -> Int {
         var count = 0
-        attributed.enumerateAttribute(.hiMarkdownCodeLineNumbers, in: NSRange(location: 0, length: attributed.length)) { value, _, _ in
+        attributed.enumerateAttribute(.hiMarkdownCodeLineNumbers, in: NSRange(
+            location: 0,
+            length: attributed.length
+        )) { value, _, _ in
             if value != nil { count += 1 }
         }
         return count
@@ -132,7 +144,11 @@ final class MermaidAttachmentRenderingTests: XCTestCase {
             activeRanges: [],
             mermaidImageProvider: { _ in self.stubImage() }
         )
-        XCTAssertEqual(lineNumberAttributeCount(in: rendered), 0, "mermaid block must be exempt from the line-number gutter")
+        XCTAssertEqual(
+            lineNumberAttributeCount(in: rendered),
+            0,
+            "mermaid block must be exempt from the line-number gutter"
+        )
     }
 
     func testOrdinaryCodeBlockStillEmitsLineNumbersWhenEnabled() {
@@ -162,9 +178,14 @@ final class MermaidAttachmentRenderingTests: XCTestCase {
             mermaidImageProvider: { _ in self.stubImage() }
         )
         var spacingBefore: CGFloat = 0
-        rendered.enumerateAttribute(.hiMarkdownBlockImageGlyph, in: NSRange(location: 0, length: rendered.length)) { value, range, _ in
+        rendered.enumerateAttribute(.hiMarkdownBlockImageGlyph, in: NSRange(
+            location: 0,
+            length: rendered.length
+        )) { value, range, _ in
             guard value is MarkdownBlockImageGlyph,
-                  let style = rendered.attribute(.paragraphStyle, at: range.location, effectiveRange: nil) as? NSParagraphStyle else { return }
+                  let style = rendered
+                      .attribute(.paragraphStyle, at: range.location, effectiveRange: nil) as? NSParagraphStyle
+            else { return }
             spacingBefore = style.paragraphSpacingBefore
         }
         XCTAssertGreaterThan(spacingBefore, 0, "mermaid carrier needs spacing above the diagram")
@@ -183,7 +204,11 @@ final class MermaidAttachmentRenderingTests: XCTestCase {
             activeRanges: [full],
             mermaidImageProvider: { _ in self.stubImage() }
         )
-        XCTAssertEqual(attachments(in: rendered).count, 0, "the inline diagram attachment is removed with the caret inside")
+        XCTAssertEqual(
+            attachments(in: rendered).count,
+            0,
+            "the inline diagram attachment is removed with the caret inside"
+        )
         XCTAssertEqual(rendered.string, source)
     }
 
@@ -201,7 +226,10 @@ final class MermaidAttachmentRenderingTests: XCTestCase {
             mermaidImageProvider: { _ in self.stubImage() }
         )
         var hasPreview = false
-        rendered.enumerateAttribute(.hiMarkdownMathPreview, in: NSRange(location: 0, length: rendered.length)) { value, _, stop in
+        rendered.enumerateAttribute(.hiMarkdownMathPreview, in: NSRange(
+            location: 0,
+            length: rendered.length
+        )) { value, _, stop in
             if value != nil { hasPreview = true; stop.pointee = true }
         }
         XCTAssertTrue(hasPreview, "an active Mermaid block shows the diagram as a preview below its source")

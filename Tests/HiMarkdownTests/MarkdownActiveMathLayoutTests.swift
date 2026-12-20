@@ -528,9 +528,21 @@ final class MarkdownActiveMathLayoutTests: XCTestCase {
         let textContainer = try XCTUnwrap(textView.textContainer)
         layoutManager.ensureLayout(for: textContainer)
 
-        XCTAssertNil(textView.textStorage?.attribute(.hiMarkdownCodeLineNumbers, at: body.location, effectiveRange: nil))
-        XCTAssertNil(textView.textStorage?.attribute(.hiMarkdownCodeLineNumbers, at: openingFence.location, effectiveRange: nil))
-        XCTAssertNil(textView.textStorage?.attribute(.hiMarkdownCodeLineNumbers, at: closingFence.location, effectiveRange: nil))
+        XCTAssertNil(textView.textStorage?.attribute(
+            .hiMarkdownCodeLineNumbers,
+            at: body.location,
+            effectiveRange: nil
+        ))
+        XCTAssertNil(textView.textStorage?.attribute(
+            .hiMarkdownCodeLineNumbers,
+            at: openingFence.location,
+            effectiveRange: nil
+        ))
+        XCTAssertNil(textView.textStorage?.attribute(
+            .hiMarkdownCodeLineNumbers,
+            at: closingFence.location,
+            effectiveRange: nil
+        ))
 
         let openingX = try glyphVisualX(
             for: openingFence,
@@ -604,7 +616,10 @@ final class MarkdownActiveMathLayoutTests: XCTestCase {
             restrictedTo: closingLine
         )
 
-        XCTAssertEqual(rendered.attribute(.foregroundColor, at: closingFence.location, effectiveRange: nil) as? NSColor, NSColor.clear)
+        XCTAssertEqual(
+            rendered.attribute(.foregroundColor, at: closingFence.location, effectiveRange: nil) as? NSColor,
+            NSColor.clear
+        )
         XCTAssertNotNil(
             rendered.attribute(.hiMarkdownMathFenceGlyph, at: closingFence.location, effectiveRange: nil),
             "partial renders of the closing delimiter line must not expose the raw $$ at its TextKit source column"

@@ -11,7 +11,12 @@ import XCTest
 final class MathJaxPackageCoverageTests: XCTestCase {
     private func assertRenders(_ latex: String, file: StaticString = #filePath, line: UInt = #line) {
         let svg = MathJaxSVGRenderer.shared.svg(forLatex: latex)
-        XCTAssertTrue(svg?.contains("<svg") == true, "expected SVG for \(latex), got \(svg ?? "nil")", file: file, line: line)
+        XCTAssertTrue(
+            svg?.contains("<svg") == true,
+            "expected SVG for \(latex), got \(svg ?? "nil")",
+            file: file,
+            line: line
+        )
     }
 
     func testChemistryMhchem() {

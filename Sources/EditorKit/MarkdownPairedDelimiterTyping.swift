@@ -60,7 +60,11 @@ public enum MarkdownPairedDelimiterTyping {
 
         /// A split moves the typing position past the draft. Replace only the
         /// synthetic suffix with the existing Return command's replacement.
-        public func returnEdit(in text: String, selection: NSRange, applying edit: MarkdownBlockEdit) -> MarkdownBlockEdit {
+        public func returnEdit(
+            in text: String,
+            selection: NSRange,
+            applying edit: MarkdownBlockEdit
+        ) -> MarkdownBlockEdit {
             guard edit.replacementRange == caret, matches(text as NSString, selection: selection) else { return edit }
             return MarkdownBlockEdit(
                 replacementRange: closingRange,
@@ -89,13 +93,21 @@ public enum MarkdownPairedDelimiterTyping {
         public let emphasisPair: EmphasisPair?
     }
 
-    public static func plan(text: String, selectedRange: NSRange, delimiter: String, emphasisPair: EmphasisPair?) -> Plan? {
+    public static func plan(
+        text: String,
+        selectedRange: NSRange,
+        delimiter: String,
+        emphasisPair: EmphasisPair?
+    ) -> Plan? {
         if let pair = emphasisPair, emphasisDelimiters.contains(delimiter),
            pair.matches(text as NSString, selection: selectedRange) {
             let widerPair = EmphasisPair(start: pair.start, openers: pair.openers + delimiter)
             return Plan(
-                edit: MarkdownInlineEdit(replacementRange: selectedRange, replacementString: delimiter + delimiter,
-                                         selectedRangeAfterEdit: widerPair.caret),
+                edit: MarkdownInlineEdit(
+                    replacementRange: selectedRange,
+                    replacementString: delimiter + delimiter,
+                    selectedRangeAfterEdit: widerPair.caret
+                ),
                 emphasisPair: widerPair
             )
         }
@@ -153,7 +165,9 @@ public enum MarkdownPairedDelimiterTyping {
         if let closingDelimiter = closingDelimiterToSkip(for: delimiter) {
             guard selectedRange.length == 0,
                   selectedRange.location + delimiterLength <= source.length,
-                  source.substring(with: NSRange(location: selectedRange.location, length: delimiterLength)) == closingDelimiter else {
+                  source
+                      .substring(with: NSRange(location: selectedRange.location, length: delimiterLength)) ==
+                      closingDelimiter else {
                 return nil
             }
 
@@ -183,7 +197,10 @@ public enum MarkdownPairedDelimiterTyping {
             var wrapRange = selectedRange
             if emphasisDelimiters.contains(delimiter) {
                 let line = source.lineRange(for: NSRange(location: selectedRange.location, length: 0))
-                let start = max(selectedRange.location, MarkdownBlockMarkerParser.inlineContentStart(in: source, line: line))
+                let start = max(
+                    selectedRange.location,
+                    MarkdownBlockMarkerParser.inlineContentStart(in: source, line: line)
+                )
                 guard start < NSMaxRange(selectedRange) else { return nil }
                 wrapRange = NSRange(location: start, length: NSMaxRange(selectedRange) - start)
             }
@@ -194,8 +211,9 @@ public enum MarkdownPairedDelimiterTyping {
             // quote, and bracket pairs keep an interior space as valid content.
             if delimiter == "*" || delimiter == "_",
                let hoisted = emphasisWrapHoistingEdgeWhitespace(
-                wrappedText, delimiter: delimiter, closingDelimiter: closingDelimiter,
-                selectedRange: wrapRange, delimiterLength: delimiterLength) {
+                   wrappedText, delimiter: delimiter, closingDelimiter: closingDelimiter,
+                   selectedRange: wrapRange, delimiterLength: delimiterLength
+               ) {
                 return hoisted
             }
             return MarkdownInlineEdit(
@@ -210,7 +228,7 @@ public enum MarkdownPairedDelimiterTyping {
 
         if emphasisDelimiters.contains(delimiter),
            MarkdownInlineEscaping.isEscaped(location: selectedRange.location, in: text)
-            || isLeadingEmphasisTyping(delimiter, in: source, at: selectedRange.location) {
+           || isLeadingEmphasisTyping(delimiter, in: source, at: selectedRange.location) {
             return nil
         }
 

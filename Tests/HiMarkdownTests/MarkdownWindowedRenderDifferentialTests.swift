@@ -11,7 +11,8 @@ import XCTest
 @MainActor
 final class MarkdownWindowedRenderDifferentialTests: XCTestCase {
     private static func prose(_ count: Int, from start: Int) -> String {
-        (start..<(start + count)).map { "Filler paragraph number \($0) with plain words to give the document length.\n" }
+        (start..<(start + count))
+            .map { "Filler paragraph number \($0) with plain words to give the document length.\n" }
             .joined(separator: "\n")
     }
 
@@ -74,8 +75,15 @@ final class MarkdownWindowedRenderDifferentialTests: XCTestCase {
         }
         XCTAssertEqual(a.string, b.string, file: file, line: line)
         if let divergence = RenderFingerprint.firstDivergence(a, b) {
-            let around = (text as NSString).substring(with: NSRange(location: max(0, divergence.index - 20), length: min(60, a.length - max(0, divergence.index - 20))))
-            XCTFail("after \(step): attributes diverge at \(divergence.index) near \(around.debugDescription)\n  live: \(divergence.live)\n  full: \(divergence.full)", file: file, line: line)
+            let around = (text as NSString).substring(with: NSRange(
+                location: max(0, divergence.index - 20),
+                length: min(60, a.length - max(0, divergence.index - 20))
+            ))
+            XCTFail(
+                "after \(step): attributes diverge at \(divergence.index) near \(around.debugDescription)\n  live: \(divergence.live)\n  full: \(divergence.full)",
+                file: file,
+                line: line
+            )
         }
     }
 
@@ -161,7 +169,11 @@ final class MarkdownWindowedRenderDifferentialTests: XCTestCase {
         for (name, caret) in inside {
             moveCaret(container, to: caret)
             moveCaret(container, to: farAway)
-            assertMatchesFullRender(container, reference: reference, step: "leaving the \(name) for the end of the document")
+            assertMatchesFullRender(
+                container,
+                reference: reference,
+                step: "leaving the \(name) for the end of the document"
+            )
             moveCaret(container, to: 0)
             assertMatchesFullRender(container, reference: reference, step: "returning to the start after the \(name)")
         }

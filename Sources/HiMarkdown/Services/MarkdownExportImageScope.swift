@@ -49,7 +49,8 @@ enum MarkdownExportImageScope {
         if let documentURL {
             let restored = try? bookmarkStore.resolveBookmark(for: documentURL)
             let currentPath = documentURL.canonicalDocumentPath
-            let document = restored.flatMap { $0.url.canonicalDocumentPath == currentPath ? $0.url : nil } ?? documentURL
+            let document = restored
+                .flatMap { $0.url.canonicalDocumentPath == currentPath ? $0.url : nil } ?? documentURL
             urls.append(document)
             if let folder = bookmarkStore.enclosingFolderAccessURL(for: document), document.path != folder.path {
                 urls.append(folder)
@@ -57,7 +58,8 @@ enum MarkdownExportImageScope {
         }
         // Save As can move a note outside the workspace while its image
         // references still point into the previously authorized folder.
-        if let workspaceFolderURL, !urls.contains(where: { $0.standardizedFileURL.path == workspaceFolderURL.standardizedFileURL.path }) {
+        if let workspaceFolderURL,
+           !urls.contains(where: { $0.standardizedFileURL.path == workspaceFolderURL.standardizedFileURL.path }) {
             urls.append(workspaceFolderURL)
         }
         return urls

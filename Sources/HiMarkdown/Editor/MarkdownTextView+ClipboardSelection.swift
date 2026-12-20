@@ -34,14 +34,18 @@ extension MarkdownTextView {
               container.lastRenderedTextVersion == container.textVersion,
               container.lastRenderedSnapshot?.syntaxOptions == container.syntaxOptions,
               let document = container.lastRenderedDocument else {
-            return MarkdownClipboardCommands.plainContent(from: string, ranges: selected,
-                                                       options: markdownContainer?.syntaxOptions ?? .default)
+            return MarkdownClipboardCommands.plainContent(
+                from: string,
+                ranges: selected,
+                options: markdownContainer?.syntaxOptions ?? .default
+            )
         }
         let projection = MarkdownClipboardProjection(
             document: document, options: container.syntaxOptions,
             orderedBlocks: container.lastRenderedReparseBlocks, blockIndex: container.lastRenderedBlockIndex,
             orderedSpans: container.lastRenderedSourceOrderedSpans, spanIndex: container.lastRenderedSpanIndex,
-            nestedEmphasis: container.lastRenderedNestedEmphasisSpans, multiLineRanges: container.lastRenderedMultiLineSpanRanges
+            nestedEmphasis: container.lastRenderedNestedEmphasisSpans,
+            multiLineRanges: container.lastRenderedMultiLineSpanRanges
         )
         return projection.clipboardContent(in: selected)
     }

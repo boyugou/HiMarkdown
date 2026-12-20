@@ -1,12 +1,12 @@
 import Foundation
 
 extension MarkdownParser {
-
     /// Inline editors can inspect a formatted span's label without losing
     /// references whose definitions live elsewhere in the document.
     package func parseInlineSpans(_ text: String, resolvingReferencesIn document: ParsedMarkdown) -> [MarkdownSpan] {
         let definitions = (text as NSString).rangeOfCharacter(from: Self.openBracketCharacterSet).location == NSNotFound
-            ? nil : parseReferenceDefinitions(document.source, blocks: document.blocks)
+            ? nil
+            : parseReferenceDefinitions(document.source, blocks: document.blocks)
         return parseSpans(text, blocks: [], resolvingReferencesWith: definitions)
     }
 
@@ -30,7 +30,8 @@ extension MarkdownParser {
         blocks: [MarkdownBlock],
         resolvingReferencesWith documentDefinitions: ReferenceDefinitions? = nil
     ) -> [MarkdownSpan] {
-        scanInlineContent(source, blocks: blocks, documentDefinitions: documentDefinitions, includeNested: false).primary
+        scanInlineContent(source, blocks: blocks, documentDefinitions: documentDefinitions, includeNested: false)
+            .primary
     }
 
     /// The full editor parse needs both primary spans and the inner constructs
@@ -47,21 +48,29 @@ extension MarkdownParser {
         // references all require a `[`; one scan lets a bracket-free document
         // (common for plain prose) skip every one of those full-source passes.
         // Skipping never changes output — no `[` means none of them can match.
-        let hasOpenBracket = (source as NSString).rangeOfCharacter(from: Self.openBracketCharacterSet).location != NSNotFound
+        let hasOpenBracket = (source as NSString).rangeOfCharacter(from: Self.openBracketCharacterSet)
+            .location != NSNotFound
 
         let opaqueSpans = emphasisOpaqueSpans(source, blocks: blocks)
         let emphasis = emphasisFamilySpans(source, excluding: opaqueSpans.map(\.sourceRange))
         var spans = opaqueSpans
         spans.append(contentsOf: emphasis)
         if syntaxOptions.highlight {
-            spans.append(contentsOf: parseDelimitedSpans(source, pattern: #"==(?=\S)([^=\n]+)(?<=\S)==(?!=)"#, kind: .highlight, openingLength: 2, closingLength: 2))
+            spans.append(contentsOf: parseDelimitedSpans(
+                source,
+                pattern: #"==(?=\S)([^=\n]+)(?<=\S)==(?!=)"#,
+                kind: .highlight,
+                openingLength: 2,
+                closingLength: 2
+            ))
         }
         if syntaxOptions.subscriptText {
             spans.append(contentsOf: parseSubscriptSpans(source))
         }
         if syntaxOptions.superscript {
             let scanSource = syntaxOptions.footnotes && hasOpenBracket
-                ? sourceReservingFootnoteCarets(source) : source
+                ? sourceReservingFootnoteCarets(source)
+                : source
             spans.append(contentsOf: parseSuperscriptSpans(scanSource))
         }
         // All four inline-HTML passes require a `<`; one scan lets a document
@@ -85,7 +94,11 @@ extension MarkdownParser {
         spans.append(contentsOf: parseEmojiShortcodes(source))
         if hasOpenBracket {
             spans.append(contentsOf: parseImages(source))
-            spans.append(contentsOf: parseReferenceImages(source, definitions: resolutionDefinitions.destinationsByLabel, titles: resolutionDefinitions.titlesByLabel))
+            spans.append(contentsOf: parseReferenceImages(
+                source,
+                definitions: resolutionDefinitions.destinationsByLabel,
+                titles: resolutionDefinitions.titlesByLabel
+            ))
         }
         spans.append(contentsOf: parseAutolinks(source))
         if syntaxOptions.autolinks {
@@ -93,7 +106,11 @@ extension MarkdownParser {
         }
         let links = hasOpenBracket ? parseLinks(source) : []
         let referenceLinks = hasOpenBracket
-            ? parseReferenceLinks(source, definitions: resolutionDefinitions.destinationsByLabel, titles: resolutionDefinitions.titlesByLabel)
+            ? parseReferenceLinks(
+                source,
+                definitions: resolutionDefinitions.destinationsByLabel,
+                titles: resolutionDefinitions.titlesByLabel
+            )
             : []
         spans.append(contentsOf: links)
         spans.append(contentsOf: referenceLinks)
@@ -109,10 +126,21 @@ extension MarkdownParser {
         guard includeNested else { return (primary, [], []) }
         let excluded = MarkdownRangeOverlapIndex(excludedRanges)
         let excludedLinks = MarkdownRangeOverlapIndex(excludedRanges + referenceDefinitions.sourceRanges)
-        return (primary,
-                nestedEmphasisSpans(source, blocks: blocks, emphasis: emphasis, opaque: opaqueSpans, excluded: excluded),
-                nestedLinkSpans(links + referenceLinks + wikilinks + hashtags + multiLineSpans.filter(Self.isLinkSpan),
-                                opaque: opaqueSpans, excluded: excludedLinks))
+        return (
+            primary,
+            nestedEmphasisSpans(
+                source,
+                blocks: blocks,
+                emphasis: emphasis,
+                opaque: opaqueSpans,
+                excluded: excluded
+            ),
+            nestedLinkSpans(
+                links + referenceLinks + wikilinks + hashtags + multiLineSpans.filter(Self.isLinkSpan),
+                opaque: opaqueSpans,
+                excluded: excludedLinks
+            )
+        )
     }
 
     private func filteredSpans(_ spans: [MarkdownSpan], excluding excludedRanges: [NSRange]) -> [MarkdownSpan] {
@@ -194,7 +222,8 @@ extension MarkdownParser {
         let nsSource = source as NSString
         let fullRange = NSRange(location: 0, length: nsSource.length)
         let hasStar = nsSource.rangeOfCharacter(from: Self.starCharacterSet, range: fullRange).location != NSNotFound
-        let hasUnderscore = nsSource.rangeOfCharacter(from: Self.underscoreCharacterSet, range: fullRange).location != NSNotFound
+        let hasUnderscore = nsSource.rangeOfCharacter(from: Self.underscoreCharacterSet, range: fullRange)
+            .location != NSNotFound
         let hasTilde = nsSource.rangeOfCharacter(from: Self.tildeCharacterSet, range: fullRange).location != NSNotFound
         guard hasStar || hasUnderscore || hasTilde else { return [] }
 
@@ -204,7 +233,13 @@ extension MarkdownParser {
             spans.append(contentsOf: parseEmphasisDelimiterRuns(source, excluding: exclusions))
         }
         if hasTilde {
-            spans.append(contentsOf: parseDelimitedSpans(source, pattern: #"~~(?=\S)([^~\n]+)(?<=\S)~~"#, kind: .strikethrough, openingLength: 2, closingLength: 2))
+            spans.append(contentsOf: parseDelimitedSpans(
+                source,
+                pattern: #"~~(?=\S)([^~\n]+)(?<=\S)~~"#,
+                kind: .strikethrough,
+                openingLength: 2,
+                closingLength: 2
+            ))
         }
         return spans
     }
@@ -248,11 +283,23 @@ extension MarkdownParser {
     }
 
     func parseSubscriptSpans(_ source: String) -> [MarkdownSpan] {
-        parseDelimitedSpans(source, pattern: #"(?<!~)~([^~\s\n]+)~(?!~)"#, kind: .subscriptText, openingLength: 1, closingLength: 1)
+        parseDelimitedSpans(
+            source,
+            pattern: #"(?<!~)~([^~\s\n]+)~(?!~)"#,
+            kind: .subscriptText,
+            openingLength: 1,
+            closingLength: 1
+        )
     }
 
     func parseSuperscriptSpans(_ source: String) -> [MarkdownSpan] {
-        parseDelimitedSpans(source, pattern: #"\^([^\^\s\n]+)\^"#, kind: .superscriptText, openingLength: 1, closingLength: 1)
+        parseDelimitedSpans(
+            source,
+            pattern: #"\^([^\^\s\n]+)\^"#,
+            kind: .superscriptText,
+            openingLength: 1,
+            closingLength: 1
+        )
     }
 
     // `parseHTMLUnderlineSpans` and `parseHTMLInlineTagSpans` live in

@@ -12,7 +12,10 @@ final class MarkdownTableCommandAvailabilityTests: XCTestCase {
         container.tableContextAvailabilityChanged = { reported.append($0) }
         container.updateText("Before\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\nAfter")
 
-        textView.setSelectedRange(NSRange(location: (textView.string as NSString).range(of: "Before").location, length: 0))
+        textView.setSelectedRange(NSRange(
+            location: (textView.string as NSString).range(of: "Before").location,
+            length: 0
+        ))
         textView.updateTableToolbar()
         XCTAssertFalse(container.tableContextAvailable)
         XCTAssertTrue(reported.isEmpty)
@@ -22,7 +25,10 @@ final class MarkdownTableCommandAvailabilityTests: XCTestCase {
         XCTAssertTrue(container.tableContextAvailable)
         XCTAssertEqual(reported.last, true)
 
-        textView.setSelectedRange(NSRange(location: (textView.string as NSString).range(of: "After").location, length: 0))
+        textView.setSelectedRange(NSRange(
+            location: (textView.string as NSString).range(of: "After").location,
+            length: 0
+        ))
         textView.updateTableToolbar()
         XCTAssertFalse(container.tableContextAvailable)
         XCTAssertEqual(reported.last, false)
@@ -36,17 +42,26 @@ final class MarkdownTableCommandAvailabilityTests: XCTestCase {
         container.taskContextAvailabilityChanged = { reported.append($0) }
         container.updateText("Before\n\n- [ ] Task body\n\nAfter")
 
-        textView.setSelectedRange(NSRange(location: (textView.string as NSString).range(of: "Before").location, length: 0))
+        textView.setSelectedRange(NSRange(
+            location: (textView.string as NSString).range(of: "Before").location,
+            length: 0
+        ))
         container.updateTaskContextAvailabilityForCurrentSelection()
         XCTAssertFalse(container.taskContextAvailable)
         XCTAssertTrue(reported.isEmpty)
 
-        textView.setSelectedRange(NSRange(location: (textView.string as NSString).range(of: "Task body").location + 3, length: 0))
+        textView.setSelectedRange(NSRange(
+            location: (textView.string as NSString).range(of: "Task body").location + 3,
+            length: 0
+        ))
         container.updateTaskContextAvailabilityForCurrentSelection()
         XCTAssertTrue(container.taskContextAvailable)
         XCTAssertEqual(reported.last, true)
 
-        textView.setSelectedRange(NSRange(location: (textView.string as NSString).range(of: "After").location, length: 0))
+        textView.setSelectedRange(NSRange(
+            location: (textView.string as NSString).range(of: "After").location,
+            length: 0
+        ))
         container.updateTaskContextAvailabilityForCurrentSelection()
         XCTAssertFalse(container.taskContextAvailable)
         XCTAssertEqual(reported.last, false)
@@ -60,17 +75,26 @@ final class MarkdownTableCommandAvailabilityTests: XCTestCase {
         container.codeBlockContextAvailabilityChanged = { reported.append($0) }
         container.updateText("Before\n\n```swift\nlet value = 1\n```\n\nAfter")
 
-        textView.setSelectedRange(NSRange(location: (textView.string as NSString).range(of: "Before").location, length: 0))
+        textView.setSelectedRange(NSRange(
+            location: (textView.string as NSString).range(of: "Before").location,
+            length: 0
+        ))
         container.updateCodeBlockContextAvailabilityForCurrentSelection()
         XCTAssertFalse(container.codeBlockContextAvailable)
         XCTAssertTrue(reported.isEmpty)
 
-        textView.setSelectedRange(NSRange(location: (textView.string as NSString).range(of: "let value").location + 3, length: 0))
+        textView.setSelectedRange(NSRange(
+            location: (textView.string as NSString).range(of: "let value").location + 3,
+            length: 0
+        ))
         container.updateCodeBlockContextAvailabilityForCurrentSelection()
         XCTAssertTrue(container.codeBlockContextAvailable)
         XCTAssertEqual(reported.last, true)
 
-        textView.setSelectedRange(NSRange(location: (textView.string as NSString).range(of: "After").location, length: 0))
+        textView.setSelectedRange(NSRange(
+            location: (textView.string as NSString).range(of: "After").location,
+            length: 0
+        ))
         container.updateCodeBlockContextAvailabilityForCurrentSelection()
         XCTAssertFalse(container.codeBlockContextAvailable)
         XCTAssertEqual(reported.last, false)
@@ -85,7 +109,10 @@ final class MarkdownTableCommandAvailabilityTests: XCTestCase {
         container.applyMarkdownRendering(preservingSelection: true)
         XCTAssertFalse(container.lastRenderedContainsFencedCodeBlock)
 
-        textView.setSelectedRange(NSRange(location: (textView.string as NSString).range(of: "Section 400").location, length: 0))
+        textView.setSelectedRange(NSRange(
+            location: (textView.string as NSString).range(of: "Section 400").location,
+            length: 0
+        ))
         container.updateCodeBlockContextAvailabilityForCurrentSelection()
 
         XCTAssertFalse(container.codeBlockContextAvailable)
@@ -99,7 +126,10 @@ final class MarkdownTableCommandAvailabilityTests: XCTestCase {
         container.applyMarkdownRendering(preservingSelection: true)
         XCTAssertTrue(container.lastRenderedContainsFencedCodeBlock)
 
-        textView.setSelectedRange(NSRange(location: (textView.string as NSString).range(of: "let value").location + 3, length: 0))
+        textView.setSelectedRange(NSRange(
+            location: (textView.string as NSString).range(of: "let value").location + 3,
+            length: 0
+        ))
         container.updateCodeBlockContextAvailabilityForCurrentSelection()
 
         XCTAssertTrue(container.codeBlockContextAvailable)
@@ -111,11 +141,17 @@ final class MarkdownTableCommandAvailabilityTests: XCTestCase {
         let textView = container.textView
         container.updateText("Before\n\n~~~swift\nlet value = 1\n~~~\n\nAfter")
 
-        textView.setSelectedRange(NSRange(location: (textView.string as NSString).range(of: "let value").location + 3, length: 0))
+        textView.setSelectedRange(NSRange(
+            location: (textView.string as NSString).range(of: "let value").location + 3,
+            length: 0
+        ))
         container.updateCodeBlockContextAvailabilityForCurrentSelection()
         XCTAssertTrue(container.codeBlockContextAvailable)
 
-        textView.setSelectedRange(NSRange(location: (textView.string as NSString).range(of: "After").location, length: 0))
+        textView.setSelectedRange(NSRange(
+            location: (textView.string as NSString).range(of: "After").location,
+            length: 0
+        ))
         container.updateCodeBlockContextAvailabilityForCurrentSelection()
         XCTAssertFalse(container.codeBlockContextAvailable)
     }
@@ -137,12 +173,14 @@ final class MarkdownTableCommandAvailabilityTests: XCTestCase {
     }
 
     func testCodeBlockContextAvailabilityDoesNotFallbackToFullParse() throws {
-        let source = try String(contentsOfFile: "Sources/HiMarkdown/Editor/MarkdownTextViewContainer+CodeBlockContext.swift")
+        let source =
+            try String(contentsOfFile: "Sources/HiMarkdown/Editor/MarkdownTextViewContainer+CodeBlockContext.swift")
         XCTAssertFalse(source.contains("renderer.parse(textView.string)"))
     }
 
     func testCodeBlockContextAvailabilityStartsFromCaretBlock() throws {
-        let source = try String(contentsOfFile: "Sources/HiMarkdown/Editor/MarkdownTextViewContainer+CodeBlockContext.swift")
+        let source =
+            try String(contentsOfFile: "Sources/HiMarkdown/Editor/MarkdownTextViewContainer+CodeBlockContext.swift")
 
         XCTAssertTrue(source.contains("lastRenderedFencedCodeBlockRanges"))
         XCTAssertTrue(source.contains("ranges[mid].location <= characterLocation"))
@@ -187,13 +225,16 @@ final class MarkdownTableCommandAvailabilityTests: XCTestCase {
         container.applyMarkdownRendering(preservingSelection: true)
 
         let source = text as NSString
-        XCTAssertTrue(container.isTableContextAvailable(at: source.range(of: "1").location),
-                      "caret inside a headerless table activates the Table commands")
+        XCTAssertTrue(
+            container.isTableContextAvailable(at: source.range(of: "1").location),
+            "caret inside a headerless table activates the Table commands"
+        )
         XCTAssertFalse(container.isTableContextAvailable(at: source.range(of: "After").location))
     }
 
     func testTableContextAvailabilityUsesCachedRangeLookupInHotPaths() throws {
-        let context = try String(contentsOfFile: "Sources/HiMarkdown/Editor/MarkdownTextViewContainer+TableContext.swift")
+        let context =
+            try String(contentsOfFile: "Sources/HiMarkdown/Editor/MarkdownTextViewContainer+TableContext.swift")
         let textView = try String(contentsOfFile: "Sources/HiMarkdown/Editor/MarkdownTextView.swift")
         let menu = try String(contentsOfFile: "Sources/HiMarkdown/Editor/MarkdownTextView+ContextMenu.swift")
         let toolbar = try String(contentsOfFile: "Sources/HiMarkdown/Editor/MarkdownTextView+TableToolbar.swift")
@@ -213,7 +254,10 @@ final class MarkdownTableCommandAvailabilityTests: XCTestCase {
         let textView = container.textView
         container.updateText("- [ ] Task body\n")
 
-        textView.setSelectedRange(NSRange(location: (textView.string as NSString).range(of: "Task body").location + 4, length: 0))
+        textView.setSelectedRange(NSRange(
+            location: (textView.string as NSString).range(of: "Task body").location + 4,
+            length: 0
+        ))
         container.toggleTaskCheckboxAtCaret()
 
         XCTAssertEqual(textView.string, "- [x] Task body\n")

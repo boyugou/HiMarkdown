@@ -9,7 +9,11 @@ final class MarkdownQuotedTableEditingTests: XCTestCase {
         let host = makeMarkdownTextViewFocusedEditor()
         host.window.layoutIfNeeded()
         let container = host.container
-        container.renderSettings = EditorRenderSettings(bodyFontSize: 17, lineHeightMultiple: 1.18, palette: ThemePalette(theme: theme))
+        container.renderSettings = EditorRenderSettings(
+            bodyFontSize: 17,
+            lineHeightMultiple: 1.18,
+            palette: ThemePalette(theme: theme)
+        )
         let view = container.textView
         container.updateText(source)
         view.setSelectedRange(NSRange(location: 0, length: 0))
@@ -36,7 +40,11 @@ final class MarkdownQuotedTableEditingTests: XCTestCase {
             await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
             let input = try await field(in: view, carrier: carrier, row: 1, column: 1)
             let active = try XCTUnwrap(view.activeTableCellField)
-            let current = try XCTUnwrap(view.makeTableCellContext(carrierLocation: carrier, displayRow: 1, displayColumn: 1))
+            let current = try XCTUnwrap(view.makeTableCellContext(
+                carrierLocation: carrier,
+                displayRow: 1,
+                displayColumn: 1
+            ))
             XCTAssertEqual(active.frame, current.cellFrame)
             XCTAssertTrue(active.frame.contains(view.convert(input.visibleRect, from: input)))
             let grid = try XCTUnwrap(view.blockImageGlyphDrawRect(forCarrierAt: carrier)).rect
@@ -44,7 +52,10 @@ final class MarkdownQuotedTableEditingTests: XCTestCase {
             let image = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: rect))
             view.cacheDisplay(in: rect, to: image)
             try XCTUnwrap(image.representation(using: .png, properties: [:]))
-                .write(to: directory.appendingPathComponent("quoted-" + theme.name.lowercased() + ".png"), options: .atomic)
+                .write(
+                    to: directory.appendingPathComponent("quoted-" + theme.name.lowercased() + ".png"),
+                    options: .atomic
+                )
             view.dismissTableCellEditor(commit: false)
         }
     }
@@ -55,8 +66,14 @@ final class MarkdownQuotedTableEditingTests: XCTestCase {
         let view = host.container.textView
         let carrier = (source as NSString).range(of: "| Key").location
         let grid = try XCTUnwrap(view.blockImageGlyphDrawRect(forCarrierAt: carrier))
-        let layout = try XCTUnwrap((view.textStorage?.attribute(.hiMarkdownBlockImageGlyph, at: carrier, effectiveRange: nil)
-            as? MarkdownBlockImageGlyph)?.tableLayout)
+        let layout = try XCTUnwrap(
+            (view.textStorage?.attribute(
+                .hiMarkdownBlockImageGlyph,
+                at: carrier,
+                effectiveRange: nil
+            )
+                as? MarkdownBlockImageGlyph)?.tableLayout
+        )
         let cell = try XCTUnwrap(layout.cellRect(row: 1, column: 1))
         let scale = grid.rect.width / layout.totalWidth
         let point = NSPoint(x: grid.rect.minX + cell.midX * scale, y: grid.rect.minY + cell.midY * scale)
@@ -99,7 +116,10 @@ final class MarkdownQuotedTableEditingTests: XCTestCase {
         let carrier = (source as NSString).range(of: "| Key").location
         _ = try await field(in: view, carrier: carrier, row: 2, column: 0)
         try moveActiveRowUp(in: view)
-        XCTAssertEqual(view.string, "Before\n\n> > | Key | Value |\r\n>>| --- | --- |\n> > | second | 2 |\n >>| first | 1 |\r\n\nAfter")
+        XCTAssertEqual(
+            view.string,
+            "Before\n\n> > | Key | Value |\r\n>>| --- | --- |\n> > | second | 2 |\n >>| first | 1 |\r\n\nAfter"
+        )
     }
 
     private func moveActiveRowUp(in view: MarkdownTextView) throws {
@@ -166,7 +186,10 @@ final class MarkdownQuotedTableEditingTests: XCTestCase {
         XCTAssertNotNil(view.blockImageGlyphDrawRect(forCarrierAt: 2))
         view.setSelectedRange((saved as NSString).range(of: "value saved"))
         host.container.applyMarkdownRendering(preservingSelection: true)
-        XCTAssertNil(view.blockImageGlyphDrawRect(forCarrierAt: 2), "simulate a literal table revealed by Find before Undo")
+        XCTAssertNil(
+            view.blockImageGlyphDrawRect(forCarrierAt: 2),
+            "simulate a literal table revealed by Find before Undo"
+        )
         let undo = try XCTUnwrap(view.undoManager)
         undo.undo()
         XCTAssertEqual(view.string, source)
@@ -228,18 +251,43 @@ final class MarkdownQuotedTableEditingTests: XCTestCase {
         let source = quoted + "\n\nAfter"
         let caret = (source as NSString).range(of: "second").location
         let table = NSRange(location: 0, length: quoted.utf16.count)
-        let insertion = try XCTUnwrap(MarkdownTableEditor.editQuotedTable(text: source, tableRange: table, caret: caret) {
+        let insertion = try XCTUnwrap(MarkdownTableEditor.editQuotedTable(
+            text: source,
+            tableRange: table,
+            caret: caret
+        ) {
             MarkdownTableEditor.insertRowEdit(text: $0, selectedRange: $1, below: true)
         })
-        let inserted = (source as NSString).replacingCharacters(in: insertion.replacementRange, with: insertion.replacementString)
-        XCTAssertEqual(inserted, "> > | H |\r\n>>| --- |\n >>| first |\r\n>> | second |\n>> |  |\n> > | third |\n\nAfter")
-        XCTAssertEqual((inserted as NSString).substring(to: insertion.selectedRangeAfterEdit.location).suffix(5), ">> | ")
+        let inserted = (source as NSString).replacingCharacters(
+            in: insertion.replacementRange,
+            with: insertion.replacementString
+        )
+        XCTAssertEqual(
+            inserted,
+            "> > | H |\r\n>>| --- |\n >>| first |\r\n>> | second |\n>> |  |\n> > | third |\n\nAfter"
+        )
+        XCTAssertEqual(
+            (inserted as NSString).substring(to: insertion.selectedRangeAfterEdit.location).suffix(5),
+            ">> | "
+        )
 
-        let deletion = try XCTUnwrap(MarkdownTableEditor.editQuotedTable(text: source, tableRange: table, caret: caret) {
-            MarkdownTableEditor.deleteRowEdit(text: $0, selectedRange: $1)
-        })
-        let deleted = (source as NSString).replacingCharacters(in: deletion.replacementRange, with: deletion.replacementString)
+        let deletion = try XCTUnwrap(
+            MarkdownTableEditor
+                .editQuotedTable(text: source, tableRange: table, caret: caret) {
+                    MarkdownTableEditor.deleteRowEdit(text: $0, selectedRange: $1)
+                }
+        )
+        let deleted = (source as NSString).replacingCharacters(
+            in: deletion.replacementRange,
+            with: deletion.replacementString
+        )
         XCTAssertEqual(deleted, "> > | H |\r\n>>| --- |\n >>| first |\r\n> > | third |\n\nAfter")
-        XCTAssertEqual((deleted as NSString).substring(with: NSRange(location: deletion.selectedRangeAfterEdit.location, length: 5)), "third")
+        XCTAssertEqual(
+            (deleted as NSString).substring(with: NSRange(
+                location: deletion.selectedRangeAfterEdit.location,
+                length: 5
+            )),
+            "third"
+        )
     }
 }

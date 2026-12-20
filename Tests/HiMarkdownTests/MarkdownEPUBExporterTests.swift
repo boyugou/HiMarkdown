@@ -174,7 +174,11 @@ final class MarkdownEPUBExporterTests: XCTestCase {
         let contentIds = Set(captures(content, #"id=\"([A-Za-z0-9_-]+)\""#))
 
         let detailAnchors = navAnchors.filter { $0.hasPrefix("details") }
-        XCTAssertEqual(detailAnchors, ["details", "details-1", "details-2"], "duplicate headings must get suffixed anchors")
+        XCTAssertEqual(
+            detailAnchors,
+            ["details", "details-1", "details-2"],
+            "duplicate headings must get suffixed anchors"
+        )
         for anchor in navAnchors {
             XCTAssertTrue(contentIds.contains(anchor), "nav anchor #\(anchor) has no matching content id")
         }
@@ -203,7 +207,11 @@ final class MarkdownEPUBExporterTests: XCTestCase {
         let data = try XCTUnwrap(renderedData)
         let nav = try extract(data, entry: "OEBPS/nav.xhtml")
 
-        XCTAssertEqual(nav.components(separatedBy: "<ol>").count - 1, 1, "nav must contain exactly one root <ol>: \(nav)")
+        XCTAssertEqual(
+            nav.components(separatedBy: "<ol>").count - 1,
+            1,
+            "nav must contain exactly one root <ol>: \(nav)"
+        )
         assertXMLWellFormed(nav, label: "nav.xhtml (deeper-before-shallower)")
     }
 
@@ -270,7 +278,8 @@ final class MarkdownEPUBExporterTests: XCTestCase {
         let output = await MarkdownEPUBExporter.epubData(from: source, title: "Notes")
         let content = try extract(XCTUnwrap(output), entry: "OEBPS/content.xhtml")
         let xml = try XMLDocument(xmlString: content, options: [])
-        let references = try xml.nodes(forXPath: "//*[local-name()='sup'][*[@href='#fn:1']]/@id").compactMap(\.stringValue)
+        let references = try xml.nodes(forXPath: "//*[local-name()='sup'][*[@href='#fn:1']]/@id")
+            .compactMap(\.stringValue)
         let backlinks = try xml.nodes(forXPath: "//*[@id='fn:1']/*[@class='footnote-backref']/@href")
             .compactMap { $0.stringValue.map { String($0.dropFirst()) } }
         XCTAssertEqual(references, ["fnref:1:1", "fnref:1:2"])

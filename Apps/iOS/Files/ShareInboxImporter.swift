@@ -64,7 +64,8 @@ struct ShareInboxOutput {
             data = Data("![](\(reference))\n".utf8)
             suggested = supplied
         case .url:
-            guard let string = manifest.urlString, let url = URL(string: string) else { throw CocoaError(.fileReadCorruptFile) }
+            guard let string = manifest.urlString,
+                  let url = URL(string: string) else { throw CocoaError(.fileReadCorruptFile) }
             let title = manifest.linkTitle ?? supplied ?? ShareDraft.url(string, title: nil).suggestedBaseName
             let label = title.split(whereSeparator: \.isNewline).joined(separator: " ")
                 .replacingOccurrences(of: #"\"#, with: #"\\"#)

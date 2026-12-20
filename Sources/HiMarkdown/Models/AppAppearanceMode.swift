@@ -55,8 +55,11 @@ enum AppAppearanceMode: String, CaseIterable, Identifiable {
         // selected theme's own `prefersDarkAppearance` is ignored to avoid
         // pinning the appearance and defeating the day/night switch.
         let prefersDark = store.autoByAppearance ? nil : store.selectedTheme().prefersDarkAppearance
-        NSApplication.shared.appearance = resolvedAppearanceName(themePrefersDark: prefersDark, mode: current(in: defaults))
-            .flatMap { NSAppearance(named: $0) }
+        NSApplication.shared.appearance = resolvedAppearanceName(
+            themePrefersDark: prefersDark,
+            mode: current(in: defaults)
+        )
+        .flatMap { NSAppearance(named: $0) }
     }
 
     /// The `NSAppearance.Name` to install given a theme's appearance preference

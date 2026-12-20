@@ -50,7 +50,15 @@ final class MarkdownImageActionResolverTests: XCTestCase {
 
     func testNonImageLocationReturnsNil() {
         let text = "plain text [a link](u) and more"
-        XCTAssertNil(MarkdownImageActionResolver.image(in: text, characterLocation: location(of: "link", in: text), documentURL: docURL))
-        XCTAssertNil(MarkdownImageActionResolver.image(in: text, characterLocation: location(of: "plain", in: text), documentURL: docURL))
+        XCTAssertNil(MarkdownImageActionResolver.image(
+            in: text,
+            characterLocation: location(of: "link", in: text),
+            documentURL: docURL
+        ))
+        XCTAssertNil(MarkdownImageActionResolver.image(
+            in: text,
+            characterLocation: location(of: "plain", in: text),
+            documentURL: docURL
+        ))
     }
 }

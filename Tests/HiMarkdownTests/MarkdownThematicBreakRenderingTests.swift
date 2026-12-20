@@ -1,5 +1,5 @@
-import XCTest
 import AppKit
+import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
 
@@ -16,7 +16,11 @@ final class MarkdownThematicBreakRenderingTests: XCTestCase {
             width: 800,
             activeRanges: [NSRange(location: 0, length: 0)]
         )
-        let color = rendered.attribute(.foregroundColor, at: thematicBreakRange.location, effectiveRange: nil) as? NSColor
+        let color = rendered.attribute(
+            .foregroundColor,
+            at: thematicBreakRange.location,
+            effectiveRange: nil
+        ) as? NSColor
 
         XCTAssertEqual(color, .clear)
     }
@@ -31,10 +35,18 @@ final class MarkdownThematicBreakRenderingTests: XCTestCase {
             width: 800,
             activeRanges: [NSRange(location: thematicBreakRange.location, length: 0)]
         )
-        let color = rendered.attribute(.foregroundColor, at: thematicBreakRange.location, effectiveRange: nil) as? NSColor
+        let color = rendered.attribute(
+            .foregroundColor,
+            at: thematicBreakRange.location,
+            effectiveRange: nil
+        ) as? NSColor
         XCTAssertEqual(color, .clear, "the thematic break stays concealed even with the caret on it")
 
-        let frozen = rendered.attribute(.hiMarkdownFrozenBlockMarkup, at: thematicBreakRange.location, effectiveRange: nil) as? Bool
+        let frozen = rendered.attribute(
+            .hiMarkdownFrozenBlockMarkup,
+            at: thematicBreakRange.location,
+            effectiveRange: nil
+        ) as? Bool
         XCTAssertEqual(frozen, true, "the rule's source is frozen so the caret snaps out of it")
     }
 

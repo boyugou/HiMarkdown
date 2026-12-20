@@ -1,5 +1,5 @@
-import XCTest
 import CoreSpotlight
+import XCTest
 @testable import HiMarkdowniOS
 
 /// Verifies the Core Spotlight item building and the tapped-result routing:
@@ -47,7 +47,10 @@ final class SpotlightIndexerTests: XCTestCase {
         try Data("b".utf8).write(to: sub.appendingPathComponent("b.md"))
         try Data("c".utf8).write(to: root.appendingPathComponent("c.txt"))
 
-        let names = Set(SpotlightIndexer.buildItems(root: root).map { URL(fileURLWithPath: $0.uniqueIdentifier).lastPathComponent })
+        let names = Set(
+            SpotlightIndexer.buildItems(root: root)
+                .map { URL(fileURLWithPath: $0.uniqueIdentifier).lastPathComponent }
+        )
         XCTAssertEqual(names, ["a.md", "b.md"])
     }
 

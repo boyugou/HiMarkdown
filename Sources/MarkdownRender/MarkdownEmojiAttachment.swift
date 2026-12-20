@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Renders an emoji glyph in place of a concealed `:name:` shortcode.
 /// Image-based for TextKit 2.
@@ -41,10 +41,15 @@ public final class MarkdownEmojiAttachment: NSTextAttachment {
 
     public override var image: PlatformImage? {
         get { cachedImage }
-        set { }
+        set {}
     }
 
-    public override func attachmentBounds(for textContainer: NSTextContainer?, proposedLineFragment lineFrag: CGRect, glyphPosition position: CGPoint, characterIndex charIndex: Int) -> CGRect {
+    public override func attachmentBounds(
+        for textContainer: NSTextContainer?,
+        proposedLineFragment lineFrag: CGRect,
+        glyphPosition position: CGPoint,
+        characterIndex charIndex: Int
+    ) -> CGRect {
         attachmentRect
     }
 

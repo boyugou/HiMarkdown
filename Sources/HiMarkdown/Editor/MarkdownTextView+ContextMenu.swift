@@ -133,7 +133,12 @@ extension MarkdownTextView {
             target = nil
             availability = contextMenuAvailability()
         }
-        addMenuSections(AppCommandMenuSection.tableFormatMenu, to: menu, availability: availability, tableTarget: target)
+        addMenuSections(
+            AppCommandMenuSection.tableFormatMenu,
+            to: menu,
+            availability: availability,
+            tableTarget: target
+        )
         return menu
     }
 

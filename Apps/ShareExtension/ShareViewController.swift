@@ -1,7 +1,7 @@
-import notify
-import UIKit
-import SwiftUI
 import ImageIO
+import notify
+import SwiftUI
+import UIKit
 import UniformTypeIdentifiers
 
 private let markdownTypeIdentifier = "net.daringfireball.markdown"
@@ -78,7 +78,8 @@ final class ShareViewController: UIViewController {
             loadURL(provider, contributedTitle: contributedTitle)
             return
         }
-        for type in [UTType.plainText.identifier, UTType.text.identifier] where provider.hasItemConformingToTypeIdentifier(type) {
+        for type in [UTType.plainText.identifier, UTType.text.identifier]
+            where provider.hasItemConformingToTypeIdentifier(type) {
             loadText(provider, typeIdentifier: type)
             return
         }

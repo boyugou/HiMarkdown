@@ -57,7 +57,11 @@ extension MarkdownTextViewContainer {
     /// lets a caller assert the replacement only rewrites lines its range already
     /// spans (e.g. a table cell edit), so a same-or-fewer-line replacement —
     /// whose lines the window already covers — stays on the incremental path.
-    static func multilineEditNeedsFullReparse(replacement: String, replacedText: String, rewritesExistingLinesInPlace: Bool) -> Bool {
+    static func multilineEditNeedsFullReparse(
+        replacement: String,
+        replacedText: String,
+        rewritesExistingLinesInPlace: Bool
+    ) -> Bool {
         guard insertSpansMultipleLines(replacement) else { return false }
         if rewritesExistingLinesInPlace, lineBreakCount(in: replacement) <= lineBreakCount(in: replacedText) {
             return false

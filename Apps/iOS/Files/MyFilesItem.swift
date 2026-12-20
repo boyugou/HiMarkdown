@@ -32,8 +32,9 @@ struct MyFilesItem: Identifiable, Hashable, Sendable {
     func subtitle(childCount: Int? = nil) -> String {
         if isDirectory {
             let n = childCount ?? size
-            return n == 1 ? NSLocalizedString("1 item", comment: "") :
-                String(format: NSLocalizedString("%d items", comment: ""), n)
+            return n == 1
+                ? NSLocalizedString("1 item", comment: "")
+                : String(format: NSLocalizedString("%d items", comment: ""), n)
         }
         let calendar = Calendar.current
         if calendar.isDateInToday(modifiedDate) {

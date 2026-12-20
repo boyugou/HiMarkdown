@@ -369,7 +369,10 @@ final class MarkdownPerformanceBenchmarks: XCTestCase {
             } else {
                 editRange = NSRange(location: insertionLocation, length: 0)
                 container.textView.textStorage?.replaceCharacters(in: editRange, with: insertion)
-                container.textView.setSelectedRange(NSRange(location: insertionLocation + insertion.utf16.count, length: 0))
+                container.textView.setSelectedRange(NSRange(
+                    location: insertionLocation + insertion.utf16.count,
+                    length: 0
+                ))
                 isInserted = true
             }
             container.recordPendingSourceEdit(affectedRange: editRange)
@@ -606,7 +609,10 @@ final class MarkdownPerformanceBenchmarks: XCTestCase {
             } else {
                 editRange = NSRange(location: insertionLocation, length: 0)
                 container.textView.textStorage?.replaceCharacters(in: editRange, with: insertion)
-                container.textView.setSelectedRange(NSRange(location: insertionLocation + insertion.utf16.count, length: 0))
+                container.textView.setSelectedRange(NSRange(
+                    location: insertionLocation + insertion.utf16.count,
+                    length: 0
+                ))
                 isInserted = true
             }
             container.recordPendingSourceEdit(affectedRange: editRange)

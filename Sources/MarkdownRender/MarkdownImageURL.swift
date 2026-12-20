@@ -1,6 +1,6 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Classifies an image reference URL. Lives with the renderer (which decides
 /// whether to ask its injected provider for a remote image) so the render layer

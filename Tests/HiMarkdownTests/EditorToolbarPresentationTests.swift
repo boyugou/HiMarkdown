@@ -49,7 +49,8 @@ final class EditorToolbarPresentationTests: XCTestCase {
     }
 
     func testAutosavedUntitledDocumentKeepsInternalPathOutOfToolbarState() {
-        let autosaveURL = URL(fileURLWithPath: "/Users/alex/Library/Application Support/HiMarkdown/Autosave/Untitled.md")
+        let autosaveURL =
+            URL(fileURLWithPath: "/Users/alex/Library/Application Support/HiMarkdown/Autosave/Untitled.md")
         let document = MarkdownDocument(
             displayName: "Untitled.md",
             text: "Draft words",
@@ -64,7 +65,10 @@ final class EditorToolbarPresentationTests: XCTestCase {
         XCTAssertEqual(presentation.title, "Untitled.md")
         XCTAssertFalse(presentation.showsUnsavedChangesIndicator)
         XCTAssertEqual(presentation.statusLine, "Saved · 2 words · 11 characters · 1 min read · Autosaved locally")
-        XCTAssertEqual(presentation.statusHelp, "This untitled document is being protected by local autosave until you choose Save.")
+        XCTAssertEqual(
+            presentation.statusHelp,
+            "This untitled document is being protected by local autosave until you choose Save."
+        )
         XCTAssertEqual(
             presentation.accessibilityLabel,
             "Untitled.md, saved, 2 words, 11 characters, 1 min read, autosaved locally"

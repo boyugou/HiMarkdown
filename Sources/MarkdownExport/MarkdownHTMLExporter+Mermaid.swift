@@ -31,14 +31,14 @@ extension MarkdownHTMLExporter {
     /// or a malformed diagram throws.
     public static let mermaidHead = """
 
-        <script type="module">
-        window.__mermaidRequired = true;
-        import("https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs")
-            .then(({default: mermaid}) => {
-                mermaid.initialize({ startOnLoad: false });
-                return mermaid.run();
-            })
-            .finally(() => { window.__mermaidReady = true; });
-        </script>
-        """
+    <script type="module">
+    window.__mermaidRequired = true;
+    import("https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs")
+        .then(({default: mermaid}) => {
+            mermaid.initialize({ startOnLoad: false });
+            return mermaid.run();
+        })
+        .finally(() => { window.__mermaidReady = true; });
+    </script>
+    """
 }

@@ -1,5 +1,5 @@
-import XCTest
 import AppKit
+import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
 
@@ -14,7 +14,6 @@ import AppKit
 /// checkboxes rendered as blank space in the editor even though the rendered
 /// attributed string "looked correct" when inspected directly.
 final class MarkdownGlyphOverlayRenderingTests: XCTestCase {
-
     /// Push the rendered string through the same TK2 store the editor uses and
     /// read the attribute back out — the step that previously lost attachments.
     private func roundTripThroughTK2(_ attributed: NSAttributedString) -> NSTextContentStorage {
@@ -35,10 +34,16 @@ final class MarkdownGlyphOverlayRenderingTests: XCTestCase {
     func testBulletGlyphSurvivesTK2() {
         let source = "- item\nplain"
         let plain = (source as NSString).range(of: "plain").location
-        let rendered = MarkdownAttributeRenderer().render(source, width: 700, activeRanges: [NSRange(location: plain, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 700,
+            activeRanges: [NSRange(location: plain, length: 0)]
+        )
         let storage = roundTripThroughTK2(rendered)
-        XCTAssertTrue(attribute(.hiMarkdownBulletGlyph, at: 0, in: storage) is MarkdownBulletGlyph,
-                      "bullet glyph attribute was stripped by NSTextContentStorage")
+        XCTAssertTrue(
+            attribute(.hiMarkdownBulletGlyph, at: 0, in: storage) is MarkdownBulletGlyph,
+            "bullet glyph attribute was stripped by NSTextContentStorage"
+        )
     }
 
     func testCheckboxGlyphSurvivesTK2() {
@@ -46,8 +51,10 @@ final class MarkdownGlyphOverlayRenderingTests: XCTestCase {
         let rendered = MarkdownAttributeRenderer().render(source, width: 700)
         let storage = roundTripThroughTK2(rendered)
         let markerLocation = (source as NSString).range(of: "[ ]").location
-        XCTAssertTrue(attribute(.hiMarkdownCheckboxGlyph, at: markerLocation, in: storage) is MarkdownCheckboxGlyph,
-                      "checkbox glyph attribute was stripped by NSTextContentStorage")
+        XCTAssertTrue(
+            attribute(.hiMarkdownCheckboxGlyph, at: markerLocation, in: storage) is MarkdownCheckboxGlyph,
+            "checkbox glyph attribute was stripped by NSTextContentStorage"
+        )
     }
 
     func testTableBlockImageGlyphSurvivesTK2() {
@@ -58,7 +65,11 @@ final class MarkdownGlyphOverlayRenderingTests: XCTestCase {
         plain
         """
         let plain = (source as NSString).range(of: "plain").location
-        let rendered = MarkdownAttributeRenderer().render(source, width: 700, activeRanges: [NSRange(location: plain, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 700,
+            activeRanges: [NSRange(location: plain, length: 0)]
+        )
         let storage = roundTripThroughTK2(rendered)
         // The grid carrier is the header row's first character (location 0).
         let glyph = attribute(.hiMarkdownBlockImageGlyph, at: 0, in: storage) as? MarkdownBlockImageGlyph
@@ -89,7 +100,11 @@ final class MarkdownGlyphOverlayRenderingTests: XCTestCase {
 
         let storage = try XCTUnwrap(container.textView.textStorage)
         let bodyRange = ns.range(of: "\\int")
-        let glyph = try XCTUnwrap(storage.attribute(.hiMarkdownBlockImageGlyph, at: bodyRange.location, effectiveRange: nil) as? MarkdownBlockImageGlyph)
+        let glyph = try XCTUnwrap(storage.attribute(
+            .hiMarkdownBlockImageGlyph,
+            at: bodyRange.location,
+            effectiveRange: nil
+        ) as? MarkdownBlockImageGlyph)
         let bodyColor = storage.attribute(.foregroundColor, at: bodyRange.location + 1, effectiveRange: nil) as? NSColor
         XCTAssertEqual(bodyColor, NSColor.clear)
 
@@ -119,7 +134,11 @@ final class MarkdownGlyphOverlayRenderingTests: XCTestCase {
                 paintedPixels += 1
             }
         }
-        XCTAssertGreaterThan(paintedPixels, Int(glyph.drawSize.width * glyph.drawSize.height * 0.005), "display math overlay did not paint visible pixels")
+        XCTAssertGreaterThan(
+            paintedPixels,
+            Int(glyph.drawSize.width * glyph.drawSize.height * 0.005),
+            "display math overlay did not paint visible pixels"
+        )
     }
 
     func testEmojiInlineGlyphSurvivesTK2() {
@@ -127,8 +146,10 @@ final class MarkdownGlyphOverlayRenderingTests: XCTestCase {
         let rendered = MarkdownAttributeRenderer().render(source, width: 700)
         let storage = roundTripThroughTK2(rendered)
         let colon = (source as NSString).range(of: ":smile:").location
-        XCTAssertTrue(attribute(.hiMarkdownInlineImageGlyph, at: colon, in: storage) is MarkdownInlineImageGlyph,
-                      "emoji inline glyph attribute was stripped")
+        XCTAssertTrue(
+            attribute(.hiMarkdownInlineImageGlyph, at: colon, in: storage) is MarkdownInlineImageGlyph,
+            "emoji inline glyph attribute was stripped"
+        )
     }
 
     func testRubyInlineGlyphSurvivesTK2() {
@@ -136,8 +157,10 @@ final class MarkdownGlyphOverlayRenderingTests: XCTestCase {
         let rendered = MarkdownAttributeRenderer().render(source, width: 700)
         let storage = roundTripThroughTK2(rendered)
         let carrier = (source as NSString).range(of: "<ruby>").location
-        XCTAssertTrue(attribute(.hiMarkdownInlineImageGlyph, at: carrier, in: storage) is MarkdownInlineImageGlyph,
-                      "ruby inline glyph attribute was stripped")
+        XCTAssertTrue(
+            attribute(.hiMarkdownInlineImageGlyph, at: carrier, in: storage) is MarkdownInlineImageGlyph,
+            "ruby inline glyph attribute was stripped"
+        )
     }
 
     func testRevealedRubyKeepsLiteralSourceVisible() {
@@ -146,10 +169,16 @@ final class MarkdownGlyphOverlayRenderingTests: XCTestCase {
         let source = "read <ruby>漢<rt>かん</rt></ruby> there"
         let ns = source as NSString
         let caret = ns.range(of: "漢").location
-        let rendered = MarkdownAttributeRenderer().render(source, width: 700, activeRanges: [NSRange(location: caret, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 700,
+            activeRanges: [NSRange(location: caret, length: 0)]
+        )
         let carrier = ns.range(of: "<ruby>").location
-        XCTAssertNil(rendered.attribute(.hiMarkdownInlineImageGlyph, at: carrier, effectiveRange: nil),
-                     "revealed ruby should not paint a glyph")
+        XCTAssertNil(
+            rendered.attribute(.hiMarkdownInlineImageGlyph, at: carrier, effectiveRange: nil),
+            "revealed ruby should not paint a glyph"
+        )
     }
 
     func testGroupRubyWithMultiCharacterBaseRenders() {
@@ -161,8 +190,10 @@ final class MarkdownGlyphOverlayRenderingTests: XCTestCase {
         let rendered = MarkdownAttributeRenderer().render(source, width: 700)
         let storage = roundTripThroughTK2(rendered)
         let carrier = (source as NSString).range(of: "<ruby>").location
-        XCTAssertTrue(attribute(.hiMarkdownInlineImageGlyph, at: carrier, in: storage) is MarkdownInlineImageGlyph,
-                      "group ruby with a multi-character base should render a furigana glyph")
+        XCTAssertTrue(
+            attribute(.hiMarkdownInlineImageGlyph, at: carrier, in: storage) is MarkdownInlineImageGlyph,
+            "group ruby with a multi-character base should render a furigana glyph"
+        )
     }
 
     func testConcealedTableHasNoVisibleRowText() {
@@ -176,7 +207,11 @@ final class MarkdownGlyphOverlayRenderingTests: XCTestCase {
         """
         let ns = source as NSString
         let plain = ns.range(of: "plain").location
-        let rendered = MarkdownAttributeRenderer().render(source, width: 700, activeRanges: [NSRange(location: plain, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 700,
+            activeRanges: [NSRange(location: plain, length: 0)]
+        )
         let tableEnd = ns.range(of: "| aaa | bbb |").location + ns.range(of: "| aaa | bbb |").length
         var nonClear = 0
         rendered.enumerateAttribute(.foregroundColor, in: NSRange(location: 1, length: tableEnd - 1)) { value, _, _ in

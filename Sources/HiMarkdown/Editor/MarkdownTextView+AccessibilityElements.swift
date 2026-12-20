@@ -87,7 +87,12 @@ extension MarkdownTextView {
                     if !children.contains(where: { ($0 as AnyObject) === field }) { children.append(field) }
                     continue
                 }
-                guard let context = tableCellContext(entry: entry, resolved: grid, displayRow: row, displayColumn: column) else { continue }
+                guard let context = tableCellContext(
+                    entry: entry,
+                    resolved: grid,
+                    displayRow: row,
+                    displayColumn: column
+                ) else { continue }
                 let element = MarkdownPressableAccessibilityElement()
                 element.setAccessibilityParent(self)
                 element.setAccessibilityRole(.textField)
@@ -96,15 +101,24 @@ extension MarkdownTextView {
                 element.setAccessibilityFrameInParentSpace(context.cellFrame)
                 element.performPress = { [weak self] in
                     guard let self, let current = self.markdownContainer,
-                          current.textVersion == version, current.installedDocumentSessionID == session else { return false }
-                    return self.openTableCellEditor(carrierLocation: carrierLocation, displayRow: row, displayColumn: column)
+                          current.textVersion == version,
+                          current.installedDocumentSessionID == session else { return false }
+                    return self.openTableCellEditor(
+                        carrierLocation: carrierLocation,
+                        displayRow: row,
+                        displayColumn: column
+                    )
                 }
                 children.append(element)
             }
         }
     }
 
-    private func appendMathDiagramElement(to children: inout [Any], glyph: MarkdownBlockImageGlyph, carrierRange: NSRange) {
+    private func appendMathDiagramElement(
+        to children: inout [Any],
+        glyph: MarkdownBlockImageGlyph,
+        carrierRange: NSRange
+    ) {
         guard let entry = blockImageGlyphDrawRect(forCarrierAt: carrierRange.location) else { return }
         let element = MarkdownPressableAccessibilityElement()
         element.setAccessibilityParent(self)
@@ -137,7 +151,8 @@ extension MarkdownTextView {
             switch block.kind {
             case .mathBlock:
                 return (L("Math formula"), source.substring(with: block.contentRange))
-            case let .fencedCodeBlock(language) where language?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "mermaid":
+            case let .fencedCodeBlock(language)
+                where language?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "mermaid":
                 return (L("Mermaid diagram"), nil)
             default:
                 continue

@@ -14,6 +14,7 @@ final class RecentDocumentsMenuModel: ObservableObject {
     var items: [RecentDocumentsMenuItem] {
         RecentDocumentsMenuItem.makeItems(for: urls)
     }
+
     var isEmpty: Bool {
         urls.isEmpty
     }

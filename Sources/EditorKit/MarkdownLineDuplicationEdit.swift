@@ -13,10 +13,12 @@ public enum MarkdownLineDuplicationEdit {
         let lineText = source.substring(with: lineRange)
         let selectionOffset = selectedRange.location - lineRange.location
         let lineHasTrailingNewline = MarkdownLineEndingInference.hasTrailingLineEnding(lineText)
-        let separator = lineHasTrailingNewline ? "" : MarkdownLineEndingInference.lineEndingBeforeInsertion(
-            in: source,
-            insertionLocation: lineRange.location
-        ) ?? "\n"
+        let separator = lineHasTrailingNewline
+            ? ""
+            : MarkdownLineEndingInference.lineEndingBeforeInsertion(
+                in: source,
+                insertionLocation: lineRange.location
+            ) ?? "\n"
         let replacement = lineHasTrailingNewline ? lineText : separator + lineText
         let duplicatedLineLocation = lineRange.upperBound + (separator as NSString).length
 
@@ -45,5 +47,4 @@ public enum MarkdownLineDuplicationEdit {
             length: endLine.location + endLine.length - startLine.location
         )
     }
-
 }

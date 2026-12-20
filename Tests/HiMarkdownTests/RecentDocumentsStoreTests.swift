@@ -91,7 +91,11 @@ final class RecentDocumentsStoreTests: XCTestCase {
     func testRecordPostsDidChangeNotification() {
         let center = NotificationCenter()
         let store = makeStore(notificationCenter: center)
-        let expectation = expectation(forNotification: RecentDocumentsStore.didChangeNotification, object: store, notificationCenter: center)
+        let expectation = expectation(
+            forNotification: RecentDocumentsStore.didChangeNotification,
+            object: store,
+            notificationCenter: center
+        )
         store.record(URL(fileURLWithPath: "/tmp/a.md"))
         wait(for: [expectation], timeout: 1.0)
     }
@@ -99,7 +103,11 @@ final class RecentDocumentsStoreTests: XCTestCase {
     func testClearPostsDidChangeNotification() {
         let center = NotificationCenter()
         let store = makeStore(notificationCenter: center)
-        let expectation = expectation(forNotification: RecentDocumentsStore.didChangeNotification, object: store, notificationCenter: center)
+        let expectation = expectation(
+            forNotification: RecentDocumentsStore.didChangeNotification,
+            object: store,
+            notificationCenter: center
+        )
         store.clear()
         wait(for: [expectation], timeout: 1.0)
     }

@@ -17,7 +17,9 @@ final class MyFilesKeyCommandTests: XCTestCase {
         XCTAssertTrue(has("n", [.command, .shift]), "new folder is Command-Shift-N")
         XCTAssertTrue(has("i", .command), "import is Command-I")
         XCTAssertTrue(has("f", .command), "find is Command-F")
-        XCTAssertTrue(commands.allSatisfy { ($0.title ?? "").isEmpty == false },
-                      "each shortcut has a title for the Command-hold HUD")
+        XCTAssertTrue(
+            commands.allSatisfy { ($0.title ?? "").isEmpty == false },
+            "each shortcut has a title for the Command-hold HUD"
+        )
     }
 }

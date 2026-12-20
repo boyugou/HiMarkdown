@@ -87,8 +87,11 @@ final class MarkdownFootnoteReturnExperienceTests: XCTestCase {
         view.insertText("plain note", replacementRange: NSRange(location: last + delta, length: "[^note]".utf16.count))
         container.applyMarkdownRendering(preservingSelection: true)
         let updatedDefinition = location(of: "[^note]:", in: currentSource)
-        assertJump(in: container, from: updatedDefinition + 2,
-                   to: marker(after: "Earlier", in: currentSource))
+        assertJump(
+            in: container,
+            from: updatedDefinition + 2,
+            to: marker(after: "Earlier", in: currentSource)
+        )
     }
 
     func testReturnTargetBelongsToTheTabEvenWhenTwoTabsHaveIdenticalText() {
@@ -124,8 +127,10 @@ final class MarkdownFootnoteReturnExperienceTests: XCTestCase {
         let hit = view.characterIndexForInsertion(at: point)
         let marker = NSRange(location: location, length: "[^note]".utf16.count)
         let hitExpectedFootnote = NSLocationInRange(hit, marker) && container.linkActivationAvailable(at: hit)
-        _ = try XCTUnwrap(hitExpectedFootnote ? hit : nil,
-                          "Click hit offset \(hit), expected \(marker). Glyph: \(rect), viewport: \(view.visibleRect).")
+        _ = try XCTUnwrap(
+            hitExpectedFootnote ? hit : nil,
+            "Click hit offset \(hit), expected \(marker). Glyph: \(rect), viewport: \(view.visibleRect)."
+        )
         let event = try XCTUnwrap(NSEvent.mouseEvent(
             with: .leftMouseDown, location: view.convert(point, to: nil), modifierFlags: [.command],
             timestamp: 0, windowNumber: host.window.windowNumber, context: nil,
@@ -142,8 +147,13 @@ final class MarkdownFootnoteReturnExperienceTests: XCTestCase {
         location(of: prefix, in: source) + prefix.utf16.count
     }
 
-    private func assertJump(in container: MarkdownTextViewContainer, from origin: Int, to target: Int,
-                            file: StaticString = #filePath, line: UInt = #line) {
+    private func assertJump(
+        in container: MarkdownTextViewContainer,
+        from origin: Int,
+        to target: Int,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
         XCTAssertTrue(container.openLink(at: origin), file: file, line: line)
         XCTAssertEqual(container.textView.selectedRange(), NSRange(location: target, length: 0), file: file, line: line)
     }

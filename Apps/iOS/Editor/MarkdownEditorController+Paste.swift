@@ -1,7 +1,7 @@
-import UIKit
-import UniformTypeIdentifiers
 import EditorKit
 import MarkdownExport
+import UIKit
+import UniformTypeIdentifiers
 
 extension MarkdownEditorController {
     /// Keep rich table formatting when available. A spreadsheet's TSV carries
@@ -55,9 +55,15 @@ extension MarkdownEditorController {
     }
 
     private func insertMarkdownTable(_ table: String) {
-        guard let edit = MarkdownTablePaste.insertionEdit(table: table, in: textView.textStorage.string as NSString,
-                                                          selection: textView.selectedRange) else { return }
-        apply(replacementRange: edit.replacementRange, replacementString: edit.replacementString,
-              selectedAfter: edit.selectedRangeAfterEdit)
+        guard let edit = MarkdownTablePaste.insertionEdit(
+            table: table,
+            in: textView.textStorage.string as NSString,
+            selection: textView.selectedRange
+        ) else { return }
+        apply(
+            replacementRange: edit.replacementRange,
+            replacementString: edit.replacementString,
+            selectedAfter: edit.selectedRangeAfterEdit
+        )
     }
 }

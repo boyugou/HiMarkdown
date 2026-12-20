@@ -16,10 +16,22 @@ final class MarkdownParserRobustnessTests: XCTestCase {
         // Ranges must stay within bounds of the source.
         let length = (source as NSString).length
         for block in parsed.blocks {
-            XCTAssertLessThanOrEqual(block.sourceRange.location + block.sourceRange.length, length, "block range out of bounds", file: file, line: line)
+            XCTAssertLessThanOrEqual(
+                block.sourceRange.location + block.sourceRange.length,
+                length,
+                "block range out of bounds",
+                file: file,
+                line: line
+            )
         }
         for span in parsed.spans {
-            XCTAssertLessThanOrEqual(span.sourceRange.location + span.sourceRange.length, length, "span range out of bounds", file: file, line: line)
+            XCTAssertLessThanOrEqual(
+                span.sourceRange.location + span.sourceRange.length,
+                length,
+                "span range out of bounds",
+                file: file,
+                line: line
+            )
         }
         let rendered = MarkdownAttributeRenderer().render(source, width: 600)
         XCTAssertEqual(rendered.string, source, "source fidelity broken", file: file, line: line)
@@ -48,7 +60,10 @@ final class MarkdownParserRobustnessTests: XCTestCase {
         assertSurvives(String(repeating: "> ", count: 500) + "deep quote")
         assertSurvives(String(repeating: "#", count: 100) + " heading")
         assertSurvives(String(repeating: "  ", count: 100) + "- deeply indented list")
-        assertSurvives("$$" + String(repeating: "\\frac{1}{", count: 200) + "x" + String(repeating: "}", count: 200) + "$$")
+        assertSurvives(
+            "$$" + String(repeating: "\\frac{1}{", count: 200) + "x" + String(repeating: "}", count: 200) +
+                "$$"
+        )
     }
 
     func testLongRunsAndLines() {

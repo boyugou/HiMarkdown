@@ -1,7 +1,7 @@
 import AppKit
-@testable import MarkdownExport
 import XCTest
 @testable import HiMarkdown
+@testable import MarkdownExport
 @testable import MarkdownRender
 
 /// Theme-aware export: the generated override CSS must carry the active theme's
@@ -33,7 +33,11 @@ final class MarkdownExportThemeCSSTests: XCTestCase {
             let palette = ThemePalette(theme: theme)
             let fill = ThemeColor.hex(from: palette.color(.codeBackground).withAlphaComponent(0.45))
             let selector = "tbody tr:nth-child(even) td"
-            let html = MarkdownPDFExporter.htmlForExport(from: source, title: "Survey", customCSS: MarkdownExportThemeCSS.css(for: palette))
+            let html = MarkdownPDFExporter.htmlForExport(
+                from: source,
+                title: "Survey",
+                customCSS: MarkdownExportThemeCSS.css(for: palette)
+            )
             let themedRule = try XCTUnwrap(html.range(of: "\(selector) { background: \(fill); }", options: .backwards))
             XCTAssertEqual(html.range(of: selector, options: .backwards)?.lowerBound, themedRule.lowerBound)
         }
@@ -53,7 +57,23 @@ final class MarkdownExportThemeCSSTests: XCTestCase {
         // be emitted, so no element keeps a light-on-light/dark-on-dark color.
         let palette = ThemePalette(theme: .midnight)
         let css = MarkdownExportThemeCSS.css(for: palette)
-        for token: ThemeColorToken in [.text, .background, .heading, .link, .codeBackground, .codeText, .secondaryText, .highlight, .accent, .syntaxKeyword, .syntaxString, .syntaxNumber, .syntaxComment, .syntaxType, .syntaxAttribute] {
+        for token: ThemeColorToken in [
+            .text,
+            .background,
+            .heading,
+            .link,
+            .codeBackground,
+            .codeText,
+            .secondaryText,
+            .highlight,
+            .accent,
+            .syntaxKeyword,
+            .syntaxString,
+            .syntaxNumber,
+            .syntaxComment,
+            .syntaxType,
+            .syntaxAttribute
+        ] {
             XCTAssertTrue(css.contains(ThemeColor.hex(from: palette.color(token))), "missing color for \(token)")
         }
     }

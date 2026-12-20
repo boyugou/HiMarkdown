@@ -21,21 +21,58 @@ extension MyFilesViewController: UICollectionViewDelegate {
         if isSelecting { selectionDidChange() }
     }
 
-    func collectionView(_ collectionView: UICollectionView, contextMenuConfigurationForItemAt indexPath: IndexPath, point: CGPoint) -> UIContextMenuConfiguration? {
+    func collectionView(
+        _ collectionView: UICollectionView,
+        contextMenuConfigurationForItemAt indexPath: IndexPath,
+        point: CGPoint
+    ) -> UIContextMenuConfiguration? {
         guard !isSelecting, let item = item(at: indexPath) else { return nil }
         return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
             guard let self else { return nil }
-            let open = UIAction(title: NSLocalizedString("Open", comment: ""), image: UIImage(systemName: item.isDirectory ? "folder" : "doc.text")) { _ in
+            let open = UIAction(
+                title: NSLocalizedString("Open", comment: ""),
+                image: UIImage(
+                    systemName: item.isDirectory
+                        ? "folder"
+                        : "doc.text"
+                )
+            ) { _ in
                 if item.isDirectory {
-                    self.navigationController?.pushViewController(MyFilesViewController(directory: item.url, isRoot: false), animated: true)
+                    self.navigationController?.pushViewController(
+                        MyFilesViewController(directory: item.url, isRoot: false),
+                        animated: true
+                    )
                 } else { self.openListedDocument(item.url) }
             }
-            let rename = UIAction(title: NSLocalizedString("Rename", comment: ""), image: UIImage(systemName: "pencil")) { _ in self.promptRename(item) }
-            let move = UIAction(title: NSLocalizedString("Move to…", comment: ""), image: UIImage(systemName: "folder")) { _ in self.promptMove(item) }
-            let duplicate = UIAction(title: NSLocalizedString("Duplicate", comment: ""), image: UIImage(systemName: "plus.square.on.square")) { _ in self.duplicate(item) }
-            let share = UIAction(title: NSLocalizedString("Share", comment: ""), image: UIImage(systemName: "square.and.arrow.up")) { _ in self.share(item, from: collectionView.cellForItem(at: indexPath)) }
-            let delete = UIAction(title: NSLocalizedString("Delete", comment: ""), image: UIImage(systemName: "trash"), attributes: .destructive) { _ in self.confirmDelete(item) }
-            return UIMenu(children: [open, rename, move, duplicate, share, UIMenu(options: .displayInline, children: [delete])])
+            let rename = UIAction(
+                title: NSLocalizedString("Rename", comment: ""),
+                image: UIImage(systemName: "pencil")
+            ) { _ in self.promptRename(item) }
+            let move = UIAction(
+                title: NSLocalizedString("Move to…", comment: ""),
+                image: UIImage(systemName: "folder")
+            ) { _ in self.promptMove(item) }
+            let duplicate = UIAction(
+                title: NSLocalizedString("Duplicate", comment: ""),
+                image: UIImage(systemName: "plus.square.on.square")
+            ) { _ in self.duplicate(item) }
+            let share = UIAction(
+                title: NSLocalizedString("Share", comment: ""),
+                image: UIImage(systemName: "square.and.arrow.up")
+            ) { _ in self.share(item, from: collectionView.cellForItem(at: indexPath)) }
+            let delete = UIAction(
+                title: NSLocalizedString("Delete", comment: ""),
+                image: UIImage(systemName: "trash"),
+                attributes: .destructive
+            ) { _ in self.confirmDelete(item) }
+            return UIMenu(children: [
+                open,
+                rename,
+                move,
+                duplicate,
+                share,
+                UIMenu(options: .displayInline, children: [delete])
+            ])
         }
     }
 
@@ -75,14 +112,24 @@ extension MyFilesViewController: UICollectionViewDelegate {
     }
 
     func promptNewFolder() {
-        promptForName(title: NSLocalizedString("New Folder", comment: ""), initial: "", placeholder: NSLocalizedString("Folder Name", comment: "")) { [weak self] name in
+        promptForName(
+            title: NSLocalizedString("New Folder", comment: ""),
+            initial: "",
+            placeholder: NSLocalizedString("Folder Name", comment: "")
+        ) { [weak self] name in
             guard let self else { return }
-            do { _ = try self.store.createFolder(named: name, in: self.directory); self.reload(animated: true); Haptics.created() }
-            catch { self.presentError(error) }
+            do {
+                _ = try self.store.createFolder(named: name, in: self.directory); self.reload(animated: true); Haptics
+                    .created()
+            } catch { self.presentError(error) }
         }
     }
 
-    func changeFile(_ item: MyFilesItem, onCloseFailure: @escaping () -> Void = {}, perform change: @escaping () -> URL?) {
+    func changeFile(
+        _ item: MyFilesItem,
+        onCloseFailure: @escaping () -> Void = {},
+        perform change: @escaping () -> URL?
+    ) {
         if let split = splitViewController as? WorkspaceSplitViewController {
             split.changeFile(item, onCloseFailure: onCloseFailure, perform: change)
         } else {
@@ -91,7 +138,11 @@ extension MyFilesViewController: UICollectionViewDelegate {
     }
 
     func promptRename(_ item: MyFilesItem) {
-        promptForName(title: NSLocalizedString("Rename", comment: ""), initial: item.displayName, placeholder: "") { [weak self] name in
+        promptForName(
+            title: NSLocalizedString("Rename", comment: ""),
+            initial: item.displayName,
+            placeholder: ""
+        ) { [weak self] name in
             guard let self else { return }
             self.changeFile(item) {
                 do {
@@ -112,7 +163,11 @@ extension MyFilesViewController: UICollectionViewDelegate {
 
     func promptMove(_ items: [MyFilesItem]) {
         guard !items.isEmpty, !isMovingItems else { return }
-        let picker = MoveDestinationPicker(items: items, directory: MyFilesStore.documentsRoot, store: store) { [weak self] destination in
+        let picker = MoveDestinationPicker(
+            items: items,
+            directory: MyFilesStore.documentsRoot,
+            store: store
+        ) { [weak self] destination in
             self?.moveItems(items, into: destination)
         }
         let nav = UINavigationController(rootViewController: picker)
@@ -168,32 +223,41 @@ extension MyFilesViewController: UICollectionViewDelegate {
             : NSLocalizedString("Delete this document?", comment: "")
         let alert = UIAlertController(title: item.displayName, message: message, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
-        alert.addAction(UIAlertAction(title: NSLocalizedString("Delete", comment: ""), style: .destructive) { [weak self] _ in
-            guard let self else { return }
-            self.changeFile(item) {
-                do {
-                    // Stage rather than remove, so the delete can be undone.
-                    let staged = try self.store.stageForDeletion(item)
-                    self.reload(animated: true)
-                    Haptics.warning()
-                    UndoToast.present(
-                        in: self.view,
-                        message: String(format: NSLocalizedString("Deleted \u{201C}%@\u{201D}", comment: ""), item.displayName),
-                        accent: UIColor(named: "AccentColor") ?? self.view.tintColor,
-                        onUndo: { [weak self] in
-                            guard let self else { return }
-                            try? self.store.restoreFromStaging(staged, to: item.url)
+        alert
+            .addAction(
+                UIAlertAction(
+                    title: NSLocalizedString("Delete", comment: ""),
+                    style: .destructive
+                ) { [weak self] _ in
+                    guard let self else { return }
+                    self.changeFile(item) {
+                        do {
+                            // Stage rather than remove, so the delete can be undone.
+                            let staged = try self.store.stageForDeletion(item)
                             self.reload(animated: true)
-                        },
-                        onExpire: { [weak self] in self?.store.purgeStaged(staged) }
-                    )
-                    return nil
-                } catch {
-                    self.presentError(error)
-                    return item.url
+                            Haptics.warning()
+                            UndoToast.present(
+                                in: self.view,
+                                message: String(
+                                    format: NSLocalizedString("Deleted \u{201C}%@\u{201D}", comment: ""),
+                                    item.displayName
+                                ),
+                                accent: UIColor(named: "AccentColor") ?? self.view.tintColor,
+                                onUndo: { [weak self] in
+                                    guard let self else { return }
+                                    try? self.store.restoreFromStaging(staged, to: item.url)
+                                    self.reload(animated: true)
+                                },
+                                onExpire: { [weak self] in self?.store.purgeStaged(staged) }
+                            )
+                            return nil
+                        } catch {
+                            self.presentError(error)
+                            return item.url
+                        }
+                    }
                 }
-            }
-        })
+            )
         present(alert, animated: true)
     }
 
@@ -232,7 +296,10 @@ extension MyFilesViewController: UICollectionViewDelegate {
     // MARK: - Import from the Files app (iCloud Drive / external providers)
 
     func importFromFiles() {
-        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [UTType("net.daringfireball.markdown") ?? .plainText, .plainText, .text], asCopy: true)
+        let picker = UIDocumentPickerViewController(
+            forOpeningContentTypes: [UTType("net.daringfireball.markdown") ?? .plainText, .plainText, .text],
+            asCopy: true
+        )
         picker.allowsMultipleSelection = true
         picker.delegate = self
         present(picker, animated: true)
@@ -240,7 +307,12 @@ extension MyFilesViewController: UICollectionViewDelegate {
 
     // MARK: - Helpers
 
-    private func promptForName(title: String, initial: String, placeholder: String, commit: @escaping (String) -> Void) {
+    private func promptForName(
+        title: String,
+        initial: String,
+        placeholder: String,
+        commit: @escaping (String) -> Void
+    ) {
         let alert = UIAlertController(title: title, message: nil, preferredStyle: .alert)
         alert.addTextField { tf in
             tf.text = initial
@@ -249,14 +321,19 @@ extension MyFilesViewController: UICollectionViewDelegate {
             tf.autocapitalizationType = .sentences
         }
         alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
-        alert.addAction(UIAlertAction(title: NSLocalizedString("Done", comment: ""), style: .default) { [weak alert] _ in
-            commit(alert?.textFields?.first?.text ?? "")
-        })
+        alert
+            .addAction(UIAlertAction(title: NSLocalizedString("Done", comment: ""), style: .default) { [weak alert] _ in
+                commit(alert?.textFields?.first?.text ?? "")
+            })
         present(alert, animated: true)
     }
 
     func presentError(_ error: Error) {
-        let alert = UIAlertController(title: NSLocalizedString("Something went wrong", comment: ""), message: error.localizedDescription, preferredStyle: .alert)
+        let alert = UIAlertController(
+            title: NSLocalizedString("Something went wrong", comment: ""),
+            message: error.localizedDescription,
+            preferredStyle: .alert
+        )
         alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
         present(alert, animated: true)
     }

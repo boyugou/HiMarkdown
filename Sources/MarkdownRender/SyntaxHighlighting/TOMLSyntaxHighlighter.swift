@@ -1,6 +1,6 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Manual TOML / INI tokenizer. Recognizes `#` comments, `[section]` and
 /// `[[array]]` table headers (as keywords), `key =` assignments (key as an
@@ -31,16 +31,25 @@ public enum TOMLSyntaxHighlighter: SyntaxHighlighter {
                 continue
             }
             if u == SyntaxScannerASCII.hash {
-                tokens.append(SyntaxToken(range: SyntaxScannerHelpers.scanToLineEnd(&scanner, start: scanner.index), kind: .comment))
+                tokens.append(SyntaxToken(
+                    range: SyntaxScannerHelpers.scanToLineEnd(&scanner, start: scanner.index),
+                    kind: .comment
+                ))
                 atLineStart = false
                 continue
             }
-            if u == SyntaxScannerASCII.quote, let range = SyntaxScannerHelpers.scanQuotedString(&scanner, quote: SyntaxScannerASCII.quote) {
+            if u == SyntaxScannerASCII.quote, let range = SyntaxScannerHelpers.scanQuotedString(
+                &scanner,
+                quote: SyntaxScannerASCII.quote
+            ) {
                 tokens.append(SyntaxToken(range: range, kind: .string))
                 atLineStart = false
                 continue
             }
-            if u == SyntaxScannerASCII.apostrophe, let range = SyntaxScannerHelpers.scanQuotedString(&scanner, quote: SyntaxScannerASCII.apostrophe) {
+            if u == SyntaxScannerASCII.apostrophe, let range = SyntaxScannerHelpers.scanQuotedString(
+                &scanner,
+                quote: SyntaxScannerASCII.apostrophe
+            ) {
                 tokens.append(SyntaxToken(range: range, kind: .string))
                 atLineStart = false
                 continue
@@ -54,7 +63,10 @@ public enum TOMLSyntaxHighlighter: SyntaxHighlighter {
                     while let c = scanner.peek(), !SyntaxScannerASCII.isLineBreak(c), c != SyntaxScannerASCII.hash {
                         scanner.advance()
                     }
-                    tokens.append(SyntaxToken(range: NSRange(location: start, length: scanner.index - start), kind: .keyword))
+                    tokens.append(SyntaxToken(
+                        range: NSRange(location: start, length: scanner.index - start),
+                        kind: .keyword
+                    ))
                     atLineStart = false
                     continue
                 }
@@ -64,7 +76,8 @@ public enum TOMLSyntaxHighlighter: SyntaxHighlighter {
                     let runRange = NSRange(location: start, length: scanner.index - start)
                     var lookahead = scanner.index
                     while lookahead < scanner.units.count,
-                          scanner.units[lookahead] == SyntaxScannerASCII.space || scanner.units[lookahead] == SyntaxScannerASCII.tab {
+                          scanner.units[lookahead] == SyntaxScannerASCII.space || scanner
+                              .units[lookahead] == SyntaxScannerASCII.tab {
                         lookahead += 1
                     }
                     if lookahead < scanner.units.count, scanner.units[lookahead] == equals {

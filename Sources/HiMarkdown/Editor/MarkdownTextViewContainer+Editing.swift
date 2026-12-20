@@ -7,9 +7,9 @@ extension MarkdownTextViewContainer {
         guard !locationIsInLeadingFrontMatter(selectedRange.location) else { return false }
         guard singleSelectedRange() == selectedRange,
               let returnEdit = MarkdownBlockEditor.returnEdit(
-            text: textView.string,
-            selectedRange: selectedRange
-        ) else {
+                  text: textView.string,
+                  selectedRange: selectedRange
+              ) else {
             return false
         }
         let edit = replacingPendingEmphasisCloser(in: returnEdit, selection: selectedRange)
@@ -27,7 +27,7 @@ extension MarkdownTextViewContainer {
             ? source.substring(with: NSRange(
                 location: NSMaxRange(quoteRun.range),
                 length: NSMaxRange(lineRange) - NSMaxRange(quoteRun.range)
-              ))
+            ))
             : lineText
         let isOrderedContext = MarkdownBlockMarkerParser.orderedListMarker(in: unquotedLine) != nil
 
@@ -61,8 +61,8 @@ extension MarkdownTextViewContainer {
               singleSelectedRange() == selectedRange,
               caretIsInProseBlock(at: selectedRange.location),
               let edit = MarkdownBlockEditor.paragraphBreakReturnEdit(
-                text: textView.string,
-                selectedRange: selectedRange
+                  text: textView.string,
+                  selectedRange: selectedRange
               ) else {
             return false
         }
@@ -87,9 +87,9 @@ extension MarkdownTextViewContainer {
     func applyFinishBlockEdit(in selectedRange: NSRange) -> Bool {
         guard singleSelectedRange() == selectedRange,
               let edit = MarkdownBlockEditor.finishBlockEdit(
-                text: textView.string,
-                selectedRange: selectedRange,
-                document: currentParsedDocument(source: textView.string)
+                  text: textView.string,
+                  selectedRange: selectedRange,
+                  document: currentParsedDocument(source: textView.string)
               ) else {
             return false
         }
@@ -103,9 +103,9 @@ extension MarkdownTextViewContainer {
               let selectedRange = singleSelectedRange(),
               !caretIsInLiteralTypingContext(selectedRange.location),
               let edit = MarkdownBlockEditor.indentationEdit(
-                text: textView.string,
-                selectedRange: selectedRange,
-                direction: direction
+                  text: textView.string,
+                  selectedRange: selectedRange,
+                  direction: direction
               ) else {
             return false
         }
@@ -122,10 +122,10 @@ extension MarkdownTextViewContainer {
     func applyCodeBlockIndentEdit(_ direction: MarkdownBlockIndentationDirection) -> Bool {
         guard let selectedRange = singleSelectedRange(),
               let edit = MarkdownCodeBlockIndentEdit.edit(
-                text: textView.string,
-                selectedRange: selectedRange,
-                direction: direction,
-                syntaxOptions: syntaxOptions
+                  text: textView.string,
+                  selectedRange: selectedRange,
+                  direction: direction,
+                  syntaxOptions: syntaxOptions
               ) else {
             return false
         }
@@ -138,8 +138,8 @@ extension MarkdownTextViewContainer {
         guard !isApplyingStructuredEdit, !textView.hasMarkedText(),
               let selectedRange = singleSelectedRange(),
               let edit = MarkdownBlockEditor.hardLineBreakEdit(
-                text: textView.string,
-                selectedRange: selectedRange
+                  text: textView.string,
+                  selectedRange: selectedRange
               ) else {
             return false
         }
@@ -155,8 +155,8 @@ extension MarkdownTextViewContainer {
         guard !sourceCodeMode,
               let selectedRange = singleSelectedRange(),
               let edit = MarkdownBlockEditor.hardLineBreakBackwardDeletionEdit(
-                text: textView.string,
-                selectedRange: selectedRange
+                  text: textView.string,
+                  selectedRange: selectedRange
               ), !currentParsedDocument(source: textView.string).overlapsLiteralSource(edit.replacementRange) else {
             return false
         }
@@ -174,8 +174,8 @@ extension MarkdownTextViewContainer {
         guard !sourceCodeMode,
               let selectedRange = singleSelectedRange(),
               let edit = MarkdownBlockEditor.listMarkerBackspaceEdit(
-                text: textView.string,
-                selectedRange: selectedRange
+                  text: textView.string,
+                  selectedRange: selectedRange
               ), !isLiteralTaskMarker(edit.replacementRange) else {
             return false
         }
@@ -240,10 +240,10 @@ extension MarkdownTextViewContainer {
         }
         guard MarkdownSelectionRangeValidator.isValid(selectedRange, sourceLength: sourceLength),
               let plan = MarkdownPairedDelimiterTyping.plan(
-                text: textView.string,
-                selectedRange: selectedRange,
-                delimiter: delimiter,
-                emphasisPair: pendingEmphasisPair
+                  text: textView.string,
+                  selectedRange: selectedRange,
+                  delimiter: delimiter,
+                  emphasisPair: pendingEmphasisPair
               ) else {
             return false
         }
@@ -282,7 +282,8 @@ extension MarkdownTextViewContainer {
     }
 
     func applySingleReturnOverPendingEmphasisPair(in selection: NSRange) -> Bool {
-        guard let edit = pendingEmphasisPair?.lineBreakEdit(in: textView.string, selection: selection) else { return false }
+        guard let edit = pendingEmphasisPair?.lineBreakEdit(in: textView.string, selection: selection)
+        else { return false }
         apply(edit)
         return true
     }
@@ -315,7 +316,10 @@ extension MarkdownTextViewContainer {
 
     func toggleTaskListCompletionOnCurrentLine(at characterLocation: Int) -> Bool {
         let source = textView.string
-        guard let edit = MarkdownBlockEditor.taskListCompletionEditOnLine(text: source, characterLocation: characterLocation),
+        guard let edit = MarkdownBlockEditor.taskListCompletionEditOnLine(
+                  text: source,
+                  characterLocation: characterLocation
+              ),
               !isLiteralTaskMarker(edit.replacementRange) else {
             return false
         }
@@ -400,5 +404,4 @@ extension MarkdownTextViewContainer {
             sourceLength: (textView.string as NSString).length
         )
     }
-
 }

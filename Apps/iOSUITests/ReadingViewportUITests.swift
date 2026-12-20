@@ -1,5 +1,5 @@
-import XCTest
 import UIKit
+import XCTest
 
 final class ReadingViewportUITests: EditorUITestCase {
     func testOutlineRowsExposeTheirRenderedTitlesAndCurrentSection() throws {
@@ -31,7 +31,12 @@ final class ReadingViewportUITests: EditorUITestCase {
 
     func testReadASectionFromTheOutlineThenEditItsBody() throws {
         let sections = (0..<12).map { index in
-            "# Section \(index)\n\n" + String(repeating: "A paragraph in section \(index).\n\n", count: index < 5 ? 125 : 12)
+            "# Section \(index)\n\n" + String(
+                repeating: "A paragraph in section \(index).\n\n",
+                count: index < 5
+                    ? 125
+                    : 12
+            )
         }
         let source = sections.joined()
         let app = try launchEditor(source: source, caret: 0)
@@ -54,7 +59,11 @@ final class ReadingViewportUITests: EditorUITestCase {
         }, object: nil)
         let outcome = XCTWaiter.wait(for: [expectation], timeout: 5)
         let offset = ((editor.value as? String ?? "") as NSString).range(of: "Q").location
-        XCTAssertEqual(outcome, .completed, "Insertion at \(offset), expected inside \((source as NSString).range(of: sections[5]))")
+        XCTAssertEqual(
+            outcome,
+            .completed,
+            "Insertion at \(offset), expected inside \((source as NSString).range(of: sections[5]))"
+        )
     }
 
     func testOpenOutlineFollowsTheAvailableSpaceAcrossIPadRotation() throws {
@@ -99,7 +108,10 @@ final class ReadingViewportUITests: EditorUITestCase {
         dismissKeyboard(in: app)
         capture("reading-image-portrait", app: app)
         defer { XCUIDevice.shared.orientation = .portrait }
-        for (orientation, label): (UIDeviceOrientation, String) in [(.landscapeLeft, "landscape"), (.portrait, "portrait-return")] {
+        for (orientation, label): (UIDeviceOrientation, String) in [
+            (.landscapeLeft, "landscape"),
+            (.portrait, "portrait-return")
+        ] {
             XCUIDevice.shared.orientation = orientation
             XCTAssertTrue(waitForValue(spoken, in: app.textViews.firstMatch))
             XCTAssertFalse(app.keyboards.firstMatch.exists)

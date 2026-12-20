@@ -1,6 +1,6 @@
 import XCTest
-@testable import MarkdownRender
 @testable import MarkdownCore
+@testable import MarkdownRender
 
 /// A thematic break (`---`/`***`/`___`) is a frozen-presentation block: the
 /// rendered rule stays drawn even when the caret is on it, instead of revealing
@@ -14,9 +14,15 @@ final class MarkdownThematicBreakFrozenTests: XCTestCase {
     func testRuleStaysConcealedWhenCaretIsOnIt() {
         let source = "Above.\n\n---\n\nBelow.\n"
         let rule = thematicBreakBlock(source)
-        let caretOnRule = MarkupVisibilityPolicy(activeRanges: [NSRange(location: rule.sourceRange.location, length: 0)])
-        XCTAssertEqual(caretOnRule.visibility(for: rule), .concealed,
-                       "the rule must stay concealed (so it keeps drawing) when clicked")
+        let caretOnRule = MarkupVisibilityPolicy(activeRanges: [NSRange(
+            location: rule.sourceRange.location,
+            length: 0
+        )])
+        XCTAssertEqual(
+            caretOnRule.visibility(for: rule),
+            .concealed,
+            "the rule must stay concealed (so it keeps drawing) when clicked"
+        )
         XCTAssertEqual(caretOnRule.revealClass(for: rule), .frozenPresentation)
     }
 
@@ -24,7 +30,10 @@ final class MarkdownThematicBreakFrozenTests: XCTestCase {
         let source = "Above.\n\n***\n\nBelow.\n"
         let rule = thematicBreakBlock(source)
         let selected = MarkupVisibilityPolicy(activeRanges: [rule.sourceRange])
-        XCTAssertEqual(selected.visibility(for: rule), .concealed,
-                       "selecting the rule (to delete it) keeps it drawn rather than flipping to raw markers")
+        XCTAssertEqual(
+            selected.visibility(for: rule),
+            .concealed,
+            "selecting the rule (to delete it) keeps it drawn rather than flipping to raw markers"
+        )
     }
 }

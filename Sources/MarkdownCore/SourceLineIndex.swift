@@ -56,7 +56,10 @@ public struct SourceLineIndex: Equatable {
         }
 
         if source.isEmpty {
-            builtLines.append(Line(contentRange: NSRange(location: 0, length: 0), fullRange: NSRange(location: 0, length: 0)))
+            builtLines.append(Line(
+                contentRange: NSRange(location: 0, length: 0),
+                fullRange: NSRange(location: 0, length: 0)
+            ))
         }
 
         lines = builtLines
@@ -90,7 +93,10 @@ public struct SourceLineIndex: Equatable {
         // Lines strictly intersecting the edit: a line ending exactly at the
         // edit's start (or starting at its end) is untouched.
         let start = source.lineRange(for: NSRange(location: editRange.location, length: 0)).location
-        let end = NSMaxRange(source.lineRange(for: NSRange(location: editRange.location + editRange.length - 1, length: 0)))
+        let end = NSMaxRange(source.lineRange(for: NSRange(
+            location: editRange.location + editRange.length - 1,
+            length: 0
+        )))
         return NSRange(location: start, length: end - start)
     }
 
@@ -102,7 +108,8 @@ public struct SourceLineIndex: Equatable {
         let editUpperBound = editRange.length == 0 ? editRange.location : editRange.location + editRange.length
         let touchedLines = lines.filter { line in
             if editRange.length == 0 {
-                return NSLocationInRange(editRange.location, line.fullRange) || editRange.location == line.fullRange.upperBound
+                return NSLocationInRange(editRange.location, line.fullRange) || editRange.location == line.fullRange
+                    .upperBound
             }
 
             return line.fullRange.location < editUpperBound && line.fullRange.upperBound > editRange.location

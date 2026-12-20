@@ -478,8 +478,10 @@ final class AutoSaveSchedulerTests: XCTestCase {
         XCTAssertTrue(didSaveOther)
         scheduler.afterAutosaves(for: [document.sessionID]) {}
         scheduler.requestAutoSave(other, write: recorder.recordingWrite, applyResult: recorder.recordingApply)
-        XCTAssertTrue(scheduler.isWriting(sessionID: other.sessionID),
-                      "A waiting manual Save must not hold a different tab's autosave.")
+        XCTAssertTrue(
+            scheduler.isWriting(sessionID: other.sessionID),
+            "A waiting manual Save must not hold a different tab's autosave."
+        )
         let allSaved = expectation(description: "Save All waited for its writing document")
         scheduler.afterAutosaves(for: [document.sessionID, other.sessionID]) {
             XCTAssertEqual(recorder.applied.count, 2)

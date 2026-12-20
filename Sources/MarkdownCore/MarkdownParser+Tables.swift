@@ -39,9 +39,17 @@ extension MarkdownParser {
                tableCells(line).count == parseColumnAlignments(separatorLine).count {
                 let alignments = parseColumnAlignments(separatorLine)
                 tableBlocks.append(block.asTableBlock(kind: .tableHeaderRow, columnAlignments: alignments))
-                tableBlocks.append(blocks[separatorIndex].asTableBlock(kind: .tableSeparatorRow, columnAlignments: alignments))
-                index = appendDataRows(from: blocks, startingAt: separatorIndex + 1,
-                                       alignments: alignments, nsSource: nsSource, into: &tableBlocks)
+                tableBlocks.append(blocks[separatorIndex].asTableBlock(
+                    kind: .tableSeparatorRow,
+                    columnAlignments: alignments
+                ))
+                index = appendDataRows(
+                    from: blocks,
+                    startingAt: separatorIndex + 1,
+                    alignments: alignments,
+                    nsSource: nsSource,
+                    into: &tableBlocks
+                )
                 continue
             }
 
@@ -53,8 +61,13 @@ extension MarkdownParser {
                !tableCells(nsSource.substring(with: blocks[separatorIndex].sourceRange)).isEmpty {
                 let alignments = parseColumnAlignments(line)
                 tableBlocks.append(block.asTableBlock(kind: .tableSeparatorRow, columnAlignments: alignments))
-                index = appendDataRows(from: blocks, startingAt: separatorIndex,
-                                       alignments: alignments, nsSource: nsSource, into: &tableBlocks)
+                index = appendDataRows(
+                    from: blocks,
+                    startingAt: separatorIndex,
+                    alignments: alignments,
+                    nsSource: nsSource,
+                    into: &tableBlocks
+                )
                 continue
             }
 

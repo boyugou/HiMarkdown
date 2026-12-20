@@ -73,8 +73,10 @@ final class MarkdownOutlineReorderTests: XCTestCase {
             in: doc, headingAt: location(of: "B", in: doc), move: .up, selection: caret
         ))
         let updated = (doc as NSString).replacingCharacters(in: edit.range, with: edit.replacement)
-        XCTAssertEqual(edit.selectedRangeAfterEdit,
-                       NSRange(location: NSMaxRange((updated as NSString).range(of: "last")), length: 0))
+        XCTAssertEqual(
+            edit.selectedRangeAfterEdit,
+            NSRange(location: NSMaxRange((updated as NSString).range(of: "last")), length: 0)
+        )
     }
 
     func testPartialSelectionAcrossSiblingsCollapsesAtItsMappedStart() throws {
@@ -87,8 +89,10 @@ final class MarkdownOutlineReorderTests: XCTestCase {
             selection: NSRange(location: from, length: to - from)
         ))
         let updated = source.replacingCharacters(in: edit.range, with: edit.replacement)
-        XCTAssertEqual(edit.selectedRangeAfterEdit,
-                       NSRange(location: (updated as NSString).range(of: "start").location, length: 0))
+        XCTAssertEqual(
+            edit.selectedRangeAfterEdit,
+            NSRange(location: (updated as NSString).range(of: "start").location, length: 0)
+        )
     }
 
     func testOutlineRequestRejectsAStaleHeadingAtAnOtherwiseValidOffset() throws {

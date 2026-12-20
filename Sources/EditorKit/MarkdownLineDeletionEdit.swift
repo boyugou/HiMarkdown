@@ -3,7 +3,11 @@ import MarkdownCore
 import MarkdownRender
 
 public enum MarkdownLineDeletionEdit {
-    public static func edit(text: String, selectedRange: NSRange, preservesOrderedItemOffset: Bool = false) -> MarkdownBlockEdit? {
+    public static func edit(
+        text: String,
+        selectedRange: NSRange,
+        preservesOrderedItemOffset: Bool = false
+    ) -> MarkdownBlockEdit? {
         let source = text as NSString
         guard source.length > 0,
               MarkdownSelectionRangeValidator.isValid(selectedRange, in: source) else {

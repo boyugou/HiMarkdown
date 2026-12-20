@@ -70,7 +70,12 @@ enum WorkspaceFolderTree {
         buildChildren(of: folderURL, fileManager: fileManager, depth: 0, sort: sort)
     }
 
-    private static func buildChildren(of directory: URL, fileManager: FileManager, depth: Int, sort: WorkspaceFolderSort) -> [WorkspaceFileNode] {
+    private static func buildChildren(
+        of directory: URL,
+        fileManager: FileManager,
+        depth: Int,
+        sort: WorkspaceFolderSort
+    ) -> [WorkspaceFileNode] {
         guard depth < maxDepth else { return [] }
         let keys: [URLResourceKey] = [.isDirectoryKey, .isRegularFileKey, .contentModificationDateKey]
         guard let entries = try? fileManager.contentsOfDirectory(

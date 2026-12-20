@@ -1,7 +1,7 @@
+import MarkdownCore
 import XCTest
 @testable import HiMarkdown
 @testable import MarkdownExport
-import MarkdownCore
 
 /// Property tests over the export emitters: for seeded-random Markdown
 /// composed from every construct family, the DOCX body must be well-formed
@@ -46,7 +46,11 @@ final class MarkdownExportFuzzTests: XCTestCase {
             // Unzip-free check: extract document.xml from the stored archive
             // by re-running the builder, the part Word parses strictly.
             let parsed = MarkdownParser().parse(source)
-            let builder = MarkdownDOCXExporter.DocumentBuilder(parsed: parsed, syntaxOptions: .default, imageBaseURL: nil)
+            let builder = MarkdownDOCXExporter.DocumentBuilder(
+                parsed: parsed,
+                syntaxOptions: .default,
+                imageBaseURL: nil
+            )
             // The builder emits the body fragment; wrap it with the
             // namespace declarations the package's document.xml carries.
             let xml = """
@@ -69,8 +73,10 @@ final class MarkdownExportFuzzTests: XCTestCase {
         for round in 0..<40 {
             let source = randomDocument(using: &rng) + "\u{0007}tail\n"
             let html = MarkdownHTMLExporter.htmlDocument(from: source, title: "F")
-            XCTAssertFalse(html.unicodeScalars.contains { $0.value < 0x20 && $0 != "\n" && $0 != "\t" && $0 != "\r" },
-                           "round \(round): no XML-illegal controls in the document")
+            XCTAssertFalse(
+                html.unicodeScalars.contains { $0.value < 0x20 && $0 != "\n" && $0 != "\t" && $0 != "\r" },
+                "round \(round): no XML-illegal controls in the document"
+            )
             XCTAssertTrue(html.contains("<!DOCTYPE html>") || html.contains("<html"))
         }
     }

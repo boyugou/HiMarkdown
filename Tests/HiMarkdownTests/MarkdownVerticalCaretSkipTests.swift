@@ -24,7 +24,11 @@ final class MarkdownVerticalCaretSkipTests: XCTestCase {
         let tv = try laidOut("para\n# Head\nbody\n")   // #=5 space=6 H=7
         tv.setSelectedRange(NSRange(location: 0, length: 0))
         tv.moveDown(nil)
-        XCTAssertEqual(tv.selectedRange().location, 7, "moveDown skips the concealed `# ` marker onto the heading content")
+        XCTAssertEqual(
+            tv.selectedRange().location,
+            7,
+            "moveDown skips the concealed `# ` marker onto the heading content"
+        )
     }
 
     func testMoveUpIntoHeadingLandsOnContentStart() throws {
@@ -38,7 +42,11 @@ final class MarkdownVerticalCaretSkipTests: XCTestCase {
         let tv = try laidOut("para\n> quote\nx\n")     // >=5 space=6 q=7
         tv.setSelectedRange(NSRange(location: 0, length: 0))
         tv.moveDown(nil)
-        XCTAssertEqual(tv.selectedRange().location, 7, "moveDown skips the concealed `> ` marker onto the quote content")
+        XCTAssertEqual(
+            tv.selectedRange().location,
+            7,
+            "moveDown skips the concealed `> ` marker onto the quote content"
+        )
     }
 
     func testMoveUpIntoBulletLandsOnContentStart() throws {
@@ -52,6 +60,10 @@ final class MarkdownVerticalCaretSkipTests: XCTestCase {
         let tv = try laidOut("x\n# Head\n")             // #=2 space=3 H=4
         tv.setSelectedRange(NSRange(location: 0, length: 0))
         tv.moveDownAndModifySelection(nil)
-        XCTAssertNotEqual(NSMaxRange(tv.selectedRange()), 3, "the growing endpoint must not rest between `#` and the space")
+        XCTAssertNotEqual(
+            NSMaxRange(tv.selectedRange()),
+            3,
+            "the growing endpoint must not rest between `#` and the space"
+        )
     }
 }

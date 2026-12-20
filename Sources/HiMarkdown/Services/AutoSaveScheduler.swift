@@ -103,7 +103,8 @@ final class AutoSaveScheduler {
 
     private func runReadyDocumentAction() {
         guard suspensions == 0, let action = documentActions.first,
-              !inFlightApplies.values.contains(where: { action.sessions.contains($0.document.sessionID) }) else { return }
+              !inFlightApplies.values.contains(where: { action.sessions.contains($0.document.sessionID) })
+        else { return }
         documentActions.removeFirst()
         suspend()
         defer { resume() }

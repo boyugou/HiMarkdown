@@ -144,10 +144,18 @@ extension MarkdownTextViewContainer {
               !draft.isLiterallyEqual(to: context.initialText) else { return }
         isSavingTableCell = true
         defer { isSavingTableCell = false }
-        textView.applyTableCellEdit(carrierLocation: context.carrierLocation, sourceRow: context.sourceRow,
-                                    column: context.column, newText: draft, quotedSourceRange: context.quotedSourceRange)
-        guard let updated = textView.makeTableCellContext(carrierLocation: context.carrierLocation,
-                                                          displayRow: context.displayRow, displayColumn: context.column) else {
+        textView.applyTableCellEdit(
+            carrierLocation: context.carrierLocation,
+            sourceRow: context.sourceRow,
+            column: context.column,
+            newText: draft,
+            quotedSourceRange: context.quotedSourceRange
+        )
+        guard let updated = textView.makeTableCellContext(
+            carrierLocation: context.carrierLocation,
+            displayRow: context.displayRow,
+            displayColumn: context.column
+        ) else {
             textView.dismissTableCellEditor(commit: false)
             return
         }

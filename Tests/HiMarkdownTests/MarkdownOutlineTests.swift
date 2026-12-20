@@ -47,26 +47,42 @@ final class MarkdownOutlineTests: XCTestCase {
     func testAdjacentHeadingForwardFindsTheNextOneAfterTheAnchor() {
         let items = MarkdownOutline.items(for: "# Alpha\n\n## Beta\n\n### Gamma")
         let beta = items[1]
-        let target = MarkdownOutline.adjacentHeading(in: items, anchorLocation: items[0].sourceRange.location, forward: true)
+        let target = MarkdownOutline.adjacentHeading(
+            in: items,
+            anchorLocation: items[0].sourceRange.location,
+            forward: true
+        )
         XCTAssertEqual(target, beta)
     }
 
     func testAdjacentHeadingBackwardFindsTheLastOneBeforeTheAnchor() {
         let items = MarkdownOutline.items(for: "# Alpha\n\n## Beta\n\n### Gamma")
         let beta = items[1]
-        let target = MarkdownOutline.adjacentHeading(in: items, anchorLocation: items[2].sourceRange.location, forward: false)
+        let target = MarkdownOutline.adjacentHeading(
+            in: items,
+            anchorLocation: items[2].sourceRange.location,
+            forward: false
+        )
         XCTAssertEqual(target, beta)
     }
 
     func testAdjacentHeadingForwardAtTheLastHeadingReturnsNil() {
         let items = MarkdownOutline.items(for: "# Alpha\n\n## Beta")
-        let target = MarkdownOutline.adjacentHeading(in: items, anchorLocation: items[1].sourceRange.location, forward: true)
+        let target = MarkdownOutline.adjacentHeading(
+            in: items,
+            anchorLocation: items[1].sourceRange.location,
+            forward: true
+        )
         XCTAssertNil(target)
     }
 
     func testAdjacentHeadingBackwardAtTheFirstHeadingReturnsNil() {
         let items = MarkdownOutline.items(for: "# Alpha\n\n## Beta")
-        let target = MarkdownOutline.adjacentHeading(in: items, anchorLocation: items[0].sourceRange.location, forward: false)
+        let target = MarkdownOutline.adjacentHeading(
+            in: items,
+            anchorLocation: items[0].sourceRange.location,
+            forward: false
+        )
         XCTAssertNil(target)
     }
 
@@ -121,25 +137,41 @@ final class MarkdownOutlineTests: XCTestCase {
 
     func testAdjacentLinkForwardFindsTheNextOneAfterTheAnchor() {
         let items = linkItems("[A](https://a.example) and [B](https://b.example) and [C](https://c.example)")
-        let target = MarkdownOutline.adjacentLink(in: items, anchorLocation: items[0].sourceRange.location, forward: true)
+        let target = MarkdownOutline.adjacentLink(
+            in: items,
+            anchorLocation: items[0].sourceRange.location,
+            forward: true
+        )
         XCTAssertEqual(target, items[1])
     }
 
     func testAdjacentLinkBackwardFindsTheLastOneBeforeTheAnchor() {
         let items = linkItems("[A](https://a.example) and [B](https://b.example) and [C](https://c.example)")
-        let target = MarkdownOutline.adjacentLink(in: items, anchorLocation: items[2].sourceRange.location, forward: false)
+        let target = MarkdownOutline.adjacentLink(
+            in: items,
+            anchorLocation: items[2].sourceRange.location,
+            forward: false
+        )
         XCTAssertEqual(target, items[1])
     }
 
     func testAdjacentLinkForwardAtTheLastLinkReturnsNil() {
         let items = linkItems("[A](https://a.example) and [B](https://b.example)")
-        let target = MarkdownOutline.adjacentLink(in: items, anchorLocation: items[1].sourceRange.location, forward: true)
+        let target = MarkdownOutline.adjacentLink(
+            in: items,
+            anchorLocation: items[1].sourceRange.location,
+            forward: true
+        )
         XCTAssertNil(target)
     }
 
     func testAdjacentLinkBackwardAtTheFirstLinkReturnsNil() {
         let items = linkItems("[A](https://a.example) and [B](https://b.example)")
-        let target = MarkdownOutline.adjacentLink(in: items, anchorLocation: items[0].sourceRange.location, forward: false)
+        let target = MarkdownOutline.adjacentLink(
+            in: items,
+            anchorLocation: items[0].sourceRange.location,
+            forward: false
+        )
         XCTAssertNil(target)
     }
 

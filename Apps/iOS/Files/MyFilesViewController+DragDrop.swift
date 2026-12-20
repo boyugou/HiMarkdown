@@ -51,7 +51,10 @@ extension MyFilesViewController: UICollectionViewDropDelegate {
         return UICollectionViewDropProposal(operation: .copy, intent: .insertAtDestinationIndexPath)
     }
 
-    func collectionView(_ collectionView: UICollectionView, performDropWith coordinator: UICollectionViewDropCoordinator) {
+    func collectionView(
+        _ collectionView: UICollectionView,
+        performDropWith coordinator: UICollectionViewDropCoordinator
+    ) {
         let dragItems = coordinator.items.map(\.dragItem)
         // Move local documents into a folder row.
         if coordinator.session.localDragSession != nil,

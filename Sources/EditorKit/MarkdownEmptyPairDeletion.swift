@@ -14,7 +14,11 @@ public enum MarkdownEmptyPairDeletion {
     /// `protectedSpans` is evaluated only after a literal pair matches. Editors
     /// can supply their current parse cache; ordinary deletion never parses.
     /// Include nested emphasis spans omitted by primary-span containment dedup.
-    public static func backwardEdit(text: String, selectedRange: NSRange, protectedSpans: (() -> [MarkdownSpan])? = nil) -> MarkdownInlineEdit? {
+    public static func backwardEdit(
+        text: String,
+        selectedRange: NSRange,
+        protectedSpans: (() -> [MarkdownSpan])? = nil
+    ) -> MarkdownInlineEdit? {
         let source = text as NSString
         guard MarkdownSelectionRangeValidator.isValid(selectedRange, in: source),
               selectedRange.length == 0 else {
@@ -66,7 +70,11 @@ public enum MarkdownEmptyPairDeletion {
         return nil
     }
 
-    public static func forwardEdit(text: String, selectedRange: NSRange, protectedSpans: (() -> [MarkdownSpan])? = nil) -> MarkdownInlineEdit? {
+    public static func forwardEdit(
+        text: String,
+        selectedRange: NSRange,
+        protectedSpans: (() -> [MarkdownSpan])? = nil
+    ) -> MarkdownInlineEdit? {
         let source = text as NSString
         guard MarkdownSelectionRangeValidator.isValid(selectedRange, in: source),
               selectedRange.length == 0 else {
@@ -94,7 +102,9 @@ public enum MarkdownEmptyPairDeletion {
             let replacementLength = delimiterLength * 2
             guard selectedRange.location + replacementLength <= source.length,
                   !MarkdownInlineEscaping.isEscaped(location: selectedRange.location, in: text),
-                  source.substring(with: NSRange(location: selectedRange.location, length: replacementLength)) == delimiter + delimiter else {
+                  source
+                      .substring(with: NSRange(location: selectedRange.location, length: replacementLength)) == delimiter +
+                      delimiter else {
                 continue
             }
 
@@ -173,8 +183,8 @@ public enum MarkdownEmptyPairDeletion {
                   !MarkdownInlineEscaping.isEscaped(location: selectedRange.location, in: text),
                   source.substring(with: NSRange(location: selectedRange.location, length: openingLength)) == pair.0,
                   source.substring(with: NSRange(
-                    location: selectedRange.location + openingLength,
-                    length: closingLength
+                      location: selectedRange.location + openingLength,
+                      length: closingLength
                   )) == pair.1 else {
                 continue
             }
@@ -235,7 +245,7 @@ public enum MarkdownEmptyPairDeletion {
             guard selectedRange.location + emptyScaffold.utf16.count <= source.length,
                   !MarkdownInlineEscaping.isEscaped(location: selectedRange.location, in: text),
                   source.substring(
-                    with: NSRange(location: selectedRange.location, length: emptyScaffold.utf16.count)
+                      with: NSRange(location: selectedRange.location, length: emptyScaffold.utf16.count)
                   ) == emptyScaffold else {
                 continue
             }

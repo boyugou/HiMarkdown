@@ -6,7 +6,8 @@ struct DocumentRevertPrompt {
     private let fileExists: (URL) -> Bool
 
     init(
-        presentPrompt: @escaping @MainActor (MarkdownDocument, DocumentRevertPromptPresentation) -> Bool = DocumentRevertPrompt.presentDefaultPrompt,
+        presentPrompt: @escaping @MainActor (MarkdownDocument, DocumentRevertPromptPresentation)
+            -> Bool = DocumentRevertPrompt.presentDefaultPrompt,
         fileExists: @escaping (URL) -> Bool = { FileManager.default.fileExists(atPath: $0.path) }
     ) {
         self.presentPrompt = presentPrompt

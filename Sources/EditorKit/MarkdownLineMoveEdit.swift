@@ -49,7 +49,8 @@ public enum MarkdownLineMoveEdit {
                 let separator = MarkdownLineEndingInference.lineEndingBeforeInsertion(
                     in: source, insertionLocation: blockRange.location
                 ) ?? "\n"
-                let previousWithoutNewline = MarkdownLineEndingInference.removingTrailingLineEnding(from: previousLineText)
+                let previousWithoutNewline = MarkdownLineEndingInference
+                    .removingTrailingLineEnding(from: previousLineText)
                 replacementString = blockText + separator + previousWithoutNewline
                 movedSelectionLocation = previousLineRange.location + selectionOffset
                 previousLineDestination = previousLineRange.location + blockRange.length + separator.utf16.count
@@ -75,10 +76,12 @@ public enum MarkdownLineMoveEdit {
             let nextLineRange = source.lineRange(for: NSRange(location: blockRange.upperBound, length: 0))
             let nextLineText = source.substring(with: nextLineRange)
             let nextLineHasTrailingNewline = MarkdownLineEndingInference.hasTrailingLineEnding(nextLineText)
-            let separator = nextLineHasTrailingNewline ? "" : MarkdownLineEndingInference.lineEndingBeforeInsertion(
-                in: source,
-                insertionLocation: nextLineRange.location
-            ) ?? "\n"
+            let separator = nextLineHasTrailingNewline
+                ? ""
+                : MarkdownLineEndingInference.lineEndingBeforeInsertion(
+                    in: source,
+                    insertionLocation: nextLineRange.location
+                ) ?? "\n"
             let movedBlockText = nextLineHasTrailingNewline
                 ? blockText
                 : MarkdownLineEndingInference.removingTrailingLineEnding(from: blockText)
@@ -87,7 +90,8 @@ public enum MarkdownLineMoveEdit {
                 length: blockRange.length + nextLineRange.length
             )
             let replacementString = nextLineText + separator + movedBlockText
-            let movedSelectionLocation = blockRange.location + nextLineRange.length + (separator as NSString).length + selectionOffset
+            let movedSelectionLocation = blockRange.location + nextLineRange.length + (separator as NSString)
+                .length + selectionOffset
             // When the moved block drops its trailing newline (target was the
             // terminator-less last line), the new document is shorter; a selection
             // that had covered that newline would otherwise run past the new end.
@@ -108,7 +112,12 @@ public enum MarkdownLineMoveEdit {
         }
     }
 
-    private static func lineOrigins(_ starts: [Int], shift: Int, adjacentStart: Int, adjacentDestination: Int) -> [Int: Int] {
+    private static func lineOrigins(
+        _ starts: [Int],
+        shift: Int,
+        adjacentStart: Int,
+        adjacentDestination: Int
+    ) -> [Int: Int] {
         var origins = [adjacentDestination: adjacentStart]
         for start in starts { origins[start + shift] = start }
         return origins

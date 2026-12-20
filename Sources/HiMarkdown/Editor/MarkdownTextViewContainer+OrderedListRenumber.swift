@@ -6,7 +6,9 @@ extension MarkdownTextViewContainer {
     func applyRenumberedEdit(_ edit: MarkdownBlockEdit, actionName: String? = nil, renumbersInSourceMode: Bool = true) {
         textView.commitInputMethodComposition()
         let previousSource = textView.string
-        let previousDocument = sourceCodeMode && !renumbersInSourceMode ? nil : currentParsedDocument(source: previousSource)
+        let previousDocument = sourceCodeMode && !renumbersInSourceMode
+            ? nil
+            : currentParsedDocument(source: previousSource)
         let selectionBefore = textView.selectedRanges
         let versionBefore = textVersion
         withStructuredEdit {
@@ -23,7 +25,11 @@ extension MarkdownTextViewContainer {
         }
     }
 
-    private func renumberOrderedLists(after edit: MarkdownBlockEdit, previousSource: String, previousDocument: ParsedMarkdown) {
+    private func renumberOrderedLists(
+        after edit: MarkdownBlockEdit,
+        previousSource: String,
+        previousDocument: ParsedMarkdown
+    ) {
         let source = textView.string
         let document = currentParsedDocument(source: source)
         guard let result = MarkdownOrderedListRenumber.renumberAfterEdit(

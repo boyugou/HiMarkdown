@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public extension MarkdownAttributeRenderer {
     /// When a `:name:` emoji span is concealed, draws the glyph via an
@@ -18,7 +18,8 @@ public extension MarkdownAttributeRenderer {
             return
         }
 
-        guard let rendering = cachedEmojiRendering(emoji: glyph, pointSize: CGFloat(settings.bodyFontSize)) else { return }
+        guard let rendering = cachedEmojiRendering(emoji: glyph, pointSize: CGFloat(settings.bodyFontSize))
+        else { return }
         applyInlineImageGlyph(
             to: attributed,
             sourceRange: span.sourceRange,
@@ -91,7 +92,11 @@ public extension MarkdownAttributeRenderer {
         let trailingGap: CGFloat = followingCharacterSeparatesNaturally(in: attributed, after: sourceRange) ? 0 : 2
         let kern = max(0, drawSize.width - naturalWidth) + trailingGap
         attributed.addAttributes([
-            .hiMarkdownInlineImageGlyph: MarkdownInlineImageGlyph(image: image, drawSize: drawSize, baselineOffset: baselineOffset),
+            .hiMarkdownInlineImageGlyph: MarkdownInlineImageGlyph(
+                image: image,
+                drawSize: drawSize,
+                baselineOffset: baselineOffset
+            ),
             .foregroundColor: PlatformColor.clear,
             .font: font,
             .kern: kern

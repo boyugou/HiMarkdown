@@ -1,43 +1,80 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public extension MarkdownAttributeRenderer {
     /// Renders the header + data rows (the separator row at index 1 is dropped)
     /// to a grid image styled for the current code/appearance theme. When
     /// `isHeaderless`, the synthesized empty header (`cells[0]`) is dropped too:
     /// the grid draws data rows only, with no header band.
-    func tableGridImage(cells: [[String]], alignments: [MarkdownColumnAlignment], contentWidth: CGFloat = 660, isHeaderless: Bool = false) -> PlatformImage? {
-        tableGridContent(cells: cells, alignments: alignments, contentWidth: contentWidth,
-                         isHeaderless: isHeaderless, allowsTallGrid: false)?.image
+    func tableGridImage(
+        cells: [[String]],
+        alignments: [MarkdownColumnAlignment],
+        contentWidth: CGFloat = 660,
+        isHeaderless: Bool = false
+    ) -> PlatformImage? {
+        tableGridContent(
+            cells: cells,
+            alignments: alignments,
+            contentWidth: contentWidth,
+            isHeaderless: isHeaderless,
+            allowsTallGrid: false
+        )?.image
     }
 
-    internal func tableGridContent(cells: [[String]], alignments: [MarkdownColumnAlignment], contentWidth: CGFloat,
-                          isHeaderless: Bool, allowsTallGrid: Bool = true) -> MarkdownTableGridContent? {
+    internal func tableGridContent(
+        cells: [[String]],
+        alignments: [MarkdownColumnAlignment],
+        contentWidth: CGFloat,
+        isHeaderless: Bool,
+        allowsTallGrid: Bool = true
+    ) -> MarkdownTableGridContent? {
         guard cells.count >= 2 else { return nil }
-        let key = MarkdownTableGridImageCache.Key(cells: cells, alignments: alignments, contentWidth: contentWidth,
-                                                  scaleMultiplier: settings.imageRasterScaleMultiplier, isHeaderless: isHeaderless)
+        let key = MarkdownTableGridImageCache.Key(
+            cells: cells,
+            alignments: alignments,
+            contentWidth: contentWidth,
+            scaleMultiplier: settings.imageRasterScaleMultiplier,
+            isHeaderless: isHeaderless
+        )
         if let cached = tableGridImageCache.raster(for: key), let layout = cached.layout,
-           cached.width == key.rasterWidth || canRenderTableGrid(cells: cells, alignments: alignments,
-               contentWidth: contentWidth, isHeaderless: isHeaderless, allowsTallGrid: false) {
+           cached.width == key.rasterWidth || canRenderTableGrid(
+               cells: cells,
+               alignments: alignments,
+               contentWidth: contentWidth,
+               isHeaderless: isHeaderless,
+               allowsTallGrid: false
+           ) {
             return .raster(cached.image, layout, drawing: cached.drawing)
         }
         if allowsTallGrid, let cached = tableGridImageCache.tallDrawing(for: key) { return .drawing(cached) }
-        guard allowsTallGrid || MarkdownTableGridLayout.canFitRows(cells.count - (isHeaderless ? 2 : 1)) else { return nil }
+        guard allowsTallGrid || MarkdownTableGridLayout.canFitRows(cells.count - (isHeaderless ? 2 : 1))
+        else { return nil }
 
         let sourceRows = tableDisplayRows(cells, isHeaderless: isHeaderless)
         guard !sourceRows.isEmpty else { return nil }
         let hasMath = containsInlineMath(sourceRows)
         // Before typesetting math, rule out widths (or raster heights) that
         // cannot be laid out even with the formulas shown as code text.
-        if hasMath, !canRenderTableGrid(cells: cells, alignments: alignments, contentWidth: contentWidth,
-                                       isHeaderless: isHeaderless, allowsTallGrid: allowsTallGrid) { return nil }
+        if hasMath, !canRenderTableGrid(
+            cells: cells,
+            alignments: alignments,
+            contentWidth: contentWidth,
+            isHeaderless: isHeaderless,
+            allowsTallGrid: allowsTallGrid
+        ) { return nil }
         let rows = styledTableGridRows(sourceRows, isHeaderless: isHeaderless, renderMath: true)
         let style = MarkdownTableImageRenderer.Style(
-            gridColor: tableGridLineColor(), headerFill: tableHeaderFillColor(), zebraFill: settings.palette.tableStripeFill
+            gridColor: tableGridLineColor(), headerFill: tableHeaderFillColor(),
+            zebraFill: settings.palette.tableStripeFill
         )
-        guard let drawing = MarkdownTableDrawing(rows: rows, alignments: alignments, style: style,
-                                                  targetWidth: key.rasterWidth, hasHeader: !isHeaderless,
-                                                  allowsTallGrid: allowsTallGrid) else { return nil }
+        guard let drawing = MarkdownTableDrawing(
+            rows: rows,
+            alignments: alignments,
+            style: style,
+            targetWidth: key.rasterWidth,
+            hasHeader: !isHeaderless,
+            allowsTallGrid: allowsTallGrid
+        ) else { return nil }
         // Zoom can multiply the bitmap's area even when the grid fits in
         // points. Keep editor grid bitmaps below 64 MiB of RGBA pixel data.
         let rasterPixels = drawing.size.width * drawing.size.height * key.scale * key.scale
@@ -53,20 +90,34 @@ public extension MarkdownAttributeRenderer {
 
     /// The coverage-only pass decides whether rows stay concealed without
     /// allocating a bitmap. Use the same width and size rules as the carrier.
-    func canRenderTableGrid(cells: [[String]], alignments: [MarkdownColumnAlignment], contentWidth: CGFloat,
-                            isHeaderless: Bool = false, allowsTallGrid: Bool = true) -> Bool {
+    func canRenderTableGrid(
+        cells: [[String]],
+        alignments: [MarkdownColumnAlignment],
+        contentWidth: CGFloat,
+        isHeaderless: Bool = false,
+        allowsTallGrid: Bool = true
+    ) -> Bool {
         guard cells.count >= 2 else { return false }
         let sourceRows = tableDisplayRows(cells, isHeaderless: isHeaderless)
         guard !sourceRows.isEmpty else { return false }
-        let textRows = styledTableGridRows(sourceRows, isHeaderless: isHeaderless, renderMath: false).map { $0.map(\.text) }
-        guard let layout = MarkdownTableGridLayout.measure(rows: textRows, targetWidth: contentWidth,
-                                                           allowsTallGrid: allowsTallGrid) else { return false }
+        let textRows = styledTableGridRows(sourceRows, isHeaderless: isHeaderless, renderMath: false)
+            .map { $0.map(\.text) }
+        guard let layout = MarkdownTableGridLayout.measure(
+            rows: textRows,
+            targetWidth: contentWidth,
+            allowsTallGrid: allowsTallGrid
+        ) else { return false }
         // Only dimensions near an actual size limit can change the decision
         // when the inline math is typeset.
         guard layout.totalWidth > 3800 || (!allowsTallGrid && layout.totalHeight > 3800),
               containsInlineMath(sourceRows) else { return true }
-        let mathRows = styledTableGridRows(sourceRows, isHeaderless: isHeaderless, renderMath: true).map { $0.map(\.text) }
-        return MarkdownTableGridLayout.measure(rows: mathRows, targetWidth: contentWidth, allowsTallGrid: allowsTallGrid) != nil
+        let mathRows = styledTableGridRows(sourceRows, isHeaderless: isHeaderless, renderMath: true)
+            .map { $0.map(\.text) }
+        return MarkdownTableGridLayout.measure(
+            rows: mathRows,
+            targetWidth: contentWidth,
+            allowsTallGrid: allowsTallGrid
+        ) != nil
     }
 
     private func containsInlineMath(_ rows: [[String]]) -> Bool {
@@ -83,11 +134,19 @@ public extension MarkdownAttributeRenderer {
         return rows
     }
 
-    private func styledTableGridRows(_ rows: [[String]], isHeaderless: Bool, renderMath: Bool) -> [[MarkdownTableCellPresentation]] {
+    private func styledTableGridRows(
+        _ rows: [[String]],
+        isHeaderless: Bool,
+        renderMath: Bool
+    ) -> [[MarkdownTableCellPresentation]] {
         rows.enumerated().map { index, row in
             (row.isEmpty ? [""] : row).map { cell in
                 // A zero-width space gives an emptied row its normal text height.
-                tableCellPresentation(cell.isEmpty ? "\u{200B}" : cell, isHeader: !isHeaderless && index == 0, renderMath: renderMath)
+                tableCellPresentation(
+                    cell.isEmpty ? "\u{200B}" : cell,
+                    isHeader: !isHeaderless && index == 0,
+                    renderMath: renderMath
+                )
             }
         }
     }
@@ -114,7 +173,13 @@ public extension MarkdownAttributeRenderer {
     internal func styledTableCellDraft(
         _ draft: String, isHeader: Bool, syntax: MarkdownTableDraftSyntax, revealedSpans: Set<Int>, scale: CGFloat
     ) -> NSAttributedString {
-        tableCellPresentation(draft, isHeader: isHeader, renderMath: false, draft: (syntax, revealedSpans), scale: scale).text
+        tableCellPresentation(
+            draft,
+            isHeader: isHeader,
+            renderMath: false,
+            draft: (syntax, revealedSpans),
+            scale: scale
+        ).text
     }
 
     private func tableCellPresentation(
@@ -184,9 +249,17 @@ public extension MarkdownAttributeRenderer {
                         .foregroundColor: settings.palette.color(.codeText)
                     ], range: content)
                 case .subscriptText:
-                    result.addAttributes([.font: bodyFont(ofSize: smallSize, weight: isHeader ? .semibold : .regular), .baselineOffset: -3 * scale], range: content)
+                    result.addAttributes(
+                        [.font: bodyFont(ofSize: smallSize, weight: isHeader ? .semibold : .regular),
+                         .baselineOffset: -3 * scale],
+                        range: content
+                    )
                 case .superscriptText:
-                    result.addAttributes([.font: bodyFont(ofSize: smallSize, weight: isHeader ? .semibold : .regular), .baselineOffset: 4 * scale], range: content)
+                    result.addAttributes(
+                        [.font: bodyFont(ofSize: smallSize, weight: isHeader ? .semibold : .regular),
+                         .baselineOffset: 4 * scale],
+                        range: content
+                    )
                 case .escape:
                     // Pipe escapes were resolved by the table model already.
                     styled = (text as NSString).character(at: content.location) != 0x7C

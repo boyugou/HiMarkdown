@@ -23,8 +23,10 @@ final class MarkdownSpellCheckExclusionTests: XCTestCase {
         let source = "Run `foo` here"
         let document = parse(source)
         let ranges = MarkdownSpellCheckExclusion.ranges(in: document)
-        XCTAssertTrue(ranges.contains(nsRange(of: "`foo`", in: source)),
-                      "expected inline code span range to be excluded; got \(ranges)")
+        XCTAssertTrue(
+            ranges.contains(nsRange(of: "`foo`", in: source)),
+            "expected inline code span range to be excluded; got \(ranges)"
+        )
     }
 
     func testTableRowsAreExcluded() {
@@ -44,16 +46,20 @@ final class MarkdownSpellCheckExclusionTests: XCTestCase {
         let document = parse(source)
         let ranges = MarkdownSpellCheckExclusion.ranges(in: document)
         let blockRange = NSRange(location: 0, length: (source as NSString).length)
-        XCTAssertTrue(ranges.contains(where: { NSEqualRanges($0, blockRange) }),
-                      "expected fenced code block range to be excluded; got \(ranges)")
+        XCTAssertTrue(
+            ranges.contains(where: { NSEqualRanges($0, blockRange) }),
+            "expected fenced code block range to be excluded; got \(ranges)"
+        )
     }
 
     func testInlineMathIsExcluded() {
         let source = "Math: $x^2$"
         let document = parse(source)
         let ranges = MarkdownSpellCheckExclusion.ranges(in: document)
-        XCTAssertTrue(ranges.contains(nsRange(of: "$x^2$", in: source)),
-                      "expected inline math range to be excluded; got \(ranges)")
+        XCTAssertTrue(
+            ranges.contains(nsRange(of: "$x^2$", in: source)),
+            "expected inline math range to be excluded; got \(ranges)"
+        )
     }
 
     private func covers(_ ranges: [NSRange], _ substring: String, in source: String) -> Bool {
@@ -83,8 +89,10 @@ final class MarkdownSpellCheckExclusionTests: XCTestCase {
         let source = "See [teh docs](https://example.com) here"
         let document = parse(source)
         let ranges = MarkdownSpellCheckExclusion.ranges(in: source.isEmpty ? document : document)
-        XCTAssertFalse(covers(ranges, "teh docs", in: source),
-                       "prose inside a bracketed link must stay spell-checked; got \(ranges)")
+        XCTAssertFalse(
+            covers(ranges, "teh docs", in: source),
+            "prose inside a bracketed link must stay spell-checked; got \(ranges)"
+        )
     }
 
     func testBareUrlAutolinkIsExcluded() {
@@ -139,8 +147,10 @@ final class MarkdownSpellCheckExclusionTests: XCTestCase {
         let document = parse(source)
         let ranges = MarkdownSpellCheckExclusion.ranges(in: document)
         let blockRange = NSRange(location: 0, length: (source as NSString).length)
-        XCTAssertTrue(ranges.contains(where: { NSEqualRanges($0, blockRange) }),
-                      "expected math block range to be excluded; got \(ranges)")
+        XCTAssertTrue(
+            ranges.contains(where: { NSEqualRanges($0, blockRange) }),
+            "expected math block range to be excluded; got \(ranges)"
+        )
     }
 
     func testIndentedCodeBlockIsExcluded() {
@@ -194,7 +204,12 @@ final class MarkdownSpellCheckExclusionTests: XCTestCase {
             source: source,
             blocks: [
                 MarkdownBlock(kind: .mathBlock, sourceRange: farBlock, markupRange: nil, contentRange: farBlock),
-                MarkdownBlock(kind: .fencedCodeBlock(language: nil), sourceRange: nearBlock, markupRange: nil, contentRange: nearBlock)
+                MarkdownBlock(
+                    kind: .fencedCodeBlock(language: nil),
+                    sourceRange: nearBlock,
+                    markupRange: nil,
+                    contentRange: nearBlock
+                )
             ],
             spans: []
         )
@@ -213,8 +228,20 @@ final class MarkdownSpellCheckExclusionTests: XCTestCase {
             source: source,
             blocks: [],
             spans: [
-                MarkdownSpan(kind: .inlineMath, sourceRange: farSpan, openingMarkupRange: NSRange(location: farSpan.location, length: 1), contentRange: NSRange(location: farSpan.location + 1, length: farSpan.length - 2), closingMarkupRange: NSRange(location: NSMaxRange(farSpan) - 1, length: 1)),
-                MarkdownSpan(kind: .code, sourceRange: nearSpan, openingMarkupRange: NSRange(location: nearSpan.location, length: 1), contentRange: NSRange(location: nearSpan.location + 1, length: nearSpan.length - 2), closingMarkupRange: NSRange(location: NSMaxRange(nearSpan) - 1, length: 1))
+                MarkdownSpan(
+                    kind: .inlineMath,
+                    sourceRange: farSpan,
+                    openingMarkupRange: NSRange(location: farSpan.location, length: 1),
+                    contentRange: NSRange(location: farSpan.location + 1, length: farSpan.length - 2),
+                    closingMarkupRange: NSRange(location: NSMaxRange(farSpan) - 1, length: 1)
+                ),
+                MarkdownSpan(
+                    kind: .code,
+                    sourceRange: nearSpan,
+                    openingMarkupRange: NSRange(location: nearSpan.location, length: 1),
+                    contentRange: NSRange(location: nearSpan.location + 1, length: nearSpan.length - 2),
+                    closingMarkupRange: NSRange(location: NSMaxRange(nearSpan) - 1, length: 1)
+                )
             ]
         )
 

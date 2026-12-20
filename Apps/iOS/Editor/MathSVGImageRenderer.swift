@@ -1,5 +1,5 @@
-import UIKit
 import MarkdownRender
+import UIKit
 
 /// iOS rasterizer for MathJax math SVG, installed as `MathJaxSVGImage.svgRasterizer`.
 /// The renderer asks for an image synchronously while laying out math; this

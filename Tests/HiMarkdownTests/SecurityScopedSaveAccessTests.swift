@@ -114,7 +114,11 @@ final class SecurityScopedSaveAccessTests: XCTestCase {
         var writtenURL: URL?
         try access.write(to: fileURL) { targetURL in writtenURL = targetURL }
 
-        XCTAssertEqual(writtenURL, fileURL, "a trashed file is written at (and reported missing from) its own path, never inside the Trash")
+        XCTAssertEqual(
+            writtenURL,
+            fileURL,
+            "a trashed file is written at (and reported missing from) its own path, never inside the Trash"
+        )
         XCTAssertFalse(accessedURLs.contains(trashedURL))
     }
 

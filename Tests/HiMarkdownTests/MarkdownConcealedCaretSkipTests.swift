@@ -66,7 +66,11 @@ final class MarkdownConcealedCaretSkipTests: XCTestCase {
                 XCTAssertLessThanOrEqual(textView.selectedRange().location, before.utf16.count, "Up across \(marker)")
                 textView.setSelectedRange(NSRange(location: before.utf16.count, length: 0))
                 textView.moveDown(nil)
-                XCTAssertGreaterThanOrEqual(textView.selectedRange().location, ns.range(of: after).location, "Down across \(marker)")
+                XCTAssertGreaterThanOrEqual(
+                    textView.selectedRange().location,
+                    ns.range(of: after).location,
+                    "Down across \(marker)"
+                )
                 textView.insertText("x", replacementRange: textView.selectedRange())
                 XCTAssertTrue(textView.string.contains(separator + marker + separator))
             }
@@ -134,7 +138,8 @@ final class MarkdownConcealedCaretSkipTests: XCTestCase {
                 editor.container.applyMarkdownRendering(preservingSelection: true)
                 let blockRange = (source as NSString).range(of: block)
                 XCTAssertEqual(view.renderedBlockRange(at: blockRange.location), blockRange)
-                let command = forward ? #selector(NSResponder.moveRightAndModifySelection(_:))
+                let command = forward
+                    ? #selector(NSResponder.moveRightAndModifySelection(_:))
                     : #selector(NSResponder.moveLeftAndModifySelection(_:))
 
                 for _ in 0..<6 {
@@ -146,10 +151,15 @@ final class MarkdownConcealedCaretSkipTests: XCTestCase {
                 XCTAssertEqual(NSIntersectionRange(selection, blockRange), blockRange, "\(block), forward: \(forward)")
                 editor.container.applyMarkdownRendering(preservingSelection: true)
                 XCTAssertEqual(view.renderedBlockRange(at: blockRange.location), blockRange)
-                let reverse = forward ? #selector(NSResponder.moveLeftAndModifySelection(_:))
+                let reverse = forward
+                    ? #selector(NSResponder.moveLeftAndModifySelection(_:))
                     : #selector(NSResponder.moveRightAndModifySelection(_:))
                 view.doCommand(by: reverse)
-                XCTAssertEqual(NSIntersectionRange(view.selectedRange(), blockRange).length, 0, "\(block), forward: \(forward)")
+                XCTAssertEqual(
+                    NSIntersectionRange(view.selectedRange(), blockRange).length,
+                    0,
+                    "\(block), forward: \(forward)"
+                )
                 view.doCommand(by: command)
                 XCTAssertEqual(view.selectedRange(), selection)
 
@@ -169,11 +179,17 @@ final class MarkdownConcealedCaretSkipTests: XCTestCase {
         let middleOfTable = ns.range(of: "One").location
 
         view.withRenderedBlockSelection(.pointer) {
-            view.setSelectedRanges([NSValue(range: NSRange(location: middleOfTOC, length: middleOfTable - middleOfTOC))],
-                                   affinity: .downstream, stillSelecting: true)
+            view.setSelectedRanges(
+                [NSValue(range: NSRange(location: middleOfTOC, length: middleOfTable - middleOfTOC))],
+                affinity: .downstream,
+                stillSelecting: true
+            )
             XCTAssertEqual(view.selectedRange(), NSUnionRange(toc, table))
-            view.setSelectedRanges([NSValue(range: NSRange(location: middleOfTOC, length: 1))],
-                                   affinity: .downstream, stillSelecting: false)
+            view.setSelectedRanges(
+                [NSValue(range: NSRange(location: middleOfTOC, length: 1))],
+                affinity: .downstream,
+                stillSelecting: false
+            )
         }
         XCTAssertEqual(view.selectedRange(), toc)
 
@@ -190,8 +206,11 @@ final class MarkdownConcealedCaretSkipTests: XCTestCase {
         let before = ns.range(of: "Before")
         let cell = ns.range(of: "Two")
         view.withRenderedBlockSelection(.pointer) {
-            view.setSelectedRanges([NSValue(range: cell), NSValue(range: before)],
-                                   affinity: .downstream, stillSelecting: false)
+            view.setSelectedRanges(
+                [NSValue(range: cell), NSValue(range: before)],
+                affinity: .downstream,
+                stillSelecting: false
+            )
         }
         XCTAssertEqual(view.selectedRanges.map(\.rangeValue), [before, ns.range(of: table)])
     }
@@ -291,8 +310,10 @@ final class MarkdownConcealedCaretSkipTests: XCTestCase {
         let source = "> just a quote, not a table\n\nafter"
         let textView = try laidOut(source, renderCaret: 0)
         let loc = (source as NSString).range(of: "quote").location
-        XCTAssertNil(textView.frozenTableBlock(containing: loc),
-                     "a quoted paragraph has no carrier glyph, so it is not skipped")
+        XCTAssertNil(
+            textView.frozenTableBlock(containing: loc),
+            "a quoted paragraph has no carrier glyph, so it is not skipped"
+        )
     }
 
     func testClickOnConcealedCodeFenceRedirectsToContent() throws {

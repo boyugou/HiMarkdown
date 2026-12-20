@@ -15,6 +15,7 @@ public enum MarkdownBlockMarkerParser {
             ?? 0
         return start + prefix
     }
+
     // The removal-prefix family accepts UNBOUNDED indent, matching the
     // parser's nesting. Child items are aligned with the parent's content
     // and can sit more than three spaces in. A 3-space cap made deep lines
@@ -51,7 +52,10 @@ public enum MarkdownBlockMarkerParser {
     }
 
     private static func committedUnorderedMarker(in source: NSString) -> MarkdownListMarkerGeometry? {
-        let range = MarkdownBlockEditor.lineContentRange(in: source, lineRange: NSRange(location: 0, length: source.length))
+        let range = MarkdownBlockEditor.lineContentRange(
+            in: source,
+            lineRange: NSRange(location: 0, length: source.length)
+        )
         guard let marker = MarkdownListMarkerGeometry(in: source, line: range),
               marker.hasSeparatingWhitespace, marker.numberRange == nil else { return nil }
         return marker

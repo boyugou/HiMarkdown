@@ -64,8 +64,11 @@ final class MyFilesMultiSelectTests: XCTestCase {
             onMove: { _ in }
         )
         picker.loadViewIfNeeded()
-        XCTAssertEqual(picker.navigationItem.rightBarButtonItem?.isEnabled, false,
-                       "moving into the items' own current folder is a no-op")
+        XCTAssertEqual(
+            picker.navigationItem.rightBarButtonItem?.isEnabled,
+            false,
+            "moving into the items' own current folder is a no-op"
+        )
     }
 
     func testSuccessfulMoveExitsSelectionAndRemovesBatchActions() async throws {

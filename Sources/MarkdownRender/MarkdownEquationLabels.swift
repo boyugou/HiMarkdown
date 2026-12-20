@@ -1,6 +1,6 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Resolves LaTeX equation cross-references: a display-math block tagged with
 /// `\label{key}` is numbered (1, 2, … in document order, matching the rendered

@@ -1,5 +1,5 @@
-import Foundation
 import EditorKit
+import Foundation
 import MarkdownCore
 import MarkdownRender
 
@@ -17,7 +17,11 @@ struct MarkdownEditorRenderIndex {
         blocks = parsed.sourceOrderedBlocks
         blockIndex = MarkdownSourceRangeIndex(sourceOrderedRanges: blocks.map(\.sourceRange))
         spanIndex = MarkdownSourceRangeIndex(sourceOrderedRanges: parsed.sourceOrderedSpans.map(\.sourceRange))
-        if let previous, let window, let spliced = Self.splicedMultiLineSpans(parsed, prior: previous.multiLineSpans, window: window) {
+        if let previous, let window, let spliced = Self.splicedMultiLineSpans(
+            parsed,
+            prior: previous.multiLineSpans,
+            window: window
+        ) {
             multiLineSpans = spliced
         } else {
             multiLineSpans = parsed.multiLineSpanRanges
@@ -40,23 +44,39 @@ struct MarkdownEditorRenderIndex {
 
     /// Only a successful primary and nested parse splice guarantees clean seams.
     /// Source offsets after that slice shift by the edit's net UTF-16 length.
-    private static func splicedMultiLineSpans(_ parsed: MarkdownParseState, prior: [NSRange],
-                                              window: MarkdownIncrementalWindow) -> [NSRange]? {
+    private static func splicedMultiLineSpans(
+        _ parsed: MarkdownParseState,
+        prior: [NSRange],
+        window: MarkdownIncrementalWindow
+    ) -> [NSRange]? {
         var slices: [[MarkdownSpan]] = []
         for spans in [parsed.sourceOrderedSpans, parsed.sourceOrderedNestedEmphasis, parsed.sourceOrderedNestedLinks] {
-            guard let slice = MarkdownDerivedRangeSplice.windowSlice(spans, window: window.safeRange, range: { $0.sourceRange }) else {
+            guard let slice = MarkdownDerivedRangeSplice.windowSlice(
+                spans,
+                window: window.safeRange,
+                range: { $0.sourceRange }
+            ) else {
                 return nil
             }
             slices.append(slice)
         }
         let local = MarkdownParseState.multiLineSpanRanges(spanGroups: slices, source: parsed.document.source)
-        return MarkdownDerivedRangeSplice.splice(prior: prior, windowRanges: local, window: window.safeRange,
-                                                lengthDelta: window.lengthDelta, coalesce: false)
+        return MarkdownDerivedRangeSplice.splice(
+            prior: prior,
+            windowRanges: local,
+            window: window.safeRange,
+            lengthDelta: window.lengthDelta,
+            coalesce: false
+        )
     }
 
     var planningState: MarkdownEditTracker.ParsedState {
-        .init(sourceOrderedBlocks: blocks, sourceLength: source.length, multiLineSpanRanges: multiLineSpans,
-              sourceOrderedBlockIndex: blockIndex)
+        .init(
+            sourceOrderedBlocks: blocks,
+            sourceLength: source.length,
+            multiLineSpanRanges: multiLineSpans,
+            sourceOrderedBlockIndex: blockIndex
+        )
     }
 
     /// Crossing a soft break, a fence, or a grid can reveal multiple paragraphs at once.

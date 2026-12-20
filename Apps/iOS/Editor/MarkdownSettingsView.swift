@@ -1,6 +1,6 @@
+import MarkdownRender
 import PlatformKit
 import SwiftUI
-import MarkdownRender
 
 /// Reader settings presented as a sheet from the editor: the editor theme, body
 /// text size, and typing preferences. Each change writes through
@@ -89,7 +89,10 @@ struct MarkdownSettingsView: View {
                                 .frame(width: 28, height: 28)
                                 .overlay(Circle().strokeBorder(Color.primary.opacity(0.12), lineWidth: 1))
                                 .padding(3)
-                                .overlay(Circle().strokeBorder(Color.primary.opacity(accent.id == accentID ? 0.8 : 0), lineWidth: 2))
+                                .overlay(Circle().strokeBorder(
+                                    Color.primary.opacity(accent.id == accentID ? 0.8 : 0),
+                                    lineWidth: 2
+                                ))
                                 .contentShape(Circle())
                         }
                         .buttonStyle(.plain)
@@ -116,10 +119,10 @@ struct MarkdownSettingsView: View {
                     in: EditorPreferenceStore.minBodyFontSize...EditorPreferenceStore.maxBodyFontSize,
                     step: 1
                 ) { Text(L("Text Size")) }
-                .onChange(of: bodyFontSize) { _, newValue in
-                    EditorPreferenceStore.bodyFontSize = newValue
-                    onApply()
-                }
+                    .onChange(of: bodyFontSize) { _, newValue in
+                        EditorPreferenceStore.bodyFontSize = newValue
+                        onApply()
+                    }
                 Image(systemName: "textformat.size.larger").foregroundStyle(.secondary)
             }
             HStack {
@@ -168,7 +171,11 @@ struct MarkdownSettingsView: View {
         } header: {
             Text(L("Images"))
         } footer: {
-            Text(L("Fetches images at http and https addresses so they display inline. Each fetch contacts the image's host, which can reveal your IP address and that you opened the document."))
+            Text(
+                L(
+                    "Fetches images at http and https addresses so they display inline. Each fetch contacts the image's host, which can reveal your IP address and that you opened the document."
+                )
+            )
         }
     }
 

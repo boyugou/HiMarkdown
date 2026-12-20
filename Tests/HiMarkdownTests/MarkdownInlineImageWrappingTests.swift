@@ -33,7 +33,8 @@ final class MarkdownInlineImageWrappingTests: XCTestCase {
         let string = source as NSString
         let image = string.range(of: "the chart inline")
         try await waitForLocalImageRender {
-            container.sourceTextStorage.attribute(.hiMarkdownImagePreview, at: image.location, effectiveRange: nil) != nil
+            container.sourceTextStorage
+                .attribute(.hiMarkdownImagePreview, at: image.location, effectiveRange: nil) != nil
         }
         manager.ensureLayout(for: textContainer)
         let trailingWord = string.range(of: "week.")
@@ -47,7 +48,11 @@ final class MarkdownInlineImageWrappingTests: XCTestCase {
             manager.ensureLayout(for: textContainer)
         }
 
-        XCTAssertNotNil(container.sourceTextStorage.attribute(.hiMarkdownImagePreview, at: image.location, effectiveRange: nil))
+        XCTAssertNotNil(container.sourceTextStorage.attribute(
+            .hiMarkdownImagePreview,
+            at: image.location,
+            effectiveRange: nil
+        ))
         XCTAssertEqual(lineRect(at: trailingWord.location).minY, lineRect(at: image.location).minY)
 
         let originalWidth = textContainer.size.width

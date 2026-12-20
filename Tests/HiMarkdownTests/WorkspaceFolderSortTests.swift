@@ -4,10 +4,23 @@ import XCTest
 
 final class WorkspaceFolderSortTests: XCTestCase {
     private func file(_ name: String, date: Date? = nil) -> WorkspaceFileNode {
-        WorkspaceFileNode(url: URL(fileURLWithPath: "/x/\(name)"), name: name, isDirectory: false, children: nil, modificationDate: date)
+        WorkspaceFileNode(
+            url: URL(fileURLWithPath: "/x/\(name)"),
+            name: name,
+            isDirectory: false,
+            children: nil,
+            modificationDate: date
+        )
     }
+
     private func dir(_ name: String) -> WorkspaceFileNode {
-        WorkspaceFileNode(url: URL(fileURLWithPath: "/x/\(name)"), name: name, isDirectory: true, children: [], modificationDate: nil)
+        WorkspaceFileNode(
+            url: URL(fileURLWithPath: "/x/\(name)"),
+            name: name,
+            isDirectory: true,
+            children: [],
+            modificationDate: nil
+        )
     }
 
     func testDirectoriesAlwaysSortBeforeFilesRegardlessOfOrder() {

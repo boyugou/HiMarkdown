@@ -72,7 +72,11 @@ struct MarkdownTableLaidOutCell {
         if local.y < used.minY { return 0 }
         if local.y >= used.maxY { return storage.length }
         var fraction: CGFloat = 0
-        let index = manager.characterIndex(for: local, in: container, fractionOfDistanceBetweenInsertionPoints: &fraction)
+        let index = manager.characterIndex(
+            for: local,
+            in: container,
+            fractionOfDistanceBetweenInsertionPoints: &fraction
+        )
         guard index < storage.length else { return storage.length }
         let cluster = (storage.string as NSString).rangeOfComposedCharacterSequence(at: index)
         return fraction > 0.5 ? NSMaxRange(cluster) : cluster.location

@@ -68,7 +68,15 @@ enum TypingSweep {
                     guard !sorted.isEmpty else { return 0 }
                     return sorted[min(sorted.count - 1, max(0, Int((p * Double(sorted.count)).rounded(.up)) - 1))]
                 }
-                return String(format: "p50=%.2f %@  p90=%.2f %@  max=%.2f %@", percentile(0.5), unit, percentile(0.9), unit, sorted.last ?? 0, unit)
+                return String(
+                    format: "p50=%.2f %@  p90=%.2f %@  max=%.2f %@",
+                    percentile(0.5),
+                    unit,
+                    percentile(0.9),
+                    unit,
+                    sorted.last ?? 0,
+                    unit
+                )
             }
             let slowest = cpu.indices.sorted { cpu[$0] > cpu[$1] }.prefix(8)
                 .map { String(format: "    %8.1f ms  %8.1f Minstr  %@", cpu[$0], instructions[$0], labels[$0]) }

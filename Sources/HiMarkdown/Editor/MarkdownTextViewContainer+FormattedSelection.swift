@@ -3,15 +3,25 @@ import AppKit
 extension MarkdownTextViewContainer {
     func formattedSelection(in range: NSRange, copying: Bool = false) -> MarkdownFormattedSelection? {
         guard !sourceCodeMode, range.length > 0,
-              let (document, spans) = inlineSelectionContext(for: range, includingCopiedReferences: copying) else { return nil }
-        return MarkdownFormattedSelection(document: document, selection: range, spans: spans, syntaxOptions: syntaxOptions)
+              let (document, spans) = inlineSelectionContext(for: range, includingCopiedReferences: copying)
+        else { return nil }
+        return MarkdownFormattedSelection(
+            document: document,
+            selection: range,
+            spans: spans,
+            syntaxOptions: syntaxOptions
+        )
     }
 
     func replaceFormattedSelection(
         in range: NSRange, with text: String, actionName: String? = nil, revealSelection: Bool = false
     ) -> Bool {
         guard singleSelectedRange() == range else { return false }
-        return replaceFormattedSelections([(range: range, replacement: text)], actionName: actionName, revealSelection: revealSelection)
+        return replaceFormattedSelections(
+            [(range: range, replacement: text)],
+            actionName: actionName,
+            revealSelection: revealSelection
+        )
     }
 
     func replaceFormattedSelections(
@@ -64,13 +74,20 @@ extension MarkdownTextViewContainer {
             return true
         }
         guard let first = ordered.first, let last = ordered.last else { return false }
-        let earlierDelta = ordered.dropLast().reduce(0) { $0 + $1.replacementString.utf16.count - $1.replacementRange.length }
+        let earlierDelta = ordered.dropLast()
+            .reduce(0) { $0 + $1.replacementString.utf16.count - $1.replacementRange.length }
         let caret = leavesCaretAtFirstChange
-            ? first.selectedRangeAfterEdit : NSRange(location: last.selectedRangeAfterEdit.location + earlierDelta, length: 0)
+            ? first.selectedRangeAfterEdit
+            : NSRange(location: last.selectedRangeAfterEdit.location + earlierDelta, length: 0)
         let edits = ordered.map { (range: $0.replacementRange, replacement: $0.replacementString) }
         if protectsCodeFences {
             let anchor = leavesCaretAtFirstChange ? first : last
-            applyPasteReplacements(edits, caret: caret, anchoredAt: anchor.replacementRange.location, actionName: actionName)
+            applyPasteReplacements(
+                edits,
+                caret: caret,
+                anchoredAt: anchor.replacementRange.location,
+                actionName: actionName
+            )
         } else {
             applyStructuredReplacements(
                 edits, selectedRangeAfterEdit: caret, actionName: actionName, revealsSelectionAfterEdit: revealSelection

@@ -1,6 +1,6 @@
-import XCTest
 import CoreGraphics
 import MarkdownExport
+import XCTest
 
 /// The Quick Look thumbnail's page layout is pure geometry (rectangles + font
 /// sizes for a canvas), so it is verified here without a graphics context.

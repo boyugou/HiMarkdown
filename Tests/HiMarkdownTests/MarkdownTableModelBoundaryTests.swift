@@ -1,7 +1,7 @@
 import XCTest
 @testable import HiMarkdown
-@testable import MarkdownRender
 @testable import MarkdownCore
+@testable import MarkdownRender
 
 /// The table model's block walk must agree with the parser about what is a
 /// table line: absorbing an adjacent prose/heading line meant a cell commit

@@ -1,6 +1,6 @@
-import XCTest
 import MarkdownCore
 import MarkdownRender
+import XCTest
 
 /// The iOS editor draws an auto equation number `(n)` beside each plain
 /// display-math block, matching the macOS editor and the exporters. These pin
@@ -24,11 +24,17 @@ final class MarkdownEquationNumberTests: XCTestCase {
     }
 
     func testTaggedBodyOptsOutOfTheOverlayNumber() {
-        XCTAssertTrue(MarkdownEquationLabels.bodySelfNumbers("E = mc^2 \\tag{42}"),
-                      "a \\tag body numbers itself, so the editor draws no overlay number")
-        XCTAssertTrue(MarkdownEquationLabels.bodySelfNumbers("x = 1 \\nonumber"),
-                      "a \\nonumber body opts out")
-        XCTAssertFalse(MarkdownEquationLabels.bodySelfNumbers("a = b"),
-                       "a plain body takes the overlay number")
+        XCTAssertTrue(
+            MarkdownEquationLabels.bodySelfNumbers("E = mc^2 \\tag{42}"),
+            "a \\tag body numbers itself, so the editor draws no overlay number"
+        )
+        XCTAssertTrue(
+            MarkdownEquationLabels.bodySelfNumbers("x = 1 \\nonumber"),
+            "a \\nonumber body opts out"
+        )
+        XCTAssertFalse(
+            MarkdownEquationLabels.bodySelfNumbers("a = b"),
+            "a plain body takes the overlay number"
+        )
     }
 }

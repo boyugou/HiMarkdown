@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public struct MarkdownAttributeRenderer {
     /// Font size applied to concealed markup characters. Small enough that even
@@ -56,7 +56,14 @@ public struct MarkdownAttributeRenderer {
         activeLineHighlight: Bool = false
     ) -> NSAttributedString {
         let document = parser.parse(text)
-        return render(document: document, width: width, activeRanges: activeRanges, imageBaseURL: imageBaseURL, focusMode: focusMode, activeLineHighlight: activeLineHighlight)
+        return render(
+            document: document,
+            width: width,
+            activeRanges: activeRanges,
+            imageBaseURL: imageBaseURL,
+            focusMode: focusMode,
+            activeLineHighlight: activeLineHighlight
+        )
     }
 
     public func parse(_ text: String) -> ParsedMarkdown {
@@ -88,12 +95,16 @@ public struct MarkdownAttributeRenderer {
         let attributed = NSMutableAttributedString(string: document.source)
         let fullRange = NSRange(location: 0, length: attributed.length)
         let activeRanges = sanitizedActiveRanges(activeRanges, sourceLength: fullRange.length)
-        let visibilityPolicy = MarkupVisibilityPolicy(activeRanges: activeRanges,
-                                                       revealsSimpleBlockMarkupOnFocus: settings.revealsSimpleBlockMarkupOnFocus,
-                                                       literalTableCaret: literalTableCaret)
+        let visibilityPolicy = MarkupVisibilityPolicy(
+            activeRanges: activeRanges,
+            revealsSimpleBlockMarkupOnFocus: settings
+                .revealsSimpleBlockMarkupOnFocus,
+            literalTableCaret: literalTableCaret
+        )
         let orderedBlocks = sourceOrderedBlocks ?? MarkdownReparseWindowPlanner.sourceOrderedBlocks(document.blocks)
         let orderedSpans = sourceOrderedSpans ?? (restrictedTo == nil
-            ? document.spans : MarkdownReparseWindowPlanner.sourceOrderedSpans(document.spans))
+            ? document.spans
+            : MarkdownReparseWindowPlanner.sourceOrderedSpans(document.spans))
         // Host-provided indexes must describe these same ordered arrays. A host
         // without cached indexes builds each once for all passes in this render.
         let blockIndex = restrictedTo.map { _ in
@@ -108,7 +119,18 @@ public struct MarkdownAttributeRenderer {
         // On a full render we populate the whole document.
         attributed.addAttributes(bodyTypingAttributes, range: restrictedTo ?? fullRange)
 
-        let tablePlan = applyBlockStyles(to: attributed, document: document, visibilityPolicy: visibilityPolicy, source: document.source, width: width, imageBaseURL: imageBaseURL, restrictedTo: restrictedTo, sourceOrderedBlocks: orderedBlocks, sourceOrderedBlockIndex: blockIndex, mermaidImageProvider: mermaidImageProvider)
+        let tablePlan = applyBlockStyles(
+            to: attributed,
+            document: document,
+            visibilityPolicy: visibilityPolicy,
+            source: document.source,
+            width: width,
+            imageBaseURL: imageBaseURL,
+            restrictedTo: restrictedTo,
+            sourceOrderedBlocks: orderedBlocks,
+            sourceOrderedBlockIndex: blockIndex,
+            mermaidImageProvider: mermaidImageProvider
+        )
         applyInlineStyles(
             to: attributed,
             document: document,
@@ -181,16 +203,28 @@ public struct MarkdownAttributeRenderer {
         // callout fence body is inline-parsed, so its ``` reads as inline code
         // and leaks a badge across the code panel (per-line pills -> stripes).
         stripInlineCodeInsideCodePanels(to: attributed, restrictedTo: restrictedTo)
-        reapplyQuotedTableConcealment(to: attributed, document: document, width: width, visibilityPolicy: visibilityPolicy, restrictedTo: restrictedTo, sourceOrderedBlocks: sourceOrderedBlocks)
+        reapplyQuotedTableConcealment(
+            to: attributed,
+            document: document,
+            width: width,
+            visibilityPolicy: visibilityPolicy,
+            restrictedTo: restrictedTo,
+            sourceOrderedBlocks: sourceOrderedBlocks
+        )
         if literalTableCaret != nil || activeRanges.contains(where: { $0.length > 0 }) {
             applyTableSourceSelectionPresentation(to: attributed, source: document.source, restrictedTo: restrictedTo)
         }
 
         if focusMode {
-            let dimmingRanges = focusRanges.map { sanitizedActiveRanges($0, sourceLength: fullRange.length) } ?? activeRanges
+            let dimmingRanges = focusRanges
+                .map { sanitizedActiveRanges($0, sourceLength: fullRange.length) } ?? activeRanges
             if !dimmingRanges.isEmpty {
-                applyFocusModeDimming(to: attributed, activeRanges: dimmingRanges,
-                                      source: document.source, restrictedTo: restrictedTo)
+                applyFocusModeDimming(
+                    to: attributed,
+                    activeRanges: dimmingRanges,
+                    source: document.source,
+                    restrictedTo: restrictedTo
+                )
             }
         }
 
@@ -220,5 +254,4 @@ public struct MarkdownAttributeRenderer {
             .foregroundColor: settings.palette.color(.secondaryText).withAlphaComponent(0.72)
         ], range: range)
     }
-
 }

@@ -65,7 +65,8 @@ final class EditorStatusSummaryTests: XCTestCase {
     }
 
     func testAutosavedUntitledDocumentDoesNotExposeInternalPath() {
-        let autosaveURL = URL(fileURLWithPath: "/Users/alex/Library/Application Support/HiMarkdown/Autosave/Untitled.md")
+        let autosaveURL =
+            URL(fileURLWithPath: "/Users/alex/Library/Application Support/HiMarkdown/Autosave/Untitled.md")
         let document = MarkdownDocument(
             displayName: "Untitled.md",
             text: "Draft words",
@@ -78,7 +79,10 @@ final class EditorStatusSummaryTests: XCTestCase {
         let summary = EditorStatusSummary(document: document)
 
         XCTAssertEqual(summary.line, "Saved · 2 words · 11 characters · 1 min read · Autosaved locally")
-        XCTAssertEqual(summary.help, "This untitled document is being protected by local autosave until you choose Save.")
+        XCTAssertEqual(
+            summary.help,
+            "This untitled document is being protected by local autosave until you choose Save."
+        )
     }
 
     func testLongFilePathUsesParentAndFileNameButHelpKeepsFullPath() {

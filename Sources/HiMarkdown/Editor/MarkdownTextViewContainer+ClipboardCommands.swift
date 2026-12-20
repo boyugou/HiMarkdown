@@ -42,7 +42,7 @@ extension MarkdownTextViewContainer {
         guard isActiveEditor,
               let range = singleSelectedRange(),
               let content = MarkdownCodeBlockExtractor.codeBlockContent(
-                text: textView.string, cursorLocation: range.location, syntaxOptions: syntaxOptions
+                  text: textView.string, cursorLocation: range.location, syntaxOptions: syntaxOptions
               ) else {
             return
         }
@@ -60,7 +60,8 @@ extension MarkdownTextViewContainer {
     }
 
     func pastePlainText(from pasteboard: NSPasteboard = .general) -> Bool {
-        guard let plain = pasteboard.string(forType: .string) ?? MarkdownClipboardCommands.tabularText(from: pasteboard) else {
+        guard let plain = pasteboard.string(forType: .string) ?? MarkdownClipboardCommands
+            .tabularText(from: pasteboard) else {
             return false
         }
 
@@ -69,7 +70,8 @@ extension MarkdownTextViewContainer {
     }
 
     func pasteSanitizedIntoCell(_ field: MarkdownTableCellField, from pasteboard: NSPasteboard = .general) -> Bool {
-        guard let plain = pasteboard.string(forType: .string) ?? MarkdownClipboardCommands.tabularText(from: pasteboard) else {
+        guard let plain = pasteboard.string(forType: .string) ?? MarkdownClipboardCommands
+            .tabularText(from: pasteboard) else {
             return false
         }
 
@@ -115,8 +117,13 @@ extension MarkdownTextViewContainer {
     /// handling in `insertTableScaffold`.
     private func insertTableBlock(_ table: String) {
         guard let range = singleSelectedRange(),
-              let edit = MarkdownTablePaste.insertionEdit(table: table, in: textView.string as NSString,
-                                                         selection: range, preferredEnding: preferredLineEnding) else { return }
+              let edit = MarkdownTablePaste.insertionEdit(
+                  table: table,
+                  in: textView.string as NSString,
+                  selection: range,
+                  preferredEnding: preferredLineEnding
+              )
+        else { return }
         apply(edit, actionName: "Paste")
     }
 
@@ -236,14 +243,19 @@ extension MarkdownTextViewContainer {
         )
         guard let firstReplacement = replacementStrings.first,
               let plan = MarkdownSelectionReplacementPlan(
-                ranges: ranges,
-                replacementLength: (firstReplacement as NSString).length,
-                sourceLength: source.length
+                  ranges: ranges,
+                  replacementLength: (firstReplacement as NSString).length,
+                  sourceLength: source.length
               ) else { return }
 
         let replacements = zip(plan.sourceRanges, replacementStrings)
             .map { (range: $0.0, replacement: $0.1) }
-        if replaceFormattedSelections(replacements, actionName: actionName, revealSelection: true, protectsCodeFences: true) {
+        if replaceFormattedSelections(
+            replacements,
+            actionName: actionName,
+            revealSelection: true,
+            protectsCodeFences: true
+        ) {
             return
         }
         let replacementLengths = replacementStrings.map { $0.utf16.count }

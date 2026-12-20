@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Payloads for glyphs drawn manually in `MarkdownTextView.draw(_:)` over
 /// concealed source markup.
@@ -104,14 +104,27 @@ public final class MarkdownBlockImageGlyph: NSObject {
         caretSkipsBlock: Bool = false,
         tableLayout: MarkdownTableGridLayout? = nil
     ) {
-        self.init(image: image, drawSize: drawSize, alignment: alignment, equationNumber: equationNumber,
-                  equationNumberColor: equationNumberColor, caretSkipsBlock: caretSkipsBlock,
-                  tableLayout: tableLayout, tableCells: nil)
+        self.init(
+            image: image,
+            drawSize: drawSize,
+            alignment: alignment,
+            equationNumber: equationNumber,
+            equationNumberColor: equationNumberColor,
+            caretSkipsBlock: caretSkipsBlock,
+            tableLayout: tableLayout,
+            tableCells: nil
+        )
     }
 
     convenience init(table: MarkdownTableGridContent, drawSize: CGSize, cells: TableCells?) {
-        self.init(image: table.image, drawSize: drawSize, caretSkipsBlock: true, tableLayout: table.layout,
-                  tableCells: cells, tableDrawing: table.cellDrawing)
+        self.init(
+            image: table.image,
+            drawSize: drawSize,
+            caretSkipsBlock: true,
+            tableLayout: table.layout,
+            tableCells: cells,
+            tableDrawing: table.cellDrawing
+        )
     }
 
     init(
@@ -141,8 +154,10 @@ public final class MarkdownBlockImageGlyph: NSObject {
     /// the user touched in the rendered grid.
     public func tableCellEditingOffset(at point: CGPoint, in rect: CGRect, row: Int, column: Int) -> Int? {
         guard let tableDrawing, !rect.isEmpty, rect.contains(point) else { return nil }
-        let native = CGPoint(x: (point.x - rect.minX) * tableDrawing.size.width / rect.width,
-                             y: (point.y - rect.minY) * tableDrawing.size.height / rect.height)
+        let native = CGPoint(
+            x: (point.x - rect.minX) * tableDrawing.size.width / rect.width,
+            y: (point.y - rect.minY) * tableDrawing.size.height / rect.height
+        )
         return tableDrawing.editingCaretOffset(at: native, row: row, column: column)
     }
 
@@ -153,8 +168,14 @@ public final class MarkdownBlockImageGlyph: NSObject {
         guard !visible.isEmpty else { return }
         if let image {
             #if canImport(AppKit)
-            image.draw(in: rect, from: CGRect(origin: .zero, size: image.size), operation: .sourceOver,
-                       fraction: 1, respectFlipped: true, hints: nil)
+            image.draw(
+                in: rect,
+                from: CGRect(origin: .zero, size: image.size),
+                operation: .sourceOver,
+                fraction: 1,
+                respectFlipped: true,
+                hints: nil
+            )
             #else
             image.draw(in: rect)
             #endif
@@ -173,8 +194,12 @@ public final class MarkdownBlockImageGlyph: NSObject {
         context.clip(to: visible)
         context.translateBy(x: rect.minX, y: rect.minY)
         context.scaleBy(x: scaleX, y: scaleY)
-        let clip = CGRect(x: (visible.minX - rect.minX) / scaleX, y: (visible.minY - rect.minY) / scaleY,
-                          width: visible.width / scaleX, height: visible.height / scaleY)
+        let clip = CGRect(
+            x: (visible.minX - rect.minX) / scaleX,
+            y: (visible.minY - rect.minY) / scaleY,
+            width: visible.width / scaleX,
+            height: visible.height / scaleY
+        )
         drawing.draw(clip: clip, pixelScale: max(1, hypot(context.ctm.a, context.ctm.b)))
     }
 }

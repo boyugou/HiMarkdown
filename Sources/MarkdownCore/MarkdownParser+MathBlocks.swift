@@ -56,7 +56,10 @@ extension MarkdownParser {
             )
         }
 
-        let contentStart = opening.sourceRange.location + opening.sourceRange.length + lineBreakLength(after: opening.sourceRange, in: source)
+        let contentStart = opening.sourceRange.location + opening.sourceRange.length + lineBreakLength(
+            after: opening.sourceRange,
+            in: source
+        )
         let closingStart = closing?.sourceRange.location ?? nsSource.length
         let contentEnd = max(contentStart, closingStart - lineBreakLength(before: closingStart, in: source))
         let blockEnd = if let closing {
@@ -67,7 +70,10 @@ extension MarkdownParser {
 
         return MarkdownBlock(
             kind: .mathBlock,
-            sourceRange: NSRange(location: opening.sourceRange.location, length: max(0, blockEnd - opening.sourceRange.location)),
+            sourceRange: NSRange(
+                location: opening.sourceRange.location,
+                length: max(0, blockEnd - opening.sourceRange.location)
+            ),
             markupRange: opening.sourceRange,
             trailingMarkupRange: closing?.sourceRange,
             contentRange: NSRange(location: contentStart, length: max(0, contentEnd - contentStart))

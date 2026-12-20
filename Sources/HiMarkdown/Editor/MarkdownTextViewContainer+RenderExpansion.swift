@@ -78,13 +78,24 @@ extension MarkdownTextViewContainer {
         // An exact range can partially cover a table at either endpoint. Any
         // table between those endpoints is already inside the paragraph window.
         let tableProbes = probeRange.length > 1
-            ? [NSRange(location: probeRange.location, length: 1), NSRange(location: probeRange.upperBound - 1, length: 1)]
+            ? [
+                NSRange(location: probeRange.location, length: 1),
+                NSRange(location: probeRange.upperBound - 1, length: 1)
+            ]
             : [probeRange]
         for probe in tableProbes {
-            if let tableRange = renderedTableRange(containing: probe, document: document, sourceOrderedBlocks: sourceOrderedBlocks) {
+            if let tableRange = renderedTableRange(
+                containing: probe,
+                document: document,
+                sourceOrderedBlocks: sourceOrderedBlocks
+            ) {
                 expansion = NSUnionRange(expansion, tableRange.clamped(to: fullRange))
             }
-            if let blocks, let quotedTable = renderer.quotedTableRange(containing: probe, orderedBlocks: blocks, source: source) {
+            if let blocks, let quotedTable = renderer.quotedTableRange(
+                containing: probe,
+                orderedBlocks: blocks,
+                source: source
+            ) {
                 expansion = NSUnionRange(expansion, quotedTable.clamped(to: fullRange))
             }
         }
@@ -110,7 +121,8 @@ extension MarkdownTextViewContainer {
         document: ParsedMarkdown? = nil,
         sourceOrderedBlocks: [MarkdownBlock]? = nil
     ) -> NSRange? {
-        guard let blocks = expansionBlocks(document: document, sourceOrderedBlocks: sourceOrderedBlocks) else { return nil }
+        guard let blocks = expansionBlocks(document: document, sourceOrderedBlocks: sourceOrderedBlocks)
+        else { return nil }
         var currentRun: NSRange?
         var currentRunContainsProbe = false
 

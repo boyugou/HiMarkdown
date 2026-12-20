@@ -1,7 +1,7 @@
 import AppKit
-@testable import MarkdownExport
 import XCTest
 @testable import HiMarkdown
+@testable import MarkdownExport
 
 /// Local images in export HTML inline as data: URIs so PDF/PNG/print (which
 /// load with a nil base URL) and a self-contained HTML file keep their
@@ -58,8 +58,11 @@ final class MarkdownExportImageInlinerTests: XCTestCase {
         <IMG SRC="images/photo.png">
         """
         let inlined = MarkdownExportImageInliner.inlineLocalImages(in: html, imageBaseURL: dir)
-        XCTAssertEqual(inlined.components(separatedBy: "data:image/png;base64,").count - 1, 3,
-                       "every img shape inlines: \(inlined)")
+        XCTAssertEqual(
+            inlined.components(separatedBy: "data:image/png;base64,").count - 1,
+            3,
+            "every img shape inlines: \(inlined)"
+        )
         XCTAssertFalse(inlined.contains("images/photo.png"), "no local src is left un-inlined")
     }
 
@@ -71,8 +74,10 @@ final class MarkdownExportImageInlinerTests: XCTestCase {
         let html = #"<img data-src="LAZY-placeholder.png" src="images/photo.png">"#
         let inlined = MarkdownExportImageInliner.inlineLocalImages(in: html, imageBaseURL: dir)
         XCTAssertTrue(inlined.contains("data:image/png;base64,"), "the real src inlines: \(inlined)")
-        XCTAssertTrue(inlined.contains(#"data-src="LAZY-placeholder.png""#),
-                      "data-src must be left untouched: \(inlined)")
+        XCTAssertTrue(
+            inlined.contains(#"data-src="LAZY-placeholder.png""#),
+            "data-src must be left untouched: \(inlined)"
+        )
     }
 
     func testRootedDestinationResolvesThroughFrontMatterRootURL() {

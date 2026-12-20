@@ -1,5 +1,6 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
+
 public struct MarkdownLazyEquationBlockNumbers {
     private let blocks: [MarkdownBlock]
     private var numbersByLocation: [Int: Int]?

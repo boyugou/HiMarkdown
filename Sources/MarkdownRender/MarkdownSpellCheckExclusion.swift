@@ -1,6 +1,6 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Computes source ranges within a parsed Markdown document where
 /// spell-checking should be suppressed because the content is non-prose rather

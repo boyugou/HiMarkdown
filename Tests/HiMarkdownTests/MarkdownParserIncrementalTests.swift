@@ -39,11 +39,17 @@ final class MarkdownParserIncrementalTests: XCTestCase {
     }
 
     private static func sortedBySourceRange(_ blocks: [MarkdownBlock]) -> [MarkdownBlock] {
-        blocks.sorted { ($0.sourceRange.location, $0.sourceRange.length) < ($1.sourceRange.location, $1.sourceRange.length) }
+        blocks.sorted { ($0.sourceRange.location, $0.sourceRange.length) < (
+            $1.sourceRange.location,
+            $1.sourceRange.length
+        ) }
     }
 
     private static func sortedBySourceRange(_ spans: [MarkdownSpan]) -> [MarkdownSpan] {
-        spans.sorted { ($0.sourceRange.location, $0.sourceRange.length) < ($1.sourceRange.location, $1.sourceRange.length) }
+        spans.sorted { ($0.sourceRange.location, $0.sourceRange.length) < (
+            $1.sourceRange.location,
+            $1.sourceRange.length
+        ) }
     }
 
     func testIncrementalEqualsFullForCharInsertionInsideParagraph() {
@@ -53,7 +59,10 @@ final class MarkdownParserIncrementalTests: XCTestCase {
 
         // Insert a char inside the second paragraph.
         let insertionLocation = nsPrior.range(of: "Second").location
-        let newSource = (priorSource as NSString).replacingCharacters(in: NSRange(location: insertionLocation, length: 0), with: "x")
+        let newSource = (priorSource as NSString).replacingCharacters(
+            in: NSRange(location: insertionLocation, length: 0),
+            with: "x"
+        )
         let nsNew = newSource as NSString
 
         // The safe range covers the affected paragraph; computed by the planner.
@@ -90,7 +99,10 @@ final class MarkdownParserIncrementalTests: XCTestCase {
         let priorSource = "See the [docs][ref] here today.\n\nMiddle padding paragraph.\n\n[ref]: https://example.com\n"
         let prior = parser.parse(priorSource)
         let insertionLocation = (priorSource as NSString).range(of: "today").location
-        let newSource = (priorSource as NSString).replacingCharacters(in: NSRange(location: insertionLocation, length: 0), with: "x")
+        let newSource = (priorSource as NSString).replacingCharacters(
+            in: NSRange(location: insertionLocation, length: 0),
+            with: "x"
+        )
         let safeRange = MarkdownReparseWindowPlanner().reparseRange(
             source: newSource,
             parsedBlocks: prior.blocks,
@@ -122,7 +134,10 @@ final class MarkdownParserIncrementalTests: XCTestCase {
         let priorSource = "## A heading\n\nFollow-up paragraph here.\n"
         let prior = parser.parse(priorSource)
         let insertionLocation = (priorSource as NSString).range(of: "Follow-up").location
-        let newSource = (priorSource as NSString).replacingCharacters(in: NSRange(location: insertionLocation, length: 0), with: "z")
+        let newSource = (priorSource as NSString).replacingCharacters(
+            in: NSRange(location: insertionLocation, length: 0),
+            with: "z"
+        )
         let safeRange = MarkdownReparseWindowPlanner().reparseRange(
             source: newSource,
             parsedBlocks: prior.blocks,
@@ -140,7 +155,10 @@ final class MarkdownParserIncrementalTests: XCTestCase {
         let priorSource = "# Glossary\n\nIntro paragraph with enough text to pad the document.\n\nTerm\n: Definition text here\n\nClosing paragraph with additional padding text.\n"
         let prior = parser.parse(priorSource)
         let insertionLocation = (priorSource as NSString).range(of: "Definition").location
-        let newSource = (priorSource as NSString).replacingCharacters(in: NSRange(location: insertionLocation, length: 0), with: "z")
+        let newSource = (priorSource as NSString).replacingCharacters(
+            in: NSRange(location: insertionLocation, length: 0),
+            with: "z"
+        )
         let safeRange = MarkdownReparseWindowPlanner().reparseRange(
             source: newSource,
             parsedBlocks: prior.blocks,
@@ -154,7 +172,10 @@ final class MarkdownParserIncrementalTests: XCTestCase {
         let priorSource = "# Glossary\n\nIntro paragraph with enough text to pad the document.\n\nTerm\n: Definition text here\n\nClosing paragraph with additional padding text.\n"
         let prior = parser.parse(priorSource)
         let insertionLocation = (priorSource as NSString).range(of: "Term").location
-        let newSource = (priorSource as NSString).replacingCharacters(in: NSRange(location: insertionLocation, length: 0), with: "z")
+        let newSource = (priorSource as NSString).replacingCharacters(
+            in: NSRange(location: insertionLocation, length: 0),
+            with: "z"
+        )
         let safeRange = MarkdownReparseWindowPlanner().reparseRange(
             source: newSource,
             parsedBlocks: prior.blocks,

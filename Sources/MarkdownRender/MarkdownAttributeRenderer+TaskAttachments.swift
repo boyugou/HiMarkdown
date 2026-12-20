@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 extension MarkdownAttributeRenderer {
     func applyTaskListStyle(

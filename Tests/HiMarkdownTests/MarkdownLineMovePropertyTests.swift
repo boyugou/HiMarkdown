@@ -9,7 +9,11 @@ import XCTest
 ///    multiset of lines is preserved. Covers the terminator-less last line and
 ///    CRLF endings, where the ending handling is most delicate.
 final class MarkdownLineMovePropertyTests: XCTestCase {
-    private func applyMove(_ text: String, caret: Int, _ direction: MarkdownLineMoveDirection) -> (text: String, caret: Int)? {
+    private func applyMove(
+        _ text: String,
+        caret: Int,
+        _ direction: MarkdownLineMoveDirection
+    ) -> (text: String, caret: Int)? {
         guard let edit = MarkdownLineMoveEdit.edit(
             text: text, selectedRange: NSRange(location: caret, length: 0), direction: direction
         ) else { return nil }

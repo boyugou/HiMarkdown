@@ -1,6 +1,6 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// A per-language tokenizer for fenced code blocks. Implementations are
 /// intentionally simple manual scanners — accuracy "good enough for a glance"

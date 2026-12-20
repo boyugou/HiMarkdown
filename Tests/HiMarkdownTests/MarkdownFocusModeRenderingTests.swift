@@ -1,5 +1,5 @@
-import XCTest
 import AppKit
+import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
 
@@ -103,8 +103,16 @@ final class MarkdownFocusModeRenderingTests: XCTestCase {
             sourceOrderedSpans: MarkdownReparseWindowPlanner.sourceOrderedSpans(document.spans)
         )
 
-        let dimmedColor = rendered.attribute(.foregroundColor, at: restrictedRange.location, effectiveRange: nil) as? NSColor
-        let untouchedColor = rendered.attribute(.foregroundColor, at: untouchedLocation, effectiveRange: nil) as? NSColor
+        let dimmedColor = rendered.attribute(
+            .foregroundColor,
+            at: restrictedRange.location,
+            effectiveRange: nil
+        ) as? NSColor
+        let untouchedColor = rendered.attribute(
+            .foregroundColor,
+            at: untouchedLocation,
+            effectiveRange: nil
+        ) as? NSColor
 
         XCTAssertEqual(dimmedColor, ThemePalette(theme: .system).color(.secondaryText).withAlphaComponent(0.68))
         XCTAssertNil(

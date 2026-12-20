@@ -15,7 +15,10 @@ extension MarkdownTextViewContainer {
         sourceOrderedBlocks: [MarkdownBlock]?
     ) -> Bool {
         guard let blocks = sourceOrderedBlocks ?? document?.blocks else { return false }
-        let before = Set(activeMathBlockRanges(blocks: blocks, activeRanges: previousSnapshot?.activeRanges ?? []).map(\.location))
+        let before = Set(
+            activeMathBlockRanges(blocks: blocks, activeRanges: previousSnapshot?.activeRanges ?? [])
+                .map(\.location)
+        )
         let after = Set(activeMathBlockRanges(blocks: blocks, activeRanges: snapshot.activeRanges).map(\.location))
         return before != after
     }
@@ -77,9 +80,13 @@ extension MarkdownTextViewContainer {
         let range = replacementRange.location == NSNotFound ? selection : replacementRange
         guard range == selection else { return false }
         let source = textView.string
-        guard let edit = MarkdownBlockEditor.displayMathClosingDollarEdit(text: source, selectedRange: range, document: {
-            self.currentParsedDocument(source: source)
-        }) else { return false }
+        guard let edit = MarkdownBlockEditor.displayMathClosingDollarEdit(
+            text: source,
+            selectedRange: range,
+            document: {
+                self.currentParsedDocument(source: source)
+            }
+        ) else { return false }
         apply(edit)
         return true
     }

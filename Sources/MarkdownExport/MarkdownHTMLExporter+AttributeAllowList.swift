@@ -2,6 +2,7 @@ import Foundation
 import MarkdownCore
 
 // MARK: - Attribute allow-list (deny-by-default)
+
 //
 // `sanitizeRawHTMLBlock` historically stripped dangerous attributes by deny-list
 // (on*, style, ping, background). A deny-list leaks whenever a new dangerous

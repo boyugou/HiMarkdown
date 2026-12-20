@@ -20,9 +20,8 @@ enum MarkdownExportVerificationLaunch {
     /// `isRequested` is true.
     @MainActor
     static func run() {
-        guard
-            let srcPath = ProcessInfo.processInfo.environment["HIMARKDOWN_EXPORT_SOURCE"],
-            let outPath = ProcessInfo.processInfo.environment["HIMARKDOWN_EXPORT_OUT"]
+        guard let srcPath = ProcessInfo.processInfo.environment["HIMARKDOWN_EXPORT_SOURCE"],
+              let outPath = ProcessInfo.processInfo.environment["HIMARKDOWN_EXPORT_OUT"]
         else { return }
         let format = ProcessInfo.processInfo.environment["HIMARKDOWN_EXPORT_FORMAT"] ?? "pdf"
         Task { @MainActor in
@@ -33,7 +32,11 @@ enum MarkdownExportVerificationLaunch {
                 case "png":
                     try await MarkdownImageExporter.writePNG(from: source, title: "Export Check", to: out)
                 case "html":
-                    try await MarkdownExportWriter.writeSelfContainedHTML(source: source, title: "Export Check", to: out)
+                    try await MarkdownExportWriter.writeSelfContainedHTML(
+                        source: source,
+                        title: "Export Check",
+                        to: out
+                    )
                 case "epub":
                     // Math pre-renders to inline SVG (JSCore) and Mermaid diagrams
                     // render to bundled PNGs through an offscreen WebKit view — the

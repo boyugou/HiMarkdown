@@ -101,7 +101,8 @@ extension MarkdownHTMLExporter.Renderer {
             // number ("1" / "(1)"), matching the editor, instead of rendering the
             // command literally. Emitted as plain text so neither MathJax nor the
             // SVG pre-renderer tries to typeset it.
-            if let resolved = MarkdownEquationLabels.resolvedReference(latex: rawMath, numbers: equationNumbersByLabel) {
+            if let resolved = MarkdownEquationLabels
+                .resolvedReference(latex: rawMath, numbers: equationNumbersByLabel) {
                 return "<span class=\"math math-ref\">\(escapeHTML(resolved))</span>"
             }
             let body = escapeHTML(rawMath)

@@ -51,7 +51,8 @@ final class OpenSourceReadinessTests: XCTestCase {
 
     func testEditorPlaceholderCopyUsesLocalizationHelper() throws {
         let configuration = try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+Configuration.swift")
-        let navigation = try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+NavigationCommands.swift")
+        let navigation =
+            try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+NavigationCommands.swift")
 
         XCTAssertContains(configuration, #"placeholderText = L("Start writing in Markdown…")"#)
         XCTAssertContains(navigation, #"placeholderString = L("Line number")"#)
@@ -196,8 +197,10 @@ final class OpenSourceReadinessTests: XCTestCase {
     }
 
     func testRenderingApplicationKeepsExpansionPolicySplitOut() throws {
-        let renderingApplication = try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+RenderingApplication.swift")
-        let expansionPolicy = try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+RenderExpansion.swift")
+        let renderingApplication =
+            try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+RenderingApplication.swift")
+        let expansionPolicy =
+            try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+RenderExpansion.swift")
         let renderWindows = try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+RenderWindows.swift")
 
         XCTAssertContains(renderWindows, "renderExpansionRange")
@@ -311,12 +314,17 @@ final class OpenSourceReadinessTests: XCTestCase {
         let textView = try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextView.swift")
         let textViewInputEvents = try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextView+InputEvents.swift")
         let textViewDrawing = try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextView+Drawing.swift")
-        let textViewCodeBlockDrawing = try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextView+CodeBlockDrawing.swift")
-        let textViewCodeLineNumbers = try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextView+CodeLineNumbers.swift")
-        let textViewMathPreviewOverlays = try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextView+MathPreviewOverlays.swift")
-        let textViewBlockImageGlyphs = try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextView+BlockImageGlyphs.swift")
+        let textViewCodeBlockDrawing =
+            try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextView+CodeBlockDrawing.swift")
+        let textViewCodeLineNumbers =
+            try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextView+CodeLineNumbers.swift")
+        let textViewMathPreviewOverlays =
+            try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextView+MathPreviewOverlays.swift")
+        let textViewBlockImageGlyphs =
+            try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextView+BlockImageGlyphs.swift")
         let textViewGlyphOverlays = try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextView+GlyphOverlays.swift")
-        let textViewInlineImageGlyphs = try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextView+InlineImageGlyphs.swift")
+        let textViewInlineImageGlyphs =
+            try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextView+InlineImageGlyphs.swift")
         let textViewContextMenu = try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextView+ContextMenu.swift")
         XCTAssertLessThanOrEqual(textView.split(separator: "\n").count, 200)
         XCTAssertLessThanOrEqual(textViewInputEvents.split(separator: "\n").count, 140)
@@ -553,9 +561,12 @@ final class OpenSourceReadinessTests: XCTestCase {
     }
 
     func testEditorInsertCommandsStaySplitOutFromFormattingCommands() throws {
-        let formattingCommands = try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+FormattingCommands.swift")
-        let insertCommands = try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+InsertCommands.swift")
-        let blockFormatting = try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+BlockFormattingCommands.swift")
+        let formattingCommands =
+            try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+FormattingCommands.swift")
+        let insertCommands =
+            try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+InsertCommands.swift")
+        let blockFormatting =
+            try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+BlockFormattingCommands.swift")
 
         XCTAssertFalse(formattingCommands.contains("func insertTableScaffold"))
         XCTAssertFalse(formattingCommands.contains("func applyFootnoteStyle"))
@@ -576,7 +587,8 @@ final class OpenSourceReadinessTests: XCTestCase {
 
     func testEditorStructuredEditApplicationStaysSplitOutFromCommandDispatch() throws {
         let editing = try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+Editing.swift")
-        let structuredEditing = try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+StructuredEditing.swift")
+        let structuredEditing =
+            try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+StructuredEditing.swift")
 
         XCTAssertContains(editing, "func applyReturnEdit")
         XCTAssertContains(editing, "func applyPairedDelimiterTypingEdit")
@@ -868,7 +880,8 @@ final class OpenSourceReadinessTests: XCTestCase {
     func testAttributeRendererKeepsSyntaxHighlightingApplicationSplitOut() throws {
         let renderer = try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer.swift")
         let blockStyles = try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer+BlockStyles.swift")
-        let syntaxHighlighting = try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer+SyntaxHighlighting.swift")
+        let syntaxHighlighting =
+            try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer+SyntaxHighlighting.swift")
 
         XCTAssertContains(blockStyles, "applySyntaxHighlighting(")
         XCTAssertFalse(renderer.contains("SyntaxHighlightDispatcher.tokens"))
@@ -895,7 +908,8 @@ final class OpenSourceReadinessTests: XCTestCase {
 
     func testImageImportKeepsTextViewEventHandlingSplitOut() throws {
         let imageImport = try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+ImageImport.swift")
-        let pastedImageData = try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+PastedImageData.swift")
+        let pastedImageData =
+            try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+PastedImageData.swift")
         let textViewImageImport = try readTextFile("Sources/HiMarkdown/Editor/MarkdownTextView+ImageImport.swift")
 
         XCTAssertContains(imageImport, "func importImageFiles")
@@ -914,8 +928,10 @@ final class OpenSourceReadinessTests: XCTestCase {
     func testAttributeRendererKeepsBlockAttachmentsSplitOut() throws {
         let renderer = try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer.swift")
         let blockStyles = try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer+BlockStyles.swift")
-        let blockAttachments = try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer+BlockAttachments.swift")
-        let blockMathAttachments = try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer+BlockMathAttachments.swift")
+        let blockAttachments =
+            try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer+BlockAttachments.swift")
+        let blockMathAttachments =
+            try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer+BlockMathAttachments.swift")
         let listAttachments = try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer+ListAttachments.swift")
         let taskAttachments = try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer+TaskAttachments.swift")
 
@@ -942,8 +958,10 @@ final class OpenSourceReadinessTests: XCTestCase {
     func testAttributeRendererKeepsInlineStylesSplitOut() throws {
         let renderer = try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer.swift")
         let inlineStyles = try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer+InlineStyles.swift")
-        let inlineAttachments = try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer+InlineAttachments.swift")
-        let inlineTypography = try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer+InlineTypography.swift")
+        let inlineAttachments =
+            try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer+InlineAttachments.swift")
+        let inlineTypography =
+            try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer+InlineTypography.swift")
 
         XCTAssertContains(renderer, "applyInlineStyles(")
         XCTAssertFalse(renderer.contains("func applyEmojiAttachmentIfNeeded"))
@@ -968,8 +986,10 @@ final class OpenSourceReadinessTests: XCTestCase {
     func testAttributeRendererKeepsBlockStylesSplitOut() throws {
         let renderer = try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer.swift")
         let blockStyles = try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer+BlockStyles.swift")
-        let blockMarkupStyles = try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer+BlockMarkupStyles.swift")
-        let blockStructureStyles = try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer+BlockStructureStyles.swift")
+        let blockMarkupStyles =
+            try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer+BlockMarkupStyles.swift")
+        let blockStructureStyles =
+            try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer+BlockStructureStyles.swift")
         let codeBlockStyles = try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer+CodeBlockStyles.swift")
         let mathBlockStyles = try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer+MathBlockStyles.swift")
         let tableStyles = try readTextFile("Sources/MarkdownRender/MarkdownAttributeRenderer+TableStyles.swift")
@@ -1217,7 +1237,8 @@ final class OpenSourceReadinessTests: XCTestCase {
     func testThemeSettingsKeepsReusableSectionsSplitOut() throws {
         XCTAssertFileExists("Sources/HiMarkdown/Views/Settings/ThemeSettingsView+ReusableSections.swift")
         let themeSettings = try readTextFile("Sources/HiMarkdown/Views/Settings/ThemeSettingsView.swift")
-        let reusableSections = try readTextFile("Sources/HiMarkdown/Views/Settings/ThemeSettingsView+ReusableSections.swift")
+        let reusableSections =
+            try readTextFile("Sources/HiMarkdown/Views/Settings/ThemeSettingsView+ReusableSections.swift")
 
         XCTAssertContains(themeSettings, "ThemeAppearanceMatchSection(")
         XCTAssertContains(themeSettings, "ThemeCustomExportCSSSection(")

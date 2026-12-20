@@ -70,14 +70,16 @@ extension MarkdownTextView {
         var start = range.location
         var end = NSMaxRange(range)
         if let block = renderedBlockRange(at: start), NSLocationInRange(start, block), start > block.location {
-            if let original, NSMaxRange(original) == end, original.location <= block.location, end >= NSMaxRange(block) {
+            if let original, NSMaxRange(original) == end, original.location <= block.location,
+               end >= NSMaxRange(block) {
                 start = NSMaxRange(block)
             } else {
                 start = block.location
             }
         }
         if let block = renderedBlockRange(at: end - 1), end > block.location, end < NSMaxRange(block) {
-            if let original, original.location == start, NSMaxRange(original) >= NSMaxRange(block), start <= block.location {
+            if let original, original.location == start, NSMaxRange(original) >= NSMaxRange(block),
+               start <= block.location {
                 end = block.location
             } else {
                 end = NSMaxRange(block)

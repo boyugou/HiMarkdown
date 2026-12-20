@@ -17,7 +17,12 @@ public extension MarkdownBlockEditor {
         let affectedRange = affectedLineRange(in: source, selectedRange: selectedRange)
         let affectedText = source.substring(with: affectedRange)
         let lines = splitLinesPreservingEndings(affectedText)
-        if let listEdit = MarkdownListIndentation.edit(in: source, affectedLines: affectedRange, selection: selectedRange, direction: direction) {
+        if let listEdit = MarkdownListIndentation.edit(
+            in: source,
+            affectedLines: affectedRange,
+            selection: selectedRange,
+            direction: direction
+        ) {
             return listEdit
         }
         var editedLines: [String] = []

@@ -43,7 +43,11 @@ extension ContentView {
                 externalChangeScanGeneration.deferUntilSaved(sessionID)
                 continue
             }
-            switch workspace.applyExternalFileChange(outcome, checked: original, protectingActiveEditor: protectsEditor) {
+            switch workspace.applyExternalFileChange(
+                outcome,
+                checked: original,
+                protectingActiveEditor: protectsEditor
+            ) {
             case .discarded:
                 break
             case .unchanged, .reloaded:

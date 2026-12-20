@@ -2,6 +2,7 @@ import Foundation
 import MarkdownCore
 
 // MARK: - Security sanitization
+
 //
 // Exported HTML is rendered by the app's own WebKit (PNG/PDF/print) and shared
 // as files, so a `javascript:` link or an `onerror` handler from an untrusted
@@ -106,7 +107,8 @@ private func numericEntity(_ scalars: [Unicode.Scalar], at start: Int) -> (Unico
     let digitsStart = i
     while i < scalars.count {
         let value = scalars[i].value
-        guard (48...57).contains(value) || (hex && ((65...70).contains(value) || (97...102).contains(value))) else { break }
+        guard (48...57).contains(value) || (hex && ((65...70).contains(value) || (97...102).contains(value)))
+        else { break }
         i += 1
     }
     guard i > digitsStart else { return nil }
@@ -274,12 +276,18 @@ private func sanitizingURLAttributes(in html: String) -> String {
     for match in matches.reversed() {
         let name = ns.substring(with: match.range(at: 1))
         let (valueRange, quote): (NSRange, String) =
-            match.range(at: 2).location != NSNotFound ? (match.range(at: 2), "\"")
-            : match.range(at: 3).location != NSNotFound ? (match.range(at: 3), "'")
-            : (match.range(at: 4), "")
+            match.range(at: 2).location != NSNotFound
+                ? (match.range(at: 2), "\"")
+                : match.range(at: 3).location != NSNotFound
+                    ? (match.range(at: 3), "'")
+                    : (match.range(at: 4), "")
         guard valueRange.location != NSNotFound else { continue }
         let raw = ns.substring(with: valueRange)
-        let safe = escapeAttribute(name.caseInsensitiveCompare("srcset") == .orderedSame ? sanitizeSrcset(raw) : sanitizeURL(raw))
+        let safe = escapeAttribute(
+            name.caseInsensitiveCompare("srcset") == .orderedSame
+                ? sanitizeSrcset(raw)
+                : sanitizeURL(raw)
+        )
         let replacement = quote.isEmpty ? "\(name)=\"\(safe)\"" : "\(name)=\(quote)\(safe)\(quote)"
         ns.replaceCharacters(in: match.range, with: replacement)
     }

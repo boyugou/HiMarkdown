@@ -17,14 +17,20 @@ final class MarkdownBlockInsertTests: XCTestCase {
     func testInsertCodeBlockAddsAFence() {
         let controller = makeController("intro\n")
         controller.insertCodeBlock()
-        XCTAssertTrue(controller.source.contains("```"), "expected a fenced code block; got \(controller.source.debugDescription)")
+        XCTAssertTrue(
+            controller.source.contains("```"),
+            "expected a fenced code block; got \(controller.source.debugDescription)"
+        )
         XCTAssertEqual(controller.textView.textStorage.string, controller.source)
     }
 
     func testInsertMathBlockAddsDollarFence() {
         let controller = makeController("intro\n")
         controller.insertMathBlock()
-        XCTAssertTrue(controller.source.contains("$$"), "expected a display-math block; got \(controller.source.debugDescription)")
+        XCTAssertTrue(
+            controller.source.contains("$$"),
+            "expected a display-math block; got \(controller.source.debugDescription)"
+        )
         XCTAssertEqual(controller.textView.textStorage.string, controller.source)
     }
 }

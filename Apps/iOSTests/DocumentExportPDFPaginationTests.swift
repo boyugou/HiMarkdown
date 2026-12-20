@@ -5,7 +5,10 @@ import XCTest
 @MainActor
 final class DocumentExportPDFPaginationTests: XCTestCase {
     func testPDFExportPaginatesShowcaseMarkdown() async throws {
-        let showcaseURL = try XCTUnwrap(Self.showcaseURL(), "Samples/showcase.md should be available from the repository root")
+        let showcaseURL = try XCTUnwrap(
+            Self.showcaseURL(),
+            "Samples/showcase.md should be available from the repository root"
+        )
         let source = try String(contentsOf: showcaseURL, encoding: .utf8)
 
         let url = try await DocumentExport.pdfFileURL(source: source, title: "showcase", documentURL: showcaseURL)
@@ -23,7 +26,10 @@ final class DocumentExportPDFPaginationTests: XCTestCase {
     /// reach the exported HTML as its rendered equivalent, with no raw Markdown or
     /// LaTeX leaking through. Guards the shared export pipeline end to end.
     func testHTMLExportOfShowcaseRendersAllMajorFeatures() throws {
-        let showcaseURL = try XCTUnwrap(Self.showcaseURL(), "Samples/showcase.md should be available from the repository root")
+        let showcaseURL = try XCTUnwrap(
+            Self.showcaseURL(),
+            "Samples/showcase.md should be available from the repository root"
+        )
         let source = try String(contentsOf: showcaseURL, encoding: .utf8)
         let url = try DocumentExport.htmlFileURL(source: source, title: "showcase", documentURL: showcaseURL)
         defer { try? FileManager.default.removeItem(at: url) }

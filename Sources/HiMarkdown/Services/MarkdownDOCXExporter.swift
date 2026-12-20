@@ -25,6 +25,7 @@ enum MarkdownDOCXExporter {
         let level: Int
         let delimiter: unichar
     }
+
     /// Caps recursive block re-entry (alert bodies and blockquotes re-walk their
     /// inner source); past this the inner source is emitted as a single escaped
     /// paragraph so deeply nested input cannot overflow the stack.

@@ -1,6 +1,6 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Manual Markdown tokenizer for fenced ` ```markdown ` blocks. Treats ATX
 /// headings as keywords, inline `` ` `` spans as strings, and block-quote /
@@ -49,14 +49,22 @@ public enum MarkdownSyntaxHighlighter: SyntaxHighlighter {
                     } else if c == SyntaxScannerASCII.dash || c == 0x2A || c == 0x2B {
                         if lookahead + 1 < scanner.units.count,
                            scanner.units[lookahead + 1] == SyntaxScannerASCII.space {
-                            tokens.append(SyntaxToken(range: NSRange(location: lookahead, length: 1), kind: .punctuation))
+                            tokens.append(SyntaxToken(
+                                range: NSRange(location: lookahead, length: 1),
+                                kind: .punctuation
+                            ))
                         }
                     }
                 }
             }
 
             if u == SyntaxScannerASCII.backtick {
-                if let range = SyntaxScannerHelpers.scanQuotedString(&scanner, quote: SyntaxScannerASCII.backtick, allowsNewlines: false, honorsEscapes: false) {
+                if let range = SyntaxScannerHelpers.scanQuotedString(
+                    &scanner,
+                    quote: SyntaxScannerASCII.backtick,
+                    allowsNewlines: false,
+                    honorsEscapes: false
+                ) {
                     tokens.append(SyntaxToken(range: range, kind: .string))
                     atLineStart = false
                     continue

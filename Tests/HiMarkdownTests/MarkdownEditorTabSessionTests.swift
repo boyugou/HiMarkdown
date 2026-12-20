@@ -56,7 +56,8 @@ final class MarkdownEditorTabSessionTests: XCTestCase {
     func testDeferredTabRenderRestoresReadingAndRespectsSubsequentNavigation() throws {
         var runRender: (() -> Void)?
         let scheduler = RenderScheduler(schedule: { runRender = $0 })
-        let alpha = (1...1_350).map { "Section \($0) with enough words to wrap in a narrower editor." }.joined(separator: "\n\n")
+        let alpha = (1...1_350).map { "Section \($0) with enough words to wrap in a narrower editor." }
+            .joined(separator: "\n\n")
         XCTAssertGreaterThan(alpha.utf16.count, 64_000)
         let tabs = EditorTabs(alpha: alpha, beta: "Beta", renderScheduler: scheduler)
         tabs.activate(tabs.alpha)
@@ -139,8 +140,11 @@ final class MarkdownEditorTabSessionTests: XCTestCase {
         tabs.activate(tabs.alpha)
         let selection = (original as NSString).range(of: "b** and [c")
         tabs.view.setSelectedRange(selection)
-        tabs.view.setMarkedText("你", selectedRange: NSRange(location: 1, length: 0),
-                                replacementRange: NSRange(location: NSNotFound, length: 0))
+        tabs.view.setMarkedText(
+            "你",
+            selectedRange: NSRange(location: 1, length: 0),
+            replacementRange: NSRange(location: NSNotFound, length: 0)
+        )
         XCTAssertTrue(tabs.view.hasMarkedText())
         XCTAssertEqual(tabs.text[tabs.alpha], original)
 
@@ -227,7 +231,9 @@ private final class EditorTabs {
     }
 
     private func binding(for id: UUID) -> Binding<String> {
-        Binding(get: { [weak self] in self?.text[id] ?? "" },
-                set: { [weak self] in self?.text[id] = $0 })
+        Binding(
+            get: { [weak self] in self?.text[id] ?? "" },
+            set: { [weak self] in self?.text[id] = $0 }
+        )
     }
 }

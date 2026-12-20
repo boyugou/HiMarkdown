@@ -21,7 +21,10 @@ final class MarkdownLineSortEditTests: XCTestCase {
         // A block mixing CRLF and LF must split every line, not merge the
         // LF-terminated ones; the sorted block rejoins with the dominant CRLF.
         let text = "banana\r\napple\ncherry"
-        let edit = MarkdownLineSortEdit.edit(text: text, selectedRange: NSRange(location: 0, length: (text as NSString).length))
+        let edit = MarkdownLineSortEdit.edit(
+            text: text,
+            selectedRange: NSRange(location: 0, length: (text as NSString).length)
+        )
         XCTAssertEqual(applied(text, edit), "apple\r\nbanana\r\ncherry")
     }
 
@@ -31,7 +34,10 @@ final class MarkdownLineSortEditTests: XCTestCase {
         // not tear the VT out — splitting on `\.isNewline` would scatter
         // "zebra<VT>x" across two fragments and replace the VT with a newline.
         let text = "zebra\u{000B}x\napple\n"
-        let edit = MarkdownLineSortEdit.edit(text: text, selectedRange: NSRange(location: 0, length: (text as NSString).length))
+        let edit = MarkdownLineSortEdit.edit(
+            text: text,
+            selectedRange: NSRange(location: 0, length: (text as NSString).length)
+        )
         XCTAssertEqual(applied(text, edit), "apple\nzebra\u{000B}x\n")
     }
 

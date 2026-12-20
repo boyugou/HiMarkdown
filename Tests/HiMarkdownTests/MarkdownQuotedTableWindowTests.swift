@@ -1,5 +1,5 @@
-import XCTest
 import MarkdownCore
+import XCTest
 @testable import MarkdownRender
 
 /// A windowed render restyles only runs that reach its window, so the quoted-table
@@ -22,7 +22,10 @@ final class MarkdownQuotedTableWindowTests: XCTestCase {
 
     private func gridGlyph(in rendered: NSAttributedString) -> MarkdownBlockImageGlyph? {
         var found: MarkdownBlockImageGlyph?
-        rendered.enumerateAttribute(.hiMarkdownBlockImageGlyph, in: NSRange(location: 0, length: rendered.length)) { value, _, stop in
+        rendered.enumerateAttribute(.hiMarkdownBlockImageGlyph, in: NSRange(
+            location: 0,
+            length: rendered.length
+        )) { value, _, stop in
             if let glyph = value as? MarkdownBlockImageGlyph { found = glyph; stop.pointee = true }
         }
         return found
@@ -30,10 +33,16 @@ final class MarkdownQuotedTableWindowTests: XCTestCase {
 
     func testWindowCoveringTheTableInstallsTheSameGridAsAFullRender() throws {
         let ns = source as NSString
-        let table = NSRange(location: ns.range(of: "> | k").location, length: ns.range(of: "two |\n").upperBound - ns.range(of: "> | k").location)
+        let table = NSRange(
+            location: ns.range(of: "> | k").location,
+            length: ns.range(of: "two |\n").upperBound - ns.range(of: "> | k").location
+        )
 
         let full = try XCTUnwrap(gridGlyph(in: render(restrictedTo: nil)))
-        let windowed = try XCTUnwrap(gridGlyph(in: render(restrictedTo: table)), "a window over the table installs its grid")
+        let windowed = try XCTUnwrap(
+            gridGlyph(in: render(restrictedTo: table)),
+            "a window over the table installs its grid"
+        )
         XCTAssertEqual(windowed.drawSize, full.drawSize)
     }
 

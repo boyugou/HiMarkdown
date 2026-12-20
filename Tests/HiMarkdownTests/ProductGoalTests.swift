@@ -36,7 +36,10 @@ final class ProductGoalTests: XCTestCase {
             "before expanding",
             "prototype"
         ] {
-            XCTAssertFalse(sample.localizedCaseInsensitiveContains(phrase), "Sample document should not expose prototype copy: \(phrase)")
+            XCTAssertFalse(
+                sample.localizedCaseInsensitiveContains(phrase),
+                "Sample document should not expose prototype copy: \(phrase)"
+            )
         }
 
         XCTAssertTrue(sample.contains("true WYSIWYG"))

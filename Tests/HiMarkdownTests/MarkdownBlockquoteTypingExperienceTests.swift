@@ -7,8 +7,14 @@ final class MarkdownBlockquoteTypingExperienceTests: XCTestCase {
     func testReturnImmediatelyUsesTheQuoteColumnAndBodyHeight() throws {
         for newline in ["\n", "\r\n"] {
             for (label, markers) in [("Outer opening sentence.", "> "), ("Inner closing sentence.", "> > ")] {
-                let source = ["> Outer opening sentence.", ">", "> > Inner closing sentence.", ">", "> - [ ] Outer task"]
-                    .joined(separator: newline)
+                let source = [
+                    "> Outer opening sentence.",
+                    ">",
+                    "> > Inner closing sentence.",
+                    ">",
+                    "> - [ ] Outer task"
+                ]
+                .joined(separator: newline)
                 let originalCaret = (source as NSString).range(of: label).upperBound
                 let (host, coordinator) = editor(source, caret: originalCaret)
                 defer { withExtendedLifetime(coordinator) {} }
@@ -31,20 +37,35 @@ final class MarkdownBlockquoteTypingExperienceTests: XCTestCase {
                 XCTAssertGreaterThan(beforeTyping.height, 10)
                 var rails: [NSRect] = []
                 view.enumerateBlockquoteBarRects(in: view.visibleRect) { rails.append($0) }
-                XCTAssertEqual(rails.filter { $0.minY <= beforeTyping.midY && beforeTyping.midY < $0.maxY }.count,
-                               markers.count / 2, "The rails must reach the empty continuation line.")
+                XCTAssertEqual(
+                    rails.filter { $0.minY <= beforeTyping.midY && beforeTyping.midY < $0.maxY }.count,
+                    markers.count / 2,
+                    "The rails must reach the empty continuation line."
+                )
 
                 if newline == "\n", markers.count > 2 {
-                    try captureAffordance(view, rect: NSRect(x: 20, y: 12, width: view.bounds.width - 40, height: 230),
-                                          name: "empty-nested-quote")
+                    try captureAffordance(
+                        view,
+                        rect: NSRect(x: 20, y: 12, width: view.bounds.width - 40, height: 230),
+                        name: "empty-nested-quote"
+                    )
                 }
 
                 view.insertText("a", replacementRange: view.selectedRange())
-                XCTAssertNotEqual(storage.attribute(.foregroundColor, at: insertion, effectiveRange: nil) as? NSColor, .clear)
-                let firstFrame = try XCTUnwrap(view.glyphRect(forCharacterRange: NSRange(location: insertion, length: 1)))
+                XCTAssertNotEqual(
+                    storage.attribute(.foregroundColor, at: insertion, effectiveRange: nil) as? NSColor,
+                    .clear
+                )
+                let firstFrame = try XCTUnwrap(view.glyphRect(forCharacterRange: NSRange(
+                    location: insertion,
+                    length: 1
+                )))
                 XCTAssertEqual(beforeTyping.minX, firstFrame.minX, accuracy: 1)
                 host.container.applyMarkdownRendering(preservingSelection: true)
-                let textStart = try XCTUnwrap(view.glyphRect(forCharacterRange: NSRange(location: insertion, length: 1)))
+                let textStart = try XCTUnwrap(view.glyphRect(forCharacterRange: NSRange(
+                    location: insertion,
+                    length: 1
+                )))
                 XCTAssertEqual(beforeTyping.minX, textStart.minX, accuracy: 1)
                 let afterTyping = try caret(in: host)
                 XCTAssertEqual(beforeTyping.minY, afterTyping.minY, accuracy: 1)
@@ -61,7 +82,10 @@ final class MarkdownBlockquoteTypingExperienceTests: XCTestCase {
         view.insertNewline(nil)
         XCTAssertEqual(view.string, source + "\n>")
         let storage = try XCTUnwrap(view.textStorage)
-        XCTAssertEqual(storage.attribute(.foregroundColor, at: storage.length - 1, effectiveRange: nil) as? NSColor, .clear)
+        XCTAssertEqual(
+            storage.attribute(.foregroundColor, at: storage.length - 1, effectiveRange: nil) as? NSColor,
+            .clear
+        )
         XCTAssertGreaterThan(try caret(in: host).height, 10)
 
         view.insertNewline(nil)

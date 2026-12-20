@@ -12,32 +12,52 @@ final class MarkdownAlertEditTests: XCTestCase {
 
     func testWrapsPlainParagraphAsNoteAlert() {
         let text = "Heads up\n"
-        let edit = MarkdownBlockEditor.alertEdit(kind: .note, text: text, selectedRange: NSRange(location: 0, length: 0))
+        let edit = MarkdownBlockEditor.alertEdit(
+            kind: .note,
+            text: text,
+            selectedRange: NSRange(location: 0, length: 0)
+        )
         XCTAssertEqual(apply(edit, to: text), "> [!NOTE]\n> Heads up\n")
         XCTAssertEqual(edit?.selectedRangeAfterEdit, NSRange(location: "> [!NOTE]\n> ".utf16.count, length: 0))
     }
 
     func testWrapsMultilineSelection() {
         let text = "Line one\nLine two\n"
-        let edit = MarkdownBlockEditor.alertEdit(kind: .warning, text: text, selectedRange: NSRange(location: 0, length: (text as NSString).length))
+        let edit = MarkdownBlockEditor.alertEdit(
+            kind: .warning,
+            text: text,
+            selectedRange: NSRange(location: 0, length: (text as NSString).length)
+        )
         XCTAssertEqual(apply(edit, to: text), "> [!WARNING]\n> Line one\n> Line two\n")
     }
 
     func testTogglesOffWhenAlreadySameKind() {
         let text = "> [!NOTE]\n> Heads up\n"
-        let edit = MarkdownBlockEditor.alertEdit(kind: .note, text: text, selectedRange: NSRange(location: 0, length: (text as NSString).length))
+        let edit = MarkdownBlockEditor.alertEdit(
+            kind: .note,
+            text: text,
+            selectedRange: NSRange(location: 0, length: (text as NSString).length)
+        )
         XCTAssertEqual(apply(edit, to: text), "Heads up\n")
     }
 
     func testSwitchesKindWhenDifferent() {
         let text = "> [!NOTE]\n> Heads up\n"
-        let edit = MarkdownBlockEditor.alertEdit(kind: .tip, text: text, selectedRange: NSRange(location: 0, length: (text as NSString).length))
+        let edit = MarkdownBlockEditor.alertEdit(
+            kind: .tip,
+            text: text,
+            selectedRange: NSRange(location: 0, length: (text as NSString).length)
+        )
         XCTAssertEqual(apply(edit, to: text), "> [!TIP]\n> Heads up\n")
     }
 
     func testWrapsExistingBlockquoteWithoutDoublePrefix() {
         let text = "> quoted\n"
-        let edit = MarkdownBlockEditor.alertEdit(kind: .important, text: text, selectedRange: NSRange(location: 0, length: 0))
+        let edit = MarkdownBlockEditor.alertEdit(
+            kind: .important,
+            text: text,
+            selectedRange: NSRange(location: 0, length: 0)
+        )
         XCTAssertEqual(apply(edit, to: text), "> [!IMPORTANT]\n> quoted\n")
     }
 
@@ -48,7 +68,11 @@ final class MarkdownAlertEditTests: XCTestCase {
             to: text
         )!
         let unwrapped = apply(
-            MarkdownBlockEditor.alertEdit(kind: .caution, text: wrapped, selectedRange: NSRange(location: 0, length: (wrapped as NSString).length)),
+            MarkdownBlockEditor.alertEdit(
+                kind: .caution,
+                text: wrapped,
+                selectedRange: NSRange(location: 0, length: (wrapped as NSString).length)
+            ),
             to: wrapped
         )
         XCTAssertEqual(unwrapped, text)
@@ -65,7 +89,11 @@ final class MarkdownAlertEditTests: XCTestCase {
     }
 
     func testReturnsNilForInvalidSelection() {
-        XCTAssertNil(MarkdownBlockEditor.alertEdit(kind: .note, text: "abc", selectedRange: NSRange(location: 99, length: 0)))
+        XCTAssertNil(MarkdownBlockEditor.alertEdit(
+            kind: .note,
+            text: "abc",
+            selectedRange: NSRange(location: 99, length: 0)
+        ))
     }
 }
 
@@ -101,7 +129,10 @@ final class MarkdownAlertCaretToggleTests: XCTestCase {
         ))
         let result = (text as NSString).replacingCharacters(in: edit.replacementRange, with: edit.replacementString)
         XCTAssertEqual(result, "> [!WARNING]\n> Heads up\n")
-        XCTAssertEqual(edit.selectedRangeAfterEdit, NSRange(location: (result as NSString).range(of: "Heads").location, length: 0))
+        XCTAssertEqual(
+            edit.selectedRangeAfterEdit,
+            NSRange(location: (result as NSString).range(of: "Heads").location, length: 0)
+        )
     }
 
     func testToggleOffRetainsSelectionAcrossBodyLines() throws {

@@ -1,6 +1,6 @@
-import XCTest
 import CoreGraphics
 import ImageIO
+import XCTest
 
 /// Captures the editor with a selection spanning a rendered block-image
 /// construct (a table, then a display-math block), so a headless screenshot can
@@ -54,15 +54,23 @@ final class BlockImageSelectionTintUITests: EditorUITestCase {
         // future doc edit can't silently select the wrong region.
         let ns = Self.sampleDocument as NSString
         let table = Self.rangeComponents(Self.tableSelectRange)
-        XCTAssertTrue(ns.substring(with: table).hasPrefix("Text line before the table"),
-                      "table range start drifted")
-        XCTAssertTrue(ns.substring(with: table).hasSuffix("Text line after the table block."),
-                      "table range end drifted")
+        XCTAssertTrue(
+            ns.substring(with: table).hasPrefix("Text line before the table"),
+            "table range start drifted"
+        )
+        XCTAssertTrue(
+            ns.substring(with: table).hasSuffix("Text line after the table block."),
+            "table range end drifted"
+        )
         let math = Self.rangeComponents(Self.mathSelectRange)
-        XCTAssertTrue(ns.substring(with: math).hasPrefix("Text line before the math"),
-                      "math range start drifted")
-        XCTAssertTrue(ns.substring(with: math).hasSuffix("Text line after the math block."),
-                      "math range end drifted")
+        XCTAssertTrue(
+            ns.substring(with: math).hasPrefix("Text line before the math"),
+            "math range start drifted"
+        )
+        XCTAssertTrue(
+            ns.substring(with: math).hasSuffix("Text line after the math block."),
+            "math range end drifted"
+        )
 
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("tint-check-\(UUID().uuidString).md")
@@ -130,9 +138,12 @@ final class BlockImageSelectionTintUITests: EditorUITestCase {
         let editorFrame = app.textViews.firstMatch.frame.intersection(windowFrame)
         let scaleX = CGFloat(windowImage.width) / windowFrame.width
         let scaleY = CGFloat(windowImage.height) / windowFrame.height
-        let editorPixels = CGRect(x: (editorFrame.minX - windowFrame.minX) * scaleX,
-                                  y: (editorFrame.minY - windowFrame.minY) * scaleY,
-                                  width: editorFrame.width * scaleX, height: editorFrame.height * scaleY)
+        let editorPixels = CGRect(
+            x: (editorFrame.minX - windowFrame.minX) * scaleX,
+            y: (editorFrame.minY - windowFrame.minY) * scaleY,
+            width: editorFrame.width * scaleX,
+            height: editorFrame.height * scaleY
+        )
         let image = try XCTUnwrap(windowImage.cropping(to: editorPixels), "the editor has a visible image region")
         // Scan every row of the selection band and record each row's tint span.
         // The table body and the fully-selected interior text lines span the full
@@ -149,8 +160,11 @@ final class BlockImageSelectionTintUITests: EditorUITestCase {
             spans.append((y, span.lo, span.hi, span.width))
         }
         let maxWidth = spans.map(\.width).max() ?? 0
-        XCTAssertGreaterThan(maxWidth, image.width / 2,
-                             "no wide selection-tinted row found; the selection may not have painted")
+        XCTAssertGreaterThan(
+            maxWidth,
+            image.width / 2,
+            "no wide selection-tinted row found; the selection may not have painted"
+        )
 
         // Rows within 5% of the widest span are full-column rows.
         let fullWidth = spans.filter { $0.width >= maxWidth - image.width / 20 }
@@ -197,8 +211,15 @@ final class BlockImageSelectionTintUITests: EditorUITestCase {
         var pixels = [UInt8](repeating: 0, count: width * 4)
         let space = CGColorSpaceCreateDeviceRGB()
         let info = CGImageAlphaInfo.premultipliedLast.rawValue
-        guard let ctx = CGContext(data: &pixels, width: width, height: 1, bitsPerComponent: 8,
-                                  bytesPerRow: width * 4, space: space, bitmapInfo: info) else { return nil }
+        guard let ctx = CGContext(
+            data: &pixels,
+            width: width,
+            height: 1,
+            bitsPerComponent: 8,
+            bytesPerRow: width * 4,
+            space: space,
+            bitmapInfo: info
+        ) else { return nil }
         // Draw only the target row into a 1-px-tall context.
         ctx.draw(image, in: CGRect(x: 0, y: -CGFloat(height - 1 - y), width: CGFloat(width), height: CGFloat(height)))
         return (0..<width).map { x in

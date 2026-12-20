@@ -32,8 +32,12 @@ struct SoftBreakMarkers: OptionSet {
 extension MarkdownParser {
     /// Paragraphs and quotes can each wrap across consecutive lines of their own
     /// kind. Container blocks can be appended out of order by the block parser.
-    func softBreakSpans(in source: String, blocks: [MarkdownBlock], markers: SoftBreakMarkers,
-                        scan: (String, SoftBreakMarkers) -> [MarkdownSpan]) -> [MarkdownSpan] {
+    func softBreakSpans(
+        in source: String,
+        blocks: [MarkdownBlock],
+        markers: SoftBreakMarkers,
+        scan: (String, SoftBreakMarkers) -> [MarkdownSpan]
+    ) -> [MarkdownSpan] {
         guard blocks.count > 1 else { return [] }
         let ordered = blocks.sorted { $0.sourceRange.location < $1.sourceRange.location }
         let raw = source as NSString
@@ -111,10 +115,13 @@ private struct SoftBreakRun {
     func spanAcrossBreak(_ span: MarkdownSpan) -> MarkdownSpan? {
         let range = span.sourceRange
         guard range.length > 0, line(at: NSMaxRange(range) - 1).joinedStart > range.location else { return nil }
-        return MarkdownSpan(kind: span.kind, sourceRange: rawRange(range),
-                            openingMarkupRange: rawRange(span.openingMarkupRange),
-                            contentRange: rawRange(span.contentRange),
-                            closingMarkupRange: rawRange(span.closingMarkupRange),
-                            linkDestinationRange: span.linkDestinationRange.map(rawRange))
+        return MarkdownSpan(
+            kind: span.kind,
+            sourceRange: rawRange(range),
+            openingMarkupRange: rawRange(span.openingMarkupRange),
+            contentRange: rawRange(span.contentRange),
+            closingMarkupRange: rawRange(span.closingMarkupRange),
+            linkDestinationRange: span.linkDestinationRange.map(rawRange)
+        )
     }
 }

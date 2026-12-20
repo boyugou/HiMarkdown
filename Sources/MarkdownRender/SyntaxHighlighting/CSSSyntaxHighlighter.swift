@@ -1,6 +1,6 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Manual CSS tokenizer. Recognizes `/* */` comments, single/double-quoted
 /// strings, numeric literals (with optional units folded into the number),
@@ -36,17 +36,25 @@ public enum CSSSyntaxHighlighter: SyntaxHighlighter {
                 let start = scanner.index
                 scanner.advance()
                 _ = SyntaxScannerHelpers.scanIdentifier(&scanner)
-                tokens.append(SyntaxToken(range: NSRange(location: start, length: scanner.index - start), kind: .keyword))
+                tokens.append(SyntaxToken(
+                    range: NSRange(location: start, length: scanner.index - start),
+                    kind: .keyword
+                ))
                 continue
             }
-            if SyntaxScannerASCII.isDigit(u) || (u == SyntaxScannerASCII.dot && scanner.peek(1).map(SyntaxScannerASCII.isDigit) == true) {
+            if SyntaxScannerASCII
+                .isDigit(u) ||
+                (u == SyntaxScannerASCII.dot && scanner.peek(1).map(SyntaxScannerASCII.isDigit) == true) {
                 let start = scanner.index
                 if u == SyntaxScannerASCII.dot { scanner.advance() }
                 _ = SyntaxScannerHelpers.scanNumber(&scanner)
                 while let c = scanner.peek(), SyntaxScannerASCII.isLetter(c) || c == 0x25 { // '%'
                     scanner.advance()
                 }
-                tokens.append(SyntaxToken(range: NSRange(location: start, length: scanner.index - start), kind: .number))
+                tokens.append(SyntaxToken(
+                    range: NSRange(location: start, length: scanner.index - start),
+                    kind: .number
+                ))
                 continue
             }
             if SyntaxScannerASCII.isIdentStart(u) || u == SyntaxScannerASCII.dash,

@@ -46,8 +46,12 @@ enum ExternalChangeProbe {
 
         do {
             if resolvedPath != originalPath {
-                let relocation = try confirmedSameFolderRename(target, originalPath: originalPath,
-                                                               resolvedPath: resolvedPath, scopedURL: accessURL)
+                let relocation = try confirmedSameFolderRename(
+                    target,
+                    originalPath: originalPath,
+                    resolvedPath: resolvedPath,
+                    scopedURL: accessURL
+                )
                 return relocation.map(ExternalChangeProbeOutcome.relocated)
                     ?? .changed(warning: missing, reload: nil)
             }
@@ -63,7 +67,10 @@ enum ExternalChangeProbe {
                 if let url = loaded?.fileURL, url.canonicalDocumentPath != originalPath {
                     return .changed(warning: missing, reload: nil)
                 }
-                return .changed(warning: ExternalChangeWarning(url: target.originalURL, fingerprint: fingerprint), reload: loaded)
+                return .changed(
+                    warning: ExternalChangeWarning(url: target.originalURL, fingerprint: fingerprint),
+                    reload: loaded
+                )
             }
         } catch {
             return .failure(message: error.localizedDescription)
@@ -76,7 +83,8 @@ enum ExternalChangeProbe {
     private nonisolated static func findWorkspaceRename(
         _ target: ResolvedExternalChangeTarget, originalPath: URL
     ) throws -> ExternalFileRelocation? {
-        guard let scope = target.workspaceAccessURL, let identity = target.documentToCheck.diskIdentity, identity.linkCount == 1,
+        guard let scope = target.workspaceAccessURL, let identity = target.documentToCheck.diskIdentity,
+              identity.linkCount == 1,
               originalPath.pathComponents.starts(with: scope.canonicalDocumentPath.pathComponents) else { return nil }
         let parent = originalPath.deletingLastPathComponent()
         return try SecurityScopedFileAccess().withAccess(to: scope) {
@@ -109,9 +117,13 @@ enum ExternalChangeProbe {
             let fileManager = FileManager.default
             guard (try? scopedURL.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true,
                   !fileManager.fileExists(atPath: originalPath.path)
-                    || WorkspaceFileMutation.isSameFile(originalPath, resolvedPath),
-                  let bookmark = try? scopedURL.bookmarkData(options: [.withSecurityScope],
-                                                             includingResourceValuesForKeys: nil, relativeTo: nil) else {
+                  || WorkspaceFileMutation.isSameFile(originalPath, resolvedPath),
+                  let bookmark = try? scopedURL.bookmarkData(
+                      options: [.withSecurityScope],
+                      includingResourceValuesForKeys: nil,
+                      relativeTo: nil
+                  )
+            else {
                 return nil
             }
 
@@ -119,13 +131,22 @@ enum ExternalChangeProbe {
             moved.fileURL = scopedURL
             switch try MarkdownFileService().observeExternalDisk(for: moved, requiring: moved.diskIdentity) {
             case .unchanged:
-                return ExternalFileRelocation(url: scopedURL, bookmark: bookmark, warning: nil, reload: nil,
-                                              workspaceAccessURL: workspaceAccessURL)
+                return ExternalFileRelocation(
+                    url: scopedURL,
+                    bookmark: bookmark,
+                    warning: nil,
+                    reload: nil,
+                    workspaceAccessURL: workspaceAccessURL
+                )
             case .changed(let fingerprint, let reload):
                 guard fingerprint.exists else { return nil }
-                return ExternalFileRelocation(url: scopedURL, bookmark: bookmark,
-                                              warning: ExternalChangeWarning(url: scopedURL, fingerprint: fingerprint),
-                                              reload: reload, workspaceAccessURL: workspaceAccessURL)
+                return ExternalFileRelocation(
+                    url: scopedURL,
+                    bookmark: bookmark,
+                    warning: ExternalChangeWarning(url: scopedURL, fingerprint: fingerprint),
+                    reload: reload,
+                    workspaceAccessURL: workspaceAccessURL
+                )
             }
         }
     }

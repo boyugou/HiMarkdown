@@ -34,8 +34,14 @@ extension MarkdownParser {
 
             let opening = blocks[0]
             let closing = blocks[closingIndex]
-            let contentStart = opening.sourceRange.location + opening.sourceRange.length + lineBreakLength(after: opening.sourceRange, in: source)
-            let contentEnd = max(contentStart, closing.sourceRange.location - lineBreakLength(before: closing.sourceRange.location, in: source))
+            let contentStart = opening.sourceRange.location + opening.sourceRange.length + lineBreakLength(
+                after: opening.sourceRange,
+                in: source
+            )
+            let contentEnd = max(
+                contentStart,
+                closing.sourceRange.location - lineBreakLength(before: closing.sourceRange.location, in: source)
+            )
             let blockEnd = closing.sourceRange.location + closing.sourceRange.length
 
             return [
@@ -161,8 +167,14 @@ extension MarkdownParser {
     }
 
     func htmlCommentClosingRange(in block: MarkdownBlock, source: NSString, searchLocation: Int) -> NSRange? {
-        let searchStart = max(block.sourceRange.location, min(searchLocation, block.sourceRange.location + block.sourceRange.length))
-        let searchRange = NSRange(location: searchStart, length: block.sourceRange.location + block.sourceRange.length - searchStart)
+        let searchStart = max(
+            block.sourceRange.location,
+            min(searchLocation, block.sourceRange.location + block.sourceRange.length)
+        )
+        let searchRange = NSRange(
+            location: searchStart,
+            length: block.sourceRange.location + block.sourceRange.length - searchStart
+        )
         let markerRange = source.range(of: "-->", range: searchRange)
         return markerRange.location == NSNotFound ? nil : markerRange
     }

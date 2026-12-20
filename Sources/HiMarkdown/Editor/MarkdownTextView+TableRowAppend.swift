@@ -9,12 +9,16 @@ extension MarkdownTextView {
         let draft = field.acceptEditingText(in: field.currentEditor() as? NSTextView)
         let carrier = context.carrierLocation
         guard activeTableCellField === field, container.textVersion == version, !field.didCommit,
-              let edit = editRenderedTable(at: carrier, quotedSourceRange: context.quotedSourceRange, using: { text, caret in
-                  MarkdownTableEditor.appendRowSavingCellEdit(
-                      text: text, selectedRange: caret, row: context.sourceRow, column: context.column,
-                      draft: draft, syntaxOptions: container.syntaxOptions
-                  )
-              }) else { return }
+              let edit = editRenderedTable(
+                  at: carrier,
+                  quotedSourceRange: context.quotedSourceRange,
+                  using: { text, caret in
+                      MarkdownTableEditor.appendRowSavingCellEdit(
+                          text: text, selectedRange: caret, row: context.sourceRow, column: context.column,
+                          draft: draft, syntaxOptions: container.syntaxOptions
+                      )
+                  }
+              ) else { return }
 
         let before = documentCaretBeforeTable(carrierLocation: carrier)
         let after = tableDocumentSelection(at: before.location, after: edit)
@@ -49,8 +53,13 @@ extension MarkdownTextView {
                 scroll.contentView.scroll(to: origin)
                 scroll.reflectScrolledClipView(scroll.contentView)
             }
-            moveCellEditor(toDisplayRow: newRow, displayColumn: 0, carrierLocation: carrier,
-                           caretAtStart: true, restoresDocumentHistory: true)
+            moveCellEditor(
+                toDisplayRow: newRow,
+                displayColumn: 0,
+                carrierLocation: carrier,
+                caretAtStart: true,
+                restoresDocumentHistory: true
+            )
         }
     }
 }

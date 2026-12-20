@@ -35,7 +35,11 @@ final class MarkdownImageZoomOverlay {
         panel.hasShadow = false
         panel.level = .floating
         panel.isMovable = false
-        let content = ZoomContentView(frame: NSRect(origin: .zero, size: parent.frame.size), image: image, altText: altText)
+        let content = ZoomContentView(
+            frame: NSRect(origin: .zero, size: parent.frame.size),
+            image: image,
+            altText: altText
+        )
         content.onDismiss = { [weak self] in self?.dismiss() }
         panel.contentView = content
     }

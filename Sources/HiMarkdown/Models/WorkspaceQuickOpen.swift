@@ -74,7 +74,10 @@ enum WorkspaceQuickOpen {
         // follows symlinks, so two distinct nodes (e.g. sibling symlinks to one
         // target, or a directory symlink re-entering the tree) can resolve to the
         // same real path. Keep the first (best-ranked) node for that path.
-        let rankedByPath = Dictionary(ranked.map { (normalizedPath($0.url), $0) }, uniquingKeysWith: { first, _ in first })
+        let rankedByPath = Dictionary(
+            ranked.map { (normalizedPath($0.url), $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
         var recentFiles: [WorkspaceFileNode] = []
         var recentPaths: Set<String> = []
         for url in recentURLs {

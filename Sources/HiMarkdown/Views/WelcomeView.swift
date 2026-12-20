@@ -81,10 +81,14 @@ struct WelcomeView: View {
 
                 Spacer()
 
-                Text(L("\u{2318}N new \u{00B7} \u{2318}O open file \u{00B7} \u{2318}\u{21E7}O open folder \u{00B7} \u{2318}\u{21E7}P quick open"))
-                    .font(.footnote)
-                    .foregroundStyle(.tertiary)
-                    .padding(.bottom, 16)
+                Text(
+                    L(
+                        "\u{2318}N new \u{00B7} \u{2318}O open file \u{00B7} \u{2318}\u{21E7}O open folder \u{00B7} \u{2318}\u{21E7}P quick open"
+                    )
+                )
+                .font(.footnote)
+                .foregroundStyle(.tertiary)
+                .padding(.bottom, 16)
             }
         }
         .onAppear { recents.refreshAvailability() }

@@ -117,7 +117,7 @@ extension MarkdownReparseWindowPlanner {
                 let blockRange = mapped(block.sourceRange)
                 guard blockRange.length > 0,
                       NSIntersectionRange(blockRange, plannedRange).length > 0
-                        || NSLocationInRange(plannedRange.location, blockRange) else { continue }
+                      || NSLocationInRange(plannedRange.location, blockRange) else { continue }
                 let clampedStart = min(blockRange.location, max(0, nsSource.length - 1))
                 let firstLine = nsSource.lineRange(for: NSRange(location: clampedStart, length: 0))
                 let lastProbe = min(max(blockRange.location, NSMaxRange(blockRange) - 1), max(0, nsSource.length - 1))
@@ -251,9 +251,9 @@ extension MarkdownReparseWindowPlanner {
             case .fencedCodeDelimiter, .fencedCodeBlock, .mathBlockDelimiter, .mathBlock:
                 let blockRange = mapped(block.sourceRange)
                 guard NSIntersectionRange(range, blockRange).length > 0
-                        || NSLocationInRange(blockRange.location, range) else { continue }
+                    || NSLocationInRange(blockRange.location, range) else { continue }
                 if !(range.location <= blockRange.location
-                        && NSMaxRange(range) >= NSMaxRange(blockRange)) {
+                    && NSMaxRange(range) >= NSMaxRange(blockRange)) {
                     return true
                 }
             default:
@@ -304,7 +304,8 @@ extension MarkdownReparseWindowPlanner {
         if afterIndex < nsSource.length, isDelimiter(nsSource.character(at: afterIndex)) { return true }
         if insertedLength > 0, start + insertedLength <= nsSource.length {
             let inserted = nsSource.substring(with: NSRange(location: start, length: insertedLength))
-            if inserted.contains("`") || inserted.contains("*") || inserted.contains("_") || inserted.contains("$") { return true }
+            if inserted.contains("`") || inserted.contains("*") || inserted.contains("_") || inserted
+                .contains("$") { return true }
         }
         return false
     }

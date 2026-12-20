@@ -17,7 +17,11 @@ final class MarkdownFullRenderFidelityTests: XCTestCase {
         // A source-mode switch changes presentation across the entire document.
         container.sourceCodeMode = true
 
-        XCTAssertEqual(container.textVersion, version, "Restyling must not invalidate the source parse or remap pending edits")
+        XCTAssertEqual(
+            container.textVersion,
+            version,
+            "Restyling must not invalidate the source parse or remap pending edits"
+        )
         XCTAssertEqual(storage.string, source)
         XCTAssertNil(storage.attribute(staleKey, at: 0, effectiveRange: nil))
     }
@@ -30,7 +34,11 @@ final class MarkdownFullRenderFidelityTests: XCTestCase {
         let snapshot = snapshot(for: source, in: container)
         let rendered = container.renderer.render(source, width: snapshot.width)
 
-        container.applyRenderedTextStorage(rendered, snapshot: snapshot, previousSnapshot: container.lastRenderedSnapshot)
+        container.applyRenderedTextStorage(
+            rendered,
+            snapshot: snapshot,
+            previousSnapshot: container.lastRenderedSnapshot
+        )
 
         XCTAssertEqual(container.textView.string, source)
         XCTAssertGreaterThan(container.textVersion, version)

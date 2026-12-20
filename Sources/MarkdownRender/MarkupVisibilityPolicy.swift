@@ -1,6 +1,6 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public enum MarkupVisibility: Equatable {
     case revealed
@@ -175,7 +175,11 @@ public struct MarkupVisibilityPolicy {
         }
     }
 
-    private func visibilityForLineScopedMarkup(at location: Int, before range: NSRange, in source: String) -> MarkupVisibility {
+    private func visibilityForLineScopedMarkup(
+        at location: Int,
+        before range: NSRange,
+        in source: String
+    ) -> MarkupVisibility {
         // Find the line containing `location` with NSString.lineRange — an
         // O(line length) scan around the location — rather than building a
         // whole-document SourceLineIndex. The renderer's inline pass calls

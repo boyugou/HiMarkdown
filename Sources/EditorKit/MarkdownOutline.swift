@@ -10,6 +10,7 @@ public struct MarkdownOutlineItem: Identifiable, Equatable, Sendable {
     public var id: String {
         "\(sourceRange.location):\(sourceRange.length):\(level):\(title)"
     }
+
     public let level: Int
     public let title: String
     public let sourceRange: NSRange
@@ -40,6 +41,7 @@ public struct MarkdownLinkItem: Identifiable, Equatable, Sendable {
     public var id: String {
         "\(sourceRange.location):\(sourceRange.length):\(contentRange.location):\(contentRange.length)"
     }
+
     public let sourceRange: NSRange
     public let contentRange: NSRange
     public let label: String
@@ -247,10 +249,15 @@ public enum MarkdownOutline {
             }
 
             if let (level, title) = atxHeading(in: line) {
-                guard visit(MarkdownOutlineItem(level: level, title: stripInlineMarkup(title), sourceRange: contentRange)) else { return }
+                guard visit(MarkdownOutlineItem(
+                    level: level,
+                    title: stripInlineMarkup(title),
+                    sourceRange: contentRange
+                )) else { return }
             } else if let level = setextLevel(of: trimmedLine), let prev = lastLineText, isSetextContentLine(prev) {
                 let range = NSRange(location: lastLineStart, length: lineContentEnd - lastLineStart)
-                guard visit(MarkdownOutlineItem(level: level, title: stripInlineMarkup(prev), sourceRange: range)) else { return }
+                guard visit(MarkdownOutlineItem(level: level, title: stripInlineMarkup(prev), sourceRange: range))
+                else { return }
             }
 
             lastLineText = line
@@ -323,8 +330,8 @@ public enum MarkdownOutline {
         let breakMarkers = rest.filter { $0 != " " && $0 != "\t" }
         if breakMarkers.count >= 3,
            (breakMarkers.allSatisfy { $0 == "-" }
-            || breakMarkers.allSatisfy { $0 == "*" }
-            || breakMarkers.allSatisfy { $0 == "_" }) {
+               || breakMarkers.allSatisfy { $0 == "*" }
+               || breakMarkers.allSatisfy { $0 == "_" }) {
             return false
         }
         // Unordered/task bullet: -, *, + followed by whitespace or end of line.

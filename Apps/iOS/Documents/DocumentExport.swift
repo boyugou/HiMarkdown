@@ -1,8 +1,8 @@
+import MarkdownCore
+import MarkdownExport
+import MarkdownRender
 import UIKit
 @preconcurrency import WebKit
-import MarkdownCore
-import MarkdownRender
-import MarkdownExport
 
 /// Rendered-format export for the iOS share flow: the shared HTML document
 /// emitter (math pre-rendered to inline SVG via the JSCore MathJax path)
@@ -20,7 +20,11 @@ enum DocumentExport {
 
     static func htmlFileURL(source: String, title: String, documentURL: URL?) throws -> URL {
         let url = temporaryURL(title: title, ext: "html")
-        try renderedHTML(source: source, title: title, documentURL: documentURL).write(to: url, atomically: true, encoding: .utf8)
+        try renderedHTML(source: source, title: title, documentURL: documentURL).write(
+            to: url,
+            atomically: true,
+            encoding: .utf8
+        )
         return url
     }
 
@@ -80,8 +84,9 @@ enum DocumentExport {
             // CSS forces a light palette) but accepting a dark render over
             // the CDN fallback.
             let candidates = [(raw, false), (stripped, false), (raw, true), (stripped, true)]
-            guard let image = candidates.lazy.compactMap({ MermaidImageRenderer.shared.image(for: $0.0, dark: $0.1) }).first,
-                  let png = image.pngData() else { continue }
+            guard let image = candidates.lazy.compactMap({ MermaidImageRenderer.shared.image(for: $0.0, dark: $0.1) })
+                .first,
+                let png = image.pngData() else { continue }
             // The cached diagram bitmap is 2x-oversampled (the editor halves it
             // back to point size when drawing); pin the export <img> to that
             // natural point width so it renders at a sensible size instead of
@@ -290,7 +295,11 @@ private final class PDFWebViewHost: NSObject, WKNavigationDelegate {
         }
     }
 
-    nonisolated func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+    nonisolated func webView(
+        _ webView: WKWebView,
+        didFailProvisionalNavigation navigation: WKNavigation!,
+        withError error: Error
+    ) {
         Task { @MainActor in
             finishLoad(with: .failure(error))
         }

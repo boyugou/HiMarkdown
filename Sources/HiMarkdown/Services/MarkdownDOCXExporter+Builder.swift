@@ -49,7 +49,11 @@ extension MarkdownDOCXExporter {
         /// Registers a new ordered-list run and returns the numId its items use.
         func beginOrderedListInstance(start: Int, depth: Int, delimiter: unichar) -> Int {
             let owner = root ?? self
-            owner.orderedListInstancesStore.append(OrderedListInstance(start: start, level: min(depth, 8), delimiter: delimiter))
+            owner.orderedListInstancesStore.append(OrderedListInstance(
+                start: start,
+                level: min(depth, 8),
+                delimiter: delimiter
+            ))
             return 1 + owner.orderedListInstancesStore.count
         }
 
@@ -65,7 +69,10 @@ extension MarkdownDOCXExporter {
             for block in blocks {
                 guard case .heading = block.kind else { continue }
                 let id = headingBookmarksByLocation.count + 1
-                let slug = MarkdownHeadingSlug.uniqueAnchorSlug(forHeadingText: substring(block.contentRange), assigned: &assigned)
+                let slug = MarkdownHeadingSlug.uniqueAnchorSlug(
+                    forHeadingText: substring(block.contentRange),
+                    assigned: &assigned
+                )
                 headingBookmarksByLocation[block.sourceRange.location] = id
                 headingBookmarksBySlug[slug] = id
             }
@@ -73,7 +80,12 @@ extension MarkdownDOCXExporter {
 
         /// A child builder for an isolated inline substring. It re-parses spans
         /// but shares the parent's relationship/media/footnote state.
-        init(inlineSource: String, spans: [MarkdownSpan], syntaxOptions: MarkdownSyntaxOptions, parent: DocumentBuilder) {
+        init(
+            inlineSource: String,
+            spans: [MarkdownSpan],
+            syntaxOptions: MarkdownSyntaxOptions,
+            parent: DocumentBuilder
+        ) {
             self.nsSource = inlineSource as NSString
             self.blocks = []
             self.spans = spans.sorted { $0.sourceRange.location < $1.sourceRange.location }
@@ -119,7 +131,11 @@ extension MarkdownDOCXExporter {
         /// Registers an image media part and its relationship, returning the
         /// relationship id and the part's pixel dimensions (or `nil` when the
         /// data is unusable).
-        func addImageMedia(data: Data, fileExtension: String, contentType: String) -> (relationshipID: String, size: CGSize, mediaNumber: Int)? {
+        func addImageMedia(
+            data: Data,
+            fileExtension: String,
+            contentType: String
+        ) -> (relationshipID: String, size: CGSize, mediaNumber: Int)? {
             guard let image = NSImage(data: data), image.size.width > 0, image.size.height > 0 else { return nil }
             let owner = root ?? self
             let number = owner.nextMediaNumber

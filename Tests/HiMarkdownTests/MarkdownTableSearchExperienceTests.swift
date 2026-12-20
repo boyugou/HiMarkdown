@@ -41,12 +41,18 @@ final class MarkdownTableSearchExperienceTests: XCTestCase {
             let after = (source as NSString).range(of: "After the table")
             container.scrollToRange(after, selectsRange: true)
             XCTAssertEqual(view.selectedRange(), after)
-            XCTAssertNotNil(view.frozenTableBlock(containing: match.location), "Moving past the match restores the grid")
+            XCTAssertNotNil(
+                view.frozenTableBlock(containing: match.location),
+                "Moving past the match restores the grid"
+            )
             container.scrollToRange(match, selectsRange: true)
             view.insertText("Updated", replacementRange: NSRange(location: NSNotFound, length: 0))
             XCTAssertEqual(view.string, source.replacingOccurrences(of: "Item 12", with: "Updated"))
             container.applyMarkdownRendering(preservingSelection: true)
-            XCTAssertNil(view.frozenTableBlock(containing: match.location), "The replacement caret must stay in visible source")
+            XCTAssertNil(
+                view.frozenTableBlock(containing: match.location),
+                "The replacement caret must stay in visible source"
+            )
             view.insertText("!", replacementRange: NSRange(location: NSNotFound, length: 0))
             XCTAssertEqual(view.string, source.replacingOccurrences(of: "Item 12", with: "Updated!"))
         }
@@ -98,7 +104,10 @@ final class MarkdownTableSearchExperienceTests: XCTestCase {
         for index in [first, second] {
             XCTAssertNil(view.frozenTableBlock(containing: index))
             XCTAssertNotNil(storage.attribute(.hiMarkdownLiteralTable, at: index, effectiveRange: nil))
-            XCTAssertGreaterThan((storage.attribute(.font, at: index, effectiveRange: nil) as? NSFont)?.pointSize ?? 0, 10)
+            XCTAssertGreaterThan(
+                (storage.attribute(.font, at: index, effectiveRange: nil) as? NSFont)?.pointSize ?? 0,
+                10
+            )
         }
     }
 
@@ -118,7 +127,11 @@ final class MarkdownTableSearchExperienceTests: XCTestCase {
         view.setSelectedRange(match)
         let storage = try XCTUnwrap(view.textStorage)
         let font = try XCTUnwrap(storage.attribute(.font, at: match.location, effectiveRange: nil) as? NSFont)
-        let foreground = try XCTUnwrap(storage.attribute(.foregroundColor, at: match.location, effectiveRange: nil) as? NSColor)
+        let foreground = try XCTUnwrap(storage.attribute(
+            .foregroundColor,
+            at: match.location,
+            effectiveRange: nil
+        ) as? NSColor)
         XCTAssertGreaterThan(font.pointSize, 10)
         XCTAssertGreaterThan(foreground.alphaComponent, 0.5)
         XCTAssertNil(storage.attribute(.hiMarkdownInlineImageGlyph, at: math.location, effectiveRange: nil))
@@ -126,7 +139,10 @@ final class MarkdownTableSearchExperienceTests: XCTestCase {
 
         view.setSelectedRange(math)
         XCTAssertEqual(view.selectedRange(), math)
-        XCTAssertEqual(container.lastRenderedSnapshot?.activeRanges, snapshot?.activeRanges,
-                       "The literal presentation is stable between matches in the same table")
+        XCTAssertEqual(
+            container.lastRenderedSnapshot?.activeRanges,
+            snapshot?.activeRanges,
+            "The literal presentation is stable between matches in the same table"
+        )
     }
 }

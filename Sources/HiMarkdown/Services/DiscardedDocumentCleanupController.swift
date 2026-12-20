@@ -8,7 +8,8 @@ struct DiscardedDocumentCleanupController {
     init(
         fileManager: FileManager = .default,
         clearRecoveryDraft: @escaping (UUID) throws -> Void,
-        shouldRemoveAutosavedUntitledFile: @escaping (URL) -> Bool = UntitledDocumentAutosaveDestination.isDefaultAutosaveURL
+        shouldRemoveAutosavedUntitledFile: @escaping (URL) -> Bool = UntitledDocumentAutosaveDestination
+            .isDefaultAutosaveURL
     ) {
         self.fileManager = fileManager
         self.clearRecoveryDraft = clearRecoveryDraft

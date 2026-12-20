@@ -1,6 +1,6 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Resolves the per-document image root directory declared by a `root-url` key
 /// in the leading YAML/TOML front matter. With a root set, an absolute-rooted

@@ -105,10 +105,14 @@ final class TitlebarRenameServiceTests: XCTestCase {
 
     func testMutationErrorHasLocalizedDescription() {
         let collision = WorkspaceFileMutation.MutationError.destinationExists(URL(fileURLWithPath: "/tmp/taken.md"))
-        XCTAssertTrue(collision.localizedDescription.contains("taken.md"),
-                      "the collision error names the conflicting file")
+        XCTAssertTrue(
+            collision.localizedDescription.contains("taken.md"),
+            "the collision error names the conflicting file"
+        )
         let invalid = WorkspaceFileMutation.MutationError.invalidName("")
-        XCTAssertFalse(invalid.localizedDescription.isEmpty,
-                       "the invalid-name error has a user-facing sentence")
+        XCTAssertFalse(
+            invalid.localizedDescription.isEmpty,
+            "the invalid-name error has a user-facing sentence"
+        )
     }
 }

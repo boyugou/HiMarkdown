@@ -34,7 +34,8 @@ extension MarkdownClipboardProjection {
             let cell = (raw as NSString).substring(with: content)
             let display = MarkdownTableModel.displayText(forSourceCell: cell)
             let relative = NSRange(location: part.location - content.location, length: part.length)
-            let displaySelection = part == content ? NSRange(location: 0, length: display.utf16.count)
+            let displaySelection = part == content
+                ? NSRange(location: 0, length: display.utf16.count)
                 : displayRange(relative, in: cell)
             let value = inlineText(display, selection: displaySelection)
             result += includesDelimiter ? MarkdownTabSeparatedText.escapedField(value) : value

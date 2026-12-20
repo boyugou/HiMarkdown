@@ -1,6 +1,6 @@
-import XCTest
 import MarkdownCore
 import MarkdownRender
+import XCTest
 @testable import HiMarkdowniOS
 
 @MainActor
@@ -13,19 +13,33 @@ final class MarkdownEditorIncrementalParseTests: XCTestCase {
         return controller
     }
 
-    private func assertFreshParse(_ editor: MarkdownEditorController, file: StaticString = #filePath, line: UInt = #line) {
+    private func assertFreshParse(
+        _ editor: MarkdownEditorController,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
         let source = editor.source
         let actual = editor.parseCache.current()
         var statistics = ParseStatistics()
-        let expected = MarkdownParser().resolveParse(source: source, prior: nil, pendingRange: nil,
-                                                     spliceAllowed: false, statistics: &statistics).state
+        let expected = MarkdownParser().resolveParse(
+            source: source,
+            prior: nil,
+            pendingRange: nil,
+            spliceAllowed: false,
+            statistics: &statistics
+        ).state
         XCTAssertEqual(Array(actual.document.source.utf8), Array(source.utf8), file: file, line: line)
         XCTAssertEqual(actual.sourceOrderedBlocks, expected.sourceOrderedBlocks, file: file, line: line)
         XCTAssertEqual(actual.sourceOrderedSpans, expected.sourceOrderedSpans, file: file, line: line)
         XCTAssertEqual(actual.sourceOrderedNestedEmphasis, expected.sourceOrderedNestedEmphasis, file: file, line: line)
         XCTAssertEqual(actual.sourceOrderedNestedLinks, expected.sourceOrderedNestedLinks, file: file, line: line)
         XCTAssertEqual(actual.sourceOrderedLinkedImages, expected.sourceOrderedLinkedImages, file: file, line: line)
-        XCTAssertEqual(editor.parseCache.renderIndex?.multiLineSpans, expected.multiLineSpanRanges, file: file, line: line)
+        XCTAssertEqual(
+            editor.parseCache.renderIndex?.multiLineSpans,
+            expected.multiLineSpanRanges,
+            file: file,
+            line: line
+        )
     }
 
     func testPreparedFileSupportsAnIncrementalFirstEdit() async throws {
@@ -106,7 +120,9 @@ final class MarkdownEditorIncrementalParseTests: XCTestCase {
     func testEditsBeforeAndAfterMultilineMarkupKeepItsShiftedRanges() throws {
         let controller = MarkdownEditorController()
         let spacer = String(repeating: "Plain prose with a **word**.\r\n\r\n", count: 16)
-        controller.source = "Start here.\r\n\r\n" + spacer + "**bold\r\ncontinued** and [two\r\nlines](url).\r\n\r\n" + spacer + "Finish here."
+        controller
+            .source = "Start here.\r\n\r\n" + spacer + "**bold\r\ncontinued** and [two\r\nlines](url).\r\n\r\n" +
+            spacer + "Finish here."
         let storage = controller.textView.textStorage
         let original = try XCTUnwrap(controller.parseCache.renderIndex?.multiLineSpans)
         XCTAssertGreaterThanOrEqual(original.count, 2)
@@ -144,8 +160,11 @@ final class MarkdownEditorIncrementalParseTests: XCTestCase {
         let initial = editor.parseCache.statistics
         editor.updateRenderSettings(EditorRenderSettings(bodyFontSize: 24, lineHeightMultiple: 1.3))
         let location = (editor.source as NSString).range(of: "Paragraph 20").location
-        let font = try XCTUnwrap(editor.textView.textStorage.attribute(.font, at: location,
-                                                                       effectiveRange: nil) as? UIFont)
+        let font = try XCTUnwrap(editor.textView.textStorage.attribute(
+            .font,
+            at: location,
+            effectiveRange: nil
+        ) as? UIFont)
         XCTAssertEqual(font.pointSize, 24, accuracy: 0.01)
         XCTAssertEqual(editor.parseCache.statistics, initial)
     }
@@ -171,7 +190,10 @@ final class MarkdownEditorIncrementalParseTests: XCTestCase {
         storage.beginEditing()
         storage.replaceCharacters(in: word, with: "`tool -flag`")
         XCTAssertEqual(editor.typingRegion(at: word.location + 7), .inlineCode)
-        storage.replaceCharacters(in: NSRange(location: word.location, length: "`tool -flag`".utf16.count), with: "plain prose")
+        storage.replaceCharacters(
+            in: NSRange(location: word.location, length: "`tool -flag`".utf16.count),
+            with: "plain prose"
+        )
         XCTAssertNil(editor.typingRegion(at: word.location + 7))
         storage.endEditing()
         XCTAssertNil(editor.typingRegion(at: word.location + 7))
@@ -188,7 +210,10 @@ final class MarkdownEditorIncrementalParseTests: XCTestCase {
             storage.replaceCharacters(in: range, with: "**changed** ")
             let live = editor.parseCache.current()
             XCTAssertTrue(live.document.source.isLiterallyEqual(to: storage.string))
-            XCTAssertEqual(live.sourceOrderedSpans, MarkdownReparseWindowPlanner.sourceOrderedSpans(MarkdownParser().parse(storage.string).spans))
+            XCTAssertEqual(
+                live.sourceOrderedSpans,
+                MarkdownReparseWindowPlanner.sourceOrderedSpans(MarkdownParser().parse(storage.string).spans)
+            )
         }
         storage.endEditing()
         XCTAssertGreaterThan(editor.parseCache.characterRevision, revision)

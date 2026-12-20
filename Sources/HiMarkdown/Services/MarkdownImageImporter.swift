@@ -22,8 +22,12 @@ enum MarkdownImageImporter {
     /// (typically `assets/<filename>`). Resolves filename collisions by
     /// appending `-1`, `-2`, etc. to the stem. Returns `nil` when
     /// `documentURL` is `nil` or copying fails.
-    static func importImage(at sourceImageURL: URL, alongside documentURL: URL?, folderName: String = "assets",
-                            fileAccess: SecurityScopedFileAccess = SecurityScopedFileAccess()) -> String? {
+    static func importImage(
+        at sourceImageURL: URL,
+        alongside documentURL: URL?,
+        folderName: String = "assets",
+        fileAccess: SecurityScopedFileAccess = SecurityScopedFileAccess()
+    ) -> String? {
         guard let documentURL else {
             return nil
         }
@@ -33,7 +37,10 @@ enum MarkdownImageImporter {
         // silently degrade to an in-place reference (invariant #4). Mirrors
         // DocumentAccessService.save / autoSave.
         return fileAccess.withAccess(to: documentFolderAccessURL(for: documentURL)) {
-            let assetsFolder = documentURL.deletingLastPathComponent().appendingPathComponent(folderName, isDirectory: true)
+            let assetsFolder = documentURL.deletingLastPathComponent().appendingPathComponent(
+                folderName,
+                isDirectory: true
+            )
             guard ensureFolderExists(assetsFolder) else {
                 return nil
             }
@@ -63,14 +70,22 @@ enum MarkdownImageImporter {
     /// using `suggestedExtension` (e.g., `png`, `tiff`). Returns the relative
     /// path to embed in Markdown, or `nil` when `documentURL` is `nil` or
     /// writing fails.
-    static func saveImageData(_ data: Data, suggestedExtension: String, alongside documentURL: URL?, folderName: String = "assets",
-                              fileAccess: SecurityScopedFileAccess = SecurityScopedFileAccess()) -> String? {
+    static func saveImageData(
+        _ data: Data,
+        suggestedExtension: String,
+        alongside documentURL: URL?,
+        folderName: String = "assets",
+        fileAccess: SecurityScopedFileAccess = SecurityScopedFileAccess()
+    ) -> String? {
         guard let documentURL else {
             return nil
         }
         // See importImage: hold the document's security scope around the write.
         return fileAccess.withAccess(to: documentFolderAccessURL(for: documentURL)) {
-            let assetsFolder = documentURL.deletingLastPathComponent().appendingPathComponent(folderName, isDirectory: true)
+            let assetsFolder = documentURL.deletingLastPathComponent().appendingPathComponent(
+                folderName,
+                isDirectory: true
+            )
             guard ensureFolderExists(assetsFolder) else {
                 return nil
             }

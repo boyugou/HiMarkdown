@@ -61,7 +61,10 @@ public enum MarkdownMathInlineFormatEdit {
         return MarkdownInlineEdit(
             replacementRange: selectedRange,
             replacementString: replacement,
-            selectedRangeAfterEdit: NSRange(location: selectedRange.location + openLength, length: (selected as NSString).length)
+            selectedRangeAfterEdit: NSRange(
+                location: selectedRange.location + openLength,
+                length: (selected as NSString).length
+            )
         )
     }
 }

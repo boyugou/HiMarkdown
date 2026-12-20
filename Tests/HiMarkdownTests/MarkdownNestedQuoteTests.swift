@@ -1,5 +1,5 @@
-import XCTest
 import AppKit
+import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
 
@@ -24,7 +24,11 @@ final class MarkdownNestedQuoteTests: XCTestCase {
         let ns = source as NSString
         let rendered = MarkdownAttributeRenderer().render(source, width: 700)
         func indent(_ s: String) -> CGFloat {
-            (rendered.attribute(.paragraphStyle, at: ns.range(of: s).location, effectiveRange: nil) as? NSParagraphStyle)?.headIndent ?? 0
+            (rendered.attribute(
+                .paragraphStyle,
+                at: ns.range(of: s).location,
+                effectiveRange: nil
+            ) as? NSParagraphStyle)?.headIndent ?? 0
         }
         XCTAssertGreaterThan(indent("> > Nested"), indent("> Outer"), "nested quote did not step in")
     }
@@ -35,11 +39,19 @@ final class MarkdownNestedQuoteTests: XCTestCase {
         let source = "> Outer quote\n> > Nested quote\n"
         let ns = source as NSString
         // caret far from the nested line so it conceals
-        let rendered = MarkdownAttributeRenderer().render(source, width: 700, activeRanges: [NSRange(location: 0, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source,
+            width: 700,
+            activeRanges: [NSRange(location: 0, length: 0)]
+        )
         let nestedLine = ns.range(of: "> > Nested").location
         // The inner `>` is the third character of the line (>, space, >).
         let innerMarker = rendered.attribute(.foregroundColor, at: nestedLine + 2, effectiveRange: nil) as? NSColor
-        XCTAssertEqual(innerMarker, NSColor.clear, "inner quote marker should be concealed, not rendered as literal text")
+        XCTAssertEqual(
+            innerMarker,
+            NSColor.clear,
+            "inner quote marker should be concealed, not rendered as literal text"
+        )
     }
 
     func testSingleQuoteIndentUnchanged() {
@@ -47,7 +59,11 @@ final class MarkdownNestedQuoteTests: XCTestCase {
         let source = "> Just one level\n"
         let ns = source as NSString
         let rendered = MarkdownAttributeRenderer().render(source, width: 700)
-        let indent = (rendered.attribute(.paragraphStyle, at: ns.range(of: "Just").location, effectiveRange: nil) as? NSParagraphStyle)?.headIndent
+        let indent = (rendered.attribute(
+            .paragraphStyle,
+            at: ns.range(of: "Just").location,
+            effectiveRange: nil
+        ) as? NSParagraphStyle)?.headIndent
         XCTAssertEqual(indent, 18)
     }
 }

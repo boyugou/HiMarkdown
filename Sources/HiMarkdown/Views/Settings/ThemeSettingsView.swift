@@ -8,11 +8,16 @@ import UniformTypeIdentifiers
 /// selected theme id is persisted under `ThemeStore.selectedIDKey`, which the
 /// editor observes to re-render live.
 struct ThemeSettingsView: View {
-    @AppStorage(ThemeStore.selectedIDKey) private var selectedID = ""
-    @AppStorage(ThemeStore.autoByAppearanceKey) private var autoByAppearance = false
-    @AppStorage(ThemeStore.lightThemeIDKey) private var lightThemeID = ""
-    @AppStorage(ThemeStore.darkThemeIDKey) private var darkThemeID = ""
-    @AppStorage(EditorPreferences.customExportCSSKey) private var customExportCSS = EditorPreferences.defaultCustomExportCSS
+    @AppStorage(ThemeStore.selectedIDKey)
+    private var selectedID = ""
+    @AppStorage(ThemeStore.autoByAppearanceKey)
+    private var autoByAppearance = false
+    @AppStorage(ThemeStore.lightThemeIDKey)
+    private var lightThemeID = ""
+    @AppStorage(ThemeStore.darkThemeIDKey)
+    private var darkThemeID = ""
+    @AppStorage(EditorPreferences.customExportCSSKey)
+    private var customExportCSS = EditorPreferences.defaultCustomExportCSS
     @State private var userThemes: [EditorTheme] = []
     @State private var editingID: UUID?
     @State private var showCustomCSS = false
@@ -66,8 +71,8 @@ struct ThemeSettingsView: View {
                 }
             )) { theme in
                 ThemeListRow(theme: theme, isSelected: theme.id == selectedThemeID)
-                .tag(theme.id)
-                .contentShape(Rectangle())
+                    .tag(theme.id)
+                    .contentShape(Rectangle())
             }
             .frame(width: 220)
 

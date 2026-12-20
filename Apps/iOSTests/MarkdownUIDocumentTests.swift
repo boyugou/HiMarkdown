@@ -18,8 +18,11 @@ final class MarkdownUIDocumentTests: XCTestCase {
         let doc = document()
         try doc.load(fromContents: Data("a\r\nb".utf8), ofType: nil)
         let out = try XCTUnwrap(doc.contents(forType: "public.plain-text") as? Data)
-        XCTAssertEqual(String(decoding: out, as: UTF8.self), "a\r\nb",
-                       "A CRLF document should be written back with CRLF endings")
+        XCTAssertEqual(
+            String(decoding: out, as: UTF8.self),
+            "a\r\nb",
+            "A CRLF document should be written back with CRLF endings"
+        )
     }
 
     func testLFDocumentStaysLF() throws {
@@ -112,7 +115,10 @@ final class MarkdownUIDocumentTests: XCTestCase {
 
     func testEditedUTF16FileStaysUTF16OnSave() throws {
         let doc = document()
-        try doc.load(fromContents: Data([0xFF, 0xFE]) + (try XCTUnwrap("a\n".data(using: .utf16LittleEndian))), ofType: nil)
+        try doc.load(
+            fromContents: Data([0xFF, 0xFE]) + (try XCTUnwrap("a\n".data(using: .utf16LittleEndian))),
+            ofType: nil
+        )
         doc.source = "a\nb\n"
         let out = try XCTUnwrap(doc.contents(forType: "public.plain-text") as? Data)
         let expected = Data([0xFF, 0xFE]) + (try XCTUnwrap("a\nb\n".data(using: .utf16LittleEndian)))
@@ -124,7 +130,11 @@ final class MarkdownUIDocumentTests: XCTestCase {
 @MainActor
 final class DocumentExportTests: XCTestCase {
     func testHTMLExportProducesASelfContainedDocument() throws {
-        let url = try DocumentExport.htmlFileURL(source: "# Title\n\nBody **bold**.\n", title: "Sample", documentURL: nil)
+        let url = try DocumentExport.htmlFileURL(
+            source: "# Title\n\nBody **bold**.\n",
+            title: "Sample",
+            documentURL: nil
+        )
         defer { try? FileManager.default.removeItem(at: url) }
         let html = try String(contentsOf: url, encoding: .utf8)
         XCTAssertTrue(html.contains("<h1"), html.prefix(200).description)
@@ -185,16 +195,19 @@ final class DocumentExportTests: XCTestCase {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         // A minimal valid 1x1 PNG beside the (notional) document.
-        let pngBytes = try XCTUnwrap(Data(base64Encoded:
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="))
+        let pngBytes = try XCTUnwrap(Data(
+            base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+        ))
         try pngBytes.write(to: dir.appendingPathComponent("pic.png"))
         let documentURL = dir.appendingPathComponent("doc.md")
 
         let url = try DocumentExport.htmlFileURL(source: "![alt](pic.png)\n", title: "Sample", documentURL: documentURL)
         defer { try? FileManager.default.removeItem(at: url) }
         let html = try String(contentsOf: url, encoding: .utf8)
-        XCTAssertTrue(html.contains("data:image/png;base64,"),
-                      "a sibling local image should inline as a data: URL; got \(html.prefix(400))")
+        XCTAssertTrue(
+            html.contains("data:image/png;base64,"),
+            "a sibling local image should inline as a data: URL; got \(html.prefix(400))"
+        )
     }
 }
 

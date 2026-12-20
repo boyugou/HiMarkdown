@@ -10,7 +10,6 @@ import XCTest
 /// checks each set token clears a minimum contrast against the background, and
 /// that the accessibility theme genuinely reaches WCAG AAA.
 final class BuiltInThemeContrastTests: XCTestCase {
-
     /// WCAG relative-luminance contrast ratio between two opaque sRGB colors.
     private func contrastRatio(_ a: NSColor, _ b: NSColor) -> Double {
         func luminance(_ color: NSColor) -> Double {
@@ -41,8 +40,10 @@ final class BuiltInThemeContrastTests: XCTestCase {
         let required: [ThemeColorToken] = [.background, .text, .heading]
         for theme in fixedThemes {
             for token in required {
-                XCTAssertNotNil(color(theme, token),
-                                "\(theme.name) must set \(token.rawValue) explicitly")
+                XCTAssertNotNil(
+                    color(theme, token),
+                    "\(theme.name) must set \(token.rawValue) explicitly"
+                )
             }
         }
     }
@@ -66,8 +67,11 @@ final class BuiltInThemeContrastTests: XCTestCase {
             for (token, floor) in floors {
                 guard let fg = color(theme, token) else { continue }
                 let ratio = contrastRatio(fg, bg)
-                XCTAssertGreaterThanOrEqual(ratio, floor,
-                    "\(theme.name) \(token.rawValue) contrast \(String(format: "%.2f", ratio)):1 below \(floor):1")
+                XCTAssertGreaterThanOrEqual(
+                    ratio,
+                    floor,
+                    "\(theme.name) \(token.rawValue) contrast \(String(format: "%.2f", ratio)):1 below \(floor):1"
+                )
             }
         }
     }
@@ -78,12 +82,18 @@ final class BuiltInThemeContrastTests: XCTestCase {
         for theme in [EditorTheme.highContrast, EditorTheme.highContrastDark] {
             guard let bg = color(theme, .background) else { return XCTFail("no background for \(theme.name)") }
             for token in [ThemeColorToken.text, .heading] {
-                XCTAssertGreaterThanOrEqual(contrastRatio(color(theme, token)!, bg), 7.0,
-                                            "\(theme.name) \(token.rawValue) should reach AAA")
+                XCTAssertGreaterThanOrEqual(
+                    contrastRatio(color(theme, token)!, bg),
+                    7.0,
+                    "\(theme.name) \(token.rawValue) should reach AAA"
+                )
             }
             for token in [ThemeColorToken.syntaxKeyword, .syntaxString, .syntaxNumber, .syntaxType, .syntaxAttribute] {
-                XCTAssertGreaterThanOrEqual(contrastRatio(color(theme, token)!, bg), 4.5,
-                                            "\(theme.name) \(token.rawValue) should reach AA")
+                XCTAssertGreaterThanOrEqual(
+                    contrastRatio(color(theme, token)!, bg),
+                    4.5,
+                    "\(theme.name) \(token.rawValue) should reach AA"
+                )
             }
         }
     }

@@ -1,6 +1,6 @@
 import XCTest
-@testable import MarkdownExport
 @testable import HiMarkdown
+@testable import MarkdownExport
 @testable import MarkdownRender
 
 final class MarkdownHTMLExporterTests: XCTestCase {
@@ -66,7 +66,10 @@ final class MarkdownHTMLExporterTests: XCTestCase {
         // amount, not just the item's content column, or a residual indent
         // leaks into the highlighted output.
         let html = MarkdownHTMLExporter.htmlBody(from: "- text\n\n     ```swift\n     let x = 1\n     ```")
-        XCTAssertTrue(html.contains("<span class=\"hl-keyword\">let</span> x = <span class=\"hl-number\">1</span></code>"), html)
+        XCTAssertTrue(
+            html.contains("<span class=\"hl-keyword\">let</span> x = <span class=\"hl-number\">1</span></code>"),
+            html
+        )
     }
 
     func testUnclosedFourSpaceIndentedFenceInListItemStillRendersAsCode() {
@@ -148,8 +151,8 @@ final class MarkdownHTMLExporterTests: XCTestCase {
         )
         XCTAssertTrue(html.contains(
             "<nav class=\"toc\"><ul><li><a href=\"#first\">First</a>"
-            + "<ul><li><a href=\"#sub-a\">Sub A</a></li><li><a href=\"#sub-b\">Sub B</a></li></ul>"
-            + "</li><li><a href=\"#second\">Second</a></li></ul></nav>"
+                + "<ul><li><a href=\"#sub-a\">Sub A</a></li><li><a href=\"#sub-b\">Sub B</a></li></ul>"
+                + "</li><li><a href=\"#second\">Second</a></li></ul></nav>"
         ), html)
     }
 
@@ -280,8 +283,8 @@ final class MarkdownHTMLExporterTests: XCTestCase {
         XCTAssertEqual(
             html,
             "<table><thead><tr><th>A</th><th>B</th><th></th></tr></thead>"
-            + "<tbody><tr><td>1</td><td>2</td><td></td></tr>"
-            + "<tr><td>3</td><td>4</td><td>5</td></tr></tbody></table>",
+                + "<tbody><tr><td>1</td><td>2</td><td></td></tr>"
+                + "<tr><td>3</td><td>4</td><td>5</td></tr></tbody></table>",
             html
         )
     }
@@ -291,7 +294,7 @@ final class MarkdownHTMLExporterTests: XCTestCase {
         XCTAssertEqual(
             html,
             "<table><thead><tr><th>A</th><th>B</th><th>C</th></tr></thead>"
-            + "<tbody><tr><td>1</td><td></td><td></td></tr></tbody></table>",
+                + "<tbody><tr><td>1</td><td></td><td></td></tr></tbody></table>",
             html
         )
     }
@@ -390,13 +393,19 @@ final class MarkdownHTMLExporterTests: XCTestCase {
         // CommonMark: an item directly containing two blank-separated block
         // children (its paragraph and a nested sublist) makes the CONTAINING
         // list loose, even though the inner sublist stays tight.
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "- a\n\n  - b"),
-                       "<ul><li><p>a</p><ul><li>b</li></ul></li></ul>")
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "- a\n\n  - b\n- c"),
-                       "<ul><li><p>a</p><ul><li>b</li></ul></li><li><p>c</p></li></ul>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "- a\n\n  - b"),
+            "<ul><li><p>a</p><ul><li>b</li></ul></li></ul>"
+        )
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "- a\n\n  - b\n- c"),
+            "<ul><li><p>a</p><ul><li>b</li></ul></li><li><p>c</p></li></ul>"
+        )
         // Control: no blank before the sublist stays tight.
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "- a\n  - b"),
-                       "<ul><li>a<ul><li>b</li></ul></li></ul>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "- a\n  - b"),
+            "<ul><li>a<ul><li>b</li></ul></li></ul>"
+        )
     }
 
     func testMultiParagraphListItem() {
@@ -467,8 +476,10 @@ final class MarkdownHTMLExporterTests: XCTestCase {
     }
 
     func testOrderedListPreservesStartNumber() {
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "3. first\n4. second"),
-                       "<ol start=\"3\"><li>first</li><li>second</li></ol>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "3. first\n4. second"),
+            "<ol start=\"3\"><li>first</li><li>second</li></ol>"
+        )
     }
 
     func testNestedOrderedListStartNumber() {
@@ -500,8 +511,11 @@ final class MarkdownHTMLExporterTests: XCTestCase {
 
     func testNumberedTasksAndPlainItemsShareOneOrderedList() {
         let html = MarkdownHTMLExporter.htmlBody(from: "5) [ ] Collect\n6) Label\n7) [x] Store")
-        XCTAssertEqual(html, "<ol start=\"5\"><li><input type=\"checkbox\" disabled> Collect</li>"
-            + "<li>Label</li><li><input type=\"checkbox\" disabled checked> Store</li></ol>")
+        XCTAssertEqual(
+            html,
+            "<ol start=\"5\"><li><input type=\"checkbox\" disabled> Collect</li>"
+                + "<li>Label</li><li><input type=\"checkbox\" disabled checked> Store</li></ol>"
+        )
     }
 
     func testNestedTaskList() {
@@ -509,7 +523,7 @@ final class MarkdownHTMLExporterTests: XCTestCase {
         XCTAssertEqual(
             html,
             "<ul class=\"task-list\"><li><input type=\"checkbox\" disabled> A"
-            + "<ul class=\"task-list\"><li><input type=\"checkbox\" disabled checked> B</li></ul></li></ul>"
+                + "<ul class=\"task-list\"><li><input type=\"checkbox\" disabled checked> B</li></ul></li></ul>"
         )
     }
 
@@ -571,7 +585,10 @@ final class MarkdownHTMLExporterTests: XCTestCase {
 
     func testCodeStillEscapesEntities() {
         // Inside code, an entity must stay literal (escaped), not be preserved.
-        XCTAssertTrue(MarkdownHTMLExporter.htmlBody(from: "use `&copy;` now").contains("<code spellcheck=\"false\">&amp;copy;</code>"))
+        XCTAssertTrue(
+            MarkdownHTMLExporter.htmlBody(from: "use `&copy;` now")
+                .contains("<code spellcheck=\"false\">&amp;copy;</code>")
+        )
         XCTAssertTrue(MarkdownHTMLExporter.htmlBody(from: "```\n&copy;\n```").contains("&amp;copy;"))
     }
 
@@ -637,14 +654,22 @@ final class MarkdownHTMLExporterTests: XCTestCase {
         // sub/sup/htmlUnderline/htmlInlineTag now resolve nested formatting
         // (strong/em/etc.) via the same recursive path that strong/em/highlight
         // already use, so all inline containers behave consistently.
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "H~**2**~O"),
-                       "<p>H<sub><strong>2</strong></sub>O</p>")
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "x^**2**^"),
-                       "<p>x<sup><strong>2</strong></sup></p>")
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "<u>**b**</u>"),
-                       "<p><u><strong>b</strong></u></p>")
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "<kbd>**B**</kbd>"),
-                       "<p><kbd><strong>B</strong></kbd></p>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "H~**2**~O"),
+            "<p>H<sub><strong>2</strong></sub>O</p>"
+        )
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "x^**2**^"),
+            "<p>x<sup><strong>2</strong></sup></p>"
+        )
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "<u>**b**</u>"),
+            "<p><u><strong>b</strong></u></p>"
+        )
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "<kbd>**B**</kbd>"),
+            "<p><kbd><strong>B</strong></kbd></p>"
+        )
     }
 
     func testFootnoteShapedLabelDoesNotBecomeReferenceLink() {
@@ -662,16 +687,22 @@ final class MarkdownHTMLExporterTests: XCTestCase {
         // A blockquote indented to outer-content-column belongs to the outer
         // item, not the most-recent nested item.
         let outer = MarkdownHTMLExporter.htmlBody(from: "- a\n  - nested\n  > outer quote")
-        XCTAssertEqual(outer,
-                       "<ul><li><p>a</p><ul><li>nested</li></ul><blockquote><p>outer quote</p></blockquote></li></ul>")
+        XCTAssertEqual(
+            outer,
+            "<ul><li><p>a</p><ul><li>nested</li></ul><blockquote><p>outer quote</p></blockquote></li></ul>"
+        )
         // And it renders AFTER the sublist (source order).
         let after = MarkdownHTMLExporter.htmlBody(from: "- a\n  - sub\n  > after")
-        XCTAssertEqual(after,
-                       "<ul><li><p>a</p><ul><li>sub</li></ul><blockquote><p>after</p></blockquote></li></ul>")
+        XCTAssertEqual(
+            after,
+            "<ul><li><p>a</p><ul><li>sub</li></ul><blockquote><p>after</p></blockquote></li></ul>"
+        )
         // Before-sublist case still works.
         let before = MarkdownHTMLExporter.htmlBody(from: "- a\n  > before\n  - nested")
-        XCTAssertEqual(before,
-                       "<ul><li><p>a</p><blockquote><p>before</p></blockquote><ul><li>nested</li></ul></li></ul>")
+        XCTAssertEqual(
+            before,
+            "<ul><li><p>a</p><blockquote><p>before</p></blockquote><ul><li>nested</li></ul></li></ul>"
+        )
     }
 
     func testListItemBodyContinuationsKeepSourceOrder() {
@@ -680,39 +711,55 @@ final class MarkdownHTMLExporterTests: XCTestCase {
         // emitted before any block continuations regardless of where they
         // appeared in the source.
         let html = MarkdownHTMLExporter.htmlBody(from: "- a\n  > q\n\n  para\n\n  ```\n  code\n  ```")
-        XCTAssertEqual(html,
-                       "<ul><li><p>a</p><blockquote><p>q</p></blockquote><p>para</p><pre spellcheck=\"false\"><code>code</code></pre></li></ul>")
+        XCTAssertEqual(
+            html,
+            "<ul><li><p>a</p><blockquote><p>q</p></blockquote><p>para</p><pre spellcheck=\"false\"><code>code</code></pre></li></ul>"
+        )
     }
 
     func testListItemAbsorbsIndentedHeadingHRMathAlert() {
         // The list-item absorption pattern extends to heading, thematic break,
         // math block, and alert blocks indented under the marker.
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "- a\n  # H"),
-                       "<ul><li><p>a</p><h1>H</h1></li></ul>")
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "- a\n  ---"),
-                       "<ul><li><p>a</p><hr></li></ul>")
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "- a\n  $$\n  E=mc^2\n  $$"),
-                       "<ul><li><p>a</p><div class=\"math math-block\">\\[E=mc^2 \\tag{1}\\]</div></li></ul>")
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "- a\n  > [!NOTE]\n  > body"),
-                       "<ul><li><p>a</p><blockquote class=\"alert alert-note\"><p>body</p></blockquote></li></ul>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "- a\n  # H"),
+            "<ul><li><p>a</p><h1>H</h1></li></ul>"
+        )
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "- a\n  ---"),
+            "<ul><li><p>a</p><hr></li></ul>"
+        )
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "- a\n  $$\n  E=mc^2\n  $$"),
+            "<ul><li><p>a</p><div class=\"math math-block\">\\[E=mc^2 \\tag{1}\\]</div></li></ul>"
+        )
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "- a\n  > [!NOTE]\n  > body"),
+            "<ul><li><p>a</p><blockquote class=\"alert alert-note\"><p>body</p></blockquote></li></ul>"
+        )
     }
 
     func testListItemAbsorbsIndentedTable() {
         // A pipe table indented under a list-item marker renders inside the
         // `<li>` as a single `<table>`, not as a sibling block below the list.
         let html = MarkdownHTMLExporter.htmlBody(from: "- a\n  | x | y |\n  | - | - |\n  | 1 | 2 |")
-        XCTAssertEqual(html,
-                       "<ul><li><p>a</p><table><thead><tr><th>x</th><th>y</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table></li></ul>")
+        XCTAssertEqual(
+            html,
+            "<ul><li><p>a</p><table><thead><tr><th>x</th><th>y</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table></li></ul>"
+        )
     }
 
     func testListItemAbsorbsIndentedBlockquote() {
         // A `>` line indented under a list-item marker is part of the item per
         // CommonMark and renders as a `<blockquote>` inside the `<li>`.
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "- a\n  > quoted"),
-                       "<ul><li><p>a</p><blockquote><p>quoted</p></blockquote></li></ul>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "- a\n  > quoted"),
+            "<ul><li><p>a</p><blockquote><p>quoted</p></blockquote></li></ul>"
+        )
         // Multiple consecutive `>` lines coalesce into one blockquote.
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "- a\n  > line1\n  > line2"),
-                       "<ul><li><p>a</p><blockquote><p>line1\nline2</p></blockquote></li></ul>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "- a\n  > line1\n  > line2"),
+            "<ul><li><p>a</p><blockquote><p>line1\nline2</p></blockquote></li></ul>"
+        )
     }
 
     func testListItemAbsorbsIndentedFencedCodeBlock() {
@@ -720,35 +767,51 @@ final class MarkdownHTMLExporterTests: XCTestCase {
         // per CommonMark; the inline body wraps in `<p>` (item becomes loose)
         // and the code follows inside the same `<li>` with the list-content
         // indent stripped from the body.
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "1. start\n   ```\n   code\n   ```"),
-                       "<ol><li><p>start</p><pre spellcheck=\"false\"><code>code</code></pre></li></ol>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "1. start\n   ```\n   code\n   ```"),
+            "<ol><li><p>start</p><pre spellcheck=\"false\"><code>code</code></pre></li></ol>"
+        )
         // A language-tagged fence nested in a list is syntax-highlighted, same
         // as a standalone fence.
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "- start\n  ```swift\n  let x = 1\n  ```"),
-                       "<ul><li><p>start</p><pre spellcheck=\"false\"><code class=\"language-swift\"><span class=\"hl-keyword\">let</span> x = <span class=\"hl-number\">1</span></code></pre></li></ul>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "- start\n  ```swift\n  let x = 1\n  ```"),
+            "<ul><li><p>start</p><pre spellcheck=\"false\"><code class=\"language-swift\"><span class=\"hl-keyword\">let</span> x = <span class=\"hl-number\">1</span></code></pre></li></ul>"
+        )
         // A non-indented fenced block is NOT absorbed (separate from the list).
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "1. item\n\n```\nnot in list\n```"),
-                       "<ol><li>item</li></ol>\n<pre spellcheck=\"false\"><code>not in list</code></pre>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "1. item\n\n```\nnot in list\n```"),
+            "<ol><li>item</li></ol>\n<pre spellcheck=\"false\"><code>not in list</code></pre>"
+        )
     }
 
     func testBlockquoteAbsorbsLazyContinuation() {
         // CommonMark: a non-`>` paragraph line immediately after a `>` line
         // (no blank between) is part of the blockquote.
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "> q\nlazy"),
-                       "<blockquote><p>q\nlazy</p></blockquote>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "> q\nlazy"),
+            "<blockquote><p>q\nlazy</p></blockquote>"
+        )
         // A blank line terminates lazy continuation.
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "> q\n\ntext"),
-                       "<blockquote><p>q</p></blockquote>\n<p>text</p>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "> q\n\ntext"),
+            "<blockquote><p>q</p></blockquote>\n<p>text</p>"
+        )
     }
 
     func testInlineBRTagBecomesHardLineBreak() {
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "line1<br>line2"),
-                       "<p>line1<br>line2</p>")
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "line1<br/>line2"),
-                       "<p>line1<br>line2</p>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "line1<br>line2"),
+            "<p>line1<br>line2</p>"
+        )
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "line1<br/>line2"),
+            "<p>line1<br>line2</p>"
+        )
         // Escaped `\<br>` stays literal.
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "a \\<br>b"),
-                       "<p>a &lt;br&gt;b</p>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "a \\<br>b"),
+            "<p>a &lt;br&gt;b</p>"
+        )
     }
 
     func testHTMLDocumentHasViewportMeta() {
@@ -760,8 +823,10 @@ final class MarkdownHTMLExporterTests: XCTestCase {
     func testOrderedListSeparatorFormsDifferentFamily() {
         // CommonMark: `.` and `)` ordered markers are different families and
         // open separate `<ol>` elements.
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "1. a\n2) b"),
-                       "<ol><li>a</li></ol><ol start=\"2\"><li>b</li></ol>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "1. a\n2) b"),
+            "<ol><li>a</li></ol><ol start=\"2\"><li>b</li></ol>"
+        )
     }
 
     func testFootnoteReferenceResolvesInsideTableAndAlert() {
@@ -988,8 +1053,10 @@ final class MarkdownHTMLExporterTests: XCTestCase {
     func testAlertBodyRendersInlineMarkdown() {
         // Inline formatting in an alert body used to render as literal text.
         let html = MarkdownHTMLExporter.htmlBody(from: "> [!TIP]\n> **strong** advice")
-        XCTAssertEqual(html,
-                       "<blockquote class=\"alert alert-tip\"><p><strong>strong</strong> advice</p></blockquote>")
+        XCTAssertEqual(
+            html,
+            "<blockquote class=\"alert alert-tip\"><p><strong>strong</strong> advice</p></blockquote>"
+        )
         let withLink = MarkdownHTMLExporter.htmlBody(from: "> [!NOTE]\n> See [link](u)")
         XCTAssertTrue(withLink.contains("<a href=\"u\">link</a>"), withLink)
     }
@@ -1006,15 +1073,21 @@ final class MarkdownHTMLExporterTests: XCTestCase {
     func testUTF8BOMAtDocumentStartDoesNotBreakHeading() {
         // A UTF-8 BOM that bypassed file-level stripping (e.g. via paste) used
         // to make the first heading classify as a paragraph.
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "\u{FEFF}# Heading"),
-                       "<h1 id=\"heading\">Heading</h1>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "\u{FEFF}# Heading"),
+            "<h1 id=\"heading\">Heading</h1>"
+        )
     }
 
     func testWikilinkTrimsWhitespaceAroundTargetAndAlias() {
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "[[ Page | Label ]]"),
-                       "<p><a class=\"wikilink\" href=\"Page.html\">Label</a></p>")
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "[[  spaced  ]]"),
-                       "<p><a class=\"wikilink\" href=\"spaced.html\">spaced</a></p>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "[[ Page | Label ]]"),
+            "<p><a class=\"wikilink\" href=\"Page.html\">Label</a></p>"
+        )
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "[[  spaced  ]]"),
+            "<p><a class=\"wikilink\" href=\"spaced.html\">spaced</a></p>"
+        )
     }
 
     func testWikilinkHrefMapping() {
@@ -1035,18 +1108,24 @@ final class MarkdownHTMLExporterTests: XCTestCase {
     func testBacktickFenceInfoStringMayNotContainBacktick() {
         // CommonMark: an info string after a backtick fence may not contain
         // backticks, so this line is inline code, not a fence opener.
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "```code`fence```"),
-                       "<p><code spellcheck=\"false\">code`fence</code></p>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "```code`fence```"),
+            "<p><code spellcheck=\"false\">code`fence</code></p>"
+        )
     }
 
     func testFencedCodeBlockDoesNotDuplicateBodyAsParagraph() {
         // Per-line classification labels content lines as `.paragraph` (the
         // editor needs them); the HTML exporter must render the fenced body
         // exactly once.
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "```\nx\n```"),
-                       "<pre spellcheck=\"false\"><code>x</code></pre>")
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "```swift\nlet x = 1\n```"),
-                       "<pre spellcheck=\"false\"><code class=\"language-swift\"><span class=\"hl-keyword\">let</span> x = <span class=\"hl-number\">1</span></code></pre>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "```\nx\n```"),
+            "<pre spellcheck=\"false\"><code>x</code></pre>"
+        )
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "```swift\nlet x = 1\n```"),
+            "<pre spellcheck=\"false\"><code class=\"language-swift\"><span class=\"hl-keyword\">let</span> x = <span class=\"hl-number\">1</span></code></pre>"
+        )
     }
 
     func testTOCEntryDoesNotProduceNestedAnchor() {
@@ -1059,17 +1138,23 @@ final class MarkdownHTMLExporterTests: XCTestCase {
 
     func testAttributeEscapingPreservesExistingEntities() {
         // `&amp;` in an href used to be re-escaped to `&amp;amp;`.
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "[a](?x=1&amp;y=2)"),
-                       "<p><a href=\"?x=1&amp;y=2\">a</a></p>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "[a](?x=1&amp;y=2)"),
+            "<p><a href=\"?x=1&amp;y=2\">a</a></p>"
+        )
         // A bare `&` is still escaped.
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "[a](?x=1&y=2)"),
-                       "<p><a href=\"?x=1&amp;y=2\">a</a></p>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "[a](?x=1&y=2)"),
+            "<p><a href=\"?x=1&amp;y=2\">a</a></p>"
+        )
     }
 
     func testHeadingSlugUsesDisplayTextNotMarkup() {
         // The slug must reflect the displayed heading text — not the link URL.
-        XCTAssertTrue(MarkdownHTMLExporter.htmlBody(from: "## See [docs](u) here")
-            .contains("<h2 id=\"see-docs-here\">"))
+        XCTAssertTrue(
+            MarkdownHTMLExporter.htmlBody(from: "## See [docs](u) here")
+                .contains("<h2 id=\"see-docs-here\">")
+        )
     }
 
     func testUndefinedFootnoteReferenceRendersAsLiteral() {
@@ -1087,73 +1172,109 @@ final class MarkdownHTMLExporterTests: XCTestCase {
 
     func testLinkTextDoesNotProduceNestedAnchor() {
         // CommonMark forbids links inside links; a URL in link text is plain.
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "[http://e.com](u)"),
-                       "<p><a href=\"u\">http://e.com</a></p>")
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "[see http://x.com here](u)"),
-                       "<p><a href=\"u\">see http://x.com here</a></p>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "[http://e.com](u)"),
+            "<p><a href=\"u\">http://e.com</a></p>"
+        )
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "[see http://x.com here](u)"),
+            "<p><a href=\"u\">see http://x.com here</a></p>"
+        )
     }
 
     func testLinkTextKeepsNestedEmphasis() {
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "[**bold**](u)"),
-                       "<p><a href=\"u\"><strong>bold</strong></a></p>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "[**bold**](u)"),
+            "<p><a href=\"u\"><strong>bold</strong></a></p>"
+        )
     }
 
     func testMixedDelimiterEmphasisNestsBothWays() {
         // Cross-marker emphasis nesting (underscore wrapping asterisk and vice
         // versa) resolves both ways through the recursive renderer.
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "_a *b* c_"),
-                       "<p><em>a <em>b</em> c</em></p>")
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "*a _b_ c*"),
-                       "<p><em>a <em>b</em> c</em></p>")
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "**a __b__ c**"),
-                       "<p><strong>a <strong>b</strong> c</strong></p>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "_a *b* c_"),
+            "<p><em>a <em>b</em> c</em></p>"
+        )
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "*a _b_ c*"),
+            "<p><em>a <em>b</em> c</em></p>"
+        )
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "**a __b__ c**"),
+            "<p><strong>a <strong>b</strong> c</strong></p>"
+        )
     }
 
     func testMixedDelimiterNestingResolves() {
         // A contained span of a different delimiter renders nested, recovered by
         // re-parsing the content (the flat span list drops the inner span).
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "**a _b_ c**"),
-                       "<p><strong>a <em>b</em> c</strong></p>")
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "[**bold** link](u)"),
-                       "<p><a href=\"u\"><strong>bold</strong> link</a></p>")
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "**with `code`**"),
-                       "<p><strong>with <code spellcheck=\"false\">code</code></strong></p>")
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "==mark **b**=="),
-                       "<p><mark>mark <strong>b</strong></mark></p>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "**a _b_ c**"),
+            "<p><strong>a <em>b</em> c</strong></p>"
+        )
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "[**bold** link](u)"),
+            "<p><a href=\"u\"><strong>bold</strong> link</a></p>"
+        )
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "**with `code`**"),
+            "<p><strong>with <code spellcheck=\"false\">code</code></strong></p>"
+        )
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "==mark **b**=="),
+            "<p><mark>mark <strong>b</strong></mark></p>"
+        )
     }
 
     func testNonNestedInlineUnchangedByRecursiveRender() {
         // Content without nesting (and with HTML-special characters) renders
         // identically through the recursive path.
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "[a < b & c](u)"),
-                       "<p><a href=\"u\">a &lt; b &amp; c</a></p>")
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "**bold**"),
-                       "<p><strong>bold</strong></p>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "[a < b & c](u)"),
+            "<p><a href=\"u\">a &lt; b &amp; c</a></p>"
+        )
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "**bold**"),
+            "<p><strong>bold</strong></p>"
+        )
     }
 
     func testLaTeXMathDelimitersAreOptIn() {
         let on = MarkdownSyntaxOptions(latexMathDelimiters: true)
         // With the option on, `\(…\)` renders as inline math and `\[…\]` as
         // LaTeX display math (the block class so MathJax centers it).
-        XCTAssertTrue(MarkdownHTMLExporter.htmlBody(from: "\\(x=1\\)", syntaxOptions: on)
-            .contains("math-inline"))
-        XCTAssertTrue(MarkdownHTMLExporter.htmlBody(from: "\\[E=mc^2\\]", syntaxOptions: on)
-            .contains("math-block"))
+        XCTAssertTrue(
+            MarkdownHTMLExporter.htmlBody(from: "\\(x=1\\)", syntaxOptions: on)
+                .contains("math-inline")
+        )
+        XCTAssertTrue(
+            MarkdownHTMLExporter.htmlBody(from: "\\[E=mc^2\\]", syntaxOptions: on)
+                .contains("math-block")
+        )
         // Off by default: `\(` / `\[` keep their backslash-escape meaning.
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "\\(x=1\\)"),
-                       "<p>(x=1)</p>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "\\(x=1\\)"),
+            "<p>(x=1)</p>"
+        )
     }
 
     func testSameDelimiterEmphasisNests() {
         // Same-marker nesting works via the delimiter-run pairer:
         // `*a **b** c*` and `**a **b** c**` produce nested spans, not literal
         // delimiters with a single inner run.
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "*a **b** c*"),
-                       "<p><em>a <strong>b</strong> c</em></p>")
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "**a **b** c**"),
-                       "<p><strong>a <strong>b</strong> c</strong></p>")
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "*outer *inner* end*"),
-                       "<p><em>outer <em>inner</em> end</em></p>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "*a **b** c*"),
+            "<p><em>a <strong>b</strong> c</em></p>"
+        )
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "**a **b** c**"),
+            "<p><strong>a <strong>b</strong> c</strong></p>"
+        )
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "*outer *inner* end*"),
+            "<p><em>outer <em>inner</em> end</em></p>"
+        )
     }
 
     func testWhitespaceFlankedEmphasisDelimitersStayLiteral() {
@@ -1197,12 +1318,18 @@ final class MarkdownHTMLExporterTests: XCTestCase {
         // The closing `***` covers both a `*` em and a `**` strong in one run.
         // The delimiter-run pairer can't split runs, but a dedicated regex
         // pass emits the outer span; the recursive renderer finds the inner.
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "**x *y***"),
-                       "<p><strong>x <em>y</em></strong></p>")
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "*x **y***"),
-                       "<p><em>x <strong>y</strong></em></p>")
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "say **outer *inner***!"),
-                       "<p>say <strong>outer <em>inner</em></strong>!</p>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "**x *y***"),
+            "<p><strong>x <em>y</em></strong></p>"
+        )
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "*x **y***"),
+            "<p><em>x <strong>y</strong></em></p>"
+        )
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "say **outer *inner***!"),
+            "<p>say <strong>outer <em>inner</em></strong>!</p>"
+        )
     }
 
     func testEscapedClosingDelimiterLeavesTextLiteral() {
@@ -1212,15 +1339,21 @@ final class MarkdownHTMLExporterTests: XCTestCase {
     }
 
     func testInlineHTMLTagsPassThroughOnExport() {
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "Press <kbd>S</kbd>"),
-                       "<p>Press <kbd>S</kbd></p>")
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "<mark>hi</mark> <ins>x</ins> <samp>y</samp>"),
-                       "<p><mark>hi</mark> <ins>x</ins> <samp>y</samp></p>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "Press <kbd>S</kbd>"),
+            "<p>Press <kbd>S</kbd></p>"
+        )
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "<mark>hi</mark> <ins>x</ins> <samp>y</samp>"),
+            "<p><mark>hi</mark> <ins>x</ins> <samp>y</samp></p>"
+        )
     }
 
     func testRubyExportsAsRubyRtElement() {
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "<ruby>漢<rt>かん</rt></ruby>"),
-                       "<p><ruby>漢<rt>かん</rt></ruby></p>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "<ruby>漢<rt>かん</rt></ruby>"),
+            "<p><ruby>漢<rt>かん</rt></ruby></p>"
+        )
     }
 
     func testRubyReadingIsHTMLEscaped() {

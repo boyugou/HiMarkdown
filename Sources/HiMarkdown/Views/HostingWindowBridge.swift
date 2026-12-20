@@ -1,6 +1,6 @@
 import AppKit
-import SwiftUI
 import os
+import SwiftUI
 
 /// Captures the `NSWindow` hosting a SwiftUI view so window-broadcast
 /// notifications can be gated to the key window. `AppCommandDefinition`

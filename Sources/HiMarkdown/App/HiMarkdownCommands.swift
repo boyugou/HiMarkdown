@@ -2,24 +2,38 @@ import SwiftUI
 
 struct HiMarkdownCommands: Commands {
     @ObservedObject var recentDocuments = RecentDocumentsMenuModel.shared
-    @AppStorage(EditorPreferences.outlineVisibleKey) private var outlineVisible = EditorPreferences.defaultOutlineVisible
-    @AppStorage(EditorPreferences.statusBarVisibleKey) private var statusBarVisible = EditorPreferences.defaultStatusBarVisible
-    @AppStorage(EditorPreferences.sourceCodeModeKey) private var sourceCodeMode = EditorPreferences.defaultSourceCodeMode
-    @AppStorage(EditorPreferences.focusModeKey) private var focusMode = EditorPreferences.defaultFocusMode
-    @AppStorage(EditorPreferences.typewriterModeKey) private var typewriterMode = EditorPreferences.defaultTypewriterMode
-    @AppStorage(EditorPreferences.activeLineHighlightKey) private var activeLineHighlight = EditorPreferences.defaultActiveLineHighlight
-    @AppStorage(EditorPreferences.centerEditorKey) private var centerEditor = EditorPreferences.defaultCenterEditor
-    @AppStorage(EditorPreferences.fullWidthEditorKey) private var fullWidthEditor = EditorPreferences.defaultFullWidthEditor
-    @AppStorage(EditorPreferences.codeBlockLineNumbersKey) private var codeBlockLineNumbers = EditorPreferences.defaultCodeBlockLineNumbers
-    @AppStorage(EditorPreferences.codeBlockLineWrappingKey) private var codeBlockLineWrapping = EditorPreferences.defaultCodeBlockLineWrapping
-    @AppStorage(ThemeStore.selectedIDKey) var selectedThemeID = ""
-    @AppStorage(ThemeStore.autoByAppearanceKey) var autoThemeByAppearance = false
-    @AppStorage(EditorPreferences.smartPunctuationKey) private var smartPunctuation = EditorPreferences.defaultSmartPunctuation
+    @AppStorage(EditorPreferences.outlineVisibleKey)
+    private var outlineVisible = EditorPreferences.defaultOutlineVisible
+    @AppStorage(EditorPreferences.statusBarVisibleKey)
+    private var statusBarVisible = EditorPreferences.defaultStatusBarVisible
+    @AppStorage(EditorPreferences.sourceCodeModeKey)
+    private var sourceCodeMode = EditorPreferences.defaultSourceCodeMode
+    @AppStorage(EditorPreferences.focusModeKey)
+    private var focusMode = EditorPreferences.defaultFocusMode
+    @AppStorage(EditorPreferences.typewriterModeKey)
+    private var typewriterMode = EditorPreferences.defaultTypewriterMode
+    @AppStorage(EditorPreferences.activeLineHighlightKey)
+    private var activeLineHighlight = EditorPreferences.defaultActiveLineHighlight
+    @AppStorage(EditorPreferences.centerEditorKey)
+    private var centerEditor = EditorPreferences.defaultCenterEditor
+    @AppStorage(EditorPreferences.fullWidthEditorKey)
+    private var fullWidthEditor = EditorPreferences.defaultFullWidthEditor
+    @AppStorage(EditorPreferences.codeBlockLineNumbersKey)
+    private var codeBlockLineNumbers = EditorPreferences.defaultCodeBlockLineNumbers
+    @AppStorage(EditorPreferences.codeBlockLineWrappingKey)
+    private var codeBlockLineWrapping = EditorPreferences.defaultCodeBlockLineWrapping
+    @AppStorage(ThemeStore.selectedIDKey)
+    var selectedThemeID = ""
+    @AppStorage(ThemeStore.autoByAppearanceKey)
+    var autoThemeByAppearance = false
+    @AppStorage(EditorPreferences.smartPunctuationKey)
+    private var smartPunctuation = EditorPreferences.defaultSmartPunctuation
     @FocusedValue(\.hiMarkdownWorkspaceFolderAvailable) var workspaceFolderAvailable
     @FocusedValue(\.hiMarkdownEditorFocus) var editorFocus
     @FocusedValue(\.hiMarkdownDocumentOpen) var documentOpen
     /// Observed solely to rebuild the Theme menu when user themes change.
-    @AppStorage(ThemeStore.userThemesRevisionKey) var userThemesRevision = 0
+    @AppStorage(ThemeStore.userThemesRevisionKey)
+    var userThemesRevision = 0
     @FocusedValue(\.hiMarkdownTableContextAvailable) var tableContextAvailable
     @FocusedValue(\.hiMarkdownTaskContextAvailable) var taskContextAvailable
     @FocusedValue(\.hiMarkdownCodeBlockContextAvailable) var codeBlockContextAvailable

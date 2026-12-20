@@ -1,5 +1,5 @@
-import XCTest
 import MarkdownCore
+import XCTest
 @testable import MarkdownRender
 
 /// An ordered list marker is one to nine ASCII digits followed by `.` or `)`.

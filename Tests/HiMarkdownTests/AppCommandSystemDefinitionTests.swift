@@ -26,7 +26,10 @@ final class AppCommandSystemDefinitionTests: XCTestCase {
             commandsByID["check-spelling-while-typing"]?.responderActionSelectorName,
             "toggleContinuousSpellChecking:"
         )
-        XCTAssertEqual(commandsByID["check-grammar-with-spelling"]?.responderActionSelectorName, "toggleGrammarChecking:")
+        XCTAssertEqual(
+            commandsByID["check-grammar-with-spelling"]?.responderActionSelectorName,
+            "toggleGrammarChecking:"
+        )
         XCTAssertEqual(
             commandsByID["correct-spelling-automatically"]?.responderActionSelectorName,
             "toggleAutomaticSpellingCorrection:"

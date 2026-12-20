@@ -69,10 +69,10 @@ extension MarkdownTextView {
             .filter { $0.length > 0 }
         let sourceLength = (string as NSString).length
         if let selectionPlan = MarkdownSelectionReplacementPlan(
-            ranges: selectedReplacementRanges,
-            replacementLength: 0,
-            sourceLength: sourceLength
-        ),
+               ranges: selectedReplacementRanges,
+               replacementLength: 0,
+               sourceLength: sourceLength
+           ),
            markdownContainer?.insertLinkFromPasteboard(replacing: selectionPlan, pasteboard: pasteboard) == true {
             return true
         }
@@ -138,8 +138,8 @@ extension MarkdownTextView {
 
         if Self.pasteboardCarriesImageData(pasteboard),
            markdownContainer?.importImageData(
-            from: pasteboard,
-            replacing: NSRange(location: characterLocation, length: 0)
+               from: pasteboard,
+               replacing: NSRange(location: characterLocation, length: 0)
            ) == true {
             return true
         }
@@ -181,10 +181,14 @@ extension MarkdownTextView {
         guard let textStorage, location >= 0, location <= textStorage.length else { return location }
         // Frozen table: the parser knows the whole block.
         if let table = MarkdownTableEditor.parseTableBlock(
-            text: string, cursorLocation: min(location, max(0, textStorage.length - 1))
-        ), NSLocationInRange(location, table.blockRange),
+               text: string, cursorLocation: min(location, max(0, textStorage.length - 1))
+           ), NSLocationInRange(location, table.blockRange),
            table.blockRange.location < textStorage.length,
-           let glyph = textStorage.attribute(.hiMarkdownBlockImageGlyph, at: table.blockRange.location, effectiveRange: nil) as? MarkdownBlockImageGlyph,
+           let glyph = textStorage.attribute(
+               .hiMarkdownBlockImageGlyph,
+               at: table.blockRange.location,
+               effectiveRange: nil
+           ) as? MarkdownBlockImageGlyph,
            glyph.caretSkipsBlock {
             return NSMaxRange(table.blockRange)
         }

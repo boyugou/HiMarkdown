@@ -69,8 +69,11 @@ final class MarkdownLineEndingPropertyTests: XCTestCase {
     func testMixedAndNoneStylesPreserveTextUnchanged() {
         for style in [LineEnding.mixed, .none] {
             for input in inputs {
-                XCTAssertEqual(style.normalizedTextForSaving(input), input,
-                               "\(style) should not rewrite \(input.debugDescription)")
+                XCTAssertEqual(
+                    style.normalizedTextForSaving(input),
+                    input,
+                    "\(style) should not rewrite \(input.debugDescription)"
+                )
             }
         }
     }

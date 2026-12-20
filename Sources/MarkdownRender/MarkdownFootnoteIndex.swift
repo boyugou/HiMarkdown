@@ -1,6 +1,6 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Builds an index of footnote definitions in a parsed Markdown document so
 /// that callers (notably the attribute renderer) can resolve a footnote

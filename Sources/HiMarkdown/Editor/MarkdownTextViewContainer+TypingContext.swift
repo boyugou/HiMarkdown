@@ -68,7 +68,11 @@ extension MarkdownTextViewContainer {
     }
 
     /// Pure literal-region test over a parsed document: code or math.
-    static func locationIsInLiteralTypingContext(_ location: Int, blocks: [MarkdownBlock], spans: [MarkdownSpan]) -> Bool {
+    static func locationIsInLiteralTypingContext(
+        _ location: Int,
+        blocks: [MarkdownBlock],
+        spans: [MarkdownSpan]
+    ) -> Bool {
         locationIsInCode(location, blocks: blocks, spans: spans)
             || locationIsInMath(location, blocks: blocks, spans: spans)
     }

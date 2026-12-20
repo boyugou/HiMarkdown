@@ -61,10 +61,16 @@ final class MarkdownSpellCheckLayoutDelegateTests: XCTestCase {
             return layoutManager.lineFragmentRect(forGlyphAt: 0, effectiveRange: nil).height
         }
 
-        XCTAssertGreaterThanOrEqual(lineHeight(withImage: true), imageHeight,
-                                    "the inline image's line fragment grows to fit the image")
-        XCTAssertLessThan(lineHeight(withImage: false), imageHeight,
-                          "a plain text line is unaffected by the delegate")
+        XCTAssertGreaterThanOrEqual(
+            lineHeight(withImage: true),
+            imageHeight,
+            "the inline image's line fragment grows to fit the image"
+        )
+        XCTAssertLessThan(
+            lineHeight(withImage: false),
+            imageHeight,
+            "a plain text line is unaffected by the delegate"
+        )
     }
 
     func testInlineImageGlyphGrowsItsLineFragment() throws {
@@ -99,9 +105,15 @@ final class MarkdownSpellCheckLayoutDelegateTests: XCTestCase {
         }
 
         // ascent (height + baselineOffset = 84) + descent (-baselineOffset = 12) = 96.
-        XCTAssertGreaterThanOrEqual(lineHeight(withGlyph: true), glyphHeight,
-                                    "the inline-glyph line fragment grows to seat the tall glyph")
-        XCTAssertLessThan(lineHeight(withGlyph: false), glyphHeight,
-                          "a plain text line is unaffected by the delegate")
+        XCTAssertGreaterThanOrEqual(
+            lineHeight(withGlyph: true),
+            glyphHeight,
+            "the inline-glyph line fragment grows to seat the tall glyph"
+        )
+        XCTAssertLessThan(
+            lineHeight(withGlyph: false),
+            glyphHeight,
+            "a plain text line is unaffected by the delegate"
+        )
     }
 }

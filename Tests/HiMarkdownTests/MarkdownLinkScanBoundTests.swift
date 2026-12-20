@@ -1,6 +1,6 @@
 import XCTest
-@testable import MarkdownExport
 @testable import HiMarkdown
+@testable import MarkdownExport
 @testable import MarkdownRender
 
 /// A long line of unmatched `[` previously made link parsing O(n²) (each `[`
@@ -45,7 +45,9 @@ final class MarkdownLinkScanBoundTests: XCTestCase {
 
     func testNestedEmphasisStillRendersCorrectly() {
         // Guards that the linear top-level sweep preserves nesting semantics.
-        XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: "**a *b* c**"),
-                       "<p><strong>a <em>b</em> c</strong></p>")
+        XCTAssertEqual(
+            MarkdownHTMLExporter.htmlBody(from: "**a *b* c**"),
+            "<p><strong>a <em>b</em> c</strong></p>"
+        )
     }
 }

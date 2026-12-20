@@ -56,17 +56,24 @@ final class MarkdownSpellCheckLayoutDelegate: NSObject, NSLayoutManagerDelegate 
         // AppKit uses the *used* rect for its native insertion indicator and
         // input-method geometry, including at the end of a concealed directive.
         let naturalUsed = lineFragmentUsedRect.pointee
-        if naturalUsed.height > 30 || textStorage.attribute(.hiMarkdownFrozenBlockMarkup, at: charRange.location, effectiveRange: nil) != nil {
+        if naturalUsed.height > 30 || textStorage.attribute(
+            .hiMarkdownFrozenBlockMarkup,
+            at: charRange.location,
+            effectiveRange: nil
+        ) != nil {
             var carrierFont: NSFont?
             var imageWidth: CGFloat?
             textStorage.enumerateAttributes(in: charRange) { attributes, range, stop in
                 if let image = attributes[.hiMarkdownImagePreview] as? MarkdownImagePreview,
                    attributes[.hiMarkdownFrozenBlockMarkup] != nil {
                     let leading = NSRange(location: charRange.location, length: range.location - charRange.location)
-                    let leadingWidth = leading.length == 0 ? 0 : textStorage.attributedSubstring(from: leading).size().width
+                    let leadingWidth = leading.length == 0
+                        ? 0
+                        : textStorage.attributedSubstring(from: leading).size().width
                     imageWidth = leadingWidth + image.bounds.maxX
                 }
-                if imageWidth != nil || attributes[.hiMarkdownTableOfContents] != nil || attributes[.hiMarkdownBlockImageGlyph] != nil {
+                if imageWidth != nil || attributes[.hiMarkdownTableOfContents] != nil ||
+                    attributes[.hiMarkdownBlockImageGlyph] != nil {
                     carrierFont = attributes[.font] as? NSFont
                     stop.pointee = true
                 }
@@ -79,7 +86,8 @@ final class MarkdownSpellCheckLayoutDelegate: NSObject, NSLayoutManagerDelegate 
                     // reachable when scrolling to the document end.
                     if NSMaxRange(charRange) == textStorage.length { used.origin.y = used.maxY - height }
                     used.size.height = height
-                    baselineOffset.pointee = used.minY - lineFragmentRect.pointee.minY + layoutManager.defaultBaselineOffset(for: font)
+                    baselineOffset.pointee = used.minY - lineFragmentRect.pointee.minY + layoutManager
+                        .defaultBaselineOffset(for: font)
                 }
                 // Concealed alt text and long data URLs can advance past the
                 // painted edge. Keep the insertion point next to the preview.

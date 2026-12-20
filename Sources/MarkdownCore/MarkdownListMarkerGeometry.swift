@@ -108,8 +108,12 @@ public struct MarkdownListMarkerGeometry {
         while cursor > 0 {
             var lineStart = 0
             var contentEnd = 0
-            source.getLineStart(&lineStart, end: nil, contentsEnd: &contentEnd,
-                                for: NSRange(location: cursor - 1, length: 0))
+            source.getLineStart(
+                &lineStart,
+                end: nil,
+                contentsEnd: &contentEnd,
+                for: NSRange(location: cursor - 1, length: 0)
+            )
             let range = NSRange(location: lineStart, length: contentEnd - lineStart)
             if let marker = Self(in: source, line: range) {
                 if marker.indent <= indent {

@@ -14,7 +14,8 @@ final class MarkdownTableNativeFieldEditor: NSTextView {
     private var verticalAnchor: (column: CGFloat, selection: NSRange, affinity: NSSelectionAffinity)?
 
     var preferredVerticalColumn: CGFloat? {
-        guard let anchor = verticalAnchor, anchor.selection == selectedRange(), anchor.affinity == selectionAffinity else { return nil }
+        guard let anchor = verticalAnchor, anchor.selection == selectedRange(),
+              anchor.affinity == selectionAffinity else { return nil }
         return anchor.column
     }
 
@@ -58,7 +59,11 @@ final class MarkdownTableNativeFieldEditor: NSTextView {
         if replacementString?.isEmpty == true, !hasMarkedText(), !isSettingMarkedText, let textStorage,
            undoManager?.isUndoing != true, undoManager?.isRedoing != true {
             refreshDraftAppearance()
-            if MarkdownTableDraftStyler.deletionTouchesConcealedMarkup(affectedCharRange, in: textStorage, at: selectedRange()) {
+            if MarkdownTableDraftStyler.deletionTouchesConcealedMarkup(
+                affectedCharRange,
+                in: textStorage,
+                at: selectedRange()
+            ) {
                 setSelectedRange(affectedCharRange)
                 refreshDraftAppearance()
                 return false
@@ -129,8 +134,10 @@ final class MarkdownTableNativeFieldEditor: NSTextView {
 
     override func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         switch menuItem.action {
-        case #selector(undoDraft(_:)): return typingUndoManager.canUndo || owningCell?.documentHistoryWhenClean?.canUndo == true
-        case #selector(redoDraft(_:)): return typingUndoManager.canRedo || owningCell?.documentHistoryWhenClean?.canRedo == true
+        case #selector(undoDraft(_:)): return typingUndoManager.canUndo || owningCell?.documentHistoryWhenClean?
+            .canUndo == true
+        case #selector(redoDraft(_:)): return typingUndoManager.canRedo || owningCell?.documentHistoryWhenClean?
+            .canRedo == true
         default: return super.validateMenuItem(menuItem)
         }
     }

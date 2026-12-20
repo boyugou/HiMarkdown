@@ -13,8 +13,17 @@ final class MarkdownQuotedTableEditingTests: XCTestCase {
         return controller
     }
 
-    private func tapCell(in controller: MarkdownEditorController, carrier: Int, row: Int, column: Int) throws -> TableCellField {
-        let context = try XCTUnwrap(controller.tableCellContext(carrierLocation: carrier, displayRow: row, displayColumn: column))
+    private func tapCell(
+        in controller: MarkdownEditorController,
+        carrier: Int,
+        row: Int,
+        column: Int
+    ) throws -> TableCellField {
+        let context = try XCTUnwrap(controller.tableCellContext(
+            carrierLocation: carrier,
+            displayRow: row,
+            displayColumn: column
+        ))
         XCTAssertTrue(controller.beginTableCellEdit(at: CGPoint(x: context.cellRect.midX, y: context.cellRect.midY)))
         return try XCTUnwrap(controller.activeCellField)
     }
@@ -43,7 +52,10 @@ final class MarkdownQuotedTableEditingTests: XCTestCase {
         let edited = source.replacingOccurrences(of: "brew<br />now", with: "茶\\|new<br />now")
         XCTAssertEqual(Array(controller.source.utf8), Array(edited.utf8))
         XCTAssertNil(controller.activeCellField)
-        XCTAssertEqual(controller.textView.selectedRange, NSRange(location: (edited as NSString).range(of: "After").location, length: 0))
+        XCTAssertEqual(
+            controller.textView.selectedRange,
+            NSRange(location: (edited as NSString).range(of: "After").location, length: 0)
+        )
         XCTAssertNotNil(controller.tableCellContext(carrierLocation: carrier, displayRow: 1, displayColumn: 1))
         let undo = try XCTUnwrap(controller.textView.undoManager)
         undo.undo()
@@ -84,7 +96,10 @@ final class MarkdownQuotedTableEditingTests: XCTestCase {
         controller.onSourceChange = { sourceChanges.append($0) }
 
         let toolbar = try XCTUnwrap(field.inputAccessoryView?.subviews.first { $0 is UIToolbar } as? UIToolbar)
-        let action = try XCTUnwrap(toolbar.items?.first { $0.accessibilityIdentifier == "table-cell.next" }?.primaryAction)
+        let action = try XCTUnwrap(
+            toolbar.items?.first { $0.accessibilityIdentifier == "table-cell.next" }?
+                .primaryAction
+        )
         let button = UIButton(primaryAction: action)
         button.sendActions(for: .primaryActionTriggered)
 
@@ -104,16 +119,21 @@ final class MarkdownQuotedTableEditingTests: XCTestCase {
 
     func testDeeplyQuotedTrailingCellStaysInsideANarrowViewport() throws {
         let prefix = String(repeating: ">", count: 8) + " "
-        let source = ["| Item | Status |", "| --- | --- |", "| One | Ready |"].map { prefix + $0 }.joined(separator: "\n")
+        let source = ["| Item | Status |", "| --- | --- |", "| One | Ready |"].map { prefix + $0 }
+            .joined(separator: "\n")
         let controller = makeEditor(source, width: 260)
         let field = try tapCell(in: controller, carrier: prefix.utf16.count, row: 1, column: 1)
         XCTAssertEqual(field.text, "Ready")
-        XCTAssertLessThanOrEqual(field.frame.maxX, controller.textView.bounds.maxX - controller.textView.textContainerInset.right)
+        XCTAssertLessThanOrEqual(
+            field.frame.maxX,
+            controller.textView.bounds.maxX - controller.textView.textContainerInset.right
+        )
     }
 
     func testResizeThatRemovesTheGridCommitsTheDraftIntoItsOriginalCell() throws {
         let prefix = String(repeating: ">", count: 18) + " "
-        let source = ["| Item | Status |", "| --- | --- |", "| One | Ready |"].map { prefix + $0 }.joined(separator: "\n")
+        let source = ["| Item | Status |", "| --- | --- |", "| One | Ready |"].map { prefix + $0 }
+            .joined(separator: "\n")
         let controller = makeEditor(source, width: 820)
         let field = try tapCell(in: controller, carrier: prefix.utf16.count, row: 1, column: 1)
         field.text = "Reviewed"
@@ -134,8 +154,11 @@ final class MarkdownQuotedTableEditingTests: XCTestCase {
         let location = (source as NSString).range(of: "After")
         controller.pasteSanitizedAtDropLocation("Text before ", at: location)
 
-        XCTAssertEqual(controller.source, source.replacingOccurrences(of: "Ready", with: "Reviewed")
-            .replacingOccurrences(of: "After", with: "Text before After"))
+        XCTAssertEqual(
+            controller.source,
+            source.replacingOccurrences(of: "Ready", with: "Reviewed")
+                .replacingOccurrences(of: "After", with: "Text before After")
+        )
         XCTAssertNil(controller.activeCellField)
     }
 

@@ -23,7 +23,10 @@ final class MarkdownContainerChaosTests: XCTestCase {
     func testRandomEditWalkPreservesInvariants() {
         var rng = SeededGenerator(state: 0xC0FFEE)
         let container = MarkdownTextViewContainer()
-        container.updateText("# Chaos\n\n- [ ] task\n- item\n\n1. one\n2. two\n\n| A | B |\n|---|---|\n| a | b |\n\n`code` and **bold** text.\n")
+        container
+            .updateText(
+                "# Chaos\n\n- [ ] task\n- item\n\n1. one\n2. two\n\n| A | B |\n|---|---|\n| a | b |\n\n`code` and **bold** text.\n"
+            )
         let textView = container.textView
         textView.frame = NSRect(x: 0, y: 0, width: 800, height: 600)
         textView.textContainer?.size = NSSize(width: 760, height: 1_000_000)
@@ -58,10 +61,14 @@ final class MarkdownContainerChaosTests: XCTestCase {
             let newLength = (textView.string as NSString).length
             let sel = textView.selectedRange()
             XCTAssertLessThanOrEqual(NSMaxRange(sel), newLength, "selection in bounds at step \(step)")
-            XCTAssertFalse(textView.string.contains("\u{FFFC}"),
-                           "no attachment characters in the source at step \(step)")
-            XCTAssertFalse(textView.string.contains("\u{2028}"),
-                           "no line-separator characters at step \(step)")
+            XCTAssertFalse(
+                textView.string.contains("\u{FFFC}"),
+                "no attachment characters in the source at step \(step)"
+            )
+            XCTAssertFalse(
+                textView.string.contains("\u{2028}"),
+                "no line-separator characters at step \(step)"
+            )
         }
 
         container.applyMarkdownRendering(preservingSelection: false)

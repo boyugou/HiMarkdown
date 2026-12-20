@@ -1,6 +1,6 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Manual Go tokenizer. Recognizes `//` and `/* */` comments, interpreted
 /// (`"`) and raw (backtick) strings, rune literals (`'x'`), numeric literals, Go
@@ -41,7 +41,11 @@ public enum GoSyntaxHighlighter: SyntaxHighlighter {
                 continue
             }
             if u == SyntaxScannerASCII.backtick,
-               let range = SyntaxScannerHelpers.scanQuotedString(&scanner, quote: SyntaxScannerASCII.backtick, allowsNewlines: true) {
+               let range = SyntaxScannerHelpers.scanQuotedString(
+                   &scanner,
+                   quote: SyntaxScannerASCII.backtick,
+                   allowsNewlines: true
+               ) {
                 tokens.append(SyntaxToken(range: range, kind: .string))
                 continue
             }

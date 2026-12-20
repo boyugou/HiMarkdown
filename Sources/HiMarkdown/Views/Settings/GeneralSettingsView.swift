@@ -4,17 +4,28 @@ import SwiftUI
 /// General preferences: editor layout defaults, untitled-save default, and
 /// restore-last-document toggle. Bound to `EditorPreferences` keys.
 struct GeneralSettingsView: View {
-    @AppStorage(EditorPreferences.editorWidthKey) private var editorWidth = EditorPreferences.defaultEditorWidth
-    @AppStorage(EditorPreferences.centerEditorKey) private var centerEditor = EditorPreferences.defaultCenterEditor
-    @AppStorage(EditorPreferences.fullWidthEditorKey) private var fullWidthEditor = EditorPreferences.defaultFullWidthEditor
-    @AppStorage(EditorPreferences.outlineVisibleKey) private var outlineVisible = EditorPreferences.defaultOutlineVisible
-    @AppStorage(EditorPreferences.saveUntitledByDefaultKey) private var saveUntitledByDefault = EditorPreferences.defaultSaveUntitledByDefault
-    @AppStorage(EditorPreferences.newFileDefaultFolderPathKey) private var newFileDefaultFolderPath = EditorPreferences.defaultNewFileDefaultFolderPath
-    @AppStorage(EditorPreferences.restoreLastDocumentKey) private var restoreLastDocument = EditorPreferences.defaultRestoreLastDocument
-    @AppStorage(EditorPreferences.quitWhenLastWindowClosedKey) private var quitWhenLastWindowClosed = EditorPreferences.defaultQuitWhenLastWindowClosed
-    @AppStorage(EditorPreferences.imageAssetsFolderNameKey) private var imageAssetsFolderName = EditorPreferences.defaultImageAssetsFolderName
-    @AppStorage(EditorPreferences.imageInsertBehaviorKey) private var imageInsertBehavior = EditorPreferences.defaultImageInsertBehavior
-    @AppStorage(EditorPreferences.loadRemoteImagesKey) private var loadRemoteImages = EditorPreferences.defaultLoadRemoteImages
+    @AppStorage(EditorPreferences.editorWidthKey)
+    private var editorWidth = EditorPreferences.defaultEditorWidth
+    @AppStorage(EditorPreferences.centerEditorKey)
+    private var centerEditor = EditorPreferences.defaultCenterEditor
+    @AppStorage(EditorPreferences.fullWidthEditorKey)
+    private var fullWidthEditor = EditorPreferences.defaultFullWidthEditor
+    @AppStorage(EditorPreferences.outlineVisibleKey)
+    private var outlineVisible = EditorPreferences.defaultOutlineVisible
+    @AppStorage(EditorPreferences.saveUntitledByDefaultKey)
+    private var saveUntitledByDefault = EditorPreferences.defaultSaveUntitledByDefault
+    @AppStorage(EditorPreferences.newFileDefaultFolderPathKey)
+    private var newFileDefaultFolderPath = EditorPreferences.defaultNewFileDefaultFolderPath
+    @AppStorage(EditorPreferences.restoreLastDocumentKey)
+    private var restoreLastDocument = EditorPreferences.defaultRestoreLastDocument
+    @AppStorage(EditorPreferences.quitWhenLastWindowClosedKey)
+    private var quitWhenLastWindowClosed = EditorPreferences.defaultQuitWhenLastWindowClosed
+    @AppStorage(EditorPreferences.imageAssetsFolderNameKey)
+    private var imageAssetsFolderName = EditorPreferences.defaultImageAssetsFolderName
+    @AppStorage(EditorPreferences.imageInsertBehaviorKey)
+    private var imageInsertBehavior = EditorPreferences.defaultImageInsertBehavior
+    @AppStorage(EditorPreferences.loadRemoteImagesKey)
+    private var loadRemoteImages = EditorPreferences.defaultLoadRemoteImages
 
     var body: some View {
         Form {
@@ -51,9 +62,13 @@ struct GeneralSettingsView: View {
                         }
                     }
                 }
-                Text(L("New documents are first saved here. Leave it on Automatic to keep them in the app's managed location until you save them yourself."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Text(
+                    L(
+                        "New documents are first saved here. Leave it on Automatic to keep them in the app's managed location until you save them yourself."
+                    )
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
                 Toggle(L("Restore last open document on launch"), isOn: $restoreLastDocument)
                 Toggle(L("Quit when the last window is closed"), isOn: $quitWhenLastWindowClosed)
             }
@@ -65,15 +80,23 @@ struct GeneralSettingsView: View {
                     }
                 }
                 LabeledContent(L("Image folder name")) {
-                    TextField("", text: $imageAssetsFolderName, prompt: Text(verbatim: EditorPreferences.defaultImageAssetsFolderName))
-                        .frame(width: 160)
-                        .accessibilityLabel(L("Image folder name"))
+                    TextField(
+                        "",
+                        text: $imageAssetsFolderName,
+                        prompt: Text(verbatim: EditorPreferences.defaultImageAssetsFolderName)
+                    )
+                    .frame(width: 160)
+                    .accessibilityLabel(L("Image folder name"))
                 }
                 .disabled(imageInsertBehavior != .copyToAssetsFolder)
                 Toggle(L("Load remote images"), isOn: $loadRemoteImages)
-                Text(L("Fetches images at http and https addresses so they display inline. Each fetch contacts the image's host, which can reveal your IP address and that you opened the document."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Text(
+                    L(
+                        "Fetches images at http and https addresses so they display inline. Each fetch contacts the image's host, which can reveal your IP address and that you opened the document."
+                    )
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
 
             SettingsResetSection(
@@ -84,7 +107,10 @@ struct GeneralSettingsView: View {
                 // and the forget is gated on a non-empty path, so doing it after
                 // would silently skip and orphan the bookmark.
                 if !newFileDefaultFolderPath.isEmpty {
-                    SecurityScopedBookmarkStore().forget(URL(fileURLWithPath: newFileDefaultFolderPath, isDirectory: true))
+                    SecurityScopedBookmarkStore().forget(URL(
+                        fileURLWithPath: newFileDefaultFolderPath,
+                        isDirectory: true
+                    ))
                 }
                 EditorPreferences.resetKeys(EditorPreferences.generalResetKeys)
                 editorWidth = EditorPreferences.defaultEditorWidth

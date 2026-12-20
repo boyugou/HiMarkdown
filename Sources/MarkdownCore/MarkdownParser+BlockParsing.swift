@@ -1,7 +1,6 @@
 import Foundation
 
 extension MarkdownParser {
-
     // MARK: - Shared helpers (internal: also used by span parsing)
 
     func leadingMarkdownIndentLength(in line: String) -> Int {
@@ -52,7 +51,8 @@ extension MarkdownParser {
             // heading — intersecting the comment block — was dropped by the
             // container filter, leaving the heading's lines with NO block at
             // all (a coverage hole the renderer left unstyled).
-            excludedRanges: frontMatterBlocks.map(\.sourceRange) + fencedCodeBlocks.map(\.sourceRange) + mathBlocks.map(\.sourceRange) + htmlCommentBlocks.map(\.sourceRange) + htmlBlocks.map(\.sourceRange)
+            excludedRanges: frontMatterBlocks.map(\.sourceRange) + fencedCodeBlocks.map(\.sourceRange) + mathBlocks
+                .map(\.sourceRange) + htmlCommentBlocks.map(\.sourceRange) + htmlBlocks.map(\.sourceRange)
         )
         // After setext headings so a setext-consumed paragraph is not re-promoted to a term.
         let definitionBlocks = parseDefinitionLists(from: setextBlocks, source: source)
@@ -75,7 +75,8 @@ extension MarkdownParser {
         let alertIndex = MarkdownRangeOverlapIndex(alertBlocks.map(\.sourceRange))
         let nonAlertBlocks = nonTableBlocks.filter { !alertIndex.intersects($0.sourceRange) }
 
-        return nonAlertBlocks + frontMatterBlocks + htmlCommentBlocks + htmlBlocks + fencedCodeBlocks + mathBlocks + tableBlocks + alertBlocks
+        return nonAlertBlocks + frontMatterBlocks + htmlCommentBlocks + htmlBlocks + fencedCodeBlocks + mathBlocks +
+            tableBlocks + alertBlocks
     }
 
     private func retainedFencedCodeDelimiterKeys(for blocks: [MarkdownBlock]) -> Set<Int64> {
@@ -118,11 +119,18 @@ extension MarkdownParser {
         if let blockquote = parseBlockquote(line: line, lineRange: lineRange) { return blockquote }
 
         if isThematicBreakLine(line) {
-            return MarkdownBlock(kind: .thematicBreak, sourceRange: lineRange, markupRange: lineRange, contentRange: lineRange)
+            return MarkdownBlock(
+                kind: .thematicBreak,
+                sourceRange: lineRange,
+                markupRange: lineRange,
+                contentRange: lineRange
+            )
         }
 
         if let listItem = parseListItem(line: line, lineRange: lineRange) { return listItem }
-        if let fencedCodeDelimiter = parseFencedCodeDelimiter(line: line, lineRange: lineRange) { return fencedCodeDelimiter }
+        if let fencedCodeDelimiter = parseFencedCodeDelimiter(line: line, lineRange: lineRange) {
+            return fencedCodeDelimiter
+        }
         if let indentedCodeBlock = parseIndentedCodeBlock(line: line, lineRange: lineRange) { return indentedCodeBlock }
 
         if syntaxOptions.footnotes, let footnoteBlock = parseFootnoteDefinition(line: line, lineRange: lineRange) {
@@ -130,10 +138,17 @@ extension MarkdownParser {
         }
 
         if let tableOfContents = parseTableOfContents(line: line, lineRange: lineRange) { return tableOfContents }
-        if let definitionDescription = parseDefinitionDescription(line: line, lineRange: lineRange) { return definitionDescription }
+        if let definitionDescription = parseDefinitionDescription(line: line, lineRange: lineRange) {
+            return definitionDescription
+        }
 
         if referenceDefinitionMarker(from: line) {
-            return MarkdownBlock(kind: .referenceDefinition, sourceRange: lineRange, markupRange: lineRange, contentRange: lineRange)
+            return MarkdownBlock(
+                kind: .referenceDefinition,
+                sourceRange: lineRange,
+                markupRange: lineRange,
+                contentRange: lineRange
+            )
         }
 
         return MarkdownBlock(kind: .paragraph, sourceRange: lineRange, markupRange: nil, contentRange: lineRange)
@@ -264,5 +279,4 @@ extension MarkdownParser {
     private func referenceDefinitionMarker(from line: String) -> Bool {
         referenceDefinition(from: line) != nil
     }
-
 }

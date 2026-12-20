@@ -245,7 +245,9 @@ public enum MarkdownAccessibleSpokenText {
 
         let parser = MarkdownParser()
         func spoken(_ cell: String) -> String {
-            cell.isEmpty ? labels.tableEmptyCell : parser.textWithInlineHTMLBreaks(MarkdownTableRow.displayText(forSourceCell: cell))
+            cell.isEmpty
+                ? labels.tableEmptyCell
+                : parser.textWithInlineHTMLBreaks(MarkdownTableRow.displayText(forSourceCell: cell))
         }
         let headerLabels = headers.map { $0.isEmpty ? "" : spoken($0) }
 

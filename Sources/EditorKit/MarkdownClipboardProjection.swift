@@ -15,10 +15,16 @@ public struct MarkdownClipboardProjection {
     private let spanIndex: MarkdownSourceRangeIndex
 
     /// Supply ordered arrays and their indexes from the same render generation.
-    public init(document: ParsedMarkdown, options: MarkdownSyntaxOptions,
-                orderedBlocks: [MarkdownBlock]? = nil, blockIndex: MarkdownSourceRangeIndex? = nil,
-                orderedSpans: [MarkdownSpan]? = nil, spanIndex: MarkdownSourceRangeIndex? = nil,
-                nestedEmphasis: [MarkdownSpan]? = nil, multiLineRanges: [NSRange]? = nil) {
+    public init(
+        document: ParsedMarkdown,
+        options: MarkdownSyntaxOptions,
+        orderedBlocks: [MarkdownBlock]? = nil,
+        blockIndex: MarkdownSourceRangeIndex? = nil,
+        orderedSpans: [MarkdownSpan]? = nil,
+        spanIndex: MarkdownSourceRangeIndex? = nil,
+        nestedEmphasis: [MarkdownSpan]? = nil,
+        multiLineRanges: [NSRange]? = nil
+    ) {
         source = document.source as NSString
         parser = MarkdownParser(syntaxOptions: options)
         blocks = orderedBlocks ?? MarkdownReparseWindowPlanner.sourceOrderedBlocks(document.blocks)
@@ -52,7 +58,8 @@ public struct MarkdownClipboardProjection {
         for block in blocks[blockIndex.candidateIndices(touching: selection)] {
             let row = block.sourceRange
             guard NSIntersectionRange(row, selection).length > 0 else { continue }
-            guard block.kind.isTableRowKind, row.location == endOfLine, NSMaxRange(row) <= NSMaxRange(selection) else { return false }
+            guard block.kind.isTableRowKind, row.location == endOfLine,
+                  NSMaxRange(row) <= NSMaxRange(selection) else { return false }
             hasContent = hasContent || block.kind != .tableSeparatorRow
             endOfRow = NSMaxRange(row)
             endOfLine = NSMaxRange(source.lineRange(for: row))
@@ -125,7 +132,8 @@ public struct MarkdownClipboardProjection {
         }
         let literals = MarkdownRangeOverlapIndex(literalRanges)
         for span in spans[spanIndex.candidateIndices(touching: selection)]
-            where NSIntersectionRange(span.sourceRange, selection).length > 0 && !literals.intersects(span.sourceRange) {
+            where NSIntersectionRange(span.sourceRange, selection).length > 0 && !literals
+            .intersects(span.sourceRange) {
             appendInline(span, in: source, offset: 0, selection: selection, changes: &changes)
         }
         // The renderer applies emphasis across soft line breaks in its nested-span pass.
@@ -134,7 +142,8 @@ public struct MarkdownClipboardProjection {
         }
         if wrapped?.isEmpty != true {
             for span in nestedEmphasis where (wrapped?.contains(span.sourceRange) ?? true)
-                && NSIntersectionRange(span.sourceRange, selection).length > 0 && !literals.intersects(span.sourceRange) {
+                && NSIntersectionRange(span.sourceRange, selection).length > 0 && !literals
+                .intersects(span.sourceRange) {
                 changes.retainContent(of: span.sourceRange, content: span.contentRange)
             }
         }

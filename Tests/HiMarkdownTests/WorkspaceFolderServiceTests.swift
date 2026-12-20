@@ -31,7 +31,10 @@ final class WorkspaceFolderServiceTests: XCTestCase {
         let folder = makeService().open(fixture.root)
         XCTAssertEqual(folder.url, fixture.root)
         XCTAssertEqual(folder.nodes.map(\.name), ["note.md"])
-        XCTAssertEqual(fixture.defaults.string(forKey: WorkspaceFolderService.lastFolderPathKey), fixture.root.standardizedFileURL.path)
+        XCTAssertEqual(
+            fixture.defaults.string(forKey: WorkspaceFolderService.lastFolderPathKey),
+            fixture.root.standardizedFileURL.path
+        )
     }
 
     func testRestoreReturnsFolderWhenPathPersisted() async {
@@ -100,10 +103,14 @@ final class WorkspaceFolderServiceTests: XCTestCase {
         XCTAssertFalse(makeService().isLastFolderSidebarVisible)
         XCTAssertEqual(restored?.nodes.map(\.name), ["note.md"])
         XCTAssertEqual(restored?.url.standardizedFileURL.path, movedFolder.standardizedFileURL.path)
-        XCTAssertEqual(remembered.map(\.standardizedFileURL.path),
-                       [oldFolder.standardizedFileURL.path, movedFolder.standardizedFileURL.path])
-        XCTAssertEqual(fixture.defaults.string(forKey: WorkspaceFolderService.lastFolderPathKey),
-                       movedFolder.standardizedFileURL.path)
+        XCTAssertEqual(
+            remembered.map(\.standardizedFileURL.path),
+            [oldFolder.standardizedFileURL.path, movedFolder.standardizedFileURL.path]
+        )
+        XCTAssertEqual(
+            fixture.defaults.string(forKey: WorkspaceFolderService.lastFolderPathKey),
+            movedFolder.standardizedFileURL.path
+        )
     }
 
     func testRestoreScansOffMainThreadAndDropsSupersededResults() async {
@@ -204,7 +211,10 @@ final class WorkspaceFolderServiceTests: XCTestCase {
     func testFileContentsReadsTextAndSkipsUnreadable() throws {
         try "hello".write(to: fixture.root.appendingPathComponent("note.md"), atomically: true, encoding: .utf8)
         let missing = fixture.root.appendingPathComponent("ghost.md")
-        let contents = makeService().fileContents(in: fixture.root, files: [fixture.root.appendingPathComponent("note.md"), missing])
+        let contents = makeService().fileContents(
+            in: fixture.root,
+            files: [fixture.root.appendingPathComponent("note.md"), missing]
+        )
         XCTAssertEqual(contents.count, 1)
         XCTAssertEqual(contents.first?.text, "hello")
     }

@@ -40,7 +40,11 @@ extension EditorViewController: UIDropInteractionDelegate {
     /// (an image file also carries a file URL; a link also carries a title
     /// string) routes to the richest handler.
     static let acceptedDropImageType = UTType.image
-    static let acceptedDropTextTypes = ["net.daringfireball.markdown", UTType.plainText.identifier, UTType.text.identifier]
+    static let acceptedDropTextTypes = [
+        "net.daringfireball.markdown",
+        UTType.plainText.identifier,
+        UTType.text.identifier
+    ]
 
     /// Decides how a drop session's payload should be routed, from the type
     /// identifiers alone. Image beats URL beats text. Returns nil when nothing
@@ -73,7 +77,12 @@ extension EditorViewController: UIDropInteractionDelegate {
         // double-handle the drop (see the type doc). The suppressor is retained
         // as an associated object because textDropDelegate is weak.
         let suppressor = EditorTextDropSuppressor()
-        objc_setAssociatedObject(self, &EditorViewController.textDropSuppressorKey, suppressor, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        objc_setAssociatedObject(
+            self,
+            &EditorViewController.textDropSuppressorKey,
+            suppressor,
+            .OBJC_ASSOCIATION_RETAIN_NONATOMIC
+        )
         textView.textDropDelegate = suppressor
     }
 

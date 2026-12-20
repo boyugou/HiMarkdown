@@ -218,7 +218,10 @@ struct FindInFolderView: View {
             ScrollViewReader { proxy in
                 List {
                     ForEach(results) { fileResult in
-                        let path = WorkspaceFolderTree.displayPath(for: fileResult.fileURL, workspaceRoot: workspaceRoot)
+                        let path = WorkspaceFolderTree.displayPath(
+                            for: fileResult.fileURL,
+                            workspaceRoot: workspaceRoot
+                        )
                         Section {
                             ForEach(fileResult.matches) { match in
                                 Button { openMatch(match) } label: {

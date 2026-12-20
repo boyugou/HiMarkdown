@@ -34,7 +34,11 @@ final class MarkdownInlineDataURLCollapseTests: XCTestCase {
     }
 
     func testSourcePreserved() {
-        let rendered = MarkdownAttributeRenderer().render(source(), width: 700, activeRanges: [NSRange(location: 5, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            source(),
+            width: 700,
+            activeRanges: [NSRange(location: 5, length: 0)]
+        )
         XCTAssertEqual(rendered.string, source(), "rendering never mutates the source bytes")
     }
 
@@ -43,7 +47,11 @@ final class MarkdownInlineDataURLCollapseTests: XCTestCase {
         let shortSource = "![a](data:image/png;base64,QUJD)"
         let loc = (shortSource as NSString).range(of: "QUJD").location
         let inside = (shortSource as NSString).range(of: "base64,").location
-        let rendered = MarkdownAttributeRenderer().render(shortSource, width: 700, activeRanges: [NSRange(location: inside, length: 0)])
+        let rendered = MarkdownAttributeRenderer().render(
+            shortSource,
+            width: 700,
+            activeRanges: [NSRange(location: inside, length: 0)]
+        )
         let size = (rendered.attribute(.font, at: loc, effectiveRange: nil) as? NSFont)?.pointSize ?? 0
         XCTAssertGreaterThan(size, 1, "a short data URL is not force-collapsed")
     }

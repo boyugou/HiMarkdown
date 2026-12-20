@@ -102,7 +102,9 @@ public final class MarkdownEditTracker {
             editDelta = 0
         } else if let composite {
             editDelta = composite.delta
-            editRange = editApplied ? composite.range : NSUnionRange(composite.range, Self.parseRange(of: affectedRange, through: composite))
+            editRange = editApplied
+                ? composite.range
+                : NSUnionRange(composite.range, Self.parseRange(of: affectedRange, through: composite))
         } else {
             editRange = affectedRange
             editDelta = sourceLength - (parsed.sourceLength ?? sourceLength)

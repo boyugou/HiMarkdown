@@ -1,5 +1,5 @@
-import XCTest
 import MarkdownCore
+import XCTest
 @testable import HiMarkdowniOS
 
 /// iOS counterpart to the macOS `MarkdownAccessibleSpokenTextTests`: VoiceOver's

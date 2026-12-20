@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Rasterizes compact grids for reuse across editor draws. On macOS the image is drawn into a CGContext at the requested scale
 /// with a top-left (flipped) coordinate system; on iOS via `UIGraphicsImageRenderer`.
@@ -28,7 +28,14 @@ public enum MarkdownTableImageRenderer {
         scale: CGFloat = PlatformScreen.mainScale,
         hasHeader: Bool = true
     ) -> PlatformImage? {
-        raster(rows: rows, alignments: alignments, style: style, targetWidth: targetWidth, scale: scale, hasHeader: hasHeader)?.image
+        raster(
+            rows: rows,
+            alignments: alignments,
+            style: style,
+            targetWidth: targetWidth,
+            scale: scale,
+            hasHeader: hasHeader
+        )?.image
     }
 
     static func raster(
@@ -40,8 +47,14 @@ public enum MarkdownTableImageRenderer {
         hasHeader: Bool = true
     ) -> (image: PlatformImage, layout: MarkdownTableGridLayout)? {
         let presentations = rows.map { $0.map { MarkdownTableCellPresentation(text: $0) } }
-        guard let drawing = MarkdownTableDrawing(rows: presentations, alignments: alignments, style: style,
-                                                 targetWidth: targetWidth, hasHeader: hasHeader, allowsTallGrid: false),
+        guard let drawing = MarkdownTableDrawing(
+                  rows: presentations,
+                  alignments: alignments,
+                  style: style,
+                  targetWidth: targetWidth,
+                  hasHeader: hasHeader,
+                  allowsTallGrid: false
+              ),
               let image = image(of: drawing, scale: scale) else { return nil }
         return (image, drawing.layout)
     }
@@ -62,13 +75,13 @@ public enum MarkdownTableImageRenderer {
         let pixelHeight = Int((size.height * pixelScale).rounded())
         guard pixelWidth > 0, pixelHeight > 0,
               let cgContext = CGContext(
-                data: nil,
-                width: pixelWidth,
-                height: pixelHeight,
-                bitsPerComponent: 8,
-                bytesPerRow: 0,
-                space: CGColorSpaceCreateDeviceRGB(),
-                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+                  data: nil,
+                  width: pixelWidth,
+                  height: pixelHeight,
+                  bitsPerComponent: 8,
+                  bytesPerRow: 0,
+                  space: CGColorSpaceCreateDeviceRGB(),
+                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
               ) else {
             return nil
         }
@@ -91,5 +104,4 @@ public enum MarkdownTableImageRenderer {
         #endif
         return image
     }
-
 }

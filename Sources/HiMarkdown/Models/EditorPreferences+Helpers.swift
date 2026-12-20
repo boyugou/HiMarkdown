@@ -38,7 +38,8 @@ extension EditorPreferences {
     /// ``defaultImageInsertBehavior`` (copy to the assets folder) when unset or
     /// holding an unrecognized value.
     static func imageInsertBehavior(in defaults: UserDefaults = .standard) -> ImageInsertBehavior {
-        defaults.string(forKey: imageInsertBehaviorKey).flatMap(ImageInsertBehavior.init(rawValue:)) ?? defaultImageInsertBehavior
+        defaults.string(forKey: imageInsertBehaviorKey)
+            .flatMap(ImageInsertBehavior.init(rawValue:)) ?? defaultImageInsertBehavior
     }
 
     /// Whether gesture zoom is enabled: a trackpad pinch magnifies the canvas and
@@ -54,7 +55,8 @@ extension EditorPreferences {
 
     /// The folder policy used when presenting export save panels.
     static func exportDefaultFolder(in defaults: UserDefaults = .standard) -> ExportDefaultFolder {
-        defaults.string(forKey: exportDefaultFolderKey).flatMap(ExportDefaultFolder.init(rawValue:)) ?? defaultExportDefaultFolder
+        defaults.string(forKey: exportDefaultFolderKey)
+            .flatMap(ExportDefaultFolder.init(rawValue:)) ?? defaultExportDefaultFolder
     }
 
     /// Whether closing the last window quits the app.

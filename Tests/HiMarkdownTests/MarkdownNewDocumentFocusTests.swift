@@ -65,8 +65,12 @@ final class MarkdownNewDocumentFocusTests: XCTestCase {
         await nextMainTurn()
         XCTAssertTrue(request.isPending)
 
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 640, height: 480),
-                              styleMask: [.titled], backing: .buffered, defer: false)
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 640, height: 480),
+            styleMask: [.titled],
+            backing: .buffered,
+            defer: false
+        )
         window.contentView = editor
         await nextMainTurn()
         XCTAssertTrue(window.firstResponder === editor.textView)
@@ -79,7 +83,8 @@ final class MarkdownNewDocumentFocusTests: XCTestCase {
         let focusedFilter = try XCTUnwrap(host.filter.currentEditor())
         let targetSession = UUID()
         host.container.installDocumentSession(targetSession)
-        host.container.updateNewDocumentFocusRequest(MarkdownNewDocumentFocusRequest(sessionID: targetSession) { targetSession })
+        host.container
+            .updateNewDocumentFocusRequest(MarkdownNewDocumentFocusRequest(sessionID: targetSession) { targetSession })
 
         await nextMainTurn()
         host.container.installDocumentSession(UUID())
@@ -148,8 +153,12 @@ final class MarkdownNewDocumentFocusTests: XCTestCase {
     private func makeBlockedFocusEditor() -> (
         window: FocusHandoffWindow, container: MarkdownTextViewContainer, filter: NSSearchField
     ) {
-        let window = FocusHandoffWindow(contentRect: NSRect(x: 0, y: 0, width: 640, height: 480),
-                                        styleMask: [.titled], backing: .buffered, defer: false)
+        let window = FocusHandoffWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 640, height: 480),
+            styleMask: [.titled],
+            backing: .buffered,
+            defer: false
+        )
         let container = MarkdownTextViewContainer()
         window.contentView = container
         let filter = NSSearchField(frame: NSRect(x: 5, y: 0, width: 160, height: 22))

@@ -112,7 +112,12 @@ extension MarkdownTextView {
                 panelRect: panel.rect,
                 sourceRects: sourceRectsByBlock[candidate.glyph.blockOriginID] ?? [sourceRect]
             )
-            rect.origin.y = mathFenceGlyphY(role: candidate.glyph.role, proposedY: rect.origin.y, height: rect.height, panel: panel.rect)
+            rect.origin.y = mathFenceGlyphY(
+                role: candidate.glyph.role,
+                proposedY: rect.origin.y,
+                height: rect.height,
+                panel: panel.rect
+            )
             let alignedCleanup = rect.insetBy(dx: -2, dy: -1)
             let fullRowCleanup = NSRect(
                 x: textContainerOrigin.x,
@@ -138,8 +143,8 @@ extension MarkdownTextView {
             let repaintRect = rect.union(cleanupRect)
             let dirtyTouchesSamePanel = panelRect.intersects(dirtyRect)
             guard dirtyRect.isInfinite
-                    || dirtyTouchesSamePanel
-                    || repaintRect.intersects(dirtyRect.insetBy(dx: -8, dy: -8)) else { continue }
+                || dirtyTouchesSamePanel
+                || repaintRect.intersects(dirtyRect.insetBy(dx: -8, dy: -8)) else { continue }
             rects.append(
                 MarkdownMathFenceDrawItem(
                     range: candidate.range,
@@ -201,7 +206,8 @@ extension MarkdownTextView {
         forBlockOriginID blockOriginID: Int,
         near sourceRect: NSRect
     ) -> (rect: NSRect, fill: NSColor, border: NSColor)? {
-        guard let panel = codeBlockPanels(in: sourceRect).first(where: { $0.style.blockOriginID == blockOriginID }) else {
+        guard let panel = codeBlockPanels(in: sourceRect).first(where: { $0.style.blockOriginID == blockOriginID })
+        else {
             return nil
         }
         return (panel.rect, panel.style.fill, panel.style.border)

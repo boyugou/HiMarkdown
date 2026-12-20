@@ -61,7 +61,8 @@ extension MarkdownTextView {
             // midline (which sits high when line spacing is added). Baseline =
             // line top + glyph location.y; x-height center = baseline - xHeight/2.
             let lineRect = layoutManager.lineFragmentRect(forGlyphAt: glyphRange.location, effectiveRange: nil)
-            let baselineY = self.textContainerOrigin.y + lineRect.minY + layoutManager.location(forGlyphAt: glyphRange.location).y
+            let baselineY = self.textContainerOrigin.y + lineRect.minY + layoutManager
+                .location(forGlyphAt: glyphRange.location).y
             let font = (textStorage.attribute(.font, at: markerRange.location, effectiveRange: nil) as? NSFont)
                 ?? NSFont.systemFont(ofSize: 16)
             let centerY = baselineY - font.xHeight / 2
@@ -192,7 +193,6 @@ extension MarkdownTextView {
         }
         return result
     }
-
 }
 
 private struct OverlayInvalidation {

@@ -212,7 +212,10 @@ final class MarkdownInlineCodeEditingTests: XCTestCase {
         paste("a\n\n```\ncode", into: view)
         try assertInlineCode(["a  ``` code"], in: view.string)
         XCTAssertTrue(view.string.hasSuffix(" end.\n\nUnrelated paragraph."))
-        XCTAssertFalse(MarkdownParser().parse(view.string).blocks.contains { if case .fencedCodeBlock = $0.kind { true } else { false } })
+        XCTAssertFalse(
+            MarkdownParser().parse(view.string).blocks
+                .contains { if case .fencedCodeBlock = $0.kind { true } else { false } }
+        )
     }
 
     @MainActor
@@ -261,7 +264,12 @@ final class MarkdownInlineCodeEditingTests: XCTestCase {
         XCTAssertTrue(view.pasteMarkdown(from: board))
     }
 
-    private func assertInlineCode(_ content: [String], in source: String, file: StaticString = #filePath, line: UInt = #line) throws {
+    private func assertInlineCode(
+        _ content: [String],
+        in source: String,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws {
         let parsed = MarkdownParser().parse(source)
         let actual = parsed.spans.filter { $0.kind == .code }
             .map { (source as NSString).substring(with: $0.contentRange) }

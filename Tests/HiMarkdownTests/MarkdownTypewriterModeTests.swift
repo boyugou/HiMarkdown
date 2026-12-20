@@ -17,7 +17,11 @@ final class MarkdownTypewriterModeTests: XCTestCase {
         let location = (source as NSString).range(of: "Reading line 23").location + 4
         view.setSelectedRange(NSRange(location: location, length: 0))
         host.container.typewriterMode = true
-        XCTAssertEqual(host.container.scrollView.contentView.bounds.midY, try lineRect(in: view, at: location).midY, accuracy: 1)
+        XCTAssertEqual(
+            host.container.scrollView.contentView.bounds.midY,
+            try lineRect(in: view, at: location).midY,
+            accuracy: 1
+        )
     }
 
     func testTypewriterModeDoesNotResetHorizontalPan() throws {
@@ -61,7 +65,10 @@ final class MarkdownTypewriterModeTests: XCTestCase {
         let manager = try XCTUnwrap(view.layoutManager)
         let textContainer = try XCTUnwrap(view.textContainer)
         XCTAssertTrue(manager.extraLineFragmentTextContainer === textContainer)
-        let lastLine = manager.extraLineFragmentRect.offsetBy(dx: view.textContainerOrigin.x, dy: view.textContainerOrigin.y)
+        let lastLine = manager.extraLineFragmentRect.offsetBy(
+            dx: view.textContainerOrigin.x,
+            dy: view.textContainerOrigin.y
+        )
         let clip = container.scrollView.contentView
         XCTAssertEqual(clip.bounds.midY, lastLine.midY, accuracy: 1)
         XCTAssertEqual(clip.constrainBoundsRect(clip.bounds).minY, clip.bounds.minY, accuracy: 1)
@@ -120,7 +127,10 @@ final class MarkdownTypewriterModeTests: XCTestCase {
         XCTAssertEqual(view.selectedRange(), NSRange(location: source.utf16.count, length: 0))
         manager.ensureLayout(forCharacterRange: NSRange(location: source.utf16.count - 1, length: 1))
         XCTAssertTrue(manager.extraLineFragmentTextContainer === view.textContainer)
-        let extra = manager.extraLineFragmentRect.offsetBy(dx: view.textContainerOrigin.x, dy: view.textContainerOrigin.y)
+        let extra = manager.extraLineFragmentRect.offsetBy(
+            dx: view.textContainerOrigin.x,
+            dy: view.textContainerOrigin.y
+        )
         XCTAssertEqual(extra.midY - clip.bounds.midY, 0, accuracy: 1)
         view.insertText("h", replacementRange: view.selectedRange())
         await finishNativeInput()
@@ -130,7 +140,10 @@ final class MarkdownTypewriterModeTests: XCTestCase {
 
         view.insertText("i", replacementRange: view.selectedRange())
         XCTAssertNotNil(container.pendingTypewriterRecenter)
-        NotificationCenter.default.post(name: NSScrollView.willStartLiveScrollNotification, object: container.scrollView)
+        NotificationCenter.default.post(
+            name: NSScrollView.willStartLiveScrollNotification,
+            object: container.scrollView
+        )
         XCTAssertNil(container.pendingTypewriterRecenter)
         let readingLine = try lineRect(in: view, at: 0)
         clip.scroll(to: NSPoint(x: clip.bounds.minX, y: readingLine.midY))
@@ -141,8 +154,12 @@ final class MarkdownTypewriterModeTests: XCTestCase {
         container.applyMarkdownRendering(preservingSelection: true)
         XCTAssertEqual(clip.bounds.minY, readingOrigin.y, accuracy: 1)
         await finishNativeInput()
-        XCTAssertEqual(try lineRect(in: view, at: 0).minY - clip.bounds.minY, readingOffset, accuracy: 1,
-                       "Deferred native layout must retain the reading position")
+        XCTAssertEqual(
+            try lineRect(in: view, at: 0).minY - clip.bounds.minY,
+            readingOffset,
+            accuracy: 1,
+            "Deferred native layout must retain the reading position"
+        )
         XCTAssertTrue(source.hasSuffix("\nhi"))
     }
 
@@ -195,8 +212,11 @@ final class MarkdownTypewriterModeTests: XCTestCase {
             let host = makeMarkdownTextViewFocusedEditor()
             let container = host.container
             let view = container.textView
-            container.renderSettings = EditorRenderSettings(bodyFontSize: 17, lineHeightMultiple: 1.18,
-                                                              palette: ThemePalette(theme: theme))
+            container.renderSettings = EditorRenderSettings(
+                bodyFontSize: 17,
+                lineHeightMultiple: 1.18,
+                palette: ThemePalette(theme: theme)
+            )
             container.wantsLayer = true
             container.layer?.backgroundColor = view.editorCanvasBackgroundColor.cgColor
             let source = "Writing starts here.\n\nThe first paragraph can sit in the center."
@@ -213,7 +233,11 @@ final class MarkdownTypewriterModeTests: XCTestCase {
             XCTAssertLessThan(clip.bounds.minY, 0)
             XCTAssertEqual(clip.bounds.midY, try lineRect(in: view, at: selection.location).midY, accuracy: 1)
             XCTAssertEqual(clip.constrainBoundsRect(clip.bounds).minY, clip.bounds.minY, accuracy: 1)
-            try captureAffordance(container, rect: container.bounds, name: "typewriter-first-line-\(theme.name.lowercased())")
+            try captureAffordance(
+                container,
+                rect: container.bounds,
+                name: "typewriter-first-line-\(theme.name.lowercased())"
+            )
 
             container.typewriterMode = false
 
@@ -251,8 +275,12 @@ final class MarkdownTypewriterModeTests: XCTestCase {
         let container = MarkdownTextViewContainer(frame: .zero)
         container.typewriterMode = true
         container.updateTextAwaitingFirstLayout("Start here.\n\nThe editor has just opened.")
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 640, height: 480),
-                              styleMask: [.titled], backing: .buffered, defer: false)
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 640, height: 480),
+            styleMask: [.titled],
+            backing: .buffered,
+            defer: false
+        )
         window.contentView = container
         window.makeFirstResponder(container.textView)
         container.layoutSubtreeIfNeeded()
@@ -303,8 +331,11 @@ final class MarkdownTypewriterModeTests: XCTestCase {
         container.ensureFullDocumentLayout()
         let location = (source as NSString).range(of: "Paragraph 28").location + 4
         view.setSelectedRange(NSRange(location: location, length: 0))
-        view.setMarkedText("候補", selectedRange: NSRange(location: 2, length: 0),
-                           replacementRange: view.selectedRange())
+        view.setMarkedText(
+            "候補",
+            selectedRange: NSRange(location: 2, length: 0),
+            replacementRange: view.selectedRange()
+        )
         XCTAssertTrue(view.hasMarkedText())
         let clip = container.scrollView.contentView
         clip.scroll(to: NSPoint(x: clip.bounds.minX, y: 60))

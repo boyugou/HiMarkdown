@@ -223,12 +223,23 @@ final class MarkdownClipboardIntegrationTests: XCTestCase {
                 let glyph = manager.glyphIndexForCharacter(at: caret.location - 1)
                 let line = manager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
                 let caretY = view.textContainerOrigin.y + line.midY
-                XCTAssertEqual(source, (initial as NSString).replacingCharacters(in: NSRange(location: insertion, length: 0), with: pasted))
+                XCTAssertEqual(
+                    source,
+                    (initial as NSString).replacingCharacters(in: NSRange(location: insertion, length: 0), with: pasted)
+                )
                 XCTAssertGreaterThan(caretY, container.bounds.height)
-                XCTAssertGreaterThan(view.visibleRect.minY, 0, "source mode \(sourceMode), insertion \(insertion), viewport \(view.visibleRect), caret \(caretY)")
+                XCTAssertGreaterThan(
+                    view.visibleRect.minY,
+                    0,
+                    "source mode \(sourceMode), insertion \(insertion), viewport \(view.visibleRect), caret \(caretY)"
+                )
                 XCTAssertGreaterThan(line.height, 0)
                 XCTAssertGreaterThanOrEqual(caretY, view.visibleRect.minY)
-                XCTAssertLessThanOrEqual(caretY, view.visibleRect.maxY, "source mode \(sourceMode), insertion \(insertion), viewport \(view.visibleRect)")
+                XCTAssertLessThanOrEqual(
+                    caretY,
+                    view.visibleRect.maxY,
+                    "source mode \(sourceMode), insertion \(insertion), viewport \(view.visibleRect)"
+                )
             }
         }
     }
@@ -332,7 +343,10 @@ final class MarkdownClipboardIntegrationTests: XCTestCase {
         <blockquote>Meet at the pier.</blockquote>
         </body></html>
         """
-        for markup in [html, html.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }.joined()] {
+        for markup in [
+            html,
+            html.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }.joined()
+        ] {
             editor.container.updateText("")
             pasteboard.clearContents()
             pasteboard.setString(markup, forType: .html)
@@ -413,7 +427,10 @@ final class MarkdownClipboardIntegrationTests: XCTestCase {
             pasteboard.clearContents()
             pasteboard.setString(pasted, forType: .string)
             container.textView.paste(nil)
-            XCTAssertEqual(container.textView.string, (source as NSString).replacingCharacters(in: NSRange(location: location, length: 0), with: pasted))
+            XCTAssertEqual(
+                container.textView.string,
+                (source as NSString).replacingCharacters(in: NSRange(location: location, length: 0), with: pasted)
+            )
         }
     }
 
@@ -453,7 +470,10 @@ final class MarkdownClipboardIntegrationTests: XCTestCase {
         let editor = makeFocusedEditor()
         let container = editor.container
         container.updateText("X and Y")
-        container.textView.selectedRanges = [NSValue(range: NSRange(location: 0, length: 1)), NSValue(range: NSRange(location: 6, length: 1))]
+        container.textView.selectedRanges = [
+            NSValue(range: NSRange(location: 0, length: 1)),
+            NSValue(range: NSRange(location: 6, length: 1))
+        ]
         let board = NSPasteboard.general
         board.clearContents()
         board.setString("one\ttwo\nthree\tfour", forType: .string)
@@ -481,8 +501,10 @@ final class MarkdownClipboardIntegrationTests: XCTestCase {
         XCTAssertTrue(container.pasteFormattedText(from: pasteboard))
 
         let source = container.textView.string
-        XCTAssertFalse(source.unicodeScalars.contains { $0.value == 0x1B || $0.value == 0x00 },
-                       "no ESC/NUL survives the table paste: \(source.debugDescription)")
+        XCTAssertFalse(
+            source.unicodeScalars.contains { $0.value == 0x1B || $0.value == 0x00 },
+            "no ESC/NUL survives the table paste: \(source.debugDescription)"
+        )
         XCTAssertTrue(source.contains("| Name | Age |"), source)
     }
 
@@ -581,18 +603,27 @@ final class MarkdownClipboardIntegrationTests: XCTestCase {
     func testPlainTextPreservesTheLiteralBodyOfFencesAndCodeSpans() {
         let body = "    # **literal** :rocket:\r\n| a | b |\r\n```\r\n  [x](url)"
         let markdown = "````md\r\n" + body + "\r\n````\r\n\r\nAfter ``use `x` and **stars** :rocket:``."
-        XCTAssertEqual(MarkdownClipboardCommands.plainText(from: markdown),
-                       body + "\r\n\r\nAfter use `x` and **stars** :rocket:.")
-        XCTAssertEqual(MarkdownClipboardCommands.plainText(from: "~~~md\n  ## keep\n- **open**"), "  ## keep\n- **open**")
+        XCTAssertEqual(
+            MarkdownClipboardCommands.plainText(from: markdown),
+            body + "\r\n\r\nAfter use `x` and **stars** :rocket:."
+        )
+        XCTAssertEqual(
+            MarkdownClipboardCommands.plainText(from: "~~~md\n  ## keep\n- **open**"),
+            "  ## keep\n- **open**"
+        )
     }
 
     func testPlainTextCopiesBorderlessAndHeaderlessTablesWithTheirRealColumns() {
         let note = "A pipe | in prose\r\n\r\n姓名|Note|Status\r\n:---|---|---:\r\n𠀀👩🏽‍💻| a\\|b |**OK**\r\nShort|\r\n"
-        XCTAssertEqual(MarkdownClipboardCommands.plainText(from: note),
-                       "A pipe | in prose\r\n\r\n姓名\tNote\tStatus\r\n𠀀👩🏽‍💻\ta|b\tOK\r\nShort\t\t\r\n")
+        XCTAssertEqual(
+            MarkdownClipboardCommands.plainText(from: note),
+            "A pipe | in prose\r\n\r\n姓名\tNote\tStatus\r\n𠀀👩🏽‍💻\ta|b\tOK\r\nShort\t\t\r\n"
+        )
         XCTAssertEqual(MarkdownClipboardCommands.plainText(from: "---|---\none|two\n---|---"), "one\ttwo\n---\t---")
-        XCTAssertEqual(MarkdownClipboardCommands.plainText(from: "| A | B |\n| --- | --- |\n| **first | second** |"),
-                       "A\tB\n**first\tsecond**")
+        XCTAssertEqual(
+            MarkdownClipboardCommands.plainText(from: "| A | B |\n| --- | --- |\n| **first | second** |"),
+            "A\tB\n**first\tsecond**"
+        )
     }
 
     @MainActor
@@ -624,8 +655,10 @@ final class MarkdownClipboardIntegrationTests: XCTestCase {
     @MainActor
     func testQuotedTablesAndFencesUseTheSurroundingQuoteWhenCopied() {
         let quoted = "> > # 标题\r\n> > - **item**\r\n>\r\n> A|B\r\n> ---|---\r\n> 一|**二**\r\n>\r\n> ```\r\n> > **literal** :rocket:\r\n> ```"
-        XCTAssertEqual(MarkdownClipboardCommands.plainText(from: quoted),
-                       "标题\r\nitem\r\n\r\nA\tB\r\n一\t二\r\n\r\n> **literal** :rocket:")
+        XCTAssertEqual(
+            MarkdownClipboardCommands.plainText(from: quoted),
+            "标题\r\nitem\r\n\r\nA\tB\r\n一\t二\r\n\r\n> **literal** :rocket:"
+        )
         let editor = makeFocusedEditor()
         editor.container.updateText(quoted)
         editor.container.applyMarkdownRendering(preservingSelection: true)
@@ -659,7 +692,10 @@ final class MarkdownClipboardIntegrationTests: XCTestCase {
         XCTAssertEqual(NSPasteboard.general.string(forType: .string), "Name\tNote\tStatus\n👩🏽‍💻\ta|b\t完成\nEmpty\t\t")
         container.updateText("")
         container.textView.paste(nil)
-        let table = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(text: container.textView.string, cursorLocation: 0))
+        let table = try XCTUnwrap(MarkdownTableEditor.parseTableBlock(
+            text: container.textView.string,
+            cursorLocation: 0
+        ))
         XCTAssertEqual(table.cells.first, ["Name", "Note", "Status"])
         XCTAssertEqual(table.cells[2].map(MarkdownTableModel.displayText(forSourceCell:)), ["👩🏽‍💻", "a|b", "完成"])
         XCTAssertEqual(table.cells.last, ["Empty", "", ""])
@@ -672,14 +708,22 @@ final class MarkdownClipboardIntegrationTests: XCTestCase {
         view.updateText(source)
         let selected = (source as NSString).range(of: "second line**")
         XCTAssertEqual(view.textView.plainCopyText(for: [selected]), "second line")
-        XCTAssertEqual(MarkdownClipboardCommands.plainText(from: source),
-                       "First line\nsecond line\n\n**literal\ncode**")
+        XCTAssertEqual(
+            MarkdownClipboardCommands.plainText(from: source),
+            "First line\nsecond line\n\n**literal\ncode**"
+        )
     }
 
     func testRenderedPlainCopyBenchmark() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["HIMARKDOWN_RUN_BENCHMARKS"] == "1")
-        let fixture = String(repeating: "Ordinary paragraph with 中文 and 👩🏽‍💻.\n\nA sentence with **bold** and `literal`.\n\n", count: 250)
-        let expected = String(repeating: "Ordinary paragraph with 中文 and 👩🏽‍💻.\n\nA sentence with bold and literal.\n\n", count: 250)
+        let fixture = String(
+            repeating: "Ordinary paragraph with 中文 and 👩🏽‍💻.\n\nA sentence with **bold** and `literal`.\n\n",
+            count: 250
+        )
+        let expected = String(
+            repeating: "Ordinary paragraph with 中文 and 👩🏽‍💻.\n\nA sentence with bold and literal.\n\n",
+            count: 250
+        )
         XCTAssertEqual(MarkdownClipboardCommands.plainText(from: fixture), expected)
         let options = XCTMeasureOptions()
         options.iterationCount = 5

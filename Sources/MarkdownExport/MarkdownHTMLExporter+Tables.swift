@@ -22,7 +22,12 @@ struct MarkdownHTMLTableRenderer {
         // count exactly as the editor drops it before measuring.
         let columnCount = max(headerCells.count, maxDataRowCellCount(blocks: blocks, dataStart: dataStart))
         let headerHTML = rowHTML(padCells(headerCells, to: columnCount), tag: "th", alignments: alignments)
-        let (body, dataEnd) = bodyHTML(blocks: blocks, dataStart: dataStart, columnCount: columnCount, alignments: alignments)
+        let (body, dataEnd) = bodyHTML(
+            blocks: blocks,
+            dataStart: dataStart,
+            columnCount: columnCount,
+            alignments: alignments
+        )
         return ("<table><thead>\(headerHTML)</thead><tbody>\(body)</tbody></table>", dataEnd - headerIndex)
     }
 
@@ -41,7 +46,12 @@ struct MarkdownHTMLTableRenderer {
             maxDataRowCellCount(blocks: blocks, dataStart: separatorIndex + 1)
         )
         let headerHTML = rowHTML(Array(repeating: "", count: columnCount), tag: "th", alignments: alignments)
-        let (body, dataEnd) = bodyHTML(blocks: blocks, dataStart: separatorIndex + 1, columnCount: columnCount, alignments: alignments)
+        let (body, dataEnd) = bodyHTML(
+            blocks: blocks,
+            dataStart: separatorIndex + 1,
+            columnCount: columnCount,
+            alignments: alignments
+        )
         return ("<table><thead>\(headerHTML)</thead><tbody>\(body)</tbody></table>", dataEnd - separatorIndex)
     }
 
@@ -53,7 +63,10 @@ struct MarkdownHTMLTableRenderer {
         var dataEnd = dataStart
         var body = ""
         while dataEnd < blocks.count, blocks[dataEnd].kind == .tableDataRow {
-            let cells = padCells(MarkdownExportTableRowSplitter.splitTableRow(safeSubstring(blocks[dataEnd].contentRange)), to: columnCount)
+            let cells = padCells(
+                MarkdownExportTableRowSplitter.splitTableRow(safeSubstring(blocks[dataEnd].contentRange)),
+                to: columnCount
+            )
             body += rowHTML(cells, tag: "td", alignments: alignments)
             dataEnd += 1
         }
@@ -77,7 +90,10 @@ struct MarkdownHTMLTableRenderer {
         var maxCount = 0
         var i = dataStart
         while i < blocks.count, blocks[i].kind == .tableDataRow {
-            maxCount = max(maxCount, MarkdownExportTableRowSplitter.splitTableRow(safeSubstring(blocks[i].contentRange)).count)
+            maxCount = max(
+                maxCount,
+                MarkdownExportTableRowSplitter.splitTableRow(safeSubstring(blocks[i].contentRange)).count
+            )
             i += 1
         }
         return maxCount
@@ -106,5 +122,4 @@ struct MarkdownHTMLTableRenderer {
         if cells.count >= count { return cells }
         return cells + Array(repeating: "", count: count - cells.count)
     }
-
 }

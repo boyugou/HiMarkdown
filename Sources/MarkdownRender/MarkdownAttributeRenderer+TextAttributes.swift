@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public extension MarkdownAttributeRenderer {
     /// Resolves body text at `size`/`weight`/`traits`, honoring the configured font family.

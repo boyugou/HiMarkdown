@@ -23,8 +23,11 @@ struct WorkspaceFolderView: View {
     /// Opens a specific folder URL chosen from the Recent Folders menu.
     var onOpenFolderURL: (URL) -> Void = { _ in }
 
-    @AppStorage(EditorPreferences.workspaceFolderSortKey) private var sortRaw = WorkspaceFolderSort.nameAscending.rawValue
-    @AppStorage(EditorPreferences.workspaceFolderBrowserModeKey) private var browserMode = "tree"
+    @AppStorage(EditorPreferences.workspaceFolderSortKey)
+    private var sortRaw = WorkspaceFolderSort.nameAscending
+        .rawValue
+    @AppStorage(EditorPreferences.workspaceFolderBrowserModeKey)
+    private var browserMode = "tree"
     @State private var recentFolders: [RecentFolderMenuEntry] = []
     @State private var pinState: RecentFolderMenuEntry?
     @State private var recentsRevision = 0

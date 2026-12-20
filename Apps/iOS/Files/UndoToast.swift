@@ -15,7 +15,11 @@ final class UndoToast: UIView {
         self.onExpire = onExpire
         super.init(frame: .zero)
 
-        let blur = UIVisualEffectView(effect: UIAccessibility.isReduceTransparencyEnabled ? nil : UIBlurEffect(style: .systemThickMaterial))
+        let blur = UIVisualEffectView(
+            effect: UIAccessibility.isReduceTransparencyEnabled
+                ? nil
+                : UIBlurEffect(style: .systemThickMaterial)
+        )
         blur.translatesAutoresizingMaskIntoConstraints = false
         blur.layer.cornerRadius = 14
         blur.layer.cornerCurve = .continuous
@@ -38,7 +42,10 @@ final class UndoToast: UIView {
         config.title = NSLocalizedString("Undo", comment: "")
         config.baseForegroundColor = accent
         config.contentInsets = .init(top: 6, leading: 8, bottom: 6, trailing: 8)
-        let undoButton = UIButton(configuration: config, primaryAction: UIAction { [weak self] _ in self?.resolve(undo: true) })
+        let undoButton = UIButton(
+            configuration: config,
+            primaryAction: UIAction { [weak self] _ in self?.resolve(undo: true) }
+        )
         undoButton.titleLabel?.font = .preferredFont(forTextStyle: .headline)
         undoButton.setContentHuggingPriority(.required, for: .horizontal)
         // iPad trackpads get the standard hover highlight.
@@ -74,7 +81,13 @@ final class UndoToast: UIView {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     /// Presents a toast in `host`, replacing any toast already there.
-    static func present(in host: UIView, message: String, accent: UIColor, onUndo: @escaping () -> Void, onExpire: @escaping () -> Void) {
+    static func present(
+        in host: UIView,
+        message: String,
+        accent: UIColor,
+        onUndo: @escaping () -> Void,
+        onExpire: @escaping () -> Void
+    ) {
         host.subviews.compactMap { $0 as? UndoToast }.forEach { $0.resolve(undo: false, animated: false) }
 
         let toast = UndoToast(message: message, accent: accent, onUndo: onUndo, onExpire: onExpire)
@@ -92,7 +105,13 @@ final class UndoToast: UIView {
         if !reduceMotion {
             toast.transform = CGAffineTransform(translationX: 0, y: 80)
             toast.alpha = 0
-            UIView.animate(withDuration: 0.32, delay: 0, usingSpringWithDamping: 0.84, initialSpringVelocity: 0.3, options: [.curveEaseOut]) {
+            UIView.animate(
+                withDuration: 0.32,
+                delay: 0,
+                usingSpringWithDamping: 0.84,
+                initialSpringVelocity: 0.3,
+                options: [.curveEaseOut]
+            ) {
                 toast.transform = .identity
                 toast.alpha = 1
             }

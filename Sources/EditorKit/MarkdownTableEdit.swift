@@ -4,7 +4,6 @@ import MarkdownRender
 
 /// Editing operations specific to Markdown pipe table rows.
 public enum MarkdownTableEditor {
-
     /// Returns the new cursor position when Tab or Shift+Tab is pressed inside a table row,
     /// or `nil` if the cursor is not on a table row.
     ///
@@ -28,7 +27,9 @@ public enum MarkdownTableEditor {
         // A lone pipe in prose is common. Only the boundaries of a recognized
         // table should change Tab behavior for those lines and empty rows.
         let needsTable = row.delimiterCount < 2 || !isTableRow(line)
-        let table = needsTable ? parseTableBlock(text: text, cursorLocation: selectedRange.location, allowHeaderless: true) : nil
+        let table = needsTable
+            ? parseTableBlock(text: text, cursorLocation: selectedRange.location, allowHeaderless: true)
+            : nil
         if needsTable && table == nil { return nil }
 
         let column = row.column(at: selectedRange.location - lineRange.location)
@@ -61,8 +62,12 @@ public enum MarkdownTableEditor {
     public static func appendRowEdit(text: String, containing location: Int) -> MarkdownBlockEdit? {
         guard let block = parseTableBlock(text: text, cursorLocation: location, allowHeaderless: true),
               let count = block.cells.map(\.count).max(), count > 0 else { return nil }
-        return appendKeyboardRow(in: text as NSString, at: NSMaxRange(block.blockRange),
-                                 indent: block.leadingIndent, columnCount: count)
+        return appendKeyboardRow(
+            in: text as NSString,
+            at: NSMaxRange(block.blockRange),
+            indent: block.leadingIndent,
+            columnCount: count
+        )
     }
 
     /// Plans both changes against the same table so its row and cell offsets
@@ -76,16 +81,35 @@ public enum MarkdownTableEditor {
               let block = parseTableBlock(text: text, cursorLocation: selectedRange.location, allowHeaderless: true),
               block.cells.indices.contains(row), row != 1,
               let count = block.cells.map(\.count).max(), (0..<count).contains(column) else { return nil }
-        let insertion = appendKeyboardRow(in: source, at: NSMaxRange(block.blockRange),
-                                          indent: block.leadingIndent, columnCount: count)
-        let cell = setCellTextEdit(text: text, selectedRange: selectedRange, row: row, column: column,
-                                   newText: draft, syntaxOptions: syntaxOptions)
+        let insertion = appendKeyboardRow(
+            in: source,
+            at: NSMaxRange(block.blockRange),
+            indent: block.leadingIndent,
+            columnCount: count
+        )
+        let cell = setCellTextEdit(
+            text: text,
+            selectedRange: selectedRange,
+            row: row,
+            column: column,
+            newText: draft,
+            syntaxOptions: syntaxOptions
+        )
         return finishTableEdit(in: source, cell: cell, inserting: insertion)
     }
 
-    private static func appendKeyboardRow(in source: NSString, at insertion: Int, indent: String, columnCount: Int) -> MarkdownBlockEdit {
+    private static func appendKeyboardRow(
+        in source: NSString,
+        at insertion: Int,
+        indent: String,
+        columnCount: Int
+    ) -> MarkdownBlockEdit {
         let lastRange = source.lineRange(for: NSRange(location: max(0, insertion - 1), length: 0))
-        let newline = MarkdownLineEndingInference.inferredNewline(in: source, lineRange: lastRange, insertionLocation: insertion)
+        let newline = MarkdownLineEndingInference.inferredNewline(
+            in: source,
+            lineRange: lastRange,
+            insertionLocation: insertion
+        )
         let newRow = indent + "|" + Array(repeating: "    |", count: columnCount).joined()
         return MarkdownBlockEdit(
             replacementRange: NSRange(location: insertion, length: 0),

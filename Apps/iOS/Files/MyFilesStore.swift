@@ -21,7 +21,10 @@ struct MyFilesStore {
     private static let verificationRoot: URL? = {
         let env = ProcessInfo.processInfo.environment
         guard env["HIMARKDOWN_ISOLATED_STORE"] != nil || env["HIMARKDOWN_SEED_DEMO"] != nil else { return nil }
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("MyFiles-\(UUID().uuidString)", isDirectory: true)
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "MyFiles-\(UUID().uuidString)",
+            isDirectory: true
+        )
         do {
             try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
             return url

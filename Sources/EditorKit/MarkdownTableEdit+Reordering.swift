@@ -7,7 +7,12 @@ import MarkdownRender
 /// line-count ceiling (see `OpenSourceReadinessTests`).
 public extension MarkdownTableEditor {
     /// Swaps the cursor's data row with the adjacent data row.
-    static func moveRowEdit(text: String, selectedRange: NSRange, up: Bool, cell: StructuralCell? = nil) -> MarkdownBlockEdit? {
+    static func moveRowEdit(
+        text: String,
+        selectedRange: NSRange,
+        up: Bool,
+        cell: StructuralCell? = nil
+    ) -> MarkdownBlockEdit? {
         guard let table = structuralTable(text: text, selectedRange: selectedRange, cell: cell),
               table.rowIndex >= 2 else {
             return nil
@@ -19,11 +24,22 @@ public extension MarkdownTableEditor {
         rows.swapAt(table.rowIndex, target)
         var origins = table.cells.indices.map(Optional.some)
         origins.swapAt(table.rowIndex, target)
-        return rebuildEdit(table: table, rows: rows, cursorRow: target, cursorColumn: table.columnIndex, rowOrigins: origins)
+        return rebuildEdit(
+            table: table,
+            rows: rows,
+            cursorRow: target,
+            cursorColumn: table.columnIndex,
+            rowOrigins: origins
+        )
     }
 
     /// Swaps the cursor's column with the adjacent column across every row.
-    static func moveColumnEdit(text: String, selectedRange: NSRange, left: Bool, cell: StructuralCell? = nil) -> MarkdownBlockEdit? {
+    static func moveColumnEdit(
+        text: String,
+        selectedRange: NSRange,
+        left: Bool,
+        cell: StructuralCell? = nil
+    ) -> MarkdownBlockEdit? {
         guard let table = structuralTable(text: text, selectedRange: selectedRange, cell: cell) else {
             return nil
         }
@@ -47,7 +63,12 @@ public extension MarkdownTableEditor {
     }
 
     /// Sorts the table's data rows by the cursor's column.
-    static func sortRowsEdit(text: String, selectedRange: NSRange, ascending: Bool, cell: StructuralCell? = nil) -> MarkdownBlockEdit? {
+    static func sortRowsEdit(
+        text: String,
+        selectedRange: NSRange,
+        ascending: Bool,
+        cell: StructuralCell? = nil
+    ) -> MarkdownBlockEdit? {
         guard let table = structuralTable(text: text, selectedRange: selectedRange, cell: cell),
               table.cells.count >= 4 else {
             return nil
@@ -73,7 +94,12 @@ public extension MarkdownTableEditor {
         var rows = table.cells
         rows.replaceSubrange(2..., with: sorted.map { table.cells[$0] })
         let origins = ([0, 1] + sorted).map(Optional.some)
-        return rebuildEdit(table: table, rows: rows, cursorRow: min(max(0, table.rowIndex), rows.count - 1),
-                           cursorColumn: column, rowOrigins: origins)
+        return rebuildEdit(
+            table: table,
+            rows: rows,
+            cursorRow: min(max(0, table.rowIndex), rows.count - 1),
+            cursorColumn: column,
+            rowOrigins: origins
+        )
     }
 }

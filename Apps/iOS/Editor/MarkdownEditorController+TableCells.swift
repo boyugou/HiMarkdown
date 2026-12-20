@@ -1,7 +1,7 @@
-import UIKit
+import EditorKit
 import MarkdownCore
 import MarkdownRender
-import EditorKit
+import UIKit
 
 /// In-place table cell editing for the iOS editor, mirroring macOS: a tap on
 /// a frozen table grid opens a wrapping text view over the tapped cell. Done
@@ -33,8 +33,16 @@ extension MarkdownEditorController {
         guard hasCurrentRenderedSource,
               let tableRange = textView.renderedTableRange(forCarrierAt: carrierLocation),
               let frame = textView.tableGlyphFrame(forCarrierAt: carrierLocation), frame.width > 0,
-              let glyph = storage.attribute(.hiMarkdownBlockImageGlyph, at: carrierLocation, effectiveRange: nil) as? MarkdownBlockImageGlyph,
-              let layout = glyph.tableLayout, let viewRect = layout.cellRect(row: displayRow, column: displayColumn, in: frame),
+              let glyph = storage.attribute(
+                  .hiMarkdownBlockImageGlyph,
+                  at: carrierLocation,
+                  effectiveRange: nil
+              ) as? MarkdownBlockImageGlyph,
+              let layout = glyph.tableLayout, let viewRect = layout.cellRect(
+                  row: displayRow,
+                  column: displayColumn,
+                  in: frame
+              ),
               let table = glyph.tableCells else { return nil }
         let scale = frame.width / max(1, layout.totalWidth)
         let sourceRow = MarkdownTableEditor.sourceRowIndex(forDisplayRow: displayRow, isHeaderless: table.isHeaderless)
@@ -43,7 +51,8 @@ extension MarkdownEditorController {
             carrierLocation: carrierLocation,
             sourceRevision: parseCache.characterRevision,
             tableRange: tableRange,
-            isQuoted: MarkdownBlockquote.markerRun(atLineStart: tableRange.location, in: storage.string as NSString).depth > 0,
+            isQuoted: MarkdownBlockquote.markerRun(atLineStart: tableRange.location, in: storage.string as NSString)
+                .depth > 0,
             displayRow: displayRow,
             displayColumn: displayColumn,
             cellRect: viewRect,
@@ -81,17 +90,27 @@ extension MarkdownEditorController {
         // A viewport-limited field can leave part of its own grid cell exposed
         // below the editor. Keep its draft and selection when that area is tapped.
         if let field = activeCellField, let context = field.context, isCurrentCellSource(context),
-           context.carrierLocation == hit.carrierLocation, context.displayRow == hit.row, context.displayColumn == hit.column {
+           context.carrierLocation == hit.carrierLocation, context.displayRow == hit.row,
+           context.displayColumn == hit.column {
             field.becomeFirstResponder()
             return true
         }
         let caret = textView.tableGlyphFrame(forCarrierAt: hit.carrierLocation).flatMap { frame in
-            let glyph = textView.textStorage.attribute(.hiMarkdownBlockImageGlyph, at: hit.carrierLocation, effectiveRange: nil) as? MarkdownBlockImageGlyph
+            let glyph = textView.textStorage.attribute(
+                .hiMarkdownBlockImageGlyph,
+                at: hit.carrierLocation,
+                effectiveRange: nil
+            ) as? MarkdownBlockImageGlyph
             return glyph?.tableCellEditingOffset(at: point, in: frame, row: hit.row, column: hit.column)
         }
         func openTarget(after edit: MarkdownBlockEdit?) {
             let carrier = edit.map { offsetAfterTableEdit(hit.carrierLocation, edit: $0) } ?? hit.carrierLocation
-            reopenCellEditor(carrierLocation: carrier, displayRow: hit.row, displayColumn: hit.column, editingOffset: caret)
+            reopenCellEditor(
+                carrierLocation: carrier,
+                displayRow: hit.row,
+                displayColumn: hit.column,
+                editingOffset: caret
+            )
         }
         if let field = activeCellField { commitCellEditor(field, then: openTarget) }
         else { openTarget(after: nil) }
@@ -102,7 +121,8 @@ extension MarkdownEditorController {
     /// Shift-Tab before the first cell commits and closes the editor.
     func navigateActiveCellEditor(forward: Bool) {
         guard let field = activeCellField, field.markedTextRange == nil, let context = field.context else { return }
-        if forward, context.displayRow == context.displayRowCount - 1, context.displayColumn == context.columnCount - 1 {
+        if forward, context.displayRow == context.displayRowCount - 1,
+           context.displayColumn == context.columnCount - 1 {
             appendRowSavingCell(field, context: context)
             return
         }
@@ -124,11 +144,19 @@ extension MarkdownEditorController {
             applyRendering(preservingSelection: true)
             return
         }
-        let row = MarkdownTableEditor.sourceRowIndex(forDisplayRow: context.displayRow, isHeaderless: context.isHeaderless)
+        let row = MarkdownTableEditor.sourceRowIndex(
+            forDisplayRow: context.displayRow,
+            isHeaderless: context.isHeaderless
+        )
         guard let edit = editRenderedTable(context, using: { source, carrier in
-            MarkdownTableEditor.appendRowSavingCellEdit(text: source, selectedRange: carrier, row: row,
-                                                        column: context.displayColumn, draft: field.text ?? "",
-                                                        syntaxOptions: syntaxOptions)
+            MarkdownTableEditor.appendRowSavingCellEdit(
+                text: source,
+                selectedRange: carrier,
+                row: row,
+                column: context.displayColumn,
+                draft: field.text ?? "",
+                syntaxOptions: syntaxOptions
+            )
         }) else { return }
         applyTableRowInsertion(edit, from: field, context: context)
     }
@@ -139,7 +167,12 @@ extension MarkdownEditorController {
         let source = textView.textStorage.string
         let carrier = context.carrierLocation
         if context.isQuoted {
-            return MarkdownTableEditor.editQuotedTable(text: source, tableRange: context.tableRange, caret: carrier, using: makeEdit)
+            return MarkdownTableEditor.editQuotedTable(
+                text: source,
+                tableRange: context.tableRange,
+                caret: carrier,
+                using: makeEdit
+            )
         }
         return makeEdit(source, NSRange(location: carrier, length: 0))
     }
@@ -157,9 +190,11 @@ extension MarkdownEditorController {
         } else {
             selectedAfter = NSRange(location: range.location, length: 0)
         }
-        apply(replacementRange: edit.replacementRange,
-              replacementString: edit.replacementString,
-              selectedAfter: selectedAfter)
+        apply(
+            replacementRange: edit.replacementRange,
+            replacementString: edit.replacementString,
+            selectedAfter: selectedAfter
+        )
     }
 
     func offsetAfterTableEdit(_ offset: Int, edit: MarkdownBlockEdit, movesAtInsertion: Bool = false) -> Int {
@@ -173,7 +208,11 @@ extension MarkdownEditorController {
     /// Commit and row insertion render synchronously. Resolve the updated grid
     /// now so a later tap, document close, or reload always wins focus.
     func reopenCellEditor(carrierLocation: Int, displayRow: Int, displayColumn: Int, editingOffset: Int? = nil) {
-        guard let context = tableCellContext(carrierLocation: carrierLocation, displayRow: displayRow, displayColumn: displayColumn) else { return }
+        guard let context = tableCellContext(
+            carrierLocation: carrierLocation,
+            displayRow: displayRow,
+            displayColumn: displayColumn
+        ) else { return }
         presentCellEditor(for: context, editingOffset: editingOffset)
     }
 
@@ -224,7 +263,10 @@ extension MarkdownEditorController {
         field.minimumVerticalInset = max(0, MarkdownTableGridLayout.defaultCellPadY * context.scale - 1)
         var frame = context.cellRect.insetBy(dx: 1, dy: 1)
         field.readingMask.frame = frame
-        let available = max(44, textView.bounds.height - textView.adjustedContentInset.top - textView.adjustedContentInset.bottom - 16)
+        let available = max(
+            44,
+            textView.bounds.height - textView.adjustedContentInset.top - textView.adjustedContentInset.bottom - 16
+        )
         frame.size.height = min(frame.height, available)
         field.frame = frame
         field.setNeedsLayout()
@@ -247,7 +289,11 @@ extension MarkdownEditorController {
             applyRendering(preservingSelection: true)
             activeCellField = field
         }
-        if let resized = tableCellContext(carrierLocation: context.carrierLocation, displayRow: context.displayRow, displayColumn: context.displayColumn) {
+        if let resized = tableCellContext(
+            carrierLocation: context.carrierLocation,
+            displayRow: context.displayRow,
+            displayColumn: context.displayColumn
+        ) {
             field.context = resized
             updateActiveCellEditorViewport()
         } else if contentWidthChanged {
@@ -286,11 +332,15 @@ extension MarkdownEditorController {
     }
 
     private func isCurrentCellSource(_ context: TableCellContext) -> Bool {
-        parseCache.characterRevision == context.sourceRevision && !textView.textStorage.editedMask.contains(.editedCharacters)
+        parseCache.characterRevision == context.sourceRevision && !textView.textStorage.editedMask
+            .contains(.editedCharacters)
     }
 
-    private func commitCellEditor(_ field: TableCellField, reason: TableCellField.CommitReason = .editingEnded,
-                                  then openNext: (MarkdownBlockEdit?) -> Void = { _ in }) {
+    private func commitCellEditor(
+        _ field: TableCellField,
+        reason: TableCellField.CommitReason = .editingEnded,
+        then openNext: (MarkdownBlockEdit?) -> Void = { _ in }
+    ) {
         guard field === activeCellField else { return }
         field.unmarkText()
         activeCellField = nil
@@ -309,11 +359,22 @@ extension MarkdownEditorController {
         }
         guard let context, sourceIsCurrent else { return }
         let newText = field.text ?? ""
-        let row = MarkdownTableEditor.sourceRowIndex(forDisplayRow: context.displayRow, isHeaderless: context.isHeaderless)
-        let edit = newText.isLiterallyEqual(to: context.displayText) ? nil : editRenderedTable(context) { source, carrier in
-            MarkdownTableEditor.setCellTextEdit(text: source, selectedRange: carrier, row: row,
-                                              column: context.displayColumn, newText: newText, syntaxOptions: syntaxOptions)
-        }
+        let row = MarkdownTableEditor.sourceRowIndex(
+            forDisplayRow: context.displayRow,
+            isHeaderless: context.isHeaderless
+        )
+        let edit = newText.isLiterallyEqual(to: context.displayText)
+            ? nil
+            : editRenderedTable(context) { source, carrier in
+                MarkdownTableEditor.setCellTextEdit(
+                    text: source,
+                    selectedRange: carrier,
+                    row: row,
+                    column: context.displayColumn,
+                    newText: newText,
+                    syntaxOptions: syntaxOptions
+                )
+            }
         if reason != .editingEnded, finishTableCell(context, cellEdit: edit, keepsKeyboard: reason == .returnKey) {
             finishedTable = true
             return

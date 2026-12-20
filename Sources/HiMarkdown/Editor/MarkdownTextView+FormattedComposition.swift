@@ -28,8 +28,9 @@ extension MarkdownTextView {
                 case .edit:
                     let source = self.string as NSString
                     formattedComposition = MarkdownFormattedComposition(
-                       originalSource: self.string, originalSelection: selection,
-                        originalText: source.substring(with: selection), formatting: formatting, textVersion: container.textVersion
+                        originalSource: self.string, originalSelection: selection,
+                        originalText: source.substring(with: selection), formatting: formatting,
+                        textVersion: container.textVersion
                     )
                 }
             }
@@ -58,7 +59,8 @@ extension MarkdownTextView {
         let marked = markedRange()
         guard range.location == NSNotFound || range == marked,
               marked.location == state.originalSelection.location,
-              storage.length == state.originalSource.utf16.count - state.originalSelection.length + marked.length else { return false }
+              storage.length == state.originalSource.utf16.count - state.originalSelection.length + marked.length
+        else { return false }
 
         // AppKit's provisional replacement has already used the raw source
         // range. Restore the source before registering the one semantic edit

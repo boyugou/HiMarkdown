@@ -36,7 +36,12 @@ final class LocalizationTests: XCTestCase {
         let localizations = bundle.localizations.filter { $0 != "Base" }
         XCTAssertGreaterThanOrEqual(localizations.count, 40, "the full language set ships")
         for lang in localizations {
-            guard let path = bundle.path(forResource: "Localizable", ofType: "strings", inDirectory: nil, forLocalization: lang),
+            guard let path = bundle.path(
+                      forResource: "Localizable",
+                      ofType: "strings",
+                      inDirectory: nil,
+                      forLocalization: lang
+                  ),
                   let table = NSDictionary(contentsOfFile: path) as? [String: String] else {
                 XCTFail("missing strings table for \(lang)")
                 continue
@@ -50,7 +55,12 @@ final class LocalizationTests: XCTestCase {
 
     func testChineseTranslationsAreNotEnglish() throws {
         let bundle = Bundle(for: NSClassFromString("HiMarkdowniOS.MarkdownTextView")!)
-        guard let path = bundle.path(forResource: "Localizable", ofType: "strings", inDirectory: nil, forLocalization: "zh-Hans"),
+        guard let path = bundle.path(
+                  forResource: "Localizable",
+                  ofType: "strings",
+                  inDirectory: nil,
+                  forLocalization: "zh-Hans"
+              ),
               let table = NSDictionary(contentsOfFile: path) as? [String: String] else {
             return XCTFail("zh-Hans table missing")
         }

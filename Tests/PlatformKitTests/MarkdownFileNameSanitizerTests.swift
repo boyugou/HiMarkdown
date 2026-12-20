@@ -38,7 +38,10 @@ final class MarkdownFileNameSanitizerTests: XCTestCase {
     }
 
     func testSanitizedImportedNameCanBeWrittenInsideTheChosenDirectory() throws {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
+            UUID().uuidString,
+            isDirectory: true
+        )
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let sanitized = MarkdownFileNameSanitizer.component("../trip/\u{0301}notes\t👩🏽‍💻")
@@ -57,6 +60,9 @@ final class MarkdownFileNameSanitizerTests: XCTestCase {
     func testUnicodeAndInnerDotsSurvive() {
         XCTAssertEqual(MarkdownFileNameSanitizer.component("日本語 — café.v2.md"), "日本語 — café.v2.md")
         let authored = "cafe\u{0301} 👩🏽‍💻.md"
-        XCTAssertEqual(Array(MarkdownFileNameSanitizer.component(authored).unicodeScalars), Array(authored.unicodeScalars))
+        XCTAssertEqual(
+            Array(MarkdownFileNameSanitizer.component(authored).unicodeScalars),
+            Array(authored.unicodeScalars)
+        )
     }
 }

@@ -29,7 +29,10 @@ final class MarkdownRenderedBlockDeletionTests: XCTestCase {
                 let after = "Afterward." + newline + newline + "Still prose."
                 source = before + block + newline + newline + after
                 container.updateText(source)
-                view.setSelectedRange(NSRange(location: (source as NSString).range(of: "Afterward.").location, length: 0))
+                view.setSelectedRange(NSRange(
+                    location: (source as NSString).range(of: "Afterward.").location,
+                    length: 0
+                ))
                 container.applyMarkdownRendering(preservingSelection: true)
                 view.doCommand(by: backspace)
                 let tight = before + block + newline + after
@@ -71,7 +74,9 @@ final class MarkdownRenderedBlockDeletionTests: XCTestCase {
                     let caret = forward ? before.utf16.count : ns.range(of: after).location
                     view.setSelectedRange(NSRange(location: caret, length: 0))
                     container.applyMarkdownRendering(preservingSelection: true)
-                    let command = forward ? #selector(NSResponder.deleteForward(_:)) : #selector(NSResponder.deleteBackward(_:))
+                    let command = forward
+                        ? #selector(NSResponder.deleteForward(_:))
+                        : #selector(NSResponder.deleteBackward(_:))
                     view.doCommand(by: command)
                     XCTAssertEqual(source, original, "The first press must leave \(block) intact")
                     XCTAssertEqual(view.selectedRange(), blockRange)
@@ -79,7 +84,11 @@ final class MarkdownRenderedBlockDeletionTests: XCTestCase {
 
                     container.applyMarkdownRendering(preservingSelection: true)
                     if rows.count > 1 {
-                        XCTAssertEqual(view.blockImageGlyphDrawRects().count, 1, "Selecting the whole grid keeps it rendered")
+                        XCTAssertEqual(
+                            view.blockImageGlyphDrawRects().count,
+                            1,
+                            "Selecting the whole grid keeps it rendered"
+                        )
                         XCTAssertTrue(view.tableToolbar?.isHidden ?? true)
                     }
                     view.doCommand(by: command)
@@ -221,7 +230,9 @@ final class MarkdownRenderedBlockDeletionTests: XCTestCase {
                 let caret = forward ? "Before".utf16.count : (source as NSString).range(of: "After").location
                 container.updateText(source)
                 view.setSelectedRange(NSRange(location: caret, length: 0))
-                let command = forward ? #selector(NSResponder.deleteForward(_:)) : #selector(NSResponder.deleteBackward(_:))
+                let command = forward
+                    ? #selector(NSResponder.deleteForward(_:))
+                    : #selector(NSResponder.deleteBackward(_:))
 
                 view.doCommand(by: command)
                 XCTAssertEqual(view.string, source)
@@ -245,7 +256,9 @@ final class MarkdownRenderedBlockDeletionTests: XCTestCase {
             container.updateText(source)
             let caret = forward ? 9 : ns.range(of: "After").location
             view.setSelectedRange(NSRange(location: caret, length: 0))
-            let command = forward ? #selector(NSResponder.deleteWordForward(_:)) : #selector(NSResponder.deleteWordBackward(_:))
+            let command = forward
+                ? #selector(NSResponder.deleteWordForward(_:))
+                : #selector(NSResponder.deleteWordBackward(_:))
 
             view.doCommand(by: command)
             XCTAssertEqual(view.string, source)

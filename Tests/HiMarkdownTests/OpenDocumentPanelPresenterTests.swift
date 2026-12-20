@@ -27,9 +27,18 @@ final class OpenDocumentPanelPresenterTests: XCTestCase {
         XCTAssertEqual(receivedConfiguration?.title, MarkdownDocumentPanelConfiguration.open.title)
         XCTAssertEqual(receivedConfiguration?.message, MarkdownDocumentPanelConfiguration.open.message)
         XCTAssertEqual(receivedConfiguration?.prompt, MarkdownDocumentPanelConfiguration.open.prompt)
-        XCTAssertEqual(receivedConfiguration?.allowedContentTypes, MarkdownDocumentPanelConfiguration.open.allowedContentTypes)
-        XCTAssertEqual(receivedConfiguration?.allowsMultipleSelection, MarkdownDocumentPanelConfiguration.open.allowsMultipleSelection)
-        XCTAssertEqual(receivedConfiguration?.canChooseDirectories, MarkdownDocumentPanelConfiguration.open.canChooseDirectories)
+        XCTAssertEqual(
+            receivedConfiguration?.allowedContentTypes,
+            MarkdownDocumentPanelConfiguration.open.allowedContentTypes
+        )
+        XCTAssertEqual(
+            receivedConfiguration?.allowsMultipleSelection,
+            MarkdownDocumentPanelConfiguration.open.allowsMultipleSelection
+        )
+        XCTAssertEqual(
+            receivedConfiguration?.canChooseDirectories,
+            MarkdownDocumentPanelConfiguration.open.canChooseDirectories
+        )
         XCTAssertEqual(receivedConfiguration?.canChooseFiles, MarkdownDocumentPanelConfiguration.open.canChooseFiles)
     }
 

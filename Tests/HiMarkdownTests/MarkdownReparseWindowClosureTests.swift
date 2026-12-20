@@ -1,5 +1,5 @@
-import XCTest
 import MarkdownCore
+import XCTest
 
 /// A reparse window must be closed under every rule that widens it: growing it
 /// to cover a paragraph run or an indented line's neighbors can land its edge
@@ -15,7 +15,10 @@ final class MarkdownReparseWindowClosureTests: XCTestCase {
             .joined(separator: "|")
     }
 
-    private func deletionWindow(in source: String, at location: Int) -> (newSource: String, window: NSRange, prior: ParsedMarkdown) {
+    private func deletionWindow(
+        in source: String,
+        at location: Int
+    ) -> (newSource: String, window: NSRange, prior: ParsedMarkdown) {
         let ns = source as NSString
         let prior = parser.parse(source)
         let deleted = NSRange(location: location, length: 1)
@@ -39,7 +42,12 @@ final class MarkdownReparseWindowClosureTests: XCTestCase {
                 : block.sourceRange
             let startCuts = range.location < window.location && window.location < NSMaxRange(range)
             let endCuts = range.location < NSMaxRange(window) && NSMaxRange(window) < NSMaxRange(range)
-            XCTAssertFalse(startCuts || endCuts, "window \(window) cuts the comment at \(range)", file: file, line: line)
+            XCTAssertFalse(
+                startCuts || endCuts,
+                "window \(window) cuts the comment at \(range)",
+                file: file,
+                line: line
+            )
         }
     }
 
@@ -70,7 +78,11 @@ final class MarkdownReparseWindowClosureTests: XCTestCase {
 /// text for the underline-shaped line below it, so the cascade reaches a line the
 /// edit's window never contained.
 extension MarkdownReparseWindowClosureTests {
-    private func insertionWindow(in source: String, insert: String, at location: Int) -> (newSource: String, window: NSRange, prior: ParsedMarkdown) {
+    private func insertionWindow(
+        in source: String,
+        insert: String,
+        at location: Int
+    ) -> (newSource: String, window: NSRange, prior: ParsedMarkdown) {
         let ns = source as NSString
         let prior = parser.parse(source)
         let edit = NSRange(location: location, length: 0)

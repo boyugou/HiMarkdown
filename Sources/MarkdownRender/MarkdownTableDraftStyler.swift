@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 extension NSAttributedString.Key {
     static let hiMarkdownTableDraftDelimiter = Self("HiMarkdownTableDraftDelimiter")
@@ -38,8 +38,14 @@ public final class MarkdownTableDraftStyler {
         isHeader: Bool, scale: CGFloat, alignment: NSTextAlignment, undoManager: UndoManager?
     ) -> Bool {
         guard !storage.editedMask.contains(.editedCharacters) else { return false }
-        let snapshot = Snapshot(source: storage.string, settings: renderer.settings, syntaxOptions: renderer.syntaxOptions,
-                                isHeader: isHeader, scale: scale, alignment: alignment)
+        let snapshot = Snapshot(
+            source: storage.string,
+            settings: renderer.settings,
+            syntaxOptions: renderer.syntaxOptions,
+            isHeader: isHeader,
+            scale: scale,
+            alignment: alignment
+        )
         if syntax == nil || previous?.source.isLiterallyEqual(to: snapshot.source) != true
             || previous?.syntaxOptions != snapshot.syntaxOptions {
             syntax = MarkdownTableDraftSyntax(source: snapshot.source, parser: renderer.parser)
@@ -49,8 +55,13 @@ public final class MarkdownTableDraftStyler {
         guard snapshot != previous || revealed != previousReveal else { return false }
         previous = snapshot
         previousReveal = revealed
-        let draft = renderer.styledTableCellDraft(snapshot.source, isHeader: isHeader, syntax: syntax,
-                                                 revealedSpans: revealed, scale: scale)
+        let draft = renderer.styledTableCellDraft(
+            snapshot.source,
+            isHeader: isHeader,
+            syntax: syntax,
+            revealedSpans: revealed,
+            scale: scale
+        )
         let styled = MarkdownTableGridLayout.wrappedCell(draft, alignment: alignment)
         guard styled.length == storage.length, !styled.isEqual(to: storage) else { return false }
 
@@ -67,7 +78,11 @@ public final class MarkdownTableDraftStyler {
 
     /// Native deletion can span a grapheme, word, or line. Preserve any
     /// concealed syntax in that proposed range until the user can see it.
-    public static func deletionTouchesConcealedMarkup(_ range: NSRange, in storage: NSTextStorage, at selection: NSRange) -> Bool {
+    public static func deletionTouchesConcealedMarkup(
+        _ range: NSRange,
+        in storage: NSTextStorage,
+        at selection: NSRange
+    ) -> Bool {
         guard selection.length == 0, range.location != NSNotFound, range.length > 0,
               range.location <= selection.location, NSMaxRange(range) >= selection.location,
               NSMaxRange(range) <= storage.length else { return false }
@@ -98,7 +113,8 @@ public final class MarkdownTableDraftStyler {
         let index = selection.location
         guard selection.length == 0, index > 0, index < storage.length,
               storage.attribute(.hiMarkdownTableDraftDelimiter, at: index - 1, effectiveRange: nil) == nil,
-              storage.attribute(.hiMarkdownTableDraftDelimiter, at: index, effectiveRange: nil) == nil else { return typing }
+              storage.attribute(.hiMarkdownTableDraftDelimiter, at: index, effectiveRange: nil) == nil
+        else { return typing }
         let left = storage.attributes(at: index - 1, effectiveRange: nil)
         let right = storage.attributes(at: index, effectiveRange: nil)
         for key in keys {

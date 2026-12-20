@@ -47,17 +47,27 @@ extension MarkdownDOCXExporter.DocumentBuilder {
         var maxCount = 0
         var i = dataStart
         while i < blocks.count, blocks[i].kind == .tableDataRow {
-            maxCount = max(maxCount, MarkdownExportTableRowSplitter.splitTableRow(substring(blocks[i].contentRange)).count)
+            maxCount = max(
+                maxCount,
+                MarkdownExportTableRowSplitter.splitTableRow(substring(blocks[i].contentRange)).count
+            )
             i += 1
         }
         return maxCount
     }
 
-    private func bodyRows(from dataStart: Int, columnCount: Int, alignments: [MarkdownColumnAlignment]) -> (String, Int) {
+    private func bodyRows(
+        from dataStart: Int,
+        columnCount: Int,
+        alignments: [MarkdownColumnAlignment]
+    ) -> (String, Int) {
         var dataEnd = dataStart
         var body = ""
         while dataEnd < blocks.count, blocks[dataEnd].kind == .tableDataRow {
-            let cells = pad(MarkdownExportTableRowSplitter.splitTableRow(substring(blocks[dataEnd].contentRange)), to: columnCount)
+            let cells = pad(
+                MarkdownExportTableRowSplitter.splitTableRow(substring(blocks[dataEnd].contentRange)),
+                to: columnCount
+            )
             body += rowXML(cells, alignments: alignments, header: false)
             dataEnd += 1
         }
@@ -71,7 +81,10 @@ extension MarkdownDOCXExporter.DocumentBuilder {
         // CT_Tbl requires w:tblGrid between tblPr and the rows; Word repairs
         // its absence silently but strict validators reject the part. Equal
         // placeholder widths — the auto table layout recomputes real ones.
-        let grid = "<w:tblGrid>" + String(repeating: "<w:gridCol w:w=\"2000\"/>", count: max(1, columnCount)) + "</w:tblGrid>"
+        let grid = "<w:tblGrid>" + String(repeating: "<w:gridCol w:w=\"2000\"/>", count: max(
+            1,
+            columnCount
+        )) + "</w:tblGrid>"
         return """
         <w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders>\(borders)</w:tblBorders>\
         <w:tblLook w:val="04A0" w:firstRow="1" w:lastRow="0" w:firstColumn="1" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/>\
@@ -106,5 +119,4 @@ extension MarkdownDOCXExporter.DocumentBuilder {
     private func pad(_ cells: [String], to count: Int) -> [String] {
         cells.count >= count ? cells : cells + Array(repeating: "", count: count - cells.count)
     }
-
 }

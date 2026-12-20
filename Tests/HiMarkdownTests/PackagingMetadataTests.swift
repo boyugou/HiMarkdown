@@ -145,7 +145,10 @@ final class PackagingMetadataTests: XCTestCase {
             "com.apple.security.get-task-allow"
         ]
         for key in forbidden {
-            XCTAssertNil(entitlements[key], "Entitlement \(key) must not be present for a sandboxed Mac App Store build")
+            XCTAssertNil(
+                entitlements[key],
+                "Entitlement \(key) must not be present for a sandboxed Mac App Store build"
+            )
         }
         XCTAssertEqual(
             entitlements["com.apple.security.network.client"] as? Bool, true,
@@ -167,8 +170,11 @@ final class PackagingMetadataTests: XCTestCase {
         for target in ["iOS", "ShareExtension"] {
             let manifest = try readPlist("Packaging/\(target)/PrivacyInfo.xcprivacy")
             let types = try XCTUnwrap(manifest["NSPrivacyAccessedAPITypes"] as? [[String: Any]])
-            XCTAssertPrivacyManifest(types, declares: "NSPrivacyAccessedAPICategoryUserDefaults",
-                                     reasons: target == "iOS" ? ["CA92.1", "1C8F.1"] : ["1C8F.1"])
+            XCTAssertPrivacyManifest(
+                types,
+                declares: "NSPrivacyAccessedAPICategoryUserDefaults",
+                reasons: target == "iOS" ? ["CA92.1", "1C8F.1"] : ["1C8F.1"]
+            )
             XCTAssertEqual(manifest["NSPrivacyTracking"] as? Bool, false)
         }
     }
@@ -207,7 +213,10 @@ final class PackagingMetadataTests: XCTestCase {
         ]
         for name in required {
             let path = iconsetURL.appendingPathComponent(name).path
-            XCTAssertTrue(FileManager.default.fileExists(atPath: path), "Missing icon variant \(name) in HiMarkdownIcon.icns")
+            XCTAssertTrue(
+                FileManager.default.fileExists(atPath: path),
+                "Missing icon variant \(name) in HiMarkdownIcon.icns"
+            )
         }
     }
 
@@ -386,8 +395,14 @@ final class PackagingMetadataTests: XCTestCase {
         let bundleVersion = try runScript(["script/read_plist_key.sh", "CFBundleVersion"])
 
         let plist = try readPlist("Packaging/Info.plist")
-        XCTAssertEqual(shortVersion.trimmingCharacters(in: .whitespacesAndNewlines), plist["CFBundleShortVersionString"] as? String)
-        XCTAssertEqual(bundleVersion.trimmingCharacters(in: .whitespacesAndNewlines), plist["CFBundleVersion"] as? String)
+        XCTAssertEqual(
+            shortVersion.trimmingCharacters(in: .whitespacesAndNewlines),
+            plist["CFBundleShortVersionString"] as? String
+        )
+        XCTAssertEqual(
+            bundleVersion.trimmingCharacters(in: .whitespacesAndNewlines),
+            plist["CFBundleVersion"] as? String
+        )
     }
 
     func testAppStorePreflightScriptRunsSubmissionReadinessGate() throws {

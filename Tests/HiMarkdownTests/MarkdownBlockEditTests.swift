@@ -143,9 +143,12 @@ struct MarkdownBlockEditTests {
                 let filled = empty + "Next"
                 let backspace = try #require(
                     MarkdownBlockEditor.listMarkerBackspaceEdit(text: filled, selectedRange: caret)
-                    ?? MarkdownBlockEditor.quoteOrHeadingMarkerBackspaceEdit(text: filled, selectedRange: caret)
+                        ?? MarkdownBlockEditor.quoteOrHeadingMarkerBackspaceEdit(text: filled, selectedRange: caret)
                 )
-                let unmarked = (filled as NSString).replacingCharacters(in: backspace.replacementRange, with: backspace.replacementString)
+                let unmarked = (filled as NSString).replacingCharacters(
+                    in: backspace.replacementRange,
+                    with: backspace.replacementString
+                )
                 #expect(unmarked == preceding + ending + "Next")
                 #expect(backspace.selectedRangeAfterEdit == enter.selectedRangeAfterEdit)
             }
@@ -1108,7 +1111,8 @@ struct MarkdownBlockEditTests {
             text: text,
             selectedRange: NSRange(location: text.utf16.count, length: 0)
         ))
-        #expect((text as NSString).replacingCharacters(in: result.replacementRange, with: result.replacementString) == expected)
+        #expect((text as NSString)
+            .replacingCharacters(in: result.replacementRange, with: result.replacementString) == expected)
         #expect(result.selectedRangeAfterEdit == NSRange(location: expected.utf16.count, length: 0))
     }
 
@@ -1157,9 +1161,14 @@ struct MarkdownBlockEditTests {
         let edit = try #require(MarkdownBlockEditor.indentationEdit(
             text: before, selectedRange: NSRange(location: caret, length: 0), direction: .indent
         ))
-        #expect((before as NSString).replacingCharacters(in: edit.replacementRange, with: edit.replacementString) == expected)
+        #expect((before as NSString)
+            .replacingCharacters(in: edit.replacementRange, with: edit.replacementString) == expected)
         #expect(edit.selectedRangeAfterEdit.location == (expected as NSString).range(of: "子項").upperBound)
-        #expect(MarkdownBlockEditor.indentationEdit(text: expected, selectedRange: edit.selectedRangeAfterEdit, direction: .indent) == nil)
+        #expect(MarkdownBlockEditor.indentationEdit(
+            text: expected,
+            selectedRange: edit.selectedRangeAfterEdit,
+            direction: .indent
+        ) == nil)
     }
 
     @Test("Indent moves an item's descendants and body together")
@@ -1170,7 +1179,8 @@ struct MarkdownBlockEditTests {
         let edit = try #require(MarkdownBlockEditor.indentationEdit(
             text: before, selectedRange: NSRange(location: caret, length: 0), direction: .indent
         ))
-        #expect((before as NSString).replacingCharacters(in: edit.replacementRange, with: edit.replacementString) == expected)
+        #expect((before as NSString)
+            .replacingCharacters(in: edit.replacementRange, with: edit.replacementString) == expected)
         #expect(edit.selectedRangeAfterEdit.location == (expected as NSString).range(of: "Item").upperBound)
     }
 
@@ -1182,7 +1192,8 @@ struct MarkdownBlockEditTests {
             selectedRange: NSRange(location: 9, length: 7),
             direction: .indent
         ))
-        #expect((text as NSString).replacingCharacters(in: result.replacementRange, with: result.replacementString) == "- Parent\n\n  - Item")
+        #expect((text as NSString)
+            .replacingCharacters(in: result.replacementRange, with: result.replacementString) == "- Parent\n\n  - Item")
         #expect(result.selectedRangeAfterEdit.location == 9)
     }
 
@@ -1202,7 +1213,8 @@ struct MarkdownBlockEditTests {
             selectedRange: NSRange(location: text.utf16.count, length: 0),
             direction: .outdent
         ))
-        #expect((text as NSString).replacingCharacters(in: result.replacementRange, with: result.replacementString) == expected)
+        #expect((text as NSString)
+            .replacingCharacters(in: result.replacementRange, with: result.replacementString) == expected)
         #expect(result.selectedRangeAfterEdit == NSRange(location: expected.utf16.count, length: 0))
     }
 
@@ -1215,7 +1227,8 @@ struct MarkdownBlockEditTests {
             selectedRange: NSRange(location: 7, length: 11),
             direction: .indent
         ))
-        #expect((text as NSString).replacingCharacters(in: result.replacementRange, with: result.replacementString) == expected)
+        #expect((text as NSString)
+            .replacingCharacters(in: result.replacementRange, with: result.replacementString) == expected)
         #expect(result.selectedRangeAfterEdit == NSRange(location: 9, length: 13))
     }
 
@@ -1227,7 +1240,10 @@ struct MarkdownBlockEditTests {
             selectedRange: NSRange(location: 9, length: 7),
             direction: .indent
         ))
-        let edited = (text as NSString).replacingCharacters(in: result.replacementRange, with: result.replacementString) as NSString
+        let edited = (text as NSString).replacingCharacters(
+            in: result.replacementRange,
+            with: result.replacementString
+        ) as NSString
         #expect(edited.substring(with: result.selectedRangeAfterEdit) == "One\n  - T")
         #expect(edited.hasSuffix("- Three"))
     }
@@ -1269,7 +1285,8 @@ struct MarkdownBlockEditTests {
             selectedRange: NSRange(location: 8, length: 12),
             direction: .indent
         ))
-        #expect((text as NSString).replacingCharacters(in: result.replacementRange, with: result.replacementString) == expected)
+        #expect((text as NSString)
+            .replacingCharacters(in: result.replacementRange, with: result.replacementString) == expected)
         #expect(result.selectedRangeAfterEdit == NSRange(location: 10, length: 14))
     }
 
@@ -1707,10 +1724,13 @@ struct MarkdownBlockEditTests {
         ]
         for (name, edit) in cases {
             let e = try #require(edit, "\(name) produced no edit")
-            let editedLength = (text as NSString).length - e.replacementRange.length + (e.replacementString as NSString).length
+            let editedLength = (text as NSString).length - e.replacementRange.length + (e.replacementString as NSString)
+                .length
             let sel = e.selectedRangeAfterEdit
-            #expect(sel.location >= 0 && sel.location + sel.length <= editedLength,
-                    "\(name): selection \(sel) is out of bounds for edited length \(editedLength)")
+            #expect(
+                sel.location >= 0 && sel.location + sel.length <= editedLength,
+                "\(name): selection \(sel) is out of bounds for edited length \(editedLength)"
+            )
         }
     }
 
@@ -1804,8 +1824,12 @@ struct MarkdownBlockEditTests {
     func backspaceAtQuotedTaskLabelKeepsTheQuote() throws {
         let source = "> 7) [x] Label"
         let start = (source as NSString).range(of: "Label").location
-        let edit = try #require(MarkdownBlockEditor.listMarkerBackspaceEdit(text: source, selectedRange: NSRange(location: start, length: 0)))
-        #expect((source as NSString).replacingCharacters(in: edit.replacementRange, with: edit.replacementString) == "> Label")
+        let edit = try #require(MarkdownBlockEditor.listMarkerBackspaceEdit(
+            text: source,
+            selectedRange: NSRange(location: start, length: 0)
+        ))
+        #expect((source as NSString)
+            .replacingCharacters(in: edit.replacementRange, with: edit.replacementString) == "> Label")
         #expect(edit.selectedRangeAfterEdit == NSRange(location: 2, length: 0))
     }
 

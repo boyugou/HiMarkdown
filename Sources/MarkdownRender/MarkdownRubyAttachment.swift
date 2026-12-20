@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Renders a `<ruby>BASE<rt>READING</rt></ruby>` annotation as a single image:
 /// the base text at body size with the smaller reading (furigana) centered

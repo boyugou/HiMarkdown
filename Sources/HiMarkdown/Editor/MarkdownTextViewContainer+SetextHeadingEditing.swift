@@ -15,8 +15,11 @@ extension MarkdownTextViewContainer {
             : splitSetextHeading(heading, selection: selection, titleEnd: titleEnd, in: text)
         guard let edit else { return false }
 
-        applyStructuredReplacements([(range: edit.replacementRange, replacement: edit.replacementString)],
-                                    selectedRangeAfterEdit: edit.selectedRangeAfterEdit, revealsSelectionAfterEdit: true)
+        applyStructuredReplacements(
+            [(range: edit.replacementRange, replacement: edit.replacementString)],
+            selectedRangeAfterEdit: edit.selectedRangeAfterEdit,
+            revealsSelectionAfterEdit: true
+        )
         applyMarkdownRendering(preservingSelection: true)
         return true
     }
@@ -36,8 +39,11 @@ extension MarkdownTextViewContainer {
                     ?? MarkdownBlockEditor.paragraphBreakReturnEdit(text: source as String, selectedRange: selection)
             }
             // Replacing the entire title also removes its now meaningless rule.
-            return MarkdownBlockEdit(replacementRange: heading.sourceRange, replacementString: "",
-                                     selectedRangeAfterEdit: NSRange(location: start, length: 0))
+            return MarkdownBlockEdit(
+                replacementRange: heading.sourceRange,
+                replacementString: "",
+                selectedRangeAfterEdit: NSRange(location: start, length: 0)
+            )
         }
         guard let continuation = paragraphBreakAfterSetextHeading(heading) else { return nil }
         let authoredRule = source.substring(with: NSRange(location: titleEnd, length: end - titleEnd))
@@ -46,7 +52,8 @@ extension MarkdownTextViewContainer {
         let separator = authoredRule + bodyBreak
         let split = inlineParagraphBreak(in: selection, paragraphSeparator: separator)
         let plain = MarkdownBlockEditor.paragraphBreakReturnEdit(text: source as String, selectedRange: selection)
-        guard let cut = split?.replacementRange ?? plain?.replacementRange, NSMaxRange(cut) <= titleEnd else { return nil }
+        guard let cut = split?.replacementRange ?? plain?.replacementRange,
+              NSMaxRange(cut) <= titleEnd else { return nil }
         let pendingBody = source.substring(with: NSRange(location: NSMaxRange(cut), length: titleEnd - NSMaxRange(cut)))
         // Retain a separator after the new paragraph when another block had
         // immediately followed the original underline.
@@ -54,7 +61,10 @@ extension MarkdownTextViewContainer {
         return MarkdownBlockEdit(
             replacementRange: NSRange(location: cut.location, length: end - cut.location),
             replacementString: (split?.replacementString ?? separator) + pendingBody + trailingBreak,
-            selectedRangeAfterEdit: split?.selectedRangeAfterEdit ?? NSRange(location: cut.location + separator.utf16.count, length: 0)
+            selectedRangeAfterEdit: split?.selectedRangeAfterEdit ?? NSRange(
+                location: cut.location + separator.utf16.count,
+                length: 0
+            )
         )
     }
 
@@ -75,8 +85,11 @@ extension MarkdownTextViewContainer {
         // Preserve a following block even when there was only one line break
         // after the underline. Otherwise new prose can join the next title.
         let separator = source.substring(with: NSRange(location: end, length: nextLine - end))
-        return MarkdownBlockEdit(replacementRange: edit.replacementRange, replacementString: edit.replacementString + separator,
-                                 selectedRangeAfterEdit: edit.selectedRangeAfterEdit)
+        return MarkdownBlockEdit(
+            replacementRange: edit.replacementRange,
+            replacementString: edit.replacementString + separator,
+            selectedRangeAfterEdit: edit.selectedRangeAfterEdit
+        )
     }
 
     /// Treat the hidden underline as part of the heading at either boundary.

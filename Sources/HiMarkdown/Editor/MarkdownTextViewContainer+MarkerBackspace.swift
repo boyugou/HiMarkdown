@@ -10,8 +10,8 @@ extension MarkdownTextViewContainer {
         guard !sourceCodeMode,
               let selectedRange = singleSelectedRange(),
               let edit = MarkdownBlockEditor.quoteOrHeadingMarkerBackspaceEdit(
-                text: textView.string,
-                selectedRange: selectedRange
+                  text: textView.string,
+                  selectedRange: selectedRange
               ), !currentParsedDocument(source: textView.string).overlapsLiteralSource(edit.replacementRange) else {
             return false
         }
@@ -22,7 +22,8 @@ extension MarkdownTextViewContainer {
 
     func applyPendingEmphasisBackspace() -> Bool {
         guard let selectedRange = singleSelectedRange(),
-              let plan = pendingEmphasisPair?.backspacePlan(in: textView.string, selection: selectedRange) else { return false }
+              let plan = pendingEmphasisPair?.backspacePlan(in: textView.string, selection: selectedRange)
+        else { return false }
         applyDelimiterTypingPlan(plan)
         return true
     }
@@ -35,9 +36,9 @@ extension MarkdownTextViewContainer {
               // not the "pair".
               !caretIsInCodeContext(selectedRange.location),
               let edit = MarkdownInlineEditor.emptyPairDeletionEdit(
-                text: textView.string,
-                selectedRange: selectedRange,
-                protectedSpans: emptyPairProtectedSpans
+                  text: textView.string,
+                  selectedRange: selectedRange,
+                  protectedSpans: emptyPairProtectedSpans
               ) else {
             return false
         }
@@ -50,9 +51,9 @@ extension MarkdownTextViewContainer {
         guard let selectedRange = singleSelectedRange(),
               !caretIsInCodeContext(selectedRange.location),
               let edit = MarkdownInlineEditor.emptyPairForwardDeletionEdit(
-                text: textView.string,
-                selectedRange: selectedRange,
-                protectedSpans: emptyPairProtectedSpans
+                  text: textView.string,
+                  selectedRange: selectedRange,
+                  protectedSpans: emptyPairProtectedSpans
               ) else {
             return false
         }

@@ -29,7 +29,8 @@ extension MarkdownTextView {
     private func drawCodeLanguageLabel(_ language: String?, color: NSColor, in panelRect: NSRect) {
         let bodyFontSize = CGFloat(markdownContainer?.renderSettings.bodyFontSize ?? 17)
         guard let label = MarkdownCodeLanguageLabelLayout.labelText(for: language),
-              let frame = MarkdownCodeLanguageLabelLayout.frame(for: language, in: panelRect, bodyFontSize: bodyFontSize) else { return }
+              let frame = MarkdownCodeLanguageLabelLayout
+                  .frame(for: language, in: panelRect, bodyFontSize: bodyFontSize) else { return }
         label.draw(
             at: frame.origin,
             withAttributes: MarkdownCodeLanguageLabelLayout.attributes(color: color, bodyFontSize: bodyFontSize)
@@ -240,5 +241,4 @@ extension MarkdownTextView {
             setNeedsDisplay(panel.rect.insetBy(dx: -2, dy: -2))
         }
     }
-
 }

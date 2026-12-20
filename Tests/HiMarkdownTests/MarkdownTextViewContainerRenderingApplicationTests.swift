@@ -102,7 +102,10 @@ final class MarkdownTextViewContainerRenderingApplicationTests: XCTestCase {
 
         let storage = try XCTUnwrap(container.textView.textStorage)
         XCTAssertEqual(scheduledRenderCount, 0, "leaving display math should not wait for the debounced scheduler")
-        XCTAssertEqual(storage.attribute(.foregroundColor, at: bodyRange.location, effectiveRange: nil) as? NSColor, NSColor.clear)
+        XCTAssertEqual(
+            storage.attribute(.foregroundColor, at: bodyRange.location, effectiveRange: nil) as? NSColor,
+            NSColor.clear
+        )
         XCTAssertNotNil(storage.attribute(.hiMarkdownBlockImageGlyph, at: bodyRange.location, effectiveRange: nil))
     }
 
@@ -191,7 +194,11 @@ final class MarkdownTextViewContainerRenderingApplicationTests: XCTestCase {
             container.textView.textStorage?.attribute(staleKey, at: bodyRange.location, effectiveRange: nil),
             "manual preview refresh should invalidate the previous render snapshot and repaint math attributes even when the text and selection are unchanged"
         )
-        XCTAssertNotNil(container.textView.textStorage?.attribute(.hiMarkdownMathPreview, at: (source as NSString).range(of: "$$", options: .backwards).location, effectiveRange: nil))
+        XCTAssertNotNil(container.textView.textStorage?.attribute(
+            .hiMarkdownMathPreview,
+            at: (source as NSString).range(of: "$$", options: .backwards).location,
+            effectiveRange: nil
+        ))
     }
 
     @MainActor
@@ -220,7 +227,10 @@ final class MarkdownTextViewContainerRenderingApplicationTests: XCTestCase {
         container.applyMarkdownRendering(preservingSelection: true)
 
         XCTAssertEqual(container.textView.string, "Alpha\n\n**Betta**\n\nGamma\n")
-        XCTAssertEqual(container.textView.textStorage?.attribute(testKey, at: 0, effectiveRange: nil) as? String, "outside")
+        XCTAssertEqual(
+            container.textView.textStorage?.attribute(testKey, at: 0, effectiveRange: nil) as? String,
+            "outside"
+        )
         XCTAssertNil(container.textView.textStorage?.attribute(testKey, at: 7, effectiveRange: nil))
     }
 
@@ -246,7 +256,10 @@ final class MarkdownTextViewContainerRenderingApplicationTests: XCTestCase {
         container.applyMarkdownRendering(preservingSelection: true)
 
         XCTAssertEqual(container.textView.string, "Alpha\n\n**Betta**\n\nGamma\n")
-        XCTAssertEqual(container.textView.textStorage?.attribute(testKey, at: 0, effectiveRange: nil) as? String, "outside")
+        XCTAssertEqual(
+            container.textView.textStorage?.attribute(testKey, at: 0, effectiveRange: nil) as? String,
+            "outside"
+        )
         XCTAssertNil(container.textView.textStorage?.attribute(testKey, at: 7, effectiveRange: nil))
     }
 
@@ -429,7 +442,10 @@ final class MarkdownTextViewContainerRenderingApplicationTests: XCTestCase {
             activeLineHighlight: container.activeLineHighlightEnabled
         )
 
-        let windows = try XCTUnwrap(container.partialRenderWindows(previousSnapshot: previousSnapshot, snapshot: snapshot))
+        let windows = try XCTUnwrap(container.partialRenderWindows(
+            previousSnapshot: previousSnapshot,
+            snapshot: snapshot
+        ))
         XCTAssertTrue(
             windows.contains { NSIntersectionRange($0, bodyRange).length > 0 },
             "text-edit partial renders must restyle the previously active math body, not only the edit and current caret paragraphs"
@@ -448,15 +464,26 @@ final class MarkdownTextViewContainerRenderingApplicationTests: XCTestCase {
 
         container.textView.setSelectedRange(NSRange(location: 10, length: 0))
         let testKey = NSAttributedString.Key("HiMarkdownPartialRenderTest")
-        container.textView.textStorage?.addAttribute(testKey, value: "old-active", range: NSRange(location: 0, length: 1))
-        container.textView.textStorage?.addAttribute(testKey, value: "new-active", range: NSRange(location: 6, length: 1))
+        container.textView.textStorage?.addAttribute(
+            testKey,
+            value: "old-active",
+            range: NSRange(location: 0, length: 1)
+        )
+        container.textView.textStorage?.addAttribute(
+            testKey,
+            value: "new-active",
+            range: NSRange(location: 6, length: 1)
+        )
         container.textView.textStorage?.addAttribute(testKey, value: "outside", range: NSRange(location: 17, length: 1))
 
         container.applyMarkdownRendering(preservingSelection: true)
 
         XCTAssertNil(container.textView.textStorage?.attribute(testKey, at: 0, effectiveRange: nil))
         XCTAssertNil(container.textView.textStorage?.attribute(testKey, at: 7, effectiveRange: nil))
-        XCTAssertEqual(container.textView.textStorage?.attribute(testKey, at: 17, effectiveRange: nil) as? String, "outside")
+        XCTAssertEqual(
+            container.textView.textStorage?.attribute(testKey, at: 17, effectiveRange: nil) as? String,
+            "outside"
+        )
     }
 
     @MainActor
@@ -471,7 +498,11 @@ final class MarkdownTextViewContainerRenderingApplicationTests: XCTestCase {
         let source = container.textView.string as NSString
         let betaLocation = source.range(of: "Beta").location
         let gammaLocation = source.range(of: "Gamma").location
-        container.textView.textStorage?.addAttribute(testKey, value: "outside", range: NSRange(location: gammaLocation, length: 1))
+        container.textView.textStorage?.addAttribute(
+            testKey,
+            value: "outside",
+            range: NSRange(location: gammaLocation, length: 1)
+        )
 
         container.textView.setSelectedRange(NSRange(location: betaLocation, length: 0))
         container.applyMarkdownRendering(preservingSelection: true)
@@ -516,8 +547,16 @@ final class MarkdownTextViewContainerRenderingApplicationTests: XCTestCase {
         container.textView.setSelectedRange(NSRange(location: ns.range(of: "Blockquote").location, length: 0))
         container.applyMarkdownRendering(preservingSelection: true)
 
-        let color = try XCTUnwrap(container.textView.textStorage?.attribute(.foregroundColor, at: bodyRange.location, effectiveRange: nil) as? NSColor)
-        XCTAssertEqual(color, NSColor.clear, "leaving a display-math fence must reapply concealment to the whole math body, not only the fence paragraph")
+        let color = try XCTUnwrap(container.textView.textStorage?.attribute(
+            .foregroundColor,
+            at: bodyRange.location,
+            effectiveRange: nil
+        ) as? NSColor)
+        XCTAssertEqual(
+            color,
+            NSColor.clear,
+            "leaving a display-math fence must reapply concealment to the whole math body, not only the fence paragraph"
+        )
     }
 
     @MainActor
@@ -549,10 +588,22 @@ final class MarkdownTextViewContainerRenderingApplicationTests: XCTestCase {
         container.textView.setSelectedRange(NSRange(location: ns.range(of: "Blockquote").location, length: 0))
         container.applyMarkdownRendering(preservingSelection: true)
 
-        let color = try XCTUnwrap(container.textView.textStorage?.attribute(.foregroundColor, at: bodyRange.location, effectiveRange: nil) as? NSColor)
-        XCTAssertEqual(color, NSColor.clear, "leaving a display-math body must reapply concealment to the whole math body, not leave stale source styling")
+        let color = try XCTUnwrap(container.textView.textStorage?.attribute(
+            .foregroundColor,
+            at: bodyRange.location,
+            effectiveRange: nil
+        ) as? NSColor)
+        XCTAssertEqual(
+            color,
+            NSColor.clear,
+            "leaving a display-math body must reapply concealment to the whole math body, not leave stale source styling"
+        )
         XCTAssertNotNil(
-            container.textView.textStorage?.attribute(.hiMarkdownBlockImageGlyph, at: bodyRange.location, effectiveRange: nil),
+            container.textView.textStorage?.attribute(
+                .hiMarkdownBlockImageGlyph,
+                at: bodyRange.location,
+                effectiveRange: nil
+            ),
             "leaving the body should rebuild the rendered equation carrier"
         )
     }
@@ -622,7 +673,10 @@ final class MarkdownTextViewContainerRenderingApplicationTests: XCTestCase {
         container.lastRenderedReparseBlocks = []
         container.lastRenderedTextVersion = container.textVersion
 
-        let renderer = MarkdownAttributeRenderer(settings: container.renderSettings, syntaxOptions: container.syntaxOptions)
+        let renderer = MarkdownAttributeRenderer(
+            settings: container.renderSettings,
+            syntaxOptions: container.syntaxOptions
+        )
         let document = renderer.parse(source)
         let bodyRange = ns.range(of: "\\int")
         let headingRange = ns.range(of: "Blockquote")
@@ -652,7 +706,10 @@ final class MarkdownTextViewContainerRenderingApplicationTests: XCTestCase {
             snapshot: snapshot,
             expansionDocument: document
         ))
-        let restricted = try XCTUnwrap(windows.first { $0.location <= bodyRange.location && NSMaxRange($0) >= NSMaxRange(bodyRange) })
+        let restricted = try XCTUnwrap(
+            windows
+                .first { $0.location <= bodyRange.location && NSMaxRange($0) >= NSMaxRange(bodyRange) }
+        )
         XCTAssertTrue(
             restricted.location <= bodyRange.location && NSMaxRange(restricted) >= NSMaxRange(bodyRange),
             "current parse must expand stale-cache selection renders over the whole display-math construct"
@@ -678,7 +735,10 @@ final class MarkdownTextViewContainerRenderingApplicationTests: XCTestCase {
         )
 
         let storage = try XCTUnwrap(container.textView.textStorage)
-        XCTAssertEqual(storage.attribute(.foregroundColor, at: bodyRange.location, effectiveRange: nil) as? NSColor, NSColor.clear)
+        XCTAssertEqual(
+            storage.attribute(.foregroundColor, at: bodyRange.location, effectiveRange: nil) as? NSColor,
+            NSColor.clear
+        )
         XCTAssertNotNil(
             storage.attribute(.hiMarkdownBlockImageGlyph, at: bodyRange.location, effectiveRange: nil),
             "leaving math with a stale cached document should still replace the source with a rendered equation"
@@ -702,7 +762,10 @@ final class MarkdownTextViewContainerRenderingApplicationTests: XCTestCase {
         let container = MarkdownTextViewContainer(frame: NSRect(x: 0, y: 0, width: 1400, height: 700))
         container.updateText(source)
 
-        let renderer = MarkdownAttributeRenderer(settings: container.renderSettings, syntaxOptions: container.syntaxOptions)
+        let renderer = MarkdownAttributeRenderer(
+            settings: container.renderSettings,
+            syntaxOptions: container.syntaxOptions
+        )
         let document = renderer.parse(source)
         let headingRange = ns.range(of: "Blockquote")
         let bodyRange = ns.range(of: "\\int")
@@ -737,7 +800,10 @@ final class MarkdownTextViewContainerRenderingApplicationTests: XCTestCase {
         let closingTerminatorStyle = try XCTUnwrap(
             storage.attribute(.paragraphStyle, at: NSMaxRange(closingFence), effectiveRange: nil) as? NSParagraphStyle
         )
-        XCTAssertEqual(closingTerminatorStyle.firstLineHeadIndent, MarkdownCodeBlockMetrics.activeMathSourceHorizontalInset)
+        XCTAssertEqual(
+            closingTerminatorStyle.firstLineHeadIndent,
+            MarkdownCodeBlockMetrics.activeMathSourceHorizontalInset
+        )
         XCTAssertEqual(closingTerminatorStyle.headIndent, MarkdownCodeBlockMetrics.activeMathSourceHorizontalInset)
     }
 
@@ -777,8 +843,14 @@ final class MarkdownTextViewContainerRenderingApplicationTests: XCTestCase {
         let closingRect = try glyphVisualRect(for: closingFence, in: textView)
 
         XCTAssertTrue(panel.contains(openingRect), "the opening $$ should sit inside the active math source panel")
-        XCTAssertTrue(panel.contains(bodyRect), "the editable math source should sit inside the active math source panel")
-        XCTAssertTrue(panel.contains(closingRect), "the closing $$ should not hang outside the active math source panel")
+        XCTAssertTrue(
+            panel.contains(bodyRect),
+            "the editable math source should sit inside the active math source panel"
+        )
+        XCTAssertTrue(
+            panel.contains(closingRect),
+            "the closing $$ should not hang outside the active math source panel"
+        )
         XCTAssertEqual(openingRect.minX, closingRect.minX, accuracy: 0.5)
         XCTAssertEqual(bodyRect.minX, closingRect.minX, accuracy: 0.5)
     }
@@ -822,9 +894,18 @@ final class MarkdownTextViewContainerRenderingApplicationTests: XCTestCase {
         let bodyRect = try glyphVisualRect(for: editedBody, in: textView)
         let closingRect = try glyphVisualRect(for: closingFence, in: textView)
 
-        XCTAssertTrue(panel.contains(openingRect), "editing math source should keep the opening $$ inside the active panel")
-        XCTAssertTrue(panel.contains(bodyRect), "editing math source should keep the changed formula line inside the active panel")
-        XCTAssertTrue(panel.contains(closingRect), "editing math source should keep the closing $$ inside the active panel")
+        XCTAssertTrue(
+            panel.contains(openingRect),
+            "editing math source should keep the opening $$ inside the active panel"
+        )
+        XCTAssertTrue(
+            panel.contains(bodyRect),
+            "editing math source should keep the changed formula line inside the active panel"
+        )
+        XCTAssertTrue(
+            panel.contains(closingRect),
+            "editing math source should keep the closing $$ inside the active panel"
+        )
         XCTAssertEqual(openingRect.minX, closingRect.minX, accuracy: 0.5)
         XCTAssertEqual(bodyRect.minX, closingRect.minX, accuracy: 0.5)
     }
@@ -847,7 +928,10 @@ final class MarkdownTextViewContainerRenderingApplicationTests: XCTestCase {
         let container = MarkdownTextViewContainer(frame: NSRect(x: 0, y: 0, width: 1400, height: 700))
         container.updateText(source)
 
-        let renderer = MarkdownAttributeRenderer(settings: container.renderSettings, syntaxOptions: container.syntaxOptions)
+        let renderer = MarkdownAttributeRenderer(
+            settings: container.renderSettings,
+            syntaxOptions: container.syntaxOptions
+        )
         let document = renderer.parse(source)
         let headingRange = ns.range(of: "Blockquote")
         let bodyRange = ns.range(of: "\\int")
@@ -881,7 +965,9 @@ final class MarkdownTextViewContainerRenderingApplicationTests: XCTestCase {
         ))
 
         XCTAssertTrue(
-            windows.contains { $0.location <= closingParagraph.location && NSMaxRange($0) >= NSMaxRange(closingParagraph) },
+            windows
+                .contains { $0.location <= closingParagraph.location && NSMaxRange($0) >= NSMaxRange(closingParagraph)
+                },
             "the window must reach the closing fence's terminator"
         )
     }
@@ -1047,7 +1133,10 @@ final class MarkdownTextViewContainerRenderingApplicationTests: XCTestCase {
         container.textView.setSelectedRange(NSRange(location: bodyLine.location, length: 0))
         container.applyMarkdownRendering(preservingSelection: true)
 
-        let renderer = MarkdownAttributeRenderer(settings: container.renderSettings, syntaxOptions: container.syntaxOptions)
+        let renderer = MarkdownAttributeRenderer(
+            settings: container.renderSettings,
+            syntaxOptions: container.syntaxOptions
+        )
         let document = renderer.parse(source)
         container.lastRenderedDocument = document
         container.lastRenderedReparseBlocks = MarkdownReparseWindowPlanner.sourceOrderedBlocks(document.blocks)
@@ -1080,7 +1169,11 @@ final class MarkdownTextViewContainerRenderingApplicationTests: XCTestCase {
         container.lastRenderedTextVersion = container.textVersion
 
         let carrier = ns.range(of: "graph TD").location
-        XCTAssertNil(container.textView.textStorage?.attribute(.hiMarkdownBlockImageGlyph, at: carrier, effectiveRange: nil))
+        XCTAssertNil(container.textView.textStorage?.attribute(
+            .hiMarkdownBlockImageGlyph,
+            at: carrier,
+            effectiveRange: nil
+        ))
 
         container.applyRenderedTextStorage(rendered, snapshot: snapshot, previousSnapshot: previousSnapshot)
 
@@ -1173,7 +1266,8 @@ final class MarkdownTextViewContainerRenderingApplicationTests: XCTestCase {
 
     func testPartialRenderExpansionConsumesCachedSourceOrderedBlocks() throws {
         let rendering = try readSourceFile("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+Rendering.swift")
-        let application = try readSourceFile("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+RenderingApplication.swift")
+        let application =
+            try readSourceFile("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+RenderingApplication.swift")
         let expansion = try readSourceFile("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+RenderExpansion.swift")
 
         XCTAssertTrue(rendering.contains("expansionBlocks: resolution.reparseBlocks"))
@@ -1191,7 +1285,8 @@ final class MarkdownTextViewContainerRenderingApplicationTests: XCTestCase {
         let rendering = try readSourceFile("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+Rendering.swift")
         let renderer = try readSourceFile("Sources/MarkdownRender/MarkdownAttributeRenderer.swift")
         let inlineStyles = try readSourceFile("Sources/MarkdownRender/MarkdownAttributeRenderer+InlineStyles.swift")
-        let nestedInlineStyles = try readSourceFile("Sources/MarkdownRender/MarkdownAttributeRenderer+NestedInlineStyles.swift")
+        let nestedInlineStyles =
+            try readSourceFile("Sources/MarkdownRender/MarkdownAttributeRenderer+NestedInlineStyles.swift")
         let imagePreview = try readSourceFile("Sources/MarkdownRender/MarkdownAttributeRenderer+ImagePreview.swift")
 
         XCTAssertTrue(parseCache.contains("sourceOrderedSpans: cachedSourceOrderedSpans"))

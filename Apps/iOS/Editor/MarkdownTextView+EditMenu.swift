@@ -17,7 +17,10 @@ extension MarkdownTextView {
             UIAction(title: NSLocalizedString("Link", comment: "")) { [weak self] _ in self?.onInsertLink?() },
         ])
         guard markedTextRange == nil else { return UIMenu(children: suggestedActions + [formatting]) }
-        let plain = UIAction(title: L("Copy as Plain Text"), image: UIImage(systemName: "doc.on.doc")) { [weak self] _ in
+        let plain = UIAction(
+            title: L("Copy as Plain Text"),
+            image: UIImage(systemName: "doc.on.doc")
+        ) { [weak self] _ in
             self?.copyPlainTextCommand()
         }
         let actions = insertingAfterCopy(plain, into: suggestedActions) ?? (suggestedActions + [plain])

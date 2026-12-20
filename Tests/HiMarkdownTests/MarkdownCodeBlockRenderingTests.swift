@@ -1,5 +1,5 @@
-import XCTest
 import AppKit
+import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
 
@@ -49,7 +49,11 @@ final class MarkdownCodeBlockRenderingTests: XCTestCase {
         let rendered = MarkdownAttributeRenderer().render(source, width: 800)
 
         let bodyLocation = (source as NSString).range(of: "let x = 1").location
-        let panel = rendered.attribute(.hiMarkdownCodeBlock, at: bodyLocation, effectiveRange: nil) as? MarkdownCodeBlockBackground
+        let panel = rendered.attribute(
+            .hiMarkdownCodeBlock,
+            at: bodyLocation,
+            effectiveRange: nil
+        ) as? MarkdownCodeBlockBackground
         let font = rendered.attribute(.font, at: bodyLocation, effectiveRange: nil) as? NSFont
 
         XCTAssertNotNil(panel)
@@ -161,8 +165,16 @@ final class MarkdownCodeBlockRenderingTests: XCTestCase {
             rendered.attribute(.hiMarkdownCodeLineNumbers, at: lineOne.location, effectiveRange: nil),
             "indented code does not emit line numbers"
         )
-        let headAtLineStart = (rendered.attribute(.paragraphStyle, at: lineStart, effectiveRange: nil) as? NSParagraphStyle)?.firstLineHeadIndent
-        let headAtContent = (rendered.attribute(.paragraphStyle, at: lineOne.location, effectiveRange: nil) as? NSParagraphStyle)?.firstLineHeadIndent
+        let headAtLineStart = (rendered.attribute(
+            .paragraphStyle,
+            at: lineStart,
+            effectiveRange: nil
+        ) as? NSParagraphStyle)?.firstLineHeadIndent
+        let headAtContent = (rendered.attribute(
+            .paragraphStyle,
+            at: lineOne.location,
+            effectiveRange: nil
+        ) as? NSParagraphStyle)?.firstLineHeadIndent
         XCTAssertEqual(headAtLineStart, headAtContent, "the code paragraph style must cover the leading indent")
         XCTAssertEqual(
             headAtLineStart,
@@ -202,8 +214,13 @@ final class MarkdownCodeBlockRenderingTests: XCTestCase {
             restrictedTo: blockRange,
             sourceOrderedBlocks: windowBlocks
         )
-        let openSpacingBefore = (partial.attribute(.paragraphStyle, at: openLoc, effectiveRange: nil) as? NSParagraphStyle)?.paragraphSpacingBefore ?? -1
-        let closeSpacing = (partial.attribute(.paragraphStyle, at: closeLoc, effectiveRange: nil) as? NSParagraphStyle)?.paragraphSpacing ?? -1
+        let openSpacingBefore = (partial.attribute(
+            .paragraphStyle,
+            at: openLoc,
+            effectiveRange: nil
+        ) as? NSParagraphStyle)?.paragraphSpacingBefore ?? -1
+        let closeSpacing = (partial.attribute(.paragraphStyle, at: closeLoc, effectiveRange: nil) as? NSParagraphStyle)?
+            .paragraphSpacing ?? -1
 
         XCTAssertGreaterThan(openSpacingBefore, 1, "the opening fence keeps its spacing-before in a partial render")
         XCTAssertGreaterThan(closeSpacing, 1, "the closing fence keeps its spacing in a partial render")
@@ -241,7 +258,11 @@ final class MarkdownCodeBlockRenderingTests: XCTestCase {
         let rendered = MarkdownAttributeRenderer().render(source, width: 800)
 
         let bodyLocation = (source as NSString).range(of: "let x = 1").location
-        let panel = rendered.attribute(.hiMarkdownCodeBlock, at: bodyLocation, effectiveRange: nil) as? MarkdownCodeBlockBackground
+        let panel = rendered.attribute(
+            .hiMarkdownCodeBlock,
+            at: bodyLocation,
+            effectiveRange: nil
+        ) as? MarkdownCodeBlockBackground
         let font = rendered.attribute(.font, at: bodyLocation, effectiveRange: nil) as? NSFont
 
         XCTAssertNotNil(panel)
@@ -317,7 +338,11 @@ final class MarkdownCodeBlockRenderingTests: XCTestCase {
                 )
             ).render(source, width: 800)
             let bodyLocation = (source as NSString).range(of: "indented").location
-            let paragraph = rendered.attribute(.paragraphStyle, at: bodyLocation, effectiveRange: nil) as? NSParagraphStyle
+            let paragraph = rendered.attribute(
+                .paragraphStyle,
+                at: bodyLocation,
+                effectiveRange: nil
+            ) as? NSParagraphStyle
             return paragraph?.defaultTabInterval ?? 0
         }
 
@@ -369,7 +394,11 @@ final class MarkdownCodeBlockRenderingTests: XCTestCase {
             )
         ).render(source, width: 800)
         let bodyLocation = (source as NSString).range(of: "let x = 1").location
-        let panel = rendered.attribute(.hiMarkdownCodeBlock, at: bodyLocation, effectiveRange: nil) as? MarkdownCodeBlockBackground
+        let panel = rendered.attribute(
+            .hiMarkdownCodeBlock,
+            at: bodyLocation,
+            effectiveRange: nil
+        ) as? MarkdownCodeBlockBackground
 
         XCTAssertEqual(panel?.language, "swift")
         XCTAssertEqual(panel?.labelColor, palette.color(.secondaryText))
@@ -400,7 +429,11 @@ final class MarkdownCodeBlockRenderingTests: XCTestCase {
             )
         ).render(source, width: 800)
         let bodyLocation = (source as NSString).range(of: "plainIdentifier").location
-        let panel = rendered.attribute(.hiMarkdownCodeBlock, at: bodyLocation, effectiveRange: nil) as? MarkdownCodeBlockBackground
+        let panel = rendered.attribute(
+            .hiMarkdownCodeBlock,
+            at: bodyLocation,
+            effectiveRange: nil
+        ) as? MarkdownCodeBlockBackground
 
         XCTAssertEqual(panel?.fill, palette.color(.codeBackground))
         XCTAssertEqual(panel?.border, palette.color(.secondaryText).withAlphaComponent(0.30))
@@ -435,8 +468,16 @@ final class MarkdownCodeBlockRenderingTests: XCTestCase {
             )
         ).render(source, width: 320)
         let bodyLocation = (source as NSString).range(of: "let longIdentifier").location
-        let wrappedParagraph = wrapped.attribute(.paragraphStyle, at: bodyLocation, effectiveRange: nil) as? NSParagraphStyle
-        let clippedParagraph = clipped.attribute(.paragraphStyle, at: bodyLocation, effectiveRange: nil) as? NSParagraphStyle
+        let wrappedParagraph = wrapped.attribute(
+            .paragraphStyle,
+            at: bodyLocation,
+            effectiveRange: nil
+        ) as? NSParagraphStyle
+        let clippedParagraph = clipped.attribute(
+            .paragraphStyle,
+            at: bodyLocation,
+            effectiveRange: nil
+        ) as? NSParagraphStyle
 
         XCTAssertEqual(wrapped.string, source)
         XCTAssertEqual(clipped.string, source)
@@ -454,8 +495,16 @@ final class MarkdownCodeBlockRenderingTests: XCTestCase {
         ).render(source, width: 800)
         let location = (source as NSString).range(of: "let x").location
 
-        let lightPanel = light.attribute(.hiMarkdownCodeBlock, at: location, effectiveRange: nil) as? MarkdownCodeBlockBackground
-        let darkPanel = dark.attribute(.hiMarkdownCodeBlock, at: location, effectiveRange: nil) as? MarkdownCodeBlockBackground
+        let lightPanel = light.attribute(
+            .hiMarkdownCodeBlock,
+            at: location,
+            effectiveRange: nil
+        ) as? MarkdownCodeBlockBackground
+        let darkPanel = dark.attribute(
+            .hiMarkdownCodeBlock,
+            at: location,
+            effectiveRange: nil
+        ) as? MarkdownCodeBlockBackground
 
         XCTAssertNotNil(lightPanel)
         XCTAssertNotNil(darkPanel)

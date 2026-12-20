@@ -25,6 +25,9 @@ extension MarkdownTextViewContainer {
         structuredEditStart = nil
         let textChanged = start.version != textVersion
         guard textChanged || start.selection != textView.selectedRanges else { return }
-        (textView.delegate as? MarkdownEditorCoordinator)?.structuredEditDidFinish(in: textView, textChanged: textChanged)
+        (textView.delegate as? MarkdownEditorCoordinator)?.structuredEditDidFinish(
+            in: textView,
+            textChanged: textChanged
+        )
     }
 }

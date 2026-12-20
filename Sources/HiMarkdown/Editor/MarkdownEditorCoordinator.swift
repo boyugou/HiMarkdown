@@ -59,7 +59,8 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
 
         // Keep reparse bookkeeping for every native mutation. The enclosing
         // command publishes the final source and selection together.
-        guard !container.isApplyingStructuredEdit, (textView as? MarkdownTextView)?.formattedComposition == nil else { return }
+        guard !container.isApplyingStructuredEdit,
+              (textView as? MarkdownTextView)?.formattedComposition == nil else { return }
         text.wrappedValue = textView.string
         container.renderAfterTextChange(at: editLocation)
         container.scheduleTypewriterRecenter()
@@ -179,7 +180,7 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
 
         if let replacementString, replacementString != "\n",
            container.repairInlineCodeTextChange(in: affectedCharRange, replacement: replacementString)
-            || container.replaceFormattedSelection(in: affectedCharRange, with: replacementString) {
+           || container.replaceFormattedSelection(in: affectedCharRange, with: replacementString) {
             return false
         }
 

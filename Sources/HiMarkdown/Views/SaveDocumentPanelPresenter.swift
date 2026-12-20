@@ -5,7 +5,10 @@ import Foundation
 struct SaveDocumentPanelPresenter {
     private let selectURL: @MainActor (MarkdownDocumentPanelConfiguration) -> URL?
 
-    init(selectURL: @escaping @MainActor (MarkdownDocumentPanelConfiguration) -> URL? = SaveDocumentPanelPresenter.presentSavePanel) {
+    init(
+        selectURL: @escaping @MainActor (MarkdownDocumentPanelConfiguration) -> URL? = SaveDocumentPanelPresenter
+            .presentSavePanel
+    ) {
         self.selectURL = selectURL
     }
 

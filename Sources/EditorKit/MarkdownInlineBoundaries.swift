@@ -77,7 +77,8 @@ package enum MarkdownInlineBoundaries {
             // Angle autolinks and bracketed labels with nested brackets rely
             // on their complete source. A paragraph break exits them intact.
             return source.character(at: span.openingMarkupRange.location) == 0x5B
-                && source.rangeOfCharacter(from: CharacterSet(charactersIn: "[]"), range: span.contentRange).location == NSNotFound
+                && source.rangeOfCharacter(from: CharacterSet(charactersIn: "[]"), range: span.contentRange)
+                .location == NSNotFound
         case .emphasis, .strong, .strongEmphasis, .strikethrough, .highlight,
              .htmlUnderline, .htmlInlineTag, .subscriptText, .superscriptText:
             return true

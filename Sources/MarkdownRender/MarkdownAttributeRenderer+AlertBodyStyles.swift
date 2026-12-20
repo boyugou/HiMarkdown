@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public extension MarkdownAttributeRenderer {
     /// Renders a fenced code block written inside an alert callout as a code panel.
@@ -22,17 +22,27 @@ public extension MarkdownAttributeRenderer {
             let content = NSIntersectionRange(block.contentRange, NSRange(location: 0, length: ns.length))
             let renderedBody = restrictedTo.map { NSIntersectionRange(content, $0) } ?? content
             guard renderedBody.length > 0,
-                  ns.rangeOfCharacter(from: CharacterSet(charactersIn: "`~"), range: content).location != NSNotFound else { continue }
+                  ns.rangeOfCharacter(from: CharacterSet(charactersIn: "`~"), range: content).location != NSNotFound
+            else { continue }
 
             let bodyLines = MarkdownQuotedCodeFence.alertBodyRows(in: content, source: ns)
-            styleQuotedFencedCodeRuns(to: attributed, orderedBlocks: bodyLines, source: document.source, restrictedTo: restrictedTo)
+            styleQuotedFencedCodeRuns(
+                to: attributed,
+                orderedBlocks: bodyLines,
+                source: document.source,
+                restrictedTo: restrictedTo
+            )
             reconcealAlertBodyQuoteMarkers(in: attributed, content: renderedBody, source: ns)
         }
     }
 
     /// Re-hides the `>` marker on each callout body line (the inline-code span
     /// re-exposed the markers on the code lines).
-    private func reconcealAlertBodyQuoteMarkers(in attributed: NSMutableAttributedString, content: NSRange, source ns: NSString) {
+    private func reconcealAlertBodyQuoteMarkers(
+        in attributed: NSMutableAttributedString,
+        content: NSRange,
+        source ns: NSString
+    ) {
         let collapse: [NSAttributedString.Key: Any] = [
             .foregroundColor: PlatformColor.clear,
             .font: PlatformFont.systemFont(ofSize: MarkdownAttributeRenderer.concealedMarkupFontSize)

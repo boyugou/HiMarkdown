@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public extension MarkdownAttributeRenderer {
     func applyBulletAttachment(
@@ -52,7 +52,10 @@ public extension MarkdownAttributeRenderer {
         }
     }
 
-    private func blockMarkerRangeAndIndent(block: MarkdownBlock, source: String) -> (range: NSRange, leadingWhitespace: Int)? {
+    private func blockMarkerRangeAndIndent(
+        block: MarkdownBlock,
+        source: String
+    ) -> (range: NSRange, leadingWhitespace: Int)? {
         guard let markupRange = block.markupRange,
               markupRange.location != NSNotFound,
               markupRange.length > 0 else {

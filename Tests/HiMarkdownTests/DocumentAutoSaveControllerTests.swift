@@ -49,7 +49,10 @@ final class DocumentAutoSaveControllerTests: XCTestCase {
             // The user typed on: the live text is now past the saved snapshot,
             // so applying the result's metadata is rejected — the live document
             // stays fileURL == nil for the next tick.
-            XCTAssertFalse(controller.shouldApply(savedDocument, to: liveDocumentAfterMoreTyping(sessionID: sessionID, tick: tick)))
+            XCTAssertFalse(controller.shouldApply(
+                savedDocument,
+                to: liveDocumentAfterMoreTyping(sessionID: sessionID, tick: tick)
+            ))
         }
 
         XCTAssertEqual(claimedURLs.count, 1, "Every autosave tick must reuse ONE session-derived destination.")
@@ -250,16 +253,40 @@ final class DocumentAutoSaveControllerTests: XCTestCase {
         let controller = DocumentAutoSaveController(saveDocument: { _, _ in })
         let sessionID = UUID()
         let fileURL = URL(fileURLWithPath: "/tmp/Draft.md")
-        let savedDocument = cleanDocument(sessionID: sessionID, displayName: "Draft.md", text: "# Draft\n", fileURL: fileURL)
+        let savedDocument = cleanDocument(
+            sessionID: sessionID,
+            displayName: "Draft.md",
+            text: "# Draft\n",
+            fileURL: fileURL
+        )
 
         XCTAssertTrue(
-            controller.shouldApply(savedDocument, to: dirtyDocument(sessionID: sessionID, displayName: "Draft.md", text: "# Draft\n", fileURL: fileURL))
+            controller.shouldApply(
+                savedDocument,
+                to: dirtyDocument(sessionID: sessionID, displayName: "Draft.md", text: "# Draft\n", fileURL: fileURL)
+            )
         )
         XCTAssertFalse(
-            controller.shouldApply(savedDocument, to: dirtyDocument(sessionID: sessionID, displayName: "Draft.md", text: "# New edits\n", fileURL: fileURL))
+            controller.shouldApply(
+                savedDocument,
+                to: dirtyDocument(
+                    sessionID: sessionID,
+                    displayName: "Draft.md",
+                    text: "# New edits\n",
+                    fileURL: fileURL
+                )
+            )
         )
         XCTAssertFalse(
-            controller.shouldApply(savedDocument, to: dirtyDocument(sessionID: sessionID, displayName: "Other.md", text: "# Draft\n", fileURL: URL(fileURLWithPath: "/tmp/Other.md")))
+            controller.shouldApply(
+                savedDocument,
+                to: dirtyDocument(
+                    sessionID: sessionID,
+                    displayName: "Other.md",
+                    text: "# Draft\n",
+                    fileURL: URL(fileURLWithPath: "/tmp/Other.md")
+                )
+            )
         )
     }
 

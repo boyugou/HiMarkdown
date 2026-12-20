@@ -2,7 +2,6 @@ import Foundation
 import MarkdownCore
 
 public extension MarkdownBlockEditor {
-
     static func hardLineBreakEdit(text: String, selectedRange: NSRange) -> MarkdownBlockEdit? {
         let source = text as NSString
         guard isValidSelectionRange(selectedRange, in: source) else {
@@ -109,8 +108,8 @@ public extension MarkdownBlockEditor {
         guard selectedRange.location == currentLineContentRange.location + continuationPrefixLength,
               currentLineContentRange.length >= continuationPrefixLength,
               source.substring(with: NSRange(
-                location: currentLineContentRange.location,
-                length: continuationPrefixLength
+                  location: currentLineContentRange.location,
+                  length: continuationPrefixLength
               )) == continuationPrefix else {
             return nil
         }

@@ -8,7 +8,8 @@ final class MarkdownIndentationPropertyTests: XCTestCase {
     /// unchanged when the edit is a no-op.
     private func applyAll(_ text: String, _ direction: MarkdownBlockIndentationDirection) -> String {
         let full = NSRange(location: 0, length: (text as NSString).length)
-        guard let edit = MarkdownBlockEditor.indentationEdit(text: text, selectedRange: full, direction: direction) else {
+        guard let edit = MarkdownBlockEditor.indentationEdit(text: text, selectedRange: full, direction: direction)
+        else {
             return text
         }
         let mutable = NSMutableString(string: text)
@@ -39,16 +40,27 @@ final class MarkdownIndentationPropertyTests: XCTestCase {
         ]
         for (source, item) in samples {
             let anchor = NSRange(location: (source as NSString).range(of: item).upperBound, length: 0)
-            guard let move = MarkdownBlockEditor.indentationEdit(text: source, selectedRange: anchor, direction: .indent) else {
+            guard let move = MarkdownBlockEditor
+                .indentationEdit(text: source, selectedRange: anchor, direction: .indent) else {
                 XCTFail("Missing indent edit for \(source.debugDescription)")
                 continue
             }
-            let nested = (source as NSString).replacingCharacters(in: move.replacementRange, with: move.replacementString)
-            guard let undo = MarkdownBlockEditor.indentationEdit(text: nested, selectedRange: move.selectedRangeAfterEdit, direction: .outdent) else {
+            let nested = (source as NSString).replacingCharacters(
+                in: move.replacementRange,
+                with: move.replacementString
+            )
+            guard let undo = MarkdownBlockEditor.indentationEdit(
+                text: nested,
+                selectedRange: move.selectedRangeAfterEdit,
+                direction: .outdent
+            ) else {
                 XCTFail("Missing outdent edit for \(nested.debugDescription)")
                 continue
             }
-            XCTAssertEqual((nested as NSString).replacingCharacters(in: undo.replacementRange, with: undo.replacementString), source)
+            XCTAssertEqual(
+                (nested as NSString).replacingCharacters(in: undo.replacementRange, with: undo.replacementString),
+                source
+            )
             XCTAssertEqual(undo.selectedRangeAfterEdit, anchor)
         }
     }
@@ -69,7 +81,11 @@ final class MarkdownIndentationPropertyTests: XCTestCase {
         // Once every indentable line is at column 0, a further outdent is a no-op.
         for doc in documents {
             let flattened = applyAll(applyAll(applyAll(doc, .outdent), .outdent), .outdent)
-            XCTAssertEqual(applyAll(flattened, .outdent), flattened, "outdent not idempotent for \(doc.debugDescription)")
+            XCTAssertEqual(
+                applyAll(flattened, .outdent),
+                flattened,
+                "outdent not idempotent for \(doc.debugDescription)"
+            )
         }
     }
 

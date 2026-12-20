@@ -9,7 +9,8 @@ import XCTest
 /// long document stays fast.
 @MainActor
 final class MarkdownTableReparseWindowTests: XCTestCase {
-    private func fixture() -> (container: MarkdownTextViewContainer, tableRange: NSRange, newTable: String, fullLength: Int) {
+    private func fixture()
+        -> (container: MarkdownTextViewContainer, tableRange: NSRange, newTable: String, fullLength: Int) {
         let container = MarkdownTextViewContainer()
         // A long document so a local reparse window is far smaller than the whole
         // document (the point of taking the incremental path on a cell commit).
@@ -71,7 +72,10 @@ final class MarkdownTableReparseWindowTests: XCTestCase {
         container.applyMarkdownRendering(preservingSelection: true)
         let ns = container.textView.string as NSString
         let lineLoc = ns.range(of: "not a table yet").location
-        container.recordPendingSourceEdit(affectedRange: NSRange(location: lineLoc, length: ("not a table yet" as NSString).length))
+        container.recordPendingSourceEdit(affectedRange: NSRange(
+            location: lineLoc,
+            length: ("not a table yet" as NSString).length
+        ))
         // The edited line is plain prose, not a table row, so the window is not the
         // confined-table fast path; it falls through to the normal planning.
         XCTAssertNotNil(container.pendingReparseRange)

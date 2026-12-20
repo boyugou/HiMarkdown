@@ -7,7 +7,11 @@ enum DroppedImageFileHandling {
         case importFiles([URL])
     }
 
-    static func decision(for urls: [URL], documentURL: URL?, behavior: ImageInsertBehavior = .copyToAssetsFolder) -> Decision {
+    static func decision(
+        for urls: [URL],
+        documentURL: URL?,
+        behavior: ImageInsertBehavior = .copyToAssetsFolder
+    ) -> Decision {
         let imageURLs = urls.filter { $0.isFileURL && MarkdownImageImporter.isImageURL($0) }
         guard !imageURLs.isEmpty else {
             return .ignore

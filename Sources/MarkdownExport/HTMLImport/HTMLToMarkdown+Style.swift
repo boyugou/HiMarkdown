@@ -63,7 +63,7 @@ extension HTMLMarkdownRenderer {
     func textDecorationValue(in style: String) -> String? {
         guard let value = inlineStyleValue("text-decoration", in: style)
             ?? inlineStyleValue("text-decoration-line", in: style),
-              !value.contains("none") else {
+            !value.contains("none") else {
             return nil
         }
         return value

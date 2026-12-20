@@ -15,7 +15,11 @@ enum MarkdownExportMermaidPreRenderer {
         source: String,
         syntaxOptions: MarkdownSyntaxOptions
     ) async -> String {
-        await substitutingMermaid(in: html, source: source, parsed: MarkdownParser(syntaxOptions: syntaxOptions).parse(source))
+        await substitutingMermaid(
+            in: html,
+            source: source,
+            parsed: MarkdownParser(syntaxOptions: syntaxOptions).parse(source)
+        )
     }
 
     /// Pre-renders diagrams using an already-parsed document, so the

@@ -31,7 +31,13 @@ enum MarkdownExportWriter {
         // One parse drives the body, both script checks, and both pre-renderers.
         let (parsed, baseHTML) = await Task.detached(priority: .userInitiated) {
             let parsed = MarkdownParser(syntaxOptions: syntaxOptions).parse(source)
-            let baseHTML = MarkdownHTMLExporter.htmlDocument(from: source, title: title, parsed: parsed, syntaxOptions: syntaxOptions, customCSS: customCSS)
+            let baseHTML = MarkdownHTMLExporter.htmlDocument(
+                from: source,
+                title: title,
+                parsed: parsed,
+                syntaxOptions: syntaxOptions,
+                customCSS: customCSS
+            )
             return (parsed, baseHTML)
         }.value
         // Math (JavaScriptCore) and Mermaid (offscreen WebKit) pre-render only on
@@ -42,7 +48,10 @@ enum MarkdownExportWriter {
         // Reading and base64-encoding those images, and the disk write, are pure
         // CPU/IO, so they run off the main actor.
         try await Task.detached(priority: .userInitiated) {
-            let inlined = MarkdownExportImageScope.holdingDocumentScope(for: documentURL ?? imageBaseURL, workspaceFolderURL: workspaceFolderURL) {
+            let inlined = MarkdownExportImageScope.holdingDocumentScope(
+                for: documentURL ?? imageBaseURL,
+                workspaceFolderURL: workspaceFolderURL
+            ) {
                 MarkdownExportImageInliner.inlineLocalImages(
                     in: html, imageBaseURL: imageBaseURL,
                     imageRootURL: MarkdownImageRootURL.resolved(forSource: source, documentBaseURL: imageBaseURL),
@@ -85,7 +94,10 @@ enum MarkdownExportWriter {
         // Reading and base64-encoding those images, and the disk write, are pure
         // CPU/IO, so they run off the main actor.
         try await Task.detached(priority: .userInitiated) {
-            let inlined = MarkdownExportImageScope.holdingDocumentScope(for: documentURL ?? imageBaseURL, workspaceFolderURL: workspaceFolderURL) {
+            let inlined = MarkdownExportImageScope.holdingDocumentScope(
+                for: documentURL ?? imageBaseURL,
+                workspaceFolderURL: workspaceFolderURL
+            ) {
                 MarkdownExportImageInliner.inlineLocalImages(
                     in: html, imageBaseURL: imageBaseURL,
                     imageRootURL: MarkdownImageRootURL.resolved(forSource: source, documentBaseURL: imageBaseURL),
@@ -147,7 +159,10 @@ enum MarkdownExportWriter {
         workspaceFolderURL: URL? = nil
     ) throws {
         // Keep the current document and workspace grants live during the build.
-        let data = MarkdownExportImageScope.holdingDocumentScope(for: documentURL ?? imageBaseURL, workspaceFolderURL: workspaceFolderURL) {
+        let data = MarkdownExportImageScope.holdingDocumentScope(
+            for: documentURL ?? imageBaseURL,
+            workspaceFolderURL: workspaceFolderURL
+        ) {
             MarkdownDOCXExporter.docxData(from: source, syntaxOptions: syntaxOptions, imageBaseURL: imageBaseURL)
         }
         guard let data else {

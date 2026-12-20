@@ -1,6 +1,6 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Manual Ruby tokenizer. Recognizes `#` line comments and `=begin`/`=end` block
 /// comments, single/double/backtick strings, numeric literals, the reserved
@@ -27,7 +27,10 @@ public enum RubySyntaxHighlighter: SyntaxHighlighter {
             guard let u = scanner.peek() else { break }
 
             if u == SyntaxScannerASCII.hash {
-                tokens.append(SyntaxToken(range: SyntaxScannerHelpers.scanToLineEnd(&scanner, start: scanner.index), kind: .comment))
+                tokens.append(SyntaxToken(
+                    range: SyntaxScannerHelpers.scanToLineEnd(&scanner, start: scanner.index),
+                    kind: .comment
+                ))
                 continue
             }
             // `=begin` / `=end` block comments are only valid at column 0; the
@@ -67,7 +70,10 @@ public enum RubySyntaxHighlighter: SyntaxHighlighter {
                 let start = scanner.index
                 scanner.advance()
                 _ = scanIdentifierWithSuffix(&scanner)
-                tokens.append(SyntaxToken(range: NSRange(location: start, length: scanner.index - start), kind: .attribute))
+                tokens.append(SyntaxToken(
+                    range: NSRange(location: start, length: scanner.index - start),
+                    kind: .attribute
+                ))
                 continue
             }
             // `@ivar`, `@@cvar`, `$global`.
@@ -77,7 +83,10 @@ public enum RubySyntaxHighlighter: SyntaxHighlighter {
                 if u == SyntaxScannerASCII.at, scanner.peek() == SyntaxScannerASCII.at { scanner.advance() }
                 if let n = scanner.peek(), SyntaxScannerASCII.isIdentStart(n) {
                     _ = SyntaxScannerHelpers.scanIdentifier(&scanner)
-                    tokens.append(SyntaxToken(range: NSRange(location: start, length: scanner.index - start), kind: .attribute))
+                    tokens.append(SyntaxToken(
+                        range: NSRange(location: start, length: scanner.index - start),
+                        kind: .attribute
+                    ))
                     continue
                 }
                 continue

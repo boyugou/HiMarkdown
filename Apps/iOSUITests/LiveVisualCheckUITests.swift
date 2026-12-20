@@ -21,7 +21,6 @@ import XCTest
 /// image (a pixel oracle for "does it look good" would be brittle and is not the
 /// point here).
 final class LiveVisualCheckUITests: XCTestCase {
-
     private func attach(_ name: String, _ app: XCUIApplication) {
         // Let the presentation animation, overlay glyphs, and any scroll settle.
         Thread.sleep(forTimeInterval: 2.0)

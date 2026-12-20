@@ -21,7 +21,12 @@ final class MarkdownTableCellEditingTests: XCTestCase {
         textView.frame = NSRect(x: 0, y: 0, width: 900, height: 600)
         textView.textContainer?.size = NSSize(width: 860, height: 1_000_000)
         editor.container.updateText(source)
-        textView.setSelectedRange(NSRange(location: caretOutsideTable ? 0 : (source as NSString).range(of: "| Name").location + 2, length: 0))
+        textView.setSelectedRange(NSRange(
+            location: caretOutsideTable
+                ? 0
+                : (source as NSString).range(of: "| Name").location + 2,
+            length: 0
+        ))
         editor.container.applyMarkdownRendering(preservingSelection: true)
         let layoutManager = try XCTUnwrap(textView.layoutManager)
         let textContainer = try XCTUnwrap(textView.textContainer)
@@ -97,15 +102,21 @@ final class MarkdownTableCellEditingTests: XCTestCase {
         let prefix = "Intro.\n\n"
         container.updateText(prefix + table)
         let originalCarrier = prefix.utf16.count
-        let originalGlyph = try XCTUnwrap(container.sourceTextStorage.attribute(.hiMarkdownBlockImageGlyph, at: originalCarrier,
-                                                                                effectiveRange: nil) as? MarkdownBlockImageGlyph)
+        let originalGlyph = try XCTUnwrap(container.sourceTextStorage.attribute(
+            .hiMarkdownBlockImageGlyph,
+            at: originalCarrier,
+            effectiveRange: nil
+        ) as? MarkdownBlockImageGlyph)
         let inserted = "Another paragraph.\n\n"
         container.sourceTextStorage.replaceCharacters(in: NSRange(location: 0, length: 0), with: inserted)
         container.applyMarkdownRendering(preservingSelection: true)
 
         let carrier = originalCarrier + inserted.utf16.count
-        let shiftedGlyph = try XCTUnwrap(container.sourceTextStorage.attribute(.hiMarkdownBlockImageGlyph, at: carrier,
-                                                                               effectiveRange: nil) as? MarkdownBlockImageGlyph)
+        let shiftedGlyph = try XCTUnwrap(container.sourceTextStorage.attribute(
+            .hiMarkdownBlockImageGlyph,
+            at: carrier,
+            effectiveRange: nil
+        ) as? MarkdownBlockImageGlyph)
         XCTAssertEqual(originalGlyph.tableCells?.sourceText(row: 3, column: 0), "Beta")
         XCTAssertEqual(shiftedGlyph.tableCells?.sourceText(row: 3, column: 0), "Beta")
         let cell = try XCTUnwrap(view.makeTableCellContext(carrierLocation: carrier, displayRow: 2, displayColumn: 0))
@@ -168,8 +179,11 @@ final class MarkdownTableCellEditingTests: XCTestCase {
         // the carrier's oversized glyph bounding rect (the old bug) let it
         // balloon up to within a fraction of a point of the heading text,
         // painting over the divider and collapsing the gap.
-        XCTAssertGreaterThan(grid.rect.minY - headingMaxY, 8,
-            "a table immediately after a heading must not overlap the heading divider/spacing gap")
+        XCTAssertGreaterThan(
+            grid.rect.minY - headingMaxY,
+            8,
+            "a table immediately after a heading must not overlap the heading divider/spacing gap"
+        )
     }
 
     func testDisplayRowMapsToSourceRowSkippingSeparator() {
@@ -209,8 +223,11 @@ final class MarkdownTableCellEditingTests: XCTestCase {
             text: textView.string,
             cursorLocation: (textView.string as NSString).range(of: "| A").location
         ))
-        XCTAssertEqual(table.cells[0], ["A", "", "B"],
-                       "the new empty column lands between A and B, i.e. at the active cell's column")
+        XCTAssertEqual(
+            table.cells[0],
+            ["A", "", "B"],
+            "the new empty column lands between A and B, i.e. at the active cell's column"
+        )
     }
 
     func testCellCursorLocationRoundTripsThroughTheForwardMapping() throws {
@@ -247,8 +264,10 @@ final class MarkdownTableCellEditingTests: XCTestCase {
         XCTAssertEqual(context.sourceRow, 0)
         XCTAssertEqual(context.column, 0)
         XCTAssertEqual(context.initialText, "Name")
-        XCTAssertTrue(grid.rect.contains(NSPoint(x: context.cellFrame.midX, y: context.cellFrame.midY)),
-                      "the resolved cell frame sits within the drawn grid")
+        XCTAssertTrue(
+            grid.rect.contains(NSPoint(x: context.cellFrame.midX, y: context.cellFrame.midY)),
+            "the resolved cell frame sits within the drawn grid"
+        )
     }
 
     func testCommittingACellEditRewritesOnlyThatCell() throws {
@@ -273,7 +292,11 @@ final class MarkdownTableCellEditingTests: XCTestCase {
         let container = host.container
         let view = container.textView
         func headerHeight() throws -> CGFloat {
-            let grid = try XCTUnwrap(view.textStorage?.attribute(.hiMarkdownBlockImageGlyph, at: 0, effectiveRange: nil) as? MarkdownBlockImageGlyph)
+            let grid = try XCTUnwrap(view.textStorage?.attribute(
+                .hiMarkdownBlockImageGlyph,
+                at: 0,
+                effectiveRange: nil
+            ) as? MarkdownBlockImageGlyph)
             return try XCTUnwrap(grid.tableLayout?.rowHeights.first)
         }
         container.updateText("| Name | |\n|---|---|\n| Example | Ready |")
@@ -325,7 +348,11 @@ final class MarkdownTableCellEditingTests: XCTestCase {
             // Let the first in-window layout settle before synthesizing clicks.
             await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
             host.container.forceVisibleTextLayout()
-            let start = try XCTUnwrap(view.makeTableCellContext(carrierLocation: firstCarrier, displayRow: 1, displayColumn: 0))
+            let start = try XCTUnwrap(view.makeTableCellContext(
+                carrierLocation: firstCarrier,
+                displayRow: 1,
+                displayColumn: 0
+            ))
             XCTAssertTrue(view.handleTableCellClick(at: NSPoint(x: start.cellFrame.midX, y: start.cellFrame.midY)))
             await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
             let field = try XCTUnwrap(view.activeTableCellField)
@@ -333,8 +360,15 @@ final class MarkdownTableCellEditingTests: XCTestCase {
             field.stringValue = draft
             let carrier = (source as NSString).range(of: targetTable).location
             let row = targetTable == table ? 2 : 1
-            let target = try XCTUnwrap(view.makeTableCellContext(carrierLocation: carrier, displayRow: row, displayColumn: 0))
-            XCTAssertTrue(view.handleTableCellClick(at: NSPoint(x: target.cellFrame.minX + 4, y: target.cellFrame.midY)))
+            let target = try XCTUnwrap(view.makeTableCellContext(
+                carrierLocation: carrier,
+                displayRow: row,
+                displayColumn: 0
+            ))
+            XCTAssertTrue(view.handleTableCellClick(at: NSPoint(
+                x: target.cellFrame.minX + 4,
+                y: target.cellFrame.midY
+            )))
             await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
             // AppKit may reconcile its scroll-view frame on the first display
             // pass after focus changes. Compare both frames after that pass.
@@ -342,16 +376,28 @@ final class MarkdownTableCellEditingTests: XCTestCase {
             host.container.forceVisibleTextLayout()
             host.container.applyMarkdownRendering(preservingSelection: true)
             let next = try XCTUnwrap(view.activeTableCellField)
-            let updatedCarrier = targetTable == table ? firstCarrier : (view.string as NSString).range(of: second).location
-            let updated = try XCTUnwrap(view.makeTableCellContext(carrierLocation: updatedCarrier, displayRow: row, displayColumn: 0))
+            let updatedCarrier = targetTable == table
+                ? firstCarrier
+                : (view.string as NSString).range(of: second).location
+            let updated = try XCTUnwrap(view.makeTableCellContext(
+                carrierLocation: updatedCarrier,
+                displayRow: row,
+                displayColumn: 0
+            ))
             XCTAssertEqual(next.frame, updated.cellFrame)
             XCTAssertEqual(next.editContext?.carrierLocation, updatedCarrier)
             XCTAssertEqual(next.stringValue, target.initialText)
-            XCTAssertTrue(view.visibleRect.intersects(next.frame), "the clicked cell stays reachable after the previous row grows")
+            XCTAssertTrue(
+                view.visibleRect.intersects(next.frame),
+                "the clicked cell stays reachable after the previous row grows"
+            )
             next.stringValue = "Edited"
             view.dismissTableCellEditor(commit: true)
-            let saved = source.replacingOccurrences(of: "Alpha", with: draft.replacingOccurrences(of: "\n", with: "<br>"))
-                .replacingOccurrences(of: target.initialText, with: "Edited")
+            let saved = source.replacingOccurrences(
+                of: "Alpha",
+                with: draft.replacingOccurrences(of: "\n", with: "<br>")
+            )
+            .replacingOccurrences(of: target.initialText, with: "Edited")
             XCTAssertEqual(view.string, saved)
         }
     }
@@ -369,7 +415,11 @@ final class MarkdownTableCellEditingTests: XCTestCase {
         host.container.updateText(document.text)
         host.container.applyMarkdownRendering(preservingSelection: true)
         let carrier = (source as NSString).range(of: "姓名").location
-        let context = try XCTUnwrap(view.makeTableCellContext(carrierLocation: carrier, displayRow: 1, displayColumn: 1))
+        let context = try XCTUnwrap(view.makeTableCellContext(
+            carrierLocation: carrier,
+            displayRow: 1,
+            displayColumn: 1
+        ))
         XCTAssertTrue(view.handleTableCellClick(at: NSPoint(x: context.cellFrame.midX, y: context.cellFrame.midY)))
         // The field takes focus on the main queue after the click completes.
         await withCheckedContinuation { continuation in
@@ -405,18 +455,26 @@ final class MarkdownTableCellEditingTests: XCTestCase {
         let layoutManager = try XCTUnwrap(textView.layoutManager)
         let textContainer = try XCTUnwrap(textView.textContainer)
         layoutManager.ensureLayout(for: textContainer)
-        let grid = try XCTUnwrap(textView.blockImageGlyphDrawRects().first,
-                                 "the table grid glyph must be reinstalled synchronously after a cell commit")
+        let grid = try XCTUnwrap(
+            textView.blockImageGlyphDrawRects().first,
+            "the table grid glyph must be reinstalled synchronously after a cell commit"
+        )
         let otherCell = NSPoint(x: grid.rect.minX + 12, y: grid.rect.maxY - 12)
-        XCTAssertNotNil(textView.tableCellEditContext(at: otherCell),
-                        "a click on another cell must still resolve to the table, not fall through to raw source")
+        XCTAssertNotNil(
+            textView.tableCellEditContext(at: otherCell),
+            "a click on another cell must still resolve to the table, not fall through to raw source"
+        )
     }
 
     func testTabPastLastCellAppendsARowAndKeepsTheGrid() throws {
         let textView = try laidOutEditor(caretOutsideTable: true)
         let carrier = (textView.string as NSString).range(of: "| Name").location
         // The bottom-right display cell (display row 2 = the "Beta/200" data row).
-        let lastCell = try XCTUnwrap(textView.makeTableCellContext(carrierLocation: carrier, displayRow: 2, displayColumn: 1))
+        let lastCell = try XCTUnwrap(textView.makeTableCellContext(
+            carrierLocation: carrier,
+            displayRow: 2,
+            displayColumn: 1
+        ))
         let field = MarkdownTableCellField(frame: lastCell.cellFrame)
         field.configure(host: textView, context: lastCell)
         textView.addSubview(field)
@@ -438,7 +496,11 @@ final class MarkdownTableCellEditingTests: XCTestCase {
         let textView = try laidOutEditor(caretOutsideTable: true)
         let carrier = (textView.string as NSString).range(of: "| Name").location
         // Bottom-right display cell (display row 2 = the last data row).
-        let lastCell = try XCTUnwrap(textView.makeTableCellContext(carrierLocation: carrier, displayRow: 2, displayColumn: 1))
+        let lastCell = try XCTUnwrap(textView.makeTableCellContext(
+            carrierLocation: carrier,
+            displayRow: 2,
+            displayColumn: 1
+        ))
         let field = MarkdownTableCellField(frame: lastCell.cellFrame)
         field.configure(host: textView, context: lastCell)
         textView.addSubview(field)
@@ -454,16 +516,34 @@ final class MarkdownTableCellEditingTests: XCTestCase {
     func testTabNavigationWrapsAcrossRowsAndStopsAtEnd() {
         // 3 display rows (header + 2 data), 2 columns.
         func ctx(_ row: Int, _ col: Int) -> TableCellEditContext {
-            TableCellEditContext(carrierLocation: 0, sourceRow: 0, column: col, displayRow: row,
-                                  columnCount: 2, displayRowCount: 3, cellFrame: .zero, initialText: "",
-                                  cellScale: 1, isHeader: row == 0, alignment: .none)
+            TableCellEditContext(
+                carrierLocation: 0,
+                sourceRow: 0,
+                column: col,
+                displayRow: row,
+                columnCount: 2,
+                displayRowCount: 3,
+                cellFrame: .zero,
+                initialText: "",
+                cellScale: 1,
+                isHeader: row == 0,
+                alignment: .none
+            )
         }
         XCTAssertEqual(ctx(0, 0).adjacentCell(.forward).map { [$0.displayRow, $0.displayColumn] }, [0, 1])
-        XCTAssertEqual(ctx(0, 1).adjacentCell(.forward).map { [$0.displayRow, $0.displayColumn] }, [1, 0], "wraps to next row")
+        XCTAssertEqual(
+            ctx(0, 1).adjacentCell(.forward).map { [$0.displayRow, $0.displayColumn] },
+            [1, 0],
+            "wraps to next row"
+        )
         XCTAssertNil(ctx(2, 1).adjacentCell(.forward), "no neighbor past the last cell")
 
         XCTAssertEqual(ctx(0, 1).adjacentCell(.backward).map { [$0.displayRow, $0.displayColumn] }, [0, 0])
-        XCTAssertEqual(ctx(1, 0).adjacentCell(.backward).map { [$0.displayRow, $0.displayColumn] }, [0, 1], "wraps to prior row's last column")
+        XCTAssertEqual(
+            ctx(1, 0).adjacentCell(.backward).map { [$0.displayRow, $0.displayColumn] },
+            [0, 1],
+            "wraps to prior row's last column"
+        )
         XCTAssertNil(ctx(0, 0).adjacentCell(.backward), "no neighbor before the first cell")
     }
 
@@ -471,7 +551,11 @@ final class MarkdownTableCellEditingTests: XCTestCase {
         let textView = try laidOutEditor(caretOutsideTable: true)
         let carrier = (textView.string as NSString).range(of: "| Name").location
         // Display row 1 = first data row [Alpha, 10]; column 1 = "10".
-        let context = try XCTUnwrap(textView.makeTableCellContext(carrierLocation: carrier, displayRow: 1, displayColumn: 1))
+        let context = try XCTUnwrap(textView.makeTableCellContext(
+            carrierLocation: carrier,
+            displayRow: 1,
+            displayColumn: 1
+        ))
         XCTAssertEqual(context.sourceRow, 2, "display row 1 maps past the separator to source row 2")
         XCTAssertEqual(context.column, 1)
         XCTAssertEqual(context.initialText, "10")
@@ -487,8 +571,16 @@ final class MarkdownTableCellEditingTests: XCTestCase {
         // cell.
         let textView = try laidOutEditor(caretOutsideTable: true)
         let carrier = (textView.string as NSString).range(of: "| Name").location
-        let nameColumn = try XCTUnwrap(textView.makeTableCellContext(carrierLocation: carrier, displayRow: 1, displayColumn: 0))
-        let scoreColumn = try XCTUnwrap(textView.makeTableCellContext(carrierLocation: carrier, displayRow: 1, displayColumn: 1))
+        let nameColumn = try XCTUnwrap(textView.makeTableCellContext(
+            carrierLocation: carrier,
+            displayRow: 1,
+            displayColumn: 0
+        ))
+        let scoreColumn = try XCTUnwrap(textView.makeTableCellContext(
+            carrierLocation: carrier,
+            displayRow: 1,
+            displayColumn: 1
+        ))
         XCTAssertEqual(nameColumn.alignment, .left)
         XCTAssertEqual(scoreColumn.alignment, .right)
     }
@@ -507,7 +599,11 @@ final class MarkdownTableCellEditingTests: XCTestCase {
         layoutManager.ensureLayout(for: textContainer)
 
         let carrier = (source as NSString).range(of: "| Name").location
-        let context = try XCTUnwrap(textView.makeTableCellContext(carrierLocation: carrier, displayRow: 1, displayColumn: 1))
+        let context = try XCTUnwrap(textView.makeTableCellContext(
+            carrierLocation: carrier,
+            displayRow: 1,
+            displayColumn: 1
+        ))
         XCTAssertEqual(context.alignment, .center)
     }
 
@@ -525,7 +621,11 @@ final class MarkdownTableCellEditingTests: XCTestCase {
         layoutManager.ensureLayout(for: textContainer)
 
         let carrier = (source as NSString).range(of: "| Name").location
-        let context = try XCTUnwrap(textView.makeTableCellContext(carrierLocation: carrier, displayRow: 1, displayColumn: 1))
+        let context = try XCTUnwrap(textView.makeTableCellContext(
+            carrierLocation: carrier,
+            displayRow: 1,
+            displayColumn: 1
+        ))
 
         XCTAssertEqual(context.sourceRow, 2)
         XCTAssertEqual(context.column, 1)
@@ -548,8 +648,10 @@ final class MarkdownTableCellEditingTests: XCTestCase {
         let applyStart = try XCTUnwrap(source.range(of: "func applyTableCellEdit"))
         let visibleStart = try XCTUnwrap(source.range(of: "func visibleCaretLocationBeforeBlock"))
         let applyBody = source[applyStart.lowerBound..<visibleStart.lowerBound]
-        XCTAssertTrue(applyBody.contains("preservesScrollOrigin: true"),
-                      "a cell commit must pin the scroll origin so the viewport doesn't jump")
+        XCTAssertTrue(
+            applyBody.contains("preservesScrollOrigin: true"),
+            "a cell commit must pin the scroll origin so the viewport doesn't jump"
+        )
     }
 
     func testOpeningACellEditorPlacesACaretWithoutSelectingAllText() {
@@ -579,8 +681,11 @@ final class MarkdownTableCellEditingTests: XCTestCase {
         let fieldEditor = try? XCTUnwrap(field.currentEditor() as? NSTextView)
         let selection = try? XCTUnwrap(fieldEditor).selectedRange()
         XCTAssertEqual(selection?.length, 0, "opening a cell must not select all of its text")
-        XCTAssertEqual(selection?.location, (context.initialText as NSString).length,
-                       "with no click point the caret lands at the end of the cell text")
+        XCTAssertEqual(
+            selection?.location,
+            (context.initialText as NSString).length,
+            "with no click point the caret lands at the end of the cell text"
+        )
     }
 
     func testCellEditorDrawsItsKeyboardFocusAndExposesAnAccessibilityLabel() throws {
@@ -611,7 +716,10 @@ final class MarkdownTableCellEditingTests: XCTestCase {
         field.cacheDisplay(in: field.bounds, to: bitmap)
         let stroke = try XCTUnwrap(bitmap.colorAt(x: bitmap.pixelsWide / 2, y: 0)?.usingColorSpace(.sRGB))
         let accent = try XCTUnwrap(editor.container.renderSettings.palette.color(.accent).usingColorSpace(.sRGB))
-        let fill = try XCTUnwrap(bitmap.colorAt(x: bitmap.pixelsWide / 2, y: bitmap.pixelsHigh / 2)?.usingColorSpace(.sRGB))
+        let fill = try XCTUnwrap(
+            bitmap.colorAt(x: bitmap.pixelsWide / 2, y: bitmap.pixelsHigh / 2)?
+                .usingColorSpace(.sRGB)
+        )
         func colorDistance(from edge: NSColor, to color: NSColor) -> CGFloat {
             abs(edge.redComponent - color.redComponent) + abs(edge.greenComponent - color.greenComponent)
                 + abs(edge.blueComponent - color.blueComponent)
@@ -632,7 +740,8 @@ final class MarkdownTableCellEditingTests: XCTestCase {
 /// swaps, foreign storage mutations, and the close-path commit seam.
 @MainActor
 final class MarkdownTableCellFieldLifecycleTests: XCTestCase {
-    private func makeEditorWithOpenField(text: String = "| A | B |\n| --- | --- |\n| 1 | 2 |") -> (window: NSWindow, container: MarkdownTextViewContainer, field: MarkdownTableCellField) {
+    private func makeEditorWithOpenField(text: String = "| A | B |\n| --- | --- |\n| 1 | 2 |")
+        -> (window: NSWindow, container: MarkdownTextViewContainer, field: MarkdownTableCellField) {
         let container = MarkdownTextViewContainer()
         container.updateText(text)
         let window = NSWindow(
@@ -661,8 +770,11 @@ final class MarkdownTableCellFieldLifecycleTests: XCTestCase {
         container.updateText("replacement document\n")
 
         XCTAssertNil(container.textView.activeTableCellField, "the swap closes the field")
-        XCTAssertEqual(container.textView.string, "replacement document\n",
-                       "the stale cell text must not commit into the new document")
+        XCTAssertEqual(
+            container.textView.string,
+            "replacement document\n",
+            "the stale cell text must not commit into the new document"
+        )
     }
 
     func testForeignStorageEditDisarmsAndDismissesTheField() {
@@ -681,8 +793,10 @@ final class MarkdownTableCellFieldLifecycleTests: XCTestCase {
         RunLoop.main.run(until: Date().addingTimeInterval(0.05))
 
         XCTAssertNil(container.textView.activeTableCellField)
-        XCTAssertFalse(container.textView.string.contains("typed"),
-                       "the stale field must not commit through shifted offsets")
+        XCTAssertFalse(
+            container.textView.string.contains("typed"),
+            "the stale field must not commit through shifted offsets"
+        )
         XCTAssertTrue(container.textView.string.hasPrefix("intro"))
     }
 
@@ -697,8 +811,10 @@ final class MarkdownTableCellFieldLifecycleTests: XCTestCase {
         NotificationCenter.default.post(name: .commitHiMarkdownPendingEditorEdits, object: nil)
 
         XCTAssertNil(container.textView.activeTableCellField)
-        XCTAssertTrue(container.textView.string.contains("| saved | B |"),
-                      "the pending cell text reaches the document before close decisions: \(container.textView.string)")
+        XCTAssertTrue(
+            container.textView.string.contains("| saved | B |"),
+            "the pending cell text reaches the document before close decisions: \(container.textView.string)"
+        )
     }
 
     func testFinishingOneWindowsTabLeavesOtherWindowsCellEditing() throws {
@@ -741,8 +857,11 @@ final class MarkdownConcealedBlockDropTests: XCTestCase {
         let (container, tableRange) = laidOutTableEditor()
         let inside = tableRange.location + tableRange.length / 2
         let redirected = container.textView.dropIndexRedirectedPastConcealedBlock(inside)
-        XCTAssertGreaterThanOrEqual(redirected, NSMaxRange(tableRange) - 1,
-                                    "the drop lands past the table, not inside its source")
+        XCTAssertGreaterThanOrEqual(
+            redirected,
+            NSMaxRange(tableRange) - 1,
+            "the drop lands past the table, not inside its source"
+        )
     }
 
     func testDropIndexInPlainTextIsUntouched() {
@@ -777,8 +896,10 @@ final class MarkdownConcealedBlockDropTests: XCTestCase {
         ))
         XCTAssertEqual(table.cells.count, 4, "a data row was inserted")
         let caret = container.textView.selectedRange().location
-        XCTAssertFalse(NSLocationInRange(caret, table.blockRange),
-                       "the caret parks outside the table so the grid stays concealed")
+        XCTAssertFalse(
+            NSLocationInRange(caret, table.blockRange),
+            "the caret parks outside the table so the grid stays concealed"
+        )
     }
 }
 
@@ -828,7 +949,9 @@ final class MarkdownCellNavigationSeamTests: XCTestCase {
 
         RunLoop.main.run(until: Date().addingTimeInterval(0.05))
 
-        XCTAssertTrue(container.textView.activeTableCellField === fieldB,
-                      "the queued cancel targets only the disarmed instance; the replacement stays open")
+        XCTAssertTrue(
+            container.textView.activeTableCellField === fieldB,
+            "the queued cancel targets only the disarmed instance; the replacement stays open"
+        )
     }
 }

@@ -1,5 +1,5 @@
-import XCTest
 import AppKit
+import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
 
@@ -53,8 +53,11 @@ final class MarkdownMultiLineInsertReparseTests: XCTestCase {
         // The incrementally-resolved block list must equal a fresh full parse —
         // no interior inserted line dropped.
         let fresh = MarkdownParser().parse(document.source)
-        XCTAssertEqual(document.blocks.count, fresh.blocks.count,
-                       "incremental parse block count diverged from a full parse after a multi-line insert")
+        XCTAssertEqual(
+            document.blocks.count,
+            fresh.blocks.count,
+            "incremental parse block count diverged from a full parse after a multi-line insert"
+        )
 
         // Each inserted line must be covered by some block.
         let source = document.source as NSString

@@ -10,7 +10,8 @@ public extension MarkdownTableEditor {
         let end = source.length
         let trailing = NSRange(location: NSMaxRange(content), length: end - NSMaxRange(content))
         let nonWhitespace = CharacterSet(charactersIn: " \t\r\n").inverted
-        guard source.rangeOfCharacter(from: nonWhitespace, options: [], range: trailing).location == NSNotFound else { return nil }
+        guard source.rangeOfCharacter(from: nonWhitespace, options: [], range: trailing).location == NSNotFound
+        else { return nil }
 
         let newline = MarkdownLineEndingInference.inferredNewline(in: source, lineRange: line, insertionLocation: end)
         let last = source.character(at: end - 1)
@@ -32,12 +33,19 @@ public extension MarkdownTableEditor {
 
     /// Prepare a writing line between a grid and a remaining block. Keep
     /// one blank separator on either side so typing cannot change either block.
-    static func paragraphAfterTableBeforeFollowingBlock(in source: NSString, tableRange: NSRange) -> MarkdownBlockEdit? {
+    static func paragraphAfterTableBeforeFollowingBlock(
+        in source: NSString,
+        tableRange: NSRange
+    ) -> MarkdownBlockEdit? {
         guard tableRange.length > 0, isValidSelectionRange(tableRange, in: source) else { return nil }
         let lastRow = source.lineRange(for: NSRange(location: NSMaxRange(tableRange) - 1, length: 0))
         let rowEnd = NSMaxRange(lastRow)
         guard rowEnd < source.length else { return nil }
-        let inferredNewline = MarkdownLineEndingInference.inferredNewline(in: source, lineRange: lastRow, insertionLocation: rowEnd)
+        let inferredNewline = MarkdownLineEndingInference.inferredNewline(
+            in: source,
+            lineRange: lastRow,
+            insertionLocation: rowEnd
+        )
         let nonWhitespace = CharacterSet(charactersIn: " \t").inverted
 
         func blankLineEnd(at start: Int) -> Int? {
@@ -45,7 +53,8 @@ public extension MarkdownTableEditor {
             let line = source.lineRange(for: NSRange(location: start, length: 0))
             let content = MarkdownBlockEditor.lineContentRange(in: source, lineRange: line)
             guard NSMaxRange(content) < NSMaxRange(line),
-                  source.rangeOfCharacter(from: nonWhitespace, options: [], range: content).location == NSNotFound else { return nil }
+                  source.rangeOfCharacter(from: nonWhitespace, options: [], range: content).location == NSNotFound
+            else { return nil }
             return NSMaxRange(line)
         }
 
@@ -54,7 +63,11 @@ public extension MarkdownTableEditor {
         let firstAfter = blankLineEnd(at: insertion)
         let secondAfter = firstAfter.flatMap { blankLineEnd(at: $0) }
         let replacementRange = NSRange(location: insertion, length: 0)
-        let newline = MarkdownLineEndingInference.separatedNewline(inferredNewline, in: source, replacing: replacementRange)
+        let newline = MarkdownLineEndingInference.separatedNewline(
+            inferredNewline,
+            in: source,
+            replacing: replacementRange
+        )
         let prefix = before == nil ? newline : ""
         let missingAfter = secondAfter != nil ? 0 : firstAfter != nil ? 1 : 2
         let suffix = String(repeating: newline, count: missingAfter)
@@ -67,10 +80,18 @@ public extension MarkdownTableEditor {
 
     /// Keep the cell and the following row or paragraph in one native change.
     /// The source between them stays byte-for-byte identical with mixed endings.
-    static func finishTableEdit(in source: NSString, cell: MarkdownBlockEdit?, inserting edit: MarkdownBlockEdit) -> MarkdownBlockEdit? {
+    static func finishTableEdit(
+        in source: NSString,
+        cell: MarkdownBlockEdit?,
+        inserting edit: MarkdownBlockEdit
+    ) -> MarkdownBlockEdit? {
         let insertion = edit.replacementRange.location
         guard edit.replacementRange.length == 0, isValidSelectionRange(edit.replacementRange, in: source),
-              cell.map({ isValidSelectionRange($0.replacementRange, in: source) && NSMaxRange($0.replacementRange) <= insertion }) ?? true
+              cell
+                  .map({
+                      isValidSelectionRange($0.replacementRange, in: source) && NSMaxRange($0.replacementRange) <=
+                          insertion }) ??
+                  true
         else { return nil }
         let start = cell?.replacementRange.location ?? insertion
         let preservedStart = cell.map { NSMaxRange($0.replacementRange) } ?? insertion

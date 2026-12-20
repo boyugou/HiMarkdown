@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Maps `SyntaxToken.Kind` cases to the colors the renderer applies on top of
 /// the default monospaced code-block attributes. Auto mode uses a restrained

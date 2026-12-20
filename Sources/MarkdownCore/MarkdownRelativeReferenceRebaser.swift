@@ -7,8 +7,14 @@ public enum MarkdownRelativeReferenceRebaser {
         _ markdown: String, from originalFile: URL, to newFile: URL,
         syntaxOptions: MarkdownSyntaxOptions = .default, relocatedTarget: ((URL) -> URL?)? = nil
     ) -> String {
-        rebase(markdown, from: originalFile, to: newFile, syntaxOptions: syntaxOptions,
-               mapping: [], relocatedTarget: relocatedTarget).text
+        rebase(
+            markdown,
+            from: originalFile,
+            to: newFile,
+            syntaxOptions: syntaxOptions,
+            mapping: [],
+            relocatedTarget: relocatedTarget
+        ).text
     }
 
     /// Maps a selection only if the editor's incoming text matches the operation.
@@ -17,7 +23,14 @@ public enum MarkdownRelativeReferenceRebaser {
         _ selections: [NSRange], in markdown: String, matching incomingText: String,
         from originalFile: URL, to newFile: URL, syntaxOptions: MarkdownSyntaxOptions
     ) -> [NSRange]? {
-        let result = rebase(markdown, from: originalFile, to: newFile, syntaxOptions: syntaxOptions, mapping: selections, relocatedTarget: nil)
+        let result = rebase(
+            markdown,
+            from: originalFile,
+            to: newFile,
+            syntaxOptions: syntaxOptions,
+            mapping: selections,
+            relocatedTarget: nil
+        )
         return result.text.utf8.elementsEqual(incomingText.utf8) ? result.selections : nil
     }
 
@@ -60,7 +73,8 @@ public enum MarkdownRelativeReferenceRebaser {
         if let root = MarkdownFrontMatter.scalar(forKey: "root-url", in: source), !root.value.hasPrefix("/"),
            let path = rebasePath(root.value, authored: root.value[...], percentEncoded: false) {
             let isQuoted = root.range.location > 0 && (
-                source.character(at: root.range.location - 1) == 0x22 || source.character(at: root.range.location - 1) == 0x27
+                source.character(at: root.range.location - 1) == 0x22 || source
+                    .character(at: root.range.location - 1) == 0x27
             )
             if !isQuoted, path.contains(" #") || path.contains(": ") {
                 let quote = path.contains("\"") ? "'" : "\""
@@ -93,8 +107,10 @@ public enum MarkdownRelativeReferenceRebaser {
         let referenceValues = references.compactMap { block -> (line: NSRange, destination: String, range: NSRange)? in
             let line = block.sourceRange
             guard let reference = parser.referenceDefinition(from: source.substring(with: line)) else { return nil }
-            let range = NSRange(location: line.location + reference.destinationRange.location,
-                                length: reference.destinationRange.length)
+            let range = NSRange(
+                location: line.location + reference.destinationRange.location,
+                length: reference.destinationRange.length
+            )
             return (line, reference.destination, range)
         }
         let inlineDestinationsAndTitles = inline.compactMap { span -> NSRange? in
@@ -165,7 +181,12 @@ public enum MarkdownRelativeReferenceRebaser {
         return (result as String, mappedSelections)
     }
 
-    private static func mapOffset(_ offset: Int, through range: NSRange, from previous: String, to replacement: String) -> Int {
+    private static func mapOffset(
+        _ offset: Int,
+        through range: NSRange,
+        from previous: String,
+        to replacement: String
+    ) -> Int {
         guard offset > range.location else { return offset }
         let newLength = replacement.utf16.count
         if offset >= NSMaxRange(range) { return offset + newLength - range.length }
@@ -226,12 +247,17 @@ public enum MarkdownRelativeReferenceRebaser {
         return base + "/" + pathToken
     }
 
-    private static func quotedFenceRanges(in blocks: [MarkdownBlock], source: NSString, parser: MarkdownParser) -> [NSRange] {
+    private static func quotedFenceRanges(
+        in blocks: [MarkdownBlock],
+        source: NSString,
+        parser: MarkdownParser
+    ) -> [NSRange] {
         var result: [NSRange] = []
         var fence: (marker: Character, count: Int)?
         var depth = 0
         var previousEnd = 0
-        for block in blocks.filter({ $0.kind == .quote }).sorted(by: { $0.sourceRange.location < $1.sourceRange.location }) {
+        for block in blocks.filter({ $0.kind == .quote })
+            .sorted(by: { $0.sourceRange.location < $1.sourceRange.location }) {
             var inner = block.contentRange
             var quoteDepth = 1
             while let quote = parser.parseBlockquote(line: source.substring(with: inner), lineRange: inner) {
@@ -262,7 +288,8 @@ public enum MarkdownRelativeReferenceRebaser {
             let opener = source.range(of: "<!--", range: NSRange(location: cursor, length: source.length - cursor))
             guard opener.location != NSNotFound else { break }
             cursor = NSMaxRange(opener)
-            guard !excluded.intersects(opener), !parser.isEscaped(location: opener.location, in: markdown) else { continue }
+            guard !excluded.intersects(opener),
+                  !parser.isEscaped(location: opener.location, in: markdown) else { continue }
             let closer = source.range(of: "-->", range: NSRange(location: cursor, length: source.length - cursor))
             guard closer.location != NSNotFound else { break }
             cursor = NSMaxRange(closer)

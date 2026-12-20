@@ -1,5 +1,5 @@
-import XCTest
 import MarkdownRender
+import XCTest
 @testable import HiMarkdowniOS
 
 @MainActor
@@ -23,7 +23,10 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
         input.layoutIfNeeded()
         input.layoutManager.ensureLayout(for: input.textContainer)
         var lines = 0
-        input.layoutManager.enumerateLineFragments(forGlyphRange: NSRange(location: 0, length: input.layoutManager.numberOfGlyphs)) { _, _, _, _, _ in lines += 1 }
+        input.layoutManager.enumerateLineFragments(forGlyphRange: NSRange(
+            location: 0,
+            length: input.layoutManager.numberOfGlyphs
+        )) { _, _, _, _, _ in lines += 1 }
         XCTAssertGreaterThan(lines, 2)
         XCTAssertEqual(input.text, detail)
     }
@@ -51,7 +54,11 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
         let (controller, field) = try editor(width: 240)
         let frame = try XCTUnwrap(controller.textView.tableGlyphFrame(forCarrierAt: 0))
         let nativeWidth = try XCTUnwrap(controller.textView.tableGlyphNativeWidth(forCarrierAt: 0))
-        let font = try XCTUnwrap(controller.styledTableCell("Plain", isHeader: false).attribute(.font, at: 0, effectiveRange: nil) as? UIFont)
+        let font = try XCTUnwrap(controller.styledTableCell("Plain", isHeader: false).attribute(
+            .font,
+            at: 0,
+            effectiveRange: nil
+        ) as? UIFont)
         XCTAssertLessThan(frame.width / nativeWidth, 0.9)
         XCTAssertEqual(try XCTUnwrap(field.font).pointSize, font.pointSize * frame.width / nativeWidth, accuracy: 0.01)
     }
@@ -60,23 +67,33 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
         let (controller, field) = try editor()
         let context = try XCTUnwrap(field.context)
         field.layoutIfNeeded()
-        let styled = MarkdownTableGridLayout.wrappedCell(controller.styledTableCell(detail, isHeader: false), alignment: .left)
+        let styled = MarkdownTableGridLayout.wrappedCell(
+            controller.styledTableCell(detail, isHeader: false),
+            alignment: .left
+        )
         let storage = NSTextStorage(attributedString: styled)
         let manager = NSLayoutManager()
-        let container = NSTextContainer(size: CGSize(width: (context.cellRect.width - 2 * context.horizontalPadding) / context.scale, height: 100_000))
+        let container = NSTextContainer(size: CGSize(
+            width: (context.cellRect.width - 2 * context.horizontalPadding) / context.scale,
+            height: 100_000
+        ))
         container.lineFragmentPadding = 0
         manager.addTextContainer(container)
         storage.addLayoutManager(manager)
         func lineStarts(_ manager: NSLayoutManager, _ container: NSTextContainer) -> [Int] {
             manager.ensureLayout(for: container)
             var result: [Int] = []
-            manager.enumerateLineFragments(forGlyphRange: NSRange(location: 0, length: manager.numberOfGlyphs)) { _, _, _, range, _ in
+            manager.enumerateLineFragments(forGlyphRange: NSRange(
+                location: 0,
+                length: manager.numberOfGlyphs
+            )) { _, _, _, range, _ in
                 result.append(manager.characterIndexForGlyph(at: range.location))
             }
             return result
         }
         XCTAssertEqual(lineStarts(field.layoutManager, field.textContainer), lineStarts(manager, container))
-        let gridOrigin = context.cellRect.minY + (context.cellRect.height - manager.usedRect(for: container).height * context.scale) / 2
+        let gridOrigin = context.cellRect
+            .minY + (context.cellRect.height - manager.usedRect(for: container).height * context.scale) / 2
         XCTAssertEqual(field.frame.minY + field.textContainerInset.top, gridOrigin, accuracy: 0.5)
     }
 
@@ -104,7 +121,10 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
         let (controller, _) = try editor()
         controller.source = "| Name | Value |\n| --- | ---: |\n| \(String(repeating: detail, count: 12)) | 1 |\n\nAfter."
         let context = try XCTUnwrap(controller.tableCellContext(carrierLocation: 0, displayRow: 1, displayColumn: 0))
-        XCTAssertTrue(controller.beginTableCellEdit(at: CGPoint(x: context.cellRect.minX + 10, y: context.cellRect.minY + 10)))
+        XCTAssertTrue(controller.beginTableCellEdit(at: CGPoint(
+            x: context.cellRect.minX + 10,
+            y: context.cellRect.minY + 10
+        )))
         let field = try XCTUnwrap(controller.activeCellField)
         field.insertText(" draft")
         let draft = field.text
@@ -118,12 +138,18 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
         XCTAssertTrue(viewport.contains(field.frame), "the editor must fit above the keyboard")
         let maskFrame = field.readingMask.frame
         let expectedMask = context.cellRect.insetBy(dx: 1, dy: 1)
-        for (actual, expected) in zip([maskFrame.minX, maskFrame.minY, maskFrame.width, maskFrame.height],
-                                      [expectedMask.minX, expectedMask.minY, expectedMask.width, expectedMask.height]) {
+        for (actual, expected) in zip(
+            [maskFrame.minX, maskFrame.minY, maskFrame.width, maskFrame.height],
+            [expectedMask.minX, expectedMask.minY, expectedMask.width, expectedMask.height]
+        ) {
             XCTAssertEqual(actual, expected, accuracy: 0.01)
         }
         XCTAssertTrue(field.readingMask.superview === controller.textView)
-        XCTAssertGreaterThan(field.readingMask.frame.height, field.frame.height, "conceal the frozen text below the scrolling editor")
+        XCTAssertGreaterThan(
+            field.readingMask.frame.height,
+            field.frame.height,
+            "conceal the frozen text below the scrolling editor"
+        )
         XCTAssertEqual(field.text, draft)
         let portraitWidth = field.frame.width
         controller.textView.frame.size = CGSize(width: 620, height: 400)
@@ -131,10 +157,17 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
         controller.textView.layoutIfNeeded()
         field.layoutIfNeeded()
         XCTAssertEqual(field.text, draft)
-        XCTAssertGreaterThan(field.frame.width, portraitWidth + 100, "the grid reflows to the wider viewport while keeping the draft")
+        XCTAssertGreaterThan(
+            field.frame.width,
+            portraitWidth + 100,
+            "the grid reflows to the wider viewport while keeping the draft"
+        )
         XCTAssertEqual(field.selectedRange, selection)
         XCTAssertEqual(controller.source, frozenSource)
-        XCTAssertLessThanOrEqual(field.frame.height, controller.textView.bounds.height - controller.textView.adjustedContentInset.bottom)
+        XCTAssertLessThanOrEqual(
+            field.frame.height,
+            controller.textView.bounds.height - controller.textView.adjustedContentInset.bottom
+        )
         XCTAssertNotNil(controller.activeCellField)
     }
 
@@ -168,7 +201,11 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
         XCTAssertTrue(controller.beginTableCellEdit(at: CGPoint(x: context.cellRect.midX, y: context.cellRect.midY)))
         let field = try XCTUnwrap(controller.activeCellField)
         XCTAssertEqual(field.returnKeyType, .default)
-        let acceptsReturn = field.delegate?.textView?(field, shouldChangeTextIn: field.selectedRange, replacementText: "\n") ?? true
+        let acceptsReturn = field.delegate?.textView?(
+            field,
+            shouldChangeTextIn: field.selectedRange,
+            replacementText: "\n"
+        ) ?? true
         XCTAssertTrue(acceptsReturn)
         guard acceptsReturn else { return }
         XCTAssertTrue(field.isFirstResponder)
@@ -211,16 +248,29 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
             controller.applyRendering(preservingSelection: false)
             let start = try XCTUnwrap(controller.tableCellContext(carrierLocation: 0, displayRow: 1, displayColumn: 0))
             XCTAssertTrue(controller.beginTableCellEdit(at: CGPoint(x: start.cellRect.midX, y: start.cellRect.midY)))
-            let target = try XCTUnwrap(controller.tableCellContext(carrierLocation: carrier, displayRow: carrier == 0 ? 2 : 1, displayColumn: 0))
+            let target = try XCTUnwrap(controller.tableCellContext(
+                carrierLocation: carrier,
+                displayRow: carrier == 0
+                    ? 2
+                    : 1,
+                displayColumn: 0
+            ))
             let draft = "Alpha\n路线\n第三行\nfourth\nfifth"
             controller.activeCellField?.text = draft
             XCTAssertTrue(controller.beginTableCellEdit(at: CGPoint(x: target.cellRect.midX, y: target.cellRect.midY)))
             let opened = try XCTUnwrap(controller.activeCellField?.context)
             XCTAssertEqual(opened.displayText, target.displayText)
-            let saved = source.replacingOccurrences(of: "Alpha", with: draft.replacingOccurrences(of: "\n", with: "<br>"))
+            let saved = source.replacingOccurrences(
+                of: "Alpha",
+                with: draft.replacingOccurrences(of: "\n", with: "<br>")
+            )
             XCTAssertEqual(controller.source, saved)
             let updatedCarrier = carrier == 0 ? 0 : (saved as NSString).range(of: second).location
-            let updated = try XCTUnwrap(controller.tableCellContext(carrierLocation: updatedCarrier, displayRow: target.displayRow, displayColumn: target.displayColumn))
+            let updated = try XCTUnwrap(controller.tableCellContext(
+                carrierLocation: updatedCarrier,
+                displayRow: target.displayRow,
+                displayColumn: target.displayColumn
+            ))
             XCTAssertEqual(opened.cellRect, updated.cellRect)
         }
     }
@@ -276,7 +326,10 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
         field.setMarkedText("中文", selectedRange: NSRange(location: 2, length: 0))
         XCTAssertNotNil(field.markedTextRange)
         let toolbar = try XCTUnwrap(field.inputAccessoryView?.subviews.compactMap { $0 as? UIToolbar }.first)
-        let action = try XCTUnwrap(toolbar.items?.first { $0.accessibilityIdentifier == "table-cell.next" }?.primaryAction)
+        let action = try XCTUnwrap(
+            toolbar.items?.first { $0.accessibilityIdentifier == "table-cell.next" }?
+                .primaryAction
+        )
         let button = UIButton(primaryAction: action)
         button.sendActions(for: .primaryActionTriggered)
         XCTAssertEqual(controller.activeCellField?.text, "1")
@@ -299,7 +352,10 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
             controller.source = prefix + suffix
             controller.textView.layoutIfNeeded()
             controller.applyRendering(preservingSelection: false)
-            let cell = try XCTUnwrap(controller.tableCellContext(carrierLocation: 0, displayRow: lastRow, displayColumn: 1), prefix)
+            let cell = try XCTUnwrap(
+                controller.tableCellContext(carrierLocation: 0, displayRow: lastRow, displayColumn: 1),
+                prefix
+            )
             XCTAssertTrue(controller.beginTableCellEdit(at: CGPoint(x: cell.cellRect.midX, y: cell.cellRect.midY)))
             controller.navigateActiveCellEditor(forward: true)
             let newField = try XCTUnwrap(controller.activeCellField, prefix)
@@ -309,7 +365,11 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
             newField.insertText("new")
             controller.commitActiveCellEditor()
             XCTAssertTrue(controller.source.hasSuffix(suffix))
-            let saved = try XCTUnwrap(controller.tableCellContext(carrierLocation: 0, displayRow: lastRow + 1, displayColumn: 0))
+            let saved = try XCTUnwrap(controller.tableCellContext(
+                carrierLocation: 0,
+                displayRow: lastRow + 1,
+                displayColumn: 0
+            ))
             XCTAssertEqual(saved.displayText, "new")
             XCTAssertEqual(saved.displayRowCount, lastRow + 2)
         }
@@ -324,7 +384,10 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
         window.makeKeyAndVisible()
         defer { window.isHidden = true; controller.cancelActiveCellEditor() }
         XCTAssertTrue(field.becomeFirstResponder())
-        XCTAssertNil(controller.textView.keyCommands, "document shortcuts cannot format the caret behind the active cell")
+        XCTAssertNil(
+            controller.textView.keyCommands,
+            "document shortcuts cannot format the caret behind the active cell"
+        )
         controller.cancelActiveCellEditor()
         XCTAssertNotNil(controller.textView.keyCommands)
     }
@@ -361,7 +424,10 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
         XCTAssertNil(controller.activeCellField)
         XCTAssertNil(field.readingMask.superview)
         XCTAssertEqual(changes, 1)
-        XCTAssertEqual(Array(controller.source.utf8), Array(before.replacingOccurrences(of: detail, with: composed).utf8))
+        XCTAssertEqual(
+            Array(controller.source.utf8),
+            Array(before.replacingOccurrences(of: detail, with: composed).utf8)
+        )
     }
 
     func testCancelDiscardsMarkedComposition() throws {
@@ -396,11 +462,17 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
         field.selectedRange = NSRange(location: 0, length: field.text.utf16.count)
         field.insertText("First\nsecond | third")
         controller.commitActiveCellEditor()
-        XCTAssertEqual(Array(controller.source.utf8), Array(before.replacingOccurrences(of: detail, with: "First<br>second \\| third").utf8))
+        XCTAssertEqual(
+            Array(controller.source.utf8),
+            Array(before.replacingOccurrences(of: detail, with: "First<br>second \\| third").utf8)
+        )
     }
 
     func testNativeCellTypingBenchmark() throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["HIMARKDOWN_RUN_BENCHMARKS"] == "1", "benchmarks are opt-in")
+        try XCTSkipUnless(
+            ProcessInfo.processInfo.environment["HIMARKDOWN_RUN_BENCHMARKS"] == "1",
+            "benchmarks are opt-in"
+        )
         let (controller, field) = try editor()
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
         let host = UIViewController()

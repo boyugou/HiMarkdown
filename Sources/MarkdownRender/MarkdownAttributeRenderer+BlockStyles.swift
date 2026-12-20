@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public extension MarkdownAttributeRenderer {
     func applyBlockStyles(
@@ -24,7 +24,13 @@ public extension MarkdownAttributeRenderer {
         // Concealed tables render as a grid image: one carrier row holds the
         // attachment (see applyTableHeaderRow/applyTableSeparatorRow) and each
         // other row collapses itself (see applyTableRowConcealment).
-        let tablePlan = tableGridPlan(blocks: orderedBlocks, source: source, visibilityPolicy: visibilityPolicy, restrictedTo: restrictedTo, width: width)
+        let tablePlan = tableGridPlan(
+            blocks: orderedBlocks,
+            source: source,
+            visibilityPolicy: visibilityPolicy,
+            restrictedTo: restrictedTo,
+            width: width
+        )
         tablePlan.applyPresentationMarkers(to: attributed)
         // Source ranges of math constructs the caret is inside.
         let activeMathRanges = activeMathRanges(in: orderedBlocks, visibilityPolicy: visibilityPolicy)
@@ -33,7 +39,12 @@ public extension MarkdownAttributeRenderer {
         // Delimiter blocks can be visited before their owning `.mathBlock`
         // because parsed block groups are not source-ordered, so this must be
         // precomputed before the main styling pass.
-        let mathPreviewByConstructStart = activeMathPreviewMap(blocks: orderedBlocks, source: source, activeRanges: activeMathRanges, width: width)
+        let mathPreviewByConstructStart = activeMathPreviewMap(
+            blocks: orderedBlocks,
+            source: source,
+            activeRanges: activeMathRanges,
+            width: width
+        )
         let unclosedMathOpenerLocations = unclosedMathBlockOpenerLocations(in: orderedBlocks)
         // Preserve the parser's original block visitation order for full renders,
         // but let partial renders use the source-ordered reparse window so they
@@ -51,23 +62,82 @@ public extension MarkdownAttributeRenderer {
             }
             switch block.kind {
             case .heading(level: 1):
-                applyHeadingParagraphSpacing(to: attributed, block: block, paragraphSpacingBefore: 18, paragraphSpacing: 16, weight: .bold, level: 1, source: source, visibilityPolicy: visibilityPolicy)
+                applyHeadingParagraphSpacing(
+                    to: attributed,
+                    block: block,
+                    paragraphSpacingBefore: 18,
+                    paragraphSpacing: 16,
+                    weight: .bold,
+                    level: 1,
+                    source: source,
+                    visibilityPolicy: visibilityPolicy
+                )
             case .heading(level: 2):
-                applyHeadingParagraphSpacing(to: attributed, block: block, paragraphSpacingBefore: 16, paragraphSpacing: 12, weight: .bold, level: 2, source: source, visibilityPolicy: visibilityPolicy)
+                applyHeadingParagraphSpacing(
+                    to: attributed,
+                    block: block,
+                    paragraphSpacingBefore: 16,
+                    paragraphSpacing: 12,
+                    weight: .bold,
+                    level: 2,
+                    source: source,
+                    visibilityPolicy: visibilityPolicy
+                )
             case .heading(level: 3):
-                applyHeadingParagraphSpacing(to: attributed, block: block, paragraphSpacingBefore: 14, paragraphSpacing: 10, weight: .semibold, level: 3, source: source, visibilityPolicy: visibilityPolicy)
+                applyHeadingParagraphSpacing(
+                    to: attributed,
+                    block: block,
+                    paragraphSpacingBefore: 14,
+                    paragraphSpacing: 10,
+                    weight: .semibold,
+                    level: 3,
+                    source: source,
+                    visibilityPolicy: visibilityPolicy
+                )
             case .heading(level: 4):
-                applyHeadingParagraphSpacing(to: attributed, block: block, paragraphSpacingBefore: 12, paragraphSpacing: 8, weight: .semibold, level: 4, source: source, visibilityPolicy: visibilityPolicy)
+                applyHeadingParagraphSpacing(
+                    to: attributed,
+                    block: block,
+                    paragraphSpacingBefore: 12,
+                    paragraphSpacing: 8,
+                    weight: .semibold,
+                    level: 4,
+                    source: source,
+                    visibilityPolicy: visibilityPolicy
+                )
             case .heading(level: 5):
-                applyHeadingParagraphSpacing(to: attributed, block: block, paragraphSpacingBefore: 10, paragraphSpacing: 6, weight: .semibold, level: 5, source: source, visibilityPolicy: visibilityPolicy)
+                applyHeadingParagraphSpacing(
+                    to: attributed,
+                    block: block,
+                    paragraphSpacingBefore: 10,
+                    paragraphSpacing: 6,
+                    weight: .semibold,
+                    level: 5,
+                    source: source,
+                    visibilityPolicy: visibilityPolicy
+                )
             case .heading:
                 // H6 and below: keep the heading color (smaller size + semibold
                 // weight already distinguish it from body); dimming to secondary
                 // made H6 read as a muted caption with less presence than the body.
-                applyHeadingParagraphSpacing(to: attributed, block: block, paragraphSpacingBefore: 8, paragraphSpacing: 6, weight: .semibold, level: 6, source: source, visibilityPolicy: visibilityPolicy)
+                applyHeadingParagraphSpacing(
+                    to: attributed,
+                    block: block,
+                    paragraphSpacingBefore: 8,
+                    paragraphSpacing: 6,
+                    weight: .semibold,
+                    level: 6,
+                    source: source,
+                    visibilityPolicy: visibilityPolicy
+                )
             case .quote:
-                styleQuoteBlock(in: attributed, block: block, source: source,
-                                visibilityPolicy: visibilityPolicy, orderedBlocks: orderedBlocks)
+                styleQuoteBlock(
+                    in: attributed,
+                    block: block,
+                    source: source,
+                    visibilityPolicy: visibilityPolicy,
+                    orderedBlocks: orderedBlocks
+                )
             case .unorderedListItem:
                 // A bare marker (`-`/`*`/`+` with no following space) is not yet
                 // a committed list item — the space is what commits it. Render it
@@ -87,7 +157,10 @@ public extension MarkdownAttributeRenderer {
                 attributed.addAttributes([
                     // Hang wrapped lines under the item text (past the bullet box)
                     // rather than back under the bullet itself.
-                    .paragraphStyle: listParagraphStyle(indent: listIndent(base: listBaseIndent, depth: depth), hangingExtra: bulletBoxWidth)
+                    .paragraphStyle: listParagraphStyle(
+                        indent: listIndent(base: listBaseIndent, depth: depth),
+                        hangingExtra: bulletBoxWidth
+                    )
                 ], range: listLineParagraphRange(block))
                 // Frozen render: the bullet glyph always replaces the literal
                 // `-`/`*`/`+` marker, even when the caret is on the line, so
@@ -98,7 +171,11 @@ public extension MarkdownAttributeRenderer {
                 styleReadableBlockMarkup(in: attributed, block: block, visibilityPolicy: visibilityPolicy)
                 guard listMarkerIsCommitted(block, source: nsSource) else { break }
                 attributed.addAttributes([
-                    .paragraphStyle: orderedListParagraphStyle(for: block, source: source, depth: listDepths.depth(of: block.markupRange))
+                    .paragraphStyle: orderedListParagraphStyle(
+                        for: block,
+                        source: source,
+                        depth: listDepths.depth(of: block.markupRange)
+                    )
                 ], range: listLineParagraphRange(block))
                 if let markup = block.markupRange {
                     applyOrderedListMarkerStyle(in: attributed, range: markup)
@@ -107,14 +184,27 @@ public extension MarkdownAttributeRenderer {
                 guard let task = MarkdownTaskListMarker(in: nsSource, line: block.sourceRange) else { break }
                 styleFrozenBlockMarkup(in: attributed, block: block, visibilityPolicy: visibilityPolicy)
                 let base = listIndent(base: listBaseIndent, depth: listDepths.depth(of: block.markupRange))
-                applyTaskListStyle(in: attributed, task: task, paragraphRange: listLineParagraphRange(block),
-                                   source: nsSource, base: base)
+                applyTaskListStyle(
+                    in: attributed,
+                    task: task,
+                    paragraphRange: listLineParagraphRange(block),
+                    source: nsSource,
+                    base: base
+                )
             case .fencedCodeDelimiter:
                 // Partial renders can install a diagram preview before styling its closing
                 // fence. Restore that space after applying the normal fence style so full
                 // and partial renders give the preview the same room.
-                let reservedPreviewSpacing: CGFloat? = (attributed.attribute(.hiMarkdownMathPreview, at: block.sourceRange.location, effectiveRange: nil) != nil)
-                    ? (attributed.attribute(.paragraphStyle, at: block.sourceRange.location, effectiveRange: nil) as? NSParagraphStyle)?.paragraphSpacing
+                let reservedPreviewSpacing: CGFloat? = (attributed.attribute(
+                    .hiMarkdownMathPreview,
+                    at: block.sourceRange.location,
+                    effectiveRange: nil
+                ) != nil)
+                    ? (attributed.attribute(
+                        .paragraphStyle,
+                        at: block.sourceRange.location,
+                        effectiveRange: nil
+                    ) as? NSParagraphStyle)?.paragraphSpacing
                     : nil
                 attributed.addAttributes(codeBlockAttributes(), range: block.sourceRange)
                 attributed.addAttributes([
@@ -132,7 +222,11 @@ public extension MarkdownAttributeRenderer {
                     styleFrozenBlockMarkup(in: attributed, block: block, visibilityPolicy: visibilityPolicy)
                 }
                 if let reservedPreviewSpacing {
-                    let para = (attributed.attribute(.paragraphStyle, at: block.sourceRange.location, effectiveRange: nil) as? NSParagraphStyle)
+                    let para = (attributed.attribute(
+                        .paragraphStyle,
+                        at: block.sourceRange.location,
+                        effectiveRange: nil
+                    ) as? NSParagraphStyle)
                         .flatMap { $0.mutableCopy() as? NSMutableParagraphStyle } ?? NSMutableParagraphStyle()
                     para.paragraphSpacing = reservedPreviewSpacing
                     attributed.addAttribute(.paragraphStyle, value: para, range: block.sourceRange)
@@ -146,18 +240,48 @@ public extension MarkdownAttributeRenderer {
                 let editingDiagram = ["mermaid", "math"].contains(language?.lowercased() ?? "")
                     && visibilityPolicy.isRangeActive(block.sourceRange)
                 if editingDiagram
-                    || !applyFencedBlockImageIfNeeded(to: attributed, block: block, language: language, source: source, width: width, mermaidImageProvider: mermaidImageProvider) {
-                    let blockBackground = codeBlockBackground(blockOriginID: block.sourceRange.location, language: language)
+                    || !applyFencedBlockImageIfNeeded(
+                        to: attributed,
+                        block: block,
+                        language: language,
+                        source: source,
+                        width: width,
+                        mermaidImageProvider: mermaidImageProvider
+                    ) {
+                    let blockBackground = codeBlockBackground(
+                        blockOriginID: block.sourceRange.location,
+                        language: language
+                    )
                     // The last code row owns its line ending for layout. In an
                     // empty row that newline is its only glyph and carries both
                     // the insertion indent and its gutter number.
                     var bodyRows = block.contentRange
                     bodyRows.length += parser.lineBreakLength(after: bodyRows, in: source)
-                    attributed.addAttributes(codeBlockAttributes(isBody: true, background: blockBackground), range: bodyRows)
-                    applySyntaxHighlighting(to: attributed, contentRange: block.contentRange, language: language, source: source)
-                    applyCodeLineNumberAttributes(to: attributed, range: bodyRows, source: source as NSString, language: language)
+                    attributed.addAttributes(
+                        codeBlockAttributes(isBody: true, background: blockBackground),
+                        range: bodyRows
+                    )
+                    applySyntaxHighlighting(
+                        to: attributed,
+                        contentRange: block.contentRange,
+                        language: language,
+                        source: source
+                    )
+                    applyCodeLineNumberAttributes(
+                        to: attributed,
+                        range: bodyRows,
+                        source: source as NSString,
+                        language: language
+                    )
                     if editingDiagram {
-                        applyActiveFencedDiagramPreview(to: attributed, block: block, language: language?.lowercased(), source: source, width: width, mermaidImageProvider: mermaidImageProvider)
+                        applyActiveFencedDiagramPreview(
+                            to: attributed,
+                            block: block,
+                            language: language?.lowercased(),
+                            source: source,
+                            width: width,
+                            mermaidImageProvider: mermaidImageProvider
+                        )
                     }
                 }
             case .mathBlockDelimiter:
@@ -211,7 +335,14 @@ public extension MarkdownAttributeRenderer {
                 if applyStructuralHTMLBlockIfNeeded(to: attributed, block: block, source: source) {
                     break
                 }
-                if !applyHTMLImageBlockIfNeeded(to: attributed, block: block, source: source, width: width, imageBaseURL: imageBaseURL, visibilityPolicy: visibilityPolicy) {
+                if !applyHTMLImageBlockIfNeeded(
+                    to: attributed,
+                    block: block,
+                    source: source,
+                    width: width,
+                    imageBaseURL: imageBaseURL,
+                    visibilityPolicy: visibilityPolicy
+                ) {
                     attributed.addAttributes(metadataBlockAttributes(), range: block.sourceRange)
                 }
             case .referenceDefinition:
@@ -260,8 +391,16 @@ public extension MarkdownAttributeRenderer {
 
         // Post-passes that must win over the main loop (panel unification, blank
         // collapse, paragraph tightening, list/footnote continuations).
-        applyBlockStylePostPasses(to: attributed, document: document, orderedBlocks: orderedBlocks, source: source, width: width, visibilityPolicy: visibilityPolicy, restrictedTo: restrictedTo, blockIndex: sourceOrderedBlockIndex)
+        applyBlockStylePostPasses(
+            to: attributed,
+            document: document,
+            orderedBlocks: orderedBlocks,
+            source: source,
+            width: width,
+            visibilityPolicy: visibilityPolicy,
+            restrictedTo: restrictedTo,
+            blockIndex: sourceOrderedBlockIndex
+        )
         return tablePlan
     }
-
 }

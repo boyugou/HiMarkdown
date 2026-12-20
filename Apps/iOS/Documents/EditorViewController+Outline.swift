@@ -61,7 +61,13 @@ extension EditorViewController {
         let settle = { self.view.layoutIfNeeded() }
         guard animated, !UIAccessibility.isReduceMotionEnabled else { settle(); return }
         if visible {
-            UIView.animate(withDuration: 0.3, delay: 0, usingSpringWithDamping: 0.92, initialSpringVelocity: 0.2, options: [.curveEaseOut]) { settle() }
+            UIView.animate(
+                withDuration: 0.3,
+                delay: 0,
+                usingSpringWithDamping: 0.92,
+                initialSpringVelocity: 0.2,
+                options: [.curveEaseOut]
+            ) { settle() }
         } else {
             UIView.animate(withDuration: 0.24, delay: 0, options: [.curveEaseIn]) { settle() }
         }

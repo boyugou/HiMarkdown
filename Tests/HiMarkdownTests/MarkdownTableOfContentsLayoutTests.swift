@@ -110,8 +110,11 @@ final class MarkdownTableOfContentsLayoutTests: XCTestCase {
         for theme: EditorTheme in [.daylight, .midnight] {
             let host = makeMarkdownTextViewFocusedEditor()
             let view = host.container.textView
-            host.container.renderSettings = EditorRenderSettings(bodyFontSize: 17, lineHeightMultiple: 1.18,
-                                                                 palette: ThemePalette(theme: theme))
+            host.container.renderSettings = EditorRenderSettings(
+                bodyFontSize: 17,
+                lineHeightMultiple: 1.18,
+                palette: ThemePalette(theme: theme)
+            )
             host.container.updateText(source)
             host.container.layoutSubtreeIfNeeded()
             host.container.finalizeDeferredWidthTracking()
@@ -177,8 +180,10 @@ final class MarkdownTableOfContentsLayoutTests: XCTestCase {
         view.updateTableOfContentsHover(windowPoint: windowPoint)
         XCTAssertNil(view.tableOfContentsHoverRect)
 
-        container.sourceTextStorage.replaceCharacters(in: NSRange(location: view.string.utf16.count, length: 0),
-                                                       with: " title with a longer ending")
+        container.sourceTextStorage.replaceCharacters(
+            in: NSRange(location: view.string.utf16.count, length: 0),
+            with: " title with a longer ending"
+        )
         container.applyMarkdownRendering(preservingSelection: true)
         await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
         let expanded = try XCTUnwrap(view.tableOfContentsRowDrawItems().first)
@@ -228,11 +233,16 @@ final class MarkdownTableOfContentsLayoutTests: XCTestCase {
         view.insertText("Longer title", replacementRange: alpha)
         editor.container.applyMarkdownRendering(preservingSelection: true)
         let storage = try XCTUnwrap(view.textStorage)
-        let glyph = try XCTUnwrap(storage.attribute(.hiMarkdownTableOfContents, at: 0, effectiveRange: nil) as? MarkdownTableOfContentsGlyph)
+        let glyph = try XCTUnwrap(storage.attribute(
+            .hiMarkdownTableOfContents,
+            at: 0,
+            effectiveRange: nil
+        ) as? MarkdownTableOfContentsGlyph)
         XCTAssertEqual(glyph.entries.map(\.title), ["Longer title", "Beta"])
         XCTAssertEqual(glyph.entries.last?.sourceLocation, (source as NSString).range(of: "# Beta").location)
         withExtendedLifetime(coordinator) {}
     }
+
     /// A `[toc]` followed by `count` `## ` headings, enough that the old
     /// bounding-box overshoot (font size ~= list height) pushes rows off the line.
     private func manyHeadingSource(count: Int) -> String {
@@ -266,19 +276,32 @@ final class MarkdownTableOfContentsLayoutTests: XCTestCase {
 
         var glyph: MarkdownTableOfContentsGlyph?
         var carrierLocation = 0
-        ts.enumerateAttribute(.hiMarkdownTableOfContents, in: NSRange(location: 0, length: ts.length)) { value, range, stop in
-            if let g = value as? MarkdownTableOfContentsGlyph { glyph = g; carrierLocation = range.location; stop.pointee = true }
+        ts.enumerateAttribute(.hiMarkdownTableOfContents, in: NSRange(
+            location: 0,
+            length: ts.length
+        )) { value, range, stop in
+            if let g = value as? MarkdownTableOfContentsGlyph {
+                glyph = g; carrierLocation = range.location; stop.pointee = true
+            }
         }
         let g = try XCTUnwrap(glyph, "[toc] should install a contents glyph")
         XCTAssertEqual(g.entries.count, count)
 
         // The reserved line fragment — height equals the list height.
         let lm = try XCTUnwrap(textView.layoutManager)
-        let glyphRange = lm.glyphRange(forCharacterRange: NSRange(location: carrierLocation, length: 1), actualCharacterRange: nil)
+        let glyphRange = lm.glyphRange(
+            forCharacterRange: NSRange(location: carrierLocation, length: 1),
+            actualCharacterRange: nil
+        )
         var line = lm.lineFragmentRect(forGlyphAt: glyphRange.location, effectiveRange: nil)
         line.origin.x += textView.textContainerOrigin.x
         line.origin.y += textView.textContainerOrigin.y
-        XCTAssertEqual(line.height, g.drawSize.height, accuracy: 0.5, "carrier line must reserve exactly the TOC list height")
+        XCTAssertEqual(
+            line.height,
+            g.drawSize.height,
+            accuracy: 0.5,
+            "carrier line must reserve exactly the TOC list height"
+        )
 
         let items = textView.tableOfContentsRowDrawItems()
         XCTAssertEqual(items.count, count, "one row per heading")
@@ -302,6 +325,10 @@ final class MarkdownTableOfContentsLayoutTests: XCTestCase {
 
         let beta = items[1]
         let hit = textView.tableOfContentsHeadingLocation(forClickAt: NSPoint(x: beta.rect.midX, y: beta.rect.midY))
-        XCTAssertEqual(hit, (source as NSString).range(of: "## Beta").location, "clicking the Beta row resolves to its heading")
+        XCTAssertEqual(
+            hit,
+            (source as NSString).range(of: "## Beta").location,
+            "clicking the Beta row resolves to its heading"
+        )
     }
 }

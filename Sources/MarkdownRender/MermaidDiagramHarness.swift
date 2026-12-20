@@ -10,7 +10,12 @@ public enum MermaidDiagramHarness {
     /// and an opaque white page would show as a stark white box. macOS keeps the
     /// solid page (its offscreen web view is opaque), and export is unaffected
     /// (it reads the `<svg>` element, not a page snapshot).
-    public static func html(source: String, theme: String, vendoredJS: String, transparentBackground: Bool = false) -> String {
+    public static func html(
+        source: String,
+        theme: String,
+        vendoredJS: String,
+        transparentBackground: Bool = false
+    ) -> String {
         let jsString = encodedJavaScriptString(source)
         let bg = transparentBackground ? "transparent" : (theme == "dark" ? "#1e1e1e" : "#ffffff")
         let fg = theme == "dark" ? "#e0e0e0" : "#222222"

@@ -12,8 +12,11 @@ extension MarkdownTextViewContainer {
         guard selection.location == end, isTableOfContentsLine(content, in: source) else { return false }
 
         let newline = MarkdownLineEndingInference.inferredNewline(in: source, lineRange: line, insertionLocation: end)
-        apply(replacementString: newline, replacementRange: selection,
-              selectedRangeAfterEdit: NSRange(location: end + newline.utf16.count, length: 0))
+        apply(
+            replacementString: newline,
+            replacementRange: selection,
+            selectedRangeAfterEdit: NSRange(location: end + newline.utf16.count, length: 0)
+        )
         // Native Return scrolls using the pre-edit glyph geometry. The TOC
         // occupies one tall line, so that scroll can pass the new caret.
         applyMarkdownRendering(preservingSelection: true)
@@ -23,7 +26,8 @@ extension MarkdownTextViewContainer {
 
     func removeEmptyTableOfContentsContinuation() -> Bool {
         guard !sourceCodeMode, let selection = singleSelectedRange(), selection.length == 0,
-              selection.location > 0, sourceTextStorage.isSourceLineBreak(at: selection.location - 1) else { return false }
+              selection.location > 0,
+              sourceTextStorage.isSourceLineBreak(at: selection.location - 1) else { return false }
         let source = sourceTextStorage.string as NSString
         let line = source.lineRange(for: selection)
         guard line.location == selection.location,
@@ -34,8 +38,11 @@ extension MarkdownTextViewContainer {
 
         // Keep the following separator and return to the end of the directive.
         let end = NSMaxRange(directive)
-        apply(replacementString: "", replacementRange: NSRange(location: end, length: selection.location - end),
-              selectedRangeAfterEdit: NSRange(location: end, length: 0))
+        apply(
+            replacementString: "",
+            replacementRange: NSRange(location: end, length: selection.location - end),
+            selectedRangeAfterEdit: NSRange(location: end, length: 0)
+        )
         applyMarkdownRendering(preservingSelection: true)
         return true
     }
@@ -43,7 +50,8 @@ extension MarkdownTextViewContainer {
     private func isTableOfContentsLine(_ line: NSRange, in source: NSString) -> Bool {
         guard line.length > 0 else { return false }
         if lastRenderedTextVersion == textVersion {
-            return sourceTextStorage.attribute(.hiMarkdownTableOfContents, at: line.location, effectiveRange: nil) != nil
+            return sourceTextStorage
+                .attribute(.hiMarkdownTableOfContents, at: line.location, effectiveRange: nil) != nil
         }
         // Paste and Return can both arrive before a scheduled render.
         // Use the actual block so a directive inside code is not treated as a TOC.
@@ -61,12 +69,16 @@ extension MarkdownTextViewContainer {
         return sourceTextStorage.attribute(.hiMarkdownTableOfContents, at: line.location, effectiveRange: nil) != nil
     }
 
-    fileprivate func captureTerminalContentsTypingAnchor(in input: Any, replacing replacementRange: NSRange) -> ModeViewportAnchor? {
+    fileprivate func captureTerminalContentsTypingAnchor(
+        in input: Any,
+        replacing replacementRange: NSRange
+    ) -> ModeViewportAnchor? {
         guard !sourceCodeMode, !typewriterMode, !isApplyingStructuredEdit, !textView.hasMarkedText(),
               !textView.isPerformingPaste, isActiveEditor, let text = input as? String,
               !text.isEmpty, !text.contains(where: \.isNewline) else { return nil }
         let insertion = NSRange(location: sourceTextStorage.length, length: 0)
-        guard singleSelectedRange() == insertion, replacementRange.location == NSNotFound || replacementRange == insertion,
+        guard singleSelectedRange() == insertion,
+              replacementRange.location == NSNotFound || replacementRange == insertion,
               finalEmptyLineFollowsTableOfContents() else { return nil }
         // AppKit can change the document's trailing inset when the empty
         // fragment becomes a text line. Keep the writing position through
@@ -81,7 +93,8 @@ extension MarkdownTextView {
         let anchor = container?.captureTerminalContentsTypingAnchor(in: input, replacing: replacementRange)
         let previousVersion = container?.textVersion
         insert()
-        if let anchor, let container, container.textVersion != previousVersion, let selection = container.singleSelectedRange() {
+        if let anchor, let container, container.textVersion != previousVersion,
+           let selection = container.singleSelectedRange() {
             container.writingViewportAnchor = (container.textVersion, selection, anchor)
             container.applyMarkdownRendering(preservingSelection: true)
         }

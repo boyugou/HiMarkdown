@@ -1,6 +1,6 @@
 import Darwin
-import XCTest
 import MarkdownRender
+import XCTest
 @testable import HiMarkdowniOS
 
 /// `MarkdownEditorController` keystroke cost against document size, the iOS counterpart of
@@ -25,7 +25,11 @@ final class MarkdownEditorTypingBenchmarkTests: XCTestCase {
     private static func instructionsRetired() -> UInt64 {
         guard let procPidRusage else { return 0 }
         var info = rusage_info_v4()
-        let status = withUnsafeMutablePointer(to: &info) { procPidRusage(getpid(), RUSAGE_INFO_V4, UnsafeMutableRawPointer($0)) }
+        let status = withUnsafeMutablePointer(to: &info) { procPidRusage(
+            getpid(),
+            RUSAGE_INFO_V4,
+            UnsafeMutableRawPointer($0)
+        ) }
         return status == 0 ? info.ri_instructions : 0
     }
 
@@ -50,9 +54,13 @@ final class MarkdownEditorTypingBenchmarkTests: XCTestCase {
     }
 
     func testVoiceOverHeadingAndLinkNavigation() throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["HIMARKDOWN_RUN_BENCHMARKS"] == "1", "benchmarks are opt-in")
+        try XCTSkipUnless(
+            ProcessInfo.processInfo.environment["HIMARKDOWN_RUN_BENCHMARKS"] == "1",
+            "benchmarks are opt-in"
+        )
         let controller = MarkdownEditorController()
-        controller.source = (0..<200).map { "# Section \($0)\n\n[Details](https://example.com/\($0)) and **notes**.\n\n" }.joined()
+        controller.source = (0..<200)
+            .map { "# Section \($0)\n\n[Details](https://example.com/\($0)) and **notes**.\n\n" }.joined()
         let view = controller.textView
         let rotors = try XCTUnwrap(view.accessibilityCustomRotors)
         let heading = try XCTUnwrap(rotors.first { $0.systemRotorType == .heading })
@@ -74,11 +82,16 @@ final class MarkdownEditorTypingBenchmarkTests: XCTestCase {
         let cold = cost(of: advance)
         let warm = median((0..<3).map { _ in cost(of: advance) })
         XCTAssertEqual(found, 4 * 24)
-        print("ROTOR_NAV headings=200 searches=24 cold_cpu_ms=\(cold.milliseconds) warm_cpu_ms=\(warm.milliseconds) warm_instructions_m=\(warm.megaInstructions)")
+        print(
+            "ROTOR_NAV headings=200 searches=24 cold_cpu_ms=\(cold.milliseconds) warm_cpu_ms=\(warm.milliseconds) warm_instructions_m=\(warm.megaInstructions)"
+        )
     }
 
     func testCaretMovementWithVisibleOutline() throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["HIMARKDOWN_RUN_BENCHMARKS"] == "1", "benchmarks are opt-in")
+        try XCTSkipUnless(
+            ProcessInfo.processInfo.environment["HIMARKDOWN_RUN_BENCHMARKS"] == "1",
+            "benchmarks are opt-in"
+        )
         let source = (0..<800).map { "# Section \($0)\n\nBody with **bold** and ordinary words.\n\n" }.joined()
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("Outline.md")
         let host = EditorViewController(document: MarkdownUIDocument(fileURL: url))
@@ -100,7 +113,9 @@ final class MarkdownEditorTypingBenchmarkTests: XCTestCase {
             }
         }
         let sample = median(samples)
-        print("OUTLINE_CARET headings=800 moves=40 cpu_ms=\(sample.milliseconds) instructions_m=\(sample.megaInstructions)")
+        print(
+            "OUTLINE_CARET headings=800 moves=40 cpu_ms=\(sample.milliseconds) instructions_m=\(sample.megaInstructions)"
+        )
     }
 
     /// Opens a real UIDocument, installs its source through the editor host and
@@ -131,7 +146,10 @@ final class MarkdownEditorTypingBenchmarkTests: XCTestCase {
     }
 
     private func measureOpeningDocument(_ source: String, label: String) async throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["HIMARKDOWN_RUN_BENCHMARKS"] == "1", "benchmarks are opt-in")
+        try XCTSkipUnless(
+            ProcessInfo.processInfo.environment["HIMARKDOWN_RUN_BENCHMARKS"] == "1",
+            "benchmarks are opt-in"
+        )
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".md")
         try Data(source.utf8).write(to: url)
         defer { try? FileManager.default.removeItem(at: url) }
@@ -157,11 +175,15 @@ final class MarkdownEditorTypingBenchmarkTests: XCTestCase {
             installSamples.append(cost { host.controller.source = document.source })
             layoutSamples.append(cost {
                 view.layoutIfNeeded()
-                view.layoutManager.ensureLayout(forBoundingRect: CGRect(origin: .zero, size: view.bounds.size),
-                                                in: view.textContainer)
+                view.layoutManager.ensureLayout(
+                    forBoundingRect: CGRect(origin: .zero, size: view.bounds.size),
+                    in: view.textContainer
+                )
             })
-            let visible = view.layoutManager.glyphRange(forBoundingRect: CGRect(origin: .zero, size: view.bounds.size),
-                                                        in: view.textContainer)
+            let visible = view.layoutManager.glyphRange(
+                forBoundingRect: CGRect(origin: .zero, size: view.bounds.size),
+                in: view.textContainer
+            )
             XCTAssertGreaterThan(visible.length, 1)
             XCTAssertLessThan(visible.length, view.textStorage.length)
             XCTAssertEqual(view.textStorage.length, (source as NSString).length)
@@ -173,14 +195,23 @@ final class MarkdownEditorTypingBenchmarkTests: XCTestCase {
         print(String(format: "IOSOPEN %@ read %.2f ms elapsed", label, readTimes.sorted()[readTimes.count / 2]))
         for (name, values) in [("install", installSamples), ("first-layout", layoutSamples)] {
             let value = median(values)
-            print(String(format: "IOSOPEN %@ %@ %.1f ms %.1f Minstr", label, name, value.milliseconds, value.megaInstructions))
+            print(String(
+                format: "IOSOPEN %@ %@ %.1f ms %.1f Minstr",
+                label,
+                name,
+                value.milliseconds,
+                value.megaInstructions
+            ))
         }
     }
 
     /// From the real editor's viewWillAppear through installation of the styled
     /// document, including UIDocument and any work performed away from UIKit.
     func testOpeningFromBrowserToEditableDocument() async throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["HIMARKDOWN_RUN_BENCHMARKS"] == "1", "benchmarks are opt-in")
+        try XCTSkipUnless(
+            ProcessInfo.processInfo.environment["HIMARKDOWN_RUN_BENCHMARKS"] == "1",
+            "benchmarks are opt-in"
+        )
         let source = mixedScriptSource()
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".md")
         try Data(source.utf8).write(to: url)
@@ -207,12 +238,18 @@ final class MarkdownEditorTypingBenchmarkTests: XCTestCase {
             }
             XCTAssertTrue(closed)
         }
-        print(String(format: "IOSOPEN browser mixed %.1f ms elapsed, %.1f ms main CPU",
-                     elapsed.sorted()[2], mainCPU.sorted()[2]))
+        print(String(
+            format: "IOSOPEN browser mixed %.1f ms elapsed, %.1f ms main CPU",
+            elapsed.sorted()[2],
+            mainCPU.sorted()[2]
+        ))
     }
 
     func testSavingDocumentCosts() async throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["HIMARKDOWN_RUN_BENCHMARKS"] == "1", "benchmarks are opt-in")
+        try XCTSkipUnless(
+            ProcessInfo.processInfo.environment["HIMARKDOWN_RUN_BENCHMARKS"] == "1",
+            "benchmarks are opt-in"
+        )
         let source = LargeMarkdownFixture.make(byteCount: 1_000_000)
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".md")
         defer { try? FileManager.default.removeItem(at: url) }
@@ -250,7 +287,10 @@ final class MarkdownEditorTypingBenchmarkTests: XCTestCase {
     /// controller. Parse is warm and the same native view and renderer are used;
     /// attribute fixing triggered synchronously by storage is part of apply.
     func testReadingResizeStageCosts() throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["HIMARKDOWN_RUN_BENCHMARKS"] == "1", "benchmarks are opt-in")
+        try XCTSkipUnless(
+            ProcessInfo.processInfo.environment["HIMARKDOWN_RUN_BENCHMARKS"] == "1",
+            "benchmarks are opt-in"
+        )
         let source = LargeMarkdownFixture.make(byteCount: 1_000_000)
         var renderer = MarkdownAttributeRenderer()
         renderer.drawsActiveMathBlockPreview = false
@@ -258,7 +298,11 @@ final class MarkdownEditorTypingBenchmarkTests: XCTestCase {
         let view = MarkdownTextView()
         view.frame = CGRect(x: 0, y: 0, width: 390, height: 800)
         view.layoutIfNeeded()
-        view.textStorage.setAttributedString(renderer.render(document: document, width: view.contentWidth, activeRanges: [NSRange(location: 0, length: 0)]))
+        view.textStorage.setAttributedString(renderer.render(
+            document: document,
+            width: view.contentWidth,
+            activeRanges: [NSRange(location: 0, length: 0)]
+        ))
         view.layoutManager.ensureLayout(for: view.textContainer)
         var samples: [String: [Cost]] = [:]
         for cycle in 0..<6 {
@@ -269,7 +313,11 @@ final class MarkdownEditorTypingBenchmarkTests: XCTestCase {
                 }
                 var attributed = NSAttributedString()
                 let generate = cost {
-                    attributed = renderer.render(document: document, width: view.contentWidth, activeRanges: [NSRange(location: 0, length: 0)])
+                    attributed = renderer.render(
+                        document: document,
+                        width: view.contentWidth,
+                        activeRanges: [NSRange(location: 0, length: 0)]
+                    )
                 }
                 let apply = cost {
                     view.applyRenderedAttributes(attributed, in: NSRange(location: 0, length: attributed.length))
@@ -279,7 +327,12 @@ final class MarkdownEditorTypingBenchmarkTests: XCTestCase {
                     view.layoutManager.ensureLayout(for: view.textContainer)
                 }
                 if cycle > 0 {
-                    for (name, sample) in [("resize", resize), ("generate", generate), ("apply", apply), ("layout", layout)] {
+                    for (name, sample) in [
+                        ("resize", resize),
+                        ("generate", generate),
+                        ("apply", apply),
+                        ("layout", layout)
+                    ] {
                         samples[name, default: []].append(sample)
                     }
                 }
@@ -287,9 +340,17 @@ final class MarkdownEditorTypingBenchmarkTests: XCTestCase {
         }
         for name in ["resize", "generate", "apply", "layout"] {
             let result = median(try XCTUnwrap(samples[name]))
-            print(String(format: "IOSRESIZEPHASE %@ median %.3f ms %.3f Minstr samples %@",
-                         name, result.milliseconds, result.megaInstructions,
-                         try XCTUnwrap(samples[name]).map { String(format: "%.3f/%.3f", $0.milliseconds, $0.megaInstructions) }.joined(separator: ",")))
+            print(String(
+                format: "IOSRESIZEPHASE %@ median %.3f ms %.3f Minstr samples %@",
+                name,
+                result.milliseconds,
+                result.megaInstructions,
+                try XCTUnwrap(samples[name]).map { String(
+                    format: "%.3f/%.3f",
+                    $0.milliseconds,
+                    $0.megaInstructions
+                ) }.joined(separator: ",")
+            ))
         }
         XCTAssertEqual(Array(view.textStorage.string.utf8), Array(source.utf8))
     }
@@ -298,7 +359,10 @@ final class MarkdownEditorTypingBenchmarkTests: XCTestCase {
     /// centered and height cases keep the wrap width; rewrap changes it. A warm
     /// pair is followed by five measured pairs, with no keyboard or file IO.
     func testReadingViewportResizeCosts() throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["HIMARKDOWN_RUN_BENCHMARKS"] == "1", "benchmarks are opt-in")
+        try XCTSkipUnless(
+            ProcessInfo.processInfo.environment["HIMARKDOWN_RUN_BENCHMARKS"] == "1",
+            "benchmarks are opt-in"
+        )
         for kilobytes in [100, 1000] {
             let source = LargeMarkdownFixture.make(byteCount: kilobytes * 1000)
             for (label, sizes): (String, [CGSize]) in [
@@ -323,9 +387,15 @@ final class MarkdownEditorTypingBenchmarkTests: XCTestCase {
                     }
                 }
                 let result = median(samples)
-                print(String(format: "IOSVIEWPORT %5d KB %@ median %.3f ms %.3f Minstr samples %@",
-                             kilobytes, label, result.milliseconds, result.megaInstructions,
-                             samples.map { String(format: "%.3f/%.3f", $0.milliseconds, $0.megaInstructions) }.joined(separator: ",")))
+                print(String(
+                    format: "IOSVIEWPORT %5d KB %@ median %.3f ms %.3f Minstr samples %@",
+                    kilobytes,
+                    label,
+                    result.milliseconds,
+                    result.megaInstructions,
+                    samples.map { String(format: "%.3f/%.3f", $0.milliseconds, $0.megaInstructions) }
+                        .joined(separator: ",")
+                ))
                 XCTAssertEqual(Array(controller.source.utf8), Array(source.utf8))
             }
         }
@@ -335,7 +405,10 @@ final class MarkdownEditorTypingBenchmarkTests: XCTestCase {
     /// text, first layout, and screen compositing, and includes offscreen visits
     /// made by each drawing pass.
     func testReadingOverlayDrawCosts() throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["HIMARKDOWN_RUN_BENCHMARKS"] == "1", "benchmarks are opt-in")
+        try XCTSkipUnless(
+            ProcessInfo.processInfo.environment["HIMARKDOWN_RUN_BENCHMARKS"] == "1",
+            "benchmarks are opt-in"
+        )
         for kilobytes in [100, 1000] {
             let controller = MarkdownEditorController()
             let view = controller.textView
@@ -360,8 +433,13 @@ final class MarkdownEditorTypingBenchmarkTests: XCTestCase {
                     if cycle > 0 { samples.append(sample) }
                 }
                 let result = median(samples)
-                print(String(format: "IOSDRAW %d KB %@ %.1f ms %.1f Minstr",
-                             kilobytes, name, result.milliseconds, result.megaInstructions))
+                print(String(
+                    format: "IOSDRAW %d KB %@ %.1f ms %.1f Minstr",
+                    kilobytes,
+                    name,
+                    result.milliseconds,
+                    result.megaInstructions
+                ))
             }
         }
     }
@@ -406,20 +484,30 @@ final class MarkdownEditorTypingBenchmarkTests: XCTestCase {
                     view.selectedRange = NSRange(location: caret + replacement.utf16.count, length: 0)
                 })
                 samples[action + "-content-delegate", default: []].append(cost { controller.textViewDidChange(view) })
-                samples[action + "-selection-delegate", default: []].append(cost { controller.textViewDidChangeSelection(view) })
-                samples[action + "-render", default: []].append(cost { controller.applyRendering(preservingSelection: true) })
+                samples[action + "-selection-delegate", default: []]
+                    .append(cost { controller.textViewDidChangeSelection(view) })
+                samples[action + "-render", default: []]
+                    .append(cost { controller.applyRendering(preservingSelection: true) })
             }
         }
         for name in samples.keys.sorted() {
             let value = median(try XCTUnwrap(samples[name]))
-            print(String(format: "IOSSYNCPHASE %@ %.3f ms %.3f Minstr", name, value.milliseconds, value.megaInstructions))
+            print(String(
+                format: "IOSSYNCPHASE %@ %.3f ms %.3f Minstr",
+                name,
+                value.milliseconds,
+                value.megaInstructions
+            ))
         }
         XCTAssertEqual(Array(host.controller.source.utf8), Array(source.utf8))
         XCTAssertEqual(Array(document.source.utf8), Array(source.utf8))
     }
 
     func testTypingCostAgainstDocumentSize() throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["HIMARKDOWN_RUN_BENCHMARKS"] == "1", "benchmarks are opt-in")
+        try XCTSkipUnless(
+            ProcessInfo.processInfo.environment["HIMARKDOWN_RUN_BENCHMARKS"] == "1",
+            "benchmarks are opt-in"
+        )
         for kilobytes in [20, 100, 500, 1000] {
             let source = LargeMarkdownFixture.make(byteCount: kilobytes * 1000)
             let controller = MarkdownEditorController()
@@ -432,7 +520,11 @@ final class MarkdownEditorTypingBenchmarkTests: XCTestCase {
             let textView = controller.textView
             let ns = source as NSString
             let start = ns.length / 2
-            let found = ns.range(of: "intentionally", options: [], range: NSRange(location: start, length: ns.length - start))
+            let found = ns.range(
+                of: "intentionally",
+                options: [],
+                range: NSRange(location: start, length: ns.length - start)
+            )
             let position = found.location + 3
 
             var synchronous: [Cost] = []

@@ -1,7 +1,7 @@
 import XCTest
 @testable import HiMarkdown
-@testable import MarkdownRender
 @testable import MarkdownCore
+@testable import MarkdownRender
 
 /// Column structural edits on a ragged table (header/separator narrower than a
 /// body row). The renderer widens a ragged table to the widest row, so a column
@@ -28,7 +28,8 @@ final class MarkdownTableRaggedColumnEditTests: XCTestCase {
     func testDeleteBodyOnlyColumnIsNotANoOp() throws {
         let edit = try XCTUnwrap(
             MarkdownTableEditor.deleteColumnEdit(text: raggedSource, selectedRange: bodySecondColumnRange),
-            "deleting the visible second column must not no-op")
+            "deleting the visible second column must not no-op"
+        )
         let result = apply(edit, to: raggedSource)
         XCTAssertEqual(kinds(result), ["tableHeaderRow", "tableSeparatorRow", "tableDataRow"], result)
         XCTAssertFalse(result.contains("b"), "the deleted column's content is gone: \(result)")
@@ -36,8 +37,13 @@ final class MarkdownTableRaggedColumnEditTests: XCTestCase {
 
     func testAlignBodyOnlyColumnKeepsHeaderAndSeparatorSameWidth() throws {
         let edit = try XCTUnwrap(
-            MarkdownTableEditor.setColumnAlignmentEdit(text: raggedSource, selectedRange: bodySecondColumnRange, alignment: .center),
-            "aligning the visible second column must not no-op")
+            MarkdownTableEditor.setColumnAlignmentEdit(
+                text: raggedSource,
+                selectedRange: bodySecondColumnRange,
+                alignment: .center
+            ),
+            "aligning the visible second column must not no-op"
+        )
         let result = apply(edit, to: raggedSource)
         // Must stay a valid table: a header narrower than the separator de-tables.
         XCTAssertEqual(kinds(result), ["tableHeaderRow", "tableSeparatorRow", "tableDataRow"], result)
@@ -47,7 +53,8 @@ final class MarkdownTableRaggedColumnEditTests: XCTestCase {
     func testMoveBodyOnlyColumnIsNotANoOp() throws {
         let edit = try XCTUnwrap(
             MarkdownTableEditor.moveColumnEdit(text: raggedSource, selectedRange: bodySecondColumnRange, left: true),
-            "moving the visible second column must not no-op")
+            "moving the visible second column must not no-op"
+        )
         let result = apply(edit, to: raggedSource)
         XCTAssertEqual(kinds(result), ["tableHeaderRow", "tableSeparatorRow", "tableDataRow"], result)
     }
@@ -57,7 +64,11 @@ final class MarkdownTableRaggedColumnEditTests: XCTestCase {
         let source = "| A | B |\n| --- | --- |\n| 1 | 2 |"
         let range = NSRange(location: (source as NSString).range(of: "2").location, length: 0)
         XCTAssertNotNil(MarkdownTableEditor.deleteColumnEdit(text: source, selectedRange: range))
-        XCTAssertNotNil(MarkdownTableEditor.setColumnAlignmentEdit(text: source, selectedRange: range, alignment: .right))
+        XCTAssertNotNil(MarkdownTableEditor.setColumnAlignmentEdit(
+            text: source,
+            selectedRange: range,
+            alignment: .right
+        ))
         XCTAssertNotNil(MarkdownTableEditor.moveColumnEdit(text: source, selectedRange: range, left: true))
     }
 }

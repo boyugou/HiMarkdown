@@ -139,7 +139,8 @@ final class MarkdownEquationLabelsTests: XCTestCase {
         // The block-dispatch switch that numbers equations lives in
         // MarkdownHTMLExporter+RenderBlocks.swift, split out of the main
         // exporter file to stay under its hotspot line-count ceiling.
-        let htmlExporterRenderBlocks = try readSourceFile("Sources/MarkdownExport/MarkdownHTMLExporter+RenderBlocks.swift")
+        let htmlExporterRenderBlocks =
+            try readSourceFile("Sources/MarkdownExport/MarkdownHTMLExporter+RenderBlocks.swift")
         let mathPreRenderer = try readSourceFile("Sources/MarkdownExport/MarkdownExportMathPreRenderer.swift")
 
         XCTAssertTrue(htmlExporterRenderBlocks.contains("let equationNumbering = MarkdownEquationLabels.numbering"))

@@ -6,7 +6,6 @@ import XCTest
 /// Keep geometry measurement out of the native layout pass during selection
 /// changes, and verify the table commands remain available through resizing.
 final class MarkdownTableToolbarLayoutTests: XCTestCase {
-
     @MainActor
     func testToolbarForTheFirstGridFitsInTheTopInset() async throws {
         for (source, carrier) in [("| Item | Value |\n| --- | --- |\n| One | 1 |", 0),
@@ -25,7 +24,11 @@ final class MarkdownTableToolbarLayoutTests: XCTestCase {
             XCTAssertFalse(toolbar.isHidden)
             XCTAssertGreaterThanOrEqual(toolbar.frame.minY, view.bounds.minY)
             XCTAssertLessThanOrEqual(toolbar.frame.maxY, grid.minY - 4)
-            let header = try XCTUnwrap(view.makeTableCellContext(carrierLocation: carrier, displayRow: 0, displayColumn: 0))
+            let header = try XCTUnwrap(view.makeTableCellContext(
+                carrierLocation: carrier,
+                displayRow: 0,
+                displayColumn: 0
+            ))
             XCTAssertFalse(toolbar.frame.contains(NSPoint(x: header.cellFrame.midX, y: header.cellFrame.midY)))
         }
     }
@@ -128,7 +131,10 @@ final class MarkdownTableToolbarLayoutTests: XCTestCase {
         let direct = regularButtons.filter { $0.identifier?.rawValue != "table-actions" }
         XCTAssertEqual(direct.count, 4)
         for button in direct {
-            let command = try XCTUnwrap(AppCommandDefinition.tableCommands.first { $0.id == button.identifier?.rawValue })
+            let command = try XCTUnwrap(
+                AppCommandDefinition.tableCommands
+                    .first { $0.id == button.identifier?.rawValue }
+            )
             XCTAssertEqual(button.accessibilityLabel(), command.accessibilityLabel)
             XCTAssertEqual(button.toolTip, command.helpText)
         }
@@ -190,7 +196,11 @@ final class MarkdownTableToolbarLayoutTests: XCTestCase {
             + "\n| --- | --- | ---: |\n| North pool | Calibrated | 8 |"
             + "\n| A long location name | This longer note wraps when the window is narrow. | 17 |"
             + "\n| Outer ledge | Check the spare camera. | 9 |"
-        container.applyLayoutOptions(EditorLayoutOptions(preferredLineWidth: 280, centersTextColumn: true, usesFullWidth: false))
+        container.applyLayoutOptions(EditorLayoutOptions(
+            preferredLineWidth: 280,
+            centersTextColumn: true,
+            usesFullWidth: false
+        ))
         container.updateText(source)
         container.layoutSubtreeIfNeeded()
         container.finalizeDeferredWidthTracking()
@@ -245,7 +255,10 @@ final class MarkdownTableToolbarLayoutTests: XCTestCase {
             "background": "#FFFFFF", "text": "#16181B", "codeBackground": "#141518", "codeText": "#FFFFFF"
         ])
         toolbar.updatePalette(ThemePalette(theme: theme))
-        let fill = try XCTUnwrap(toolbar.layer?.backgroundColor.flatMap { NSColor(cgColor: $0)?.usingColorSpace(.sRGB) })
+        let fill = try XCTUnwrap(
+            toolbar.layer?.backgroundColor
+                .flatMap { NSColor(cgColor: $0)?.usingColorSpace(.sRGB) }
+        )
         let button = try XCTUnwrap(toolbar.subviews.compactMap { $0 as? NSButton }.first)
         let ink = try XCTUnwrap(button.contentTintColor?.usingColorSpace(.sRGB))
         XCTAssertGreaterThan(fill.redComponent - ink.redComponent, 0.5)
@@ -289,7 +302,11 @@ final class MarkdownTableToolbarLayoutTests: XCTestCase {
         let host = makeMarkdownTextViewFocusedEditor()
         let container = host.container
         let view = container.textView
-        container.renderSettings = EditorRenderSettings(bodyFontSize: 17, lineHeightMultiple: 1.18, palette: ThemePalette(theme: .daylight))
+        container.renderSettings = EditorRenderSettings(
+            bodyFontSize: 17,
+            lineHeightMultiple: 1.18,
+            palette: ThemePalette(theme: .daylight)
+        )
         container.updateText("| Key | Value |\n| --- | --- |\n| Old | 1 |\n| Other | 2 |\n\nAfter.")
         XCTAssertTrue(view.openTableCellEditor(carrierLocation: 0, displayRow: 1, displayColumn: 0))
         await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
@@ -302,7 +319,11 @@ final class MarkdownTableToolbarLayoutTests: XCTestCase {
         let crop = toolbar.frame.insetBy(dx: -8, dy: -4)
         try captureAffordance(view, rect: crop, name: "table-toolbar-daylight")
 
-        container.renderSettings = EditorRenderSettings(bodyFontSize: 17, lineHeightMultiple: 1.18, palette: ThemePalette(theme: .midnight))
+        container.renderSettings = EditorRenderSettings(
+            bodyFontSize: 17,
+            lineHeightMultiple: 1.18,
+            palette: ThemePalette(theme: .midnight)
+        )
         let midnight = try XCTUnwrap(toolbar.layer?.backgroundColor)
         XCTAssertNotEqual(daylight, midnight)
         XCTAssertTrue(toolbar.effectiveAppearance.isDark)
@@ -353,8 +374,10 @@ final class MarkdownTableToolbarLayoutTests: XCTestCase {
 
         _ = button.target?.perform(button.action, with: button)
 
-        XCTAssertTrue(window.firstResponder === textView,
-                      "first responder must be handed back to the text view before the command posts")
+        XCTAssertTrue(
+            window.firstResponder === textView,
+            "first responder must be handed back to the text view before the command posts"
+        )
         wait(for: [posted], timeout: 1)
     }
 }

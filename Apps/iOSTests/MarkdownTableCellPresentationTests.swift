@@ -1,16 +1,24 @@
-import XCTest
 import MarkdownRender
+import XCTest
 @testable import HiMarkdowniOS
 
 @MainActor
 final class MarkdownTableCellPresentationTests: XCTestCase {
-    private func editor(row: Int, column: Int, settings: EditorRenderSettings = .default) throws -> (MarkdownEditorController, TableCellField) {
+    private func editor(
+        row: Int,
+        column: Int,
+        settings: EditorRenderSettings = .default
+    ) throws -> (MarkdownEditorController, TableCellField) {
         let controller = MarkdownEditorController(renderSettings: settings)
         controller.textView.frame = CGRect(x: 0, y: 0, width: 390, height: 600)
         controller.source = "| Left | Center | Right |\n| :--- | :---: | ---: |\n| Alpha | Beta | Gamma |\n\nAfter."
         controller.textView.layoutIfNeeded()
         controller.applyRendering(preservingSelection: false)
-        let context = try XCTUnwrap(controller.tableCellContext(carrierLocation: 0, displayRow: row, displayColumn: column))
+        let context = try XCTUnwrap(controller.tableCellContext(
+            carrierLocation: 0,
+            displayRow: row,
+            displayColumn: column
+        ))
         XCTAssertTrue(controller.beginTableCellEdit(at: CGPoint(x: context.cellRect.midX, y: context.cellRect.midY)))
         return (controller, try XCTUnwrap(controller.activeCellField))
     }
@@ -29,7 +37,11 @@ final class MarkdownTableCellPresentationTests: XCTestCase {
             let targetRow = rowCount - 1
             let grid = try XCTUnwrap(view.tableGlyphFrame(forCarrierAt: carrier))
             XCTAssertEqual(grid.height > 5_000, rowCount == 215)
-            let cell = try XCTUnwrap(editor.tableCellContext(carrierLocation: carrier, displayRow: targetRow, displayColumn: 1))
+            let cell = try XCTUnwrap(editor.tableCellContext(
+                carrierLocation: carrier,
+                displayRow: targetRow,
+                displayColumn: 1
+            ))
             view.layoutManager.ensureLayout(for: view.textContainer)
             view.setNeedsLayout()
             view.layoutIfNeeded()
@@ -51,25 +63,37 @@ final class MarkdownTableCellPresentationTests: XCTestCase {
         view.layoutIfNeeded()
         controller.applyRendering(preservingSelection: false)
 
-        let glyph = try XCTUnwrap(view.textStorage.attribute(.hiMarkdownBlockImageGlyph, at: 0, effectiveRange: nil) as? MarkdownBlockImageGlyph)
+        let glyph = try XCTUnwrap(view.textStorage.attribute(
+            .hiMarkdownBlockImageGlyph,
+            at: 0,
+            effectiveRange: nil
+        ) as? MarkdownBlockImageGlyph)
         let layout = try XCTUnwrap(glyph.tableLayout)
         let grid = try XCTUnwrap(view.tableGlyphFrame(forCarrierAt: 0))
         let cell = try XCTUnwrap(layout.cellRect(row: 1, column: 0))
         let styled = controller.styledTableCell(cellText, isHeader: false)
         let storage = NSTextStorage(attributedString: MarkdownTableGridLayout.wrappedCell(styled, alignment: .left))
         let manager = NSLayoutManager()
-        let container = NSTextContainer(size: CGSize(width: cell.width - 2 * layout.cellPadX, height: .greatestFiniteMagnitude))
+        let container = NSTextContainer(size: CGSize(
+            width: cell.width - 2 * layout.cellPadX,
+            height: .greatestFiniteMagnitude
+        ))
         container.lineFragmentPadding = 0
         manager.addTextContainer(container)
         storage.addLayoutManager(manager)
         manager.ensureLayout(for: container)
         let clicked = (styled.string as NSString).range(of: "target").location + 2
-        let glyphs = manager.glyphRange(forCharacterRange: NSRange(location: clicked, length: 1), actualCharacterRange: nil)
+        let glyphs = manager.glyphRange(
+            forCharacterRange: NSRange(location: clicked, length: 1),
+            actualCharacterRange: nil
+        )
         let ink = manager.boundingRect(forGlyphRange: glyphs, in: container)
         let x = cell.minX + layout.cellPadX + ink.minX + ink.width * 0.2
         let y = cell.minY + (cell.height - manager.usedRect(for: container).height) / 2 + ink.midY
-        let point = CGPoint(x: grid.minX + x * grid.width / layout.totalWidth,
-                            y: grid.minY + y * grid.height / layout.totalHeight)
+        let point = CGPoint(
+            x: grid.minX + x * grid.width / layout.totalWidth,
+            y: grid.minY + y * grid.height / layout.totalHeight
+        )
 
         XCTAssertTrue(controller.beginTableCellEdit(at: point))
         let field = try XCTUnwrap(controller.activeCellField)
@@ -104,8 +128,10 @@ final class MarkdownTableCellPresentationTests: XCTestCase {
         XCTAssertEqual(field.selectedRange, NSRange(location: label, length: 0))
         XCTAssertTrue(try font(at: 2).fontDescriptor.symbolicTraits.contains(.traitBold))
         XCTAssertLessThan(try font(at: destination).pointSize, 1)
-        XCTAssertEqual(field.textStorage.attribute(.foregroundColor, at: label - 1, effectiveRange: nil) as? UIColor,
-                       EditorRenderSettings.default.palette.color(.link))
+        XCTAssertEqual(
+            field.textStorage.attribute(.foregroundColor, at: label - 1, effectiveRange: nil) as? UIColor,
+            EditorRenderSettings.default.palette.color(.link)
+        )
         field.selectedRange = NSRange(location: destination, length: 0)
         field.textViewDidChangeSelection(field)
         await withCheckedContinuation { continuation in
@@ -130,7 +156,11 @@ final class MarkdownTableCellPresentationTests: XCTestCase {
         let field = try XCTUnwrap(controller.activeCellField)
         let label = (draft as NSString).range(of: "map")
         XCTAssertEqual(field.selectedRange.location, draft.utf16.count)
-        XCTAssertLessThan(try XCTUnwrap(field.textStorage.attribute(.font, at: NSMaxRange(label), effectiveRange: nil) as? UIFont).pointSize, 1)
+        XCTAssertLessThan(
+            try XCTUnwrap(field.textStorage.attribute(.font, at: NSMaxRange(label), effectiveRange: nil) as? UIFont)
+                .pointSize,
+            1
+        )
 
         let wordDeletion = NSRange(location: NSMaxRange(label), length: 7)
         field.selectedRange = NSRange(location: wordDeletion.location, length: 0)
@@ -147,7 +177,11 @@ final class MarkdownTableCellPresentationTests: XCTestCase {
         field.deleteBackward()
         XCTAssertEqual(field.text, draft)
         XCTAssertEqual(field.selectedRange, NSRange(location: label.location - 1, length: 1))
-        XCTAssertGreaterThan(try XCTUnwrap(field.textStorage.attribute(.font, at: label.location - 1, effectiveRange: nil) as? UIFont).pointSize, 1)
+        XCTAssertGreaterThan(
+            try XCTUnwrap(field.textStorage.attribute(.font, at: label.location - 1, effectiveRange: nil) as? UIFont)
+                .pointSize,
+            1
+        )
         field.deleteBackward()
         XCTAssertEqual(field.text, String(draft.dropFirst()))
         XCTAssertEqual(controller.source, source)
@@ -155,7 +189,12 @@ final class MarkdownTableCellPresentationTests: XCTestCase {
 
     func testCellEditingKeepsTheRenderedFontAndTextColor() throws {
         for settings in [EditorRenderSettings.default,
-                         EditorRenderSettings(bodyFontSize: 23, lineHeightMultiple: 1.18, bodyFontName: "Georgia", palette: ThemePalette(theme: .sepia))] {
+                         EditorRenderSettings(
+                             bodyFontSize: 23,
+                             lineHeightMultiple: 1.18,
+                             bodyFontName: "Georgia",
+                             palette: ThemePalette(theme: .sepia)
+                         )] {
             for row in [0, 1] {
                 let (controller, field) = try editor(row: row, column: 0, settings: settings)
                 let rendered = controller.styledTableCell("Plain", isHeader: row == 0)
@@ -163,7 +202,10 @@ final class MarkdownTableCellPresentationTests: XCTestCase {
                 let frame = try XCTUnwrap(controller.textView.tableGlyphFrame(forCarrierAt: 0))
                 let nativeWidth = try XCTUnwrap(controller.textView.tableGlyphNativeWidth(forCarrierAt: 0))
                 XCTAssertEqual(field.font, font.withSize(font.pointSize * frame.width / nativeWidth))
-                XCTAssertEqual(field.textColor, rendered.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor)
+                XCTAssertEqual(
+                    field.textColor,
+                    rendered.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor
+                )
             }
         }
     }
@@ -173,12 +215,17 @@ final class MarkdownTableCellPresentationTests: XCTestCase {
             let (controller, field) = try editor(row: 1, column: column)
             let context = try XCTUnwrap(field.context)
             let gridFrame = try XCTUnwrap(controller.textView.tableGlyphFrame(forCarrierAt: 0))
-            let glyph = try XCTUnwrap(controller.textView.textStorage
-                .attribute(.hiMarkdownBlockImageGlyph, at: 0, effectiveRange: nil) as? MarkdownBlockImageGlyph)
+            let glyph = try XCTUnwrap(
+                controller.textView.textStorage
+                    .attribute(.hiMarkdownBlockImageGlyph, at: 0, effectiveRange: nil) as? MarkdownBlockImageGlyph
+            )
             let layout = try XCTUnwrap(glyph.tableLayout)
             let padding = layout.cellPadX * gridFrame.width / layout.totalWidth
             field.layoutIfNeeded()
-            let textRect = field.bounds.inset(by: field.textContainerInset).offsetBy(dx: field.frame.minX, dy: field.frame.minY)
+            let textRect = field.bounds.inset(by: field.textContainerInset).offsetBy(
+                dx: field.frame.minX,
+                dy: field.frame.minY
+            )
             XCTAssertEqual(textRect.minX, context.cellRect.minX + padding, accuracy: 0.01)
             XCTAssertEqual(textRect.maxX, context.cellRect.maxX - padding, accuracy: 0.01)
             XCTAssertEqual(field.textAlignment, alignment)
@@ -197,7 +244,11 @@ final class MarkdownTableCellPresentationTests: XCTestCase {
 
     func testCellBackgroundMatchesNativeHeaderAndZebraCompositing() throws {
         for theme in [EditorTheme.daylight, .midnight, .sepia] {
-            let settings = EditorRenderSettings(bodyFontSize: 17, lineHeightMultiple: 1.4, palette: ThemePalette(theme: theme))
+            let settings = EditorRenderSettings(
+                bodyFontSize: 17,
+                lineHeightMultiple: 1.4,
+                palette: ThemePalette(theme: theme)
+            )
             for headerless in [false, true] {
                 let controller = MarkdownEditorController(renderSettings: settings)
                 controller.textView.frame = CGRect(x: 0, y: 0, width: 390, height: 600)
@@ -205,18 +256,36 @@ final class MarkdownTableCellPresentationTests: XCTestCase {
                 controller.textView.layoutIfNeeded()
                 controller.applyRendering(preservingSelection: false)
                 for row in 0..<(headerless ? 2 : 3) {
-                    let context = try XCTUnwrap(controller.tableCellContext(carrierLocation: 0, displayRow: row, displayColumn: 0))
-                    XCTAssertTrue(controller.beginTableCellEdit(at: CGPoint(x: context.cellRect.midX, y: context.cellRect.midY)))
+                    let context = try XCTUnwrap(controller.tableCellContext(
+                        carrierLocation: 0,
+                        displayRow: row,
+                        displayColumn: 0
+                    ))
+                    XCTAssertTrue(controller.beginTableCellEdit(at: CGPoint(
+                        x: context.cellRect.midX,
+                        y: context.cellRect.midY
+                    )))
                     let field = try XCTUnwrap(controller.activeCellField)
                     var pixel = [UInt8](repeating: 0, count: 4)
-                    let graphics = try XCTUnwrap(CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
-                                                          space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+                    let graphics = try XCTUnwrap(CGContext(
+                        data: &pixel,
+                        width: 1,
+                        height: 1,
+                        bitsPerComponent: 8,
+                        bytesPerRow: 4,
+                        space: CGColorSpaceCreateDeviceRGB(),
+                        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+                    ))
                     graphics.setFillColor(settings.palette.color(.background).cgColor)
                     graphics.fill(CGRect(x: 0, y: 0, width: 1, height: 1))
                     let header = !headerless && row == 0
                     let striped = row == (headerless ? 1 : 2)
                     if header || striped {
-                        graphics.setFillColor(settings.palette.color(.codeBackground).withAlphaComponent(header ? 1 : 0.45).cgColor)
+                        graphics.setFillColor(settings.palette.color(.codeBackground).withAlphaComponent(
+                            header
+                                ? 1
+                                : 0.45
+                        ).cgColor)
                         graphics.fill(CGRect(x: 0, y: 0, width: 1, height: 1))
                     }
                     var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
@@ -242,18 +311,31 @@ final class MarkdownTableCellPresentationTests: XCTestCase {
                 controller.textView.layoutIfNeeded()
                 controller.applyRendering(preservingSelection: false)
                 let row = headerless ? 1 : 2
-                let context = try XCTUnwrap(controller.tableCellContext(carrierLocation: 0, displayRow: row, displayColumn: 0))
+                let context = try XCTUnwrap(controller.tableCellContext(
+                    carrierLocation: 0,
+                    displayRow: row,
+                    displayColumn: 0
+                ))
                 for y in [context.cellRect.minY + 1, context.cellRect.midY, context.cellRect.maxY - 1] {
-                    let hit = try XCTUnwrap(controller.textView.tableCellHit(at: CGPoint(x: context.cellRect.midX, y: y)))
+                    let hit = try XCTUnwrap(controller.textView.tableCellHit(at: CGPoint(
+                        x: context.cellRect.midX,
+                        y: y
+                    )))
                     XCTAssertEqual(hit.row, row)
                     XCTAssertEqual(hit.column, 0)
                 }
-                XCTAssertTrue(controller.beginTableCellEdit(at: CGPoint(x: context.cellRect.midX, y: context.cellRect.midY)))
+                XCTAssertTrue(controller.beginTableCellEdit(at: CGPoint(
+                    x: context.cellRect.midX,
+                    y: context.cellRect.midY
+                )))
                 let field = try XCTUnwrap(controller.activeCellField)
                 XCTAssertEqual(field.text, "Sentinel")
                 field.text = "Revised"
                 controller.commitActiveCellEditor()
-                XCTAssertEqual(Array(controller.source.utf8), Array(source.replacingOccurrences(of: "Sentinel", with: "Revised").utf8))
+                XCTAssertEqual(
+                    Array(controller.source.utf8),
+                    Array(source.replacingOccurrences(of: "Sentinel", with: "Revised").utf8)
+                )
             }
         }
     }

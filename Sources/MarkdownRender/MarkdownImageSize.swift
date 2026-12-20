@@ -1,7 +1,7 @@
 import CoreGraphics
-import PlatformKit
-import MarkdownCore
 import Foundation
+import MarkdownCore
+import PlatformKit
 
 /// Parses the pandoc-style image-size extension. In `![alt](img.png =200x100)`
 /// the ` =200x100` is captured by CommonMark as the image's *title*, so the

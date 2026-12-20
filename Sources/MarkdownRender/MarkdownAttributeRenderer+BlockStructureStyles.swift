@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public extension MarkdownAttributeRenderer {
     /// The overlay paints the rule through the middle of a body-sized caret
@@ -111,7 +111,12 @@ public extension MarkdownAttributeRenderer {
     ) {
         let ns = source as NSString
         let quoteMarker = MarkdownBlockquote.markerRun(atLineStart: block.sourceRange.location, in: ns)
-        guard !visibilityPolicy.showsUncommittedQuoteMarker(block, marker: quoteMarker, in: ns, orderedBlocks: orderedBlocks) else { return }
+        guard !visibilityPolicy.showsUncommittedQuoteMarker(
+            block,
+            marker: quoteMarker,
+            in: ns,
+            orderedBlocks: orderedBlocks
+        ) else { return }
         attributed.addAttributes([
             .paragraphStyle: quoteParagraphStyle(depth: quoteMarker.depth),
             .foregroundColor: settings.palette.color(.secondaryText)
@@ -133,7 +138,13 @@ public extension MarkdownAttributeRenderer {
         applyQuotedTaskStyle(in: attributed, lineRange: block.sourceRange, innerStart: innerStart, source: ns)
         applyQuotedUnorderedListStyle(in: attributed, lineRange: block.sourceRange, innerStart: innerStart, source: ns)
         applyQuotedOrderedListStyle(in: attributed, lineRange: block.sourceRange, innerStart: innerStart, source: ns)
-        applyQuotedAlertStyle(in: attributed, lineRange: block.sourceRange, innerStart: innerStart, source: ns, visibilityPolicy: visibilityPolicy)
+        applyQuotedAlertStyle(
+            in: attributed,
+            lineRange: block.sourceRange,
+            innerStart: innerStart,
+            source: ns,
+            visibilityPolicy: visibilityPolicy
+        )
     }
 
     /// Theme-appearance-aware accent for an alert callout (the left bar + tint).

@@ -1,5 +1,5 @@
-import XCTest
 import MarkdownCore
+import XCTest
 @testable import MarkdownRender
 
 /// Backtick runs that belong to a fenced code block (its delimiter lines and

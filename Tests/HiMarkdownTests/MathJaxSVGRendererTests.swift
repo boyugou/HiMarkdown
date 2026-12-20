@@ -53,10 +53,16 @@ final class MathJaxSVGRendererTests: XCTestCase {
         let xHeight = NSFont.systemFont(ofSize: pointSize).xHeight
         let svg = try XCTUnwrap(MathJaxSVGRenderer.shared.svg(forLatex: "x", display: false))
         let image = try XCTUnwrap(MathJaxSVGImage.image(fromSVG: svg, pointSize: pointSize, color: .black))
-        XCTAssertGreaterThan(image.size.height, xHeight * 0.95,
-                             "inline math x-height should match the font, not render undersized")
-        XCTAssertLessThan(image.size.height, xHeight * 1.4,
-                          "a bare x should not be much taller than one x-height")
+        XCTAssertGreaterThan(
+            image.size.height,
+            xHeight * 0.95,
+            "inline math x-height should match the font, not render undersized"
+        )
+        XCTAssertLessThan(
+            image.size.height,
+            xHeight * 1.4,
+            "a bare x should not be much taller than one x-height"
+        )
     }
 
     func testConverterRejectsNonSVGInput() {
@@ -80,7 +86,8 @@ final class MathJaxSVGRendererTests: XCTestCase {
         let latex = #"\frac{a}{b}"#
         let pointSize: CGFloat = 18
         let svg = try XCTUnwrap(MathJaxSVGRenderer.shared.svg(forLatex: latex, display: false))
-        let depth = try XCTUnwrap(MathJaxSVGImage.rendering(fromSVG: svg, pointSize: pointSize, color: .labelColor)).baselineDepth
+        let depth = try XCTUnwrap(MathJaxSVGImage.rendering(fromSVG: svg, pointSize: pointSize, color: .labelColor))
+            .baselineDepth
 
         let storage = NSTextStorage(string: "Hg")
         let font = NSFont.systemFont(ofSize: pointSize)
@@ -96,7 +103,10 @@ final class MathJaxSVGRendererTests: XCTestCase {
         storage.addLayoutManager(layout)
         layout.ensureLayout(for: container)
 
-        let attachmentGlyphs = layout.glyphRange(forCharacterRange: NSRange(location: 2, length: 1), actualCharacterRange: nil)
+        let attachmentGlyphs = layout.glyphRange(
+            forCharacterRange: NSRange(location: 2, length: 1),
+            actualCharacterRange: nil
+        )
         let attachmentRect = layout.boundingRect(forGlyphRange: attachmentGlyphs, in: container)
         let lineRect = layout.lineFragmentRect(forGlyphAt: 0, effectiveRange: nil)
         let baselineY = lineRect.origin.y + layout.location(forGlyphAt: 0).y

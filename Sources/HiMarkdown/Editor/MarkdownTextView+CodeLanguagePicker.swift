@@ -48,7 +48,11 @@ extension MarkdownTextView {
     func languageZone(in panelRect: NSRect, style: MarkdownCodeBlockBackground) -> NSRect? {
         guard style.blockOriginID >= 0, style.language != "Math" else { return nil }
         let bodyFontSize = CGFloat(markdownContainer?.renderSettings.bodyFontSize ?? 17)
-        if let labelFrame = MarkdownCodeLanguageLabelLayout.frame(for: style.language, in: panelRect, bodyFontSize: bodyFontSize) {
+        if let labelFrame = MarkdownCodeLanguageLabelLayout.frame(
+            for: style.language,
+            in: panelRect,
+            bodyFontSize: bodyFontSize
+        ) {
             return labelFrame.insetBy(dx: -6, dy: -4)
         }
         let font = MarkdownCodeLanguageLabelLayout.font(bodyFontSize: bodyFontSize)
@@ -76,7 +80,8 @@ extension MarkdownTextView {
                 guard let self else { return }
                 self.dismissCodeLanguagePicker()
                 guard let container, self.markdownContainer === container,
-                      container.installedDocumentSessionID == sessionID, container.textVersion == textVersion else { return }
+                      container.installedDocumentSessionID == sessionID,
+                      container.textVersion == textVersion else { return }
                 self.applyPickedCodeLanguage(forOpeningFenceAt: location, language: language)
             },
             onCancel: { [weak self] in

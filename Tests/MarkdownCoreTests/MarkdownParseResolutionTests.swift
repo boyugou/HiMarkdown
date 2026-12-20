@@ -14,7 +14,13 @@ final class MarkdownParseResolutionTests: XCTestCase {
 
     private static func wholeState(_ source: String) -> MarkdownParseState {
         var statistics = ParseStatistics()
-        return Self.parser.resolveParse(source: source, prior: nil, pendingRange: nil, spliceAllowed: false, statistics: &statistics).state
+        return Self.parser.resolveParse(
+            source: source,
+            prior: nil,
+            pendingRange: nil,
+            spliceAllowed: false,
+            statistics: &statistics
+        ).state
     }
 
     private static func sorted(_ blocks: [MarkdownBlock]) -> [String] {
@@ -37,15 +43,19 @@ final class MarkdownParseResolutionTests: XCTestCase {
             ("nested links", Self.sorted(lhs.nestedLinks), Self.sorted(rhs.nestedLinks)),
             ("source-ordered blocks", Self.sorted(lhs.sourceOrderedBlocks), Self.sorted(rhs.sourceOrderedBlocks)),
             ("source-ordered spans", Self.sorted(lhs.sourceOrderedSpans), Self.sorted(rhs.sourceOrderedSpans)),
-            ("linked images", lhs.linkedImages.map { "\($0.image.sourceRange)\($0.href)" }.sorted(),
-             rhs.linkedImages.map { "\($0.image.sourceRange)\($0.href)" }.sorted())
+            (
+                "linked images",
+                lhs.linkedImages.map { "\($0.image.sourceRange)\($0.href)" }.sorted(),
+                rhs.linkedImages.map { "\($0.image.sourceRange)\($0.href)" }.sorted()
+            )
         ]
         for (name, left, right) in pairs where left != right {
             let onlyLeft = Set(left).subtracting(right).sorted().prefix(3)
             let onlyRight = Set(right).subtracting(left).sorted().prefix(3)
             return "\(name) differ: only in resolved \(Array(onlyLeft)), only in whole parse \(Array(onlyRight))"
         }
-        if lhs.hasBadgeOpener != rhs.hasBadgeOpener { return "hasBadgeOpener \(lhs.hasBadgeOpener) vs \(rhs.hasBadgeOpener)" }
+        if lhs.hasBadgeOpener != rhs
+            .hasBadgeOpener { return "hasBadgeOpener \(lhs.hasBadgeOpener) vs \(rhs.hasBadgeOpener)" }
         return nil
     }
 
@@ -55,7 +65,13 @@ final class MarkdownParseResolutionTests: XCTestCase {
 
     func testAColdParseIsWhole() {
         var statistics = ParseStatistics()
-        let resolution = Self.parser.resolveParse(source: longDocument, prior: nil, pendingRange: nil, spliceAllowed: true, statistics: &statistics)
+        let resolution = Self.parser.resolveParse(
+            source: longDocument,
+            prior: nil,
+            pendingRange: nil,
+            spliceAllowed: true,
+            statistics: &statistics
+        )
         XCTAssertEqual(statistics, { var s = ParseStatistics(); s.fullParses = 1; s.nestedFullScans = 1; return s }())
         XCTAssertNil(resolution.incrementalWindow)
         XCTAssertFalse(resolution.recomputedWholesale)
@@ -65,12 +81,17 @@ final class MarkdownParseResolutionTests: XCTestCase {
     func testALocalEditSplicesAndMatchesAWholeParse() {
         let prior = Self.wholeState(longDocument)
         let tracker = MarkdownEditTracker()
-        let location = (longDocument as NSString).range(of: "second line", range: NSRange(location: 3000, length: 500)).location + 3
+        let location = (longDocument as NSString).range(of: "second line", range: NSRange(location: 3000, length: 500))
+            .location + 3
         let affected = NSRange(location: location, length: 0)
         let edited = (longDocument as NSString).replacingCharacters(in: affected, with: "x")
         tracker.recordEdit(
             affectedRange: affected, source: edited,
-            parsed: .init(sourceOrderedBlocks: prior.sourceOrderedBlocks, sourceLength: (longDocument as NSString).length, multiLineSpanRanges: prior.multiLineSpanRanges),
+            parsed: .init(
+                sourceOrderedBlocks: prior.sourceOrderedBlocks,
+                sourceLength: (longDocument as NSString).length,
+                multiLineSpanRanges: prior.multiLineSpanRanges
+            ),
             sourceCodeMode: false
         )
 
@@ -95,8 +116,11 @@ final class MarkdownParseResolutionTests: XCTestCase {
         let edited = (source as NSString).replacingCharacters(in: affected, with: "the ")
         tracker.recordEdit(
             affectedRange: affected, source: edited,
-            parsed: .init(sourceOrderedBlocks: prior.sourceOrderedBlocks, sourceLength: source.utf16.count,
-                          multiLineSpanRanges: prior.multiLineSpanRanges),
+            parsed: .init(
+                sourceOrderedBlocks: prior.sourceOrderedBlocks,
+                sourceLength: source.utf16.count,
+                multiLineSpanRanges: prior.multiLineSpanRanges
+            ),
             sourceCodeMode: false
         )
 
@@ -117,7 +141,10 @@ final class MarkdownParseResolutionTests: XCTestCase {
         let edited = longDocument + "tail\n"
         var statistics = ParseStatistics()
         let resolution = Self.parser.resolveParse(
-            source: edited, prior: prior.asPrior, pendingRange: NSRange(location: (longDocument as NSString).length, length: 5),
+            source: edited, prior: prior.asPrior, pendingRange: NSRange(
+                location: (longDocument as NSString).length,
+                length: 5
+            ),
             spliceAllowed: false, statistics: &statistics
         )
         XCTAssertEqual(statistics.fullParses, 1)
@@ -137,10 +164,17 @@ final class MarkdownParseResolutionTests: XCTestCase {
             let typed = String(character)
             let affected = NSRange(location: location, length: 0)
             source = (source as NSString).replacingCharacters(in: affected, with: typed)
-            tracker.remap(forEditedRange: NSRange(location: location, length: typed.utf16.count), delta: typed.utf16.count)
+            tracker.remap(
+                forEditedRange: NSRange(location: location, length: typed.utf16.count),
+                delta: typed.utf16.count
+            )
             tracker.recordEdit(
                 affectedRange: affected, source: source,
-                parsed: .init(sourceOrderedBlocks: state.sourceOrderedBlocks, sourceLength: (state.document.source as NSString).length, multiLineSpanRanges: state.multiLineSpanRanges),
+                parsed: .init(
+                    sourceOrderedBlocks: state.sourceOrderedBlocks,
+                    sourceLength: (state.document.source as NSString).length,
+                    multiLineSpanRanges: state.multiLineSpanRanges
+                ),
                 sourceCodeMode: false
             )
             state = Self.parser.resolveParse(
@@ -149,7 +183,10 @@ final class MarkdownParseResolutionTests: XCTestCase {
             ).state
             tracker.consume()
             location += typed.utf16.count
-            XCTAssertNil(Self.difference(state, Self.wholeState(source)), "after typing \(typed.debugDescription): \(source.debugDescription)")
+            XCTAssertNil(
+                Self.difference(state, Self.wholeState(source)),
+                "after typing \(typed.debugDescription): \(source.debugDescription)"
+            )
         }
         XCTAssertTrue(state.hasBadgeOpener)
         XCTAssertEqual(state.linkedImages.count, 1)
@@ -204,7 +241,10 @@ final class MarkdownParseResolutionTests: XCTestCase {
         let defects: [(seed: UInt64, rule: String)] = [
             (9900880385834861018, "a link destination crossing a paragraph run needs the bracket pairing guard"),
             (5266890765482481338, "a link opened in one run and closed in the next needs the bracket pairing guard"),
-            (15569544861197815591, "an unterminated backtick fence is closed only by its own marker, not by a tilde line"),
+            (
+                15569544861197815591,
+                "an unterminated backtick fence is closed only by its own marker, not by a tilde line"
+            ),
             (9462015138043351887, "every paragraph run a window touches is expanded, not only the first"),
             (17370565639581430290, "a pipe line typed above a headerless table's separator forms a header"),
         ]
@@ -215,13 +255,38 @@ final class MarkdownParseResolutionTests: XCTestCase {
 
     private static let fragments = [
         "# Head", "===", "plain **b** `c` text", "see [ref][rd] here", "[rd]: https://x.example", "- item", "1. one",
-        "> quote", "> [!NOTE]", "| A | B |", "|---|---|", "| 1 | 2 |", "```", "code", "$$", "x=1", "term", ": definition",
+        "> quote", "> [!NOTE]", "| A | B |", "|---|---|", "| 1 | 2 |", "```", "code", "$$", "x=1", "term",
+        ": definition",
         "[^1]: note", "ref[^1] here", "<!-- c -->", "    indented", "- [ ] task", "---", "title: t", "",
-        "<!-- open", "close -->", "```swift", "~~~", "<div>", "</div>", "$$ x $$", "![img](a.png)", "[![b](i.png)](https://x.example)",
-        "*emphasis that\nspans lines*", "a [link\nacross](https://x.example) b", "inline $m^2$ math", "\u{4F60}\u{597D}\u{FF0C}\u{4E16}\u{754C}",
+        "<!-- open", "close -->", "```swift", "~~~", "<div>", "</div>", "$$ x $$", "![img](a.png)",
+        "[![b](i.png)](https://x.example)",
+        "*emphasis that\nspans lines*", "a [link\nacross](https://x.example) b", "inline $m^2$ math",
+        "\u{4F60}\u{597D}\u{FF0C}\u{4E16}\u{754C}",
         "emoji \u{1F600} line", "Plain paragraph with enough words that edits land in the middle of it."
     ]
-    private static let typed = ["x", " ", "*", "`", "$", "_", "|", "-", "#", ">", "\n", "[", "]", "(", ")", "!", "=", "~", "<", "\u{4F60}", "\u{1F600}"]
+    private static let typed = [
+        "x",
+        " ",
+        "*",
+        "`",
+        "$",
+        "_",
+        "|",
+        "-",
+        "#",
+        ">",
+        "\n",
+        "[",
+        "]",
+        "(",
+        ")",
+        "!",
+        "=",
+        "~",
+        "<",
+        "\u{4F60}",
+        "\u{1F600}"
+    ]
 
     /// One chain: batches of one to three edits, each followed by one parse of the accumulated
     /// window, compared against a fresh whole-document parse. Returns a failure dump, or nil.
@@ -233,7 +298,8 @@ final class MarkdownParseResolutionTests: XCTestCase {
         }
         func pick(_ n: Int) -> Int { Int(next() % UInt64(max(1, n))) }
 
-        var source = (0..<(8 + pick(16))).map { _ in Self.fragments[pick(Self.fragments.count)] }.joined(separator: "\n") + "\n"
+        var source = (0..<(8 + pick(16))).map { _ in Self.fragments[pick(Self.fragments.count)] }
+            .joined(separator: "\n") + "\n"
         var state = Self.wholeState(source)
         let tracker = MarkdownEditTracker()
         var statistics = ParseStatistics()
@@ -250,26 +316,38 @@ final class MarkdownParseResolutionTests: XCTestCase {
                     range = ns.rangeOfComposedCharacterSequence(at: pick(ns.length))
                     replacement = ""
                 case 1:
-                    let location = ns.length == 0 ? 0 : ns.rangeOfComposedCharacterSequence(at: pick(ns.length)).location
+                    let location = ns.length == 0
+                        ? 0
+                        : ns.rangeOfComposedCharacterSequence(at: pick(ns.length)).location
                     let length = min(ns.length - location, 1 + pick(12))
                     range = NSRange(location: location, length: ns.length == 0 ? 0 : length)
                     replacement = Self.typed[pick(Self.typed.count)]
                 default:
-                    let location = ns.length == 0 ? 0 : (pick(ns.length + 1) == ns.length ? ns.length : ns.rangeOfComposedCharacterSequence(at: pick(ns.length)).location)
+                    let location = ns.length == 0
+                        ? 0
+                        : (pick(ns.length + 1) == ns.length
+                            ? ns.length
+                            : ns.rangeOfComposedCharacterSequence(at: pick(ns.length)).location)
                     range = NSRange(location: location, length: 0)
                     replacement = Self.typed[pick(Self.typed.count)]
                 }
                 source = ns.replacingCharacters(in: range, with: replacement)
                 let inserted = (replacement as NSString).length
                 // The storage reports the edit before the change callback records it.
-                tracker.remap(forEditedRange: NSRange(location: range.location, length: inserted), delta: inserted - range.length)
+                tracker.remap(
+                    forEditedRange: NSRange(location: range.location, length: inserted),
+                    delta: inserted - range.length
+                )
                 tracker.recordEdit(
                     affectedRange: range, source: source,
                     parsed: .init(
                         sourceOrderedBlocks: state.sourceOrderedBlocks,
                         sourceLength: (state.document.source as NSString).length,
                         multiLineSpanRanges: state.multiLineSpanRanges,
-                        sourceOrderedBlockIndex: MarkdownSourceRangeIndex(sourceOrderedRanges: state.sourceOrderedBlocks.map(\.sourceRange))
+                        sourceOrderedBlockIndex: MarkdownSourceRangeIndex(
+                            sourceOrderedRanges: state.sourceOrderedBlocks
+                                .map(\.sourceRange)
+                        )
                     ),
                     sourceCodeMode: false
                 )

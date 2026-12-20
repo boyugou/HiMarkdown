@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Renders single-line block constructs written inside a blockquote (`> ### Title`)
 /// as that construct while keeping the quote's indent and bar. This is a
@@ -51,14 +51,24 @@ public extension MarkdownAttributeRenderer {
         let inner = NSRange(location: innerStart, length: end - innerStart)
         guard let task = MarkdownTaskListMarker(in: source, line: inner) else { return }
 
-        let quoteBase = (attributed.attribute(.paragraphStyle, at: lineRange.location, effectiveRange: nil) as? NSParagraphStyle)?.headIndent ?? 0
+        let quoteBase = (attributed.attribute(
+            .paragraphStyle,
+            at: lineRange.location,
+            effectiveRange: nil
+        ) as? NSParagraphStyle)?.headIndent ?? 0
         let base = listIndent(base: quoteBase, depth: task.list.indent / 2)
         let concealedStart = task.list.numberRange == nil ? innerStart : NSMaxRange(task.list.prefixRange)
         let endOfMarkup = task.contentRange.location
-        styleMarkup(in: attributed, range: NSRange(location: concealedStart, length: endOfMarkup - concealedStart),
-                    visibility: .concealed)
-        attributed.addAttribute(.hiMarkdownFrozenBlockMarkup, value: true,
-                                range: NSRange(location: innerStart, length: endOfMarkup - innerStart))
+        styleMarkup(
+            in: attributed,
+            range: NSRange(location: concealedStart, length: endOfMarkup - concealedStart),
+            visibility: .concealed
+        )
+        attributed.addAttribute(
+            .hiMarkdownFrozenBlockMarkup,
+            value: true,
+            range: NSRange(location: innerStart, length: endOfMarkup - innerStart)
+        )
         applyTaskListStyle(in: attributed, task: task, paragraphRange: lineRange, source: source, base: base)
     }
 
@@ -125,7 +135,11 @@ public extension MarkdownAttributeRenderer {
               let numberRange = marker.numberRange, marker.hasSeparatingWhitespace,
               lineEnd <= attributed.length,
               MarkdownTaskListMarker(in: source, line: inner) == nil else { return }
-        let quoteBase = (attributed.attribute(.paragraphStyle, at: lineRange.location, effectiveRange: nil) as? NSParagraphStyle)?.headIndent ?? 0
+        let quoteBase = (attributed.attribute(
+            .paragraphStyle,
+            at: lineRange.location,
+            effectiveRange: nil
+        ) as? NSParagraphStyle)?.headIndent ?? 0
         let depth = marker.indent / 2
         let base = quoteBase + MarkdownAttributeRenderer.listIndentStep * CGFloat(depth)
         let markerText = source.substring(with: marker.prefixRange)
@@ -134,7 +148,10 @@ public extension MarkdownAttributeRenderer {
             value: orderedListParagraphStyle(base: base, markerWidth: orderedMarkerWidth(markerText)),
             range: lineRange
         )
-        let numberAndSeparator = NSRange(location: numberRange.location, length: NSMaxRange(marker.prefixRange) - numberRange.location)
+        let numberAndSeparator = NSRange(
+            location: numberRange.location,
+            length: NSMaxRange(marker.prefixRange) - numberRange.location
+        )
         applyOrderedListMarkerStyle(in: attributed, range: numberAndSeparator)
     }
 
@@ -157,10 +174,17 @@ public extension MarkdownAttributeRenderer {
     ) {
         let depth = max(0, leadingWhitespaceColumns) / 2
         guard depth > 0, lineRange.location >= 0, lineRange.location < attributed.length else { return }
-        let base = (attributed.attribute(.paragraphStyle, at: lineRange.location, effectiveRange: nil) as? NSParagraphStyle)?.headIndent ?? 0
+        let base = (attributed.attribute(
+            .paragraphStyle,
+            at: lineRange.location,
+            effectiveRange: nil
+        ) as? NSParagraphStyle)?.headIndent ?? 0
         attributed.addAttribute(
             .paragraphStyle,
-            value: listParagraphStyle(indent: MarkdownAttributeRenderer.listIndentStep * CGFloat(depth) + base, hangingExtra: hangingExtra),
+            value: listParagraphStyle(
+                indent: MarkdownAttributeRenderer.listIndentStep * CGFloat(depth) + base,
+                hangingExtra: hangingExtra
+            ),
             range: lineRange
         )
     }
@@ -199,7 +223,8 @@ public extension MarkdownAttributeRenderer {
         guard innerStart >= 0, innerStart < lineEnd, lineEnd <= source.length else { return }
         var i = innerStart
         while i < lineEnd, source.character(at: i) == 0x20 || source.character(at: i) == 0x09 { i += 1 }
-        guard i + 2 < lineEnd, source.character(at: i) == 0x5B, source.character(at: i + 1) == 0x21 else { return } // [ !
+        guard i + 2 < lineEnd, source.character(at: i) == 0x5B,
+              source.character(at: i + 1) == 0x21 else { return } // [ !
         var j = i + 2
         while j < lineEnd, source.character(at: j) != 0x5D { j += 1 }
         guard j < lineEnd else { return }
@@ -207,7 +232,12 @@ public extension MarkdownAttributeRenderer {
             .trimmingCharacters(in: .whitespaces).lowercased()
         guard let kind = MarkdownBlock.AlertKind(rawValue: kindText) else { return }
         let marker = NSRange(location: i, length: j - i + 1)
-        styleAlertHeader(in: attributed, range: marker, source: source, kind: kind,
-                         visibility: visibilityPolicy.alertMarkerVisibility(in: marker))
+        styleAlertHeader(
+            in: attributed,
+            range: marker,
+            source: source,
+            kind: kind,
+            visibility: visibilityPolicy.alertMarkerVisibility(in: marker)
+        )
     }
 }

@@ -1,6 +1,6 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public enum MarkdownLocalImageLoadResult: Sendable {
     case image(PlatformImage)
@@ -89,7 +89,9 @@ public final class MarkdownImageCache {
             }
             return .resolved(.image(image), signature: signature)
         } catch {
-            let result: MarkdownLocalImageLoadResult = isPermissionError(error as NSError) ? .permissionDenied : .unavailable
+            let result: MarkdownLocalImageLoadResult = isPermissionError(error as NSError)
+                ? .permissionDenied
+                : .unavailable
             return .resolved(result, signature: nil)
         }
     }

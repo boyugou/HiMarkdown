@@ -105,7 +105,6 @@ final class MarkdownTextViewBlockAccessibilityElementsTests: XCTestCase {
         XCTAssertEqual(input.selectedRange(), NSRange(location: 1, length: 2))
         XCTAssertEqual(cellElements(container).count, 3, "Only inactive cells need virtual controls")
         XCTAssertFalse(cellElements(container).contains { $0.accessibilityValue() as? String == "A" })
-
     }
 
     func testOldCellActionCannotEditANewTabWithIdenticalText() throws {
@@ -130,7 +129,11 @@ final class MarkdownTextViewBlockAccessibilityElementsTests: XCTestCase {
         let cells = cellElements(container)
         XCTAssertEqual(cells.count, 276)
         XCTAssertEqual(cells.last?.accessibilityValue() as? String, "R45C6")
-        let last = try XCTUnwrap(container.textView.makeTableCellContext(carrierLocation: 0, displayRow: 45, displayColumn: 5))
+        let last = try XCTUnwrap(container.textView.makeTableCellContext(
+            carrierLocation: 0,
+            displayRow: 45,
+            displayColumn: 5
+        ))
         XCTAssertEqual(cells.last?.accessibilityFrameInParentSpace(), last.cellFrame)
     }
 
@@ -181,7 +184,8 @@ final class MarkdownTextViewBlockAccessibilityElementsTests: XCTestCase {
         // proving the block pass appends rather than replacing the checkbox pass.
         let container = renderedContainer("- [ ] todo\n\n| A | B |\n| - | - |\n| 1 | 2 |\n\naway\n")
         let children = container.textView.accessibilityChildren() ?? []
-        let checkboxes = children.compactMap { $0 as? NSAccessibilityElement }.filter { $0.accessibilityRole() == .checkBox }
+        let checkboxes = children.compactMap { $0 as? NSAccessibilityElement }
+            .filter { $0.accessibilityRole() == .checkBox }
         XCTAssertEqual(checkboxes.count, 1)
         XCTAssertEqual(cellElements(container).count, 4)
     }

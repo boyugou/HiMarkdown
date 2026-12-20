@@ -61,7 +61,12 @@ public struct MarkdownParsePrior: Sendable {
     /// Whether the previous text had a `[![` badge opener; true when that was never computed.
     public var hasBadgeOpener: Bool
 
-    public init(document: ParsedMarkdown, nestedEmphasis: [MarkdownSpan], nestedLinks: [MarkdownSpan], hasBadgeOpener: Bool) {
+    public init(
+        document: ParsedMarkdown,
+        nestedEmphasis: [MarkdownSpan],
+        nestedLinks: [MarkdownSpan],
+        hasBadgeOpener: Bool
+    ) {
         self.document = document
         self.nestedEmphasis = nestedEmphasis
         self.nestedLinks = nestedLinks
@@ -72,7 +77,12 @@ public struct MarkdownParsePrior: Sendable {
 extension MarkdownParseState {
     /// This state as the prior of the next incremental parse.
     public var asPrior: MarkdownParsePrior {
-        MarkdownParsePrior(document: document, nestedEmphasis: nestedEmphasis, nestedLinks: nestedLinks, hasBadgeOpener: hasBadgeOpener)
+        MarkdownParsePrior(
+            document: document,
+            nestedEmphasis: nestedEmphasis,
+            nestedLinks: nestedLinks,
+            hasBadgeOpener: hasBadgeOpener
+        )
     }
 }
 
@@ -131,7 +141,11 @@ extension MarkdownParser {
             // A slice that is (nearly) the whole document is re-parsed whole by design; the edit's
             // window still describes what changed. Any other fallback means the splice could not
             // hold, so the model may have changed on lines the window does not cover.
-            let sliceIsSplittable = canSpliceIncrementally(priorLength: priorLength, newLength: newLength, safeRange: pending)
+            let sliceIsSplittable = canSpliceIncrementally(
+                priorLength: priorLength,
+                newLength: newLength,
+                safeRange: pending
+            )
             let incremental = parseIncrementalWithSliceBlocks(source: source, prior: priorDocument, safeRange: pending)
             document = incremental.document
             if incremental.reparsedSliceBlocks == nil {

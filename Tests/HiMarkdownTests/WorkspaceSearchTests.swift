@@ -20,7 +20,10 @@ final class WorkspaceSearchTests: XCTestCase {
         let wholeWord = WorkspaceSearchRequest(query: "beta", options: .init(wholeWord: true))
         XCTAssertEqual(WorkspaceSearchPresentation.searching(original).forRequest(wholeWord), .idle)
         XCTAssertEqual(WorkspaceSearchPresentation.finished(original, []).forRequest(wholeWord), .idle)
-        XCTAssertEqual(WorkspaceSearchPresentation.finished(wholeWord, []).forRequest(wholeWord), .finished(wholeWord, []))
+        XCTAssertEqual(
+            WorkspaceSearchPresentation.finished(wholeWord, []).forRequest(wholeWord),
+            .finished(wholeWord, [])
+        )
     }
 
     func testCancelledSearchDoesNotReturnMatches() async {
@@ -147,8 +150,12 @@ final class WorkspaceSearchTests: XCTestCase {
         // match — `\b...\b` could never find these because a `+`/`@`/`.` next to a
         // space is no word boundary.
         func match(_ query: String, _ text: String) -> NSRange? {
-            WorkspaceSearch.search(query: query, in: [(url("a.md"), text)], options: WorkspaceSearchOptions(wholeWord: true))
-                .first?.matches.first?.range
+            WorkspaceSearch.search(
+                query: query,
+                in: [(url("a.md"), text)],
+                options: WorkspaceSearchOptions(wholeWord: true)
+            )
+            .first?.matches.first?.range
         }
         XCTAssertEqual(match("c++", "use c++ here"), NSRange(location: 4, length: 3))
         XCTAssertEqual(match("@name", "hi @name there"), NSRange(location: 3, length: 5))
@@ -184,7 +191,10 @@ final class WorkspaceSearchTests: XCTestCase {
     func testInvalidRegexYieldsNoMatchesAndReportsInvalid() {
         let options = WorkspaceSearchOptions(regex: true)
         XCTAssertFalse(WorkspaceSearch.isValidQuery("a(b", options: options))
-        XCTAssertTrue(WorkspaceSearch.search(query: "a(b", in: [(url("a.md"), "a(b literal")], options: options).isEmpty)
+        XCTAssertTrue(
+            WorkspaceSearch.search(query: "a(b", in: [(url("a.md"), "a(b literal")], options: options)
+                .isEmpty
+        )
         // A literal query is always valid, even with regex metacharacters.
         XCTAssertTrue(WorkspaceSearch.isValidQuery("a(b", options: .default))
     }

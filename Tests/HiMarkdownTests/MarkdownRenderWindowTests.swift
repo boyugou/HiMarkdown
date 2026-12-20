@@ -22,7 +22,11 @@ final class MarkdownRenderWindowTests: XCTestCase {
 
     private func markMiddle(_ container: MarkdownTextViewContainer, in text: String) -> NSRange {
         let middle = (text as NSString).range(of: "Filler paragraph number 120 ")
-        container.textView.textStorage?.addAttribute(sentinel, value: true, range: NSRange(location: middle.location, length: 1))
+        container.textView.textStorage?.addAttribute(
+            sentinel,
+            value: true,
+            range: NSRange(location: middle.location, length: 1)
+        )
         return middle
     }
 
@@ -37,7 +41,10 @@ final class MarkdownRenderWindowTests: XCTestCase {
         container.textView.setSelectedRange(NSRange(location: (text as NSString).length - 5, length: 0))
         container.applyMarkdownRendering(preservingSelection: true)
 
-        XCTAssertTrue(isMarked(container, at: middle.location), "the jump restyled the text between the old and new caret")
+        XCTAssertTrue(
+            isMarked(container, at: middle.location),
+            "the jump restyled the text between the old and new caret"
+        )
     }
 
     func testFirstEditAfterAFarJumpLeavesTheTextBetweenUntouched() {
@@ -52,13 +59,20 @@ final class MarkdownRenderWindowTests: XCTestCase {
         container.recordPendingSourceEdit(affectedRange: NSRange(location: spot, length: 0))
         container.applyMarkdownRendering(preservingSelection: true)
 
-        XCTAssertTrue(isMarked(container, at: middle.location), "the edit's render restyled the text between the old caret and the edit")
+        XCTAssertTrue(
+            isMarked(container, at: middle.location),
+            "the edit's render restyled the text between the old caret and the edit"
+        )
         XCTAssertEqual(container.parseStatistics.fullParses, 1, "only the open should have parsed the whole document")
     }
 
     func testNearbyWindowsMergeAndFarWindowsStayApart() {
         let merged = MarkdownTextViewContainer.coalescedWindows(
-            [NSRange(location: 5000, length: 100), NSRange(location: 0, length: 100), NSRange(location: 4000, length: 50)],
+            [
+                NSRange(location: 5000, length: 100),
+                NSRange(location: 0, length: 100),
+                NSRange(location: 4000, length: 50)
+            ],
             gap: 4096
         )
         XCTAssertEqual(merged, [NSRange(location: 0, length: 5100)])
@@ -96,7 +110,10 @@ extension MarkdownRenderWindowTests {
         XCTAssertEqual(NSRange(location: 400, length: 10).clamped(to: container), NSRange(location: 303, length: 0))
         XCTAssertEqual(NSRange(location: 10, length: 20).clamped(to: container), NSRange(location: 10, length: 20))
         XCTAssertEqual(NSRange(location: 290, length: 40).clamped(to: container), NSRange(location: 290, length: 13))
-        XCTAssertEqual(NSRange(location: 5, length: 3).clamped(to: NSRange(location: 20, length: 10)), NSRange(location: 20, length: 0))
+        XCTAssertEqual(
+            NSRange(location: 5, length: 3).clamped(to: NSRange(location: 20, length: 10)),
+            NSRange(location: 20, length: 0)
+        )
     }
 }
 
@@ -114,7 +131,10 @@ extension MarkdownRenderWindowTests {
             return XCTFail("missing storage", line: line)
         }
         if let divergence = RenderFingerprint.firstDivergence(liveStorage, fullStorage) {
-            XCTFail("\(message): diverges at \(divergence.index)\n  live: \(divergence.live)\n  full: \(divergence.full)", line: line)
+            XCTFail(
+                "\(message): diverges at \(divergence.index)\n  live: \(divergence.live)\n  full: \(divergence.full)",
+                line: line
+            )
         }
     }
 

@@ -18,7 +18,6 @@ import XCTest
 /// accessibility-extra-extra-extra-large captures shows whether the editor body
 /// text grows and stays legible / well-wrapped at the largest sizes.
 final class EditorDynamicTypeUITests: XCTestCase {
-
     /// A document with enough plain body prose (plus a heading and a list) that
     /// line wrapping and vertical rhythm are visible, so a size change is easy
     /// to judge — not a one-liner where growth is ambiguous.

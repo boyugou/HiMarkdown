@@ -32,8 +32,11 @@ final class MarkdownIndexedReparseTests: XCTestCase {
         for location in 0...source.utf16.count {
             for length in [0, 1, 2, 20] {
                 let window = NSRange(location: location, length: length)
-                XCTAssertEqual(planner.touchedBlocks(intersecting: window, in: blocks, blockIndex: index),
-                               planner.touchedBlocks(intersecting: window, in: blocks), "window \(window)")
+                XCTAssertEqual(
+                    planner.touchedBlocks(intersecting: window, in: blocks, blockIndex: index),
+                    planner.touchedBlocks(intersecting: window, in: blocks),
+                    "window \(window)"
+                )
             }
         }
     }
@@ -48,11 +51,21 @@ final class MarkdownIndexedReparseTests: XCTestCase {
                 let edit = NSRange(location: location, length: insertion.isEmpty ? min(3, ns.length - location) : 0)
                 let changed = ns.replacingCharacters(in: edit, with: insertion)
                 let delta = insertion.utf16.count - edit.length
-                let linear = planner.reparseRange(source: changed, parsedBlocks: blocks, editRange: edit,
-                                                 editDelta: delta, parsedBlocksAreSourceOrdered: true)
-                let indexed = planner.reparseRange(source: changed, parsedBlocks: blocks, editRange: edit,
-                                                  editDelta: delta, parsedBlocksAreSourceOrdered: true,
-                                                  sourceOrderedBlockIndex: index)
+                let linear = planner.reparseRange(
+                    source: changed,
+                    parsedBlocks: blocks,
+                    editRange: edit,
+                    editDelta: delta,
+                    parsedBlocksAreSourceOrdered: true
+                )
+                let indexed = planner.reparseRange(
+                    source: changed,
+                    parsedBlocks: blocks,
+                    editRange: edit,
+                    editDelta: delta,
+                    parsedBlocksAreSourceOrdered: true,
+                    sourceOrderedBlockIndex: index
+                )
                 XCTAssertEqual(indexed, linear, "edit \(edit) with \(insertion.debugDescription)")
             }
         }

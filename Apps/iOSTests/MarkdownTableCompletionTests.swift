@@ -20,8 +20,17 @@ final class MarkdownTableCompletionTests: XCTestCase {
         return (controller, window)
     }
 
-    private func tapCell(in controller: MarkdownEditorController, carrier: Int, row: Int, column: Int) throws -> TableCellField {
-        let context = try XCTUnwrap(controller.tableCellContext(carrierLocation: carrier, displayRow: row, displayColumn: column))
+    private func tapCell(
+        in controller: MarkdownEditorController,
+        carrier: Int,
+        row: Int,
+        column: Int
+    ) throws -> TableCellField {
+        let context = try XCTUnwrap(controller.tableCellContext(
+            carrierLocation: carrier,
+            displayRow: row,
+            displayColumn: column
+        ))
         XCTAssertTrue(controller.beginTableCellEdit(at: CGPoint(x: context.cellRect.midX, y: context.cellRect.midY)))
         return try XCTUnwrap(controller.activeCellField)
     }
@@ -139,7 +148,10 @@ final class MarkdownTableCompletionTests: XCTestCase {
         let undo = try XCTUnwrap(view.undoManager)
         undo.undo()
         XCTAssertEqual(Array(controller.source.utf8), Array(source.utf8))
-        XCTAssertEqual(view.selectedRange, NSRange(location: (source as NSString).range(of: "After").location, length: 0))
+        XCTAssertEqual(
+            view.selectedRange,
+            NSRange(location: (source as NSString).range(of: "After").location, length: 0)
+        )
         undo.redo()
         XCTAssertEqual(view.selectedRange, NSRange(location: heading.location, length: 0))
         view.insertText("Revised ")
@@ -158,7 +170,10 @@ final class MarkdownTableCompletionTests: XCTestCase {
         XCTAssertNil(controller.activeCellField)
         XCTAssertFalse(view.isFirstResponder)
         XCTAssertEqual(controller.source, source)
-        XCTAssertEqual(view.selectedRange, NSRange(location: (source as NSString).range(of: "let value").location, length: 0))
+        XCTAssertEqual(
+            view.selectedRange,
+            NSRange(location: (source as NSString).range(of: "let value").location, length: 0)
+        )
         XCTAssertEqual(view.undoManager?.canUndo, false)
     }
 
@@ -176,7 +191,10 @@ final class MarkdownTableCompletionTests: XCTestCase {
 
             XCTAssertTrue(field.handleCellKey(.keyboardReturnOrEnter, modifiers: []))
             XCTAssertTrue(view.isFirstResponder)
-            XCTAssertEqual(view.selectedRange, NSRange(location: (source as NSString).range(of: "After").location, length: 0))
+            XCTAssertEqual(
+                view.selectedRange,
+                NSRange(location: (source as NSString).range(of: "After").location, length: 0)
+            )
             view.insertText("New ")
             XCTAssertEqual(controller.source, source.replacingOccurrences(of: "After", with: "New After"))
         }
@@ -226,7 +244,10 @@ final class MarkdownTableCompletionTests: XCTestCase {
         let field = try tapCell(in: controller, carrier: 0, row: 1, column: 1)
 
         XCTAssertTrue(field.handleCellKey(.keyboardReturnOrEnter, modifiers: []))
-        XCTAssertEqual(view.selectedRange, NSRange(location: (source as NSString).range(of: "After").location, length: 0))
+        XCTAssertEqual(
+            view.selectedRange,
+            NSRange(location: (source as NSString).range(of: "After").location, length: 0)
+        )
         view.insertText("New ")
         XCTAssertEqual(controller.source, source.replacingOccurrences(of: "After", with: "New After"))
     }

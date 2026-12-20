@@ -66,7 +66,8 @@ extension MarkdownTextViewContainer {
         guard isActiveEditor else { return }
         let items = currentOutlineItemsForNavigation()
         let cursor = textView.selectedRange().location
-        guard let target = MarkdownOutline.adjacentHeading(in: items, anchorLocation: cursor, forward: false) else { return }
+        guard let target = MarkdownOutline.adjacentHeading(in: items, anchorLocation: cursor, forward: false)
+        else { return }
         navigateToHeading(target.sourceRange)
     }
 
@@ -74,7 +75,8 @@ extension MarkdownTextViewContainer {
         guard isActiveEditor else { return }
         let items = currentOutlineItemsForNavigation()
         let cursor = textView.selectedRange().location
-        guard let target = MarkdownOutline.adjacentHeading(in: items, anchorLocation: cursor, forward: true) else { return }
+        guard let target = MarkdownOutline.adjacentHeading(in: items, anchorLocation: cursor, forward: true)
+        else { return }
         navigateToHeading(target.sourceRange)
     }
 
@@ -103,28 +105,36 @@ extension MarkdownTextViewContainer {
         guard isActiveEditor,
               let range = singleSelectedRange(),
               let edit = MarkdownLineSortEdit.edit(
-                text: textView.string,
-                selectedRange: range,
-                ascending: ascending
+                  text: textView.string,
+                  selectedRange: range,
+                  ascending: ascending
               ) else {
             return
         }
 
-        applyRenumberedEdit(edit, actionName: ascending ? "Sort Ascending" : "Sort Descending", renumbersInSourceMode: false)
+        applyRenumberedEdit(
+            edit,
+            actionName: ascending ? "Sort Ascending" : "Sort Descending",
+            renumbersInSourceMode: false
+        )
     }
 
     private func applyLineMove(_ direction: MarkdownLineMoveDirection) {
         guard isActiveEditor,
               let range = singleSelectedRange(),
               let edit = MarkdownLineMoveEdit.edit(
-                text: textView.string,
-                selectedRange: range,
-                direction: direction
+                  text: textView.string,
+                  selectedRange: range,
+                  direction: direction
               ) else {
             return
         }
 
-        applyRenumberedEdit(edit, actionName: direction == .up ? "Move Line Up" : "Move Line Down", renumbersInSourceMode: false)
+        applyRenumberedEdit(
+            edit,
+            actionName: direction == .up ? "Move Line Up" : "Move Line Down",
+            renumbersInSourceMode: false
+        )
     }
 
     @objc func handleMoveSectionUp(_ notification: Notification) {
@@ -137,7 +147,8 @@ extension MarkdownTextViewContainer {
 
     private func handleOutlineMove(_ notification: Notification, move: MarkdownSectionMove) {
         guard let window = notification.object as? NSWindow, textView.window === window,
-              let heading = notification.userInfo?[OutlineMoveNotificationKey.heading] as? MarkdownOutlineItem else { return }
+              let heading = notification.userInfo?[OutlineMoveNotificationKey.heading] as? MarkdownOutlineItem
+        else { return }
         applyOutlineSectionMove(headingLocation: heading.sourceRange.location, move: move, expectedHeading: heading)
     }
 
@@ -160,9 +171,14 @@ extension MarkdownTextViewContainer {
         // heading. Validate the originating Outline row against the new source.
         let delta = pendingEditPrecedesHeading ? sourceTextStorage.length - originalLength : 0
         let expected = expectedHeading.map { heading in
-            MarkdownOutlineItem(level: heading.level, title: heading.title,
-                                sourceRange: NSRange(location: heading.sourceRange.location + delta,
-                                                     length: heading.sourceRange.length))
+            MarkdownOutlineItem(
+                level: heading.level,
+                title: heading.title,
+                sourceRange: NSRange(
+                    location: heading.sourceRange.location + delta,
+                    length: heading.sourceRange.length
+                )
+            )
         }
         let originalSelection = singleSelectedRange()
         let markerLength: Int
@@ -257,7 +273,10 @@ extension MarkdownTextViewContainer {
             applyMarkdownRendering(preservingSelection: true)
         }
         guard let layoutManager = textView.layoutManager,
-              let glyph = textView.renderableGlyphRange(forCharacterRange: NSRange(location: heading.location, length: 1)) else {
+              let glyph = textView.renderableGlyphRange(forCharacterRange: NSRange(
+                  location: heading.location,
+                  length: 1
+              )) else {
             textView.scrollRangeToVisible(heading)
             return
         }
@@ -269,8 +288,13 @@ extension MarkdownTextViewContainer {
         let x = text.maxX > preferredX && text.minX < preferredX + visible.width ? preferredX : text.minX - 16
         let starts = sourceTextStorage.sourceLineStarts
         let line = MarkdownTextStorage.sourceLineIndex(at: heading.location, in: starts)
-        let anchor = ModeViewportAnchor(sourceLine: line, offsetInLine: heading.location - starts[line],
-                                        affinity: .downstream, yInViewport: 4, horizontalOrigin: x)
+        let anchor = ModeViewportAnchor(
+            sourceLine: line,
+            offsetInLine: heading.location - starts[line],
+            affinity: .downstream,
+            yInViewport: 4,
+            horizontalOrigin: x
+        )
         writingViewportAnchor = (textVersion, textView.selectedRange(), anchor)
         restoreModeViewportAnchor(anchor)
     }

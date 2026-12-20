@@ -20,7 +20,8 @@ final class MarkdownHeadingTypingExperienceTests: XCTestCase {
     private func lineMinY(_ view: MarkdownTextView, character: Int) throws -> CGFloat {
         let layout = try XCTUnwrap(view.layoutManager)
         layout.ensureLayout(for: try XCTUnwrap(view.textContainer))
-        return layout.lineFragmentRect(forGlyphAt: layout.glyphIndexForCharacter(at: character), effectiveRange: nil).minY
+        return layout.lineFragmentRect(forGlyphAt: layout.glyphIndexForCharacter(at: character), effectiveRange: nil)
+            .minY
             + view.textContainerOrigin.y
     }
 
@@ -38,8 +39,16 @@ final class MarkdownHeadingTypingExperienceTests: XCTestCase {
             view.insertText(key, replacementRange: NSRange(location: NSNotFound, length: 0))
             if key == "T" {
                 let storage = try XCTUnwrap(view.textStorage)
-                let title = try XCTUnwrap(storage.attribute(.font, at: typed.utf16.count - 1, effectiveRange: nil) as? NSFont)
-                XCTAssertGreaterThan(title.pointSize, 20, "Leading title text should immediately take its heading style")
+                let title = try XCTUnwrap(storage.attribute(
+                    .font,
+                    at: typed.utf16.count - 1,
+                    effectiveRange: nil
+                ) as? NSFont)
+                XCTAssertGreaterThan(
+                    title.pointSize,
+                    20,
+                    "Leading title text should immediately take its heading style"
+                )
             }
             host.container.applyMarkdownRendering(preservingSelection: true)
             XCTAssertEqual(view.string, typed)
@@ -54,7 +63,11 @@ final class MarkdownHeadingTypingExperienceTests: XCTestCase {
     }
 
     func testReturnFromAHeadingWithBodyTextBelowKeepsTheNewWritingLine() throws {
-        try assertBodyCaretAfterHeading(followingText: "\r\n\r\nFollowing paragraph.", firstInput: "中", theme: .midnight)
+        try assertBodyCaretAfterHeading(
+            followingText: "\r\n\r\nFollowing paragraph.",
+            firstInput: "中",
+            theme: .midnight
+        )
     }
 
     private func assertBodyCaretAfterHeading(followingText: String, firstInput: String, theme: EditorTheme) throws {
@@ -153,7 +166,11 @@ final class MarkdownHeadingTypingExperienceTests: XCTestCase {
 
             view.setSelectedRange(NSRange(location: marker.utf16.count, length: 0))
             host.container.applyMarkdownRendering(preservingSelection: true)
-            XCTAssertGreaterThan(view.firstRect(forCharacterRange: view.selectedRange(), actualRange: nil).height, 8, marker)
+            XCTAssertGreaterThan(
+                view.firstRect(forCharacterRange: view.selectedRange(), actualRange: nil).height,
+                8,
+                marker
+            )
         }
     }
 
@@ -185,7 +202,11 @@ final class MarkdownHeadingTypingExperienceTests: XCTestCase {
             XCTAssertGreaterThan(color.alphaComponent, 0.2, fixture.source)
             XCTAssertGreaterThan(font.pointSize, 10, fixture.source)
             view.layoutManager?.ensureLayout(forCharacterRange: NSRange(location: hash, length: 1))
-            XCTAssertGreaterThan(view.firstRect(forCharacterRange: view.selectedRange(), actualRange: nil).height, 8, fixture.source)
+            XCTAssertGreaterThan(
+                view.firstRect(forCharacterRange: view.selectedRange(), actualRange: nil).height,
+                8,
+                fixture.source
+            )
         }
     }
 }

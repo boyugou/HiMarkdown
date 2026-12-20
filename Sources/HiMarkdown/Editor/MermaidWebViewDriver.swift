@@ -84,9 +84,10 @@ final class MermaidWebViewDriver: NSObject, WKNavigationDelegate {
             return nil
         }
         let svg = await boundedByTimeout(fallback: nil) { done in
-            webView.evaluateJavaScript("document.querySelector('svg') ? document.querySelector('svg').outerHTML : null") { value, _ in
-                MainActor.assumeIsolated { done(value as? String) }
-            }
+            webView
+                .evaluateJavaScript("document.querySelector('svg') ? document.querySelector('svg').outerHTML : null") { value, _ in
+                    MainActor.assumeIsolated { done(value as? String) }
+                }
         }
         cleanup()
         return svg
@@ -192,20 +193,21 @@ final class MermaidWebViewDriver: NSObject, WKNavigationDelegate {
     private func readMermaidReady() async -> Ready? {
         guard let webView else { return nil }
         return await boundedByTimeout(fallback: nil) { done in
-            webView.evaluateJavaScript("window.__mermaidReady ? JSON.stringify(window.__mermaidReady) : null") { result, _ in
-                MainActor.assumeIsolated {
-                    guard let json = result as? String,
-                          let data = json.data(using: .utf8),
-                          let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-                        done(nil)
-                        return
+            webView
+                .evaluateJavaScript("window.__mermaidReady ? JSON.stringify(window.__mermaidReady) : null") { result, _ in
+                    MainActor.assumeIsolated {
+                        guard let json = result as? String,
+                              let data = json.data(using: .utf8),
+                              let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                            done(nil)
+                            return
+                        }
+                        let ok = dict["ok"] as? Bool ?? false
+                        let width = (dict["width"] as? Double) ?? Double(dict["width"] as? Int ?? 0)
+                        let height = (dict["height"] as? Double) ?? Double(dict["height"] as? Int ?? 0)
+                        done(Ready(ok: ok, width: width, height: height))
                     }
-                    let ok = dict["ok"] as? Bool ?? false
-                    let width = (dict["width"] as? Double) ?? Double(dict["width"] as? Int ?? 0)
-                    let height = (dict["height"] as? Double) ?? Double(dict["height"] as? Int ?? 0)
-                    done(Ready(ok: ok, width: width, height: height))
                 }
-            }
         }
     }
 

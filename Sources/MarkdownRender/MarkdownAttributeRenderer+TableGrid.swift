@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 public extension MarkdownAttributeRenderer {
     /// In-editor table rendering plan: which header rows get a grid-image
@@ -54,7 +54,14 @@ public extension MarkdownAttributeRenderer {
             if let restrictedTo, !tableRun(run, intersects: restrictedTo) {
                 continue
             }
-            addGrid(run: run, source: source, visibilityPolicy: visibilityPolicy, restrictedTo: restrictedTo, width: width, plan: &plan)
+            addGrid(
+                run: run,
+                source: source,
+                visibilityPolicy: visibilityPolicy,
+                restrictedTo: restrictedTo,
+                width: width,
+                plan: &plan
+            )
         }
         return plan
     }
@@ -79,7 +86,15 @@ public extension MarkdownAttributeRenderer {
             allowHeaderless: run.allowHeaderless
         ) else { return }
         if run.allowHeaderless, table.blockRange.location != run.carrier.sourceRange.location { return }
-        addGrid(carrier: run.carrier, table: table, rows: run.rows, visibilityPolicy: visibilityPolicy, restrictedTo: restrictedTo, width: width, plan: &plan)
+        addGrid(
+            carrier: run.carrier,
+            table: table,
+            rows: run.rows,
+            visibilityPolicy: visibilityPolicy,
+            restrictedTo: restrictedTo,
+            width: width,
+            plan: &plan
+        )
     }
 
     private func addGrid(
@@ -116,18 +131,30 @@ public extension MarkdownAttributeRenderer {
         if let restrictedTo, !MarkdownRenderRange.intersects(carrier.sourceRange, restrictedTo) {
             // The carrier stays in storage. Only determine whether rows in the
             // style window should remain concealed, without producing an image.
-            guard canRenderTableGrid(cells: table.cells, alignments: alignments, contentWidth: target,
-                                     isHeaderless: table.isHeaderless) else { return }
+            guard canRenderTableGrid(
+                cells: table.cells,
+                alignments: alignments,
+                contentWidth: target,
+                isHeaderless: table.isHeaderless
+            ) else { return }
         } else {
-            guard let content = tableGridContent(cells: table.cells, alignments: alignments, contentWidth: target,
-                                                 isHeaderless: table.isHeaderless) else { return }
+            guard let content = tableGridContent(
+                cells: table.cells,
+                alignments: alignments,
+                contentWidth: target,
+                isHeaderless: table.isHeaderless
+            ) else { return }
             // The layout has a quality floor, but the displayed grid still fits
             // the actual text column. A zero width requests the intrinsic size.
             let availableWidth = width > 0 ? width - 8 : content.size.width
             let displayWidth = min(availableWidth, content.size.width)
             plan.attachmentByHeaderLocation[carrier.sourceRange.location] = TableGridPlan.Attachment(
                 fullRange: table.blockRange, content: content, displayWidth: displayWidth,
-                cells: MarkdownBlockImageGlyph.TableCells(rows: table.cells, alignments: alignments, isHeaderless: table.isHeaderless)
+                cells: MarkdownBlockImageGlyph.TableCells(
+                    rows: table.cells,
+                    alignments: alignments,
+                    isHeaderless: table.isHeaderless
+                )
             )
         }
 

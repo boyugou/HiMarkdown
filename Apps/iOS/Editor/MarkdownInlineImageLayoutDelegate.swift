@@ -1,5 +1,5 @@
-import UIKit
 import MarkdownRender
+import UIKit
 
 /// Grows a prose display line to fit taller-than-text inline rendered content —
 /// an inline-image glyph (inline math, emoji, ruby) or a linked image preview —

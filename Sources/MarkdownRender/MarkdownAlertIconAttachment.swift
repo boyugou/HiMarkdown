@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Renders an alert-callout icon in place of the concealed `[` of a
 /// `[!KIND]` alert marker. Image-based for TextKit 2.
@@ -38,10 +38,15 @@ public final class MarkdownAlertIconAttachment: NSTextAttachment {
 
     public override var image: PlatformImage? {
         get { cachedImage }
-        set { }
+        set {}
     }
 
-    public override func attachmentBounds(for textContainer: NSTextContainer?, proposedLineFragment lineFrag: CGRect, glyphPosition position: CGPoint, characterIndex charIndex: Int) -> CGRect {
+    public override func attachmentBounds(
+        for textContainer: NSTextContainer?,
+        proposedLineFragment lineFrag: CGRect,
+        glyphPosition position: CGPoint,
+        characterIndex charIndex: Int
+    ) -> CGRect {
         attachmentRect
     }
 
@@ -55,7 +60,12 @@ public final class MarkdownAlertIconAttachment: NSTextAttachment {
         }
     }
 
-    private static func renderImage(size: CGSize, symbolName: String, color: PlatformColor, pointSize: CGFloat) -> PlatformImage {
+    private static func renderImage(
+        size: CGSize,
+        symbolName: String,
+        color: PlatformColor,
+        pointSize: CGFloat
+    ) -> PlatformImage {
         #if canImport(AppKit)
         let config = NSImage.SymbolConfiguration(pointSize: pointSize, weight: .regular)
         let symbol = NSImage(systemSymbolName: symbolName, accessibilityDescription: nil)?

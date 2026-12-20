@@ -1,6 +1,6 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Manual JSON tokenizer. Recognizes double-quoted strings, numeric literals,
 /// and the three JSON keywords `true`, `false`, `null`. Object keys (strings
@@ -28,13 +28,16 @@ public enum JSONSyntaxHighlighter: SyntaxHighlighter {
                         break
                     }
                 }
-                let kind: SyntaxToken.Kind = (cursor < scanner.units.count && scanner.units[cursor] == SyntaxScannerASCII.colon)
+                let kind: SyntaxToken
+                    .Kind = (cursor < scanner.units.count && scanner.units[cursor] == SyntaxScannerASCII.colon)
                     ? .attribute
                     : .string
                 tokens.append(SyntaxToken(range: range, kind: kind))
                 continue
             }
-            if SyntaxScannerASCII.isDigit(u) || (u == SyntaxScannerASCII.dash && scanner.peek(1).map(SyntaxScannerASCII.isDigit) == true) {
+            if SyntaxScannerASCII
+                .isDigit(u) ||
+                (u == SyntaxScannerASCII.dash && scanner.peek(1).map(SyntaxScannerASCII.isDigit) == true) {
                 let start = scanner.index
                 if u == SyntaxScannerASCII.dash { scanner.advance() }
                 if let _ = SyntaxScannerHelpers.scanNumber(&scanner) {

@@ -17,7 +17,8 @@ public struct MarkdownExistingLink {
               MarkdownSelectionRangeValidator.isValid(span.sourceRange, in: source),
               MarkdownSelectionRangeValidator.isValid(span.contentRange, in: source) else { return nil }
         let inlineDestinationRange = span.linkDestinationRange
-        guard inlineDestinationRange.map({ MarkdownSelectionRangeValidator.isValid($0, in: source) }) ?? true else { return nil }
+        guard inlineDestinationRange.map({ MarkdownSelectionRangeValidator.isValid($0, in: source) }) ?? true
+        else { return nil }
         let explicitLabel = span.openingMarkupRange.length == 1
             && source.character(at: span.sourceRange.location) == 0x5B
         self.span = span
@@ -37,7 +38,8 @@ public struct MarkdownExistingLink {
     public func updatingDestination(
         to destination: String, source: NSString, selection: NSRange
     ) -> MarkdownInlineEdit? {
-        guard Self.allowsDestination(destination), !destination.isLiterallyEqual(to: self.destination), containsLabel(selection) else { return nil }
+        guard Self.allowsDestination(destination), !destination.isLiterallyEqual(to: self.destination),
+              containsLabel(selection) else { return nil }
         let escaped = destination.replacingOccurrences(of: "\\", with: "\\\\")
         let literal = MarkdownInlineEditor.markdownDestinationLiteral(escaped)
         if let range = inlineDestinationRange {
@@ -57,8 +59,10 @@ public struct MarkdownExistingLink {
             return replacingOccurrence(with: replacement, labelOffset: 1, selection: selection)
         }
         let original = sourceLabel as NSString
-        let start = Self.literalLabel(original.substring(to: selection.location - span.contentRange.location)).utf16.count
-        let end = Self.literalLabel(original.substring(to: NSMaxRange(selection) - span.contentRange.location)).utf16.count
+        let start = Self.literalLabel(original.substring(to: selection.location - span.contentRange.location)).utf16
+            .count
+        let end = Self.literalLabel(original.substring(to: NSMaxRange(selection) - span.contentRange.location)).utf16
+            .count
         return MarkdownInlineEdit(
             replacementRange: span.sourceRange,
             replacementString: replacement,
@@ -68,7 +72,11 @@ public struct MarkdownExistingLink {
 
     public func removingMarkup(source: NSString, selection: NSRange) -> MarkdownInlineEdit? {
         guard canRemove, containsLabel(selection) else { return nil }
-        return replacingOccurrence(with: source.substring(with: span.contentRange), labelOffset: 0, selection: selection)
+        return replacingOccurrence(
+            with: source.substring(with: span.contentRange),
+            labelOffset: 0,
+            selection: selection
+        )
     }
 
     public func containsLabel(_ selection: NSRange) -> Bool {
@@ -84,7 +92,10 @@ public struct MarkdownExistingLink {
         return MarkdownInlineEdit(
             replacementRange: span.sourceRange,
             replacementString: replacement,
-            selectedRangeAfterEdit: NSRange(location: span.sourceRange.location + labelOffset + offset, length: selection.length)
+            selectedRangeAfterEdit: NSRange(
+                location: span.sourceRange.location + labelOffset + offset,
+                length: selection.length
+            )
         )
     }
 

@@ -42,13 +42,17 @@ final class MarkdownDocumentTitleHeuristicTests: XCTestCase {
     }
 
     func testStripsInlineMarkdownFromHeading() {
-        XCTAssertEqual(suggest("# **Bold** and *italic* and `code` notes"),
-                       "Bold and italic and code notes")
+        XCTAssertEqual(
+            suggest("# **Bold** and *italic* and `code` notes"),
+            "Bold and italic and code notes"
+        )
     }
 
     func testKeepsLinkTextDropsURL() {
-        XCTAssertEqual(suggest("# Read [the spec](https://example.com)"),
-                       "Read the spec")
+        XCTAssertEqual(
+            suggest("# Read [the spec](https://example.com)"),
+            "Read the spec"
+        )
     }
 
     func testKeepsImageAltDropsImageURL() {
@@ -77,12 +81,15 @@ final class MarkdownDocumentTitleHeuristicTests: XCTestCase {
     }
 
     func testHandlesSetextHeading() {
-        XCTAssertEqual(suggest("Underlined Title\n==========\n\nBody"),
-                       "Underlined Title")
+        XCTAssertEqual(
+            suggest("Underlined Title\n==========\n\nBody"),
+            "Underlined Title"
+        )
     }
 
     func testIgnoresAtxAndSetextTextInAnOpenTildeFence() {
-        let source = ["~~~~text", "# Code comment", "~~~", "Example separator", "---", "~~~~ still code", "# Also code"].joined(separator: "\r\n")
+        let source = ["~~~~text", "# Code comment", "~~~", "Example separator", "---", "~~~~ still code", "# Also code"]
+            .joined(separator: "\r\n")
         XCTAssertNil(suggest(source))
         XCTAssertEqual(suggest(source + "\r\n~~~~\r\n\r\nActual document\r\n========="), "Actual document")
     }

@@ -28,8 +28,10 @@ extension MarkdownTextView {
             .foregroundColor: placeholderDrawingColor
         ]
         let style = typingAttributes[.paragraphStyle] as? NSParagraphStyle
-        let origin = NSPoint(x: textContainerOrigin.x + (style?.firstLineHeadIndent ?? 0),
-                             y: textContainerOrigin.y + 1)
+        let origin = NSPoint(
+            x: textContainerOrigin.x + (style?.firstLineHeadIndent ?? 0),
+            y: textContainerOrigin.y + 1
+        )
         placeholderText.draw(at: origin, withAttributes: attributes)
     }
 
@@ -52,15 +54,19 @@ extension MarkdownTextView {
     }
 
     func imagePreviewDrawRect(_ preview: MarkdownImagePreview, carrierRange: NSRange) -> NSRect? {
-        guard let layoutManager, let glyphRange = renderableGlyphRange(forCharacterRange: carrierRange) else { return nil }
+        guard let layoutManager,
+              let glyphRange = renderableGlyphRange(forCharacterRange: carrierRange) else { return nil }
         // Center within the reserved line fragment. A hidden carrier's own
         // glyph bounds can extend above the image into the preceding paragraph.
         let line = layoutManager.lineFragmentRect(forGlyphAt: glyphRange.location, effectiveRange: nil)
         let glyph = layoutManager.location(forGlyphAt: glyphRange.location)
         let origin = textContainerOrigin
-        return NSRect(x: line.minX + glyph.x + origin.x + preview.bounds.minX,
-                      y: line.minY + origin.y + max(0, (line.height - preview.bounds.height) / 2),
-                      width: preview.bounds.width, height: preview.bounds.height)
+        return NSRect(
+            x: line.minX + glyph.x + origin.x + preview.bounds.minX,
+            y: line.minY + origin.y + max(0, (line.height - preview.bounds.height) / 2),
+            width: preview.bounds.width,
+            height: preview.bounds.height
+        )
     }
 
     func imagePreviewCharacterRange(for dirtyRect: NSRect) -> NSRange? {

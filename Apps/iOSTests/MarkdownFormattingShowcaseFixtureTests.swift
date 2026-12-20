@@ -1,5 +1,5 @@
-import XCTest
 import MarkdownCore
+import XCTest
 @testable import HiMarkdowniOS
 
 /// The formatting showcase document exercised through the iOS editor: source
@@ -35,8 +35,11 @@ final class MarkdownFormattingShowcaseFixtureTests: XCTestCase {
             controller.textView.selectedRange = NSRange(location: caret, length: 0)
             controller.applyRendering(preservingSelection: true)
 
-            let reference = fullRenderReference(for: source, frame: controller.textView.frame,
-                                                selection: controller.textView.selectedRange)
+            let reference = fullRenderReference(
+                for: source,
+                frame: controller.textView.frame,
+                selection: controller.textView.selectedRange
+            )
 
             let a = controller.textView.textStorage
             let b = reference.textView.textStorage
@@ -46,8 +49,11 @@ final class MarkdownFormattingShowcaseFixtureTests: XCTestCase {
                 var rangeA = NSRange(); var rangeB = NSRange()
                 let attrsA = a.attributes(at: index, effectiveRange: &rangeA)
                 let attrsB = b.attributes(at: index, effectiveRange: &rangeB)
-                XCTAssertEqual(Set(attrsA.keys.map(\.rawValue)), Set(attrsB.keys.map(\.rawValue)),
-                               "attribute keys diverge at \(index), caret \(caret)")
+                XCTAssertEqual(
+                    Set(attrsA.keys.map(\.rawValue)),
+                    Set(attrsB.keys.map(\.rawValue)),
+                    "attribute keys diverge at \(index), caret \(caret)"
+                )
                 let fa = (attrsA[.font] as? UIFont)?.pointSize
                 let fb = (attrsB[.font] as? UIFont)?.pointSize
                 XCTAssertEqual(fa, fb, "font size diverges at \(index), caret \(caret)")

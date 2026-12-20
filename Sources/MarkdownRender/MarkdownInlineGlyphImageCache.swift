@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// LRU cache of rendered inline non-math glyphs — `:shortcode:` emoji and
 /// `<ruby>` furigana — keyed by the pure inputs that determine each bake. Both
@@ -55,6 +55,11 @@ public extension MarkdownInlineGlyphImageCache.Key {
     }
 
     static func ruby(base: String, reading: String, pointSize: CGFloat, color: PlatformColor) -> Self {
-        .ruby(base: base, reading: reading, pointSizeMilliPoints: Int((pointSize * 1000).rounded()), colorRGBA: color.packedRGBA)
+        .ruby(
+            base: base,
+            reading: reading,
+            pointSizeMilliPoints: Int((pointSize * 1000).rounded()),
+            colorRGBA: color.packedRGBA
+        )
     }
 }

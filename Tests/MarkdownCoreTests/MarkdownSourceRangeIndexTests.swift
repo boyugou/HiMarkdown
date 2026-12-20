@@ -27,7 +27,10 @@ final class MarkdownSourceRangeIndexTests: XCTestCase {
     }
 
     func testEmptyAndOutOfDocumentQueries() {
-        XCTAssertTrue(MarkdownSourceRangeIndex(sourceOrderedRanges: []).candidateIndices(touching: .init(location: 0, length: 0)).isEmpty)
+        XCTAssertTrue(MarkdownSourceRangeIndex(sourceOrderedRanges: []).candidateIndices(touching: .init(
+            location: 0,
+            length: 0
+        )).isEmpty)
         let index = MarkdownSourceRangeIndex(sourceOrderedRanges: [.init(location: 5, length: 2)])
         for query in [NSRange(location: 0, length: 3), NSRange(location: 8, length: 0),
                       NSRange(location: NSNotFound, length: 0)] {
@@ -48,7 +51,12 @@ final class MarkdownSourceRangeIndexTests: XCTestCase {
         }
     }
 
-    private func assertMatchesLinearScan(_ ranges: [NSRange], query: NSRange, file: StaticString = #filePath, line: UInt = #line) {
+    private func assertMatchesLinearScan(
+        _ ranges: [NSRange],
+        query: NSRange,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
         func touches(_ range: NSRange) -> Bool {
             range.location <= NSMaxRange(query) && query.location <= NSMaxRange(range)
         }

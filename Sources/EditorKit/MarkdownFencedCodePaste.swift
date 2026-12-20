@@ -38,7 +38,10 @@ public enum MarkdownFencedCodePaste {
         at location: Int, source: NSString, sourceOrderedBlocks blocks: [MarkdownBlock]
     ) -> Bool {
         let caret = NSRange(location: location, length: 0)
-        return quotedFences(in: blocks, source: source, near: caret).contains { $0.containsBodyEdit(caret, source: source) }
+        return quotedFences(in: blocks, source: source, near: caret).contains { $0.containsBodyEdit(
+            caret,
+            source: source
+        ) }
     }
 
     /// Preserve the source of a literal paste while keeping it inside the
@@ -46,15 +49,21 @@ public enum MarkdownFencedCodePaste {
     public static func plan(
         in source: NSString, blocks: [MarkdownBlock], replacementsInSourceOrder replacements: [Replacement]
     ) -> Plan {
-        guard let first = replacements.first, let last = replacements.last else { return Plan(contents: [], boundaries: []) }
+        guard let first = replacements.first, let last = replacements.last else { return Plan(
+            contents: [],
+            boundaries: []
+        ) }
         let envelope = NSUnionRange(first.range, last.range)
         let topLevel = blocks.compactMap { block -> Fence? in
             guard case .fencedCodeBlock = block.kind, let opening = block.markupRange else { return nil }
             let bodyEnd = block.trailingMarkupRange == nil ? source.length : NSMaxRange(block.contentRange)
             let body = NSRange(location: block.contentRange.location, length: bodyEnd - block.contentRange.location)
-            guard NSMaxRange(opening) < body.location, block.trailingMarkupRange?.location != body.location else { return nil }
-            let range = NSRange(location: block.sourceRange.location,
-                                length: max(NSMaxRange(block.sourceRange), bodyEnd) - block.sourceRange.location)
+            guard NSMaxRange(opening) < body.location,
+                  block.trailingMarkupRange?.location != body.location else { return nil }
+            let range = NSRange(
+                location: block.sourceRange.location,
+                length: max(NSMaxRange(block.sourceRange), bodyEnd) - block.sourceRange.location
+            )
             return Fence(range: range, body: body, opening: opening, closing: block.trailingMarkupRange, quoteDepth: 0)
         }
         let fences = topLevel + quotedFences(in: blocks, source: source, near: envelope)
@@ -70,7 +79,8 @@ public enum MarkdownFencedCodePaste {
             }
             // An edit reaching the delimiter is an explicit source edit.
             guard !touching.isEmpty,
-                  touching.allSatisfy({ fence.containsBodyEdit(replacements[$0].range, source: source) }) else { continue }
+                  touching.allSatisfy({ fence.containsBodyEdit(replacements[$0].range, source: source) })
+            else { continue }
             if fence.quoteDepth > 0 {
                 let quotePrefix = String(repeating: "> ", count: fence.quoteDepth)
                 for index in touching {
@@ -86,7 +96,12 @@ public enum MarkdownFencedCodePaste {
 
             let originalLine = source.substring(with: fence.opening)
             guard let opener = MarkdownParser.fenceOpener(inLine: originalLine) else { continue }
-            let collision = longestCloser(in: source, after: touching.map { plan.contents[$0] }, for: opener, quoteDepth: fence.quoteDepth)
+            let collision = longestCloser(
+                in: source,
+                after: touching.map { plan.contents[$0] },
+                for: opener,
+                quoteDepth: fence.quoteDepth
+            )
             guard collision >= opener.count else { continue }
             let delimiter = String(repeating: String(opener.marker), count: collision + 1)
             plan.boundaries.append((markerRange(in: fence.opening, line: originalLine, marker: opener), delimiter))
@@ -141,9 +156,13 @@ public enum MarkdownFencedCodePaste {
             let end = NSMaxRange(MarkdownBlockEditor.lineContentRange(in: source, lineRange: previousLine))
             guard start <= end else { continue }
             let depth = MarkdownBlockquote.markerRun(atLineStart: opening.sourceRange.location, in: source).depth
-            result.append(Fence(range: frame.sourceRange(in: blocks), body: NSRange(location: start, length: end - start),
-                                opening: MarkdownBlockEditor.lineContentRange(in: source, lineRange: open),
-                                closing: MarkdownBlockEditor.lineContentRange(in: source, lineRange: close), quoteDepth: depth))
+            result.append(Fence(
+                range: frame.sourceRange(in: blocks),
+                body: NSRange(location: start, length: end - start),
+                opening: MarkdownBlockEditor.lineContentRange(in: source, lineRange: open),
+                closing: MarkdownBlockEditor.lineContentRange(in: source, lineRange: close),
+                quoteDepth: depth
+            ))
         }
     }
 
@@ -179,8 +198,13 @@ public enum MarkdownFencedCodePaste {
             let range = replacements[index].range
             let lines = linesCoveringEdit(range, in: source)
             if let previous = groupRange, lines.location > NSMaxRange(previous) {
-                longest = max(longest, longestCloser(in: previous, source: source,
-                    replacements: replacements[groupStart..<index], opener: opener, quoteDepth: quoteDepth))
+                longest = max(longest, longestCloser(
+                    in: previous,
+                    source: source,
+                    replacements: replacements[groupStart..<index],
+                    opener: opener,
+                    quoteDepth: quoteDepth
+                ))
                 groupStart = index
                 groupRange = lines
             } else {
@@ -188,8 +212,13 @@ public enum MarkdownFencedCodePaste {
             }
         }
         if let groupRange {
-            longest = max(longest, longestCloser(in: groupRange, source: source,
-                replacements: replacements[groupStart...], opener: opener, quoteDepth: quoteDepth))
+            longest = max(longest, longestCloser(
+                in: groupRange,
+                source: source,
+                replacements: replacements[groupStart...],
+                opener: opener,
+                quoteDepth: quoteDepth
+            ))
         }
         return longest
     }
@@ -236,7 +265,10 @@ public enum MarkdownFencedCodePaste {
             if quoteDepth > 0 {
                 let markers = MarkdownBlockquote.markerRun(atLineStart: content.location, in: edited)
                 guard markers.depth == quoteDepth else { return longest }
-                content = NSRange(location: NSMaxRange(markers.range), length: NSMaxRange(content) - NSMaxRange(markers.range))
+                content = NSRange(
+                    location: NSMaxRange(markers.range),
+                    length: NSMaxRange(content) - NSMaxRange(markers.range)
+                )
             }
             let line = edited.substring(with: content)
             guard let marker = MarkdownParser.fenceOpener(inLine: line),

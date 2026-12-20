@@ -33,8 +33,11 @@ final class MarkdownTextViewAccessibilityRotorTests: XCTestCase {
         """
         let original = controller.source
         let predicate = UIAccessibilityCustomRotorSearchPredicate()
-        func search(_ type: UIAccessibilityCustomRotor.SystemRotorType, _ direction: UIAccessibilityCustomRotor.Direction,
-                    from item: UIAccessibilityCustomRotorItemResult) throws -> UIAccessibilityCustomRotorItemResult? {
+        func search(
+            _ type: UIAccessibilityCustomRotor.SystemRotorType,
+            _ direction: UIAccessibilityCustomRotor.Direction,
+            from item: UIAccessibilityCustomRotorItemResult
+        ) throws -> UIAccessibilityCustomRotorItemResult? {
             predicate.currentItem = item
             predicate.searchDirection = direction
             let rotor = try XCTUnwrap(view.accessibilityCustomRotors?.first { $0.systemRotorType == type })
@@ -72,8 +75,14 @@ final class MarkdownTextViewAccessibilityRotorTests: XCTestCase {
         XCTAssertEqual(view.text(in: first), "First")
         let other = UITextView()
         other.text = "Another field"
-        predicate.currentItem = UIAccessibilityCustomRotorItemResult(targetElement: other, targetRange: other.selectedTextRange)
-        for (direction, expected): (UIAccessibilityCustomRotor.Direction, String) in [(.previous, "最后"), (.next, "First")] {
+        predicate.currentItem = UIAccessibilityCustomRotorItemResult(
+            targetElement: other,
+            targetRange: other.selectedTextRange
+        )
+        for (direction, expected): (UIAccessibilityCustomRotor.Direction, String) in [
+            (.previous, "最后"),
+            (.next, "First")
+        ] {
             predicate.searchDirection = direction
             let range = try XCTUnwrap(rotor.itemSearchBlock(predicate)?.targetRange)
             XCTAssertEqual(view.text(in: range), expected)
@@ -89,7 +98,10 @@ final class MarkdownTextViewAccessibilityRotorTests: XCTestCase {
         predicate.searchDirection = .previous
         func previous(at location: Int) throws -> String {
             let pos = try XCTUnwrap(view.position(from: view.beginningOfDocument, offset: location))
-            predicate.currentItem = UIAccessibilityCustomRotorItemResult(targetElement: view, targetRange: view.textRange(from: pos, to: pos))
+            predicate.currentItem = UIAccessibilityCustomRotorItemResult(
+                targetElement: view,
+                targetRange: view.textRange(from: pos, to: pos)
+            )
             let range = try XCTUnwrap(rotor.itemSearchBlock(predicate)?.targetRange)
             return try XCTUnwrap(view.text(in: range))
         }

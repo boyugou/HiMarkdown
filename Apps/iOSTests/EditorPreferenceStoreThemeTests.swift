@@ -1,6 +1,6 @@
-import XCTest
-import UIKit
 import MarkdownRender
+import UIKit
+import XCTest
 @testable import HiMarkdowniOS
 
 /// Covers the iOS reader theme store: persistence, the render settings it
@@ -32,8 +32,12 @@ final class EditorPreferenceStoreThemeTests: XCTestCase {
         }
         for (style, rgb) in [(UIUserInterfaceStyle.light, 0x1F6F78), (.dark, 0x4CBBC8)] {
             let color = MarkdownAccent.default.color.resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
-            let expected = UIColor(red: CGFloat(rgb >> 16) / 255, green: CGFloat((rgb >> 8) & 255) / 255,
-                                   blue: CGFloat(rgb & 255) / 255, alpha: 1)
+            let expected = UIColor(
+                red: CGFloat(rgb >> 16) / 255,
+                green: CGFloat((rgb >> 8) & 255) / 255,
+                blue: CGFloat(rgb & 255) / 255,
+                alpha: 1
+            )
             XCTAssertEqual(color, expected)
         }
     }
@@ -51,8 +55,11 @@ final class EditorPreferenceStoreThemeTests: XCTestCase {
     func testSelectedThemeRoundTrips() {
         for theme in EditorTheme.builtInThemes {
             EditorPreferenceStore.selectedTheme = theme
-            XCTAssertEqual(EditorPreferenceStore.selectedTheme.id, theme.id,
-                           "\(theme.name) should persist and read back")
+            XCTAssertEqual(
+                EditorPreferenceStore.selectedTheme.id,
+                theme.id,
+                "\(theme.name) should persist and read back"
+            )
         }
     }
 
@@ -140,8 +147,11 @@ final class EditorPreferenceStoreThemeTests: XCTestCase {
         let accessibilityTrait = UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraExtraLarge)
         let scaled = EditorPreferenceStore.themedRenderSettings(scaledFor: accessibilityTrait)
 
-        XCTAssertGreaterThan(scaled.bodyFontSize, unscaled.bodyFontSize,
-                             "a larger accessibility text-size category should raise the effective body size")
+        XCTAssertGreaterThan(
+            scaled.bodyFontSize,
+            unscaled.bodyFontSize,
+            "a larger accessibility text-size category should raise the effective body size"
+        )
     }
 
     func testThemedRenderSettingsScaledSizeCanExceedTheSliderCeiling() {
@@ -179,8 +189,11 @@ final class EditorPreferenceStoreThemeTests: XCTestCase {
                 XCTFail("unmapped built-in theme \(theme.name)")
                 continue
             }
-            XCTAssertEqual(EditorPreferenceStore.selectedThemeInterfaceStyle, want,
-                           "\(theme.name) should pin chrome to \(want.rawValue)")
+            XCTAssertEqual(
+                EditorPreferenceStore.selectedThemeInterfaceStyle,
+                want,
+                "\(theme.name) should pin chrome to \(want.rawValue)"
+            )
         }
     }
 }

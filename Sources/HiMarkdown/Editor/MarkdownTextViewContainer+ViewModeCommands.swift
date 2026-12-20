@@ -85,7 +85,8 @@ extension MarkdownTextViewContainer {
     }
 
     func currentWritingViewportAnchor() -> ModeViewportAnchor? {
-        guard let writingViewportAnchor, writingViewportAnchor.version == textVersion, textView.activeTableCellField == nil,
+        guard let writingViewportAnchor, writingViewportAnchor.version == textVersion,
+              textView.activeTableCellField == nil,
               singleSelectedRange() == writingViewportAnchor.selection else { return nil }
         return writingViewportAnchor.anchor
     }
@@ -100,8 +101,12 @@ extension MarkdownTextViewContainer {
 
         func rowRect(_ row: Int) -> NSRect? {
             guard let cell = layout.cellRect(row: row, column: 0) else { return nil }
-            return NSRect(x: rect.minX, y: rect.minY + cell.minY * scale,
-                          width: rect.width, height: cell.height * scale)
+            return NSRect(
+                x: rect.minX,
+                y: rect.minY + cell.minY * scale,
+                width: rect.width,
+                height: cell.height * scale
+            )
         }
     }
 
@@ -140,7 +145,8 @@ extension MarkdownTextViewContainer {
 
         // Use a visible insertion caret. A selection or an offscreen caret
         // leaves the viewport anchored to what the reader is looking at.
-        if prefersInsertion, textView.activeTableCellField == nil, let selection = singleSelectedRange(), selection.length == 0,
+        if prefersInsertion, textView.activeTableCellField == nil, let selection = singleSelectedRange(),
+           selection.length == 0,
            let caret = visibleModeCaretRect(at: selection.location, source: visible, viewport: viewport) {
             location = selection.location
             affinity = textView.selectionAffinity
@@ -163,8 +169,13 @@ extension MarkdownTextViewContainer {
         }
 
         let line = MarkdownTextStorage.sourceLineIndex(at: location, in: starts)
-        return ModeViewportAnchor(sourceLine: line, offsetInLine: location - starts[line], affinity: affinity,
-                                  yInViewport: rect.minY - viewport.minY, horizontalOrigin: viewport.minX)
+        return ModeViewportAnchor(
+            sourceLine: line,
+            offsetInLine: location - starts[line],
+            affinity: affinity,
+            yInViewport: rect.minY - viewport.minY,
+            horizontalOrigin: viewport.minX
+        )
     }
 
     func restoreModeViewportAnchor(
@@ -217,9 +228,9 @@ extension MarkdownTextViewContainer {
         // TextKit represents a wrapped-line boundary with a single UTF-16 offset.
         let probe = lineProbeLocation(at: location, affinity: textView.selectionAffinity)
         guard NSLocationInRange(probe, source) ||
-                location == sourceTextStorage.length && location == NSMaxRange(source),
-              let line = editorLineRect(at: location, affinity: textView.selectionAffinity),
-              (viewport.minY..<viewport.maxY).contains(line.midY) else { return nil }
+            location == sourceTextStorage.length && location == NSMaxRange(source),
+            let line = editorLineRect(at: location, affinity: textView.selectionAffinity),
+            (viewport.minY..<viewport.maxY).contains(line.midY) else { return nil }
         return line
     }
 
@@ -238,7 +249,10 @@ extension MarkdownTextViewContainer {
         let origin = textView.textContainerOrigin
         if length == 0 {
             let font = textView.typingAttributes[.font] as? NSFont ?? NSFont.systemFont(ofSize: NSFont.systemFontSize)
-            return NSRect(origin: origin, size: NSSize(width: textContainer.size.width, height: manager.defaultLineHeight(for: font)))
+            return NSRect(
+                origin: origin,
+                size: NSSize(width: textContainer.size.width, height: manager.defaultLineHeight(for: font))
+            )
         }
         let probeLocation = lineProbeLocation(at: location, affinity: affinity)
         let probe = NSRange(location: min(probeLocation, length - 1), length: 1)
@@ -255,8 +269,14 @@ extension MarkdownTextViewContainer {
 
     private func modeTableGrid(at location: Int, lineStarts: [Int]) -> ModeTableGrid? {
         guard let range = textView.frozenTableBlock(containing: location), NSLocationInRange(location, range),
-              let rendered = textView.renderedGrid(in: range), let layout = rendered.glyph.tableLayout else { return nil }
+              let rendered = textView.renderedGrid(in: range),
+              let layout = rendered.glyph.tableLayout else { return nil }
         let firstLine = MarkdownTextStorage.sourceLineIndex(at: range.location, in: lineStarts)
-        return ModeTableGrid(firstSourceLine: firstLine, layout: layout, isHeaderless: rendered.glyph.isHeaderlessTable, rect: rendered.rect)
+        return ModeTableGrid(
+            firstSourceLine: firstLine,
+            layout: layout,
+            isHeaderless: rendered.glyph.isHeaderlessTable,
+            rect: rendered.rect
+        )
     }
 }

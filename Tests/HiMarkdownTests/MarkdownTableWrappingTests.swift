@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownRender
+import PlatformKit
 import XCTest
 
 /// Compiled into both the macOS and iOS test targets: the grid measures and
@@ -7,10 +7,17 @@ import XCTest
 @MainActor
 final class MarkdownTableWrappingTests: XCTestCase {
     private func cell(_ text: String) -> NSAttributedString {
-        NSAttributedString(string: text, attributes: [.font: PlatformFont.monospacedSystemFont(ofSize: 16, weight: .regular)])
+        NSAttributedString(
+            string: text,
+            attributes: [.font: PlatformFont.monospacedSystemFont(ofSize: 16, weight: .regular)]
+        )
     }
 
-    private func layout(_ cell: NSAttributedString, width: CGFloat, alignment: NSTextAlignment = .left) -> (ranges: [NSRange], rects: [CGRect], height: CGFloat) {
+    private func layout(
+        _ cell: NSAttributedString,
+        width: CGFloat,
+        alignment: NSTextAlignment = .left
+    ) -> (ranges: [NSRange], rects: [CGRect], height: CGFloat) {
         let storage = NSTextStorage(attributedString: MarkdownTableGridLayout.wrappedCell(cell, alignment: alignment))
         let manager = NSLayoutManager()
         let container = NSTextContainer(size: CGSize(width: width, height: .greatestFiniteMagnitude))
@@ -20,7 +27,10 @@ final class MarkdownTableWrappingTests: XCTestCase {
         manager.ensureLayout(for: container)
         var ranges: [NSRange] = []
         var rects: [CGRect] = []
-        manager.enumerateLineFragments(forGlyphRange: NSRange(location: 0, length: manager.numberOfGlyphs)) { _, used, _, glyphs, _ in
+        manager.enumerateLineFragments(forGlyphRange: NSRange(
+            location: 0,
+            length: manager.numberOfGlyphs
+        )) { _, used, _, glyphs, _ in
             ranges.append(manager.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil))
             rects.append(used)
         }
@@ -45,7 +55,8 @@ final class MarkdownTableWrappingTests: XCTestCase {
         let width = cell("123456789").size().width + 1
         for alignment: NSTextAlignment in [.left, .center, .right] {
             let result = layout(text, width: width, alignment: alignment)
-            let lines = result.ranges.map { (text.string as NSString).substring(with: $0).trimmingCharacters(in: .whitespaces) }
+            let lines = result.ranges
+                .map { (text.string as NSString).substring(with: $0).trimmingCharacters(in: .whitespaces) }
             XCTAssertEqual(lines, ["Alpha", "Beta", "Gamma", "Delta"])
         }
     }
@@ -108,7 +119,11 @@ final class MarkdownTableWrappingTests: XCTestCase {
         let renderer = MarkdownAttributeRenderer()
         var cells = [["Name", "Notes", "Value"], ["---", "---", "---:"]]
         for row in 0..<12 {
-            cells.append(["Item \(row)", "Readable table content with ordinary words, 中文 and a longtokenwithoutspacesforwrapping.", "\(row)"])
+            cells.append([
+                "Item \(row)",
+                "Readable table content with ordinary words, 中文 and a longtokenwithoutspacesforwrapping.",
+                "\(row)"
+            ])
         }
         var revision = 0
         let options = XCTMeasureOptions()
@@ -117,7 +132,11 @@ final class MarkdownTableWrappingTests: XCTestCase {
             for _ in 0..<10 {
                 cells[2][0] = "Revision \(revision)"
                 revision += 1
-                XCTAssertNotNil(renderer.tableGridImage(cells: cells, alignments: [.left, .left, .right], contentWidth: 480))
+                XCTAssertNotNil(renderer.tableGridImage(
+                    cells: cells,
+                    alignments: [.left, .left, .right],
+                    contentWidth: 480
+                ))
             }
         }
     }

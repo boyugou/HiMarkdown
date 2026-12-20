@@ -1,8 +1,8 @@
 import AppKit
+import EditorKit
 import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
-import EditorKit
 
 final class DocumentSaveAsControllerTests: XCTestCase {
     func testSaveAsResolvesSelectedURLBeforeSaving() {
@@ -73,7 +73,10 @@ final class DocumentSaveAsControllerTests: XCTestCase {
 
         XCTAssertTrue(result.didSave)
         let copied = try String(contentsOf: copyURL, encoding: .utf8)
-        XCTAssertEqual(copied, "# South station\r\n\r\n![South map](../South%20station/assets/map.png)\r\n\r\n[Detail](../South%20station/Detail%20note.md#route \"Survey\")\r\n")
+        XCTAssertEqual(
+            copied,
+            "# South station\r\n\r\n![South map](../South%20station/assets/map.png)\r\n\r\n[Detail](../South%20station/Detail%20note.md#route \"Survey\")\r\n"
+        )
         XCTAssertEqual(document.text, copied)
         XCTAssertFalse(document.isDirty)
         let parsed = MarkdownParser().parse(copied)
@@ -88,9 +91,14 @@ final class DocumentSaveAsControllerTests: XCTestCase {
         let altLocation = (copied as NSString).range(of: "South map").location
         XCTAssertNotNil(preview.attribute(.hiMarkdownImagePreview, at: altLocation, effectiveRange: nil))
         let detail = (copied as NSString).range(of: "Detail").location
-        let noteDestination = try XCTUnwrap(MarkdownLinkActivationResolver.destination(in: parsed, characterLocation: detail))
-        XCTAssertEqual(MarkdownLinkActivationResolver.target(forDestination: noteDestination, documentURL: copyURL),
-                       .localFile(noteURL.standardizedFileURL, heading: "#route"))
+        let noteDestination = try XCTUnwrap(MarkdownLinkActivationResolver.destination(
+            in: parsed,
+            characterLocation: detail
+        ))
+        XCTAssertEqual(
+            MarkdownLinkActivationResolver.target(forDestination: noteDestination, documentURL: copyURL),
+            .localFile(noteURL.standardizedFileURL, heading: "#route")
+        )
         XCTAssertEqual(try String(contentsOf: sourceURL, encoding: .utf8), source)
         XCTAssertEqual(try Data(contentsOf: imageURL), image)
     }

@@ -180,7 +180,8 @@ struct MarkdownDocumentWorkspace: Equatable {
             initialWorkspace.documents.first { $0.fileURL?.standardizedFileURL == url }
         }
         if let original,
-           !documents.contains(where: { $0.sessionID == original.sessionID && $0.fileURL?.standardizedFileURL == url }) {
+           !documents
+               .contains(where: { $0.sessionID == original.sessionID && $0.fileURL?.standardizedFileURL == url }) {
             return false
         }
         if let url, let index = documents.firstIndex(where: { $0.fileURL?.standardizedFileURL == url }) {

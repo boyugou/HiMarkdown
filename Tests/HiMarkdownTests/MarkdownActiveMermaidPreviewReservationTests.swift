@@ -33,7 +33,11 @@ final class MarkdownActiveMermaidPreviewReservationTests: XCTestCase {
         // The diagram is ~280pt tall; the reserved gap below the fence must clear
         // it (the bug shrank this to the ~14pt default code-block gap, so the
         // diagram overlapped the next section).
-        XCTAssertGreaterThan(para.paragraphSpacing, 200, "closing fence must reserve the preview height, not the default gap")
+        XCTAssertGreaterThan(
+            para.paragraphSpacing,
+            200,
+            "closing fence must reserve the preview height, not the default gap"
+        )
     }
 
     /// Opening a diagram fires a source-ordered partial render that installs the
@@ -66,8 +70,12 @@ final class MarkdownActiveMermaidPreviewReservationTests: XCTestCase {
             rendered.attribute(.paragraphStyle, at: closingFence.location, effectiveRange: nil) as? NSParagraphStyle,
             "closing fence should have a paragraph style"
         )
-        XCTAssertEqual(para.headIndent, MarkdownCodeBlockMetrics.sourceHorizontalInset, accuracy: 0.5,
-                       "opened closing fence keeps the code-panel indent, not zero indent")
+        XCTAssertEqual(
+            para.headIndent,
+            MarkdownCodeBlockMetrics.sourceHorizontalInset,
+            accuracy: 0.5,
+            "opened closing fence keeps the code-panel indent, not zero indent"
+        )
         XCTAssertEqual(para.firstLineHeadIndent, MarkdownCodeBlockMetrics.sourceHorizontalInset, accuracy: 0.5)
         XCTAssertGreaterThan(para.paragraphSpacing, 200, "still reserves the preview height below the opened fence")
     }

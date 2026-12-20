@@ -1,6 +1,6 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Additional built-in themes beyond the primary set in `EditorTheme+BuiltIns`,
 /// split out to keep each definitions file under its line ceiling. All are

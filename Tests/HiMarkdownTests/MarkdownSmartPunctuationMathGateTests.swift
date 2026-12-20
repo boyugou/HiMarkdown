@@ -23,7 +23,10 @@ final class MarkdownSmartPunctuationMathGateTests: XCTestCase {
         let body = (source as NSString).range(of: "x + 1").location
         XCTAssertTrue(isInMath(body + 1, source), "inside the display-math body")
         XCTAssertFalse(isInMath(1, source), "the 'before' paragraph is prose")
-        XCTAssertFalse(isInMath((source as NSString).range(of: "after").location, source), "the 'after' paragraph is prose")
+        XCTAssertFalse(
+            isInMath((source as NSString).range(of: "after").location, source),
+            "the 'after' paragraph is prose"
+        )
     }
 
     func testPlainProseIsNotMath() {

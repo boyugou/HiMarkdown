@@ -47,7 +47,12 @@ extension MarkdownReparseWindowPlanner {
             // re-pairs against partial context. A run carrying such a delimiter
             // is covered whole (capped at 64 blocks; beyond that, full).
             if expandingEmphasisRuns {
-                switch emphasisRunExpansion(source: source, plannedRange: window, sortedBlocks: sortedBlocks, mapped: mapped) {
+                switch emphasisRunExpansion(
+                    source: source,
+                    plannedRange: window,
+                    sortedBlocks: sortedBlocks,
+                    mapped: mapped
+                ) {
                 case .none: break
                 case .expand(let runWindow):
                     let expanded = NSUnionRange(window, runWindow)

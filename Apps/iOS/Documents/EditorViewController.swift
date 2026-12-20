@@ -1,8 +1,8 @@
-import UIKit
-import SwiftUI
+import EditorKit
 import MarkdownCore
 import MarkdownRender
-import EditorKit
+import SwiftUI
+import UIKit
 
 /// Hosts the WYSIWYG editor for one open `MarkdownUIDocument`. Opens the
 /// document (coordinated read), binds its source to the editor, and writes edits
@@ -349,32 +349,54 @@ final class EditorViewController: UIViewController {
     private func makeOptionsButton() -> UIBarButtonItem {
         // Share is its own nav-bar button; the menu keeps the less-frequent
         // actions (find, text size).
-        let find = UIAction(title: NSLocalizedString("Find & Replace…", comment: ""), image: UIImage(systemName: "magnifyingglass")) { [weak self] _ in
+        let find = UIAction(
+            title: NSLocalizedString("Find & Replace…", comment: ""),
+            image: UIImage(systemName: "magnifyingglass")
+        ) { [weak self] _ in
             self?.controller.presentSystemFind()
         }
-        let statistics = UIAction(title: NSLocalizedString("Statistics", comment: ""), image: UIImage(systemName: "chart.bar.doc.horizontal")) { [weak self] _ in
+        let statistics = UIAction(
+            title: NSLocalizedString("Statistics", comment: ""),
+            image: UIImage(systemName: "chart.bar.doc.horizontal")
+        ) { [weak self] _ in
             self?.presentStatistics()
         }
         let textSizeActions = UIDeferredMenuElement.uncached { [weak self] completion in
             let size = EditorPreferenceStore.bodyFontSize
-            let larger = UIAction(title: NSLocalizedString("Larger Text", comment: ""), image: UIImage(systemName: "textformat.size.larger"),
-                                  attributes: size >= EditorPreferenceStore.maxBodyFontSize ? .disabled : []) { [weak self] _ in
+            let larger = UIAction(
+                title: NSLocalizedString("Larger Text", comment: ""),
+                image: UIImage(systemName: "textformat.size.larger"),
+                attributes: size >= EditorPreferenceStore.maxBodyFontSize ? .disabled : []
+            ) { [weak self] _ in
                 self?.controller.increaseBodyFontSize()
             }
-            let smaller = UIAction(title: NSLocalizedString("Smaller Text", comment: ""), image: UIImage(systemName: "textformat.size.smaller"),
-                                   attributes: size <= EditorPreferenceStore.minBodyFontSize ? .disabled : []) { [weak self] _ in
+            let smaller = UIAction(
+                title: NSLocalizedString("Smaller Text", comment: ""),
+                image: UIImage(systemName: "textformat.size.smaller"),
+                attributes: size <= EditorPreferenceStore.minBodyFontSize ? .disabled : []
+            ) { [weak self] _ in
                 self?.controller.decreaseBodyFontSize()
             }
-            let reset = UIAction(title: NSLocalizedString("Reset Text Size", comment: ""), image: UIImage(systemName: "arrow.counterclockwise"),
-                                 attributes: size == EditorRenderSettings.default.bodyFontSize ? .disabled : []) { [weak self] _ in
+            let reset = UIAction(
+                title: NSLocalizedString("Reset Text Size", comment: ""),
+                image: UIImage(systemName: "arrow.counterclockwise"),
+                attributes: size == EditorRenderSettings.default.bodyFontSize ? .disabled : []
+            ) { [weak self] _ in
                 self?.controller.resetBodyFontSize()
             }
             completion([larger, smaller, reset])
         }
-        let settings = UIAction(title: NSLocalizedString("Settings…", comment: ""), image: UIImage(systemName: "gearshape")) { [weak self] _ in
+        let settings = UIAction(
+            title: NSLocalizedString("Settings…", comment: ""),
+            image: UIImage(systemName: "gearshape")
+        ) { [weak self] _ in
             self?.presentSettings()
         }
-        let textSize = UIMenu(title: NSLocalizedString("Text Size", comment: ""), image: UIImage(systemName: "textformat.size"), children: [textSizeActions])
+        let textSize = UIMenu(
+            title: NSLocalizedString("Text Size", comment: ""),
+            image: UIImage(systemName: "textformat.size"),
+            children: [textSizeActions]
+        )
         // Deferred + uncached so the checkmarks reflect the CURRENT stored
         // values each time the menu opens. Em dashes only applies when smart
         // punctuation is on, so it is disabled until then.
@@ -398,7 +420,11 @@ final class EditorViewController: UIViewController {
             }
             completion([smart, emDashes])
         }
-        let export = UIMenu(title: NSLocalizedString("Export", comment: ""), image: UIImage(systemName: "square.and.arrow.up.on.square"), children: exportActions())
+        let export = UIMenu(
+            title: NSLocalizedString("Export", comment: ""),
+            image: UIImage(systemName: "square.and.arrow.up.on.square"),
+            children: exportActions()
+        )
         // Quick text-size nudges stay on the menu for one-tap access; the full
         // Settings sheet (theme, size, typing) sits in its own group below.
         let quickActions = UIMenu(title: "", options: .displayInline, children: [find, statistics, export, textSize])
@@ -419,7 +445,10 @@ final class EditorViewController: UIViewController {
 
     private var exportChoices: [ExportChoice] {
         [
-            ExportChoice(title: NSLocalizedString("Share as HTML", comment: ""), symbol: "chevron.left.forwardslash.chevron.right") { editor in
+            ExportChoice(
+                title: NSLocalizedString("Share as HTML", comment: ""),
+                symbol: "chevron.left.forwardslash.chevron.right"
+            ) { editor in
                 editor.shareRendered { try DocumentExport.htmlFileURL(source: $0, title: $1, documentURL: $2) }
             },
             ExportChoice(title: NSLocalizedString("Share as PDF", comment: ""), symbol: "doc.richtext") { editor in
@@ -444,7 +473,11 @@ final class EditorViewController: UIViewController {
     /// by opening the menu, so the keyboard shortcut presents the same choices as
     /// an action sheet anchored to the options button.
     func presentExportOptions() {
-        let sheet = UIAlertController(title: NSLocalizedString("Export", comment: ""), message: nil, preferredStyle: .actionSheet)
+        let sheet = UIAlertController(
+            title: NSLocalizedString("Export", comment: ""),
+            message: nil,
+            preferredStyle: .actionSheet
+        )
         for choice in exportChoices {
             sheet.addAction(UIAlertAction(title: choice.title, style: .default) { [weak self] _ in
                 guard let self else { return }
@@ -513,7 +546,10 @@ final class EditorViewController: UIViewController {
                 guard !document.documentState.contains(.editingDisabled) else { throw CocoaError(.fileWriteUnknown) }
                 let view = controller.textView
                 if view.markedTextRange != nil { view.unmarkText() }
-                let suffix = MarkdownDocumentAppender.suffix(LineEnding.lf.normalizedTextForSaving(text), after: controller.source)
+                let suffix = MarkdownDocumentAppender.suffix(
+                    LineEnding.lf.normalizedTextForSaving(text),
+                    after: controller.source
+                )
                 let end = NSRange(location: view.textStorage.length, length: 0)
                 controller.apply(replacementRange: end, replacementString: suffix, selectedAfter: view.selectedRange)
                 let saved = await withCheckedContinuation { continuation in
@@ -553,7 +589,10 @@ final class EditorViewController: UIViewController {
             MainActor.assumeIsolated {
                 guard let self, self.isDocumentReady else { return }
                 guard success else { self.presentSaveFailure(); return }
-                let activity = UIActivityViewController(activityItems: [self.document.fileURL], applicationActivities: nil)
+                let activity = UIActivityViewController(
+                    activityItems: [self.document.fileURL],
+                    applicationActivities: nil
+                )
                 activity.popoverPresentationController?.barButtonItem = self.optionsBarButton
                 activity.popoverPresentationController?.sourceView = self.view
                 self.present(activity, animated: true)
@@ -578,7 +617,11 @@ final class EditorViewController: UIViewController {
                 self.present(activity, animated: true)
             } catch {
                 guard let self else { return }
-                let alert = UIAlertController(title: NSLocalizedString("Couldn't export the document", comment: ""), message: error.localizedDescription, preferredStyle: .alert)
+                let alert = UIAlertController(
+                    title: NSLocalizedString("Couldn't export the document", comment: ""),
+                    message: error.localizedDescription,
+                    preferredStyle: .alert
+                )
                 alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
                 self.present(alert, animated: true)
             }
@@ -586,9 +629,10 @@ final class EditorViewController: UIViewController {
     }
 
     private func shareRendered(_ makeFile: @escaping @MainActor @Sendable (String, String, URL?) throws -> URL) {
-        let asyncMakeFile: @MainActor @Sendable (String, String, URL?) async throws -> URL = { source, title, documentURL in
-            try makeFile(source, title, documentURL)
-        }
+        let asyncMakeFile: @MainActor @Sendable (String, String, URL?) async throws
+            -> URL = { source, title, documentURL in
+                try makeFile(source, title, documentURL)
+            }
         shareRendered(asyncMakeFile)
     }
 
@@ -614,9 +658,11 @@ final class EditorViewController: UIViewController {
 
         let closing = Task { @MainActor in
             let wasOpened = await opening?.value ?? true
-            let success = wasOpened ? await withCheckedContinuation { continuation in
-                document.close { continuation.resume(returning: $0) }
-            } : true
+            let success = wasOpened
+                ? await withCheckedContinuation { continuation in
+                    document.close { continuation.resume(returning: $0) }
+                }
+                : true
             fileState = success ? .closed : .ready
             updateDocumentInteraction()
             if !success {
@@ -654,7 +700,8 @@ final class EditorViewController: UIViewController {
         // Multi-scene iPad: another scene's keyboard must not inset (and
         // scroll) this editor.
         if let isLocal = note.userInfo?[UIResponder.keyboardIsLocalUserInfoKey] as? Bool, !isLocal { return }
-        guard let frame = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue else { return }
+        guard let frame = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue
+        else { return }
         let textView = controller.textView
         // Bail when off-window (covered by a share sheet, or the scene
         // backgrounded): the keyboard isn't ours to inset for, and the
@@ -664,7 +711,10 @@ final class EditorViewController: UIViewController {
         // (automatic behavior on an edge-pinned scroll view); subtract it so
         // the keyboard inset is not double-counted by the home-indicator
         // height.
-        let overlap = max(0, textView.bounds.maxY - textView.convert(frame, from: nil).minY - textView.safeAreaInsets.bottom)
+        let overlap = max(
+            0,
+            textView.bounds.maxY - textView.convert(frame, from: nil).minY - textView.safeAreaInsets.bottom
+        )
         textView.contentInset.bottom = overlap
         textView.verticalScrollIndicatorInsets.bottom = overlap
         if controller.activeCellField != nil {
@@ -703,7 +753,10 @@ final class EditorViewController: UIViewController {
         guard presentedViewController == nil, viewIfLoaded?.window != nil else { return }
         let alert = UIAlertController(
             title: NSLocalizedString("Couldn't save the document", comment: ""),
-            message: NSLocalizedString("Your latest edits may not be persisted. Check iCloud or device storage.", comment: ""),
+            message: NSLocalizedString(
+                "Your latest edits may not be persisted. Check iCloud or device storage.",
+                comment: ""
+            ),
             preferredStyle: .alert
         )
         alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
@@ -711,7 +764,11 @@ final class EditorViewController: UIViewController {
     }
 
     private func presentOpenFailure() {
-        let alert = UIAlertController(title: NSLocalizedString("Couldn't open the document", comment: ""), message: nil, preferredStyle: .alert)
+        let alert = UIAlertController(
+            title: NSLocalizedString("Couldn't open the document", comment: ""),
+            message: nil,
+            preferredStyle: .alert
+        )
         alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default) { [weak self] _ in
             guard let self else { return }
             // In the split, the editor is the (non-presented) secondary column, so

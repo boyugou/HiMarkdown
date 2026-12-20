@@ -53,7 +53,10 @@ final class MoveDestinationPicker: UIViewController {
             cell.contentConfiguration = content
             cell.accessories = [.disclosureIndicator()]
         }
-        dataSource = UICollectionViewDiffableDataSource<Section, MyFilesItem>(collectionView: collectionView) { [weak self] cv, indexPath, folder in
+        dataSource = UICollectionViewDiffableDataSource<
+            Section,
+            MyFilesItem
+        >(collectionView: collectionView) { [weak self] cv, indexPath, folder in
             guard let self else { return nil }
             return cv.dequeueConfiguredReusableCell(using: self.registration, for: indexPath, item: folder)
         }
@@ -79,9 +82,12 @@ final class MoveDestinationPicker: UIViewController {
     private func configureNavigationItems() {
         // Cancel only on the root picker; pushed levels get a Back button.
         if navigationController?.viewControllers.first === self {
-            navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .cancel, primaryAction: UIAction { [weak self] _ in
-                self?.dismiss(animated: true)
-            })
+            navigationItem.leftBarButtonItem = UIBarButtonItem(
+                systemItem: .cancel,
+                primaryAction: UIAction { [weak self] _ in
+                    self?.dismiss(animated: true)
+                }
+            )
         }
         let moveHere = UIBarButtonItem(
             title: NSLocalizedString("Move Here", comment: ""),

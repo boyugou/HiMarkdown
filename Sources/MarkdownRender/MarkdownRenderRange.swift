@@ -1,6 +1,6 @@
 import Foundation
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Range helpers used by the renderer's partial-render path. The renderer's
 /// styling passes (block styles, inline styles, nested-emphasis merge, link
@@ -29,8 +29,12 @@ public enum MarkdownRenderRange {
         if start > 0 {
             var precedingStart = 0
             var precedingContentEnd = 0
-            source.getLineStart(&precedingStart, end: nil, contentsEnd: &precedingContentEnd,
-                                for: NSRange(location: start - 1, length: 0))
+            source.getLineStart(
+                &precedingStart,
+                end: nil,
+                contentsEnd: &precedingContentEnd,
+                for: NSRange(location: start - 1, length: 0)
+            )
             if precedingContentEnd > precedingStart,
                canEndHardBreak(source.character(at: precedingContentEnd - 1)) {
                 start = precedingStart

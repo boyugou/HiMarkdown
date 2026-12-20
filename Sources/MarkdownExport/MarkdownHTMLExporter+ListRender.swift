@@ -181,7 +181,10 @@ extension MarkdownHTMLExporter.Renderer {
                 pendingBlank = true
             } else if case .quote = block.kind, !entries.isEmpty {
                 flushPendingTable()
-                let target = entryIndexFor(indent: MarkdownHTMLExporter.leadingWhitespace(of: block.sourceRange, in: nsSource))
+                let target = entryIndexFor(indent: MarkdownHTMLExporter.leadingWhitespace(
+                    of: block.sourceRange,
+                    in: nsSource
+                ))
                 if quoteAttachIndex >= 0 && quoteAttachIndex != target { flushPendingQuote() }
                 quoteAttachIndex = target
                 quoteLines.append(safeSubstring(block.contentRange))
@@ -189,7 +192,10 @@ extension MarkdownHTMLExporter.Renderer {
             } else if case .tableHeaderRow = block.kind, !entries.isEmpty {
                 flushPendingQuote()
                 flushPendingTable()
-                tableAttachIndex = entryIndexFor(indent: MarkdownHTMLExporter.leadingWhitespace(of: block.sourceRange, in: nsSource))
+                tableAttachIndex = entryIndexFor(indent: MarkdownHTMLExporter.leadingWhitespace(
+                    of: block.sourceRange,
+                    in: nsSource
+                ))
                 tableLines.append(safeSubstring(block.sourceRange))
                 pendingBlank = false
             } else if case .tableSeparatorRow = block.kind, !entries.isEmpty {
@@ -225,7 +231,10 @@ extension MarkdownHTMLExporter.Renderer {
                 // until a matching closer ends it.
                 let rawLine = safeSubstring(block.sourceRange)
                 codeFenceLines.append(rawLine)
-                if let opener = codeFenceOpener, MarkdownParser.isFenceCloser(dedent(rawLine, columns: codeFenceDedentColumns), forOpener: opener) {
+                if let opener = codeFenceOpener, MarkdownParser.isFenceCloser(
+                    dedent(rawLine, columns: codeFenceDedentColumns),
+                    forOpener: opener
+                ) {
                     flushPendingCodeFence()
                 }
                 pendingBlank = false
@@ -310,7 +319,10 @@ extension MarkdownHTMLExporter.Renderer {
                 flushPendingBlocks()
                 let clamped = max(1, min(6, level))
                 let inline = renderInline(in: block.contentRange)
-                attach("<h\(clamped)>\(inline)</h\(clamped)>", indent: MarkdownHTMLExporter.leadingWhitespace(of: block.sourceRange, in: nsSource))
+                attach(
+                    "<h\(clamped)>\(inline)</h\(clamped)>",
+                    indent: MarkdownHTMLExporter.leadingWhitespace(of: block.sourceRange, in: nsSource)
+                )
                 pendingBlank = false
             } else if case .thematicBreak = block.kind, !entries.isEmpty {
                 flushPendingBlocks()
@@ -318,14 +330,21 @@ extension MarkdownHTMLExporter.Renderer {
                 pendingBlank = false
             } else if case .mathBlock = block.kind, !entries.isEmpty {
                 flushPendingBlocks()
-                attach(displayMathBlockHTML(stripCommonLeadingIndent(safeSubstring(block.contentRange)), location: block.sourceRange.location),
-                       indent: MarkdownHTMLExporter.leadingWhitespace(of: block.sourceRange, in: nsSource))
+                attach(
+                    displayMathBlockHTML(
+                        stripCommonLeadingIndent(safeSubstring(block.contentRange)),
+                        location: block.sourceRange.location
+                    ),
+                    indent: MarkdownHTMLExporter.leadingWhitespace(of: block.sourceRange, in: nsSource)
+                )
                 pendingBlank = false
             } else if case .alert(let kind) = block.kind, !entries.isEmpty {
                 flushPendingBlocks()
                 let body = renderAlertBody(block: block)
-                attach("<blockquote class=\"alert alert-\(kind.rawValue)\">\(body)</blockquote>",
-                       indent: MarkdownHTMLExporter.leadingWhitespace(of: block.sourceRange, in: nsSource))
+                attach(
+                    "<blockquote class=\"alert alert-\(kind.rawValue)\">\(body)</blockquote>",
+                    indent: MarkdownHTMLExporter.leadingWhitespace(of: block.sourceRange, in: nsSource)
+                )
                 pendingBlank = false
             }
         }

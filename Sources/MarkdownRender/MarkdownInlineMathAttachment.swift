@@ -1,5 +1,5 @@
-import PlatformKit
 import MarkdownCore
+import PlatformKit
 
 /// Renders an inline-math expression in place of a concealed `$...$` span.
 /// Image-based for TextKit 2. Stacked / radical / environment expressions
@@ -117,10 +117,15 @@ public final class MarkdownInlineMathAttachment: NSTextAttachment {
 
     public override var image: PlatformImage? {
         get { cachedImage }
-        set { }
+        set {}
     }
 
-    public override func attachmentBounds(for textContainer: NSTextContainer?, proposedLineFragment lineFrag: CGRect, glyphPosition position: CGPoint, characterIndex charIndex: Int) -> CGRect {
+    public override func attachmentBounds(
+        for textContainer: NSTextContainer?,
+        proposedLineFragment lineFrag: CGRect,
+        glyphPosition position: CGPoint,
+        characterIndex charIndex: Int
+    ) -> CGRect {
         attachmentRect
     }
 
@@ -139,7 +144,10 @@ public final class MarkdownInlineMathAttachment: NSTextAttachment {
         }
         let storage = NSTextStorage(attributedString: attributed)
         let layoutManager = NSLayoutManager()
-        let container = NSTextContainer(size: CGSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude))
+        let container = NSTextContainer(size: CGSize(
+            width: CGFloat.greatestFiniteMagnitude,
+            height: CGFloat.greatestFiniteMagnitude
+        ))
         container.lineFragmentPadding = 0
         layoutManager.addTextContainer(container)
         storage.addLayoutManager(layoutManager)

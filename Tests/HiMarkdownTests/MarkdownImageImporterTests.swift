@@ -44,8 +44,14 @@ final class MarkdownImageImporterTests: XCTestCase {
         XCTAssertEqual(first, "assets/photo.png")
         XCTAssertEqual(second, "assets/photo-1.png")
         XCTAssertEqual(third, "assets/photo-2.png")
-        XCTAssertTrue(FileManager.default.fileExists(atPath: workingDirectory.appendingPathComponent("assets/photo-1.png").path))
-        XCTAssertTrue(FileManager.default.fileExists(atPath: workingDirectory.appendingPathComponent("assets/photo-2.png").path))
+        XCTAssertTrue(
+            FileManager.default
+                .fileExists(atPath: workingDirectory.appendingPathComponent("assets/photo-1.png").path)
+        )
+        XCTAssertTrue(
+            FileManager.default
+                .fileExists(atPath: workingDirectory.appendingPathComponent("assets/photo-2.png").path)
+        )
     }
 
     func testSaveImageDataWritesPNGInAssets() throws {

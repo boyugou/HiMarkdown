@@ -17,7 +17,11 @@ extension MarkdownTextView {
         }
         guard let layoutManager, let textContainer,
               let tableRange,
-              let tableRect = activeTableScreenRect(for: tableRange, layoutManager: layoutManager, textContainer: textContainer) else {
+              let tableRect = activeTableScreenRect(
+                  for: tableRange,
+                  layoutManager: layoutManager,
+                  textContainer: textContainer
+              ) else {
             tableToolbar?.clearAnchor()
             markdownContainer?.updateTableContextAvailability(false)
             return
@@ -82,7 +86,10 @@ extension MarkdownTextView {
 
     private func sourceTableRowRect(layoutManager: NSLayoutManager) -> NSRect? {
         guard markdownContainer?.sourceCodeMode == true,
-              let range = renderableGlyphRange(forCharacterRange: NSRange(location: selectedRange().location, length: 1))
+              let range = renderableGlyphRange(forCharacterRange: NSRange(
+                  location: selectedRange().location,
+                  length: 1
+              ))
         else { return nil }
         return layoutManager.lineFragmentUsedRect(forGlyphAt: range.location, effectiveRange: nil)
             .offsetBy(dx: textContainerOrigin.x, dy: textContainerOrigin.y)
