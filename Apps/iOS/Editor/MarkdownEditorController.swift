@@ -3,7 +3,6 @@ import MarkdownCore
 import MarkdownExport
 import MarkdownRender
 import UIKit
-import UniformTypeIdentifiers
 
 /// Drives the iOS WYSIWYG editor: owns the renderer, applies styled output to
 /// the text view on every text/selection change, and routes structural typing
@@ -228,72 +227,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         let toolbar = makeKeyboardToolbar()
         accessoryToolbar = toolbar
         textView.inputAccessoryView = toolbar
-        textView.onContentWidthChange = { [weak self] in
-            self?.applyRendering(preservingSelection: true)
-        }
-        textView.onTableCellViewportChange = { [weak self] contentWidthChanged in
-            self?.reflowActiveCellEditorAfterResize(contentWidthChanged: contentWidthChanged)
-        }
-        // Hardware-keyboard formatting shortcuts (⌘B / ⌘I / ⌘K).
-        textView.onToggleBold = { [weak self] in self?.toggleInlineStyle(.strong) }
-        textView.onToggleItalic = { [weak self] in self?.toggleInlineStyle(.emphasis) }
-        textView.onPaste = { [weak self] board in self?.paste(from: board) ?? false }
-        textView.onInsertLink = { [weak self] in self?.wrapInLink() }
-        textView.onCheckboxTap = { [weak self] index in
-            guard let self else { return false }
-            let target = self.commitActiveCellEditor(preservingLocation: index)
-            return self.toggleCheckbox(atCharacterIndex: target)
-        }
-        textView.onTableTap = { [weak self] point in
-            self?.beginTableCellEdit(at: point) ?? false
-        }
-        textView.onLinkTap = { [weak self] point in
-            guard let self, let index = self.linkTapTarget(at: point) else { return false }
-            let target = self.commitActiveCellEditor(preservingLocation: index)
-            return self.openLink(atCharacterIndex: target)
-        }
-        textView.linkTapGate = { [weak self] point in
-            self?.linkTapTarget(at: point) != nil
-        }
-        textView.onTOCTap = { [weak self] point in
-            self?.scrollToTableOfContentsHeading(at: point) ?? false
-        }
-        textView.onAppearanceChange = { [weak self] in self?.traitAppearanceChanged() }
-        textView.onAccessibilityToggleTask = { [weak self] in self?.toggleTaskCheckboxAtCaret() ?? false }
-        textView.onAccessibilitySpokenValue = { [weak self] in self?.accessibilitySpokenValue() }
-        textView.isFindInteractionEnabled = true
-        textView.onCommand = { [weak self] command in
-            guard let self else { return }
-            switch command {
-            case .copyPlainText: self.copySelectionAsPlainText()
-            case .bold: self.toggleInlineStyle(.strong)
-            case .italic: self.toggleInlineStyle(.emphasis)
-            case .inlineCode: self.toggleInlineStyle(.code)
-            case .strikethrough: self.toggleInlineStyle(.strikethrough)
-            case .highlight: self.toggleInlineStyle(.highlight)
-            case .inlineMath: self.toggleInlineStyle(.inlineMath)
-            case .codeBlock: self.insertCodeBlock()
-            case .mathBlock: self.insertMathBlock()
-            case .clearFormatting: self.clearFormatting()
-            case .thematicBreak: self.insertThematicBreak()
-            case .toggleComment: self.toggleComment()
-            case .toggleTaskCheckbox: self.toggleTaskCheckboxAtCaret()
-            case .bulletList: self.toggleBulletList()
-            case .numberedList: self.toggleNumberedList()
-            case .taskList: self.toggleTaskList()
-            case .blockquote: self.toggleBlockquote()
-            case .heading(let level): self.setHeadingLevel(level)
-            case .indent: self.indentSelection(.indent)
-            case .outdent: self.indentSelection(.outdent)
-            case .find: self.presentSystemFind()
-            case .newDocument: self.onRequestNewDocument?()
-            case .export: self.onRequestExport?()
-            case .zoomIn: self.increaseBodyFontSize()
-            case .zoomOut: self.decreaseBodyFontSize()
-            case .resetZoom: self.resetBodyFontSize()
-            }
-        }
-        textView.placeholderText = NSLocalizedString("Start writing in Markdown…", comment: "")
+        configureInputActions()
         // Re-render when an offscreen Mermaid/MathJax render lands, so the
         // image is painted in place of its placeholder. Notification-based:
         // a single-callback slot meant a second scene's controller stole the
@@ -323,19 +257,6 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
             self, selector: #selector(applicationWillEnterForeground),
             name: UIApplication.willEnterForegroundNotification, object: nil
         )
-    }
-
-    private func copySelectionAsPlainText() {
-        let range = textView.selectedRange
-        guard textView.markedTextRange == nil, range.length > 0,
-              MarkdownSelectionRangeValidator.isValid(range, sourceLength: textView.textStorage.length) else { return }
-        let content = parseCache.textProjection().clipboardContent(in: [range])
-        if content.isTabular {
-            UIPasteboard.general.items = [[UTType.utf8PlainText.identifier: content.text,
-                                           UTType.utf8TabSeparatedText.identifier: Data(content.text.utf8)]]
-        } else {
-            UIPasteboard.general.string = content.text
-        }
     }
 
     // MARK: - Source
@@ -579,135 +500,23 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         let source = textView.textStorage.string
         if text.isEmpty, selectFencedBlockBeforeDeleting(range, in: source as NSString) { return false }
 
-        // Return: list/blockquote/code continuation and block finishing,
-        // then the prose paragraph break — one Enter starts a new paragraph
-        // instead of a soft break that renders as a space. Ordered-list
-        // contexts renumber so the literal markers stay sequential.
-        if text == "\n" {
-            // Leading front matter is verbatim metadata: a `- tag` line takes a
-            // plain newline, never a Markdown list continuation or paragraph
-            // break. Mirrors the macOS Return gate.
-            if !locationIsInLeadingFrontMatter(range.location, in: source) {
-                if let ordinary = MarkdownBlockEditor.returnEdit(text: source, selectedRange: range) {
-                    let edit = pendingEmphasisPair?
-                        .returnEdit(in: source, selection: range, applying: ordinary) ?? ordinary
-                    applyRenumbering(edit)
-                    return false
-                }
-                if caretIsInProseBlock(at: range.location, source: source),
-                   let ordinary = MarkdownBlockEditor.paragraphBreakReturnEdit(text: source, selectedRange: range) {
-                    let edit = pendingEmphasisPair?
-                        .returnEdit(in: source, selection: range, applying: ordinary) ?? ordinary
-                    apply(
-                        replacementRange: edit.replacementRange,
-                        replacementString: edit.replacementString,
-                        selectedAfter: edit.selectedRangeAfterEdit
-                    )
-                    return false
-                }
-            }
-            if let edit = pendingEmphasisPair?.lineBreakEdit(in: source, selection: range) {
-                apply(
-                    replacementRange: edit.replacementRange,
-                    replacementString: edit.replacementString,
-                    selectedAfter: edit.selectedRangeAfterEdit
-                )
-                return false
-            }
-            return true
+        guard let edit = structuredEdit(
+            text: text,
+            in: source,
+            range: range,
+            selection: textView.selectedRange,
+            emphasisPair: pendingEmphasisPair
+        ) else { return true }
+
+        switch edit {
+        case .block(let edit): apply(edit)
+        case .renumber(let edit): applyRenumbering(edit)
+        case .inline(let edit): apply(edit)
+        case .delimiter(let plan):
+            apply(plan.edit)
+            pendingEmphasisPair = plan.emphasisPair
         }
-
-        // Single-character deletion: the structured chain mirrors macOS.
-        // The pre-change selection distinguishes backspace (caret at the
-        // range's upper bound) from a hardware keyboard's forward delete
-        // (caret at its location).
-        if text.isEmpty, range.length == 1 {
-            // Deleting a 1-character SELECTION (delete key or Cut) is a plain
-            // deletion of exactly that character — routing it into the caret
-            // chains removed list markers/pairs outside the selection.
-            if textView.selectedRange.length > 0 { return true }
-            let isForwardDelete = textView.selectedRange.location == range.location
-                && textView.selectedRange.length == 0
-            if isForwardDelete {
-                let caret = NSRange(location: range.location, length: 0)
-                if let edit = forwardDeletionEdit(source: source, caret: caret) {
-                    apply(
-                        replacementRange: edit.replacementRange,
-                        replacementString: edit.replacementString,
-                        selectedAfter: edit.selectedRangeAfterEdit
-                    )
-                    return false
-                }
-                return true
-            }
-            let caret = NSRange(location: NSMaxRange(range), length: 0)
-            if let plan = pendingEmphasisPair?.backspacePlan(in: source, selection: caret) {
-                applyDelimiterTypingPlan(plan)
-                return false
-            }
-            if let edit = backwardDeletionEdit(source: source, caret: caret) {
-                applyRenumbering(edit)
-                return false
-            }
-            return true
-        }
-
-        // Directional quotes take precedence over straight auto-pairs in prose.
-        // Selections still wrap, and literal regions keep their ordinary input.
-        if smartPunctuationEnabled, range.length == 0,
-           let sub = SmartPunctuation.substitution(
-               forTyped: text,
-               in: source as NSString,
-               at: range.location,
-               preferEmDashes: preferEmDashes
-           ),
-           typingRegion(at: range.location) == nil {
-            let start = range.location - sub.replaceLengthBeforeCaret
-            let replaceRange = NSRange(location: start, length: sub.replaceLengthBeforeCaret)
-            apply(
-                replacementRange: replaceRange,
-                replacementString: sub.replacement,
-                selectedAfter: NSRange(location: start + sub.replacement.utf16.count, length: 0)
-            )
-            return false
-        }
-
-        // Paired delimiters: insert a matching pair at the caret, wrap the
-        // selection, or glide over an auto-inserted closer (`)`/`]`/`*`…).
-        // Auto-pairing the emphasis characters inside math is suppressed
-        // (LaTeX never uses `**`; the closer was an unwanted extra char).
-        if MarkdownPairedDelimiterTyping.handles(text),
-           !("*_".contains(text) && typingRegion(at: range.location) == .math),
-           let plan = MarkdownPairedDelimiterTyping.plan(
-               text: source,
-               selectedRange: range,
-               delimiter: text,
-               emphasisPair: pendingEmphasisPair
-           ) {
-            applyDelimiterTypingPlan(plan)
-            return false
-        }
-
-        if let edit = pendingEmphasisPair?.whitespaceEdit(in: source, selection: range, whitespace: text) {
-            apply(
-                replacementRange: edit.replacementRange,
-                replacementString: edit.replacementString,
-                selectedAfter: edit.selectedRangeAfterEdit
-            )
-            return false
-        }
-
-        return true
-    }
-
-    private func applyDelimiterTypingPlan(_ plan: MarkdownPairedDelimiterTyping.Plan) {
-        let edit = plan.edit
-        apply(
-            replacementRange: edit.replacementRange,
-            replacementString: edit.replacementString,
-            selectedAfter: edit.selectedRangeAfterEdit
-        )
-        pendingEmphasisPair = plan.emphasisPair
+        return false
     }
 
     func textViewDidBeginEditing(_ textView: UITextView) {
@@ -754,322 +563,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         onOutlineChange?()
     }
 
-    /// The block-format keys active for the line the caret sits on, so the
-    /// toolbar can highlight the current heading/list/quote. Detection is by the
-    /// line's leading marker (reliable and nesting-free); inline styles are not
-    /// reflected.
-    func activeBlockKeys() -> Set<String> {
-        let ns = textView.textStorage.string as NSString
-        guard ns.length > 0 else { return [] }
-        let lineRange = ns.lineRange(for: NSRange(location: min(textView.selectedRange.location, ns.length), length: 0))
-        var line = ns.substring(with: lineRange)
-        if line.hasSuffix("\n") { line.removeLast() }
-
-        var keys: Set<String> = []
-        if MarkdownBlockMarkerParser.headingLevel(in: line) > 0 { keys.insert("heading") }
-        if MarkdownBlockMarkerParser.blockquoteMarker(in: line) != nil { keys.insert("quote") }
-        if MarkdownBlockMarkerParser.taskListMarker(in: line) != nil {
-            keys.insert("task")
-        } else if MarkdownBlockMarkerParser.unorderedListMarker(in: line) != nil {
-            keys.insert("bullet")
-        } else if MarkdownBlockMarkerParser.orderedListMarker(in: line) != nil {
-            keys.insert("numbered")
-        }
-        return keys
-    }
-
-    /// The inline-style keys (bold/italic/code/strike) whose span contains the
-    /// caret, consulting both the top-level spans and the nested-emphasis
-    /// recovery so a caret inside `**bold _and italic_**` marks both.
-    func activeInlineKeys() -> Set<String> {
-        let length = textView.textStorage.length
-        guard length > 0 else { return [] }
-        let caret = min(textView.selectedRange.location, length)
-        let parsed = parseCache.current()
-        var keys: Set<String> = []
-        for spans in [parsed.document.spans, parsed.nestedEmphasis] {
-            for span in spans where NSLocationInRange(caret, span.sourceRange) {
-                switch span.kind {
-                case .strong: keys.insert("bold")
-                case .emphasis: keys.insert("italic")
-                case .strongEmphasis: keys.formUnion(["bold", "italic"])
-                case .code: keys.insert("code")
-                case .strikethrough: keys.insert("strike")
-                default: break
-                }
-            }
-        }
-        return keys
-    }
-
-    /// Block- and inline-format keys for the line and span the caret sits in.
-    private func activeFormatKeys() -> Set<String> {
-        activeBlockKeys().union(activeInlineKeys())
-    }
-
-    // MARK: - Formatting commands (keyboard toolbar)
-
-    /// Toggles an inline style (bold/italic/code/strikethrough) over the
-    /// selection, applying the EditorKit edit and re-rendering.
-    func toggleInlineStyle(_ style: MarkdownInlineStyle) {
-        // A selection spanning lines wraps per line (markers stay outside
-        // the delimiters; blank lines skip), matching macOS.
-        let source = textView.textStorage.string
-        // Inside math, bold/italic/strikethrough use LaTeX macros (\mathbf /
-        // \mathit / \cancel) rather than Markdown `**`/`*`/`~~`, which are not
-        // valid there. Mirrors the macOS in-math formatting branch; styles with
-        // no math equivalent (code, highlight, inline math) return nil and fall
-        // through to the normal handling below.
-        if typingRegion(at: textView.selectedRange.location) == .math,
-           let mathEdit = MarkdownMathInlineFormatEdit.edit(
-               text: source, selectedRange: textView.selectedRange, style: style
-           ) {
-            apply(
-                replacementRange: mathEdit.replacementRange,
-                replacementString: mathEdit.replacementString,
-                selectedAfter: mathEdit.selectedRangeAfterEdit
-            )
-            return
-        }
-        if let multiLine = MarkdownInlineEditor.multiLineWrapReplacements(
-            text: source, selectedRange: textView.selectedRange, style: style
-        ) {
-            for replacement in multiLine.replacements.sorted(by: { $0.range.location > $1.range.location }) {
-                replaceSourceCharacters(in: replacement.range, with: replacement.replacement)
-            }
-            textView.selectedRange = multiLine.selectedRangeAfterEdit
-            applyRendering(preservingSelection: true)
-            onSourceChange?(textView.textStorage.string)
-            return
-        }
-        applyInlineEdit { source, range in
-            MarkdownInlineEditor.edit(text: source, selectedRange: range, style: style)
-        }
-    }
-
-    func wrapInLink() {
-        // With a non-empty selection and a URL on the clipboard, wrap the
-        // selection straight into a link to that URL (`[selection](url)`) instead
-        // of an empty destination — the same convenience as the macOS Link
-        // command. Otherwise fall back to the empty-destination scaffold.
-        if textView.selectedRange.length > 0, let url = Self.supportedClipboardURLString() {
-            applyInlineEdit { source, range in
-                MarkdownInlineEditor.linkEdit(text: source, selectedRange: range, destination: url)
-            }
-            return
-        }
-        applyInlineEdit { source, range in
-            MarkdownInlineEditor.linkEdit(text: source, selectedRange: range)
-        }
-    }
-
-    /// The clipboard's plain-text payload when it is a supported absolute URL
-    /// (http/https/mailto/file), for the Link command's auto-destination.
-    /// Mirrors the macOS `supportedPastedURLString` scheme allow-list.
-    private static func supportedClipboardURLString() -> String? {
-        guard UIPasteboard.general.hasStrings,
-              let pasted = UIPasteboard.general.string?.trimmingCharacters(in: .whitespacesAndNewlines),
-              let url = URL(string: pasted),
-              let scheme = url.scheme?.lowercased(),
-              ["http", "https", "mailto", "file"].contains(scheme) else {
-            return nil
-        }
-        return pasted
-    }
-
-    func setHeadingLevel(_ level: Int) {
-        applyBlockEdit { source, range in
-            MarkdownBlockEditor.headingEdit(text: source, selectedRange: range, level: level)
-        }
-    }
-
-    /// Cycles the caret line's heading through paragraph -> H1 -> H2 -> H3 ->
-    /// paragraph, so the single toolbar control reaches every common level
-    /// (deeper headings can still be typed directly).
-    func cycleHeading() {
-        let next = currentHeadingLevel >= 3 ? 0 : currentHeadingLevel + 1
-        setHeadingLevel(next)
-    }
-
-    /// The ATX heading level (0 for none) of the line the caret sits on.
-    var currentHeadingLevel: Int {
-        let ns = textView.textStorage.string as NSString
-        let lineRange = ns.lineRange(for: NSRange(location: textView.selectedRange.location, length: 0))
-        var line = ns.substring(with: lineRange)
-        if line.hasSuffix("\n") { line.removeLast() }
-        return MarkdownBlockMarkerParser.headingLevel(in: line)
-    }
-
-    func toggleBulletList() {
-        applyRenumberedBlockEdit { MarkdownBlockEditor.unorderedListEdit(text: $0, selectedRange: $1) }
-    }
-
-    func toggleNumberedList() {
-        applyRenumberedBlockEdit { MarkdownBlockEditor.orderedListEdit(text: $0, selectedRange: $1) }
-    }
-
-    func toggleTaskList() {
-        applyBlockEdit { MarkdownBlockEditor.taskListEdit(text: $0, selectedRange: $1) }
-    }
-
-    func toggleBlockquote() {
-        applyBlockEdit { MarkdownBlockEditor.blockquoteEdit(text: $0, selectedRange: $1) }
-    }
-
-    /// Moves selected list items one level using the same structure as the Mac editor.
-    func indentSelection(_ direction: MarkdownBlockIndentationDirection) {
-        guard typingRegion(at: textView.selectedRange.location) != .codeBlock else { return }
-        applyRenumberedBlockEdit {
-            MarkdownBlockEditor.indentationEdit(text: $0, selectedRange: $1, direction: direction)
-        }
-    }
-
-    /// Wraps the selection (or inserts an empty scaffold) in a fenced code block.
-    func insertCodeBlock() {
-        applyBlockEdit { MarkdownBlockEditor.fencedCodeEdit(text: $0, selectedRange: $1) }
-    }
-
-    /// Wraps the selection (or inserts an empty scaffold) in a `$$` display-math block.
-    func insertMathBlock() {
-        applyBlockEdit { MarkdownBlockEditor.mathBlockEdit(text: $0, selectedRange: $1) }
-    }
-
-    /// Strips inline markup (bold, italic, code, links, …) from the selection,
-    /// the keyboard counterpart (command-\) of the Mac editor's Clear Formatting.
-    func clearFormatting() {
-        applyBlockEdit {
-            MarkdownClearFormatter.edit(text: $0, selectedRange: $1, document: self.parsedDocument(for: $0))
-        }
-    }
-
-    /// Toggles the checkbox of the task-list item on the caret's line — the
-    /// keyboard (Cmd+Shift+U) and VoiceOver counterpart of tapping the rendered
-    /// checkbox glyph. No-op (returns false) when the caret isn't on a task line.
-    @discardableResult
-    func toggleTaskCheckboxAtCaret() -> Bool {
-        let source = textView.textStorage.string
-        let selection = textView.selectedRange
-        guard let edit = MarkdownBlockEditor.taskListCompletionEditOnLine(
-                  text: source,
-                  characterLocation: selection.location
-              ),
-              !MarkdownBlockEditor.taskMarkerIsLiteral(edit.replacementRange, in: parsedDocument(for: source))
-        else { return false }
-        apply(
-            replacementRange: edit.replacementRange,
-            replacementString: edit.replacementString,
-            selectedAfter: selection
-        )
-        return true
-    }
-
-    /// VoiceOver reads a `UITextView`'s whole `accessibilityAttributedValue`
-    /// as one unit (there is no per-range hook the way AppKit's
-    /// `accessibilityAttributedString(for:)` provides), so every concealed
-    /// construct's raw source in the current document — not just the ones
-    /// near the caret — is replaced by `MarkdownAccessibleSpokenText`, the
-    /// same substitution logic the macOS override uses. Image alt text is
-    /// scoped to images that HAVE alt text: the macOS override falls back to
-    /// a localized `L("Image")` placeholder for an empty-alt image, but iOS
-    /// carries its own separate `.lproj` catalog and this project's
-    /// convention requires a new key to land in every translated language at
-    /// once — an empty-alt image is left unmodified rather than reading in
-    /// English-only for every other locale. This still fixes the originally
-    /// reported case (VoiceOver reading a `data:` URL's full base64 token
-    /// character by character), since an image worth describing almost
-    /// always carries alt text. Returns nil when there is nothing to
-    /// substitute, so the caller falls back to UIKit's own default (reading
-    /// `attributedText` verbatim) rather than doing a needless copy.
-    func accessibilitySpokenValue() -> NSAttributedString? {
-        let source = textView.textStorage.string as NSString
-        let document = parsedDocument(for: source as String)
-        let full = NSRange(location: 0, length: source.length)
-        let substitutions = MarkdownAccessibleSpokenText.substitutions(
-            in: document,
-            source: source,
-            containedIn: full,
-            labels: .iOS
-        )
-        guard !substitutions.isEmpty else { return nil }
-        let result = NSMutableAttributedString(attributedString: textView.attributedText)
-        for substitution in substitutions.sorted(by: { $0.range.location > $1.range.location }) {
-            guard NSMaxRange(substitution.range) <= result.length else { continue }
-            result.replaceCharacters(in: substitution.range, with: substitution.spokenText)
-        }
-        return result
-    }
-
-    /// Inserts a thematic break (`---`) as its own block.
-    func insertThematicBreak() {
-        applyBlockEdit { MarkdownBlockEditor.thematicBreakEdit(text: $0, selectedRange: $1) }
-    }
-
-    /// Wraps the selection in an HTML comment (`<!-- … -->`), or toggles an
-    /// existing one off — the keyboard counterpart of the Mac editor's command.
-    func toggleComment() {
-        applyInlineEdit { MarkdownInlineEditor.htmlCommentEdit(text: $0, selectedRange: $1) }
-    }
-
-    private func applyInlineEdit(_ make: (String, NSRange) -> MarkdownInlineEdit?) {
-        let source = textView.textStorage.string
-        guard let edit = make(source, textView.selectedRange) else { return }
-        apply(
-            replacementRange: edit.replacementRange,
-            replacementString: edit.replacementString,
-            selectedAfter: edit.selectedRangeAfterEdit
-        )
-    }
-
-    private func applyBlockEdit(_ make: (String, NSRange) -> MarkdownBlockEdit?) {
-        let source = textView.textStorage.string
-        guard let edit = make(source, textView.selectedRange) else { return }
-        apply(
-            replacementRange: edit.replacementRange,
-            replacementString: edit.replacementString,
-            selectedAfter: edit.selectedRangeAfterEdit
-        )
-    }
-
-    // MARK: - Find
-
-    /// Presents the system find/replace panel (iOS 16 find interaction).
-    func presentSystemFind() {
-        textView.findInteraction?.presentFindNavigator(showingReplace: true)
-    }
-
     // MARK: - Edit application
-
-    /// Applies a pure edit plan as a real source mutation through the text input
-    /// system so the undo manager and input session stay consistent, then
-    /// re-renders and notifies the host of the new source.
-    /// Inserts pasted text, first dropping invisible C0/C1/DEL control bytes
-    /// that would otherwise land verbatim in the source (the same sanitizer the
-    /// macOS plain-paste path runs). Routed through the programmatic-edit path
-    /// rather than insertText so it bypasses the structured-typing handlers — a
-    /// pasted "*" or "- " stays literal instead of auto-pairing or continuing a
-    /// list. Tab/LF/CR are preserved.
-    func pasteSanitized(_ raw: String) {
-        commitActiveCellEditor()
-        let sanitized = MarkdownPasteSanitizer.stripInvisibleControlCharacters(raw)
-        let range = textView.selectedRange
-        apply(
-            replacementRange: range,
-            replacementString: sanitized,
-            selectedAfter: NSRange(location: range.location + (sanitized as NSString).length, length: 0)
-        )
-    }
-
-    /// Sanitize-inserts `raw` at a specific source `location` (not the current
-    /// caret) — the editor's drag-and-drop path uses this to drop plain text
-    /// where it was released. Clamps the location into range, then runs the same
-    /// invisible-control-byte sanitizer `pasteSanitized(_:)` applies.
-    func pasteSanitizedAtDropLocation(_ raw: String, at location: NSRange) {
-        let offset = commitActiveCellEditor(preservingLocation: location.location)
-        let length = (textView.textStorage.string as NSString).length
-        let clamped = NSRange(location: min(max(0, offset), length), length: 0)
-        textView.selectedRange = clamped
-        pasteSanitized(raw)
-    }
 
     /// Publish only after a structural edit has rendered and settled its selection.
     func withSettledSourceEdit(_ edit: () -> Void) {
@@ -1085,6 +579,34 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         outlineAnchor = .selection
         onSourceChange?(textView.textStorage.string)
         onOutlineChange?()
+    }
+
+    func applyInlineReplacements(
+        _ replacements: [(range: NSRange, replacement: String)],
+        selectedAfter: NSRange
+    ) {
+        for replacement in replacements.sorted(by: { $0.range.location > $1.range.location }) {
+            replaceSourceCharacters(in: replacement.range, with: replacement.replacement)
+        }
+        textView.selectedRange = selectedAfter
+        applyRendering(preservingSelection: true)
+        onSourceChange?(textView.textStorage.string)
+    }
+
+    func apply(_ edit: MarkdownInlineEdit) {
+        apply(
+            replacementRange: edit.replacementRange,
+            replacementString: edit.replacementString,
+            selectedAfter: edit.selectedRangeAfterEdit
+        )
+    }
+
+    func apply(_ edit: MarkdownBlockEdit) {
+        apply(
+            replacementRange: edit.replacementRange,
+            replacementString: edit.replacementString,
+            selectedAfter: edit.selectedRangeAfterEdit
+        )
     }
 
     func apply(replacementRange: NSRange, replacementString: String, selectedAfter: NSRange) {
@@ -1163,85 +685,9 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         applyRendering(preservingSelection: true)
     }
 
-    // MARK: - Structured-edit helpers (macOS parity)
-
-    /// Whether the caret's line is plain prose (paragraph/heading) in the live parse.
-    /// Only these lines take the paragraph-break Return.
-    private func caretIsInProseBlock(at location: Int, source: String) -> Bool {
-        let ns = source as NSString
-        guard location >= 0, location <= ns.length else { return false }
-        let probe = min(location, max(0, ns.length - 1))
-        let lineRange = ns.lineRange(for: NSRange(location: probe, length: 0))
-        if ns.substring(with: lineRange).drop(while: { $0 == " " || $0 == "\t" }).first == "|" {
-            return false
-        }
-        var inProse = false
-        for block in parseCache.current().document.blocks where NSLocationInRange(
-            lineRange.location,
-            block.sourceRange
-        ) {
-            switch block.kind {
-            case .paragraph, .heading: inProse = true
-            case .blank: continue
-            default: return false
-            }
-        }
-        return inProse
-    }
-
-    private func backwardDeletionEdit(source: String, caret: NSRange) -> MarkdownBlockEdit? {
-        if let edit = MarkdownBlockEditor.hardLineBreakBackwardDeletionEdit(text: source, selectedRange: caret),
-           !parseCache.current().document.overlapsLiteralSource(edit.replacementRange) {
-            return edit
-        }
-        if typingRegion(at: caret.location) != .codeBlock,
-           let pair = MarkdownInlineEditor.emptyPairDeletionEdit(text: source, selectedRange: caret, protectedSpans: {
-               let parsed = self.parseCache.current()
-               return parsed.document.spans + parsed.nestedEmphasis
-           }) {
-            return MarkdownBlockEdit(
-                replacementRange: pair.replacementRange,
-                replacementString: pair.replacementString,
-                selectedRangeAfterEdit: pair.selectedRangeAfterEdit
-            )
-        }
-        if let edit = MarkdownBlockEditor.listMarkerBackspaceEdit(text: source, selectedRange: caret),
-           !parseCache.current().document.overlapsLiteralSource(edit.replacementRange) {
-            return edit
-        }
-        if let edit = MarkdownBlockEditor.quoteOrHeadingMarkerBackspaceEdit(text: source, selectedRange: caret),
-           !parseCache.current().document.overlapsLiteralSource(edit.replacementRange) {
-            return edit
-        }
-        return MarkdownParagraphMerge.backwardDeletionEdit(
-            blocks: parseCache.current().document.blocks, source: source, caretLocation: caret.location
-        )
-    }
-
-    private func forwardDeletionEdit(source: String, caret: NSRange) -> MarkdownBlockEdit? {
-        if typingRegion(at: caret.location) != .codeBlock,
-           let pair = MarkdownInlineEditor.emptyPairForwardDeletionEdit(
-               text: source,
-               selectedRange: caret,
-               protectedSpans: {
-                   let parsed = self.parseCache.current()
-                   return parsed.document.spans + parsed.nestedEmphasis
-               }
-           ) {
-            return MarkdownBlockEdit(
-                replacementRange: pair.replacementRange,
-                replacementString: pair.replacementString,
-                selectedRangeAfterEdit: pair.selectedRangeAfterEdit
-            )
-        }
-        return MarkdownParagraphMerge.forwardDeletionEdit(
-            blocks: parseCache.current().document.blocks, source: source, caretLocation: caret.location
-        )
-    }
-
     /// Applies the structural replacement and its numbering repairs before
     /// presenting the final source and caret to the view and its observers.
-    private func applyRenumbering(_ edit: MarkdownBlockEdit) {
+    func applyRenumbering(_ edit: MarkdownBlockEdit) {
         if textView.markedTextRange != nil { textView.unmarkText() }
         let previousSource = textView.textStorage.string
         let previousDocument = parsedDocument(for: previousSource)
@@ -1275,45 +721,6 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         outlineAnchor = .selection
         textView.selectedRange = selection.clamped(to: NSRange(location: 0, length: textView.textStorage.length))
         applyRendering(preservingSelection: true)
-    }
-
-    /// Whether `location` sits inside a leading front-matter block — verbatim
-    /// metadata that structured Return continuations and list/task toggles must
-    /// not rewrite as Markdown. Mirrors the macOS `locationIsInLeadingFrontMatter`.
-    private func locationIsInLeadingFrontMatter(_ location: Int, in source: String) -> Bool {
-        let end = MarkdownFrontMatter.leadingBlockEnd(in: source as NSString)
-        return end > 0 && location < end
-    }
-
-    private func applyRenumberedBlockEdit(_ make: (String, NSRange) -> MarkdownBlockEdit?) {
-        let source = textView.textStorage.string
-        // List/task toggles must not rewrite leading front matter (verbatim
-        // metadata), matching the macOS list-command gates.
-        guard !locationIsInLeadingFrontMatter(textView.selectedRange.location, in: source) else { return }
-        guard let edit = make(source, textView.selectedRange) else { return }
-        applyRenumbering(edit)
-    }
-
-    // MARK: - Checkbox taps
-
-    /// Toggles a task checkbox when `location` falls on its glyph's marker
-    /// range; returns false when the tap is ordinary text.
-    func toggleCheckbox(atCharacterIndex location: Int) -> Bool {
-        let storage = textView.textStorage
-        guard location >= 0, location < storage.length,
-              storage.attribute(.hiMarkdownCheckboxGlyph, at: location, effectiveRange: nil) != nil,
-              let edit = MarkdownBlockEditor.taskListCompletionEdit(
-                  text: storage.string, characterLocation: location
-              ) else {
-            return false
-        }
-        apply(
-            replacementRange: edit.replacementRange,
-            replacementString: edit.replacementString,
-            selectedAfter: edit.selectedRangeAfterEdit
-        )
-        Haptics.created()
-        return true
     }
 }
 
