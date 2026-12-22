@@ -117,8 +117,10 @@ E = mc^2
          including <code>align</code>, <code>align*</code>, <code>array</code>,
          <code>gather</code>, <code>cases</code>, and the matrix family
          (<code>matrix</code>, <code>pmatrix</code>, <code>bmatrix</code>, and
-         their relatives). Define custom commands inside a block with
-         <code>\def</code> or <code>\newcommand</code>.</p>
+         their relatives). Define custom commands with <code>\def</code> or
+         <code>\newcommand</code>. A command works in every formula of the same
+         document, in the editor and in exports, and does not affect other
+         documents.</p>
       <pre><code>$$
 \def\bold#1{\mathbf{#1}}
 \bold{this\ is\ now\ bold}
