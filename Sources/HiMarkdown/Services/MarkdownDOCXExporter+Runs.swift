@@ -219,9 +219,6 @@ extension MarkdownDOCXExporter.DocumentBuilder {
         case "ins": nested.underline = true
         default: break
         }
-        if tag == "kbd" || tag == "samp" {
-            return MarkdownDOCXExporter.run(substring(content), style: nested)
-        }
         return renderInlineString(substring(content), style: nested, depth: depth)
     }
 

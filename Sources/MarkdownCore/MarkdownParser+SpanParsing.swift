@@ -56,9 +56,10 @@ extension MarkdownParser {
         var spans = opaqueSpans
         spans.append(contentsOf: emphasis)
         if syntaxOptions.highlight {
+            // One `=` in the text is not a marker: `==x = 1==`.
             spans.append(contentsOf: parseDelimitedSpans(
                 source,
-                pattern: #"==(?=\S)([^=\n]+)(?<=\S)==(?!=)"#,
+                pattern: #"==(?![=\s])((?:(?!==)[^\n])+)(?<=\S)==(?!=)"#,
                 kind: .highlight,
                 openingLength: 2,
                 closingLength: 2
@@ -100,12 +101,6 @@ extension MarkdownParser {
                 titles: resolutionDefinitions.titlesByLabel
             ))
         }
-        spans.append(contentsOf: parseAutolinks(source))
-        if syntaxOptions.autolinks {
-            spans.append(contentsOf: parseBareURLLinks(source))
-            spans.append(contentsOf: parseWWWAutolinks(source))
-            spans.append(contentsOf: parseBareEmailAutolinks(source))
-        }
         let links = hasOpenBracket ? parseLinks(source) : []
         let referenceLinks = hasOpenBracket
             ? parseReferenceLinks(
@@ -123,25 +118,33 @@ extension MarkdownParser {
         // drops any that coincide with a single-line match.
         let multiLineSpans = multiLineInlineSpans(source, blocks: blocks)
         spans.append(contentsOf: multiLineSpans)
+        let bracketed = spans.filter { span in
+            switch span.kind {
+            case .link, .image, .wikilink: return true
+            default: return false
+            }
+        }
+        let autolinks = autolinks(in: source, outside: bracketed)
+        spans.append(contentsOf: autolinks)
         let excludedLinks = MarkdownRangeOverlapIndex(excludedRanges + referenceDefinitions.sourceRanges)
-        let primary = filteredSpans(spans, excluding: excludedLinks)
+        // Every link here, also one inside emphasis, keeps its address literal.
+        let addresses = nestedLinkSpans(bracketed + autolinks, opaque: opaqueSpans, excluded: excludedLinks)
+        let nsSource = source as NSString
+        let primary = filteredSpans(spans, addresses: addresses, excluding: excludedLinks, in: nsSource)
             .sorted { $0.sourceRange.location < $1.sourceRange.location }
         guard includeNested else { return (primary, [], []) }
         // Nested emphasis only excludes block ranges. Reuse the index when they coincide.
         let excluded = referenceDefinitions.sourceRanges.isEmpty
             ? excludedLinks
             : MarkdownRangeOverlapIndex(excludedRanges)
+        let nestedEmphasis = nestedEmphasisSpans(
+            source, blocks: blocks, emphasis: emphasis, opaque: opaqueSpans, excluded: excluded
+        )
         return (
             primary,
-            nestedEmphasisSpans(
-                source,
-                blocks: blocks,
-                emphasis: emphasis,
-                opaque: opaqueSpans,
-                excluded: excluded
-            ),
+            removingSpansCrossingLinks(nestedEmphasis, links: addresses, in: nsSource),
             nestedLinkSpans(
-                links + referenceLinks + wikilinks + hashtags + multiLineSpans.filter(Self.isLinkSpan),
+                links + referenceLinks + wikilinks + hashtags + multiLineSpans.filter(Self.isLinkSpan) + autolinks,
                 opaque: opaqueSpans,
                 excluded: excludedLinks
             )
@@ -150,13 +153,15 @@ extension MarkdownParser {
 
     private func filteredSpans(
         _ spans: [MarkdownSpan],
-        excluding excludedIndex: MarkdownRangeOverlapIndex
+        addresses: [MarkdownSpan],
+        excluding excludedIndex: MarkdownRangeOverlapIndex,
+        in source: NSString
     ) -> [MarkdownSpan] {
         let allowed = spans.filter { !excludedIndex.intersects($0.sourceRange) }
         let outer = removingSpansContainedInLargerSpan(allowed)
         let outsideCode = removingSpansOverlappingCode(outer)
         let outsideMath = removingEmphasisOverlappingMathSpans(outsideCode)
-        return removingProseOverlappingLinkSpans(outsideMath)
+        return removingSpansCrossingLinks(outsideMath, links: addresses, in: source)
     }
 
     /// Removes spans fully contained within a strictly larger span using a
@@ -239,9 +244,10 @@ extension MarkdownParser {
             spans.append(contentsOf: parseEmphasisDelimiterRuns(source, excluding: exclusions))
         }
         if hasTilde {
+            // One `~` in the text is not a marker: `~~5~6 days~~`.
             spans.append(contentsOf: parseDelimitedSpans(
                 source,
-                pattern: #"~~(?=\S)([^~\n]+)(?<=\S)~~"#,
+                pattern: #"~~(?![~\s])((?:(?!~~)[^\n])+)(?<=\S)~~"#,
                 kind: .strikethrough,
                 openingLength: 2,
                 closingLength: 2

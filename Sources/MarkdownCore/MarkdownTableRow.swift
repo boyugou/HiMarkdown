@@ -94,14 +94,21 @@ public struct MarkdownTableRow {
     }
 
     private static func trim(_ range: NSRange, in source: NSString) -> NSRange {
-        let first = source.rangeOfCharacter(from: nonPadding, options: [], range: range)
-        guard first.location != NSNotFound else {
+        // Unit by unit: the backward search of Foundation misses the character
+        // before half of a surrogate pair, and the forward search finds it.
+        var start = range.location
+        var end = NSMaxRange(range)
+        while start < end, isPadding(source.character(at: start)) { start += 1 }
+        guard start < end else {
             // In an empty padded cell the native caret follows the first space.
             return NSRange(location: range.location + min(1, range.length), length: 0)
         }
-        let last = source.rangeOfCharacter(from: nonPadding, options: .backwards, range: range)
-        return NSRange(location: first.location, length: NSMaxRange(last) - first.location)
+        while isPadding(source.character(at: end - 1)) { end -= 1 }
+        return NSRange(location: start, length: end - start)
     }
 
-    private static let nonPadding = CharacterSet.whitespaces.inverted
+    private static func isPadding(_ unit: unichar) -> Bool {
+        if unit < 0x80 { return unit == 0x20 || unit == 0x09 }
+        return UnicodeScalar(unit).map(CharacterSet.whitespaces.contains) ?? false
+    }
 }

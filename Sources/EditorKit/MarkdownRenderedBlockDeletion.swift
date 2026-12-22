@@ -42,7 +42,7 @@ public enum MarkdownRenderedBlockDeletion {
         let line = source.lineRange(for: NSRange(location: location, length: 0))
         let start = source.rangeOfCharacter(from: nonWhitespace, range: line).location
         let end = source.rangeOfCharacter(from: nonWhitespace, options: .backwards, range: line)
-        guard start != NSNotFound else { return nil }
+        guard start != NSNotFound, end.location != NSNotFound else { return nil }
         let content = NSRange(location: start, length: NSMaxRange(end) - start)
         guard NSLocationInRange(location, content) else { return nil }
         // List markers are frozen too, but only as far as the marker.

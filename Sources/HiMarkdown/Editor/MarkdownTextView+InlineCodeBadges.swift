@@ -11,22 +11,24 @@ extension MarkdownTextView {
     func drawInlineCodeBackgrounds(in dirtyRect: NSRect) {
         guard let textStorage, let textContainer,
               let range = visibleCharacterRange(for: dirtyRect) else { return }
-        textStorage.enumerateAttribute(.hiMarkdownInlineCode, in: range) { value, codeRange, _ in
-            let visibleCodeRange = NSIntersectionRange(codeRange, range)
-            guard value != nil,
-                  visibleCodeRange.length > 0,
-                  let glyphRange = renderableGlyphRange(forCharacterRange: visibleCodeRange) else { return }
-            let badges = inlineCodeBadgeRects(forGlyphRange: glyphRange, textContainer: textContainer)
-            for (index, badge) in badges.enumerated() {
-                guard badge.intersects(dirtyRect) else { continue }
-                NSColor.inlineCodeBadge.setFill()
-                MarkdownInlineCodeBadgeLayout.badgePath(
-                    for: badge,
-                    cornerStyle: MarkdownInlineCodeBadgeLayout.cornerStyle(
-                        fragmentIndex: index,
-                        fragmentCount: badges.count
-                    )
-                ).fill()
+        for badge in NSAttributedString.Key.hiMarkdownBadges {
+            textStorage.enumerateAttribute(badge, in: range) { value, codeRange, _ in
+                let visibleCodeRange = NSIntersectionRange(codeRange, range)
+                guard value != nil,
+                      visibleCodeRange.length > 0,
+                      let glyphRange = renderableGlyphRange(forCharacterRange: visibleCodeRange) else { return }
+                let badges = inlineCodeBadgeRects(forGlyphRange: glyphRange, textContainer: textContainer)
+                for (index, badge) in badges.enumerated() {
+                    guard badge.intersects(dirtyRect) else { continue }
+                    NSColor.inlineCodeBadge.setFill()
+                    MarkdownInlineCodeBadgeLayout.badgePath(
+                        for: badge,
+                        cornerStyle: MarkdownInlineCodeBadgeLayout.cornerStyle(
+                            fragmentIndex: index,
+                            fragmentCount: badges.count
+                        )
+                    ).fill()
+                }
             }
         }
     }
@@ -46,14 +48,16 @@ extension MarkdownTextView {
         guard clamped.length > 0 else { return false }
 
         var found = false
-        textStorage.enumerateAttribute(.hiMarkdownInlineCode, in: clamped) { value, codeRange, _ in
-            let invalidatedCodeRange = NSIntersectionRange(codeRange, clamped)
-            guard value != nil,
-                  invalidatedCodeRange.length > 0,
-                  let glyphRange = renderableGlyphRange(forCharacterRange: invalidatedCodeRange) else { return }
-            found = true
-            for badge in inlineCodeBadgeRects(forGlyphRange: glyphRange, textContainer: textContainer) {
-                setNeedsDisplay(badge.insetBy(dx: -2, dy: -2))
+        for badge in NSAttributedString.Key.hiMarkdownBadges {
+            textStorage.enumerateAttribute(badge, in: clamped) { value, codeRange, _ in
+                let invalidatedCodeRange = NSIntersectionRange(codeRange, clamped)
+                guard value != nil,
+                      invalidatedCodeRange.length > 0,
+                      let glyphRange = renderableGlyphRange(forCharacterRange: invalidatedCodeRange) else { return }
+                found = true
+                for badge in inlineCodeBadgeRects(forGlyphRange: glyphRange, textContainer: textContainer) {
+                    setNeedsDisplay(badge.insetBy(dx: -2, dy: -2))
+                }
             }
         }
         return found

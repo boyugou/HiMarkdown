@@ -179,16 +179,16 @@ extension MarkdownParser {
                    priorLength: priorLength, newLength: newLength
                ) {
                 let slice = safe.length > 0 ? nsSource.substring(with: safe) : ""
+                let scanned = nestedSpans(
+                    inSlice: slice, sliceBlocks: sliceBlocks, at: safe.location,
+                    documentDefinitions: incremental.documentDefinitions
+                )
                 nestedEmphasis = nestedSpansIncremental(
-                    scan: nestedEmphasisSpans,
-                    slice: slice, sliceBlocks: sliceBlocks, safeRange: safe,
+                    scanned: scanned.emphasis, safeRange: safe,
                     priorSpans: prior.nestedEmphasis, priorLength: priorLength, newLength: newLength
                 )
                 nestedLinks = nestedSpansIncremental(
-                    scan: { slice, blocks in
-                        nestedLinkSpans(slice, blocks: blocks, resolvingReferencesWith: incremental.documentDefinitions)
-                    },
-                    slice: slice, sliceBlocks: sliceBlocks, safeRange: safe,
+                    scanned: scanned.links, safeRange: safe,
                     priorSpans: prior.nestedLinks, priorLength: priorLength, newLength: newLength
                 )
                 // Both splices held over `safe`: the merged blocks, primary spans, and nested spans
@@ -197,8 +197,9 @@ extension MarkdownParser {
             } else {
                 statistics.nestedFullScans += 1
                 if incremental.reparsedSliceBlocks != nil { recomputedWholesale = true }
-                nestedEmphasis = nestedEmphasisSpans(document.source, blocks: document.blocks)
-                nestedLinks = nestedLinkSpans(document.source, blocks: document.blocks)
+                let inline = scanInlineContent(document.source, blocks: document.blocks, includeNested: true)
+                nestedEmphasis = inline.nestedEmphasis
+                nestedLinks = inline.nestedLinks
             }
         } else {
             statistics.fullParses += 1

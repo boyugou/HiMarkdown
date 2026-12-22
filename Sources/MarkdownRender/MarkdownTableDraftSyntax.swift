@@ -8,7 +8,7 @@ struct MarkdownTableDraftSyntax {
 
     init(source: String, parser: MarkdownParser) {
         guard source.rangeOfCharacter(from: .newlines) != nil else {
-            spans = parser.parseInlineSpans(source)
+            spans = parser.parseAllInlineSpans(source)
             return
         }
         var display = ""
@@ -36,7 +36,7 @@ struct MarkdownTableDraftSyntax {
             let start = offsets[range.location]
             return NSRange(location: start, length: offsets[NSMaxRange(range)] - start)
         }
-        spans = parser.parseInlineSpans(display).map { span in
+        spans = parser.parseAllInlineSpans(display).map { span in
             MarkdownSpan(
                 kind: span.kind,
                 sourceRange: map(span.sourceRange),

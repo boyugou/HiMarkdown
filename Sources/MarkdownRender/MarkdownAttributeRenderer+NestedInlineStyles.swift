@@ -47,8 +47,8 @@ public extension MarkdownAttributeRenderer {
             case .strongEmphasis: traits = [.bold, .italic]
             default: continue
             }
-            attributed.enumerateAttribute(.font, in: range, options: []) { value, subRange, _ in
-                guard let existing = value as? PlatformFont else { return }
+            attributed.enumerateAttributes(in: range, options: []) { attributes, subRange, _ in
+                guard let existing = attributes[.font] as? PlatformFont, !Self.isHidden(attributes) else { return }
                 let merged = existing.applying(traits)
                 if merged != existing {
                     attributed.addAttribute(.font, value: merged, range: subRange)
@@ -59,6 +59,11 @@ public extension MarkdownAttributeRenderer {
             styleMarkup(in: attributed, range: span.openingMarkupRange, visibility: visibility)
             styleMarkup(in: attributed, range: span.closingMarkupRange, visibility: visibility)
         }
+    }
+
+    /// Concealed markup, and the characters that a picture, a formula or an emoji is drawn over.
+    private static func isHidden(_ attributes: [NSAttributedString.Key: Any]) -> Bool {
+        (attributes[.foregroundColor] as? PlatformColor) == .clear
     }
 
     /// Restyles nested links/wikilinks/hashtags dropped by containment dedup.
@@ -101,7 +106,9 @@ public extension MarkdownAttributeRenderer {
             default:
                 continue
             }
-            attributed.addAttributes(attributes, range: span.contentRange)
+            attributed.enumerateAttributes(in: span.contentRange, options: []) { existing, shown, _ in
+                if !Self.isHidden(existing) { attributed.addAttributes(attributes, range: shown) }
+            }
             let visibility = visibilityPolicy.visibility(for: span)
             styleMarkup(in: attributed, range: span.openingMarkupRange, visibility: visibility)
             styleMarkup(in: attributed, range: span.closingMarkupRange, visibility: visibility)

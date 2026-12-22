@@ -219,7 +219,7 @@ public extension MarkdownAttributeRenderer {
             // the grid raster, so these in-storage overlays are pure duplicates.
             // `styleQuotedTableRuns` re-runs after inline styling (see `render`), so
             // this strip wins over `applyInlineStyles` re-stamping the overlays.
-            attributed.removeAttribute(.hiMarkdownInlineCode, range: rest)
+            for badge in NSAttributedString.Key.hiMarkdownBadges { attributed.removeAttribute(badge, range: rest) }
             attributed.removeAttribute(.hiMarkdownInlineImageGlyph, range: rest)
             attributed.removeAttribute(.hiMarkdownImagePreview, range: rest)
             attributed.addAttributes([

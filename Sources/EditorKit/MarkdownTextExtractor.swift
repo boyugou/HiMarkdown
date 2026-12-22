@@ -8,7 +8,11 @@ public enum MarkdownTextExtractor {
     public static func plainContent(of source: String) -> String {
         guard !source.isEmpty else { return "" }
 
-        let parsed = MarkdownParser().parse(source)
+        var statistics = ParseStatistics()
+        let state = MarkdownParser().resolveParse(
+            source: source, prior: nil, pendingRange: nil, spliceAllowed: false, statistics: &statistics
+        ).state
+        let parsed = state.document
         let nsSource = source as NSString
         let totalLength = nsSource.length
 
@@ -74,7 +78,7 @@ public enum MarkdownTextExtractor {
         }
 
         // Span-level handling: strip markup, replace whole-span for some kinds.
-        for span in parsed.spans {
+        for span in parsed.spans + state.nestedEmphasis + state.nestedLinks + state.linkedImages.map(\.image) {
             switch span.kind {
             case .strong, .emphasis, .strongEmphasis, .code, .strikethrough,
                  .highlight, .inlineMath, .subscriptText, .superscriptText,

@@ -121,8 +121,9 @@ extension MarkdownRTFExporter.Renderer {
         case .ruby(let reading):
             // RTF has no ruby; render BASE then the reading in parentheses.
             return nested(span.contentRange) + MarkdownRTFExporter.escapeText(" (" + reading + ")")
-        case .htmlInlineTag:
-            return nested(span.contentRange)
+        case .htmlInlineTag(let tag):
+            let content = nested(span.contentRange)
+            return tag == "kbd" || tag == "samp" ? group("\\f1 ", content) : content
         }
     }
 

@@ -183,7 +183,7 @@ public struct MarkdownSpan: Equatable, Sendable {
         /// a code/math delimiter inside `**…**` is the inner span, not part of
         /// the emphasis), plus the decorated leaf spans with no
         /// nested-reapplication channel — strikethrough, highlight, sub/super
-        /// script, footnote references, and emoji shortcodes. Dropping any of
+        /// script, inline HTML tags, escapes, images, footnote references, and emoji shortcodes. Dropping any of
         /// these for being inside an emphasis span would lose the construct
         /// entirely (`**~~x~~**` rendered literal tildes with no strike), so
         /// they all survive containment dedup and style inside the wrapper.
@@ -192,7 +192,8 @@ public struct MarkdownSpan: Equatable, Sendable {
         public var bindsTighterThanEmphasis: Bool {
             switch self {
             case .code, .inlineMath, .strikethrough, .highlight,
-                 .subscriptText, .superscriptText, .footnoteReference, .emoji, .hardLineBreak:
+                 .subscriptText, .superscriptText, .htmlUnderline, .htmlInlineTag, .ruby,
+                 .escape, .image, .footnoteReference, .emoji, .hardLineBreak:
                 return true
             default:
                 return false
@@ -202,17 +203,26 @@ public struct MarkdownSpan: Equatable, Sendable {
         /// The paired prose spans whose delimiters can be mispaired across a
         /// tighter-binding span boundary (code / inline math / link family): the
         /// emphasis family plus the decorated leaf pairs `==` highlight, `~`
-        /// subscript, `^` superscript. The span-precedence filters
+        /// subscript, `^` superscript, and the inline HTML tags. The span-precedence filters
         /// (`removingProseOverlapping…`) drop any of these that straddle a
         /// tighter range. Distinct from the narrower nested-emphasis kind set,
         /// which omits highlight / sub / superscript.
         public var isPairedProseEmphasis: Bool {
             switch self {
             case .strong, .emphasis, .strongEmphasis, .strikethrough,
-                 .highlight, .subscriptText, .superscriptText:
+                 .highlight, .subscriptText, .superscriptText, .htmlUnderline, .htmlInlineTag:
                 return true
             default:
                 return false
+            }
+        }
+
+        /// Constructs whose characters are ordinary ones in the address of a link.
+        /// Code is left out: it is found before links.
+        var isLiteralInAddresses: Bool {
+            switch self {
+            case .escape, .emoji, .inlineMath, .footnoteReference, .hardLineBreak, .ruby, .image: return true
+            default: return isPairedProseEmphasis
             }
         }
     }
@@ -282,6 +292,18 @@ public struct MarkdownParser {
     /// construction.
     public func parseInlineSpans(_ source: String) -> [MarkdownSpan] {
         parseSpans(source, blocks: [])
+    }
+
+    /// `parseInlineSpans` together with the emphasis and the links inside other
+    /// spans, in source order. An outer span comes before those inside it.
+    public func parseAllInlineSpans(_ source: String) -> [MarkdownSpan] {
+        let inline = scanInlineContent(source, blocks: [], includeNested: true)
+        var spans = inline.primary
+        for span in inline.nestedEmphasis + inline.nestedLinks
+            where !spans.contains(where: { $0.sourceRange == span.sourceRange && $0.kind == span.kind }) {
+            spans.append(span)
+        }
+        return MarkdownReparseWindowPlanner.sourceOrderedSpans(spans)
     }
 }
 

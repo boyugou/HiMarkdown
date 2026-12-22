@@ -13,7 +13,7 @@ extension MarkdownParser {
         removingSpansOverlapping(
             tighter: { if case .inlineMath = $0 { return true } else { return false } },
             keepInterior: false,
-            checks: { $0.isPairedProseEmphasis || $0 == .hardLineBreak },
+            checks: { $0.isPairedProseEmphasis || $0 == .hardLineBreak || $0 == .escape },
             in: spans
         )
     }

@@ -34,11 +34,24 @@ enum RenderFingerprint {
     /// layout state, not styling, so the fingerprint reads the original font and drops the key.
     private static let originalFontKey = NSAttributedString.Key("NSOriginalFont")
 
+    private static func isBold(_ font: Font) -> Bool {
+        #if canImport(AppKit)
+        font.fontDescriptor.symbolicTraits.contains(.bold)
+        #else
+        font.fontDescriptor.symbolicTraits.contains(.traitBold)
+        #endif
+    }
+
     /// Attribute keys, font, color, paragraph geometry, block-image size and tooltip of one character.
     static func of(_ attributes: [NSAttributedString.Key: Any]) -> String {
         let keys = attributes.keys.filter { $0 != originalFontKey }.map(\.rawValue).sorted().joined(separator: ",")
         let styledFont = (attributes[originalFontKey] as? Font) ?? (attributes[.font] as? Font)
-        let font = styledFont.map { "\($0.fontName)/\($0.pointSize)" } ?? "-"
+        // A letter without an italic form is slanted, and a substitute font draws it. The font it
+        // replaced may be the upright or the italic one, which looks the same.
+        let isSlanted = attributes[.obliqueness] != nil
+        let font = styledFont.map { font in
+            "\(isSlanted ? "slanted, bold \(isBold(font))" : font.fontName)/\(font.pointSize)"
+        } ?? "-"
         let color = rgba(attributes[.foregroundColor] as? Color).map { String(format: "%.3f", $0) }
             .joined(separator: ",")
         let paragraph = (attributes[.paragraphStyle] as? NSParagraphStyle).map {

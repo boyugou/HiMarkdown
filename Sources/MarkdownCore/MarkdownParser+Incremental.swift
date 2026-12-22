@@ -326,7 +326,7 @@ extension MarkdownParser {
     /// scanning only the slice and reusing prior spans for the unchanged
     /// prefix/suffix, the per-keystroke nested-span cost drops to O(slice).
     /// Pass the same `safeRange` and `priorLength` you'd pass to
-    /// `parseIncremental` and the matching `slice` + `sliceBlocks`.
+    /// `parseIncremental` and the spans that `nestedSpans(inSlice:)` found.
     /// Whether the prefix-reuse splice is sound for these prior nested
     /// spans: a span STRADDLING either slice boundary belongs to neither
     /// the kept prefix nor the shifted suffix and the slice cannot
@@ -349,10 +349,22 @@ extension MarkdownParser {
         return true
     }
 
-    public func nestedSpansIncremental(
-        scan: (String, [MarkdownBlock]) -> [MarkdownSpan],
-        slice: String,
-        sliceBlocks: [MarkdownBlock],
+    func nestedSpans(
+        inSlice slice: String, sliceBlocks: [MarkdownBlock], at location: Int,
+        documentDefinitions: ReferenceDefinitions?
+    ) -> (emphasis: [MarkdownSpan], links: [MarkdownSpan]) {
+        // The blocks are relative to the slice during the scan.
+        let inline = scanInlineContent(
+            slice, blocks: sliceBlocks.map { shift($0, by: -location) },
+            documentDefinitions: documentDefinitions, includeNested: true
+        )
+        return (
+            inline.nestedEmphasis.map { shift($0, by: location) }, inline.nestedLinks.map { shift($0, by: location) }
+        )
+    }
+
+    func nestedSpansIncremental(
+        scanned sliceScanned: [MarkdownSpan],
         safeRange: NSRange,
         priorSpans: [MarkdownSpan],
         priorLength: Int,
@@ -360,10 +372,6 @@ extension MarkdownParser {
     ) -> [MarkdownSpan] {
         let lengthDelta = newLength - priorLength
         let oldSliceUpperBound = safeRange.upperBound - lengthDelta
-        // Scan only the slice (its blocks are slice-relative for the scan).
-        let sliceRelBlocks = sliceBlocks.map { shift($0, by: -safeRange.location) }
-        let sliceScanned = scan(slice, sliceRelBlocks).map { shift($0, by: safeRange.location) }
-
         var merged: [MarkdownSpan] = []
         merged.reserveCapacity(priorSpans.count + sliceScanned.count)
         for span in priorSpans {

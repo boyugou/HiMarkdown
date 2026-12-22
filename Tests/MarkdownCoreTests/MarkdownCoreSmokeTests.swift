@@ -69,8 +69,42 @@ final class MarkdownCoreSmokeTests: XCTestCase {
         XCTAssertFalse(spans.contains { $0.kind == .inlineMath })
     }
 
+    func testInlineTagsPairWithTheNearestOpenTag() {
+        func tags(_ source: String) -> [String] {
+            MarkdownParser().parse(source).spans.compactMap { span in
+                guard case .htmlInlineTag = span.kind else { return nil }
+                return (source as NSString).substring(with: span.contentRange)
+            }
+        }
+        XCTAssertEqual(tags("<kbd><kbd>Ctrl</kbd>+<KBD>S</KBD></kbd>"), ["<kbd>Ctrl</kbd>+<KBD>S</KBD>", "Ctrl", "S"])
+        XCTAssertEqual(tags("<kbd>a <kbd>b\nc</kbd> d"), ["b\nc"])
+        XCTAssertEqual(tags("<kbd>a<sub>b</kbd>c</sub>"), ["a<sub>b"])
+        XCTAssertEqual(tags("a</kbd> <kbd>b\n\n</kbd> <kbd></kbd>"), [""])
+        XCTAssertEqual(tags("`<kbd>` <kbd>a</kbd> \\<kbd>b</kbd>"), ["a"])
+    }
+
+    func testManyInlineTagsTakeLinearTime() {
+        let count = 20000
+        let opening = String(repeating: "<kbd>", count: count), closing = String(repeating: "</kbd>", count: count)
+        let start = Date()
+        XCTAssertTrue(MarkdownParser().parseInlineSpans(opening).isEmpty)
+        XCTAssertTrue(MarkdownParser().parseInlineSpans(closing).isEmpty)
+        XCTAssertEqual(MarkdownParser().parseInlineSpans(opening + "x" + closing).count, 16)
+        // Quadratic work took 17 seconds and more for each in a release build.
+        XCTAssertLessThan(Date().timeIntervalSince(start), 10)
+    }
+
     /// Half of an emoji is not a character for the system's searches. An edit or another program
     /// can leave one behind a space in a link's address.
+    /// Foundation finds the dash of such a cell from the front and not from the back.
+    func testHalfAnEmojiInATableCellIsKept() {
+        let half = NSString(characters: [0x2D, 0xD83D], length: 2) as String
+        let row = MarkdownTableRow("| \(half) | b |")
+        XCTAssertEqual(row.cellRanges, [NSRange(location: 1, length: 4), NSRange(location: 6, length: 3)])
+        XCTAssertEqual(row.contentRange(column: 0), NSRange(location: 2, length: 2))
+        XCTAssertEqual(row.contentRange(column: 1), NSRange(location: 7, length: 1))
+    }
+
     func testHalfAnEmojiInALinkAddressKeepsTheLink() throws {
         let units: [unichar] = Array("[a]( ".utf16) + [0xDE00] + Array(")".utf16)
         let source = NSString(characters: units, length: units.count) as String

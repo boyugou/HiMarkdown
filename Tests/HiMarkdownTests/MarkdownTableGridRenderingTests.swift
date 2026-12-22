@@ -161,11 +161,14 @@ final class MarkdownTableGridRenderingTests: XCTestCase {
     }
 
     func testStyledCellDoesNotStripDelimitersForUnstyledSpans() {
-        // A footnote reference is not styled by the grid; its `[^1]` markup must
-        // stay visible rather than being concealed to leave bare, confusing text.
-        let renderer = MarkdownAttributeRenderer()
-        let cell = renderer.styledTableCell("see [^note]", isHeader: false, renderMath: true)
-        XCTAssertTrue(cell.string.contains("[^note]"), "unstyled span keeps its literal markup")
+        // The grid does not draw ruby text; its markup must stay visible rather
+        // than being concealed to leave bare, confusing text.
+        let source = "see <ruby>a<rt>b</rt></ruby>"
+        let cell = MarkdownAttributeRenderer().styledTableCell(source, isHeader: false, renderMath: true)
+        XCTAssertEqual(cell.string, source)
+        cell.enumerateAttribute(.foregroundColor, in: NSRange(location: 0, length: cell.length)) { color, _, _ in
+            XCTAssertNotEqual(color as? NSColor, .clear, "unstyled span keeps its literal markup")
+        }
     }
 
     func testStyledCellHighlightConcealsDelimitersAndTintsBackground() {

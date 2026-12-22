@@ -76,12 +76,8 @@ public extension MarkdownAttributeRenderer {
                 if let tooltip = destinationTooltip(destination: destination, title: title) {
                     attributes[.hiMarkdownToolTip] = tooltip
                 }
-            case .hardLineBreak:
+            case .hardLineBreak, .escape:
                 attributes = [:]
-            case .escape:
-                attributes = [
-                    .foregroundColor: settings.palette.color(.text)
-                ]
             case .highlight:
                 attributes = [
                     .backgroundColor: highlightBackgroundColor(),
@@ -127,8 +123,7 @@ public extension MarkdownAttributeRenderer {
                 case "kbd", "samp":
                     attributes = [
                         .font: codeFont(ofSize: CGFloat(settings.bodyFontSize - 1.5)),
-                        .foregroundColor: settings.palette.color(.codeText),
-                        .backgroundColor: settings.palette.color(.codeBackground)
+                        .foregroundColor: settings.palette.color(.codeText)
                     ]
                 case "mark":
                     attributes = [
@@ -175,6 +170,9 @@ public extension MarkdownAttributeRenderer {
             attributed.addAttributes(attributes, range: styledRange)
             if let emphasisFamilyTraits {
                 applyEmphasisFamilyFont(to: attributed, range: styledRange, traits: emphasisFamilyTraits)
+            }
+            if case .htmlInlineTag(let tag) = span.kind, tag == "kbd" || tag == "samp" {
+                attributed.addAttribute(.hiMarkdownKeyBadge, value: true, range: span.contentRange)
             }
             if case .code = span.kind {
                 // The badge marker (above) sits on the content range so the rounded

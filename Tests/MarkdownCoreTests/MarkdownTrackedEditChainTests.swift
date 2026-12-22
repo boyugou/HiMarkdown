@@ -60,7 +60,9 @@ private struct Chain {
         "pays $5 and $x$",
         "Term\n: definition\n: another", "[^1]: note\n    more", "text[^1] here", "    indented\n    code",
         "<!-- c\n\nd -->", "<div>\n*raw*\n</div>", "<u>under\nline</u>", "~~old\nnew~~", "***", "---", "[TOC]",
-        "[![b](i.png)](u) https://x.example/a_b", "\u{4F60}\u{597D}\u{FF0C}**\u{4E16}\u{754C}**\n*\u{1F600}*"
+        "[![b](i.png)](u) https://x.example/a_b", "**a <u>b\nc</u> https://x.example/~d~ \\* ![i](a.png)**",
+        "[a ==b== $x$ ![i](a.png)](https://x.example/==c==)", "*x <kbd>a<sub>2</sub></kbd> <me@example.com>* ~~5~6~~",
+        "\u{4F60}\u{597D}\u{FF0C}**\u{4E16}\u{754C}**\n*\u{1F600}*"
     ]
     private static let typed = [
         "x", "y", " ", " ", ".", "*", "**", "_", "`", "```", "~", "~~", "$", "$$", "|", "-", "---", "=", "#", "# ", ">",
@@ -117,6 +119,17 @@ private struct Chain {
 
     private var center = 0
 
+    /// No text view edits one half of an emoji.
+    private static func wholeCharacters(_ range: NSRange, in text: NSString) -> NSRange {
+        func isSplit(_ location: Int) -> Bool {
+            location > 0 && location < text.length && UTF16.isTrailSurrogate(text.character(at: location))
+                && UTF16.isLeadSurrogate(text.character(at: location - 1))
+        }
+        let start = isSplit(range.location) ? range.location - 1 : range.location
+        let end = isSplit(NSMaxRange(range)) ? NSMaxRange(range) + 1 : NSMaxRange(range)
+        return NSRange(location: start, length: end - start)
+    }
+
     mutating func run() -> String? {
         let parser = MarkdownParser()
         var source = document()
@@ -145,7 +158,8 @@ private struct Chain {
             )
             for _ in 0..<(pick(4) == 0 ? 1 + pick(4) : 1) {
                 let text = source as NSString
-                let (range, replacement) = edit(of: text)
+                let (unaligned, replacement) = edit(of: text)
+                let range = Self.wholeCharacters(unaligned, in: text)
                 edits.append("\(range) -> \(replacement.debugDescription)")
                 source = text.replacingCharacters(in: range, with: replacement)
                 let inserted = NSRange(location: range.location, length: (replacement as NSString).length)
