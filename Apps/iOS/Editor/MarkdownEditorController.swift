@@ -397,7 +397,8 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
                     restrictedTo: window == full ? nil : window,
                     sourceOrderedBlocks: parsed.sourceOrderedBlocks, sourceOrderedSpans: parsed.sourceOrderedSpans,
                     sourceOrderedBlockIndex: index?.blockIndex, sourceOrderedSpanIndex: index?.spanIndex,
-                    mermaidImageProvider: { MermaidImageRenderer.shared.image(for: $0, dark: dark) }
+                    mermaidImageProvider: { MermaidImageRenderer.shared.image(for: $0, dark: dark) },
+                    forTextStorage: true
                 )
                 assert(attributed.string.isLiterallyEqual(to: source))
                 if initialDocument != nil {

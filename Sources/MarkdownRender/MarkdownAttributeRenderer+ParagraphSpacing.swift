@@ -440,7 +440,7 @@ public extension MarkdownAttributeRenderer {
         paragraph.paragraphSpacingBefore = 0
 
         return [
-            .font: PlatformFont.systemFont(ofSize: MarkdownAttributeRenderer.concealedMarkupFontSize),
+            .font: MarkdownAttributeRenderer.concealedMarkupFont,
             .foregroundColor: PlatformColor.clear,
             .hiMarkdownParagraphSeparatorBlank: true,
             .paragraphStyle: paragraph

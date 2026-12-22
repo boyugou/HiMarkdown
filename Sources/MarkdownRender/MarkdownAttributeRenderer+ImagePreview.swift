@@ -128,7 +128,7 @@ public extension MarkdownAttributeRenderer {
             collapsed.minimumLineHeight = 0.01
             attributed.addAttributes([
                 .foregroundColor: PlatformColor.clear,
-                .font: PlatformFont.systemFont(ofSize: MarkdownAttributeRenderer.concealedMarkupFontSize),
+                .font: MarkdownAttributeRenderer.concealedMarkupFont,
                 .paragraphStyle: collapsed
             ], range: NSRange(location: concealStart, length: NSMaxRange(span.contentRange) - concealStart))
         }
@@ -267,7 +267,7 @@ public extension MarkdownAttributeRenderer {
         let collapsed = NSMutableParagraphStyle()
         collapsed.lineBreakMode = .byCharWrapping
         attributed.addAttributes([
-            .font: PlatformFont.systemFont(ofSize: MarkdownAttributeRenderer.concealedMarkupFontSize),
+            .font: MarkdownAttributeRenderer.concealedMarkupFont,
             .foregroundColor: PlatformColor.clear,
             .paragraphStyle: collapsed
         ], range: NSRange(location: payloadStart, length: payloadLength))

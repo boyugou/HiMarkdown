@@ -24,7 +24,7 @@ public extension MarkdownAttributeRenderer {
         let body = NSIntersectionRange(block.contentRange, renderedRange)
         concealAlertBodyQuoteMarkers(in: attributed, contentRange: body, source: source, collapse: [
             .foregroundColor: PlatformColor.clear,
-            .font: PlatformFont.systemFont(ofSize: Self.concealedMarkupFontSize),
+            .font: MarkdownAttributeRenderer.concealedMarkupFont,
             .hiMarkdownFrozenBlockMarkup: true
         ])
         if NSMaxRange(renderedRange) == NSMaxRange(block.sourceRange) {
@@ -57,7 +57,7 @@ public extension MarkdownAttributeRenderer {
 
         let collapse: [NSAttributedString.Key: Any] = [
             .foregroundColor: PlatformColor.clear,
-            .font: PlatformFont.systemFont(ofSize: Self.concealedMarkupFontSize)
+            .font: MarkdownAttributeRenderer.concealedMarkupFont
         ]
         if open.location > range.location {
             attributed.addAttributes(
