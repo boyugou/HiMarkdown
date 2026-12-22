@@ -42,7 +42,7 @@ final class MarkdownDocumentPrinter: NSObject, WKNavigationDelegate {
                 from: source,
                 title: title,
                 syntaxOptions: syntaxOptions,
-                customCSS: MarkdownExportThemeCSS.combinedCustomCSS(forPaper: true)
+                customCSS: MarkdownExportThemeCSS.combinedCustomCSS(for: .paper)
             )
             let mermaidHTML = await MarkdownExportOfflineHTML.prepared(
                 baseHTML: baseHTML, source: source, parsed: MarkdownParser(syntaxOptions: syntaxOptions).parse(source)

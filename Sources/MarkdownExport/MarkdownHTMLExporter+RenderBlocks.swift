@@ -45,6 +45,9 @@ extension MarkdownHTMLExporter.Renderer {
             defer {
                 if output.count > outputCount {
                     output[outputCount] = addingDirection(to: output[outputCount], from: blocks[start..<index])
+                    if tablesScroll, block.kind == .tableHeaderRow || block.kind == .tableSeparatorRow {
+                        output[outputCount] = "<div class=\"table-scroll\">\(output[outputCount])</div>"
+                    }
                 }
             }
             switch block.kind {
@@ -139,7 +142,8 @@ extension MarkdownHTMLExporter.Renderer {
                 index += 1
             case .tableHeaderRow:
                 let (html, consumed) = tableRenderer.renderTable(blocks: blocks, headerIndex: index)
-                output.append(html); index += consumed
+                output.append(html)
+                index += consumed
             case .tableSeparatorRow:
                 // Reached directly (not consumed by a standard table): a headerless table.
                 let (html, consumed) = tableRenderer.renderHeaderlessTable(blocks: blocks, separatorIndex: index)

@@ -54,7 +54,7 @@ enum MarkdownImageExporter {
         // computed on the main actor; the parse and body build it feeds are pure
         // CPU and run off it. One parse drives the body and both pre-renderers,
         // so a PNG export parses the full source once.
-        let customCSS = MarkdownExportThemeCSS.combinedCustomCSS()
+        let customCSS = MarkdownExportThemeCSS.combinedCustomCSS(for: .picture)
         let (parsed, baseHTML) = await Task.detached(priority: .userInitiated) {
             let parsed = MarkdownParser(syntaxOptions: syntaxOptions).parse(source)
             let baseHTML = MarkdownHTMLExporter.htmlDocument(
@@ -106,7 +106,8 @@ enum MarkdownImageExporter {
           style.textContent = `
             html { overflow: hidden !important; }
             body { max-width: none !important; margin: 0 !important; padding: \(margin)px !important; }
-            pre, pre code { white-space: pre-wrap !important; overflow-wrap: anywhere !important; }`;
+            pre, pre code { white-space: pre-wrap !important; overflow-wrap: anywhere !important; }
+            .table-scroll, .math-block, pre.mermaid, .mermaid-svg { overflow: visible !important; }`;
           document.head.append(style);
           const page = document.documentElement;
           page.style.width = '\(width)px';

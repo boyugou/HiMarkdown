@@ -31,6 +31,9 @@ extension MarkdownHTMLExporter {
     .math svg .mjx-dotted { stroke-dasharray: 0, 140; stroke-linecap: round; }
     """
 
+    /// Diagrams are drawn for a light page. Their lines would hardly show on a dark one.
+    public static let diagramOnDarkCSS = ".mermaid-svg { background: #f6f8fa; border-radius: 6px; padding: 1em; }"
+
     /// MathJax loader injected into <head> for documents that contain math.
     /// Configured for the `\(…\)` / `\[…\]` delimiters the renderer emits. Sets
     /// `window.__mathRequired = true` synchronously and `window.__mathReady` on

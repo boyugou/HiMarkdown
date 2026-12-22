@@ -54,7 +54,7 @@ public struct MarkdownBlock: Equatable, Sendable {
         case blank
     }
 
-    public enum AlertKind: String, Equatable, Sendable {
+    public enum AlertKind: String, Equatable, Sendable, CaseIterable {
         case note
         case tip
         case important
