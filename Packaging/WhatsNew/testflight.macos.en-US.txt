@@ -1,0 +1,1 @@
+Open your longest document and work in it for a while: typing, the arrow keys, and Undo should respond at once. Try formulas with \newcommand, tables inside a quote, and Replace All in a document with links. If the app is ever slow to respond after launch, please send feedback with the size of the document.

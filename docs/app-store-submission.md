@@ -33,7 +33,16 @@ From the release checkout, run each platform separately.
 
 Each command exports a signed package under `dist/testflight/`, validates it with Apple, and uploads it. Use `export` in place of `upload` to produce the signed package locally. The Mac command signs the two Quick Look extensions and the arm64 app, then signs and verifies the installer package. The public website distributes the separately [notarized DMG](distribution.md).
 
-After uploading, check that each platform shows **Testing**, the build is available to the internal group, and the intended testers show **Invited**, **Accepted**, or **Installed**. Add platform-specific notes under **What to Test**. A successful upload alone only confirms delivery to Apple.
+After uploading, check that each platform shows **Testing**, the build is available to the internal group, and the intended testers show **Invited**, **Accepted**, or **Installed**. A successful upload alone only confirms delivery to Apple.
+
+Write what is new for testers and for the store in [`Packaging/WhatsNew`](../Packaging/WhatsNew). With the same `ASC_` variables, the following commands show the state of the build, give it to the external testers with its notes, and send each platform to App Review. An approved version goes on sale by itself, and automatic updates reach everyone over seven days. Apple can take from a few minutes to more than an hour to process an upload.
+
+```sh
+uv run script/app_store_connect.py status
+uv run script/app_store_connect.py testflight
+uv run script/app_store_connect.py submit ios
+uv run script/app_store_connect.py submit macos
+```
 
 ## Store information and beta testing
 

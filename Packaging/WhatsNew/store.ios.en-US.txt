@@ -1,0 +1,11 @@
+Editing on iPhone and iPad behaves the way you expect.
+
+- Choose Bold, Italic, or a list on an empty line and keep typing.
+- Press Delete beside a picture, table, or formula to select it, and again to remove it whole.
+- Open a link to change its address, or tap a link to another note to open that note.
+- My Files shows changes from other apps right away.
+- Share a document together with its pictures. Long PDFs keep every page.
+- Formulas share one typeface and stay sharp, and long documents open faster.
+- The app is translated completely into 42 languages.
+
+Opening another document while you edit a table cell saves the cell and no longer closes the app.
