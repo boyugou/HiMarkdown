@@ -89,6 +89,26 @@ extension MarkdownEditorController {
         return true
     }
 
+    /// Deletes or types over a selection of several lines. No marker of the line behind it stays
+    /// in the text, and numbered items are numbered again.
+    func replaceSelectedLines(in range: NSRange, with text: String) -> Bool {
+        guard textView.markedTextRange == nil, textView.selectedRange == range,
+              text.last?.isNewline != true, !MarkdownPairedDelimiterTyping.handles(text),
+              let target = MarkdownLineJoin.replacementRange(
+                  for: range, blocks: parseCache.current().document.blocks, source: textView.textStorage.string
+              ) else { return false }
+        switch formattedSelection(in: target)?.replacing(with: text) {
+        case .edit(let edit): applyRenumbering(edit)
+        case .select: return false
+        case nil:
+            applyRenumbering(MarkdownBlockEdit(
+                replacementRange: target, replacementString: text,
+                selectedRangeAfterEdit: NSRange(location: target.location + text.utf16.count, length: 0)
+            ))
+        }
+        return true
+    }
+
     /// A deletion by a character, a word or a line, before the text view performs it.
     func deleteFormattedText(in range: NSRange) -> Bool {
         let caret = textView.selectedRange

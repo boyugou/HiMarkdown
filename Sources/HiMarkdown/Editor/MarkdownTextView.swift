@@ -28,6 +28,9 @@ final class MarkdownTextView: NSTextView, @preconcurrency NSTextFinderClient {
     /// delegate is normally treated as Return (IME commits insert it that
     /// way), but a PASTED newline must insert literally — see the coordinator.
     var isPerformingPaste = false
+    /// True while the text system moves text inside the document. It has computed where to delete
+    /// and insert, so no edit may take the place of its own.
+    var isPerformingDrop = false
     /// True only for the duration of a `draw(_:)` pass. While set, the overlay
     /// drawers share one cached `visibleCharacterRange` instead of each querying
     /// TextKit. See `visibleCharacterRange(for:)`.

@@ -69,6 +69,43 @@ public enum MarkdownLineJoin {
         return edit(joining: lower, to: upper, blocks: blocks(), in: text)
     }
 
+    /// The range to replace when a selection over several lines is deleted or typed over. Nil
+    /// when that is the selection itself and no numbered item is involved.
+    ///
+    /// A selection that ends behind a line break leaves the marker of the next line. It would
+    /// follow the text in front of the selection, as in `- - b`, so it is replaced as well. In
+    /// front of a table or another block without text, the line break stays.
+    public static func replacementRange(
+        for selection: NSRange, blocks: @autoclosure () -> [MarkdownBlock], source: String
+    ) -> NSRange? {
+        let text = source as NSString
+        let end = NSMaxRange(selection)
+        guard selection.length > 0, end <= text.length,
+              text.rangeOfCharacter(from: .newlines, range: selection).location != NSNotFound else { return nil }
+        let upper = Line(at: selection.location, in: text)
+        let lower = Line(at: end, in: text)
+        let blocks = blocks()
+        var range = selection
+        if selection.location > upper.start, end == lower.start, end < text.length, !lower.isBlank,
+           textBlock(of: upper, in: blocks) != nil || isNoteOrDefinition(upper, in: blocks) {
+            let last = Line(at: end - 1, in: text)
+            if textBlock(of: lower, in: blocks) == nil {
+                range.length = max(0, last.contentEnd - selection.location)
+            } else if lower.hasMarkup {
+                range.length = lower.textStart - selection.location
+            }
+        }
+        let lines = NSRange(location: upper.start, length: lower.end - upper.start)
+        let hasNumbers = blocks.contains { block in
+            switch block.kind {
+            case .orderedListItem, .taskListItem(_, isOrdered: true):
+                NSIntersectionRange(block.sourceRange, lines).length > 0
+            default: false
+            }
+        }
+        return range == selection && !hasNumbers ? nil : range
+    }
+
     private struct Line {
         let start: Int
         let end: Int
@@ -162,6 +199,17 @@ public enum MarkdownLineJoin {
             }
         }
         return result
+    }
+
+    /// Text like any other, but joining a line to it by its line break is left to the text view.
+    private static func isNoteOrDefinition(_ line: Line, in blocks: [MarkdownBlock]) -> Bool {
+        blocks.contains { block in
+            switch block.kind {
+            case .footnoteDefinition, .definitionTerm, .definitionDescription:
+                NSLocationInRange(line.start, block.sourceRange)
+            default: false
+            }
+        }
     }
 
     /// The next item or quote line had its own block above it. Without a blank

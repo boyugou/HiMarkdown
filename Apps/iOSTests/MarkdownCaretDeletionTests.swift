@@ -39,6 +39,27 @@ final class MarkdownCaretDeletionTests: XCTestCase {
         }
     }
 
+    func testReplacingSelectedLinesLeavesNoMarkerBehind() {
+        for (marked, text, after) in [
+            ("- a\n- {b\n}- c", "", "- a\n- ^c"), ("- a\n- {b\n}- c", "x", "- a\n- x^c"),
+            ("- a\n- {**b**\n}- c", "", "- a\n- ^c"), ("1. a\n{2. b\n}3. c", "", "1. a\n^2. c"),
+            ("- a\n- {b\n}| x |\n| - |", "", "- a\n- ^\n| x |\n| - |")
+        ] {
+            let start = (marked as NSString).range(of: "{").location
+            let length = (marked as NSString).range(of: "}").location - 1 - start
+            let editor = editor(marked.filter { !"{}".contains($0) } + "^")
+            let range = NSRange(location: start, length: length)
+            editor.textView.selectedRange = range
+            XCTAssertFalse(editor.textView(editor.textView, shouldChangeTextIn: range, replacementText: text))
+            editor.applyRendering(preservingSelection: true)
+            XCTAssertEqual(marking(editor), after, marked)
+        }
+        let editor = editor("- a\n- b\n- c^")
+        editor.textView.selectedRange = NSRange(location: 6, length: 2)
+        editor.pasteSanitized("x")
+        XCTAssertEqual(marking(editor), "- a\n- x^c")
+    }
+
     func testTypingAfterDeletingFormattedTextGoesOnInItsFormat() {
         let editor = editor("Some **bold^** word.")
         delete(4, in: editor)

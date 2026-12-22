@@ -6,9 +6,12 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.50] - 2026-12-22
+
 ### Fixed
 
 - Forward Delete and Control-K at the end of a line join the next line to it as it is displayed. Before, its `-`, `1.`, `>`, or `#` became visible text in the middle of the line. What is inside a joined list item stays with it, and numbered items are numbered again. This also applies to a hardware keyboard on iPhone and iPad.
+- Deleting, cutting, typing, or pasting over selected lines leaves no stray `-`, `1.`, `>`, or `#` in front of the next one, and the numbers of the items below follow.
 - Backspace at the start of a paragraph joins it to the heading, list item, or quote above in one press.
 - Option-Delete and Command-Delete at the start of a list item, quote, or heading remove its marker. Before, Option-Delete took the last word of the line above.
 - In exported web pages and EPUB books, text below a numbered item stays in that item. Below `10.`, text indented by three spaces moved into item 9.

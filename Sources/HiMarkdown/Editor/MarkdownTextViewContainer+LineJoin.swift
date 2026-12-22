@@ -44,6 +44,29 @@ extension MarkdownTextViewContainer {
         applyListMarkerBackspaceEdit() || applyQuoteOrHeadingMarkerBackspaceEdit()
     }
 
+    /// Deletes or types over a selection of several lines. No marker of the line behind it stays
+    /// in the text, and numbered items are numbered again.
+    func replaceSelectedLines(in range: NSRange, with text: String, actionName: String? = nil) -> Bool {
+        guard !isApplyingStructuredEdit, textView.isEditable, !textView.hasMarkedText(),
+              textView.formattedComposition == nil, !sourceCodeMode, !textView.isPerformingDrop,
+              textView.undoManager?.isUndoing != true, textView.undoManager?.isRedoing != true,
+              singleSelectedRange() == range, text.last?.isNewline != true else { return false }
+        let source = textView.string
+        guard let target = MarkdownLineJoin.replacementRange(
+            for: range, blocks: currentParsedDocument(source: source).blocks, source: source
+        ) else { return false }
+        switch formattedSelection(in: target)?.replacing(with: text) {
+        case .edit(let edit): applyRenumberedEdit(edit, actionName: actionName)
+        case .select: return false
+        case nil:
+            applyRenumberedEdit(MarkdownBlockEdit(
+                replacementRange: target, replacementString: text,
+                selectedRangeAfterEdit: NSRange(location: target.location + text.utf16.count, length: 0)
+            ), actionName: actionName)
+        }
+        return true
+    }
+
     private func joinLines(_ makeEdit: (_ source: String, _ caret: Int) -> MarkdownBlockEdit?) -> Bool {
         guard !sourceCodeMode, let selection = singleSelectedRange(), selection.length == 0,
               let edit = makeEdit(textView.string, selection.location) else { return false }

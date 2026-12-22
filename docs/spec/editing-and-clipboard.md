@@ -282,6 +282,10 @@ displayed text in one press, whatever the source has in between:
   item, or quote above.
 - With a marker in front of the caret, Backspace removes the marker or outdents
   the item first. Option-Delete and Command-Delete do the same there.
+- Deleting, cutting, typing, or pasting over a selection that ends behind a line break
+  removes the marker of the next line too, so `- - b` cannot appear. In front of
+  a table or another block without text, the line break stays. Ordered items
+  below a deleted one are numbered again.
 - Code, math, tables, pictures, and rules are not joined to text; see below. At
   the end of the title of a callout, or of the text above a callout, forward
   deletion changes nothing.
