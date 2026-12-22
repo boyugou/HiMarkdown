@@ -103,13 +103,18 @@ public enum MarkdownTableLineClassifier {
 
     /// Block precedence: lines the parser assigns to another construct
     /// before table recognition runs. A `# Results | 2024` heading,
-    /// `> a | b` quote, `- a | b` list item, or fence delimiter is never a
-    /// table row, however many pipes it contains.
+    /// `> a | b` quote, `- a | b` list item, `[^1]: a | b` footnote, comment, or
+    /// fence delimiter is never a table row, however many pipes it contains.
     private static func isClaimedByAnotherBlock(_ trimmed: String) -> Bool {
         guard let first = trimmed.first else { return true }
         switch first {
         case "#", ">":
             return true
+        case "<":
+            return trimmed.hasPrefix("<!--")
+        case "[":
+            guard trimmed.hasPrefix("[^"), let end = trimmed.firstIndex(of: "]") else { return false }
+            return trimmed[end...].hasPrefix("]:")
         case "`", "~":
             return trimmed.prefix(3).allSatisfy { $0 == first } && trimmed.count >= 3
         case "-", "*", "+":
