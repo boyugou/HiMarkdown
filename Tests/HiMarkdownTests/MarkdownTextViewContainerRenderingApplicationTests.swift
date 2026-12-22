@@ -1286,8 +1286,6 @@ final class MarkdownTextViewContainerRenderingApplicationTests: XCTestCase {
         let rendering = try readSourceFile("Sources/HiMarkdown/Editor/MarkdownTextViewContainer+Rendering.swift")
         let renderer = try readSourceFile("Sources/MarkdownRender/MarkdownAttributeRenderer.swift")
         let inlineStyles = try readSourceFile("Sources/MarkdownRender/MarkdownAttributeRenderer+InlineStyles.swift")
-        let nestedInlineStyles =
-            try readSourceFile("Sources/MarkdownRender/MarkdownAttributeRenderer+NestedInlineStyles.swift")
         let imagePreview = try readSourceFile("Sources/MarkdownRender/MarkdownAttributeRenderer+ImagePreview.swift")
 
         XCTAssertTrue(parseCache.contains("sourceOrderedSpans: cachedSourceOrderedSpans"))
@@ -1306,11 +1304,7 @@ final class MarkdownTextViewContainerRenderingApplicationTests: XCTestCase {
         XCTAssertTrue(renderer.contains("sourceOrderedPrecomputedSpans: sourceOrderedNestedEmphasisSpans"))
         XCTAssertTrue(renderer.contains("sourceOrderedPrecomputedSpans: sourceOrderedNestedLinkSpans"))
         XCTAssertTrue(renderer.contains("sourceOrderedPrecomputed: sourceOrderedLinkedImageSpans"))
-        XCTAssertTrue(inlineStyles.contains("let spansForStyling = restrictedTo == nil"))
-        XCTAssertTrue(nestedInlineStyles.contains("let spansForMerging = restrictedTo == nil"))
-        XCTAssertTrue(nestedInlineStyles.contains("let linksForStyling = restrictedTo == nil"))
         XCTAssertTrue(inlineStyles.contains("span.sourceRange.location > NSMaxRange(restrictedTo)"))
-        XCTAssertTrue(imagePreview.contains("let linkedImagesForRendering = restrictedTo == nil"))
         XCTAssertTrue(imagePreview.contains("linkRange.location > NSMaxRange(restrictedTo)"))
     }
 

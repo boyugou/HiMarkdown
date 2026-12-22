@@ -344,7 +344,6 @@ final class MarkdownSpellCheckExclusionTests: XCTestCase {
         XCTAssertTrue(renderer.contains("sourceOrderedBlocks: sourceOrderedBlocks"))
         XCTAssertTrue(renderer.contains("sourceOrderedSpans: orderedSpans"))
         XCTAssertTrue(spellCheck.contains("sourceOrderedSpans: sourceOrderedSpans"))
-        XCTAssertTrue(exclusion.contains("let spans = sourceOrderedSpans ?? (restrictedTo == nil"))
         XCTAssertTrue(exclusion.contains("if span.sourceRange.location > NSMaxRange(restrictedTo) { break }"))
     }
 }

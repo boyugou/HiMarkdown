@@ -11,11 +11,10 @@ public extension MarkdownAttributeRenderer {
         sourceOrderedPrecomputedSpans: [MarkdownSpan]? = nil,
         restrictedTo: NSRange? = nil
     ) {
-        let spans = precomputedSpans ?? parser.nestedEmphasisSpans(document.source, blocks: document.blocks)
         let length = attributed.length
-        let spansForMerging = restrictedTo == nil
-            ? spans
-            : sourceOrderedPrecomputedSpans ?? MarkdownReparseWindowPlanner.sourceOrderedSpans(spans)
+        let spansForMerging = sourceOrderedPrecomputedSpans ?? MarkdownReparseWindowPlanner.sourceOrderedSpans(
+            precomputedSpans ?? parser.nestedEmphasisSpans(document.source, blocks: document.blocks)
+        )
         for span in spansForMerging {
             if let restrictedTo {
                 if span.sourceRange.location > NSMaxRange(restrictedTo) { break }
@@ -71,10 +70,9 @@ public extension MarkdownAttributeRenderer {
         restrictedTo: NSRange? = nil
     ) {
         let length = attributed.length
-        let links = precomputedSpans ?? parser.nestedLinkSpans(document.source, blocks: document.blocks)
-        let linksForStyling = restrictedTo == nil
-            ? links
-            : sourceOrderedPrecomputedSpans ?? MarkdownReparseWindowPlanner.sourceOrderedSpans(links)
+        let linksForStyling = sourceOrderedPrecomputedSpans ?? MarkdownReparseWindowPlanner.sourceOrderedSpans(
+            precomputedSpans ?? parser.nestedLinkSpans(document.source, blocks: document.blocks)
+        )
         for span in linksForStyling {
             guard span.sourceRange.location != NSNotFound, NSMaxRange(span.sourceRange) <= length else { continue }
             if let restrictedTo {

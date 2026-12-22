@@ -46,16 +46,15 @@ public extension MarkdownAttributeRenderer {
             width: width
         )
         let unclosedMathOpenerLocations = unclosedMathBlockOpenerLocations(in: orderedBlocks)
-        // Preserve the parser's original block visitation order for full renders,
-        // but let partial renders use the source-ordered reparse window so they
-        // can stop once blocks pass the edited range.
-        let blocksForStyling = restrictedTo == nil ? document.blocks : orderedBlocks
+        // Source order, not the parser's: a block inside another one (a comment
+        // in a callout) must be styled after it in full and partial renders
+        // alike. A partial render also stops once blocks pass its range.
         let stylingIndices = restrictedTo.flatMap { sourceOrderedBlockIndex?.candidateIndices(touching: $0) }
-            ?? blocksForStyling.indices
+            ?? orderedBlocks.indices
         let nsSource = source as NSString
         var listDepths = MarkdownListIndent.DepthResolver(source: nsSource)
         for index in stylingIndices {
-            let block = blocksForStyling[index]
+            let block = orderedBlocks[index]
             if let restrictedTo {
                 if block.sourceRange.location > NSMaxRange(restrictedTo) { break }
                 if !MarkdownRenderRange.intersects(block.sourceRange, restrictedTo) { continue }

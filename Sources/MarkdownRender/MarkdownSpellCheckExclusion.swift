@@ -38,9 +38,7 @@ public enum MarkdownSpellCheckExclusion {
         let source = document.source as NSString
         let sourceLength = source.length
 
-        let blocks = sourceOrderedBlocks ?? (restrictedTo == nil
-            ? document.blocks
-            : MarkdownReparseWindowPlanner.sourceOrderedBlocks(document.blocks))
+        let blocks = sourceOrderedBlocks ?? MarkdownReparseWindowPlanner.sourceOrderedBlocks(document.blocks)
         let blockIndices = restrictedTo.flatMap { sourceOrderedBlockIndex?.candidateIndices(touching: $0) }
             ?? blocks.indices
         for index in blockIndices {
@@ -74,9 +72,7 @@ public enum MarkdownSpellCheckExclusion {
             }
         }
 
-        let spans = sourceOrderedSpans ?? (restrictedTo == nil
-            ? document.spans
-            : MarkdownReparseWindowPlanner.sourceOrderedSpans(document.spans))
+        let spans = sourceOrderedSpans ?? MarkdownReparseWindowPlanner.sourceOrderedSpans(document.spans)
         let spanIndices = restrictedTo.flatMap { sourceOrderedSpanIndex?.candidateIndices(touching: $0) }
             ?? spans.indices
         for index in spanIndices {

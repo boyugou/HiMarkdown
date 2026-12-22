@@ -106,9 +106,8 @@ public extension MarkdownAttributeRenderer {
             )
         if plan.coveredRowLocations.isEmpty && plan.carrierLocations.isEmpty { return }
 
-        let blocksForConcealment = restrictedTo == nil
-            ? document.blocks
-            : sourceOrderedBlocks ?? MarkdownReparseWindowPlanner.sourceOrderedBlocks(document.blocks)
+        let blocksForConcealment = sourceOrderedBlocks
+            ?? MarkdownReparseWindowPlanner.sourceOrderedBlocks(document.blocks)
         for block in blocksForConcealment {
             if let restrictedTo, block.sourceRange.location > NSMaxRange(restrictedTo) { break }
             switch block.kind {

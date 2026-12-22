@@ -109,9 +109,7 @@ public struct MarkdownAttributeRenderer {
             literalTableCaret: literalTableCaret
         )
         let orderedBlocks = sourceOrderedBlocks ?? MarkdownReparseWindowPlanner.sourceOrderedBlocks(document.blocks)
-        let orderedSpans = sourceOrderedSpans ?? (restrictedTo == nil
-            ? document.spans
-            : MarkdownReparseWindowPlanner.sourceOrderedSpans(document.spans))
+        let orderedSpans = sourceOrderedSpans ?? MarkdownReparseWindowPlanner.sourceOrderedSpans(document.spans)
         // Host-provided indexes must describe these same ordered arrays. A host
         // without cached indexes builds each once for all passes in this render.
         let blockIndex = restrictedTo.map { _ in

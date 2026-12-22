@@ -460,11 +460,6 @@ final class MarkdownTableGridRenderingTests: XCTestCase {
                 .contains("private func tableRun(_ run: TableRun, intersects restrictedTo: NSRange) -> Bool")
         )
         XCTAssertTrue(rowCoverage.contains("for run in tableRuns(in: blocks)"))
-        XCTAssertTrue(rowCoverage.contains("let blocksForConcealment = restrictedTo == nil"))
-        XCTAssertTrue(
-            rowCoverage
-                .contains("sourceOrderedBlocks ?? MarkdownReparseWindowPlanner.sourceOrderedBlocks(document.blocks)")
-        )
         XCTAssertTrue(rowCoverage.contains("block.sourceRange.location > NSMaxRange(restrictedTo)"))
         XCTAssertFalse(tableGrid.contains("for header in blocks where header.kind == .tableHeaderRow"))
         XCTAssertFalse(tableGrid.contains("for separator in blocks where separator.kind == .tableSeparatorRow"))

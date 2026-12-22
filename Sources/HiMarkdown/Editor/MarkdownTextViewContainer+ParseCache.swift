@@ -94,7 +94,8 @@ extension MarkdownTextViewContainer {
             incrementalWindow: resolved.incrementalWindow.map {
                 IncrementalDerivedWindow(safeRange: $0.safeRange, lengthDelta: $0.lengthDelta)
             },
-            recomputedWholesale: resolved.recomputedWholesale
+            // A forced parse means the edit's window does not cover all that can change.
+            recomputedWholesale: resolved.recomputedWholesale || pendingForceFullReparse
         )
     }
 
