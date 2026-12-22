@@ -61,7 +61,14 @@ final class EditorFlowUITests: EditorUITestCase {
         selection.tap()
         let copy = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Copy as Plain Text"))
             .firstMatch
-        guard copy.waitForExistence(timeout: 4) else {
+        // The narrow menu has a second page. Paste belongs on the first one.
+        let lastItem = app.menuItems["Paste"]
+        if !copy.waitForExistence(timeout: 2), lastItem.exists {
+            // The arrow to the next page has no accessibility element.
+            lastItem.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5)).withOffset(CGVector(dx: 17, dy: 0))
+                .tap()
+        }
+        guard copy.waitForExistence(timeout: 3) else {
             capture("selection-menu", app: app)
             XCTFail("Plain-text copy missing from selection menu: \(app.debugDescription)")
             return
@@ -73,10 +80,7 @@ final class EditorFlowUITests: EditorUITestCase {
         // Paste the payload produced by the menu action into the same selection.
         selection.tap()
         let paste = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Paste")).firstMatch
-        if !paste.waitForExistence(timeout: 2), app.buttons["Forward"].exists {
-            app.buttons["Forward"].tap()
-        }
-        XCTAssertTrue(paste.waitForExistence(timeout: 3), app.debugDescription)
+        XCTAssertTrue(paste.waitForExistence(timeout: 4), app.debugDescription)
         paste.tap()
         XCTAssertTrue(waitForValue("Build notes\n\nUse Release and -O for benchmarks.", in: editor))
     }

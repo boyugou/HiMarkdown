@@ -29,7 +29,7 @@ final class BrowserFlowUITests: EditorUITestCase {
         XCTAssertTrue(code.isSelected, "Open the section that supplied the preview")
         if !isPad {
             app.navigationBars["Outline"].buttons["Done"].tap()
-            app.navigationBars["Welcome"].buttons["Done"].tap()
+            app.navigationBars["Welcome"].buttons["editor.files"].tap()
         } else {
             app.buttons["Outline"].tap()
         }
@@ -111,7 +111,7 @@ final class BrowserFlowUITests: EditorUITestCase {
             dismissKeyboard(in: app)
             app.collectionViews.staticTexts["Trip Plan"].firstMatch.tap()
         } else {
-            app.navigationBars["Meeting Notes"].buttons["Done"].tap()
+            app.navigationBars["Meeting Notes"].buttons["editor.files"].tap()
         }
         XCTAssertTrue(app.collectionViews.staticTexts["Grocery List"].firstMatch.waitForExistence(timeout: 5))
         let updated = app.collectionViews.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "fresh list"))
@@ -121,13 +121,39 @@ final class BrowserFlowUITests: EditorUITestCase {
         XCTAssertEqual(app.searchFields.firstMatch.value as? String, "list")
     }
 
+    func testAnEmptyFolderLeadsBackToItsParent() {
+        let app = application()
+        app.launchArguments += ["-himarkdown.didSeedWelcome", "YES"]
+        app.launchEnvironment["HIMARKDOWN_OPEN_BROWSER"] = "1"
+        app.launch()
+        XCTAssertTrue(app.navigationBars["My Files"].waitForExistence(timeout: 10))
+        app.navigationBars["My Files"].buttons["Add"].tap()
+        app.buttons["New Folder"].tap()
+        let name = app.alerts.textFields.firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.typeText("Surveys")
+        app.alerts.buttons["Done"].tap()
+        let folder = app.collectionViews.staticTexts["Surveys"].firstMatch
+        XCTAssertTrue(folder.waitForExistence(timeout: 5))
+        folder.tap()
+        let bar = app.navigationBars["Surveys"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 5))
+        XCTAssertTrue(bar.buttons["Select"].exists)
+        capture("empty-folder", app: app)
+        let back = bar.buttons["BackButton"].exists ? bar.buttons["BackButton"] : bar.buttons["My Files"]
+        XCTAssertTrue(back.isHittable, bar.debugDescription)
+        back.tap()
+        XCTAssertTrue(app.navigationBars["My Files"].waitForExistence(timeout: 5))
+        XCTAssertTrue(folder.waitForExistence(timeout: 5))
+    }
+
     func testSwitchingDocumentsKeepsEachFilesEdits() {
         let app = application()
         app.launchEnvironment["HIMARKDOWN_OPEN_BROWSER"] = "1"
         app.launchEnvironment["HIMARKDOWN_SEED_DEMO"] = "1"
         app.launch()
         func open(_ title: String) {
-            let done = app.navigationBars.buttons["Done"]
+            let done = app.navigationBars.buttons["editor.files"]
             if done.exists, done.isHittable { done.tap() }
             let row = app.collectionViews.staticTexts[title].firstMatch
             XCTAssertTrue(row.waitForExistence(timeout: 10))
@@ -153,6 +179,45 @@ final class BrowserFlowUITests: EditorUITestCase {
         open("Meeting Notes")
         XCTAssertTrue(contains("saved edit"))
         capture("reopened-edited-document", app: app)
+    }
+
+    /// Leaving a document while one of its table cells is being edited keeps
+    /// the edit and opens the other document.
+    func testOpeningAnotherDocumentKeepsAnUnfinishedCellEdit() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let app = application()
+        app.launchArguments += ["-himarkdown.didSeedWelcome", "NO"]
+        app.launchEnvironment["HIMARKDOWN_OPEN_BROWSER"] = "1"
+        app.launchEnvironment["HIMARKDOWN_SEED_DEMO"] = "1"
+        app.launch()
+        let welcome = app.collectionViews.staticTexts["Welcome"].firstMatch
+        XCTAssertTrue(welcome.waitForExistence(timeout: 10))
+        welcome.tap()
+        XCTAssertTrue(app.navigationBars["Welcome"].waitForExistence(timeout: 5))
+        let editor = app.textViews.firstMatch
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        app.buttons["Outline"].tap()
+        let tables = app.collectionViews["document.outline"].cells["Tables"]
+        XCTAssertTrue(tables.waitForExistence(timeout: 5))
+        tables.tap()
+        app.buttons["Outline"].tap()
+        let field = app.textViews["table-cell.editor"]
+        let gutter = max(12, (editor.frame.width - 760) / 2)
+        capture("table-section", app: app)
+        for y in stride(from: CGFloat(200), through: 560, by: 30) where !field.exists {
+            editor.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: gutter + 48, dy: y)).tap()
+        }
+        XCTAssertTrue(field.waitForExistence(timeout: 3), "The sample needs a table to edit")
+        app.typeText("Zed")
+        app.collectionViews.staticTexts["Meeting Notes"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Meeting Notes"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.state, .runningForeground)
+        welcome.tap()
+        XCTAssertTrue(app.navigationBars["Welcome"].waitForExistence(timeout: 5))
+        let kept = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value CONTAINS 'Zed'"), object: editor)
+        XCTAssertEqual(XCTWaiter.wait(for: [kept], timeout: 5), .completed, "The unfinished edit is kept")
     }
 
     func testCreateDocumentOpensTheEditor() {

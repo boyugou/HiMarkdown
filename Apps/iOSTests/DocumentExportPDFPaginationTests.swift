@@ -22,6 +22,50 @@ final class DocumentExportPDFPaginationTests: XCTestCase {
         XCTAssertGreaterThan(document.pageCount, 1)
     }
 
+    /// A table longer than a page must not take the rest of the document with it.
+    func testPDFExportKeepsEverythingAfterAMultipageTable() async throws {
+        for rows in [20, 45, 68, 140] {
+            let table = (1...rows).map { "| Point \($0) | Rock pool survey | \($0) |" }.joined(separator: "\n")
+            let source = """
+            # Shore survey
+
+            A short introduction.
+
+            ## Observations
+
+            | Survey point | Habitat | Count |
+            | --- | --- | ---: |
+            \(table)
+
+            ## Transfer command
+
+            ```sh
+            rsync -a survey/ archive/
+            ```
+
+            End of field report.
+            """
+            let url = try await DocumentExport.pdfFileURL(source: source, title: "survey", documentURL: nil)
+            defer { try? FileManager.default.removeItem(at: url) }
+            let document = try XCTUnwrap(PDFDocument(url: url))
+            let text = (0..<document.pageCount).compactMap { document.page(at: $0)?.string }.joined(separator: "\n")
+            for phrase in [
+                "Observations",
+                "Point 1 ",
+                "Point \(rows) ",
+                "Transfer command",
+                "rsync",
+                "End of field report."
+            ] {
+                XCTAssertTrue(text.contains(phrase), "\(rows) rows, \(document.pageCount) pages: missing \(phrase)")
+            }
+            let last = try XCTUnwrap(document.page(at: document.pageCount - 1)?.string)
+            XCTAssertFalse(
+                last.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, "\(rows) rows end in a blank page"
+            )
+        }
+    }
+
     /// Whole-document export fidelity: every major construct in the showcase must
     /// reach the exported HTML as its rendered equivalent, with no raw Markdown or
     /// LaTeX leaking through. Guards the shared export pipeline end to end.

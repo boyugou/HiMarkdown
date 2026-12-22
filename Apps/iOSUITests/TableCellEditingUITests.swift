@@ -1,6 +1,22 @@
 import XCTest
 
 final class TableCellEditingUITests: EditorUITestCase {
+    func testTouchAndHoldEditsTheTouchedCell() throws {
+        let source = "| Item | Status |\n| --- | --- |\n| Alpha | Ready |\n\nAfter."
+        let spoken = "Table, 1 rows, 2 columns. Row 1: Item: Alpha, Status: Ready\n\nAfter."
+        let app = try launchEditor(source: source, caret: source.utf16.count, spokenValue: spoken)
+        dismissKeyboard(in: app)
+        let editor = app.textViews.firstMatch
+        textPoint(editor, x: 48, y: 80).press(forDuration: 1.2)
+        let field = app.textViews["table-cell.editor"]
+        XCTAssertTrue(waitForValue("Alpha", in: field), "The touched cell opens")
+        capture("table-touch-and-hold", app: app)
+        app.typeText("Beta")
+        XCTAssertTrue(waitForValue("Beta", in: field), "The word under the finger is selected")
+        app.buttons["table-cell.done"].tap()
+        XCTAssertTrue(waitForValue(spoken.replacingOccurrences(of: "Alpha", with: "Beta"), in: editor))
+    }
+
     func testToolbarAndHardwareKeysNavigateEditAndAppendRows() throws {
         let source = "| Item | Status |\n| --- | --- |\n| Alpha | Ready |\n\nAfter."
         let spoken = "Table, 1 rows, 2 columns. Row 1: Item: Alpha, Status: Ready\n\nAfter."
@@ -21,6 +37,7 @@ final class TableCellEditingUITests: EditorUITestCase {
         XCTAssertTrue(waitForValue("Status", in: field))
         next.tap()
         XCTAssertTrue(waitForValue("Alpha", in: field))
+        moveCaretToEnd(of: field)
         field.typeText("X")
         next.tap()
         XCTAssertTrue(waitForValue("Ready", in: field))
@@ -47,6 +64,7 @@ final class TableCellEditingUITests: EditorUITestCase {
         textPoint(editor, x: 48, y: 80).tap()
         let field = app.textViews["table-cell.editor"]
         XCTAssertTrue(waitForValue("Alpha", in: field))
+        moveCaretToEnd(of: field)
         field.typeText("X")
         field.typeKey("\n", modifierFlags: [])
         XCTAssertFalse(field.exists)
@@ -78,6 +96,7 @@ final class TableCellEditingUITests: EditorUITestCase {
         textPoint(editor, x: 48, y: 80).tap()
         let field = app.textViews["table-cell.editor"]
         XCTAssertTrue(waitForValue("Alpha", in: field))
+        moveCaretToEnd(of: field)
         field.typeText("X")
 
         field.typeKey("\n", modifierFlags: [])
@@ -110,6 +129,7 @@ final class TableCellEditingUITests: EditorUITestCase {
             XCTFail("Missing software Return key. \(app.keyboards.firstMatch.debugDescription)")
             return
         }
+        moveCaretToEnd(of: field)
         returnKey.tap()
         XCTAssertTrue(waitForValue("Alpha\n", in: field))
         field.typeText("Route 2")
@@ -118,6 +138,7 @@ final class TableCellEditingUITests: EditorUITestCase {
         // The frozen grid still shows Next directly below the editing field.
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1)).withOffset(CGVector(dx: 0, dy: 8)).tap()
         XCTAssertTrue(waitForValue("Next", in: field))
+        moveCaretToEnd(of: field)
         field.typeText(" row")
         app.buttons["table-cell.done"].tap()
         let expected = spoken.replacingOccurrences(of: "Alpha", with: "Alpha\nRoute 2").replacingOccurrences(
@@ -134,10 +155,6 @@ final class TableCellEditingUITests: EditorUITestCase {
         let editor = app.textViews.firstMatch
         textPoint(editor, x: 25, y: 38).doubleTap()
         let paste = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Paste")).firstMatch
-        if !paste.waitForExistence(timeout: 2) {
-            let more = app.buttons["Forward"]
-            if more.exists { more.tap() }
-        }
         guard paste.waitForExistence(timeout: 3) else {
             capture("paste-menu", app: app)
             XCTFail(app.debugDescription)
@@ -156,11 +173,13 @@ final class TableCellEditingUITests: EditorUITestCase {
         let field = app.textViews["table-cell.editor"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         XCTAssertEqual(field.value as? String, "First line\n第二行")
+        moveCaretToEnd(of: field)
         field.typeText(" updated")
         XCTAssertTrue(waitForValue("First line\n第二行 updated", in: field))
         let done = app.buttons["table-cell.done"]
         done.tap()
-        if !waitForValue(spoken.replacingOccurrences(of: "第二行", with: "第二行 updated"), in: editor) {
+        // Done leaves a blank paragraph to continue in below a final table.
+        if !waitForValue(spoken.replacingOccurrences(of: "第二行", with: "第二行 updated") + "\n", in: editor) {
             capture("spreadsheet-after-done", app: app)
             XCTFail(
                 "Editor value \(String(describing: editor.value)), cell open \(field.exists). \(app.debugDescription)"
@@ -181,6 +200,7 @@ final class TableCellEditingUITests: EditorUITestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         XCTAssertEqual(field.value as? String, detail)
         capture("wrapped-table-editing", app: app)
+        moveCaretToEnd(of: field)
         field.typeText("X")
         // A tap inside the field must place the native caret, not commit and
         // reopen the cell with its selection reset to the end.
@@ -208,19 +228,20 @@ final class TableCellEditingUITests: EditorUITestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         XCTAssertEqual(field.value as? String, detail)
         field.typeText("X")
-        XCTAssertTrue(waitForValue(detail + "X", in: field))
+        let draft = try XCTUnwrap(field.value as? String)
+        XCTAssertEqual(draft.count, detail.count + 1)
         XCTAssertTrue(textView.frame.contains(field.frame))
         capture("tall-cell-portrait", app: app)
         field.swipeDown()
-        XCTAssertTrue(waitForValue(detail + "X", in: field), "scrolling inside the cell must keep its draft open")
+        XCTAssertTrue(waitForValue(draft, in: field), "scrolling inside the cell must keep its draft open")
         capture("tall-cell-scrolled", app: app)
         XCUIDevice.shared.orientation = .landscapeLeft
         defer { XCUIDevice.shared.orientation = .portrait }
-        XCTAssertTrue(waitForValue(detail + "X", in: field))
+        XCTAssertTrue(waitForValue(draft, in: field))
         XCTAssertTrue(textView.frame.contains(field.frame))
         capture("tall-cell-landscape", app: app)
         app.buttons["table-cell.done"].tap()
-        XCTAssertTrue(waitForValue(spoken.replacingOccurrences(of: detail, with: detail + "X"), in: textView))
+        XCTAssertTrue(waitForValue(spoken.replacingOccurrences(of: detail, with: draft), in: textView))
         XCTAssertFalse(field.exists)
     }
 
@@ -250,6 +271,7 @@ final class TableCellEditingUITests: EditorUITestCase {
         }
         XCTAssertFalse(app.buttons["Bold"].exists, "document formatting must not target the caret behind this cell")
         capture("table-cell-editing", app: app)
+        moveCaretToEnd(of: field)
         field.typeText("X")
         // XCTest synthesizes the hardware Return press from the newline key.
         field.typeKey("\n", modifierFlags: [])
@@ -268,9 +290,16 @@ final class TableCellEditingUITests: EditorUITestCase {
         textPoint(textView, x: 48, y: 80).tap()
         let finalField = app.textViews["table-cell.editor"]
         XCTAssertTrue(finalField.waitForExistence(timeout: 5))
+        moveCaretToEnd(of: finalField)
         finalField.typeText("Z")
         app.buttons["table-cell.done"].tap()
         XCTAssertTrue(waitForValue(spoken.replacingOccurrences(of: "Alpha", with: "AlphaXZ"), in: textView))
         XCTAssertFalse(finalField.exists)
+    }
+
+    /// A tap puts the caret under the finger, so a test that adds to the end of a
+    /// cell moves there first.
+    private func moveCaretToEnd(of field: XCUIElement) {
+        field.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 1)).withOffset(CGVector(dx: -4, dy: -6)).tap()
     }
 }

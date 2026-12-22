@@ -27,9 +27,15 @@ final class EditorViewController: UIViewController {
     /// (compact width / iPhone), where it is the way back to My Files; in an
     /// expanded iPad split the document is persistently tiled beside the sidebar,
     /// so a prominent close button is redundant chrome and is hidden.
-    private lazy var doneBarButton = UIBarButtonItem(
-        barButtonSystemItem: .done, target: self, action: #selector(closeDocument)
-    )
+    private lazy var filesBarButton: UIBarButtonItem = {
+        let button = UIBarButtonItem(
+            image: UIImage(systemName: "chevron.backward"), style: .plain, target: self,
+            action: #selector(closeDocument)
+        )
+        button.accessibilityLabel = L("My Files")
+        button.accessibilityIdentifier = "editor.files"
+        return button
+    }()
 
     // Document outline panel (see EditorViewController+Outline). The trailing
     // constraint pins the text view to the view edge until the panel slides in.
@@ -48,8 +54,8 @@ final class EditorViewController: UIViewController {
     }
 
     private var fileState = FileState.unopened
-    private var pendingSearchQuery: String?
-    private var hasAppeared = false
+    var pendingReveal: DocumentReveal?
+    private(set) var hasAppeared = false
     private let openingIndicator = UIActivityIndicatorView(style: .medium)
 
     var canKeepOpen: Bool {
@@ -68,7 +74,7 @@ final class EditorViewController: UIViewController {
 
     var onDocumentOpened: (() -> Void)?
 
-    private var isDocumentReady: Bool {
+    var isDocumentReady: Bool {
         if case .ready = fileState { return true }
         return false
     }
@@ -144,6 +150,11 @@ final class EditorViewController: UIViewController {
         // Update visible heading rows as the user reads or edits the document.
         controller.onOutlineChange = { [weak self] in self?.refreshOutlineIfVisible() }
         controller.onRequestImageInsertion = { [weak self] in self?.presentImagePicker() }
+        controller.onRequestLinkEdit = { [weak self] link in self?.presentLinkEditor(for: link) }
+        controller.canOpenLinkedDocument = { [weak self] url in self?.canOpenLinkedDocument(url) ?? false }
+        controller.onOpenLinkedDocument = { [weak self] url, heading in
+            self?.openLinkedDocument(url, heading: heading)
+        }
         controller.onPasteImage = { [weak self] image in
             self?.writeAndInsertImage(data: image.data, fileExtension: image.fileExtension, pastedImage: image)
         }
@@ -198,19 +209,19 @@ final class EditorViewController: UIViewController {
         )
     }
 
-    /// Shows the leading Done item only in a collapsed split (where it returns to
+    /// Shows the leading Back item only in a collapsed split (where it returns to
     /// My Files); hides it in an expanded iPad split. Defaults to showing it when
     /// there is no split (e.g. the editor presented modally) so a close path
     /// always exists.
     private func updateLeadingItem() {
         let collapsed = splitViewController?.isCollapsed ?? true
-        navigationItem.leftBarButtonItem = collapsed ? doneBarButton : nil
+        navigationItem.leftBarButtonItem = collapsed ? filesBarButton : nil
     }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
         // A split collapse/expand (rotation, iPad multitasking) flips whether the
-        // Done item belongs in the bar.
+        // Back item belongs in the bar.
         updateLeadingItem()
         if isViewLoaded, previousTraitCollection?.horizontalSizeClass != traitCollection.horizontalSizeClass {
             adaptOutlineToWindow()
@@ -300,22 +311,7 @@ final class EditorViewController: UIViewController {
                 }
             }
         }
-        revealPendingSearchResult()
-    }
-
-    func revealSearchResult(matching query: String?) {
-        pendingSearchQuery = query
-        revealPendingSearchResult()
-    }
-
-    private func revealPendingSearchResult() {
-        guard isDocumentReady, hasAppeared, let query = pendingSearchQuery else { return }
-        pendingSearchQuery = nil
-        let source = controller.source
-        guard let match = MyFilesSearchEngine.match(query, in: source) else { return }
-        let range = NSRange(match, in: source)
-        controller.scrollToSourceLocation(range.location)
-        controller.textView.flashSearchMatch(range)
+        performPendingReveal()
     }
 
     override func viewDidLayoutSubviews() {
@@ -327,7 +323,7 @@ final class EditorViewController: UIViewController {
         super.viewDidAppear(animated)
         hasAppeared = true
         adaptOutlineToWindow(restoringPreference: true)
-        revealPendingSearchResult()
+        performPendingReveal()
     }
 
     override func viewDidDisappear(_ animated: Bool) {
@@ -588,10 +584,9 @@ final class EditorViewController: UIViewController {
             MainActor.assumeIsolated {
                 guard let self, self.isDocumentReady else { return }
                 guard success else { self.presentSaveFailure(); return }
-                let activity = UIActivityViewController(
-                    activityItems: [self.document.fileURL],
-                    applicationActivities: nil
-                )
+                let file = self.document.fileURL
+                let items = (try? DocumentSharePackage.items(for: file, source: self.controller.source)) ?? [file]
+                let activity = UIActivityViewController(activityItems: items, applicationActivities: nil)
                 activity.popoverPresentationController?.barButtonItem = self.optionsBarButton
                 activity.popoverPresentationController?.sourceView = self.view
                 self.present(activity, animated: true)

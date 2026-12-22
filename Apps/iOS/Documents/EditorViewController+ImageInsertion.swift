@@ -53,7 +53,7 @@ extension EditorViewController: PHPickerViewControllerDelegate {
             try data.write(to: target, options: .atomic)
         } catch {
             if let pastedImage {
-                controller.insertImageReference(destination: pastedImage.embeddedDestination, isPaste: true)
+                controller.insertImageReference(destination: pastedImage.embeddedDestination)
                 return
             }
             let alert = UIAlertController(
@@ -65,7 +65,7 @@ extension EditorViewController: PHPickerViewControllerDelegate {
             present(alert, animated: true)
             return
         }
-        controller.insertImageReference(destination: name, isPaste: pastedImage != nil)
+        controller.insertImageReference(destination: name)
         UISelectionFeedbackGenerator().selectionChanged()
     }
 }
