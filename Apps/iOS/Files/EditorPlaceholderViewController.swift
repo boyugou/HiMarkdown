@@ -1,3 +1,4 @@
+import PlatformKit
 import UIKit
 
 /// The calm empty state shown in the split view's secondary (editor) column when
@@ -32,8 +33,8 @@ final class EditorPlaceholderViewController: UIViewController {
         let stack = UIStackView(arrangedSubviews: [icon, titleLabel, subtitleLabel])
         stack.axis = .vertical
         stack.alignment = .center
-        stack.spacing = 8
-        stack.setCustomSpacing(18, after: icon)
+        stack.spacing = Spacing.medium
+        stack.setCustomSpacing(Spacing.xLarge, after: icon)
         stack.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(stack)
         NSLayoutConstraint.activate([

@@ -26,7 +26,9 @@ interactions that reveal or change them.
 
 Keep new logic with its owner and split files when they have distinct
 responsibilities. The existing package source and test size limits run in
-`script/static_checks.sh`. Avoid adding new architecture layers without a
+`script/static_checks.sh`. Padding, gaps, and corner radii in the interface use
+the steps in `Sources/PlatformKit/InterfaceMetrics.swift`; the same script
+refuses a number in their place. Avoid adding new architecture layers without a
 product requirement. Accounts, proprietary document storage, cloud services,
 plugin systems, AI integrations, and a knowledge-base graph are outside the
 current scope.

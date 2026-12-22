@@ -15,18 +15,6 @@ final class OutlineSidebarPresentationTests: XCTestCase {
         XCTAssertEqual(OutlineSidebarPresentation.rowLineLimit, 3)
     }
 
-    func testOutlineChromeUsesSharedSpacingTokens() {
-        XCTAssertEqual(OutlineSidebarPresentation.headerHeight, 46)
-        XCTAssertEqual(OutlineSidebarPresentation.filterVerticalPadding, 9)
-        XCTAssertEqual(OutlineSidebarPresentation.filterFieldHeight, 30)
-        XCTAssertEqual(OutlineSidebarPresentation.filterFieldCornerRadius, 7)
-        XCTAssertEqual(OutlineSidebarPresentation.rowVerticalPadding, 8)
-        XCTAssertEqual(OutlineSidebarPresentation.rowHorizontalPadding, 14)
-        XCTAssertEqual(OutlineSidebarPresentation.rowPlateHorizontalInset, 8)
-        XCTAssertEqual(OutlineSidebarPresentation.levelIndent, 14)
-        XCTAssertEqual(OutlineSidebarPresentation.rowCornerRadius, 6)
-    }
-
     func testOutlineRowsAvoidPerSelectionAnimations() throws {
         let source = try readSourceFile("Sources/HiMarkdown/Views/OutlineSidebarView.swift")
 

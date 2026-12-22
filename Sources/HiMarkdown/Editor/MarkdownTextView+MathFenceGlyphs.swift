@@ -1,4 +1,5 @@
 import AppKit
+import PlatformKit
 
 struct MarkdownMathFenceCleanupOperation {
     let rect: NSRect
@@ -28,7 +29,11 @@ extension MarkdownTextView {
             if !item.cleanupOperations.isEmpty {
                 if let panelRect = item.panelRect, let panelBorder = item.panelBorder {
                     panelBorder.setStroke()
-                    let border = NSBezierPath(roundedRect: panelRect, xRadius: 8, yRadius: 8)
+                    let border = NSBezierPath(
+                        roundedRect: panelRect,
+                        xRadius: CornerRadius.panel,
+                        yRadius: CornerRadius.panel
+                    )
                     border.lineWidth = 1
                     border.stroke()
                 }

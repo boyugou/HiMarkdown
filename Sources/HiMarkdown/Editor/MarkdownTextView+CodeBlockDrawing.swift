@@ -1,4 +1,5 @@
 import AppKit
+import PlatformKit
 
 extension MarkdownTextView {
     /// Off-screen vertical margin (points) added around the dirty rect when
@@ -14,7 +15,7 @@ extension MarkdownTextView {
     func drawCodeBlockPanels(in dirtyRect: NSRect) {
         for panel in codeBlockPanels(in: dirtyRect) {
             guard panel.rect.intersects(dirtyRect) else { continue }
-            let path = NSBezierPath(roundedRect: panel.rect, xRadius: 8, yRadius: 8)
+            let path = NSBezierPath(roundedRect: panel.rect, xRadius: CornerRadius.panel, yRadius: CornerRadius.panel)
             panel.style.fill.setFill()
             path.fill()
             panel.style.border.setStroke()

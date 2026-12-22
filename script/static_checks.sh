@@ -114,6 +114,19 @@ while IFS= read -r strings; do
 done < <(git ls-files '*.strings')
 python3 script/ios_strings_check.py || fail "an iOS string has no Simplified Chinese translation"
 
+section "Interface spacing and corner radii"
+# Interface code names a step of the scale in InterfaceMetrics.swift. A line that needs another
+# number says why after "scale: allow".
+hits="$(git grep -n -I -E \
+  -e '\.padding\((\.[A-Za-z]+, *|\[[^]]*\], *)?-?[1-9]' \
+  -e '(Stack|Grid|GridItem)\([^)]*[sS]pacing: *-?[1-9]' \
+  -e '^ *(spacing|horizontalSpacing|verticalSpacing): *-?[1-9]' \
+  -e '\.(spacing|cornerRadius) = [1-9]' \
+  -e '\.setCustomSpacing\([1-9]' \
+  -e '([cC]ornerRadius: *|\.cornerRadius\(|[xy]Radius: *)[1-9]' \
+  -- 'Sources/*.swift' 'Apps/*.swift' ':!Apps/iOSTests' ':!Apps/iOSUITests' | grep -v 'scale: allow' || true)"
+[[ -z "$hits" ]] || fail "a literal gap or radius; use Spacing or CornerRadius:"$'\n'"$hits"
+
 section "Platform floors agree"
 mac_floor="$(sed -n 's/.*\.macOS(\.v\([0-9]*\)).*/\1/p' Package.swift | head -1)"
 ios_floor="$(sed -n 's/.*\.iOS(\.v\([0-9]*\)).*/\1/p' Package.swift | head -1)"

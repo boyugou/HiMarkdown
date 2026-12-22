@@ -1,3 +1,4 @@
+import PlatformKit
 import SwiftUI
 
 struct EditorBehaviorSettingsSection: View {
@@ -25,7 +26,7 @@ struct EditorBehaviorSettingsSection: View {
             Toggle(L("Smart Punctuation"), isOn: $smartPunctuation)
             Toggle(L("Prefer em dashes over en dashes"), isOn: $preferEmDashes)
                 .disabled(!smartPunctuation)
-                .padding(.leading, 18)
+                .padding(.leading, Spacing.xLarge)
         }
     }
 }

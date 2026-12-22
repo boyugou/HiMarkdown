@@ -1,3 +1,4 @@
+import PlatformKit
 import SwiftUI
 
 /// The Find in Folder palette (⌘⇧F): searches the contents of the workspace
@@ -75,7 +76,7 @@ struct FindInFolderView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 8) {
+            HStack(spacing: Spacing.medium) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
                 TextField(L("Find in Folder"), text: $query)
                     .textFieldStyle(.plain)
@@ -84,8 +85,8 @@ struct FindInFolderView: View {
                     .onSubmit(handleSubmit)
                 optionToggles
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+            .padding(.horizontal, Spacing.xLarge)
+            .padding(.vertical, Spacing.large)
 
             Divider()
             content
@@ -154,7 +155,7 @@ struct FindInFolderView: View {
     /// Case-sensitive / whole-word / regular-expression toggles. The glyphs are
     /// the conventional field-search shorthand; tooltips carry the localized name.
     private var optionToggles: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: Spacing.xSmall) {
             optionToggle("Aa", isOn: $options.caseSensitive, help: L("Case Sensitive"))
             optionToggle("W", isOn: $options.wholeWord, help: L("Whole Word"))
             optionToggle(".*", isOn: $options.regex, help: L("Regular Expression"))
@@ -167,7 +168,7 @@ struct FindInFolderView: View {
                 .font(.system(size: 11, weight: .semibold, design: .monospaced))
                 .frame(width: 24, height: 20)
                 .background(
-                    RoundedRectangle(cornerRadius: 5)
+                    RoundedRectangle(cornerRadius: CornerRadius.control)
                         .fill(isOn.wrappedValue ? Color.accentColor.opacity(0.85) : Color.secondary.opacity(0.12))
                 )
                 .foregroundStyle(isOn.wrappedValue ? Color.white : Color.secondary)
@@ -213,7 +214,7 @@ struct FindInFolderView: View {
                     .font(.caption).foregroundStyle(.secondary)
                 Spacer()
             }
-            .padding(.horizontal, 16).padding(.vertical, 6)
+            .padding(.horizontal, Spacing.xLarge).padding(.vertical, Spacing.small)
 
             ScrollViewReader { proxy in
                 List {
@@ -248,7 +249,7 @@ struct FindInFolderView: View {
     }
 
     private var searchingPlaceholder: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: Spacing.medium) {
             ProgressView()
                 .controlSize(.small)
             Text(L("Searching…"))
@@ -264,7 +265,7 @@ struct FindInFolderView: View {
     }
 
     private func matchRow(_ match: WorkspaceSearchMatch, isSelected: Bool) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.medium) {
             Text("\(match.lineNumber)")
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
@@ -275,10 +276,10 @@ struct FindInFolderView: View {
             Spacer()
         }
         .contentShape(Rectangle())
-        .padding(.vertical, 2)
-        .padding(.horizontal, 4)
+        .padding(.vertical, Spacing.xxSmall)
+        .padding(.horizontal, Spacing.xSmall)
         .background(
-            RoundedRectangle(cornerRadius: 5)
+            RoundedRectangle(cornerRadius: CornerRadius.control)
                 .fill(isSelected ? Color.accentColor.opacity(0.18) : Color.clear)
         )
     }

@@ -1,4 +1,5 @@
 import AppKit
+import PlatformKit
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -50,7 +51,7 @@ struct ThemeSettingsView: View {
         // Top padding clears the macOS Settings window toolbar overlay; without
         // it the first List row and the detail panel's title slide under the
         // toolbar. Form-based tabs get this inset for free.
-        .padding(.top, 12)
+        .padding(.top, Spacing.large)
         .frame(minWidth: 680, minHeight: 460)
         .onAppear { userThemes = store.userThemes() }
     }
@@ -77,14 +78,14 @@ struct ThemeSettingsView: View {
             .frame(width: 220)
 
             Divider()
-            HStack(spacing: 6) {
+            HStack(spacing: Spacing.small) {
                 Spacer()
                 Button { importTheme() } label: { Image(systemName: "square.and.arrow.down") }
                     .buttonStyle(.borderless)
                     .help(L("Import Theme… (.json)"))
                     .accessibilityLabel(L("Import theme"))
             }
-            .padding(8)
+            .padding(Spacing.medium)
         }
     }
 

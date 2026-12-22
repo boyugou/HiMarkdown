@@ -1,3 +1,4 @@
+import PlatformKit
 import SwiftUI
 
 /// Auto-switches the active theme with the system appearance: a light theme by
@@ -11,14 +12,14 @@ struct ThemeAppearanceMatchSection: View {
     let allThemes: [EditorTheme]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: Spacing.medium) {
             Toggle(L("Match theme to system appearance"), isOn: Binding(
                 get: { autoByAppearance },
                 set: { autoByAppearance = $0; AppAppearanceMode.applyStored() }
             ))
             .font(.callout)
             if autoByAppearance {
-                HStack(spacing: 16) {
+                HStack(spacing: Spacing.xLarge) {
                     themeSlotPicker(L("Light"), selection: Binding(
                         get: { lightThemeID.isEmpty ? EditorTheme.daylight.id.uuidString : lightThemeID },
                         set: { lightThemeID = $0 }
@@ -36,7 +37,7 @@ struct ThemeAppearanceMatchSection: View {
                 .font(.caption).foregroundStyle(.secondary)
             }
         }
-        .padding(12)
+        .padding(Spacing.large)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -59,7 +60,7 @@ struct ThemeCustomExportCSSSection: View {
 
     var body: some View {
         DisclosureGroup(isExpanded: $showCustomCSS) {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: Spacing.xSmall) {
                 Text(
                     L(
                         "Appended after the default stylesheet of HTML, PDF, PNG, and printed output, so your rules win. Does not affect the live editor."
@@ -69,12 +70,12 @@ struct ThemeCustomExportCSSSection: View {
                 TextEditor(text: $customExportCSS)
                     .font(.system(.body, design: .monospaced))
                     .frame(minHeight: 90)
-                    .overlay(RoundedRectangle(cornerRadius: 4).stroke(.quaternary))
+                    .overlay(RoundedRectangle(cornerRadius: CornerRadius.mark).stroke(.quaternary))
             }
-            .padding(.top, 4)
+            .padding(.top, Spacing.xSmall)
         } label: {
             Label(L("Custom Export CSS"), systemImage: "curlybraces").font(.callout)
         }
-        .padding(12)
+        .padding(Spacing.large)
     }
 }

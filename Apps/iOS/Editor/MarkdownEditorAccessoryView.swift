@@ -1,3 +1,4 @@
+import PlatformKit
 import UIKit
 
 /// Keyboard accessory bar shown above the keyboard while editing, styled after
@@ -43,7 +44,7 @@ final class MarkdownEditorAccessoryView: UIView, UIScrollViewDelegate {
         scrollContainer.layer.mask = edgeFade
 
         groupsStack.axis = .horizontal
-        groupsStack.spacing = 8
+        groupsStack.spacing = Spacing.medium
         groupsStack.alignment = .center
         groupsStack.translatesAutoresizingMaskIntoConstraints = false
         scrollView.addSubview(groupsStack)
@@ -167,7 +168,7 @@ final class MarkdownEditorAccessoryView: UIView, UIScrollViewDelegate {
 
         let stack = UIStackView(arrangedSubviews: buttons)
         stack.axis = .horizontal
-        stack.spacing = 2
+        stack.spacing = Spacing.xxSmall
         stack.translatesAutoresizingMaskIntoConstraints = false
         pill.contentView.addSubview(stack)
         NSLayoutConstraint.activate([
@@ -190,7 +191,9 @@ final class MarkdownEditorAccessoryView: UIView, UIScrollViewDelegate {
             withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .regular)
         )
         config.baseForegroundColor = .label
-        config.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 8, bottom: 6, trailing: 8)
+        config.contentInsets = NSDirectionalEdgeInsets(
+            top: Spacing.small, leading: Spacing.medium, bottom: Spacing.small, trailing: Spacing.medium
+        )
         let button = UIButton(configuration: config, primaryAction: UIAction { _ in handler() })
         // iPad trackpads get the standard hover highlight.
         button.isPointerInteractionEnabled = true

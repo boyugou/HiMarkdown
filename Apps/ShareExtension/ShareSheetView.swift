@@ -1,3 +1,4 @@
+import PlatformKit
 import SwiftUI
 import UIKit
 
@@ -59,8 +60,8 @@ struct ShareSheetView: View {
             Divider()
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .padding(.horizontal, 20)
-                .padding(.top, 18)
+                .padding(.horizontal, Spacing.xLarge)
+                .padding(.top, Spacing.xLarge)
             footer
         }
         .background(Color(uiColor: .systemBackground))
@@ -70,13 +71,16 @@ struct ShareSheetView: View {
     // MARK: - Sections
 
     private var header: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: Spacing.large) {
             Image(systemName: "square.and.pencil")
                 .font(.system(size: 22, weight: .semibold))
                 .foregroundStyle(accent)
                 .frame(width: 40, height: 40)
-                .background(accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-            VStack(alignment: .leading, spacing: 1) {
+                .background(
+                    accent.opacity(0.12),
+                    in: RoundedRectangle(cornerRadius: CornerRadius.card, style: .continuous)
+                )
+            VStack(alignment: .leading, spacing: Spacing.xxSmall) {
                 Text(verbatim: "Hi Markdown")
                     .font(.headline)
                 Text(NSLocalizedString("Save to My Files", comment: ""))
@@ -85,8 +89,8 @@ struct ShareSheetView: View {
             }
             Spacer()
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 16)
+        .padding(.horizontal, Spacing.xLarge)
+        .padding(.vertical, Spacing.xLarge)
     }
 
     @ViewBuilder private var content: some View {
@@ -109,7 +113,7 @@ struct ShareSheetView: View {
             ScrollView {
                 editingContent
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.bottom, 12)
+                    .padding(.bottom, Spacing.large)
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollDismissesKeyboard(.interactively)
@@ -117,23 +121,23 @@ struct ShareSheetView: View {
     }
 
     private var editingContent: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Spacing.xLarge) {
+            VStack(alignment: .leading, spacing: Spacing.small) {
                 Text(NSLocalizedString("File Name", comment: ""))
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                HStack(spacing: 2) {
+                HStack(spacing: Spacing.xxSmall) {
                     TextField(NSLocalizedString("File Name", comment: ""), text: $model.fileName)
                         .textInputAutocapitalization(.words)
                         .autocorrectionDisabled()
                         .submitLabel(.done)
                     Text(verbatim: ".md").foregroundStyle(.secondary)
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 11)
+                .padding(.horizontal, Spacing.large)
+                .padding(.vertical, Spacing.large)
                 .background(
                     Color(uiColor: .secondarySystemBackground),
-                    in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    in: RoundedRectangle(cornerRadius: CornerRadius.card, style: .continuous)
                 )
             }
             preview
@@ -154,23 +158,23 @@ struct ShareSheetView: View {
                 .resizable()
                 .scaledToFit()
                 .frame(maxWidth: .infinity, maxHeight: 180)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: CornerRadius.card, style: .continuous))
         } else if let draft = model.draft, !draft.preview.isEmpty {
             Text(draft.preview)
                 .font(draft.kind == .url ? .callout.monospaced() : .callout)
                 .foregroundStyle(draft.kind == .url ? AnyShapeStyle(accent) : AnyShapeStyle(.primary))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .textSelection(.enabled)
-                .padding(12)
+                .padding(Spacing.large)
                 .background(
                     Color(uiColor: .secondarySystemBackground),
-                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    in: RoundedRectangle(cornerRadius: CornerRadius.card, style: .continuous)
                 )
         }
     }
 
     private var savedConfirmation: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: Spacing.large) {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 54))
                 .foregroundStyle(accent)
@@ -183,7 +187,7 @@ struct ShareSheetView: View {
 
     @ViewBuilder private var footer: some View {
         if model.phase != .saved {
-            HStack(spacing: 12) {
+            HStack(spacing: Spacing.large) {
                 if model.phase == .unsupported {
                     Button { model.onCancel() } label: {
                         Text(NSLocalizedString("Done", comment: "")).frame(maxWidth: .infinity)
@@ -203,8 +207,8 @@ struct ShareSheetView: View {
                 }
             }
             .controlSize(.large)
-            .padding(.horizontal, 20)
-            .padding(.vertical, 12)
+            .padding(.horizontal, Spacing.xLarge)
+            .padding(.vertical, Spacing.large)
         }
     }
 

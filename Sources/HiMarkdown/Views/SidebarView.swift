@@ -1,3 +1,4 @@
+import PlatformKit
 import SwiftUI
 
 /// Lists every Markdown document open in the window so the user can switch
@@ -83,8 +84,8 @@ struct SidebarView: View {
             .help(L("New Markdown Document"))
             .accessibilityLabel(L("New document"))
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
+        .padding(.horizontal, Spacing.xLarge)
+        .padding(.vertical, Spacing.medium)
     }
 
     private var selectionBinding: Binding<UUID?> {
@@ -106,12 +107,12 @@ private struct DocumentRowView: View {
     @State private var hovering = false
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Spacing.medium) {
             Image(systemName: "doc.text")
                 .foregroundStyle(.secondary)
                 .frame(width: 14)
 
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: Spacing.xxSmall) {
                 Text(document.displayedTitle)
                     .lineLimit(1)
                     .truncationMode(.middle)

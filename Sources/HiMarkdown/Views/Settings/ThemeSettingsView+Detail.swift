@@ -1,3 +1,4 @@
+import PlatformKit
 import SwiftUI
 
 struct ThemeBuiltInDetail: View {
@@ -6,7 +7,7 @@ struct ThemeBuiltInDetail: View {
     let export: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Spacing.large) {
             Text(theme.displayName(localize: L)).font(.title3.bold())
             Text(L("Built-in themes are read-only. Duplicate this theme to create an editable copy."))
                 .font(.callout).foregroundStyle(.secondary)
@@ -16,7 +17,7 @@ struct ThemeBuiltInDetail: View {
             }
             Spacer()
         }
-        .padding(16)
+        .padding(Spacing.xLarge)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -32,7 +33,7 @@ struct ThemeEditableDetail: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: Spacing.large) {
                 TextField(L("Theme name"), text: name)
                     .textFieldStyle(.roundedBorder)
 
@@ -60,9 +61,9 @@ struct ThemeEditableDetail: View {
                         Text(L("Delete Theme"))
                     }
                 }
-                .padding(.top, 4)
+                .padding(.top, Spacing.xSmall)
             }
-            .padding(16)
+            .padding(Spacing.xLarge)
         }
     }
 

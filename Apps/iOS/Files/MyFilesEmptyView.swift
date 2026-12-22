@@ -1,3 +1,4 @@
+import PlatformKit
 import UIKit
 
 /// Centered placeholder shown when a My Files folder has no documents yet —
@@ -31,8 +32,8 @@ final class MyFilesEmptyView: UICollectionReusableView {
         let stack = UIStackView(arrangedSubviews: [icon, titleLabel, subtitleLabel])
         stack.axis = .vertical
         stack.alignment = .center
-        stack.spacing = 10
-        stack.setCustomSpacing(16, after: icon)
+        stack.spacing = Spacing.medium
+        stack.setCustomSpacing(Spacing.xLarge, after: icon)
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
         icon.isHidden = traitCollection.preferredContentSizeCategory.isAccessibilityCategory

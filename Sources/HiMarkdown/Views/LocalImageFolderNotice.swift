@@ -1,3 +1,4 @@
+import PlatformKit
 import SwiftUI
 
 struct LocalImageFolderNotice: View {
@@ -5,19 +6,19 @@ struct LocalImageFolderNotice: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) {
+            HStack(spacing: Spacing.large) {
                 message.fixedSize(horizontal: true, vertical: false)
                 action
             }
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: Spacing.medium) {
                 message
                 action
             }
         }
         .font(.callout)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        .padding(.horizontal, Spacing.xLarge)
+        .padding(.vertical, Spacing.medium)
         .background(.bar)
     }
 

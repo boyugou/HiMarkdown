@@ -1,3 +1,4 @@
+import PlatformKit
 import SwiftUI
 
 /// The workspace folder browser shown at the top of the sidebar. Displays the
@@ -54,8 +55,8 @@ struct WorkspaceFolderView: View {
                     Text(L("No Markdown files in this folder."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                        .padding(.horizontal, 12)
-                        .padding(.bottom, 8)
+                        .padding(.horizontal, Spacing.xLarge)
+                        .padding(.bottom, Spacing.medium)
                 } else if browserMode == "flat" {
                     List {
                         ForEach(WorkspaceFolderTree.flattenedFiles(folder.nodes, by: currentSort)) { node in
@@ -157,8 +158,8 @@ struct WorkspaceFolderView: View {
                 .accessibilityLabel(L("Folder options"))
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
+        .padding(.horizontal, Spacing.xLarge)
+        .padding(.vertical, Spacing.medium)
     }
 
     /// A "Recent Folders" submenu listing pinned-then-recent folders (pinned

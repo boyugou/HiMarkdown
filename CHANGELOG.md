@@ -46,6 +46,7 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Long titles in a table of contents wrap to the page, and contents and outline titles show names such as `snake_case_name` as written.
 - Exported PDFs from iPhone and iPad keep every page of a long document.
 - Exported HTML and EPUB files state the language the document is written in. Set `lang` in the front matter to choose it yourself.
+- On Mac, titles, fields, and rows line up in the sidebars, the welcome window, Quick Open, and the code language list.
 
 ## [0.1.43] - 2026-12-05
 
