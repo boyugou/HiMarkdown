@@ -168,7 +168,7 @@ public extension MarkdownAttributeRenderer {
         let quoteIndent = MarkdownAttributeRenderer.quoteIndentStep * CGFloat(max(1, depth))
         let target = width - quoteIndent - 16
         guard target > 0,
-              let content = tableGridContent(
+              let content = forCells(ofTableAt: tableRange.location).tableGridContent(
                   cells: table.cells,
                   alignments: alignments,
                   contentWidth: target,

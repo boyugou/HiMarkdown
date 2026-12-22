@@ -40,6 +40,7 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - All formulas in a document share one typeface. Before, simple formulas used the system font and others a math font. Formulas stay sharp at every zoom level, and keep their own colors, rules, and table lines, also in exports.
 - A wide numbered formula no longer runs into its number, and display formulas have room around them.
 - Editing a formula that has a label no longer shows an error in its preview.
+- A command that a formula defines, such as with `\newcommand`, applies to its own document only, also in exports. Before, it changed formulas in other open documents. Editing a definition redraws every formula that uses it.
 - Long documents open in a fraction of the time: 5 MB of Markdown takes about 3 seconds on Mac instead of more than 10. Documents with hundreds of formulas open faster too.
 - On Mac, typing in a paragraph with bold, italic, code, or a formula no longer slows down as the document grows. Each pause in typing styled the whole document again, which took half a second at 1 MB.
 - On Mac, Left Arrow and Control-B move from the start of a paragraph, heading, quote, or list item to the end of the line above. Before, the caret stayed where it was, or passed the first letter of the line without stopping.

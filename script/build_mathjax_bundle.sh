@@ -6,9 +6,9 @@
 # LaTeX to self-contained SVG (with `fontCache: 'none'`, so every glyph is an
 # inline <path>, which is what MathJaxSVGDrawing reads and what an exported
 # document can carry without shared <defs>). The
-# bundle exposes a single global `tex2svg(latex, display)` returning an SVG
-# string. It is loaded into a JavaScriptCore context at runtime by
-# MathJaxSVGRenderer; no browser, DOM, or network is involved.
+# bundle exposes `tex2svg(latex, display, usesDefinitions)`, which returns an SVG
+# string, and `resetDefinitions()`. It is loaded into a JavaScriptCore context at
+# runtime by MathJaxSVGRenderer; no browser, DOM, or network is involved.
 #
 # Node and npm are build-time-only tools. The app ships only the produced .js.
 #
@@ -35,22 +35,38 @@ const { AllPackages } = require('mathjax-full/js/input/tex/AllPackages.js');
 
 const adaptor = liteAdaptor();
 RegisterHTMLHandler(adaptor);
-const texInput = new TeX({ packages: AllPackages });
-const svgOutput = new SVG({ fontCache: 'none' });
-const doc = mathjax.document('', { InputJax: texInput, OutputJax: svgOutput });
+
+// Commands defined by a formula stay in the TeX input that read it, so each
+// document's definitions get an input of their own.
+function makeDocument() {
+  const input = new TeX({ packages: AllPackages });
+  const output = new SVG({ fontCache: 'none' });
+  return { input, html: mathjax.document('', { InputJax: input, OutputJax: output }) };
+}
+const plain = makeDocument();
+let defined = makeDocument();
 
 // Returns the rendered SVG string, or an 'ERR:' prefixed message on failure.
 // The Swift side treats any non-<svg> result as a render failure. Labels are
 // forgotten each time, because the same formula is laid out again while it is
 // edited and MathJax rejects a label it has seen.
-globalThis.tex2svg = function (latex, display) {
+function convert(target, latex, display) {
   try {
-    texInput.reset();
-    const node = doc.convert(String(latex), { display: !!display });
-    return adaptor.outerHTML(node);
+    target.input.reset();
+    return adaptor.outerHTML(target.html.convert(String(latex), { display: !!display }));
   } catch (e) {
     return 'ERR:' + e.toString();
   }
+}
+
+// With `usesDefinitions`, the formula can use the commands defined by those laid
+// out this way since `resetDefinitions`, and defines its own for the next ones.
+globalThis.tex2svg = function (latex, display, usesDefinitions) {
+  return convert(usesDefinitions ? defined : plain, latex, display);
+};
+
+globalThis.resetDefinitions = function () {
+  defined = makeDocument();
 };
 JS
 

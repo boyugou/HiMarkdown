@@ -14,10 +14,16 @@ public struct MathFormula {
 
     /// Nil for an empty body, for LaTeX that MathJax returns nothing for, and
     /// off the main thread, where the shared MathJax context cannot be used.
-    public init?(latex: String, display: Bool, pointSize: CGFloat, color: PlatformColor) {
+    public init?(
+        latex: String,
+        display: Bool,
+        definitions: [String] = [],
+        pointSize: CGFloat,
+        color: PlatformColor
+    ) {
         guard Thread.isMainThread, latex.contains(where: { !$0.isWhitespace }) else { return nil }
         let drawing = MainActor.assumeIsolated {
-            MathJaxSVGRenderer.shared.drawing(for: .init(latex: latex, display: display))
+            MathJaxSVGRenderer.shared.drawing(for: .init(latex: latex, display: display, definitions: definitions))
         }
         guard let drawing else { return nil }
         self.init(drawing: drawing, pointSize: pointSize, color: color)

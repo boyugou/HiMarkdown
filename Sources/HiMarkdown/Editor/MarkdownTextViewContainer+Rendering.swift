@@ -393,7 +393,9 @@ extension MarkdownTextViewContainer {
         let resolution = resolveParseAndNestedSpans(for: snapshot, previousSnapshot: previousSnapshot)
         // An asset can occur anywhere in the document, independent of the
         // active paragraph. Restyle the images against the existing parse.
-        let windows = resolution.recomputedWholesale || updatesImagePreviews
+        // So can a formula that uses a command defined elsewhere.
+        let mathDefinitionsChanged = renderer.updateMathDefinitions(for: resolution.document)
+        let windows = resolution.recomputedWholesale || updatesImagePreviews || mathDefinitionsChanged
             ? nil
             : partialRenderWindows(
                 previousSnapshot: previousSnapshot,

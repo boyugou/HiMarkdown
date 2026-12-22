@@ -15,12 +15,9 @@ public final class MathJaxSVGRenderer {
         let latex: String
         /// Display layout rather than inline layout.
         let display: Bool
-
-        /// Whether it defines a command, such as with `\newcommand`, that later
-        /// formulas can use. A false match only costs speed.
-        fileprivate var definesCommands: Bool {
-            ["\\def", "\\gdef", "\\let", "\\new", "\\renew", "\\Declare", "\\provide"].contains { latex.contains($0) }
-        }
+        /// The formulas whose definitions it uses, in order. They are part of
+        /// its identity, because documents can define a command differently.
+        var definitions: [String] = []
     }
 
     public static let shared = MathJaxSVGRenderer()
@@ -37,15 +34,11 @@ public final class MathJaxSVGRenderer {
     // every render while it is being typed.
     private let failures = LRUCache<Formula, Bool>(capacity: 256)
 
-    /// Definitions live in `context`, so once there are any, every formula has
-    /// to be laid out there, in order.
-    private var hasDefinitions = false
-
     private init() {}
 
     /// The SVG for `latex`, or nil when MathJax cannot lay it out.
-    public func svg(forLatex latex: String, display: Bool = true) -> String? {
-        let formula = Formula(latex: latex, display: display)
+    public func svg(forLatex latex: String, display: Bool = true, definitions: [String] = []) -> String? {
+        let formula = Formula(latex: latex, display: display, definitions: definitions)
         return cached(formula, in: svgs) { $0.svg(for: formula) }
     }
 
@@ -62,11 +55,8 @@ public final class MathJaxSVGRenderer {
     /// Lays out the formulas of a document on several threads and returns when
     /// they are ready. One formula takes about a millisecond on a device
     /// without a JavaScript compiler, so a long paper would hold the main
-    /// thread for seconds. A few formulas, and formulas that may use commands
-    /// defined in others, are left for `drawing(for:)`.
+    /// thread for seconds. A few formulas are left for `drawing(for:)`.
     func prepare(_ formulas: [Formula]) {
-        if formulas.contains(where: \.definesCommands) { hasDefinitions = true }
-        guard !hasDefinitions else { return }
         var seen: Set<Formula> = []
         let missing = formulas.filter {
             drawings.value(forKey: $0) == nil && failures.value(forKey: $0) == nil && seen.insert($0).inserted
@@ -96,7 +86,6 @@ public final class MathJaxSVGRenderer {
     ) -> Value? {
         if let value = cache.value(forKey: formula) { return value }
         guard failures.value(forKey: formula) == nil, let context else { return nil }
-        if formula.definesCommands { hasDefinitions = true }
         guard let value = make(context) else {
             failures.insert(true, forKey: formula)
             return nil
@@ -109,6 +98,9 @@ public final class MathJaxSVGRenderer {
 /// One MathJax instance, used by one thread at a time.
 private final class MathJaxContext: @unchecked Sendable {
     private let function: JSValue
+    private let resetDefinitions: JSValue
+    /// The formulas read since the last reset, whose definitions apply now.
+    private var definitions: [String] = []
     private let outlines = MathJaxOutlineCache()
 
     init?() {
@@ -116,16 +108,37 @@ private final class MathJaxContext: @unchecked Sendable {
               let source = try? String(contentsOf: url, encoding: .utf8),
               let context = JSContext() else { return nil }
         context.evaluateScript(source)
-        guard let function = context.objectForKeyedSubscript("tex2svg"), !function.isUndefined else { return nil }
+        guard let function = context.objectForKeyedSubscript("tex2svg"), !function.isUndefined,
+              let resetDefinitions = context.objectForKeyedSubscript("resetDefinitions"),
+              !resetDefinitions.isUndefined else { return nil }
         self.function = function
+        self.resetDefinitions = resetDefinitions
     }
 
     func svg(for formula: MathJaxSVGRenderer.Formula) -> String? {
         autoreleasepool {
+            // A formula that defines commands must not define them for others.
+            let defines = !MathDefinitions.namesDefined(in: formula.latex).isEmpty
+            let isolated = defines || !formula.definitions.isEmpty
+            if isolated { read(formula.definitions) }
+            let svg = function.call(withArguments: [formula.latex, formula.display, isolated])?.toString()
+            if defines { definitions.append(formula.latex) }
             // A failure is a message that starts with "ERR:".
-            guard let svg = function.call(withArguments: [formula.latex, formula.display])?.toString(),
-                  svg.contains("<svg") else { return nil }
+            guard let svg, svg.contains("<svg") else { return nil }
             return svg
+        }
+    }
+
+    /// Makes `wanted` the definitions that apply. Going down a document only
+    /// adds to them.
+    private func read(_ wanted: [String]) {
+        if !wanted.starts(with: definitions) {
+            resetDefinitions.call(withArguments: [])
+            definitions = []
+        }
+        for latex in wanted.dropFirst(definitions.count) {
+            function.call(withArguments: [latex, true, true])
+            definitions.append(latex)
         }
     }
 

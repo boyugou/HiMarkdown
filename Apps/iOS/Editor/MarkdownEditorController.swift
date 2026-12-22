@@ -380,7 +380,10 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         // non-zebra body row unreadable). Pin the whole render to the text view's
         // authoritative trait so every dynamic color resolves to the live
         // appearance.
-        let windows = samePresentation ? parseCache.renderWindows(selection: selectedRange) : nil
+        let mathDefinitionsChanged = renderer.updateMathDefinitions(for: document)
+        let windows = samePresentation && !mathDefinitionsChanged
+            ? parseCache.renderWindows(selection: selectedRange)
+            : nil
         let index = initialDocument.map { MarkdownEditorRenderIndex($0, previous: nil, window: nil) } ?? parseCache
             .renderIndex
         let full = NSRange(location: 0, length: index?.source.length ?? textView.textStorage.length)

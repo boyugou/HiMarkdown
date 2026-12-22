@@ -21,6 +21,8 @@ public final class MarkdownTableGridImageCache {
         /// headerless table never reuses the image of a headed table whose
         /// literal header row happens to be empty (identical `cells`).
         let isHeaderless: Bool
+        /// The definitions its formulas use; see `MathDefinitions`.
+        let mathDefinitions: [String]
         /// Bucketed column width in device pixels. The bucket lets nearby
         /// resize widths reuse one image; the image itself is rasterized at the
         /// caller's exact requested width (`rasterWidth`), so the common draw is
@@ -42,11 +44,13 @@ public final class MarkdownTableGridImageCache {
             alignments: [MarkdownColumnAlignment],
             contentWidth: CGFloat,
             scaleMultiplier: CGFloat = 1,
-            isHeaderless: Bool = false
+            isHeaderless: Bool = false,
+            mathDefinitions: [String] = []
         ) {
             self.cells = cells
             self.alignments = alignments
             self.isHeaderless = isHeaderless
+            self.mathDefinitions = mathDefinitions
             // Rasterize at the display scale times the canvas magnification, so a
             // pinch-zoomed grid re-bakes with enough pixels to stay crisp instead
             // of the magnification transform stretching a display-scale bitmap.
@@ -61,6 +65,7 @@ public final class MarkdownTableGridImageCache {
             lhs.contentWidthBucketPixels == rhs.contentWidthBucketPixels
                 && lhs.scalePercent == rhs.scalePercent
                 && lhs.isHeaderless == rhs.isHeaderless
+                && lhs.mathDefinitions == rhs.mathDefinitions
                 && lhs.alignments == rhs.alignments
                 && lhs.cells == rhs.cells
         }
@@ -69,6 +74,7 @@ public final class MarkdownTableGridImageCache {
             hasher.combine(contentWidthBucketPixels)
             hasher.combine(scalePercent)
             hasher.combine(isHeaderless)
+            hasher.combine(mathDefinitions)
             hasher.combine(alignments)
             hasher.combine(cells)
         }

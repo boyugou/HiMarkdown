@@ -46,7 +46,7 @@ public extension MarkdownAttributeRenderer {
         // is rasterized offscreen against the system appearance, so a forced-light
         // theme on a dark system would otherwise bake white glyphs that vanish on
         // the light canvas.
-        guard let formula = blockFormula(latex: body) else {
+        guard let formula = blockFormula(latex: body, at: contentRange.location) else {
             return
         }
 
@@ -94,17 +94,18 @@ public extension MarkdownAttributeRenderer {
             return nil
         }
         let body = ns.substring(with: contentRange)
-        guard let formula = blockFormula(latex: body) else {
+        guard let formula = blockFormula(latex: body, at: contentRange.location) else {
             return nil
         }
         let drawSize = CGSize(width: ceil(formula.size.width), height: ceil(formula.size.height))
         return (formula, drawSize)
     }
 
-    private func blockFormula(latex: String) -> MathFormula? {
+    private func blockFormula(latex: String, at location: Int) -> MathFormula? {
         MathFormula(
             latex: latex,
             display: true,
+            definitions: mathDefinitions?.formulas(for: latex, at: location) ?? [],
             pointSize: CGFloat(settings.bodyFontSize),
             color: settings.palette.color(.text)
         )

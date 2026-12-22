@@ -86,6 +86,42 @@ final class MarkdownEditorIncrementalParseTests: XCTestCase {
         }
     }
 
+    /// Only the edited paragraph is parsed again, but the formulas that use the command it
+    /// defines are drawn anew, wherever they are.
+    func testEditingADefinitionRedrawsTheFormulasThatUseIt() throws {
+        let filler = String(repeating: "A paragraph of text.\n\n", count: 200)
+        func lastFormulaSize(_ editor: MarkdownEditorController) throws -> CGSize {
+            var size: CGSize?
+            let storage = editor.textView.textStorage
+            storage.enumerateAttribute(
+                .hiMarkdownInlineImageGlyph,
+                in: NSRange(location: 0, length: storage.length)
+            ) { value, _, _ in
+                if let glyph = value as? MarkdownInlineImageGlyph { size = glyph.drawSize }
+            }
+            return try XCTUnwrap(size)
+        }
+        func opened(_ body: String) -> MarkdownEditorController {
+            let editor = MarkdownEditorController()
+            editor.replaceSource("$\\newcommand{\\hmEdit}{\(body)}$\n\n\(filler)See $\\hmEdit$ here.")
+            editor.applyRendering(preservingSelection: true)
+            return editor
+        }
+        let editor = opened("x")
+        let view = editor.textView
+        let short = try lastFormulaSize(editor)
+        let initial = editor.parseCache.statistics
+
+        view.selectedRange = NSRange(location: (editor.source as NSString).range(of: "{x}").location + 2, length: 0)
+        XCTAssertTrue(editor.textView(view, shouldChangeTextIn: view.selectedRange, replacementText: "+y+z"))
+        view.insertText("+y+z")
+        editor.applyRendering(preservingSelection: true)
+
+        XCTAssertEqual(editor.parseCache.statistics.fullParses, initial.fullParses)
+        XCTAssertGreaterThan(try lastFormulaSize(editor).width, short.width)
+        XCTAssertEqual(try lastFormulaSize(editor), try lastFormulaSize(opened("x+y+z")))
+    }
+
     func testPreparedFileRechecksSourceBytesAndSyntaxOptions() async throws {
         let original = "Café **[link](url)** and ==highlight=="
         let updated = "Cafe\u{301} **[link](url)** and ==highlight=="
