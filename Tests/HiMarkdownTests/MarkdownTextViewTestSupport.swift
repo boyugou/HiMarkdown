@@ -82,3 +82,20 @@ extension NSRange {
         location + length
     }
 }
+
+extension MarkdownTextViewFocusedEditor {
+    /// What decides where an open table cell is on screen, for the message of a failed test.
+    /// A resize lost the position once in CI, and not in hundreds of local runs.
+    @MainActor
+    var tableCellGeometry: String {
+        let view = container.textView
+        let scroll = container.scrollView
+        return """
+        clip \(scroll.contentView.bounds), text view \(view.frame.size), \
+        cell \(String(describing: view.activeTableCellField?.frame)), \
+        wrap width \(view.textContainer?.size.width ?? -1), overlay scrollers \(scroll.scrollerStyle == .overlay), \
+        deferring \(container.isDeferringWidthTracking), \
+        anchor \(String(describing: container.tableCellViewportAnchor?.viewportOffset))
+        """
+    }
+}
