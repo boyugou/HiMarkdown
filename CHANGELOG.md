@@ -6,6 +6,20 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Right-to-left text
+
+- Arabic, Hebrew, and other right-to-left text starts at the right edge. The first letter of each paragraph, heading, list item, quote, and callout decides, so one document can hold text in both directions.
+- Bullets, checkboxes, quote bars, callout icons, and pictures stand at the side where their text starts. Code always starts at the left.
+- A table whose first letter is right-to-left has its first column at the right. The arrow keys and the commands for columns to the left and right follow what you see.
+- Exported HTML, EPUB, Word, and RTF files, printed pages, and PDFs keep these directions.
+
+### Fixed
+
+- On Mac, the app no longer closes when two open documents contain Arabic, Hindi, Thai, or similar text.
+- The app no longer closes when a link address is cut in the middle of an emoji.
+- Code inside a quote or callout appears exactly as it is written. Before, quote marks showed in it, and asterisks, backticks, links, and formulas in it were formatted or hidden.
+- The last row of a table directly above a `---` line, and a row that starts with a colon, appear once, inside the table. Before, they also appeared as text below it.
+
 ## [0.1.44] - 2026-12-22
 
 ### Editing on iPhone and iPad
