@@ -35,6 +35,7 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Replace All changes the words you can see. Hidden link addresses and other concealed Markdown stay as they are until you reveal them.
 - Formatting commands that would write Markdown into a code block are unavailable there.
+- The caret is as tall as the text on its line. On iPhone and iPad it sat above the text of a heading and hung below the last line of a paragraph. On Mac it was short on the empty last line of a document.
 - Tables, code blocks, callouts, and quote bars line up with the left edge of the text, and tables and callouts have room around them.
 - All formulas in a document share one typeface. Before, simple formulas used the system font and others a math font. Formulas stay sharp at every zoom level, and keep their own colors, rules, and table lines, also in exports.
 - A wide numbered formula no longer runs into its number, and display formulas have room around them.

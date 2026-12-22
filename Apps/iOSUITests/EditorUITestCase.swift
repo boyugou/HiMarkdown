@@ -1,5 +1,10 @@
 import XCTest
 
+/// On an iPad simulator, turn on Reduce Motion before running these tests:
+/// `simctl spawn <device> defaults write com.apple.Accessibility ReduceMotionEnabled -bool true`,
+/// then restart the simulator. Without it, the system's glass controls can
+/// keep an animation that never ends after the keyboard toolbar changes, and
+/// every step then waits a minute for the app to become idle.
 @MainActor
 class EditorUITestCase: XCTestCase {
     func application(bodyFontSize: Int = 17) -> XCUIApplication {

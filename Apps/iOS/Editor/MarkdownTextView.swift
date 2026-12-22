@@ -384,19 +384,17 @@ final class MarkdownTextView: UITextView {
     private var lastTableCellViewportSize: CGSize = .zero
     private var lastContentWidth: CGFloat?
 
-    /// Normalizes the insertion caret inside a concealed block carrier. Tables,
-    /// math, diagrams and images reserve their image height with a giant clear
-    /// font on a one-character carrier; without this the caret draws as a bar as
-    /// tall as the whole image (and offset to the carrier's left edge). Clamp it
-    /// to a normal text-height caret sitting at the line's leading edge.
+    /// Makes the caret as tall as the text beside it. On the line of a drawn
+    /// block, which is as tall as the block, the caret has the height of body
+    /// text and sits at the top.
     override func caretRect(for position: UITextPosition) -> CGRect {
         var rect = super.caretRect(for: position)
-        // A concealed block carrier reserves the image height on its line, so the
-        // line (and thus the caret) is far taller than any text line — even a
-        // large heading stays under ~2.5x body. Clamp the abnormally tall caret
-        // to a normal text height pinned to the line's top, so tapping a table /
-        // math / image doesn't draw a full-image-height bar.
-        if rect.height > bodyFontSize * 3 {
+        let offset = offset(from: beginningOfDocument, to: position)
+        if let band = caretTextBand(at: offset, lineAround: rect.midY) {
+            // UIKit's own caret extends one point past the text at each end.
+            rect.origin.y = band.lowerBound - 1
+            rect.size.height = band.upperBound - band.lowerBound + 2
+        } else if rect.height > bodyFontSize * 3 {
             rect.size.height = bodyFontSize * 1.3
         }
         return rect
