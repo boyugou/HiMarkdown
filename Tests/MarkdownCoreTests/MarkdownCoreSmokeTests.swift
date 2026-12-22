@@ -68,4 +68,13 @@ final class MarkdownCoreSmokeTests: XCTestCase {
         let spans = MarkdownParser(syntaxOptions: options).parseInlineSpans("an $x^2$ formula")
         XCTAssertFalse(spans.contains { $0.kind == .inlineMath })
     }
+
+    /// Half of an emoji is not a character for the system's searches. An edit or another program
+    /// can leave one behind a space in a link's address.
+    func testHalfAnEmojiInALinkAddressKeepsTheLink() throws {
+        let units: [unichar] = Array("[a]( ".utf16) + [0xDE00] + Array(")".utf16)
+        let source = NSString(characters: units, length: units.count) as String
+        let link = try XCTUnwrap(MarkdownParser().parse(source).spans.first { if case .link = $0.kind { true } else { false } })
+        XCTAssertEqual(link.linkDestinationRange, NSRange(location: 5, length: 1))
+    }
 }

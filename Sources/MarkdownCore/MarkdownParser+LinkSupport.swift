@@ -106,9 +106,7 @@ extension MarkdownParser {
         let trimmed = payload.trimmingCharacters(in: .whitespaces)
         let token = Self.linkDestinationToken(in: trimmed)
         let destination = token.hasPrefix("<") && token.hasSuffix(">") ? token.dropFirst().dropLast() : token
-        let leading = trimmed.isEmpty || payload == trimmed
-            ? 0
-            : (payload as NSString).rangeOfCharacter(from: CharacterSet.whitespaces.inverted).location
+        let leading = trimmed.isEmpty ? 0 : payload.unicodeScalars.prefix { CharacterSet.whitespaces.contains($0) }.count
         return (
             Self.unescapeBackslashEscapes(destination),
             title(from: trimmed[token.endIndex...]),
