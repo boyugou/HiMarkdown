@@ -1,8 +1,0 @@
-Long documents open about three times as fast, and typing stays fast as they grow.
-
-- Formulas share one typeface and stay sharp at every zoom level. A command you define with \newcommand works in every formula of the document.
-- Replace All changes the text you can see and leaves hidden link addresses alone.
-- The arrow keys move past lists, tables, and formulas without stopping inside hidden Markdown.
-- Tables, code blocks, and callouts line up with the text around them.
-
-Moving the caret no longer closes the app in some Thai, Hindi, and emoji text.

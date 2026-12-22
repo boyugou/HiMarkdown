@@ -1,0 +1,14 @@
+{
+  "translates": "a97cd7a2be3c",
+  "subtitle": "Rediger den formaterede side",
+  "promotionalText": "Rediger en tabelcelle, markér en opgave som udført eller ændr en overskrift på den formaterede side. Dit dokument er stadig en almindelig Markdown-fil.",
+  "keywords": "editor,skrivning,noter,tekst,tabel,formel,matematik,oversigt,diagram,md,mermaid,latex,epub,pdf",
+  "description": {
+    "macos": "Rediger overskrifter, opgavelister og tabeller direkte på den formaterede side. Hvert dokument er stadig en almindelig Markdown-fil, som andre editorer kan åbne.\n\n- Rediger en tabelcelle direkte, og tryk på Tab for at gå til næste celle.\n- Åbn oversigten, eller brug søgning, for at finde et afsnit i et langt dokument.\n- Åbn en mappe med noter, og søg i alle filer i den.\n- Skriv LaTeX-formler og Mermaid-diagrammer i dokumentet. De gengives på din Mac.\n- Skift til kildekodetilstand, når du vil redigere Markdown-syntaksen.\n- Eksportér en kopi som PDF, Word, HTML eller EPUB.\n- Tryk på mellemrumstasten på en Markdown-fil i Finder for at se den formateret.\n\nHi Markdown findes også til iPad og iPhone. Redigering virker offline og kræver ingen konto. Når du åbner links eller indlæser linkede billeder, kan de tilhørende servere blive kontaktet.",
+    "ios": "Åbn et Markdown-dokument fra “Filer”, og rediger det direkte på den formaterede side. Dokumentet er stadig en almindelig Markdown-fil, som du kan åbne i en anden editor.\n\n- Tryk på en tabelcelle for at redigere den, eller markér en opgave direkte i dokumentet.\n- Hop til en overskrift i oversigten, eller søg efter et ord eller en sætning i dokumentet.\n- Skriv LaTeX-formler og Mermaid-diagrammer, der gengives på enheden.\n- Del en kopi som PDF, HTML eller EPUB, og behold din originalfil.\n- Opret et dokument, eller tilføj tekst til et, med appen Genveje.\n\nHi Markdown findes også til Mac. Redigering virker offline og kræver ingen konto. Når du åbner links eller indlæser linkede billeder, kan de tilhørende servere blive kontaktet."
+  },
+  "whatsNew": {
+    "macos": "Arabisk, hebraisk og anden tekst, der skrives fra højre mod venstre, starter nu fra højre kant. Lister, citater, tabeller og eksporterede filer følger med.\n\n- Hi Markdown går ikke længere ned, når to åbne dokumenter indeholder arabisk, hindi, thai eller lignende tekst.\n- Kode i et citat eller en fremhævning vises præcis, som du skrev den.\n- En tabel beholder alle sine rækker, også når en --- linje står lige under den.",
+    "ios": "Arabisk, hebraisk og anden tekst, der skrives fra højre mod venstre, starter nu fra højre kant. Lister, citater, tabeller og delte kopier følger med.\n\n- Kode i et citat eller en fremhævning vises præcis, som du skrev den.\n- En tabel beholder alle sine rækker, også når en --- linje står lige under den.\n- Hi Markdown går ikke længere ned, når en linkadresse bliver skåret over midt i en emoji."
+  }
+}

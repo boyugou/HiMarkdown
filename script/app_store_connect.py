@@ -8,7 +8,8 @@
   uv run script/app_store_connect.py testflight    # notes, external groups, beta review
   uv run script/app_store_connect.py submit ios    # or macos: send the version to App Review
 
-The version and build come from Packaging/Info.plist, the texts from Packaging/WhatsNew.
+The version and build come from Packaging/Info.plist, the notes for testers from Packaging/WhatsNew,
+and the store listing in every language from Packaging/Listing.
 ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_PATH name the API key, as for script/testflight.sh.
 """
 
@@ -21,10 +22,14 @@ import time
 from pathlib import Path
 
 import jwt
+import store_listing
 
 HOST = "api.appstoreconnect.apple.com"
 BUNDLE_ID = "com.boyugou.himarkdown"
 PLATFORMS = {"ios": "IOS", "macos": "MAC_OS"}
+SITE = "https://boyugou.github.io/HiMarkdown/"
+# The states in which App Store Connect accepts changes to a listing.
+EDITABLE = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY"}
 ROOT = Path(__file__).resolve().parent.parent
 INFO = plistlib.loads((ROOT / "Packaging/Info.plist").read_bytes())
 VERSION, BUILD = INFO["CFBundleShortVersionString"], INFO["CFBundleVersion"]
@@ -61,8 +66,8 @@ def resource(kind: str, attributes: dict | None = None, *, id: str | None = None
     return {"data": data}
 
 
-def whats_new(channel: str, platform: str, locale: str) -> str:
-    return (ROOT / f"Packaging/WhatsNew/{channel}.{platform}.{locale}.txt").read_text(encoding="utf-8").strip()
+def tester_notes(platform: str, locale: str) -> str:
+    return (ROOT / f"Packaging/WhatsNew/testflight.{platform}.{locale}.txt").read_text(encoding="utf-8").strip()
 
 
 def app_id() -> str:
@@ -96,15 +101,44 @@ def status(app: str) -> None:
         print(f"store {values['platform']} {values['versionString']}: {values['appStoreState']}")
 
 
-def set_localized(kind: str, parent: tuple[str, str, str], existing: list, texts: dict[str, str]) -> None:
+def set_localized(kind: str, parent: tuple[str, str, str], texts: dict[str, dict[str, str]]) -> None:
     name, parent_type, parent_id = parent
+    existing = call("GET", f"/v1/{parent_type}/{parent_id}/{kind}?limit=200")["data"]
     ids = {item["attributes"]["locale"]: item["id"] for item in existing}
-    for locale, text in texts.items():
+    for locale, attributes in texts.items():
         if locale in ids:
-            call("PATCH", f"/v1/{kind}/{ids[locale]}", resource(kind, {"whatsNew": text}, id=ids[locale]))
+            call("PATCH", f"/v1/{kind}/{ids[locale]}", resource(kind, attributes, id=ids[locale]))
         else:
-            body = resource(kind, {"locale": locale, "whatsNew": text}, **{name: (parent_type, parent_id)})
+            body = resource(kind, {"locale": locale, **attributes}, **{name: (parent_type, parent_id)})
             call("POST", f"/v1/{kind}", body)
+
+
+def set_listing(app: str, platform: str, version: str, listings: dict[str, dict]) -> None:
+    """The name and subtitle belong to the app, everything else to one version of one platform."""
+    for info in call("GET", f"/v1/apps/{app}/appInfos")["data"]:
+        # The other platform may already be in review with the same subtitles.
+        if info["attributes"]["state"] in EDITABLE:
+            texts = {
+                locale: {
+                    "name": "Hi Markdown",
+                    "subtitle": listing["subtitle"],
+                    "privacyPolicyUrl": f"{SITE}privacy.html",
+                }
+                for locale, listing in listings.items()
+            }
+            set_localized("appInfoLocalizations", ("appInfo", "appInfos", info["id"]), texts)
+    texts = {
+        locale: {
+            "description": listing["description"][platform],
+            "keywords": listing["keywords"],
+            "promotionalText": listing["promotionalText"],
+            "whatsNew": listing["whatsNew"][platform],
+            "marketingUrl": SITE,
+            "supportUrl": f"{SITE}support.html",
+        }
+        for locale, listing in listings.items()
+    }
+    set_localized("appStoreVersionLocalizations", ("appStoreVersion", "appStoreVersions", version), texts)
 
 
 def testflight(app: str) -> None:
@@ -118,9 +152,8 @@ def testflight(app: str) -> None:
         if not build:
             print(f"{platform}: Apple has not finished processing build {BUILD}. Run this again later.")
             continue
-        texts = {locale: whats_new("testflight", platform, locale) for locale in ("en-US", "zh-Hans")}
-        notes = call("GET", f"/v1/builds/{build['id']}/betaBuildLocalizations")["data"]
-        set_localized("betaBuildLocalizations", ("build", "builds", build["id"]), notes, texts)
+        texts = {locale: {"whatsNew": tester_notes(platform, locale)} for locale in ("en-US", "zh-Hans")}
+        set_localized("betaBuildLocalizations", ("build", "builds", build["id"]), texts)
         for group in groups:
             members = {"data": [{"type": "builds", "id": build["id"]}]}
             call("POST", f"/v1/betaGroups/{group['id']}/relationships/builds", members)
@@ -131,6 +164,7 @@ def testflight(app: str) -> None:
 
 
 def submit(app: str, platform: str) -> None:
+    listings = store_listing.every_listing()
     build = processed_build(app, platform)
     if not build:
         sys.exit(f"{platform}: Apple has not finished processing build {BUILD}.")
@@ -146,14 +180,7 @@ def submit(app: str, platform: str) -> None:
     path = f"/v1/appStoreVersions/{version['id']}"
     call("PATCH", f"{path}/relationships/build", {"data": {"type": "builds", "id": build["id"]}})
 
-    # A listing in a language without its own text here shows the English one.
-    listings = call("GET", f"{path}/appStoreVersionLocalizations?limit=50")["data"]
-    texts = {}
-    for locale in (listing["attributes"]["locale"] for listing in listings):
-        own = ROOT / f"Packaging/WhatsNew/store.{platform}.{locale}.txt"
-        texts[locale] = whats_new("store", platform, locale if own.exists() else "en-US")
-    parent = ("appStoreVersion", "appStoreVersions", version["id"])
-    set_localized("appStoreVersionLocalizations", parent, listings, texts)
+    set_listing(app, platform, version["id"], listings)
 
     # Automatic updates reach everyone over seven days, so a fault can be stopped.
     if not call("GET", f"{path}/appStoreVersionPhasedRelease").get("data"):

@@ -1,0 +1,14 @@
+{
+  "translates": "a97cd7a2be3c",
+  "subtitle": "Biçimli sayfayı düzenleyin",
+  "promotionalText": "Biçimli sayfada bir tablo hücresini düzenleyin, bir görevi işaretleyin ya da bir başlığı değiştirin. Belgeniz sıradan bir Markdown dosyası olarak kalır.",
+  "keywords": "editör,yazma,notlar,metin,tablo,formül,matematik,anahat,diyagram,belge,md,mermaid,latex,epub,pdf",
+  "description": {
+    "macos": "Başlıkları, kontrol listelerini ve tabloları doğrudan biçimli sayfada düzenleyin. Her belge, başka düzenleyicilerin açabileceği sıradan bir Markdown dosyası olarak kalır.\n\n- Bir tablo hücresini yerinde düzenleyin ve bir sonraki hücreye geçmek için Sekme tuşuna basın.\n- Uzun bir belgede bir bölümü bulmak için anahattı açın ya da aramayı kullanın.\n- Bir not klasörünü açın ve içindeki her dosyada arama yapın.\n- Belgeye LaTeX denklemleri ve Mermaid diyagramları yazın. Bunlar Mac’inizde gösterilir.\n- Markdown söz dizimini düzenlemek istediğinizde Kaynak Kodu Modu’na geçin.\n- PDF, Word, HTML ya da EPUB kopyası dışa aktarın.\n- Finder’da bir Markdown dosyasını seçip Boşluk tuşuna basarak biçimli hâlini görün.\n\nHi Markdown iPad ve iPhone’da da kullanılabilir. Düzenleme çevrimdışı yapılır ve hesap gerektirmez. Bağlantıları açmak ya da bağlantılı görselleri yüklemek, bu sitelerin sunucularıyla iletişime geçebilir.",
+    "ios": "Dosyalar’dan bir Markdown dosyası açın ve biçimli sayfada doğrudan düzenleyin. Belgeniz, başka bir düzenleyicide açabileceğiniz sıradan bir Markdown dosyası olarak kalır.\n\n- Düzenlemek için bir tablo hücresine dokunun ya da görevi belgenin içinde doğrudan işaretleyin.\n- Anahattan bir başlığa geçin ya da belgede bir ifade arayın.\n- Cihazınızda gösterilen LaTeX denklemleri ve Mermaid diyagramları yazın.\n- PDF, HTML ya da EPUB kopyasını paylaşın; orijinal dosyanızı koruyun.\n- Kestirmeler’den yeni bir belge oluşturun ya da mevcut bir belgeye metin ekleyin.\n\nHi Markdown Mac’te de kullanılabilir. Düzenleme çevrimdışı yapılır ve hesap gerektirmez. Bağlantıları açmak ya da bağlantılı görselleri yüklemek, ilgili sunucularla iletişime geçebilir."
+  },
+  "whatsNew": {
+    "macos": "Arapça, İbranice ve sağdan sola yazılan diğer metinler artık sağ kenardan başlıyor. Listeler, alıntılar, tablolar ve dışa aktarılan dosyalar da buna uyuyor.\n\n- İki açık belgede Arapça, Hintçe, Tayca veya benzeri metinler bulunduğunda Hi Markdown artık çökmüyor.\n- Alıntı ya da uyarı kutusu içindeki kod, yazdığınız gibi görünüyor.\n- Tablo, --- satırı hemen altında olsa bile tüm satırlarını koruyor.",
+    "ios": "Arapça, İbranice ve sağdan sola yazılan diğer metinler artık sağ kenardan başlıyor. Listeler, alıntılar, tablolar ve paylaşılan kopyalar da buna uyuyor.\n\n- Alıntı ya da uyarı kutusu içindeki kod, yazdığınız gibi görünüyor.\n- Tablo, --- satırı hemen altında olsa bile tüm satırlarını koruyor.\n- Bir bağlantı adresi emoji ortasında kesildiğinde Hi Markdown artık çökmüyor."
+  }
+}

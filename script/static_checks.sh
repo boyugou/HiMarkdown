@@ -113,6 +113,7 @@ while IFS= read -r strings; do
   plutil -lint "$strings" >/dev/null 2>&1 || fail "$strings is not a valid strings file"
 done < <(git ls-files '*.strings')
 python3 script/ios_strings_check.py || fail "an iOS string has no Simplified Chinese translation"
+python3 script/store_listing.py || fail "an App Store listing text is missing, too long or out of date"
 
 section "Source and project rules"
 hits="$(git grep -n -I -E -e '(^|[^A-Za-z])(as|try)! ' -- 'Sources/*.swift' 'Apps/*.swift' ':!Apps/iOSTests' ':!Apps/iOSUITests' || true)"

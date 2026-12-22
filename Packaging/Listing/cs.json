@@ -1,0 +1,14 @@
+{
+  "translates": "a97cd7a2be3c",
+  "subtitle": "Úpravy zformátované stránky",
+  "promotionalText": "Upravte buňku tabulky, zaškrtněte úkol nebo změňte nadpis přímo na zformátované stránce. Váš dokument zůstává obyčejným souborem Markdown.",
+  "keywords": "editor,psaní,poznámky,text,tabulka,vzorec,matematika,osnova,diagram,md,mermaid,latex,epub,pdf",
+  "description": {
+    "macos": "Upravujte nadpisy, seznamy úkolů a tabulky přímo na zformátované stránce. Každý dokument zůstává běžným souborem Markdown, který lze otevřít i v jiných editorech.\n\n- Upravte buňku tabulky přímo v textu a stisknutím Tab přejděte na další buňku.\n- Otevřete osnovu nebo použijte hledání a najděte pasáž v dlouhém dokumentu.\n- Otevřete složku s poznámkami a prohledejte každý soubor v ní.\n- Do dokumentu napište rovnice v LaTeXu a diagramy v Mermaidu. Vykreslí se přímo na vašem Macu.\n- Kdykoli chcete upravit syntaxi Markdownu, přepněte se do režimu zdrojového kódu.\n- Exportujte kopii jako PDF, Word, HTML nebo EPUB.\n- Ve Finderu stiskněte u souboru Markdown mezerník a zobrazí se zformátovaný náhled.\n\nHi Markdown je k dispozici také na iPadu a iPhonu. Úpravy fungují offline a není potřeba účet. Otevírání odkazů a načítání propojených obrázků může kontaktovat jejich servery.",
+    "ios": "Otevřete soubor Markdown ze Souborů a upravujte ho přímo na zformátované stránce. Dokument zůstává běžným souborem Markdown, který lze otevřít v jiném editoru.\n\n- Klepnutím na buňku tabulky ji upravte nebo zaškrtněte úkol přímo v dokumentu.\n- Přejděte na nadpis v osnově nebo prohledejte dokument podle slova či fráze.\n- Napište rovnice v LaTeXu a diagramy v Mermaidu, které se vykreslí přímo v zařízení.\n- Sdílejte kopii ve formátu PDF, HTML nebo EPUB a původní soubor si ponechte.\n- Vytvořte dokument nebo do existujícího přidejte text pomocí Zkratek.\n\nHi Markdown je k dispozici také na Macu. Úpravy fungují offline a není potřeba účet. Otevírání odkazů a načítání propojených obrázků může kontaktovat jejich servery."
+  },
+  "whatsNew": {
+    "macos": "Arabština, hebrejština a další texty psané zprava doleva nyní začínají u pravého okraje. Seznamy, citace, tabulky i exportované soubory se podle toho řídí.\n\n- Hi Markdown už nehavaruje, když dva otevřené dokumenty obsahují arabský, hindský, thajský nebo podobný text.\n- Kód uvnitř citace nebo výzvy se zobrazí přesně tak, jak jste jej napsali.\n- Tabulka si ponechá všechny řádky, i když těsně pod ní následuje řádek ---.",
+    "ios": "Arabština, hebrejština a další texty psané zprava doleva nyní začínají u pravého okraje. Seznamy, citace, tabulky i sdílené kopie se podle toho řídí.\n\n- Kód uvnitř citace nebo výzvy se zobrazí přesně tak, jak jste jej napsali.\n- Tabulka si ponechá všechny řádky, i když těsně pod ní následuje řádek ---.\n- Hi Markdown už nehavaruje, když je adresa odkazu přerušena uprostřed emoji."
+  }
+}
