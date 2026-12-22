@@ -17,7 +17,12 @@ extension MarkdownParser {
             let markerBlock = block
             var lastQuoteBlock = block
             var nextIndex = index + 1
-            while nextIndex < blocks.count, blocks[nextIndex].kind == .quote {
+            // Code, math and tables are not in `blocks`. One of them between two quotes ends the alert.
+            func isNextLine(_ block: MarkdownBlock) -> Bool {
+                NSMaxRange(lastQuoteBlock.sourceRange) + lineBreakLength(after: lastQuoteBlock.sourceRange, in: source)
+                    == block.sourceRange.location
+            }
+            while nextIndex < blocks.count, blocks[nextIndex].kind == .quote, isNextLine(blocks[nextIndex]) {
                 lastQuoteBlock = blocks[nextIndex]
                 nextIndex += 1
             }

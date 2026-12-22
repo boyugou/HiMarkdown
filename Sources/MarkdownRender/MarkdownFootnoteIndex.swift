@@ -56,6 +56,18 @@ public enum MarkdownFootnoteIndex {
         return result
     }
 
+    /// The references that show a note whose text differs between two renders. The note can be
+    /// anywhere in the document, so the edit that changed it does not touch them.
+    public static func references(
+        in spans: [MarkdownSpan], whoseNoteChangedFrom previous: [String: String], to current: [String: String]
+    ) -> [NSRange] {
+        guard previous != current else { return [] }
+        return spans.compactMap { span in
+            guard case let .footnoteReference(label) = span.kind, previous[label] != current[label] else { return nil }
+            return span.sourceRange
+        }
+    }
+
     /// Footnote definitions can continue onto following indented lines. For
     /// hover previews, include those lines without the continuation indentation
     /// so the tooltip reads like note text rather than raw block syntax.

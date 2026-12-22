@@ -101,7 +101,7 @@ final class MarkdownMathBlockParsingTests: XCTestCase {
         let absorbing = try readSourceFile("Sources/MarkdownCore/MarkdownParser+AbsorbingBlocks.swift")
         let blockParsing = try readSourceFile("Sources/MarkdownCore/MarkdownParser+BlockParsing.swift")
 
-        XCTAssertTrue(blockParsing.contains("parseAbsorbingBlocks(from: lineBlocks, source: source)"))
+        XCTAssertTrue(blockParsing.contains("parseAbsorbingBlocks(from: lineBlocks"))
         XCTAssertFalse(absorbing.contains("intersectsAnyExcludedRange"))
         XCTAssertFalse(absorbing.contains("excludedRanges"))
         XCTAssertFalse(blockParsing.contains("func intersectsAnyExcludedRange"))

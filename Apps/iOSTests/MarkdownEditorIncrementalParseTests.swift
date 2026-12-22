@@ -172,7 +172,7 @@ final class MarkdownEditorIncrementalParseTests: XCTestCase {
         let location = (storage.string as NSString).range(of: "Paragraph 16").location
         storage.replaceCharacters(in: NSRange(location: location, length: 0), with: "```swift\nlet a = 1\n```\n\n")
         assertFreshParse(editor)
-        XCTAssertGreaterThan(editor.parseCache.statistics.fullParses, beforePaste)
+        XCTAssertEqual(editor.parseCache.statistics.fullParses, beforePaste, "a paste parses its surroundings")
         editor.source = original
         assertFreshParse(editor)
     }

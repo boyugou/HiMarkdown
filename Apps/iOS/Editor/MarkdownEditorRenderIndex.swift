@@ -108,35 +108,9 @@ struct MarkdownEditorRenderIndex {
 
     /// Inspect both generations. Removing a definition, quote opener or list marker can
     /// change the styling of text that no longer belongs to the construct after the edit.
-    func editRange(for slice: NSRange) -> NSRange? {
-        for i in blockIndex.candidateIndices(touching: slice) {
-            let block = blocks[i]
-            guard NSMaxRange(block.sourceRange) >= slice.location else { continue }
-            switch block.kind {
-            case .referenceDefinition, .footnoteDefinition, .frontMatter, .mathBlock:
-                return nil
-            default:
-                break
-            }
-        }
-        // Neighbor paragraphs can gain or lose a separator gap. A list's content indent
-        // also propagates across blank lines and indented continuations after the slice.
-        let start = max(0, slice.location - 1)
-        var end = min(source.length, NSMaxRange(slice) + 1)
-        end = NSMaxRange(source.paragraphRange(for: NSRange(location: start, length: end - start)))
-        while end < source.length {
-            switch source.character(at: end) {
-            case 0x20, 0x09, 0x0d, 0x0a:
-                end = NSMaxRange(source.paragraphRange(for: NSRange(location: end, length: 0)))
-            default:
-                return editPresentationRange(for: NSRange(location: start, length: end - start))
-            }
-        }
-        return editPresentationRange(for: NSRange(location: start, length: end - start))
-    }
-
-    /// The presentation range of an edit, with the lines whose direction the edit can change.
-    private func editPresentationRange(for lines: NSRange) -> NSRange {
+    func editRange(for slice: NSRange) -> NSRange {
+        let lines = MarkdownRenderRange.linesStyled(withEditOf: slice, in: source)
+        // The lines whose direction the edit can change.
         let text = MarkdownRenderRange.linesSharingDirection(withEditOf: lines, orderedBlocks: blocks, source: source)
         let isDirected = EditorRenderSettings.default.isRightToLeftInterface
             || MarkdownWritingDirection.containsRightToLeftText(source, in: text)

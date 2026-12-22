@@ -20,13 +20,15 @@ extension MarkdownParser {
     /// and none is cut short by another. Resolving them one kind at a time, each excluding the
     /// kinds found before it, let a later kind's opener sit inside an earlier kind's span, or
     /// pair with a closer that belongs to somewhere else.
-    func parseAbsorbingBlocks(from lineBlocks: [MarkdownBlock], source: String) -> AbsorbingBlocks {
+    func parseAbsorbingBlocks(
+        from lineBlocks: [MarkdownBlock], source: String, startsDocument: Bool
+    ) -> AbsorbingBlocks {
         let nsSource = source as NSString
         var result = AbsorbingBlocks()
         var index = 0
 
         // Front matter can only open on the first line.
-        if let frontMatter = parseFrontMatterBlocks(from: lineBlocks, source: source).first {
+        if startsDocument, let frontMatter = parseFrontMatterBlocks(from: lineBlocks, source: source).first {
             result.frontMatter.append(frontMatter)
             let end = NSMaxRange(frontMatter.sourceRange)
             while index < lineBlocks.count, lineBlocks[index].sourceRange.location < end { index += 1 }

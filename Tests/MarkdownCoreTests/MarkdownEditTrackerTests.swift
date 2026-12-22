@@ -27,8 +27,11 @@ final class MarkdownEditTrackerTests: XCTestCase {
 
         tracker.recordEdit(affectedRange: affected, source: edited, parsed: parsed, sourceCodeMode: false)
 
-        let paragraph = (edited as NSString).range(of: "Secxond paragraph.\n")
-        XCTAssertEqual(tracker.pendingRange, paragraph, "the window is the edited paragraph, in the edited text")
+        let paragraph = (edited as NSString).range(of: "\nSecxond paragraph.\n\n")
+        XCTAssertEqual(
+            tracker.pendingRange, paragraph,
+            "the window is the edited paragraph with the blank lines around it, in the edited text"
+        )
     }
 
     func testWindowsOfSeveralEditsUnion() {

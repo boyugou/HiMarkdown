@@ -78,6 +78,10 @@ extension MarkdownTextViewContainer {
         // covers (almost) the whole document, or when the syntax options changed.
         let resolved = resolveCurrentSourceParse(previousOptions: previousSnapshot?.syntaxOptions)
         lastRenderedHasBadgeOpener = resolved.state.hasBadgeOpener
+        // The parse can take in more lines than the edit asked for, and they are styled with it.
+        if let slice = resolved.incrementalWindow?.safeRange {
+            pendingReparseRange = pendingReparseRange.map { NSUnionRange($0, slice) }
+        }
         let state = resolved.state
         return ParseResolution(
             document: state.document,

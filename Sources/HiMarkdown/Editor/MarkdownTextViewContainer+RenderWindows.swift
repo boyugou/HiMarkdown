@@ -24,11 +24,14 @@ extension MarkdownTextViewContainer {
     /// what was restyled: the renderer leaves text outside its window unstyled, and applying a
     /// window that was not rendered would strip its attributes. Every precondition of the
     /// render and of the apply is checked here for that reason.
+    ///
+    /// `dependents` are the places elsewhere in the text that a text edit restyles.
     func partialRenderWindows(
         previousSnapshot: RenderSnapshot?,
         snapshot: RenderSnapshot,
         expansionDocument: ParsedMarkdown? = nil,
-        expansionBlocks: [MarkdownBlock]? = nil
+        expansionBlocks: [MarkdownBlock]? = nil,
+        dependents: [NSRange] = []
     ) -> [NSRange]? {
         guard let previousSnapshot,
               !snapshot.sourceCodeMode,
@@ -55,6 +58,8 @@ extension MarkdownTextViewContainer {
             let pending = pendingReparseRange.clamped(to: fullRange)
             guard pending.length < fullRange.length else { return nil }
             pieces.append(MarkdownRenderRange.paragraphsAffectedByHardBreakEdit(pending, in: source))
+            pieces.append(MarkdownRenderRange.linesStyled(withEditOf: pending, in: source))
+            pieces += dependents.map { source.paragraphRange(for: $0.clamped(to: fullRange)) }
             // Quote rows are separate parser blocks. An edit in a lower cell must also refresh
             // the grid on the first row, and one that ends the table every row it had.
             if let expansionBlocks {

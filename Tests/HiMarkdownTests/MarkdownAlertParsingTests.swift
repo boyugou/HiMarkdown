@@ -71,6 +71,17 @@ final class MarkdownAlertParsingTests: XCTestCase {
         XCTAssertLessThanOrEqual(alertEnd, nsSource.range(of: "\n\nparagraph").location)
     }
 
+    func testAlertEndsWhereCodeOrMathInterruptsTheQuote() {
+        for interruption in ["$$\nx = 1\n$$", "```\ncode\n```"] {
+            let source = "> [!TIP]\n> inside\n\(interruption)\n> after"
+            let alerts = alertBlocks(in: source)
+            XCTAssertEqual(alerts.count, 1, interruption)
+            XCTAssertEqual(
+                alerts.first?.sourceRange, (source as NSString).range(of: "> [!TIP]\n> inside"), interruption
+            )
+        }
+    }
+
     func testTrailingTextOnMarkerLineIsNotAlert() {
         let source = "> [!NOTE] extra\n> body"
         XCTAssertTrue(alertBlocks(in: source).isEmpty)

@@ -36,8 +36,7 @@ public final class MarkdownEditTracker {
         /// The UTF-16 length of the text those blocks were parsed from.
         public var sourceLength: Int?
         /// Ranges of spans that cross a soft line break (multi-line emphasis, link, or inline math).
-        /// An edit inside one cannot be reparsed by a slice, because the slice excludes the span's
-        /// opener on the previous line.
+        /// An edit inside one changes text on lines that its own line does not show.
         public var multiLineSpanRanges: [NSRange]
         /// Index over the same source-ordered blocks, in the last parse's coordinates.
         public var sourceOrderedBlockIndex: MarkdownSourceRangeIndex?
@@ -57,15 +56,21 @@ public final class MarkdownEditTracker {
     /// `affectedRange`. `source` is the text as it is now. `editApplied` says whether the edit has
     /// already changed `source` (a change callback records after the change) or is about to (a
     /// structured edit records, then applies); in the first case `remap` has already composed it.
+    /// `reachesOtherLines` marks an edit that the lines it touches do not describe: one that inserts
+    /// several lines, or removes a delimiter that text on another line may have paired with.
     public func recordEdit(
-        affectedRange: NSRange, source: String, parsed: ParsedState, sourceCodeMode: Bool, editApplied: Bool = true
+        affectedRange: NSRange, source: String, parsed: ParsedState, sourceCodeMode: Bool,
+        editApplied: Bool = true, reachesOtherLines: Bool = false
     ) {
         let sourceLength = (source as NSString).length
         let fullDocumentRange = NSRange(location: 0, length: sourceLength)
         func markWholeDocument() {
             pendingRange = pendingRange.map { NSUnionRange($0, fullDocumentRange) } ?? fullDocumentRange
         }
-        guard MarkdownSelectionRangeValidator.isValid(affectedRange, sourceLength: sourceLength) else {
+        // A deletion at the end reports a range past the end of the text it leaves. The composite
+        // edit has that change already.
+        guard MarkdownSelectionRangeValidator.isValid(affectedRange, sourceLength: sourceLength)
+            || (editApplied && composite != nil) else {
             return markWholeDocument()
         }
 
@@ -81,14 +86,6 @@ public final class MarkdownEditTracker {
             // let the debounced render perform the one parse it would do anyway.
             return markWholeDocument()
         }
-        // An edit inside a span that crosses a soft line break cannot be windowed: the slice covers
-        // only the edited line, excluding the span's opener, so the span would be dropped from the
-        // splice and render stale until a full reparse. `affectedRange` is the pre-edit replaced
-        // range, the coordinates the captured span ranges are in.
-        if Self.editIntersects(affectedRange, multiLineSpanRanges: parsed.multiLineSpanRanges) {
-            return markWholeDocument()
-        }
-
         // The block model is from the last parse, so the planner needs the edit in the parse's
         // coordinates and the net length change since the parse: it maps a boundary-sensitive
         // block's range into the new text with that delta, the same delta `parseIncremental`
@@ -109,6 +106,24 @@ public final class MarkdownEditTracker {
             editRange = affectedRange
             editDelta = sourceLength - (parsed.sourceLength ?? sourceLength)
         }
+        // Inside a span that crosses a soft line break the slice needs the span's other lines as
+        // well. `affectedRange` is the replaced range before the edit, the coordinates the captured
+        // span ranges are in.
+        if reachesOtherLines
+            || Self.editIntersects(affectedRange, multiLineSpanRanges: parsed.multiLineSpanRanges) {
+            guard !blocks.isEmpty, let window = MarkdownReparseWindowPlanner().selfContainedWindow(
+                source: source as NSString,
+                sortedBlocks: blocks,
+                editRange: editRange,
+                editDelta: editDelta,
+                blockIndex: parsed.sourceOrderedBlockIndex
+            ) else {
+                if reachesOtherLines { forcesFullReparse = true }
+                return markWholeDocument()
+            }
+            pendingRange = pendingRange.map { NSUnionRange($0, window) } ?? window
+            return
+        }
         let planned = MarkdownReparseWindowPlanner().reparseRange(
             source: source,
             parsedBlocks: blocks,
@@ -121,10 +136,7 @@ public final class MarkdownEditTracker {
         pendingRange = pendingRange.map { NSUnionRange($0, window) } ?? window
     }
 
-    /// Forces the next parse to cover the whole text. For edits an incremental window cannot
-    /// represent, chiefly multi-line inserts (paste, drop, multi-line structured edits): the
-    /// pre-edit affected range cannot convey how many new lines appeared, so a splice would drop
-    /// the interior inserted lines.
+    /// Forces the next parse to cover the whole text, for a change that no edit describes.
     public func recordFullReparse() {
         forcesFullReparse = true
     }

@@ -6,9 +6,8 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
     private var pendingAffectedRange: NSRange?
     private var lastPostedSelectionLocation: Int?
     private var lastPostedSelectionStats: SelectionStatistics?
-    /// Whether the pending change inserts text spanning multiple lines (e.g. a
-    /// paste), which the incremental reparse window can't represent.
-    private var pendingInsertSpansLines = false
+    /// Whether the pending change inserts several lines (a paste) or removes a pairing delimiter.
+    private var pendingEditReachesOtherLines = false
 
     init(text: Binding<String>) {
         self.text = text
@@ -47,14 +46,13 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
         }
         guard !container.isApplyingExternalUpdate else { return }
         if let pendingAffectedRange {
-            container.recordPendingSourceEdit(affectedRange: pendingAffectedRange)
-        }
-        if pendingInsertSpansLines {
-            container.recordPendingFullReparse()
+            container.recordPendingSourceEdit(
+                affectedRange: pendingAffectedRange, reachesOtherLines: pendingEditReachesOtherLines
+            )
         }
         let editLocation = pendingAffectedRange?.location ?? textView.selectedRange().location
         pendingAffectedRange = nil
-        pendingInsertSpansLines = false
+        pendingEditReachesOtherLines = false
 
         // Keep reparse bookkeeping for every native mutation. The enclosing
         // command publishes the final source and selection together.
@@ -151,11 +149,8 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
         }
     }
 
-    /// Removing a pairing delimiter re-pairs spans arbitrarily far outside
-    /// any reparse window (the planner sees only the post-edit text, where
-    /// the deleted backtick/star/underscore/dollar is GONE) — the deletion
-    /// mirror of the planner's delimiter-adjacent insertion rule. Only the
-    /// pre-edit text, visible here, can detect it.
+    /// Whether an edit removes a delimiter that text on another line of its paragraph may have
+    /// paired with. The planner sees only the text after the edit, where the delimiter is gone.
     static func removalCouplesPairing(in text: String, affectedRange: NSRange) -> Bool {
         guard affectedRange.length > 0 else { return false }
         let ns = text as NSString
@@ -196,7 +191,7 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
         let isPastingNewline = (textView as? MarkdownTextView)?.isPerformingPaste == true
         guard replacementString == "\n", !isPastingNewline, !textView.hasMarkedText() else {
             pendingAffectedRange = affectedCharRange
-            pendingInsertSpansLines = MarkdownTextViewContainer.insertSpansMultipleLines(replacementString ?? "")
+            pendingEditReachesOtherLines = MarkdownTextViewContainer.insertSpansMultipleLines(replacementString ?? "")
                 || Self.removalCouplesPairing(in: textView.string, affectedRange: affectedCharRange)
             return true
         }

@@ -404,23 +404,32 @@ extension MarkdownTextViewContainer {
         // active paragraph. Restyle the images against the existing parse.
         // So can a formula that uses a command defined elsewhere.
         let mathDefinitionsChanged = renderer.updateMathDefinitions(for: resolution.document)
+        // Resolve the document's image root (front-matter `root-url`) per render
+        // — it tracks the live text, so it can't live on the long-lived renderer
+        // instance. localImageURL reads it to resolve `/`-rooted image paths.
+        let previousImageRoot = renderer.imageRootURL
+        renderer.imageRootURL = MarkdownImageRootURL.resolved(forSource: textView.string, documentBaseURL: imageBaseURL)
+        let footnoteBodies = MarkdownFootnoteIndex.definitionsByLabel(in: resolution.document)
         let windows = resolution.recomputedWholesale || updatesImagePreviews || mathDefinitionsChanged
+            || renderer.imageRootURL != previousImageRoot
             ? nil
             : partialRenderWindows(
                 previousSnapshot: previousSnapshot,
                 snapshot: snapshot,
                 expansionDocument: resolution.document,
-                expansionBlocks: resolution.reparseBlocks
+                expansionBlocks: resolution.reparseBlocks,
+                dependents: MarkdownFootnoteIndex.references(
+                    in: resolution.sourceOrderedSpans,
+                    whoseNoteChangedFrom: lastRenderedFootnoteBodies,
+                    to: footnoteBodies
+                )
             )
+        lastRenderedFootnoteBodies = footnoteBodies
         // Render block content (tables, images, math) to the text COLUMN width
         // — where text actually wraps — not the full view width. With a centered
         // or inset column the view can be far wider, so fitting to `bounds.width`
         // left tables narrower than the text and could oversize images.
         let contentColumnWidth = snapshot.width
-        // Resolve the document's image root (front-matter `root-url`) per render
-        // — it tracks the live text, so it can't live on the long-lived renderer
-        // instance. localImageURL reads it to resolve `/`-rooted image paths.
-        renderer.imageRootURL = MarkdownImageRootURL.resolved(forSource: textView.string, documentBaseURL: imageBaseURL)
         let literalTableCaret = self.literalTableCaret(in: activeRanges)
         func render(window: NSRange?) -> NSAttributedString {
             renderer.render(

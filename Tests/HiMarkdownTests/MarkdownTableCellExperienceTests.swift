@@ -239,6 +239,10 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
 
         await resize(to: 860)
         let expandedOffset = offsetInViewport()
+        XCTAssertTrue(
+            clip.bounds.intersects(clip.convert(field.frame, from: view)),
+            "The cell stays on screen when the table widens: \(host.tableCellGeometry)"
+        )
         // A split view can reset its editor's origin before it resizes the
         // editor at all, as when the SwiftUI inspector opens.
         var reset = clip.bounds

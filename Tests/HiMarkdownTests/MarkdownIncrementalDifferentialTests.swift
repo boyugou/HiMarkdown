@@ -557,7 +557,7 @@ private final class ParseComparison {
     ) -> Bool {
         let ns = base as NSString
         guard MarkdownSelectionRangeValidator.isValid(range, sourceLength: ns.length) else { return false }
-        // Multi-line replacement strings force a full reparse (pendingInsertSpansLines).
+        // Multi-line replacement strings force a full reparse (`insertSpansMultipleLines`).
         if MarkdownTextViewContainer.insertSpansMultipleLines(replacement) { return false }
         // A replacement that removes or introduces a code-span/newline delimiter
         // can change spans outside the window — the documented windowing limit.

@@ -80,14 +80,8 @@ final class MarkdownEditorParseCache: NSObject {
             edits.recordFullReparse()
             return
         }
-        // Newly inserted interior lines are outside the old block model. A
-        // paste spanning more than the first line needs a full parse.
-        if range.length > 0,
-           NSMaxRange(range) > NSMaxRange(ns.lineRange(for: NSRange(location: range.location, length: 0))) {
-            paintedSelection = nil
-            edits.recordFullReparse()
-            return
-        }
+        let insertsLines = range.length > 0
+            && NSMaxRange(range) > NSMaxRange(ns.lineRange(for: NSRange(location: range.location, length: 0)))
         guard !edits.forcesFullReparse else { return }
         if let previous = paintedSelection {
             paintedSelection = MarkdownEditTracker.remapped(previous, throughEditOf: range, delta: delta)
@@ -101,7 +95,8 @@ final class MarkdownEditorParseCache: NSObject {
             affectedRange: replaced,
             source: source,
             parsed: renderIndex.planningState,
-            sourceCodeMode: false
+            sourceCodeMode: false,
+            reachesOtherLines: insertsLines
         )
     }
 
@@ -127,9 +122,15 @@ final class MarkdownEditorParseCache: NSObject {
         let result = resolution.state
         let index = MarkdownEditorRenderIndex(result, previous: renderIndex, window: resolution.incrementalWindow)
         if paintedSelection != nil {
-            if let window = resolution.incrementalWindow, let previous = renderIndex,
-               let affected = Self.affectedRange(for: window, previous: previous, current: index) {
-                dirtyWindows = MarkdownEditorRenderIndex.merged(dirtyWindows + [affected])
+            if let window = resolution.incrementalWindow, let previous = renderIndex {
+                dirtyWindows = MarkdownEditorRenderIndex.merged(
+                    dirtyWindows + [Self.affectedRange(for: window, previous: previous, current: index)]
+                        + MarkdownFootnoteIndex.references(
+                            in: result.sourceOrderedSpans,
+                            whoseNoteChangedFrom: previous.footnoteBodies,
+                            to: index.footnoteBodies
+                        )
+                )
             } else {
                 paintedSelection = nil
             }
@@ -235,11 +236,11 @@ final class MarkdownEditorParseCache: NSObject {
         for window: MarkdownIncrementalWindow,
         previous: MarkdownEditorRenderIndex,
         current: MarkdownEditorRenderIndex
-    ) -> NSRange? {
+    ) -> NSRange {
         let slice = window.safeRange
-        guard previous.footnoteBodies == current.footnoteBodies else { return nil }
         let oldSlice = NSRange(location: slice.location, length: slice.length - window.lengthDelta)
-        guard let old = previous.editRange(for: oldSlice), let new = current.editRange(for: slice) else { return nil }
+        let old = previous.editRange(for: oldSlice)
+        let new = current.editRange(for: slice)
         // The whole edit lies inside the slice. Its expanded start stays fixed and its
         // expanded end shifts by the net delta, even when several keystrokes were spliced.
         return NSUnionRange(NSRange(location: old.location, length: old.length + window.lengthDelta), new)
