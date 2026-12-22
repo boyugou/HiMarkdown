@@ -54,6 +54,7 @@ public extension MarkdownAttributeRenderer {
                     attributed.addAttribute(.font, value: merged, range: subRange)
                 }
             }
+            if traits.contains(.italic) { SyntheticItalic.apply(to: attributed, range: range) }
             let visibility = visibilityPolicy.visibility(for: span)
             styleMarkup(in: attributed, range: span.openingMarkupRange, visibility: visibility)
             styleMarkup(in: attributed, range: span.closingMarkupRange, visibility: visibility)

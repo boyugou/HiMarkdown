@@ -252,6 +252,7 @@ extension MarkdownEditorController {
             self?.cancelActiveCellEditor()
             self?.applyRendering(preservingSelection: true)
         }
+        field.onHeightChange = { [weak self] in self?.revealCaretOfActiveCellEditor() }
         field.onNavigate = { [weak self] forward in
             self?.navigateActiveCellEditor(forward: forward)
         }
@@ -265,24 +266,46 @@ extension MarkdownEditorController {
     }
 
     /// Keep a tall cell editable inside the keyboard's visible viewport. The
-    /// reading content stays frozen until commit; overflow scrolls inside the cell
-    /// instead of placing its caret below the keyboard or covering another table row.
+    /// reading content stays frozen until commit; a longer draft covers the rows
+    /// below, and one taller than the viewport scrolls inside the field.
     func updateActiveCellEditorViewport() {
         guard let field = activeCellField, let context = field.context else { return }
         refreshTableCellDraft(field)
         field.horizontalTextInset = max(0, context.horizontalPadding - 1)
         field.minimumVerticalInset = max(0, MarkdownTableGridLayout.defaultCellPadY * context.scale - 1)
-        var frame = context.cellRect.insetBy(dx: 1, dy: 1)
+        let frame = context.cellRect.insetBy(dx: 1, dy: 1)
         field.readingMask.frame = frame
         let available = max(
             44,
             textView.bounds.height - textView.adjustedContentInset.top - textView.adjustedContentInset.bottom - 16
         )
-        frame.size.height = min(frame.height, available)
-        field.frame = frame
-        field.setNeedsLayout()
-        textView.scrollRectToVisible(frame.insetBy(dx: 0, dy: -4), animated: false)
+        let bottom = max(textView.contentSize.height, available)
+        field.place(in: frame, maximumHeight: available, bottom: bottom)
+        field.layoutIfNeeded()
+        scrollDocument(toShow: field.frame.insetBy(dx: 0, dy: -4))
         field.scrollRangeToVisible(field.selectedRange)
+    }
+
+    /// The caret line of a field that just grew can be below the keyboard.
+    private func revealCaretOfActiveCellEditor() {
+        guard let field = activeCellField, let caret = field.selectedTextRange?.end else { return }
+        let line = field.convert(field.caretRect(for: caret), to: textView)
+        guard line.minY.isFinite, line.maxY.isFinite else { return }
+        scrollDocument(toShow: line.insetBy(dx: 0, dy: -8))
+    }
+
+    /// Moves the document by the least that brings `rect` between the navigation
+    /// bar and the keyboard. Its top edge wins when it is taller than that.
+    private func scrollDocument(toShow rect: CGRect) {
+        let inset = textView.adjustedContentInset
+        let viewport = textView.bounds.inset(by: inset)
+        var y = textView.contentOffset.y
+        y += max(0, rect.maxY - viewport.maxY)
+        y = min(y, rect.minY - inset.top)
+        let last = max(-inset.top, textView.contentSize.height + inset.bottom - textView.bounds.height)
+        y = min(max(y, -inset.top), last)
+        guard abs(y - textView.contentOffset.y) > 0.5 else { return }
+        textView.setContentOffset(CGPoint(x: textView.contentOffset.x, y: y), animated: false)
     }
 
     func reflowActiveCellEditor(rebuildGrid: Bool) {
@@ -299,6 +322,12 @@ extension MarkdownEditorController {
             applyRendering(preservingSelection: true)
             activeCellField = field
         }
+        // A new width discards the layout. Until the text above the table has
+        // its lines again, the table's position is an estimate, and the field
+        // would stay there when the table moves.
+        textView.layoutManager.ensureLayout(
+            forCharacterRange: NSRange(location: 0, length: context.carrierLocation + 1)
+        )
         if let updated = tableCellContext(
             carrierLocation: context.carrierLocation,
             displayRow: context.displayRow,

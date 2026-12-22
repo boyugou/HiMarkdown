@@ -129,8 +129,8 @@ final class MarkdownUIDocumentTests: XCTestCase {
 /// Rendered exports through the shared MarkdownExport emitters.
 @MainActor
 final class DocumentExportTests: XCTestCase {
-    func testHTMLExportProducesASelfContainedDocument() throws {
-        let url = try DocumentExport.htmlFileURL(
+    func testHTMLExportProducesASelfContainedDocument() async throws {
+        let url = try await DocumentExport.htmlFileURL(
             source: "# Title\n\nBody **bold**.\n",
             title: "Sample",
             documentURL: nil
@@ -145,7 +145,7 @@ final class DocumentExportTests: XCTestCase {
     /// not leak as raw Markdown/LaTeX. Math pre-renders to inline SVG (the same
     /// path the PDF export prints), tables become real tables, and fenced code
     /// becomes a code block.
-    func testHTMLExportRendersMathTableAndCodeFaithfully() throws {
+    func testHTMLExportRendersMathTableAndCodeFaithfully() async throws {
         let source = """
         # Heading
 
@@ -159,7 +159,7 @@ final class DocumentExportTests: XCTestCase {
         let x = 1
         ```
         """
-        let url = try DocumentExport.htmlFileURL(source: source, title: "Sample", documentURL: nil)
+        let url = try await DocumentExport.htmlFileURL(source: source, title: "Sample", documentURL: nil)
         defer { try? FileManager.default.removeItem(at: url) }
         let html = try String(contentsOf: url, encoding: .utf8)
         XCTAssertTrue(html.contains("<svg"), "math should pre-render to inline SVG, not raw LaTeX")
@@ -168,9 +168,9 @@ final class DocumentExportTests: XCTestCase {
         XCTAssertTrue(html.contains("<pre"), "a fenced code block should render as a code block")
     }
 
-    func testHTMLExportRendersAlertCalloutsFaithfully() throws {
+    func testHTMLExportRendersAlertCalloutsFaithfully() async throws {
         let source = "> [!NOTE]\n> A note callout.\n"
-        let url = try DocumentExport.htmlFileURL(source: source, title: "Sample", documentURL: nil)
+        let url = try await DocumentExport.htmlFileURL(source: source, title: "Sample", documentURL: nil)
         defer { try? FileManager.default.removeItem(at: url) }
         let html = try String(contentsOf: url, encoding: .utf8)
         XCTAssertTrue(html.contains("alert-note"), "a [!NOTE] callout should render with the alert-note class")
@@ -186,7 +186,7 @@ final class DocumentExportTests: XCTestCase {
         XCTAssertGreaterThan(data.count, 500)
     }
 
-    func testHTMLExportInlinesASiblingLocalImage() throws {
+    func testHTMLExportInlinesASiblingLocalImage() async throws {
         // A relative image must inline as a data: URL so the exported HTML still
         // renders it once it leaves the document's folder — the same self-
         // containment the macOS HTML/PDF/PNG exporters provide.
@@ -201,7 +201,11 @@ final class DocumentExportTests: XCTestCase {
         try pngBytes.write(to: dir.appendingPathComponent("pic.png"))
         let documentURL = dir.appendingPathComponent("doc.md")
 
-        let url = try DocumentExport.htmlFileURL(source: "![alt](pic.png)\n", title: "Sample", documentURL: documentURL)
+        let url = try await DocumentExport.htmlFileURL(
+            source: "![alt](pic.png)\n",
+            title: "Sample",
+            documentURL: documentURL
+        )
         defer { try? FileManager.default.removeItem(at: url) }
         let html = try String(contentsOf: url, encoding: .utf8)
         XCTAssertTrue(

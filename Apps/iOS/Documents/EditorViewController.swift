@@ -445,7 +445,7 @@ final class EditorViewController: UIViewController {
                 title: NSLocalizedString("Share as HTML", comment: ""),
                 symbol: "chevron.left.forwardslash.chevron.right"
             ) { editor in
-                editor.shareRendered { try DocumentExport.htmlFileURL(source: $0, title: $1, documentURL: $2) }
+                editor.shareRendered { try await DocumentExport.htmlFileURL(source: $0, title: $1, documentURL: $2) }
             },
             ExportChoice(title: NSLocalizedString("Share as PDF", comment: ""), symbol: "doc.richtext") { editor in
                 editor.shareRendered { try await DocumentExport.pdfFileURL(source: $0, title: $1, documentURL: $2) }
@@ -620,14 +620,6 @@ final class EditorViewController: UIViewController {
                 self.present(alert, animated: true)
             }
         }
-    }
-
-    private func shareRendered(_ makeFile: @escaping @MainActor @Sendable (String, String, URL?) throws -> URL) {
-        let asyncMakeFile: @MainActor @Sendable (String, String, URL?) async throws
-            -> URL = { source, title, documentURL in
-                try makeFile(source, title, documentURL)
-            }
-        shareRendered(asyncMakeFile)
     }
 
     /// All callers share the in-flight final save. Keep the editor and its

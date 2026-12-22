@@ -51,6 +51,21 @@ final class MarkdownExportMathPreRenderingTests: XCTestCase {
         XCTAssertTrue(clean.contains(##"xlink:href="#"##), "xlink: prefix is preserved while the URL is clamped")
     }
 
+    /// Without these two lengths an inline formula stood above the line of text,
+    /// and a long numbered formula lost both its ends.
+    func testFormulasKeepTheirPlaceInTheLine() throws {
+        let source = "A $x_j$ in text.\n\n$$\n\\style{position:fixed;vertical-align:9ex}{a} + b\n$$\n"
+        let html = MarkdownExportMathPreRenderer.substitutingMath(
+            in: MarkdownHTMLExporter.htmlDocument(from: source, title: nil), source: source, syntaxOptions: .default
+        )
+        let styles = html.matches(of: /<svg style="([^"]*)"/).map { String($0.1) }
+        XCTAssertEqual(styles.count, 2)
+        XCTAssertNotNil(try styles.first?.wholeMatch(of: Regex("vertical-align: -[0-9.]+ex")))
+        XCTAssertTrue(styles.last?.contains("min-width: ") ?? false)
+        XCTAssertFalse(html.contains("position:fixed;"))
+        XCTAssertFalse(html.contains("9ex}") || styles.contains { $0.contains(" 9ex") })
+    }
+
     func testInlineSVGSanitizerStripsHandlersStyleAndScript() {
         let svg = #"<svg onload="steal()" style="position:fixed"><script>evil()</script><foreignObject><body onclick="x">hi</body></foreignObject><rect/></svg>"#
         let clean = sanitizeInlineSVG(svg)

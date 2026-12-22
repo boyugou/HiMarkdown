@@ -122,8 +122,13 @@ final class MarkdownTableCellFocusModeTests: XCTestCase {
         XCTAssertNotNil(storage.attribute(sentinel, at: unaffected.location, effectiveRange: nil))
         XCTAssertNotNil(view.blockImageGlyphDrawRect(forCarrierAt: carrier))
         let clip = container.scrollView.contentView
-        let origin = clip.bounds.origin
-        XCTAssertGreaterThan(origin.y, clip.bounds.height)
+        XCTAssertGreaterThan(clip.bounds.minY, clip.bounds.height)
+        // Dimming the first paragraph again gives it an estimated height, which
+        // moves the table and the scroll position together.
+        func tableInWindow() throws -> CGFloat {
+            try XCTUnwrap(view.blockImageGlyphDrawRect(forCarrierAt: carrier)).rect.minY - clip.bounds.minY
+        }
+        let position = try tableInWindow()
 
         let otherField = NSTextField(frame: NSRect(x: 10, y: 10, width: 100, height: 24))
         container.addSubview(otherField)
@@ -133,7 +138,7 @@ final class MarkdownTableCellFocusModeTests: XCTestCase {
         XCTAssertNil(view.activeTableCellField)
         XCTAssertEqual(storage.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor, activeColor)
         XCTAssertNotNil(storage.attribute(sentinel, at: unaffected.location, effectiveRange: nil))
-        XCTAssertEqual(clip.bounds.origin.y, origin.y, accuracy: 1)
+        XCTAssertEqual(try tableInWindow(), position, accuracy: 1)
         XCTAssertEqual(view.string, source)
     }
 

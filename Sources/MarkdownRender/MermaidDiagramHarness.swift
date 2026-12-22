@@ -36,8 +36,11 @@ public enum MermaidDiagramHarness {
         <style>
           html, body { margin: 0; padding: 0; background: \(bg); color: \(fg);
                        font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+          /* A scroll bar that takes space would shrink the diagram, which is as
+             wide as the page, and leave the picture empty below it. */
+          html { overflow: hidden; }
           #host { padding: 12px; display: inline-block; }
-          svg { max-width: none; }
+          svg { display: block; max-width: none; }
         </style>
         </head><body>
         <div id="host"></div>

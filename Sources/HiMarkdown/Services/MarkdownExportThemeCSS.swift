@@ -11,12 +11,14 @@ import AppKit
 /// stale light-on-light (or dark-on-dark) color — nothing renders invisible.
 enum MarkdownExportThemeCSS {
     /// The user's custom export CSS, with the theme override prepended when the
-    /// preference is on (so the user's rules still win as the last word).
+    /// preference is on (so the user's rules still win as the last word). A theme
+    /// that follows the system is light on paper: a dark one would print a black
+    /// box inside white margins.
     @MainActor
-    static func combinedCustomCSS(defaults: UserDefaults = .standard) -> String {
+    static func combinedCustomCSS(defaults: UserDefaults = .standard, forPaper: Bool = false) -> String {
         let user = EditorPreferences.customExportCSS(in: defaults)
         guard EditorPreferences.exportMatchesEditorAppearance(in: defaults) else { return user }
-        let systemIsDark = NSApp?.effectiveAppearance.isDark ?? false
+        let systemIsDark = !forPaper && NSApp?.effectiveAppearance.isDark ?? false
         let theme = ThemeStore(defaults: defaults).activeTheme(systemIsDark: systemIsDark)
         let themeCSS = css(for: ThemePalette(theme: theme))
         return [themeCSS, user].filter { !$0.isEmpty }.joined(separator: "\n")

@@ -72,6 +72,10 @@ extension MarkdownTextViewContainer {
         guard !isSavingTableCell, !isDeferringWidthTracking,
               let field = textView.activeTableCellField, !field.didCommit,
               let current = field.editContext, let editor = field.currentEditor() as? NSTextView else { return }
+        // A new width discards the layout. Until the text above the table has
+        // its lines again, the table's position is an estimate, and the field
+        // would stay there when the table moves.
+        ensureLayoutThroughSourceLocation(current.carrierLocation)
         guard let updated = textView.relaidOutTableCell(current) else {
             // A width change can leave too little room to lay out the grid.
             // Finish the draft outside the render transaction if it is gone.

@@ -45,6 +45,15 @@ final class MermaidImageRenderer {
         return nil
     }
 
+    /// For an export, which cannot come back when the image is ready.
+    func drawnImage(for source: String, dark: Bool) async -> UIImage? {
+        let key = CacheKey(source: source, theme: dark ? "dark" : "light")
+        if let cached = cache.value(forKey: key) { return cached }
+        guard !failedKeys.contains(key), let image = await renderAsync(key: key) else { return nil }
+        cache.insert(image, forKey: key)
+        return image
+    }
+
     /// Forgets remembered failures so the next pass re-attempts them (manual
     /// refresh escape hatch).
     func retryFailedRenders() {

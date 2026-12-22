@@ -235,6 +235,8 @@ pre.mermaid { background: none; padding: 0; text-align: center; overflow-x: auto
        pre-wrap and breaking over-long unbroken tokens. (On screen the export
        keeps pre's overflow-x scroll, which reads better in a browser.) */
     pre, pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+    /* A long address in the text breaks only where the line would not fit. */
+    body { overflow-wrap: break-word; }
     pre, blockquote, table, figure, img, tr, li,
     .math.math-block, pre.mermaid, .mermaid-svg { break-inside: avoid; page-break-inside: avoid; }
     h1, h2, h3, h4, h5, h6 { break-after: avoid; page-break-after: avoid; }

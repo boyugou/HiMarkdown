@@ -60,7 +60,6 @@ extension MarkdownTextViewContainer {
         scrollView.drawsBackground = false
         scrollView.hasVerticalScroller = true
         scrollView.hasHorizontalScroller = false
-        scrollView.autohidesScrollers = true
         scrollView.borderType = .noBorder
         // Pinch performs canvas magnification — scaling the rendered surface to
         // inspect a region (a dense diagram, a wide figure) WITHOUT reflowing the

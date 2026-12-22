@@ -23,6 +23,11 @@ final class MarkdownCanvasScrollView: NSScrollView {
         let previousStyle = tiledScrollerStyle
         let style = scrollerStyle
         tiledScrollerStyle = style
+        // A scroll bar that takes space must not come and go with the height of
+        // the text. It changes the width of the column, which discards the
+        // layout, whose estimated height can hide the scroll bar again, so that
+        // layout never ends.
+        if autohidesScrollers != (style == .overlay) { autohidesScrollers = style == .overlay }
         guard let previousStyle, previousStyle != style, !isChangingMagnification,
               let clip = contentView as? MarkdownWritingClipView, !clip.bounds.isEmpty,
               let editor = documentView as? MarkdownTextView, let container = editor.markdownContainer,

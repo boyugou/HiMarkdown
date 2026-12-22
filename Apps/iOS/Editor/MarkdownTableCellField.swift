@@ -18,6 +18,23 @@ final class TableCellField: UITextView, UITextViewDelegate {
     let readingMask = UIView()
     var horizontalTextInset: CGFloat = 0 { didSet { setNeedsLayout() } }
     var minimumVerticalInset: CGFloat = 0 { didSet { setNeedsLayout() } }
+    /// Where the grid drew the cell. A longer draft makes the field taller than
+    /// that, up to `maximumHeight`. Until it is saved it covers the rows below,
+    /// or those above where the document ends at `bottom`.
+    private(set) var cellFrame: CGRect = .zero
+    private var maximumHeight: CGFloat = 0
+    private var bottom: CGFloat = 0
+    /// The field became taller or shorter, so its caret may have left the screen.
+    var onHeightChange: (() -> Void)?
+
+    func place(in cell: CGRect, maximumHeight: CGFloat, bottom: CGFloat) {
+        cellFrame = cell
+        self.maximumHeight = maximumHeight
+        self.bottom = bottom
+        frame = CGRect(origin: cell.origin, size: CGSize(width: cell.width, height: min(cell.height, maximumHeight)))
+        setNeedsLayout()
+    }
+
     private var revealCaretAfterEdit = false
     private let draftStyler = MarkdownTableDraftStyler()
     private var draftRenderer: MarkdownAttributeRenderer?
@@ -90,7 +107,18 @@ final class TableCellField: UITextView, UITextViewDelegate {
         layoutManager.ensureLayout(for: textContainer)
         let used = layoutManager.usedRect(for: textContainer)
         // A trailing Return has its own editable line even before it has a glyph.
-        let height = max((baseFont ?? font)?.lineHeight ?? 0, used.maxY, layoutManager.extraLineFragmentRect.maxY)
+        let lineHeight = (baseFont ?? font)?.lineHeight ?? 0
+        let height = max(lineHeight, used.maxY, layoutManager.extraLineFragmentRect.maxY)
+        // Rounding makes a line a little taller than its row. That is no new line.
+        let needed = ceil(height + 2 * minimumVerticalInset)
+        let fitting = min(maximumHeight, needed > cellFrame.height + lineHeight / 2 ? needed : cellFrame.height)
+        if maximumHeight > 0, abs(frame.height - fitting) > 0.5 {
+            let top = fitting > cellFrame.height ? max(0, min(cellFrame.minY, bottom - fitting)) : cellFrame.minY
+            frame = CGRect(x: cellFrame.minX, y: top, width: cellFrame.width, height: fitting)
+            setNeedsLayout()
+            onHeightChange?()
+            return
+        }
         let vertical = max(minimumVerticalInset, (bounds.height - height) / 2)
         if abs(textContainerInset.top - vertical) > 0.01 || abs(textContainerInset.bottom - vertical) > 0.01 {
             textContainerInset.top = vertical

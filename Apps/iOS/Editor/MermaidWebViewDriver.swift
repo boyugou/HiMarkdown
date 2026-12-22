@@ -28,63 +28,59 @@ final class MermaidWebViewDriver: WebViewRenderHost {
             return nil
         }
 
-        // Do NOT resize the web view to the harness-reported diagram size. Under
-        // the iOS viewport meta the SVG's self-reported geometry
-        // (getBoundingClientRect) under-reports its rendered extent, and resizing
-        // the frame to that narrow size reflows the diagram and clips its last
-        // node. The diagram already renders at its natural size in the generous
-        // render frame; snapshot that frame as-is and let croppedToContent trim
-        // the transparent margin back to the true diagram bounds.
+        // Never make the frame narrower: under the iOS viewport meta the SVG
+        // reports less than its rendered width, and a frame of that width reflows
+        // the diagram and clips its last node. A diagram taller than the frame
+        // needs a taller one, because the snapshot only holds what is inside it.
+        webView.frame.size.height = max(webView.frame.height, (result.height + 40).rounded(.up))
         try? await Task.sleep(nanoseconds: 120_000_000)
-        let image = await snapshot(webView: webView, size: webView.frame.size).map(Self.croppedToContent)
+        let image = await drawnDiagram(in: webView)
         cleanup()
         return image
     }
 
-    /// Trims fully transparent margins around the rendered diagram. The harness
-    /// sizes the snapshot to the SVG's bounding box plus padding, but Mermaid's
-    /// SVG geometry can leave transparent space above/around the drawn content, so
-    /// the raw snapshot has a tall transparent band that pushed the diagram down
-    /// inside its reserved carrier. Cropping to the opaque content bounds makes the
-    /// image hug the diagram. The editor render uses a transparent background, so
-    /// there are real transparent margins to trim; an opaque image (every pixel
-    /// opaque) crops to itself and is unchanged.
-    private static func croppedToContent(_ image: UIImage) -> UIImage {
-        guard let cg = image.cgImage,
-              let data = cg.dataProvider?.data,
-              let ptr = CFDataGetBytePtr(data) else { return image }
-        let width = cg.width, height = cg.height
-        let bytesPerRow = cg.bytesPerRow, bytesPerPixel = cg.bitsPerPixel / 8
-        let alphaInfo = cg.alphaInfo
-        // Alpha byte position from the alpha-first/last flag; RGB order is
-        // irrelevant for reading alpha. Bail (no crop) on formats without alpha.
-        let alphaOffset: Int
-        switch alphaInfo {
-        case .premultipliedLast, .last: alphaOffset = bytesPerPixel - 1
-        case .premultipliedFirst, .first: alphaOffset = 0
-        default: return image
-        }
-        guard width > 0, height > 0, bytesPerPixel >= 1 else { return image }
-        var minX = width, minY = height, maxX = -1, maxY = -1
-        for y in 0..<height {
-            let row = y * bytesPerRow
-            for x in 0..<width where ptr[row + x * bytesPerPixel + alphaOffset] > 10 {
-                if x < minX { minX = x }
-                if x > maxX { maxX = x }
-                if y < minY { minY = y }
-                if y > maxY { maxY = y }
+    /// The diagram without the empty page around it. The reported geometry is not
+    /// exact enough to cut along, so a small snapshot of the page finds what was
+    /// drawn and a second one takes only that part, sharp enough for the screen.
+    private func drawnDiagram(in webView: WKWebView) async -> UIImage? {
+        let page = webView.bounds
+        guard let overview = await snapshot(page, of: webView, pixelsPerPoint: 1),
+              let drawn = Self.drawnBounds(in: overview, pageWidth: page.width) else { return nil }
+        let bounds = drawn.insetBy(dx: -6, dy: -6).intersection(page).integral
+        // The shared sizing math (MarkdownAttributeRenderer+CodeBlockStyles) and
+        // the export expect two points for each point of the diagram, and each of
+        // those shows as many pixels as the screen has for a point.
+        let sharp = 2 * webView.traitCollection.displayScale
+        guard let pixels = await snapshot(bounds, of: webView, pixelsPerPoint: sharp) else { return nil }
+        return UIImage(cgImage: pixels, scale: CGFloat(pixels.width) / (bounds.width * 2), orientation: .up)
+    }
+
+    /// The part of the page, in its own points, that has something drawn on it.
+    /// The page is transparent. Nil when nothing was drawn: an image of an empty
+    /// page would push the text below the diagram off the screen.
+    private static func drawnBounds(in page: CGImage, pageWidth: CGFloat) -> CGRect? {
+        let hasAlpha: [CGImageAlphaInfo] = [.premultipliedFirst, .first, .premultipliedLast, .last]
+        guard hasAlpha.contains(page.alphaInfo), let data = page.dataProvider?.data,
+              let bytes = CFDataGetBytePtr(data) else { return nil }
+        let bytesPerPixel = page.bitsPerPixel / 8
+        let alphaFirst = page.alphaInfo == .premultipliedFirst || page.alphaInfo == .first
+        // Alpha is the last byte of a big-endian RGBA or a little-endian ARGB pixel.
+        let little = page.byteOrderInfo == .order32Little
+        let alpha = alphaFirst == little ? bytesPerPixel - 1 : 0
+        var minX = page.width, minY = page.height, maxX = -1, maxY = -1
+        for y in 0..<page.height {
+            let row = bytes + y * page.bytesPerRow + alpha
+            for x in 0..<page.width where row[x * bytesPerPixel] > 10 {
+                minX = min(minX, x)
+                maxX = max(maxX, x)
+                minY = min(minY, y)
+                maxY = max(maxY, y)
             }
         }
-        guard maxX >= minX, maxY >= minY else { return image }
-        let pad = Int((6 * image.scale).rounded())
-        let x0 = max(0, minX - pad), y0 = max(0, minY - pad)
-        let cropRect = CGRect(
-            x: x0, y: y0,
-            width: min(width - x0, maxX - minX + 1 + 2 * pad),
-            height: min(height - y0, maxY - minY + 1 + 2 * pad)
-        )
-        guard cropRect.width > 0, cropRect.height > 0, let cropped = cg.cropping(to: cropRect) else { return image }
-        return UIImage(cgImage: cropped, scale: image.scale, orientation: .up)
+        guard maxX >= minX else { return nil }
+        let scale = pageWidth / CGFloat(page.width)
+        return CGRect(x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1)
+            .applying(CGAffineTransform(scaleX: scale, y: scale))
     }
 
     private struct Ready {
@@ -95,9 +91,6 @@ final class MermaidWebViewDriver: WebViewRenderHost {
 
     private func makeWebView() -> WKWebView {
         let config = WKWebViewConfiguration()
-        // Tall enough to contain a multi-node diagram at its natural size (the
-        // snapshot captures this whole frame and croppedToContent trims the empty
-        // margin), since the render is no longer resized to a measured box.
         let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 800, height: 1400), configuration: config)
         webView.navigationDelegate = self
         webView.isOpaque = false
@@ -105,20 +98,20 @@ final class MermaidWebViewDriver: WebViewRenderHost {
         return webView
     }
 
-    private func snapshot(webView: WKWebView, size: CGSize) async -> UIImage? {
+    /// WebKit answers with an empty image when a side is longer than 8192 pixels,
+    /// so a very tall diagram gets fewer pixels for a point.
+    private func snapshot(_ rect: CGRect, of webView: WKWebView, pixelsPerPoint: CGFloat) async -> CGImage? {
+        let scale = min(pixelsPerPoint, 8000 / max(rect.width, rect.height))
         let config = WKSnapshotConfiguration()
-        config.rect = CGRect(origin: .zero, size: size)
-        // Capture at 2x like the macOS driver: the shared block-image sizing math
-        // (MarkdownAttributeRenderer+CodeBlockStyles) treats the rendered image as
-        // oversampled 2x and halves it back to point size. Without this the diagram
-        // comes back at half width and never fills its column.
-        config.snapshotWidth = NSNumber(value: Double(size.width) * 2)
+        config.rect = rect
+        config.snapshotWidth = NSNumber(value: Double(rect.width * scale / webView.traitCollection.displayScale))
         config.afterScreenUpdates = true
-        return await boundedByTimeout(timeout: timeoutSeconds, fallback: nil) { done in
+        let captured: UIImage? = await boundedByTimeout(timeout: timeoutSeconds, fallback: nil) { done in
             webView.takeSnapshot(with: config) { image, _ in
                 MainActor.assumeIsolated { done(image) }
             }
         }
+        return captured?.cgImage
     }
 
     private func readMermaidReady() async -> Ready? {
