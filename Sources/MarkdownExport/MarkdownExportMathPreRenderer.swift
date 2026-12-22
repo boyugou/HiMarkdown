@@ -35,7 +35,7 @@ public enum MarkdownExportMathPreRenderer {
                 forLatex: latex,
                 display: display,
                 definitions: definitions.formulas(for: latex, at: location)
-            ).map(sanitizeInlineSVG)
+            ).map(safeSVG)
         }
         let equationNumbering = MarkdownEquationLabels.numbering(in: parsed.blocks, source: source)
         let equationNumbers = equationNumbering.byBlockLocation
@@ -103,6 +103,19 @@ public enum MarkdownExportMathPreRenderer {
         // fallback for any expression that could not be inlined. Exports rendered in
         // an offline WebView remove it (see `MarkdownExportOfflineHTML`).
         return replacements.applied(to: html)
+    }
+
+    /// Sanitizing removes every style, because a formula can bring its own. Two
+    /// lengths that MathJax puts on the outermost element belong to the layout:
+    /// how far the formula reaches below the line of text, and the width that a
+    /// formula and its number need. Only these come back, as plain numbers.
+    private static func safeSVG(_ svg: String) -> String {
+        let safe = sanitizeInlineSVG(svg)
+        guard let tag = svg.firstMatch(of: /<svg\b[^>]*>/), let root = safe.range(of: "<svg") else { return safe }
+        let lengths = tag.output.matches(of: /[\s";](vertical-align|min-width):\s*(-?[0-9.]+)ex/)
+        guard !lengths.isEmpty else { return safe }
+        let style = lengths.map { "\($0.1): \($0.2)ex" }.joined(separator: "; ")
+        return safe.replacingCharacters(in: root, with: #"<svg style="\#(style)""#)
     }
 }
 
