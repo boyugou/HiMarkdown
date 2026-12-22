@@ -16,14 +16,7 @@ extension MarkdownTextView {
             // baselineOffset is the renderer's content descent below baseline,
             // stored negative to match NSTextAttachment bounds.origin.y.
             let y = baselineY - glyph.drawSize.height - glyph.baselineOffset
-            glyph.image.draw(
-                in: NSRect(x: x, y: y, width: glyph.drawSize.width, height: glyph.drawSize.height),
-                from: NSRect(origin: .zero, size: glyph.image.size),
-                operation: .sourceOver,
-                fraction: 1.0,
-                respectFlipped: true,
-                hints: nil
-            )
+            glyph.draw(in: NSRect(x: x, y: y, width: glyph.drawSize.width, height: glyph.drawSize.height))
         }
     }
 }

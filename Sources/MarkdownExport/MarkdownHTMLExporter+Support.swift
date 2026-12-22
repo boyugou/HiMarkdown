@@ -189,6 +189,7 @@ img { max-width: 100%; }
 mark { background: #fff3a3; padding: 0 0.15em; }
 .math.math-block { padding: 0.6em 1em; background: rgba(127,127,127,0.08); border-radius: 4px; font-family: ui-monospace, monospace; }
 .math.math-inline { font-family: ui-monospace, monospace; }
+\(MarkdownHTMLExporter.mathCSS)
 pre.mermaid { background: none; padding: 0; text-align: center; overflow-x: auto; }
 .mermaid-svg { text-align: center; overflow-x: auto; }
 .footnotes { margin-top: 3em; border-top: 1px solid #d0d7de; padding-top: 1em; font-size: 0.92em; }

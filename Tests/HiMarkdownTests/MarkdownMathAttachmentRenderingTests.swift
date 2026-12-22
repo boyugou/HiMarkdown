@@ -37,29 +37,60 @@ final class MarkdownMathAttachmentRenderingTests: XCTestCase {
         XCTAssertEqual(rendered.string, "Energy $E=mc^2$ here")
     }
 
-    func testInlineMathAttachmentBaselineAlignsToContentDescent() {
-        let latex = "E=mc^2"
-        let pointSize: CGFloat = 17
-        let attachment = MarkdownInlineMathAttachment(latex: latex, pointSize: pointSize, color: .black)
+    func testAWideFormulaLeavesRoomForItsNumber() throws {
+        let source = "$$\n" + (1...12).map { "x_{\($0)}" }.joined(separator: " + ") + "\n$$"
+        let labelWidth = ("(1)" as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 13)]).width
+        for width in [CGFloat(300), 361, 420, 640] {
+            let rendered = MarkdownAttributeRenderer().render(source, width: width, activeRanges: [])
+            let glyph = try XCTUnwrap(rendered.attribute(
+                .hiMarkdownBlockImageGlyph, at: 3, effectiveRange: nil
+            ) as? MarkdownBlockImageGlyph)
+            let left = glyph.originX(width: glyph.drawSize.width, left: 0, right: width)
+            XCTAssertGreaterThanOrEqual(left, 0)
+            XCTAssertLessThanOrEqual(left + glyph.drawSize.width, width - labelWidth - 8)
+        }
+    }
 
-        // The image-bottom offset (bounds.origin.y, negative = below baseline)
-        // must equal the laid-out content's descent below its own baseline, so
-        // the rendered math sits on the surrounding text baseline rather than
-        // floating above it.
-        let attributed = InlineMathRenderer.attributedString(forLatex: latex, pointSize: pointSize, color: .black)
-        let storage = NSTextStorage(attributedString: attributed)
-        let layoutManager = NSLayoutManager()
-        let container = NSTextContainer(size: NSSize(width: 10000, height: 10000))
-        container.lineFragmentPadding = 0
-        layoutManager.addTextContainer(container)
-        storage.addLayoutManager(layoutManager)
-        layoutManager.ensureLayout(for: container)
-        let expectedDescent = layoutManager.usedRect(for: container).height - layoutManager.location(forGlyphAt: 0).y
+    func testANarrowInlineFormulaTakesOnlyItsOwnWidth() throws {
+        let rendered = MarkdownAttributeRenderer().render("time $t$ follows", width: 800, activeRanges: [])
+        let glyph = try XCTUnwrap(rendered.attribute(
+            .hiMarkdownInlineImageGlyph, at: 5, effectiveRange: nil
+        ) as? MarkdownInlineImageGlyph)
+        let advance = rendered.attributedSubstring(from: NSRange(location: 5, length: 3)).size().width
+        XCTAssertEqual(advance, glyph.drawSize.width, accuracy: 1)
+    }
 
-        XCTAssertEqual(
-            attachment.bounds.origin.y, -expectedDescent, accuracy: 0.6,
-            "inline math image must sit its content descent below the baseline so it aligns with surrounding text"
-        )
+    func testPunctuationFollowsAnInlineFormulaDirectly() {
+        func advance(_ source: String) -> CGFloat {
+            MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [])
+                .attributedSubstring(from: NSRange(location: 5, length: 3)).size().width
+        }
+        XCTAssertEqual(advance("time $t$, then"), advance("time $t$ then"), accuracy: 0.01)
+        XCTAssertGreaterThan(advance("time $t$s then"), advance("time $t$ then"))
+    }
+
+    func testDisplayFormulasHaveSpaceAroundThem() throws {
+        let rendered = MarkdownAttributeRenderer().render("$$\na\n$$\n\n$$\nb\n$$", width: 800, activeRanges: [])
+        let style = try XCTUnwrap(rendered.attribute(.paragraphStyle, at: 3, effectiveRange: nil) as? NSParagraphStyle)
+        XCTAssertGreaterThanOrEqual(style.paragraphSpacing + style.paragraphSpacingBefore, 12)
+    }
+
+    /// The app can be light while the system is dark, and the other way round.
+    func testDrawnColorsFollowTheAppearanceOfTheEditor() throws {
+        for (name, isDark) in [(NSAppearance.Name.aqua, false), (.darkAqua, true)] {
+            let editor = makeMarkdownTextViewFocusedEditor()
+            editor.window.appearance = NSAppearance(named: name)
+            // The caret stays in the first paragraph, away from the formula.
+            let source = "Text\n\n$$\na\n$$\n"
+            editor.container.updateText(source)
+            editor.container.textView.setSelectedRange(NSRange(location: 0, length: 0))
+            editor.container.applyMarkdownRendering(preservingSelection: true)
+            let glyph = try XCTUnwrap(editor.container.textView.textStorage?.attribute(
+                .hiMarkdownBlockImageGlyph, at: (source as NSString).range(of: "a\n$$").location, effectiveRange: nil
+            ) as? MarkdownBlockImageGlyph)
+            let color = try XCTUnwrap(glyph.equationNumberColor?.usingColorSpace(.sRGB))
+            XCTAssertEqual(color.brightnessComponent > 0.5, isDark, "\(name.rawValue)")
+        }
     }
 
     func testRevealedInlineMathKeepsLiteralSource() {

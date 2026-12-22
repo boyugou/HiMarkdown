@@ -43813,6 +43813,7 @@
   var doc = mathjax.document("", { InputJax: texInput, OutputJax: svgOutput });
   globalThis.tex2svg = function(latex, display) {
     try {
+      texInput.reset();
       const node = doc.convert(String(latex), { display: !!display });
       return adaptor.outerHTML(node);
     } catch (e) {

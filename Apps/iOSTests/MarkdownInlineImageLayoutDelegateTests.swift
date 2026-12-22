@@ -35,7 +35,7 @@ final class MarkdownInlineImageLayoutDelegateTests: XCTestCase {
             ctx.fill(CGRect(x: 0, y: 0, width: 10, height: height))
         }
         return MarkdownInlineImageGlyph(
-            image: image,
+            artwork: .image(image),
             drawSize: CGSize(width: 10, height: height),
             baselineOffset: baselineOffset
         )

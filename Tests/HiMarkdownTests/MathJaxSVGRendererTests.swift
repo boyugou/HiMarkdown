@@ -3,14 +3,11 @@ import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
 
-/// Covers the JavaScriptCore-hosted MathJax renderer and the SVG-to-image
-/// converter that together render the full-LaTeX constructs the native
-/// `BlockMathRenderer` does not draw. Runs headlessly: JavaScriptCore needs no
-/// window and the SVG is rasterized off-screen.
+/// Covers the JavaScriptCore-hosted MathJax renderer and the image made from
+/// its SVG. Runs headlessly: JavaScriptCore needs no window.
 @MainActor
 final class MathJaxSVGRendererTests: XCTestCase {
     func testRendersAlignmentEnvironmentToSVG() {
-        // `align` is precisely a case the native renderer falls back on.
         let svg = MathJaxSVGRenderer.shared.svg(forLatex: "\\begin{align} a &= b \\\\ c &= d \\end{align}")
         XCTAssertNotNil(svg)
         XCTAssertTrue(svg?.contains("<svg") == true)
@@ -28,16 +25,15 @@ final class MathJaxSVGRendererTests: XCTestCase {
         XCTAssertEqual(first, second)
     }
 
-    func testConverterProducesSizedImage() throws {
-        let svg = try XCTUnwrap(MathJaxSVGRenderer.shared.svg(forLatex: "\\sum_{i=0}^{n} i^2"))
-        let image = try XCTUnwrap(MathJaxSVGImage.image(fromSVG: svg, pointSize: 18, color: .black))
-        XCTAssertGreaterThan(image.size.width, 0)
-        XCTAssertGreaterThan(image.size.height, 0)
+    func testALabelledFormulaCanBeLaidOutAgainWhileItIsEdited() throws {
+        for body in ["a \\label{eq:edited}", "ab \\label{eq:edited}", "abc \\label{eq:edited}"] {
+            let svg = try XCTUnwrap(MathJaxSVGRenderer.shared.svg(forLatex: body))
+            XCTAssertFalse(svg.contains("merror"), body)
+        }
     }
 
     func testConverterTintsGlyphsToRequestedColor() throws {
-        let svg = try XCTUnwrap(MathJaxSVGRenderer.shared.svg(forLatex: "x^2"))
-        let image = try XCTUnwrap(MathJaxSVGImage.image(fromSVG: svg, pointSize: 40, color: .red))
+        let image = try XCTUnwrap(MathFormula(latex: "x^2", display: true, pointSize: 40, color: .red)).image
         // The glyphs should be tinted red, not MathJax's default black.
         let (r, g, b) = maxOpaqueChannels(of: image)
         XCTAssertGreaterThan(r, 0.5, "expected red glyph pixels")
@@ -51,8 +47,7 @@ final class MathJaxSVGRendererTests: XCTestCase {
         // scale produced ~84% of that, leaving inline math visibly small.
         let pointSize: CGFloat = 16
         let xHeight = NSFont.systemFont(ofSize: pointSize).xHeight
-        let svg = try XCTUnwrap(MathJaxSVGRenderer.shared.svg(forLatex: "x", display: false))
-        let image = try XCTUnwrap(MathJaxSVGImage.image(fromSVG: svg, pointSize: pointSize, color: .black))
+        let image = try XCTUnwrap(MathFormula(latex: "x", display: false, pointSize: pointSize, color: .black))
         XCTAssertGreaterThan(
             image.size.height,
             xHeight * 0.95,
@@ -66,17 +61,16 @@ final class MathJaxSVGRendererTests: XCTestCase {
     }
 
     func testConverterRejectsNonSVGInput() {
-        XCTAssertNil(MathJaxSVGImage.image(fromSVG: "ERR:something", pointSize: 18, color: .black))
-        XCTAssertNil(MathJaxSVGImage.image(fromSVG: "<svg>no viewbox</svg>", pointSize: 18, color: .black))
+        XCTAssertNil(MathJaxSVGDrawing(svg: "ERR:something"))
+        XCTAssertNil(MathJaxSVGDrawing(svg: "<svg>no viewbox</svg>"))
     }
 
     func testInlineRenderingReportsPlausibleBaselineDepth() throws {
         // A fraction has content below the baseline (the denominator), so depth
         // is positive and within the image height.
-        let svg = try XCTUnwrap(MathJaxSVGRenderer.shared.svg(forLatex: #"\frac{a}{b}"#, display: false))
-        let rendering = try XCTUnwrap(MathJaxSVGImage.rendering(fromSVG: svg, pointSize: 18, color: .black))
+        let rendering = try XCTUnwrap(MathFormula(latex: #"\frac{a}{b}"#, display: false, pointSize: 18, color: .black))
         XCTAssertGreaterThan(rendering.baselineDepth, 0)
-        XCTAssertLessThan(rendering.baselineDepth, rendering.image.size.height)
+        XCTAssertLessThan(rendering.baselineDepth, rendering.size.height)
     }
 
     func testInlineMathAttachmentSitsOnTextBaseline() throws {
@@ -85,8 +79,7 @@ final class MathJaxSVGRendererTests: XCTestCase {
         // not floating or sunk). Verified headlessly via TextKit geometry.
         let latex = #"\frac{a}{b}"#
         let pointSize: CGFloat = 18
-        let svg = try XCTUnwrap(MathJaxSVGRenderer.shared.svg(forLatex: latex, display: false))
-        let depth = try XCTUnwrap(MathJaxSVGImage.rendering(fromSVG: svg, pointSize: pointSize, color: .labelColor))
+        let depth = try XCTUnwrap(MathFormula(latex: latex, display: false, pointSize: pointSize, color: .labelColor))
             .baselineDepth
 
         let storage = NSTextStorage(string: "Hg")

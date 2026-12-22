@@ -1,3 +1,4 @@
+import WebKit
 import XCTest
 @testable import HiMarkdown
 @testable import MarkdownExport
@@ -67,5 +68,26 @@ final class MarkdownExportMathPreRenderingTests: XCTestCase {
         // it before the SVG reaches the export WebView.
         let out = render(#"Click $\href{javascript:alert(1)}{x}$ now."#)
         XCTAssertFalse(out.contains("javascript:"), "no javascript: URL may survive into export HTML")
+    }
+
+    func testLinesInAFormulaAreVisibleInTheExport() async throws {
+        let source = "$$\n\\begin{array}{|c:c|} \\hline a & b \\\\ \\hline \\end{array}\n$$"
+        let html = render(source).replacingOccurrences(of: MarkdownHTMLExporter.mathJaxHead, with: "")
+        let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 400, height: 300))
+        webView.loadHTMLString(html, baseURL: nil)
+        let script = """
+        (() => {
+            const styles = [...document.querySelectorAll('[data-line], [data-frame]')].map(line => getComputedStyle(line));
+            return styles.length ? styles.map(style => style.strokeWidth + ' ' + style.strokeDasharray).join('|') : null;
+        })()
+        """
+        var lines: [Substring] = []
+        for _ in 0..<100 where lines.isEmpty {
+            try await Task.sleep(for: .milliseconds(50))
+            lines = await (try? webView.evaluateJavaScript(script) as? String)?.split(separator: "|") ?? []
+        }
+        XCTAssertGreaterThanOrEqual(lines.count, 2)
+        XCTAssertTrue(lines.allSatisfy { $0.hasPrefix("70px") }, "\(lines)")
+        XCTAssertTrue(lines.contains { $0.contains("140") }, "\(lines)")
     }
 }

@@ -166,13 +166,19 @@ extension MarkdownTextViewContainer {
         localImages.hasPendingPreviewUpdate = false
         localImages.encounteredDenial = false
         localImages.usedURLs.removeAll(keepingCapacity: true)
-        let renderOutput = buildRenderedTextStorage(
-            snapshot: snapshot,
-            activeRanges: activeRanges,
-            imageBaseURL: imageBaseURL,
-            previousSnapshot: previousSnapshot,
-            updatesImagePreviews: updatesImagePreviews
-        )
+        // Tables and other drawn blocks resolve their colors while they render,
+        // and the app can be light while the system is dark.
+        var output: RenderOutput?
+        textView.effectiveAppearance.performAsCurrentDrawingAppearance {
+            output = buildRenderedTextStorage(
+                snapshot: snapshot,
+                activeRanges: activeRanges,
+                imageBaseURL: imageBaseURL,
+                previousSnapshot: previousSnapshot,
+                updatesImagePreviews: updatesImagePreviews
+            )
+        }
+        guard let renderOutput = output else { return }
         if renderOutput.rendered.contains(where: { $0.window == nil }) {
             localImages.forgetUnusedPreviews()
         }

@@ -7,9 +7,10 @@ extension MarkdownTextView {
             guard let glyph = value as? MarkdownBlockImageGlyph,
                   let drawRect = blockImageGlyphDrawRect(glyph: glyph, carrierRange: carrierRange) else { return }
             glyph.draw(in: drawRect, clippedTo: dirtyRect)
-            if let number = glyph.equationNumber {
-                drawEquationNumber(number, glyph: glyph, beside: drawRect, textContainer: textContainer)
-            }
+            glyph.drawEquationNumber(
+                rightEdge: textContainerOrigin.x + textContainer.size.width - MarkdownBlockMetrics.columnMargin,
+                beside: drawRect
+            )
         }
     }
 
@@ -84,13 +85,7 @@ extension MarkdownTextView {
         let fitScale = min(1, available / max(1, glyph.drawSize.width))
         let drawWidth = glyph.drawSize.width * fitScale
         let drawHeight = glyph.drawSize.height * fitScale
-        let x: CGFloat
-        switch glyph.alignment {
-        case .leading:
-            x = leftEdge
-        case .center:
-            x = max(leftEdge, leftEdge + (rightEdge - leftEdge - drawWidth) / 2)
-        }
+        let x = glyph.originX(width: drawWidth, left: leftEdge, right: rightEdge)
         let y = carrierRect.minY + (carrierRect.height - drawHeight) / 2
         return NSRect(x: x, y: y, width: drawWidth, height: drawHeight)
     }

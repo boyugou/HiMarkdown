@@ -39,7 +39,7 @@ extension MarkdownTextView {
                 for: glyph.drawSize, separatorY: layout.separatorY, edges: layout.edges
             ) else { return }
             drawActiveMathPreviewSeparator(y: layout.separatorY, edges: layout.edges)
-            drawActiveMathPreviewImage(glyph.image, in: imageRect)
+            glyph.draw(in: imageRect)
         }
     }
 
@@ -53,20 +53,6 @@ extension MarkdownTextView {
         separator.move(to: NSPoint(x: edges.left, y: y))
         separator.line(to: NSPoint(x: edges.right, y: y))
         separator.stroke()
-    }
-
-    private func drawActiveMathPreviewImage(
-        _ image: NSImage,
-        in imageRect: NSRect
-    ) {
-        image.draw(
-            in: imageRect,
-            from: NSRect(origin: .zero, size: image.size),
-            operation: .sourceOver,
-            fraction: 1.0,
-            respectFlipped: true,
-            hints: nil
-        )
     }
 
     private func activeMathPreviewLayout(

@@ -59,10 +59,9 @@ final class MarkdownInlineConcealmentWidthTests: XCTestCase {
         )
     }
 
-    /// When punctuation (not whitespace) follows inline math, a small gap is kept
-    /// so the image does not visually butt against the next glyph.
-    func testInlineMathFollowedByPunctuationKeepsSmallGap() throws {
-        let source = "ab $E=mc^2$, cd"
+    /// When a letter follows inline math, a small gap keeps the two apart.
+    func testInlineMathFollowedByALetterKeepsSmallGap() throws {
+        let source = "ab $E=mc^2$s cd"
         let renderer = MarkdownAttributeRenderer()
         let rendered = renderer.render(source, width: 800, activeRanges: [])
         let mathRange = (source as NSString).range(of: "$E=mc^2$")
@@ -76,7 +75,7 @@ final class MarkdownInlineConcealmentWidthTests: XCTestCase {
         let laidOutWidth = rendered.attributedSubstring(from: mathRange).size().width
         XCTAssertGreaterThan(
             laidOutWidth, glyph.drawSize.width + 1.0,
-            "math followed by punctuation keeps a small separating gap"
+            "math followed by a letter keeps a small separating gap"
         )
     }
 

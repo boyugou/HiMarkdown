@@ -151,10 +151,9 @@ place:
 ## Math and diagrams
 
 - **Math.** Write inline math between `$…$` (Inline Math, ⌃⌘M) and display math
-  between `$$…$$` (Math Block, ⌥⌘M). Simple expressions render crisply with
-  Unicode; richer constructs — fractions, radicals, matrices, alignment
-  environments, chemistry, and physics macros — render through a bundled math
-  engine that runs entirely offline. Optional alternative delimiters `\(…\)` and
+  between `$$…$$` (Math Block, ⌥⌘M). Every formula, from a single letter to
+  matrices, alignment environments, and chemistry, is set in the same typeface
+  by a bundled math engine that runs entirely offline. Optional alternative delimiters `\(…\)` and
   `\[…\]` can be enabled under Settings → Markdown. Display equations are
   numbered automatically, and `\label` / `\ref` cross-reference them.
 - **Diagrams.** A fenced code block tagged `mermaid` renders as a diagram inline.

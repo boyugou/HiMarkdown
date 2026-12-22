@@ -72,7 +72,7 @@ public extension MarkdownAttributeRenderer {
             applyInlineImageGlyph(
                 to: attributed,
                 sourceRange: NSRange(location: open.location, length: 1),
-                image: image,
+                artwork: .image(image),
                 drawSize: icon.bounds.size,
                 baselineOffset: icon.bounds.origin.y
             )

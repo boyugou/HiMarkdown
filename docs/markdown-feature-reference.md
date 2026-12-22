@@ -86,23 +86,18 @@ selected block. This also works with Option-Delete.
 
 ### Math blocks
 
-`$$ … $$` (delimiters on their own lines or inline). Bodies composed of
-symbols, super/subscripts, stacked `\frac`, and matrix-family environments
-(`matrix`, `pmatrix`, `bmatrix`, `Bmatrix`, `vmatrix`, `Vmatrix`, `cases`) are
-laid out natively as grids with scaled delimiters. Everything else the native
-path does not draw — `\sqrt`, alignment environments (`align`, `array`,
-`gather`), nested environments, and arbitrary LaTeX — is rendered by a bundled
-MathJax build (run in JavaScriptCore, no network), so the editor shows full
-LaTeX rather than source. Bodies written across multiple source lines render
-too; their interior lines are collapsed beneath the rendered image. Inline `$…$`
-math renders symbols and super/subscripts with Unicode (crisp and
-baseline-aligned), and routes stacked or radical constructs (`\frac`, `\sqrt`,
-`\binom`, inline environments) through the same MathJax renderer, baselined to
-the surrounding text. Optional LaTeX-style delimiters `\(…\)` (inline) and
+`$$ … $$` (delimiters on their own lines or inline). A bundled MathJax build
+(run in JavaScriptCore, no network) lays out every formula, inline and display,
+so all of them share one typeface. The editor draws the result as vectors, with
+the colors and table lines the formula asks for. Letters are as tall as the
+surrounding text, and inline formulas sit on its baseline. A display body
+written across several source lines renders too; its interior lines are
+collapsed beneath the formula. A wide formula shrinks to leave room for its
+number. Optional LaTeX-style delimiters `\(…\)` (inline) and
 `\[…\]` (display) are also recognized when enabled under Settings → Markdown
 (off by default because `\[…\]` collides with the common pattern of escaping a
-literal bracket). Chemistry expressions via `\ce{…}` (mhchem) and physics
-macros (`\bra`, `\ket`, `\dv`, …) render too — they're part of the bundled
+literal bracket). Chemistry expressions via `\ce{…}` (mhchem) and bra-ket
+notation (`\bra`, `\ket`) render too — they're part of the bundled
 `AllPackages` build. HTML export renders all math through MathJax; PDF and PNG
 export pre-render every math expression to inline SVG via the bundled offline
 renderer (no CDN dependency or async-timing race). A fenced code block tagged
@@ -146,8 +141,8 @@ Executable or interactive elements (`<script>`, `<style>`, `<iframe>`, `<form>`,
 | `~~strike~~` | strikethrough |
 | `` `code` `` | inline code |
 | `==highlight==` | highlighted text |
-| `$x^2$`, `$\alpha \leq \sum$` | inline math (Unicode symbols + super/subscripts) |
-| `$\frac{a}{b}$`, `$\sqrt{x}$` | inline math (rich constructs via MathJax, baselined) |
+| `$x^2$`, `$\alpha \leq \sum$` | inline math |
+| `$\frac{a}{b}$`, `$\sqrt{x}$` | inline math on the baseline of the text |
 | `H~2~O`, `x^2^` | subscript / superscript |
 | `<u>text</u>` | underline |
 | `<kbd>`, `<mark>`, `<sub>`, `<sup>`, `<ins>`, `<samp>` | paired inline HTML tags (allow-listed); styled in the editor and passed through verbatim on HTML export |

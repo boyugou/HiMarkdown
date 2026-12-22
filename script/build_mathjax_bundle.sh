@@ -4,9 +4,8 @@
 #
 # The bundle is a DOM-free MathJax build: mathjax-full's liteAdaptor renders
 # LaTeX to self-contained SVG (with `fontCache: 'none'`, so every glyph is an
-# inline <path> and the SVG has no <defs>/<use> dependency — `local` would emit
-# `<use xlink:href>` references that macOS NSImage resolves but iOS WKWebView's
-# takeSnapshot does not rasterize, dropping every glyph on iOS). The
+# inline <path>, which is what MathJaxSVGDrawing reads and what an exported
+# document can carry without shared <defs>). The
 # bundle exposes a single global `tex2svg(latex, display)` returning an SVG
 # string. It is loaded into a JavaScriptCore context at runtime by
 # MathJaxSVGRenderer; no browser, DOM, or network is involved.
@@ -41,9 +40,12 @@ const svgOutput = new SVG({ fontCache: 'none' });
 const doc = mathjax.document('', { InputJax: texInput, OutputJax: svgOutput });
 
 // Returns the rendered SVG string, or an 'ERR:' prefixed message on failure.
-// The Swift side treats any non-<svg> result as a render failure and falls back.
+// The Swift side treats any non-<svg> result as a render failure. Labels are
+// forgotten each time, because the same formula is laid out again while it is
+// edited and MathJax rejects a label it has seen.
 globalThis.tex2svg = function (latex, display) {
   try {
+    texInput.reset();
     const node = doc.convert(String(latex), { display: !!display });
     return adaptor.outerHTML(node);
   } catch (e) {

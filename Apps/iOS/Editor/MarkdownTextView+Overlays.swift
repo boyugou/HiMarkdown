@@ -199,26 +199,13 @@ extension MarkdownTextView {
             guard let glyph = value as? MarkdownBlockImageGlyph,
                   let drawRect = blockImageGlyphDrawRect(glyph: glyph, carrierRange: carrierRange) else { return }
             traitCollection.performAsCurrent { glyph.draw(in: drawRect, clippedTo: rect) }
-            if let number = glyph.equationNumber {
-                drawEquationNumber(number, glyph: glyph, beside: drawRect)
-            }
+            glyph.drawEquationNumber(rightEdge: blockRightEdge, beside: drawRect)
         }
     }
 
-    /// Draws a display-math block's auto equation number `(n)` at the text
-    /// column's right edge, vertically centered on the math image — matching the
-    /// macOS editor. The renderer leaves `equationNumber` nil for self-numbering
-    /// bodies (`\tag`, `\nonumber`, amsmath environments), so this fires only for
-    /// plain display equations, which are numbered in document order.
-    private func drawEquationNumber(_ number: Int, glyph: MarkdownBlockImageGlyph, beside drawRect: CGRect) {
-        let rightEdge = textContainerInset.left + textContainer.size.width - MarkdownBlockMetrics.columnMargin
-        let label = "(\(number))" as NSString
-        let attrs: [NSAttributedString.Key: Any] = [
-            .font: UIFont.systemFont(ofSize: 13, weight: .regular),
-            .foregroundColor: glyph.equationNumberColor ?? UIColor.secondaryLabel
-        ]
-        let size = label.size(withAttributes: attrs)
-        label.draw(at: CGPoint(x: rightEdge - size.width, y: drawRect.midY - size.height / 2), withAttributes: attrs)
+    /// The right edge that blocks and equation numbers end at.
+    private var blockRightEdge: CGFloat {
+        textContainerInset.left + textContainer.size.width - MarkdownBlockMetrics.columnMargin
     }
 
     /// Draw rect (view coordinates) for a block-image glyph. Honors the carrier
@@ -243,13 +230,7 @@ extension MarkdownTextView {
         ) as? NSParagraphStyle)?.firstLineHeadIndent ?? 0
         let size = glyph.drawSize
         let leftEdge = textContainerInset.left + MarkdownBlockMetrics.columnMargin + headIndent
-        let x: CGFloat
-        switch glyph.alignment {
-        case .leading:
-            x = leftEdge
-        case .center:
-            x = max(leftEdge, textContainerInset.left + (textContainer.size.width - size.width) / 2)
-        }
+        let x = glyph.originX(width: size.width, left: leftEdge, right: blockRightEdge)
         return CGRect(x: x, y: line.minY, width: size.width, height: size.height)
     }
 
@@ -718,7 +699,7 @@ extension MarkdownTextView {
         enumerateOverlay(.hiMarkdownInlineImageGlyph, in: rect) { value, carrierRange in
             guard let glyph = value as? MarkdownInlineImageGlyph,
                   let frame = inlineImageFrame(for: glyph, at: carrierRange.location) else { return }
-            glyph.image.draw(in: frame)
+            glyph.draw(in: frame)
         }
     }
 

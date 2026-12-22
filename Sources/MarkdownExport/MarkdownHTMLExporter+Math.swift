@@ -23,6 +23,14 @@ extension MarkdownHTMLExporter {
         return parsed.spans.contains { $0.kind == .inlineMath }
     }
 
+    /// The rules MathJax's own stylesheet has for the lines of a table inside a
+    /// formula. Without them the lines have no width.
+    static let mathCSS = """
+    .math svg [data-line], .math svg [data-frame] { stroke-width: 70px; fill: none; }
+    .math svg .mjx-dashed { stroke-dasharray: 140; }
+    .math svg .mjx-dotted { stroke-dasharray: 0, 140; stroke-linecap: round; }
+    """
+
     /// MathJax loader injected into <head> for documents that contain math.
     /// Configured for the `\(…\)` / `\[…\]` delimiters the renderer emits. Sets
     /// `window.__mathRequired = true` synchronously and `window.__mathReady` on

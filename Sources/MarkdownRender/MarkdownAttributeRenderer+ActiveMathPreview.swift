@@ -5,7 +5,7 @@ public extension MarkdownAttributeRenderer {
     func applyActiveBlockMathPreviewIfNeeded(
         to attributed: NSMutableAttributedString,
         block: MarkdownBlock,
-        preview: (image: PlatformImage, drawSize: CGSize)?
+        preview: (formula: MathFormula, drawSize: CGSize)?
     ) {
         let fenceAttributes = mathBlockFenceAttributes()
         if let opening = block.markupRange {
@@ -45,15 +45,15 @@ public extension MarkdownAttributeRenderer {
         source: String,
         activeRanges: [NSRange],
         width: CGFloat
-    ) -> [Int: (image: PlatformImage, drawSize: CGSize)] {
+    ) -> [Int: (formula: MathFormula, drawSize: CGSize)] {
         // No preview-below host (iOS): reserve no gap below the closing fence.
         guard drawsActiveMathBlockPreview, !activeRanges.isEmpty else { return [:] }
-        var previews: [Int: (image: PlatformImage, drawSize: CGSize)] = [:]
+        var previews: [Int: (formula: MathFormula, drawSize: CGSize)] = [:]
         for block in blocks where block.kind == .mathBlock {
             guard activeRanges.contains(where: { $0 == block.sourceRange }),
                   let preview = renderedMathPreview(for: block, source: source) else { continue }
             previews[block.sourceRange.location] = (
-                preview.image,
+                preview.formula,
                 activeDiagramPreviewSize(preview.drawSize, columnWidth: width)
             )
         }
@@ -68,7 +68,7 @@ public extension MarkdownAttributeRenderer {
         return CGSize(width: width, height: naturalSize.height * (width / naturalSize.width))
     }
 
-    func mathBlockFenceAttributes(preview: (image: PlatformImage, drawSize: CGSize)? = nil)
+    func mathBlockFenceAttributes(preview: (formula: MathFormula, drawSize: CGSize)? = nil)
         -> [NSAttributedString.Key: Any] {
         let paragraph = mathBlockSourceParagraphStyle()
         var attributes: [NSAttributedString.Key: Any] = [
@@ -89,7 +89,7 @@ public extension MarkdownAttributeRenderer {
             let previewBottomMargin: CGFloat = 16
             paragraph.paragraphSpacing = preview.drawSize.height + previewChrome + previewBottomMargin
             attributes[.hiMarkdownMathPreview] = MarkdownMathPreviewGlyph(
-                image: preview.image,
+                artwork: .formula(preview.formula),
                 drawSize: preview.drawSize
             )
         }

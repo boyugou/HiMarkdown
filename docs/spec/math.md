@@ -8,7 +8,7 @@ Hi Markdown renders mathematics written in TeX/LaTeX syntax through a bundled Ma
 
 **Status:** Supported
 
-Math is rendered by a DOM-free MathJax SVG bundle executed in JavaScriptCore, so the editor displays rendered output rather than raw TeX, with no network dependency. Simple inline constructs (plain symbols, super/subscripts) and the matrix-family and `cases` environments are laid out natively; everything the native path does not draw — `\sqrt`, alignment environments, nested environments, and arbitrary LaTeX — is routed through MathJax. HTML export renders all math through MathJax as well.
+Math is rendered by a DOM-free MathJax SVG bundle executed in JavaScriptCore, so the editor displays rendered output rather than raw TeX, with no network dependency. Every inline and display formula goes through MathJax, so a document shows one math typeface throughout. The editor draws the result as vectors and keeps the colors (`\color`, `\colorbox`), rules and table lines of the formula. Letters match the height of the surrounding text at every text size. HTML export renders all math through MathJax as well.
 
 ## Delimiters and triggers
 
@@ -124,13 +124,13 @@ packages outside `AllPackages` (e.g. `xypic`, `bboldx`) are not bundled.
 
 ### Physics package
 
-**Status:** Supported
+**Status:** Planned
 
-The MathJax physics package is part of the bundled `AllPackages` build, so its
-macros render without a preference: bra-ket notation (`\bra`, `\ket`, `\braket`),
-derivatives (`\dv`, `\pdv`), operators, and matrix helpers. Because it loads
-unconditionally there is no per-document opt-out of its command redefinitions
-(`\div`, `\Re`, etc.).
+Bra-ket notation (`\bra`, `\ket`, `\braket`) works through the `braket`
+package. The MathJax `physics` package itself is not part of `AllPackages`, so
+its other macros (`\dv`, `\pdv`, `\abs`, `\qty`) show as unknown commands. It
+also redefines common commands such as `\div` and `\Re`, so loading it needs a
+setting.
 
 ## Chemistry
 
