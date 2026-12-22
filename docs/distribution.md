@@ -28,7 +28,10 @@ The dry run checks the source, version, GitHub access, CI, and Apple keychain
 profile and prints the release notes. The publish command builds with one
 compiler job by default, checks the stapled disk image and mounted app,
 creates the GitHub release, then downloads the versioned DMG, stable download,
-and checksum without credentials and compares them with the local files.
+and checksum without credentials and compares them with the local files. At the
+end it writes the version and the checksum into the
+[Homebrew cask](https://github.com/boyugou/homebrew-tap/blob/main/Casks/hi-markdown.rb).
+The tag and the cask's commit carry the GitHub account's noreply address.
 
 The script retains its artifacts in `dist/releases/v<version>/`. To finish an
 interrupted run from the same commit, repeat the publish command with
