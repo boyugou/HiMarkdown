@@ -24,6 +24,9 @@ public struct MarkdownAttributeRenderer {
     public var localImageLoader: ((URL, MarkdownImageCache) -> MarkdownLocalImageLoadResult)?
     /// Per-render image root from front matter. Nil keeps absolute filesystem paths.
     public var imageRootURL: URL?
+    /// The commands the document defines for its formulas. Nil finds them with
+    /// every render; see `updateMathDefinitions(for:)`.
+    var mathDefinitions: MathDefinitions?
 
     /// Whether edited math and diagrams reserve room for a preview beneath the source.
     public var drawsActiveMathBlockPreview = true
@@ -94,7 +97,8 @@ public struct MarkdownAttributeRenderer {
         literalTableCaret: Int? = nil,
         forTextStorage: Bool = false
     ) -> NSAttributedString {
-        if restrictedTo == nil { prepareFormulas(in: document) }
+        let formulaRenderer = resolvingMathDefinitions(in: document)
+        if restrictedTo == nil { formulaRenderer.prepareFormulas(in: document) }
         // A partial render adds few runs, so only a full one needs the segments.
         let segmented = restrictedTo == nil && document.source.utf16.count > SegmentedAttributes.segmentLength
             ? SegmentedAttributes(document.source)
@@ -124,7 +128,7 @@ public struct MarkdownAttributeRenderer {
         // On a full render we populate the whole document.
         attributed.addAttributes(bodyTypingAttributes, range: restrictedTo ?? fullRange)
 
-        let tablePlan = applyBlockStyles(
+        let tablePlan = formulaRenderer.applyBlockStyles(
             to: attributed,
             document: document,
             visibilityPolicy: visibilityPolicy,
@@ -136,7 +140,7 @@ public struct MarkdownAttributeRenderer {
             sourceOrderedBlockIndex: blockIndex,
             mermaidImageProvider: mermaidImageProvider
         )
-        applyInlineStyles(
+        formulaRenderer.applyInlineStyles(
             to: attributed,
             document: document,
             width: width,
@@ -187,7 +191,7 @@ public struct MarkdownAttributeRenderer {
         // accent foreground color — re-exposing the raw row text on top of
         // the grid attachment image. Re-applying row concealment last keeps
         // the rows invisible regardless of what inline markup they contain.
-        reapplyConcealedTableRowOverrides(
+        formulaRenderer.reapplyConcealedTableRowOverrides(
             to: attributed,
             document: document,
             visibilityPolicy: visibilityPolicy,
@@ -208,7 +212,7 @@ public struct MarkdownAttributeRenderer {
         // callout fence body is inline-parsed, so its ``` reads as inline code
         // and leaks a badge across the code panel (per-line pills -> stripes).
         stripInlineCodeInsideCodePanels(to: attributed, restrictedTo: restrictedTo)
-        reapplyQuotedTableConcealment(
+        formulaRenderer.reapplyQuotedTableConcealment(
             to: attributed,
             document: document,
             width: width,

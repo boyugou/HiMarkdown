@@ -130,17 +130,18 @@ public extension MarkdownAttributeRenderer {
         let target: CGFloat = width > 0 ? max(280, columnWidth) : 0
 
         let alignments = carrier.columnAlignments ?? []
+        let cellRenderer = forCells(ofTableAt: table.blockRange.location)
         if let restrictedTo, !MarkdownRenderRange.intersects(carrier.sourceRange, restrictedTo) {
             // The carrier stays in storage. Only determine whether rows in the
             // style window should remain concealed, without producing an image.
-            guard canRenderTableGrid(
+            guard cellRenderer.canRenderTableGrid(
                 cells: table.cells,
                 alignments: alignments,
                 contentWidth: target,
                 isHeaderless: table.isHeaderless
             ) else { return }
         } else {
-            guard let content = tableGridContent(
+            guard let content = cellRenderer.tableGridContent(
                 cells: table.cells,
                 alignments: alignments,
                 contentWidth: target,

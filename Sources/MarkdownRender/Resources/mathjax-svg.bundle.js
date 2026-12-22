@@ -1,7 +1,11 @@
 (() => {
   var __getOwnPropNames = Object.getOwnPropertyNames;
   var __commonJS = (cb, mod) => function __require() {
-    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+    try {
+      return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+    } catch (e) {
+      throw mod = 0, e;
+    }
   };
 
   // node_modules/mathjax-full/js/components/version.js
@@ -31583,17 +31587,17 @@
         LiteBase2.prototype.createDocument = function() {
           return new Document_js_1.LiteDocument();
         };
-        LiteBase2.prototype.head = function(doc2) {
-          return doc2.head;
+        LiteBase2.prototype.head = function(doc) {
+          return doc.head;
         };
-        LiteBase2.prototype.body = function(doc2) {
-          return doc2.body;
+        LiteBase2.prototype.body = function(doc) {
+          return doc.body;
         };
-        LiteBase2.prototype.root = function(doc2) {
-          return doc2.root;
+        LiteBase2.prototype.root = function(doc) {
+          return doc.root;
         };
-        LiteBase2.prototype.doctype = function(doc2) {
-          return doc2.type;
+        LiteBase2.prototype.doctype = function(doc) {
+          return doc.type;
         };
         LiteBase2.prototype.tags = function(node, name, ns) {
           if (ns === void 0) {
@@ -33033,25 +33037,25 @@
         RenderList2.action = function(id, action) {
           var _a, _b, _c, _d;
           var renderDoc, renderMath;
-          var convert = true;
+          var convert2 = true;
           var priority = action[0];
           if (action.length === 1 || typeof action[1] === "boolean") {
-            action.length === 2 && (convert = action[1]);
+            action.length === 2 && (convert2 = action[1]);
             _a = __read(this.methodActions(id), 2), renderDoc = _a[0], renderMath = _a[1];
           } else if (typeof action[1] === "string") {
             if (typeof action[2] === "string") {
-              action.length === 4 && (convert = action[3]);
+              action.length === 4 && (convert2 = action[3]);
               var _e = __read(action.slice(1), 2), method1 = _e[0], method2 = _e[1];
               _b = __read(this.methodActions(method1, method2), 2), renderDoc = _b[0], renderMath = _b[1];
             } else {
-              action.length === 3 && (convert = action[2]);
+              action.length === 3 && (convert2 = action[2]);
               _c = __read(this.methodActions(action[1]), 2), renderDoc = _c[0], renderMath = _c[1];
             }
           } else {
-            action.length === 4 && (convert = action[3]);
+            action.length === 4 && (convert2 = action[3]);
             _d = __read(action.slice(1), 2), renderDoc = _d[0], renderMath = _d[1];
           }
-          return [{ id, renderDoc, renderMath, convert }, priority];
+          return [{ id, renderDoc, renderMath, convert: convert2 }, priority];
         };
         RenderList2.methodActions = function(method1, method2) {
           if (method2 === void 0) {
@@ -33580,11 +33584,11 @@
           MmlFactory: null,
           MathList: DefaultMathList,
           MathItem: DefaultMathItem,
-          compileError: function(doc2, math, err) {
-            doc2.compileError(math, err);
+          compileError: function(doc, math, err) {
+            doc.compileError(math, err);
           },
-          typesetError: function(doc2, math, err) {
-            doc2.typesetError(math, err);
+          typesetError: function(doc, math, err) {
+            doc.typesetError(math, err);
           },
           renderActions: (0, Options_js_1.expandable)({
             find: [MathItem_js_1.STATE.FINDMATH, "findMath", "", false],
@@ -33761,8 +33765,8 @@
               if (this.inputJax.processStrings) {
                 math = adaptor2.text(text);
               } else {
-                var doc2 = adaptor2.parse(text, "text/html");
-                math = adaptor2.firstChild(adaptor2.body(doc2));
+                var doc = adaptor2.parse(text, "text/html");
+                math = adaptor2.firstChild(adaptor2.body(doc));
               }
             }
             if (adaptor2.parent(node)) {
@@ -35945,11 +35949,11 @@
       exports.clearDocument = exports.saveDocument = exports.makeBsprAttributes = exports.removeProperty = exports.getProperty = exports.setProperty = exports.balanceRules = void 0;
       var NodeUtil_js_1 = __importDefault(require_NodeUtil());
       var ParseUtil_js_1 = __importDefault(require_ParseUtil());
-      var doc2 = null;
+      var doc = null;
       var item = null;
       var getBBox = function(node) {
         item.root = node;
-        var width = doc2.outputJax.getBBox(item, doc2).w;
+        var width = doc.outputJax.getBBox(item, doc).w;
         return width;
       };
       var getRule = function(node) {
@@ -36223,14 +36227,14 @@
       };
       exports.makeBsprAttributes = makeBsprAttributes;
       var saveDocument = function(arg) {
-        doc2 = arg.document;
-        if (!("getBBox" in doc2.outputJax)) {
+        doc = arg.document;
+        if (!("getBBox" in doc.outputJax)) {
           throw Error("The bussproofs extension requires an output jax with a getBBox() method");
         }
       };
       exports.saveDocument = saveDocument;
       var clearDocument = function(_arg) {
-        doc2 = null;
+        doc = null;
       };
       exports.clearDocument = clearDocument;
     }
@@ -43808,17 +43812,26 @@
   var { AllPackages } = require_AllPackages();
   var adaptor = liteAdaptor();
   RegisterHTMLHandler(adaptor);
-  var texInput = new TeX({ packages: AllPackages });
-  var svgOutput = new SVG({ fontCache: "none" });
-  var doc = mathjax.document("", { InputJax: texInput, OutputJax: svgOutput });
-  globalThis.tex2svg = function(latex, display) {
+  function makeDocument() {
+    const input = new TeX({ packages: AllPackages });
+    const output = new SVG({ fontCache: "none" });
+    return { input, html: mathjax.document("", { InputJax: input, OutputJax: output }) };
+  }
+  var plain = makeDocument();
+  var defined = makeDocument();
+  function convert(target, latex, display) {
     try {
-      texInput.reset();
-      const node = doc.convert(String(latex), { display: !!display });
-      return adaptor.outerHTML(node);
+      target.input.reset();
+      return adaptor.outerHTML(target.html.convert(String(latex), { display: !!display }));
     } catch (e) {
       return "ERR:" + e.toString();
     }
+  }
+  globalThis.tex2svg = function(latex, display, usesDefinitions) {
+    return convert(usesDefinitions ? defined : plain, latex, display);
+  };
+  globalThis.resetDefinitions = function() {
+    defined = makeDocument();
   };
 })();
 /*! Bundled license information:

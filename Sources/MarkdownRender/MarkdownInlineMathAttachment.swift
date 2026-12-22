@@ -9,10 +9,16 @@ public final class MarkdownInlineMathAttachment: NSTextAttachment {
     private let cachedImage: PlatformImage?
     private let attachmentRect: CGRect
 
-    public init(latex: String, pointSize: CGFloat, color: PlatformColor) {
+    public init(latex: String, definitions: [String] = [], pointSize: CGFloat, color: PlatformColor) {
         self.latex = latex
         self.pointSize = pointSize
-        let formula = MathFormula(latex: latex, display: false, pointSize: pointSize, color: color)
+        let formula = MathFormula(
+            latex: latex,
+            display: false,
+            definitions: definitions,
+            pointSize: pointSize,
+            color: color
+        )
         cachedImage = formula?.image
         // The offset of the image's bottom edge from the text baseline, which
         // is negative below it.

@@ -74,7 +74,7 @@ public extension MarkdownAttributeRenderer {
             if run.allowHeaderless, table.blockRange.location != run.carrier.sourceRange.location { continue }
             // Rows stay editable when the grid cannot be laid out. Use the
             // same geometry limits as the carrier so no source disappears.
-            guard canRenderTableGrid(
+            guard forCells(ofTableAt: table.blockRange.location).canRenderTableGrid(
                 cells: table.cells,
                 alignments: run.carrier.columnAlignments ?? [],
                 contentWidth: 0,

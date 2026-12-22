@@ -34,7 +34,8 @@ public extension MarkdownAttributeRenderer {
             alignments: alignments,
             contentWidth: contentWidth,
             scaleMultiplier: settings.imageRasterScaleMultiplier,
-            isHeaderless: isHeaderless
+            isHeaderless: isHeaderless,
+            mathDefinitions: cellMathDefinitions(cells.joined().joined(separator: " "))
         )
         if let cached = tableGridImageCache.raster(for: key), let layout = cached.layout,
            cached.width == key.rasterWidth || canRenderTableGrid(
@@ -305,11 +306,17 @@ public extension MarkdownAttributeRenderer {
         guard !latex.isEmpty else { return nil }
         let attachment = MarkdownInlineMathAttachment(
             latex: latex,
+            definitions: cellMathDefinitions(latex),
             pointSize: CGFloat(settings.bodyFontSize),
             color: settings.palette.color(.text)
         )
         guard attachment.image != nil else { return nil }
         return NSAttributedString(attachment: attachment)
+    }
+
+    /// `forCells(ofTableAt:)` has put the definitions in the order of the table.
+    private func cellMathDefinitions(_ text: String) -> [String] {
+        mathDefinitions?.formulas(for: text, at: .max) ?? []
     }
 
     func blockImageDrawSize(image: PlatformImage, maxWidth: CGFloat) -> CGSize {

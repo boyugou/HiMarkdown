@@ -153,6 +153,7 @@ public extension MarkdownAttributeRenderer {
         guard let formula = MathFormula(
             latex: latex,
             display: false,
+            definitions: mathDefinitions?.formulas(for: latex, at: span.contentRange.location) ?? [],
             pointSize: CGFloat(settings.bodyFontSize),
             color: settings.palette.color(.text)
         ) else { return }

@@ -28,7 +28,15 @@ public enum MarkdownExportMathPreRenderer {
         parsed: ParsedMarkdown
     ) -> String {
         let ns = source as NSString
-        var result = html
+        var replacements = OrderedReplacements()
+        let definitions = MathDefinitions(in: parsed)
+        func svg(_ latex: String, display: Bool, at location: Int) -> String? {
+            MathJaxSVGRenderer.shared.svg(
+                forLatex: latex,
+                display: display,
+                definitions: definitions.formulas(for: latex, at: location)
+            ).map(sanitizeInlineSVG)
+        }
         let equationNumbering = MarkdownEquationLabels.numbering(in: parsed.blocks, source: source)
         let equationNumbers = equationNumbering.byBlockLocation
 
@@ -45,12 +53,11 @@ public enum MarkdownExportMathPreRenderer {
                 stripCommonLeadingIndent(ns.substring(with: block.contentRange)),
                 number: number
             )
-            guard let svg = MathJaxSVGRenderer.shared.svg(forLatex: latex, display: true).map(sanitizeInlineSVG)
-            else { continue }
+            guard let svg = svg(latex, display: true, at: block.contentRange.location) else { continue }
             let replacement = #"<div class="math math-block">\#(svg)</div>"#
             for body in Set([raw, latex]) {
                 let needle = #"<div class="math math-block">\[\#(escapeHTML(body))\]</div>"#
-                result = result.replacingOccurrences(of: needle, with: replacement)
+                replacements.add(needle, replacement)
             }
         }
 
@@ -64,12 +71,11 @@ public enum MarkdownExportMathPreRenderer {
                   language?.lowercased() == "math" else { continue }
             let raw = ns.substring(with: block.contentRange)
             let stripped = stripCommonLeadingIndent(raw)
-            guard let svg = MathJaxSVGRenderer.shared.svg(forLatex: stripped, display: true).map(sanitizeInlineSVG)
-            else { continue }
+            guard let svg = svg(stripped, display: true, at: block.contentRange.location) else { continue }
             let replacement = #"<div class="math math-block">\#(svg)</div>"#
             for body in Set([raw, stripped]) {
                 let needle = #"<div class="math math-block">\[\#(escapeHTML(body))\]</div>"#
-                result = result.replacingOccurrences(of: needle, with: replacement)
+                replacements.add(needle, replacement)
             }
         }
 
@@ -85,18 +91,48 @@ public enum MarkdownExportMathPreRenderer {
             // the command as SVG would be wrong. Leave it to the emitted text.
             if MarkdownEquationLabels.resolvedReference(latex: latex, numbers: referenceNumbers) != nil { continue }
             let isDisplay = ns.substring(with: span.openingMarkupRange).hasPrefix(#"\["#)
-            guard let svg = MathJaxSVGRenderer.shared.svg(forLatex: latex, display: isDisplay).map(sanitizeInlineSVG)
-            else { continue }
+            guard let svg = svg(latex, display: isDisplay, at: span.contentRange.location) else { continue }
             let cssClass = isDisplay ? "math-block" : "math-inline"
             let openDelim = isDisplay ? #"\["# : #"\("#
             let closeDelim = isDisplay ? #"\]"# : #"\)"#
             let needle = #"<span class="math \#(cssClass)">\#(openDelim)\#(escapeHTML(latex))\#(closeDelim)</span>"#
             let replacement = #"<span class="math \#(cssClass)">\#(svg)</span>"#
-            result = result.replacingOccurrences(of: needle, with: replacement)
+            replacements.add(needle, replacement)
         }
         // The CDN MathJax loader in <head> stays for browser-facing HTML as a
         // fallback for any expression that could not be inlined. Exports rendered in
         // an offline WebView remove it (see `MarkdownExportOfflineHTML`).
+        return replacements.applied(to: html)
+    }
+}
+
+/// Replacements for formulas that can occur several times in the page.
+private struct OrderedReplacements {
+    private var needles: [String] = []
+    private var values: [String: [String]] = [:]
+
+    mutating func add(_ needle: String, _ replacement: String) {
+        if values[needle] == nil { needles.append(needle) }
+        values[needle, default: []].append(replacement)
+    }
+
+    /// The same formula looks different where a command has been defined again
+    /// in between. Only then does it matter which occurrence is which.
+    func applied(to html: String) -> String {
+        var result = html
+        for needle in needles {
+            guard let replacements = values[needle], let last = replacements.last else { continue }
+            if replacements.contains(where: { $0 != last }) {
+                var start = result.startIndex
+                for replacement in replacements {
+                    guard let range = result.range(of: needle, range: start..<result.endIndex) else { break }
+                    let offset = result.utf8.distance(from: result.startIndex, to: range.lowerBound)
+                    result.replaceSubrange(range, with: replacement)
+                    start = result.utf8.index(result.startIndex, offsetBy: offset + replacement.utf8.count)
+                }
+            }
+            result = result.replacingOccurrences(of: needle, with: last)
+        }
         return result
     }
 }
