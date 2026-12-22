@@ -8,7 +8,7 @@ extension MarkdownParser {
 
         while index < blocks.count {
             let block = blocks[index]
-            guard block.kind == .quote,
+            guard block.kind == .quote, block.quotedCodeRanges.isEmpty,
                   let alertKind = alertKind(forLine: nsSource.substring(with: block.sourceRange)) else {
                 index += 1
                 continue
@@ -35,6 +35,7 @@ extension MarkdownParser {
                 contentLength = max(0, sourceEnd - contentStart)
             }
 
+            let content = NSRange(location: contentStart, length: contentLength)
             alertBlocks.append(
                 MarkdownBlock(
                     kind: .alert(kind: alertKind),
@@ -43,7 +44,8 @@ extension MarkdownParser {
                         length: sourceEnd - markerBlock.sourceRange.location
                     ),
                     markupRange: markerBlock.sourceRange,
-                    contentRange: NSRange(location: contentStart, length: contentLength)
+                    contentRange: content,
+                    quotedCodeRanges: quotedCodeRanges(inAlertBody: content, source: nsSource)
                 )
             )
             index = nextIndex

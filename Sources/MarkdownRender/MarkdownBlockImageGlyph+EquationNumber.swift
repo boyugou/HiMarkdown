@@ -11,8 +11,8 @@ public extension MarkdownBlockImageGlyph {
 
     /// The left edge of the block in a column. A formula is centered, and moves
     /// to the left when it would run into its number.
-    func originX(width: CGFloat, left: CGFloat, right: CGFloat) -> CGFloat {
-        guard alignment == .center else { return left }
+    func originX(width: CGFloat, left: CGFloat, right: CGFloat, startsAtRight: Bool = false) -> CGFloat {
+        guard alignment == .center else { return startsAtRight ? right - width : left }
         let centered = left + (right - left - width) / 2
         let limit = right - width - (equationNumber.map(Self.equationNumberWidth) ?? 0)
         return max(left, min(centered, limit))

@@ -129,10 +129,18 @@ struct MarkdownEditorRenderIndex {
             case 0x20, 0x09, 0x0d, 0x0a:
                 end = NSMaxRange(source.paragraphRange(for: NSRange(location: end, length: 0)))
             default:
-                return presentationRange(for: NSRange(location: start, length: end - start))
+                return editPresentationRange(for: NSRange(location: start, length: end - start))
             }
         }
-        return presentationRange(for: NSRange(location: start, length: end - start))
+        return editPresentationRange(for: NSRange(location: start, length: end - start))
+    }
+
+    /// The presentation range of an edit, with the lines whose direction the edit can change.
+    private func editPresentationRange(for lines: NSRange) -> NSRange {
+        let text = MarkdownRenderRange.linesSharingDirection(withEditOf: lines, orderedBlocks: blocks, source: source)
+        let isDirected = EditorRenderSettings.default.isRightToLeftInterface
+            || MarkdownWritingDirection.containsRightToLeftText(source, in: text)
+        return presentationRange(for: isDirected ? text : lines)
     }
 
     static func merged(_ ranges: [NSRange]) -> [NSRange] {

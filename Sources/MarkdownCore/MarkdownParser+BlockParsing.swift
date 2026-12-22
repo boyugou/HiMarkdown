@@ -42,25 +42,39 @@ extension MarkdownParser {
         // Use the same boundaries for setext and filtering. Otherwise a heading
         // can absorb a comment and be dropped along with it, leaving unstyled lines.
         let containerIndex = MarkdownRangeOverlapIndex(containers.map(\.sourceRange))
-        let setextBlocks = parseSetextHeadings(from: lineBlocks, source: source, excluding: containerIndex)
-        // A setext heading cannot also become a definition term.
-        let definitionBlocks = parseDefinitionLists(from: setextBlocks, source: source)
+        // A table claims its rows first. A row can stand above `---` or start with a colon.
+        let tableBlocks = parseTableBlocks(
+            from: lineBlocks.lazy.filter { !containerIndex.intersects($0.sourceRange) }.map(\.withoutDefinitionMarker),
+            source: source
+        )
+        let tableRangeKeys = Set(tableBlocks.map { rangeKey($0.sourceRange) })
+        let headingBoundaries = tableBlocks.isEmpty
+            ? containerIndex
+            : MarkdownRangeOverlapIndex((containers + tableBlocks).map(\.sourceRange))
+        let setextBlocks = parseSetextHeadings(from: lineBlocks, source: source, excluding: headingBoundaries)
+        // A setext heading or a table row cannot also become a definition term.
+        let definitionBlocks = parseDefinitionLists(from: setextBlocks) { tableRangeKeys.contains(rangeKey($0)) }
         let retainedDelimiterKeys = retainedFencedCodeDelimiterKeys(for: absorbing.fencedCode)
         let blocks = definitionBlocks.filter { block in
             guard containerIndex.intersects(block.sourceRange) else { return true }
             return retainedDelimiterKeys.contains(rangeKey(block.sourceRange))
         }
 
-        let tableBlocks = parseTableBlocks(from: blocks, source: source)
-        let tableRangeKeys = Set(tableBlocks.map { rangeKey($0.sourceRange) })
         let nonTableBlocks = blocks.filter { block in
             !tableRangeKeys.contains(rangeKey(block.sourceRange))
                 && block.kind != .mathBlockDelimiter
         }
 
-        let alertBlocks = parseAlertBlocks(from: nonTableBlocks, source: source)
+        // The containers separate quotes that do not touch, so the search for code in quotes needs them.
+        let codeLines = quotedCodeLines(in: nonTableBlocks + containers + tableBlocks, source: nsSource)
+        let quoteAwareBlocks = codeLines.isEmpty
+            ? nonTableBlocks
+            : nonTableBlocks.map { block in
+                codeLines.contains(block.sourceRange.location) ? block.withQuotedCode([block.sourceRange]) : block
+            }
+        let alertBlocks = parseAlertBlocks(from: quoteAwareBlocks, source: source)
         let alertIndex = MarkdownRangeOverlapIndex(alertBlocks.map(\.sourceRange))
-        let nonAlertBlocks = nonTableBlocks.filter { !alertIndex.intersects($0.sourceRange) }
+        let nonAlertBlocks = quoteAwareBlocks.filter { !alertIndex.intersects($0.sourceRange) }
 
         return nonAlertBlocks + containers + tableBlocks + alertBlocks
     }

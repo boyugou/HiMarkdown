@@ -16,7 +16,10 @@ extension MarkdownDOCXExporter.DocumentBuilder {
         var labelStyle = RunStyle()
         labelStyle.bold = true
         let label = kind.rawValue.prefix(1).uppercased() + kind.rawValue.dropFirst()
-        var output = "<w:p><w:pPr><w:pStyle w:val=\"Quote\"/></w:pPr>\(MarkdownDOCXExporter.run(label, style: labelStyle))</w:p>"
+        // The label stands at the side where the text of the callout starts.
+        let direction = MarkdownWritingDirection.startsAtRight(body) ? "<w:bidi/>" : ""
+        var output = "<w:p><w:pPr><w:pStyle w:val=\"Quote\"/>\(direction)</w:pPr>"
+            + "\(MarkdownDOCXExporter.run(label, style: labelStyle))</w:p>"
         for line in body.split(separator: "\n", omittingEmptySubsequences: false) {
             let runs = renderInlineString(String(line), style: RunStyle(), depth: 0)
             output += "<w:p><w:pPr><w:pStyle w:val=\"Quote\"/></w:pPr>\(runs)</w:p>"

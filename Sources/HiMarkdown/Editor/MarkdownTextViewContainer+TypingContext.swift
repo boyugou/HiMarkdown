@@ -58,7 +58,7 @@ extension MarkdownTextViewContainer {
             case .fencedCodeBlock, .fencedCodeDelimiter, .indentedCodeBlock:
                 if rangeContains(block.sourceRange, location) { return true }
             default:
-                continue
+                if block.quotedCodeRanges.contains(where: { rangeContains($0, location) }) { return true }
             }
         }
         for span in spans where span.kind == .code {

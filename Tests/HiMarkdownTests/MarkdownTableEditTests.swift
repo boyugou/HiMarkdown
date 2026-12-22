@@ -523,14 +523,14 @@ final class MarkdownTableEditTests: XCTestCase {
         let range = NSRange(location: (moveSource as NSString).range(of: "B").location, length: 0)
         let result = applied(
             moveSource,
-            MarkdownTableEditor.moveColumnEdit(text: moveSource, selectedRange: range, left: true)
+            MarkdownTableEditor.moveColumnEdit(text: moveSource, selectedRange: range, towardFirst: true)
         )
         XCTAssertEqual(result, "| B | A |\n| --- | --- |\n| 2 | 1 |\n| 4 | 3 |")
     }
 
     func testMoveColumnLeftFromFirstColumnIsNoOp() {
         let range = NSRange(location: (moveSource as NSString).range(of: "A").location, length: 0)
-        XCTAssertNil(MarkdownTableEditor.moveColumnEdit(text: moveSource, selectedRange: range, left: true))
+        XCTAssertNil(MarkdownTableEditor.moveColumnEdit(text: moveSource, selectedRange: range, towardFirst: true))
     }
 
     /// Applies a block edit to source text, returning the resulting string. Fails the

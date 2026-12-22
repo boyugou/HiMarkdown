@@ -42,6 +42,9 @@ public extension MarkdownAttributeRenderer {
         // continuations) so the source text clears the line-number column.
         paragraph.firstLineHeadIndent = gutterWidth
         paragraph.headIndent = gutterWidth
+        // Source is code: its first column stays at the left in every interface.
+        paragraph.baseWritingDirection = .leftToRight
+        paragraph.alignment = .left
 
         return [
             .font: codeFont(ofSize: CGFloat(settings.bodyFontSize)),

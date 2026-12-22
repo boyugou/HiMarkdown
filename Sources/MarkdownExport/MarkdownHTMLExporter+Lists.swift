@@ -15,6 +15,8 @@ extension MarkdownHTMLExporter {
         /// The item's own number for ordered items, used to set `<ol start>` when
         /// a list begins at something other than 1. `nil` for non-ordered items.
         var orderedStart: Int?
+        /// Whether a list that this item opens at the top level starts at the right edge.
+        var startsAtRight = false
         /// Already-rendered HTML for continuations that appear in source BEFORE
         /// the item's first sublist child — paragraph continuations pre-wrapped
         /// as `<p>…</p>`, plus indented fenced code, blockquotes, headings,
@@ -126,10 +128,11 @@ extension MarkdownHTMLExporter {
 
         // The opening tag, carrying `start` when an ordered list begins past 1.
         func openTag(_ entry: ListEntry) -> String {
+            var tag = entry.marker.openTag
             if case .ordered = entry.marker, let start = entry.orderedStart, start != 1 {
-                return "<ol start=\"\(start)\">"
+                tag = "<ol start=\"\(start)\">"
             }
-            return entry.marker.openTag
+            return stack.isEmpty && entry.startsAtRight ? "\(tag.prefix(3)) dir=\"rtl\"\(tag.dropFirst(3))" : tag
         }
 
         // Whether the list element opened at `entries[i]` is loose: scan its direct

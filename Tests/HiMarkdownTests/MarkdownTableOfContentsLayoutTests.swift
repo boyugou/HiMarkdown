@@ -100,7 +100,7 @@ final class MarkdownTableOfContentsLayoutTests: XCTestCase {
         let nextVisit = try XCTUnwrap(view.tableOfContentsRowDrawItems().last)
         let link = NSPoint(x: nextVisit.rect.midX, y: nextVisit.rect.midY)
         try click(at: link)
-        XCTAssertEqual(view.selectedRange(), NSRange(location: nextVisit.entry.sourceLocation, length: 0))
+        XCTAssertEqual(view.selectedRange(), NSRange(location: nextVisit.row.entry.sourceLocation, length: 0))
     }
 
     @MainActor
@@ -120,7 +120,10 @@ final class MarkdownTableOfContentsLayoutTests: XCTestCase {
             host.container.finalizeDeferredWidthTracking()
             view.layoutManager?.ensureLayout(for: try XCTUnwrap(view.textContainer))
             let rows = view.tableOfContentsRowDrawItems()
-            XCTAssertEqual(rows.map(\.entry.title), ["Coastal Survey", "Survey plan", "Compare counts", "Field kit"])
+            XCTAssertEqual(
+                rows.map(\.row.entry.title),
+                ["Coastal Survey", "Survey plan", "Compare counts", "Field kit"]
+            )
             let plan = try XCTUnwrap(rows.dropFirst().first)
             let compare = try XCTUnwrap(rows.dropFirst(2).first)
             let selection = view.selectedRange()
@@ -140,7 +143,7 @@ final class MarkdownTableOfContentsLayoutTests: XCTestCase {
             view.mouseMoved(with: motion)
             XCTAssertEqual(view.tableOfContentsPointerTarget, .link(plan.rect))
             XCTAssertEqual(view.tableOfContentsHoverRect, plan.rect)
-            XCTAssertEqual(view.tableOfContentsHeadingLocation(forClickAt: point), plan.entry.sourceLocation)
+            XCTAssertEqual(view.tableOfContentsHeadingLocation(forClickAt: point), plan.row.entry.sourceLocation)
             let titleRedraw = plan.rect.insetBy(dx: -2, dy: -2)
             XCTAssertTrue(view.tableOfContentsRowDrawItems(in: titleRedraw).contains { $0.rect == plan.rect })
             try captureAffordance(view, rect: titleRedraw, name: "contents-hover-title-\(theme.name.lowercased())")
@@ -189,7 +192,10 @@ final class MarkdownTableOfContentsLayoutTests: XCTestCase {
         let expanded = try XCTUnwrap(view.tableOfContentsRowDrawItems().first)
         let stationaryPoint = view.convert(windowPoint, from: nil)
         XCTAssertTrue(expanded.rect.contains(stationaryPoint), "\(stationaryPoint) must be inside \(expanded.rect)")
-        XCTAssertEqual(view.tableOfContentsHeadingLocation(forClickAt: stationaryPoint), expanded.entry.sourceLocation)
+        XCTAssertEqual(
+            view.tableOfContentsHeadingLocation(forClickAt: stationaryPoint),
+            expanded.row.entry.sourceLocation
+        )
         XCTAssertFalse(container.isDeferringWidthTracking)
         XCTAssertEqual(view.tableOfContentsPointerInWindow, windowPoint)
         XCTAssertEqual(view.tableOfContentsHoverRect, expanded.rect)
@@ -209,12 +215,12 @@ final class MarkdownTableOfContentsLayoutTests: XCTestCase {
         host.container.finalizeDeferredWidthTracking()
         view.layoutManager?.ensureLayout(for: try XCTUnwrap(view.textContainer))
         let row = try XCTUnwrap(view.tableOfContentsRowDrawItems().first)
-        let fullWidth = (title as NSString).size(withAttributes: [.font: row.font]).width
-        XCTAssertEqual(row.entry.title, title)
+        let fullWidth = (title as NSString).size(withAttributes: [.font: row.row.font]).width
+        XCTAssertEqual(row.row.entry.title, title)
         XCTAssertLessThan(row.rect.width, fullWidth)
         XCTAssertLessThanOrEqual(row.rect.maxX, view.bounds.maxX)
         let point = NSPoint(x: row.rect.maxX - 4, y: row.rect.midY)
-        XCTAssertEqual(view.tableOfContentsHeadingLocation(forClickAt: point), row.entry.sourceLocation)
+        XCTAssertEqual(view.tableOfContentsHeadingLocation(forClickAt: point), row.row.entry.sourceLocation)
         view.updateTableOfContentsHover(windowPoint: view.convert(point, to: nil))
         try captureAffordance(view, rect: row.rect.insetBy(dx: -16, dy: -8), name: "contents-long-title")
     }
@@ -319,7 +325,7 @@ final class MarkdownTableOfContentsLayoutTests: XCTestCase {
         let source = "[toc]\n\n# Alpha\n\ntext\n\n## Beta\n\nmore\n\n### Gamma\n\nend"
         let textView = try layOutContainer(source)
         let items = textView.tableOfContentsRowDrawItems()
-        XCTAssertEqual(items.map(\.entry.title), ["Alpha", "Beta", "Gamma"])
+        XCTAssertEqual(items.map(\.row.entry.title), ["Alpha", "Beta", "Gamma"])
         XCTAssertLessThan(items[0].rect.minX, items[1].rect.minX, "level-2 indents past level-1")
         XCTAssertLessThan(items[1].rect.minX, items[2].rect.minX, "level-3 indents past level-2")
 

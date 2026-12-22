@@ -148,7 +148,9 @@ public enum MarkdownEPUBExporter {
             archive.addFile(path: "OEBPS/content.opf", string: opf)
             archive.addFile(path: "OEBPS/nav.xhtml", string: navXHTML)
             archive.addFile(path: "OEBPS/content.xhtml", string: contentXHTML)
-            archive.addFile(path: "OEBPS/style.css", string: baseCSS)
+            archive.addFile(path: "OEBPS/style.css", string: baseCSS + (contentXHTML.contains(" dir=\"rtl\"")
+                    ? rightToLeftCSS
+                    : ""))
             // Bundled images (document images + diagram PNGs) last (mimetype must
             // stay the first entry).
             for image in contentImages {
@@ -208,6 +210,9 @@ public enum MarkdownEPUBExporter {
         let coverManifest = cover.map {
             "\n    <item id=\"\($0.manifestID)\" href=\"\($0.packagePath)\" media-type=\"\($0.mediaType)\" properties=\"cover-image\"/>"
         } ?? ""
+        // Readers turn the pages of a book in a right-to-left language the other way.
+        let turnsRightToLeft = Locale.Language(identifier: language).characterDirection == .rightToLeft
+        let progression = turnsRightToLeft ? " page-progression-direction=\"rtl\"" : ""
         let coverMeta = cover != nil ? "\n    <meta name=\"cover\" content=\"cover-image\"/>" : ""
         return """
         <?xml version="1.0" encoding="UTF-8"?>
@@ -223,7 +228,7 @@ public enum MarkdownEPUBExporter {
             <item id="content" href="content.xhtml" media-type="application/xhtml+xml"/>
             <item id="style" href="style.css" media-type="text/css"/>\(imageManifest)\(coverManifest)
           </manifest>
-          <spine>
+          <spine\(progression)>
             <itemref idref="content"/>
           </spine>
         </package>
@@ -271,6 +276,14 @@ public enum MarkdownEPUBExporter {
     th, td { border: 1px solid #999; padding: 0.25em 0.5em; }
     blockquote { margin-left: 0; padding-left: 1em; border-left: 3px solid #ccc; }
     \(MarkdownHTMLExporter.mathCSS)
+    """
+
+    /// Only for a book that needs it, because older readers ignore these properties.
+    private static let rightToLeftCSS = """
+
+    blockquote { margin: 1em 0; padding: 0; border: 0; padding-inline-start: 1em; border-inline-start: 3px solid #ccc; }
+    pre { direction: ltr; }
+    table[dir="rtl"] { margin-left: auto; }
     """
 }
 

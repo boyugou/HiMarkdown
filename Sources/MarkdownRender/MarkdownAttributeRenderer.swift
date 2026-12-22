@@ -200,18 +200,12 @@ public struct MarkdownAttributeRenderer {
             sourceOrderedBlocks: sourceOrderedBlocks,
             precomputedTablePlan: tablePlan
         )
-        // After inline styling, so it wins over the multi-line inline-code span a
-        // callout body's ``` … ``` otherwise parses as.
         styleAlertBodyFencedCode(
             to: attributed,
             document: document,
             restrictedTo: restrictedTo,
             sourceOrderedBlocks: sourceOrderedBlocks
         )
-        // A code panel and an inline-code badge must never coexist: a quoted /
-        // callout fence body is inline-parsed, so its ``` reads as inline code
-        // and leaks a badge across the code panel (per-line pills -> stripes).
-        stripInlineCodeInsideCodePanels(to: attributed, restrictedTo: restrictedTo)
         formulaRenderer.reapplyQuotedTableConcealment(
             to: attributed,
             document: document,
@@ -223,6 +217,13 @@ public struct MarkdownAttributeRenderer {
         if literalTableCaret != nil || activeRanges.contains(where: { $0.length > 0 }) {
             applyTableSourceSelectionPresentation(to: attributed, source: document.source, restrictedTo: restrictedTo)
         }
+
+        applyWritingDirections(
+            to: attributed,
+            orderedBlocks: orderedBlocks,
+            source: document.source,
+            restrictedTo: restrictedTo
+        )
 
         if focusMode {
             let dimmingRanges = focusRanges

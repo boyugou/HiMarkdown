@@ -77,7 +77,8 @@ public extension MarkdownAttributeRenderer {
         sourceRange: NSRange,
         artwork: MarkdownGlyphArtwork,
         drawSize: CGSize,
-        baselineOffset: CGFloat
+        baselineOffset: CGFloat,
+        trailingGap: CGFloat? = nil
     ) {
         guard sourceRange.length >= 1, NSMaxRange(sourceRange) <= attributed.length else { return }
         let font = bodyFont(ofSize: CGFloat(settings.bodyFontSize))
@@ -87,7 +88,8 @@ public extension MarkdownAttributeRenderer {
         // Reserve the image's width on the carrier glyph, with a small gap when a
         // letter follows directly. A space brings its own room, and punctuation
         // belongs right after the image.
-        let trailingGap: CGFloat = followingCharacterSeparatesNaturally(in: attributed, after: sourceRange) ? 0 : 2
+        let trailingGap = trailingGap
+            ?? (followingCharacterSeparatesNaturally(in: attributed, after: sourceRange) ? 0 : 2)
         // A narrow formula takes less room than the hidden character under it.
         let kern = drawSize.width - naturalWidth + trailingGap
         attributed.addAttributes([

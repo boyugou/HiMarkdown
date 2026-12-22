@@ -41,7 +41,12 @@ struct RandomEditChain {
         "**\u{52A0}\u{7C97}**\u{6587}\u{672C}\u{548C}`\u{4EE3}\u{7801}`",
         "emoji \u{1F600} in a line \u{1F44D}", "family \u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467} here",
         "cafe\u{301} au lait",
-        "> \u{5F15}\u{7528}\u{884C}", "- \u{5217}\u{8868}\u{9879}", "| \u{4F60} | \u{597D} |"
+        "> \u{5F15}\u{7528}\u{884C}", "- \u{5217}\u{8868}\u{9879}", "| \u{4F60} | \u{597D} |",
+        // Right-to-left text, and lines without a letter, whose direction comes from their neighbours.
+        "\u{645}\u{631}\u{62D}\u{628}\u{627} **\u{633}\u{644}\u{627}\u{645}**",
+        "\u{5E9}\u{5DC}\u{5D5}\u{5DD} and `code`",
+        "12 + 34",
+        "> \u{633}\u{644}\u{627}\u{645}", "- \u{5E9}\u{5DC}\u{5D5}\u{5DD}"
     ]
     private static let blocks = [
         "# Heading with *emphasis*", "## Second heading", "Setext heading\n===",
@@ -63,14 +68,44 @@ struct RandomEditChain {
         "$$\n\u{1F600} + 1\n$$", "$\u{1F600}$ and $$\u{1F600}$$", "\u{1F600} | b\n---|---\n1 | \u{1F44D}",
         "> \u{1F600} | b\n> ---|---\n> 1 | \u{1F44D}", "```mermaid\n\u{1F600}\n```",
         "- \u{1F600} item\n- [ ] \u{1F600} task",
-        "# \u{1F600}", "**\u{1F600}** *\u{1F600}* `\u{1F600}` ==\u{1F600}== [\u{1F600}](\u{1F600}) \u{1F600}"
+        "# \u{1F600}", "**\u{1F600}** *\u{1F600}* `\u{1F600}` ==\u{1F600}== [\u{1F600}](\u{1F600}) \u{1F600}",
+        "12 + 34\n\u{645}\u{631}\u{62D}\u{628}\u{627} **\u{633}\u{644}\u{627}\u{645}**\nand English",
+        "> \u{633}\u{644}\u{627}\u{645}\n> second line\n> ```\n> code\n> ```",
+        "> ~~~\n> **a** `b` $c$ # d\n> ~~~\n> *e*", "> [!TIP]\n> ```\n> - **f**\n> ```\n> $g$",
+        "> [!NOTE]\n> \u{5E9}\u{5DC}\u{5D5}\u{5DD}", "- \u{5E9}\u{5DC}\u{5D5}\u{5DD}\n  second line\n- item"
     ]
     private static let typed = ["x", " ", "*", "`", "$", "_", "|", "-", "#", ">", "\n", "[", "]", "(", ")", "!", "=",
-                                "\u{4F60}", "\u{1F600}", "\u{301}"]
+                                "\u{4F60}", "\u{1F600}", "\u{301}", "\u{645}"]
 
-    private static let words = ["x", "a", " ", " ", ".", "word", "two words", "\u{4F60}", "\u{1F600}"]
+    private static let words = [
+        "x",
+        "a",
+        " ",
+        " ",
+        ".",
+        "word",
+        "two words",
+        "\u{4F60}",
+        "\u{1F600}",
+        "\u{633}\u{644}\u{627}\u{645}"
+    ]
 
-    private static let lineStarts = ["# ", "- ", "> ", "1. ", "- [ ] ", "    ", "  ", "\n", "| ", ": ", "```", "$$"]
+    private static let lineStarts = [
+        "# ",
+        "- ",
+        "> ",
+        "1. ",
+        "- [ ] ",
+        "    ",
+        "  ",
+        "\n",
+        "| ",
+        ": ",
+        "```",
+        "$$",
+        "> ~~~\n",
+        "> ```\n"
+    ]
 
     private let style: Style
     private var state: UInt64

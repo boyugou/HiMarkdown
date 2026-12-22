@@ -66,7 +66,7 @@ extension MarkdownTextView {
             let font = (textStorage.attribute(.font, at: markerRange.location, effectiveRange: nil) as? NSFont)
                 ?? NSFont.systemFont(ofSize: 16)
             let centerY = baselineY - font.xHeight / 2
-            self.drawBullet(glyph, in: rect, centerY: centerY, lineHeight: rect.height)
+            self.drawBullet(glyph, at: markerRange.location, centerY: centerY, lineHeight: rect.height)
         }
     }
 
@@ -74,15 +74,16 @@ extension MarkdownTextView {
     /// / filled square by depth) rather than a font glyph — a glyph like `•`
     /// only fills a small fraction of its em, reading as a tiny dot. A drawn
     /// shape gives a substantial, clearly legible marker at a controlled size.
-    private func drawBullet(_ glyph: MarkdownBulletGlyph, in rect: NSRect, centerY: CGFloat, lineHeight: CGFloat) {
+    private func drawBullet(_ glyph: MarkdownBulletGlyph, at location: Int, centerY: CGFloat, lineHeight: CGFloat) {
         // Cap scales with the body size so the dot stays proportional when the
         // user zooms up (a fixed 7pt cap left a tiny bullet lost in the wide
         // reserved box at large body sizes).
         let bodyFontSize = CGFloat(markdownContainer?.renderSettings.bodyFontSize ?? 15)
         let diameter = min(lineHeight * 0.30, max(7.0, bodyFontSize * 0.45))
-        // Left-align the bullet within its reserved box (the renderer kerns the
+        // The bullet takes the start of its reserved box (the renderer kerns the
         // marker to box width = diameter + gap), so the body text clears it.
-        let cx = rect.minX + diameter / 2 + 1
+        guard let x = layoutManager?.leadingX(ofDrawing: diameter + 2, forCharacterAt: location) else { return }
+        let cx = textContainerOrigin.x + x + diameter / 2 + 1
         let cy = centerY
         let box = NSRect(x: cx - diameter / 2, y: cy - diameter / 2, width: diameter, height: diameter)
         glyph.color.setFill()

@@ -1,4 +1,5 @@
 import Foundation
+import MarkdownCore
 import MarkdownExport
 
 extension MarkdownDOCXExporter.DocumentBuilder {
@@ -19,10 +20,10 @@ extension MarkdownDOCXExporter.DocumentBuilder {
         // (`MarkdownTableGridLayout` takes `rows.map(\.count).max()`) rather than
         // a ragged table. The separator is excluded, exactly as the editor drops it.
         let columnCount = max(headerCells.count, maxDataRowCellCount(from: dataStart))
-        var rows = rowXML(pad(headerCells, to: columnCount), alignments: alignments, header: true)
-        let (body, dataEnd) = bodyRows(from: dataStart, columnCount: columnCount, alignments: alignments)
-        rows += body
-        return (tableShell(rows, columnCount: columnCount), dataEnd - headerIndex)
+        return table(
+            header: pad(headerCells, to: columnCount), from: headerIndex, dataStart: dataStart,
+            columnCount: columnCount, alignments: alignments
+        )
     }
 
     /// Renders a headerless table (separator row followed by data rows) with an
@@ -35,10 +36,10 @@ extension MarkdownDOCXExporter.DocumentBuilder {
             MarkdownExportTableRowSplitter.splitTableRow(substring(separator.contentRange)).count,
             maxDataRowCellCount(from: separatorIndex + 1)
         )
-        var rows = rowXML(Array(repeating: "", count: columnCount), alignments: alignments, header: true)
-        let (body, dataEnd) = bodyRows(from: separatorIndex + 1, columnCount: columnCount, alignments: alignments)
-        rows += body
-        return (tableShell(rows, columnCount: columnCount), dataEnd - separatorIndex)
+        return table(
+            header: Array(repeating: "", count: columnCount), from: separatorIndex, dataStart: separatorIndex + 1,
+            columnCount: columnCount, alignments: alignments
+        )
     }
 
     /// Largest cell count among the contiguous `.tableDataRow` run at `dataStart`
@@ -56,25 +57,22 @@ extension MarkdownDOCXExporter.DocumentBuilder {
         return maxCount
     }
 
-    private func bodyRows(
-        from dataStart: Int,
-        columnCount: Int,
-        alignments: [MarkdownColumnAlignment]
+    private func table(
+        header: [String], from start: Int, dataStart: Int, columnCount: Int, alignments: [MarkdownColumnAlignment]
     ) -> (String, Int) {
-        var dataEnd = dataStart
-        var body = ""
-        while dataEnd < blocks.count, blocks[dataEnd].kind == .tableDataRow {
-            let cells = pad(
-                MarkdownExportTableRowSplitter.splitTableRow(substring(blocks[dataEnd].contentRange)),
-                to: columnCount
-            )
-            body += rowXML(cells, alignments: alignments, header: false)
-            dataEnd += 1
+        let dataEnd = blocks[dataStart...].firstIndex { $0.kind != .tableDataRow } ?? blocks.count
+        let body = blocks[dataStart..<dataEnd].map {
+            pad(MarkdownExportTableRowSplitter.splitTableRow(substring($0.contentRange)), to: columnCount)
         }
-        return (body, dataEnd)
+        let startsAtRight = MarkdownWritingDirection.ofTable([header] + body) == .rightToLeft
+        var rows = rowXML(header, alignments: alignments, header: true, startsAtRight: startsAtRight)
+        for cells in body {
+            rows += rowXML(cells, alignments: alignments, header: false, startsAtRight: startsAtRight)
+        }
+        return (tableShell(rows, columnCount: columnCount, startsAtRight: startsAtRight), dataEnd - start)
     }
 
-    private func tableShell(_ rows: String, columnCount: Int) -> String {
+    private func tableShell(_ rows: String, columnCount: Int, startsAtRight: Bool) -> String {
         let borders = ["top", "left", "bottom", "right", "insideH", "insideV"]
             .map { "<w:\($0) w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"BFBFBF\"/>" }
             .joined()
@@ -85,17 +83,22 @@ extension MarkdownDOCXExporter.DocumentBuilder {
             1,
             columnCount
         )) + "</w:tblGrid>"
+        // Word mirrors the columns itself. The cells stay in the order of the source.
+        let direction = startsAtRight ? "<w:bidiVisual/>" : ""
         return """
-        <w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders>\(borders)</w:tblBorders>\
+        <w:tbl><w:tblPr>\(direction)<w:tblW w:w="0" w:type="auto"/><w:tblBorders>\(borders)</w:tblBorders>\
         <w:tblLook w:val="04A0" w:firstRow="1" w:lastRow="0" w:firstColumn="1" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/>\
         </w:tblPr>\(grid)\(rows)</w:tbl>
         """
     }
 
-    private func rowXML(_ cells: [String], alignments: [MarkdownColumnAlignment], header: Bool) -> String {
+    private func rowXML(
+        _ cells: [String], alignments: [MarkdownColumnAlignment], header: Bool, startsAtRight: Bool
+    ) -> String {
         var row = "<w:tr>"
         for (columnIndex, cell) in cells.enumerated() {
-            let justification = self.justification(alignments, columnIndex)
+            let alignment = columnIndex < alignments.count ? alignments[columnIndex] : .none
+            let justification = self.justification(alignment, cell: cell, startsAtRight: startsAtRight)
             var style = RunStyle()
             style.bold = header
             let runs = renderInlineString(cell, style: style, depth: 0)
@@ -107,13 +110,11 @@ extension MarkdownDOCXExporter.DocumentBuilder {
         return row + "</w:tr>"
     }
 
-    private func justification(_ alignments: [MarkdownColumnAlignment], _ columnIndex: Int) -> String {
-        guard columnIndex < alignments.count else { return "" }
-        switch alignments[columnIndex] {
-        case .none, .left: return ""
-        case .center: return "<w:jc w:val=\"center\"/>"
-        case .right: return "<w:jc w:val=\"right\"/>"
-        }
+    /// In a right-to-left paragraph Word reads `right` as the end of the line, which is the left edge.
+    private func justification(_ alignment: MarkdownColumnAlignment, cell: String, startsAtRight: Bool) -> String {
+        if alignment == .center { return "<w:jc w:val=\"center\"/>" }
+        let isAtRight = alignment == .right || alignment == .none && startsAtRight
+        return isAtRight == MarkdownWritingDirection.startsAtRight(cell) ? "" : "<w:jc w:val=\"right\"/>"
     }
 
     private func pad(_ cells: [String], to count: Int) -> [String] {

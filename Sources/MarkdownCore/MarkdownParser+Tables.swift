@@ -14,7 +14,9 @@ extension MarkdownParser {
     ///   emitted blocks are `.tableSeparatorRow` (first) + `.tableDataRow`s,
     ///   with no synthetic header block; both renderers synthesize the empty
     ///   header at render time.
-    func parseTableBlocks(from blocks: [MarkdownBlock], source: String) -> [MarkdownBlock] {
+    func parseTableBlocks(from lines: some Sequence<MarkdownBlock>, source: String) -> [MarkdownBlock] {
+        guard source.utf8.contains(UInt8(ascii: "|")) else { return [] }
+        let blocks = Array(lines)
         let nsSource = source as NSString
         var tableBlocks: [MarkdownBlock] = []
         var index = 0

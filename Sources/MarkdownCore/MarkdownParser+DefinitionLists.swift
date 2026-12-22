@@ -46,7 +46,10 @@ extension MarkdownParser {
     ///   `.paragraph`. This avoids orphan descriptions: a lone `: text` with no
     ///   term renders as ordinary prose, matching pandoc, which requires a term
     ///   line directly above the first definition.
-    func parseDefinitionLists(from blocks: [MarkdownBlock], source: String) -> [MarkdownBlock] {
+    /// - Leaves the rows of a table alone.
+    func parseDefinitionLists(
+        from blocks: [MarkdownBlock], isTableRow: (NSRange) -> Bool
+    ) -> [MarkdownBlock] {
         var result = blocks
         var index = 0
 
@@ -57,7 +60,7 @@ extension MarkdownParser {
             }
 
             let precededByTerm: Bool
-            if index == 0 {
+            if index == 0 || isTableRow(result[index].sourceRange) || isTableRow(result[index - 1].sourceRange) {
                 precededByTerm = false
             } else {
                 let previous = result[index - 1]
@@ -80,17 +83,19 @@ extension MarkdownParser {
             }
 
             if !precededByTerm {
-                let block = result[index]
-                result[index] = MarkdownBlock(
-                    kind: .paragraph,
-                    sourceRange: block.sourceRange,
-                    markupRange: nil,
-                    contentRange: block.sourceRange
-                )
+                result[index] = result[index].withoutDefinitionMarker
             }
             index += 1
         }
 
         return result
+    }
+}
+
+extension MarkdownBlock {
+    /// A definition as ordinary text. Other blocks do not change.
+    var withoutDefinitionMarker: MarkdownBlock {
+        guard kind == .definitionDescription else { return self }
+        return MarkdownBlock(kind: .paragraph, sourceRange: sourceRange, markupRange: nil, contentRange: sourceRange)
     }
 }

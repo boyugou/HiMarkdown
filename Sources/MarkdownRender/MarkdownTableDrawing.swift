@@ -23,7 +23,8 @@ struct MarkdownTableDrawing {
         guard let layout = MarkdownTableGridLayout.measure(
             rows: rows.map { $0.map(\.text) },
             targetWidth: targetWidth,
-            allowsTallGrid: allowsTallGrid
+            allowsTallGrid: allowsTallGrid,
+            startsAtRight: MarkdownWritingDirection.ofTable(rows.lazy.map { $0.map(\.text.string) }) == .rightToLeft
         ) else { return nil }
         self.layout = layout
         self.rows = rows
@@ -74,7 +75,7 @@ struct MarkdownTableDrawing {
         let bottom = min(height, clip.maxY + border)
         var edge: CGFloat = 0
         for column in 0...layout.columnCount {
-            let x = min(snap(edge), width - halfPixel)
+            let x = min(snap(layout.startsAtRight ? width - border - edge : edge), width - halfPixel)
             path.move(to: CGPoint(x: x, y: top))
             path.line(to: CGPoint(x: x, y: bottom))
             if column < layout.columnCount { edge += layout.columnWidths[column] }
@@ -94,17 +95,9 @@ struct MarkdownTableDrawing {
         let alignment = alignments.indices.contains(column) ? alignments[column] : .none
         let wrapped = MarkdownTableGridLayout.wrappedCell(
             rows[row][column].text,
-            alignment: Self.textAlignment(for: alignment)
+            alignment: layout.textAlignment(for: alignment)
         )
         return MarkdownTableLaidOutCell(text: wrapped, cellRect: rect.insetBy(dx: layout.cellPadX, dy: 0))
-    }
-
-    private static func textAlignment(for alignment: MarkdownColumnAlignment) -> NSTextAlignment {
-        switch alignment {
-        case .right: return .right
-        case .center: return .center
-        case .left, .none: return .left
-        }
     }
 }
 

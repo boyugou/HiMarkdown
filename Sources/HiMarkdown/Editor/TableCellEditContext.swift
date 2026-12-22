@@ -30,7 +30,9 @@ struct TableCellEditContext {
     let isHeader: Bool
     /// The column's alignment (from the separator row's colon markers), so the
     /// field's text alignment matches the grid image it's overlaid on.
-    let alignment: MarkdownColumnAlignment
+    let alignment: NSTextAlignment
+    /// The first column is at the right edge, so the next cell is to the left.
+    var tableStartsAtRight = false
     var horizontalPadding = MarkdownTableGridLayout.defaultCellPadX
     /// Resizing can replace the drawn grid with literal source while the field
     /// still holds a draft. Keep the original quoted interval for its commit.

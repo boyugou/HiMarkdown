@@ -206,4 +206,28 @@ extension MarkdownRenderWindowTests {
 
         assertMatchesFullRender(container, "after the next line became paragraph text")
     }
+
+    /// The first letter decides the direction of a whole paragraph or quote, so an edit in one line
+    /// moves the others to the opposite side of the page.
+    func testTheFirstLetterTurnsAllLinesOfItsText() {
+        let hello = "\u{645}\u{631}\u{62D}\u{628}\u{627}"
+        for prefix in ["", "> "] {
+            let source = "\(prefix)12\n\(prefix)second line\n\(prefix)third line\n\nEnd\n"
+            let container = makeContainer(source)
+            let caret = prefix.count + 2
+            edit(container, replacing: NSRange(location: caret, length: 0), with: hello, caret: caret + hello.count)
+            assertMatchesFullRender(container, "a right-to-left word turned the text")
+            edit(container, replacing: NSRange(location: caret, length: hello.count), with: "", caret: caret)
+            assertMatchesFullRender(container, "without the word the text turned back")
+        }
+    }
+
+    func testAnEmptyLineGivesTheLinesBelowTheirOwnDirection() {
+        let source = "\u{645}\u{631}\u{62D}\u{628}\u{627}\nsecond line\nthird line\n\nEnd\n"
+        let container = makeContainer(source)
+        edit(container, replacing: NSRange(location: 5, length: 0), with: "\n", caret: 6)
+        assertMatchesFullRender(container, "an empty line ends the text")
+        edit(container, replacing: NSRange(location: 5, length: 1), with: "", caret: 5)
+        assertMatchesFullRender(container, "the texts are one again")
+    }
 }

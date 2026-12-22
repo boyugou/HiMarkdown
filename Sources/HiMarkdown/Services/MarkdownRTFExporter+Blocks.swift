@@ -214,7 +214,11 @@ extension MarkdownRTFExporter.Renderer {
             .joined(separator: "\n")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let label = kind.rawValue.uppercased()
-        var output = "\\pard\\li360\\sb120 " + group("\\b ", MarkdownRTFExporter.escapeText(label)) + "\\par\n"
+        // The label stands at the side where the text of the callout starts.
+        let direction = MarkdownWritingDirection.startsAtRight(stripped) ? "\\rtlpar\\qr\\lin360" : ""
+        var output = "\\pard\(direction)\\li360\\sb120 " + group("\\b ", MarkdownRTFExporter.escapeText(
+            label
+        )) + "\\par\n"
         let innerBlocks = MarkdownParser(syntaxOptions: syntaxOptions).parse(stripped).blocks
             .sorted { $0.sourceRange.location < $1.sourceRange.location }
         var body = renderBlocks(stripped as NSString, innerBlocks, depth: depth + 1)

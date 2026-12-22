@@ -52,7 +52,11 @@ final class MarkdownTableRaggedColumnEditTests: XCTestCase {
 
     func testMoveBodyOnlyColumnIsNotANoOp() throws {
         let edit = try XCTUnwrap(
-            MarkdownTableEditor.moveColumnEdit(text: raggedSource, selectedRange: bodySecondColumnRange, left: true),
+            MarkdownTableEditor.moveColumnEdit(
+                text: raggedSource,
+                selectedRange: bodySecondColumnRange,
+                towardFirst: true
+            ),
             "moving the visible second column must not no-op"
         )
         let result = apply(edit, to: raggedSource)
@@ -69,6 +73,6 @@ final class MarkdownTableRaggedColumnEditTests: XCTestCase {
             selectedRange: range,
             alignment: .right
         ))
-        XCTAssertNotNil(MarkdownTableEditor.moveColumnEdit(text: source, selectedRange: range, left: true))
+        XCTAssertNotNil(MarkdownTableEditor.moveColumnEdit(text: source, selectedRange: range, towardFirst: true))
     }
 }

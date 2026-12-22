@@ -74,7 +74,8 @@ public extension MarkdownAttributeRenderer {
                 sourceRange: NSRange(location: open.location, length: 1),
                 artwork: .image(image),
                 drawSize: icon.bounds.size,
-                baselineOffset: icon.bounds.origin.y
+                baselineOffset: icon.bounds.origin.y,
+                trailingGap: icon.trailingGap
             )
         }
     }

@@ -309,7 +309,7 @@ final class MarkdownHeaderlessTableTests: XCTestCase {
 
     func testMoveColumnStaysHeaderless() throws {
         let edit = try XCTUnwrap(MarkdownTableEditor.moveColumnEdit(
-            text: smallHeaderless, selectedRange: caret("a", in: smallHeaderless), left: false
+            text: smallHeaderless, selectedRange: caret("a", in: smallHeaderless), towardFirst: false
         ))
         let result = applied(edit, to: smallHeaderless)
         assertStillHeaderless(result)

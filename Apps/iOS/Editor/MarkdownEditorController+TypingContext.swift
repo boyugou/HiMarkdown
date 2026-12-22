@@ -23,7 +23,7 @@ extension MarkdownEditorController {
             switch blocks[i].kind {
             case .fencedCodeBlock, .fencedCodeDelimiter, .indentedCodeBlock: return .codeBlock
             case .mathBlock, .mathBlockDelimiter: return .math
-            default: continue
+            default: if blocks[i].quotedCodeRanges.contains(where: touches) { return .codeBlock }
             }
         }
         let spans = parsed.sourceOrderedSpans

@@ -18,6 +18,8 @@ public struct MarkdownTableGridLayout {
     public let border: CGFloat
     public let cellPadX: CGFloat
     public let cellPadY: CGFloat
+    /// The first column is at the right edge.
+    public let startsAtRight: Bool
 
     public var columnCount: Int { columnWidths.count }
     public var rowCount: Int { rowHeights.count }
@@ -59,7 +61,8 @@ public struct MarkdownTableGridLayout {
     static func measure(
         rows: [[NSAttributedString]],
         targetWidth: CGFloat,
-        allowsTallGrid: Bool
+        allowsTallGrid: Bool,
+        startsAtRight: Bool = false
     ) -> MarkdownTableGridLayout? {
         guard allowsTallGrid || canFitRows(rows.count), let header = rows.first, !header.isEmpty else { return nil }
         let columnCount = rows.map(\.count).max() ?? header.count
@@ -109,7 +112,8 @@ public struct MarkdownTableGridLayout {
             rowEnds: cumulativeEnds(of: rowHeights),
             border: border,
             cellPadX: cellPadX,
-            cellPadY: cellPadY
+            cellPadY: cellPadY,
+            startsAtRight: startsAtRight
         )
         guard layout.totalWidth > 0, layout.totalWidth < rasterDimensionLimit,
               layout.totalHeight > 0, layout.totalHeight.isFinite,
@@ -234,7 +238,18 @@ public struct MarkdownTableGridLayout {
         ).height
     }
 
-    /// A copy of `cell` with the shared wrapping mode and given alignment.
+    /// Where the text of a column starts. Without an alignment of its own it follows the table.
+    public func textAlignment(for alignment: MarkdownColumnAlignment) -> NSTextAlignment {
+        switch alignment {
+        case .none: return startsAtRight ? .right : .left
+        case .left: return .left
+        case .center: return .center
+        case .right: return .right
+        }
+    }
+
+    /// A copy of `cell` with the shared wrapping mode and given alignment. Its first letter decides
+    /// the direction of its text.
     /// Prefer word boundaries for readable prose; native text layout still
     /// breaks overlong tokens and handles languages without spaces, keeping
     /// measurement and drawing within the same column width.
@@ -243,6 +258,8 @@ public struct MarkdownTableGridLayout {
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineBreakMode = cellLineBreakMode
         paragraph.alignment = alignment
+        let isRightToLeft = MarkdownWritingDirection.ofTable([[cell.string]]) == .rightToLeft
+        paragraph.baseWritingDirection = isRightToLeft ? .rightToLeft : .leftToRight
         mutable.addAttribute(.paragraphStyle, value: paragraph, range: NSRange(location: 0, length: mutable.length))
         return mutable
     }
@@ -260,7 +277,8 @@ public struct MarkdownTableGridLayout {
     /// at `border / 2`.
     public func cellRect(row: Int, column: Int) -> CGRect? {
         guard row >= 0, row < rowCount, column >= 0, column < columnCount else { return nil }
-        let x = border / 2 + (column == 0 ? 0 : columnEnds[column - 1])
+        let start = border / 2 + (column == 0 ? 0 : columnEnds[column - 1])
+        let x = startsAtRight ? totalWidth - start - columnWidths[column] : start
         let y = border / 2 + (row == 0 ? 0 : rowEnds[row - 1])
         return CGRect(x: x, y: y, width: columnWidths[column], height: rowHeights[row])
     }
@@ -269,7 +287,8 @@ public struct MarkdownTableGridLayout {
     /// nil when the point is outside the grid.
     public func cell(at point: CGPoint) -> (row: Int, column: Int)? {
         guard point.x >= 0, point.x < totalWidth, point.y >= 0, point.y < totalHeight else { return nil }
-        return (band(at: point.y, ends: rowEnds), band(at: point.x, ends: columnEnds))
+        let x = startsAtRight ? totalWidth - point.x : point.x
+        return (band(at: point.y, ends: rowEnds), band(at: x, ends: columnEnds))
     }
 
     /// The draw rect can round each axis independently for TextKit. Map both

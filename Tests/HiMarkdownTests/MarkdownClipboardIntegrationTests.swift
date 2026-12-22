@@ -550,7 +550,7 @@ final class MarkdownClipboardIntegrationTests: XCTestCase {
             initialText: "",
             cellScale: 1,
             isHeader: false,
-            alignment: .none
+            alignment: .left
         )
         field.configure(host: container.textView, context: context)
         container.textView.addSubview(field)

@@ -108,7 +108,8 @@ extension MarkdownTextView {
             initialText: rawText,
             cellScale: placement.scale,
             isHeader: !table.isHeaderless && displayRow == 0,
-            alignment: table.alignment(at: displayColumn),
+            alignment: resolved.layout.textAlignment(for: table.alignment(at: displayColumn)),
+            tableStartsAtRight: resolved.layout.startsAtRight,
             horizontalPadding: resolved.layout.cellPadX,
             quotedSourceRange: quoteTableRange(at: entry.carrierRange.location)
         )

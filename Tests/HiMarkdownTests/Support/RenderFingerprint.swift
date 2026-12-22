@@ -42,7 +42,7 @@ enum RenderFingerprint {
         let color = rgba(attributes[.foregroundColor] as? Color).map { String(format: "%.3f", $0) }
             .joined(separator: ",")
         let paragraph = (attributes[.paragraphStyle] as? NSParagraphStyle).map {
-            "\($0.paragraphSpacing)/\($0.paragraphSpacingBefore)/\($0.headIndent)/\($0.firstLineHeadIndent)/\($0.minimumLineHeight)/\($0.maximumLineHeight)"
+            "\($0.paragraphSpacing)/\($0.paragraphSpacingBefore)/\($0.headIndent)/\($0.firstLineHeadIndent)/\($0.minimumLineHeight)/\($0.maximumLineHeight)/\($0.baseWritingDirection.rawValue)/\($0.alignment.rawValue)"
         } ?? "-"
         let glyph = (attributes[.hiMarkdownBlockImageGlyph] as? MarkdownBlockImageGlyph).map { "\($0.drawSize)" } ?? "-"
         return "\(keys)|\(font)|\(color)|\(paragraph)|\(glyph)"
