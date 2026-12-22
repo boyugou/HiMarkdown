@@ -29,6 +29,7 @@ extension MarkdownAttributeRenderer {
                 attributed.addAttribute(.font, value: bodyEmphasisFont(traits: traits), range: subRange)
             }
         }
+        if traits.contains(.italic) { SyntheticItalic.apply(to: attributed, range: range) }
     }
 
     private func bodyEmphasisFont(traits: PlatformFontTraits) -> PlatformFont {

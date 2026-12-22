@@ -40,7 +40,7 @@ struct RandomEditChain {
         "\u{4F60}\u{597D}\u{FF0C}\u{4E16}\u{754C}\u{3002}\u{8FD9}\u{662F}\u{4E00}\u{4E2A}\u{6BB5}\u{843D}",
         "**\u{52A0}\u{7C97}**\u{6587}\u{672C}\u{548C}`\u{4EE3}\u{7801}`",
         "emoji \u{1F600} in a line \u{1F44D}", "family \u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467} here",
-        "cafe\u{301} au lait",
+        "cafe\u{301} au lait", "\u{524D}*\u{5F3A}\u{8C03}*\u{540E}",
         "> \u{5F15}\u{7528}\u{884C}", "- \u{5217}\u{8868}\u{9879}", "| \u{4F60} | \u{597D} |",
         // Right-to-left text, and lines without a letter, whose direction comes from their neighbours.
         "\u{645}\u{631}\u{62D}\u{628}\u{627} **\u{633}\u{644}\u{627}\u{645}**",
@@ -64,6 +64,7 @@ struct RandomEditChain {
         "A [reference][ref] and <kbd>K</kbd> and https://x.example/a_b.", "[TOC]",
         "\u{4F60}\u{597D}\u{FF0C}**\u{4E16}\u{754C}**\u{3002}`\u{4EE3}\u{7801}`",
         "emoji \u{1F600} in a line \u{1F44D}", "cafe\u{301} au lait",
+        "\u{524D}*\u{5F3A}\u{8C03} \u{1F600} and*\u{540E}\n**\u{524D} *\u{5F3A}* \u{540E}**",
         // An emoji where a drawn block, a list marker or a delimiter puts its first style.
         "$$\n\u{1F600} + 1\n$$", "$\u{1F600}$ and $$\u{1F600}$$", "\u{1F600} | b\n---|---\n1 | \u{1F44D}",
         "> \u{1F600} | b\n> ---|---\n> 1 | \u{1F44D}", "```mermaid\n\u{1F600}\n```",

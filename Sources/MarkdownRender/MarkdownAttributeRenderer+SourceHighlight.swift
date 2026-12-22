@@ -175,6 +175,7 @@ public extension MarkdownAttributeRenderer {
             let font = (value as? PlatformFont) ?? codeFont(ofSize: CGFloat(settings.bodyFontSize))
             attributed.addAttribute(.font, value: font.applying(traits), range: subRange)
         }
+        if traits.contains(.italic) { SyntheticItalic.apply(to: attributed, range: clamped) }
     }
 
     private func clampToContents(_ range: NSRange?, in attributed: NSMutableAttributedString) -> NSRange? {

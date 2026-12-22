@@ -135,6 +135,9 @@ public extension MarkdownAttributeRenderer {
         let innerRange = NSRange(location: afterOpen, length: closeRange.location - afterOpen)
         guard innerRange.length > 0 else { return }
         attributed.addAttributes(inner, range: innerRange)
+        if (inner[.font] as? PlatformFont)?.isItalic == true {
+            SyntheticItalic.apply(to: attributed, range: innerRange)
+        }
 
         // A paragraph attribute (the caption's centered alignment) takes effect
         // from the paragraph's first character, so apply it across the whole line

@@ -342,6 +342,7 @@ public extension MarkdownAttributeRenderer {
             let font = (value as? PlatformFont) ?? bodyFont(ofSize: CGFloat(settings.bodyFontSize))
             attributed.addAttribute(.font, value: font.applying(traits), range: subRange)
         }
+        if traits.contains(.italic) { SyntheticItalic.apply(to: attributed, range: range) }
     }
 
     // Concrete palette-derived colors (not appearance-dynamic): the grid image
