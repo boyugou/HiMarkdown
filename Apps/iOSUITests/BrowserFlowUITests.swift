@@ -147,6 +147,24 @@ final class BrowserFlowUITests: EditorUITestCase {
         XCTAssertTrue(folder.waitForExistence(timeout: 5))
     }
 
+    /// A long word for "Select" once made the system move Add into an overflow menu.
+    func testAddStaysInTheToolbarInALanguageWithLongWords() {
+        let app = application()
+        app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE", "-himarkdown.didSeedWelcome", "YES"]
+        app.launchEnvironment["HIMARKDOWN_OPEN_BROWSER"] = "1"
+        app.launch()
+        let bar = app.navigationBars["Meine Dateien"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 10))
+        for name in ["Auswählen", "Sortieren nach", "Hinzufügen"] {
+            XCTAssertTrue(bar.buttons[name].isHittable, bar.debugDescription)
+        }
+        let placeholder = app.staticTexts["Kein Dokument geöffnet"]
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            XCTAssertGreaterThan(placeholder.frame.minX, bar.frame.maxX, "The file list covers the placeholder")
+        }
+        capture("browser-german", app: app)
+    }
+
     func testSwitchingDocumentsKeepsEachFilesEdits() {
         let app = application()
         app.launchEnvironment["HIMARKDOWN_OPEN_BROWSER"] = "1"
@@ -211,8 +229,9 @@ final class BrowserFlowUITests: EditorUITestCase {
         }
         XCTAssertTrue(field.waitForExistence(timeout: 3), "The sample needs a table to edit")
         app.typeText("Zed")
-        app.collectionViews.staticTexts["Meeting Notes"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Meeting Notes"].waitForExistence(timeout: 5))
+        // The first row is the only one above the keyboard on the smallest iPad.
+        app.collectionViews.staticTexts["Grocery List"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Grocery List"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.state, .runningForeground)
         welcome.tap()
         XCTAssertTrue(app.navigationBars["Welcome"].waitForExistence(timeout: 5))

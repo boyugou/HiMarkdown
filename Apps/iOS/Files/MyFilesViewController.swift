@@ -270,10 +270,7 @@ final class MyFilesViewController: UIViewController {
             browser.updateTitleDisplayMode()
         }
 
-        let add = UIBarButtonItem(systemItem: .add, menu: makeAddMenu())
-        let sortButton = UIBarButtonItem(image: UIImage(systemName: "arrow.up.arrow.down"), menu: makeSortMenu())
-        navigationItem.rightBarButtonItems = [add, sortButton]
-        navigationItem.leftBarButtonItem = makeSelectButton()
+        showBrowsingItems()
         // Select shares the leading edge with Back inside a folder.
         navigationItem.leftItemsSupplementBackButton = true
 

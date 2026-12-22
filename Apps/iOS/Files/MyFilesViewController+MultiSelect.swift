@@ -12,19 +12,25 @@ enum MyFilesBatchError: LocalizedError {
 }
 
 /// Multi-select batch operations: rename/move/duplicate/delete were strictly
-/// single-item until now. A "Select" button (top-left, the one nav-bar slot
-/// this browser left unused) enters an editing mode where tapping a row
+/// single-item until now. A Select button (top-left) enters an editing mode where tapping a row
 /// toggles its checkmark instead of opening it, and a bottom toolbar offers
 /// Move/Delete for the whole selection — mirroring the system Files app's own
 /// batch-selection idiom, adapted to this app's sidebar-list appearance.
 extension MyFilesViewController {
     var isSelecting: Bool { collectionView?.isEditing ?? false }
 
-    func makeSelectButton() -> UIBarButtonItem {
-        UIBarButtonItem(
-            title: NSLocalizedString("Select", comment: ""),
+    /// The toolbar while browsing. It shows symbols only: a long word for
+    /// "Select" makes the system move Add into an overflow menu.
+    func showBrowsingItems() {
+        let select = UIBarButtonItem(
+            image: UIImage(systemName: "checkmark.circle"),
             primaryAction: UIAction { [weak self] _ in self?.beginSelecting() }
         )
+        select.accessibilityLabel = NSLocalizedString("Select", comment: "")
+        let sort = UIBarButtonItem(image: UIImage(systemName: "arrow.up.arrow.down"), menu: makeSortMenu())
+        sort.accessibilityLabel = NSLocalizedString("Sort By", comment: "")
+        navigationItem.leftBarButtonItem = select
+        navigationItem.rightBarButtonItems = [UIBarButtonItem(systemItem: .add, menu: makeAddMenu()), sort]
     }
 
     func beginSelecting() {
@@ -47,11 +53,7 @@ extension MyFilesViewController {
         collectionView.indexPathsForSelectedItems?.forEach { collectionView.deselectItem(at: $0, animated: false) }
         collectionView.isEditing = false
         navigationItem.hidesBackButton = false
-        navigationItem.leftBarButtonItem = makeSelectButton()
-        navigationItem.rightBarButtonItems = [
-            UIBarButtonItem(systemItem: .add, menu: makeAddMenu()),
-            UIBarButtonItem(image: UIImage(systemName: "arrow.up.arrow.down"), menu: makeSortMenu())
-        ]
+        showBrowsingItems()
         hideSelectionToolbar()
     }
 
