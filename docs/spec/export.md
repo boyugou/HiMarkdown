@@ -177,6 +177,16 @@ via preferences. Content that cannot be placed in `<head>` is prepended to
 `append-body-extra` (add extra content); these require the YAML export
 preference enabled.
 
+### Document language
+
+**Status: Supported**
+
+Exported HTML and EPUB files declare the language of the document, so a reader
+can choose suitable fonts, hyphenation, and voices. A `lang` or `language` value
+in the front matter sets it. Otherwise it is recognized from the prose, leaving
+out code, formulas, and addresses. When the text is too short or too mixed to
+tell, HTML omits the attribute and EPUB records the language as undetermined.
+
 ### HTML meta variable substitution
 
 **Status: Planned**

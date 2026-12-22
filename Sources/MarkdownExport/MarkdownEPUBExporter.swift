@@ -55,7 +55,6 @@ public enum MarkdownEPUBExporter {
         guard !source.isEmpty else { return nil }
 
         let resolvedTitle = resolvedTitle(explicit: title, source: source)
-        let language = "en"
         // A stable, syntactically valid URN identifier. EPUB only requires the
         // package identifier be unique; a random UUID satisfies that without
         // leaking document content.
@@ -70,10 +69,13 @@ public enum MarkdownEPUBExporter {
         // would otherwise make content.xhtml not well-formed and an EPUB reader /
         // epubcheck reject it. The body build is pure CPU, so it runs off the
         // main actor.
-        let bodyHTML = await Task.detached(priority: .userInitiated) {
-            XMLTextSanitizer.removingXMLIllegalControls(
-                MarkdownHTMLExporter.htmlBody(from: source, syntaxOptions: syntaxOptions)
+        let (bodyHTML, language) = await Task.detached(priority: .userInitiated) {
+            let parsed = MarkdownParser(syntaxOptions: syntaxOptions).parse(source)
+            let body = XMLTextSanitizer.removingXMLIllegalControls(
+                MarkdownHTMLExporter.htmlBody(from: source, parsed: parsed, syntaxOptions: syntaxOptions)
             )
+            // The package must name a language. "und" says it is not known.
+            return (body, MarkdownDocumentLanguage.tag(for: parsed) ?? "und")
         }.value
         // Pre-render math to inline SVG (offline, via the shared JavaScriptCore
         // MathJax path) so equations render in a reader, which runs no CDN

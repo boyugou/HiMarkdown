@@ -35,6 +35,7 @@ extension MarkdownHTMLExporter {
     ) -> String {
         let body = htmlBody(from: source, parsed: parsed, syntaxOptions: syntaxOptions)
         let escapedTitle = escapeHTML(title ?? "Untitled")
+        let language = MarkdownDocumentLanguage.tag(for: parsed).map { " lang=\"\($0)\"" } ?? ""
         let mathScript = documentContainsMath(parsed: parsed) ? mathJaxHead : ""
         let mermaidScript = documentContainsMermaid(parsed: parsed) ? mermaidHead : ""
         // When styles are excluded ("HTML without styles"), emit the semantic
@@ -52,7 +53,7 @@ extension MarkdownHTMLExporter {
         }
         return """
         <!DOCTYPE html>
-        <html lang="en">
+        <html\(language)>
         <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
