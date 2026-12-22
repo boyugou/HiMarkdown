@@ -18,9 +18,9 @@ enum DocumentExport {
         case emptyDocument
     }
 
-    static func htmlFileURL(source: String, title: String, documentURL: URL?) throws -> URL {
+    static func htmlFileURL(source: String, title: String, documentURL: URL?) async throws -> URL {
         let url = temporaryURL(title: title, ext: "html")
-        try renderedHTML(source: source, title: title, documentURL: documentURL).write(
+        try await renderedHTML(source: source, title: title, documentURL: documentURL).write(
             to: url,
             atomically: true,
             encoding: .utf8
@@ -34,11 +34,9 @@ enum DocumentExport {
     /// package, mirroring the macOS path.
     static func epubFileURL(source: String, title: String, documentURL: URL?) async throws -> URL {
         let imageBaseURL = documentURL?.deletingLastPathComponent()
-        // Bundle diagrams the editor has already rendered (light theme, to match
-        // the export CSS); the renderer's cache is keyed by source, not size. The
-        // lookup is synchronous but satisfies the async provider signature.
+        // Light diagrams match the export CSS.
         let mermaidImageProvider: (String) async -> Data? = { diagram in
-            MermaidImageRenderer.shared.image(for: diagram, dark: false)?.pngData()
+            await MermaidImageRenderer.shared.drawnImage(for: diagram, dark: false)?.pngData()
         }
         guard let data = await MarkdownEPUBExporter.epubData(
             from: source, title: title, imageBaseURL: imageBaseURL, mermaidImageProvider: mermaidImageProvider
@@ -52,13 +50,13 @@ enum DocumentExport {
 
     private static func renderedHTML(
         source: String, title: String, documentURL: URL?, customCSS: String = ""
-    ) -> String {
+    ) async -> String {
         let parsed = MarkdownParser().parse(source)
         let baseHTML = MarkdownHTMLExporter.htmlDocument(
             from: source, title: title, parsed: parsed, customCSS: customCSS
         )
         let mathHTML = MarkdownExportMathPreRenderer.substitutingMath(in: baseHTML, source: source, parsed: parsed)
-        let mermaidHTML = substitutingMermaidImages(in: mathHTML, source: source, parsed: parsed)
+        let mermaidHTML = await substitutingMermaidImages(in: mathHTML, source: source, parsed: parsed)
         // Inline the document's local images as data: URLs so the exported file
         // still renders them once it leaves the document's folder, mirroring the
         // macOS HTML/PDF export path. imageBaseURL is the document's folder, the
@@ -71,11 +69,12 @@ enum DocumentExport {
         )
     }
 
-    /// Replaces mermaid blocks with the editor's already-rendered diagram
-    /// images (light theme, as inline data: PNGs), mirroring the macOS
-    /// pre-renderer's needle math. Diagrams never shown in the editor have
-    /// no cached image and keep their CDN fallback markup.
-    private static func substitutingMermaidImages(in html: String, source: String, parsed: ParsedMarkdown) -> String {
+    /// Replaces mermaid blocks with light images as inline data: PNGs. One that
+    /// the editor has not shown yet is drawn now. A diagram that cannot be drawn
+    /// keeps its source.
+    private static func substitutingMermaidImages(
+        in html: String, source: String, parsed: ParsedMarkdown
+    ) async -> String {
         let ns = source as NSString
         var result = html
         for block in parsed.blocks {
@@ -83,14 +82,11 @@ enum DocumentExport {
                   language?.lowercased() == "mermaid" else { continue }
             let raw = ns.substring(with: block.contentRange)
             let stripped = stripCommonLeadingIndent(raw)
-            // The editor caches by the RAW fence content and the current
-            // theme; probe every combination, preferring light (the export
-            // CSS forces a light palette) but accepting a dark render over
-            // the CDN fallback.
-            let candidates = [(raw, false), (stripped, false), (raw, true), (stripped, true)]
-            guard let image = candidates.lazy.compactMap({ MermaidImageRenderer.shared.image(for: $0.0, dark: $0.1) })
-                .first,
-                let png = image.pngData() else { continue }
+            var image = await MermaidImageRenderer.shared.drawnImage(for: raw, dark: false)
+            if image == nil, stripped != raw {
+                image = await MermaidImageRenderer.shared.drawnImage(for: stripped, dark: false)
+            }
+            guard let image, let png = image.pngData() else { continue }
             // The cached diagram bitmap is 2x-oversampled (the editor halves it
             // back to point size when drawing); pin the export <img> to that
             // natural point width so it renders at a sensible size instead of
@@ -109,7 +105,7 @@ enum DocumentExport {
         // The printable rectangle below supplies the margins. WebKit leaves the
         // stylesheet's page margin out when it counts pages but applies it when
         // it draws them, so a long document would lose its last pages.
-        let html = renderedHTML(
+        let html = await renderedHTML(
             source: source, title: title, documentURL: documentURL, customCSS: "@page { margin: 0; }"
         )
         let page = CGRect(x: 0, y: 0, width: 612, height: 792)
@@ -121,6 +117,11 @@ enum DocumentExport {
 
         try await host.load(html: html, in: webView)
         await host.awaitLayout(in: webView)
+        webView.mediaType = "print"
+        _ = try? await webView.callAsyncJavaScript(
+            MarkdownExportPageFit.script, arguments: ["pageWidth": printable.width],
+            in: nil, contentWorld: .defaultClient
+        )
 
         let formatter = webView.viewPrintFormatter()
         let renderer = UIPrintPageRenderer()

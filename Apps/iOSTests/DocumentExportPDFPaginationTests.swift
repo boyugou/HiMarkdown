@@ -66,16 +66,57 @@ final class DocumentExportPDFPaginationTests: XCTestCase {
         }
     }
 
+    /// Paper has no room beside the page: the last columns were cut off.
+    func testPDFExportKeepsWideContentOnThePage() async throws {
+        let word = "averyveryverylongword"
+        let source = """
+        Text at its usual size.
+
+        | One | Two | Three | Four | Five |
+        | --- | --- | --- | --- | --- |
+        | \(word) | \(word) | \(word) | \(word) | lastcolumn |
+
+        |\(String(repeating: " \(word) |", count: 14)) Z9 |
+        |\(String(repeating: " --- |", count: 15))
+        |\(String(repeating: " \(word) |", count: 14)) Q7 |
+
+        https://example.com/\(String(repeating: "segment", count: 30))addressend
+        """
+        let url = try await DocumentExport.pdfFileURL(source: source, title: "wide", documentURL: nil)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let document = try XCTUnwrap(PDFDocument(url: url))
+        let page = try XCTUnwrap(document.page(at: 0))
+        func bounds(_ text: String) throws -> CGRect {
+            try XCTUnwrap(document.findString(text, withOptions: []).first, text).bounds(for: page)
+        }
+        let column = try bounds("lastcolumn")
+        XCTAssertLessThanOrEqual(column.maxX, 612 - 43)
+        XCTAssertGreaterThan(column.maxX, 612 - 43 - 30, "the table is as wide as the page")
+        XCTAssertLessThan(try column.height, try bounds("usual size").height * 0.9)
+        XCTAssertLessThanOrEqual(try bounds("addressend").maxX, 612 - 43 + 1)
+        let cells = (document.string ?? "").filter { "Z9Q7".contains($0) }
+        XCTAssertEqual(cells.count, 4, "a table of many columns also breaks inside its words")
+    }
+
+    func testExportDrawsDiagramsTheEditorHasNotShown() async throws {
+        let source = "```mermaid\nflowchart LR\n  A[Never \(UUID().uuidString.prefix(6))] --> B[Shown]\n```\n"
+        let url = try await DocumentExport.htmlFileURL(source: source, title: "diagram", documentURL: nil)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let html = try String(contentsOf: url, encoding: .utf8)
+        XCTAssertTrue(html.contains("<div class=\"mermaid-svg\"><img src=\"data:image/png;base64,"))
+        XCTAssertFalse(html.contains("flowchart LR"))
+    }
+
     /// Whole-document export fidelity: every major construct in the showcase must
     /// reach the exported HTML as its rendered equivalent, with no raw Markdown or
     /// LaTeX leaking through. Guards the shared export pipeline end to end.
-    func testHTMLExportOfShowcaseRendersAllMajorFeatures() throws {
+    func testHTMLExportOfShowcaseRendersAllMajorFeatures() async throws {
         let showcaseURL = try XCTUnwrap(
             Self.showcaseURL(),
             "Samples/showcase.md should be available from the repository root"
         )
         let source = try String(contentsOf: showcaseURL, encoding: .utf8)
-        let url = try DocumentExport.htmlFileURL(source: source, title: "showcase", documentURL: showcaseURL)
+        let url = try await DocumentExport.htmlFileURL(source: source, title: "showcase", documentURL: showcaseURL)
         defer { try? FileManager.default.removeItem(at: url) }
         let html = try String(contentsOf: url, encoding: .utf8)
 
