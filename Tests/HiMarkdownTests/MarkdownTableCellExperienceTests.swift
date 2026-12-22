@@ -1179,7 +1179,7 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         XCTAssertTrue(view.string.hasPrefix(source))
     }
 
-    func testGrowingCellDraftKeepsItsLastLineVisibleInsideTheGrid() throws {
+    func testGrowingCellDraftKeepsItsLastLineVisible() throws {
         let hardBreaks = (1...12).map { "\nNew line \($0)" }.joined()
         let softWrap = String(repeating: " A phrase with several words.", count: 12)
         let cases = [
@@ -1217,12 +1217,14 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
                 XCTAssertGreaterThan(line.height, 0)
                 XCTAssertGreaterThanOrEqual(line.minY, input.visibleRect.minY - 1)
                 XCTAssertLessThanOrEqual(line.maxY, input.visibleRect.maxY + 1)
-                XCTAssertGreaterThanOrEqual(documentLine.minY, originalFrame.minY - 1)
-                XCTAssertLessThanOrEqual(documentLine.maxY, originalFrame.maxY + 1)
+                XCTAssertGreaterThanOrEqual(documentLine.minY, field.frame.minY - 1)
+                XCTAssertLessThanOrEqual(documentLine.maxY, field.frame.maxY + 1)
             }
             XCTAssertGreaterThan(try lineStarts(in: input).count, 1)
             try assertLastLineVisible()
-            XCTAssertEqual(field.frame, originalFrame, "typing must keep neighboring rows in place")
+            XCTAssertTrue(field.frame.insetBy(dx: -0.5, dy: -0.5).contains(originalFrame))
+            XCTAssertEqual(field.frame.width, originalFrame.width)
+            XCTAssertLessThanOrEqual(field.frame.maxY, view.bounds.maxY, "the document does not cut the field off")
             XCTAssertEqual(view.string, source, "the draft stays local until commit")
             if draft == softWrap {
                 try capture(host, name: "wrapped-compact-cell-draft")
@@ -1802,7 +1804,7 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         XCTAssertGreaterThan(documentY, 0)
         XCTAssertGreaterThan(fragment.maxY, input.visibleRect.maxY)
         field.revealInsertionLineAfterReflow(in: input)
-        XCTAssertLessThanOrEqual(fragment.maxY, input.visibleRect.maxY + 1)
+        XCTAssertLessThanOrEqual(fragment.maxY, fieldClip.documentVisibleRect.maxY + 1)
         XCTAssertEqual(documentClip.bounds.minY, documentY, accuracy: 1)
     }
 

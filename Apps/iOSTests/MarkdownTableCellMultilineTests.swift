@@ -120,7 +120,7 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
         XCTAssertEqual(field.frame.minY + field.textContainerInset.top, gridOrigin, accuracy: 0.5)
     }
 
-    func testShortTextCentersInATallRowAndOverflowScrollsInsideTheCell() throws {
+    func testShortTextCentersInATallRowAndALongDraftGrowsOverTheRowsBelow() throws {
         let (controller, _) = try editor()
         let context = try XCTUnwrap(controller.tableCellContext(carrierLocation: 0, displayRow: 1, displayColumn: 1))
         XCTAssertTrue(controller.beginTableCellEdit(at: CGPoint(x: context.cellRect.midX, y: context.cellRect.midY)))
@@ -128,16 +128,64 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
         field.layoutIfNeeded()
         let height = field.layoutManager.usedRect(for: field.textContainer).height
         XCTAssertEqual(field.textContainerInset.top, (field.bounds.height - height) / 2, accuracy: 0.5)
-        let originalFrame = field.frame
-        field.text = String(repeating: detail, count: 5)
-        field.selectedRange = NSRange(location: field.text.utf16.count, length: 0)
-        field.setNeedsLayout()
-        field.layoutIfNeeded()
-        field.scrollRangeToVisible(field.selectedRange)
-        XCTAssertEqual(field.frame, originalFrame, "typing cannot cover the adjacent row")
+        let cell = field.frame
+        func type(_ text: String) {
+            field.text = text
+            field.selectedRange = NSRange(location: field.text.utf16.count, length: 0)
+            field.setNeedsLayout()
+            field.layoutIfNeeded()
+            field.scrollRangeToVisible(field.selectedRange)
+        }
+
+        type(String(repeating: "Six words of a longer draft. ", count: 3))
+        XCTAssertEqual(field.frame.origin, cell.origin)
+        XCTAssertEqual(field.frame.width, cell.width)
+        XCTAssertGreaterThan(field.frame.height, cell.height, "the whole draft is readable")
+        XCTAssertLessThanOrEqual(field.contentSize.height, field.bounds.height + 0.5)
+        XCTAssertEqual(field.contentOffset.y, 0)
+        XCTAssertEqual(field.textContainerInset.top, field.minimumVerticalInset, accuracy: 1)
+
+        type(String(repeating: detail, count: 40))
+        XCTAssertLessThanOrEqual(field.frame.height, controller.textView.bounds.height)
         XCTAssertGreaterThan(field.contentSize.height, field.bounds.height)
-        XCTAssertGreaterThan(field.contentOffset.y, 0)
-        XCTAssertEqual(field.textContainerInset.top, field.minimumVerticalInset, accuracy: 0.01)
+        XCTAssertGreaterThan(field.contentOffset.y, 0, "a draft taller than the screen scrolls")
+
+        type("4")
+        XCTAssertEqual(field.frame.height, cell.height, accuracy: 0.5)
+    }
+
+    func testCaretOfAGrowingDraftStaysAboveTheKeyboard() throws {
+        let controller = MarkdownEditorController()
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.addSubview(controller.textView)
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        controller.textView.frame = window.bounds
+        let more = String(repeating: "\nMore.\n", count: 30)
+        controller.source = "\(more)\n| Name | Value |\n| --- | --- |\n| Crabs | 1 |\n\(more)"
+        controller.textView.contentInset.bottom = 400
+        controller.applyRendering(preservingSelection: false)
+        let table = (controller.source as NSString).range(of: "| Name").location
+        controller.textView.scrollRangeToVisible(NSRange(location: table, length: 0))
+        controller.textView.layoutIfNeeded()
+        let context = try XCTUnwrap(controller.tableCellContext(
+            carrierLocation: table,
+            displayRow: 1,
+            displayColumn: 1
+        ))
+        XCTAssertTrue(controller.beginTableCellEdit(at: CGPoint(x: context.cellRect.midX, y: context.cellRect.midY)))
+        let field = try XCTUnwrap(controller.activeCellField)
+        XCTAssertTrue(field.isFirstResponder)
+        for _ in 0..<30 {
+            field.insertText("Six words of a longer draft. ")
+            for _ in 0..<4 { field.layoutIfNeeded() }
+            let end = try XCTUnwrap(field.selectedTextRange?.end)
+            let caret = field.convert(field.caretRect(for: end), to: controller.textView)
+            let viewport = controller.textView.bounds.inset(by: controller.textView.adjustedContentInset)
+            XCTAssertGreaterThanOrEqual(caret.minY, viewport.minY - 0.5)
+            XCTAssertLessThanOrEqual(caret.maxY, viewport.maxY + 0.5)
+        }
+        XCTAssertGreaterThan(field.contentSize.height, field.bounds.height, "the draft became taller than the screen")
     }
 
     func testTallCellFitsAboveTheKeyboardAndRetainsItsDraftOnResize() throws {

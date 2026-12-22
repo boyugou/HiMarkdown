@@ -57,8 +57,8 @@ extension MarkdownTableCellField {
             weight: context.isHeader ? .semibold : .regular
         ) ?? NSFont.systemFont(ofSize: bodyFontSize * scale)
         textColor = host.markdownContainer?.renderSettings.palette.color(.text)
-        // Match the grid even when the saved cell fits on one line. The native
-        // editor scrolls a longer draft within the fixed row until it is saved.
+        // Match the grid even when the saved cell fits on one line. A longer
+        // draft grows over the rows below until it is saved.
         padded.wraps = true
         usesSingleLineMode = false
         lineBreakMode = MarkdownTableGridLayout.cellLineBreakMode
@@ -102,6 +102,7 @@ extension MarkdownTableCellField {
         let usedHeight = manager.usedRect(for: container).height
         let lineHeight = manager.defaultLineHeight(for: editor.font ?? .systemFont(ofSize: 15))
         let textHeight = usedHeight > 0 ? usedHeight : lineHeight
+        growToFit(textHeight, lineHeight: lineHeight, padding: cell.textInset.height)
         // A compact rendered row can have less than one native line of space
         // after padding and AppKit's pixel snapping. Give that line room
         // inside the existing row, with one physical pixel at each edge.
@@ -123,6 +124,28 @@ extension MarkdownTableCellField {
         // fractional grid scale does not bias every edited cell upward.
         let inset = NSSize(width: 0, height: max(0, (availableHeight - textHeight) / 2).rounded())
         if editor.textContainerInset != inset { editor.textContainerInset = inset }
+    }
+
+    /// The grid keeps its rows until the draft is saved, so a draft that needs
+    /// more lines covers the rows below, or above where the document ends. One
+    /// taller than the window scrolls.
+    private func growToFit(_ textHeight: CGFloat, lineHeight: CGFloat, padding: CGFloat) {
+        guard let row = editContext?.cellFrame, let host = superview else { return }
+        let fitting = ceil(textHeight + 2 * padding)
+        var grown = row
+        // Rounding makes a line a little taller than its row. That is no new line.
+        if fitting > row.height + lineHeight / 2 {
+            grown.size.height = min(fitting, max(row.height, host.visibleRect.height - 16))
+            grown.origin.y = max(0, min(row.minY, host.bounds.maxY - grown.height))
+        }
+        guard abs(frame.height - grown.height) > 0.5 || abs(frame.minY - grown.minY) > 0.5 else { return }
+        frame = grown
+        needsDisplay = true
+        // The field editor scrolled to its caret while the field was smaller.
+        if grown.height >= fitting, let editor = currentEditor(), let clip = editor.superview as? NSClipView,
+           clip.bounds.minY > editor.frame.minY {
+            clip.scroll(to: NSPoint(x: clip.bounds.minX, y: editor.frame.minY))
+        }
     }
 
     func controlTextDidChange(_ notification: Notification) {
