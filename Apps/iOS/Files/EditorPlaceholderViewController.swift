@@ -37,11 +37,13 @@ final class EditorPlaceholderViewController: UIViewController {
         stack.setCustomSpacing(Spacing.xLarge, after: icon)
         stack.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(stack)
+        // The file list covers part of this view on iPad.
+        let visible = view.safeAreaLayoutGuide
         NSLayoutConstraint.activate([
-            stack.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            stack.centerXAnchor.constraint(equalTo: visible.centerXAnchor),
             stack.centerYAnchor.constraint(equalTo: view.centerYAnchor, constant: -30),
-            stack.leadingAnchor.constraint(greaterThanOrEqualTo: view.leadingAnchor, constant: 40),
-            stack.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -40)
+            stack.leadingAnchor.constraint(greaterThanOrEqualTo: visible.leadingAnchor, constant: 40),
+            stack.trailingAnchor.constraint(lessThanOrEqualTo: visible.trailingAnchor, constant: -40)
         ])
     }
 }

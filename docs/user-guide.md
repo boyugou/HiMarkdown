@@ -155,7 +155,9 @@ place:
   matrices, alignment environments, and chemistry, is set in the same typeface
   by a bundled math engine that runs entirely offline. Optional alternative delimiters `\(…\)` and
   `\[…\]` can be enabled under Settings → Markdown. Display equations are
-  numbered automatically, and `\label` / `\ref` cross-reference them.
+  numbered automatically, and `\label` / `\ref` cross-reference them. A command
+  that a formula defines, such as with `\newcommand`, works in every
+  formula of the same document.
 - **Diagrams.** A fenced code block tagged `mermaid` renders as a diagram inline.
   While your caret is inside the block you see its source; the diagram redraws
   when you leave it.
@@ -228,17 +230,27 @@ Copy as Plain Text (⇧⌘C), Copy as HTML, Copy as HTML Code, and Copy Code Blo
 
 The touch app edits the same plain `.md` files with the same rendering engine.
 
-- **Documents.** A native browser lists your documents, and any file in the
-  Files app opens in place — no import, no private format.
-- **Editing.** WYSIWYG editing over the verbatim source: tap a checkbox to
-  toggle it, edit table cells in place, and use a keyboard toolbar that puts
-  formatting one tap away. Return continues lists and quotes, and ordered lists
-  renumber themselves.
+- **My Files.** The sidebar lists the documents and folders in the app's own
+  folder, which the Files app shows as **Hi Markdown** on your device. Search
+  finds names and the text inside documents. **Import from Files…** copies a
+  document into My Files. A document that you open from the Files app, for
+  example in iCloud Drive, stays where it is, and your changes are saved there.
+- **Editing.** Tap a checkbox to toggle it, and tap a table cell to edit it in
+  place. The toolbar above the keyboard puts formatting one tap away and shows
+  which formats are active. A format chosen on an empty line or between words
+  applies to what you type next. Return continues lists and quotes, and ordered
+  lists renumber themselves.
+- **Links.** The Link button and ⌘K add a link, or open an existing one so that
+  you can change or remove its address. A link to another note opens the note,
+  at the linked heading when the address has one.
+- **Pictures, tables, formulas, and code blocks.** Delete beside a rendered one
+  selects it first, and a second press removes it whole.
 - **iPad.** Two documents sit side by side in Split View, and a hardware
   keyboard gets the full shortcut set.
-- **Find, share, and hand off.** Find and replace uses the system find panel;
-  Share exports as HTML, PDF, or EPUB with offline math and diagrams; and Handoff
-  carries a document between your devices.
+- **Find, share, and hand off.** Find and replace uses the system find panel.
+  Share exports as HTML, PDF, or EPUB with offline math and diagrams, or sends
+  the Markdown file together with its local pictures. Handoff carries a
+  document between your devices.
 
 ## Keyboard shortcuts
 

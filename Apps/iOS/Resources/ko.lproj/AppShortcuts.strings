@@ -1,0 +1,7 @@
+/* What to say to Siri. ${applicationName} is the name of the app. */
+"Create a note in ${applicationName}" = "${applicationName}에서 메모 생성";
+"New Markdown document in ${applicationName}" = "${applicationName}에서 새 Markdown 문서";
+"Open a note in ${applicationName}" = "${applicationName}에서 메모 열기";
+"Open a Markdown document in ${applicationName}" = "${applicationName}에서 Markdown 문서 열기";
+"Append to a note in ${applicationName}" = "${applicationName}에서 메모에 추가";
+"Add to a Markdown document in ${applicationName}" = "${applicationName}에서 Markdown 문서에 추가";

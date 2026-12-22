@@ -6,6 +6,8 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.44] - 2026-12-22
+
 ### Editing on iPhone and iPad
 
 - The Link button and Command-K open the address of an existing link for editing, with a separate Remove Link action. Before, they removed the address.
@@ -30,6 +32,8 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The open document is marked with a light tint in My Files, so its icon and date stay readable.
 - Every outline heading uses the same text color, so subheadings no longer look disabled.
 - Sharing a Markdown file includes its local pictures.
+- On iPad, the Add and Sort buttons stay in the toolbar of My Files in every language. In German and other languages with longer words, they were hidden in a menu.
+- Every text of the app is translated into all 42 languages. Actions in Shortcuts are translated too, and Siri understands their phrases in the languages it speaks.
 
 ### On every platform
 
