@@ -322,6 +322,12 @@ extension MarkdownEditorController {
             applyRendering(preservingSelection: true)
             activeCellField = field
         }
+        // A new width discards the layout. Until the text above the table has
+        // its lines again, the table's position is an estimate, and the field
+        // would stay there when the table moves.
+        textView.layoutManager.ensureLayout(
+            forCharacterRange: NSRange(location: 0, length: context.carrierLocation + 1)
+        )
         if let updated = tableCellContext(
             carrierLocation: context.carrierLocation,
             displayRow: context.displayRow,

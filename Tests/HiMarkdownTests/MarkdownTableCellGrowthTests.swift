@@ -133,6 +133,40 @@ final class MarkdownTableCellGrowthTests: XCTestCase {
         }
     }
 
+    /// A new width discards the layout. The field then stood where the table was
+    /// before the text above it had its lines again, and stayed there.
+    func testOpenCellStaysOnItsTableWhenTheWidthChanges() async throws {
+        let text = "A paragraph with enough words for a second line in a window of this width, and **bold** text.\n\n"
+        for paragraphs in [2, 150] {
+            let source = "\(String(repeating: "## Pools\n\n\(text)", count: paragraphs))"
+                + "| Pool | Found |\n| --- | --- |\n| Shelf | Crabs |\n| Ledge | Mussels |\n\nAfter.\n"
+            let (host, field, _) = try await open(source, row: 2, column: 1)
+            defer { withExtendedLifetime(host) {} }
+            let view = host.container.textView
+            try await settle()
+            let changes: [() -> Void] = [
+                { host.container.scrollView.scrollerStyle = .legacy },
+                { host.container.scrollView.scrollerStyle = .overlay },
+                { host.window.setContentSize(NSSize(width: 560, height: 420)) },
+                { host.window.setContentSize(NSSize(width: 900, height: 420)) }
+            ]
+            for (index, change) in changes.enumerated() {
+                change()
+                host.container.layoutSubtreeIfNeeded()
+                try await settle()
+                host.container.ensureFullDocumentLayout()
+                let context = try XCTUnwrap(field.editContext)
+                let cell = try XCTUnwrap(view.relaidOutTableCell(context)).cellFrame
+                XCTAssertEqual(field.frame.minY, cell.minY, accuracy: 1, "\(paragraphs) paragraphs, change \(index)")
+                XCTAssertTrue(view.visibleRect.intersects(cell), "\(paragraphs) paragraphs, change \(index)")
+            }
+        }
+    }
+
+    private func settle() async throws {
+        try await Task.sleep(for: .milliseconds(400))
+    }
+
     func testDraftAtTheEndOfTheDocumentGrowsUpward() async throws {
         let rows = (1...30).map { "| Pool \($0) | Crabs |\n" }.joined()
         let (host, field, editor) = try await open("| Pool | Found |\n| --- | --- |\n\(rows)", row: 30, column: 1)

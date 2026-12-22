@@ -23,6 +23,43 @@ final class MarkdownTableCellPresentationTests: XCTestCase {
         return (controller, try XCTUnwrap(controller.activeCellField))
     }
 
+    func testOpenCellStaysOnItsTableWhenTheWidthChanges() async throws {
+        let text = "A paragraph with enough words for a second line on a screen of this width, and **bold** text.\n\n"
+        for paragraphs in [2, 150] {
+            let prefix = String(repeating: "## Pools\n\n\(text)", count: paragraphs)
+            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 700))
+            let host = UIViewController()
+            window.rootViewController = host
+            window.isHidden = false
+            let controller = MarkdownEditorController()
+            let view = controller.textView
+            view.frame = host.view.bounds
+            host.view.addSubview(view)
+            controller.source = prefix + "| Pool | Found |\n| --- | --- |\n| Shelf | Crabs |\n| Ledge | Mussels |\n\nAfter.\n"
+            view.layoutIfNeeded()
+            controller.applyRendering(preservingSelection: false)
+            let carrier = prefix.utf16.count
+            controller.scrollToSourceLocation(carrier)
+            let opened = try XCTUnwrap(controller.tableCellContext(
+                carrierLocation: carrier, displayRow: 2, displayColumn: 1
+            ))
+            controller.presentCellEditor(for: opened)
+            for width in [CGFloat(700), 390, 500] {
+                view.frame.size.width = width
+                view.setNeedsLayout()
+                view.layoutIfNeeded()
+                try await Task.sleep(for: .milliseconds(500))
+                view.layoutManager.ensureLayout(for: view.textContainer)
+                let field = try XCTUnwrap(controller.activeCellField, "\(paragraphs) paragraphs, width \(width)")
+                let cell = try XCTUnwrap(controller.tableCellContext(
+                    carrierLocation: carrier, displayRow: 2, displayColumn: 1
+                )).cellRect
+                XCTAssertEqual(field.frame.minY, cell.minY, accuracy: 2, "\(paragraphs) paragraphs, width \(width)")
+                XCTAssertTrue(view.bounds.intersects(cell), "\(paragraphs) paragraphs, width \(width)")
+            }
+        }
+    }
+
     func testTapNearTheBottomOfAScrolledGridHitsTheDrawnCell() throws {
         for rowCount in [25, 215] {
             let editor = MarkdownEditorController()
