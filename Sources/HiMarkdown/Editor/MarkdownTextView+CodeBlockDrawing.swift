@@ -102,8 +102,8 @@ extension MarkdownTextView {
             }
         }
 
-        let panelLeft = origin.x + MarkdownCodeBlockMetrics.panelHorizontalMargin
-        let panelRight = origin.x + textContainer.size.width - MarkdownCodeBlockMetrics.panelHorizontalMargin
+        let panelLeft = origin.x + MarkdownBlockMetrics.columnMargin
+        let panelRight = origin.x + textContainer.size.width - MarkdownBlockMetrics.columnMargin
         guard panelRight > panelLeft else { return [] }
 
         // Skip collapsed (empty / concealed-fences-only) blocks so they do not

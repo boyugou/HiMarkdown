@@ -167,17 +167,19 @@ extension MarkdownTextView {
     }
 
     /// The reserved carrier-line rect (view coordinates) for a `[toc]` glyph,
-    /// anchored to the line fragment so its height equals the reserved list height.
+    /// as wide as the column and as tall as the reserved list.
     private func tableOfContentsCarrierRect(carrierRange: NSRange) -> NSRect? {
         guard let layoutManager,
               let glyphRange = renderableGlyphRange(forCharacterRange: NSRange(
                   location: carrierRange.location,
                   length: 1
               )) else { return nil }
-        var rect = layoutManager.lineFragmentRect(forGlyphAt: glyphRange.location, effectiveRange: nil)
-        rect.origin.x += textContainerOrigin.x
-        rect.origin.y += textContainerOrigin.y
-        return rect
+        let style = textStorage?.attribute(
+            .paragraphStyle, at: carrierRange.location, effectiveRange: nil
+        ) as? NSParagraphStyle
+        return MarkdownBlockMetrics.reservedBand(
+            in: layoutManager.lineFragmentRect(forGlyphAt: glyphRange.location, effectiveRange: nil), style: style
+        ).offsetBy(dx: textContainerOrigin.x, dy: textContainerOrigin.y)
     }
 
     private func tableOfContentsPalette() -> ThemePalette? {

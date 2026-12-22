@@ -388,8 +388,8 @@ final class MarkdownTableGridRenderingTests: XCTestCase {
         let source = "Intro paragraph.\n\n\(table)\n\nAfter."
         let renderer = MarkdownAttributeRenderer()
 
-        let first = renderer.render(source, width: 800, activeRanges: [NSRange(location: 0, length: 0)])
-        let second = renderer.render(source, width: 803, activeRanges: [NSRange(location: 0, length: 0)])
+        let first = renderer.render(source, width: 792, activeRanges: [NSRange(location: 0, length: 0)])
+        let second = renderer.render(source, width: 795, activeRanges: [NSRange(location: 0, length: 0)])
         let firstGrid = try XCTUnwrap(tableAttachments(in: first).first)
         let secondGrid = try XCTUnwrap(tableAttachments(in: second).first)
         let layout = try XCTUnwrap(secondGrid.tableLayout)
@@ -404,11 +404,11 @@ final class MarkdownTableGridRenderingTests: XCTestCase {
     func testNearbyCachedWidthStillHonorsTheRasterSizeCap() throws {
         let renderer = MarkdownAttributeRenderer()
         let source = "Intro.\n\n" + table
-        // With the 8 pt column inset and 1 pt grid border, these target
-        // widths share a cache bucket but only the first fits below 5000 pt.
-        let valid = renderer.render(source, width: 5006, activeRanges: [])
+        // With the 1 pt grid border, these widths share a cache bucket but only
+        // the first fits below 5000 pt.
+        let valid = renderer.render(source, width: 4998, activeRanges: [])
         XCTAssertNotNil(tableAttachments(in: valid).first)
-        let oversized = renderer.render(source, width: 5008, activeRanges: [])
+        let oversized = renderer.render(source, width: 5000, activeRanges: [])
         XCTAssertTrue(tableAttachments(in: oversized).isEmpty)
         let dataLocation = (source as NSString).range(of: "Alpha").location
         XCTAssertNotEqual(dataLocation, NSNotFound)

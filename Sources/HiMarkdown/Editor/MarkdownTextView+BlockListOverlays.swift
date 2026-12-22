@@ -30,8 +30,8 @@ extension MarkdownTextView {
             return nil
         }
         let origin = textContainerOrigin
-        let left = origin.x + 4
-        let right = origin.x + textContainer.size.width - 4
+        let left = origin.x + MarkdownBlockMetrics.columnMargin
+        let right = origin.x + textContainer.size.width - MarkdownBlockMetrics.columnMargin
         guard right > left else { return nil }
         let containerRect = dirtyRect.offsetBy(dx: -origin.x, dy: -origin.y)
         let visibleGlyphs = layoutManager.glyphRange(forBoundingRect: containerRect, in: textContainer)
@@ -381,7 +381,7 @@ extension MarkdownTextView {
         guard let ctx = overlayContext(in: dirtyRect),
               let blocks = visibleOverlayBlocks(in: ctx), let storage = textStorage else { return }
         let barWidth: CGFloat = 4
-        let barX = ctx.origin.x + 6
+        let barX = ctx.left
         let source = string as NSString
 
         // A multi-line blockquote is parsed as one `.quote` block per source line.

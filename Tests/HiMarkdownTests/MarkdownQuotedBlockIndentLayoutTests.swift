@@ -24,8 +24,8 @@ final class MarkdownQuotedBlockIndentLayoutTests: XCTestCase {
     func testQuotedCodePanelIsIndentedPastTheQuoteBar() throws {
         let textView = try layOut("> ```go\n> package main\n> func main() {}\n> ```\n")
         let panel = try XCTUnwrap(textView.codeBlockPanels().first)
-        // The bar is painted at origin.x + 6 (width 4); a quoted panel inset by the
-        // quote step (18) starts well past it, leaving the rail visible.
+        // The bar is 4 points wide at the column's edge. A quoted panel inset by
+        // the quote step (18) starts well past it, leaving the rail visible.
         XCTAssertEqual(panel.style.leadingInset, MarkdownAttributeRenderer.quoteIndentStep, accuracy: 0.5)
         XCTAssertGreaterThan(
             panel.rect.minX,
@@ -83,7 +83,7 @@ final class MarkdownQuotedBlockIndentLayoutTests: XCTestCase {
         let panel = try XCTUnwrap(textView.codeBlockPanels().first)
         let origin = textView.textContainerOrigin
         let containerWidth = try XCTUnwrap(textView.textContainer).size.width
-        let margin = MarkdownCodeBlockMetrics.panelHorizontalMargin
+        let margin = MarkdownBlockMetrics.columnMargin
         // Both edges inset past the base panel margins by the same quote step, so
         // the panel sits symmetrically inside the quote body instead of running its
         // right edge out to the column.

@@ -122,10 +122,12 @@ public extension MarkdownAttributeRenderer {
             return
         }
 
-        // Fill the text column the table sits in (with a small margin so it does
-        // not touch the edge); a small floor keeps very narrow editors usable.
+        // Fill the text column the table sits in. A small floor keeps very
+        // narrow editors usable.
         // `width == 0` (row-coverage-only plans) skips full-width sizing.
-        let target: CGFloat = width > 0 ? max(280, width - 8) : 0
+        // Whole points keep the grid at its own resolution.
+        let columnWidth = floor(width - 2 * MarkdownBlockMetrics.columnMargin)
+        let target: CGFloat = width > 0 ? max(280, columnWidth) : 0
 
         let alignments = carrier.columnAlignments ?? []
         if let restrictedTo, !MarkdownRenderRange.intersects(carrier.sourceRange, restrictedTo) {
@@ -146,7 +148,7 @@ public extension MarkdownAttributeRenderer {
             ) else { return }
             // The layout has a quality floor, but the displayed grid still fits
             // the actual text column. A zero width requests the intrinsic size.
-            let availableWidth = width > 0 ? width - 8 : content.size.width
+            let availableWidth = width > 0 ? columnWidth : content.size.width
             let displayWidth = min(availableWidth, content.size.width)
             plan.attachmentByHeaderLocation[carrier.sourceRange.location] = TableGridPlan.Attachment(
                 fullRange: table.blockRange, content: content, displayWidth: displayWidth,

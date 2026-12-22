@@ -7,7 +7,7 @@ extension MarkdownTextView {
         beside drawRect: NSRect,
         textContainer: NSTextContainer
     ) {
-        let rightEdge = textContainerOrigin.x + textContainer.size.width - 4
+        let rightEdge = textContainerOrigin.x + textContainer.size.width - MarkdownBlockMetrics.columnMargin
         let label = "(\(number))" as NSString
         let attrs: [NSAttributedString.Key: Any] = [
             .font: NSFont.systemFont(ofSize: 13, weight: .regular),

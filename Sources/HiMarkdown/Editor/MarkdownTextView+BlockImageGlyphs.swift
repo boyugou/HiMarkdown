@@ -59,21 +59,20 @@ extension MarkdownTextView {
                   location: carrierRange.location,
                   length: 1
               )) else { return nil }
-        // Anchor to the line fragment, not the oversized clear carrier glyph
-        // bounds, so tables after headings cannot bleed into the divider gap.
-        var carrierRect = layoutManager.lineFragmentRect(forGlyphAt: glyphRange.location, effectiveRange: nil)
-        carrierRect.origin.x += textContainerOrigin.x
-        carrierRect.origin.y += textContainerOrigin.y
+        let style = textStorage?.attribute(
+            .paragraphStyle, at: carrierRange.location, effectiveRange: nil
+        ) as? NSParagraphStyle
+        // Anchor to the height reserved in the line, not to the bounds of the
+        // hidden carrier glyph, so tables after headings stay below the divider.
+        let carrierRect = MarkdownBlockMetrics.reservedBand(
+            in: layoutManager.lineFragmentRect(forGlyphAt: glyphRange.location, effectiveRange: nil), style: style
+        ).offsetBy(dx: textContainerOrigin.x, dy: textContainerOrigin.y)
         // Honor the carrier paragraph's head indent so a block image nested in a
         // blockquote (a quoted table) sits inside the quote — indented past the
         // bar — instead of drawing from the column edge and covering the rail.
-        let headIndent = (textStorage?.attribute(
-            .paragraphStyle,
-            at: carrierRange.location,
-            effectiveRange: nil
-        ) as? NSParagraphStyle)?.firstLineHeadIndent ?? 0
-        let leftEdge = textContainerOrigin.x + 4 + headIndent
-        let rightEdge = textContainerOrigin.x + textContainer.size.width - 4
+        let headIndent = style?.firstLineHeadIndent ?? 0
+        let leftEdge = textContainerOrigin.x + MarkdownBlockMetrics.columnMargin + headIndent
+        let rightEdge = textContainerOrigin.x + textContainer.size.width - MarkdownBlockMetrics.columnMargin
         // Clamp to the CURRENT text column at draw time, not the render-time
         // width baked into `drawSize`. The renderer sizes the image to the column
         // it last rendered for, but the live container can be narrower (a resize
