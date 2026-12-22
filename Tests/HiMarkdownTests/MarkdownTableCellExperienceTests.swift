@@ -196,6 +196,16 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         func offsetInViewport() -> CGFloat {
             clip.convert(field.frame, from: view).minY - clip.bounds.minY
         }
+        // This failed once in CI, after the last narrowing, and not in hundreds of local runs.
+        func state() -> String {
+            let scroll = host.container.scrollView
+            return """
+            clip \(clip.bounds), text view \(view.frame.size), cell \(field.frame), \
+            wrap width \(view.textContainer?.size.width ?? -1), overlay scrollers \(scroll.scrollerStyle == .overlay), \
+            deferring \(host.container.isDeferringWidthTracking), \
+            anchor \(String(describing: host.container.tableCellViewportAnchor?.viewportOffset))
+            """
+        }
         let originalOffset = offsetInViewport()
         XCTAssertTrue(clip.bounds.intersects(clip.convert(field.frame, from: view)))
         // A resize can start before the field editor's first layout callback
@@ -254,7 +264,7 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
                 "Keep the earlier row on screen while waiting for the new grid"
             )
         }
-        XCTAssertEqual(offsetInViewport(), expandedOffset, accuracy: 2)
+        XCTAssertEqual(offsetInViewport(), expandedOffset, accuracy: 2, state())
         XCTAssertTrue(host.window.firstResponder === input)
 
         await resize(to: 860)
