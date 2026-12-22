@@ -101,5 +101,7 @@
   "hero.cta_dmg": "下载 Mac 安装包",
   "hero.image_alt": "Hi Markdown 的 Mac 界面，正在排版后的潮池笔记里编辑表格单元格。",
   "support.mac_store": "从 Mac App Store 下载 Hi Markdown",
+  "support.brew_heading": "使用 Homebrew 安装",
+  "support.brew": "在“终端”中运行 <code>brew install --cask boyugou/tap/hi-markdown</code>。",
   "support.dmg_heading": "使用磁盘镜像安装"
 }

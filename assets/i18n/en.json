@@ -101,5 +101,7 @@
   "hero.cta_dmg": "Download Mac DMG",
   "hero.image_alt": "Hi Markdown on Mac with an open table cell in the formatted Tidepool notebook.",
   "support.mac_store": "Get Hi Markdown from the Mac App Store",
+  "support.brew_heading": "Install with Homebrew",
+  "support.brew": "Run <code>brew install --cask boyugou/tap/hi-markdown</code> in Terminal.",
   "support.dmg_heading": "Install from a disk image"
 }
