@@ -174,8 +174,12 @@ and demote the current heading; Clear Format (⌘\) strips inline formatting fro
 the selection. All commands edit the `.md` source directly and apply paired
 typing and deletion.
 
-On Mac, ⌘K creates a link or opens **Edit Link** when the selection is already
-in a link. Use **Remove Link** to remove its Markdown markup. Pasting a URL
+With no selection, an inline format chosen on an empty line or between words
+waits for the next typed text and applies to it. Choosing it again cancels it.
+Inside code, commands that would write Markdown markers are unavailable.
+
+On Mac, iPhone, and iPad, ⌘K creates a link or opens **Edit Link** when the selection is already
+in a link. The Link button above the iPhone and iPad keyboard does the same. Use **Remove Link** to remove its Markdown markup. Pasting a URL
 over a linked label updates the address and keeps the label and title. Editing
 a reference link changes that occurrence of the link.
 
@@ -276,6 +280,9 @@ In the Mac visual editor, Return inside a link or an emphasized span keeps
 the formatting on both sides of the split. The two link fragments keep the
 original destination and title. Undo restores the original paragraph and
 caret.
+
+On iPhone and iPad, Backspace beside a rendered picture, table, formula,
+diagram, or code block selects it, and the next Backspace deletes it.
 
 In the Mac visual editor, Backspace or forward Delete can remove an extra
 blank line next to a code, Mermaid, or display-math block. At a boundary
@@ -422,7 +429,7 @@ respects the Markdown-source-by-default preference.
 **Status:** Supported.
 
 Copy as Plain Text uses the surrounding document to interpret the selection.
-On iPhone and iPad, select text and choose Copy as Plain Text in the edit menu,
+On iPhone and iPad, select text and choose Copy as Plain Text after Paste in the edit menu,
 or press Command+Shift+C on a hardware keyboard. Code keeps its literal
 characters and indentation. Table rows use tabs between cells, including
 empty cells. Copying complete rows also publishes tab-separated spreadsheet
@@ -535,6 +542,12 @@ Cross-file search across the loaded folder is provided separately by
 `File` → `Find in Folder…` (⌘⇧F); see the Files/Workspace spec. The cross-file
 palette offers its own case-sensitive, whole-word, and regular-expression
 toggles alongside the in-document find bar's native options.
+
+On iPhone and iPad, Find & Replace uses the system find panel.
+
+In the visual editor on every platform, Replace All changes only the text the
+page shows. Link addresses, image addresses, and Markdown markers stay as they
+are. In source-code mode it changes every match in the file.
 
 ## Spellcheck
 

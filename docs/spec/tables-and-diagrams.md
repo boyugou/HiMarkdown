@@ -92,7 +92,9 @@ Short text stays vertically centered; overflow scrolls inside the cell. Very
 tall cells fit within the visible area above the keyboard, with the frozen
 reading text concealed underneath. Rotation reflows the grid and keeps the
 draft, selection, and input-method composition. Tapping within the editor places
-the native caret without reopening the cell.
+the native caret without reopening the cell. Touching and holding a cell opens
+it with the word under the finger selected. Opening another document saves the
+open cell first.
 
 On the onscreen keyboard, **Return** starts a new line inside the cell.
 Use the arrows above the keyboard to save the visible text and move to the

@@ -6,6 +6,39 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Editing on iPhone and iPad
+
+- The Link button and Command-K open the address of an existing link for editing, with a separate Remove Link action. Before, they removed the address.
+- Bold, Italic, Strikethrough, and Inline Code chosen on an empty line or between words apply to what you type next.
+- List, Task List, and Quote work on an empty line at the end of a document.
+- Deleting next to a rendered picture, table, formula, or code block first selects it, so a second press removes it whole and never leaves broken Markdown behind.
+- Return after inserting a photo starts a new line below it.
+- Touch and hold inside a table opens the cell under your finger with that word selected.
+- Opening another document while a table cell is open saves the cell and no longer closes the app.
+- Undo after moving between table cells keeps the table a grid.
+- Undo after Replace All leaves the caret in the right place, so typing continues where you expect.
+- Typing after jumping to a heading from the outline brings the page back to the caret first.
+- Paste comes before Copy as Plain Text in the selection menu, so it stays on the first page on iPhone.
+
+### Reading and navigation on iPhone and iPad
+
+- Links to other notes open them in Hi Markdown, at the linked heading when there is one.
+- Inline formulas sit on the baseline of the text around them.
+- My Files shows files added, renamed, or removed by other apps right away.
+- A subfolder in My Files has a Back button, and the editor's own Back button is labeled My Files.
+- The toolbar above the keyboard fades at an edge with more buttons, shows which formats are active, and dims those that do not apply inside code.
+- The open document is marked with a light tint in My Files, so its icon and date stay readable.
+- Every outline heading uses the same text color, so subheadings no longer look disabled.
+- Sharing a Markdown file includes its local pictures.
+
+### On every platform
+
+- Replace All changes the words you can see. Hidden link addresses and other concealed Markdown stay as they are until you reveal them.
+- Formatting commands that would write Markdown into a code block are unavailable there.
+- Long titles in a table of contents wrap to the page, and contents and outline titles show names such as `snake_case_name` as written.
+- Exported PDFs from iPhone and iPad keep every page of a long document.
+- Exported HTML and EPUB files state the language the document is written in. Set `lang` in the front matter to choose it yourself.
+
 ## [0.1.43] - 2026-12-05
 
 - Paste images and screenshots directly into a Markdown document on Mac, iPhone, and iPad.

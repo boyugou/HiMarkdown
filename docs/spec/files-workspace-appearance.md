@@ -28,6 +28,7 @@ A wide iPad editor shows the outline alongside the document and remembers
 whether you opened it. Narrowing the window or opening My Files gives that space
 back to the text. Tapping a heading in the outline or the document's table of
 contents keeps your selection and brings the heading near the top of the page.
+Typing afterwards returns the page to the insertion point.
 While you scroll, the active outline row follows the section you are reading.
 Rows display the heading's visible text, including link labels and inline code.
 An empty heading gets a localized label such as “Heading 2.” Rows wrap at the
