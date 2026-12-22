@@ -96,28 +96,39 @@ enum MarkdownImageExporter {
             webView.loadHTMLString(html, baseURL: nil)
         }
 
-        // Reflow the body to fill the requested width (the export CSS centres a
-        // narrower column), then measure the full document height so the
-        // snapshot captures every block, not just the initial viewport.
-        let reflow = "document.body.style.maxWidth='none';"
-            + "document.body.style.margin='0';"
-            + "document.body.style.padding='24px';"
-            + "document.documentElement.scrollHeight"
-        let heightValue = try await webView.evaluateJavaScript(reflow)
-        // A non-numeric height would silently crop the document to a guessed
-        // height; fail the export instead so the error surfaces to the user.
-        guard let heightNumber = heightValue as? NSNumber else {
+        // The export style centers a narrower column for a browser window. The
+        // picture fills its width, then gets the height of the whole document.
+        // A picture cannot be scrolled sideways either: long code lines wrap,
+        // and a table that needs more room makes the picture wider.
+        let measure = """
+        (() => {
+          const style = document.createElement('style');
+          style.textContent = `
+            html { overflow: hidden !important; }
+            body { max-width: none !important; margin: 0 !important; padding: \(margin)px !important; }
+            pre, pre code { white-space: pre-wrap !important; overflow-wrap: anywhere !important; }`;
+          document.head.append(style);
+          const page = document.documentElement;
+          page.style.width = '\(width)px';
+          const width = page.scrollWidth > \(width) ? page.scrollWidth + \(margin) : \(width);
+          page.style.width = width + 'px';
+          return [width, page.scrollHeight];
+        })()
+        """
+        // Without both numbers the picture would silently miss content, so the
+        // export fails and the person sees why.
+        guard let measured = try await webView.evaluateJavaScript(measure) as? [NSNumber], measured.count == 2 else {
             throw ImageExportError.snapshotFailed
         }
-        let contentHeight = CGFloat(heightNumber.doubleValue)
-        webView.frame = NSRect(x: 0, y: 0, width: width, height: contentHeight)
+        let size = NSSize(width: measured[0].doubleValue, height: measured[1].doubleValue)
+        webView.frame = NSRect(origin: .zero, size: size)
 
         // Let the resized layout settle before snapshotting.
         try await Task.sleep(nanoseconds: 50_000_000)
 
         let config = WKSnapshotConfiguration()
-        config.rect = NSRect(x: 0, y: 0, width: width, height: contentHeight)
-        config.snapshotWidth = NSNumber(value: Double(width))
+        config.rect = NSRect(origin: .zero, size: size)
+        config.snapshotWidth = NSNumber(value: Double(size.width))
         let image = try await webView.takeSnapshot(configuration: config)
 
         _ = loader
@@ -128,6 +139,9 @@ enum MarkdownImageExporter {
     }
 
     enum ImageExportError: Error { case snapshotFailed }
+
+    /// The space around the document, in points.
+    private static let margin = 24
 
     private static func pngRepresentation(of image: NSImage) -> Data? {
         var rect = NSRect(origin: .zero, size: image.size)
