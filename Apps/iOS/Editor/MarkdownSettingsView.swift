@@ -49,7 +49,7 @@ struct MarkdownSettingsView: View {
                     EditorPreferenceStore.selectedTheme = theme
                     onApply()
                 } label: {
-                    HStack(spacing: 12) {
+                    HStack(spacing: Spacing.large) {
                         ThemeSwatch(theme: theme)
                         Text(theme.displayName(localize: { L($0) }))
                             .foregroundStyle(.primary)
@@ -77,7 +77,7 @@ struct MarkdownSettingsView: View {
     private var accentSection: some View {
         Section {
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 16) {
+                HStack(spacing: Spacing.xLarge) {
                     ForEach(MarkdownAccent.all, id: \.id) { accent in
                         Button {
                             accentID = accent.id
@@ -88,7 +88,7 @@ struct MarkdownSettingsView: View {
                                 .fill(Color(uiColor: accent.color))
                                 .frame(width: 28, height: 28)
                                 .overlay(Circle().strokeBorder(Color.primary.opacity(0.12), lineWidth: 1))
-                                .padding(3)
+                                .padding(Spacing.xSmall)
                                 .overlay(Circle().strokeBorder(
                                     Color.primary.opacity(accent.id == accentID ? 0.8 : 0),
                                     lineWidth: 2
@@ -100,9 +100,11 @@ struct MarkdownSettingsView: View {
                         .accessibilityAddTraits(accent.id == accentID ? .isSelected : [])
                     }
                 }
-                .padding(.vertical, 6)
+                .padding(.vertical, Spacing.small)
             }
-            .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 8))
+            .listRowInsets(EdgeInsets(
+                top: Spacing.xxSmall, leading: Spacing.xLarge, bottom: Spacing.xxSmall, trailing: Spacing.medium
+            ))
         } header: {
             Text(L("Accent Color"))
         } footer: {
@@ -209,12 +211,12 @@ private struct ThemeSwatch: View {
 
     var body: some View {
         let palette = ThemePalette(theme: theme)
-        RoundedRectangle(cornerRadius: 6, style: .continuous)
+        RoundedRectangle(cornerRadius: CornerRadius.control, style: .continuous)
             .fill(Color(palette.color(.background)))
             .frame(width: 44, height: 32)
             .overlay(
-                HStack(spacing: 4) {
-                    VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: Spacing.xSmall) {
+                    VStack(alignment: .leading, spacing: Spacing.xSmall) {
                         Capsule().fill(Color(palette.color(.text))).frame(width: 20, height: 3)
                         Capsule().fill(Color(palette.color(.secondaryText))).frame(width: 14, height: 3)
                     }
@@ -222,7 +224,7 @@ private struct ThemeSwatch: View {
                 }
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                RoundedRectangle(cornerRadius: CornerRadius.control, style: .continuous)
                     .strokeBorder(Color.primary.opacity(0.12), lineWidth: 1)
             )
     }

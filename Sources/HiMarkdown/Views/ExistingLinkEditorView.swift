@@ -1,3 +1,4 @@
+import PlatformKit
 import SwiftUI
 
 struct ExistingLinkEditorView: View {
@@ -26,7 +27,7 @@ struct ExistingLinkEditorView: View {
     private var canSave: Bool { MarkdownExistingLink.allowsDestination(destination) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Spacing.large) {
             Text(L("Edit Link"))
                 .font(.headline)
 
@@ -42,7 +43,7 @@ struct ExistingLinkEditorView: View {
                     .foregroundStyle(.secondary)
             }
 
-            HStack(spacing: 8) {
+            HStack(spacing: Spacing.medium) {
                 if link.canRemove {
                     Button(L("Remove Link"), role: .destructive, action: onRemove)
                 }
@@ -54,7 +55,7 @@ struct ExistingLinkEditorView: View {
                     .disabled(!canSave)
             }
         }
-        .padding(16)
+        .padding(Spacing.xLarge)
         .frame(width: 360)
         .onAppear { addressFocused = true }
     }

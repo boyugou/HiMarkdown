@@ -1,4 +1,5 @@
 import AppKit
+import PlatformKit
 import SwiftUI
 
 /// Pure predicate deciding whether the welcome screen should replace the editor
@@ -33,10 +34,10 @@ struct WelcomeView: View {
             VStack {
                 Spacer()
 
-                VStack(spacing: 24) {
+                VStack(spacing: Spacing.xxLarge) {
                     appIcon
 
-                    VStack(spacing: 6) {
+                    VStack(spacing: Spacing.small) {
                         Text(L("Hi Markdown"))
                             .font(.title)
                             .fontWeight(.semibold)
@@ -45,7 +46,7 @@ struct WelcomeView: View {
                             .foregroundStyle(.secondary)
                     }
 
-                    HStack(spacing: 10) {
+                    HStack(spacing: Spacing.medium) {
                         Button {
                             NotificationCenter.default.post(name: .newHiMarkdownDocument, object: nil)
                         } label: {
@@ -77,7 +78,7 @@ struct WelcomeView: View {
                     }
                 }
                 .frame(maxWidth: 480)
-                .padding(.horizontal, 32)
+                .padding(.horizontal, Spacing.xxxLarge)
 
                 Spacer()
 
@@ -88,7 +89,7 @@ struct WelcomeView: View {
                 )
                 .font(.footnote)
                 .foregroundStyle(.tertiary)
-                .padding(.bottom, 16)
+                .padding(.bottom, Spacing.xLarge)
             }
         }
         .onAppear { recents.refreshAvailability() }
@@ -110,11 +111,11 @@ struct WelcomeView: View {
     }
 
     private var recentList: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Spacing.small) {
             Text(L("Recent"))
                 .font(.headline)
                 .foregroundStyle(.secondary)
-                .padding(.horizontal, 8)
+                .padding(.horizontal, Spacing.large)
 
             VStack(spacing: 0) {
                 ForEach(Array(recents.urls.prefix(5)), id: \.self) { url in
@@ -124,11 +125,11 @@ struct WelcomeView: View {
                 }
             }
             .background(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                RoundedRectangle(cornerRadius: CornerRadius.panel, style: .continuous)
                     .fill(Color(nsColor: .controlBackgroundColor))
             )
         }
-        .padding(.top, 8)
+        .padding(.top, Spacing.medium)
     }
 }
 
@@ -153,11 +154,11 @@ private struct RecentRow: View {
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
+            .padding(.horizontal, Spacing.large)
+            .padding(.vertical, Spacing.medium)
             .contentShape(Rectangle())
             .background(
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                RoundedRectangle(cornerRadius: CornerRadius.control, style: .continuous)
                     .fill(isHovered ? Color.accentColor.opacity(0.12) : Color.clear)
             )
         }

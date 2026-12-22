@@ -1,3 +1,4 @@
+import PlatformKit
 import SwiftUI
 
 struct ThemeListRow: View {
@@ -5,7 +6,7 @@ struct ThemeListRow: View {
     let isSelected: Bool
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Spacing.medium) {
             ThemeSwatches(theme: theme)
                 .accessibilityHidden(true)
             Text(theme.displayName(localize: L))
@@ -31,12 +32,12 @@ struct ThemeSwatches: View {
 
     var body: some View {
         let palette = ThemePalette(theme: theme)
-        HStack(spacing: 2) {
+        HStack(spacing: Spacing.xxSmall) {
             ForEach([ThemeColorToken.background, .text, .accent], id: \.self) { token in
-                RoundedRectangle(cornerRadius: 2)
+                RoundedRectangle(cornerRadius: CornerRadius.bar)
                     .fill(Color(nsColor: palette.color(token)))
                     .frame(width: 12, height: 14)
-                    .overlay(RoundedRectangle(cornerRadius: 2).stroke(.quaternary))
+                    .overlay(RoundedRectangle(cornerRadius: CornerRadius.bar).stroke(.quaternary))
             }
         }
     }

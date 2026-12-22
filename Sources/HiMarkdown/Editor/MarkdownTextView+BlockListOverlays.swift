@@ -1,4 +1,5 @@
 import AppKit
+import PlatformKit
 
 /// Overlays driven by the last rendered block list rather than by transient
 /// `NSTextStorage` attribute markers. Decoupling overlay visibility from the
@@ -250,13 +251,13 @@ extension MarkdownTextView {
             guard let painted = alertBackgroundRect(for: block, in: ctx) else { continue }
             guard painted.intersects(dirtyRect) else { continue }
             let accent = alertAccent(for: kind)
-            let path = NSBezierPath(roundedRect: painted, xRadius: 6, yRadius: 6)
+            let path = NSBezierPath(roundedRect: painted, xRadius: CornerRadius.control, yRadius: CornerRadius.control)
             accent.withAlphaComponent(0.10).setFill()
             path.fill()
             // Accent left bar — the callout's primary visual identity.
             let bar = NSRect(x: painted.minX, y: painted.minY, width: 4, height: painted.height)
             accent.setFill()
-            NSBezierPath(roundedRect: bar, xRadius: 2, yRadius: 2).fill()
+            NSBezierPath(roundedRect: bar, xRadius: CornerRadius.bar, yRadius: CornerRadius.bar).fill()
         }
     }
 
@@ -357,10 +358,10 @@ extension MarkdownTextView {
         guard band.intersects(dirtyRect) else { return }
         let accent = alertAccent(for: kind)
         accent.withAlphaComponent(0.10).setFill()
-        NSBezierPath(roundedRect: band, xRadius: 6, yRadius: 6).fill()
+        NSBezierPath(roundedRect: band, xRadius: CornerRadius.control, yRadius: CornerRadius.control).fill()
         let bar = NSRect(x: bandLeft, y: band.minY, width: 4, height: band.height)
         accent.setFill()
-        NSBezierPath(roundedRect: bar, xRadius: 2, yRadius: 2).fill()
+        NSBezierPath(roundedRect: bar, xRadius: CornerRadius.bar, yRadius: CornerRadius.bar).fill()
     }
 
     /// Paints a continuous left-edge bar over each `.quote` block,
@@ -373,7 +374,7 @@ extension MarkdownTextView {
         let color = blockquoteBarColor
         enumerateBlockquoteBarRects(in: dirtyRect) { bar in
             color.setFill()
-            NSBezierPath(roundedRect: bar, xRadius: 2, yRadius: 2).fill()
+            NSBezierPath(roundedRect: bar, xRadius: CornerRadius.bar, yRadius: CornerRadius.bar).fill()
         }
     }
 

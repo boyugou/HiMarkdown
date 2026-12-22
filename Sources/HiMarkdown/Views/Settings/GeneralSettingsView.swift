@@ -1,4 +1,5 @@
 import AppKit
+import PlatformKit
 import SwiftUI
 
 /// General preferences: editor layout defaults, untitled-save default, and
@@ -51,7 +52,7 @@ struct GeneralSettingsView: View {
             Section(L("Documents")) {
                 Toggle(L("Save untitled documents automatically"), isOn: $saveUntitledByDefault)
                 LabeledContent(L("Default folder for new files")) {
-                    HStack(spacing: 8) {
+                    HStack(spacing: Spacing.medium) {
                         Text(newFileDefaultFolderDisplayName)
                             .foregroundStyle(newFileDefaultFolderPath.isEmpty ? .secondary : .primary)
                             .lineLimit(1)

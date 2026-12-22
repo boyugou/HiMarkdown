@@ -1,4 +1,5 @@
 import Foundation
+import PlatformKit
 import SwiftUI
 
 /// Collapsible right-side inspector listing the document's headings (H1-H6).
@@ -111,7 +112,7 @@ struct OutlineSidebarView: View {
         // A left-aligned title with a leading glyph reads as a finished native
         // inspector header. No trailing heading count — the raw number carried no
         // useful meaning to the reader and only added visual noise.
-        HStack(spacing: 6) {
+        HStack(spacing: Spacing.small) {
             Image(systemName: "list.bullet.indent")
                 .font(.callout)
                 .foregroundStyle(.secondary)
@@ -121,7 +122,7 @@ struct OutlineSidebarView: View {
                 .fontWeight(.semibold)
             Spacer(minLength: 8)
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, Spacing.xLarge)
         .frame(height: OutlineSidebarPresentation.headerHeight)
         .background(.bar)
     }
@@ -136,7 +137,7 @@ struct OutlineSidebarView: View {
     }
 
     private var filterField: some View {
-        HStack(spacing: 7) {
+        HStack(spacing: Spacing.small) {
             Image(systemName: "line.3.horizontal.decrease.circle")
                 .foregroundStyle(.secondary)
                 .font(.caption)
@@ -167,7 +168,7 @@ struct OutlineSidebarView: View {
                 .accessibilityLabel(L("Clear filter"))
             }
         }
-        .padding(.horizontal, 9)
+        .padding(.horizontal, Spacing.medium)
         .frame(height: OutlineSidebarPresentation.filterFieldHeight)
         .background {
             RoundedRectangle(cornerRadius: OutlineSidebarPresentation.filterFieldCornerRadius, style: .continuous)
@@ -218,7 +219,7 @@ struct OutlineSidebarView: View {
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .topLeading)
-                    .padding(.vertical, 8)
+                    .padding(.vertical, Spacing.medium)
                 }
                 // Keep the active heading visible as the caret moves through a
                 // long document; fires only when the active item changes (not
@@ -298,7 +299,7 @@ struct OutlineSidebarView: View {
     /// no-filter-match states, so the two read as one finished, consistent
     /// placeholder rather than diverging ad-hoc layouts.
     private func placeholder(icon: String, title: String) -> some View {
-        VStack(spacing: 6) {
+        VStack(spacing: Spacing.small) {
             Image(systemName: icon)
                 .font(.title3)
                 .foregroundStyle(.secondary)

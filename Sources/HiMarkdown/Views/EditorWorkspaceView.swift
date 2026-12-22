@@ -1,4 +1,5 @@
 import AppKit
+import PlatformKit
 import SwiftUI
 
 struct EditorWorkspaceView: View {
@@ -391,11 +392,11 @@ private struct EditorToolbarView: View {
             statistics: documentStatistics
         )
 
-        HStack(spacing: 12) {
+        HStack(spacing: Spacing.large) {
             // The filename is shown in the window title; the toolbar shows only
             // the live status (word/char count, reading time, path) to avoid the
             // duplicated title.
-            HStack(spacing: 6) {
+            HStack(spacing: Spacing.small) {
                 if presentation.showsUnsavedChangesIndicator {
                     Circle()
                         .fill(.secondary)
@@ -424,7 +425,7 @@ private struct EditorToolbarView: View {
 
             Spacer()
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 8)
+        .padding(.horizontal, Spacing.xLarge)
+        .padding(.vertical, Spacing.medium)
     }
 }

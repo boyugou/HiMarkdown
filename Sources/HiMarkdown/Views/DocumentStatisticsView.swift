@@ -1,3 +1,4 @@
+import PlatformKit
 import SwiftUI
 
 /// Compact popover listing document statistics: words, characters with and
@@ -9,11 +10,15 @@ struct DocumentStatisticsView: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(L("Statistics"))
                 .font(.headline)
-                .padding(.horizontal, 16)
-                .padding(.top, 14)
-                .padding(.bottom, 8)
+                .padding(.horizontal, Spacing.xLarge)
+                .padding(.top, Spacing.xLarge)
+                .padding(.bottom, Spacing.medium)
 
-            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 24, verticalSpacing: 6) {
+            Grid(
+                alignment: .leadingFirstTextBaseline,
+                horizontalSpacing: Spacing.xxLarge,
+                verticalSpacing: Spacing.small
+            ) {
                 row(L("Words"), "\(statistics.words)")
                 row(L("Characters"), "\(statistics.charactersExcludingSpaces)")
                 row(L("Characters with spaces"), "\(statistics.charactersIncludingSpaces)")
@@ -22,8 +27,8 @@ struct DocumentStatisticsView: View {
                 row(L("Lines"), "\(statistics.lines)")
                 row(L("Reading time"), readingTimeText)
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 14)
+            .padding(.horizontal, Spacing.xLarge)
+            .padding(.bottom, Spacing.xLarge)
         }
         .frame(minWidth: 240)
     }

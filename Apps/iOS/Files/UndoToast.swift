@@ -1,3 +1,4 @@
+import PlatformKit
 import UIKit
 
 /// A transient "Deleted 'X' — Undo" banner shown after a destructive action so
@@ -21,7 +22,7 @@ final class UndoToast: UIView {
                 : UIBlurEffect(style: .systemThickMaterial)
         )
         blur.translatesAutoresizingMaskIntoConstraints = false
-        blur.layer.cornerRadius = 14
+        blur.layer.cornerRadius = CornerRadius.card
         blur.layer.cornerCurve = .continuous
         blur.clipsToBounds = true
         if UIAccessibility.isReduceTransparencyEnabled {
@@ -41,7 +42,9 @@ final class UndoToast: UIView {
         var config = UIButton.Configuration.plain()
         config.title = NSLocalizedString("Undo", comment: "")
         config.baseForegroundColor = accent
-        config.contentInsets = .init(top: 6, leading: 8, bottom: 6, trailing: 8)
+        config.contentInsets = .init(
+            top: Spacing.small, leading: Spacing.medium, bottom: Spacing.small, trailing: Spacing.medium
+        )
         let undoButton = UIButton(
             configuration: config,
             primaryAction: UIAction { [weak self] _ in self?.resolve(undo: true) }
@@ -54,9 +57,11 @@ final class UndoToast: UIView {
         let stack = UIStackView(arrangedSubviews: [label, undoButton])
         stack.axis = .horizontal
         stack.alignment = .center
-        stack.spacing = 6
+        stack.spacing = Spacing.small
         stack.isLayoutMarginsRelativeArrangement = true
-        stack.directionalLayoutMargins = .init(top: 6, leading: 16, bottom: 6, trailing: 8)
+        stack.directionalLayoutMargins = .init(
+            top: Spacing.small, leading: Spacing.xLarge, bottom: Spacing.small, trailing: Spacing.medium
+        )
         stack.translatesAutoresizingMaskIntoConstraints = false
         blur.contentView.addSubview(stack)
 

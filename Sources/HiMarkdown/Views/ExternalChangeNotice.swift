@@ -1,3 +1,4 @@
+import PlatformKit
 import SwiftUI
 
 struct ExternalChangeNotice: View {
@@ -8,25 +9,25 @@ struct ExternalChangeNotice: View {
     var body: some View {
         VStack(spacing: 0) {
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) {
+                HStack(spacing: Spacing.large) {
                     summary.fixedSize()
                     Spacer(minLength: 0)
                     actionRow.fixedSize()
                 }
 
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: Spacing.medium) {
                     summary
                     ViewThatFits(in: .horizontal) {
                         actionRow.fixedSize()
-                        VStack(alignment: .leading, spacing: 6) { actions }
+                        VStack(alignment: .leading, spacing: Spacing.small) { actions }
                     }
                 }
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 18)
-            .padding(.vertical, 8)
+            .padding(.horizontal, Spacing.xLarge)
+            .padding(.vertical, Spacing.medium)
 
             Divider()
         }
@@ -42,7 +43,7 @@ struct ExternalChangeNotice: View {
     }
 
     private var actionRow: some View {
-        HStack(spacing: 6) { actions }
+        HStack(spacing: Spacing.small) { actions }
     }
 
     @ViewBuilder

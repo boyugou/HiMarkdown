@@ -1,3 +1,4 @@
+import PlatformKit
 import SwiftUI
 
 /// The Quick Open palette (⌘⇧P): a search field over the workspace folder's
@@ -40,8 +41,8 @@ struct QuickOpenView: View {
             TextField(L("Open Quickly"), text: $query)
                 .textFieldStyle(.plain)
                 .font(.title3)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
+                .padding(.horizontal, Spacing.xLarge)
+                .padding(.vertical, Spacing.large)
                 .focused($fieldFocused)
                 .onSubmit(openSelected)
 
@@ -66,13 +67,16 @@ struct QuickOpenView: View {
                                         )
                                     }
                                     .buttonStyle(.plain)
+                                    .listRowSeparator(.hidden)
                                     .id(node.id)
                                 }
                             } header: {
                                 Text(L(section.kind.titleKey))
                                     .font(.caption.weight(.semibold))
                                     .foregroundStyle(.secondary)
+                                    .padding(.leading, Spacing.medium)
                             }
+                            .listSectionSeparator(.hidden)
                         }
                     }
                     .listStyle(.plain)
@@ -101,9 +105,9 @@ struct QuickOpenView: View {
     }
 
     private func row(for node: WorkspaceFileNode, isSelected: Bool) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Spacing.medium) {
             Image(systemName: "doc.text").foregroundStyle(.secondary).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: Spacing.xxSmall) {
                 Text(node.name).lineLimit(1).truncationMode(.middle)
                 Text(WorkspaceFolderTree.displayPath(for: node.url, workspaceRoot: workspaceRoot))
                     .font(.caption)
@@ -114,10 +118,10 @@ struct QuickOpenView: View {
             Spacer()
         }
         .contentShape(Rectangle())
-        .padding(.vertical, 3)
-        .padding(.horizontal, 6)
+        .padding(.vertical, Spacing.xSmall)
+        .padding(.horizontal, Spacing.medium)
         .background(
-            RoundedRectangle(cornerRadius: 5)
+            RoundedRectangle(cornerRadius: CornerRadius.control)
                 .fill(isSelected ? Color.accentColor.opacity(0.18) : Color.clear)
         )
     }

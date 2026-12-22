@@ -1,6 +1,7 @@
 import EditorKit
 import MarkdownCore
 import MarkdownRender
+import PlatformKit
 import UIKit
 
 /// In-place table cell editing for the iOS editor, mirroring macOS: a tap on
@@ -249,7 +250,7 @@ extension MarkdownEditorController {
         field.keyboardAppearance = textView.keyboardAppearance
         field.layer.borderColor = textView.tintColor.cgColor
         field.layer.borderWidth = 1.5
-        field.layer.cornerRadius = 3
+        field.layer.cornerRadius = CornerRadius.mark
         field.autocorrectionType = .no
         field.autocapitalizationType = .none
         field.onCommit = { [weak self] field, reason in

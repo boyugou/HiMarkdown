@@ -1,5 +1,6 @@
 import MarkdownCore
 import MarkdownRender
+import PlatformKit
 import UIKit
 
 /// The iOS WYSIWYG text surface: a `UITextView` whose `textStorage.string` is
@@ -311,7 +312,7 @@ final class MarkdownTextView: UITextView {
             guard !rect.isEmpty else { continue }
             let mark = UIView(frame: rect)
             mark.backgroundColor = UIColor.systemYellow.withAlphaComponent(0.4)
-            mark.layer.cornerRadius = 3
+            mark.layer.cornerRadius = CornerRadius.mark
             indicator.addSubview(mark)
         }
         addSubview(indicator)

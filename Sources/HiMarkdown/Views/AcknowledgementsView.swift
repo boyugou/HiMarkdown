@@ -1,3 +1,4 @@
+import PlatformKit
 import SwiftUI
 
 /// Shows the license text for every bundled open-source library (MathJax,
@@ -9,7 +10,7 @@ struct AcknowledgementsView: View {
                 .font(.system(.body, design: .monospaced))
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(20)
+                .padding(Spacing.xxLarge)
         }
         .frame(minWidth: 560, idealWidth: 620, minHeight: 420, idealHeight: 560)
     }

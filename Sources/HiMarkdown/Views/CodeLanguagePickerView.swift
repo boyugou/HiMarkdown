@@ -1,3 +1,4 @@
+import PlatformKit
 import SwiftUI
 
 /// The code-block language picker: a search field over the supported syntax
@@ -41,8 +42,8 @@ struct CodeLanguagePickerView: View {
             TextField(L("Language"), text: $query)
                 .textFieldStyle(.plain)
                 .font(.body)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 9)
+                .padding(.horizontal, Spacing.large)
+                .padding(.vertical, Spacing.medium)
                 .focused($fieldFocused)
                 .onSubmit(commitSelected)
 
@@ -56,7 +57,7 @@ struct CodeLanguagePickerView: View {
             } else {
                 ScrollViewReader { proxy in
                     ScrollView {
-                        LazyVStack(spacing: 1) {
+                        LazyVStack(spacing: Spacing.xxSmall) {
                             ForEach(Array(candidates.enumerated()), id: \.element.id) { index, candidate in
                                 row(candidate, isSelected: index == selection)
                                     .id(candidate.id)
@@ -64,8 +65,8 @@ struct CodeLanguagePickerView: View {
                                     .onTapGesture { onSelect(candidate.language) }
                             }
                         }
-                        .padding(.vertical, 4)
-                        .padding(.horizontal, 6)
+                        .padding(.vertical, Spacing.xSmall)
+                        .padding(.horizontal, Spacing.xSmall)
                     }
                     .onChange(of: selection) { _, sel in
                         if candidates.indices.contains(sel) { proxy.scrollTo(candidates[sel].id) }
@@ -92,7 +93,7 @@ struct CodeLanguagePickerView: View {
     }
 
     private func row(_ candidate: CodeLanguageFilter.Candidate, isSelected: Bool) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Spacing.medium) {
             Text(candidate.title)
                 .foregroundStyle(candidate.isPlain ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
                 .lineLimit(1)
@@ -105,10 +106,10 @@ struct CodeLanguagePickerView: View {
                     .accessibilityHidden(true)
             }
         }
-        .padding(.vertical, 4)
-        .padding(.horizontal, 8)
+        .padding(.vertical, Spacing.xSmall)
+        .padding(.horizontal, Spacing.medium)
         .background(
-            RoundedRectangle(cornerRadius: 5)
+            RoundedRectangle(cornerRadius: CornerRadius.control)
                 .fill(isSelected ? Color.accentColor.opacity(0.18) : Color.clear)
         )
     }

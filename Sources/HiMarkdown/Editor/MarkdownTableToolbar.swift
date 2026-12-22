@@ -1,5 +1,6 @@
 import AppKit
 import MarkdownRender
+import PlatformKit
 
 /// The table's most-used commands and the Format → Table actions in a native menu.
 final class MarkdownTableToolbar: NSView {
@@ -51,7 +52,7 @@ final class MarkdownTableToolbar: NSView {
 
     private func configure() {
         wantsLayer = true
-        layer?.cornerRadius = 7
+        layer?.cornerRadius = CornerRadius.panel
         layer?.borderWidth = 1
         primaryButtons = Self.primaryCommands.compactMap { item in
             guard let command = Self.commands[item.id] else { return nil }

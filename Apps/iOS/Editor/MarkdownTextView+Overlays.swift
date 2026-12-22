@@ -1,5 +1,6 @@
 import MarkdownCore
 import MarkdownRender
+import PlatformKit
 import UIKit
 
 /// Paints the manually-rendered glyphs that replace concealed source markup —
@@ -277,7 +278,7 @@ extension MarkdownTextView {
                             height: max(0, s.height - 2)
                         )
                         quoteBarColor.setFill()
-                        UIBezierPath(roundedRect: bar, cornerRadius: 2).fill()
+                        UIBezierPath(roundedRect: bar, cornerRadius: CornerRadius.bar).fill()
                     }
                     segment = nil
                 }
@@ -409,7 +410,7 @@ extension MarkdownTextView {
                 // console fills with NaN warnings). Skip it — a finite rect arrives
                 // on the next draw pass once layout settles.
                 guard pill.hasFiniteComponents else { return }
-                let path = UIBezierPath(roundedRect: pill, cornerRadius: 4)
+                let path = UIBezierPath(roundedRect: pill, cornerRadius: CornerRadius.mark)
                 fill.setFill()
                 path.fill()
             }
@@ -474,7 +475,7 @@ extension MarkdownTextView {
                 width: max(0, right - left),
                 height: group.rect.height + 12
             )
-            let path = UIBezierPath(roundedRect: panel, cornerRadius: 8)
+            let path = UIBezierPath(roundedRect: panel, cornerRadius: CornerRadius.panel)
             group.style.fill.setFill()
             path.fill()
             group.style.border.setStroke()
@@ -530,11 +531,11 @@ extension MarkdownTextView {
             guard band.intersects(rect) else { continue }
             let accent = MarkdownAttributeRenderer.alertAccent(for: kind, prefersDark: alertPrefersDark)
             accent.withAlphaComponent(0.10).setFill()
-            UIBezierPath(roundedRect: band, cornerRadius: 6).fill()
+            UIBezierPath(roundedRect: band, cornerRadius: CornerRadius.control).fill()
             accent.setFill()
             UIBezierPath(
                 roundedRect: CGRect(x: band.minX, y: band.minY, width: 4, height: band.height),
-                cornerRadius: 2
+                cornerRadius: CornerRadius.bar
             ).fill()
         }
     }
@@ -623,10 +624,13 @@ extension MarkdownTextView {
         guard band.width > 0, band.intersects(rect) else { return }
         let accent = MarkdownAttributeRenderer.alertAccent(for: kind, prefersDark: alertPrefersDark)
         accent.withAlphaComponent(0.10).setFill()
-        UIBezierPath(roundedRect: band, cornerRadius: 6).fill()
+        UIBezierPath(roundedRect: band, cornerRadius: CornerRadius.control).fill()
         accent.setFill()
-        UIBezierPath(roundedRect: CGRect(x: bandLeft, y: band.minY, width: 4, height: band.height), cornerRadius: 2)
-            .fill()
+        UIBezierPath(
+            roundedRect: CGRect(x: bandLeft, y: band.minY, width: 4, height: band.height),
+            cornerRadius: CornerRadius.bar
+        )
+        .fill()
     }
 
     // MARK: - Inline images (inline math, emoji, alert icons)
