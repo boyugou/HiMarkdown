@@ -6,6 +6,8 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.47] - 2026-12-22
+
 ### Fixed
 
 - On Mac, PDFs and printed pages are light with the System theme too, while the system is dark. 0.1.46 did this only for a light and a dark theme that take turns.
