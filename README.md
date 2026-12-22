@@ -15,9 +15,9 @@ Apple silicon · macOS 15 Sequoia or later · iOS and iPadOS 18 or later
 
 </div>
 
-![Hi Markdown on Mac editing a cell directly in the formatted Tidepool notebook.](docs/images/store-gallery/mac/01-edit.jpg)
+![Hi Markdown on Mac editing a cell directly in the formatted Tidepool notebook.](docs/images/store-gallery/en-US/mac/01-edit.jpg)
 
-[Mac gallery](docs/images/store-gallery/mac) · [iPhone gallery](docs/images/store-gallery/iphone) · [iPad gallery](docs/images/store-gallery/ipad)
+[Mac gallery](docs/images/store-gallery/en-US/mac) · [iPhone gallery](docs/images/store-gallery/en-US/iphone) · [iPad gallery](docs/images/store-gallery/en-US/ipad)
 
 ## Write directly on the page
 

@@ -143,6 +143,7 @@ final class EditorViewController: UIViewController {
             primaryAction: UIAction { [weak self] _ in self?.toggleOutline() }
         )
         outlineButton.accessibilityLabel = NSLocalizedString("Outline", comment: "")
+        outlineButton.accessibilityIdentifier = "editor.outline"
         // Right-to-left: options (•••) sits outermost, then Share, then the
         // outline toggle nearest the content it reveals.
         navigationItem.rightBarButtonItems = [options, shareButton, outlineButton]

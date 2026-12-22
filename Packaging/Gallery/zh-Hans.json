@@ -1,0 +1,14 @@
+{
+  "notebook": "潮池笔记.md",
+  "survey": "海岸调查.md",
+  "forecast": "潮汐推算.md",
+  "folder": "潮池",
+  "cell": "寄居蟹",
+  "typed": "（浅水处）",
+  "headings": {
+    "edit": "直接编辑\n排版后的页面",
+    "outline": "从大纲\n跳到任意标题",
+    "diagrams": "公式和图表\n直接显示在页面里",
+    "source": "随时切换到\nMarkdown 源代码"
+  }
+}
