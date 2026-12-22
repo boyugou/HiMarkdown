@@ -163,7 +163,13 @@ final class MarkdownTextViewContainer: NSView {
     /// opener on the prior line — so `recordPendingSourceEdit` falls back to a
     /// full reparse when an edit lands in one. Few per document, so the
     /// per-keystroke containment check is cheap.
-    var lastRenderedMultiLineSpanRanges: [NSRange] = []
+    var lastRenderedMultiLineSpanRanges: [NSRange] = [] {
+        didSet { currentMultiLineSpanRanges = lastRenderedMultiLineSpanRanges }
+    }
+
+    /// The same spans in the coordinates of the current text, carried through each edit since
+    /// the last render.
+    var currentMultiLineSpanRanges: [NSRange] = []
     var cachedOutlineItems: [MarkdownOutlineItem]?
     var cachedOutlineTextVersion: Int = -1
     /// Memo for the selection-only cache hit's whole-source `$$` scan, keyed
@@ -219,6 +225,8 @@ final class MarkdownTextViewContainer: NSView {
 
     var isApplyingExternalUpdate = false
     var isApplyingRendering = false
+    /// A render was asked for while the text storage was processing an edit.
+    var renderAwaitsProcessedEdit = false
     var structuredEditStart: (version: Int, selection: [NSValue])?
     var isApplyingStructuredEdit: Bool { structuredEditStart != nil }
     weak var structuredHistoryManager: UndoManager?

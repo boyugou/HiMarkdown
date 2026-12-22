@@ -105,7 +105,7 @@ extension MarkdownTextViewContainer {
         // covers only the probed line: entering from one line half-revealed
         // the span, and leaving from the other line left the far delimiter
         // revealed indefinitely (selection-only cache hits never heal it).
-        for spanRange in lastRenderedMultiLineSpanRanges where spanRange.intersectsOrTouches(probeRange) {
+        for spanRange in currentMultiLineSpanRanges where spanRange.intersectsOrTouches(probeRange) {
             expansion = NSUnionRange(expansion, spanRange.clamped(to: fullRange))
         }
 

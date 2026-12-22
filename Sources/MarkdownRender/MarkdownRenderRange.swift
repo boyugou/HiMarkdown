@@ -54,4 +54,19 @@ public enum MarkdownRenderRange {
         let bEnd = b.location + b.length
         return a.location <= bEnd && b.location <= aEnd
     }
+
+    /// The first whole character of `range`. A drawn block hangs on this part of its hidden
+    /// source. A style that begins inside an emoji makes the system choose wrong fonts for all
+    /// text after it: Chinese words lose their bold style.
+    static func firstCharacter(of range: NSRange, in source: NSString) -> NSRange {
+        guard range.length > 0, NSMaxRange(range) <= source.length else { return range }
+        let end = NSMaxRange(source.rangeOfComposedCharacterSequence(at: range.location))
+        return NSRange(location: range.location, length: min(end, NSMaxRange(range)) - range.location)
+    }
+
+    /// The part of `range` after its first whole character.
+    static func afterFirstCharacter(of range: NSRange, in source: NSString) -> NSRange {
+        let start = NSMaxRange(firstCharacter(of: range, in: source))
+        return NSRange(location: start, length: NSMaxRange(range) - start)
+    }
 }

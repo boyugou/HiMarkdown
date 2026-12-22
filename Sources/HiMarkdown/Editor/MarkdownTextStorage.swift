@@ -154,6 +154,17 @@ final class MarkdownTextStorage: NSTextStorage {
         edited(.editedAttributes, range: range, changeInLength: 0)
     }
 
+    /// Whether an edit is being fixed and laid out. The layout manager moves the
+    /// caret during that time. Attributes changed then are neither fixed nor laid
+    /// out: text can lose the font that has its glyphs.
+    private(set) var isProcessingEdit = false
+
+    override func processEditing() {
+        isProcessingEdit = true
+        defer { isProcessingEdit = false }
+        super.processEditing()
+    }
+
     /// The default reads and writes the attributes through this class, which
     /// converts every dictionary. While the whole document is installed, all of
     /// it is reported as edited, so the buffer can be fixed directly. Fonts go

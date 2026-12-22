@@ -18,7 +18,8 @@ extension MarkdownTextViewContainer {
 
     func renderAfterTextChange(at location: Int) {
         guard !sourceCodeMode, !textView.hasMarkedText(),
-              renderer.needsImmediateATXHeadingRender(at: location, in: sourceTextStorage)
+              renderAwaitsProcessedEdit
+              || renderer.needsImmediateATXHeadingRender(at: location, in: sourceTextStorage)
               || renderer.needsImmediateThematicBreakExit(at: location, in: sourceTextStorage)
               || (!isApplyingStructuredEdit && orderedListCommitmentChanged(at: location)) else {
             scheduleMarkdownRendering(preservingSelection: true)
@@ -64,6 +65,14 @@ extension MarkdownTextViewContainer {
         guard !isApplyingRendering else { return }
         guard !isApplyingExternalUpdate || preservingSelection else { return }
         guard !textView.hasMarkedText() else { return }
+
+        guard !sourceTextStorage.isProcessingEdit else {
+            // `textDidChange` follows a key press. Other edits get the scheduled render.
+            renderAwaitsProcessedEdit = true
+            scheduleMarkdownRendering(preservingSelection: preservingSelection)
+            return
+        }
+        renderAwaitsProcessedEdit = false
 
         isApplyingRendering = true
         let previousSnapshot = lastRenderedSnapshot

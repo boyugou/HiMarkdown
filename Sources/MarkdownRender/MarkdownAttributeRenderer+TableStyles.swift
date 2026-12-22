@@ -53,7 +53,7 @@ public extension MarkdownAttributeRenderer {
               firstRowRange.length > 0,
               NSMaxRange(firstRowRange) <= attributed.length else { return }
 
-        let anchor = NSRange(location: firstRowRange.location, length: 1)
+        let anchor = MarkdownRenderRange.firstCharacter(of: firstRowRange, in: attributed.string as NSString)
         let existing = attributed.attribute(
             .paragraphStyle,
             at: anchor.location,

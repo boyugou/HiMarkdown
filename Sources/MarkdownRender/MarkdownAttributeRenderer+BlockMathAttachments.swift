@@ -77,7 +77,7 @@ public extension MarkdownAttributeRenderer {
             .foregroundColor: PlatformColor.clear,
             .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize)),
             .paragraphStyle: anchorParagraph
-        ], range: NSRange(location: contentRange.location, length: 1))
+        ], range: MarkdownRenderRange.firstCharacter(of: contentRange, in: attributed.string as NSString))
 
         collapseConcealedInteriorLines(in: attributed, body: body, contentRange: contentRange)
     }

@@ -240,7 +240,7 @@ public extension MarkdownAttributeRenderer {
             .foregroundColor: PlatformColor.clear,
             .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize)),
             .paragraphStyle: anchorParagraph
-        ], range: NSRange(location: contentRange.location, length: 1))
+        ], range: MarkdownRenderRange.firstCharacter(of: contentRange, in: attributed.string as NSString))
 
         // Not frozen: a caret entering the block activates it, and the renderer
         // shows the editable source instead of the diagram (see the
@@ -248,7 +248,8 @@ public extension MarkdownAttributeRenderer {
         // block, opening it for editing; moving the caret out re-renders the
         // diagram.
 
-        if contentRange.length > 1 {
+        let rest = MarkdownRenderRange.afterFirstCharacter(of: contentRange, in: attributed.string as NSString)
+        if rest.length > 0 {
             let collapsed = NSMutableParagraphStyle()
             collapsed.lineBreakMode = .byCharWrapping
             collapsed.maximumLineHeight = 0.01
@@ -257,7 +258,7 @@ public extension MarkdownAttributeRenderer {
                 .foregroundColor: PlatformColor.clear,
                 .font: PlatformFont.systemFont(ofSize: 1),
                 .paragraphStyle: collapsed
-            ], range: NSRange(location: contentRange.location + 1, length: contentRange.length - 1))
+            ], range: rest)
         }
         return true
     }

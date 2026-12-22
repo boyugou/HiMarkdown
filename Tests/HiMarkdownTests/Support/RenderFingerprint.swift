@@ -1,27 +1,35 @@
-import AppKit
 @testable import MarkdownRender
+#if canImport(AppKit)
+import AppKit
+
+private typealias Color = NSColor
+private typealias Font = NSFont
+#else
+import UIKit
+
+private typealias Color = UIColor
+private typealias Font = UIFont
+#endif
 
 /// A comparable summary of how one character is styled: the conceal/reveal state a windowed
 /// render must reproduce exactly. Dynamic colors are fresh objects per render, so colors are
 /// compared resolved.
 enum RenderFingerprint {
-    static func rgba(_ color: NSColor?) -> [Double] {
+    private static func rgba(_ color: Color?) -> [Double] {
         guard let color else { return [] }
-        var components: [Double] = []
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        #if canImport(AppKit)
         NSAppearance(named: .aqua)?.performAsCurrentDrawingAppearance {
-            if let converted = color.usingColorSpace(.deviceRGB) {
-                components = [
-                    Double(converted.redComponent),
-                    Double(converted.greenComponent),
-                    Double(converted.blueComponent),
-                    Double(converted.alphaComponent)
-                ]
-            }
+            color.usingColorSpace(.deviceRGB)?.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
         }
-        return components
+        #else
+        color.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
+            .getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        #endif
+        return [red, green, blue, alpha].map(Double.init)
     }
 
-    /// AppKit swaps in a fallback font for glyphs the styled font lacks (CJK text in a monospaced
+    /// The system swaps in a fallback font for glyphs the styled font lacks (CJK text in a monospaced
     /// font) once text is laid out, and records the font it replaced under this key. It is
     /// layout state, not styling, so the fingerprint reads the original font and drops the key.
     private static let originalFontKey = NSAttributedString.Key("NSOriginalFont")
@@ -29,9 +37,9 @@ enum RenderFingerprint {
     /// Attribute keys, font, color, paragraph geometry, and block-image size of one character.
     static func of(_ attributes: [NSAttributedString.Key: Any]) -> String {
         let keys = attributes.keys.filter { $0 != originalFontKey }.map(\.rawValue).sorted().joined(separator: ",")
-        let styledFont = (attributes[originalFontKey] as? NSFont) ?? (attributes[.font] as? NSFont)
+        let styledFont = (attributes[originalFontKey] as? Font) ?? (attributes[.font] as? Font)
         let font = styledFont.map { "\($0.fontName)/\($0.pointSize)" } ?? "-"
-        let color = rgba(attributes[.foregroundColor] as? NSColor).map { String(format: "%.3f", $0) }
+        let color = rgba(attributes[.foregroundColor] as? Color).map { String(format: "%.3f", $0) }
             .joined(separator: ",")
         let paragraph = (attributes[.paragraphStyle] as? NSParagraphStyle).map {
             "\($0.paragraphSpacing)/\($0.paragraphSpacingBefore)/\($0.headIndent)/\($0.firstLineHeadIndent)/\($0.minimumLineHeight)/\($0.maximumLineHeight)"
@@ -59,6 +67,21 @@ enum RenderFingerprint {
                 : false
             if livePrint != fullPrint, !isSecondHalf { return (index, livePrint, fullPrint) }
             index = max(index + 1, min(NSMaxRange(liveRun), NSMaxRange(fullRun)))
+        }
+        return nil
+    }
+
+    /// The first place where a style begins in the middle of a character, if any. The system's
+    /// choice of fonts goes wrong for all text after it: Chinese words lose their bold style.
+    static func splitCharacter(in text: NSAttributedString) -> Int? {
+        let source = text.string as NSString
+        var index = 0
+        while index < text.length {
+            if index > 0, UTF16.isTrailSurrogate(source.character(at: index)),
+               UTF16.isLeadSurrogate(source.character(at: index - 1)) { return index }
+            var run = NSRange()
+            _ = text.attributes(at: index, effectiveRange: &run)
+            index = NSMaxRange(run)
         }
         return nil
     }

@@ -90,6 +90,9 @@ extension MarkdownTextViewContainer {
                 Self.remapped($0, throughEditOf: editedRange, delta: delta)
             }
         }
+        currentMultiLineSpanRanges = currentMultiLineSpanRanges.map {
+            Self.remapped($0, throughEditOf: editedRange, delta: delta)
+        }
         reparseTracker.remap(forEditedRange: editedRange, delta: delta)
     }
 

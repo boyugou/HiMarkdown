@@ -114,11 +114,13 @@ public extension MarkdownAttributeRenderer {
             case .tableHeaderRow, .tableSeparatorRow:
                 if let restrictedTo, !MarkdownRenderRange.intersects(block.sourceRange, restrictedTo) { continue }
                 if plan.carrierLocations.contains(block.sourceRange.location) {
-                    let after = NSRange(
-                        location: block.sourceRange.location + 1,
-                        length: max(0, block.sourceRange.length - 1)
+                    applyTableRowConcealment(
+                        to: attributed,
+                        range: MarkdownRenderRange.afterFirstCharacter(
+                            of: block.sourceRange,
+                            in: attributed.string as NSString
+                        )
                     )
-                    applyTableRowConcealment(to: attributed, range: after)
                 } else if plan.coveredRowLocations.contains(block.sourceRange.location) {
                     applyTableRowConcealment(to: attributed, range: block.sourceRange)
                 }
