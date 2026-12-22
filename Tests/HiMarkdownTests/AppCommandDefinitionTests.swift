@@ -5,6 +5,49 @@ import XCTest
 
 @MainActor
 final class AppCommandDefinitionTests: XCTestCase {
+    /// The menus are SwiftUI commands, which a test cannot open, so this reads
+    /// which groups their code uses. A command outside them has no menu item.
+    func testEveryCommandHasAMenuItem() throws {
+        let groups: [String: [AppCommandDefinition]] = [
+            "alertCommands": AppCommandDefinition.alertCommands,
+            "blockFormattingCommands": AppCommandDefinition.blockFormattingCommands,
+            "codeBlockPresentationCommands": AppCommandDefinition.codeBlockPresentationCommands,
+            "documentClosingCommands": AppCommandDefinition.documentClosingCommands,
+            "documentCreationCommands": AppCommandDefinition.documentCreationCommands,
+            "documentPrintCommands": AppCommandDefinition.documentPrintCommands,
+            "documentRecoveryCommands": AppCommandDefinition.documentRecoveryCommands,
+            "documentSavingCommands": AppCommandDefinition.documentSavingCommands,
+            "exportCommands": AppCommandDefinition.exportCommands,
+            "fileLocationCommands": AppCommandDefinition.fileLocationCommands,
+            "findCommands": AppCommandDefinition.findCommands,
+            "headingCommands": AppCommandDefinition.headingCommands,
+            "inlineFormattingCommands": AppCommandDefinition.inlineFormattingCommands,
+            "insertCommands": AppCommandDefinition.insertCommands,
+            "layoutCommands": AppCommandDefinition.layoutCommands,
+            "lineEditingCommands": AppCommandDefinition.lineEditingCommands,
+            "modeCommands": AppCommandDefinition.modeCommands,
+            "pasteboardCommands": AppCommandDefinition.pasteboardCommands,
+            "tabNavigationCommands": AppCommandDefinition.tabNavigationCommands,
+            "tableCommands": AppCommandDefinition.tableCommands,
+            "textSelectionCommands": AppCommandDefinition.textSelectionCommands,
+            "textSubstitutionCommands": AppCommandDefinition.textSubstitutionCommands,
+            "textSystemCommands": AppCommandDefinition.textSystemCommands,
+            "textTransformationCommands": AppCommandDefinition.textTransformationCommands,
+            "viewCommands": AppCommandDefinition.viewCommands,
+            "workspaceOpeningCommands": AppCommandDefinition.workspaceOpeningCommands
+        ]
+        let app = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+            .appendingPathComponent("Sources/HiMarkdown/App")
+        let menus = try FileManager.default.contentsOfDirectory(at: app, includingPropertiesForKeys: nil)
+            .filter { file in
+                ["HiMarkdownCommands", "AppCommandMenuSection"].contains { file.lastPathComponent.hasPrefix($0) }
+            }
+            .map { try String(contentsOf: $0, encoding: .utf8) }
+            .joined()
+        let shown = Set(groups.filter { menus.contains("AppCommandDefinition.\($0.key)") }.values.joined().map(\.id))
+        XCTAssertEqual(AppCommandDefinition.allCommands.map(\.id).filter { !shown.contains($0) }, [])
+    }
+
     func testDocumentCommandsExposeExpectedNativeShortcuts() {
         XCTAssertEqual(
             AppCommandDefinition.documentCommands.map(\.title),
