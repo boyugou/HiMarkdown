@@ -52,7 +52,7 @@ enum MarkdownPDFExporter {
         // computed on the main actor; the parse and body build it feeds are pure
         // CPU and run off it. One parse drives the body and both pre-renderers,
         // so a PDF export parses the full source once.
-        let customCSS = MarkdownExportThemeCSS.combinedCustomCSS()
+        let customCSS = MarkdownExportThemeCSS.combinedCustomCSS(forPaper: true)
         let (parsed, baseHTML) = await Task.detached(priority: .userInitiated) {
             let parsed = MarkdownParser(syntaxOptions: syntaxOptions).parse(source)
             let baseHTML = MarkdownHTMLExporter.htmlDocument(
@@ -112,6 +112,7 @@ enum MarkdownPDFExporter {
                 webView.loadHTMLString(html, baseURL: nil)
             }
             await waitForLayout(in: webView)
+            await fitWideContent(in: webView, pageWidth: imageableSize.width)
         }
 
         try await loadOriginalHTML()
@@ -179,6 +180,16 @@ enum MarkdownPDFExporter {
         })
         """)
         webView.layoutSubtreeIfNeeded()
+    }
+
+    static func fitWideContent(in webView: WKWebView, pageWidth: CGFloat) async {
+        let media = webView.mediaType
+        webView.mediaType = "print"
+        defer { webView.mediaType = media }
+        _ = try? await webView.callAsyncJavaScript(
+            MarkdownExportPageFit.script, arguments: ["pageWidth": pageWidth],
+            in: nil, contentWorld: .defaultClient
+        )
     }
 
     private static func printPDF(

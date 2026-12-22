@@ -42,7 +42,7 @@ final class MarkdownDocumentPrinter: NSObject, WKNavigationDelegate {
                 from: source,
                 title: title,
                 syntaxOptions: syntaxOptions,
-                customCSS: MarkdownExportThemeCSS.combinedCustomCSS()
+                customCSS: MarkdownExportThemeCSS.combinedCustomCSS(forPaper: true)
             )
             let mermaidHTML = await MarkdownExportOfflineHTML.prepared(
                 baseHTML: baseHTML, source: source, parsed: MarkdownParser(syntaxOptions: syntaxOptions).parse(source)
@@ -77,6 +77,10 @@ final class MarkdownDocumentPrinter: NSObject, WKNavigationDelegate {
     nonisolated func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         Task { @MainActor in
             self.didBeginPrinting = true
+            let paper = NSPrintInfo.shared
+            await MarkdownPDFExporter.fitWideContent(
+                in: webView, pageWidth: paper.paperSize.width - paper.leftMargin - paper.rightMargin
+            )
             self.runPrintOperation()
         }
     }
