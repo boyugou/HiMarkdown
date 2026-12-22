@@ -68,6 +68,13 @@ UTF-16 units apart and joins them once at the end. It also gives each paragraph
 one style before the text storage would do so run by run. Opening now takes time
 in proportion to the length. The reference tables further down predate this.
 
+The table leaves out one step. A view that has drawn once has a layout manager,
+and the text storage then also chooses a font for every character that the styled
+font lacks. On each full render this adds 0.14 s for 2 million characters of
+Latin text and 0.55 s for 1.2 million of Chinese. A document with an emoji on every
+line is much slower: 6.6 s for 1.3 million characters. The step cannot be skipped,
+because text without a font that covers it disappears.
+
 To check a change to `SegmentedAttributes`, set its `segmentLength` to 16 and run
 the whole test suite: almost every style then crosses a boundary.
 

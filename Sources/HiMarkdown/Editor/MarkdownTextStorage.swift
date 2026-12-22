@@ -156,13 +156,15 @@ final class MarkdownTextStorage: NSTextStorage {
 
     /// The default reads and writes the attributes through this class, which
     /// converts every dictionary. While the whole document is installed, all of
-    /// it is reported as edited, so the buffer can be fixed directly. Fonts are
-    /// left alone, as in any text storage: the layout manager substitutes them,
-    /// and replacing them here would make a full render differ from a partial one.
+    /// it is reported as edited, so the buffer can be fixed directly. Fonts go
+    /// through the default, which gives text the styled font lacks, such as Chinese
+    /// or an emoji, a font that has it. The layout manager does not do that itself:
+    /// without this step the text has no glyphs and disappears.
     override func fixAttributes(in range: NSRange) {
         if installsWholeDocument {
             backing.fixParagraphStyleAttribute(in: range)
             backing.fixAttachmentAttribute(in: range)
+            super.fixFontAttribute(in: range)
         } else {
             super.fixAttributes(in: range)
         }
