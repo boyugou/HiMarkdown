@@ -27,7 +27,7 @@ enum MarkdownExportWriter {
         // The theme CSS reads the app appearance and preference store, so it is
         // computed on the main actor; the parse and body build it feeds are pure
         // CPU and run off it.
-        let customCSS = MarkdownExportThemeCSS.combinedCustomCSS()
+        let customCSS = MarkdownExportThemeCSS.combinedCustomCSS(for: .page)
         // One parse drives the body, both script checks, and both pre-renderers.
         let (parsed, baseHTML) = await Task.detached(priority: .userInitiated) {
             let parsed = MarkdownParser(syntaxOptions: syntaxOptions).parse(source)

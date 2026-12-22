@@ -52,7 +52,7 @@ enum MarkdownPDFExporter {
         // computed on the main actor; the parse and body build it feeds are pure
         // CPU and run off it. One parse drives the body and both pre-renderers,
         // so a PDF export parses the full source once.
-        let customCSS = MarkdownExportThemeCSS.combinedCustomCSS(forPaper: true)
+        let customCSS = MarkdownExportThemeCSS.combinedCustomCSS(for: .paper)
         let (parsed, baseHTML) = await Task.detached(priority: .userInitiated) {
             let parsed = MarkdownParser(syntaxOptions: syntaxOptions).parse(source)
             let baseHTML = MarkdownHTMLExporter.htmlDocument(

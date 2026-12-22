@@ -11,12 +11,6 @@ extension MarkdownTextView {
     func drawInlineCodeBackgrounds(in dirtyRect: NSRect) {
         guard let textStorage, let textContainer,
               let range = visibleCharacterRange(for: dirtyRect) else { return }
-        let fill = NSColor(name: nil) { appearance in
-            appearance.isDark
-                ? NSColor(srgbRed: 99 / 255, green: 110 / 255, blue: 123 / 255, alpha: 0.38)
-                : NSColor(srgbRed: 175 / 255, green: 184 / 255, blue: 193 / 255, alpha: 0.24)
-        }
-
         textStorage.enumerateAttribute(.hiMarkdownInlineCode, in: range) { value, codeRange, _ in
             let visibleCodeRange = NSIntersectionRange(codeRange, range)
             guard value != nil,
@@ -25,7 +19,7 @@ extension MarkdownTextView {
             let badges = inlineCodeBadgeRects(forGlyphRange: glyphRange, textContainer: textContainer)
             for (index, badge) in badges.enumerated() {
                 guard badge.intersects(dirtyRect) else { continue }
-                fill.setFill()
+                NSColor.inlineCodeBadge.setFill()
                 MarkdownInlineCodeBadgeLayout.badgePath(
                     for: badge,
                     cornerStyle: MarkdownInlineCodeBadgeLayout.cornerStyle(
@@ -112,5 +106,14 @@ extension MarkdownTextView {
             location = max(location + 1, NSMaxRange(segment))
         }
         return badges
+    }
+}
+
+extension NSColor {
+    /// The background of inline code, also in exports.
+    static let inlineCodeBadge = NSColor(name: nil) { appearance in
+        appearance.isDark
+            ? NSColor(srgbRed: 99 / 255, green: 110 / 255, blue: 123 / 255, alpha: 0.38)
+            : NSColor(srgbRed: 175 / 255, green: 184 / 255, blue: 193 / 255, alpha: 0.24)
     }
 }

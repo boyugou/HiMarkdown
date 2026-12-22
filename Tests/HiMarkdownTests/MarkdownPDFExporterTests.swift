@@ -95,9 +95,16 @@ final class MarkdownPDFExporterTests: XCTestCase {
         NSApplication.shared.appearance = NSAppearance(named: .darkAqua)
         defer { NSApplication.shared.appearance = appearance }
         overridePreference(EditorPreferences.exportMatchesEditorAppearanceKey, with: true)
-        overridePreference(ThemeStore.autoByAppearanceKey, with: true)
-        XCTAssertTrue(MarkdownExportThemeCSS.combinedCustomCSS().contains("color-scheme: dark"))
-        XCTAssertTrue(MarkdownExportThemeCSS.combinedCustomCSS(forPaper: true).contains("color-scheme: light"))
+        overridePreference(ThemeStore.selectedIDKey, with: EditorTheme.system.id.uuidString)
+        for auto in [true, false] {
+            overridePreference(ThemeStore.autoByAppearanceKey, with: auto)
+            let paper = MarkdownExportThemeCSS.combinedCustomCSS(for: .paper)
+            XCTAssertTrue(paper.contains("background: #FFFFFF;"))
+            XCTAssertFalse(paper.contains("dark"))
+            let picture = MarkdownExportThemeCSS.combinedCustomCSS(for: .picture)
+            XCTAssertTrue(picture.contains("color-scheme: dark"), "a picture shows the editor as it is")
+            XCTAssertFalse(picture.contains("background: #FFFFFF;"))
+        }
     }
 
     func testWritePDFCreatesPaginatedSelectablePDFForLongDocument() async throws {

@@ -6,6 +6,18 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.47] - 2026-12-22
+
+### Fixed
+
+- On Mac, PDFs and printed pages are light with the System theme too, while the system is dark. 0.1.46 did this only for a light and a dark theme that take turns.
+- An exported web page keeps its text large on a phone. Before, one wide table, long formula, or long web address made the whole page wide, and the phone showed all of it smaller. A wide table or formula now scrolls on its own.
+- On Mac, a web page exported with a theme that follows the system is light or dark like the system of whoever reads it. Before, it kept the appearance of the Mac that made it.
+- On Mac, exported code blocks have their outline and inline code its background in every theme, and the lines of tables are as light as in the editor.
+- Several Mermaid diagrams in one exported file keep their own colors. Before, diagrams with a style of the same name all took the color of the last one.
+- Mermaid diagrams, links, and the titles of callouts are easy to see on dark exported pages.
+- On Mac, a change that another app makes in the moment a file opens is no longer missed.
+
 ## [0.1.46] - 2026-12-22
 
 ### Fixed

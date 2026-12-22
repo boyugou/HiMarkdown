@@ -10,7 +10,7 @@ extension MarkdownHTMLExporter.Renderer {
         let parsed = MarkdownParser(syntaxOptions: syntaxOptions).parse(source)
         return MarkdownHTMLExporter.renderBody(
             from: source, parsed: parsed, syntaxOptions: syntaxOptions, nestingDepth: depth,
-            footnoteScope: MarkdownHTMLFootnoteScope(parent: footnoteScope)
+            footnoteScope: MarkdownHTMLFootnoteScope(parent: footnoteScope), tablesScroll: tablesScroll
         )
     }
 

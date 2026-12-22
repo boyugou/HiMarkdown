@@ -33,7 +33,11 @@ extension MarkdownHTMLExporter {
         customCSS: String = "",
         includeDefaultStyles: Bool = true
     ) -> String {
-        let body = htmlBody(from: source, parsed: parsed, syntaxOptions: syntaxOptions)
+        let body = renderBody(
+            from: source, parsed: parsed, syntaxOptions: syntaxOptions, nestingDepth: 0,
+            footnoteScope: MarkdownHTMLFootnoteScope(source: syntaxOptions.footnotes ? source : ""),
+            tablesScroll: includeDefaultStyles
+        )
         let escapedTitle = escapeHTML(title ?? "Untitled")
         let language = MarkdownDocumentLanguage.tag(for: parsed).map { " lang=\"\($0)\"" } ?? ""
         let mathScript = documentContainsMath(parsed: parsed) ? mathJaxHead : ""

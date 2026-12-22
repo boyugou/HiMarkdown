@@ -128,6 +128,8 @@ body {
     padding: 0 1rem;
     color: #1d1d1f;
     background: #ffffff;
+    /* A long address in the text breaks only where the line would not fit. */
+    overflow-wrap: break-word;
 }
 h1, h2, h3, h4, h5, h6 { line-height: 1.25; margin-top: 1.6em; margin-bottom: 0.6em; }
 p { margin: 0.8em 0; }
@@ -181,6 +183,8 @@ dt { font-weight: 600; margin-top: 0.8em; }
 dd { margin: 0.2em 0; margin-inline-start: 1.6em; color: #57606a; }
 table { border-collapse: collapse; margin: 1em 0; }
 table[dir="rtl"] { margin-left: auto; }
+.table-scroll { margin: 1em 0; }
+.table-scroll > table { margin-block: 0; }
 th, td { border: 1px solid #d0d7de; padding: 0.4em 0.8em; text-align: start; }
 th { background: #f6f8fa; }
 tbody tr:nth-child(even) td { background: #f6f8fa; }
@@ -192,17 +196,31 @@ mark { background: #fff3a3; padding: 0 0.15em; }
 .math.math-block { padding: 0.6em 1em; background: rgba(127,127,127,0.08); border-radius: 4px; font-family: ui-monospace, monospace; }
 .math.math-inline { font-family: ui-monospace, monospace; }
 .math { direction: ltr; }
+.table-scroll, .math.math-block { overflow-x: auto; }
 \(MarkdownHTMLExporter.mathCSS)
 pre.mermaid { background: none; padding: 0; text-align: center; overflow-x: auto; }
 .mermaid-svg { text-align: center; overflow-x: auto; }
+.math.math-block, .mermaid-svg { margin: 1em 0; }
 .footnotes { margin-top: 3em; border-top: 1px solid #d0d7de; padding-top: 1em; font-size: 0.92em; }
 .footnote-backref { text-decoration: none; margin-inline-start: 0.25em; }
 @media (prefers-color-scheme: dark) {
     body { color: #e6e6e6; background: #1c1c1e; }
+    a { color: #4d9ff0; }
+    \(MarkdownHTMLExporter.diagramOnDarkCSS)
     pre { background: #2a2a2d; }
     pre.front-matter { color: #a0a0a5; }
     blockquote { color: #a0a0a5; border-inline-start-color: #3a3a3d; }
     dd { color: #a0a0a5; }
+    blockquote.alert-note { border-inline-start-color: #4c9df0; }
+    blockquote.alert-note::before { color: #4c9df0; }
+    blockquote.alert-tip { border-inline-start-color: #43c06a; }
+    blockquote.alert-tip::before { color: #43c06a; }
+    blockquote.alert-important { border-inline-start-color: #a98bfa; }
+    blockquote.alert-important::before { color: #a98bfa; }
+    blockquote.alert-warning { border-inline-start-color: #e3b341; }
+    blockquote.alert-warning::before { color: #e3b341; }
+    blockquote.alert-caution { border-inline-start-color: #f26d6d; }
+    blockquote.alert-caution::before { color: #f26d6d; }
     th { background: #2a2a2d; }
     tbody tr:nth-child(even) td { background: #2a2a2d; }
     th, td { border-color: #3a3a3d; }
@@ -235,8 +253,7 @@ pre.mermaid { background: none; padding: 0; text-align: center; overflow-x: auto
        pre-wrap and breaking over-long unbroken tokens. (On screen the export
        keeps pre's overflow-x scroll, which reads better in a browser.) */
     pre, pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
-    /* A long address in the text breaks only where the line would not fit. */
-    body { overflow-wrap: break-word; }
+    .table-scroll, .math.math-block, pre.mermaid, .mermaid-svg { overflow: visible; }
     pre, blockquote, table, figure, img, tr, li,
     .math.math-block, pre.mermaid, .mermaid-svg { break-inside: avoid; page-break-inside: avoid; }
     h1, h2, h3, h4, h5, h6 { break-after: avoid; page-break-after: avoid; }

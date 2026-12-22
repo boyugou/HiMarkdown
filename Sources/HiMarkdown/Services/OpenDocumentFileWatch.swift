@@ -40,7 +40,8 @@ enum OpenDocumentFileWatch {
                     }
                 }
                 continuation.onTermination = { _ in source.cancel() }
-                continuation.yield(.ready)
+                // Changes are reported only from here on. `resume` returns earlier.
+                source.setRegistrationHandler { continuation.yield(.ready) }
                 source.resume()
             }
         }

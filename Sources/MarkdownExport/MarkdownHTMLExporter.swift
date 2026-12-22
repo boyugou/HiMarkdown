@@ -46,7 +46,7 @@ public enum MarkdownHTMLExporter {
 
     static func renderBody(
         from source: String, parsed: ParsedMarkdown, syntaxOptions: MarkdownSyntaxOptions,
-        nestingDepth: Int, footnoteScope: MarkdownHTMLFootnoteScope
+        nestingDepth: Int, footnoteScope: MarkdownHTMLFootnoteScope, tablesScroll: Bool = false
     ) -> String {
         guard nestingDepth <= maxRenderNestingDepth else {
             return "<p>\(escapeHTMLText(source))</p>"
@@ -64,7 +64,8 @@ public enum MarkdownHTMLExporter {
             spans: spansByLocation,
             syntaxOptions: syntaxOptions,
             nestingDepth: nestingDepth,
-            footnoteScope: footnoteScope
+            footnoteScope: footnoteScope,
+            tablesScroll: tablesScroll
         )
         let body = renderer.render(blocks: sortedBlocks)
         // Strip XML-illegal control characters (C0 except TAB/LF/CR) once at
@@ -87,6 +88,10 @@ public enum MarkdownHTMLExporter {
         /// pass `nestingDepth + 1`.
         let nestingDepth: Int
         let footnoteScope: MarkdownHTMLFootnoteScope
+        /// Puts each table in a box for the stylesheet of a page, in which a table wider than the
+        /// screen scrolls. Without it the whole page gets as wide as the table, and a phone then
+        /// shows all of the text smaller.
+        let tablesScroll: Bool
 
         init(
             source: String,
@@ -94,7 +99,8 @@ public enum MarkdownHTMLExporter {
             syntaxOptions: MarkdownSyntaxOptions,
             suppressLinks: Bool = false,
             nestingDepth: Int = 0,
-            footnoteScope: MarkdownHTMLFootnoteScope
+            footnoteScope: MarkdownHTMLFootnoteScope,
+            tablesScroll: Bool = false
         ) {
             self.nsSource = source as NSString
             // Keep spans ordered by start location so `renderInline` can binary
@@ -105,6 +111,7 @@ public enum MarkdownHTMLExporter {
             self.suppressLinks = suppressLinks
             self.nestingDepth = nestingDepth
             self.footnoteScope = footnoteScope
+            self.tablesScroll = tablesScroll
         }
 
         var footnoteBodies: [String: FootnoteBody] = [:]

@@ -43,6 +43,62 @@ final class MarkdownExportThemeCSSTests: XCTestCase {
         }
     }
 
+    /// Whoever opens the page may use another appearance than the person who made it.
+    @MainActor
+    func testAPageFollowsTheSystemOfItsReaderWhenTheThemeDoes() throws {
+        overridePreference(EditorPreferences.exportMatchesEditorAppearanceKey, with: true)
+        overridePreference(ThemeStore.autoByAppearanceKey, with: false)
+        for name in [NSAppearance.Name.aqua, .darkAqua] {
+            let appearance = NSApplication.shared.appearance
+            NSApplication.shared.appearance = NSAppearance(named: name)
+            defer { NSApplication.shared.appearance = appearance }
+
+            overridePreference(ThemeStore.selectedIDKey, with: EditorTheme.system.id.uuidString)
+            let parts = MarkdownExportThemeCSS.combinedCustomCSS(for: .page)
+                .components(separatedBy: "@media screen and (prefers-color-scheme: dark) {")
+            XCTAssertEqual(parts.count, 2)
+            XCTAssertTrue(parts[0].contains("color-scheme: light") && parts[0].contains("background: #FFFFFF;"))
+            XCTAssertTrue(try XCTUnwrap(parts.last).contains("color-scheme: dark"))
+            XCTAssertFalse(try XCTUnwrap(parts.last).contains("background: #FFFFFF;"))
+
+            overridePreference(ThemeStore.selectedIDKey, with: EditorTheme.midnight.id.uuidString)
+            XCTAssertFalse(
+                MarkdownExportThemeCSS.combinedCustomCSS(for: .page).contains("@media"),
+                "a dark theme stays dark"
+            )
+        }
+    }
+
+    /// Diagrams are drawn with dark lines, whatever the theme is.
+    func testADiagramHasALightBackgroundInADarkTheme() {
+        for theme in EditorTheme.builtInThemes {
+            let css = MarkdownExportThemeCSS.css(for: ThemePalette(theme: theme), systemIsDark: false)
+            XCTAssertEqual(
+                css.contains(MarkdownHTMLExporter.diagramOnDarkCSS), theme.prefersDarkAppearance == true, theme.name
+            )
+        }
+    }
+
+    /// The code surface of the System theme has the color of the page.
+    func testCodeIsVisibleInEveryTheme() {
+        for theme in EditorTheme.builtInThemes {
+            for systemIsDark in [false, true] {
+                let css = MarkdownExportThemeCSS.css(for: ThemePalette(theme: theme), systemIsDark: systemIsDark)
+                let page = css.components(separatedBy: "\n").first { $0.hasPrefix("body ") }
+                let code = css.components(separatedBy: "\n").first { $0.hasPrefix("code ") }
+                func background(_ rule: String?) -> Substring? {
+                    rule
+                        .flatMap { $0.range(of: "background: ").map { range in
+                            rule![range.upperBound...].prefix { $0 != ";" }
+                        } }
+                }
+                XCTAssertNotNil(background(code))
+                XCTAssertNotEqual(background(code), background(page), theme.name)
+                XCTAssertTrue(css.contains("border: 1px solid #"), theme.name)
+            }
+        }
+    }
+
     func testThemeOverrideWinsInExportedHTMLDocument() {
         // Appended via customCSS, the override comes after the base stylesheet
         // (and its @media print block), so the themed body color is present.

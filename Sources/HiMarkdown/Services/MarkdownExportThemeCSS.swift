@@ -1,49 +1,101 @@
 import AppKit
+import MarkdownCore
+import MarkdownExport
+import MarkdownRender
 
-/// Builds a CSS override block from the active editor theme so HTML/PDF export
-/// reflects the colors the editor shows (what-you-see-is-what-you-get) rather
-/// than the system-appearance default in the base stylesheet.
+/// Builds a CSS override block from the active editor theme so exports show the
+/// colors of the editor rather than those of the base stylesheet.
 ///
 /// The override is appended after the base stylesheet (and after its
 /// `@media print` block), so it wins for both screen and print/PDF rendering.
 /// It mirrors every color-bearing element the base sheet's dark-mode block
 /// already covers, plus the base text/background, so no element is left with a
-/// stale light-on-light (or dark-on-dark) color — nothing renders invisible.
+/// stale light-on-light (or dark-on-dark) color.
 enum MarkdownExportThemeCSS {
-    /// The user's custom export CSS, with the theme override prepended when the
-    /// preference is on (so the user's rules still win as the last word). A theme
-    /// that follows the system is light on paper: a dark one would print a black
-    /// box inside white margins.
-    @MainActor
-    static func combinedCustomCSS(defaults: UserDefaults = .standard, forPaper: Bool = false) -> String {
-        let user = EditorPreferences.customExportCSS(in: defaults)
-        guard EditorPreferences.exportMatchesEditorAppearance(in: defaults) else { return user }
-        let systemIsDark = !forPaper && NSApp?.effectiveAppearance.isDark ?? false
-        let theme = ThemeStore(defaults: defaults).activeTheme(systemIsDark: systemIsDark)
-        let themeCSS = css(for: ThemePalette(theme: theme))
-        return [themeCSS, user].filter { !$0.isEmpty }.joined(separator: "\n")
+    enum Destination {
+        /// A web page. When the theme follows the system, so does the page, on the
+        /// system of whoever reads it.
+        case page
+        /// A picture of what the editor shows now.
+        case picture
+        /// Paper and PDF. A theme that follows the system is light here: a dark one
+        /// would print a black box inside white margins.
+        case paper
     }
 
-    /// CSS color overrides derived from `palette`. Pure function of the palette,
-    /// so it is unit-testable without launching the app.
-    static func css(for palette: ThemePalette) -> String {
+    /// The user's custom export CSS, with the theme override prepended when the
+    /// preference is on (so the user's rules still win as the last word).
+    @MainActor
+    static func combinedCustomCSS(defaults: UserDefaults = .standard, for destination: Destination) -> String {
+        let user = EditorPreferences.customExportCSS(in: defaults)
+        guard EditorPreferences.exportMatchesEditorAppearance(in: defaults) else { return user }
+        let store = ThemeStore(defaults: defaults)
+        func themeCSS(systemIsDark: Bool) -> String {
+            css(for: ThemePalette(theme: store.activeTheme(systemIsDark: systemIsDark)), systemIsDark: systemIsDark)
+        }
+        let theme: String
+        switch destination {
+        case .page where store.autoByAppearance || store.selectedTheme().prefersDarkAppearance == nil:
+            theme = """
+            \(themeCSS(systemIsDark: false))
+            @media screen and (prefers-color-scheme: dark) {
+            \(themeCSS(systemIsDark: true))
+            }
+            """
+        case .page, .paper:
+            theme = themeCSS(systemIsDark: false)
+        case .picture:
+            theme = themeCSS(systemIsDark: NSApp?.effectiveAppearance.isDark ?? false)
+        }
+        return [theme, user].filter { !$0.isEmpty }.joined(separator: "\n")
+    }
+
+    /// CSS color overrides derived from `palette`. `systemIsDark` decides for the
+    /// colors that a theme leaves to the system.
+    static func css(for palette: ThemePalette, systemIsDark: Bool = false) -> String {
+        let isDark = palette.theme.prefersDarkAppearance ?? systemIsDark
+        var css = ""
+        NSAppearance(named: isDark ? .darkAqua : .aqua)?.performAsCurrentDrawingAppearance {
+            css = rules(for: palette, isDark: isDark)
+        }
+        return css
+    }
+
+    /// The strength of each line is the one the editor draws it with.
+    private static func rules(for palette: ThemePalette, isDark: Bool) -> String {
         func hex(_ token: ThemeColorToken) -> String { ThemeColor.hex(from: palette.color(token)) }
-        let scheme = (palette.theme.prefersDarkAppearance == true) ? "dark" : "light"
+        // Opaque, because the lines of neighboring cells are drawn over each other.
+        func line(_ strength: CGFloat) -> String {
+            let (ink, page) = (palette.color(.secondaryText).srgbComponents, palette.color(.background).srgbComponents)
+            func mix(_ ink: CGFloat, _ page: CGFloat) -> CGFloat { ink * strength + page * (1 - strength) }
+            return ThemeColor.hex(from: .srgb(
+                red: mix(ink.red, page.red), green: mix(ink.green, page.green), blue: mix(ink.blue, page.blue), alpha: 1
+            ))
+        }
+        let alerts = MarkdownBlock.AlertKind.allCases.map { kind in
+            let accent = MarkdownAttributeRenderer.alertAccent(for: kind, prefersDark: isDark)
+            let (color, tint) = (ThemeColor.hex(from: accent), ThemeColor.hex(from: accent.withAlphaComponent(0.1)))
+            return """
+            blockquote.alert-\(kind.rawValue) { border-inline-start-color: \(color); background: \(tint); }
+            blockquote.alert-\(kind.rawValue)::before { color: \(color); }
+            """
+        }
         return """
-        :root { color-scheme: \(scheme); }
+        :root { color-scheme: \(isDark ? "dark" : "light"); }
         body { color: \(hex(.text)); background: \(hex(.background)); }
         h1, h2, h3, h4, h5, h6 { color: \(hex(.heading)); }
         a { color: \(hex(.link)); }
-        code { background: \(hex(.codeBackground)); color: \(hex(.codeText)); }
-        pre { background: \(hex(.codeBackground)); }
+        code { background: \(ThemeColor.hex(from: .inlineCodeBadge)); color: \(hex(.codeText)); }
+        pre { background: \(hex(.codeBackground)); border: 1px solid \(line(isDark ? 0.3 : 0.26)); }
+        pre.mermaid { border: 0; }
         pre code { color: \(hex(.codeText)); background: transparent; }
-        blockquote { color: \(hex(.secondaryText)); border-left-color: \(hex(.secondaryText)); }
+        blockquote { color: \(hex(.secondaryText)); border-inline-start-color: \(line(0.55)); }
         dt { color: \(hex(.text)); }
         dd { color: \(hex(.secondaryText)); }
         th { background: \(hex(.codeBackground)); color: \(hex(.text)); }
         tbody tr:nth-child(even) td { background: \(ThemeColor.hex(from: palette.tableStripeFill)); }
-        th, td { border-color: \(hex(.secondaryText)); }
-        hr { border-top-color: \(hex(.secondaryText)); }
+        th, td { border-color: \(line(0.3)); }
+        hr { border-top-color: \(line(0.45)); }
         mark { background: \(hex(.highlight)); color: \(hex(.text)); }
         .hashtag { color: \(hex(.accent)); }
         .hl-keyword { color: \(hex(.syntaxKeyword)); }
@@ -53,7 +105,9 @@ enum MarkdownExportThemeCSS {
         .hl-type { color: \(hex(.syntaxType)); }
         .hl-attribute { color: \(hex(.syntaxAttribute)); }
         .math.math-block { background: \(hex(.codeBackground)); color: \(hex(.text)); }
-        .footnotes { border-top-color: \(hex(.secondaryText)); }
+        .footnotes { border-top-color: \(line(0.3)); }
+        \(alerts.joined(separator: "\n"))
+        \(isDark ? MarkdownHTMLExporter.diagramOnDarkCSS : "")
         """
     }
 }
