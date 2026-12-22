@@ -70,7 +70,7 @@ public enum MermaidDiagramHarness {
                 state: { htmlLabels: false }
               });
               const src = \(jsString);
-              const { svg } = await window.mermaid.render('m', src);
+              const { svg } = await window.mermaid.render('\(identifier(for: source))', src);
               document.getElementById('host').innerHTML = svg;
               const el = document.querySelector('svg');
               // Mermaid lays out label text against the document's web fonts; the
@@ -99,6 +99,13 @@ public enum MermaidDiagramHarness {
         </script>
         </body></html>
         """
+    }
+
+    /// The rules in a diagram's stylesheet start with this. Diagrams that share it
+    /// take each other's colors when an export puts them in one page.
+    private static func identifier(for source: String) -> String {
+        let hash = source.utf8.reduce(0xCBF2_9CE4_8422_2325 as UInt64) { ($0 ^ UInt64($1)) &* 0x100_0000_01B3 }
+        return "diagram-" + String(hash, radix: 16)
     }
 
     private static func encodedJavaScriptString(_ source: String) -> String {
