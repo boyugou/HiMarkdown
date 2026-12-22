@@ -55,6 +55,9 @@ final class MarkdownTextView: UITextView {
         let checkboxTap = UITapGestureRecognizer(target: self, action: #selector(handleCheckboxTap(_:)))
         checkboxTap.delegate = self
         addGestureRecognizer(checkboxTap)
+        tableLongPress.addTarget(self, action: #selector(handleTableLongPress(_:)))
+        tableLongPress.delegate = self
+        addGestureRecognizer(tableLongPress)
         spellCheckingType = .no
         alwaysBounceVertical = true
         keyboardDismissMode = .interactive
@@ -111,6 +114,15 @@ final class MarkdownTextView: UITextView {
     /// Called when a tap lands on a frozen table grid (view-coordinate
     /// point). Returning true means a cell editor opened.
     var onTableTap: ((CGPoint) -> Bool)?
+    /// Called when a touch and hold lands on a frozen table grid.
+    var onTableLongPress: ((CGPoint) -> Void)?
+    let tableLongPress = UILongPressGestureRecognizer()
+    /// Text entering over a selection whose ends fall inside hidden formatting.
+    /// Returning true means the controller already made the edit.
+    var onReplaceSelection: ((String) -> Bool)?
+    var onBeginComposition: (() -> Void)?
+    /// The find panel holds its searchable object weakly.
+    var documentSearch: MarkdownDocumentSearch?
     /// Link activation while not editing: the gate decides whether a touch
     /// is a link tap (and should be consumed); the handler performs it.
     var onLinkTap: ((CGPoint) -> Bool)?
@@ -436,6 +448,11 @@ extension MarkdownTextView: UIGestureRecognizerDelegate {
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        if gestureRecognizer === tableLongPress {
+            if let touched = touch.view,
+               subviews.contains(where: { $0 is TableCellField && touched.isDescendant(of: $0) }) { return false }
+            return tableGlyphFrame(at: touch.location(in: self)) != nil
+        }
         guard gestureRecognizer is UITapGestureRecognizer,
               gestureRecognizer.view === self else { return true }
         // Native selection, loupe, and caret taps inside the active cell belong

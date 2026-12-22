@@ -1,0 +1,149 @@
+import EditorKit
+import MarkdownCore
+import UIKit
+
+/// Keeps inline markup balanced while text around it changes.
+extension MarkdownEditorController {
+    // MARK: - Availability
+
+    func allowsFormat(_ command: MarkdownFormatCommand) -> Bool {
+        formatAvailability?.allows(command) == true
+    }
+
+    var formatAvailability: MarkdownFormatAvailability? {
+        let parsed = parseCache.current()
+        let editing = textView.textStorage.editedMask.contains(.editedCharacters)
+        return MarkdownFormatAvailability(
+            selection: textView.selectedRange,
+            source: textView.textStorage.string as NSString,
+            sourceOrderedBlocks: parsed.sourceOrderedBlocks,
+            blockIndex: editing ? nil : parseCache.renderIndex?.blockIndex
+        )
+    }
+
+    // MARK: - Formatting chosen before typing
+
+    /// Bold on an empty line has nothing to enclose yet. Remember it and show
+    /// the button as active, leaving the document unchanged.
+    func holdInlineFormat(_ style: MarkdownInlineStyle) -> Bool {
+        let selection = textView.selectedRange
+        if let pending = pendingInlineFormat, selection == NSRange(location: pending.format.caret, length: 0),
+           pending.revision == parseCache.characterRevision {
+            setPendingInlineFormat(pending.format.toggling(style))
+            return true
+        }
+        guard let format = MarkdownPendingInlineFormat(
+            style: style, text: textView.textStorage.string, selection: selection
+        ) else { return false }
+        setPendingInlineFormat(format)
+        return true
+    }
+
+    func setPendingInlineFormat(_ format: MarkdownPendingInlineFormat?) {
+        guard format != nil || pendingInlineFormat != nil else { return }
+        pendingInlineFormat = format.map {
+            ($0, parseCache.characterRevision, textView.textStorage.length)
+        }
+        refreshToolbarState()
+    }
+
+    /// Called when typed text has settled, after any input method commits.
+    /// Returns true when the edit has been enclosed and published.
+    func encloseTextInPendingFormat() -> Bool {
+        guard let pending = pendingInlineFormat, pending.revision != parseCache.characterRevision else { return false }
+        let storage = textView.textStorage
+        let typed = NSRange(location: pending.format.caret, length: storage.length - pending.sourceLength)
+        let selection = textView.selectedRange
+        // Undo and Redo bring text back. Nobody typed it.
+        let isReplaying = textView.undoManager.map { $0.isUndoing || $0.isRedoing } ?? false
+        guard !isReplaying, typed.length > 0, selection == NSRange(location: NSMaxRange(typed), length: 0),
+              NSMaxRange(typed) <= storage.length else {
+            setPendingInlineFormat(nil)
+            return false
+        }
+        switch pending.format.resolve(typed: (storage.string as NSString).substring(with: typed)) {
+        case .enclose(let edit):
+            setPendingInlineFormat(nil)
+            apply(edit)
+            return true
+        case .wait(let moved):
+            setPendingInlineFormat(moved)
+            return false
+        case .discard:
+            setPendingInlineFormat(nil)
+            return false
+        }
+    }
+
+    // MARK: - Edits across formatting boundaries
+
+    /// The visible selection can start inside bold text and end outside it.
+    /// Its hidden delimiters must stay paired after the text changes.
+    func replaceFormattedSelection(in range: NSRange, with text: String) -> Bool {
+        guard textView.markedTextRange == nil, textView.selectedRange == range else { return false }
+        switch formattedSelection(in: range)?.replacing(with: text) {
+        case .edit(let edit): apply(edit)
+        case .select(let expanded): textView.selectedRange = expanded
+        case nil: return false
+        }
+        return true
+    }
+
+    /// An input method replaces the selection with marked text it goes on to
+    /// revise. Repair the delimiters around one stand-in character first, then
+    /// let the composition replace only that character.
+    func prepareFormattedSelectionForComposition() {
+        let range = textView.selectedRange
+        guard textView.markedTextRange == nil, range.length > 0 else { return }
+        switch formattedSelection(in: range)?.replacing(with: "x") {
+        case .edit(let edit): apply(edit)
+        // Part of a code span cannot be replaced without its delimiters.
+        case .select(let expanded): textView.selectedRange = expanded; return
+        case nil: return
+        }
+        let caret = textView.selectedRange.location
+        if caret > 0 { textView.selectedRange = NSRange(location: caret - 1, length: 1) }
+    }
+
+    private func formattedSelection(in range: NSRange) -> MarkdownFormattedSelection? {
+        guard range.length > 0, let context = inlineContext(for: range) else { return nil }
+        return MarkdownFormattedSelection(
+            document: context.document, selection: range, spans: context.spans, syntaxOptions: syntaxOptions
+        )
+    }
+
+    /// Return inside formatted text ends the formatting on one line and
+    /// resumes it on the next.
+    func inlineParagraphBreak(in selection: NSRange) -> MarkdownBlockEdit? {
+        guard let context = inlineContext(for: selection) else { return nil }
+        return MarkdownInlineParagraphSplit.edit(
+            in: context.document, selection: selection, spans: context.spans, syntaxOptions: syntaxOptions
+        )
+    }
+
+    private func inlineContext(for selection: NSRange) -> (document: ParsedMarkdown, spans: [MarkdownSpan])? {
+        let parsed = parseCache.current()
+        let end = NSMaxRange(selection)
+        let spans = (parsed.document.spans + parsed.nestedEmphasis + parsed.nestedLinks).filter { span in
+            let bounds = span.sourceRange.location...NSMaxRange(span.sourceRange)
+            return bounds.contains(selection.location) || bounds.contains(end)
+        }
+        return spans.isEmpty ? nil : (parsed.document, spans)
+    }
+
+    /// Code is literal, so other styles do not apply inside it. Returns true
+    /// when the command is already dealt with.
+    func handleInlineCodeFormatting(_ style: MarkdownInlineStyle, in selection: NSRange) -> Bool {
+        let code = parseCache.current().document.spans.filter {
+            $0.kind == .code && MarkdownInlineCodeEdit.touches(selection, span: $0)
+        }
+        if style == .code, let span = code.first,
+           MarkdownInlineCodeEdit.contains(selection, in: span.contentRange) || selection == span.sourceRange {
+            apply(MarkdownInlineCodeEdit.unwrap(
+                span, in: textView.textStorage.string as NSString, selection: selection
+            ))
+            return true
+        }
+        return !MarkdownInlineCodeEdit.allowsProseFormatting(selection, across: code)
+    }
+}

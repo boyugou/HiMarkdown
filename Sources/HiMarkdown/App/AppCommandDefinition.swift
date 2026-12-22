@@ -38,6 +38,8 @@ struct AppCommandDefinition: Identifiable {
     let shortcut: AppCommandShortcut?
     let behaviorPreferenceTarget: EditorBehaviorPreferenceToggle.Target?
     let helpDescription: String?
+    /// The formatting this command applies, when it depends on where the caret is.
+    var format: MarkdownFormatCommand?
 
     func isEnabled(
         workspaceFolderAvailable: Bool,
@@ -47,6 +49,7 @@ struct AppCommandDefinition: Identifiable {
         tableContextAvailable: Bool = false,
         taskContextAvailable: Bool = false,
         codeBlockContextAvailable: Bool = false,
+        formatAvailability: MarkdownFormatAvailability? = nil,
         documentFileAvailable: Bool = false,
         recentlyClosedDocumentAvailable: Bool = false,
         closeableDocumentAvailable: Bool = false,
@@ -54,6 +57,8 @@ struct AppCommandDefinition: Identifiable {
         saveableDocumentsAvailable: Bool = false,
         multipleDocumentsAvailable: Bool = false
     ) -> Bool {
+        // A cell being edited is its own text, wherever the document's caret is.
+        if let format, !tableCellEditorAvailable, formatAvailability?.allows(format) == false { return false }
         switch availability {
         case .always:
             return true
@@ -93,7 +98,8 @@ struct AppCommandDefinition: Identifiable {
         payload: AnyHashable? = nil,
         shortcut: AppCommandShortcut? = nil,
         availability: Availability = .always,
-        helpDescription: String? = nil
+        helpDescription: String? = nil,
+        format: MarkdownFormatCommand? = nil
     ) -> AppCommandDefinition {
         AppCommandDefinition(
             id: id,
@@ -106,7 +112,8 @@ struct AppCommandDefinition: Identifiable {
             responderActionSelectorName: nil,
             shortcut: shortcut,
             behaviorPreferenceTarget: nil,
-            helpDescription: helpDescription
+            helpDescription: helpDescription,
+            format: format
         )
     }
 
@@ -177,7 +184,8 @@ struct AppCommandDefinition: Identifiable {
             responderActionSelectorName: nil,
             shortcut: shortcut,
             behaviorPreferenceTarget: nil,
-            helpDescription: helpDescription
+            helpDescription: helpDescription,
+            format: .heading
         )
     }
 

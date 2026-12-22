@@ -17,14 +17,16 @@ extension AppCommandDefinition {
             title: "Increase Heading Level",
             name: .promoteHiMarkdownHeading,
             shortcut: AppCommandShortcut(key: "]", modifiers: [.command, .option]),
-            availability: .editableEditor
+            availability: .editableEditor,
+            format: .heading
         ),
         .notification(
             id: "decrease-heading-level",
             title: "Decrease Heading Level",
             name: .demoteHiMarkdownHeading,
             shortcut: AppCommandShortcut(key: "[", modifiers: [.command, .option]),
-            availability: .editableEditor
+            availability: .editableEditor,
+            format: .heading
         ),
     ]
 

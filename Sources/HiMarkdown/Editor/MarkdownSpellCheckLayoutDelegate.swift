@@ -99,58 +99,17 @@ final class MarkdownSpellCheckLayoutDelegate: NSObject, NSLayoutManagerDelegate 
             }
         }
 
-        // Grow a prose line that hosts taller-than-text inline content. Block
-        // images already reserve their line height (the proposed rect is tall
-        // enough), so this only affects a line with a tall inline element:
-        //
-        //  - A linked image preview is drawn CENTERED on the line, so it needs its
-        //    own height with the text band re-centered.
-        //  - An inline-image glyph (inline math, emoji, ruby) is drawn anchored to
-        //    the TEXT BASELINE (see drawInlineImageGlyphs), so a tall expression
-        //    (e.g. an inline fraction) needs the baseline pushed down far enough to
-        //    seat its ascent above the line top, and the line tall enough for its
-        //    descent below — otherwise it overflows onto the neighbouring lines.
-        var glyphAscent: CGFloat = 0   // glyph height above the baseline
-        var glyphDescent: CGFloat = 0  // glyph depth below the baseline
-        textStorage.enumerateAttribute(.hiMarkdownInlineImageGlyph, in: charRange) { value, _, _ in
-            if let glyph = value as? MarkdownInlineImageGlyph {
-                // baselineOffset is the content descent below the baseline, stored
-                // negative; ascent is the rest of the image height.
-                glyphAscent = max(glyphAscent, glyph.drawSize.height + glyph.baselineOffset)
-                glyphDescent = max(glyphDescent, -glyph.baselineOffset)
-            }
-        }
-        var previewHeight: CGFloat = 0
-        textStorage.enumerateAttribute(.hiMarkdownImagePreview, in: charRange) { value, _, _ in
-            if let preview = value as? MarkdownImagePreview {
-                previewHeight = max(previewHeight, preview.bounds.height)
-            }
-        }
-
-        var rect = lineFragmentRect.pointee
-        let used = lineFragmentUsedRect.pointee
-        let naturalHeight = rect.height
-        let naturalBaseline = baselineOffset.pointee
-
-        var newBaseline = naturalBaseline
-        var newHeight = naturalHeight
-        if glyphAscent > 0 || glyphDescent > 0 {
-            newBaseline = max(newBaseline, glyphAscent)
-            newHeight = max(newHeight, newBaseline + glyphDescent)
-        }
-        if previewHeight > naturalHeight {
-            // Centered preview: grow height and center the baseline with it.
-            newHeight = max(newHeight, previewHeight)
-            newBaseline = max(newBaseline, naturalBaseline + (previewHeight - naturalHeight) / 2)
-        }
-        guard newHeight > naturalHeight || newBaseline > naturalBaseline else { return false }
-
-        rect.size.height = newHeight
-        var grownUsed = used
-        grownUsed.size.height = max(used.height, newHeight)
-        lineFragmentRect.pointee = rect
-        lineFragmentUsedRect.pointee = grownUsed
-        baselineOffset.pointee = newBaseline
+        // Block images already reserve their line height, so this only affects a
+        // line of prose with tall inline content.
+        guard let metrics = MarkdownInlineContentLineMetrics(
+            naturalHeight: lineFragmentRect.pointee.height,
+            naturalBaseline: baselineOffset.pointee,
+            text: textStorage,
+            range: charRange
+        ) else { return false }
+        lineFragmentRect.pointee.size.height = metrics.height
+        lineFragmentUsedRect.pointee.size.height = max(lineFragmentUsedRect.pointee.height, metrics.height)
+        baselineOffset.pointee = metrics.baseline
         return true
     }
 }

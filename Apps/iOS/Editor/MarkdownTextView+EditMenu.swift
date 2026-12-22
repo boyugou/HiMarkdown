@@ -23,20 +23,28 @@ extension MarkdownTextView {
         ) { [weak self] _ in
             self?.copyPlainTextCommand()
         }
-        let actions = insertingAfterCopy(plain, into: suggestedActions) ?? (suggestedActions + [plain])
+        let actions = insertingAfterClipboardCommands(plain, into: suggestedActions) ?? (suggestedActions + [plain])
         return UIMenu(children: actions + [formatting])
     }
 
-    /// UIKit can put Copy directly in the menu or in an inline group.
-    private func insertingAfterCopy(_ action: UIAction, into elements: [UIMenuElement]) -> [UIMenuElement]? {
+    /// Adds the action after Paste, which must stay on the first page of the
+    /// narrow iPhone menu, or after Copy when there is nothing to paste. UIKit
+    /// can put these commands directly in the menu or in an inline group.
+    private func insertingAfterClipboardCommands(
+        _ action: UIAction,
+        into elements: [UIMenuElement]
+    ) -> [UIMenuElement]? {
+        let clipboardCommands = [#selector(copy(_:)), #selector(paste(_:))]
+        if let last = elements.lastIndex(where: { element in
+            (element as? UICommand).map { clipboardCommands.contains($0.action) } ?? false
+        }) {
+            var result = elements
+            result.insert(action, at: last + 1)
+            return result
+        }
         for (i, element) in elements.enumerated() {
-            if let command = element as? UICommand, command.action == #selector(copy(_:)) {
-                var result = elements
-                result.insert(action, at: i + 1)
-                return result
-            }
             if let menu = element as? UIMenu, menu.options.contains(.displayInline),
-               let children = insertingAfterCopy(action, into: menu.children) {
+               let children = insertingAfterClipboardCommands(action, into: menu.children) {
                 var result = elements
                 result[i] = menu.replacingChildren(children)
                 return result

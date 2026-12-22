@@ -38,6 +38,26 @@ final class MarkdownFormattedSelectionTests: XCTestCase {
         XCTAssertEqual(view.selectedRange(), selection)
     }
 
+    /// `x_word_` is not emphasis, so typing against a neighbor changes its marker.
+    func testTypingAgainstUnderscoreEmphasisKeepsItFormatted() throws {
+        let cases = [
+            ("One **bold words** and _slanted text_ end", "** and _", "One **bold words**Z*slanted text* end"),
+            ("One _slanted_ and **bold** end", "_ and **", "One *slanted*Z**bold** end"),
+            ("One **bold** and _slanted_ end", "** and ", "One **bold**Z*slanted* end")
+        ]
+        for (source, selected, expected) in cases {
+            var text = source
+            let host = makeMarkdownTextViewFocusedEditor()
+            let coordinator = MarkdownEditorCoordinator(text: Binding(get: { text }, set: { text = $0 }))
+            host.container.textView.delegate = coordinator
+            defer { withExtendedLifetime(coordinator) {} }
+            host.container.updateText(source)
+            host.container.textView.setSelectedRange((source as NSString).range(of: selected))
+            host.container.textView.insertText("Z", replacementRange: NSRange(location: NSNotFound, length: 0))
+            XCTAssertEqual(host.container.textView.string, expected)
+        }
+    }
+
     func testCopyPartialReferenceLabelCarriesTheDestinationToAnotherDocument() throws {
         let container = MarkdownTextViewContainer()
         let source = "Use [trail map][guide] today.\n\n[guide]: /map \"Survey\""

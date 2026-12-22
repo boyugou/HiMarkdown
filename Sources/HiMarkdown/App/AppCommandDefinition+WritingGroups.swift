@@ -8,21 +8,24 @@ extension AppCommandDefinition {
             title: "Insert Table",
             name: .insertHiMarkdownTable,
             shortcut: AppCommandShortcut(key: "t", modifiers: [.command, .option]),
-            availability: .editableEditor
+            availability: .editableEditor,
+            format: .table
         ),
         .notification(
             id: "code",
             title: "Code",
             name: .applyHiMarkdownCode,
             shortcut: AppCommandShortcut(key: "`", modifiers: .command),
-            availability: .inlineFormatting
+            availability: .inlineFormatting,
+            format: .inlineCode
         ),
         .notification(
             id: "code-block",
             title: "Code Block",
             name: .applyHiMarkdownCodeBlock,
             shortcut: AppCommandShortcut(key: "c", modifiers: [.command, .option]),
-            availability: .editableEditor
+            availability: .editableEditor,
+            format: .codeBlock
         ),
         .notification(
             id: "inline-math",
@@ -30,14 +33,16 @@ extension AppCommandDefinition {
             name: .applyHiMarkdownInlineMath,
             // Not command-M: that is the system-standard Window > Minimize.
             shortcut: AppCommandShortcut(key: "m", modifiers: [.command, .control]),
-            availability: .inlineFormatting
+            availability: .inlineFormatting,
+            format: .inlineMath
         ),
         .notification(
             id: "math-block",
             title: "Math Block",
             name: .applyHiMarkdownMathBlock,
             shortcut: AppCommandShortcut(key: "m", modifiers: [.command, .option]),
-            availability: .editableEditor
+            availability: .editableEditor,
+            format: .mathBlock
         ),
         .notification(
             id: "refresh-math-preview",
@@ -50,7 +55,8 @@ extension AppCommandDefinition {
             title: "Thematic Break",
             name: .applyHiMarkdownThematicBreak,
             shortcut: AppCommandShortcut(key: "-", modifiers: [.command, .option]),
-            availability: .editableEditor
+            availability: .editableEditor,
+            format: .thematicBreak
         ),
         .notification(
             id: "hard-line-break",
@@ -63,35 +69,40 @@ extension AppCommandDefinition {
             id: "footnote",
             title: "Footnote",
             name: .applyHiMarkdownFootnote,
-            availability: .editableEditor
+            availability: .editableEditor,
+            format: .footnote
         ),
         .notification(
             id: "blockquote",
             title: "Blockquote",
             name: .applyHiMarkdownBlockquote,
             shortcut: AppCommandShortcut(key: "'", modifiers: [.command, .option]),
-            availability: .editableEditor
+            availability: .editableEditor,
+            format: .quote
         ),
         .notification(
             id: "bulleted-list",
             title: "Bulleted List",
             name: .applyHiMarkdownUnorderedList,
             shortcut: AppCommandShortcut(key: "u", modifiers: [.command, .option]),
-            availability: .editableEditor
+            availability: .editableEditor,
+            format: .list
         ),
         .notification(
             id: "numbered-list",
             title: "Numbered List",
             name: .applyHiMarkdownOrderedList,
             shortcut: AppCommandShortcut(key: "o", modifiers: [.command, .option]),
-            availability: .editableEditor
+            availability: .editableEditor,
+            format: .list
         ),
         .notification(
             id: "task-list",
             title: "Task List",
             name: .applyHiMarkdownTaskList,
             shortcut: AppCommandShortcut(key: "l", modifiers: [.command, .option]),
-            availability: .editableEditor
+            availability: .editableEditor,
+            format: .list
         ),
         .notification(
             id: "toggle-task-checkbox",
@@ -119,13 +130,15 @@ extension AppCommandDefinition {
             title: "Link",
             name: .applyHiMarkdownLink,
             shortcut: AppCommandShortcut(key: "k", modifiers: .command),
-            availability: .editableEditor
+            availability: .editableEditor,
+            format: .link
         ),
         .notification(
             id: "wikilink",
             title: "Wikilink",
             name: .applyHiMarkdownWikilink,
-            availability: .editableEditor
+            availability: .editableEditor,
+            format: .link
         ),
         .notification(
             id: "open-link",
@@ -139,49 +152,56 @@ extension AppCommandDefinition {
             title: "Image",
             name: .applyHiMarkdownImage,
             shortcut: AppCommandShortcut(key: "i", modifiers: [.command, .shift]),
-            availability: .editableEditor
+            availability: .editableEditor,
+            format: .image
         ),
         .notification(
             id: "image-file",
             title: "Image from File",
             name: .insertHiMarkdownImageFile,
             shortcut: AppCommandShortcut(key: "i", modifiers: [.command, .option]),
-            availability: .editableEditor
+            availability: .editableEditor,
+            format: .image
         ),
         .notification(
             id: "bold",
             title: "Bold",
             name: .applyHiMarkdownStrong,
             shortcut: AppCommandShortcut(key: "b", modifiers: .command),
-            availability: .inlineFormatting
+            availability: .inlineFormatting,
+            format: .bold
         ),
         .notification(
             id: "italic",
             title: "Italic",
             name: .applyHiMarkdownEmphasis,
             shortcut: AppCommandShortcut(key: "i", modifiers: .command),
-            availability: .inlineFormatting
+            availability: .inlineFormatting,
+            format: .italic
         ),
         .notification(
             id: "underline",
             title: "Underline",
             name: .applyHiMarkdownUnderline,
             shortcut: AppCommandShortcut(key: "u", modifiers: .command),
-            availability: .inlineFormatting
+            availability: .inlineFormatting,
+            format: .underline
         ),
         .notification(
             id: "strikethrough",
             title: "Strikethrough",
             name: .applyHiMarkdownStrikethrough,
             shortcut: AppCommandShortcut(key: "x", modifiers: [.command, .shift]),
-            availability: .inlineFormatting
+            availability: .inlineFormatting,
+            format: .strikethrough
         ),
         .notification(
             id: "highlight",
             title: "Highlight",
             name: .applyHiMarkdownHighlight,
             shortcut: AppCommandShortcut(key: "h", modifiers: [.command, .shift]),
-            availability: .inlineFormatting
+            availability: .inlineFormatting,
+            format: .highlight
         ),
         .notification(
             id: "clear-formatting",
@@ -195,7 +215,8 @@ extension AppCommandDefinition {
             title: "Toggle Comment",
             name: .applyHiMarkdownHTMLComment,
             shortcut: AppCommandShortcut(key: "/", modifiers: [.command, .option]),
-            availability: .editableEditor
+            availability: .editableEditor,
+            format: .comment
         ),
     ]
 
@@ -213,7 +234,8 @@ extension AppCommandDefinition {
             title: "\(entry.title) Callout",
             name: .applyHiMarkdownAlert,
             payload: entry.raw,
-            availability: .editableEditor
+            availability: .editableEditor,
+            format: .quote
         )
     }
 }

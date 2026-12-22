@@ -22,6 +22,7 @@ public extension MarkdownInlineEditor {
         let closeLength = (closeMarker as NSString).length
 
         if selectedRange.length == 0 {
+            guard !isInsideComment(selectedRange.location, in: source) else { return nil }
             let replacement = openMarker + closeMarker
             return MarkdownInlineEdit(
                 replacementRange: selectedRange,
@@ -64,6 +65,7 @@ public extension MarkdownInlineEditor {
             )
         }
 
+        guard !isInsideComment(selectedRange.location, in: source) else { return nil }
         let replacement = openMarker + selectedText + closeMarker
         return MarkdownInlineEdit(
             replacementRange: selectedRange,
@@ -73,5 +75,15 @@ public extension MarkdownInlineEditor {
                 length: selectedRange.length
             )
         )
+    }
+
+    /// Comments do not nest. The first closing marker would end the outer one
+    /// and show the rest of it as text.
+    private static func isInsideComment(_ location: Int, in source: NSString) -> Bool {
+        let before = NSRange(location: 0, length: location)
+        let opening = source.range(of: "<!--", options: .backwards, range: before)
+        guard opening.location != NSNotFound else { return false }
+        let closing = source.range(of: "-->", options: .backwards, range: before)
+        return closing.location == NSNotFound || closing.location < opening.location
     }
 }

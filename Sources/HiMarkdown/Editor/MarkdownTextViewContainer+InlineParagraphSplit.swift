@@ -47,4 +47,19 @@ extension MarkdownTextViewContainer {
         guard !touching.isEmpty else { return nil }
         return (document, touching)
     }
+
+    /// Link addresses, image sources and other source the formatted document
+    /// does not show.
+    func hiddenSourceRanges() -> [NSRange] {
+        if lastRenderedTextVersion == textVersion, let document = lastRenderedDocument {
+            return MarkdownVisibleTextSearch.hiddenRanges(
+                in: document,
+                nestedSpans: (lastRenderedNestedEmphasisSpans ?? []) + (lastRenderedNestedLinkSpans ?? [])
+            )
+        }
+        let live = resolveCurrentSourceParse(previousOptions: lastRenderedSnapshot?.syntaxOptions).state
+        return MarkdownVisibleTextSearch.hiddenRanges(
+            in: live.document, nestedSpans: live.nestedEmphasis + live.nestedLinks
+        )
+    }
 }

@@ -29,6 +29,25 @@ public struct MarkdownExistingLink {
         self.inlineDestinationRange = inlineDestinationRange
     }
 
+    /// The link a command at `selection` refers to. A written `[label](address)`
+    /// wins over an automatic link that overlaps it.
+    public static func enclosing(
+        _ selection: NSRange, in source: NSString, spans: [MarkdownSpan], includesMarkup: Bool = false
+    ) -> MarkdownExistingLink? {
+        var automatic: MarkdownExistingLink?
+        for span in spans {
+            let label = span.contentRange
+            let withinLabel = selection.location >= label.location && NSMaxRange(selection) <= NSMaxRange(label)
+            let withinMarkup = includesMarkup && NSLocationInRange(selection.location, span.sourceRange)
+                && NSMaxRange(selection) <= NSMaxRange(span.sourceRange)
+            guard withinLabel || withinMarkup || selection == span.sourceRange,
+                  let link = MarkdownExistingLink(span: span, source: source) else { continue }
+            if link.canRemove { return link }
+            automatic = link
+        }
+        return automatic
+    }
+
     /// Newlines and control characters cannot appear in an inline destination.
     /// Relative paths, heading fragments and external URLs are all supported.
     public static func allowsDestination(_ destination: String) -> Bool {

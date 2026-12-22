@@ -24,9 +24,10 @@ public enum MarkdownInlineCodeEdit {
         return NSIntersectionRange(range, span.sourceRange).length > 0
     }
 
+    /// Prose styles and links apply around code, never to part of it.
     public static func allowsProseFormatting(_ range: NSRange, across spans: [MarkdownSpan]) -> Bool {
         spans.allSatisfy { span in
-            !touches(range, span: span)
+            span.kind != .code || !touches(range, span: span)
                 || (range != span.sourceRange && contains(span.sourceRange, in: range))
         }
     }

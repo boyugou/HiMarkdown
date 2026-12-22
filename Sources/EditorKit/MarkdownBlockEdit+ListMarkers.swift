@@ -8,6 +8,9 @@ public extension MarkdownBlockEditor {
         guard isValidSelectionRange(selectedRange, in: source) else {
             return nil
         }
+        if let start = blankLineMarkerEdit("1. ", in: source, selection: selectedRange) {
+            return start
+        }
 
         let affectedRange = affectedLineRange(in: source, selectedRange: selectedRange)
         let affectedText = source.substring(with: affectedRange)
@@ -57,6 +60,9 @@ public extension MarkdownBlockEditor {
         guard isValidSelectionRange(selectedRange, in: source) else {
             return nil
         }
+        if let start = blankLineMarkerEdit("- ", in: source, selection: selectedRange) {
+            return start
+        }
 
         let affectedRange = affectedLineRange(in: source, selectedRange: selectedRange)
         let affectedText = source.substring(with: affectedRange)
@@ -101,6 +107,9 @@ public extension MarkdownBlockEditor {
         let source = text as NSString
         guard isValidSelectionRange(selectedRange, in: source) else {
             return nil
+        }
+        if let start = blankLineMarkerEdit("- [ ] ", in: source, selection: selectedRange) {
+            return start
         }
 
         let affectedRange = affectedLineRange(in: source, selectedRange: selectedRange)
@@ -153,6 +162,9 @@ public extension MarkdownBlockEditor {
         guard isValidSelectionRange(selectedRange, in: source) else {
             return nil
         }
+        if let start = blankLineMarkerEdit("> ", in: source, selection: selectedRange) {
+            return start
+        }
 
         let affectedRange = affectedLineRange(in: source, selectedRange: selectedRange)
         let affectedText = source.substring(with: affectedRange)
@@ -190,6 +202,35 @@ public extension MarkdownBlockEditor {
                 selectionShift: selectionShift,
                 delta: delta
             )
+        )
+    }
+
+    /// Choosing a list or quote before typing starts it on the caret's empty
+    /// line. Directly below a paragraph the marker needs its own line first:
+    /// `- ` there would underline the paragraph and turn it into a heading.
+    private static func blankLineMarkerEdit(
+        _ marker: String, in source: NSString, selection: NSRange
+    ) -> MarkdownBlockEdit? {
+        guard selection.length == 0 else { return nil }
+        let line = source.lineRange(for: selection)
+        let content = lineContentRange(in: source, lineRange: line)
+        guard isBlankLine(source.substring(with: content)) else { return nil }
+        var separator = ""
+        if line.location > 0 {
+            let previous = source.lineRange(for: NSRange(location: line.location - 1, length: 0))
+            let above = source.substring(with: lineContentRange(in: source, lineRange: previous))
+            let isMarked = MarkdownBlockMarkerParser.unorderedListRemovalPrefixLength(in: above) != nil
+                || MarkdownBlockMarkerParser.orderedListRemovalPrefixLength(in: above) != nil
+                || MarkdownBlockMarkerParser.blockquoteRemovalPrefixLength(in: above) != nil
+            if !isBlankLine(above), !isMarked {
+                separator = lineEndingBeforeInsertion(in: source, insertionLocation: line.location) ?? "\n"
+            }
+        }
+        let replacement = separator + marker
+        return MarkdownBlockEdit(
+            replacementRange: content,
+            replacementString: replacement,
+            selectedRangeAfterEdit: NSRange(location: content.location + replacement.utf16.count, length: 0)
         )
     }
 

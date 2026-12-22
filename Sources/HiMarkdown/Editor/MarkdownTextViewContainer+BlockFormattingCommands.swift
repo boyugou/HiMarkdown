@@ -6,7 +6,7 @@ extension MarkdownTextViewContainer {
               let kind = MarkdownBlock.AlertKind(rawValue: raw) else {
             return
         }
-        guard isActiveEditor,
+        guard isActiveEditor, allowsFormat(.quote),
               let selectedRange = singleSelectedRange(),
               let edit = MarkdownBlockEditor.alertEdit(
                   kind: kind,
@@ -24,7 +24,7 @@ extension MarkdownTextViewContainer {
     }
 
     func applyCodeBlockEdit() {
-        guard isActiveEditor,
+        guard isActiveEditor, allowsFormat(.codeBlock),
               let selectedRange = singleSelectedRange(),
               let edit = MarkdownBlockEditor.fencedCodeEdit(
                   text: textView.string,
@@ -40,7 +40,7 @@ extension MarkdownTextViewContainer {
     }
 
     func applyMathBlockEdit() {
-        guard isActiveEditor,
+        guard isActiveEditor, allowsFormat(.mathBlock),
               let selectedRange = singleSelectedRange(),
               let edit = MarkdownBlockEditor.mathBlockEdit(
                   text: textView.string,
@@ -53,7 +53,7 @@ extension MarkdownTextViewContainer {
     }
 
     func applyThematicBreakEdit() {
-        guard isActiveEditor,
+        guard isActiveEditor, allowsFormat(.thematicBreak),
               let selectedRange = singleSelectedRange(),
               let edit = MarkdownBlockEditor.thematicBreakEdit(
                   text: textView.string,
@@ -66,7 +66,7 @@ extension MarkdownTextViewContainer {
     }
 
     func applyBlockquoteEdit() {
-        guard isActiveEditor,
+        guard isActiveEditor, allowsFormat(.quote),
               let selectedRange = singleSelectedRange(),
               let edit = MarkdownBlockEditor.blockquoteEdit(
                   text: textView.string,
@@ -79,8 +79,7 @@ extension MarkdownTextViewContainer {
     }
 
     func applyUnorderedListEdit() {
-        guard isActiveEditor,
-              singleSelectedRange().map({ !locationIsInLeadingFrontMatter($0.location) }) ?? false,
+        guard isActiveEditor, allowsFormat(.list),
               let selectedRange = singleSelectedRange(),
               let edit = MarkdownBlockEditor.unorderedListEdit(
                   text: textView.string,
@@ -95,8 +94,7 @@ extension MarkdownTextViewContainer {
     }
 
     func applyTaskListEdit() {
-        guard isActiveEditor,
-              singleSelectedRange().map({ !locationIsInLeadingFrontMatter($0.location) }) ?? false,
+        guard isActiveEditor, allowsFormat(.list),
               let selectedRange = singleSelectedRange(),
               let edit = MarkdownBlockEditor.taskListEdit(
                   text: textView.string,
@@ -110,8 +108,7 @@ extension MarkdownTextViewContainer {
     }
 
     func applyOrderedListEdit() {
-        guard isActiveEditor,
-              singleSelectedRange().map({ !locationIsInLeadingFrontMatter($0.location) }) ?? false,
+        guard isActiveEditor, allowsFormat(.list),
               let selectedRange = singleSelectedRange(),
               let edit = MarkdownBlockEditor.orderedListEdit(
                   text: textView.string,
@@ -126,7 +123,7 @@ extension MarkdownTextViewContainer {
     }
 
     func applyHeadingLevel(_ level: Int) {
-        guard isActiveEditor,
+        guard isActiveEditor, allowsFormat(.heading),
               let selectedRange = singleSelectedRange(),
               let edit = MarkdownBlockEditor.headingEdit(
                   text: textView.string,

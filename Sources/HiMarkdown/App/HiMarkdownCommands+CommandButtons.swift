@@ -11,6 +11,7 @@ extension HiMarkdownCommands {
             tableContextAvailable: tableContextAvailable == true,
             taskContextAvailable: taskContextAvailable == true,
             codeBlockContextAvailable: codeBlockContextAvailable == true,
+            formatAvailability: formatAvailability,
             documentFileAvailable: documentFileAvailable == true,
             recentlyClosedDocumentAvailable: recentlyClosedDocumentAvailable == true,
             closeableDocumentAvailable: closeableDocumentAvailable == true,

@@ -33,7 +33,7 @@ final class MarkdownTextViewEditMenuTests: XCTestCase {
         XCTAssertEqual(titles, ["Copy", L("Copy as Plain Text"), "Bold", "Italic", "Link"])
     }
 
-    func testPlainCopyFollowsNativeCopyInItsInlineMenuGroup() throws {
+    func testPlainCopyLeavesPasteBesideTheNativeCopyCommand() throws {
         let controller = makeController("word", select: NSRange(location: 0, length: 4))
         let view = controller.textView
         let commands = UIMenu(options: .displayInline, children: [
@@ -43,7 +43,7 @@ final class MarkdownTextViewEditMenuTests: XCTestCase {
         ])
         let menu = try XCTUnwrap(view.editMenu(for: fullDocumentRange(view), suggestedActions: [commands]))
         let group = try XCTUnwrap(menu.children.first as? UIMenu)
-        XCTAssertEqual(group.children.map(\.title), ["Cut", "Copy", L("Copy as Plain Text"), "Paste"])
+        XCTAssertEqual(group.children.map(\.title), ["Cut", "Copy", "Paste", L("Copy as Plain Text")])
     }
 
     func testEditMenuLeavesTheSuggestedActionsUnchangedWithNoSelection() {

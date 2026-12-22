@@ -33,10 +33,18 @@ extension MarkdownEditorController {
     /// recovery so a caret inside `**bold _and italic_**` marks both.
     func activeInlineKeys() -> Set<String> {
         let length = textView.textStorage.length
-        guard length > 0 else { return [] }
         let caret = min(textView.selectedRange.location, length)
         let parsed = parseCache.current()
         var keys: Set<String> = []
+        for style in pendingInlineFormat?.format.styles ?? [] {
+            switch style {
+            case .strong: keys.insert("bold")
+            case .emphasis: keys.insert("italic")
+            case .code: keys.insert("code")
+            case .strikethrough: keys.insert("strike")
+            case .highlight, .inlineMath: break
+            }
+        }
         for spans in [parsed.document.spans, parsed.nestedEmphasis] {
             for span in spans where NSLocationInRange(caret, span.sourceRange) {
                 switch span.kind {
@@ -52,6 +60,18 @@ extension MarkdownEditorController {
         return keys
     }
 
+    /// Buttons whose command would only add stray symbols where the caret is.
+    func unavailableFormatKeys() -> Set<String> {
+        let commands: [(String, MarkdownFormatCommand)] = [
+            ("heading", .heading), ("bold", .bold), ("italic", .italic), ("code", .inlineCode),
+            ("strike", .strikethrough), ("bullet", .list), ("numbered", .list), ("task", .list),
+            ("quote", .quote), ("codeblock", .codeBlock), ("mathblock", .mathBlock), ("link", .link),
+            ("image", .image)
+        ]
+        guard let availability = formatAvailability else { return [] }
+        return Set(commands.filter { !availability.allows($0.1) }.map(\.0))
+    }
+
     /// Block- and inline-format keys for the line and span the caret sits in.
     func activeFormatKeys() -> Set<String> {
         activeBlockKeys().union(activeInlineKeys())
@@ -62,6 +82,8 @@ extension MarkdownEditorController {
     /// Toggles an inline style (bold/italic/code/strikethrough) over the
     /// selection, applying the EditorKit edit and re-rendering.
     func toggleInlineStyle(_ style: MarkdownInlineStyle) {
+        if textView.markedTextRange != nil { textView.unmarkText() }
+        guard allowsFormat(MarkdownFormatCommand(style)) else { return }
         // A selection spanning lines wraps per line (markers stay outside
         // the delimiters; blank lines skip), matching macOS.
         let source = textView.textStorage.string
@@ -77,6 +99,7 @@ extension MarkdownEditorController {
             apply(mathEdit)
             return
         }
+        if handleInlineCodeFormatting(style, in: textView.selectedRange) || holdInlineFormat(style) { return }
         if let multiLine = MarkdownInlineEditor.multiLineWrapReplacements(
             text: source, selectedRange: textView.selectedRange, style: style
         ) {
@@ -89,6 +112,8 @@ extension MarkdownEditorController {
     }
 
     func wrapInLink() {
+        if textView.markedTextRange != nil { textView.unmarkText() }
+        guard allowsFormat(.link), allowsLinkCommand() else { return }
         // With a non-empty selection and a URL on the clipboard, wrap the
         // selection straight into a link to that URL (`[selection](url)`) instead
         // of an empty destination — the same convenience as the macOS Link
@@ -119,6 +144,7 @@ extension MarkdownEditorController {
     }
 
     func setHeadingLevel(_ level: Int) {
+        guard allowsFormat(.heading) else { return }
         applyBlockEdit { source, range in
             MarkdownBlockEditor.headingEdit(text: source, selectedRange: range, level: level)
         }
@@ -142,18 +168,22 @@ extension MarkdownEditorController {
     }
 
     func toggleBulletList() {
+        guard allowsFormat(.list) else { return }
         applyRenumberedBlockEdit { MarkdownBlockEditor.unorderedListEdit(text: $0, selectedRange: $1) }
     }
 
     func toggleNumberedList() {
+        guard allowsFormat(.list) else { return }
         applyRenumberedBlockEdit { MarkdownBlockEditor.orderedListEdit(text: $0, selectedRange: $1) }
     }
 
     func toggleTaskList() {
+        guard allowsFormat(.list) else { return }
         applyBlockEdit { MarkdownBlockEditor.taskListEdit(text: $0, selectedRange: $1) }
     }
 
     func toggleBlockquote() {
+        guard allowsFormat(.quote) else { return }
         applyBlockEdit { MarkdownBlockEditor.blockquoteEdit(text: $0, selectedRange: $1) }
     }
 
@@ -167,11 +197,13 @@ extension MarkdownEditorController {
 
     /// Wraps the selection (or inserts an empty scaffold) in a fenced code block.
     func insertCodeBlock() {
+        guard allowsFormat(.codeBlock) else { return }
         applyBlockEdit { MarkdownBlockEditor.fencedCodeEdit(text: $0, selectedRange: $1) }
     }
 
     /// Wraps the selection (or inserts an empty scaffold) in a `$$` display-math block.
     func insertMathBlock() {
+        guard allowsFormat(.mathBlock) else { return }
         applyBlockEdit { MarkdownBlockEditor.mathBlockEdit(text: $0, selectedRange: $1) }
     }
 
@@ -206,12 +238,14 @@ extension MarkdownEditorController {
 
     /// Inserts a thematic break (`---`) as its own block.
     func insertThematicBreak() {
+        guard allowsFormat(.thematicBreak) else { return }
         applyBlockEdit { MarkdownBlockEditor.thematicBreakEdit(text: $0, selectedRange: $1) }
     }
 
     /// Wraps the selection in an HTML comment (`<!-- … -->`), or toggles an
     /// existing one off — the keyboard counterpart of the Mac editor's command.
     func toggleComment() {
+        guard allowsFormat(.comment) else { return }
         applyInlineEdit { MarkdownInlineEditor.htmlCommentEdit(text: $0, selectedRange: $1) }
     }
 

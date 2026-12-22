@@ -58,7 +58,8 @@ private final class OutlineCell: UICollectionViewListCell {
         let size: CGFloat = level == 1 ? 16 : (level == 2 ? 15 : 14)
         content.textProperties.font = UIFontMetrics(forTextStyle: .body)
             .scaledFont(for: .systemFont(ofSize: size, weight: weight), compatibleWith: traits)
-        content.textProperties.color = state.isSelected || level <= 2 ? .label : .secondaryLabel
+        // Indentation and size show the depth. A paler color would look disabled.
+        content.textProperties.color = .label
         contentConfiguration = content
 
         isAccessibilityElement = true

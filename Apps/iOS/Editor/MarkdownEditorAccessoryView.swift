@@ -4,8 +4,9 @@ import UIKit
 /// the system Notes editor: format actions are grouped into rounded "pill"
 /// clusters inside a horizontally scrollable row (so nothing clips on a narrow
 /// iPhone), with a pinned dismiss-keyboard button on the trailing edge that
-/// stays put while the actions scroll under it.
-final class MarkdownEditorAccessoryView: UIView {
+/// stays put while the actions scroll under it. An edge with more actions
+/// beyond it fades out, so the row does not look complete when it is not.
+final class MarkdownEditorAccessoryView: UIView, UIScrollViewDelegate {
     struct Action {
         let symbol: String
         let accessibilityLabel: String
@@ -16,10 +17,13 @@ final class MarkdownEditorAccessoryView: UIView {
     }
 
     private let scrollView = UIScrollView()
+    private let scrollContainer = UIView()
+    private let edgeFade = CAGradientLayer()
     private let groupsStack = UIStackView()
     /// Keyed buttons, so the editor can highlight the block format the caret sits
     /// in as the selection moves.
     private var buttonsByKey: [String: UIButton] = [:]
+    private var state: (active: Set<String>, unavailable: Set<String>)?
 
     /// `groups` is an array of button clusters; each cluster becomes one pill.
     init(groups: [[Action]], dismiss: @escaping () -> Void) {
@@ -30,7 +34,13 @@ final class MarkdownEditorAccessoryView: UIView {
         scrollView.showsHorizontalScrollIndicator = false
         scrollView.alwaysBounceHorizontal = true
         scrollView.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(scrollView)
+        scrollView.delegate = self
+        scrollContainer.translatesAutoresizingMaskIntoConstraints = false
+        scrollContainer.addSubview(scrollView)
+        addSubview(scrollContainer)
+        edgeFade.startPoint = CGPoint(x: 0, y: 0.5)
+        edgeFade.endPoint = CGPoint(x: 1, y: 0.5)
+        scrollContainer.layer.mask = edgeFade
 
         groupsStack.axis = .horizontal
         groupsStack.spacing = 8
@@ -56,10 +66,15 @@ final class MarkdownEditorAccessoryView: UIView {
             dismissPill.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor, constant: -10),
             dismissPill.centerYAnchor.constraint(equalTo: centerYAnchor),
 
-            scrollView.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor, constant: 10),
-            scrollView.trailingAnchor.constraint(equalTo: dismissPill.leadingAnchor, constant: -8),
-            scrollView.topAnchor.constraint(equalTo: topAnchor),
-            scrollView.bottomAnchor.constraint(equalTo: bottomAnchor),
+            scrollContainer.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor, constant: 10),
+            scrollContainer.trailingAnchor.constraint(equalTo: dismissPill.leadingAnchor, constant: -8),
+            scrollContainer.topAnchor.constraint(equalTo: topAnchor),
+            scrollContainer.bottomAnchor.constraint(equalTo: bottomAnchor),
+
+            scrollView.leadingAnchor.constraint(equalTo: scrollContainer.leadingAnchor),
+            scrollView.trailingAnchor.constraint(equalTo: scrollContainer.trailingAnchor),
+            scrollView.topAnchor.constraint(equalTo: scrollContainer.topAnchor),
+            scrollView.bottomAnchor.constraint(equalTo: scrollContainer.bottomAnchor),
 
             groupsStack.leadingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.leadingAnchor),
             groupsStack.trailingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.trailingAnchor),
@@ -76,14 +91,44 @@ final class MarkdownEditorAccessoryView: UIView {
         CGSize(width: UIView.noIntrinsicMetric, height: Self.barHeight)
     }
 
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        scrollContainer.layoutIfNeeded()
+        updateEdgeFade()
+    }
+
+    func scrollViewDidScroll(_ scrollView: UIScrollView) { updateEdgeFade() }
+
+    private func updateEdgeFade() {
+        let width = scrollContainer.bounds.width
+        guard width > 0 else { return }
+        let offset = scrollView.contentOffset.x
+        let fadesLeft = offset > 1
+        let fadesRight = offset < scrollView.contentSize.width - width - 1
+        let edge = NSNumber(value: Double(min(Self.fadeWidth / width, 0.5)))
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        edgeFade.frame = scrollContainer.bounds
+        edgeFade.locations = [0, edge, NSNumber(value: 1 - edge.doubleValue), 1]
+        edgeFade.colors = [fadesLeft, false, false, fadesRight].map { fades in
+            UIColor.black.withAlphaComponent(fades ? 0 : 1).cgColor
+        }
+        CATransaction.commit()
+    }
+
     static let barHeight: CGFloat = 52
+    private static let fadeWidth: CGFloat = 28
     private static let pillHeight: CGFloat = 40
 
-    /// Highlights the buttons whose keys are in `keys` (the block formats the
-    /// caret currently sits in) and clears the rest.
-    func setActiveKeys(_ keys: Set<String>) {
+    /// Highlights the formats the caret sits in and dims the ones that cannot
+    /// apply there.
+    func setState(active activeKeys: Set<String>, unavailable: Set<String>) {
+        guard state?.active != activeKeys || state?.unavailable != unavailable else { return }
+        state = (activeKeys, unavailable)
         for (key, button) in buttonsByKey {
-            let active = keys.contains(key)
+            let active = activeKeys.contains(key)
+            button.isEnabled = !unavailable.contains(key)
+            button.isSelected = active
             var config = button.configuration
             config?.baseForegroundColor = active ? .tintColor : .label
             config?.background.backgroundColor = active ? UIColor.tintColor.withAlphaComponent(0.18) : .clear

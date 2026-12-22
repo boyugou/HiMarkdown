@@ -214,6 +214,8 @@ final class MarkdownEditorKeyCommandTests: XCTestCase {
             commented.contains("<!--") && commented.contains("-->"),
             "the selection is wrapped in an HTML comment: \(commented)"
         )
+        controller.toggleComment()
+        XCTAssertEqual(controller.textView.textStorage.string, "draft")
     }
 
     func testPlaceholderShowsOnlyForAnEmptyDocument() {

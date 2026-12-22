@@ -7,6 +7,7 @@ import XCTest
 /// taller-than-text inline glyph (e.g. an inline math fraction) grows to seat
 /// the glyph, while an ordinary neighbouring line keeps the prose rhythm — the
 /// fix for tall inline math overlapping the lines above and below it.
+@MainActor
 final class MarkdownInlineImageLayoutDelegateTests: XCTestCase {
     private func makeStack(
         text: String
@@ -59,9 +60,7 @@ final class MarkdownInlineImageLayoutDelegateTests: XCTestCase {
         XCTAssertLessThan(secondLine.height, 40, "an ordinary line keeps the prose line height")
     }
 
-    func testNegativeBaselineOffsetAddsHeadroom() {
-        // A glyph riding above the baseline (negative baselineOffset) needs more
-        // than its raw height so its top clears the line above.
+    func testTheWordsKeepTheirRoomBelowATallGlyph() {
         let (storage, layoutManager, container, delegate) = makeStack(text: "x")
         _ = delegate
         storage.addAttribute(
@@ -71,7 +70,32 @@ final class MarkdownInlineImageLayoutDelegateTests: XCTestCase {
         )
         layoutManager.ensureLayout(for: container)
         let line = layoutManager.lineFragmentRect(forGlyphAt: 0, effectiveRange: nil)
-        XCTAssertGreaterThanOrEqual(line.height, 72, "height should be drawSize.height - baselineOffset")
+        let baseline = layoutManager.location(forGlyphAt: 0).y
+        XCTAssertEqual(baseline, 48, accuracy: 0.5, "the 12 points below the baseline need no room above it")
+        XCTAssertEqual(line.height - baseline, 12, accuracy: 0.5)
+    }
+
+    func testInlineMathSharesTheBaselineOfItsLine() throws {
+        let controller = MarkdownEditorController()
+        let view = controller.textView
+        view.frame = CGRect(x: 0, y: 0, width: 600, height: 300)
+        for expression in ["x", "e^{i\\pi} + 1 = 0", "a_1 + b_2"] {
+            controller.source = "Words $\(expression)$ more words\n\nEnd"
+            view.layoutIfNeeded()
+            view.layoutManager.ensureLayout(for: view.textContainer)
+            let word = view.layoutManager.location(forGlyphAt: 0).y + view.textContainerInset.top
+            var frames: [(CGRect, CGFloat)] = []
+            view.textStorage.enumerateAttribute(
+                .hiMarkdownInlineImageGlyph,
+                in: NSRange(location: 0, length: view.textStorage.length)
+            ) { value, range, _ in
+                guard let glyph = value as? MarkdownInlineImageGlyph,
+                      let frame = view.inlineImageFrame(for: glyph, at: range.location) else { return }
+                frames.append((frame, glyph.baselineOffset))
+            }
+            let (frame, offset) = try XCTUnwrap(frames.first, expression)
+            XCTAssertEqual(frame.maxY + offset, word, accuracy: 0.5, expression)
+        }
     }
 
     func testShortInlineGlyphLeavesLineHeightAlone() {
