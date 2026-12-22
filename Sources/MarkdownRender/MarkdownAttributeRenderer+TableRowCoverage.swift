@@ -166,7 +166,7 @@ public extension MarkdownAttributeRenderer {
         //     glyphs at their natural size regardless of the 0.01pt line, leaking
         //     e.g. a `$a^2$` cell's typeset image below the table.
         //   - `.hiMarkdownImagePreview` draws an inline image preview the same way.
-        attributed.removeAttribute(.hiMarkdownInlineCode, range: range)
+        for badge in NSAttributedString.Key.hiMarkdownBadges { attributed.removeAttribute(badge, range: range) }
         attributed.removeAttribute(.hiMarkdownInlineImageGlyph, range: range)
         attributed.removeAttribute(.hiMarkdownImagePreview, range: range)
         attributed.addAttributes([

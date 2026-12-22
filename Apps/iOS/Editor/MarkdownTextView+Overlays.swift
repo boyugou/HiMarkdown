@@ -406,7 +406,7 @@ extension MarkdownTextView {
     func drawInlineCodeBackgrounds(in rect: CGRect) {
         guard let layoutManager = optionalLayoutManager else { return }
         let fill = inlineCodeFillColor
-        enumerateOverlay(.hiMarkdownInlineCode, in: rect) { _, codeRange in
+        for badge in NSAttributedString.Key.hiMarkdownBadges { enumerateOverlay(badge, in: rect) { _, codeRange in
             let glyphRange = layoutManager.glyphRange(forCharacterRange: codeRange, actualCharacterRange: nil)
             guard glyphRange.length > 0 else { return }
             let inset = textContainerInset
@@ -429,7 +429,7 @@ extension MarkdownTextView {
                 fill.setFill()
                 path.fill()
             }
-        }
+        } }
     }
 
     // MARK: - Code-block panels

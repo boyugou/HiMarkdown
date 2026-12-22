@@ -1,13 +1,19 @@
 import Foundation
 
 extension MarkdownParser {
+    /// Scripts that are written without a space beside a web or mail address: `访问https://a.b`.
+    private static let unspacedScripts = #"\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}\p{Thai}\p{Lao}\p{Khmer}\p{Myanmar}"#
+    /// Fullwidth and typographic punctuation, which ends an address: `https://a.b，然后`, `“https://a.b”`.
+    private static let closingPunctuation =
+        #"\x{2014}\x{2018}\x{2019}\x{201C}\x{201D}\x{2026}\x{3000}-\x{3004}\x{3008}-\x{3020}\x{FF01}-\x{FF0F}\x{FF1A}-\x{FF20}\x{FF3B}-\x{FF40}\x{FF5B}-\x{FF65}"#
+
     func parseAutolinks(_ source: String) -> [MarkdownSpan] {
         parseURIAutolinks(source) + parseEmailAutolinks(source)
     }
 
     func parseBareURLLinks(_ source: String) -> [MarkdownSpan] {
         guard let regex = MarkdownRegexCache.regex(
-            #"(?<![\p{L}\p{N}_<])https?://[^\s<>\[\]]+"#,
+            "(?<![\\p{L}\\p{N}_<&&[^\(Self.unspacedScripts)]])https?://[^\\s<>\\[\\]\(Self.closingPunctuation)]+",
             options: [.caseInsensitive]
         ) else { return [] }
         let nsSource = source as NSString
@@ -34,7 +40,8 @@ extension MarkdownParser {
     /// since the scheme-qualified span fully contains it.
     func parseWWWAutolinks(_ source: String) -> [MarkdownSpan] {
         guard let regex = MarkdownRegexCache.regex(
-            #"(?<![\p{L}\p{N}_/@.:-])www\.[^\s<>\[\]]+"#, options: [.caseInsensitive]
+            "(?<![\\p{L}\\p{N}_/@.:\\-&&[^\(Self.unspacedScripts)]])www\\.[^\\s<>\\[\\]\(Self.closingPunctuation)]+",
+            options: [.caseInsensitive]
         ) else { return [] }
         let nsSource = source as NSString
         let range = NSRange(location: 0, length: nsSource.length)
@@ -62,8 +69,10 @@ extension MarkdownParser {
         let nsSource = source as NSString
         // An email needs an `@`; skip the whole-source regex scan without one.
         guard nsSource.range(of: "@").location != NSNotFound else { return [] }
+        let spaced = "&&[^\(Self.unspacedScripts)]"
         guard let regex = MarkdownRegexCache.regex(
-            #"(?<![\p{L}\p{N}_.+/@<-])[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}\p{N}-]{2,}"#,
+            "(?<![\\p{L}\\p{N}_.+/@<\\-\(spaced)])[\\p{L}\\p{N}._%+\\-\(spaced)]+"
+                + "@[\\p{L}\\p{N}.\\-\(spaced)]+\\.[\\p{L}\\p{N}\\-\(spaced)]{2,}",
             options: [.caseInsensitive]
         ) else { return [] }
         let range = NSRange(location: 0, length: nsSource.length)

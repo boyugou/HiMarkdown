@@ -276,6 +276,10 @@ public extension NSAttributedString.Key {
     /// Marks an inline-code span so the text view paints a rounded badge
     /// behind it (a flat `.backgroundColor` cannot round its corners or pad).
     static let hiMarkdownInlineCode = NSAttributedString.Key("HiMarkdownInlineCode")
+    /// Marks a `<kbd>` or `<samp>`, which has the badge of inline code and holds Markdown.
+    static let hiMarkdownKeyBadge = NSAttributedString.Key("HiMarkdownKeyBadge")
+    /// The markers of text with a badge behind it.
+    static let hiMarkdownBadges: [NSAttributedString.Key] = [.hiMarkdownInlineCode, .hiMarkdownKeyBadge]
     /// Marks a rendered-mode blank source line that is collapsed into paragraph
     /// spacing. Click handling uses this to keep the caret on visible content
     /// boundaries instead of inside a hidden separator newline.

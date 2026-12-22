@@ -209,8 +209,9 @@ public extension MarkdownAttributeRenderer {
         // until the styling pass completes, then spliced back-to-front so each
         // replacement leaves the earlier (lower-location) ranges valid.
         var replacements: [(range: NSRange, value: NSAttributedString)] = []
-        let spans = draft?.syntax.spans ?? parser.parseInlineSpans(text)
-        for (index, span) in spans.enumerated() {
+        let spans = draft?.syntax.spans ?? parser.parseAllInlineSpans(text)
+        for index in Self.cellStylingOrder(of: spans) {
+            let span = spans[index]
             if draft == nil, span.kind == .hardLineBreak, inBounds(span.sourceRange),
                (text as NSString).character(at: span.sourceRange.location) == 0x3C {
                 let attributes = result.attributes(at: span.sourceRange.location, effectiveRange: nil)
@@ -222,6 +223,7 @@ public extension MarkdownAttributeRenderer {
             // an unstyled kind keeps its delimiters so the cell shows literal
             // source rather than bare, misleading text (e.g. `$x^2$` not `x^2`).
             var styled = true
+            var target: NSRange?
             if inBounds(content) {
                 switch span.kind {
                 case .strong, .strongEmphasis:
@@ -237,7 +239,18 @@ public extension MarkdownAttributeRenderer {
                     result.addAttribute(.strikethroughStyle, value: NSUnderlineStyle.single.rawValue, range: content)
                 case .link, .image:
                     result.addAttribute(.foregroundColor, value: settings.palette.color(.link), range: content)
-                case .highlight:
+                case .wikilink:
+                    result.addAttribute(.foregroundColor, value: settings.palette.color(.link), range: content)
+                    let start = NSMaxRange(span.openingMarkupRange)
+                    target = NSRange(location: start, length: content.location - start)
+                case .hashtag:
+                    result.addAttribute(.foregroundColor, value: settings.palette.color(.accent), range: content)
+                case .emoji(let name):
+                    guard draft == nil, let emoji = EmojiShortcodes.emoji(for: name.lowercased()) else { continue }
+                    let attributes = result.attributes(at: span.sourceRange.location, effectiveRange: nil)
+                    replacements.append((span.sourceRange, NSAttributedString(string: emoji, attributes: attributes)))
+                    continue
+                case .highlight, .htmlInlineTag(tag: "mark"):
                     result.addAttributes([.backgroundColor: highlightBackgroundColor()], range: content)
                 case .inlineMath:
                     if renderMath, syntaxOptions.inlineMath, inBounds(span.sourceRange),
@@ -249,13 +262,23 @@ public extension MarkdownAttributeRenderer {
                         .font: codeFont(ofSize: size - 1.5 * scale),
                         .foregroundColor: settings.palette.color(.codeText)
                     ], range: content)
-                case .subscriptText:
+                case .htmlInlineTag(tag: "kbd"), .htmlInlineTag(tag: "samp"):
+                    result.addAttributes([
+                        .font: codeFont(ofSize: size - 1.5 * scale),
+                        .foregroundColor: settings.palette.color(.codeText)
+                    ], range: content)
+                case .subscriptText, .htmlInlineTag(tag: "sub"):
                     result.addAttributes(
                         [.font: bodyFont(ofSize: smallSize, weight: isHeader ? .semibold : .regular),
                          .baselineOffset: -3 * scale],
                         range: content
                     )
-                case .superscriptText:
+                case .footnoteReference:
+                    result.addAttributes([
+                        .font: bodyFont(ofSize: smallSize, weight: .regular), .baselineOffset: 4 * scale,
+                        .foregroundColor: settings.palette.color(.link)
+                    ], range: content)
+                case .superscriptText, .htmlInlineTag(tag: "sup"):
                     result.addAttributes(
                         [.font: bodyFont(ofSize: smallSize, weight: isHeader ? .semibold : .regular),
                          .baselineOffset: 4 * scale],
@@ -264,7 +287,7 @@ public extension MarkdownAttributeRenderer {
                 case .escape:
                     // Pipe escapes were resolved by the table model already.
                     styled = (text as NSString).character(at: content.location) != 0x7C
-                case .htmlUnderline:
+                case .htmlUnderline, .htmlInlineTag(tag: "ins"):
                     result.addAttribute(.underlineStyle, value: NSUnderlineStyle.single.rawValue, range: content)
                 default:
                     styled = false
@@ -273,7 +296,7 @@ public extension MarkdownAttributeRenderer {
                 styled = false
             }
             guard styled else { continue }
-            let markup = [span.openingMarkupRange, span.closingMarkupRange].filter(inBounds)
+            let markup = [span.openingMarkupRange, target, span.closingMarkupRange].compactMap { $0 }.filter(inBounds)
             if let draft, span.kind == .inlineMath || draft.revealedSpans.contains(index) { continue }
             var concealed: [NSAttributedString.Key: Any] = [
                 .font: PlatformFont.systemFont(ofSize: Self.concealedMarkupFontSize * scale),
@@ -294,6 +317,17 @@ public extension MarkdownAttributeRenderer {
             MarkdownTableCellPresentation.Replacement(range: $0.range, length: $0.replacement.utf16.count)
         }
         return MarkdownTableCellPresentation(text: result, renderedEdits: renderedEdits, draftEdits: draftEdits)
+    }
+
+    /// Emphasis comes last, so that it adds to the fonts of the spans inside it.
+    private static func cellStylingOrder(of spans: [MarkdownSpan]) -> [Int] {
+        let isEmphasis = spans.map { span in
+            switch span.kind {
+            case .strong, .emphasis, .strongEmphasis: true
+            default: false
+            }
+        }
+        return spans.indices.filter { !isEmphasis[$0] } + spans.indices.filter { isEmphasis[$0] }
     }
 
     /// A one-character attributed string carrying the typeset inline-math image

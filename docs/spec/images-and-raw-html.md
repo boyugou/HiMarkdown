@@ -201,9 +201,11 @@ tags). This keeps embedded HTML inert while preserving document content exactly.
 
 The allow-listed paired inline tags `<kbd>`, `<mark>`, `<sub>`, `<sup>`, `<ins>`,
 `<samp>`, and `<u>` are styled in the editor and passed through verbatim on HTML
-export. `<u>` produces underline, `<mark>` highlight, and `<sub>` / `<sup>`
-subscript and superscript. These render like native inline Markdown markers such
-as `**` — the styling appears as the closing tag is typed.
+export. `<u>` produces underline, `<mark>` highlight, `<sub>` / `<sup>`
+subscript and superscript, and `<kbd>` / `<samp>` monospaced text on the badge
+of inline code. The tags can contain Markdown and each other. These render like
+native inline Markdown markers such as `**` — the styling appears as the closing
+tag is typed.
 
 ### HTML entities
 

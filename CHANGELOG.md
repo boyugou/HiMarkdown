@@ -6,6 +6,23 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.49] - 2026-12-22
+
+### Fixed
+
+- Formats work inside each other in every combination. Underlining a word in bold text showed `<u>` and `</u>`; the same happened with keys, subscripts, and superscripts in tags, and with an escaped character such as `\*`. Web and mail addresses in bold text are links, and pictures in bold text are shown.
+- Table cells show formats inside each other too, such as italic text or a link in bold text, and the keys, subscripts, superscripts, emoji shortcodes, wiki links, tags, and footnote references that appeared as Markdown before.
+- Keys inside a key combination, as in `<kbd><kbd>Ctrl</kbd>+<kbd>S</kbd></kbd>`, are recognized. A long line of unclosed HTML tags no longer makes the app stop responding.
+- Text in `<kbd>` and `<samp>` has the rounded background of inline code. With the System theme, it had none that could be seen.
+- Highlighted text can contain an equals sign, as in `==x = 1==`, and struck-through text a tilde, as in `~~5~6 days~~`.
+- A web address next to Chinese, Japanese, or Korean text is recognized without a space and ends at the punctuation behind it. The same is true of mail addresses.
+- The tildes, equals signs, and colons of a web address are shown as part of it.
+- An emoji, formula, or ruby text in the text of a link no longer has a stray character under it.
+- The word count leaves out markup and addresses inside bold text and links.
+- In exported Word documents, text in `<kbd>` keeps its formats. In RTF, it has a monospaced font.
+- Deleting a word or a line with Option-Delete, Command-Delete, or Control-K keeps the formatting around it whole. Before, `**` or another marker could stay behind without its partner, and a bold word alone in its line could turn into a divider. This also applies to a hardware keyboard on iPhone and iPad.
+- Deleting all of a bold, italic, or otherwise formatted word removes its markers at once. What you type next is formatted like the word you deleted.
+
 ## [0.1.48] - 2026-12-22
 
 ### Changed

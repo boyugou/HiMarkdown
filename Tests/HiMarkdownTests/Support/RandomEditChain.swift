@@ -65,6 +65,8 @@ struct RandomEditChain {
         "    indented code", "Term\n: definition", "[^1]: A note.", "Text with a note[^1] in it.",
         "[ref]: https://x.example",
         "A [reference][ref] and <kbd>K</kbd> and https://x.example/a_b.", "[TOC]",
+        "**A <u>line</u> and https://x.example/~a~ and \\* and ![image](a.png)** end",
+        "[a :smile: ==b== $x$](https://x.example/==c==) *x <kbd>a<sub>2</sub></kbd> y* ~~5~6 <me@example.com>~~",
         "\u{4F60}\u{597D}\u{FF0C}**\u{4E16}\u{754C}**\u{3002}`\u{4EE3}\u{7801}`",
         "emoji \u{1F600} in a line \u{1F44D}", "cafe\u{301} au lait",
         "\u{524D}*\u{5F3A}\u{8C03} \u{1F600} and*\u{540E}\n**\u{524D} *\u{5F3A}* \u{540E}**",

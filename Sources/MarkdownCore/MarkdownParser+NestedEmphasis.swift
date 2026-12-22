@@ -16,15 +16,7 @@ extension MarkdownParser {
     /// merge pass owns its full styling (foreground + strike attribute) without
     /// colliding with primary styling.
     public func nestedEmphasisSpans(_ source: String, blocks: [MarkdownBlock]) -> [MarkdownSpan] {
-        let opaque = emphasisOpaqueSpans(source, blocks: blocks)
-        let emphasis = emphasisFamilySpans(source, excluding: opaque.map(\.sourceRange))
-        return nestedEmphasisSpans(
-            source,
-            blocks: blocks,
-            emphasis: emphasis,
-            opaque: opaque,
-            excluded: MarkdownRangeOverlapIndex(Self.inlineExclusions(in: blocks))
-        )
+        scanInlineContent(source, blocks: blocks, includeNested: true).nestedEmphasis
     }
 
     func nestedEmphasisSpans(
@@ -61,52 +53,13 @@ extension MarkdownParser {
         }
     }
 
-    /// Inline link, wikilink, and hashtag spans (undeduped), excluded-range filtered.
+    /// Link, autolink, wikilink, and hashtag spans (undeduped), excluded-range filtered.
     /// Used by the editor renderer to restyle a link-like span that was dropped
     /// by containment dedup because it sits inside a larger emphasis/strong span
     /// (`**[a](u)**`, `**[[page]]**`, `**#tag**`), so its accent color,
     /// underline where applicable, and markup concealment are still applied.
     public func nestedLinkSpans(_ source: String, blocks: [MarkdownBlock]) -> [MarkdownSpan] {
-        nestedLinkSpans(source, blocks: blocks, resolvingReferencesWith: nil)
-    }
-
-    func nestedLinkSpans(
-        _ source: String, blocks: [MarkdownBlock], resolvingReferencesWith documentDefinitions: ReferenceDefinitions?
-    ) -> [MarkdownSpan] {
-        let hasBracket = (source as NSString).rangeOfCharacter(from: Self.openBracketCharacterSet)
-            .location != NSNotFound
-        let localDefinitions = hasBracket && blocks.contains(where: { $0.kind == .referenceDefinition })
-            ? parseReferenceDefinitions(source, blocks: blocks)
-            : ReferenceDefinitions()
-        let definitions = documentDefinitions ?? localDefinitions
-        var spans: [MarkdownSpan] = []
-        if hasBracket {
-            spans = parseLinks(source)
-            spans.append(contentsOf: parseReferenceLinks(
-                source,
-                definitions: definitions.destinationsByLabel,
-                titles: definitions.titlesByLabel
-            ))
-            spans.append(contentsOf: parseWikilinks(source))
-        }
-        spans.append(contentsOf: parseHashtags(source))
-        if hasBracket {
-            spans.append(contentsOf: multiLineInlineSpans(source, blocks: blocks).filter(Self.isLinkSpan))
-        }
-        guard !spans.isEmpty else { return [] }
-        let code = parseCodeSpans(
-            source,
-            structuralExclusions: Self.structuralCodeExclusions(in: blocks),
-            blockBoundaries: blocks.map(\.sourceRange)
-        )
-        return nestedLinkSpans(
-            spans,
-            opaque: code,
-            excluded: MarkdownRangeOverlapIndex(
-                Self.inlineExclusions(in: blocks) + localDefinitions
-                    .sourceRanges
-            )
-        )
+        scanInlineContent(source, blocks: blocks, includeNested: true).nestedLinks
     }
 
     static func isLinkSpan(_ span: MarkdownSpan) -> Bool {

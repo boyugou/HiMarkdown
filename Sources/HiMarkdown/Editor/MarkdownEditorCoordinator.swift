@@ -176,6 +176,7 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
             return true
         }
 
+        if replacementString?.isEmpty == true, container.deleteFormattedText(in: affectedCharRange) { return false }
         if let replacementString, replacementString != "\n",
            container.repairInlineCodeTextChange(in: affectedCharRange, replacement: replacementString)
            || container.replaceFormattedSelection(in: affectedCharRange, with: replacementString) {
@@ -270,11 +271,13 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
             return container.removeEmptyTableOfContentsContinuation()
                 || container.handleRenderedBlockDeletion(forward: false, crossesBlankLines: true)
                 || container.moveAcrossSetextHeadingBoundary(forward: false)
+                || container.deleteDisplayedWord(forward: false)
         }
 
         if commandSelector == #selector(NSResponder.deleteWordForward(_:)) {
             return container.handleRenderedBlockDeletion(forward: true, crossesBlankLines: true)
                 || container.moveAcrossSetextHeadingBoundary(forward: true)
+                || container.deleteDisplayedWord(forward: true)
         }
 
         return false

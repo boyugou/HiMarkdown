@@ -293,14 +293,14 @@ still closes only on `+++`).
 
 Span elements are parsed and rendered as the user types. Moving the cursor into
 the middle of a rendered span expands it back into its Markdown source for
-editing. Inline spans are matched as non-overlapping top-level runs, then a
-second pass recovers the common nested cases: emphasis inside strong (and the
-reverse) merges both font traits onto the inner text, and a link inside emphasis
-or strong keeps its link color. Decorated leaf spans — code, inline math,
-strikethrough, highlight, sub/superscript, footnote references, and emoji
-shortcodes — bind tighter than emphasis and render inside it. The editor and
-HTML export both style these. A bare image sitting inside emphasis remains
-flat in the editor (the `[![alt](img)](href)` badge form renders).
+editing. Every inline element keeps its look inside every other one, in the
+editor and in each export: emphasis inside strong (and the reverse) merges both
+font traits, and links, bare addresses, images, escapes, inline HTML tags, code,
+math, strikethrough, highlight, sub/superscript, footnote references, and emoji
+shortcodes render inside emphasis, a link text, or a tag.
+`MarkdownNestedInlineFormatsTests` checks all pairs. Two constructs keep their
+content literal: code, and the address of a link. The tildes of
+`https://example.com/~me~/` belong to the address.
 
 Adjacent same-marker runs do not split: `**a****b**` renders as one strong run
 containing the literal inner `****`, identically in the editor and the HTML
@@ -367,7 +367,7 @@ and conceal only their own markers. Triple markers export as
 
 Text wrapped in double tildes is rendered struck through (strikethrough).
 The delimiters respect CommonMark whitespace flanking, so `a ~~ b ~~ c` stays
-literal.
+literal. A single tilde in the text is a character: `~~5~6 days~~`.
 
 ```
 ~~Mistaken text.~~
@@ -379,8 +379,9 @@ literal.
 
 Text wrapped in double equals is rendered as highlighted (marked) text. The
 delimiters respect CommonMark whitespace flanking, so `a == b == c` stays
-literal. The Highlight command (⇧⌘H) wraps the selection and toggles off when
-re-invoked on already-wrapped text.
+literal. A single `=` in the text is a character: `==x = 1==`. The Highlight
+command (⇧⌘H) wraps the selection and toggles off when re-invoked on
+already-wrapped text.
 
 ```
 ==highlighted text==
@@ -483,6 +484,11 @@ A URL wrapped in angle brackets is rendered as a link. Bare URLs and `www.`
 hosts are also automatically linked without angle brackets (`www.` links resolve
 to `http://…`). An email address in angle brackets or bare is linked with a
 `mailto:` scheme.
+
+Chinese, Japanese, Korean, and Thai text needs no space beside an address:
+`请访问https://example.com，然后` links `https://example.com`. A bare address
+ends at a fullwidth mark, a curly quote, a dash, or an ellipsis. Letters of any
+script stay part of its path, as in `https://zh.wikipedia.org/wiki/中文`.
 
 ```
 <https://www.example.com>

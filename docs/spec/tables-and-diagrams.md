@@ -63,6 +63,8 @@ characters together. Row heights and cell hit targets follow the wrapped text
 on macOS, iOS, and iPadOS.
 
 Formatting such as bold, links, and code stays visible while editing a cell.
+Cells show every inline format of a paragraph, also inside each other. Ruby text
+and links by reference stay as Markdown there.
 The start and end of the visible text stay formatted. Move into the Markdown
 syntax or select a delimiter to reveal it. The first Delete or Backspace on a
 concealed delimiter reveals and selects it, so a second press can remove it.

@@ -14,7 +14,8 @@ extension MarkdownTextViewContainer {
 
     func inlineSelectionContext(
         for selection: NSRange,
-        includingCopiedReferences: Bool = false
+        includingCopiedReferences: Bool = false,
+        includingInside: Bool = false
     ) -> (ParsedMarkdown, [MarkdownSpan])? {
         let previousOptions = lastRenderedSnapshot?.syntaxOptions
         let document: ParsedMarkdown
@@ -23,6 +24,7 @@ extension MarkdownTextViewContainer {
             let end = NSMaxRange(span.sourceRange)
             if includingCopiedReferences, case .link = span.kind, span.linkDestinationRange == nil,
                selection.location <= start, end <= NSMaxRange(selection) { return true }
+            if includingInside, NSLocationInRange(start, selection) { return true }
             return (start...end).contains(selection.location) || (start...end).contains(NSMaxRange(selection))
         }
         var touching: [MarkdownSpan]

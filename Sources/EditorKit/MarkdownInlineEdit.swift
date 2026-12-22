@@ -21,6 +21,21 @@ public enum MarkdownInlineStyle {
         }
     }
 
+    /// The styles that a span of this kind shows, the outermost first. Empty for links, tags and
+    /// other spans that are more than a style.
+    static func styles(of kind: MarkdownSpan.Kind) -> [Self] {
+        switch kind {
+        case .strong: [.strong]
+        case .emphasis: [.emphasis]
+        case .strongEmphasis: [.strong, .emphasis]
+        case .code: [.code]
+        case .strikethrough: [.strikethrough]
+        case .inlineMath: [.inlineMath]
+        case .highlight: [.highlight]
+        default: []
+        }
+    }
+
     public var delimiter: String {
         switch self {
         case .code:

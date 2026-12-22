@@ -20,26 +20,134 @@ public struct MarkdownFormattedSelection {
     private let source: NSString
     private let selection: NSRange
     private let spans: [MarkdownSpan]
+    private let reopensCode: Bool
+    /// The spans that keep no text when the selection is deleted, the innermost first.
+    private let emptied: [MarkdownSpan]
 
     public init?(
         document: ParsedMarkdown, selection: NSRange, spans: [MarkdownSpan], syntaxOptions: MarkdownSyntaxOptions
     ) {
         let source = document.source as NSString
         guard selection.length > 0, MarkdownSelectionRangeValidator.isValid(selection, in: source) else { return nil }
+        self.init(
+            document: document, source: source, selection: selection,
+            spans: Boundaries.withNestedSpans(spans, touching: selection, in: document, syntaxOptions: syntaxOptions)
+                .sorted { $0.sourceRange.length < $1.sourceRange.length }
+        )
+    }
+
+    private init(
+        document: ParsedMarkdown, source: NSString, selection: NSRange, spans: [MarkdownSpan], reopensCode: Bool = false
+    ) {
+        self.reopensCode = reopensCode
         self.document = document
         self.source = source
         self.selection = selection
-        self.spans = Boundaries.withNestedSpans(spans, touching: selection, in: document, syntaxOptions: syntaxOptions)
-            .sorted { $0.sourceRange.length < $1.sourceRange.length }
+        self.spans = spans
+        var gone = selection
+        // Editors pass the spans of several scans together, and one can be in two of them.
+        var seen: Set<NSRange> = []
+        emptied = spans.filter { span in
+            guard span.contentRange.length > 0, span.contentRange.length < span.sourceRange.length,
+                  NSIntersectionRange(span.contentRange, gone) == span.contentRange,
+                  seen.insert(span.sourceRange).inserted else { return false }
+            gone = NSUnionRange(gone, span.sourceRange)
+            return true
+        }
+    }
+
+    public struct Deletion {
+        /// Nil when the range holds nothing but markup. Then only the caret moves, across it.
+        public let edit: MarkdownBlockEdit?
+        public let caret: Int
+        /// The format the caret was in. Text typed next continues in it.
+        public let format: MarkdownPendingInlineFormat?
+
+        fileprivate init(edit: MarkdownBlockEdit?, caret: Int, format: MarkdownPendingInlineFormat?) {
+            self.edit = edit
+            self.caret = caret
+            self.format = format
+        }
+
+        fileprivate init(edit: MarkdownBlockEdit, format: MarkdownPendingInlineFormat?) {
+            self.init(edit: edit, caret: edit.selectedRangeAfterEdit.location, format: format)
+        }
+    }
+
+    /// Deletes the range by a character, a word or a line from a caret at one of its ends. The
+    /// markup of text that is gone goes with it, and markup that the deletion would cut in two is
+    /// repaired. Nil when neither is the case and the text view can delete as usual.
+    public func deletion(fromCaretAt caret: Int) -> Deletion? {
+        let styles = emptied.reversed().map { MarkdownInlineStyle.styles(of: $0.kind) }
+        if source.rangeOfComposedCharacterSequence(at: selection.location) == selection {
+            // The address of a link is worth keeping while someone rewrites its text.
+            guard !styles.isEmpty, !styles.contains(where: \.isEmpty) else { return nil }
+        } else if emptied.isEmpty {
+            let forward = caret == selection.location
+            // Markers that can close again at another place are repaired below, together with the
+            // spaces beside them. The caret steps across the others, and across markers alone.
+            let text = Boundaries.pastMarkup(from: caret, forward: forward, in: spans, source: source, enters: {
+                isExplicitMarkupSelection || !Boundaries.canReopen($0, in: source)
+            })
+            if text != caret {
+                let start = forward ? text : selection.location
+                let end = forward ? NSMaxRange(selection) : text
+                guard start < end else { return Deletion(edit: nil, caret: text, format: nil) }
+                let rest = NSRange(location: start, length: end - start)
+                return Self(document: document, source: source, selection: rest, spans: spans)
+                    .deletion(fromCaretAt: text) ?? Deletion(edit: Self.plainDeletion(of: rest), format: nil)
+            }
+        }
+        let gone = emptied.reduce(selection) { NSUnionRange($0, $1.sourceRange) }
+        let edit: MarkdownBlockEdit
+        let whole = Self(document: document, source: source, selection: gone, spans: spans, reopensCode: true)
+        switch whole.replacing(with: "") {
+        case .edit(let repair): edit = repair
+        case .select: return nil
+        case nil:
+            guard gone != selection else { return nil }
+            edit = Self.plainDeletion(of: gone)
+        }
+        let wasInside = emptied.first.map { span in
+            NSIntersectionRange(span.contentRange, selection) == selection
+                && caret >= span.contentRange.location && caret <= NSMaxRange(span.contentRange)
+        } ?? false
+        return Deletion(
+            edit: edit,
+            format: wasInside
+                ? MarkdownPendingInlineFormat(
+                    styles: styles.flatMap(\.self), caret: edit.selectedRangeAfterEdit.location
+                )
+                : nil
+        )
+    }
+
+    private static func plainDeletion(of range: NSRange) -> MarkdownBlockEdit {
+        MarkdownBlockEdit(
+            replacementRange: range, replacementString: "",
+            selectedRangeAfterEdit: NSRange(location: range.location, length: 0)
+        )
     }
 
     public func clipboardFragment() -> Fragment? {
         guard !isExplicitMarkupSelection else { return nil }
         if spans.contains(where: { isPartiallySelectedLiteral($0) }) { return .plainText }
-        let start = Boundaries.boundary(selection.location, in: spans, source: source, exitsLiteral: false)
-        let end = Boundaries.boundary(NSMaxRange(selection), in: spans, source: source, exitsLiteral: false)
-        let opening = Boundaries.envelopes(at: start, in: spans, source: source)
-        let closing = Boundaries.envelopes(at: end, in: spans, source: source)
+        let start = Boundaries.boundary(
+            selection.location,
+            in: spans,
+            source: source,
+            exitsLiteral: false,
+            reopensCode: reopensCode
+        )
+        let end = Boundaries.boundary(
+            NSMaxRange(selection),
+            in: spans,
+            source: source,
+            exitsLiteral: false,
+            reopensCode: reopensCode
+        )
+        let opening = Boundaries.envelopes(at: start, in: spans, source: source, reopensCode: reopensCode)
+        let closing = Boundaries.envelopes(at: end, in: spans, source: source, reopensCode: reopensCode)
         guard start <= end else { return nil }
         let includedDefinitions = definitionsCopied(from: start, until: end)
         let changesBoundaries = start != selection.location || end != NSMaxRange(selection)
@@ -87,12 +195,24 @@ public struct MarkdownFormattedSelection {
         let breaksParagraph = text.contains(where: \.isNewline)
         let crossed = spans.filter { span in
             let contains = NSIntersectionRange(span.contentRange, selection) == selection
-            return !contains || breaksParagraph || (text.isEmpty && selection == span.contentRange)
+            return !contains || breaksParagraph || (text.isEmpty && emptied.contains(span))
         }
-        let start = Boundaries.boundary(selection.location, in: crossed, source: source, exitsLiteral: false)
-        let end = Boundaries.boundary(NSMaxRange(selection), in: crossed, source: source, exitsLiteral: false)
-        let closing = Boundaries.envelopes(at: start, in: crossed, source: source)
-        let opening = Boundaries.envelopes(at: end, in: crossed, source: source)
+        let start = Boundaries.boundary(
+            selection.location,
+            in: crossed,
+            source: source,
+            exitsLiteral: false,
+            reopensCode: reopensCode
+        )
+        let end = Boundaries.boundary(
+            NSMaxRange(selection),
+            in: crossed,
+            source: source,
+            exitsLiteral: false,
+            reopensCode: reopensCode
+        )
+        let closing = Boundaries.envelopes(at: start, in: crossed, source: source, reopensCode: reopensCode)
+        let opening = Boundaries.envelopes(at: end, in: crossed, source: source, reopensCode: reopensCode)
         guard start <= end, start != selection.location || end != NSMaxRange(selection)
             || !closing.isEmpty || !opening.isEmpty else { return nil }
 
@@ -205,7 +325,8 @@ public struct MarkdownFormattedSelection {
     }
 
     private func isPartiallySelectedLiteral(_ span: MarkdownSpan) -> Bool {
-        guard Boundaries.isLiteral(span), !Boundaries.canReopen(span, in: source) else { return false }
+        guard Boundaries.isLiteral(span), !Boundaries.canReopen(span, in: source, reopensCode: reopensCode)
+        else { return false }
         let intersection = NSIntersectionRange(selection, span.sourceRange)
         return intersection.length > 0 && intersection != span.sourceRange
     }
@@ -230,8 +351,18 @@ public struct MarkdownFormattedSelection {
             while trimmed > stop, Boundaries.isSeparator(source.character(at: trimmed - 1)) { trimmed -= 1 }
         }
         let spaces = source.substring(with: NSRange(location: min(location, trimmed), length: abs(location - trimmed)))
-        let boundary = Boundaries.boundary(trimmed, in: crossedSpans, source: source, exitsLiteral: false)
-        return (boundary, spaces, Boundaries.envelopes(at: boundary, in: crossedSpans, source: source))
+        let boundary = Boundaries.boundary(
+            trimmed,
+            in: crossedSpans,
+            source: source,
+            exitsLiteral: false,
+            reopensCode: reopensCode
+        )
+        return (
+            boundary,
+            spaces,
+            Boundaries.envelopes(at: boundary, in: crossedSpans, source: source, reopensCode: reopensCode)
+        )
     }
 
     private func open(_ spans: [MarkdownSpan]) -> String {
@@ -258,7 +389,9 @@ public struct MarkdownFormattedSelection {
     }
 
     private func escapeBeforeCloser(_ closer: String, at location: Int) -> String {
-        !closer.isEmpty && !Boundaries.trailingBackslashCount(before: location, in: source).isMultiple(of: 2)
+        // A backslash in code is a character like any other.
+        !closer.isEmpty && !closer.hasPrefix("`") && !Boundaries.trailingBackslashCount(before: location, in: source)
+            .isMultiple(of: 2)
             ? "\\"
             : ""
     }

@@ -523,6 +523,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         }
         if range.length > 0, text.isEmpty || MarkdownPairedDelimiterTyping.handles(text),
            replaceFormattedSelection(in: range, with: text) { return false }
+        if text.isEmpty, deleteFormattedText(in: range) { return false }
 
         guard let edit = structuredEdit(
             text: text,

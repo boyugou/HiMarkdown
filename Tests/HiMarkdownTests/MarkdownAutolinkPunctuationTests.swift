@@ -55,4 +55,21 @@ final class MarkdownAutolinkPunctuationTests: XCTestCase {
     func testInternalUnderscorePreserved() {
         XCTAssertEqual(href("see https://example.com/foo_bar here"), "https://example.com/foo_bar")
     }
+
+    /// Chinese, Japanese and Korean have no space beside an address, and end a clause with fullwidth marks.
+    func testAddressesInsideUnspacedText() {
+        for (source, expected) in [
+            ("请访问https://example.com/a，然后继续", "https://example.com/a"),
+            ("（见https://example.com/a）", "https://example.com/a"),
+            ("“https://example.com/a”", "https://example.com/a"),
+            ("**https://example.com/a**。", "https://example.com/a"),
+            ("詳細はwww.example.com、または", "http://www.example.com"),
+            ("联系me@example.com获取", "mailto:me@example.com"),
+            ("메일은 me@example.com로", "mailto:me@example.com"),
+            ("https://zh.wikipedia.org/wiki/中文", "https://zh.wikipedia.org/wiki/中文")
+        ] {
+            XCTAssertEqual(href(source), expected, source)
+        }
+        XCTAssertNil(href("xhttps://example.com"))
+    }
 }

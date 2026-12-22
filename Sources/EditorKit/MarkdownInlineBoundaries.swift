@@ -28,10 +28,12 @@ package enum MarkdownInlineBoundaries {
         return false
     }
 
-    static func boundary(_ location: Int, in spans: [MarkdownSpan], source: NSString, exitsLiteral: Bool) -> Int {
+    static func boundary(
+        _ location: Int, in spans: [MarkdownSpan], source: NSString, exitsLiteral: Bool, reopensCode: Bool = false
+    ) -> Int {
         var position = location
         for span in spans where NSLocationInRange(position, span.sourceRange) {
-            if canReopen(span, in: source) {
+            if canReopen(span, in: source, reopensCode: reopensCode) {
                 if position <= span.contentRange.location {
                     position = span.sourceRange.location
                 } else if position >= NSMaxRange(span.contentRange) {
@@ -44,12 +46,44 @@ package enum MarkdownInlineBoundaries {
         return position
     }
 
+    /// The next position with displayed text in the direction of a deletion, past the markup
+    /// that begins at `location`. `enters` says into which spans it goes from outside.
+    package static func pastMarkup(
+        from location: Int, forward: Bool, in spans: [MarkdownSpan], source: NSString,
+        enters: (MarkdownSpan) -> Bool = { _ in true }
+    ) -> Int {
+        var position = location
+        func next(_ span: MarkdownSpan) -> Int? {
+            let content = span.contentRange, whole = span.sourceRange
+            guard content.length > 0 else { return nil }
+            let start = forward ? whole.location : NSMaxRange(whole)
+            let end = forward ? NSMaxRange(content) : content.location
+            let entry = forward ? content.location : NSMaxRange(content)
+            let exit = forward ? NSMaxRange(whole) : whole.location
+            if position == start, position != entry {
+                // Beside the caret a link shows its address, which can be edited word by word.
+                if case .link = span.kind { return nil }
+                return enters(span) && (canReopen(span, in: source)
+                    || !MarkdownInlineStyle.styles(of: span.kind).isEmpty) ? entry : nil
+            }
+            return position == end && position != exit ? exit : nil
+        }
+        while true {
+            var further: Int?
+            for span in spans where further == nil { further = next(span) }
+            guard let further else { return position }
+            position = further
+        }
+    }
+
     /// A partial selection in an atomic span cannot be removed without
     /// changing its meaning. Leave the text intact and split after the span.
 
-    static func envelopes(at position: Int, in spans: [MarkdownSpan], source: NSString) -> [MarkdownSpan] {
+    static func envelopes(
+        at position: Int, in spans: [MarkdownSpan], source: NSString, reopensCode: Bool = false
+    ) -> [MarkdownSpan] {
         var result: [MarkdownSpan] = []
-        for span in spans.reversed() where canReopen(span, in: source)
+        for span in spans.reversed() where canReopen(span, in: source, reopensCode: reopensCode)
             && span.contentRange.location < position && position < NSMaxRange(span.contentRange) {
             if let outer = result.last,
                NSIntersectionRange(outer.contentRange, span.sourceRange) != span.sourceRange {
@@ -68,7 +102,8 @@ package enum MarkdownInlineBoundaries {
         return original
     }
 
-    static func canReopen(_ span: MarkdownSpan, in source: NSString) -> Bool {
+    /// `reopensCode` lets code and formulas be cut in two as well, when what remains stays literal.
+    static func canReopen(_ span: MarkdownSpan, in source: NSString, reopensCode: Bool = false) -> Bool {
         guard span.openingMarkupRange.length > 0, span.closingMarkupRange.length > 0,
               NSMaxRange(span.openingMarkupRange) == span.contentRange.location,
               span.closingMarkupRange.location == NSMaxRange(span.contentRange) else { return false }
@@ -82,6 +117,8 @@ package enum MarkdownInlineBoundaries {
         case .emphasis, .strong, .strongEmphasis, .strikethrough, .highlight,
              .htmlUnderline, .htmlInlineTag, .subscriptText, .superscriptText:
             return true
+        case .code, .inlineMath:
+            return reopensCode
         default:
             return false
         }

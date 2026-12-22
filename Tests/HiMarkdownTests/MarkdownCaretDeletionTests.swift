@@ -1,0 +1,145 @@
+import AppKit
+import SwiftUI
+import XCTest
+@testable import HiMarkdown
+
+/// Deleting a word or a line from the caret follows the displayed text. No `**` stays behind
+/// without its partner, and none stays around nothing. The caret stands at `^`.
+@MainActor
+final class MarkdownCaretDeletionTests: XCTestCase {
+    private static let wordBack = #selector(NSResponder.deleteWordBackward(_:))
+    private static let wordForward = #selector(NSResponder.deleteWordForward(_:))
+    private static let lineStart = #selector(NSResponder.deleteToBeginningOfLine(_:))
+    private static let lineEnd = #selector(NSResponder.deleteToEndOfLine(_:))
+    private static let back = #selector(NSResponder.deleteBackward(_:))
+
+    func testDeletingAWordTakesItsMarkup() {
+        assertDeletions(Self.wordBack, [
+            ("Some **bold**^ word.", "Some ^ word."),
+            ("Some **bold^** word.", "Some ^ word."),
+            ("Some **two words**^ here.", "Some **two** ^ here."),
+            ("Some **two words^** here.", "Some **two ^** here."),
+            ("Some **^bold** word.", "^**bold** word."),
+            ("Some ~~old~~^ x.", "Some ^ x."),
+            ("Some ~~^old~~ x.", "^~~old~~ x."),
+            ("Some `code`^ word.", "Some ^ word."),
+            ("Some <u>under</u>^ word.", "Some ^ word."),
+            ("Some [link^](https://a.b) word.", "Some ^ word."),
+            ("Some **_b^_** c", "Some ^ c"),
+            ("Some **`x^`** c", "Some ^ c"),
+            ("Some plain^ word.", "Some ^ word.")
+        ])
+        assertDeletions(Self.wordForward, [
+            ("Some ^**bold** word.", "Some ^ word."),
+            ("Some **^bold** word.", "Some ^ word."),
+            ("Some **bold^** word here.", "Some **bold**^ here."),
+            ("Some [link^](https://a.b) word here.", "Some [link](https://a.b)^ here."),
+            ("Some **`x^`** word here", "Some **`x`**^ here"),
+            ("Some $x^$ word here.", "Some $x$^ here.")
+        ])
+    }
+
+    func testDeletingALineKeepsTheRestFormatted() {
+        assertDeletions(Self.lineStart, [
+            ("Some **bo^ld** word.", "^**ld** word."),
+            ("Some **bold^** word.", "^ word."),
+            ("Some **bold**^ word.", "^ word."),
+            ("Some [two ^words](https://a.b) here.", "^[words](https://a.b) here.")
+        ])
+        assertDeletions(Self.lineEnd, [
+            ("Some **bo^ld** word.", "Some **bo**^"),
+            ("Some **^bold** word.", "Some ^"),
+            ("Some **bold^** word.", "Some **bold**^"),
+            ("**One^**", "**One**^")
+        ])
+    }
+
+    func testDeletingTheLastCharacterTakesTheMarkupButKeepsALinkAddress() {
+        assertDeletions(Self.back, [
+            ("Some **b^** word.", "Some ^ word."),
+            ("**b^**", "^"),
+            ("Some ***b^*** word.", "Some ^ word."),
+            ("Some **bo^** word.", "Some **b^** word."),
+            // The markup itself can still be deleted by hand.
+            ("Some **b**^ word.", "Some **b*^ word."),
+            ("Some [l^](https://a.b) word.", "Some [^](https://a.b) word.")
+        ])
+    }
+
+    func testTypingAfterDeletingFormattedTextGoesOnInItsFormat() {
+        for (marked, command, expected) in [
+            ("Some **bold^** word.", Self.wordBack, "Some **new^** word."),
+            ("Some **b^** word.", Self.back, "Some **new^** word."),
+            ("Some ***both^*** word.", Self.wordBack, "Some ***new^*** word."),
+            // Behind the bold word, typing was not bold.
+            ("Some **bold**^ word.", Self.wordBack, "Some new^ word.")
+        ] {
+            let editor = editor(marked)
+            perform(command, in: editor)
+            for key in ["n", "e", "w"] {
+                editor.container.textView.insertText(key, replacementRange: NSRange(location: NSNotFound, length: 0))
+                editor.container.applyMarkdownRendering(preservingSelection: true)
+            }
+            XCTAssertEqual(marking(editor.container), expected, marked)
+        }
+    }
+
+    func testUndoBringsTheFormattedWordBackInOneStep() {
+        let editor = editor("Some **bold^** word.")
+        perform(Self.wordBack, in: editor)
+        editor.container.textView.undoManager?.undo()
+        XCTAssertEqual(editor.container.textView.string, "Some **bold** word.")
+        editor.container.textView.undoManager?.redo()
+        XCTAssertEqual(editor.container.textView.string, "Some  word.")
+    }
+
+    func testSourceCodeModeDeletesTheCharactersItShows() {
+        let editor = editor("Some **bold^** word.")
+        editor.container.sourceCodeMode = true
+        perform(Self.wordBack, in: editor)
+        XCTAssertEqual(marking(editor.container), "Some **^** word.")
+    }
+
+    private typealias Editor = (
+        container: MarkdownTextViewContainer,
+        coordinator: MarkdownEditorCoordinator,
+        window: NSWindow
+    )
+
+    private func assertDeletions(
+        _ command: Selector, _ cases: [(before: String, after: String)], line: UInt = #line
+    ) {
+        for (before, after) in cases {
+            let editor = editor(before)
+            perform(command, in: editor)
+            XCTAssertEqual(marking(editor.container), after, "\(command) at \(before)", line: line)
+        }
+    }
+
+    private func editor(_ marked: String) -> Editor {
+        let caret = (marked as NSString).range(of: "^").location
+        let source = marked.replacingOccurrences(of: "^", with: "")
+        let container = MarkdownTextViewContainer()
+        container.frame = NSRect(x: 0, y: 0, width: 900, height: 700)
+        // Never on screen. The window gives the text view its undo manager.
+        let window = NSWindow(contentRect: container.frame, styleMask: [.titled], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        window.contentView = container
+        let coordinator = MarkdownEditorCoordinator(text: .constant(source))
+        container.textView.delegate = coordinator
+        container.updateText(source)
+        container.textView.setSelectedRange(NSRange(location: caret, length: 0))
+        container.applyMarkdownRendering(preservingSelection: true)
+        return (container, coordinator, window)
+    }
+
+    private func perform(_ command: Selector, in editor: Editor) {
+        let textView = editor.container.textView
+        if textView.delegate?.textView?(textView, doCommandBy: command) != true { textView.perform(command, with: nil) }
+        editor.container.applyMarkdownRendering(preservingSelection: true)
+    }
+
+    private func marking(_ container: MarkdownTextViewContainer) -> String {
+        (container.textView.string as NSString).replacingCharacters(in: container.textView.selectedRange(), with: "^")
+    }
+}
