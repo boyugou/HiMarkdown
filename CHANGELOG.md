@@ -6,6 +6,14 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.46] - 2026-12-22
+
+### Fixed
+
+- Mermaid diagrams appear on iPhone. Before, each one was a tall empty space. On iPad, tall diagrams are no longer cut off at the bottom.
+- Emphasis is visible in Chinese, Japanese, Korean, Thai, Hindi, Arabic, and other text whose fonts have no italic: the letters are slanted.
+- A table cell shows all of a long text while you edit it. The editor grows over the rows next to it until you save the cell.
+
 ## [0.1.45] - 2026-12-22
 
 ### Right-to-left text
