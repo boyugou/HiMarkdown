@@ -268,13 +268,25 @@ the selection, so the outline and status bar see the final location.
 
 In a plain prose paragraph (or heading), Return inserts a paragraph break — a
 blank line — so one press starts a new paragraph instead of a single-newline
-soft break that would render as a space. Backspace at the very start of a prose
-paragraph that follows another prose paragraph across a blank line is the
-inverse: it removes the blank-line separator in one press, merging the
-paragraph onto the previous one, rather than the two presses that
-per-character deletion of the two newlines would take. The merge fires only at
-a paragraph-to-paragraph boundary; headings, list items, blockquotes, code,
-math, and tables keep the default single-character Backspace.
+soft break that would render as a space.
+
+Deleting the line break between two lines is the inverse and joins their
+displayed text in one press, whatever the source has in between:
+
+- Forward Delete and Control-K at the end of a line, and Option-Forward Delete
+  in front of a line with a marker, remove the blank lines and the quote, list,
+  task, or heading marker of the next line. Its text goes on in the block of the
+  first line. What is inside a joined list item moves with it, and ordered items
+  are numbered again.
+- Backspace at the start of a paragraph joins it to the paragraph, heading, list
+  item, or quote above.
+- With a marker in front of the caret, Backspace removes the marker or outdents
+  the item first. Option-Delete and Command-Delete do the same there.
+- Code, math, tables, pictures, and rules are not joined to text; see below. At
+  the end of the title of a callout, or of the text above a callout, forward
+  deletion changes nothing.
+
+On iPhone and iPad, this applies to a hardware keyboard.
 
 In the Mac visual editor, Return inside a link or an emphasized span keeps
 the formatting on both sides of the split. The two link fragments keep the

@@ -122,7 +122,7 @@ public struct MarkdownBlock: Equatable, Sendable {
     }
 
     /// The parts of this block that hold source text, not Markdown.
-    var literalRanges: [NSRange] {
+    package var literalRanges: [NSRange] {
         kind.containsLiteralSource ? [sourceRange] : quotedCodeRanges
     }
 }

@@ -42,12 +42,16 @@ extension MarkdownHTMLExporter.Renderer {
         var codeFenceOpener: (marker: Character, count: Int)?
         var codeFenceAttachIndex: Int = -1
         var codeFenceDedentColumns: Int = 0
-        // The deepest entry whose content-column is ≤ `indent`. Falls back to
+        // The deepest open entry whose content-column is ≤ `indent`. A later
+        // entry at the same depth or above has closed an entry: text three
+        // columns in, below `10. b`, does not belong to `9. a`. Falls back to
         // the most recent entry when no match exists.
         func entryIndexFor(indent: Int) -> Int {
             guard !entries.isEmpty else { return -1 }
-            for i in stride(from: entries.count - 1, through: 0, by: -1) where entries[i].contentIndent <= indent {
-                return i
+            var openDepth = Int.max
+            for i in stride(from: entries.count - 1, through: 0, by: -1) where entries[i].depth < openDepth {
+                if entries[i].contentIndent <= indent { return i }
+                openDepth = entries[i].depth
             }
             return entries.count - 1
         }

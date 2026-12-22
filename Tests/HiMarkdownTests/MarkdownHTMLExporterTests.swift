@@ -1438,4 +1438,14 @@ final class MarkdownHTMLExporterIdentifierTests: XCTestCase {
         )
         XCTAssertTrue(html.contains("id=\"setup-2\""))
     }
+
+    func testTextBelowAnItemStaysInThatItem() {
+        for (source, expected) in [
+            ("9. a\n10. b\n\n   c\n", "<ol start=\"9\"><li><p>a</p></li><li><p>b</p><p>c</p></li></ol>"),
+            ("- a\n1. b\n  c\n", "<ul><li>a</li></ul><ol><li>b\nc</li></ol>"),
+            ("- a\n  - b\n\n  c\n", "<ul><li><p>a</p><ul><li>b</li></ul><p>c</p></li></ul>")
+        ] {
+            XCTAssertEqual(MarkdownHTMLExporter.htmlBody(from: source), expected, source)
+        }
+    }
 }

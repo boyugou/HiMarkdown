@@ -84,6 +84,39 @@ final class MarkdownCaretDeletionTests: XCTestCase {
         }
     }
 
+    func testDeletingALineBreakJoinsTheDisplayedLines() {
+        let commands = [
+            #selector(NSResponder.deleteForward(_:)), Self.wordForward, Self.lineEnd,
+            #selector(NSResponder.deleteToEndOfParagraph(_:))
+        ]
+        for command in commands {
+            assertDeletions(command, [
+                ("- a^\n- b", "- a^b"), ("1. a^\n2. b\n3. c", "1. a^b\n2. c"), ("- [ ] a^\n- [ ] b", "- [ ] a^b"),
+                ("> a^\n> b", "> a^b"), ("a^\n\n# H", "a^H"), ("a^\n\n1. b\n2. c", "a^b\n\n1. c"),
+                ("> [!NOTE]^\n> b", "> [!NOTE]^\n> b"), ("a^\n\n> [!NOTE]\n> b", "a^\n\n> [!NOTE]\n> b")
+            ])
+        }
+        // The caret stays at the end of its text and does not move into the block below.
+        assertDeletions(commands[0], [("a^\n\n```\nc\n```", "a^\n```\nc\n```")])
+        assertDeletions(Self.back, [("- a\n\n^b", "- a^b"), ("# H\n\n^b", "# H^b"), ("- a\n- ^b", "- a\n\n^b")])
+        // These took the word above, or left the text inside the item above.
+        for command in [Self.wordBack, Self.lineStart, #selector(NSResponder.deleteToBeginningOfParagraph(_:))] {
+            assertDeletions(command, [
+                ("- a\n- ^b", "- a\n\n^b"), ("- a\n  - ^b", "- a\n- ^b"), ("> a\n> ^b", "> a\n\n^b"),
+                ("a\n\n# ^H", "a\n\n^H")
+            ])
+        }
+    }
+
+    func testUndoBringsJoinedLinesBackInOneStep() {
+        let source = "1. a\n2. b\n   - c\n3. d"
+        let editor = editor("1. a^\n2. b\n   - c\n3. d")
+        perform(#selector(NSResponder.deleteForward(_:)), in: editor)
+        XCTAssertEqual(marking(editor.container), "1. a^b\n   - c\n2. d")
+        editor.container.textView.undoManager?.undo()
+        XCTAssertEqual(editor.container.textView.string, source)
+    }
+
     func testUndoBringsTheFormattedWordBackInOneStep() {
         let editor = editor("Some **bold^** word.")
         perform(Self.wordBack, in: editor)
