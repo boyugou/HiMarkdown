@@ -10,10 +10,9 @@ final class MermaidDiagramImageTests: XCTestCase {
         let short = try await ink(nodes: 3)
         let tall = try await ink(nodes: 40)
         XCTAssertGreaterThan(short.height, 200)
-        // Both images have two points for each point of the diagram, so the
-        // height grows by the same step for every node.
-        let step = (short.height - 2 * 38) / 2
-        XCTAssertEqual(tall.height, 2 * 38 + 39 * step, accuracy: 4 * step)
+        // Every node adds the same height, which depends on the fonts.
+        let step = try await (ink(nodes: 5).height - short.height) / 2
+        XCTAssertEqual(tall.height, short.height + 37 * step, accuracy: step)
         XCTAssertEqual(tall.image.size.width, short.image.size.width, accuracy: 60)
         // A short diagram is sharp: the editor shows it at the size of its image.
         XCTAssertEqual(short.image.scale, UIScreen.main.scale, accuracy: 0.1)
