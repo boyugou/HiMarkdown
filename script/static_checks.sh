@@ -65,7 +65,7 @@ while IFS= read -r -d '' file; do
   case "$file" in
     Sources/*) limit=700 ;;
     Apps/iOS/*|Apps/ShareExtension/*|Apps/QuickLook/*) limit=800 ;;
-    Tests/*|Apps/iOSTests/*|Apps/iOSUITests/*) limit=2600 ;;
+    Tests/*|Apps/iOSTests/*|Apps/iOSUITests/*) limit=2000 ;;
     *) continue ;;
   esac
   [[ -f "$file" ]] || continue
