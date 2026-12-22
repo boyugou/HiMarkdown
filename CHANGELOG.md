@@ -6,6 +6,8 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.44] - 2026-12-22
+
 ### Editing on iPhone and iPad
 
 - The Link button and Command-K open the address of an existing link for editing, with a separate Remove Link action. Before, they removed the address.
