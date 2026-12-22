@@ -40,8 +40,11 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - All formulas in a document share one typeface. Before, simple formulas used the system font and others a math font. Formulas stay sharp at every zoom level, and keep their own colors, rules, and table lines, also in exports.
 - A wide numbered formula no longer runs into its number, and display formulas have room around them.
 - Editing a formula that has a label no longer shows an error in its preview.
-- Long documents open in a fraction of the time: 5 MB of Markdown takes under 3 seconds on Mac instead of more than 10. Documents with hundreds of formulas open faster too.
+- Long documents open in a fraction of the time: 5 MB of Markdown takes about 3 seconds on Mac instead of more than 10. Documents with hundreds of formulas open faster too.
 - On Mac, typing in a paragraph with bold, italic, code, or a formula no longer slows down as the document grows. Each pause in typing styled the whole document again, which took half a second at 1 MB.
+- On Mac, Left Arrow and Control-B move from the start of a paragraph, heading, quote, or list item to the end of the line above. Before, the caret stayed where it was, or passed the first letter of the line without stopping.
+- On Mac, the arrow keys no longer stop inside a hidden list marker, where typing broke the list, and Up Arrow passes a table instead of stopping below it.
+- On Mac, moving the caret no longer closes the app when the text after a list marker or an empty line begins with a mark that joins the character before it, such as a Thai or Hindi vowel sign or the invisible selector left behind by an emoji.
 - On Mac, tables and formula numbers have the right colors when Hi Markdown and the system use different appearances.
 - On Mac, moving from a table cell to another control near the end of a long document keeps the page where it was.
 - Long titles in a table of contents wrap to the page, and contents and outline titles show names such as `snake_case_name` as written.

@@ -5,7 +5,7 @@ extension MarkdownTextView {
     /// the near-zero conceal font (`concealedMarkupFontSize`), so it occupies a
     /// real character position but ~no width. The caret should step over such a
     /// run in one press rather than appear to stall on a sub-pixel position.
-    private func isConcealedMarkup(at location: Int) -> Bool {
+    func isConcealedMarkup(at location: Int) -> Bool {
         guard let textStorage, location >= 0, location < textStorage.length else { return false }
         // An inline-image-glyph carrier (inline math `$…$`, an image, an emoji,
         // ruby) keeps the body font on its first character to reserve the glyph's
@@ -21,61 +21,12 @@ extension MarkdownTextView {
         return (font?.pointSize ?? 100) < 1
     }
 
-    override func moveRight(_ sender: Any?) {
-        isAdjustingCaretAcrossConcealedRuns = true
-        defer { isAdjustingCaretAcrossConcealedRuns = false }
-        super.moveRight(sender)
-        if jumpOverGeneratedBlockIfInside(forward: true) { return }
-        if jumpOverFrozenTableIfInside(forward: true) { return }
-        skipConcealedMarkup(forward: true)
-    }
-
-    override func moveLeft(_ sender: Any?) {
-        isAdjustingCaretAcrossConcealedRuns = true
-        defer { isAdjustingCaretAcrossConcealedRuns = false }
-        super.moveLeft(sender)
-        if jumpOverGeneratedBlockIfInside(forward: false) { return }
-        if jumpOverFrozenTableIfInside(forward: false) { return }
-        skipConcealedMarkup(forward: false)
-        stepBeforeFrozenBlockMarkupIfNeeded()
-    }
-
-    // Vertical moves can land the caret among a frozen table's concealed rows,
-    // or inside a concealed heading/quote/list marker run (which renders at
-    // ~0.01 pt), where typing would silently edit the hidden source. Step over
-    // the block / concealed run in the travel direction, exactly like the
-    // horizontal moves (moveLeft/moveRight).
-    override func moveUp(_ sender: Any?) {
-        isAdjustingCaretAcrossConcealedRuns = true
-        defer { isAdjustingCaretAcrossConcealedRuns = false }
-        super.moveUp(sender)
-        if jumpOverGeneratedBlockIfInside(forward: false) { return }
-        if jumpOverFrozenTableIfInside(forward: false) { return }
-        // A vertical move should land on the line it moved to, at the content
-        // start — not cross BACK over a line-start marker to the previous line
-        // (which stepBeforeFrozenBlockMarkupIfNeeded does, skipping the line).
-        // So skip toward content (forward), like moveDown.
-        skipConcealedMarkup(forward: true)
-        snapCaretPastFrozenBlockMarkup()
-    }
-
-    override func moveDown(_ sender: Any?) {
-        isAdjustingCaretAcrossConcealedRuns = true
-        defer { isAdjustingCaretAcrossConcealedRuns = false }
-        super.moveDown(sender)
-        if jumpOverGeneratedBlockIfInside(forward: true) { return }
-        if jumpOverFrozenTableIfInside(forward: true) { return }
-        skipConcealedMarkup(forward: true)
-        snapCaretPastFrozenBlockMarkup()
-    }
-
     func jumpOverGeneratedBlockIfInside(forward: Bool) -> Bool {
         let caret = selectedRange()
         guard caret.length == 0, !hasMarkedText(),
-              let target = generatedBlockCaretRedirect(at: caret.location, forward: forward) else { return false }
-        let range = NSRange(location: target, length: 0)
-        setSelectedRange(range)
-        scrollRangeToVisible(range)
+              let target = generatedBlockCaretRedirect(at: caret.location, forward: forward),
+              settleCaret(at: target, forward: forward) else { return false }
+        scrollRangeToVisible(selectedRange())
         return true
     }
 
@@ -186,18 +137,6 @@ extension MarkdownTextView {
         return editableCaret(beside: source.lineRange(for: table), in: source, forward: forward)
     }
 
-    /// Snaps a plain caret that landed inside a frozen block-marker run to its
-    /// content start. `skipConcealedMarkup` misses a bullet/checkbox marker whose
-    /// carrier keeps the body font (to reserve the glyph's width), so a vertical
-    /// landing there is caught here. Unlike the selection normalizer this is not
-    /// gated on `isAdjustingCaretAcrossConcealedRuns`, so it runs during the walk.
-    private func snapCaretPastFrozenBlockMarkup() {
-        guard selectedRange().length == 0, !hasMarkedText(),
-              let redirect = frozenBlockMarkupCaretRedirect(forCharacterIndex: selectedRange().location),
-              redirect != selectedRange().location else { return }
-        setSelectedRange(NSRange(location: redirect, length: 0))
-    }
-
     /// A frozen table renders as one image whose source rows are concealed: the
     /// header line is a tall clear-font carrier, the rest collapse to near-zero
     /// height. The caret has no business resting among those rows, so an arrow key
@@ -215,10 +154,8 @@ extension MarkdownTextView {
         let lines = source.lineRange(for: table)
         let target = editableCaret(beside: lines, in: source, forward: forward, allowsOppositeDirection: false)
             ?? (forward ? NSMaxRange(table) : table.location)
-        let range = NSRange(location: target, length: 0)
-        guard range != selectedRange() else { return false }
-        setSelectedRange(range)
-        scrollRangeToVisible(range)
+        guard settleCaret(at: target, forward: forward) else { return false }
+        scrollRangeToVisible(selectedRange())
         return true
     }
 
@@ -347,34 +284,21 @@ extension MarkdownTextView {
     }
 
     func paragraphSeparatorCaretLocation(forCharacterIndex characterIndex: Int) -> Int? {
-        guard let textStorage, textStorage.length > 0 else { return nil }
-        let clamped = min(max(0, characterIndex), textStorage.length - 1)
-        // Most characters carry no such attribute, and the longest effective range of an absent
-        // attribute runs to the nearest character that has one, which makes AppKit fix the
-        // attributes of the whole stretch. Ask for the range only after a single-index lookup
-        // finds the attribute.
-        guard textStorage.attribute(.hiMarkdownParagraphSeparatorBlank, at: clamped, effectiveRange: nil) != nil else {
-            return nil
-        }
-        var effectiveRange = NSRange(location: 0, length: 0)
-        _ = textStorage.attribute(
-            .hiMarkdownParagraphSeparatorBlank,
-            at: clamped,
-            longestEffectiveRange: &effectiveRange,
-            in: NSRange(location: 0, length: textStorage.length)
-        )
-        return min(NSMaxRange(effectiveRange), textStorage.length)
+        paragraphSeparatorRange(at: characterIndex).map { caretBoundary(near: NSMaxRange($0)) }
+    }
+
+    func paragraphSeparatorRange(at characterIndex: Int) -> NSRange? {
+        hiddenRange(.hiMarkdownParagraphSeparatorBlank, at: characterIndex)
     }
 
     @discardableResult
     func normalizeParagraphSeparatorCaretIfNeeded() -> Bool {
-        guard selectedRange().length == 0, !hasMarkedText(),
-              let redirectedLocation = paragraphSeparatorCaretLocation(forCharacterIndex: selectedRange().location),
-              redirectedLocation != selectedRange().location else {
+        guard !isAdjustingCaretAcrossConcealedRuns, selectedRange().length == 0, !hasMarkedText(),
+              let redirectedLocation = paragraphSeparatorCaretLocation(forCharacterIndex: selectedRange().location)
+        else {
             return false
         }
-        setSelectedRange(NSRange(location: redirectedLocation, length: 0))
-        return true
+        return settleCaret(at: redirectedLocation)
     }
 }
 

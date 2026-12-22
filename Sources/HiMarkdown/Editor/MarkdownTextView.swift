@@ -14,10 +14,12 @@ final class MarkdownTextView: NSTextView, @preconcurrency NSTextFinderClient {
     var placeholderText: String? { didSet { needsDisplay = true } }
 
     /// True while an arrow-key override walks the caret across concealed runs
-    /// (`moveLeft`/`stepBeforeFrozenBlockMarkupIfNeeded`): the selection
+    /// (`moveCaret(forward:by:)`): the selection
     /// normalizer must not snap the intermediate positions back, or the walk
     /// converges on its own start and the key press becomes a no-op.
     var isAdjustingCaretAcrossConcealedRuns = false
+    /// How many caret rules are moving the caret inside one another.
+    var caretSettlingDepth = 0
     var renderedBlockSelectionGesture: RenderedBlockSelectionGesture?
     var formattedComposition: MarkdownFormattedComposition?
     /// Selection AppKit temporarily clears when it starts Replace All.

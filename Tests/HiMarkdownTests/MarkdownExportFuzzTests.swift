@@ -9,14 +9,6 @@ import XCTest
 /// must contain no XML-illegal control characters. Fixed-point tests pin
 /// known shapes; this guards the combination space.
 final class MarkdownExportFuzzTests: XCTestCase {
-    private struct SeededGenerator: RandomNumberGenerator {
-        var state: UInt64
-        mutating func next() -> UInt64 {
-            state = state &* 6364136223846793005 &+ 1442695040888963407
-            return state
-        }
-    }
-
     private func randomDocument(using rng: inout SeededGenerator) -> String {
         let fragments = [
             "# Head *em* `c`", "plain **bold _nested_** text", "- item [x](u)",
