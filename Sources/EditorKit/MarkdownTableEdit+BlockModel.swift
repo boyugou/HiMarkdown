@@ -35,6 +35,12 @@ public extension MarkdownTableEditor {
         }
     }
 
+    /// Whether the first column of the table at the selection is drawn at the right edge.
+    static func startsAtRight(text: String, selectedRange: NSRange, cell: StructuralCell? = nil) -> Bool {
+        guard let table = structuralTable(text: text, selectedRange: selectedRange, cell: cell) else { return false }
+        return MarkdownWritingDirection.ofTable(table.cells) == .rightToLeft
+    }
+
     internal static func structuralTable(
         text: String,
         selectedRange: NSRange,

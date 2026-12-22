@@ -37,7 +37,7 @@ extension MarkdownTableCellField {
         let scale = max(0.1, context.cellScale)
         padded.isEditable = true
         padded.isSelectable = true
-        padded.alignment = Self.textAlignment(for: context.alignment)
+        padded.alignment = context.alignment
         isBordered = false
         isBezeled = false
         // The field draws its own outline in the grid's border area.
@@ -78,16 +78,6 @@ extension MarkdownTableCellField {
             fieldEditor.draftStyler.invalidate()
             fieldEditor.refreshDraftAppearance()
             fieldEditor.scheduleDraftUpdate()
-        }
-    }
-
-    /// Mirrors `MarkdownTableImageRenderer`'s own mapping so the field's text
-    /// alignment matches how the grid image it overlays was drawn.
-    private static func textAlignment(for alignment: MarkdownColumnAlignment) -> NSTextAlignment {
-        switch alignment {
-        case .right: return .right
-        case .center: return .center
-        case .left, .none: return .left
         }
     }
 

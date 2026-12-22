@@ -74,7 +74,10 @@ final class MarkdownCoreSmokeTests: XCTestCase {
     func testHalfAnEmojiInALinkAddressKeepsTheLink() throws {
         let units: [unichar] = Array("[a]( ".utf16) + [0xDE00] + Array(")".utf16)
         let source = NSString(characters: units, length: units.count) as String
-        let link = try XCTUnwrap(MarkdownParser().parse(source).spans.first { if case .link = $0.kind { true } else { false } })
+        let link = try XCTUnwrap(
+            MarkdownParser().parse(source).spans
+                .first { if case .link = $0.kind { true } else { false } }
+        )
         XCTAssertEqual(link.linkDestinationRange, NSRange(location: 5, length: 1))
     }
 }

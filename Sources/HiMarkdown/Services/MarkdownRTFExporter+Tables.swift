@@ -1,4 +1,5 @@
 import Foundation
+import MarkdownCore
 
 extension MarkdownRTFExporter.Renderer {
     /// Renders a Markdown pipe table beginning with a header row at `headerIndex` into
@@ -18,23 +19,13 @@ extension MarkdownRTFExporter.Renderer {
         // yields the same uniform grid the editor draws (`MarkdownTableGridLayout`
         // takes `rows.map(\.count).max()`) instead of dropping the extra cells.
         let columnCount = max(headerCells.count, maxDataRowCellCount(source, ordered, from: dataStart))
-        var output = tableRow(
-            source,
-            pad(headerCells, to: columnCount),
-            columnCount: columnCount,
-            alignments: alignments,
-            bold: true
+        let (rows, dataEnd) = tableRows(
+            source, ordered, header: pad(headerCells, to: columnCount), from: dataStart,
+            columnCount: columnCount, alignments: alignments
         )
-        var dataEnd = dataStart
-        while dataEnd < ordered.count, ordered[dataEnd].kind == .tableDataRow {
-            let cells = pad(splitRow(substring(source, ordered[dataEnd].contentRange)), to: columnCount)
-            output += tableRow(source, cells, columnCount: columnCount, alignments: alignments, bold: false)
-            dataEnd += 1
-        }
         // Reset paragraph state after the table so the next block is not
         // mistakenly treated as another cell.
-        output += "\\pard\\sa120\n"
-        return (output, dataEnd - headerIndex)
+        return (rows + "\\pard\\sa120\n", dataEnd - headerIndex)
     }
 
     /// Renders a headerless table (a separator row at `separatorIndex` followed
@@ -51,30 +42,45 @@ extension MarkdownRTFExporter.Renderer {
             splitRow(substring(source, separator.contentRange)).count,
             maxDataRowCellCount(source, ordered, from: separatorIndex + 1)
         )
-        var output = String()
-        var dataEnd = separatorIndex + 1
-        while dataEnd < ordered.count, ordered[dataEnd].kind == .tableDataRow {
-            let cells = pad(splitRow(substring(source, ordered[dataEnd].contentRange)), to: columnCount)
-            output += tableRow(source, cells, columnCount: columnCount, alignments: alignments, bold: false)
-            dataEnd += 1
+        let (rows, dataEnd) = tableRows(
+            source, ordered, header: nil, from: separatorIndex + 1,
+            columnCount: columnCount, alignments: alignments
+        )
+        return (rows + "\\pard\\sa120\n", dataEnd - separatorIndex)
+    }
+
+    private func tableRows(
+        _ source: NSString, _ ordered: [MarkdownBlock], header: [String]?, from dataStart: Int,
+        columnCount: Int, alignments: [MarkdownColumnAlignment]
+    ) -> (rtf: String, end: Int) {
+        let dataEnd = runOf(ordered, from: dataStart) { $0.kind == .tableDataRow }
+        let body = ordered[dataStart..<dataEnd].map {
+            pad(splitRow(substring(source, $0.contentRange)), to: columnCount)
         }
-        output += "\\pard\\sa120\n"
-        return (output, dataEnd - separatorIndex)
+        let rows = (header.map { [$0] } ?? []) + body
+        let startsAtRight = MarkdownWritingDirection.ofTable(rows) == .rightToLeft
+        let rtf = rows.enumerated().map { index, cells in
+            tableRow(
+                cells, columnCount: columnCount, alignments: alignments,
+                bold: header != nil && index == 0, startsAtRight: startsAtRight
+            )
+        }
+        return (rtf.joined(), dataEnd)
     }
 
     /// One RTF table row: a `\trowd` definition declaring each cell's right
     /// boundary, then a paragraph per cell terminated by `\cell`, closed with
     /// `\row`.
     private func tableRow(
-        _ source: NSString,
         _ cells: [String],
         columnCount: Int,
         alignments: [MarkdownColumnAlignment],
-        bold: Bool
+        bold: Bool,
+        startsAtRight: Bool
     ) -> String {
         let total = 9000   // twips of usable row width
         let width = columnCount > 0 ? total / columnCount : total
-        var definition = "\\trowd\\trgaph80"
+        var definition = "\\trowd" + (startsAtRight ? "\\rtlrow" : "") + "\\trgaph80"
         for column in 1...max(1, columnCount) {
             definition += "\\clbrdrt\\brdrs\\clbrdrl\\brdrs\\clbrdrb\\brdrs\\clbrdrr\\brdrs\\cellx\(width * column)"
         }
@@ -83,16 +89,17 @@ extension MarkdownRTFExporter.Renderer {
             let cell = column < cells.count ? cells[column] : ""
             let align = column < alignments.count ? alignments[column] : .none
             let content = renderInlineMarkdown(cell)
-            body += "\\pard\\intbl" + alignmentControl(align) + " "
+            body += "\\pard\\intbl" + alignmentControl(align, startsAtRight: startsAtRight) + " "
             body += bold ? group("\\b ", content) : content
             body += "\\cell "
         }
         return definition + "\n" + body + "\\row\n"
     }
 
-    private func alignmentControl(_ alignment: MarkdownColumnAlignment) -> String {
+    private func alignmentControl(_ alignment: MarkdownColumnAlignment, startsAtRight: Bool) -> String {
         switch alignment {
-        case .none, .left: return "\\ql"
+        case .none: return startsAtRight ? "\\qr" : "\\ql"
+        case .left: return "\\ql"
         case .center: return "\\qc"
         case .right: return "\\qr"
         }

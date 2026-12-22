@@ -40,7 +40,7 @@ enum MarkdownDOCXExporter {
         guard !source.isEmpty else { return nil }
         let parsed = MarkdownParser(syntaxOptions: syntaxOptions).parse(source)
         let builder = DocumentBuilder(parsed: parsed, syntaxOptions: syntaxOptions, imageBaseURL: imageBaseURL)
-        let documentXML = builder.buildDocumentXML()
+        let documentXML = applyingWritingDirection(to: builder.buildDocumentXML())
         return package(
             documentBody: documentXML,
             relationships: builder.relationships,

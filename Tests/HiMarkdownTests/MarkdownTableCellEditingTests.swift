@@ -527,7 +527,7 @@ final class MarkdownTableCellEditingTests: XCTestCase {
                 initialText: "",
                 cellScale: 1,
                 isHeader: row == 0,
-                alignment: .none
+                alignment: .left
             )
         }
         XCTAssertEqual(ctx(0, 0).adjacentCell(.forward).map { [$0.displayRow, $0.displayColumn] }, [0, 1])
@@ -668,7 +668,7 @@ final class MarkdownTableCellEditingTests: XCTestCase {
             initialText: "Score",
             cellScale: 1,
             isHeader: false,
-            alignment: .none
+            alignment: .left
         )
         let field = MarkdownTableCellField(frame: context.cellFrame)
         field.configure(host: textView, context: context)
@@ -702,7 +702,7 @@ final class MarkdownTableCellEditingTests: XCTestCase {
             initialText: "10",
             cellScale: 1,
             isHeader: false,
-            alignment: .none
+            alignment: .left
         )
         let field = MarkdownTableCellField(frame: context.cellFrame)
 
@@ -754,7 +754,7 @@ final class MarkdownTableCellFieldLifecycleTests: XCTestCase {
             carrierLocation: 0, sourceRow: 0, column: 0, displayRow: 0,
             columnCount: 2, displayRowCount: 2,
             cellFrame: NSRect(x: 0, y: 0, width: 80, height: 20),
-            initialText: "", cellScale: 1, isHeader: false, alignment: .none
+            initialText: "", cellScale: 1, isHeader: false, alignment: .left
         )
         field.configure(host: container.textView, context: context)
         container.textView.addSubview(field)
@@ -883,7 +883,7 @@ final class MarkdownConcealedBlockDropTests: XCTestCase {
             carrierLocation: carrier, sourceRow: 0, column: 0, displayRow: 0,
             columnCount: 2, displayRowCount: 2,
             cellFrame: NSRect(x: 0, y: 0, width: 80, height: 20),
-            initialText: "A", cellScale: 1, isHeader: true, alignment: .none
+            initialText: "A", cellScale: 1, isHeader: true, alignment: .left
         ))
         container.textView.addSubview(field)
         window.makeFirstResponder(field)
@@ -915,7 +915,7 @@ final class MarkdownCellNavigationSeamTests: XCTestCase {
             carrierLocation: carrier, sourceRow: 0, column: column, displayRow: 0,
             columnCount: 2, displayRowCount: 2,
             cellFrame: NSRect(x: 0, y: 0, width: 80, height: 20),
-            initialText: "", cellScale: 1, isHeader: true, alignment: .none
+            initialText: "", cellScale: 1, isHeader: true, alignment: .left
         ))
         return field
     }

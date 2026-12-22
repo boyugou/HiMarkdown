@@ -2,7 +2,7 @@ import AppKit
 import MarkdownRender
 
 extension MarkdownTextView {
-    typealias ContentsRow = (rect: NSRect, entry: MarkdownTOCEntry, font: NSFont)
+    typealias ContentsRow = (rect: NSRect, row: MarkdownTableOfContentsGlyph.Row)
 
     enum ContentsPointerTarget: Equatable {
         case padding
@@ -25,12 +25,12 @@ extension MarkdownTextView {
                 ? glyph.rows[...]
                 : glyph.rows(from: dirtyRect.minY - top, to: dirtyRect.maxY - top)
             return rows.map { row in
-                // Only the words are a link. Space to their right is not.
+                // Only the words are a link. The space after them is not.
                 let title = (row.entry.title as NSString).size(withAttributes: [.font: row.font]).width
                 let width = row.wraps ? row.frame.width : min(ceil(title), row.frame.width)
-                let origin = NSPoint(x: rect.minX + row.frame.minX, y: top + row.frame.minY)
+                let x = row.startsAtRight ? row.frame.maxX - width : row.frame.minX
                 return (
-                    NSRect(origin: origin, size: NSSize(width: width, height: row.frame.height)), row.entry, row.font
+                    NSRect(x: rect.minX + x, y: top + row.frame.minY, width: width, height: row.frame.height), row
                 )
             }
         }
@@ -45,14 +45,11 @@ extension MarkdownTextView {
     func drawTableOfContents(in dirtyRect: NSRect) {
         let titleColor = tableOfContentsPalette()?.color(.accent) ?? NSColor.linkColor
         for item in tableOfContentsRowDrawItems(in: dirtyRect) {
-            var attributes: [NSAttributedString.Key: Any] = [
-                .font: item.font,
-                .foregroundColor: titleColor
-            ]
+            var attributes = item.row.titleAttributes(color: titleColor)
             if item.rect == tableOfContentsHoverRect {
                 attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue
             }
-            (item.entry.title as NSString).draw(in: item.rect, withAttributes: attributes)
+            (item.row.entry.title as NSString).draw(in: item.rect, withAttributes: attributes)
         }
     }
 
@@ -125,7 +122,7 @@ extension MarkdownTextView {
     }
 
     func tableOfContentsHeadingLocation(forClickAt point: NSPoint) -> Int? {
-        tableOfContentsHit(at: point)?.row?.entry.sourceLocation
+        tableOfContentsHit(at: point)?.row?.row.entry.sourceLocation
     }
 
     /// Blank space belongs to the generated block too. It must not fall
@@ -136,7 +133,7 @@ extension MarkdownTextView {
               let hit = tableOfContentsHit(at: point) else { return false }
         guard followsLinks, let row = hit.row else { return true }
 
-        var location = row.entry.sourceLocation
+        var location = row.row.entry.sourceLocation
         if container.lastRenderedTextVersion != container.textVersion {
             container.applyMarkdownRendering(preservingSelection: true)
             guard container.lastRenderedTextVersion == container.textVersion else { return true }

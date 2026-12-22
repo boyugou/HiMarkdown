@@ -172,6 +172,9 @@ extension MarkdownHTMLExporter.Renderer {
                     marker: marker,
                     contentHTML: renderInline(in: block.contentRange),
                     orderedStart: MarkdownHTMLExporter.orderedStart(forMarkup: block.markupRange, in: nsSource),
+                    startsAtRight: nestingDepth == 0 && MarkdownWritingDirection.ofFirstLetter(
+                        in: nsSource, range: block.contentRange
+                    ) == .rightToLeft,
                     precededByBlank: pendingBlank,
                     contentIndent: contentColumn
                 ))

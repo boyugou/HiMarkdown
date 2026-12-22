@@ -145,6 +145,7 @@ pre {
     padding: 1em;
     border-radius: 6px;
     overflow-x: auto;
+    direction: ltr;
 }
 pre code { background: transparent; padding: 0; border-radius: 0; }
 pre.front-matter { color: #57606a; font-size: 0.85em; }
@@ -158,47 +159,49 @@ pre.front-matter { color: #57606a; font-size: 0.85em; }
 blockquote {
     margin: 1em 0;
     padding: 0.4em 1em;
-    border-left: 4px solid #d0d7de;
+    border-inline-start: 4px solid #d0d7de;
     color: #57606a;
 }
-blockquote.alert { border-left-width: 4px; padding: 0.6em 1em; border-radius: 0 4px 4px 0; }
+blockquote.alert { padding: 0.6em 1em; border-start-end-radius: 4px; border-end-end-radius: 4px; }
 blockquote.alert > :first-child { margin-top: 0; }
 blockquote.alert > :last-child { margin-bottom: 0; }
 blockquote.alert::before { display: block; font-weight: 600; margin-bottom: 0.4em; }
-blockquote.alert-note { border-left-color: #0969da; background: rgba(9, 105, 218, 0.08); }
+blockquote.alert-note { border-inline-start-color: #0969da; background: rgba(9, 105, 218, 0.08); }
 blockquote.alert-note::before { content: "Note"; color: #0969da; }
-blockquote.alert-tip { border-left-color: #1a7f37; background: rgba(26, 127, 55, 0.08); }
+blockquote.alert-tip { border-inline-start-color: #1a7f37; background: rgba(26, 127, 55, 0.08); }
 blockquote.alert-tip::before { content: "Tip"; color: #1a7f37; }
-blockquote.alert-important { border-left-color: #8250df; background: rgba(130, 80, 223, 0.08); }
+blockquote.alert-important { border-inline-start-color: #8250df; background: rgba(130, 80, 223, 0.08); }
 blockquote.alert-important::before { content: "Important"; color: #8250df; }
-blockquote.alert-warning { border-left-color: #bf8700; background: rgba(191, 135, 0, 0.08); }
+blockquote.alert-warning { border-inline-start-color: #bf8700; background: rgba(191, 135, 0, 0.08); }
 blockquote.alert-warning::before { content: "Warning"; color: #bf8700; }
-blockquote.alert-caution { border-left-color: #cf222e; background: rgba(207, 34, 46, 0.08); }
+blockquote.alert-caution { border-inline-start-color: #cf222e; background: rgba(207, 34, 46, 0.08); }
 blockquote.alert-caution::before { content: "Caution"; color: #cf222e; }
 dl { margin: 1em 0; }
 dt { font-weight: 600; margin-top: 0.8em; }
-dd { margin: 0.2em 0 0.2em 1.6em; color: #57606a; }
+dd { margin: 0.2em 0; margin-inline-start: 1.6em; color: #57606a; }
 table { border-collapse: collapse; margin: 1em 0; }
-th, td { border: 1px solid #d0d7de; padding: 0.4em 0.8em; text-align: left; }
+table[dir="rtl"] { margin-left: auto; }
+th, td { border: 1px solid #d0d7de; padding: 0.4em 0.8em; text-align: start; }
 th { background: #f6f8fa; }
 tbody tr:nth-child(even) td { background: #f6f8fa; }
 hr { border: none; border-top: 1px solid #d0d7de; margin: 2em 0; }
-ul.task-list { list-style: none; padding-left: 1.2em; }
-ul.task-list li input, ol li input[type="checkbox"] { margin-right: 0.4em; }
+ul.task-list { list-style: none; padding-inline-start: 1.2em; }
+ul.task-list li input, ol li input[type="checkbox"] { margin-inline-end: 0.4em; }
 img { max-width: 100%; }
 mark { background: #fff3a3; padding: 0 0.15em; }
 .math.math-block { padding: 0.6em 1em; background: rgba(127,127,127,0.08); border-radius: 4px; font-family: ui-monospace, monospace; }
 .math.math-inline { font-family: ui-monospace, monospace; }
+.math { direction: ltr; }
 \(MarkdownHTMLExporter.mathCSS)
 pre.mermaid { background: none; padding: 0; text-align: center; overflow-x: auto; }
 .mermaid-svg { text-align: center; overflow-x: auto; }
 .footnotes { margin-top: 3em; border-top: 1px solid #d0d7de; padding-top: 1em; font-size: 0.92em; }
-.footnote-backref { text-decoration: none; margin-left: 0.25em; }
+.footnote-backref { text-decoration: none; margin-inline-start: 0.25em; }
 @media (prefers-color-scheme: dark) {
     body { color: #e6e6e6; background: #1c1c1e; }
     pre { background: #2a2a2d; }
     pre.front-matter { color: #a0a0a5; }
-    blockquote { color: #a0a0a5; border-left-color: #3a3a3d; }
+    blockquote { color: #a0a0a5; border-inline-start-color: #3a3a3d; }
     dd { color: #a0a0a5; }
     th { background: #2a2a2d; }
     tbody tr:nth-child(even) td { background: #2a2a2d; }

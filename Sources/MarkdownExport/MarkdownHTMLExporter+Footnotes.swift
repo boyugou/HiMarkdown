@@ -59,6 +59,11 @@ extension MarkdownHTMLExporter.Renderer {
 
         guard !rendered.isEmpty else { return nil }
         var section = "<section class=\"footnotes\"><ol>"
+        let firstNote = switch footnoteBodies[rendered[0].label] {
+        case .inline(let range)?: safeSubstring(range)
+        case .blocks(let source)?: source
+        case nil: ""
+        }
         for (label, note, html) in rendered {
             let links = note.references.enumerated().map { index, reference in
                 let number = index + 1
@@ -70,6 +75,6 @@ extension MarkdownHTMLExporter.Renderer {
             }.joined(separator: " ")
             section += "<li id=\"\(escapeAttribute(note.anchor))\">\(html) \(links)</li>"
         }
-        return section + "</ol></section>"
+        return addingDirection(to: section + "</ol></section>", text: firstNote)
     }
 }

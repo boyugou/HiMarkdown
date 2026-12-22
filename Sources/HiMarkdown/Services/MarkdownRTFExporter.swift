@@ -146,7 +146,10 @@ enum MarkdownRTFExporter {
             output += fontTable()
             output += colorTableString()
             output += "\n\\fs\(MarkdownRTFExporter.bodyHalfPoints)\\f0\\cf\(bodyColorIndex) "
-            output += body
+            let fullRange = NSRange(location: 0, length: nsSource.length)
+            output += MarkdownWritingDirection.containsRightToLeftText(nsSource, in: fullRange)
+                ? MarkdownRTFExporter.applyingWritingDirection(to: body)
+                : body
             output += "}"
             return output
         }

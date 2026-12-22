@@ -198,19 +198,16 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
                 forward: forward
             ))
             return true
-        case #selector(NSResponder.moveLeft(_:)):
-            // At the cell's start, Left moves to the previous cell; otherwise let
-            // the field editor move the caret within the cell text.
-            guard let editor = currentEditor(),
-                  editor.selectedRange == NSRange(location: 0, length: 0) else { return false }
-            host?.navigateTableCellEditor(.backward, isArrowKey: true)
-            return true
-        case #selector(NSResponder.moveRight(_:)):
-            // At the cell's end, Right moves to the next cell; otherwise move the
-            // caret within the cell text.
-            guard textView.selectedRange() == NSRange(location: textView.string.utf16.count, length: 0)
+        case #selector(NSResponder.moveLeft(_:)), #selector(NSResponder.moveRight(_:)):
+            // At the edge of the cell's text, the key moves to the cell on that side. Otherwise
+            // the field editor moves the caret within the text.
+            let movesRight = commandSelector == #selector(NSResponder.moveRight(_:))
+            let textStartsAtRight = MarkdownWritingDirection.startsAtRight(textView.string)
+            let edge = movesRight == textStartsAtRight ? 0 : textView.string.utf16.count
+            guard let editContext, textView.selectedRange() == NSRange(location: edge, length: 0)
             else { return false }
-            host?.navigateTableCellEditor(.forward, isArrowKey: true, caretAtStart: true)
+            let forward = movesRight != editContext.tableStartsAtRight
+            host?.navigateTableCellEditor(forward ? .forward : .backward, isArrowKey: true, caretAtStart: forward)
             return true
         case #selector(NSResponder.cancelOperation(_:)):
             host?.finishTableCellKeyboardEditing(commit: false, towardFollowingText: true)

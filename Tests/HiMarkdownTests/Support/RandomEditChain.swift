@@ -43,7 +43,9 @@ struct RandomEditChain {
         "cafe\u{301} au lait",
         "> \u{5F15}\u{7528}\u{884C}", "- \u{5217}\u{8868}\u{9879}", "| \u{4F60} | \u{597D} |",
         // Right-to-left text, and lines without a letter, whose direction comes from their neighbours.
-        "\u{645}\u{631}\u{62D}\u{628}\u{627} **\u{633}\u{644}\u{627}\u{645}**", "\u{5E9}\u{5DC}\u{5D5}\u{5DD} and `code`", "12 + 34",
+        "\u{645}\u{631}\u{62D}\u{628}\u{627} **\u{633}\u{644}\u{627}\u{645}**",
+        "\u{5E9}\u{5DC}\u{5D5}\u{5DD} and `code`",
+        "12 + 34",
         "> \u{633}\u{644}\u{627}\u{645}", "- \u{5E9}\u{5DC}\u{5D5}\u{5DD}"
     ]
     private static let blocks = [
@@ -75,9 +77,35 @@ struct RandomEditChain {
     private static let typed = ["x", " ", "*", "`", "$", "_", "|", "-", "#", ">", "\n", "[", "]", "(", ")", "!", "=",
                                 "\u{4F60}", "\u{1F600}", "\u{301}", "\u{645}"]
 
-    private static let words = ["x", "a", " ", " ", ".", "word", "two words", "\u{4F60}", "\u{1F600}", "\u{633}\u{644}\u{627}\u{645}"]
+    private static let words = [
+        "x",
+        "a",
+        " ",
+        " ",
+        ".",
+        "word",
+        "two words",
+        "\u{4F60}",
+        "\u{1F600}",
+        "\u{633}\u{644}\u{627}\u{645}"
+    ]
 
-    private static let lineStarts = ["# ", "- ", "> ", "1. ", "- [ ] ", "    ", "  ", "\n", "| ", ": ", "```", "$$", "> ~~~\n", "> ```\n"]
+    private static let lineStarts = [
+        "# ",
+        "- ",
+        "> ",
+        "1. ",
+        "- [ ] ",
+        "    ",
+        "  ",
+        "\n",
+        "| ",
+        ": ",
+        "```",
+        "$$",
+        "> ~~~\n",
+        "> ```\n"
+    ]
 
     private let style: Style
     private var state: UInt64

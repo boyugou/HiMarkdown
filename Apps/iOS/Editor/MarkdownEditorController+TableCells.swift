@@ -63,17 +63,9 @@ extension MarkdownEditorController {
             columnCount: layout.columnCount,
             horizontalPadding: layout.cellPadX * scale,
             scale: scale,
-            textAlignment: cellTextAlignment(table.alignment(at: displayColumn)),
+            textAlignment: layout.textAlignment(for: table.alignment(at: displayColumn)),
             isHeaderless: table.isHeaderless
         )
-    }
-
-    private func cellTextAlignment(_ alignment: MarkdownColumnAlignment) -> NSTextAlignment {
-        switch alignment {
-        case .center: .center
-        case .right: .right
-        case .left, .none: .left
-        }
     }
 
     /// Opens the in-place editor for the tapped cell. Returns false when the

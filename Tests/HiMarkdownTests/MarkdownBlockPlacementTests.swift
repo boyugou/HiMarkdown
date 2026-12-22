@@ -51,7 +51,7 @@ final class MarkdownBlockPlacementTests: XCTestCase {
             XCTAssertGreaterThan(row.rect.minY, text.maxY + 6)
             XCTAssertLessThan(row.rect.maxY, heading.minY)
             let end = NSPoint(x: row.rect.maxX - 2, y: row.rect.midY)
-            XCTAssertEqual(view.tableOfContentsHeadingLocation(forClickAt: end), row.entry.sourceLocation)
+            XCTAssertEqual(view.tableOfContentsHeadingLocation(forClickAt: end), row.row.entry.sourceLocation)
         }
     }
 

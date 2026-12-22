@@ -26,6 +26,14 @@ public final class MarkdownTableOfContentsGlyph: NSObject {
         public let font: PlatformFont
         public let frame: CGRect
         public let wraps: Bool
+        public let startsAtRight: Bool
+
+        public func titleAttributes(color: PlatformColor) -> [NSAttributedString.Key: Any] {
+            let paragraph = NSMutableParagraphStyle()
+            paragraph.alignment = startsAtRight ? .right : .left
+            paragraph.baseWritingDirection = startsAtRight ? .rightToLeft : .leftToRight
+            return [.font: font, .foregroundColor: color, .paragraphStyle: paragraph]
+        }
     }
 
     public let entries: [MarkdownTOCEntry]
@@ -46,9 +54,12 @@ public final class MarkdownTableOfContentsGlyph: NSObject {
             let x = 2 + CGFloat(max(0, entry.level - 1)) * 16
             let available = max(bodySize * 4, width - x)
             let extra = Self.wrappedHeight(of: entry.title, font: font, width: available)
-            let frame = CGRect(x: x, y: y, width: available, height: singleRowHeight + extra)
+            // The list has the width of the column. Its rows step in from the side where they start.
+            let startsAtRight = MarkdownWritingDirection.startsAtRight(entry.title)
+            let left = startsAtRight ? width - x - available : x
+            let frame = CGRect(x: left, y: y, width: available, height: singleRowHeight + extra)
             y = frame.maxY
-            return Row(entry: entry, font: font, frame: frame, wraps: extra > 0)
+            return Row(entry: entry, font: font, frame: frame, wraps: extra > 0, startsAtRight: startsAtRight)
         }
         self.entries = entries
         drawSize = CGSize(width: width, height: y + padding)

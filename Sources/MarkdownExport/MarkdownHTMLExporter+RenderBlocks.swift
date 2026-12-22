@@ -40,6 +40,13 @@ extension MarkdownHTMLExporter.Renderer {
                 index += 1
                 continue
             }
+            let start = index
+            let outputCount = output.count
+            defer {
+                if output.count > outputCount {
+                    output[outputCount] = addingDirection(to: output[outputCount], from: blocks[start..<index])
+                }
+            }
             switch block.kind {
             case .blank, .htmlComment, .referenceDefinition,
                  .fencedCodeDelimiter, .mathBlockDelimiter:
@@ -73,7 +80,10 @@ extension MarkdownHTMLExporter.Renderer {
                 // otherwise an empty string in the joined output produces a
                 // stray leading blank line.
                 let toc = MarkdownHTMLExporter.tableOfContents(blocks: blocks, slugs: headingSlugs, renderer: self)
-                if !toc.isEmpty { output.append(toc) }
+                if !toc.isEmpty {
+                    let title = blocks.first { if case .heading = $0.kind { true } else { false } }
+                    output.append(addingDirection(to: toc, text: title.map { safeSubstring($0.contentRange) } ?? ""))
+                }
                 index += 1
             case .quote:
                 // Re-render the joined inner source (headings/lists/nested

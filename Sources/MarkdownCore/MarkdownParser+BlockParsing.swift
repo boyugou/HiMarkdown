@@ -60,9 +60,11 @@ extension MarkdownParser {
 
         // The containers separate quotes that do not touch, so the search for code in quotes needs them.
         let codeLines = quotedCodeLines(in: nonTableBlocks + containers + tableBlocks, source: nsSource)
-        let quoteAwareBlocks = codeLines.isEmpty ? nonTableBlocks : nonTableBlocks.map { block in
-            codeLines.contains(block.sourceRange.location) ? block.withQuotedCode([block.sourceRange]) : block
-        }
+        let quoteAwareBlocks = codeLines.isEmpty
+            ? nonTableBlocks
+            : nonTableBlocks.map { block in
+                codeLines.contains(block.sourceRange.location) ? block.withQuotedCode([block.sourceRange]) : block
+            }
         let alertBlocks = parseAlertBlocks(from: quoteAwareBlocks, source: source)
         let alertIndex = MarkdownRangeOverlapIndex(alertBlocks.map(\.sourceRange))
         let nonAlertBlocks = quoteAwareBlocks.filter { !alertIndex.intersects($0.sourceRange) }

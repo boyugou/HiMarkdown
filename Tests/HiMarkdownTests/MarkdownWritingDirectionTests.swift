@@ -1,8 +1,8 @@
 import AppKit
-@testable import HiMarkdown
 import MarkdownCore
-@testable import MarkdownRender
 import XCTest
+@testable import HiMarkdown
+@testable import MarkdownRender
 
 final class MarkdownWritingDirectionTests: XCTestCase {
     private let hello = "\u{645}\u{631}\u{62D}\u{628}\u{627}"

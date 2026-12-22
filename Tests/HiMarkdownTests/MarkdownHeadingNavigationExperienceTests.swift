@@ -35,7 +35,7 @@ final class MarkdownHeadingNavigationExperienceTests: XCTestCase {
         defer { withExtendedLifetime(coordinator) {} }
         container.typewriterMode = true
         let row = try XCTUnwrap(view.tableOfContentsRowDrawItems(in: view.visibleRect).first)
-        let heading = row.entry.sourceLocation
+        let heading = row.row.entry.sourceLocation
 
         XCTAssertTrue(view.handleTableOfContentsClick(at: NSPoint(x: row.rect.midX, y: row.rect.midY)))
         try assertNearViewportTop(heading, in: container)

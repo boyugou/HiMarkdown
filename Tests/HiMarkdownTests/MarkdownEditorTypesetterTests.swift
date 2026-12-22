@@ -1,7 +1,7 @@
 import AppKit
-@testable import HiMarkdown
 import SwiftUI
 import XCTest
+@testable import HiMarkdown
 
 /// The system's typesetter keeps positions from the text it laid out last. Two open documents that
 /// shared it could make the layout of one read past the end of its text.

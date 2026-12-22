@@ -37,7 +37,7 @@ public extension MarkdownTableEditor {
         return rebuildEdit(table: table, rows: rows, cursorRow: insertIndex, cursorColumn: 0, rowOrigins: origins)
     }
 
-    /// Inserts a new empty column to the left or right of the cursor's column.
+    /// Inserts a new empty column before or after the cursor's column.
     static func insertColumnEdit(
         text: String,
         selectedRange: NSRange,

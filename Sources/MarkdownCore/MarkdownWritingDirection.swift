@@ -29,6 +29,23 @@ public enum MarkdownWritingDirection: Equatable, Sendable {
         return nil
     }
 
+    /// Whether the first letter of `text` runs from right to left.
+    public static func startsAtRight(_ text: String) -> Bool {
+        let source = text as NSString
+        return ofFirstLetter(in: source, range: NSRange(location: 0, length: source.length)) == .rightToLeft
+    }
+
+    /// The direction of a table. Its first letter decides, as it does for a sentence.
+    public static func ofTable(_ rows: some Sequence<[String]>) -> MarkdownWritingDirection {
+        for text in rows.lazy.joined() {
+            let source = text as NSString
+            if let direction = ofFirstLetter(in: source, range: NSRange(location: 0, length: source.length)) {
+                return direction
+            }
+        }
+        return .leftToRight
+    }
+
     /// Whether `range` holds any letter of a right-to-left script.
     public static func containsRightToLeftText(_ source: NSString, in range: NSRange) -> Bool {
         let end = min(NSMaxRange(range), source.length)
@@ -68,7 +85,11 @@ public enum MarkdownWritingDirection: Equatable, Sendable {
         func next(_ offset: Int) -> unichar { index + offset < end ? source.character(at: index + offset) : 0 }
         func after(_ closer: String, from start: Int) -> Int? {
             guard start < end else { return nil }
-            let found = source.range(of: closer, options: .literal, range: NSRange(location: start, length: end - start))
+            let found = source.range(
+                of: closer,
+                options: .literal,
+                range: NSRange(location: start, length: end - start)
+            )
             return found.location == NSNotFound ? nil : NSMaxRange(found)
         }
         switch unit {

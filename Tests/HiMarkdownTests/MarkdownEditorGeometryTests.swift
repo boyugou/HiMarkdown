@@ -402,7 +402,7 @@ final class MarkdownEditorGeometryTests: XCTestCase {
             let last = try XCTUnwrap(rows.last)
             XCTAssertEqual(
                 view.tableOfContentsHeadingLocation(forClickAt: NSPoint(x: last.rect.midX, y: last.rect.midY)),
-                last.entry.sourceLocation
+                last.row.entry.sourceLocation
             )
             for index in directive.location...NSMaxRange(directive) {
                 view.setSelectedRange(NSRange(location: index, length: 0))

@@ -35,7 +35,7 @@ public extension MarkdownTableEditor {
     static func moveColumnEdit(
         text: String,
         selectedRange: NSRange,
-        left: Bool,
+        towardFirst: Bool,
         cell: StructuralCell? = nil
     ) -> MarkdownBlockEdit? {
         guard let table = structuralTable(text: text, selectedRange: selectedRange, cell: cell) else {
@@ -43,7 +43,7 @@ public extension MarkdownTableEditor {
         }
         // Widest-row count (the rendered column count), so a body-only column moves.
         let columnCount = table.cells.map(\.count).max() ?? 0
-        let target = left ? table.columnIndex - 1 : table.columnIndex + 1
+        let target = towardFirst ? table.columnIndex - 1 : table.columnIndex + 1
         guard target >= 0, target < columnCount else { return nil }
         var rows = table.cells
         let lo = min(table.columnIndex, target)

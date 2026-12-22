@@ -66,7 +66,7 @@ extension MarkdownTextViewContainer {
         applyTableEdit("Insert Column Left", sender: sender) { MarkdownTableEditor.insertColumnEdit(
             text: $0,
             selectedRange: $1,
-            after: false,
+            after: MarkdownTableEditor.startsAtRight(text: $0, selectedRange: $1, cell: $2),
             cell: $2
         ) }
     }
@@ -75,7 +75,7 @@ extension MarkdownTextViewContainer {
         applyTableEdit("Insert Column Right", sender: sender) { MarkdownTableEditor.insertColumnEdit(
             text: $0,
             selectedRange: $1,
-            after: true,
+            after: !MarkdownTableEditor.startsAtRight(text: $0, selectedRange: $1, cell: $2),
             cell: $2
         ) }
     }
@@ -118,7 +118,7 @@ extension MarkdownTextViewContainer {
         applyTableEdit("Move Column Left", sender: sender) { MarkdownTableEditor.moveColumnEdit(
             text: $0,
             selectedRange: $1,
-            left: true,
+            towardFirst: !MarkdownTableEditor.startsAtRight(text: $0, selectedRange: $1, cell: $2),
             cell: $2
         ) }
     }
@@ -127,7 +127,7 @@ extension MarkdownTextViewContainer {
         applyTableEdit("Move Column Right", sender: sender) { MarkdownTableEditor.moveColumnEdit(
             text: $0,
             selectedRange: $1,
-            left: false,
+            towardFirst: MarkdownTableEditor.startsAtRight(text: $0, selectedRange: $1, cell: $2),
             cell: $2
         ) }
     }

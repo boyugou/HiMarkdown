@@ -138,7 +138,7 @@ extension MarkdownTextView {
     func drawTableOfContents(in rect: CGRect) {
         for item in tableOfContentsRowDrawItems(in: rect) {
             (item.row.entry.title as NSString).draw(
-                in: item.rect, withAttributes: [.font: item.row.font, .foregroundColor: tocAccentColor]
+                in: item.rect, withAttributes: item.row.titleAttributes(color: tocAccentColor)
             )
         }
     }
