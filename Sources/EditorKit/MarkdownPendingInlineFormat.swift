@@ -22,6 +22,13 @@ public struct MarkdownPendingInlineFormat: Equatable {
         caret = selection.location
     }
 
+    /// The styles, the outermost first, of text that was deleted at `caret`.
+    init?(styles: [MarkdownInlineStyle], caret: Int) {
+        guard !styles.isEmpty else { return nil }
+        self.styles = styles
+        self.caret = caret
+    }
+
     /// The same command again takes the style back. Nil means none remain.
     public func toggling(_ style: MarkdownInlineStyle) -> Self? {
         var copy = self

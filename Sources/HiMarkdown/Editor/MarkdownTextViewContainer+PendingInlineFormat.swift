@@ -51,7 +51,7 @@ extension MarkdownTextViewContainer {
         pendingInlineFormat = nil
     }
 
-    private func hold(_ format: MarkdownPendingInlineFormat?) {
+    func hold(_ format: MarkdownPendingInlineFormat?) {
         pendingInlineFormat = format.map { ($0, textVersion, (textView.string as NSString).length) }
     }
 }

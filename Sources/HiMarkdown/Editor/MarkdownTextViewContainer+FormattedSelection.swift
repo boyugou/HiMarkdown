@@ -24,6 +24,24 @@ extension MarkdownTextViewContainer {
         )
     }
 
+    /// A deletion by a character, a word or a line, before the text view performs it.
+    func deleteFormattedText(in range: NSRange) -> Bool {
+        guard !isApplyingStructuredEdit, textView.isEditable, !textView.hasMarkedText(),
+              textView.formattedComposition == nil, !sourceCodeMode,
+              // Undo and Redo delete text as well, and know what to restore.
+              textView.undoManager?.isUndoing != true, textView.undoManager?.isRedoing != true,
+              let caret = singleSelectedRange(), caret.length == 0,
+              caret.location == range.location || caret.location == NSMaxRange(range),
+              let deletion = formattedSelection(in: range)?.deletion(fromCaretAt: caret.location) else { return false }
+        if let edit = deletion.edit {
+            apply(edit)
+            hold(deletion.format)
+        } else {
+            textView.setSelectedRange(NSRange(location: deletion.caret, length: 0))
+        }
+        return true
+    }
+
     func replaceFormattedSelections(
         _ replacements: [(range: NSRange, replacement: String)], actionName: String? = nil,
         revealSelection: Bool = false, leavesCaretAtFirstChange: Bool = false, protectsCodeFences: Bool = false

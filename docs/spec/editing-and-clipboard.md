@@ -289,6 +289,23 @@ blank line next to a code, Mermaid, or display-math block. At a boundary
 that would break the block, the first press selects it and the next deletes
 the selection.
 
+## Deleting formatted text from the caret
+
+**Status:** Supported.
+
+Deleting a word or a line from the caret (Option-Delete, Command-Delete,
+Control-K and their forward forms) follows the displayed text, as deleting a
+selection does. `MarkdownFormattedSelection.deletion(fromCaretAt:)` holds the
+rules for Mac, iPhone, and iPad:
+
+- Text that is gone takes its markers along, so no `**` stays behind without its
+  partner and no `****` turns into a divider.
+- A span that loses only a part keeps markers around the rest.
+- When the caret was inside the span, its format is held for the text typed next.
+- Backspace over the last character of a styled span does the same. A link keeps
+  its address, because its text is often deleted only to be written again.
+- Source Code Mode deletes exactly the characters it shows.
+
 ## Auto-pairing of brackets, quotes, and delimiters
 
 **Status:** Supported

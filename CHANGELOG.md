@@ -6,6 +6,11 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Deleting a word or a line with Option-Delete, Command-Delete, or Control-K keeps the formatting around it whole. Before, `**` or another marker could stay behind without its partner, and a bold word alone in its line could turn into a divider. This also applies to a hardware keyboard on iPhone and iPad.
+- Deleting all of a bold, italic, or otherwise formatted word removes its markers at once. What you type next is formatted like the word you deleted.
+
 ## [0.1.48] - 2026-12-22
 
 ### Changed

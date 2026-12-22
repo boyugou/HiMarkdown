@@ -89,6 +89,21 @@ extension MarkdownEditorController {
         return true
     }
 
+    /// A deletion by a character, a word or a line, before the text view performs it.
+    func deleteFormattedText(in range: NSRange) -> Bool {
+        let caret = textView.selectedRange
+        guard textView.markedTextRange == nil, caret.length == 0,
+              caret.location == range.location || caret.location == NSMaxRange(range),
+              let deletion = formattedSelection(in: range)?.deletion(fromCaretAt: caret.location) else { return false }
+        if let edit = deletion.edit {
+            apply(edit)
+            setPendingInlineFormat(deletion.format)
+        } else {
+            textView.selectedRange = NSRange(location: deletion.caret, length: 0)
+        }
+        return true
+    }
+
     /// An input method replaces the selection with marked text it goes on to
     /// revise. Repair the delimiters around one stand-in character first, then
     /// let the composition replace only that character.
