@@ -1,0 +1,14 @@
+{
+  "translates": "a97cd7a2be3c",
+  "subtitle": "Edit halaman terformat",
+  "promotionalText": "Edit sel jadual, tandakan tugas atau tukar tajuk pada halaman yang telah diformat. Dokumen anda kekal sebagai fail Markdown biasa.",
+  "keywords": "editor,penulisan,nota,teks,jadual,formula,matematik,rangka,rajah,dokumen,md,mermaid,latex,epub,pdf",
+  "description": {
+    "macos": "Edit tajuk, senarai semak dan jadual terus pada halaman yang telah diformat. Setiap dokumen kekal sebagai fail Markdown biasa yang boleh dibuka oleh penyunting lain.\n\n- Edit sel jadual secara terus dan tekan Tab untuk bergerak ke sel seterusnya.\n- Buka rangka atau gunakan carian untuk mencari petikan dalam dokumen yang panjang.\n- Buka folder nota dan cari setiap fail di dalamnya.\n- Tulis persamaan LaTeX dan rajah Mermaid dalam dokumen. Ia dipaparkan pada Mac anda.\n- Tukar kepada Mod Kod Sumber bila-bila masa untuk mengedit sintaks Markdown.\n- Eksport salinan PDF, Word, HTML atau EPUB.\n- Tekan Space pada fail Markdown dalam Finder untuk melihatnya dalam format terformat.\n\nHi Markdown juga tersedia untuk iPad dan iPhone. Edit berfungsi luar talian dan tidak memerlukan akaun. Membuka pautan atau memuatkan imej terpaut mungkin menghubungi hos berkenaan.",
+    "ios": "Buka fail Markdown daripada Fail dan edit terus pada halaman yang telah diformat. Dokumen anda kekal sebagai fail Markdown biasa yang boleh dibuka dalam penyunting lain.\n\n- Ketik sel jadual untuk mengeditnya, atau tandakan tugas terus dalam dokumen.\n- Lompat ke tajuk dalam rangka, atau cari perkataan dan ayat dalam dokumen.\n- Tulis persamaan LaTeX dan rajah Mermaid yang dipaparkan pada peranti.\n- Kongsi salinan PDF, HTML atau EPUB dan simpan fail asal anda.\n- Cipta dokumen, atau tambah teks ke dokumen, daripada Pintasan.\n\nHi Markdown juga tersedia untuk Mac. Edit berfungsi luar talian dan tidak memerlukan akaun. Membuka pautan atau memuatkan imej terpaut mungkin menghubungi hos berkenaan."
+  },
+  "whatsNew": {
+    "macos": "Bahasa Arab, Ibrani dan teks lain yang ditulis dari kanan ke kiri kini bermula di tepi kanan. Senarai, petikan, jadual dan fail yang dieksport turut mengikutinya.\n\n- Hi Markdown tidak lagi ranap apabila dua dokumen terbuka mengandungi teks Arab, Hindi, Thai atau yang seumpamanya.\n- Kod dalam petikan atau sebutan dipaparkan tepat seperti yang anda taip.\n- Jadual kekal dengan semua barisnya, walaupun garisan --- terletak terus di bawahnya.",
+    "ios": "Bahasa Arab, Ibrani dan teks lain yang ditulis dari kanan ke kiri kini bermula di tepi kanan. Senarai, petikan, jadual dan salinan yang dikongsi turut mengikutinya.\n\n- Kod dalam petikan atau sebutan dipaparkan tepat seperti yang anda taip.\n- Jadual kekal dengan semua barisnya, walaupun garisan --- terletak terus di bawahnya.\n- Hi Markdown tidak lagi ranap apabila alamat pautan terpotong di tengah-tengah emoji."
+  }
+}

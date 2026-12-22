@@ -1,0 +1,14 @@
+{
+  "translates": "a97cd7a2be3c",
+  "subtitle": "Redigera den formaterade sidan",
+  "promotionalText": "Redigera en tabellcell, bocka av en uppgift eller ändra en rubrik på den formaterade sidan. Dokumentet är fortfarande en vanlig Markdown-fil.",
+  "keywords": "editor,skriva,anteckning,tabell,formel,matte,översikt,diagram,dokument,md,mermaid,latex,epub,pdf",
+  "description": {
+    "macos": "Redigera rubriker, checklistor och tabeller direkt på den formaterade sidan. Varje dokument är fortfarande en vanlig Markdown-fil som andra redigerare kan öppna.\n\n- Redigera en tabellcell direkt och tryck på tabbtangenten för att gå till nästa cell.\n- Öppna översikten eller använd sök för att hitta ett stycke i ett långt dokument.\n- Öppna en mapp med anteckningar och sök i alla filer i den.\n- Skriv LaTeX-ekvationer och Mermaid-diagram i dokumentet. De renderas på din Mac.\n- Växla till Källtextläge när du vill redigera Markdown-syntaxen.\n- Exportera en kopia som PDF, Word, HTML eller EPUB.\n- Tryck på blanksteg med en Markdown-fil markerad i Finder för att se den formaterad.\n\nHi Markdown finns också för iPad och iPhone. Redigeringen fungerar offline och kräver inget konto. Att öppna länkar eller läsa in länkade bilder kan innebära kontakt med deras servrar.",
+    "ios": "Öppna en Markdown-fil från Filer och redigera den direkt på den formaterade sidan. Dokumentet är fortfarande en vanlig Markdown-fil som du kan öppna i en annan redigerare.\n\n- Tryck på en tabellcell för att redigera den, eller bocka av en uppgift direkt i dokumentet.\n- Hoppa till en rubrik i översikten, eller sök efter ett ord eller en fras i dokumentet.\n- Skriv LaTeX-ekvationer och Mermaid-diagram som renderas på enheten.\n- Dela en PDF-, HTML- eller EPUB-kopia och behåll originalfilen.\n- Skapa ett dokument, eller lägg till text i ett, från Genvägar.\n\nHi Markdown finns också för Mac. Redigeringen fungerar offline och kräver inget konto. Att öppna länkar eller läsa in länkade bilder kan innebära kontakt med deras servrar."
+  },
+  "whatsNew": {
+    "macos": "Arabiska, hebreiska och annan text som skrivs från höger till vänster börjar nu vid den högra kanten. Listor, citat, tabeller och exporterade filer följer med.\n\n- Hi Markdown avslutas inte längre oväntat när två öppna dokument innehåller arabiska, hindi, thai eller liknande text.\n- Kod i ett citat eller en anmärkningsruta visas exakt som du skrev den.\n- En tabell behåller alla sina rader, även när en rad med --- kommer direkt under den.",
+    "ios": "Arabiska, hebreiska och annan text som skrivs från höger till vänster börjar nu vid den högra kanten. Listor, citat, tabeller och delade kopior följer med.\n\n- Kod i ett citat eller en anmärkningsruta visas exakt som du skrev den.\n- En tabell behåller alla sina rader, även när en rad med --- kommer direkt under den.\n- Hi Markdown avslutas inte längre oväntat när en länkadress klipps av mitt i en emoji."
+  }
+}

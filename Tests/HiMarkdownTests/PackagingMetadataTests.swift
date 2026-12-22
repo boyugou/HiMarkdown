@@ -444,10 +444,7 @@ final class PackagingMetadataTests: XCTestCase {
 
         for heading in [
             "## App Name",
-            "## Subtitle",
-            "## Promotional Text",
-            "## Description",
-            "## Keywords",
+            "## Listing Text",
             "## Category",
             "## Privacy",
             "## Review Notes",
@@ -463,7 +460,7 @@ final class PackagingMetadataTests: XCTestCase {
             "Hi Markdown",
             "plain Markdown files",
             "no tracking",
-            "no account",
+            "does not require an account",
             "sandbox",
             "user-selected files"
         ] {

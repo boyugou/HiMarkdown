@@ -1,0 +1,14 @@
+{
+  "translates": "a97cd7a2be3c",
+  "subtitle": "Muokkaa muotoiltua sivua",
+  "promotionalText": "Muokkaa taulukon solua, merkitse tehtävä valmiiksi tai vaihda otsikkoa muotoillulla sivulla. Asiakirja pysyy tavallisena Markdown-tiedostona.",
+  "keywords": "editori,muistiinpanot,teksti,kirjoitus,taulukko,kaava,jäsennys,asiakirja,md,mermaid,latex,epub,pdf",
+  "description": {
+    "macos": "Muokkaa otsikoita, tehtäväluetteloita ja taulukoita suoraan muotoillulla sivulla. Jokainen asiakirja pysyy tavallisena Markdown-tiedostona, jonka voit avata toisessa editorissa.\n\n- Muokkaa taulukon solua suoraan ja siirry seuraavaan soluun sarkainta painamalla.\n- Avaa jäsennys tai hae hakutoiminnolla kohta pitkästä asiakirjasta.\n- Avaa muistiinpanokansio ja hae kaikista sen tiedostoista.\n- Kirjoita asiakirjaan LaTeX-kaavoja ja Mermaid-kaavioita. Ne renderöityvät Macillasi.\n- Vaihda lähdekooditilaan, kun haluat muokata Markdown-syntaksia.\n- Vie PDF-, Word-, HTML- tai EPUB-kopio.\n- Valitse Finderissä Markdown-tiedosto ja paina välilyöntiä nähdäksesi sen muotoiltuna.\n\nHi Markdown on saatavilla myös iPadille ja iPhonelle. Muokkaaminen toimii offline-tilassa eikä vaadi tiliä. Linkkien avaaminen tai linkitettyjen kuvien lataaminen voi ottaa yhteyttä niiden palvelimiin.",
+    "ios": "Avaa Markdown-tiedosto Tiedostot-sovelluksesta ja muokkaa sitä suoraan muotoillulla sivulla. Asiakirja pysyy tavallisena Markdown-tiedostona, jonka voit avata toisessa editorissa.\n\n- Muokkaa taulukon solua napauttamalla sitä tai merkitse tehtävä valmiiksi suoraan asiakirjassa.\n- Siirry jäsennyksen kohtaan tai hae asiakirjasta sana tai lause.\n- Kirjoita LaTeX-kaavoja ja Mermaid-kaavioita, jotka renderöityvät laitteella.\n- Jaa PDF-, HTML- tai EPUB-kopio ja säilytä alkuperäinen tiedosto.\n- Luo Pikakomennot-sovelluksella asiakirja tai lisää siihen tekstiä.\n\nHi Markdown on saatavilla myös Macille. Muokkaaminen toimii offline-tilassa eikä vaadi tiliä. Linkkien avaaminen tai linkitettyjen kuvien lataaminen voi ottaa yhteyttä niiden palvelimiin."
+  },
+  "whatsNew": {
+    "macos": "Arabiaa, heprea ja muuta oikealta vasemmalle kirjoitettua tekstiä alkaa nyt oikeasta reunasta. Listat, lainaukset, taulukot ja viedyt tiedostot noudattavat samaa suuntaa.\n\n- Hi Markdown ei enää kaadu, kun kaksi avointa asiakirjaa sisältää arabiaa, hindiä, thaita tai vastaavaa tekstiä.\n- Koodi lainauksessa tai tietolaatikossa näkyy juuri niin kuin kirjoitit sen.\n- Taulukko säilyttää kaikki rivinsä, vaikka sen alla on suoraan rivi ---.",
+    "ios": "Arabiaa, heprea ja muuta oikealta vasemmalle kirjoitettua tekstiä alkaa nyt oikeasta reunasta. Listat, lainaukset, taulukot ja jaetut kopiot noudattavat samaa suuntaa.\n\n- Koodi lainauksessa tai tietolaatikossa näkyy juuri niin kuin kirjoitit sen.\n- Taulukko säilyttää kaikki rivinsä, vaikka sen alla on suoraan rivi ---.\n- Hi Markdown ei enää kaadu, kun linkin osoite katkeaa emojin keskeltä."
+  }
+}

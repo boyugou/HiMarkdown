@@ -6,62 +6,16 @@ This is the working App Store Connect metadata draft for Hi Markdown. Keep it ac
 
 Hi Markdown
 
-## Subtitle
+## Listing Text
 
-Edit the formatted page
+The subtitle, promotional text, descriptions, keywords, and what is new in this version live in
+[`Listing`](Listing), one file per language. [English](Listing/en-US.json) is the source and
+[Simplified Chinese](Listing/zh-Hans.json) follows every change to it. The other languages are translated once,
+before a release, and each file names the English text it was made from. `python3 script/store_listing.py` checks
+lengths, lists, and names; with `--every-language` it also needs every language to be up to date.
 
-## Promotional Text
-
-Edit a table cell, check off a task, or change a heading on the formatted page. Your document stays an ordinary Markdown file.
-
-## Description
-
-Edit headings, checklists, and tables directly on the formatted page. Each document stays an ordinary Markdown file that other editors can open.
-
-- Edit a table cell in place and press Tab to move to the next cell.
-- Open the outline or use search to find a passage in a long document.
-- Switch to Source Code Mode whenever you want to edit the Markdown syntax.
-- Write LaTeX equations and Mermaid diagrams in the document. They render on your Mac.
-- Open the files and folders you choose, and export a copy when you need a PDF or HTML file.
-
-Hi Markdown is also available on iPad and iPhone. Editing works offline and needs no account. Opening links or loading linked images may contact their hosts.
-
-## Simplified Chinese
-
-### Subtitle
-
-直接编辑排版后的页面
-
-### Promotional Text
-
-直接在排版后的页面里编辑表格、勾选任务、修改标题。文档仍是其他编辑器可以打开的普通 Markdown 文件。
-
-### Mac Description
-
-直接在排版后的页面上修改标题、清单和表格。保存的仍是普通 Markdown 文件，可以用其他编辑器打开。
-
-- 选中表格单元格即可编辑，按 Tab 移到下一格。
-- 通过大纲跳到某个标题，或用搜索找到具体段落。
-- 需要调整 Markdown 语法时，可以切换到源码模式。
-- LaTeX 公式和 Mermaid 图表都在设备上渲染。
-- 打开你选择的文件和文件夹，需要分享时可导出 PDF 或 HTML 副本。
-
-Hi Markdown 也有 iPad 和 iPhone 版。编辑可以离线进行，无需注册。打开链接或加载外部图片时，应用可能会访问相应网站。
-
-### iPhone and iPad Description
-
-从「文件」打开 Markdown 文档，在排版后的页面上直接编辑。保存的文档仍可用其他 Markdown 编辑器打开。
-
-- 轻点表格单元格即可编辑，也可以在页面上直接勾选任务。
-- 用大纲跳到某个标题，或搜索文档里的词句。
-- 在设备上渲染 LaTeX 公式和 Mermaid 图表。
-- 分享 PDF 或 HTML 副本，同时保留原始文件。
-
-Hi Markdown 也有 Mac 版。编辑可以离线进行，无需注册。打开链接或加载外部图片时，应用可能会访问相应网站。
-
-## Keywords
-
-markdown,md,editor,writing,notes,plain text,wysiwyg,tables,mermaid,latex,outline
+The listing covers every language of the app that the App Store offers. It offers no Persian, Filipino, or
+Swahili page. Spanish is also shown in Mexico and the rest of Latin America, and French in Canada.
 
 ## Category
 
@@ -147,25 +101,6 @@ before uploading. [Apple's screenshot specifications](https://developer.apple.co
 
 Working metadata for the iOS/iPadOS app (`Apps/iOS`, bundle id
 `com.boyugou.himarkdown`, shared with the native macOS app). Keep it accurate to the shipped build.
-
-### Subtitle
-
-Edit the formatted page
-
-### Promotional Text
-
-Edit a table cell, check off a task, or change a heading on the formatted page. Your document stays an ordinary Markdown file.
-
-### Description
-
-Open a Markdown file from Files and edit it directly on the formatted page. Your document stays an ordinary Markdown file you can open in another editor.
-
-- Tap a table cell to edit it, or check off a task right in the document.
-- Jump to a heading in the outline, or search the document for a phrase.
-- Write LaTeX equations and Mermaid diagrams that render on the device.
-- Share a PDF or HTML copy and keep your original file.
-
-Hi Markdown is also available on Mac. Editing works offline and needs no account. Opening links or loading linked images may contact their hosts.
 
 ### Review Notes
 
