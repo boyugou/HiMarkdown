@@ -114,6 +114,17 @@ while IFS= read -r strings; do
 done < <(git ls-files '*.strings')
 python3 script/ios_strings_check.py || fail "an iOS string has no Simplified Chinese translation"
 
+section "Source and project rules"
+hits="$(git grep -n -I -E -e '(^|[^A-Za-z])(as|try)! ' -- 'Sources/*.swift' 'Apps/*.swift' ':!Apps/iOSTests' ':!Apps/iOSUITests' || true)"
+[[ -z "$hits" ]] || fail "a forced cast or try can end the app on unexpected input:"$'\n'"$hits"
+# These keys put the app's own folder in Files.
+for key in LSSupportsOpeningDocumentsInPlace UIFileSharingEnabled; do
+  grep -Eq "^ *$key: true" project.yml || fail "project.yml no longer sets $key"
+done
+menus='File|Export|Edit|Format|Paragraph|View|Theme|Window'
+hits="$(git grep -n -I -E -e "\`($menus)[^\`]*\.\.\.[^\`]*\`|→ *\`[^\`]*\.\.\.[^\`]*\`" -- README.md CONTRIBUTING.md 'docs/*.md' || true)"
+[[ -z "$hits" ]] || fail "a menu label uses three periods instead of an ellipsis:"$'\n'"$hits"
+
 section "Interface spacing and corner radii"
 # Interface code names a step of the scale in InterfaceMetrics.swift. A line that needs another
 # number says why after "scale: allow".

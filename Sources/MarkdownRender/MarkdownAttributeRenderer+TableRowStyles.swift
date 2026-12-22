@@ -2,8 +2,7 @@ import MarkdownCore
 import PlatformKit
 
 /// Per-row style application for table rows (header, separator, data) and the
-/// grid-attachment installer, split out of `MarkdownAttributeRenderer+TableGrid.swift`
-/// to keep that file under its line-count ceiling (see `OpenSourceReadinessTests`).
+/// grid-attachment installer.
 /// `TableGridPlan` (built by `tableGridPlan` in the sibling file) is the shared
 /// input every styler below reads.
 public extension MarkdownAttributeRenderer {

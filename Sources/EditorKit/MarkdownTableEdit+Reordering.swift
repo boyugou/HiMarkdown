@@ -2,9 +2,7 @@ import Foundation
 import MarkdownCore
 import MarkdownRender
 
-/// Row/column reordering and sorting edits, split out of
-/// `MarkdownTableEdit+StructuralEdits.swift` to keep that file under its
-/// line-count ceiling (see `OpenSourceReadinessTests`).
+/// Row/column reordering and sorting edits.
 public extension MarkdownTableEditor {
     /// Swaps the cursor's data row with the adjacent data row.
     static func moveRowEdit(
