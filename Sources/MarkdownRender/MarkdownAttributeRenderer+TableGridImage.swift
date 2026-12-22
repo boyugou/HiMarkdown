@@ -323,7 +323,7 @@ public extension MarkdownAttributeRenderer {
         // capped at 1, so a small image is never upscaled.
         let available = max(1, maxWidth)
         let scale = min(1, available / max(1, size.width))
-        return CGSize(width: ceil(size.width * scale), height: ceil(size.height * scale))
+        return CGSize(width: min(available, ceil(size.width * scale)), height: ceil(size.height * scale))
     }
 
     private func applyFontTrait(

@@ -150,6 +150,29 @@ final class MarkdownWindowedRenderDifferentialTests: XCTestCase {
         }
     }
 
+    /// The space below a table depends on the blocks on both sides of a blank
+    /// line, so an edit to either one has to reach it.
+    func testEditsBesideTheBlankLineBelowATableMatchFullRenders() {
+        let container = makeContainer(Self.fixture)
+        let reference = makeContainer(Self.fixture)
+        func edit(_ marker: String, offset: Int = 0, length: Int = 0, with text: String, step: String) {
+            let start = location(of: marker, in: container.textView.string, offset: offset)
+            type(container, replacing: NSRange(location: start, length: length), with: text)
+            assertMatchesFullRender(container, reference: reference, step: step)
+        }
+        let next = "Filler paragraph number 76 "
+        edit(next, with: "# ", step: "the paragraph becomes a heading")
+        edit("# " + next, length: 2, with: "", step: "the heading becomes a paragraph")
+        edit(next, with: "- ", step: "the paragraph becomes a list item")
+        edit("- " + next, length: 2, with: "", step: "the list item becomes a paragraph")
+        edit("| --- | --- |\n| one", length: 13, with: "", step: "the table loses its separator")
+        edit("| Name | Value |\n", offset: 17, with: "| --- | --- |", step: "the table gets its separator back")
+        edit("| two | 2 |\n", length: 12, with: "", step: "the last row goes")
+        edit("| one | 1 |\n", offset: 11, with: "\n| two | 2 |", step: "a last row is added")
+        edit("[!NOTE]", length: 7, with: "NOTE", step: "a callout becomes a quote")
+        edit("> NOTE", offset: 2, length: 4, with: "[!NOTE]", step: "the quote becomes a callout")
+    }
+
     func testLeavingEachMultiLineConstructReconcealsItWholly() {
         let text = Self.fixture
         let container = makeContainer(text)

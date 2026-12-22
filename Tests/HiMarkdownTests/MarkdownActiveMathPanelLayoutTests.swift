@@ -649,20 +649,17 @@ final class MarkdownActiveMathPanelLayoutTests: XCTestCase {
         textView.setSelectedRange(NSRange(location: body.location + 7, length: 0))
         editor.container.applyMarkdownRendering(preservingSelection: true)
 
-        let panel = try XCTUnwrap(textView.codeBlockPanels().first?.rect)
         let closing = try XCTUnwrap(
             textView.mathFenceGlyphDrawRects().first { $0.range.location == closingFence.location }
         )
-        let staleRawDelimiterPoint = NSPoint(
-            x: panel.minX - MarkdownCodeBlockMetrics.panelHorizontalMargin / 2,
-            y: closing.rect.midY
-        )
-        let canvasFill = editor.container.renderSettings.palette.color(.background)
-
-        XCTAssertTrue(
-            closing.cleanupOperations.contains { $0.fill == canvasFill && $0.rect.contains(staleRawDelimiterPoint) },
-            "active math fence redraw should clear the whole delimiter row outside the panel so stale raw '$$' pixels cannot remain visually left of the aligned overlay"
-        )
+        let column = try XCTUnwrap(textView.textContainer).size.width
+        for offset in stride(from: 1, to: column, by: 8) {
+            let point = NSPoint(x: textView.textContainerOrigin.x + offset, y: closing.rect.midY)
+            XCTAssertTrue(
+                closing.cleanupOperations.contains { $0.rect.contains(point) },
+                "Raw delimiter pixels could remain \(offset) points into the row"
+            )
+        }
     }
 
     func testActiveDisplayMathFenceCleanupRestoresPanelBorder() throws {

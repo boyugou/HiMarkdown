@@ -44,6 +44,47 @@ final class MarkdownParagraphSpacingRenderingTests: XCTestCase {
         }
     }
 
+    private func separatorHeight(_ rendered: NSAttributedString, after text: String) -> CGFloat? {
+        let blank = NSMaxRange((rendered.string as NSString).range(of: text)) + 1
+        let style = rendered.attribute(.paragraphStyle, at: blank, effectiveRange: nil) as? NSParagraphStyle
+        return style?.minimumLineHeight
+    }
+
+    func testTextBelowATableHasRoomAboveIt() throws {
+        let renderer = MarkdownAttributeRenderer()
+        let lastRow = "| c | d |"
+        let headed = "| A | B |\n| --- | --- |\n\(lastRow)\n\n"
+        let headerless = "| --- | --- |\n\(lastRow)\n\n"
+        for table in [headed, headerless] {
+            for next in ["After", "- item", "1. item", "- [ ] task", "> quote", ""] {
+                let rendered = renderer.render(table + next, width: 700)
+                let height = try XCTUnwrap(separatorHeight(rendered, after: lastRow))
+                XCTAssertGreaterThan(height, 8, (table + next).debugDescription)
+            }
+            for next in ["# Heading", "```\ncode\n```", "| E | F |\n| --- | --- |\n"] {
+                let rendered = renderer.render(table + next, width: 700)
+                let height = try XCTUnwrap(separatorHeight(rendered, after: lastRow))
+                XCTAssertLessThan(height, 1, "\(next.debugDescription) brings its own space")
+            }
+        }
+        let plain = renderer.render("Text\n\nAfter", width: 700)
+        XCTAssertLessThan(try XCTUnwrap(separatorHeight(plain, after: "Text")), 1)
+    }
+
+    func testACalloutHasTheSameRoomOnBothSides() throws {
+        let callout = "> [!NOTE]\n> Inside."
+        let source = "Text\n\n\(callout)\n\nAfter"
+        let rendered = MarkdownAttributeRenderer().render(source, width: 700)
+        func gap(below text: String) throws -> CGFloat {
+            let location = (source as NSString).range(of: text).location
+            let style = rendered.attribute(.paragraphStyle, at: location, effectiveRange: nil) as? NSParagraphStyle
+            return try XCTUnwrap(style).paragraphSpacing + XCTUnwrap(separatorHeight(rendered, after: text))
+        }
+        let above = try gap(below: "Text")
+        XCTAssertGreaterThan(above, 12)
+        XCTAssertEqual(above, try gap(below: "Inside."), accuracy: 2)
+    }
+
     func testLeadingBlankLinesAndUnterminatedWhitespaceKeepTheirHeight() {
         let renderer = MarkdownAttributeRenderer()
         for source in ["\n\n", "\n\nText", "Text\n  "] {

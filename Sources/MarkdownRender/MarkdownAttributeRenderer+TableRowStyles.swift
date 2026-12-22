@@ -128,8 +128,8 @@ public extension MarkdownAttributeRenderer {
         // above it. Trailing space is deliberately NOT put here: paragraph
         // spacing after the carrier line is part of that line, so a click in the
         // band below the image maps back to a table row and wrongly reverts the
-        // grid to source. Below-spacing is provided by the following block's
-        // leading spacing instead (the blank after a table is kept visible).
+        // grid to source. The blank line after the table holds that space instead
+        // (see `separatorHeight`).
         anchorParagraph.paragraphSpacingBefore = 12 * CGFloat(settings.bodyFontSize) / 17.0
         // The carrier may be a multi-UTF-16 grapheme — a no-leading-pipe table
         // whose first header cell starts with an emoji. Attach to the whole

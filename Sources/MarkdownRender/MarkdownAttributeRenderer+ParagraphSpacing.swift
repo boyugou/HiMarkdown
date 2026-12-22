@@ -264,7 +264,8 @@ public extension MarkdownAttributeRenderer {
                   hasVisibleBlockNeighbor(in: orderedBlocks, from: candidate.index, direction: 1) else {
                 continue
             }
-            attributed.addAttributes(paragraphSeparatorBlankAttributes(), range: candidate.range)
+            let height = separatorHeight(at: candidate.index, in: orderedBlocks)
+            attributed.addAttributes(paragraphSeparatorBlankAttributes(height: height), range: candidate.range)
         }
     }
 
@@ -406,11 +407,35 @@ public extension MarkdownAttributeRenderer {
         }
     }
 
-    private func paragraphSeparatorBlankAttributes() -> [NSAttributedString.Key: Any] {
+    /// Most blocks are set apart by their own spacing, and the blank line between
+    /// them collapses. In two places the blank line holds the space. A gap in a
+    /// table's last row would belong to that row, and a click in it would open the
+    /// table. A callout's color reaches above its first line.
+    private func separatorHeight(at index: Int, in blocks: [MarkdownBlock]) -> CGFloat {
+        let collapsed: CGFloat = 0.01
+        guard index > 0 else { return collapsed }
+        // The end of the document is where the next paragraph will be typed.
+        let next = index + 1 < blocks.count ? blocks[index + 1].kind : .paragraph
+        var precedesCallout = false
+        switch next {
+        case .alert: precedesCallout = true
+        case .paragraph, .unorderedListItem, .orderedListItem, .taskListItem, .quote: break
+        default: return collapsed
+        }
+        let scale = CGFloat(settings.bodyFontSize) / 17.0
+        switch blocks[index - 1].kind {
+        case .tableHeaderRow, .tableSeparatorRow, .tableDataRow: return 12 * scale
+        // A callout brings the space below it.
+        case .alert: return collapsed
+        default: return precedesCallout ? 8 * scale : collapsed
+        }
+    }
+
+    private func paragraphSeparatorBlankAttributes(height: CGFloat) -> [NSAttributedString.Key: Any] {
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineSpacing = 0
-        paragraph.minimumLineHeight = 0.01
-        paragraph.maximumLineHeight = 0.01
+        paragraph.minimumLineHeight = height
+        paragraph.maximumLineHeight = height
         paragraph.paragraphSpacing = 0
         paragraph.paragraphSpacingBefore = 0
 

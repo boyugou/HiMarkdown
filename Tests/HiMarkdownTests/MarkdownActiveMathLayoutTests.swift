@@ -155,7 +155,7 @@ final class MarkdownActiveMathLayoutTests: XCTestCase {
         )
         let panel = try XCTUnwrap(textView.codeBlockPanels().first?.rect)
         let expectedX = panel.minX
-            - MarkdownCodeBlockMetrics.panelHorizontalMargin
+            - MarkdownBlockMetrics.columnMargin
             + MarkdownCodeBlockMetrics.activeMathSourceHorizontalInset
 
         XCTAssertEqual(openingX, expectedX, accuracy: 0.5)
@@ -485,7 +485,7 @@ final class MarkdownActiveMathLayoutTests: XCTestCase {
         )
         let panel = try XCTUnwrap(textView.codeBlockPanels().first?.rect)
         let expectedX = panel.minX
-            - MarkdownCodeBlockMetrics.panelHorizontalMargin
+            - MarkdownBlockMetrics.columnMargin
             + MarkdownCodeBlockMetrics.activeMathSourceHorizontalInset
 
         XCTAssertEqual(openingX, expectedX, accuracy: 0.5)
@@ -564,7 +564,7 @@ final class MarkdownActiveMathLayoutTests: XCTestCase {
         )
         let panel = try XCTUnwrap(textView.codeBlockPanels().first?.rect)
         let expectedX = panel.minX
-            - MarkdownCodeBlockMetrics.panelHorizontalMargin
+            - MarkdownBlockMetrics.columnMargin
             + MarkdownCodeBlockMetrics.activeMathSourceHorizontalInset
 
         XCTAssertEqual(openingX, expectedX, accuracy: 0.5)

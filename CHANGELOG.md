@@ -35,6 +35,8 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Replace All changes the words you can see. Hidden link addresses and other concealed Markdown stay as they are until you reveal them.
 - Formatting commands that would write Markdown into a code block are unavailable there.
+- Tables, code blocks, callouts, and quote bars line up with the left edge of the text, and tables and callouts have room around them.
+- On Mac, moving from a table cell to another control near the end of a long document keeps the page where it was.
 - Long titles in a table of contents wrap to the page, and contents and outline titles show names such as `snake_case_name` as written.
 - Exported PDFs from iPhone and iPad keep every page of a long document.
 - Exported HTML and EPUB files state the language the document is written in. Set `lang` in the front matter to choose it yourself.

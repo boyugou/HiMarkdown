@@ -152,7 +152,7 @@ extension MarkdownTextView {
         var items: [ContentsRow] = []
         enumerateOverlay(.hiMarkdownTableOfContents, in: rect) { value, charRange in
             guard let glyph = value as? MarkdownTableOfContentsGlyph,
-                  let carrier = self.tableOfContentsCarrierRect(carrierRange: charRange) else { return }
+                  let carrier = self.reservedRect(forCharacterAt: charRange.location) else { return }
             let top = carrier.minY + max(0, carrier.height - glyph.drawSize.height) / 2
             for row in glyph.rows {
                 let frame = row.frame.offsetBy(dx: carrier.minX, dy: top)
@@ -167,15 +167,12 @@ extension MarkdownTextView {
         return tableOfContentsRowDrawItems(in: probe).first { $0.rect.contains(point) }
     }
 
-    /// The reserved carrier-line rect (view coordinates) for a `[toc]` glyph,
-    /// anchored to the line fragment so its height equals the reserved list height.
-    private func tableOfContentsCarrierRect(carrierRange: NSRange) -> CGRect? {
-        guard let layoutManager = optionalLayoutManager else { return nil }
-        let glyphIndex = layoutManager.glyphIndexForCharacter(at: carrierRange.location)
-        var rect = layoutManager.lineFragmentRect(forGlyphAt: glyphIndex, effectiveRange: nil)
-        rect.origin.x += textContainerInset.left
-        rect.origin.y += textContainerInset.top
-        return rect
+    /// The band a block reserves in its line, in view coordinates and as wide as
+    /// the column.
+    private func reservedRect(forCharacterAt characterIndex: Int) -> CGRect? {
+        guard let line = lineFragmentRect(forCharacterAt: characterIndex) else { return nil }
+        let style = textStorage.attribute(.paragraphStyle, at: characterIndex, effectiveRange: nil)
+        return MarkdownBlockMetrics.reservedBand(in: line, style: style as? NSParagraphStyle)
     }
 
     // MARK: - Checkboxes
@@ -214,7 +211,7 @@ extension MarkdownTextView {
     /// bodies (`\tag`, `\nonumber`, amsmath environments), so this fires only for
     /// plain display equations, which are numbered in document order.
     private func drawEquationNumber(_ number: Int, glyph: MarkdownBlockImageGlyph, beside drawRect: CGRect) {
-        let rightEdge = textContainerInset.left + textContainer.size.width - 4
+        let rightEdge = textContainerInset.left + textContainer.size.width - MarkdownBlockMetrics.columnMargin
         let label = "(\(number))" as NSString
         let attrs: [NSAttributedString.Key: Any] = [
             .font: UIFont.systemFont(ofSize: 13, weight: .regular),
@@ -238,14 +235,14 @@ extension MarkdownTextView {
     /// `frame.rect.width` would desynchronize it from the table cell hit-test,
     /// which maps a tap to a cell via `frame.rect.width / layout.totalWidth`.
     func blockImageGlyphDrawRect(glyph: MarkdownBlockImageGlyph, carrierRange: NSRange) -> CGRect? {
-        guard let line = lineFragmentRect(forCharacterAt: carrierRange.location) else { return nil }
+        guard let line = reservedRect(forCharacterAt: carrierRange.location) else { return nil }
         let headIndent = (textStorage.attribute(
             .paragraphStyle,
             at: carrierRange.location,
             effectiveRange: nil
         ) as? NSParagraphStyle)?.firstLineHeadIndent ?? 0
         let size = glyph.drawSize
-        let leftEdge = textContainerInset.left + 4 + headIndent
+        let leftEdge = textContainerInset.left + MarkdownBlockMetrics.columnMargin + headIndent
         let x: CGFloat
         switch glyph.alignment {
         case .leading:
@@ -282,7 +279,7 @@ extension MarkdownTextView {
         guard let renderedIndex else { return }
         let source = renderedIndex.source
         let barWidth: CGFloat = 4
-        let barX = textContainerInset.left + 6
+        let barX = textContainerInset.left + MarkdownBlockMetrics.columnMargin
 
         var run: [(rect: CGRect, depth: Int)] = []
         func flush() {
@@ -479,7 +476,7 @@ extension MarkdownTextView {
             }
         }
 
-        let margin = MarkdownCodeBlockMetrics.panelHorizontalMargin
+        let margin = MarkdownBlockMetrics.columnMargin
         let baseLeft = textContainerInset.left + margin
         let baseRight = textContainerInset.left + textContainer.size.width - margin
         guard baseRight > baseLeft else { return }
@@ -533,8 +530,8 @@ extension MarkdownTextView {
         guard let layoutManager = optionalLayoutManager else { return }
         let length = (textStorage.string as NSString).length
         guard length > 0 else { return }
-        let left = textContainerInset.left + 4
-        let right = textContainerInset.left + textContainer.size.width - 4
+        let left = textContainerInset.left + MarkdownBlockMetrics.columnMargin
+        let right = textContainerInset.left + textContainer.size.width - MarkdownBlockMetrics.columnMargin
         guard right > left else { return }
         for block in overlayBlocks(in: rect) {
             guard case .alert(let kind) = block.kind else { continue }
@@ -572,7 +569,7 @@ extension MarkdownTextView {
         let source = textStorage.string as NSString
         let length = source.length
         guard length > 0 else { return }
-        let columnRight = textContainerInset.left + textContainer.size.width - 4
+        let columnRight = textContainerInset.left + textContainer.size.width - MarkdownBlockMetrics.columnMargin
         var i = 0
         while i < renderedBlocks.count {
             let block = renderedBlocks[i]
