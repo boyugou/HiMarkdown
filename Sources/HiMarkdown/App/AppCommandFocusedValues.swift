@@ -28,6 +28,10 @@ private struct HiMarkdownCodeBlockContextAvailableKey: FocusedValueKey {
     typealias Value = Bool
 }
 
+private struct HiMarkdownFormatAvailabilityKey: FocusedValueKey {
+    typealias Value = MarkdownFormatAvailability
+}
+
 private struct HiMarkdownDocumentFileAvailableKey: FocusedValueKey {
     typealias Value = Bool
 }
@@ -81,6 +85,11 @@ extension FocusedValues {
     var hiMarkdownCodeBlockContextAvailable: Bool? {
         get { self[HiMarkdownCodeBlockContextAvailableKey.self] }
         set { self[HiMarkdownCodeBlockContextAvailableKey.self] = newValue }
+    }
+
+    var hiMarkdownFormatAvailability: MarkdownFormatAvailability? {
+        get { self[HiMarkdownFormatAvailabilityKey.self] }
+        set { self[HiMarkdownFormatAvailabilityKey.self] = newValue }
     }
 
     var hiMarkdownDocumentFileAvailable: Bool? {

@@ -110,6 +110,56 @@ final class MarkdownDocumentFindTests: XCTestCase {
         XCTAssertEqual(text, source + "x")
     }
 
+    /// The formatted document hides link addresses, so a bulk replacement
+    /// there must not rewrite them. Source mode shows and replaces them.
+    @MainActor
+    func testReplaceAllCoversTheTextOnThePage() throws {
+        let source = "Lake levels, **the lake** list and [forecast](https://example.org/lake).\n\nLast lake."
+        let lakes = try NSRegularExpression(pattern: "lake", options: .caseInsensitive)
+            .matches(in: source, range: NSRange(location: 0, length: source.utf16.count)).map(\.range)
+        XCTAssertEqual(lakes.count, 4)
+        for sourceMode in [false, true] {
+            let editor = makeMarkdownTextViewFocusedEditor()
+            let container = editor.container
+            let view = container.textView
+            var text = source
+            let coordinator = MarkdownEditorCoordinator(text: Binding(get: { text }, set: { text = $0 }))
+            view.delegate = coordinator
+            container.installDocumentSession(UUID())
+            container.updateText(source)
+            container.sourceCodeMode = sourceMode
+            editor.window.contentView?.layoutSubtreeIfNeeded()
+            let restorePasteboard = installFindPasteboard(query: "lake")
+            defer { restorePasteboard() }
+            _ = try showReplaceInterface(in: container, query: "lake")
+            let caret = NSRange(location: source.utf16.count, length: 0)
+
+            // The All button of the Find bar, with its empty replacement.
+            view.setSelectedRange(caret)
+            perform(.replaceAll, in: view)
+            let address = sourceMode ? "https://example.org/" : "https://example.org/lake"
+            let removed = " levels, **the ** list and [forecast](\(address)).\n\nLast ."
+            XCTAssertEqual(view.string, removed)
+            XCTAssertEqual(text, removed)
+            XCTAssertEqual(view.selectedRange(), NSRange(location: removed.utf16.count, length: 0))
+            try XCTUnwrap(view.undoManager).undo()
+            XCTAssertEqual(text, source)
+            XCTAssertEqual(view.selectedRange(), caret)
+
+            // AppKit asks before replacing. A refusal means the editor has
+            // already replaced the visible matches itself.
+            let accepted = view.shouldReplaceCharacters(
+                inRanges: lakes.map { NSValue(range: $0) }, with: lakes.map { _ in "bay" }
+            )
+            XCTAssertEqual(accepted, sourceMode)
+            if !sourceMode {
+                let replaced = "bay levels, **the bay** list and [forecast](https://example.org/lake).\n\nLast bay."
+                XCTAssertEqual(text, replaced)
+                XCTAssertEqual(view.selectedRange(), NSRange(location: replaced.utf16.count, length: 0))
+            }
+        }
+    }
+
     @MainActor
     func testIdenticalDocumentDoesNotInheritTheFindSelection() throws {
         let editor = makeMarkdownTextViewFocusedEditor()
@@ -319,7 +369,6 @@ final class MarkdownDocumentFindTests: XCTestCase {
         }
     }
 
-    @MainActor
     private func perform(_ action: NSTextFinder.Action, in textView: NSTextView) {
         let sender = NSMenuItem()
         sender.tag = action.rawValue

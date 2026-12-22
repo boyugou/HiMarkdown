@@ -4,7 +4,8 @@ import UIKit
 
 /// Link activation for the iOS editor: while the text view is NOT being
 /// edited (no keyboard), a tap on a link opens it — URLs through the system,
-/// heading anchors and footnote references as in-document jumps. While
+/// notes in the app, heading anchors and footnote references as in-document
+/// jumps. While
 /// editing, taps place the caret as normal, so following a link never
 /// fights cursor placement. Wikilinks and hashtags are workspace concepts
 /// with no iOS counterpart and stay inert.
@@ -29,23 +30,29 @@ extension MarkdownEditorController {
             return true
         }
 
-        if let destination = MarkdownLinkActivationResolver.destination(
+        guard let destination = MarkdownLinkActivationResolver.destination(
             in: document, characterLocation: location
-        ), let headingLocation = MarkdownHeadingAnchor.headingLocation(
-            forDestination: destination, in: document, source: source
-        ) {
-            jump(to: headingLocation)
-            return true
-        }
+        ), let action = linkAction(for: destination, in: document) else { return false }
+        action()
+        return true
+    }
 
-        if let url = MarkdownLinkActivationResolver.url(
-            in: document, characterLocation: location, documentURL: linkDocumentURL
-        ) {
-            UIApplication.shared.open(url)
-            return true
+    /// What following a link does, or nil when nothing here can follow it.
+    private func linkAction(for destination: String, in document: ParsedMarkdown) -> (() -> Void)? {
+        switch MarkdownLinkActivationResolver.target(forDestination: destination, documentURL: linkDocumentURL) {
+        case .heading(let fragment):
+            guard let location = MarkdownHeadingAnchor.headingLocation(
+                forDestination: fragment, in: document, source: document.source
+            ) else { return nil }
+            return { [weak self] in self?.jump(to: location) }
+        case .localFile(let url, let heading):
+            guard canOpenLinkedDocument?(url) == true else { return nil }
+            return { [weak self] in self?.onOpenLinkedDocument?(url, heading) }
+        case .external(let url):
+            return { UIApplication.shared.open(url) }
+        case nil:
+            return nil
         }
-
-        return false
     }
 
     /// Whether a tap at `point` lands on an activatable link while the view
@@ -87,21 +94,44 @@ extension MarkdownEditorController {
             return index
         }
         guard let destination = MarkdownLinkActivationResolver.destination(in: document, characterLocation: index)
-        else {
-            return nil
+        else { return nil }
+        return linkAction(for: destination, in: document) == nil ? nil : index
+    }
+
+    /// Inside a link, the Link command edits its address. Adding a second pair
+    /// of brackets or dropping the address would both lose what was written.
+    func allowsLinkCommand() -> Bool {
+        let selection = textView.selectedRange
+        let source = textView.textStorage.string as NSString
+        let parsed = parseCache.current()
+        guard MarkdownInlineCodeEdit.allowsProseFormatting(selection, across: parsed.document.spans) else {
+            return false
         }
-        if MarkdownHeadingAnchor.headingLocation(forDestination: destination, in: document, source: source) != nil {
-            return index
+        let links = (parsed.document.spans + parsed.nestedLinks).filter {
+            if case .link = $0.kind { return true }
+            return false
         }
-        if let url = MarkdownLinkActivationResolver.url(
-               in: document,
-               characterLocation: index,
-               documentURL: linkDocumentURL
-           ),
-           let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" || scheme == "mailto" {
-            return index
+        if let link = MarkdownExistingLink.enclosing(selection, in: source, spans: links, includesMarkup: true) {
+            onRequestLinkEdit?(link)
+            return false
         }
-        return nil
+        return !links.contains {
+            let overlap = NSIntersectionRange($0.sourceRange, selection)
+            return overlap.length > 0 && overlap != $0.sourceRange
+        }
+    }
+
+    /// Applies the host's link form. The document can change while it is open,
+    /// so the link must still be where it was found.
+    func updateLink(_ link: MarkdownExistingLink, destination: String?) {
+        let source = textView.textStorage.string as NSString
+        let parsed = parseCache.current()
+        guard (parsed.document.spans + parsed.nestedLinks).contains(link.span) else { return }
+        let caret = textView.selectedRange
+        let selection = link.containsLabel(caret) ? caret : link.span.contentRange
+        let edit = destination.map { link.updatingDestination(to: $0, source: source, selection: selection) }
+            ?? link.removingMarkup(source: source, selection: selection)
+        if let edit { apply(edit) }
     }
 
     /// Inserts a `[title](destination)` link at `location` (a source offset), used
@@ -167,13 +197,13 @@ extension MarkdownEditorController {
     func scrollToTableOfContentsHeading(at point: CGPoint) -> Bool {
         guard !textView.textStorage.editedMask.contains(.editedCharacters),
               let hit = textView.tableOfContentsRow(at: point) else { return false }
-        var location = hit.entry.sourceLocation
+        var location = hit.row.entry.sourceLocation
         if !hasCurrentRenderedSource {
             applyRendering(preservingSelection: true)
             guard hasCurrentRenderedSource else { return true }
             textView.layoutManager.ensureLayout(forCharacterRange: hit.carrierRange)
             guard let current = textView.tableOfContentsRow(at: point) else { return true }
-            location = current.entry.sourceLocation
+            location = current.row.entry.sourceLocation
         }
         scrollToSourceLocation(commitActiveCellEditor(preservingLocation: location))
         return true

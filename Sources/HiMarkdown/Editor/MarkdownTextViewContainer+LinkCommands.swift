@@ -21,9 +21,8 @@ extension MarkdownTextViewContainer {
     @objc func applyLinkStyle() {
         guard isActiveEditor else { return }
         textView.commitInputMethodComposition()
-        guard let selectedRange = singleSelectedRange(), allowsInlineProseFormatting(in: selectedRange) else {
-            return
-        }
+        guard let selectedRange = singleSelectedRange(), allowsInlineProseFormatting(in: selectedRange),
+              allowsFormat(.link) else { return }
 
         let source = textView.string as NSString
         let spans = linkCommandSpans(in: source)
@@ -170,18 +169,7 @@ extension MarkdownTextViewContainer {
     func existingLink(
         for selection: NSRange, in source: NSString, spans: [MarkdownSpan], includesMarkup: Bool = false
     ) -> MarkdownExistingLink? {
-        var automatic: MarkdownExistingLink?
-        for span in spans {
-            let label = span.contentRange
-            let withinLabel = selection.location >= label.location && NSMaxRange(selection) <= NSMaxRange(label)
-            let withinMarkup = includesMarkup && NSLocationInRange(selection.location, span.sourceRange)
-                && NSMaxRange(selection) <= NSMaxRange(span.sourceRange)
-            guard withinLabel || withinMarkup || selection == span.sourceRange,
-                  let link = MarkdownExistingLink(span: span, source: source) else { continue }
-            if link.canRemove { return link }
-            automatic = link
-        }
-        return automatic
+        MarkdownExistingLink.enclosing(selection, in: source, spans: spans, includesMarkup: includesMarkup)
     }
 
     static func supportedPastedURLString(from pasteboard: NSPasteboard) -> String? {

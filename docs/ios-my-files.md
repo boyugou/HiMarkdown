@@ -20,6 +20,9 @@ Deliberately out of scope: a custom Dropbox / Google Drive integration. Those
 mount as Files providers and are reachable through the system Files app
 already.
 
+The list follows its folder. A file added, renamed, or removed by another app
+appears while the list is on screen, so there is no manual refresh.
+
 ## Searching a folder
 
 Search includes the current folder and its descendants. File and folder names
@@ -35,6 +38,17 @@ The browser searches up to 8,000 entries and returns up to 100 results. It
 reads the bodies of Markdown files up to 2,000,000 bytes, including UTF-8 files
 and UTF-16 or UTF-32 files with a byte-order mark. Larger files are searchable
 by name.
+
+## Links and sharing
+
+A relative link from one note to another opens that note in the editor, at the
+linked heading when the address has one. A link to a file outside the app's
+folder or to a website opens through the system.
+
+Sharing a document that uses local pictures shares them with it. Pictures beside
+the document go as separate files. When pictures are in other folders, the
+document and its pictures go as one zip archive that keeps the folders, so the
+links still work when it is opened.
 
 ## The storage locations
 

@@ -374,13 +374,13 @@ final class DocumentLifecycleTests: XCTestCase {
         let url = try file("Old match\r\n\r\n## Café 📝\r\n\r\nBody.")
         let delayed = DelayedReadDocument(fileURL: url)
         let split = WorkspaceSplitViewController { _ in delayed }
-        split.openDocument(url, matching: "Old")
+        split.openDocument(url, revealing: .searchResult("Old"))
         let host = try XCTUnwrap(split.openEditor(for: url))
         host.loadViewIfNeeded()
         host.viewWillAppear(false)
         host.viewDidAppear(false)
         try await waitFor { delayed.readIsPending }
-        split.openDocument(url, matching: "cafe")
+        split.openDocument(url, revealing: .searchResult("cafe"))
         delayed.finishReading()
         let editor = host.controller
         try await waitFor { !editor.source.isEmpty }
@@ -391,11 +391,11 @@ final class DocumentLifecycleTests: XCTestCase {
         editor.source = revised
         let caret = NSRange(location: 3, length: 2)
         editor.textView.selectedRange = caret
-        split.openDocument(url, matching: "CAFÉ")
+        split.openDocument(url, revealing: .searchResult("CAFÉ"))
         let location = (revised as NSString).range(of: "Café").location
         XCTAssertIdentical(split.openEditor(for: url), host)
         XCTAssertEqual(editor.outlineLocation, location)
-        split.openDocument(url, matching: "Removed from the live document")
+        split.openDocument(url, revealing: .searchResult("Removed from the live document"))
         XCTAssertEqual(editor.outlineLocation, location)
         XCTAssertEqual(editor.source, revised)
         XCTAssertEqual(editor.textView.selectedRange, caret)

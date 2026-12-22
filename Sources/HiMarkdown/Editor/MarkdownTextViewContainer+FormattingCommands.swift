@@ -79,6 +79,7 @@ extension MarkdownTextViewContainer {
     @objc func applyWikilinkStyle() {
         guard isActiveEditor,
               let selectedRange = singleSelectedRange(), allowsInlineProseFormatting(in: selectedRange),
+              allowsFormat(.link),
               let edit = MarkdownInlineEditor.wikilinkEdit(
                   text: textView.string,
                   selectedRange: selectedRange
@@ -92,6 +93,7 @@ extension MarkdownTextViewContainer {
     @objc func applyHTMLCommentStyle() {
         guard isActiveEditor,
               let selectedRange = singleSelectedRange(), allowsInlineProseFormatting(in: selectedRange),
+              allowsFormat(.comment),
               let edit = MarkdownInlineEditor.htmlCommentEdit(
                   text: textView.string,
                   selectedRange: selectedRange
@@ -164,7 +166,7 @@ extension MarkdownTextViewContainer {
             return
         }
         guard isActiveEditor, let selectedRange = singleSelectedRange(),
-              allowsInlineProseFormatting(in: selectedRange) else { return }
+              allowsInlineProseFormatting(in: selectedRange), allowsFormat(.underline) else { return }
 
         // Inside math, underline is `\underline{…}` (core LaTeX) rather than the
         // `<u>…</u>` HTML the Markdown underline command emits, which math can't render.
@@ -193,8 +195,10 @@ extension MarkdownTextViewContainer {
             return
         }
 
-        guard isActiveEditor, let selectedRange = singleSelectedRange() else { return }
-        guard !handleInlineCodeFormatting(style, in: selectedRange) else { return }
+        guard isActiveEditor else { return }
+        textView.commitInputMethodComposition()
+        guard let selectedRange = singleSelectedRange(), allowsFormat(MarkdownFormatCommand(style)),
+              !handleInlineCodeFormatting(style, in: selectedRange) else { return }
 
         // Inside math, bold/italic use LaTeX macros (`\mathbf`/`\mathit`) rather
         // than Markdown `**`/`*`, which aren't valid there. Other styles have no
@@ -208,6 +212,8 @@ extension MarkdownTextViewContainer {
             apply(mathEdit, actionName: style.actionName)
             return
         }
+
+        if holdInlineFormat(style) { return }
 
         // A selection spanning lines wraps per line (markers stay outside
         // the delimiters; blank lines skip) — one cross-block wrap broke the

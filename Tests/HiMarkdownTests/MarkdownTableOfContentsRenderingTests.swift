@@ -23,6 +23,25 @@ final class MarkdownTableOfContentsRenderingTests: XCTestCase {
         XCTAssertEqual(rendered.string, source, "source fidelity preserved")
     }
 
+    func testLongTocTitlesReserveRoomForEveryLine() throws {
+        let long = String(repeating: "A long walk along the shore ", count: 6).trimmingCharacters(in: .whitespaces)
+        let source = "[toc]\n\n# First\n\n## \(long)\n\n## **Bold** `code_name`\n"
+        func glyph(width: CGFloat) throws -> MarkdownTableOfContentsGlyph {
+            try XCTUnwrap(MarkdownAttributeRenderer().render(source, width: width).attribute(
+                .hiMarkdownTableOfContents, at: 0, effectiveRange: nil
+            ) as? MarkdownTableOfContentsGlyph)
+        }
+        let narrow = try glyph(width: 320)
+        XCTAssertEqual(narrow.entries.map(\.title), ["First", long, "Bold code_name"])
+        XCTAssertEqual(narrow.rows.map(\.wraps), [false, true, false])
+        XCTAssertEqual(narrow.rows[0].frame.height, narrow.rows[2].frame.height)
+        XCTAssertGreaterThan(narrow.rows[1].frame.height, narrow.rows[0].frame.height * 2)
+        XCTAssertEqual(narrow.rows[1].frame.maxY, narrow.rows[2].frame.minY)
+        XCTAssertLessThan(narrow.rows[2].frame.maxY, narrow.drawSize.height)
+        XCTAssertEqual(narrow.rows(from: narrow.rows[1].frame.midY, to: narrow.rows[1].frame.midY + 1).count, 1)
+        XCTAssertLessThan(try glyph(width: 3000).drawSize.height, narrow.drawSize.height)
+    }
+
     func testTocIncludesSetextHeadings() {
         // Setext headings carry their title in the text line, not after the
         // markup (markupRange is the underline), so they were dropped from the

@@ -2,11 +2,6 @@ import MarkdownCore
 import PlatformKit
 
 public extension MarkdownAttributeRenderer {
-    /// Spacing of a rendered table-of-contents row, in points (scales with body).
-    private var tocRowHeight: CGFloat { CGFloat(settings.bodyFontSize) * 1.55 }
-    private var tocVerticalPadding: CGFloat { CGFloat(settings.bodyFontSize) * 0.6 }
-    private var tocIndentPerLevel: CGFloat { 16 }
-
     /// Renders a `[toc]` directive in place as a clickable nested heading list. The
     /// `[toc]` source is concealed and its carrier character reserves the list's
     /// height; `MarkdownTextView.drawTableOfContents` paints the rows and a click
@@ -31,14 +26,10 @@ public extension MarkdownAttributeRenderer {
         }
 
         attributed.addAttribute(.hiMarkdownGeneratedBlockLine, value: true, range: lineRange)
-        let listHeight = tocRowHeight * CGFloat(entries.count) + tocVerticalPadding * 2
-        let drawWidth = width > 0 ? width : 600
         let glyph = MarkdownTableOfContentsGlyph(
-            entries: entries,
-            drawSize: CGSize(width: drawWidth, height: listHeight),
-            rowHeight: tocRowHeight,
-            indentPerLevel: tocIndentPerLevel
+            entries: entries, width: width > 0 ? width : 600, bodySize: CGFloat(settings.bodyFontSize)
         )
+        let listHeight = glyph.drawSize.height
 
         let anchor = NSMutableParagraphStyle()
         anchor.lineBreakMode = .byClipping

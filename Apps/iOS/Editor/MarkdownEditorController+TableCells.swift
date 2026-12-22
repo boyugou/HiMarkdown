@@ -179,7 +179,7 @@ extension MarkdownEditorController {
 
     /// The cell field owns its caret. Keep the document selection anchored to
     /// the same text even when the edit changes the number of UTF-16 units.
-    private func applyTableFieldEdit(_ edit: MarkdownBlockEdit) {
+    private func applyTableFieldEdit(_ edit: MarkdownBlockEdit, context: TableCellContext) {
         let selection = textView.selectedRange
         let range = edit.replacementRange
         let selectedAfter: NSRange
@@ -190,11 +190,29 @@ extension MarkdownEditorController {
         } else {
             selectedAfter = NSRange(location: range.location, length: 0)
         }
-        apply(
-            replacementRange: edit.replacementRange,
-            replacementString: edit.replacementString,
-            selectedAfter: selectedAfter
+        // UIKit's own inverse selects the restored text. That exposes the pipe
+        // source, and the next Return splits the row.
+        let table = context.tableRange
+        let touchesTable = selection.location <= NSMaxRange(table) && NSMaxRange(selection) >= table.location
+        let caret = touchesTable
+            ? editableCaretBesideTable(table, forward: true) ?? editableCaretBesideTable(table, forward: false)
+            : selection.location
+        let before = caret.map { EditUndoDestination(location: $0) }
+            ?? EditUndoDestination(location: NSMaxRange(table), cell: .init(context))
+        performEdit(
+            range: range,
+            replacement: edit.replacementString,
+            from: before,
+            to: EditUndoDestination(
+                location: offsetAfterTableEdit(before.location, edit: edit, movesAtInsertion: true)
+            ),
+            manager: textView.undoManager,
+            revealSelection: false
         )
+        let length = textView.textStorage.length
+        if selectedAfter != textView.selectedRange, NSMaxRange(selectedAfter) <= length {
+            textView.selectedRange = selectedAfter
+        }
     }
 
     func offsetAfterTableEdit(_ offset: Int, edit: MarkdownBlockEdit, movesAtInsertion: Bool = false) -> Int {
@@ -377,7 +395,7 @@ extension MarkdownEditorController {
             // keep the keyboard and accessory at their current height.
             applyRendering(preservingSelection: true)
             if sourceIsCurrent { openNext(appliedEdit) }
-            field.removeFromSuperview()
+            field.dismiss()
             if finishedTable, reason == .done { textView.resignFirstResponder() }
         }
         guard let context, sourceIsCurrent else { return }
@@ -403,7 +421,7 @@ extension MarkdownEditorController {
             return
         }
         guard let edit else { return }
-        applyTableFieldEdit(edit)
+        applyTableFieldEdit(edit, context: context)
         appliedEdit = edit
         Haptics.created()
     }

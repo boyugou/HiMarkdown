@@ -134,48 +134,35 @@ extension MarkdownTextView {
     /// `[toc]` carrier reserves a tall blank region and draws nothing, leaving a
     /// gap with the document body pushed below it. Mirrors the Mac editor.
     func drawTableOfContents(in rect: CGRect) {
-        let bodySize = bodyFontSize
         for item in tableOfContentsRowDrawItems(in: rect) {
-            // Slightly smaller and lighter for deeper levels so the hierarchy
-            // reads; the floor scales with the body size so deep rows shrink
-            // with zoom.
-            let levelDepth = CGFloat(min(3, max(0, item.entry.level - 1)))
-            let size = max(bodySize - 1 - levelDepth, bodySize * 0.65)
-            let attributes: [NSAttributedString.Key: Any] = [
-                .font: UIFont.systemFont(ofSize: size, weight: item.entry.level <= 1 ? .semibold : .regular),
-                .foregroundColor: tocAccentColor
-            ]
-            (item.entry.title as NSString).draw(at: item.rect.origin, withAttributes: attributes)
+            (item.row.entry.title as NSString).draw(
+                in: item.rect, withAttributes: [.font: item.row.font, .foregroundColor: tocAccentColor]
+            )
         }
     }
 
-    /// Row rects (view coordinates) for every rendered `[toc]` row, each
-    /// `glyph.rowHeight` tall. The carrier rect anchors to the line fragment, NOT
-    /// the carrier glyph's bounding box: the renderer reserves the list height
-    /// with a tall clear font whose ink bounds overshoot the clamped line, so
-    /// `boundingRect` would scatter the rows outside the reserved region.
-    func tableOfContentsRowDrawItems(in rect: CGRect = .infinite) -> [(
-        rect: CGRect,
-        entry: MarkdownTOCEntry,
-        carrierRange: NSRange
-    )] {
-        var items: [(rect: CGRect, entry: MarkdownTOCEntry, carrierRange: NSRange)] = []
+    typealias ContentsRow = (rect: CGRect, row: MarkdownTableOfContentsGlyph.Row, carrierRange: NSRange)
+
+    /// Row rects (view coordinates) for every rendered `[toc]` row. The carrier
+    /// rect anchors to the line fragment, NOT the carrier glyph's bounding box:
+    /// the renderer reserves the list height with a tall clear font whose ink
+    /// bounds overshoot the clamped line, so `boundingRect` would scatter the
+    /// rows outside the reserved region.
+    func tableOfContentsRowDrawItems(in rect: CGRect = .infinite) -> [ContentsRow] {
+        var items: [ContentsRow] = []
         enumerateOverlay(.hiMarkdownTableOfContents, in: rect) { value, charRange in
             guard let glyph = value as? MarkdownTableOfContentsGlyph,
-                  let carrierRect = self.tableOfContentsCarrierRect(carrierRange: charRange) else { return }
-            let pad = max(0, carrierRect.height - glyph.rowHeight * CGFloat(glyph.entries.count)) / 2
-            let baseX = carrierRect.minX + 2
-            for (index, entry) in glyph.entries.enumerated() {
-                let x = baseX + CGFloat(max(0, entry.level - 1)) * glyph.indentPerLevel
-                let y = carrierRect.minY + pad + CGFloat(index) * glyph.rowHeight
-                let row = CGRect(x: x, y: y, width: max(0, carrierRect.maxX - x), height: glyph.rowHeight)
-                if row.intersects(rect) { items.append((row, entry, charRange)) }
+                  let carrier = self.tableOfContentsCarrierRect(carrierRange: charRange) else { return }
+            let top = carrier.minY + max(0, carrier.height - glyph.drawSize.height) / 2
+            for row in glyph.rows {
+                let frame = row.frame.offsetBy(dx: carrier.minX, dy: top)
+                if frame.intersects(rect) { items.append((frame, row, charRange)) }
             }
         }
         return items
     }
 
-    func tableOfContentsRow(at point: CGPoint) -> (rect: CGRect, entry: MarkdownTOCEntry, carrierRange: NSRange)? {
+    func tableOfContentsRow(at point: CGPoint) -> ContentsRow? {
         let probe = CGRect(origin: point, size: CGSize(width: 1, height: 1))
         return tableOfContentsRowDrawItems(in: probe).first { $0.rect.contains(point) }
     }
@@ -733,13 +720,24 @@ extension MarkdownTextView {
     func drawInlineImageGlyphs(in rect: CGRect) {
         enumerateOverlay(.hiMarkdownInlineImageGlyph, in: rect) { value, carrierRange in
             guard let glyph = value as? MarkdownInlineImageGlyph,
-                  let box = glyphRect(forCharacterRange: carrierRange) else { return }
-            let size = glyph.drawSize
-            // bounds.origin.y is the image bottom's offset from the baseline; the
-            // box bottom sits at the line's descender, so seat the image there.
-            let y = box.maxY - size.height + glyph.baselineOffset
-            glyph.image.draw(in: CGRect(x: box.minX, y: y, width: size.width, height: size.height))
+                  let frame = inlineImageFrame(for: glyph, at: carrierRange.location) else { return }
+            glyph.image.draw(in: frame)
         }
+    }
+
+    /// Where an inline image is drawn, in view coordinates. The part of the image
+    /// below its own baseline hangs below the baseline of the surrounding text.
+    func inlineImageFrame(for glyph: MarkdownInlineImageGlyph, at characterIndex: Int) -> CGRect? {
+        guard let layoutManager = optionalLayoutManager,
+              let line = lineFragmentRect(forCharacterAt: characterIndex) else { return nil }
+        let origin = layoutManager.location(forGlyphAt: layoutManager.glyphIndexForCharacter(at: characterIndex))
+        let size = glyph.drawSize
+        return CGRect(
+            x: line.minX + origin.x,
+            y: line.minY + origin.y - size.height - glyph.baselineOffset,
+            width: size.width,
+            height: size.height
+        )
     }
 }
 

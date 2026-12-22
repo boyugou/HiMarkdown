@@ -37,6 +37,7 @@ struct HiMarkdownCommands: Commands {
     @FocusedValue(\.hiMarkdownTableContextAvailable) var tableContextAvailable
     @FocusedValue(\.hiMarkdownTaskContextAvailable) var taskContextAvailable
     @FocusedValue(\.hiMarkdownCodeBlockContextAvailable) var codeBlockContextAvailable
+    @FocusedValue(\.hiMarkdownFormatAvailability) var formatAvailability
     @FocusedValue(\.hiMarkdownDocumentFileAvailable) var documentFileAvailable
     @FocusedValue(\.hiMarkdownRecentlyClosedDocumentAvailable) var recentlyClosedDocumentAvailable
     @FocusedValue(\.hiMarkdownCloseableDocumentAvailable) var closeableDocumentAvailable

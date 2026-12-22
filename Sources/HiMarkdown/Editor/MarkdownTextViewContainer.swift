@@ -174,7 +174,10 @@ final class MarkdownTextViewContainer: NSView {
     /// character edit (typing/undo/redo/cut/paste/programmatic). Compared
     /// against `lastRenderedTextVersion` for O(1) cache validity checks.
     var textVersion: Int = 0 {
-        didSet { pendingEmphasisPair = nil }
+        didSet {
+            pendingEmphasisPair = nil
+            if isApplyingExternalUpdate { pendingInlineFormat = nil }
+        }
     }
 
     var lastRenderedTextVersion: Int = -1
@@ -227,6 +230,10 @@ final class MarkdownTextViewContainer: NSView {
     var taskContextAvailabilityChanged: ((Bool) -> Void)?
     var codeBlockContextAvailable = false
     var codeBlockContextAvailabilityChanged: ((Bool) -> Void)?
+    var formatAvailability: MarkdownFormatAvailability?
+    var formatAvailabilityChanged: ((MarkdownFormatAvailability) -> Void)?
+    /// Formatting chosen with nothing to enclose yet, and the text it was chosen in.
+    var pendingInlineFormat: (format: MarkdownPendingInlineFormat, version: Int, sourceLength: Int)?
 
     init(
         frame frameRect: NSRect = .zero,

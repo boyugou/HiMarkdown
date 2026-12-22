@@ -31,8 +31,7 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
             guard let self, let container, container.installedDocumentSessionID == sessionID else { return }
             lastPostedSelectionLocation = nil
             lastPostedSelectionStats = nil
-            container.updateTaskContextAvailabilityForCurrentSelection()
-            container.updateCodeBlockContextAvailabilityForCurrentSelection()
+            container.updateCommandContextForCurrentSelection()
             publishSelection(in: container.textView)
         }
     }
@@ -60,12 +59,15 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
         // Keep reparse bookkeeping for every native mutation. The enclosing
         // command publishes the final source and selection together.
         guard !container.isApplyingStructuredEdit,
-              (textView as? MarkdownTextView)?.formattedComposition == nil else { return }
+              (textView as? MarkdownTextView)?.formattedComposition == nil else {
+            container.pendingInlineFormat = nil
+            return
+        }
+        if !textView.hasMarkedText(), container.encloseTextInPendingFormat() { return }
         text.wrappedValue = textView.string
         container.renderAfterTextChange(at: editLocation)
         container.scheduleTypewriterRecenter()
-        container.updateTaskContextAvailabilityForCurrentSelection()
-        container.updateCodeBlockContextAvailabilityForCurrentSelection()
+        container.updateCommandContextForCurrentSelection()
     }
 
     @MainActor
@@ -73,8 +75,7 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
         guard let container = textView.hiMarkdownContainer else { return }
         if textChanged { text.wrappedValue = textView.string }
         if container.textView.activeTableCellField == nil { container.scheduleTypewriterRecenter() }
-        container.updateTaskContextAvailabilityForCurrentSelection()
-        container.updateCodeBlockContextAvailabilityForCurrentSelection()
+        container.updateCommandContextForCurrentSelection()
         publishSelection(in: textView)
     }
 
@@ -90,6 +91,7 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
             return
         }
 
+        container.releasePendingInlineFormatIfCaretMoved()
         if (textView as? MarkdownTextView)?.normalizeParagraphSeparatorCaretIfNeeded() == true {
             return
         }
@@ -112,8 +114,7 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
         // per caret move (twice SYNCHRONOUSLY on the math-block path).
         container.scheduleTypewriterRecenter()
         (textView as? MarkdownTextView)?.updateTableToolbar()
-        container.updateTaskContextAvailabilityForCurrentSelection()
-        container.updateCodeBlockContextAvailabilityForCurrentSelection()
+        container.updateCommandContextForCurrentSelection()
         publishSelection(in: textView)
     }
 
@@ -222,6 +223,8 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
         guard !textView.hasMarkedText() else {
             return false
         }
+        // Return, Delete and the arrow keys are not text to format.
+        container.pendingInlineFormat = nil
 
         if commandSelector == #selector(NSResponder.insertTab(_:)) {
             return container.handleTabCommand(isBackward: false)

@@ -87,14 +87,14 @@ extension MyFilesViewController: UICollectionViewDelegate {
         // The split coordinator owns the editor column and the open-document
         // lifecycle (flush/close on swap); route every open through it.
         if let split = splitViewController as? WorkspaceSplitViewController {
-            split.openDocument(url, matching: query)
+            split.openDocument(url, revealing: query.map(DocumentReveal.searchResult))
             return
         }
         // Defensive fallback when not hosted in the split coordinator: present
         // the editor modally inside its own navigation controller.
         let document = MarkdownUIDocument(fileURL: url)
         let editor = EditorViewController(document: document)
-        editor.revealSearchResult(matching: query)
+        editor.reveal(query.map(DocumentReveal.searchResult))
         let nav = UINavigationController(rootViewController: editor)
         nav.modalPresentationStyle = .fullScreen
         present(nav, animated: true)
@@ -262,7 +262,9 @@ extension MyFilesViewController: UICollectionViewDelegate {
     }
 
     func share(_ item: MyFilesItem, from sourceView: UIView?) {
-        let activity = UIActivityViewController(activityItems: [item.url], applicationActivities: nil)
+        let source = item.isDirectory ? nil : try? String(contentsOf: item.url, encoding: .utf8)
+        let items = source.flatMap { try? DocumentSharePackage.items(for: item.url, source: $0) } ?? [item.url]
+        let activity = UIActivityViewController(activityItems: items, applicationActivities: nil)
         activity.popoverPresentationController?.sourceView = sourceView ?? view
         activity.popoverPresentationController?.sourceRect = (sourceView ?? view).bounds
         present(activity, animated: true)

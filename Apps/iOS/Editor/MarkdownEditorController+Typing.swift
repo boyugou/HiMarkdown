@@ -82,7 +82,8 @@ extension MarkdownEditorController {
                 return .renumber(emphasisPair?.returnEdit(in: source, selection: range, applying: edit) ?? edit)
             }
             if caretIsInProseBlock(at: range.location, source: source),
-               let edit = MarkdownBlockEditor.paragraphBreakReturnEdit(text: source, selectedRange: range) {
+               let edit = inlineParagraphBreak(in: range)
+               ?? MarkdownBlockEditor.paragraphBreakReturnEdit(text: source, selectedRange: range) {
                 return .block(emphasisPair?.returnEdit(in: source, selection: range, applying: edit) ?? edit)
             }
         }

@@ -4,7 +4,9 @@ import MarkdownRender
 import UIKit
 
 extension MarkdownEditorController {
-    struct TableUndoSelection {
+    /// Where writing resumes after an edit or its undo: a caret, and the table
+    /// cell to reopen when the edit was made inside one.
+    struct EditUndoDestination {
         struct Cell {
             let carrierLocation: Int
             let row: Int
@@ -34,19 +36,19 @@ extension MarkdownEditorController {
 
     func applyTableRowInsertion(_ edit: MarkdownBlockEdit, from field: TableCellField, context: TableCellContext) {
         let originalEnd = NSMaxRange(context.tableRange)
-        let before = TableUndoSelection(location: originalEnd, cell: .init(context))
-        let appended = TableUndoSelection.Cell(
+        let before = EditUndoDestination(location: originalEnd, cell: .init(context))
+        let appended = EditUndoDestination.Cell(
             carrierLocation: context.carrierLocation,
             row: context.displayRowCount,
             column: 0,
             text: ""
         )
         let destination = offsetAfterTableEdit(originalEnd, edit: edit, movesAtInsertion: true)
-        performTableEdit(
+        performEdit(
             range: edit.replacementRange,
             replacement: edit.replacementString,
             from: before,
-            to: TableUndoSelection(location: destination, cell: appended),
+            to: EditUndoDestination(location: destination, cell: appended),
             manager: textView.undoManager,
             handingOff: field
         )
@@ -61,14 +63,14 @@ extension MarkdownEditorController {
             tableRange: context.tableRange
         )
         let edit: MarkdownBlockEdit?
-        let before: TableUndoSelection
+        let before: EditUndoDestination
         let destination: Int
         if terminalParagraph == nil,
            let caret = editableCaretBesideTable(context.tableRange, forward: true) {
             edit = cellEdit
             destination = cellEdit.map { offsetAfterTableEdit(caret, edit: $0, movesAtInsertion: true) } ?? caret
             // Undo keeps the caret in that same content with its original offset.
-            before = TableUndoSelection(location: caret)
+            before = EditUndoDestination(location: caret)
         } else {
             guard let paragraph = terminalParagraph
                 ?? MarkdownTableEditor.paragraphAfterTableBeforeFollowingBlock(
@@ -81,17 +83,17 @@ extension MarkdownEditorController {
             destination = completion.selectedRangeAfterEdit.location
             let safeCaret = editableCaretBesideTable(context.tableRange, forward: false)
                 ?? (paragraph.replacementString.isEmpty ? paragraph.selectedRangeAfterEdit.location : nil)
-            before = safeCaret.map { TableUndoSelection(location: $0) }
-                ?? TableUndoSelection(location: NSMaxRange(context.tableRange), cell: .init(context))
+            before = safeCaret.map { EditUndoDestination(location: $0) }
+                ?? EditUndoDestination(location: NSMaxRange(context.tableRange), cell: .init(context))
         }
 
         if keepsKeyboard { textView.becomeFirstResponder() }
         if let edit {
-            performTableEdit(
+            performEdit(
                 range: edit.replacementRange,
                 replacement: edit.replacementString,
                 from: before,
-                to: TableUndoSelection(location: destination),
+                to: EditUndoDestination(location: destination),
                 manager: textView.undoManager,
                 revealSelection: keepsKeyboard
             )
@@ -106,11 +108,11 @@ extension MarkdownEditorController {
 
     /// Own the inverse and its caret together. UITextView's default inverse
     /// selects the replaced range after its Undo notification has already fired.
-    private func performTableEdit(
+    func performEdit(
         range: NSRange,
         replacement: String,
-        from before: TableUndoSelection,
-        to after: TableUndoSelection,
+        from before: EditUndoDestination,
+        to after: EditUndoDestination,
         manager: UndoManager?,
         revealSelection: Bool = true,
         handingOff field: TableCellField? = nil
@@ -140,7 +142,7 @@ extension MarkdownEditorController {
             }
             manager?.registerUndo(withTarget: self) { [weak manager] controller in
                 guard controller.tableUndoEpoch == epoch else { return }
-                controller.performTableEdit(
+                controller.performEdit(
                     range: restoredRange,
                     replacement: previous,
                     from: after,
@@ -155,7 +157,7 @@ extension MarkdownEditorController {
         }
     }
 
-    private func editableCaretBesideTable(_ table: NSRange, forward: Bool) -> Int? {
+    func editableCaretBesideTable(_ table: NSRange, forward: Bool) -> Int? {
         guard hasCurrentRenderedSource, let index = parseCache.renderIndex else { return nil }
         return MarkdownTableEditor.writingCaret(
             beside: table,

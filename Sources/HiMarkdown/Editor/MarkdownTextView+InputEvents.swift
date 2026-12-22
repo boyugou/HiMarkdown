@@ -50,7 +50,7 @@ extension MarkdownTextView {
         // structured edit that bypasses the normal commit/unmark, which would
         // corrupt the composition (a hazard for CJK and dead-key input), so they
         // are suppressed until composition finishes — super handles the commit.
-        if !hasMarkedText() {
+        if !hasMarkedText(), markdownContainer?.pendingInlineFormat == nil {
             if handleLiteralBacktick(insertString, replacing: replacementRange) { return }
 
             if let typed = insertString as? String,

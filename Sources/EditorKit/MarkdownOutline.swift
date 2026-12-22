@@ -283,18 +283,22 @@ public enum MarkdownOutline {
                     .trimmingCharacters(in: .whitespaces)
                 guard visit(MarkdownOutlineItem(
                     level: level,
-                    title: stripInlineMarkup(title),
+                    title: displayTitle(title),
                     sourceRange: contentRange
                 )) else { return }
             } else if let level = setextLevel(of: trimmedLine), let prev = lastLineText, isSetextContentLine(prev) {
                 let range = NSRange(location: lastLineStart, length: lineContentEnd - lastLineStart)
-                guard visit(MarkdownOutlineItem(level: level, title: stripInlineMarkup(prev), sourceRange: range))
+                guard visit(MarkdownOutlineItem(level: level, title: displayTitle(prev), sourceRange: range))
                 else { return }
             }
 
             lastLineText = line
             lastLineStart = lineRange.location
         }
+    }
+
+    private static func displayTitle(_ line: String) -> String {
+        MarkdownInlineText.visible(in: line).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// End-of-content offset for a line range, stripping the trailing line
@@ -371,53 +375,5 @@ public enum MarkdownOutline {
     private static func isSingleLineMathBlock(_ trimmed: String) -> Bool {
         guard trimmed.hasPrefix("$$"), trimmed.hasSuffix("$$"), trimmed.count >= 4 else { return false }
         return !trimmed.dropFirst(2).dropLast(2).isEmpty
-    }
-
-    /// Cheap inline-markup stripper that handles the patterns we care about
-    /// in outline titles: emphasis/strong/strike/highlight delimiters, inline
-    /// code backticks, link `[text](url)` (keep text), image `![alt](url)`
-    /// (keep alt). Loose by design; an outline title does not need full
-    /// CommonMark fidelity.
-    private static func stripInlineMarkup(_ text: String) -> String {
-        guard !text.isEmpty else { return "" }
-        var s = text
-        s = s.replacingOccurrences(of: "`", with: "")
-        for delim in ["***", "___", "**", "__", "~~", "==", "*", "_"] {
-            s = s.replacingOccurrences(of: delim, with: "")
-        }
-        // Drop image `![…](…)` and link `[…](…)`, keep the inner text.
-        s = collapseBracketedLinks(in: s)
-        return s.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private static func collapseBracketedLinks(in text: String) -> String {
-        var result = ""
-        result.reserveCapacity(text.count)
-        var i = text.startIndex
-        while i < text.endIndex {
-            let c = text[i]
-            let bracketStart: String.Index
-            if c == "!", text.index(after: i) < text.endIndex, text[text.index(after: i)] == "[" {
-                bracketStart = text.index(after: i)
-            } else if c == "[" {
-                bracketStart = i
-            } else {
-                result.append(c)
-                i = text.index(after: i)
-                continue
-            }
-            if let bracketEnd = text[bracketStart...].firstIndex(of: "]"),
-               text.index(after: bracketEnd) < text.endIndex,
-               text[text.index(after: bracketEnd)] == "(",
-               let parenEnd = text[bracketEnd...].firstIndex(of: ")") {
-                let inner = text[text.index(after: bracketStart)..<bracketEnd]
-                result.append(contentsOf: inner)
-                i = text.index(after: parenEnd)
-            } else {
-                result.append(c)
-                i = text.index(after: i)
-            }
-        }
-        return result
     }
 }

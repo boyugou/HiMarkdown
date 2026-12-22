@@ -22,7 +22,7 @@ extension MarkdownTextViewContainer {
     }
 
     @objc func applyFootnoteStyle() {
-        guard isActiveEditor,
+        guard isActiveEditor, allowsFormat(.footnote),
               let selectedRange = singleSelectedRange(),
               let edit = MarkdownFootnoteEdit.edit(
                   text: textView.string,
@@ -39,7 +39,7 @@ extension MarkdownTextViewContainer {
     }
 
     @objc func insertTableScaffold() {
-        guard isActiveEditor,
+        guard isActiveEditor, allowsFormat(.table),
               let selectedRange = singleSelectedRange() else {
             return
         }

@@ -66,6 +66,7 @@ final class MarkdownLivePrefixTypingTests: XCTestCase {
     }
 
     func testTypingFromBlankPreservesSourceAndMeasurableInsertionPoint() {
+        overridePreference(EditorPreferences.smartPunctuationKey, with: false)
         let ordinary = ["# Title", "##Title", "> quote", "- [ ] task", "**bold**",
                         "_word_", "'word'", "__bold__", "𠀀_name", "~sub~", "^up^", "==mark==", "$x$", "`code`", "---",
                         "[link](url)",

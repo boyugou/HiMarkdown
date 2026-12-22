@@ -254,6 +254,23 @@ final class MarkdownOutlineTests: XCTestCase {
         XCTAssertEqual(items.first?.title, "Project v2 Plan")
     }
 
+    func testHeadingTitleKeepsCharactersThatOnlyLookLikeMarkup() {
+        let titles = [
+            ("snake_case_name", "snake_case_name"),
+            ("5 * 3 = 15", "5 * 3 = 15"),
+            ("`__init__` method", "__init__ method"),
+            ("**[Guide](a.md)** and *more*", "Guide and more"),
+            ("Price \\*2\\*", "Price *2*"),
+            ("a ~ b [draft]", "a ~ b [draft]"),
+            ("- not a list", "- not a list"),
+            ("![Map](m.png) key", "Map key"),
+            ("~~old~~ ==new==", "old new")
+        ]
+        for (source, title) in titles {
+            XCTAssertEqual(MarkdownOutline.items(for: "# \(source)\n").map(\.title), [title])
+        }
+    }
+
     func testHeadingTitleStripsLinkAndCodeMarkup() {
         let items = MarkdownOutline.items(for: "## See [docs](https://e.com) for `setup`")
         XCTAssertEqual(items.first?.title, "See docs for setup")

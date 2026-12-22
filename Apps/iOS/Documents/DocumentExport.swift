@@ -50,9 +50,13 @@ enum DocumentExport {
         return url
     }
 
-    private static func renderedHTML(source: String, title: String, documentURL: URL?) -> String {
+    private static func renderedHTML(
+        source: String, title: String, documentURL: URL?, customCSS: String = ""
+    ) -> String {
         let parsed = MarkdownParser().parse(source)
-        let baseHTML = MarkdownHTMLExporter.htmlDocument(from: source, title: title, parsed: parsed)
+        let baseHTML = MarkdownHTMLExporter.htmlDocument(
+            from: source, title: title, parsed: parsed, customCSS: customCSS
+        )
         let mathHTML = MarkdownExportMathPreRenderer.substitutingMath(in: baseHTML, source: source, parsed: parsed)
         let mermaidHTML = substitutingMermaidImages(in: mathHTML, source: source, parsed: parsed)
         // Inline the document's local images as data: URLs so the exported file
@@ -102,7 +106,12 @@ enum DocumentExport {
     }
 
     static func pdfFileURL(source: String, title: String, documentURL: URL?) async throws -> URL {
-        let html = renderedHTML(source: source, title: title, documentURL: documentURL)
+        // The printable rectangle below supplies the margins. WebKit leaves the
+        // stylesheet's page margin out when it counts pages but applies it when
+        // it draws them, so a long document would lose its last pages.
+        let html = renderedHTML(
+            source: source, title: title, documentURL: documentURL, customCSS: "@page { margin: 0; }"
+        )
         let page = CGRect(x: 0, y: 0, width: 612, height: 792)
         let printable = page.insetBy(dx: 43, dy: 43)
 

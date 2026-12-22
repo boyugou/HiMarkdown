@@ -146,6 +146,7 @@ extension MarkdownTextView {
         let tableContextAvailable: Bool
         let taskContextAvailable: Bool
         let codeBlockContextAvailable: Bool
+        var format: MarkdownFormatAvailability?
     }
 
     private func contextMenuAvailability() -> ContextMenuAvailability {
@@ -154,7 +155,8 @@ extension MarkdownTextView {
             tableContextAvailable: markdownContainer?.isTableContextAvailable(at: caret)
                 ?? MarkdownTableEditor.isInsideTable(text: string, location: caret, allowHeaderless: true),
             taskContextAvailable: markdownContainer?.isTaskContextAvailable(at: caret) == true,
-            codeBlockContextAvailable: markdownContainer?.isCodeBlockContextAvailable(at: caret) == true
+            codeBlockContextAvailable: markdownContainer?.isCodeBlockContextAvailable(at: caret) == true,
+            format: markdownContainer?.currentFormatAvailability(for: selectedRange())
         )
     }
 
@@ -208,6 +210,7 @@ extension MarkdownTextView {
             tableContextAvailable: availability.tableContextAvailable,
             taskContextAvailable: availability.taskContextAvailable,
             codeBlockContextAvailable: availability.codeBlockContextAvailable,
+            formatAvailability: availability.format,
             documentFileAvailable: markdownContainer?.documentURL != nil
         )
     }

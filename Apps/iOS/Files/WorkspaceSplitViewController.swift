@@ -17,7 +17,7 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
 
     private struct OpenRequest: Equatable {
         let url: URL
-        let query: String?
+        let target: DocumentReveal?
     }
 
     /// The document most recently requested to open. A document's `close` is async,
@@ -124,19 +124,19 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
     /// document already open there first. On a compact width this pushes the
     /// editor onto the browser's stack; on a regular width it fills the detail
     /// column beside the browser.
-    func openDocument(_ url: URL, matching query: String? = nil) {
+    func openDocument(_ url: URL, revealing target: DocumentReveal? = nil) {
         browser.selectedURL = url
         if !isTransitioningDocument, isDocumentOpen(url), currentEditor?.canKeepOpen == true {
             show(.secondary)
-            currentEditor?.revealSearchResult(matching: query)
+            currentEditor?.reveal(target)
             return
         }
-        pendingOpen = OpenRequest(url: url, query: query)
+        pendingOpen = OpenRequest(url: url, target: target)
         transitionDocument()
     }
 
     /// Keep the outgoing editor discoverable until its last write finishes.
-    /// Only the latest destination is installed. A Done tap or a disconnect
+    /// Only the latest destination is installed. A tap on Back or a disconnect
     /// received while saving clears that destination.
     private func transitionDocument() {
         guard !isTransitioningDocument else { return }
@@ -207,7 +207,7 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
             guard let self, let editor, self.currentEditor === editor else { return }
             self.closeCurrentDocument()
         }
-        editor.revealSearchResult(matching: request.query)
+        editor.reveal(request.target)
         currentEditor = editor
         setViewController(UINavigationController(rootViewController: editor), for: .secondary)
         show(.secondary)
@@ -272,7 +272,7 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
                         self.pendingOpen = newURL.map { root in
                             OpenRequest(
                                 url: relative.reduce(root) { $0.appendingPathComponent($1) },
-                                query: pending.query
+                                target: pending.target
                             )
                         }
                         break
@@ -289,7 +289,7 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
             apply(true, {})
             return
         }
-        if !isTransitioningDocument { pendingOpen = OpenRequest(url: open, query: nil) }
+        if !isTransitioningDocument { pendingOpen = OpenRequest(url: open, target: nil) }
         actionsAfterClose.append(apply)
         transitionDocument()
     }

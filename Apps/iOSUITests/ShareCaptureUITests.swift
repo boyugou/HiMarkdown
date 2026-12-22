@@ -30,7 +30,7 @@ final class ShareCaptureUITests: EditorUITestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [closed], timeout: 6), .completed)
         let copy = app.collectionViews.staticTexts["Meeting Notes Copy"].firstMatch
         if !copy.exists || !copy.isHittable {
-            let done = app.navigationBars.buttons["Done"].firstMatch
+            let done = app.navigationBars.buttons["editor.files"].firstMatch
             let available = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: done)
             if XCTWaiter.wait(for: [available], timeout: 5) == .completed { done.tap() }
         }

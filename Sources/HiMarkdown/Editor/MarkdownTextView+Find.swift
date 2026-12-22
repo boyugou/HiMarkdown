@@ -108,6 +108,7 @@ extension MarkdownTextView {
         } else {
             caret = selection.location
         }
+        if replaceOnlyVisibleMatches(ranges, with: strings, caret: caret) { return false }
         guard shouldChangeText(inRanges: ranges, replacementStrings: strings) else { return false }
         guard ranges.count > 1, ranges.count == strings.count, let container else { return true }
 
@@ -125,6 +126,30 @@ extension MarkdownTextView {
             from: [NSValue(range: NSRange(location: caret, length: 0))],
             to: [NSValue(range: NSRange(location: caret + displacement, length: 0))],
             revealsSelection: true
+        )
+        return true
+    }
+
+    /// A bulk replacement in the formatted document covers the text on the
+    /// page. Link addresses and image sources are hidden there, so changing
+    /// them would go unnoticed. Source mode replaces every match. Returns true
+    /// when some matches were hidden and the rest have been replaced here.
+    private func replaceOnlyVisibleMatches(_ ranges: [NSValue], with strings: [String], caret: Int) -> Bool {
+        guard let container = markdownContainer, !container.sourceCodeMode, ranges.count == strings.count,
+              // Replace acts on the match the person has stepped to and can see.
+              ranges.count > 1 || selectedRange() != ranges.first?.rangeValue else { return false }
+        let matches = zip(ranges.map(\.rangeValue), strings).map { (range: $0, replacement: $1) }
+        let hidden = container.hiddenSourceRanges()
+        let visible = matches.filter { !MarkdownVisibleTextSearch.touches(hidden, $0.range) }
+        guard visible.count < matches.count else { return false }
+        guard !visible.isEmpty else { return true }
+        let shift = visible.reduce(0) { shift, match in
+            guard match.range.location < caret else { return shift }
+            return shift + match.replacement.utf16.count - min(match.range.length, caret - match.range.location)
+        }
+        setSelectedRange(NSRange(location: caret, length: 0))
+        container.applyStructuredReplacements(
+            visible, selectedRangeAfterEdit: NSRange(location: caret + shift, length: 0), actionName: "Replace All"
         )
         return true
     }

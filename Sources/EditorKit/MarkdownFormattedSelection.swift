@@ -96,14 +96,31 @@ public struct MarkdownFormattedSelection {
         guard start <= end, start != selection.location || end != NSMaxRange(selection)
             || !closing.isEmpty || !opening.isEmpty else { return nil }
 
-        let left = trimBoundary(at: start, envelopes: closing, fromLeft: false, limit: 0, crossedSpans: crossed)
-        let right = trimBoundary(
+        var left = trimBoundary(at: start, envelopes: closing, fromLeft: false, limit: 0, crossedSpans: crossed)
+        var right = trimBoundary(
             at: end,
             envelopes: opening,
             fromLeft: true,
             limit: source.length,
             crossedSpans: crossed
         )
+        // A letter touching a complete `_word_` turns its underscores into
+        // literal text. Include that neighbor so its marker can change too.
+        let joined = left.spaces + text + right.spaces
+        if left.envelopes.isEmpty, let next = joined.unicodeScalars.first,
+           let neighbor = spans.first(where: { underscored($0) && NSMaxRange($0.sourceRange) == left.location }),
+           !MarkdownParser.emphasisFlanking(
+               marker: 0x5F, before: scalarBefore(neighbor.closingMarkupRange.location), after: next
+           ).closes {
+            left = (neighbor.closingMarkupRange.location, left.spaces, [neighbor])
+        }
+        if right.envelopes.isEmpty, let previous = joined.unicodeScalars.last,
+           let neighbor = spans.first(where: { underscored($0) && $0.sourceRange.location == right.location }),
+           !MarkdownParser.emphasisFlanking(
+               marker: 0x5F, before: previous, after: scalarAt(neighbor.contentRange.location)
+           ).opens {
+            right = (neighbor.contentRange.location, right.spaces, [neighbor])
+        }
         var leftEnvelopes = left.envelopes
         var rightEnvelopes = right.envelopes
 
@@ -224,6 +241,10 @@ public struct MarkdownFormattedSelection {
     private func emphasisMarker(in delimiter: String) -> UInt16? {
         guard let marker = delimiter.utf16.first, marker == 0x2A || marker == 0x5F else { return nil }
         return marker
+    }
+
+    private func underscored(_ span: MarkdownSpan) -> Bool {
+        span.openingMarkupRange.length > 0 && source.character(at: span.sourceRange.location) == 0x5F
     }
 
     private func scalarBefore(_ location: Int) -> Unicode.Scalar? {

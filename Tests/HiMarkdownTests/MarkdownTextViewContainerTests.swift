@@ -1512,6 +1512,7 @@ final class MarkdownTextViewContainerTests: XCTestCase {
 
     @MainActor
     func testTypingDoubleQuoteInsertsPairedQuotes() {
+        overridePreference(EditorPreferences.smartPunctuationKey, with: false)
         let container = MarkdownTextViewContainer()
         container.updateText("Say hello")
         container.textView.setSelectedRange(NSRange(location: 4, length: 0))
@@ -1524,6 +1525,7 @@ final class MarkdownTextViewContainerTests: XCTestCase {
 
     @MainActor
     func testTypingSingleQuoteInsertsPairedQuotes() {
+        overridePreference(EditorPreferences.smartPunctuationKey, with: false)
         let container = MarkdownTextViewContainer()
         container.updateText("Say ")
         container.textView.setSelectedRange(NSRange(location: 4, length: 0))
@@ -1548,6 +1550,7 @@ final class MarkdownTextViewContainerTests: XCTestCase {
 
     @MainActor
     func testTypingSingleQuoteInsideWordKeepsNativeInsertion() {
+        overridePreference(EditorPreferences.smartPunctuationKey, with: false)
         let container = MarkdownTextViewContainer()
         container.updateText("dont")
         container.textView.setSelectedRange(NSRange(location: 3, length: 0))

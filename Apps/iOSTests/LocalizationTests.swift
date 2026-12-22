@@ -12,6 +12,8 @@ final class LocalizationTests: XCTestCase {
         "Reset Text Size", "Share", "Share as HTML", "Share as PDF",
         "Smaller Text", "Strikethrough", "Task List", "Text Size",
         "Toggle Task Completion", "Undo", "Share as EPUB",
+        // Link editor.
+        "Edit Link", "Link address", "Remove Link", "Changes apply to this link only.", "Cancel", "Save",
         // Hardware-keyboard command titles.
         "Highlight", "Inline Math", "Increase Indent", "Decrease Indent",
         "Code Block", "Math Block", "Clear Formatting",

@@ -20,6 +20,7 @@ final class MyFilesViewController: UIViewController {
     /// `MyFilesViewController+MultiSelect.swift`.
     var selectionToolbar: UIToolbar?
     var isMovingItems = false
+    private var folderWatch: FolderChangeWatch?
 
     /// The document currently open in the editor, highlighted in the list to mark
     /// it the way a mature document sidebar marks the open item.
@@ -80,8 +81,15 @@ final class MyFilesViewController: UIViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         // Re-read on every appearance so edits, new docs, Inbox arrivals, and
-        // child-folder changes show without a manual refresh.
+        // child-folder changes show. While the list stays on screen beside the
+        // editor or another app, the watch keeps it current.
         reload(animated: false)
+        folderWatch = FolderChangeWatch(directory) { [weak self] in self?.reload(animated: true) }
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        folderWatch = nil
     }
 
     private var didRunLaunchSeam = false
@@ -184,6 +192,7 @@ final class MyFilesViewController: UIViewController {
                 self?.configureSubtitle(for: item, in: &content)
                 content.textToSecondaryTextVerticalPadding = 2
                 cell.contentConfiguration = content
+                self?.styleSelection(of: cell)
                 if self?.newlyArrivedURLs.contains(item.url.standardizedFileURL) == true, !item.isDirectory {
                     let dot = UIImageView(image: UIImage(
                         systemName: "circle.fill",
@@ -198,10 +207,23 @@ final class MyFilesViewController: UIViewController {
                     cell.accessories = item.isDirectory ? [.disclosureIndicator()] : []
                 }
             }
+    }
 
-        let refresh = UIRefreshControl()
-        refresh.addTarget(self, action: #selector(pullToRefresh), for: .valueChanged)
-        collectionView.refreshControl = refresh
+    /// A light wash of the accent marks the open document. The system's solid
+    /// fill would hide the accent-colored icon and the date.
+    private func styleSelection(of cell: UICollectionViewListCell) {
+        cell.automaticallyUpdatesContentConfiguration = false
+        cell.automaticallyUpdatesBackgroundConfiguration = false
+        cell.configurationUpdateHandler = { [weak self] cell, state in
+            var background = cell.defaultBackgroundConfiguration().updated(for: state)
+            if state.isSelected || state.isHighlighted, let accent = self?.accent {
+                background.backgroundColor = UIColor { traits in
+                    accent.resolvedColor(with: traits)
+                        .withAlphaComponent(traits.userInterfaceStyle == .dark ? 0.32 : 0.16)
+                }
+            }
+            cell.backgroundConfiguration = background
+        }
     }
 
     private func configureDataSource() {
@@ -252,6 +274,8 @@ final class MyFilesViewController: UIViewController {
         let sortButton = UIBarButtonItem(image: UIImage(systemName: "arrow.up.arrow.down"), menu: makeSortMenu())
         navigationItem.rightBarButtonItems = [add, sortButton]
         navigationItem.leftBarButtonItem = makeSelectButton()
+        // Select shares the leading edge with Back inside a folder.
+        navigationItem.leftItemsSupplementBackButton = true
 
         let search = UISearchController(searchResultsController: nil)
         search.searchResultsUpdater = self
@@ -324,11 +348,6 @@ final class MyFilesViewController: UIViewController {
     @objc private func accentDidChange() {
         view.tintColor = accent
         reload(animated: false)
-    }
-
-    @objc private func pullToRefresh() {
-        reload(animated: true)
-        collectionView.refreshControl?.endRefreshing()
     }
 
     // MARK: - Menus (built in MyFilesViewController+Actions)

@@ -88,6 +88,7 @@ struct EditorWorkspaceView: View {
     @State private var tableContextAvailable = false
     @State private var taskContextAvailable = false
     @State private var codeBlockContextAvailable = false
+    @State private var formatAvailability: MarkdownFormatAvailability?
     /// Editor-first-responder tracking for the ⇧↩/⌘↩ menu equivalents: while
     /// the find bar or a table cell field editor has focus, those menu items
     /// disable so their key equivalents reach the focused field.
@@ -207,6 +208,7 @@ struct EditorWorkspaceView: View {
             .focusedValue(\.hiMarkdownTableContextAvailable, tableContextAvailable)
             .focusedValue(\.hiMarkdownTaskContextAvailable, taskContextAvailable)
             .focusedValue(\.hiMarkdownCodeBlockContextAvailable, codeBlockContextAvailable)
+            .focusedValue(\.hiMarkdownFormatAvailability, formatAvailability)
             .focusedValue(
                 \.hiMarkdownDocumentFileAvailable,
                 EditorDocumentLocationPolicy.documentURL(for: document) != nil
@@ -235,6 +237,7 @@ struct EditorWorkspaceView: View {
             onTableContextAvailabilityChanged: { tableContextAvailable = $0 },
             onTaskContextAvailabilityChanged: { taskContextAvailable = $0 },
             onCodeBlockContextAvailabilityChanged: { codeBlockContextAvailable = $0 },
+            onFormatAvailabilityChanged: { formatAvailability = $0 },
             onEditorFocusChanged: { editorFocus = $0 }
         )
         .background(Color(nsColor: renderSettings.palette.color(.background)))

@@ -27,6 +27,8 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     private var literalReplacement: (range: NSRange, text: String)?
     private var pendingEmphasisPair: MarkdownPairedDelimiterTyping.EmphasisPair?
     private var hasEditingFocus = false
+    /// Formatting chosen with nothing to enclose yet, and the text it was chosen in.
+    var pendingInlineFormat: (format: MarkdownPendingInlineFormat, revision: UInt64, sourceLength: Int)?
 
     var parseCache: MarkdownEditorParseCache { textView.parseCache }
     /// Inputs that decide whether the last applied presentation can be reused.
@@ -40,6 +42,10 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     /// highlighted for the line the caret sits in.
     private weak var accessoryToolbar: MarkdownEditorAccessoryView?
 
+    func refreshToolbarState() {
+        accessoryToolbar?.setState(active: activeFormatKeys(), unavailable: unavailableFormatKeys())
+    }
+
     func parsedDocument(for source: String) -> ParsedMarkdown {
         parseCache.resolve(source).document
     }
@@ -48,7 +54,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     private var pendingRender: DispatchWorkItem?
     /// The in-place table cell editor currently presented, if any.
     var activeCellField: TableCellField?
-    var restoredTableCell: (selection: TableUndoSelection, revision: UInt64)?
+    var restoredTableCell: (selection: EditUndoDestination, revision: UInt64)?
     var tableUndoEpoch: UInt64 = 0
     /// Backing for the link-resolution document URL (see +Links).
     var linkDocumentURL: URL?
@@ -121,16 +127,24 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     /// share sheet — the controller forwards to the host.
     var onRequestExport: (() -> Void)?
 
+    /// Asks the host to edit the address of the link under the caret.
+    var onRequestLinkEdit: ((MarkdownExistingLink) -> Void)?
+    /// Asks the host whether a link leads to a note it can open, and opens it.
+    var canOpenLinkedDocument: ((URL) -> Bool)?
+    var onOpenLinkedDocument: ((URL, String?) -> Void)?
+
     /// Inserts a Markdown image reference at the caret. The host supplies a
-    /// relative file name or a self-contained image URL.
-    func insertImageReference(destination: String, isPaste: Bool = false) {
+    /// relative file name or a self-contained image URL. Writing continues
+    /// after the image: its markup is hidden, so a caret left between the
+    /// brackets would split the reference on Return.
+    func insertImageReference(destination: String) {
         commitActiveCellEditor()
         let range = textView.selectedRange
         let markdown = "![](\(destination))"
         apply(
             replacementRange: range,
             replacementString: markdown,
-            selectedAfter: NSRange(location: range.location + (isPaste ? markdown.utf16.count : 2), length: 0)
+            selectedAfter: NSRange(location: range.location + markdown.utf16.count, length: 0)
         )
     }
 
@@ -157,8 +171,11 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         }
     }
 
+    /// Reading another section keeps the insertion point where it was. Close
+    /// the keyboard so the next keystroke cannot reach that offscreen caret.
     func scrollToSourceLocation(_ location: Int) {
         textView.clearSearchIndicator()
+        if textView.isFirstResponder { textView.resignFirstResponder() }
         let length = textView.textStorage.length
         guard length > 0 else { return }
         let target = min(max(0, location), length)
@@ -269,6 +286,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     func replaceSource(_ newValue: String, prepared: MarkdownOpeningParse? = nil) {
         guard !newValue.isLiterallyEqual(to: textView.textStorage.string) else { return }
         pendingEmphasisPair = nil
+        pendingInlineFormat = nil
         tableUndoEpoch &+= 1
         restoredTableCell = nil
         textView.clearSearchIndicator()
@@ -411,7 +429,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         }
         parseCache.didPaint(selection: selectedRange)
         lastRender = (paintedRevision, width, dark, imageBaseURL, revealsSelection)
-        accessoryToolbar?.setActiveKeys(activeFormatKeys())
+        refreshToolbarState()
         textView.renderedIndex = parseCache.renderIndex
         textView.quoteBarColor = renderSettings.palette.color(.secondaryText).withAlphaComponent(0.55)
         textView.thematicRuleColor = renderSettings.palette.color(.secondaryText).withAlphaComponent(0.5)
@@ -497,8 +515,19 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         // replace() mid-composition destroys the marked text the input
         // method still owns (mirrors macOS's hasMarkedText gates).
         guard textView.markedTextRange == nil else { return true }
+        // Undo and Redo replay recorded edits through this same question.
+        guard textView.undoManager?.isUndoing != true, textView.undoManager?.isRedoing != true else { return true }
         let source = textView.textStorage.string
-        if text.isEmpty, selectFencedBlockBeforeDeleting(range, in: source as NSString) { return false }
+        if text.isEmpty {
+            setPendingInlineFormat(nil)
+            if handleRenderedBlockDeletion(range, in: source as NSString) { return false }
+        } else if pendingInlineFormat != nil {
+            // The text goes in as typed and is enclosed when it settles.
+            guard text.contains(where: \.isNewline) else { return true }
+            setPendingInlineFormat(nil)
+        }
+        if range.length > 0, text.isEmpty || MarkdownPairedDelimiterTyping.handles(text),
+           replaceFormattedSelection(in: range, with: text) { return false }
 
         guard let edit = structuredEdit(
             text: text,
@@ -530,6 +559,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
 
     func textViewDidEndEditing(_ textView: UITextView) {
         pendingEmphasisPair = nil
+        setPendingInlineFormat(nil)
         hasEditingFocus = false
         scheduleRender(delay: 0)
     }
@@ -539,6 +569,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         self.textView.clearSearchIndicator()
         guard !isApplyingRendering, !isReplacingSource, textView.markedTextRange == nil else { return }
         outlineAnchor = .selection
+        if literalReplacement == nil, encloseTextInPendingFormat() { return }
         onSourceChange?(textView.textStorage.string)
         if literalReplacement == nil,
            renderer.needsImmediateATXHeadingRender(at: textView.selectedRange.location, in: textView.textStorage)
@@ -555,11 +586,16 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         if let pair = pendingEmphasisPair, textView.selectedRange != pair.caret {
             pendingEmphasisPair = nil
         }
+        // Typing moves the caret too. Only a move without an edit gives up the format.
+        if let pending = pendingInlineFormat, pending.revision == parseCache.characterRevision,
+           textView.selectedRange != NSRange(location: pending.format.caret, length: 0) {
+            pendingInlineFormat = nil
+        }
         outlineAnchor = .selection
         // Reveal markup under the new caret position, debounced so caret moves
         // during typing don't each trigger a full re-render mid-input.
         scheduleRender()
-        accessoryToolbar?.setActiveKeys(activeFormatKeys())
+        refreshToolbarState()
         onOutlineChange?()
     }
 
@@ -633,6 +669,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     @discardableResult
     private func replaceSourceCharacters(in range: NSRange, with replacement: String) -> Bool {
         guard let nativeRange = textRange(for: range) else { return false }
+        pendingInlineFormat = nil
         let previous = literalReplacement
         literalReplacement = (range, replacement)
         defer { literalReplacement = previous }

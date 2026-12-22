@@ -31,6 +31,8 @@ extension MyFilesViewController {
         guard !isSelecting else { return }
         collectionView.isEditing = true
         collectionView.allowsMultipleSelectionDuringEditing = true
+        // Cancel is the way out while choosing files.
+        navigationItem.hidesBackButton = true
         navigationItem.leftBarButtonItem = UIBarButtonItem(
             title: NSLocalizedString("Cancel", comment: ""),
             primaryAction: UIAction { [weak self] _ in self?.endSelecting() }
@@ -44,6 +46,7 @@ extension MyFilesViewController {
         guard isSelecting else { return }
         collectionView.indexPathsForSelectedItems?.forEach { collectionView.deselectItem(at: $0, animated: false) }
         collectionView.isEditing = false
+        navigationItem.hidesBackButton = false
         navigationItem.leftBarButtonItem = makeSelectButton()
         navigationItem.rightBarButtonItems = [
             UIBarButtonItem(systemItem: .add, menu: makeAddMenu()),

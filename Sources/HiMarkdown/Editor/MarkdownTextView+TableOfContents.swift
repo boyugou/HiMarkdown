@@ -18,30 +18,20 @@ extension MarkdownTextView {
         let rect: NSRect
         let glyph: MarkdownTableOfContentsGlyph
         let carrierRange: NSRange
-        let bodySize: CGFloat
 
         func rows(in dirtyRect: NSRect) -> [ContentsRow] {
-            let pad = max(0, rect.height - glyph.rowHeight * CGFloat(glyph.entries.count)) / 2
-            let top = rect.minY + pad
-            let count = CGFloat(glyph.entries.count)
-            let indices: Range<Int>
-            if dirtyRect.isInfinite {
-                indices = glyph.entries.indices
-            } else {
-                let first = Int(min(count, max(0, ((dirtyRect.minY - top) / glyph.rowHeight).rounded(.down))))
-                let end = Int(min(count, max(0, ((dirtyRect.maxY - top) / glyph.rowHeight).rounded(.up))))
-                indices = first..<max(first, end)
-            }
-            return indices.map { index in
-                let entry = glyph.entries[index]
-                let x = rect.minX + 2 + CGFloat(max(0, entry.level - 1)) * glyph.indentPerLevel
-                let y = top + CGFloat(index) * glyph.rowHeight
-                let depth = CGFloat(min(3, max(0, entry.level - 1)))
-                let size = max(bodySize - 1 - depth, bodySize * 0.65)
-                let font = NSFont.systemFont(ofSize: size, weight: entry.level <= 1 ? .semibold : .regular)
-                let titleWidth = ceil((entry.title as NSString).size(withAttributes: [.font: font]).width)
-                let width = min(titleWidth, max(0, rect.maxX - x))
-                return (NSRect(x: x, y: y, width: width, height: glyph.rowHeight), entry, font)
+            let top = rect.minY + max(0, rect.height - glyph.drawSize.height) / 2
+            let rows = dirtyRect.isInfinite
+                ? glyph.rows[...]
+                : glyph.rows(from: dirtyRect.minY - top, to: dirtyRect.maxY - top)
+            return rows.map { row in
+                // Only the words are a link. Space to their right is not.
+                let title = (row.entry.title as NSString).size(withAttributes: [.font: row.font]).width
+                let width = row.wraps ? row.frame.width : min(ceil(title), row.frame.width)
+                let origin = NSPoint(x: rect.minX + row.frame.minX, y: top + row.frame.minY)
+                return (
+                    NSRect(origin: origin, size: NSSize(width: width, height: row.frame.height)), row.entry, row.font
+                )
             }
         }
     }
@@ -54,13 +44,10 @@ extension MarkdownTextView {
     /// title scrolls to that heading (see `tableOfContentsHeadingLocation`).
     func drawTableOfContents(in dirtyRect: NSRect) {
         let titleColor = tableOfContentsPalette()?.color(.accent) ?? NSColor.linkColor
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.lineBreakMode = .byTruncatingTail
         for item in tableOfContentsRowDrawItems(in: dirtyRect) {
             var attributes: [NSAttributedString.Key: Any] = [
                 .font: item.font,
-                .foregroundColor: titleColor,
-                .paragraphStyle: paragraph
+                .foregroundColor: titleColor
             ]
             if item.rect == tableOfContentsHoverRect {
                 attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue
@@ -128,12 +115,11 @@ extension MarkdownTextView {
         }
         guard let scanRange, scanRange.length > 0 else { return [] }
 
-        let bodySize = CGFloat(markdownContainer?.renderSettings.bodyFontSize ?? 16)
         var layouts: [ContentsLayout] = []
         textStorage.enumerateAttribute(.hiMarkdownTableOfContents, in: scanRange) { value, charRange, _ in
             guard let glyph = value as? MarkdownTableOfContentsGlyph,
                   let rect = tableOfContentsCarrierRect(carrierRange: charRange) else { return }
-            layouts.append(ContentsLayout(rect: rect, glyph: glyph, carrierRange: charRange, bodySize: bodySize))
+            layouts.append(ContentsLayout(rect: rect, glyph: glyph, carrierRange: charRange))
         }
         return layouts
     }

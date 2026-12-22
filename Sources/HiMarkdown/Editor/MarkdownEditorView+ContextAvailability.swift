@@ -3,6 +3,7 @@ extension MarkdownEditorView {
         view.tableContextAvailabilityChanged = onTableContextAvailabilityChanged
         view.taskContextAvailabilityChanged = onTaskContextAvailabilityChanged
         view.codeBlockContextAvailabilityChanged = onCodeBlockContextAvailabilityChanged
+        view.formatAvailabilityChanged = onFormatAvailabilityChanged
         view.editorFocusChanged = onEditorFocusChanged
     }
 }

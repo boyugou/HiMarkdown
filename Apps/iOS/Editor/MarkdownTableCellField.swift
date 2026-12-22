@@ -24,6 +24,7 @@ final class TableCellField: UITextView, UITextViewDelegate {
     private var baseFont: UIFont?
     private var draftUpdateScheduled = false
     private var isSettingMarkedText = false
+    private var isEndingEditing = false
 
     func setDraftRenderer(_ renderer: MarkdownAttributeRenderer) {
         draftRenderer = renderer
@@ -115,6 +116,19 @@ final class TableCellField: UITextView, UITextViewDelegate {
                 }
             }
         }
+    }
+
+    /// A touch and hold selects the word under it, as it does in the document.
+    func selectWordAtCaret() {
+        guard let caret = selectedTextRange?.start else { return }
+        let word = [UITextStorageDirection.forward, .backward].lazy.compactMap {
+            self.tokenizer.rangeEnclosingPosition(
+                caret,
+                with: .word,
+                inDirection: UITextDirection(rawValue: $0.rawValue)
+            )
+        }.first
+        if let word { selectedTextRange = word }
     }
 
     override func paste(_ sender: Any?) {
@@ -245,15 +259,30 @@ final class TableCellField: UITextView, UITextViewDelegate {
 
     required init?(coder: NSCoder) { fatalError("unused") }
 
+    /// Opening another document resigns the field from inside UIKit's focus
+    /// update. Leaving the hierarchy at that moment fails an assertion and ends
+    /// the app, so disappear now and detach once the update has finished.
+    func dismiss() {
+        guard isEndingEditing else { removeFromSuperview(); return }
+        releaseActions()
+        isHidden = true
+        readingMask.isHidden = true
+        DispatchQueue.main.async { self.removeFromSuperview() }
+    }
+
     override func removeFromSuperview() {
-        // Resigning first responder can synchronously send didEndEditing.
-        // Dismissed buttons and key commands must also lose their target.
+        releaseActions()
+        readingMask.removeFromSuperview()
+        super.removeFromSuperview()
+    }
+
+    /// Resigning first responder can synchronously send didEndEditing.
+    /// Dismissed buttons and key commands must also lose their target.
+    private func releaseActions() {
         onCommit = nil
         onNavigate = nil
         onCancel = nil
         onDocumentHistory = nil
-        readingMask.removeFromSuperview()
-        super.removeFromSuperview()
     }
 
     override func tintColorDidChange() {
@@ -294,7 +323,11 @@ final class TableCellField: UITextView, UITextViewDelegate {
     }
 
     func textViewDidChangeSelection(_ textView: UITextView) { scheduleDraftUpdate() }
-    func textViewDidEndEditing(_ textView: UITextView) { onCommit?(self, .editingEnded) }
+    func textViewDidEndEditing(_ textView: UITextView) {
+        isEndingEditing = true
+        defer { isEndingEditing = false }
+        onCommit?(self, .editingEnded)
+    }
 }
 
 /// Native toolbar buttons can extend beyond a 44pt toolbar on current iOS.

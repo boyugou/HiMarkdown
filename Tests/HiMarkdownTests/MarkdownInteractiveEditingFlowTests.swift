@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
@@ -84,22 +85,23 @@ final class MarkdownInteractiveEditingFlowTests: XCTestCase {
         )
     }
 
-    func testBoldWithNoSelectionInsertsAnEmptyPairWithTheCaretBetween() {
-        let container = makeTypedEditor("ab")
+    func testBoldWithNoSelectionAppliesToTheTextTypedNext() {
+        let container = makeTypedEditor("ab ")
+        var text = "ab "
+        let coordinator = MarkdownEditorCoordinator(text: Binding(get: { text }, set: { text = $0 }))
+        container.textView.delegate = coordinator
         let end = (container.textView.string as NSString).length
         container.textView.setSelectedRange(NSRange(location: end, length: 0))
 
         container.applyStrongStyle()
+        XCTAssertEqual(container.textView.string, "ab ", "Bold adds no markup until there is text to hold")
 
-        XCTAssertEqual(
-            container.textView.string,
-            "ab****",
-            "Bold with no selection inserts an empty ** pair"
-        )
+        container.textView.insertText("c", replacementRange: container.textView.selectedRange())
+        XCTAssertEqual(container.textView.string, "ab **c**")
         XCTAssertEqual(
             container.textView.selectedRange(),
-            NSRange(location: end + 2, length: 0),
-            "the caret parks between the two delimiters, ready to type"
+            NSRange(location: end + 3, length: 0),
+            "the caret stays inside the bold text, ready for the next letter"
         )
     }
 

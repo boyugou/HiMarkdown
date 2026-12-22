@@ -24,6 +24,16 @@ extension MarkdownEditorController {
         textView.onTableTap = { [weak self] point in
             self?.beginTableCellEdit(at: point) ?? false
         }
+        textView.onTableLongPress = { [weak self] point in
+            guard let self, self.beginTableCellEdit(at: point) else { return }
+            self.activeCellField?.selectWordAtCaret()
+        }
+        textView.onReplaceSelection = { [weak self] text in
+            guard let self else { return false }
+            return self.replaceFormattedSelection(in: self.textView.selectedRange, with: text)
+        }
+        textView.onBeginComposition = { [weak self] in self?.prepareFormattedSelectionForComposition() }
+        textView.documentSearch = MarkdownDocumentSearch(controller: self)
         textView.onLinkTap = { [weak self] point in
             guard let self, let index = self.linkTapTarget(at: point) else { return false }
             let target = self.commitActiveCellEditor(preservingLocation: index)

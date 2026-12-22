@@ -49,6 +49,30 @@ final class MarkdownRenderedBlockDeletionTests: XCTestCase {
         }
     }
 
+    func testRemovingAnIndentedBlockTakesItsIndentation() throws {
+        let image = "![Tide](image.png)"
+        for (source, expected) in [
+            ("- item\n  \(image)\n\nClosing\n", "- item\n\nClosing\n"),
+            ("- item\r\n\r\n    \(image)\r\n\r\nClosing\r\n", "- item\r\n\r\nClosing\r\n"),
+            ("  \(image)\n\nClosing\n", "Closing\n"),
+            ("- item\n  \(image)", "- item")
+        ] {
+            let text = source as NSString
+            let block = text.range(of: image)
+            let action = MarkdownRenderedBlockDeletion.action(
+                in: text, selection: block, forward: false,
+                presentation: .init(
+                    fencedBlock: { _, _ in nil }, renderedBlock: { _ in nil },
+                    image: { NSLocationInRange($0, block) ? block : nil }
+                )
+            )
+            guard case .remove(let edit)? = action else { XCTFail(source); continue }
+            XCTAssertEqual(
+                text.replacingCharacters(in: edit.replacementRange, with: edit.replacementString), expected
+            )
+        }
+    }
+
     func testDeletingTowardARenderedBlockSelectsItBeforeRemovingIt() throws {
         let table = ["| Name | Note |", "| --- | --- |", "| Alpha | One |"]
         let examples = [["---"], ["[toc]"], table, Array(table.dropFirst()), table.map { "> " + $0 }]

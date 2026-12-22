@@ -13,27 +13,17 @@ import XCTest
 final class MarkdownAutoPairQuotePrecedenceTests: XCTestCase {
     private let smartKey = EditorPreferences.smartPunctuationKey
     private let autoPairKey = EditorPreferences.autoPairDelimitersKey
-    private var savedSmart: Any?
-    private var savedAutoPair: Any?
 
     override func setUp() async throws {
         try await super.setUp()
-        savedSmart = UserDefaults.standard.object(forKey: smartKey)
-        savedAutoPair = UserDefaults.standard.object(forKey: autoPairKey)
-        UserDefaults.standard.set(true, forKey: autoPairKey)
-    }
-
-    override func tearDown() async throws {
-        UserDefaults.standard.set(savedSmart, forKey: smartKey)
-        UserDefaults.standard.set(savedAutoPair, forKey: autoPairKey)
-        try await super.tearDown()
+        overridePreference(autoPairKey, with: true)
     }
 
     private let leftDouble = "\u{201C}"
     private let rightDouble = "\u{201D}"
 
     func testSmartDashesPreserveMarkdownSeparatorsAsTheyAreTyped() {
-        UserDefaults.standard.set(true, forKey: smartKey)
+        overridePreference(smartKey, with: true)
         for line in ["| :--- | ---: |", "  ---", "> ---", "Answer -- yes"] {
             let host = makeMarkdownTextViewFocusedEditor()
             let view = host.container.textView
@@ -50,7 +40,7 @@ final class MarkdownAutoPairQuotePrecedenceTests: XCTestCase {
     }
 
     func testSmartPunctuationOnTypesCurlyQuoteInProseNotStraightPair() {
-        UserDefaults.standard.set(true, forKey: smartKey)
+        overridePreference(smartKey, with: true)
         let editor = makeMarkdownTextViewFocusedEditor()
         editor.container.updateText("ab")
         editor.container.textView.setSelectedRange(NSRange(location: 2, length: 0))
@@ -66,7 +56,7 @@ final class MarkdownAutoPairQuotePrecedenceTests: XCTestCase {
     }
 
     func testSmartPunctuationOffAutoPairsStraightQuoteInProse() {
-        UserDefaults.standard.set(false, forKey: smartKey)
+        overridePreference(smartKey, with: false)
         let editor = makeMarkdownTextViewFocusedEditor()
         editor.container.updateText("ab")
         editor.container.textView.setSelectedRange(NSRange(location: 2, length: 0))
@@ -81,7 +71,7 @@ final class MarkdownAutoPairQuotePrecedenceTests: XCTestCase {
     }
 
     func testSmartPunctuationOnStillStraightPairsInsideInlineCode() {
-        UserDefaults.standard.set(true, forKey: smartKey)
+        overridePreference(smartKey, with: true)
         let editor = makeMarkdownTextViewFocusedEditor()
         // Caret inside the inline-code content `let x` so the rendered
         // `.hiMarkdownInlineCode` attribute marks a literal region.
@@ -101,7 +91,7 @@ final class MarkdownAutoPairQuotePrecedenceTests: XCTestCase {
     }
 
     func testSmartPunctuationOnWrapsSelectionWithStraightQuotes() {
-        UserDefaults.standard.set(true, forKey: smartKey)
+        overridePreference(smartKey, with: true)
         let editor = makeMarkdownTextViewFocusedEditor()
         editor.container.updateText("word")
         editor.container.textView.setSelectedRange(NSRange(location: 0, length: 4))

@@ -62,18 +62,18 @@ extension MarkdownEditorController {
                 }
             ],
             [
-                action("curlybraces", NSLocalizedString("Code Block", comment: "")) { [weak self] in
+                action("curlybraces", NSLocalizedString("Code Block", comment: ""), key: "codeblock") { [weak self] in
                     self?.insertCodeBlock(); Haptics.created()
                 },
-                action("function", NSLocalizedString("Math Block", comment: "")) { [weak self] in
+                action("function", NSLocalizedString("Math Block", comment: ""), key: "mathblock") { [weak self] in
                     self?.insertMathBlock(); Haptics.created()
                 }
             ],
             [
-                action("link", NSLocalizedString("Link", comment: "")) { [weak self] in
+                action("link", NSLocalizedString("Link", comment: ""), key: "link") { [weak self] in
                     self?.wrapInLink(); Haptics.created()
                 },
-                action("photo", NSLocalizedString("Insert Image", comment: "")) { [weak self] in
+                action("photo", NSLocalizedString("Insert Image", comment: ""), key: "image") { [weak self] in
                     self?.onRequestImageInsertion?()
                 }
             ]

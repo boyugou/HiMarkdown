@@ -77,6 +77,7 @@ extension MarkdownEditorController {
         commitActiveCellEditor()
         let sanitized = MarkdownPasteSanitizer.stripInvisibleControlCharacters(raw)
         let range = textView.selectedRange
+        if replaceFormattedSelection(in: range, with: sanitized) { return }
         apply(
             replacementRange: range,
             replacementString: sanitized,
