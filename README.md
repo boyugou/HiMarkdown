@@ -76,7 +76,7 @@ HTML exports carry their styles. PDF and EPUB exports include rendered math, and
 
 ## Install
 
-**Mac.** Get it from the [Mac App Store](https://apps.apple.com/us/app/hi-markdown/id6840929017?platform=mac), or open the [disk image](https://github.com/boyugou/HiMarkdown/releases/latest/download/Hi-Markdown.dmg), drag **Hi Markdown** into **Applications**, and open it. Checksums accompany each [release](https://github.com/boyugou/HiMarkdown/releases/latest).
+**Mac.** Get it from the [Mac App Store](https://apps.apple.com/us/app/hi-markdown/id6840929017?platform=mac), or open the [disk image](https://github.com/boyugou/HiMarkdown/releases/latest/download/Hi-Markdown.dmg), drag **Hi Markdown** into **Applications**, and open it. With Homebrew, run `brew install --cask boyugou/tap/hi-markdown`. Checksums accompany each [release](https://github.com/boyugou/HiMarkdown/releases/latest).
 
 **iPhone and iPad.** Install Hi Markdown from the App Store on iOS or iPadOS 18 or later. [App Store listing](https://apps.apple.com/app/id6840929017)
 

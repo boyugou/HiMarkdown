@@ -254,7 +254,7 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
                 "Keep the earlier row on screen while waiting for the new grid"
             )
         }
-        XCTAssertEqual(offsetInViewport(), expandedOffset, accuracy: 2)
+        XCTAssertEqual(offsetInViewport(), expandedOffset, accuracy: 2, host.tableCellGeometry)
         XCTAssertTrue(host.window.firstResponder === input)
 
         await resize(to: 860)

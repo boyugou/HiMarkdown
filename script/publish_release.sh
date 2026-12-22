@@ -43,6 +43,8 @@ work="$root/dist/releases/$tag"
 versioned="Hi-Markdown-$version.dmg"
 stable="Hi-Markdown.dmg"
 checksum="$versioned.sha256"
+tap="${HOMEBREW_TAP_REPO:-boyugou/homebrew-tap}"
+cask="Casks/hi-markdown.rb"
 
 check_source() {
   [[ -z "$(git status --porcelain)" ]] || fail "The working tree must be clean."
@@ -103,6 +105,16 @@ case "$permission" in
   ADMIN|MAINTAIN|WRITE) ;;
   *) fail "GitHub CLI needs write access to $repo." ;;
 esac
+case "$(gh repo view "$github_host/$tap" --json viewerPermission --jq .viewerPermission)" in
+  ADMIN|MAINTAIN|WRITE) ;;
+  *) fail "GitHub CLI needs write access to $tap." ;;
+esac
+# The tag and the tap are public. Keep the mailbox in the local Git configuration out of them.
+account="$(gh api --hostname "$github_host" user --jq '[.name // .login, "\(.id)+\(.login)@users.noreply.github.com"] | @tsv')"
+IFS=$'\t' read -r GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL <<< "$account"
+[[ "$GIT_AUTHOR_EMAIL" == *@users.noreply.github.com ]] || fail "Could not read the GitHub account."
+export GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL
+export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
 
 read_remote_state
 for output_dir in "$root/dist" "$root/dist/releases" "$work"; do
@@ -272,4 +284,15 @@ download "$repo_url/releases/latest/download/$stable" "$scratch/latest.dmg"
 cmp "$stable" "$scratch/latest.dmg"
 [[ "$(remote_tag_source)" == "$source" ]] || fail "The public tag changed while verifying downloads."
 printf 'Verified %s\n' "$repo_url/releases/tag/$tag"
+
+log "Updating the Homebrew cask in $tap"
+git clone --quiet --depth 1 "https://$github_host/$tap.git" "$scratch/tap"
+sum="$(sha256 "$versioned")"
+sed -i '' -E "s/^( *version )\"[^\"]+\"/\\1\"$version\"/; s/^( *sha256 )\"[0-9a-f]{64}\"/\\1\"$sum\"/" "$scratch/tap/$cask"
+grep -qF "version \"$version\"" "$scratch/tap/$cask" && grep -qF "sha256 \"$sum\"" "$scratch/tap/$cask" ||
+  fail "The cask did not take the new version and checksum."
+if ! git -C "$scratch/tap" diff --quiet; then
+  git -C "$scratch/tap" commit --quiet --message "Update Hi Markdown to $version" -- "$cask"
+  git -C "$scratch/tap" -c credential.helper= -c credential.helper='!gh auth git-credential' push --quiet origin HEAD
+fi
 printf 'Release artifacts: %s\n' "$work"

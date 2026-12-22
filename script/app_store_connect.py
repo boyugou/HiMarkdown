@@ -1,0 +1,196 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["PyJWT[crypto]>=2.8,<3"]
+# ///
+"""Follow an uploaded build through TestFlight and the App Store.
+
+  uv run script/app_store_connect.py status
+  uv run script/app_store_connect.py testflight    # notes, external groups, beta review
+  uv run script/app_store_connect.py submit ios    # or macos: send the version to App Review
+
+The version and build come from Packaging/Info.plist, the texts from Packaging/WhatsNew.
+ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_PATH name the API key, as for script/testflight.sh.
+"""
+
+import http.client
+import json
+import os
+import plistlib
+import sys
+import time
+from pathlib import Path
+
+import jwt
+
+HOST = "api.appstoreconnect.apple.com"
+BUNDLE_ID = "com.boyugou.himarkdown"
+PLATFORMS = {"ios": "IOS", "macos": "MAC_OS"}
+ROOT = Path(__file__).resolve().parent.parent
+INFO = plistlib.loads((ROOT / "Packaging/Info.plist").read_bytes())
+VERSION, BUILD = INFO["CFBundleShortVersionString"], INFO["CFBundleVersion"]
+
+
+def call(method: str, path: str, body: dict | None = None) -> dict:
+    now = int(time.time())
+    token = jwt.encode(
+        {"iss": os.environ["ASC_ISSUER_ID"], "iat": now, "exp": now + 120, "aud": "appstoreconnect-v1"},
+        Path(os.environ["ASC_KEY_PATH"]).expanduser().read_bytes(),
+        algorithm="ES256",
+        headers={"kid": os.environ["ASC_KEY_ID"]},
+    )
+    connection = http.client.HTTPSConnection(HOST, timeout=30)
+    headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+    connection.request(method, path, body=json.dumps(body) if body else None, headers=headers)
+    response = connection.getresponse()
+    text = response.read()
+    if response.status >= 300:
+        sys.exit(f"HTTP {response.status} for {method} {path.split('?')[0]}: {text.decode()[:1000]}")
+    return json.loads(text) if text else {}
+
+
+def resource(kind: str, attributes: dict | None = None, *, id: str | None = None, **related: tuple[str, str]) -> dict:
+    data: dict = {"type": kind}
+    if id:
+        data["id"] = id
+    if attributes:
+        data["attributes"] = attributes
+    if related:
+        data["relationships"] = {
+            name: {"data": {"type": type_, "id": related_id}} for name, (type_, related_id) in related.items()
+        }
+    return {"data": data}
+
+
+def whats_new(channel: str, platform: str, locale: str) -> str:
+    return (ROOT / f"Packaging/WhatsNew/{channel}.{platform}.{locale}.txt").read_text(encoding="utf-8").strip()
+
+
+def app_id() -> str:
+    return call("GET", f"/v1/apps?filter[bundleId]={BUNDLE_ID}")["data"][0]["id"]
+
+
+def processed_build(app: str, platform: str) -> dict | None:
+    """The build of this version, with its beta state, once Apple has processed it."""
+    page = call(
+        "GET",
+        f"/v1/builds?filter[app]={app}&filter[version]={BUILD}&filter[preReleaseVersion.version]={VERSION}"
+        f"&filter[preReleaseVersion.platform]={PLATFORMS[platform]}&include=buildBetaDetail",
+    )
+    if not page["data"]:
+        return None
+    build = page["data"][0]
+    if build["attributes"]["processingState"] == "PROCESSING":
+        return None
+    if build["attributes"]["processingState"] != "VALID":
+        sys.exit(f"{platform}: Apple rejected build {BUILD}: {build['attributes']['processingState']}")
+    return {"id": build["id"], **page["included"][0]["attributes"]}
+
+
+def status(app: str) -> None:
+    for platform in PLATFORMS:
+        build = processed_build(app, platform)
+        state = f"{build['internalBuildState']}, {build['externalBuildState']}" if build else "not processed yet"
+        print(f"{platform} {VERSION} ({BUILD}): {state}")
+    for version in call("GET", f"/v1/apps/{app}/appStoreVersions?limit=6")["data"]:
+        values = version["attributes"]
+        print(f"store {values['platform']} {values['versionString']}: {values['appStoreState']}")
+
+
+def set_localized(kind: str, parent: tuple[str, str, str], existing: list, texts: dict[str, str]) -> None:
+    name, parent_type, parent_id = parent
+    ids = {item["attributes"]["locale"]: item["id"] for item in existing}
+    for locale, text in texts.items():
+        if locale in ids:
+            call("PATCH", f"/v1/{kind}/{ids[locale]}", resource(kind, {"whatsNew": text}, id=ids[locale]))
+        else:
+            body = resource(kind, {"locale": locale, "whatsNew": text}, **{name: (parent_type, parent_id)})
+            call("POST", f"/v1/{kind}", body)
+
+
+def testflight(app: str) -> None:
+    groups = [
+        group
+        for group in call("GET", f"/v1/apps/{app}/betaGroups")["data"]
+        if not group["attributes"]["isInternalGroup"]
+    ]
+    for platform in PLATFORMS:
+        build = processed_build(app, platform)
+        if not build:
+            print(f"{platform}: Apple has not finished processing build {BUILD}. Run this again later.")
+            continue
+        texts = {locale: whats_new("testflight", platform, locale) for locale in ("en-US", "zh-Hans")}
+        notes = call("GET", f"/v1/builds/{build['id']}/betaBuildLocalizations")["data"]
+        set_localized("betaBuildLocalizations", ("build", "builds", build["id"]), notes, texts)
+        for group in groups:
+            members = {"data": [{"type": "builds", "id": build["id"]}]}
+            call("POST", f"/v1/betaGroups/{group['id']}/relationships/builds", members)
+        if groups and build["externalBuildState"] == "READY_FOR_BETA_SUBMISSION":
+            submission = resource("betaAppReviewSubmissions", build=("builds", build["id"]))
+            call("POST", "/v1/betaAppReviewSubmissions", submission)
+        print(f"{platform}: notes set, in {len(groups)} external group(s), submitted for beta review")
+
+
+def submit(app: str, platform: str) -> None:
+    build = processed_build(app, platform)
+    if not build:
+        sys.exit(f"{platform}: Apple has not finished processing build {BUILD}.")
+    query = f"filter[platform]={PLATFORMS[platform]}&filter[versionString]={VERSION}"
+    versions = call("GET", f"/v1/apps/{app}/appStoreVersions?{query}")["data"]
+    if versions:
+        version = versions[0]
+        if version["attributes"]["appStoreState"] != "PREPARE_FOR_SUBMISSION":
+            sys.exit(f"{platform} {VERSION} is already {version['attributes']['appStoreState']}")
+    else:
+        attributes = {"platform": PLATFORMS[platform], "versionString": VERSION, "releaseType": "AFTER_APPROVAL"}
+        version = call("POST", "/v1/appStoreVersions", resource("appStoreVersions", attributes, app=("apps", app)))["data"]
+    path = f"/v1/appStoreVersions/{version['id']}"
+    call("PATCH", f"{path}/relationships/build", {"data": {"type": "builds", "id": build["id"]}})
+
+    # A listing in a language without its own text here shows the English one.
+    listings = call("GET", f"{path}/appStoreVersionLocalizations?limit=50")["data"]
+    texts = {}
+    for locale in (listing["attributes"]["locale"] for listing in listings):
+        own = ROOT / f"Packaging/WhatsNew/store.{platform}.{locale}.txt"
+        texts[locale] = whats_new("store", platform, locale if own.exists() else "en-US")
+    parent = ("appStoreVersion", "appStoreVersions", version["id"])
+    set_localized("appStoreVersionLocalizations", parent, listings, texts)
+
+    # Automatic updates reach everyone over seven days, so a fault can be stopped.
+    if not call("GET", f"{path}/appStoreVersionPhasedRelease").get("data"):
+        phased = resource(
+            "appStoreVersionPhasedReleases",
+            {"phasedReleaseState": "INACTIVE"},
+            appStoreVersion=("appStoreVersions", version["id"]),
+        )
+        call("POST", "/v1/appStoreVersionPhasedReleases", phased)
+
+    review = call(
+        "POST",
+        "/v1/reviewSubmissions",
+        resource("reviewSubmissions", {"platform": PLATFORMS[platform]}, app=("apps", app)),
+    )["data"]
+    item = resource(
+        "reviewSubmissionItems",
+        reviewSubmission=("reviewSubmissions", review["id"]),
+        appStoreVersion=("appStoreVersions", version["id"]),
+    )
+    call("POST", "/v1/reviewSubmissionItems", item)
+    sent = resource("reviewSubmissions", {"submitted": True}, id=review["id"])
+    state = call("PATCH", f"/v1/reviewSubmissions/{review['id']}", sent)["data"]["attributes"]["state"]
+    print(f"{platform} {VERSION} ({BUILD}): {state}")
+
+
+def main() -> None:
+    match sys.argv[1:]:
+        case ["status"]:
+            status(app_id())
+        case ["testflight"]:
+            testflight(app_id())
+        case ["submit", platform] if platform in PLATFORMS:
+            submit(app_id(), platform)
+        case _:
+            sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()
