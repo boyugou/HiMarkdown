@@ -1,9 +1,12 @@
 import Foundation
 
+/// These scanners stop at a line ending. `multiLineInlineSpans` finds the
+/// elements that wrap within a paragraph, so an element without its closing tag
+/// never reaches into another block.
 extension MarkdownParser {
     /// Matches `<u>…</u>` and creates `.htmlUnderline` spans.
     func parseHTMLUnderlineSpans(_ source: String) -> [MarkdownSpan] {
-        guard let regex = MarkdownRegexCache.regex(#"<u>([^<]+)</u>"#) else { return [] }
+        guard let regex = MarkdownRegexCache.regex(#"<u>([^<\n]+)</u>"#) else { return [] }
         let range = NSRange(location: 0, length: (source as NSString).length)
         return regex.matches(in: source, range: range).compactMap { match in
             guard !isEscaped(location: match.range.location, in: source) else { return nil }
@@ -23,7 +26,7 @@ extension MarkdownParser {
     /// READING are matched non-greedily and may not contain a nested `<`, which
     /// keeps a malformed or nested tag from being swallowed.
     func parseHTMLRubySpans(_ source: String) -> [MarkdownSpan] {
-        guard let regex = MarkdownRegexCache.regex(#"<ruby>([^<]+)<rt>([^<]*)</rt></ruby>"#) else { return [] }
+        guard let regex = MarkdownRegexCache.regex(#"<ruby>([^<\n]+)<rt>([^<\n]*)</rt></ruby>"#) else { return [] }
         let nsSource = source as NSString
         let range = NSRange(location: 0, length: nsSource.length)
         return regex.matches(in: source, range: range).compactMap { match in
@@ -52,8 +55,8 @@ extension MarkdownParser {
     func parseHTMLInlineTagSpans(_ source: String) -> [MarkdownSpan] {
         let allowed = "kbd|mark|sub|sup|ins|samp"
         guard let regex = MarkdownRegexCache.regex(
-            "<(\(allowed))>(.*?)</\\1>",
-            options: [.caseInsensitive, .dotMatchesLineSeparators]
+            "<(\(allowed))>([^\\n]*?)</\\1>",
+            options: .caseInsensitive
         ) else { return [] }
         let nsSource = source as NSString
         let range = NSRange(location: 0, length: nsSource.length)

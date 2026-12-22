@@ -173,6 +173,38 @@ final class MarkdownWindowedRenderDifferentialTests: XCTestCase {
         edit("> NOTE", offset: 2, length: 4, with: "[!NOTE]", step: "the quote becomes a callout")
     }
 
+    func testEditsInAQuotedTableMatchFullRenders() {
+        let container = makeContainer(Self.fixture)
+        let reference = makeContainer(Self.fixture)
+        func edit(_ marker: String, offset: Int, length: Int, with text: String, step: String) {
+            let start = location(of: marker, in: container.textView.string, offset: offset)
+            type(container, replacing: NSRange(location: start, length: length), with: text)
+            assertMatchesFullRender(container, reference: reference, step: step)
+            moveCaret(container, to: 0)
+            assertMatchesFullRender(container, reference: reference, step: step + ", then the caret leaves")
+        }
+        edit("> | --- | --- |", offset: 2, length: 13, with: "-------", step: "the separator loses its pipes")
+        edit("> -------", offset: 2, length: 7, with: "| --- | --- |", step: "the separator gets them back")
+        edit("> | quoted | 1 |", offset: 2, length: 14, with: "quoted 1", step: "a row becomes text")
+        edit("> quoted 1", offset: 2, length: 8, with: "| quoted | 1 |", step: "the text becomes a row")
+        edit("> | quoted", offset: 0, length: 2, with: "", step: "a row leaves the quote")
+        edit("| quoted", offset: 0, length: 0, with: "> ", step: "the row returns to the quote")
+        edit("> | k | v |\n", offset: 0, length: 12, with: "", step: "the header goes")
+    }
+
+    /// The caret stays in formatted text that wraps while the text above it gets longer or
+    /// shorter, as when a task is checked with the mouse or a change is undone.
+    func testEditsAboveWrappedFormattingMatchFullRenders() {
+        let container = makeContainer(Self.fixture)
+        let reference = makeContainer(Self.fixture)
+        for (length, text) in [(0, String(repeating: "more ", count: 60)), (300, ""), (0, "x")] {
+            moveCaret(container, to: location(of: "continues on", in: container.textView.string, offset: 4))
+            let start = location(of: "number 3 ", in: container.textView.string, offset: 9)
+            type(container, replacing: NSRange(location: start, length: length), with: text)
+            assertMatchesFullRender(container, reference: reference, step: "\(length) replaced by \(text.count)")
+        }
+    }
+
     func testLeavingEachMultiLineConstructReconcealsItWholly() {
         let text = Self.fixture
         let container = makeContainer(text)

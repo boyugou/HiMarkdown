@@ -203,8 +203,8 @@ public extension MarkdownAttributeRenderer {
             .foregroundColor: PlatformColor.clear,
             .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize)),
             .paragraphStyle: anchor
-        ], range: NSRange(location: carrierStart, length: 1))
-        let restStart = carrierStart + 1
+        ], range: MarkdownRenderRange.firstCharacter(of: carrier, in: ns))
+        let restStart = MarkdownRenderRange.afterFirstCharacter(of: carrier, in: ns).location
         let restEnd = min(NSMaxRange(blocks[end - 1].sourceRange), full)
         if restStart < restEnd {
             let rest = NSRange(location: restStart, length: restEnd - restStart)
@@ -254,6 +254,31 @@ public extension MarkdownAttributeRenderer {
             index += 1
         }
         return nil
+    }
+
+    /// The quoted lines above and below the edited `lines` that can be rows of one table with
+    /// them. They change their look when the edit completes the table or breaks it.
+    func quotedTableRows(
+        besideEditIn lines: NSRange,
+        orderedBlocks blocks: [MarkdownBlock],
+        source ns: NSString
+    ) -> [NSRange] {
+        func rows(from start: Int, step: Int) -> NSRange? {
+            var index = start
+            var depth: Int?
+            var result: NSRange?
+            while blocks.indices.contains(index), let row = quotedTableRow(blocks[index], ns),
+                  row.depth == depth ?? row.depth,
+                  MarkdownTableLineClassifier.isTableContinuationLine(ns.substring(with: row.body)) {
+                depth = row.depth
+                result = result.map { NSUnionRange($0, blocks[index].sourceRange) } ?? blocks[index].sourceRange
+                index += step
+            }
+            return result
+        }
+        let first = Self.firstBlockIndex(startingAtOrAfter: lines.location, in: blocks)
+        let next = Self.firstBlockIndex(startingAtOrAfter: NSMaxRange(lines), in: blocks)
+        return [rows(from: first - 1, step: -1), rows(from: next, step: 1)].compactMap { $0 }
     }
 
     private func quotedTableRange(around index: Int, in blocks: [MarkdownBlock], source ns: NSString) -> NSRange? {

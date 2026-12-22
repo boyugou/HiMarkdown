@@ -54,19 +54,14 @@ extension MarkdownTextViewContainer {
             let pending = pendingReparseRange.clamped(to: fullRange)
             guard pending.length < fullRange.length else { return nil }
             pieces.append(MarkdownRenderRange.paragraphsAffectedByHardBreakEdit(pending, in: source))
-            // Quote rows are separate parser blocks. An edit in a lower cell
-            // must also refresh the grid image and cell data on the first row.
+            // Quote rows are separate parser blocks. An edit in a lower cell must also refresh
+            // the grid on the first row, and one that ends the table every row it had.
             if let expansionBlocks {
-                for location in [pending.location, max(pending.location, NSMaxRange(pending) - 1)] {
-                    let probe = NSRange(location: location, length: 0)
-                    if let table = renderer.quotedTableRange(
-                        containing: probe,
-                        orderedBlocks: expansionBlocks,
-                        source: source
-                    ) {
-                        pieces.append(source.paragraphRange(for: table.clamped(to: fullRange)))
-                    }
-                }
+                pieces += renderer.quotedTableRows(
+                    besideEditIn: source.paragraphRange(for: pending),
+                    orderedBlocks: expansionBlocks,
+                    source: source
+                ).map { source.paragraphRange(for: $0.clamped(to: fullRange)) }
             }
             // A TOC displays titles and stores jump offsets from the entire
             // document, including headings outside the edited paragraph.

@@ -171,6 +171,27 @@ final class MarkdownInlineSpanExtensionsTests: XCTestCase {
         XCTAssertEqual(unders[0].contentRange, NSRange(location: 7, length: 5))
     }
 
+    func testAnInlineTagEndsInItsOwnParagraph() {
+        func tags(_ source: String) -> [String] {
+            MarkdownParser().parse(source).spans.compactMap { span in
+                switch span.kind {
+                case .htmlInlineTag, .htmlUnderline, .ruby: (source as NSString).substring(with: span.sourceRange)
+                default: nil
+                }
+            }
+        }
+        for (open, close) in [("<kbd>", "</kbd>"), ("<u>", "</u>"), ("<ruby>", "<rt>r</rt></ruby>")] {
+            let whole = "\(open)B\(close)"
+            for gap in ["\n\n", "\r\n\r\n", "\n\n```\ncode\n```\n\n", "\n# Heading\n", "\n- item\n"] {
+                XCTAssertEqual(tags("An \(open)A and\(gap)a \(whole) here"), [whole], gap)
+            }
+            XCTAssertEqual(tags("- \(open)A\n- B\(close)"), [])
+            // Wrapped lines belong to one paragraph.
+            XCTAssertEqual(tags("An \(open)A\nB\(close) here"), ["\(open)A\nB\(close)"])
+            XCTAssertEqual(tags("> An \(open)A\n> B\(close) here"), ["\(open)A\n> B\(close)"])
+        }
+    }
+
     func testHTMLInlineTagParsed() {
         let source = "Press <kbd>S</kbd> now"
         let document = MarkdownParser().parse(source)

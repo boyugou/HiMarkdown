@@ -4,53 +4,22 @@ import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
 
-/// Random caret moves and edits on documents built from the constructs that reveal or conceal
-/// as a whole. After every step the live container, which renders only the windows that
-/// changed, must be styled exactly like a fresh full render of the same text and selection.
-///
-/// Deep mining needs no source edits:
+/// Random caret moves and edits. After every step the live container, which renders only the
+/// windows that changed, must be styled exactly like a fresh full render of the same text and
+/// selection. A failure prints its chain seed. `RandomEditChain.requested` lists the environment
+/// variables that replay one chain or run many:
 ///   HIMARKDOWN_RENDER_CHAIN_COUNT=2000 HIMARKDOWN_RENDER_CHAIN_STEPS=20 \
 ///     swift test --filter MarkdownWindowedRenderFuzzTests
-/// HIMARKDOWN_RENDER_CHAIN_FIRST=<n> starts at another chain, so several processes can share
-/// the work. A failure prints its chain seed; replay just that chain with
-/// HIMARKDOWN_RENDER_CHAIN_SEED=<seed>.
 @MainActor
 final class MarkdownWindowedRenderFuzzTests: XCTestCase {
-    private static let fragments = [
-        "# Heading", "===", "---", "Plain paragraph with enough words to give the line some length.",
-        "A second line of ordinary prose, long enough that edits land in the middle of it.",
-        "**bold", "bold** after", "text with *emphasis* and `code` and a [link](https://x.example)",
-        "![image](a.png)", "[![badge](i.png)](https://x.example)", "inline $x^2$ math here",
-        "- item", "- [ ] task", "1. one", "> quote line", "> [!NOTE]", "> alert body line",
-        "> | a | b |", "> | --- | --- |", "> | 1 | 2 |",
-        "| A | B |", "|---|---|", "| 1 | 2 |",
-        "```swift", "let value = 1", "```", "$$", "x = 1", "$$",
-        "<!-- comment -->", "    indented line", "Term", ": definition", "[^1]: note", "text[^1] here", "",
-        // Text outside ASCII: CJK, surrogate pairs, a ZWJ sequence, and a combining mark all
-        // change the UTF-16 length of what a delimiter or offset is measured against.
-        "\u{4F60}\u{597D}\u{FF0C}\u{4E16}\u{754C}\u{3002}\u{8FD9}\u{662F}\u{4E00}\u{4E2A}\u{6BB5}\u{843D}",
-        "**\u{52A0}\u{7C97}**\u{6587}\u{672C}\u{548C}`\u{4EE3}\u{7801}`",
-        "emoji \u{1F600} in a line \u{1F44D}", "family \u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467} here",
-        "cafe\u{301} au lait",
-        "> \u{5F15}\u{7528}\u{884C}", "- \u{5217}\u{8868}\u{9879}", "| \u{4F60} | \u{597D} |"
-    ]
-    private static let typed = ["x", " ", "*", "`", "$", "_", "|", "-", "#", ">", "\n", "[", "]", "(", ")", "!", "=",
-                                "\u{4F60}", "\u{1F600}", "\u{301}"]
-
     func testRandomChainsMatchFullRenders() {
-        let env = ProcessInfo.processInfo.environment
-        let steps = env["HIMARKDOWN_RENDER_CHAIN_STEPS"].flatMap(Int.init) ?? 12
-        if let text = env["HIMARKDOWN_RENDER_CHAIN_SEED"], let seed = UInt64(text) {
-            if let failure = runChain(seed: seed, steps: steps) { XCTFail(failure) }
-            return
-        }
-        let count = env["HIMARKDOWN_RENDER_CHAIN_COUNT"].flatMap(Int.init) ?? 6
-        let first = env["HIMARKDOWN_RENDER_CHAIN_FIRST"].flatMap(Int.init) ?? 0
-        for index in first..<(first + count) {
-            let seed = 0xA11CE &+ UInt64(index) &* 0x9E37_79B9_7F4A_7C15
-            if let failure = runChain(seed: seed, steps: steps) {
-                XCTFail(failure)
-                return
+        let (seeds, steps) = RandomEditChain.requested(count: 6, steps: 12)
+        for style in RandomEditChain.Style.allCases {
+            for seed in seeds {
+                if let failure = runChain(seed: seed, style: style, steps: steps) {
+                    XCTFail(failure)
+                    return
+                }
             }
         }
     }
@@ -73,17 +42,9 @@ final class MarkdownWindowedRenderFuzzTests: XCTestCase {
     }
 
     /// One independent chain; returns a failure dump, or nil when every step matched.
-    private func runChain(seed: UInt64, steps: Int) -> String? {
-        var state = seed
-        func next() -> UInt64 {
-            state = state &* 6364136223846793005 &+ 1442695040888963407
-            return state >> 11
-        }
-        func pick(_ n: Int) -> Int { Int(next() % UInt64(max(1, n))) }
-
-        var lines: [String] = []
-        for _ in 0..<(24 + pick(20)) { lines.append(Self.fragments[pick(Self.fragments.count)]) }
-        let initial = lines.joined(separator: "\n") + "\n"
+    private func runChain(seed: UInt64, style: RandomEditChain.Style, steps: Int) -> String? {
+        var chain = RandomEditChain(seed: seed, style: style)
+        let initial = chain.document()
 
         let live = makeContainer()
         let reference = makeContainer()
@@ -102,55 +63,12 @@ final class MarkdownWindowedRenderFuzzTests: XCTestCase {
         }
 
         for step in 0..<steps {
-            let text = live.textView.string as NSString
-            func boundary(_ location: Int) -> Int {
-                location >= text.length ? text.length : text.rangeOfComposedCharacterSequence(at: location).location
+            guard let action = chain.step(in: live.textView.string as NSString) else { continue }
+            switch action {
+            case let .select(range): live.textView.setSelectedRange(range)
+            case let .replace(range, text, _): type(text, replacing: range)
             }
-            let action: String
-            switch pick(12) {
-            case 0...3:
-                let location = boundary(pick(text.length + 1))
-                let length = pick(4) == 0
-                    ? boundary(location + pick(min(40, text.length - location) + 1)) - location
-                    : 0
-                live.textView.setSelectedRange(NSRange(location: location, length: length))
-                action = "select \(location),\(length)"
-            case 4...7:
-                let location = boundary(pick(text.length + 1))
-                var inserted = Self.typed[pick(Self.typed.count)]
-                // AppKit extends the font of a combining mark to the line ending before it,
-                // so give a mark at the start of a line a letter to combine with.
-                if inserted == "\u{301}", location == 0 || text.character(at: location - 1) == 0x0A {
-                    inserted = "e\u{301}"
-                }
-                let range = NSRange(location: location, length: 0)
-                type(inserted, replacing: range)
-                action = "insert \(inserted.debugDescription) at \(location)"
-            case 8, 9:
-                // Typing over a selection: the replaced range is not empty.
-                guard text.length > 1 else { continue }
-                let location = boundary(pick(text.length - 1))
-                let end = boundary(min(text.length, location + 1 + pick(min(24, text.length - location))))
-                let range = NSRange(location: location, length: max(1, end - location))
-                let replacement = pick(3) == 0 ? "" : Self.typed[pick(Self.typed.count)]
-                type(replacement, replacing: range)
-                action = "replace \(range.length) at \(location) with \(replacement.debugDescription)"
-            default:
-                guard text.length > 0 else { continue }
-                let range = text.rangeOfComposedCharacterSequence(at: pick(text.length))
-                let deleted = text.substring(with: range)
-                type("", replacing: range)
-                action = "delete \(deleted.debugDescription) at \(range.location)"
-            }
-            if ProcessInfo.processInfo.environment["HIMARKDOWN_RENDER_CHAIN_TRACE"] == "1" {
-                FileHandle.standardError
-                    .write(
-                        Data(
-                            "FUZZTRACE seed \(seed) step \(step): \(action), length \((live.textView.string as NSString).length), selection \(live.textView.selectedRange())\n"
-                                .utf8
-                        )
-                    )
-            }
+            if chain.continuesAtOnce(), step < steps - 1 { continue }
             live.applyMarkdownRendering(preservingSelection: true)
 
             let current = live.textView.string
@@ -180,6 +98,10 @@ final class MarkdownWindowedRenderFuzzTests: XCTestCase {
             if showsTableSource(live) != showsTableSource(reference) || current.contains("\n\u{301}") { continue }
             guard let liveStorage = live.textView.textStorage, let fullStorage = reference.textView.textStorage else {
                 return "chain seed \(seed): missing storage"
+            }
+            if let index = RenderFingerprint.splitCharacter(in: liveStorage) {
+                let near = (current as NSString).substring(from: max(0, index - 24)).prefix(60)
+                return "\(style) chain seed \(seed) step \(step) (\(action)) splits a character at \(index) near \(near.debugDescription)"
             }
             if let divergence = RenderFingerprint.firstDivergence(liveStorage, fullStorage) {
                 let ns = current as NSString
@@ -211,7 +133,7 @@ final class MarkdownWindowedRenderFuzzTests: XCTestCase {
                         .joined(separator: " ")
                 }
                 return """
-                chain seed \(seed) step \(step) (\(action)) diverged at \(divergence.index) near \(around.debugDescription)
+                \(style) chain seed \(seed) step \(step) (\(action)) diverged at \(divergence.index) near \(around.debugDescription)
                   live: \(divergence.live)
                   full: \(divergence.full)
                   live blocks there: \(blocks(live))
