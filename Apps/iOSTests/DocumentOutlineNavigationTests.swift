@@ -220,13 +220,17 @@ final class DocumentOutlineNavigationTests: XCTestCase {
         let target = (source as NSString).range(of: "# Section 30").location
         let selection = (source as NSString).range(of: "paragraph")
         view.selectedRange = selection
-        let position = try XCTUnwrap(view.position(from: view.beginningOfDocument, offset: target))
-        let headingY = view.caretRect(for: position).minY
+        // The heading's line, which includes the space above its text.
+        func headingY() -> CGFloat {
+            let glyph = view.layoutManager.glyphIndexForCharacter(at: target)
+            return view.layoutManager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).minY + view
+                .textContainerInset.top
+        }
         // The target is already visible at the bottom. Following it should bring
         // its paragraphs into view even when no scrolling is needed to see its title.
-        view.contentOffset.y = headingY - 400
+        view.contentOffset.y = headingY() - 400
         controller.scrollToSourceLocation(target)
-        let distanceFromTop = view.caretRect(for: position).minY - view.bounds.minY - view.adjustedContentInset.top
+        let distanceFromTop = headingY() - view.bounds.minY - view.adjustedContentInset.top
         XCTAssertGreaterThanOrEqual(distanceFromTop, 0)
         XCTAssertLessThanOrEqual(distanceFromTop, 38)
         XCTAssertEqual(view.selectedRange, selection)

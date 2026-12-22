@@ -439,14 +439,11 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         if textView.selectedRange != clamped {
             textView.selectedRange = clamped
         }
-        // The empty final paragraph has no character of its own. UIKit would
-        // otherwise inherit the tiny clear font of its Markdown separator.
+        // UIKit would otherwise inherit the tiny clear font of a Markdown
+        // separator, or the space above a heading.
         if clamped == NSRange(location: length, length: 0),
-           length == 0 || textView.textStorage.attribute(
-               .hiMarkdownParagraphSeparatorBlank,
-               at: length - 1,
-               effectiveRange: nil
-           ) != nil {
+           length == 0 || source.last?.isNewline == true,
+           MarkdownFinalLine.startsBodyText(after: document.blocks) {
             textView.typingAttributes = renderer.bodyTypingAttributes
         }
         textView.bodyFontSize = CGFloat(renderSettings.bodyFontSize)

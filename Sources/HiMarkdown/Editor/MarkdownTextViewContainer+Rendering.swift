@@ -230,16 +230,13 @@ extension MarkdownTextViewContainer {
     func updateEmptyLineTypingAttributes() {
         let length = sourceTextStorage.length
         guard textView.selectedRanges.count == 1, textView.selectedRange() == NSRange(location: length, length: 0),
-              !textView.hasMarkedText() else { return }
+              !textView.hasMarkedText(), length == 0 || textView.string.last?.isNewline == true else { return }
 
         if sourceCodeMode {
-            guard length == 0 || textView.string.last?.isNewline == true else { return }
             textView.typingAttributes = renderer.sourceTypingAttributes(gutterWidth: 0)
         } else if length == 0
-            || sourceTextStorage
-            .attribute(.hiMarkdownParagraphSeparatorBlank, at: length - 1, effectiveRange: nil) != nil
-            || finalEmptyLineFollowsDisplayMath()
-            || finalEmptyLineFollowsTableOfContents() {
+            || lastRenderedTextVersion == textVersion && MarkdownFinalLine
+            .startsBodyText(after: lastRenderedReparseBlocks ?? []) {
             textView.typingAttributes = renderer.bodyTypingAttributes
         }
     }
@@ -262,23 +259,6 @@ extension MarkdownTextViewContainer {
         let start = max(0, separatorStart - 1)
         let end = min(bodyStart + 1, sourceTextStorage.length)
         textView.layoutManager?.ensureLayout(forCharacterRange: NSRange(location: start, length: end - start))
-    }
-
-    private func finalEmptyLineFollowsDisplayMath() -> Bool {
-        guard lastRenderedTextVersion == textVersion,
-              let mathRange = lastRenderedMathBlockRanges?.last,
-              (1...2).contains(sourceTextStorage.length - NSMaxRange(mathRange)) else { return false }
-        let source = sourceTextStorage.string as NSString
-        var contentsEnd = 0
-        source.getLineStart(
-            nil,
-            end: nil,
-            contentsEnd: &contentsEnd,
-            for: NSRange(location: source.length - 1, length: 0)
-        )
-        guard contentsEnd == NSMaxRange(mathRange) else { return false }
-        return lastRenderedReparseBlocks?.last(where: { $0.sourceRange == mathRange && $0.kind == .mathBlock })?
-            .trailingMarkupRange != nil
     }
 
     /// Whether the caret's line fragment intersects the visible rect.
