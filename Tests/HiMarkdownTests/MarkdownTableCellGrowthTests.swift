@@ -61,6 +61,78 @@ final class MarkdownTableCellGrowthTests: XCTestCase {
         XCTAssertEqual(field.frame, row)
     }
 
+    func testGrowingCellDraftKeepsItsLastLineVisible() throws {
+        let hardBreaks = (1...12).map { "\nNew line \($0)" }.joined()
+        let softWrap = String(repeating: " A phrase with several words.", count: 12)
+        let cases = [
+            ("Compact", hardBreaks),
+            ("Line 1<br>Line 2<br>Line 3", hardBreaks),
+            ("Compact", softWrap)
+        ]
+        for (value, draft) in cases {
+            let source = "| Name | Value |\n| --- | --- |\n| \(value) | Another cell |\n| Next | Row |\n\nAfter."
+            let host = makeMarkdownTextViewFocusedEditor()
+            let view = host.container.textView
+            host.window.setContentSize(NSSize(width: 380, height: 700))
+            host.container.layoutSubtreeIfNeeded()
+            host.container.updateText(source)
+            host.container.applyMarkdownRendering(preservingSelection: true)
+            let context = try XCTUnwrap(view.makeTableCellContext(carrierLocation: 0, displayRow: 1, displayColumn: 0))
+            let field = MarkdownTableCellField(frame: context.cellFrame)
+            field.configure(host: view, context: context)
+            view.addSubview(field)
+            host.window.makeFirstResponder(field)
+            let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
+            let originalFrame = field.frame
+            input.setSelectedRange(NSRange(location: input.string.utf16.count, length: 0))
+            input.insertText(draft, replacementRange: input.selectedRange())
+
+            func assertLastLineVisible(afterBreak: Bool = false) throws {
+                let manager = try XCTUnwrap(input.layoutManager)
+                let textContainer = try XCTUnwrap(input.textContainer)
+                manager.ensureLayout(for: textContainer)
+                let caretIndex = input.selectedRange().location
+                XCTAssertEqual(caretIndex, input.string.utf16.count)
+                guard caretIndex > 0 else { return XCTFail("Expected a multiline draft") }
+                let fragment: NSRect
+                if afterBreak {
+                    XCTAssertTrue(manager.extraLineFragmentTextContainer === textContainer)
+                    fragment = manager.extraLineFragmentRect
+                } else {
+                    let glyph = manager.glyphIndexForCharacter(at: caretIndex - 1)
+                    fragment = manager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
+                }
+                let line = fragment.offsetBy(dx: input.textContainerOrigin.x, dy: input.textContainerOrigin.y)
+                let documentLine = view.convert(line, from: input)
+                XCTAssertGreaterThan(line.height, 0)
+                XCTAssertGreaterThanOrEqual(line.minY, input.visibleRect.minY - 1)
+                XCTAssertLessThanOrEqual(line.maxY, input.visibleRect.maxY + 1)
+                XCTAssertGreaterThanOrEqual(documentLine.minY, field.frame.minY - 1)
+                XCTAssertLessThanOrEqual(documentLine.maxY, field.frame.maxY + 1)
+            }
+            XCTAssertGreaterThan(field.frame.height, originalFrame.height * 1.5)
+            try assertLastLineVisible()
+            XCTAssertTrue(field.frame.insetBy(dx: -0.5, dy: -0.5).contains(originalFrame))
+            XCTAssertEqual(field.frame.width, originalFrame.width)
+            XCTAssertLessThanOrEqual(field.frame.maxY, view.bounds.maxY, "the document does not cut the field off")
+            XCTAssertEqual(view.string, source, "the draft stays local until commit")
+            if draft == softWrap {
+                input.doCommand(by: #selector(NSResponder.insertLineBreak(_:)))
+                XCTAssertEqual(input.string, value + draft + "\n")
+                try assertLastLineVisible(afterBreak: true)
+                input.deleteBackward(nil)
+            }
+
+            input.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+            XCTAssertNil(view.activeTableCellField)
+            let saved = value + draft.replacingOccurrences(of: "\n", with: "<br>")
+            XCTAssertEqual(
+                view.string,
+                source.replacingOccurrences(of: "| \(value) | Another cell |", with: "| \(saved) | Another cell |")
+            )
+        }
+    }
+
     func testDraftAtTheEndOfTheDocumentGrowsUpward() async throws {
         let rows = (1...30).map { "| Pool \($0) | Crabs |\n" }.joined()
         let (host, field, editor) = try await open("| Pool | Found |\n| --- | --- |\n\(rows)", row: 30, column: 1)
