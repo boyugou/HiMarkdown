@@ -72,8 +72,10 @@ extension MarkdownTextView {
         // blockquote (a quoted table) sits inside the quote — indented past the
         // bar — instead of drawing from the column edge and covering the rail.
         let headIndent = style?.firstLineHeadIndent ?? 0
-        let leftEdge = textContainerOrigin.x + MarkdownBlockMetrics.columnMargin + headIndent
+        let startsAtRight = style?.baseWritingDirection == .rightToLeft
+        let leftEdge = textContainerOrigin.x + MarkdownBlockMetrics.columnMargin + (startsAtRight ? 0 : headIndent)
         let rightEdge = textContainerOrigin.x + textContainer.size.width - MarkdownBlockMetrics.columnMargin
+            - (startsAtRight ? headIndent : 0)
         // Clamp to the CURRENT text column at draw time, not the render-time
         // width baked into `drawSize`. The renderer sizes the image to the column
         // it last rendered for, but the live container can be narrower (a resize
@@ -85,7 +87,7 @@ extension MarkdownTextView {
         let fitScale = min(1, available / max(1, glyph.drawSize.width))
         let drawWidth = glyph.drawSize.width * fitScale
         let drawHeight = glyph.drawSize.height * fitScale
-        let x = glyph.originX(width: drawWidth, left: leftEdge, right: rightEdge)
+        let x = glyph.originX(width: drawWidth, left: leftEdge, right: rightEdge, startsAtRight: startsAtRight)
         let y = carrierRect.minY + (carrierRect.height - drawHeight) / 2
         return NSRect(x: x, y: y, width: drawWidth, height: drawHeight)
     }

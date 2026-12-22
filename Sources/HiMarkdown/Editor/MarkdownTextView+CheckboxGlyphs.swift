@@ -47,19 +47,20 @@ extension MarkdownTextView {
     func checkboxPlacement(_ glyph: MarkdownCheckboxGlyph, markerRange: NSRange) -> (image: NSImage, rect: NSRect)? {
         guard let textStorage, let layoutManager,
               let glyphRange = renderableGlyphRange(forCharacterRange: markerRange),
-              let box = glyphRect(forCharacterRange: markerRange),
               let font = textStorage.attribute(.font, at: markerRange.location, effectiveRange: nil) as? NSFont,
               let image = MarkdownCheckboxImageCache.image(
                   isChecked: glyph.isChecked,
                   pointSize: font.pointSize * 0.88,
                   color: glyph.color
-              ) else { return nil }
+              ),
+              let x = layoutManager.leadingX(ofDrawing: image.size.width, forCharacterAt: markerRange.location)
+        else { return nil }
         let fragment = layoutManager.lineFragmentRect(forGlyphAt: glyphRange.location, effectiveRange: nil)
         let baseline = textContainerOrigin.y + fragment.minY + layoutManager.location(forGlyphAt: glyphRange.location).y
         let mixedCaseHeight = (font.xHeight + font.capHeight) / 2
         let center = baseline - mixedCaseHeight / 2
         let rect = NSRect(
-            x: box.minX,
+            x: textContainerOrigin.x + x,
             y: center - image.size.height / 2,
             width: image.size.width,
             height: image.size.height

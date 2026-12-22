@@ -6,16 +6,18 @@ import PlatformKit
 public final class MarkdownAlertIconAttachment: NSTextAttachment {
     private let cachedImage: PlatformImage
     private let attachmentRect: CGRect
+    /// The room between the icon and the label, so that every label starts at the same distance.
+    let trailingGap: CGFloat
 
     public init(kind: MarkdownBlock.AlertKind, color: PlatformColor, pointSize: CGFloat) {
-        let size = CGSize(width: pointSize * 1.5, height: pointSize)
         self.cachedImage = MarkdownAlertIconAttachment.renderImage(
-            size: size,
+            height: pointSize,
             symbolName: Self.symbolName(for: kind),
             color: color,
             pointSize: pointSize
         )
-        self.attachmentRect = CGRect(x: 0, y: -pointSize * 0.04, width: size.width, height: size.height)
+        self.attachmentRect = CGRect(x: 0, y: -pointSize * 0.04, width: cachedImage.size.width, height: pointSize)
+        self.trailingGap = pointSize * 1.5 - cachedImage.size.width
         super.init(data: nil, ofType: nil)
         self.image = cachedImage
         self.bounds = attachmentRect
@@ -24,6 +26,7 @@ public final class MarkdownAlertIconAttachment: NSTextAttachment {
     required init?(coder: NSCoder) {
         cachedImage = PlatformImage()
         attachmentRect = .zero
+        trailingGap = 0
         super.init(coder: coder)
     }
 
@@ -33,6 +36,7 @@ public final class MarkdownAlertIconAttachment: NSTextAttachment {
     public override init(data contentData: Data?, ofType uti: String?) {
         cachedImage = PlatformImage()
         attachmentRect = .zero
+        trailingGap = 0
         super.init(data: contentData, ofType: uti)
     }
 
@@ -61,7 +65,7 @@ public final class MarkdownAlertIconAttachment: NSTextAttachment {
     }
 
     private static func renderImage(
-        size: CGSize,
+        height: CGFloat,
         symbolName: String,
         color: PlatformColor,
         pointSize: CGFloat
@@ -70,6 +74,7 @@ public final class MarkdownAlertIconAttachment: NSTextAttachment {
         let config = NSImage.SymbolConfiguration(pointSize: pointSize, weight: .regular)
         let symbol = NSImage(systemSymbolName: symbolName, accessibilityDescription: nil)?
             .withSymbolConfiguration(config)
+        let size = CGSize(width: symbol?.size.width ?? height, height: height)
         let image = NSImage(size: size)
         image.lockFocus()
         NSColor.clear.setFill()
@@ -92,6 +97,7 @@ public final class MarkdownAlertIconAttachment: NSTextAttachment {
         #else
         let config = UIImage.SymbolConfiguration(pointSize: pointSize, weight: .regular)
         let symbol = UIImage(systemName: symbolName)?.applyingSymbolConfiguration(config)
+        let size = CGSize(width: symbol?.size.width ?? height, height: height)
         return PlatformGraphics.image(size: size) { _ in
             guard let symbol else { return }
             let tinted = symbol.tintedToTextColor(color)

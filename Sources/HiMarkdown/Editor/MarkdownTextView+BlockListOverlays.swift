@@ -255,7 +255,13 @@ extension MarkdownTextView {
             accent.withAlphaComponent(0.10).setFill()
             path.fill()
             // Accent left bar — the callout's primary visual identity.
-            let bar = NSRect(x: painted.minX, y: painted.minY, width: 4, height: painted.height)
+            let bar = NSRect(
+                x: MarkdownBlockMetrics.leadingX(
+                    offset: 0, width: 4, left: painted.minX, right: painted.maxX,
+                    startsAtRight: ctx.textStorage.lineStartsAtRight(at: block.sourceRange.location)
+                ),
+                y: painted.minY, width: 4, height: painted.height
+            )
             accent.setFill()
             NSBezierPath(roundedRect: bar, xRadius: CornerRadius.bar, yRadius: CornerRadius.bar).fill()
         }
@@ -353,13 +359,20 @@ extension MarkdownTextView {
         let top = topFragment.minY + ctx.origin.y
         let bottom = bottomUsed.maxY + ctx.origin.y
         guard bottom > top else { return }
-        let bandLeft = ctx.origin.x + 6 + CGFloat(max(0, depth - 1)) * MarkdownAttributeRenderer.quoteIndentStep
-        let band = NSRect(x: bandLeft, y: top, width: ctx.right - bandLeft, height: bottom - top).insetBy(dx: 0, dy: -4)
+        let indent = 6 + CGFloat(max(0, depth - 1)) * MarkdownAttributeRenderer.quoteIndentStep
+        let startsAtRight = ctx.textStorage.lineStartsAtRight(at: headerBlock.sourceRange.location)
+        func x(_ width: CGFloat) -> CGFloat {
+            MarkdownBlockMetrics.leadingX(
+                offset: indent, width: width, left: ctx.origin.x, right: ctx.right, startsAtRight: startsAtRight
+            )
+        }
+        let width = ctx.right - ctx.origin.x - indent
+        let band = NSRect(x: x(width), y: top, width: width, height: bottom - top).insetBy(dx: 0, dy: -4)
         guard band.intersects(dirtyRect) else { return }
         let accent = alertAccent(for: kind)
         accent.withAlphaComponent(0.10).setFill()
         NSBezierPath(roundedRect: band, xRadius: CornerRadius.control, yRadius: CornerRadius.control).fill()
-        let bar = NSRect(x: bandLeft, y: band.minY, width: 4, height: band.height)
+        let bar = NSRect(x: x(4), y: band.minY, width: 4, height: band.height)
         accent.setFill()
         NSBezierPath(roundedRect: bar, xRadius: CornerRadius.bar, yRadius: CornerRadius.bar).fill()
     }
@@ -382,23 +395,27 @@ extension MarkdownTextView {
         guard let ctx = overlayContext(in: dirtyRect),
               let blocks = visibleOverlayBlocks(in: ctx), let storage = textStorage else { return }
         let barWidth: CGFloat = 4
-        let barX = ctx.left
         let source = string as NSString
 
         // A multi-line blockquote is parsed as one `.quote` block per source line.
         // Coalesce consecutive quote lines into a run and paint one continuous bar
         // per nesting level (spanning the contiguous lines that reach that depth),
         // so the rail reads as a single bar instead of per-line dashes with gaps.
-        var run: [(rect: NSRect, depth: Int)] = []
+        // All lines of a quote start at the same side, except for code in it.
+        var run: [(rect: NSRect, depth: Int, startsAtRight: Bool)] = []
         func flushRun() {
             guard !run.isEmpty else { return }
+            let startsAtRight = run.contains(where: \.startsAtRight)
             let maxDepth = run.map(\.depth).max() ?? 1
             for level in 0..<maxDepth {
                 var segment: NSRect?
                 func emit() {
                     if let s = segment {
                         let bar = NSRect(
-                            x: barX + CGFloat(level) * MarkdownAttributeRenderer.quoteIndentStep,
+                            x: MarkdownBlockMetrics.leadingX(
+                                offset: CGFloat(level) * MarkdownAttributeRenderer.quoteIndentStep, width: barWidth,
+                                left: ctx.left, right: ctx.right, startsAtRight: startsAtRight
+                            ),
                             y: s.minY + 1, width: barWidth, height: max(0, s.height - 2)
                         )
                         if bar.intersects(dirtyRect) { visit(bar) }
@@ -430,7 +447,7 @@ extension MarkdownTextView {
             // of breaking into segments around those rows.
             if blockCanAffectOverlay(block, in: ctx),
                let rect = blockBoundingRect(for: block.sourceRange, in: ctx) {
-                run.append((rect, railDepth))
+                run.append((rect, railDepth, storage.lineStartsAtRight(at: block.sourceRange.location)))
             }
         }
         flushRun()

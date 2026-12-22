@@ -1,13 +1,16 @@
 import AppKit
+import MarkdownRender
 
 extension MarkdownTextView {
     func drawInlineImageGlyphs(in dirtyRect: NSRect) {
         guard let textStorage, let layoutManager, let range = visibleCharacterRange(for: dirtyRect) else { return }
         textStorage.enumerateAttribute(.hiMarkdownInlineImageGlyph, in: range) { value, carrierRange, _ in
             guard let glyph = value as? MarkdownInlineImageGlyph,
-                  let rect = glyphRect(forCharacterRange: carrierRange),
-                  let glyphRange = renderableGlyphRange(forCharacterRange: carrierRange) else { return }
-            let x = rect.minX
+                  let glyphRange = renderableGlyphRange(forCharacterRange: carrierRange),
+                  let leading = layoutManager.leadingX(
+                      ofDrawing: glyph.drawSize.width, forCharacterAt: carrierRange.location
+                  ) else { return }
+            let x = self.textContainerOrigin.x + leading
             // Align the image to the text baseline rather than centering it on
             // the line: tall inline math otherwise visually floats above text.
             let lineRect = layoutManager.lineFragmentRect(forGlyphAt: glyphRange.location, effectiveRange: nil)

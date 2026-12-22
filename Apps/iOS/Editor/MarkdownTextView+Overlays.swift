@@ -103,13 +103,14 @@ extension MarkdownTextView {
             let font = (textStorage.attribute(.font, at: markerRange.location, effectiveRange: nil) as? UIFont)
                 ?? UIFont.systemFont(ofSize: 16)
             let centerY = baselineY - font.xHeight / 2
-            drawBullet(glyph, in: box, centerY: centerY)
+            drawBullet(glyph, at: markerRange.location, lineHeight: box.height, centerY: centerY)
         }
     }
 
-    private func drawBullet(_ glyph: MarkdownBulletGlyph, in box: CGRect, centerY: CGFloat) {
-        let diameter = min(box.height * 0.30, max(7.0, bodyFontSize * 0.45))
-        let cx = box.minX + diameter / 2 + 1
+    private func drawBullet(_ glyph: MarkdownBulletGlyph, at location: Int, lineHeight: CGFloat, centerY: CGFloat) {
+        let diameter = min(lineHeight * 0.30, max(7.0, bodyFontSize * 0.45))
+        guard let x = optionalLayoutManager?.leadingX(ofDrawing: diameter + 2, forCharacterAt: location) else { return }
+        let cx = textContainerInset.left + x + diameter / 2 + 1
         let cy = centerY
         let frame = CGRect(x: cx - diameter / 2, y: cy - diameter / 2, width: diameter, height: diameter)
         glyph.color.setFill()
@@ -189,7 +190,10 @@ extension MarkdownTextView {
                 color: glyph.color
             ) else { return }
             let size = image.size
-            image.draw(in: CGRect(x: box.minX, y: box.midY - size.height / 2, width: size.width, height: size.height))
+            guard let x = optionalLayoutManager?.leadingX(ofDrawing: size.width, forCharacterAt: markerRange.location)
+            else { return }
+            let left = textContainerInset.left + x
+            image.draw(in: CGRect(x: left, y: box.midY - size.height / 2, width: size.width, height: size.height))
         }
     }
 
@@ -203,6 +207,8 @@ extension MarkdownTextView {
             glyph.drawEquationNumber(rightEdge: blockRightEdge, beside: drawRect)
         }
     }
+
+    private var blockLeftEdge: CGFloat { textContainerInset.left + MarkdownBlockMetrics.columnMargin }
 
     /// The right edge that blocks and equation numbers end at.
     private var blockRightEdge: CGFloat {
@@ -229,9 +235,14 @@ extension MarkdownTextView {
             at: carrierRange.location,
             effectiveRange: nil
         ) as? NSParagraphStyle)?.firstLineHeadIndent ?? 0
+        let startsAtRight = textStorage.lineStartsAtRight(at: carrierRange.location)
         let size = glyph.drawSize
-        let leftEdge = textContainerInset.left + MarkdownBlockMetrics.columnMargin + headIndent
-        let x = glyph.originX(width: size.width, left: leftEdge, right: blockRightEdge)
+        let x = glyph.originX(
+            width: size.width,
+            left: blockLeftEdge + (startsAtRight ? 0 : headIndent),
+            right: blockRightEdge - (startsAtRight ? headIndent : 0),
+            startsAtRight: startsAtRight
+        )
         return CGRect(x: x, y: line.minY, width: size.width, height: size.height)
     }
 
@@ -261,18 +272,22 @@ extension MarkdownTextView {
         guard let renderedIndex else { return }
         let source = renderedIndex.source
         let barWidth: CGFloat = 4
-        let barX = textContainerInset.left + MarkdownBlockMetrics.columnMargin
 
-        var run: [(rect: CGRect, depth: Int)] = []
+        // All lines of a quote start at the same side, except for code in it.
+        var run: [(rect: CGRect, depth: Int, startsAtRight: Bool)] = []
         func flush() {
             guard !run.isEmpty else { return }
+            let startsAtRight = run.contains(where: \.startsAtRight)
             let maxDepth = run.map(\.depth).max() ?? 1
             for level in 0..<maxDepth {
                 var segment: CGRect?
                 func emit() {
                     if let s = segment {
                         let bar = CGRect(
-                            x: barX + CGFloat(level) * quoteIndentStep,
+                            x: MarkdownBlockMetrics.leadingX(
+                                offset: CGFloat(level) * quoteIndentStep, width: barWidth,
+                                left: blockLeftEdge, right: blockRightEdge, startsAtRight: startsAtRight
+                            ),
                             y: s.minY + 1,
                             width: barWidth,
                             height: max(0, s.height - 2)
@@ -304,7 +319,7 @@ extension MarkdownTextView {
             // collapsed/concealed line, e.g. a quoted table's grid-replaced rows)
             // so the rail stays continuous instead of breaking around them.
             if let lineRect = blockBoundingRect(for: block.sourceRange) {
-                run.append((lineRect, railDepth))
+                run.append((lineRect, railDepth, textStorage.lineStartsAtRight(at: block.sourceRange.location)))
             }
         }
         flush()
@@ -533,8 +548,12 @@ extension MarkdownTextView {
             accent.withAlphaComponent(0.10).setFill()
             UIBezierPath(roundedRect: band, cornerRadius: CornerRadius.control).fill()
             accent.setFill()
+            let barX = MarkdownBlockMetrics.leadingX(
+                offset: 0, width: 4, left: band.minX, right: band.maxX,
+                startsAtRight: textStorage.lineStartsAtRight(at: charRange.location)
+            )
             UIBezierPath(
-                roundedRect: CGRect(x: band.minX, y: band.minY, width: 4, height: band.height),
+                roundedRect: CGRect(x: barX, y: band.minY, width: 4, height: band.height),
                 cornerRadius: CornerRadius.bar
             ).fill()
         }
@@ -616,18 +635,23 @@ extension MarkdownTextView {
         let top = topFragment.minY + textContainerInset.top
         let bottom = bottomUsed.maxY + textContainerInset.top
         guard bottom > top else { return }
-        let bandLeft = textContainerInset.left + 6 + CGFloat(max(0, depth - 1)) * quoteIndentStep
-        let band = CGRect(x: bandLeft, y: top, width: columnRight - bandLeft, height: bottom - top).insetBy(
-            dx: 0,
-            dy: -4
-        )
+        let indent = 6 + CGFloat(max(0, depth - 1)) * quoteIndentStep
+        let startsAtRight = textStorage.lineStartsAtRight(at: headerBlock.sourceRange.location)
+        func x(_ width: CGFloat) -> CGFloat {
+            MarkdownBlockMetrics.leadingX(
+                offset: indent, width: width, left: textContainerInset.left, right: columnRight,
+                startsAtRight: startsAtRight
+            )
+        }
+        let width = columnRight - textContainerInset.left - indent
+        let band = CGRect(x: x(width), y: top, width: width, height: bottom - top).insetBy(dx: 0, dy: -4)
         guard band.width > 0, band.intersects(rect) else { return }
         let accent = MarkdownAttributeRenderer.alertAccent(for: kind, prefersDark: alertPrefersDark)
         accent.withAlphaComponent(0.10).setFill()
         UIBezierPath(roundedRect: band, cornerRadius: CornerRadius.control).fill()
         accent.setFill()
         UIBezierPath(
-            roundedRect: CGRect(x: bandLeft, y: band.minY, width: 4, height: band.height),
+            roundedRect: CGRect(x: x(4), y: band.minY, width: 4, height: band.height),
             cornerRadius: CornerRadius.bar
         )
         .fill()
@@ -711,11 +735,13 @@ extension MarkdownTextView {
     /// below its own baseline hangs below the baseline of the surrounding text.
     func inlineImageFrame(for glyph: MarkdownInlineImageGlyph, at characterIndex: Int) -> CGRect? {
         guard let layoutManager = optionalLayoutManager,
-              let line = lineFragmentRect(forCharacterAt: characterIndex) else { return nil }
+              let line = lineFragmentRect(forCharacterAt: characterIndex),
+              let x = layoutManager.leadingX(ofDrawing: glyph.drawSize.width, forCharacterAt: characterIndex)
+        else { return nil }
         let origin = layoutManager.location(forGlyphAt: layoutManager.glyphIndexForCharacter(at: characterIndex))
         let size = glyph.drawSize
         return CGRect(
-            x: line.minX + origin.x,
+            x: textContainerInset.left + x,
             y: line.minY + origin.y - size.height - glyph.baselineOffset,
             width: size.width,
             height: size.height
@@ -740,8 +766,10 @@ extension MarkdownTextView {
             location: 0,
             length: length
         )) { value, markerRange, _ in
-            guard value is MarkdownCheckboxGlyph,
-                  let box = glyphRect(forCharacterRange: markerRange) else { return }
+            guard value is MarkdownCheckboxGlyph, var box = glyphRect(forCharacterRange: markerRange),
+                  let span = optionalLayoutManager?.reservedSpan(forCharacterAt: markerRange.location) else { return }
+            box.origin.x = textContainerInset.left + span.minX
+            box.size.width = span.width
             guard box.insetBy(dx: -10, dy: -8).contains(point) else { return }
             let center = CGPoint(x: box.midX, y: box.midY)
             let distance = hypot(center.x - point.x, center.y - point.y)

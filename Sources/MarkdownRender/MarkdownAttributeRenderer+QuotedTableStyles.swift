@@ -76,7 +76,7 @@ public extension MarkdownAttributeRenderer {
 
     /// Index of the first block starting at or after `location`; `blocks` is
     /// source-ordered.
-    private static func firstBlockIndex(startingAtOrAfter location: Int, in blocks: [MarkdownBlock]) -> Int {
+    static func firstBlockIndex(startingAtOrAfter location: Int, in blocks: [MarkdownBlock]) -> Int {
         var low = 0
         var high = blocks.count
         while low < high {

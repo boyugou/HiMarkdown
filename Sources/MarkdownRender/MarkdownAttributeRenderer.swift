@@ -224,6 +224,13 @@ public struct MarkdownAttributeRenderer {
             applyTableSourceSelectionPresentation(to: attributed, source: document.source, restrictedTo: restrictedTo)
         }
 
+        applyWritingDirections(
+            to: attributed,
+            orderedBlocks: orderedBlocks,
+            source: document.source,
+            restrictedTo: restrictedTo
+        )
+
         if focusMode {
             let dimmingRanges = focusRanges
                 .map { sanitizedActiveRanges($0, sourceLength: fullRange.length) } ?? activeRanges

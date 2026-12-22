@@ -61,6 +61,10 @@ public struct EditorRenderSettings: Equatable, Sendable {
     /// render snapshot for a fresh pass.
     public let imageRasterScaleMultiplier: CGFloat
 
+    /// Whether the text system starts lines without a direction of their own at the right edge,
+    /// as it does when the app runs in Arabic or Hebrew.
+    public let isRightToLeftInterface: Bool
+
     public init(
         bodyFontSize: Double,
         lineHeightMultiple: Double,
@@ -73,7 +77,8 @@ public struct EditorRenderSettings: Equatable, Sendable {
         palette: ThemePalette = ThemePalette(theme: .system),
         revealsSimpleBlockMarkupOnFocus: Bool = false,
         loadsRemoteImages: Bool = true,
-        imageRasterScaleMultiplier: CGFloat = 1.0
+        imageRasterScaleMultiplier: CGFloat = 1.0,
+        isRightToLeftInterface: Bool = NSParagraphStyle.defaultWritingDirection(forLanguage: nil) == .rightToLeft
     ) {
         self.bodyFontSize = Self.clampedBodyFontSize(bodyFontSize)
         self.lineHeightMultiple = min(
@@ -93,6 +98,7 @@ public struct EditorRenderSettings: Equatable, Sendable {
         self.revealsSimpleBlockMarkupOnFocus = revealsSimpleBlockMarkupOnFocus
         self.loadsRemoteImages = loadsRemoteImages
         self.imageRasterScaleMultiplier = min(max(imageRasterScaleMultiplier, 1), 3)
+        self.isRightToLeftInterface = isRightToLeftInterface
     }
 
     private static func clampedBodyFontSize(_ size: Double) -> Double {
@@ -121,7 +127,8 @@ public struct EditorRenderSettings: Equatable, Sendable {
             palette: palette,
             revealsSimpleBlockMarkupOnFocus: revealsSimpleBlockMarkupOnFocus,
             loadsRemoteImages: loadsRemoteImages,
-            imageRasterScaleMultiplier: multiplier
+            imageRasterScaleMultiplier: multiplier,
+            isRightToLeftInterface: isRightToLeftInterface
         )
     }
 }

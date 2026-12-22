@@ -1,4 +1,5 @@
-import Foundation
+import AppKit
+import MarkdownCore
 import MarkdownRender
 
 /// One rendered piece of a partial render: the attributes the renderer produced for `window`
@@ -62,6 +63,14 @@ extension MarkdownTextViewContainer {
                     orderedBlocks: expansionBlocks,
                     source: source
                 ).map { source.paragraphRange(for: $0.clamped(to: fullRange)) }
+                let text = MarkdownRenderRange.linesSharingDirection(
+                    withEditOf: source.paragraphRange(for: pending), orderedBlocks: expansionBlocks, source: source
+                )
+                if snapshot.renderSettings.isRightToLeftInterface
+                    || MarkdownWritingDirection.containsRightToLeftText(source, in: text)
+                    || hasOwnWritingDirection(in: text) {
+                    pieces.append(text)
+                }
             }
             // A TOC displays titles and stores jump offsets from the entire
             // document, including headings outside the edited paragraph.
@@ -100,6 +109,17 @@ extension MarkdownTextViewContainer {
         // Covering the whole document is no win over replacing it.
         guard windows.reduce(0, { $0 + $1.length }) < fullRange.length else { return nil }
         return windows
+    }
+
+    /// Whether some line in `range` was laid out in a direction of its own.
+    private func hasOwnWritingDirection(in range: NSRange) -> Bool {
+        var found = false
+        textView.textStorage?.enumerateAttribute(.paragraphStyle, in: range) { value, _, stop in
+            guard let style = value as? NSParagraphStyle, style.baseWritingDirection != .natural else { return }
+            found = true
+            stop.pointee = true
+        }
+        return found
     }
 
     /// Whether `windows` are small enough to render one by one. Windows covering nearly the
