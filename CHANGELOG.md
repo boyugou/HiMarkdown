@@ -6,6 +6,8 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.45] - 2026-12-22
+
 ### Right-to-left text
 
 - Arabic, Hebrew, and other right-to-left text starts at the right edge. The first letter of each paragraph, heading, list item, quote, and callout decides, so one document can hold text in both directions.
