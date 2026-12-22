@@ -176,7 +176,7 @@ public extension MarkdownAttributeRenderer {
         guard range.length > 0, NSMaxRange(range) <= attributed.length else { return }
         attributed.addAttributes([
             .foregroundColor: PlatformColor.clear,
-            .font: PlatformFont.systemFont(ofSize: MarkdownAttributeRenderer.concealedMarkupFontSize)
+            .font: MarkdownAttributeRenderer.concealedMarkupFont
         ], range: range)
     }
 
@@ -191,7 +191,7 @@ public extension MarkdownAttributeRenderer {
         collapsed.minimumLineHeight = MarkdownAttributeRenderer.concealedMarkupFontSize
         attributed.addAttributes([
             .foregroundColor: PlatformColor.clear,
-            .font: PlatformFont.systemFont(ofSize: MarkdownAttributeRenderer.concealedMarkupFontSize),
+            .font: MarkdownAttributeRenderer.concealedMarkupFont,
             .paragraphStyle: collapsed
         ], range: lineRange)
     }

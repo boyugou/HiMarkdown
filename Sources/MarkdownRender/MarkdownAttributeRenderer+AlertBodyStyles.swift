@@ -45,7 +45,7 @@ public extension MarkdownAttributeRenderer {
     ) {
         let collapse: [NSAttributedString.Key: Any] = [
             .foregroundColor: PlatformColor.clear,
-            .font: PlatformFont.systemFont(ofSize: MarkdownAttributeRenderer.concealedMarkupFontSize)
+            .font: MarkdownAttributeRenderer.concealedMarkupFont
         ]
         var loc = content.location
         let end = NSMaxRange(content)

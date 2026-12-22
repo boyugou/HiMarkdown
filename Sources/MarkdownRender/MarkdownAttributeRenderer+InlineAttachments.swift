@@ -106,7 +106,7 @@ public extension MarkdownAttributeRenderer {
             // text past the image's right edge).
             attributed.addAttributes([
                 .foregroundColor: PlatformColor.clear,
-                .font: PlatformFont.systemFont(ofSize: MarkdownAttributeRenderer.concealedMarkupFontSize),
+                .font: MarkdownAttributeRenderer.concealedMarkupFont,
                 .kern: 0
             ], range: NSRange(location: sourceRange.location + 1, length: sourceRange.length - 1))
         }

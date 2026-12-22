@@ -432,7 +432,8 @@ extension MarkdownTextViewContainer {
                 sourceOrderedBlockIndex: resolution.blockIndex,
                 sourceOrderedSpanIndex: resolution.spanIndex,
                 mermaidImageProvider: mermaidImageProvider(),
-                literalTableCaret: literalTableCaret
+                literalTableCaret: literalTableCaret,
+                forTextStorage: true
             )
         }
         // One render per window, or one over everything when the windows cover nearly all of it;

@@ -47,6 +47,30 @@ source fidelity and incremental parsing, and reports per-edit instructions and
 CPU time. Sampling overhead affects wall time, so use the unprofiled benchmarks
 for latency comparisons.
 
+## Opening long documents (2026-12-22)
+
+Release wall times on the machine described below, before and after the styling
+passes began to write into `SegmentedAttributes`.
+
+| Operation | Before | After |
+| --------- | -----: | ----: |
+| Open, 1 MB | 1.09 s | 0.51 s |
+| Open, 5 MB | 10.5 s | 2.7 s |
+| Open, 10 MB | not measured | 5.2 s |
+| Render, 1 MB | 0.76 s | 0.47 s |
+| Render Application, 1 MB | 0.33 s | 0.05 s |
+| Live Input Render, 1 MB | 5 ms | 5 ms |
+
+`NSMutableAttributedString` keeps its runs in one array. A pass that adds runs in
+the middle moves all later ones, so 57% of the time to open 5 MB went to moving
+memory. A full render longer than one segment now keeps the runs of every 8,192
+UTF-16 units apart and joins them once at the end. It also gives each paragraph
+one style before the text storage would do so run by run. Opening now takes time
+in proportion to the length. The reference tables further down predate this.
+
+To check a change to `SegmentedAttributes`, set its `segmentLength` to 16 and run
+the whole test suite: almost every style then crosses a boundary.
+
 ## macOS storage measurements (2026-11-15)
 
 Release measurements on an Apple M4 Pro (14 cores, 24 GB), macOS 27.2,
@@ -493,9 +517,8 @@ CPU seconds, with instructions retired in billions in parentheses. Lower is bett
 | Load (read and decode) | 0.006 (0.06) | 0.019 (0.26) | 0.036 (0.52) |
 
 Parse and Statistics scale linearly (5 MB is 5.0x the 1 MB instruction count,
-10 MB is 10x). Render and especially Render Application grow faster than the
-document: the attribute runs of a whole document are built and applied in one
-piece. Render Application is the pessimistic full apply, paid on open and by an
+10 MB is 10x). In these older figures Render and Render Application grow faster
+than the document, see "Opening long documents". Render Application is the pessimistic full apply, paid on open and by an
 edit that cannot be spliced (typing inside a fence marker, say), never by an
 ordinary keystroke. Scroll's run-to-run spread is 36% to 88%.
 

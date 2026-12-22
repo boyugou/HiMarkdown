@@ -51,7 +51,7 @@ extension MarkdownAttributeRenderer {
         ], range: carrier)
         attributed.addAttributes([
             .foregroundColor: PlatformColor.clear,
-            .font: PlatformFont.systemFont(ofSize: MarkdownAttributeRenderer.concealedMarkupFontSize),
+            .font: MarkdownAttributeRenderer.concealedMarkupFont,
             .kern: 0
         ], range: NSRange(location: range.location + 1, length: range.length - 1))
     }

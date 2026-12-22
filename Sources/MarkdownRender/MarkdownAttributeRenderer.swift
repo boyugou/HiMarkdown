@@ -7,6 +7,10 @@ public struct MarkdownAttributeRenderer {
     /// laid-out width, while staying nonzero so TextKit treats it as ordinary
     /// (if invisible) text rather than a zero-metrics edge case.
     public static let concealedMarkupFontSize: CGFloat = 0.01
+    /// Shared because a long document uses it for every marker, and asking the
+    /// system for a font each time is slow. A font never changes, so sharing it
+    /// between threads is safe.
+    nonisolated(unsafe) static let concealedMarkupFont = PlatformFont.systemFont(ofSize: concealedMarkupFontSize)
 
     public let parser: MarkdownParser
     public let settings: EditorRenderSettings
@@ -64,6 +68,9 @@ public struct MarkdownAttributeRenderer {
         parser.parse(text)
     }
 
+    /// - Parameter forTextStorage: The result goes into a text storage, which
+    ///   gives each paragraph one style. Doing that here is much faster for a
+    ///   long document.
     public func render(
         document: ParsedMarkdown,
         width: CGFloat,
@@ -84,10 +91,15 @@ public struct MarkdownAttributeRenderer {
         sourceOrderedBlockIndex: MarkdownSourceRangeIndex? = nil,
         sourceOrderedSpanIndex: MarkdownSourceRangeIndex? = nil,
         mermaidImageProvider: ((String) -> PlatformImage?)? = nil,
-        literalTableCaret: Int? = nil
+        literalTableCaret: Int? = nil,
+        forTextStorage: Bool = false
     ) -> NSAttributedString {
         if restrictedTo == nil { prepareFormulas(in: document) }
-        let attributed = NSMutableAttributedString(string: document.source)
+        // A partial render adds few runs, so only a full one needs the segments.
+        let segmented = restrictedTo == nil && document.source.utf16.count > SegmentedAttributes.segmentLength
+            ? SegmentedAttributes(document.source)
+            : nil
+        let attributed = segmented ?? NSMutableAttributedString(string: document.source)
         let fullRange = NSRange(location: 0, length: attributed.length)
         let activeRanges = sanitizedActiveRanges(activeRanges, sourceLength: fullRange.length)
         let visibilityPolicy = MarkupVisibilityPolicy(
@@ -227,7 +239,9 @@ public struct MarkdownAttributeRenderer {
             applyActiveLineHighlight(to: attributed, activeRanges: activeRanges, source: document.source)
         }
 
-        return attributed
+        guard let segmented else { return attributed }
+        if forTextStorage { segmented.unifyParagraphStyles() }
+        return segmented.joined()
     }
 
     public var bodyTypingAttributes: [NSAttributedString.Key: Any] {

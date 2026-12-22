@@ -10,6 +10,9 @@ final class MarkdownTextStorage: NSTextStorage {
     // announced, because the announcement reads the string.
     private var bridgedString: String?
 
+    /// Set while a render of the whole document is installed.
+    private var installsWholeDocument = false
+
     // Built on first use in source mode. An empty buffer and a trailing
     // newline each have a real, glyphless line.
     private var lineStarts: [Int] = []
@@ -151,11 +154,28 @@ final class MarkdownTextStorage: NSTextStorage {
         edited(.editedAttributes, range: range, changeInLength: 0)
     }
 
+    /// The default reads and writes the attributes through this class, which
+    /// converts every dictionary. While the whole document is installed, all of
+    /// it is reported as edited, so the buffer can be fixed directly. Fonts are
+    /// left alone, as in any text storage: the layout manager substitutes them,
+    /// and replacing them here would make a full render differ from a partial one.
+    override func fixAttributes(in range: NSRange) {
+        if installsWholeDocument {
+            backing.fixParagraphStyleAttribute(in: range)
+            backing.fixAttachmentAttribute(in: range)
+        } else {
+            super.fixAttributes(in: range)
+        }
+    }
+
     func setRenderedContent(_ rendered: NSAttributedString, limitingAttributeInvalidation: Bool = false) {
         // Keep TextKit's selection adjustment inside an explicit transaction,
         // even though installing the backing buffer is a single operation.
         beginEditing()
-        defer { endEditing() }
+        defer {
+            endEditing()
+            installsWholeDocument = false
+        }
         let oldLength = length
         // File contents compare literally, including canonically equivalent
         // Unicode sequences that must remain distinct in the source buffer.
@@ -169,6 +189,7 @@ final class MarkdownTextStorage: NSTextStorage {
         }
         backing = NSMutableAttributedString(attributedString: rendered)
         if !sourceMatches { bridgedString = nil }
+        installsWholeDocument = changedRange.length == oldLength
         let mask: NSTextStorageEditActions = sourceMatches
             ? .editedAttributes
             : [.editedCharacters, .editedAttributes]

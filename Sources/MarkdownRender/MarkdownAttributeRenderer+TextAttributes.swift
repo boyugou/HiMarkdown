@@ -24,7 +24,7 @@ public extension MarkdownAttributeRenderer {
         case .concealed:
             attributed.addAttributes([
                 .foregroundColor: PlatformColor.clear,
-                .font: PlatformFont.systemFont(ofSize: MarkdownAttributeRenderer.concealedMarkupFontSize)
+                .font: MarkdownAttributeRenderer.concealedMarkupFont
             ], range: range)
         }
     }
