@@ -61,30 +61,39 @@ https://boyugou.github.io/HiMarkdown/privacy.html
 
 ## Store Gallery
 
-The first card shows the editing surface in use. The second shows a different
-workflow on each device. The Mac gallery closes with an editable Markdown source view. The captions and frames sit outside the real app captures.
+The gallery exists in English and Simplified Chinese. The store shows the
+English one in every other language. The first card shows the editing surface in
+use and explains the app alone. Each later card shows one more reason to choose
+it. Headings and frames sit outside the real captures.
 
-The [English gallery](../docs/images/store-gallery/) is prepared for the next
-editable store version. App Store Connect locks screenshots while an update
-is waiting for review. The gallery files are separate from the app binary.
-[Apple's review status reference](https://developer.apple.com/help/app-store-connect/reference/app-information/app-and-submission-statuses/)
+| Card | Mac | iPhone | iPad |
+| --- | --- | --- | --- |
+| Edit the formatted page: a table cell while typing | 1 | 1 | 1 |
+| Jump to any heading: the outline | 2 | 2 | 2 |
+| Math and diagrams right on the page, in dark | 3 | 3 | 3 |
+| Switch to the Markdown source | 4 | | |
 
-| Device | Image order | Capture source |
-| --- | --- | --- |
-| Mac | Edit the formatted page, Find your place in a long draft, See the Markdown source | The active table cell is the 0.1.42 editor drawn offscreen. The outline and source views are approved 0.1.5 captures showing those same workflows. |
-| iPhone | Edit right on the page, Jump to any heading | 0.1.42 on an iPhone 17 Pro simulator, and the previously approved outline capture. |
-| iPad | Edit the formatted page, See your diagrams inline | Both images are from 0.1.42 on an iPad Pro 13-inch simulator. |
+[One command](../script/store_gallery.sh) makes all of it again:
 
-The order and layout are in [the gallery renderer](../script/render_store_gallery.py).
-Run it on macOS with `uv run --with pillow python script/render_store_gallery.py INPUT OUTPUT`.
-The renderer lists the capture filenames it expects. To regenerate the Mac
-table capture, set `HIMARKDOWN_CAPTURE_STORE_GALLERY` to an existing output
-folder and run `swift test --filter StoreGalleryCaptureTests`. For mobile
-captures, launch the iOS build in a disposable simulator with
-`SIMCTL_CHILD_HIMARKDOWN_ISOLATED_STORE=1`, `SIMCTL_CHILD_HIMARKDOWN_OPEN_SAMPLE=1`,
-and `SIMCTL_CHILD_HIMARKDOWN_SAMPLE_FILE` pointing to a demo file. The suite
-uses the [Tidepool Notebook](../Samples/tidepool-notebook.md) and the [Coastal Survey](../Samples/coastal-survey.md) diagram demo. Check the current required slots
-before uploading. [Apple's screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/)
+```sh
+script/store_gallery.sh IPHONE_SIMULATOR_ID IPAD_SIMULATOR_ID
+```
+
+It needs an iPhone simulator with a 1206 by 2622 pixel screen and an iPad mini
+simulator. The large text of the iPad mini stays readable in search results. The
+Mac window is drawn offscreen by `StoreGalleryCaptureTests`, and
+`StoreGalleryUITests` takes the pictures on the simulators, both from the sample
+documents and headings in [Packaging/Gallery](Gallery). The colors and the
+layout are in [the gallery renderer](../script/render_store_gallery.py).
+
+To add a language, add its headings and sample documents there, and a test
+method in `StoreGalleryUITests`. The result goes to
+[docs/images/store-gallery](../docs/images/store-gallery), and
+`script/app_store_connect.py submit` uploads it with the listing. App Store
+Connect locks screenshots while an update is waiting for review.
+
+The current pictures were made from 0.1.46 on an iPhone 18 Pro and an iPad mini
+with iOS 27.
 
 ## Submission Checklist
 

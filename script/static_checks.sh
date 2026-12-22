@@ -189,7 +189,7 @@ while IFS= read -r file; do
       fail "$file links to a missing or untracked path: $link"
     fi
   done < <(awk '/^[[:space:]]*```/ { fence = !fence; next } !fence' "$file" | sed -E 's/`[^`]*`//g' | grep -o -E '\]\([^)[:space:]]+\)' | sed -E 's/^\]\(//; s/\)$//')
-done < <(git ls-files '*.md')
+done < <(git -c core.quotePath=false ls-files '*.md')
 while IFS= read -r doc; do
   name="$(basename "$doc")"
   [[ "$name" == "README.md" ]] && continue

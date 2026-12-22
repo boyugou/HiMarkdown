@@ -1,0 +1,14 @@
+{
+  "notebook": "Tidepools.md",
+  "survey": "Coastal survey.md",
+  "forecast": "Tide forecast.md",
+  "folder": "Tidepools",
+  "cell": "Crabs",
+  "typed": " and snails",
+  "headings": {
+    "edit": "Edit the\nformatted page",
+    "outline": "Jump to\nany heading",
+    "diagrams": "Math and diagrams\nright on the page",
+    "source": "Switch to the\nMarkdown source"
+  }
+}
