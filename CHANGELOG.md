@@ -10,6 +10,13 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- On Mac, a document a little longer than the window no longer freezes the app or draws its lines over each other. This happened when scroll bars were always visible, as they are with many mice.
+- PDFs and printed pages show wide tables, long web addresses, and long formulas in full. What is too wide is drawn smaller. Before, columns at the right were missing, and on Mac the rest of the page became smaller.
+- On Mac, a document exported as an image shows long lines of code and wide tables to their end.
+- Formulas in exported files and on printed pages stand on the line of text around them, and a long numbered formula keeps both its ends.
+- On Mac, PDFs and printed pages are light when the theme follows the system, also while the system is dark.
+- Files shared from iPhone and iPad contain every Mermaid diagram, also those that you have not scrolled to.
+- On Mac, diagrams no longer have an empty strip at the right and below.
 - Mermaid diagrams appear on iPhone. Before, each one was a tall empty space. On iPad, tall diagrams are no longer cut off at the bottom.
 - Emphasis is visible in Chinese, Japanese, Korean, Thai, Hindi, Arabic, and other text whose fonts have no italic: the letters are slanted.
 - A table cell shows all of a long text while you edit it. The editor grows over the rows next to it until you save the cell.
