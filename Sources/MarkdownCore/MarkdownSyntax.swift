@@ -88,13 +88,17 @@ public struct MarkdownBlock: Equatable, Sendable {
     /// clamped by consumers.
     public let columnAlignments: [MarkdownColumnAlignment]?
 
+    /// The fenced code in this quote line or callout. It is source text, not Markdown.
+    public let quotedCodeRanges: [NSRange]
+
     public init(
         kind: Kind,
         sourceRange: NSRange,
         markupRange: NSRange?,
         trailingMarkupRange: NSRange? = nil,
         contentRange: NSRange,
-        columnAlignments: [MarkdownColumnAlignment]? = nil
+        columnAlignments: [MarkdownColumnAlignment]? = nil,
+        quotedCodeRanges: [NSRange] = []
     ) {
         self.kind = kind
         self.sourceRange = sourceRange
@@ -102,6 +106,24 @@ public struct MarkdownBlock: Equatable, Sendable {
         self.trailingMarkupRange = trailingMarkupRange
         self.contentRange = contentRange
         self.columnAlignments = columnAlignments
+        self.quotedCodeRanges = quotedCodeRanges
+    }
+
+    func withQuotedCode(_ ranges: [NSRange]) -> MarkdownBlock {
+        MarkdownBlock(
+            kind: kind,
+            sourceRange: sourceRange,
+            markupRange: markupRange,
+            trailingMarkupRange: trailingMarkupRange,
+            contentRange: contentRange,
+            columnAlignments: columnAlignments,
+            quotedCodeRanges: ranges
+        )
+    }
+
+    /// The parts of this block that hold source text, not Markdown.
+    var literalRanges: [NSRange] {
+        kind.containsLiteralSource ? [sourceRange] : quotedCodeRanges
     }
 }
 
@@ -121,7 +143,7 @@ extension ParsedMarkdown {
     /// A line may look like a heading or list inside code, HTML or metadata.
     /// Inspect the characters a structural deletion would actually remove.
     public func overlapsLiteralSource(_ range: NSRange) -> Bool {
-        blocks.contains { $0.kind.containsLiteralSource && NSIntersectionRange($0.sourceRange, range).length > 0 }
+        blocks.contains { $0.literalRanges.contains { NSIntersectionRange($0, range).length > 0 } }
             || spans.contains {
                 ($0.kind == .code || $0.kind == .inlineMath) && NSIntersectionRange($0.sourceRange, range).length > 0
             }

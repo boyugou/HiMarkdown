@@ -69,6 +69,7 @@ struct RandomEditChain {
         "# \u{1F600}", "**\u{1F600}** *\u{1F600}* `\u{1F600}` ==\u{1F600}== [\u{1F600}](\u{1F600}) \u{1F600}",
         "12 + 34\n\u{645}\u{631}\u{62D}\u{628}\u{627} **\u{633}\u{644}\u{627}\u{645}**\nand English",
         "> \u{633}\u{644}\u{627}\u{645}\n> second line\n> ```\n> code\n> ```",
+        "> ~~~\n> **a** `b` $c$ # d\n> ~~~\n> *e*", "> [!TIP]\n> ```\n> - **f**\n> ```\n> $g$",
         "> [!NOTE]\n> \u{5E9}\u{5DC}\u{5D5}\u{5DD}", "- \u{5E9}\u{5DC}\u{5D5}\u{5DD}\n  second line\n- item"
     ]
     private static let typed = ["x", " ", "*", "`", "$", "_", "|", "-", "#", ">", "\n", "[", "]", "(", ")", "!", "=",
@@ -76,7 +77,7 @@ struct RandomEditChain {
 
     private static let words = ["x", "a", " ", " ", ".", "word", "two words", "\u{4F60}", "\u{1F600}", "\u{633}\u{644}\u{627}\u{645}"]
 
-    private static let lineStarts = ["# ", "- ", "> ", "1. ", "- [ ] ", "    ", "  ", "\n", "| ", ": ", "```", "$$"]
+    private static let lineStarts = ["# ", "- ", "> ", "1. ", "- [ ] ", "    ", "  ", "\n", "| ", ": ", "```", "$$", "> ~~~\n", "> ```\n"]
 
     private let style: Style
     private var state: UInt64

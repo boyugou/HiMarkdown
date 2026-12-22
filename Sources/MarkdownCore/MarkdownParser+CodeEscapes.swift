@@ -3,7 +3,7 @@ import Foundation
 extension MarkdownParser {
     /// The block regions whose backticks are structural for inline pairing.
     static func structuralCodeExclusions(in blocks: [MarkdownBlock]) -> [NSRange] {
-        blocks.compactMap { $0.kind.containsLiteralSource ? $0.sourceRange : nil }
+        blocks.flatMap(\.literalRanges)
     }
 
     /// `structuralExclusions`: regions whose backtick runs are STRUCTURAL

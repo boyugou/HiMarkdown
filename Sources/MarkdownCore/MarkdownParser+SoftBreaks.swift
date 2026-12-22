@@ -33,7 +33,7 @@ struct SoftBreakMarkers: OptionSet {
 
 extension MarkdownParser {
     /// Paragraphs and quotes can each wrap across consecutive lines of their own
-    /// kind. Container blocks can be appended out of order by the block parser.
+    /// kind. Fenced code in a quote ends its paragraph. Container blocks can be appended out of order by the block parser.
     func softBreakSpans(
         in source: String,
         blocks: [MarkdownBlock],
@@ -48,8 +48,8 @@ extension MarkdownParser {
         while start < ordered.count {
             let kind = ordered[start].kind
             var end = start + 1
-            if kind == .paragraph || kind == .quote {
-                while end < ordered.count, ordered[end].kind == kind { end += 1 }
+            if kind == .paragraph || kind == .quote, ordered[start].quotedCodeRanges.isEmpty {
+                while end < ordered.count, ordered[end].kind == kind, ordered[end].quotedCodeRanges.isEmpty { end += 1 }
                 if end > start + 1 {
                     let run = SoftBreakRun(ordered[start..<end], source: raw)
                     let possible = run.crossLineMarkers.intersection(markers)

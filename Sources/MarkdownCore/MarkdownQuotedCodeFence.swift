@@ -1,5 +1,4 @@
 import Foundation
-import MarkdownCore
 
 /// The parser exposes quoted source as individual rows. Rendering and
 /// deletion use the same fence pairing across those rows.
@@ -92,5 +91,34 @@ package struct MarkdownQuotedCodeFence {
             location = NSMaxRange(line)
         }
         return rows
+    }
+}
+
+extension MarkdownParser {
+    /// Where the quote lines start that hold fenced code. They stay lines of their quote, but
+    /// their text is code, not Markdown. Blocks may be out of source order.
+    func quotedCodeLines(in blocks: [MarkdownBlock], source: NSString) -> Set<Int> {
+        guard blocks.contains(where: { $0.kind == .quote }),
+              ["```", "~~~"].contains(where: { source.range(of: $0).location != NSNotFound }) else { return [] }
+        let ordered = MarkdownReparseWindowPlanner.sourceOrderedBlocks(blocks)
+        var lines: Set<Int> = []
+        var row = 0
+        while row < ordered.count {
+            guard ordered[row].kind == .quote else { row += 1; continue }
+            let start = row
+            while row < ordered.count, ordered[row].kind == .quote { row += 1 }
+            for fence in MarkdownQuotedCodeFence.closedFences(in: ordered, rows: start..<row, source: source) {
+                lines.formUnion(ordered[fence.openingRow...fence.closingRow].map(\.sourceRange.location))
+            }
+        }
+        return lines
+    }
+
+    func quotedCodeRanges(inAlertBody content: NSRange, source: NSString) -> [NSRange] {
+        guard ["```", "~~~"].contains(where: { source.range(of: $0, range: content).location != NSNotFound })
+        else { return [] }
+        let rows = MarkdownQuotedCodeFence.alertBodyRows(in: content, source: source)
+        return MarkdownQuotedCodeFence.closedFences(in: rows, rows: rows.indices, source: source)
+            .map { $0.sourceRange(in: rows) }
     }
 }

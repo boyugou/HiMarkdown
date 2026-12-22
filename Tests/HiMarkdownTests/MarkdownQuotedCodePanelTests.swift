@@ -121,6 +121,58 @@ final class MarkdownQuotedCodePanelTests: XCTestCase {
         )
     }
 
+    /// The characters that are drawn, with every line ending.
+    private func shownText(_ source: String) -> String {
+        let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [])
+        var shown = ""
+        rendered.enumerateAttributes(in: NSRange(location: 0, length: rendered.length)) { attributes, range, _ in
+            let text = (rendered.string as NSString).substring(with: range)
+            let size = (attributes[.font] as? NSFont)?.pointSize ?? 0
+            let isHidden = size < 2 || attributes[.foregroundColor] as? NSColor == .clear
+            shown += isHidden ? text.filter { $0 == "\n" } : text
+        }
+        return shown
+    }
+
+    func testQuotedCodeShowsAllItsCharactersAndNoQuoteMarker() {
+        let bodies = [
+            "let a = 1",
+            "a **b** _c_ $x$ [l](u) `d` <u>e</u> :smile: ==f== ~~g~~ https://example.com #tag",
+            "# head\n- [ ] item\n- item\n1. two\n[!NOTE]",
+            "| a | b |\n| - | - |\n| 1 | 2 |",
+            "x ``` y\nz **b**",
+            "\n    indented"
+        ]
+        for fence in ["```", "~~~", "```swift", "~~~~"] {
+            for prefix in ["> ", "> > ", ">"] {
+                // The space after a quote marker belongs to the marker.
+                for body in bodies where prefix != ">" || !body.contains("\n ") {
+                    let closing = String(fence.prefix { $0 == "`" || $0 == "~" })
+                    let lines = [fence] + body.components(separatedBy: "\n") + [closing]
+                    let quote = lines.map { prefix + $0 }.joined(separator: "\n")
+                    XCTAssertEqual(shownText(quote + "\n"), "\n" + body + "\n\n", quote)
+                    let alert = "> [!NOTE]\n" + quote.replacingOccurrences(of: "> > ", with: "> ")
+                    XCTAssertEqual(shownText(alert + "\n").suffix(body.count + 3), "\n" + body + "\n\n", alert)
+                }
+            }
+        }
+    }
+
+    func testQuotedCodeCarriesNoDrawingsOrLinks() {
+        let code = "$x$ :smile: [l](u) ==f== <kbd>k</kbd> **[a](b)**"
+        for source in ["> ~~~\n> \(code)\n> ~~~", "> [!TIP]\n> ~~~\n> \(code)\n> ~~~"] {
+            let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [])
+            let range = (source as NSString).range(of: code)
+            var keys: Set<String> = []
+            rendered.enumerateAttributes(in: range) { attributes, _, _ in
+                keys.formUnion(attributes.keys.map(\.rawValue))
+            }
+            XCTAssertEqual(keys, [
+                NSAttributedString.Key.font, .foregroundColor, .paragraphStyle, .hiMarkdownCodeBlock, .spellingState
+            ].reduce(into: []) { $0.insert($1.rawValue) }, source)
+        }
+    }
+
     func testProseInlineCodeOutsideAnyPanelIsPreserved() {
         // The strip is scoped to code panels: real inline code in prose keeps its
         // pill so it still renders as inline code.

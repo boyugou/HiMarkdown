@@ -125,15 +125,15 @@ extension MarkdownParser {
     }
 
     static func inlineExclusions(in blocks: [MarkdownBlock]) -> [NSRange] {
-        blocks.compactMap { block in
+        blocks.flatMap { block -> [NSRange] in
             switch block.kind {
             case .footnoteDefinition:
-                return block.markupRange
+                return block.markupRange.map { [$0] } ?? []
             case .fencedCodeBlock, .mathBlock, .indentedCodeBlock, .frontMatter,
                  .htmlComment, .htmlBlock, .tableSeparatorRow, .tableOfContents:
-                return block.sourceRange
+                return [block.sourceRange]
             default:
-                return nil
+                return block.quotedCodeRanges
             }
         }
     }

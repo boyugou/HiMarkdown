@@ -438,7 +438,7 @@ extension MarkdownParser {
         if kinds(sliceBlocks, within: safeRange) != kinds(prior.blocks, within: oldSliceRange) {
             func hasPairingDelimiter(_ ns: NSString, _ range: NSRange) -> Bool {
                 guard range.length > 0 else { return false }
-                for needle in ["`", "$", "*", "_", "[", "]"] {
+                for needle in ["`", "~~~", "$", "*", "_", "[", "]"] {
                     if ns.range(of: needle, options: [], range: range).location != NSNotFound { return true }
                 }
                 return false
@@ -602,7 +602,7 @@ extension MarkdownParser {
         )
     }
 
-    /// Translates a MarkdownBlock's four NSRanges by `delta`, leaving the
+    /// Translates a MarkdownBlock's NSRanges by `delta`, leaving the
     /// kind and column alignments untouched.
     private func shift(_ block: MarkdownBlock, by delta: Int) -> MarkdownBlock {
         guard delta != 0 else { return block }
@@ -612,7 +612,8 @@ extension MarkdownParser {
             markupRange: block.markupRange.map { shift($0, by: delta) },
             trailingMarkupRange: block.trailingMarkupRange.map { shift($0, by: delta) },
             contentRange: shift(block.contentRange, by: delta),
-            columnAlignments: block.columnAlignments
+            columnAlignments: block.columnAlignments,
+            quotedCodeRanges: block.quotedCodeRanges.map { shift($0, by: delta) }
         )
     }
 

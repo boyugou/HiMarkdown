@@ -35,27 +35,6 @@ public extension MarkdownAttributeRenderer {
         }
     }
 
-    /// Removes the `.hiMarkdownInlineCode` badge marker from every code-block
-    /// panel span. A fenced code block written inside a blockquote or callout
-    /// has its body inline-parsed rather than block-parsed, so the ` ``` `
-    /// delimiters read as an inline-code span and `applyInlineStyles` stamps
-    /// `.hiMarkdownInlineCode` across the whole code body. The unified code panel
-    /// already draws the code surface, so that marker only makes the editor's
-    /// per-line inline-code pill paint over the panel — a run of faint gray
-    /// horizontal stripes. A code panel and an inline-code badge must never
-    /// coexist; this enforces that invariant regardless of quote/callout nesting
-    /// depth. Runs after inline styling and the alert-body code pass so both the
-    /// quote and callout panels are installed.
-    func stripInlineCodeInsideCodePanels(to attributed: NSMutableAttributedString, restrictedTo: NSRange?) {
-        let full = NSRange(location: 0, length: attributed.length)
-        let scope = restrictedTo.map { NSIntersectionRange($0, full) } ?? full
-        guard scope.length > 0 else { return }
-        attributed.enumerateAttribute(.hiMarkdownCodeBlock, in: scope) { value, range, _ in
-            guard value is MarkdownCodeBlockBackground, range.length > 0 else { return }
-            attributed.removeAttribute(.hiMarkdownInlineCode, range: range)
-        }
-    }
-
     private func applyQuotedCodeStyling(
         _ blocks: [MarkdownBlock], fence: MarkdownQuotedCodeFence,
         attributed: NSMutableAttributedString, source ns: NSString, restrictedTo: NSRange?
@@ -104,6 +83,11 @@ public extension MarkdownAttributeRenderer {
                 attributed.addAttributes([.font: codeFontForBlock,
                                           .foregroundColor: codeBlockForegroundColor()], range: innerClamped)
             }
+        }
+        for (row, applySpacing) in [(open, applyOpeningFenceSpacing), (close, applyClosingFenceSpacing)] {
+            let line = blocks[row].sourceRange
+            guard restrictedTo.map({ MarkdownRenderRange.intersects(line, $0) }) ?? true else { continue }
+            applySpacing(attributed, line)
         }
     }
 

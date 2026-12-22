@@ -343,8 +343,8 @@ extension MarkdownReparseWindowPlanner {
     }
 
     /// The multi-line emphasis pass joins runs of consecutive same-kind
-    /// blocks (paragraph or quote). When a run the window touches carries a
-    /// pairing delimiter (* _ $ [), the window must cover that whole run; a run
+    /// blocks (paragraph or quote, with its callouts). When a run the window touches carries a
+    /// pairing delimiter (* _ $ [ or a code fence), the window must cover that whole run; a run
     /// longer than 64 blocks falls back to a full parse. A window can touch
     /// several runs (edits batched between two parses, or an edit at a run's
     /// edge), and each gets the same treatment: expanding only the first would
@@ -358,8 +358,14 @@ extension MarkdownReparseWindowPlanner {
         guard !sortedBlocks.isEmpty else { return .none }
         let nsSource = source as NSString
 
-        func isRunKind(_ kind: MarkdownBlock.Kind) -> Bool {
-            kind == .paragraph || kind == .quote
+        // A fence above a callout can turn the callout into code, so it belongs to its quote.
+        enum Run { case paragraph, quote }
+        func run(_ index: Int) -> Run? {
+            switch sortedBlocks[index].kind {
+            case .paragraph: .paragraph
+            case .quote, .alert: .quote
+            default: nil
+            }
         }
 
         var expansion: NSRange?
@@ -373,25 +379,25 @@ extension MarkdownReparseWindowPlanner {
             while index < sortedBlocks.count {
                 let mappedRange = mapped(sortedBlocks[index].sourceRange)
                 if mappedRange.location > NSMaxRange(plannedRange) { break }
-                if isRunKind(sortedBlocks[index].kind), NSIntersectionRange(mappedRange, plannedRange).length > 0 {
+                if run(index) != nil, NSIntersectionRange(mappedRange, plannedRange).length > 0 {
                     anchorCandidate = index
                     break
                 }
                 index += 1
             }
             guard let anchorIndex = anchorCandidate else { break }
-            let runKind = sortedBlocks[anchorIndex].kind
+            let anchorRun = run(anchorIndex)
 
             var first = anchorIndex
             var steps = 0
-            while first > 0, sortedBlocks[first - 1].kind == runKind, steps < 64 {
+            while first > 0, run(first - 1) == anchorRun, steps < 64 {
                 first -= 1
                 steps += 1
             }
             if steps >= 64 { return .full }
             var last = anchorIndex
             steps = 0
-            while last + 1 < sortedBlocks.count, sortedBlocks[last + 1].kind == runKind, steps < 64 {
+            while last + 1 < sortedBlocks.count, run(last + 1) == anchorRun, steps < 64 {
                 last += 1
                 steps += 1
             }
@@ -402,7 +408,8 @@ extension MarkdownReparseWindowPlanner {
             let clamped = NSIntersectionRange(runRange, NSRange(location: 0, length: nsSource.length))
             guard clamped.length > 0 else { continue }
             let text = nsSource.substring(with: clamped)
-            guard text.contains("*") || text.contains("_") || text.contains("$") || text.contains("[") else { continue }
+            // A code fence makes every line up to its partner code.
+            guard ["*", "_", "$", "[", "```", "~~~"].contains(where: text.contains) else { continue }
             expansion = expansion.map { NSUnionRange($0, clamped) } ?? clamped
         }
         return expansion.map(RunExpansion.expand) ?? .none

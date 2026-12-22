@@ -7,7 +7,7 @@ import PlatformKit
 /// than natural-language text.
 ///
 /// The excluded ranges cover:
-/// - Fenced code blocks (the entire block, including delimiters).
+/// - Fenced code blocks (the entire block, including delimiters), also in quotes.
 /// - Indented code blocks.
 /// - Math blocks (the entire block, including delimiters).
 /// - Front matter, HTML comments, raw HTML blocks, and reference definitions.
@@ -68,7 +68,9 @@ public enum MarkdownSpellCheckExclusion {
                     result.append(range)
                 }
             default:
-                break
+                result.append(contentsOf: block.quotedCodeRanges.compactMap {
+                    sanitized($0, sourceLength: sourceLength)
+                })
             }
         }
 

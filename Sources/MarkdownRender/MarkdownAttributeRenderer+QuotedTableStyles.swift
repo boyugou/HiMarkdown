@@ -300,7 +300,7 @@ public extension MarkdownAttributeRenderer {
     }
 
     private func quotedTableRow(_ block: MarkdownBlock, _ ns: NSString) -> (body: NSRange, depth: Int)? {
-        guard block.kind == .quote else { return nil }
+        guard block.kind == .quote, block.quotedCodeRanges.isEmpty else { return nil }
         let marker = MarkdownBlockquote.markerRun(atLineStart: block.sourceRange.location, in: ns)
         let innerStart = NSMaxRange(marker.range)
         let lineEnd = NSMaxRange(block.sourceRange)

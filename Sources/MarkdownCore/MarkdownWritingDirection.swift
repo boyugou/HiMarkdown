@@ -132,7 +132,14 @@ public extension MarkdownWritingDirection {
     /// The direction of a paragraph, heading, list item, or quote with all its lines.
     static func ofText(_ group: ClosedRange<Int>, in blocks: [MarkdownBlock], source: NSString) -> Self? {
         for block in blocks[group] {
-            if let direction = ofFirstLetter(in: source, range: block.textRange) { return direction }
+            let text = block.textRange
+            var start = text.location
+            // Code in a quote does not decide the direction of the text around it.
+            for code in block.quotedCodeRanges + [NSRange(location: NSMaxRange(text), length: 0)] {
+                let part = NSRange(location: start, length: max(0, code.location - start))
+                if let direction = ofFirstLetter(in: source, range: part) { return direction }
+                start = max(start, NSMaxRange(code))
+            }
         }
         return nil
     }
