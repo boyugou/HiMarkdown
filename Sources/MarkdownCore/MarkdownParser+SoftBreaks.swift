@@ -10,6 +10,7 @@ struct SoftBreakMarkers: OptionSet {
     static let star = Self(rawValue: 1 << 3)
     static let underscore = Self(rawValue: 1 << 4)
     static let tilde = Self(rawValue: 1 << 5)
+    static let htmlTag = Self(rawValue: 1 << 6)
     static let emphasis: Self = [.star, .underscore, .tilde]
 
     fileprivate static func inLine(_ line: String) -> Self {
@@ -22,6 +23,7 @@ struct SoftBreakMarkers: OptionSet {
             case 0x2A: markers.insert(.star)
             case 0x5F: markers.insert(.underscore)
             case 0x7E: markers.insert(.tilde)
+            case 0x3C: markers.insert(.htmlTag)
             default: break
             }
         }
