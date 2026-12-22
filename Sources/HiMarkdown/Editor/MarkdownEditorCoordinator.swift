@@ -177,6 +177,8 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
         }
 
         if replacementString?.isEmpty == true, container.deleteFormattedText(in: affectedCharRange) { return false }
+        if let replacementString,
+           container.replaceSelectedLines(in: affectedCharRange, with: replacementString) { return false }
         if let replacementString, replacementString != "\n",
            container.repairInlineCodeTextChange(in: affectedCharRange, replacement: replacementString)
            || container.replaceFormattedSelection(in: affectedCharRange, with: replacementString) {
@@ -257,26 +259,38 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
                 || container.applyEmptyMarkupPairDeletionEdit()
                 || container.applyListMarkerBackspaceEdit()
                 || container.applyQuoteOrHeadingMarkerBackspaceEdit()
-                || container.applyParagraphMergeBackwardDeletionEdit()
+                || container.joinLineToPrevious()
         }
 
         if commandSelector == #selector(NSResponder.deleteForward(_:)) {
             return container.handleRenderedBlockDeletion(forward: true)
                 || container.moveAcrossSetextHeadingBoundary(forward: true)
                 || container.applyEmptyMarkupPairForwardDeletionEdit()
-                || container.applyParagraphMergeForwardDeletionEdit()
+                || container.joinNextLine()
+        }
+
+        if commandSelector == #selector(NSResponder.deleteToEndOfLine(_:))
+            || commandSelector == #selector(NSResponder.deleteToEndOfParagraph(_:)) {
+            return container.deleteLineBreakAtCaret()
+        }
+
+        if commandSelector == #selector(NSResponder.deleteToBeginningOfLine(_:))
+            || commandSelector == #selector(NSResponder.deleteToBeginningOfParagraph(_:)) {
+            return container.removeBlockMarkerAtCaret()
         }
 
         if commandSelector == #selector(NSResponder.deleteWordBackward(_:)) {
             return container.removeEmptyTableOfContentsContinuation()
                 || container.handleRenderedBlockDeletion(forward: false, crossesBlankLines: true)
                 || container.moveAcrossSetextHeadingBoundary(forward: false)
+                || container.removeBlockMarkerAtCaret()
                 || container.deleteDisplayedWord(forward: false)
         }
 
         if commandSelector == #selector(NSResponder.deleteWordForward(_:)) {
             return container.handleRenderedBlockDeletion(forward: true, crossesBlankLines: true)
                 || container.moveAcrossSetextHeadingBoundary(forward: true)
+                || container.joinNextLine(onlyAcrossMarkup: true)
                 || container.deleteDisplayedWord(forward: true)
         }
 

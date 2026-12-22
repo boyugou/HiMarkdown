@@ -26,7 +26,7 @@ extension MarkdownEditorController {
             // Cut and deletion of a selection must leave adjacent markers intact.
             guard selection.length == 0 else { return nil }
             if selection.location == range.location {
-                return forwardDeletionEdit(source: source, caret: selection).map(StructuredEdit.block)
+                return forwardDeletionEdit(source: source, caret: selection).map(StructuredEdit.renumber)
             }
             let caret = NSRange(location: NSMaxRange(range), length: 0)
             if let plan = emphasisPair?.backspacePlan(in: source, selection: caret) {
@@ -132,17 +132,41 @@ extension MarkdownEditorController {
                 selectedRangeAfterEdit: pair.selectedRangeAfterEdit
             )
         }
-        if let edit = MarkdownBlockEditor.listMarkerBackspaceEdit(text: source, selectedRange: caret),
-           !parseCache.current().document.overlapsLiteralSource(edit.replacementRange) {
-            return edit
-        }
-        if let edit = MarkdownBlockEditor.quoteOrHeadingMarkerBackspaceEdit(text: source, selectedRange: caret),
-           !parseCache.current().document.overlapsLiteralSource(edit.replacementRange) {
-            return edit
-        }
-        return MarkdownParagraphMerge.backwardDeletionEdit(
+        return markerBackspaceEdit(source: source, caret: caret) ?? MarkdownLineJoin.backwardDeletionEdit(
             blocks: parseCache.current().document.blocks, source: source, caretLocation: caret.location
         )
+    }
+
+    private func markerBackspaceEdit(source: String, caret: NSRange) -> MarkdownBlockEdit? {
+        guard let edit = MarkdownBlockEditor.listMarkerBackspaceEdit(text: source, selectedRange: caret)
+            ?? MarkdownBlockEditor.quoteOrHeadingMarkerBackspaceEdit(text: source, selectedRange: caret),
+            !parseCache.current().document.overlapsLiteralSource(edit.replacementRange) else { return nil }
+        return edit
+    }
+
+    /// Nothing can be joined to the title of a callout, and its hidden marker must not be deleted.
+    func protectsCalloutTitle(from deletion: NSRange, in source: String) -> Bool {
+        let caret = textView.selectedRange
+        guard caret.length == 0, deletion.location == caret.location else { return false }
+        return MarkdownLineJoin.protectsCalloutTitle(
+            blocks: parseCache.current().document.blocks, source: source, caretLocation: caret.location
+        )
+    }
+
+    /// Deleting a word or a line at the edge of a line reaches into the next or the previous one.
+    /// The marker between them is not a word: the lines are joined, or the marker is removed.
+    func lineBoundaryDeletionEdit(source: String, deletion: NSRange) -> MarkdownBlockEdit? {
+        let caret = textView.selectedRange
+        guard caret.length == 0, deletion.length > 1 else { return nil }
+        if deletion.location == caret.location {
+            let removed = (source as NSString).substring(with: deletion)
+            return MarkdownLineJoin.forwardDeletionEdit(
+                blocks: parseCache.current().document.blocks, source: source, caretLocation: caret.location,
+                onlyAcrossMarkup: removed.contains { !$0.isNewline }
+            )
+        }
+        guard NSMaxRange(deletion) == caret.location else { return nil }
+        return markerBackspaceEdit(source: source, caret: caret)
     }
 
     private func forwardDeletionEdit(source: String, caret: NSRange) -> MarkdownBlockEdit? {
@@ -161,7 +185,7 @@ extension MarkdownEditorController {
                 selectedRangeAfterEdit: pair.selectedRangeAfterEdit
             )
         }
-        return MarkdownParagraphMerge.forwardDeletionEdit(
+        return MarkdownLineJoin.forwardDeletionEdit(
             blocks: parseCache.current().document.blocks, source: source, caretLocation: caret.location
         )
     }

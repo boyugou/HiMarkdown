@@ -291,11 +291,21 @@ extension MarkdownTextView {
         hiddenRange(.hiMarkdownParagraphSeparatorBlank, at: characterIndex)
     }
 
+    /// After the deletion of a line break, the end of a line of text holds the line break of
+    /// the hidden blank line until the next render. The caret is not on that blank line.
+    private func isBehindText(_ location: Int) -> Bool {
+        let source = string as NSString
+        let line = source.lineRange(for: NSRange(location: location, length: 0))
+        let before = NSRange(location: line.location, length: location - line.location)
+        return source.rangeOfCharacter(from: .whitespaces.inverted, range: before).location != NSNotFound
+    }
+
     @discardableResult
     func normalizeParagraphSeparatorCaretIfNeeded() -> Bool {
-        guard !isAdjustingCaretAcrossConcealedRuns, selectedRange().length == 0, !hasMarkedText(),
-              let redirectedLocation = paragraphSeparatorCaretLocation(forCharacterIndex: selectedRange().location)
-        else {
+        let caret = selectedRange()
+        guard !isAdjustingCaretAcrossConcealedRuns, caret.length == 0, !hasMarkedText(),
+              let redirectedLocation = paragraphSeparatorCaretLocation(forCharacterIndex: caret.location),
+              !isBehindText(caret.location) else {
             return false
         }
         return settleCaret(at: redirectedLocation)

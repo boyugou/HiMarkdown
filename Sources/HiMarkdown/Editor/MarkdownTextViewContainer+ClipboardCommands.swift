@@ -222,6 +222,9 @@ extension MarkdownTextViewContainer {
         guard !replacements.isEmpty else {
             return false
         }
+        if replacements.count == 1, replaceSelectedLines(in: replacements[0].range, with: "", actionName: "Cut") {
+            return true
+        }
         if replaceFormattedSelections(replacements, actionName: "Cut", leavesCaretAtFirstChange: true) { return true }
 
         let selectionLocation = plan.sourceRanges.map(\.location).min() ?? 0
@@ -250,6 +253,10 @@ extension MarkdownTextViewContainer {
 
         let replacements = zip(plan.sourceRanges, replacementStrings)
             .map { (range: $0.0, replacement: $0.1) }
+        if replacements.count == 1,
+           replaceSelectedLines(in: replacements[0].range, with: replacements[0].replacement, actionName: actionName) {
+            return
+        }
         if replaceFormattedSelections(
             replacements,
             actionName: actionName,

@@ -145,6 +145,8 @@ extension MarkdownTextView {
         }
 
         guard let url = MarkdownFileDropResolver.fileURL(from: pasteboard) else {
+            isPerformingDrop = true
+            defer { isPerformingDrop = false }
             return super.performDragOperation(sender)
         }
 

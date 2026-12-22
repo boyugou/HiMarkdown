@@ -521,8 +521,14 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
             guard text.contains(where: \.isNewline) else { return true }
             setPendingInlineFormat(nil)
         }
+        if replaceSelectedLines(in: range, with: text) { return false }
         if range.length > 0, text.isEmpty || MarkdownPairedDelimiterTyping.handles(text),
            replaceFormattedSelection(in: range, with: text) { return false }
+        if text.isEmpty, protectsCalloutTitle(from: range, in: source) { return false }
+        if text.isEmpty, let edit = lineBoundaryDeletionEdit(source: source, deletion: range) {
+            applyRenumbering(edit)
+            return false
+        }
         if text.isEmpty, deleteFormattedText(in: range) { return false }
 
         guard let edit = structuredEdit(

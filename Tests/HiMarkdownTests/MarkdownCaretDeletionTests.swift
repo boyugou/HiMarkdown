@@ -84,6 +84,105 @@ final class MarkdownCaretDeletionTests: XCTestCase {
         }
     }
 
+    func testDeletingALineBreakJoinsTheDisplayedLines() {
+        let commands = [
+            #selector(NSResponder.deleteForward(_:)), Self.wordForward, Self.lineEnd,
+            #selector(NSResponder.deleteToEndOfParagraph(_:))
+        ]
+        for command in commands {
+            assertDeletions(command, [
+                ("- a^\n- b", "- a^b"), ("1. a^\n2. b\n3. c", "1. a^b\n2. c"), ("- [ ] a^\n- [ ] b", "- [ ] a^b"),
+                ("> a^\n> b", "> a^b"), ("a^\n\n# H", "a^H"), ("a^\n\n1. b\n2. c", "a^b\n\n1. c"),
+                ("> [!NOTE]^\n> b", "> [!NOTE]^\n> b"), ("a^\n\n> [!NOTE]\n> b", "a^\n\n> [!NOTE]\n> b")
+            ])
+        }
+        // The caret stays at the end of its text and does not move into the block below.
+        assertDeletions(commands[0], [("a^\n\n```\nc\n```", "a^\n```\nc\n```")])
+        assertDeletions(Self.back, [("- a\n\n^b", "- a^b"), ("# H\n\n^b", "# H^b"), ("- a\n- ^b", "- a\n\n^b")])
+        // These took the word above, or left the text inside the item above.
+        for command in [Self.wordBack, Self.lineStart, #selector(NSResponder.deleteToBeginningOfParagraph(_:))] {
+            assertDeletions(command, [
+                ("- a\n- ^b", "- a\n\n^b"), ("- a\n  - ^b", "- a\n- ^b"), ("> a\n> ^b", "> a\n\n^b"),
+                ("a\n\n# ^H", "a\n\n^H")
+            ])
+        }
+    }
+
+    func testReplacingSelectedLinesLeavesNoMarkerBehind() {
+        // The selection is between `{` and `}`, and the caret ends at `^`.
+        for (marked, text, expected) in [
+            ("- a\n- {b\n}- c", "", "- a\n- ^c"), ("- a\n- {b\n}- c", "x", "- a\n- x^c"),
+            ("- a\n- b{b\n}- [ ] c", "", "- a\n- b^c"), ("> a\n> {b\n}> c", "", "> a\n> ^c"),
+            ("- a\n- {**b**\n}- c", "", "- a\n- ^c"), ("- a\n- {b\n}\n| x |\n| - |", "", "- a\n- ^\n| x |\n| - |"),
+            ("- a\n- {b\n}| x |\n| - |", "", "- a\n- ^\n| x |\n| - |"),
+            ("```\n- {b\n}- c\n```", "", "```\n- ^- c\n```"),
+            ("a\n: b{b\n}- c", "", "a\n: b^c"), ("a{b\n: c\n}# d", "", "a^d"),
+            // The numbers below a deleted item follow.
+            ("1. a\n{2. b\n}3. c\n4. d", "", "1. a\n^2. c\n3. d"),
+            ("1. a\n2. {b\n3. }c\n4. d", "", "1. a\n2. ^c\n3. d"),
+            ("1. a{\n2. b}\n3. c", "", "1. a^\n2. c"), ("a {b\n\nc} d", "", "a ^ d")
+        ] {
+            let start = (marked as NSString).range(of: "{").location
+            let end = (marked as NSString).range(of: "}").location - 1
+            let editor = editor(marked.filter { !"{}".contains($0) } + "^")
+            let source = editor.container.textView.string
+            let view = editor.container.textView
+            view.setSelectedRange(NSRange(location: start, length: end - start))
+            if text.isEmpty {
+                perform(Self.back, in: editor)
+            } else {
+                view.insertText(text, replacementRange: NSRange(location: NSNotFound, length: 0))
+            }
+            XCTAssertEqual(marking(editor.container), expected, marked)
+            view.undoManager?.undo()
+            XCTAssertEqual(view.string, source)
+        }
+    }
+
+    func testCuttingAndPastingOverSelectedLinesLeavesNoMarkerBehind() throws {
+        for (pasted, expected) in [
+            (nil, "- a\n- ^c"), ("x", "- a\n- x^c"), ("x\n- y", "- a\n- x\n- y^c"),
+            // Text that ends its own line keeps the marker of the next one.
+            ("x\n", "- a\n- x\n^- c")
+        ] as [(String?, String)] {
+            let editor = editor("- a\n- b\n- c^")
+            let view = editor.container.textView
+            view.setSelectedRange(NSRange(location: 6, length: 2))
+            if let pasted {
+                let board = NSPasteboard.withUniqueName()
+                defer { board.releaseGlobally() }
+                board.setString(pasted, forType: .string)
+                XCTAssertTrue(editor.container.pastePlainText(from: board))
+            } else {
+                let plan = try XCTUnwrap(view.selectionReplacementPlan(replacementLength: 0))
+                XCTAssertTrue(editor.container.deleteSelectedSource(using: plan))
+            }
+            XCTAssertEqual(marking(editor.container), expected, pasted ?? "cut")
+            view.undoManager?.undo()
+            XCTAssertEqual(view.string, "- a\n- b\n- c")
+        }
+    }
+
+    func testMovingLinesByDraggingIsLeftToTheTextSystem() {
+        let editor = editor("- a\n- b\n- c^")
+        let view = editor.container.textView
+        let lines = NSRange(location: 6, length: 2)
+        view.setSelectedRange(lines)
+        view.isPerformingDrop = true
+        XCTAssertTrue(view.shouldChangeText(in: lines, replacementString: ""))
+        view.isPerformingDrop = false
+        XCTAssertFalse(view.shouldChangeText(in: lines, replacementString: ""))
+    }
+
+    func testUndoBringsJoinedLinesBackInOneStep() {
+        let source = "1. a\n2. b\n   - c\n3. d"
+        let editor = editor("1. a^\n2. b\n   - c\n3. d")
+        perform(#selector(NSResponder.deleteForward(_:)), in: editor)
+        XCTAssertEqual(marking(editor.container), "1. a^b\n   - c\n2. d")
+        editor.container.textView.undoManager?.undo()
+        XCTAssertEqual(editor.container.textView.string, source)
+    }
+
     func testUndoBringsTheFormattedWordBackInOneStep() {
         let editor = editor("Some **bold^** word.")
         perform(Self.wordBack, in: editor)
