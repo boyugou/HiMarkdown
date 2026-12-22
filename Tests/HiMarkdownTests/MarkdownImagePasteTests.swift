@@ -103,8 +103,10 @@ final class MarkdownImagePasteTests: XCTestCase {
         let sampleX = rendered.pixelsWide / 2
         let top = try XCTUnwrap(rendered.colorAt(x: sampleX, y: rendered.pixelsHigh / 4)?.usingColorSpace(.sRGB))
         let bottom = try XCTUnwrap(rendered.colorAt(x: sampleX, y: rendered.pixelsHigh * 3 / 4)?.usingColorSpace(.sRGB))
-        XCTAssertGreaterThan(top.redComponent - top.blueComponent, 0.7)
-        XCTAssertGreaterThan(bottom.blueComponent - bottom.redComponent, 0.7)
+        // Upside down, both differences would be negative. The exact value
+        // depends on the color profile of the display.
+        XCTAssertGreaterThan(top.redComponent - top.blueComponent, 0.5)
+        XCTAssertGreaterThan(bottom.blueComponent - bottom.redComponent, 0.5)
         XCTAssertTrue(view.imagePreview(at: NSPoint(x: crop.maxX - 3, y: crop.minY + 3)) === carrier)
         XCTAssertTrue(view.imagePreview(at: NSPoint(x: crop.midX, y: crop.maxY - 3)) === carrier)
         XCTAssertNil(view.imagePreview(at: NSPoint(x: crop.maxX + 3, y: crop.midY)))
