@@ -88,7 +88,7 @@ final class MarkdownSpellCheckLayoutDelegateTests: XCTestCase {
                 // baselineOffset is the content descent below the baseline (stored
                 // negative), so most of the height is ascent above the baseline.
                 let glyph = MarkdownInlineImageGlyph(
-                    image: NSImage(size: NSSize(width: 60, height: glyphHeight)),
+                    artwork: .image(NSImage(size: NSSize(width: 60, height: glyphHeight))),
                     drawSize: CGSize(width: 60, height: glyphHeight),
                     baselineOffset: -12
                 )

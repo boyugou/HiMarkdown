@@ -2,8 +2,8 @@ import MarkdownCore
 import PlatformKit
 
 public extension MarkdownAttributeRenderer {
-    /// When a `$$...$$` block is concealed, renders its body (natively or via
-    /// MathJax) and paints it through a custom block-image glyph on the body's
+    /// When a `$$...$$` block is concealed, renders its body
+    /// with MathJax and paints it through a custom block-image glyph on the body's
     /// leading character while collapsing the remaining body characters to zero
     /// visible width, keeping the literal source intact. The delimiter `$$`
     /// lines are collapsed by the `.mathBlockDelimiter` arm while the caret is
@@ -31,7 +31,7 @@ public extension MarkdownAttributeRenderer {
 
         let body = nsSource.substring(with: contentRange)
 
-        // Conceal the body before rendering. MathJax/native layout should
+        // Conceal the body before rendering. MathJax should
         // normally install a block-image glyph below; if rendering fails at
         // runtime, the reading surface should degrade to an empty math slot
         // instead of exposing a purple LaTeX source line while the fences are
@@ -45,34 +45,32 @@ public extension MarkdownAttributeRenderer {
         // Concrete palette text color, not dynamic labelColor: the equation image
         // is rasterized offscreen against the system appearance, so a forced-light
         // theme on a dark system would otherwise bake white glyphs that vanish on
-        // the light canvas. Normalized upright (see `cachedBlockMathImage`).
-        guard let uprightImage = cachedBlockMathImage(
-            latex: body,
-            pointSize: blockMathPointSize,
-            color: settings.palette.color(.text)
-        ) else {
+        // the light canvas.
+        guard let formula = blockFormula(latex: body) else {
             return
         }
 
-        // Cap the draw width at the live text column (never above 680pt); height
-        // in lockstep. A fixed 680 over-reserved on a narrow column, and because
-        // the iOS overlay draws the block image at its reserved size without a
-        // draw-time clamp, a wide equation overflowed and clipped on the right.
-        let widthCap = width > 0 ? min(width, 680) : 680
-        let fit = min(1, widthCap / max(1, uprightImage.size.width))
-        let drawSize = CGSize(width: ceil(uprightImage.size.width * fit), height: ceil(uprightImage.size.height * fit))
+        // No number beside a body that shows its own (see `bodySelfNumbers`).
+        let drawnNumber = MarkdownEquationLabels.bodySelfNumbers(body) ? nil : equationNumber
+        // A wide formula shrinks to the column, and to the space its number
+        // leaves, because the block is drawn at the size reserved here.
+        let numberWidth = drawnNumber.map(MarkdownBlockImageGlyph.equationNumberWidth) ?? 0
+        let widthCap = width > 0 ? max(1, min(width - numberWidth, 680)) : 680
+        let fit = min(1, widthCap / max(1, formula.size.width))
+        let drawSize = CGSize(width: ceil(formula.size.width * fit), height: ceil(formula.size.height * fit))
         // Keep the text metrics independent of the equation's display height.
         let anchorParagraph = NSMutableParagraphStyle()
         anchorParagraph.lineBreakMode = .byClipping
         anchorParagraph.maximumLineHeight = drawSize.height
         anchorParagraph.minimumLineHeight = drawSize.height
-        // No overlay (n) when the body self-numbers, to avoid double-labeling (see `bodySelfNumbers`).
-        let drawnNumber = MarkdownEquationLabels.bodySelfNumbers(body) ? nil : equationNumber
+        // The paragraph above brings most of the space above the formula.
+        let scale = CGFloat(settings.bodyFontSize) / 17
+        anchorParagraph.paragraphSpacingBefore = 4 * scale
+        anchorParagraph.paragraphSpacing = 12 * scale
         attributed.addAttributes([
             .hiMarkdownBlockImageGlyph: MarkdownBlockImageGlyph(
-                image: uprightImage,
+                formula: formula,
                 drawSize: drawSize,
-                alignment: .center,
                 equationNumber: drawnNumber,
                 equationNumberColor: settings.palette.color(.secondaryText).withAlphaComponent(0.82)
             ),
@@ -84,10 +82,10 @@ public extension MarkdownAttributeRenderer {
         collapseConcealedInteriorLines(in: attributed, body: body, contentRange: contentRange)
     }
 
-    /// Renders an active (being-edited) math block's body to an upright image
+    /// Renders an active (being-edited) math block's body to an image
     /// for the live preview shown below its source. Returns nil when the body
     /// doesn't render. Mirrors `applyBlockMathAttachmentIfNeeded`'s rendering.
-    func renderedMathPreview(for block: MarkdownBlock, source: String) -> (image: PlatformImage, drawSize: CGSize)? {
+    func renderedMathPreview(for block: MarkdownBlock, source: String) -> (formula: MathFormula, drawSize: CGSize)? {
         let contentRange = block.contentRange
         let ns = source as NSString
         guard contentRange.location != NSNotFound,
@@ -96,71 +94,20 @@ public extension MarkdownAttributeRenderer {
             return nil
         }
         let body = ns.substring(with: contentRange)
-        guard let uprightImage = cachedBlockMathImage(
-            latex: body,
-            pointSize: blockMathPointSize,
+        guard let formula = blockFormula(latex: body) else {
+            return nil
+        }
+        let drawSize = CGSize(width: ceil(formula.size.width), height: ceil(formula.size.height))
+        return (formula, drawSize)
+    }
+
+    private func blockFormula(latex: String) -> MathFormula? {
+        MathFormula(
+            latex: latex,
+            display: true,
+            pointSize: CGFloat(settings.bodyFontSize),
             color: settings.palette.color(.text)
-        ) else {
-            return nil
-        }
-        let drawSize = CGSize(width: ceil(uprightImage.size.width), height: ceil(uprightImage.size.height))
-        return (uprightImage, drawSize)
-    }
-
-    /// Renders a block-math body to an upright, ready-to-draw image, reusing the
-    /// cached result when the body, point size, and color are unchanged. Returns
-    /// nil when the body does not render to a positive-size image.
-    ///
-    /// `BlockMathRenderer` composites fractions/scripts with extra
-    /// `lockFocusFlipped` passes that leave the image vertically mirrored under
-    /// the manual `drawBlockImageGlyphs` overlay, so the result is normalized
-    /// upright once before caching.
-    func cachedBlockMathImage(latex: String, pointSize: CGFloat, color: PlatformColor) -> PlatformImage? {
-        let key = MarkdownBlockMathImageCache.Key(latex: latex, pointSize: pointSize, color: color)
-        if let cached = blockMathImageCache.image(for: key) {
-            return cached
-        }
-        guard case let .rendered(image) = BlockMathRenderer.layout(latex: latex, pointSize: pointSize, color: color),
-              image.size.width > 0, image.size.height > 0 else {
-            return nil
-        }
-        let uprightImage = verticallyFlipped(image)
-        blockMathImageCache.insert(uprightImage, for: key)
-        return uprightImage
-    }
-
-    private var blockMathPointSize: CGFloat {
-        // Display math reads as proportionally small at the body size (math
-        // glyphs carry more internal whitespace than text), so a display block
-        // is rendered a clear step larger than body text for prominence — the
-        // 1.25 factor keeps that prominence near the conventional display-math
-        // ratio. Inline math stays matched to the body elsewhere.
-        CGFloat(settings.bodyFontSize) * 1.25
-    }
-
-    /// Normalizes the block-math renderer's output to the orientation the
-    /// platform's glyph-overlay draw path expects.
-    ///
-    /// macOS draws the cached image with `respectFlipped: true` into the flipped
-    /// `NSTextView`, which inverts it once at draw time; the renderer's raster is
-    /// pre-flipped here so that draw-time inversion lands it upright. iOS draws
-    /// the same image with a plain `UIImage.draw(in:)` in a top-left context, so
-    /// it must NOT be pre-flipped — the renderer's raster is already upright.
-    private func verticallyFlipped(_ image: PlatformImage) -> PlatformImage {
-        #if canImport(AppKit)
-        let size = image.size
-        let flipped = PlatformImage(size: size)
-        flipped.lockFocus()
-        if let ctx = NSGraphicsContext.current?.cgContext {
-            ctx.translateBy(x: 0, y: size.height)
-            ctx.scaleBy(x: 1, y: -1)
-        }
-        image.draw(at: .zero, from: CGRect(origin: .zero, size: size), operation: .sourceOver, fraction: 1)
-        flipped.unlockFocus()
-        return flipped
-        #else
-        return image
-        #endif
+        )
     }
 
     /// Collapses the line height of a concealed multi-line math body from its

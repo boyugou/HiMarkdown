@@ -7,7 +7,7 @@ public extension MarkdownAttributeRenderer {
         block: MarkdownBlock,
         visibilityPolicy: MarkupVisibilityPolicy,
         activeMathRanges: [NSRange],
-        mathPreviewByConstructStart: [Int: (image: PlatformImage, drawSize: CGSize)],
+        mathPreviewByConstructStart: [Int: (formula: MathFormula, drawSize: CGSize)],
         isUnclosedOpener: Bool = false
     ) {
         // When the math construct is rendered (caret outside it), hide the
@@ -45,7 +45,7 @@ public extension MarkdownAttributeRenderer {
         block: MarkdownBlock,
         source: String,
         visibilityPolicy: MarkupVisibilityPolicy,
-        preview: (image: PlatformImage, drawSize: CGSize)?,
+        preview: (formula: MathFormula, drawSize: CGSize)?,
         equationNumber: Int,
         width: CGFloat = 0
     ) {
@@ -92,8 +92,8 @@ public extension MarkdownAttributeRenderer {
     private func closingFencePreview(
         for block: MarkdownBlock,
         enclosingConstruct: NSRange?,
-        mathPreviewByConstructStart: [Int: (image: PlatformImage, drawSize: CGSize)]
-    ) -> (image: PlatformImage, drawSize: CGSize)? {
+        mathPreviewByConstructStart: [Int: (formula: MathFormula, drawSize: CGSize)]
+    ) -> (formula: MathFormula, drawSize: CGSize)? {
         guard let construct = enclosingConstruct,
               block.sourceRange.location > construct.location else {
             return nil

@@ -2,14 +2,8 @@ import MarkdownCore
 import PlatformKit
 
 public extension PlatformImage {
-    /// A copy with every non-transparent pixel recolored to `color`, used to
-    /// recolor monochrome math glyphs for the current appearance.
-    ///
-    /// Math images are rasterized once (when the inline glyph image is built),
-    /// baking in whatever color resolved at that moment — black under the
-    /// default appearance, leaving math invisible in dark mode. Re-tinting the
-    /// monochrome glyphs to the label color resolved for the drawing view's
-    /// appearance fixes that and adapts live to appearance changes.
+    /// A copy with every visible pixel in `color`. Symbols such as checkboxes
+    /// and callout icons are drawn once and take the color of the theme.
     func tintedToTextColor(_ color: PlatformColor) -> PlatformImage {
         let size = self.size
         #if canImport(AppKit)

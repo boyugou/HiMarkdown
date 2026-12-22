@@ -216,10 +216,13 @@ together.
 
 ## Math Rendering
 
-Math is rendered as a presentation attachment over the literal `$…$` / `$$…$$` source, following the same source-authority boundary as all other rendering. Two layers handle block math:
+Math is rendered as a presentation attachment over the literal `$…$` / `$$…$$` source, following the same source-authority boundary as all other rendering. Inline and display formulas take the same path:
 
-- `BlockMathRenderer` draws the common cases (symbols, scripts, `\frac`, matrix-family and `cases` environments) with native AppKit drawing, avoiding any JavaScript cost.
-- Whatever the native path declines — `\sqrt`, alignment environments, arbitrary LaTeX — is rendered by `MathJaxSVGRenderer`, which hosts a DOM-free MathJax build (`mathjax-full`'s `liteAdaptor`, Apache-2.0) in a JavaScriptCore context and returns self-contained SVG. `MathJaxSVGImage` rasterizes that SVG to a tinted `NSImage`. This is one of the project's two vendored JS bundles (`Sources/MarkdownRender/Resources/mathjax-svg.bundle.js`, rebuilt by `script/build_mathjax_bundle.sh`; the other is the Mermaid bundle described below); JavaScriptCore is part of macOS, so nothing is loaded over the network and the sandbox is unaffected.
+- `MathJaxSVGRenderer` hosts a DOM-free MathJax build (`mathjax-full`'s `liteAdaptor`, Apache-2.0) in a JavaScriptCore context and returns self-contained SVG. This is one of the project's two vendored JS bundles (`Sources/MarkdownRender/Resources/mathjax-svg.bundle.js`, rebuilt by `script/build_mathjax_bundle.sh`; the other is the Mermaid bundle described below); JavaScriptCore is part of the system, so nothing is loaded over the network and the sandbox is unaffected.
+- `MathJaxSVGDrawing` reads that SVG into Core Graphics outlines. It supports what MathJax writes rather than SVG in general, and `MathJaxSVGDrawingTests` fails when a formula uses a shape it does not know.
+- `MathFormula` is a drawing at one text size and color. The editors draw it straight into their view, so no bitmap is kept. The cache holds drawings, which do not depend on size, color or appearance.
+
+A formula takes about a millisecond to lay out on a device without a JavaScript compiler. Before a whole document is rendered, `prepareFormulas(in:)` lays out the formulas that are not cached on up to four threads, each with its own MathJax context, and waits for them. Commands defined with `\newcommand` or `\def` live in one context, so once a formula defines any, all formulas are laid out there in order.
 
 A block-math body spanning multiple source lines renders as well: the rendered image is placed on the body's first line and the interior lines get a collapsing paragraph style so they do not trail the image (TextKit 2 keeps a small per-line floor, leaving a minor residual).
 

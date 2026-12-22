@@ -23,7 +23,7 @@ public extension MarkdownAttributeRenderer {
         applyInlineImageGlyph(
             to: attributed,
             sourceRange: span.sourceRange,
-            image: rendering.image,
+            artwork: .image(rendering.image),
             drawSize: rendering.drawSize,
             baselineOffset: rendering.baselineOffset
         )
@@ -59,7 +59,7 @@ public extension MarkdownAttributeRenderer {
         applyInlineImageGlyph(
             to: attributed,
             sourceRange: span.sourceRange,
-            image: rendering.image,
+            artwork: .image(rendering.image),
             drawSize: rendering.drawSize,
             baselineOffset: rendering.baselineOffset
         )
@@ -75,7 +75,7 @@ public extension MarkdownAttributeRenderer {
     func applyInlineImageGlyph(
         to attributed: NSMutableAttributedString,
         sourceRange: NSRange,
-        image: PlatformImage,
+        artwork: MarkdownGlyphArtwork,
         drawSize: CGSize,
         baselineOffset: CGFloat
     ) {
@@ -84,16 +84,15 @@ public extension MarkdownAttributeRenderer {
         let carrier = NSRange(location: sourceRange.location, length: 1)
         let carrierChar = (attributed.string as NSString).substring(with: carrier)
         let naturalWidth = (carrierChar as NSString).size(withAttributes: [.font: font]).width
-        // Reserve the image's width on the carrier glyph. Add a small trailing
-        // gap only when the next character would otherwise butt against the image
-        // (punctuation, a word); when a space or line break already follows, the
-        // source space provides the separation, so an added gap would read as a
-        // double space — native math rendering keeps exactly one.
+        // Reserve the image's width on the carrier glyph, with a small gap when a
+        // letter follows directly. A space brings its own room, and punctuation
+        // belongs right after the image.
         let trailingGap: CGFloat = followingCharacterSeparatesNaturally(in: attributed, after: sourceRange) ? 0 : 2
-        let kern = max(0, drawSize.width - naturalWidth) + trailingGap
+        // A narrow formula takes less room than the hidden character under it.
+        let kern = drawSize.width - naturalWidth + trailingGap
         attributed.addAttributes([
             .hiMarkdownInlineImageGlyph: MarkdownInlineImageGlyph(
-                image: image,
+                artwork: artwork,
                 drawSize: drawSize,
                 baselineOffset: baselineOffset
             ),
@@ -113,14 +112,13 @@ public extension MarkdownAttributeRenderer {
         }
     }
 
-    /// Whether the character immediately after `range` already separates the
-    /// inline image from following content (whitespace, a newline, or end of
-    /// text), so no extra trailing gap is needed on the image carrier.
+    /// Whether the text after `range` needs no added gap: whitespace,
+    /// punctuation or the end of the text.
     private func followingCharacterSeparatesNaturally(in attributed: NSAttributedString, after range: NSRange) -> Bool {
         let end = NSMaxRange(range)
         guard end < attributed.length else { return true }
         let next = (attributed.string as NSString).substring(with: NSRange(location: end, length: 1))
-        return next.rangeOfCharacter(from: .whitespacesAndNewlines) != nil
+        return next.rangeOfCharacter(from: .whitespacesAndNewlines.union(.punctuationCharacters)) != nil
     }
 
     /// When an inline `$...$` span is concealed and the syntax option is on,
@@ -152,17 +150,18 @@ public extension MarkdownAttributeRenderer {
         // number; everything else renders literally.
         let latex = MarkdownEquationLabels.resolvedReference(latex: rawLatex, numbers: equationNumbers) ?? rawLatex
 
-        guard let rendering = cachedInlineMathRendering(
+        guard let formula = MathFormula(
             latex: latex,
+            display: false,
             pointSize: CGFloat(settings.bodyFontSize),
             color: settings.palette.color(.text)
         ) else { return }
         applyInlineImageGlyph(
             to: attributed,
             sourceRange: span.sourceRange,
-            image: rendering.image,
-            drawSize: rendering.drawSize,
-            baselineOffset: rendering.baselineOffset
+            artwork: .formula(formula),
+            drawSize: formula.size,
+            baselineOffset: -formula.baselineDepth
         )
     }
 }

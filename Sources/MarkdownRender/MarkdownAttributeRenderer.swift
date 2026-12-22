@@ -13,8 +13,6 @@ public struct MarkdownAttributeRenderer {
     public let syntaxOptions: MarkdownSyntaxOptions
     public let imageCache: MarkdownImageCache
     public let tableGridImageCache: MarkdownTableGridImageCache
-    public let blockMathImageCache: MarkdownBlockMathImageCache
-    public let inlineMathImageCache: MarkdownInlineMathImageCache
     public let inlineGlyphImageCache: MarkdownInlineGlyphImageCache
     /// Synchronous cache probe for an `http`/`https` image; see `MarkdownRemoteImageLoader`.
     public let remoteImageProvider: ((String) -> PlatformImage?)?
@@ -31,8 +29,6 @@ public struct MarkdownAttributeRenderer {
         syntaxOptions: MarkdownSyntaxOptions = .default,
         imageCache: MarkdownImageCache = MarkdownImageCache(),
         tableGridImageCache: MarkdownTableGridImageCache = MarkdownTableGridImageCache(),
-        blockMathImageCache: MarkdownBlockMathImageCache = MarkdownBlockMathImageCache(),
-        inlineMathImageCache: MarkdownInlineMathImageCache = MarkdownInlineMathImageCache(),
         inlineGlyphImageCache: MarkdownInlineGlyphImageCache = MarkdownInlineGlyphImageCache(),
         remoteImageProvider: ((String) -> PlatformImage?)? = nil
     ) {
@@ -40,8 +36,6 @@ public struct MarkdownAttributeRenderer {
         self.syntaxOptions = syntaxOptions
         self.imageCache = imageCache
         self.tableGridImageCache = tableGridImageCache
-        self.blockMathImageCache = blockMathImageCache
-        self.inlineMathImageCache = inlineMathImageCache
         self.inlineGlyphImageCache = inlineGlyphImageCache
         self.remoteImageProvider = remoteImageProvider
         self.parser = MarkdownParser(syntaxOptions: syntaxOptions)
@@ -92,6 +86,7 @@ public struct MarkdownAttributeRenderer {
         mermaidImageProvider: ((String) -> PlatformImage?)? = nil,
         literalTableCaret: Int? = nil
     ) -> NSAttributedString {
+        if restrictedTo == nil { prepareFormulas(in: document) }
         let attributed = NSMutableAttributedString(string: document.source)
         let fullRange = NSRange(location: 0, length: attributed.length)
         let activeRanges = sanitizedActiveRanges(activeRanges, sourceLength: fullRange.length)

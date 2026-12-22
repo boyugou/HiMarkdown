@@ -728,22 +728,6 @@ final class OpenSourceReadinessTests: XCTestCase {
         XCTAssertContains(mathBlocks, "func makeMathBlock")
     }
 
-    func testBlockMathRendererKeepsFragmentCompositionSplitOut() throws {
-        XCTAssertFileExists("Sources/MarkdownRender/BlockMathRenderer+Fragments.swift")
-        let renderer = try readTextFile("Sources/MarkdownRender/BlockMathRenderer.swift")
-        let fragments = try readTextFile("Sources/MarkdownRender/BlockMathRenderer+Fragments.swift")
-
-        XCTAssertContains(renderer, "nativeLayout")
-        XCTAssertContains(renderer, "mathJaxLayout")
-        XCTAssertContains(renderer, "parseGridEnvironment")
-        XCTAssertContains(renderer, "build(body:")
-        XCTAssertFalse(renderer.contains("private struct Fragment"))
-        XCTAssertContains(fragments, "struct Fragment")
-        XCTAssertContains(fragments, "func compose")
-        XCTAssertContains(fragments, "func fractionFragment")
-        XCTAssertContains(fragments, "func readCommandName")
-    }
-
     func testBlockParsingKeepsFencedCodeBlockParsingSplitOut() throws {
         let blockParsing = try readTextFile("Sources/MarkdownCore/MarkdownParser+BlockParsing.swift")
         let fencedCodeBlocks = try readTextFile("Sources/MarkdownCore/MarkdownParser+FencedCodeBlocks.swift")

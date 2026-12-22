@@ -277,7 +277,7 @@ public extension MarkdownAttributeRenderer {
         guard drawsActiveMathBlockPreview,
               let closing = block.trailingMarkupRange, closing.location != NSNotFound,
               NSMaxRange(closing) <= attributed.length else { return }
-        let image: PlatformImage
+        let artwork: MarkdownGlyphArtwork
         let naturalSize: CGSize
         switch language {
         case "mermaid":
@@ -285,11 +285,11 @@ public extension MarkdownAttributeRenderer {
             guard content.length > 0, NSMaxRange(content) <= attributed.length,
                   let rendered = mermaidImageProvider?((source as NSString).substring(with: content)),
                   rendered.size.width > 0, rendered.size.height > 0 else { return }
-            image = rendered
+            artwork = .image(rendered)
             naturalSize = rendered.size
         case "math":
             guard let rendered = renderedMathPreview(for: block, source: source) else { return }
-            image = rendered.image
+            artwork = .formula(rendered.formula)
             naturalSize = rendered.drawSize
         default:
             return
@@ -308,7 +308,7 @@ public extension MarkdownAttributeRenderer {
         // a bottom margin) so the diagram clears the next block.
         paragraph.paragraphSpacing = drawSize.height + 50
         attributed.addAttributes([
-            .hiMarkdownMathPreview: MarkdownMathPreviewGlyph(image: image, drawSize: drawSize),
+            .hiMarkdownMathPreview: MarkdownMathPreviewGlyph(artwork: artwork, drawSize: drawSize),
             .paragraphStyle: paragraph
         ], range: fenceLine)
     }

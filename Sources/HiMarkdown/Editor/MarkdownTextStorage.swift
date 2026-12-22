@@ -5,6 +5,11 @@ import AppKit
 final class MarkdownTextStorage: NSTextStorage {
     private var backing = NSMutableAttributedString(string: "")
 
+    // The layout manager asks for the string many times in one pass, and each
+    // conversion copies the whole document. Cleared before every edit is
+    // announced, because the announcement reads the string.
+    private var bridgedString: String?
+
     // Built on first use in source mode. An empty buffer and a trailing
     // newline each have a real, glyphless line.
     private var lineStarts: [Int] = []
@@ -55,7 +60,13 @@ final class MarkdownTextStorage: NSTextStorage {
         lineStarts.replaceSubrange((first + 1)..<suffix, with: newBreaks)
     }
 
-    override var string: String { backing.string }
+    override var string: String {
+        if let bridgedString { return bridgedString }
+        let string = backing.string
+        bridgedString = string
+        return string
+    }
+
     override var length: Int { backing.length }
 
     func character(at location: Int) -> unichar {
@@ -116,6 +127,7 @@ final class MarkdownTextStorage: NSTextStorage {
 
     override func replaceCharacters(in range: NSRange, with str: String) {
         backing.replaceCharacters(in: range, with: str)
+        bridgedString = nil
         let delta = (str as NSString).length - range.length
         updateSourceLines(after: range, delta: delta)
         edited(.editedCharacters, range: range, changeInLength: delta)
@@ -128,6 +140,7 @@ final class MarkdownTextStorage: NSTextStorage {
         } else {
             backing.replaceCharacters(in: range, with: attrString)
         }
+        bridgedString = nil
         let delta = replacementLength - range.length
         updateSourceLines(after: range, delta: delta)
         edited([.editedCharacters, .editedAttributes], range: range, changeInLength: delta)
@@ -155,6 +168,7 @@ final class MarkdownTextStorage: NSTextStorage {
             changedRange = range
         }
         backing = NSMutableAttributedString(attributedString: rendered)
+        if !sourceMatches { bridgedString = nil }
         let mask: NSTextStorageEditActions = sourceMatches
             ? .editedAttributes
             : [.editedCharacters, .editedAttributes]

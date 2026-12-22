@@ -112,6 +112,43 @@ final class MarkdownEditorGeometryTests: XCTestCase {
         XCTAssertEqual(s.sourceLineStarts, [0, 3, 4])
     }
 
+    func testTheStringIsCurrentAfterEveryKindOfEdit() {
+        let storage = MarkdownTextStorage()
+        func check(_ expected: String, line: UInt = #line) {
+            XCTAssertEqual(storage.string, expected, line: line)
+            XCTAssertEqual(
+                storage.attributedSubstring(from: NSRange(location: 0, length: storage.length)).string,
+                expected,
+                line: line
+            )
+        }
+        check("")
+        storage.replaceCharacters(in: NSRange(location: 0, length: 0), with: "one 中文")
+        check("one 中文")
+        storage.replaceCharacters(in: NSRange(location: 0, length: 3), with: NSAttributedString(string: "two"))
+        check("two 中文")
+        storage.replaceCharacters(
+            in: NSRange(location: 0, length: storage.length),
+            with: NSAttributedString(string: "all")
+        )
+        check("all")
+        storage.setRenderedContent(NSAttributedString(string: "caf\u{E9}"))
+        check("caf\u{E9}")
+        storage.setRenderedContent(NSAttributedString(string: "cafe\u{301}"))
+        XCTAssertEqual(Array(storage.string.utf16), Array("cafe\u{301}".utf16))
+    }
+
+    func testReadingTheStringDoesNotCopyALongDocumentEachTime() {
+        let storage = MarkdownTextStorage()
+        storage.setRenderedContent(NSAttributedString(string: String(
+            repeating: "A line of prose 中文\n",
+            count: 100_000
+        )))
+        let start = ContinuousClock.now
+        for _ in 0..<1000 { _ = storage.string }
+        XCTAssertLessThan(ContinuousClock.now - start, .milliseconds(250))
+    }
+
     func testLineIndexMatchesFoundationAcrossEditsAndUndoReplacements() {
         let storage = MarkdownTextStorage()
         let inserts = ["", "x", "\r", "\n", "\r\n", "一\n二", "\u{2028}", "\u{2029}"]

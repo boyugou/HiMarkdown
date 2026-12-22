@@ -245,11 +245,10 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         accessoryToolbar = toolbar
         textView.inputAccessoryView = toolbar
         configureInputActions()
-        // Re-render when an offscreen Mermaid/MathJax render lands, so the
+        // Re-render when an offscreen Mermaid render lands, so the
         // image is painted in place of its placeholder. Notification-based:
         // a single-callback slot meant a second scene's controller stole the
         // hook and the first scene's placeholders never refreshed.
-        MathSVGImageRenderer.install()
         NotificationCenter.default.addObserver(
             self, selector: #selector(renderedImageBecameAvailable),
             name: Self.renderedImageAvailableNotification, object: nil
@@ -261,12 +260,6 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
             )
         }
         MarkdownRemoteImageLoader.shared.addImageObserver(self)
-        MathSVGImageRenderer.shared.onImageAvailable = {
-            NotificationCenter.default.post(
-                name: MarkdownEditorController.renderedImageAvailableNotification,
-                object: nil
-            )
-        }
         // Foregrounding retries diagrams that failed transiently (a cold-
         // start timeout was remembered for the app's lifetime) and re-renders
         // in case the appearance changed while backgrounded.
@@ -697,7 +690,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
 
     @objc private func applicationWillEnterForeground() {
         MermaidImageRenderer.shared.retryFailedRenders()
-        MathSVGImageRenderer.shared.retryFailedRenders()
+        MathJaxSVGRenderer.shared.retryFailedRenders()
         // Appearance can flip while backgrounded (auto light/dark at sunset); the
         // table-grid cache omits appearance, so drop the baked-color caches before
         // re-rendering or a stale-appearance grid survives the foreground.

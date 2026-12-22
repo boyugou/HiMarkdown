@@ -78,7 +78,8 @@ public final class MarkdownBlockImageGlyph: NSObject {
         }
     }
 
-    public let image: PlatformImage?
+    /// Nil for a table that is drawn from its cells.
+    private let artwork: MarkdownGlyphArtwork?
     private let tableDrawing: MarkdownTableDrawing?
     public let drawSize: CGSize
     public let alignment: MarkdownBlockImageAlignment
@@ -105,7 +106,7 @@ public final class MarkdownBlockImageGlyph: NSObject {
         tableLayout: MarkdownTableGridLayout? = nil
     ) {
         self.init(
-            image: image,
+            artwork: .image(image),
             drawSize: drawSize,
             alignment: alignment,
             equationNumber: equationNumber,
@@ -116,9 +117,22 @@ public final class MarkdownBlockImageGlyph: NSObject {
         )
     }
 
+    convenience init(formula: MathFormula, drawSize: CGSize, equationNumber: Int?, equationNumberColor: PlatformColor) {
+        self.init(
+            artwork: .formula(formula),
+            drawSize: drawSize,
+            alignment: .center,
+            equationNumber: equationNumber,
+            equationNumberColor: equationNumberColor,
+            caretSkipsBlock: false,
+            tableLayout: nil,
+            tableCells: nil
+        )
+    }
+
     convenience init(table: MarkdownTableGridContent, drawSize: CGSize, cells: TableCells?) {
         self.init(
-            image: table.image,
+            artwork: table.image.map(MarkdownGlyphArtwork.image),
             drawSize: drawSize,
             caretSkipsBlock: true,
             tableLayout: table.layout,
@@ -128,7 +142,7 @@ public final class MarkdownBlockImageGlyph: NSObject {
     }
 
     init(
-        image: PlatformImage?,
+        artwork: MarkdownGlyphArtwork?,
         drawSize: CGSize,
         alignment: MarkdownBlockImageAlignment = .leading,
         equationNumber: Int? = nil,
@@ -138,7 +152,7 @@ public final class MarkdownBlockImageGlyph: NSObject {
         tableCells: TableCells?,
         tableDrawing: MarkdownTableDrawing? = nil
     ) {
-        self.image = image
+        self.artwork = artwork
         self.tableDrawing = tableDrawing
         self.drawSize = drawSize
         self.alignment = alignment
@@ -148,6 +162,11 @@ public final class MarkdownBlockImageGlyph: NSObject {
         self.tableLayout = tableLayout
         self.tableCells = tableCells
         self.isHeaderlessTable = tableCells?.isHeaderless ?? false
+    }
+
+    /// The image, for a block that has one.
+    public var image: PlatformImage? {
+        if case let .image(image) = artwork { image } else { nil }
     }
 
     /// The insertion boundary in the cell's editable Markdown at the point
@@ -166,19 +185,8 @@ public final class MarkdownBlockImageGlyph: NSObject {
     public func draw(in rect: CGRect, clippedTo dirtyRect: CGRect) {
         let visible = rect.intersection(dirtyRect)
         guard !visible.isEmpty else { return }
-        if let image {
-            #if canImport(AppKit)
-            image.draw(
-                in: rect,
-                from: CGRect(origin: .zero, size: image.size),
-                operation: .sourceOver,
-                fraction: 1,
-                respectFlipped: true,
-                hints: nil
-            )
-            #else
-            image.draw(in: rect)
-            #endif
+        if let artwork {
+            artwork.draw(in: rect)
             return
         }
         #if canImport(AppKit)
@@ -208,14 +216,16 @@ public final class MarkdownBlockImageGlyph: NSObject {
 /// carrier character's rect. `baselineOffset` shifts the image vertically so
 /// its content sits on the text baseline.
 public final class MarkdownInlineImageGlyph: NSObject {
-    public let image: PlatformImage
+    private let artwork: MarkdownGlyphArtwork
     public let drawSize: CGSize
     public let baselineOffset: CGFloat
-    public init(image: PlatformImage, drawSize: CGSize, baselineOffset: CGFloat) {
-        self.image = image
+    public init(artwork: MarkdownGlyphArtwork, drawSize: CGSize, baselineOffset: CGFloat) {
+        self.artwork = artwork
         self.drawSize = drawSize
         self.baselineOffset = baselineOffset
     }
+
+    public func draw(in rect: CGRect) { artwork.draw(in: rect) }
 }
 
 /// A rendered math preview shown below the editable `$$` source while the
@@ -223,12 +233,14 @@ public final class MarkdownInlineImageGlyph: NSObject {
 /// closing `$$` line reserves `drawSize.height + padding` of paragraph spacing
 /// below it; the text view paints the image into that gap.
 public final class MarkdownMathPreviewGlyph: NSObject {
-    public let image: PlatformImage
+    private let artwork: MarkdownGlyphArtwork
     public let drawSize: CGSize
-    public init(image: PlatformImage, drawSize: CGSize) {
-        self.image = image
+    public init(artwork: MarkdownGlyphArtwork, drawSize: CGSize) {
+        self.artwork = artwork
         self.drawSize = drawSize
     }
+
+    public func draw(in rect: CGRect) { artwork.draw(in: rect) }
 }
 
 /// A visible `$$` math-fence marker drawn in the active math panel's fixed
