@@ -62,6 +62,30 @@ final class MarkdownEditorIncrementalParseTests: XCTestCase {
         XCTAssertEqual(editor.parseCache.statistics.fullParses, initial.fullParses)
     }
 
+    /// `insertText` sets attributes along with the text, which must not make
+    /// the rest of the paragraph count as typed.
+    func testTypingBeforeFormattedTextUsesALocalParse() {
+        for line in [
+            "Words, then **bold** text.",
+            "Words, then `code` here.",
+            "- Words, then *emphasis*.",
+            "Words, then $x$."
+        ] {
+            let editor = MarkdownEditorController()
+            editor.replaceSource(String(repeating: line + "\n\n", count: 60))
+            let view = editor.textView
+            view.selectedRange = NSRange(location: (line.utf16.count + 2) * 30 + 5, length: 0)
+            editor.applyRendering(preservingSelection: true)
+            let initial = editor.parseCache.statistics
+            XCTAssertTrue(editor.textView(view, shouldChangeTextIn: view.selectedRange, replacementText: "a"))
+            view.insertText("a")
+            editor.applyRendering(preservingSelection: true)
+            assertFreshParse(editor)
+            XCTAssertEqual(editor.parseCache.statistics.incrementalParses, initial.incrementalParses + 1, line)
+            XCTAssertEqual(editor.parseCache.statistics.fullParses, initial.fullParses, line)
+        }
+    }
+
     func testPreparedFileRechecksSourceBytesAndSyntaxOptions() async throws {
         let original = "Café **[link](url)** and ==highlight=="
         let updated = "Cafe\u{301} **[link](url)** and ==highlight=="

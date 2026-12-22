@@ -18,9 +18,7 @@ public extension MarkdownAttributeRenderer {
         // containing neither pays nothing.
         var indexes = MarkdownInlineRenderIndexes(document: document)
 
-        let spansForStyling = restrictedTo == nil
-            ? document.spans
-            : sourceOrderedSpans ?? MarkdownReparseWindowPlanner.sourceOrderedSpans(document.spans)
+        let spansForStyling = sourceOrderedSpans ?? MarkdownReparseWindowPlanner.sourceOrderedSpans(document.spans)
         let stylingIndices = restrictedTo.flatMap { sourceOrderedSpanIndex?.candidateIndices(touching: $0) }
             ?? spansForStyling.indices
         for index in stylingIndices {

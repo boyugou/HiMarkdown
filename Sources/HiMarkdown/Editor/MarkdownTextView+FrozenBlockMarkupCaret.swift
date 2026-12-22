@@ -13,59 +13,45 @@ extension MarkdownTextView {
     /// (`x# Heading` silently demotes the heading). Returns nil when
     /// `characterIndex` is not inside such a run.
     func frozenBlockMarkupCaretRedirect(forCharacterIndex characterIndex: Int) -> Int? {
+        frozenBlockMarkupRange(at: characterIndex).map { caretBoundary(near: NSMaxRange($0)) }
+    }
+
+    func frozenBlockMarkupRange(at characterIndex: Int) -> NSRange? {
+        hiddenRange(.hiMarkdownFrozenBlockMarkup, at: characterIndex)
+    }
+
+    /// The stretch of characters around `characterIndex` that all carry `key`.
+    func hiddenRange(_ key: NSAttributedString.Key, at characterIndex: Int) -> NSRange? {
         guard let textStorage, textStorage.length > 0 else { return nil }
         let clamped = min(max(0, characterIndex), textStorage.length - 1)
         // The longest effective range of an absent attribute runs to the nearest character that
         // has one, which makes AppKit fix the attributes of the whole stretch; look the
         // attribute up at the single index first.
-        guard textStorage.attribute(.hiMarkdownFrozenBlockMarkup, at: clamped, effectiveRange: nil) != nil else {
-            return nil
-        }
-        var effectiveRange = NSRange(location: 0, length: 0)
+        guard textStorage.attribute(key, at: clamped, effectiveRange: nil) != nil else { return nil }
+        var range = NSRange(location: 0, length: 0)
         _ = textStorage.attribute(
-            .hiMarkdownFrozenBlockMarkup,
+            key,
             at: clamped,
-            longestEffectiveRange: &effectiveRange,
+            longestEffectiveRange: &range,
             in: NSRange(location: 0, length: textStorage.length)
         )
-        return min(NSMaxRange(effectiveRange), textStorage.length)
+        return range
     }
 
     /// Snaps a resting zero-length caret out of a frozen block-marker run to
     /// the content start. Runs on selection changes (clicks, Home, up/down
     /// landings); leftward arrow movement avoids the forbidden positions
-    /// itself (`stepBeforeFrozenBlockMarkupIfNeeded`) so the snap never traps
+    /// itself (`moveCaret(forward:by:)`) so the snap never traps
     /// horizontal movement. Range selections and IME composition are left
     /// untouched. Returns true when it moved the caret.
     @discardableResult
     func normalizeFrozenBlockMarkupCaretIfNeeded() -> Bool {
         guard !isAdjustingCaretAcrossConcealedRuns,
               selectedRange().length == 0, !hasMarkedText(),
-              let redirectedLocation = frozenBlockMarkupCaretRedirect(forCharacterIndex: selectedRange().location),
-              redirectedLocation != selectedRange().location else {
+              let redirectedLocation = frozenBlockMarkupCaretRedirect(forCharacterIndex: selectedRange().location)
+        else {
             return false
         }
-        setSelectedRange(NSRange(location: redirectedLocation, length: 0))
-        return true
-    }
-
-    /// Backward movement that ends at the start of a frozen block-marker run
-    /// would park the caret at a position the selection normalizer immediately
-    /// snaps back to the content start — trapping left-arrow at the marker.
-    /// The marker is zero-width, so the first visually distinct position to
-    /// its left is one step further: across the preceding newline onto the
-    /// previous line's end (for a line-start marker), or onto the indentation
-    /// (for a nested item's marker). Any concealed run ending there is then
-    /// skipped as usual.
-    func stepBeforeFrozenBlockMarkupIfNeeded() {
-        guard let textStorage, selectedRange().length == 0, !hasMarkedText() else { return }
-        let location = selectedRange().location
-        guard location > 0, location < textStorage.length,
-              textStorage.attribute(.hiMarkdownFrozenBlockMarkup, at: location, effectiveRange: nil) != nil,
-              textStorage.attribute(.hiMarkdownFrozenBlockMarkup, at: location - 1, effectiveRange: nil) == nil else {
-            return
-        }
-        setSelectedRange(NSRange(location: location - 1, length: 0))
-        skipConcealedMarkup(forward: false)
+        return settleCaret(at: redirectedLocation)
     }
 }

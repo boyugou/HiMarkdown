@@ -26,11 +26,10 @@ public extension MarkdownAttributeRenderer {
         restrictedTo: NSRange? = nil
     ) {
         let length = attributed.length
-        let linkedImages = precomputed
-            ?? MarkdownParser(syntaxOptions: syntaxOptions).linkedImageSpans(document.source, blocks: document.blocks)
-        let linkedImagesForRendering = restrictedTo == nil
-            ? linkedImages
-            : sourceOrderedPrecomputed ?? MarkdownParser.sourceOrderedLinkedImages(linkedImages)
+        let linkedImagesForRendering = sourceOrderedPrecomputed ?? MarkdownParser.sourceOrderedLinkedImages(
+            precomputed ?? MarkdownParser(syntaxOptions: syntaxOptions)
+                .linkedImageSpans(document.source, blocks: document.blocks)
+        )
         for linked in linkedImagesForRendering {
             let linkRange = linked.link.sourceRange
             guard linkRange.location != NSNotFound, NSMaxRange(linkRange) <= length else { continue }

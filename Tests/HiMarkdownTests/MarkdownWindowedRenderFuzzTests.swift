@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
@@ -10,7 +11,8 @@ import XCTest
 /// Deep mining needs no source edits:
 ///   HIMARKDOWN_RENDER_CHAIN_COUNT=2000 HIMARKDOWN_RENDER_CHAIN_STEPS=20 \
 ///     swift test --filter MarkdownWindowedRenderFuzzTests
-/// A failure prints its chain seed; replay just that chain with
+/// HIMARKDOWN_RENDER_CHAIN_FIRST=<n> starts at another chain, so several processes can share
+/// the work. A failure prints its chain seed; replay just that chain with
 /// HIMARKDOWN_RENDER_CHAIN_SEED=<seed>.
 @MainActor
 final class MarkdownWindowedRenderFuzzTests: XCTestCase {
@@ -43,7 +45,8 @@ final class MarkdownWindowedRenderFuzzTests: XCTestCase {
             return
         }
         let count = env["HIMARKDOWN_RENDER_CHAIN_COUNT"].flatMap(Int.init) ?? 6
-        for index in 0..<count {
+        let first = env["HIMARKDOWN_RENDER_CHAIN_FIRST"].flatMap(Int.init) ?? 0
+        for index in first..<(first + count) {
             let seed = 0xA11CE &+ UInt64(index) &* 0x9E37_79B9_7F4A_7C15
             if let failure = runChain(seed: seed, steps: steps) {
                 XCTFail(failure)
@@ -56,6 +59,17 @@ final class MarkdownWindowedRenderFuzzTests: XCTestCase {
         let container = MarkdownTextViewContainer()
         container.frame = NSRect(x: 0, y: 0, width: 900, height: 700)
         return container
+    }
+
+    /// The rows that a table shows as source because the caret is in it.
+    private func showsTableSource(_ container: MarkdownTextViewContainer) -> [NSRange] {
+        guard let storage = container.textView.textStorage else { return [] }
+        var ranges: [NSRange] = []
+        storage.enumerateAttribute(.hiMarkdownLiteralTable, in: NSRange(location: 0, length: storage.length)) {
+            value, range, _ in
+            if value != nil { ranges.append(range) }
+        }
+        return ranges
     }
 
     /// One independent chain; returns a failure dump, or nil when every step matched.
@@ -73,8 +87,19 @@ final class MarkdownWindowedRenderFuzzTests: XCTestCase {
 
         let live = makeContainer()
         let reference = makeContainer()
+        // Edits go through the text view and its delegate, as from the keyboard.
+        // The storage reports them differently from a direct change.
+        let coordinator = MarkdownEditorCoordinator(text: .constant(initial))
+        defer { withExtendedLifetime(coordinator) {} }
+        live.textView.delegate = coordinator
         live.updateText(initial)
         live.applyMarkdownRendering(preservingSelection: true)
+        // The replaced text is not selected first: a selection inside a table
+        // shows its source until the caret leaves, unlike in a new document.
+        func type(_ text: String, replacing range: NSRange) {
+            live.textView.setSelectedRange(NSRange(location: NSMaxRange(range), length: 0))
+            live.textView.insertText(text, replacementRange: range)
+        }
 
         for step in 0..<steps {
             let text = live.textView.string as NSString
@@ -92,11 +117,14 @@ final class MarkdownWindowedRenderFuzzTests: XCTestCase {
                 action = "select \(location),\(length)"
             case 4...7:
                 let location = boundary(pick(text.length + 1))
-                let inserted = Self.typed[pick(Self.typed.count)]
+                var inserted = Self.typed[pick(Self.typed.count)]
+                // AppKit extends the font of a combining mark to the line ending before it,
+                // so give a mark at the start of a line a letter to combine with.
+                if inserted == "\u{301}", location == 0 || text.character(at: location - 1) == 0x0A {
+                    inserted = "e\u{301}"
+                }
                 let range = NSRange(location: location, length: 0)
-                live.textView.textStorage?.replaceCharacters(in: range, with: inserted)
-                live.textView.setSelectedRange(NSRange(location: location + (inserted as NSString).length, length: 0))
-                live.recordPendingSourceEdit(affectedRange: range)
+                type(inserted, replacing: range)
                 action = "insert \(inserted.debugDescription) at \(location)"
             case 8, 9:
                 // Typing over a selection: the replaced range is not empty.
@@ -105,20 +133,13 @@ final class MarkdownWindowedRenderFuzzTests: XCTestCase {
                 let end = boundary(min(text.length, location + 1 + pick(min(24, text.length - location))))
                 let range = NSRange(location: location, length: max(1, end - location))
                 let replacement = pick(3) == 0 ? "" : Self.typed[pick(Self.typed.count)]
-                live.textView.textStorage?.replaceCharacters(in: range, with: replacement)
-                live.textView.setSelectedRange(NSRange(
-                    location: location + (replacement as NSString).length,
-                    length: 0
-                ))
-                live.recordPendingSourceEdit(affectedRange: range)
+                type(replacement, replacing: range)
                 action = "replace \(range.length) at \(location) with \(replacement.debugDescription)"
             default:
                 guard text.length > 0 else { continue }
                 let range = text.rangeOfComposedCharacterSequence(at: pick(text.length))
                 let deleted = text.substring(with: range)
-                live.textView.textStorage?.replaceCharacters(in: range, with: "")
-                live.textView.setSelectedRange(NSRange(location: range.location, length: 0))
-                live.recordPendingSourceEdit(affectedRange: range)
+                type("", replacing: range)
                 action = "delete \(deleted.debugDescription) at \(range.location)"
             }
             if ProcessInfo.processInfo.environment["HIMARKDOWN_RENDER_CHAIN_TRACE"] == "1" {
@@ -148,7 +169,15 @@ final class MarkdownWindowedRenderFuzzTests: XCTestCase {
             if reference.textView.selectedRange() != live.textView.selectedRange() {
                 live.textView.setSelectedRange(reference.textView.selectedRange())
                 live.applyMarkdownRendering(preservingSelection: true)
+                // The reference was rendered for the raw position.
+                reference.textView.setSelectedRange(live.textView.selectedRange())
+                reference.clearLastRenderedParseState()
+                reference.applyMarkdownRendering(preservingSelection: true)
             }
+            // A table shows its source or its grid depending on where the caret came from, and
+            // AppKit styles a line ending with the combining mark after it. A new document
+            // cannot repeat either.
+            if showsTableSource(live) != showsTableSource(reference) || current.contains("\n\u{301}") { continue }
             guard let liveStorage = live.textView.textStorage, let fullStorage = reference.textView.textStorage else {
                 return "chain seed \(seed): missing storage"
             }

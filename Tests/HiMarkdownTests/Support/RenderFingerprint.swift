@@ -52,7 +52,12 @@ enum RenderFingerprint {
             var fullRun = NSRange()
             let livePrint = of(live.attributes(at: index, effectiveRange: &liveRun))
             let fullPrint = of(full.attributes(at: index, effectiveRange: &fullRun))
-            if livePrint != fullPrint { return (index, livePrint, fullPrint) }
+            // A surrogate pair draws one glyph, styled by its first half. AppKit gives
+            // both halves the same font when it substitutes one, so the second can differ.
+            let isSecondHalf = NSMaxRange(liveRun) - index == 1 || NSMaxRange(fullRun) - index == 1
+                ? UTF16.isTrailSurrogate((live.string as NSString).character(at: index))
+                : false
+            if livePrint != fullPrint, !isSecondHalf { return (index, livePrint, fullPrint) }
             index = max(index + 1, min(NSMaxRange(liveRun), NSMaxRange(fullRun)))
         }
         return nil

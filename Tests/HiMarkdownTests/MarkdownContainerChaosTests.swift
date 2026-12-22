@@ -12,14 +12,6 @@ import XCTest
 /// iOS twin walks the UIKit controller.
 @MainActor
 final class MarkdownContainerChaosTests: XCTestCase {
-    private struct SeededGenerator: RandomNumberGenerator {
-        var state: UInt64
-        mutating func next() -> UInt64 {
-            state = state &* 6364136223846793005 &+ 1442695040888963407
-            return state
-        }
-    }
-
     func testRandomEditWalkPreservesInvariants() {
         var rng = SeededGenerator(state: 0xC0FFEE)
         let container = MarkdownTextViewContainer()

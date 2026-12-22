@@ -282,12 +282,7 @@ final class MarkdownParagraphSpacingRenderingTests: XCTestCase {
         )
         XCTAssertTrue(activeMathRanges.contains("if block.sourceRange.location > probeUpperBound { break }"))
         XCTAssertTrue(blockStyles.contains("activeMathPreviewMap(blocks: orderedBlocks"))
-        // Full renders keep parser block order, while restricted renders reuse
-        // source ordering and stop once the local render window is passed.
-        XCTAssertTrue(
-            blockStyles
-                .contains("let blocksForStyling = restrictedTo == nil ? document.blocks : orderedBlocks")
-        )
+        // Restricted renders stop once the local render window is passed.
         XCTAssertTrue(blockStyles.contains("block.sourceRange.location > NSMaxRange(restrictedTo)"))
         XCTAssertTrue(blockStyles.contains("sourceOrderedBlockIndex?.candidateIndices(touching: $0)"))
         // Equation numbering reuses the same ordered list and is built lazily,

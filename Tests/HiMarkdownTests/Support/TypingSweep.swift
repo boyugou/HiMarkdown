@@ -5,11 +5,11 @@ import Foundation
 /// Shared by the typing-sweep regression test and benchmark: where to type in a
 /// `LargeMarkdownFixture` document, and how to summarize per-keystroke cost.
 enum TypingSweep {
-    /// Prose in each construct the fixture repeats: a multi-line paragraph with
-    /// strong and code spans, a quote, a list item with an image, and prose
+    /// Prose in each construct the fixture repeats: a multi-line paragraph, before
+    /// its strong and code spans and after them, a quote, a list item with an image, and prose
     /// directly after a fenced block (the position whose prefix is full of
     /// structural backticks).
-    static let phrases = ["intentionally", "observation", "Second item", "resemble"]
+    static let phrases = ["paragraph includes", "intentionally", "observation", "Second item", "resemble"]
 
     /// UTF-16 offsets inside a word of each phrase, spread evenly across the
     /// document. Each has a letter on both sides, so typing there never touches
