@@ -9,10 +9,12 @@
   uv run script/app_store_connect.py submit ios    # or macos: send the version to App Review
 
 The version and build come from Packaging/Info.plist, the notes for testers from Packaging/WhatsNew,
-and the store listing in every language from Packaging/Listing.
+the store listing in every language from Packaging/Listing, and the pictures from
+docs/images/store-gallery. A language without pictures of its own shows the English ones.
 ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_PATH name the API key, as for script/testflight.sh.
 """
 
+import hashlib
 import http.client
 import json
 import os
@@ -20,6 +22,7 @@ import plistlib
 import sys
 import time
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import jwt
 import store_listing
@@ -27,10 +30,15 @@ import store_listing
 HOST = "api.appstoreconnect.apple.com"
 BUNDLE_ID = "com.boyugou.himarkdown"
 PLATFORMS = {"ios": "IOS", "macos": "MAC_OS"}
+DISPLAYS = {
+    "ios": {"iphone": "APP_IPHONE_61", "ipad": "APP_IPAD_PRO_3GEN_129"},
+    "macos": {"mac": "APP_DESKTOP"},
+}
 SITE = "https://boyugou.github.io/HiMarkdown/"
 # The states in which App Store Connect accepts changes to a listing.
 EDITABLE = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY"}
 ROOT = Path(__file__).resolve().parent.parent
+GALLERY = ROOT / "docs/images/store-gallery"
 INFO = plistlib.loads((ROOT / "Packaging/Info.plist").read_bytes())
 VERSION, BUILD = INFO["CFBundleShortVersionString"], INFO["CFBundleVersion"]
 
@@ -141,6 +149,63 @@ def set_listing(app: str, platform: str, version: str, listings: dict[str, dict]
     set_localized("appStoreVersionLocalizations", ("appStoreVersion", "appStoreVersions", version), texts)
 
 
+def upload(operation: dict, content: bytes) -> None:
+    url = urlsplit(operation["url"])
+    connection = http.client.HTTPSConnection(url.netloc, timeout=120)
+    part = content[operation["offset"] : operation["offset"] + operation["length"]]
+    headers = {header["name"]: header["value"] for header in operation["requestHeaders"]}
+    connection.request(operation["method"], f"{url.path}?{url.query}", body=part, headers=headers)
+    response = connection.getresponse()
+    if response.status >= 300:
+        sys.exit(f"HTTP {response.status} while uploading a picture: {response.read().decode()[:500]}")
+
+
+def set_pictures(display: str, localization: str, files: list[Path]) -> None:
+    """Replace the pictures of one language and device, unless they are the same already."""
+    path = f"/v1/appStoreVersionLocalizations/{localization}/appScreenshotSets"
+    sets = {item["attributes"]["screenshotDisplayType"]: item["id"] for item in call("GET", f"{path}?limit=50")["data"]}
+    if display not in sets:
+        parent = ("appStoreVersionLocalizations", localization)
+        body = resource("appScreenshotSets", {"screenshotDisplayType": display}, appStoreVersionLocalization=parent)
+        sets[display] = call("POST", "/v1/appScreenshotSets", body)["data"]["id"]
+    pictures = f"/v1/appScreenshotSets/{sets[display]}/appScreenshots"
+    existing = call("GET", f"{pictures}?limit=50")["data"]
+    checksums = [hashlib.md5(file.read_bytes()).hexdigest() for file in files]
+    if [picture["attributes"]["sourceFileChecksum"] for picture in existing] == checksums:
+        return
+    for picture in existing:
+        call("DELETE", f"/v1/appScreenshots/{picture['id']}")
+    for file, checksum in zip(files, checksums):
+        content = file.read_bytes()
+        attributes = {"fileName": file.name, "fileSize": len(content)}
+        body = resource("appScreenshots", attributes, appScreenshotSet=("appScreenshotSets", sets[display]))
+        picture = call("POST", "/v1/appScreenshots", body)["data"]
+        for operation in picture["attributes"]["uploadOperations"]:
+            upload(operation, content)
+        done = {"uploaded": True, "sourceFileChecksum": checksum}
+        call("PATCH", f"/v1/appScreenshots/{picture['id']}", resource("appScreenshots", done, id=picture["id"]))
+    # A version cannot be submitted while Apple still processes its pictures.
+    for _ in range(60):
+        states = [picture["attributes"]["assetDeliveryState"]["state"] for picture in call("GET", pictures)["data"]]
+        if "FAILED" in states:
+            sys.exit(f"Apple refused a picture of {files[0].parent}: {states}")
+        if states == ["COMPLETE"] * len(files):
+            return
+        time.sleep(5)
+    sys.exit(f"Apple has not finished processing the pictures of {files[0].parent}. Run this again later.")
+
+
+def set_gallery(platform: str, version: str) -> None:
+    localizations = call("GET", f"/v1/appStoreVersions/{version}/appStoreVersionLocalizations?limit=200")["data"]
+    ids = {item["attributes"]["locale"]: item["id"] for item in localizations}
+    for language in sorted(folder for folder in GALLERY.iterdir() if folder.is_dir()):
+        for device, display in DISPLAYS[platform].items():
+            files = sorted((language / device).glob("*.jpg"))
+            if not files:
+                sys.exit(f"No pictures in {language / device}")
+            set_pictures(display, ids[language.name], files)
+
+
 def testflight(app: str) -> None:
     groups = [
         group
@@ -181,6 +246,7 @@ def submit(app: str, platform: str) -> None:
     call("PATCH", f"{path}/relationships/build", {"data": {"type": "builds", "id": build["id"]}})
 
     set_listing(app, platform, version["id"], listings)
+    set_gallery(platform, version["id"])
 
     # Automatic updates reach everyone over seven days, so a fault can be stopped.
     if not call("GET", f"{path}/appStoreVersionPhasedRelease").get("data"):
