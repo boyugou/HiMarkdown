@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
@@ -12,13 +13,19 @@ final class MarkdownTypingSweepTests: XCTestCase {
         let ns = source as NSString
         let container = MarkdownTextViewContainer()
         container.frame = NSRect(x: 0, y: 0, width: 900, height: 700)
+        // Edits go through the text view and its delegate, as from the keyboard.
+        // The storage reports them differently from a direct change.
+        let coordinator = MarkdownEditorCoordinator(text: .constant(source))
+        defer { withExtendedLifetime(coordinator) {} }
+        container.textView.delegate = coordinator
         container.updateText(source)
         container.applyMarkdownRendering(preservingSelection: true)
 
         func render(replacing range: NSRange, with text: String, caretAt caret: Int) {
-            container.textView.textStorage?.replaceCharacters(in: range, with: text)
-            container.textView.setSelectedRange(NSRange(location: caret, length: 0))
-            container.recordPendingSourceEdit(affectedRange: range)
+            container.textView.setSelectedRange(range)
+            container.applyMarkdownRendering(preservingSelection: true)
+            container.textView.insertText(text, replacementRange: range)
+            XCTAssertEqual(container.textView.selectedRange(), NSRange(location: caret, length: 0))
             container.applyMarkdownRendering(preservingSelection: true)
         }
 
@@ -46,7 +53,7 @@ final class MarkdownTypingSweepTests: XCTestCase {
             assertSpliced("deleting", at: location, context: context, since: beforeDelete)
         }
 
-        XCTAssertGreaterThanOrEqual(locations.count, 24, "the sweep must exercise many positions")
+        XCTAssertGreaterThanOrEqual(locations.count, 32, "the sweep must exercise many positions")
         XCTAssertGreaterThanOrEqual(
             container.parseStatistics.incrementalParses, locations.count * 2,
             "every edit should have been spliced; the counter must move"

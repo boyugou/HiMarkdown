@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
@@ -353,31 +354,25 @@ final class MarkdownPerformanceBenchmarks: XCTestCase {
         let source = LargeMarkdownFixture.make(byteCount: try byteCount(for: name))
         let container = MarkdownTextViewContainer()
         container.frame = NSRect(x: 0, y: 0, width: 900, height: 700)
+        // Type through the text view and its delegate, as the keyboard does.
+        // Changing the storage directly would skip the work around an edit.
+        let coordinator = MarkdownEditorCoordinator(text: .constant(source))
+        container.textView.delegate = coordinator
         container.updateText(source)
-
-        let insertion = "x"
-        let insertionLocation = (source as NSString).length / 2
-        var isInserted = false
+        let text = source as NSString
+        // A paragraph with formatting: its delimiters can pair with others.
+        let paragraph = text.range(
+            of: "This paragraph includes",
+            range: NSRange(location: text.length / 2, length: text.length - text.length / 2)
+        )
+        container.textView.setSelectedRange(NSRange(location: paragraph.location + 4, length: 0))
+        container.applyMarkdownRendering(preservingSelection: true)
 
         measure(metrics: Self.benchmarkMetrics) {
-            let editRange: NSRange
-            if isInserted {
-                editRange = NSRange(location: insertionLocation, length: insertion.utf16.count)
-                container.textView.textStorage?.replaceCharacters(in: editRange, with: "")
-                container.textView.setSelectedRange(NSRange(location: insertionLocation, length: 0))
-                isInserted = false
-            } else {
-                editRange = NSRange(location: insertionLocation, length: 0)
-                container.textView.textStorage?.replaceCharacters(in: editRange, with: insertion)
-                container.textView.setSelectedRange(NSRange(
-                    location: insertionLocation + insertion.utf16.count,
-                    length: 0
-                ))
-                isInserted = true
-            }
-            container.recordPendingSourceEdit(affectedRange: editRange)
+            container.textView.insertText("x", replacementRange: container.textView.selectedRange())
             container.applyMarkdownRendering(preservingSelection: true)
         }
+        withExtendedLifetime(coordinator) {}
     }
 
     @MainActor

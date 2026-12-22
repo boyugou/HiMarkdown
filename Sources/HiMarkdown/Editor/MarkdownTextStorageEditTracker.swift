@@ -10,6 +10,10 @@ import AppKit
 /// `editedMask` is checked for `.editedCharacters` so we only count actual
 /// content changes, not pure attribute edits the renderer itself performs
 /// during a re-style pass.
+///
+/// It listens before the storage fixes attributes. Fixing the paragraph style
+/// extends the edited range to the end of the paragraph, and text that was
+/// there before would then count as typed.
 @MainActor
 final class MarkdownTextStorageEditTracker: NSObject, NSTextStorageDelegate {
     private weak var container: MarkdownTextViewContainer?
@@ -20,7 +24,7 @@ final class MarkdownTextStorageEditTracker: NSObject, NSTextStorageDelegate {
 
     nonisolated func textStorage(
         _ textStorage: NSTextStorage,
-        didProcessEditing editedMask: NSTextStorageEditActions,
+        willProcessEditing editedMask: NSTextStorageEditActions,
         range editedRange: NSRange,
         changeInLength delta: Int
     ) {

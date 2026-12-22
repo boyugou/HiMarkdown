@@ -1248,7 +1248,7 @@ final class MarkdownTextViewContainerRenderingApplicationTests: XCTestCase {
         let container = MarkdownTextViewContainer()
         container.updateText("Alpha\n**Beta**")
         container.applyMarkdownRendering(preservingSelection: true)
-        let renderedBeforeComposition = container.lastRenderedSnapshot
+        let renderedVersion = container.lastRenderedTextVersion
 
         container.textView.setMarkedText(
             "拼",
@@ -1260,8 +1260,9 @@ final class MarkdownTextViewContainerRenderingApplicationTests: XCTestCase {
 
         container.applyMarkdownRendering(preservingSelection: true)
 
-        XCTAssertEqual(container.lastRenderedSnapshot, renderedBeforeComposition)
-        XCTAssertNotEqual(container.lastRenderedSnapshot?.text, container.textView.string)
+        XCTAssertEqual(container.lastRenderedTextVersion, renderedVersion)
+        XCTAssertNotEqual(container.textVersion, renderedVersion)
+        XCTAssertEqual(container.lastRenderedSnapshot?.text, "Alpha\n**Beta**")
     }
 
     func testPartialRenderExpansionConsumesCachedSourceOrderedBlocks() throws {

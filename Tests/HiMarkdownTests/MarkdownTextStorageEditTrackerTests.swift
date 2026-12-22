@@ -64,7 +64,7 @@ final class MarkdownTextStorageEditTrackerTests: XCTestCase {
         DispatchQueue.global(qos: .userInitiated).async {
             tracker.textStorage(
                 NSTextStorage(string: "x"),
-                didProcessEditing: .editedCharacters,
+                willProcessEditing: .editedCharacters,
                 range: NSRange(location: 0, length: 1),
                 changeInLength: 1
             )

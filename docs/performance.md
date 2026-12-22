@@ -47,6 +47,26 @@ source fidelity and incremental parsing, and reports per-edit instructions and
 CPU time. Sampling overhead affects wall time, so use the unprofiled benchmarks
 for latency comparisons.
 
+## Typing before formatted text on Mac (2026-12-22)
+
+Release wall times for one typed character and its render, in a paragraph that
+has strong text and inline code after the caret.
+
+| Live Input Render | Before | After |
+| ----------------- | -----: | ----: |
+| 1 MB | 534 ms | 7 ms |
+| 5 MB | 2.7 s | 28 ms |
+| 10 MB | 5.4 s | 56 ms |
+
+The text storage reported an edit after it had fixed attributes, which extends
+the edited range to the end of the paragraph. The delimiters there then counted
+as typed, and typed delimiters need a parse of the whole document. The editor now
+reads the range before attributes are fixed, as the iPhone and iPad editor did.
+
+The benchmark had missed this, because it changed the text storage directly. It
+now types through the text view and its delegate, so its earlier numbers in this
+file are not comparable. The typing sweep has a position before formatted text.
+
 ## Opening long documents (2026-12-22)
 
 Release wall times on the machine described below, before and after the styling
@@ -59,7 +79,6 @@ passes began to write into `SegmentedAttributes`.
 | Open, 10 MB | not measured | 5.2 s |
 | Render, 1 MB | 0.76 s | 0.47 s |
 | Render Application, 1 MB | 0.33 s | 0.05 s |
-| Live Input Render, 1 MB | 5 ms | 5 ms |
 
 `NSMutableAttributedString` keeps its runs in one array. A pass that adds runs in
 the middle moves all later ones, so 57% of the time to open 5 MB went to moving
