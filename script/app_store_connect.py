@@ -96,6 +96,8 @@ def processed_build(app: str, platform: str) -> dict | None:
         return None
     if build["attributes"]["processingState"] != "VALID":
         sys.exit(f"{platform}: Apple rejected build {BUILD}: {build['attributes']['processingState']}")
+    if not page.get("included"):
+        return None  # The beta state follows a moment after the build.
     return {"id": build["id"], **page["included"][0]["attributes"]}
 
 
