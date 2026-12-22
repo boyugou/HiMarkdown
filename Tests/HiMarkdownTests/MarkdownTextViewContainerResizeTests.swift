@@ -49,6 +49,7 @@ final class MarkdownTextViewContainerResizeTests: XCTestCase {
     func testPostLaunchResizeKeepsTextContainerInsetFrozenUntilFinalization() {
         let editor = makeMarkdownTextViewFocusedEditor()
         let container = editor.container
+        container.scrollView.scrollerStyle = .overlay
         container.applyLayoutOptions(EditorLayoutOptions(
             preferredLineWidth: 720,
             centersTextColumn: true,

@@ -7,12 +7,10 @@ final class MarkdownViewportWidthTests: XCTestCase {
     private func editor(
         source: String = String(repeating: "A paragraph that wraps across the editor. ", count: 100),
         centered: Bool = false,
-        autohides: Bool = false,
         renderScheduler: RenderScheduler = RenderScheduler()
     ) -> (window: NSWindow, container: MarkdownTextViewContainer) {
         let container = MarkdownTextViewContainer(renderScheduler: renderScheduler)
         container.scrollView.scrollerStyle = .legacy
-        container.scrollView.autohidesScrollers = autohides
         container.applyLayoutOptions(EditorLayoutOptions(
             preferredLineWidth: 720, centersTextColumn: centered, usesFullWidth: !centered
         ))
@@ -159,24 +157,23 @@ final class MarkdownViewportWidthTests: XCTestCase {
         )
     }
 
-    func testScrollerAppearingDuringMagnificationDoesNotChangeTheLayout() throws {
+    func testTextOutgrowingTheWindowDuringMagnificationDoesNotChangeTheLayout() throws {
         let fixture = editor(
             source: String(repeating: "A short paragraph.\n\n", count: 5),
-            centered: true,
-            autohides: true
+            centered: true
         )
         let container = fixture.container
         let textContainer = try XCTUnwrap(container.textView.textContainer)
         let width = textContainer.size.width
         let viewportWidth = container.scrollView.contentView.frame.width
         let inset = container.textView.textContainerInset
-        XCTAssertEqual(viewportWidth, container.bounds.width, accuracy: 0.5)
+        XCTAssertLessThan(viewportWidth, container.bounds.width)
         container.scrollView.setMagnification(2.0, centeredAt: .zero)
         container.layoutSubtreeIfNeeded()
         container.canvasMagnificationDidSettle(2.0)
         container.textView.layoutManager?.ensureLayout(for: textContainer)
         container.scrollView.reflectScrolledClipView(container.scrollView.contentView)
-        XCTAssertLessThan(container.scrollView.contentView.frame.width, viewportWidth)
+        XCTAssertEqual(container.scrollView.contentView.frame.width, viewportWidth, accuracy: 0.5)
         XCTAssertEqual(textContainer.size.width, width, accuracy: 0.5)
         XCTAssertEqual(container.currentTextColumnWidth(), width, accuracy: 0.5)
         XCTAssertEqual(container.textView.textContainerInset, inset)
