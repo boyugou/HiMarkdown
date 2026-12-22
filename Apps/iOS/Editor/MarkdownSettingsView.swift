@@ -157,7 +157,9 @@ struct MarkdownSettingsView: View {
         } header: {
             Text(L("Editing"))
         } footer: {
-            Text(L("Convert straight quotes and dashes as you type. Em dashes upgrade a typed double hyphen."))
+            Text(L(
+                "As you type, straight quotes become curly quotes and two hyphens become an en dash (–). Prefer Em Dashes makes them an em dash (—) instead."
+            ))
         }
     }
 

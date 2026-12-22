@@ -159,6 +159,7 @@ targets:
       # The same localized catalog the app carries, so extension copy is
       # translated without a duplicate strings table.
       - path: Apps/iOS/Resources
+        excludes: ["**/AppShortcuts.strings"] # Siri phrases belong to the app.
     dependencies:
       - package: HiMarkdownPackage
         product: MarkdownCore

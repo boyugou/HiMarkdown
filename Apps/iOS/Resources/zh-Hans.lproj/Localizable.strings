@@ -121,7 +121,7 @@
 "Descending" = "降序";
 "Characters (no spaces)" = "字符数（不计空格）";
 "Choose a document from My Files to start editing." = "从“我的文件”中选择一篇文档开始编辑。";
-"Convert straight quotes and dashes as you type. Em dashes upgrade a typed double hyphen." = "输入时自动转换直引号和连字符，连续两个连字符会变成破折号。";
+"As you type, straight quotes become curly quotes and two hyphens become an en dash (–). Prefer Em Dashes makes them an em dash (—) instead." = "输入时，直引号会变成弯引号，两个连字符会变成短破折号（–）。打开“偏好长破折号”后，两个连字符会变成长破折号（—）。";
 "Couldn't add the image" = "无法添加图片";
 "Date Modified" = "修改日期";
 "Delete" = "删除";
@@ -157,3 +157,12 @@
 "Untitled" = "未命名";
 "Welcome" = "欢迎";
 "Yesterday" = "昨天";
+"Create Markdown Document" = "新建 Markdown 文档";
+"Append to Markdown Document" = "追加到 Markdown 文档";
+"Open Markdown Document" = "打开 Markdown 文档";
+"Markdown Document" = "Markdown 文档";
+"Document" = "文档";
+"Title" = "标题";
+"Content" = "内容";
+"Open Document" = "打开文档";
+"Append to Document" = "追加到文档";

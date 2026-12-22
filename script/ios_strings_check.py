@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Checks that every string the iPhone and iPad app looks up has a Simplified Chinese translation.
+"""Checks that every string the iPhone and iPad app and its share extension look up is translated.
 
-English falls back to the key itself. Other languages are translated before a release.
+Every commit needs Simplified Chinese; English falls back to the key itself. The other languages
+are translated once, before a release: `--every-language` checks them all.
 """
 
 import json
@@ -11,8 +12,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TABLE = ROOT / "Apps/iOS/Resources/zh-Hans.lproj/Localizable.strings"
+RESOURCES = ROOT / "Apps/iOS/Resources"
 LOOKUP = re.compile(r'(?:\bNSLocalizedString|\bL)\(\s*"((?:[^"\\]|\\.)*)"')
+PLACEHOLDER = re.compile(r"%(?:\d+\$)?[@d]")
 
 
 def key(literal: str) -> str:
@@ -20,12 +22,33 @@ def key(literal: str) -> str:
     return text.replace('\\"', '"').replace("\\n", "\n")
 
 
-table = json.loads(subprocess.check_output(["plutil", "-convert", "json", "-o", "-", str(TABLE)]))
-missing = {}
-for source in sorted((ROOT / "Apps/iOS").rglob("*.swift")):
-    for match in LOOKUP.finditer(source.read_text(encoding="utf-8")):
-        if not table.get(key(match.group(1))):
-            missing.setdefault(key(match.group(1)), source.relative_to(ROOT))
-for text, source in missing.items():
-    print(f"{source}: no Simplified Chinese translation for {text!r}")
-sys.exit(1 if missing else 0)
+def table(language: str) -> dict:
+    path = RESOURCES / f"{language}.lproj/Localizable.strings"
+    return json.loads(subprocess.check_output(["plutil", "-convert", "json", "-o", "-", str(path)]))
+
+
+used = {}
+for folder in ("Apps/iOS", "Apps/ShareExtension"):
+    for source in sorted((ROOT / folder).rglob("*.swift")):
+        for match in LOOKUP.finditer(source.read_text(encoding="utf-8")):
+            used.setdefault(key(match.group(1)), source.relative_to(ROOT))
+
+if "--every-language" in sys.argv[1:]:
+    languages = sorted(path.name.removesuffix(".lproj") for path in RESOURCES.glob("*.lproj"))
+    languages.remove("en")
+else:
+    languages = ["zh-Hans"]
+
+failed = False
+for language in languages:
+    translations = table(language)
+    for text, source in used.items():
+        translation = translations.get(text)
+        if not translation:
+            print(f"{source}: no {language} translation for {text!r}")
+        elif sorted(PLACEHOLDER.findall(translation)) != sorted(PLACEHOLDER.findall(text)):
+            print(f"{source}: the {language} translation of {text!r} has other placeholders: {translation!r}")
+        else:
+            continue
+        failed = True
+sys.exit(1 if failed else 0)

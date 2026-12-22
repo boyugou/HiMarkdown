@@ -1,0 +1,7 @@
+/* What to say to Siri. ${applicationName} is the name of the app. */
+"Create a note in ${applicationName}" = "Crea una nota en ${applicationName}";
+"New Markdown document in ${applicationName}" = "Nuevo documento Markdown en ${applicationName}";
+"Open a note in ${applicationName}" = "Abre una nota en ${applicationName}";
+"Open a Markdown document in ${applicationName}" = "Abre un documento Markdown en ${applicationName}";
+"Append to a note in ${applicationName}" = "Añade texto a una nota en ${applicationName}";
+"Add to a Markdown document in ${applicationName}" = "Añade algo a un documento Markdown en ${applicationName}";
