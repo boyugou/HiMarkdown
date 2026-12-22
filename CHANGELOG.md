@@ -6,6 +6,17 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.48] - 2026-12-22
+
+### Changed
+
+- Typing in a long document is as fast in callouts, code blocks, formulas, footnotes, definition lists, tables, and comments as in ordinary paragraphs. In a document of 500 KB, a key took about a third of a second there on a Mac and now takes a few milliseconds. The same is true of Return, of pasted lines, and of deleted markup, on Mac, iPhone, and iPad.
+
+### Fixed
+
+- A callout ends where a code block or formula interrupts the quote. Before, the callout went on behind it when more quoted lines followed.
+- On Mac, changing `root-url` in the front matter updates every picture that uses it.
+
 ## [0.1.47] - 2026-12-22
 
 ### Fixed
