@@ -34,7 +34,7 @@ final class MarkdownReparseWindowPlannerTests: XCTestCase {
         )
     }
 
-    func testDefinitionTermEditForcesFullReparse() {
+    func testDefinitionTermEditTakesTheWholeDefinition() {
         let source = "Intro paragraph.\n\nTerm\n: Definition text\n\nTrailing paragraph.\n"
         let parsed = parser.parse(source)
         let editLocation = (source as NSString).range(of: "Term").location
@@ -45,11 +45,12 @@ final class MarkdownReparseWindowPlannerTests: XCTestCase {
                 parsedBlocks: parsed.blocks,
                 editRange: NSRange(location: editLocation, length: 1)
             ),
-            NSRange(location: 0, length: (source as NSString).length)
+            // The lines between the blank lines on both sides, blank lines included.
+            (source as NSString).range(of: "\nTerm\n: Definition text\n\n")
         )
     }
 
-    func testDefinitionDescriptionEditForcesFullReparse() {
+    func testDefinitionDescriptionEditTakesTheWholeDefinition() {
         let source = "Intro paragraph.\n\nTerm\n: Definition text\n\nTrailing paragraph.\n"
         let parsed = parser.parse(source)
         let editLocation = (source as NSString).range(of: "Definition").location
@@ -60,7 +61,8 @@ final class MarkdownReparseWindowPlannerTests: XCTestCase {
                 parsedBlocks: parsed.blocks,
                 editRange: NSRange(location: editLocation, length: 1)
             ),
-            NSRange(location: 0, length: (source as NSString).length)
+            // The lines between the blank lines on both sides, blank lines included.
+            (source as NSString).range(of: "\nTerm\n: Definition text\n\n")
         )
     }
 
@@ -289,46 +291,46 @@ final class MarkdownReparseWindowPlannerTests: XCTestCase {
 
     // MARK: - Reference definitions
 
-    func testEditingReferenceDefinitionLineForcesFullReparse() {
+    func testEditingReferenceDefinitionLineParsesTheWholeDocument() {
         // A definition edit changes resolution for usages document-wide, which
-        // the splice reuses verbatim — only a full reparse re-resolves them.
-        let source = "See the [docs][ref] here.\n\n[ref]: https://example.com\n"
-        let parsed = parser.parse(source)
-        let editLocation = (source as NSString).range(of: "example").location
-
-        XCTAssertEqual(
-            planner.reparseRange(
-                source: source,
-                parsedBlocks: parsed.blocks,
-                editRange: NSRange(location: editLocation, length: 1)
-            ),
-            NSRange(location: 0, length: (source as NSString).length)
+        // the splice reuses verbatim, so the parser refuses the window.
+        assertParsesWhole(
+            from: "See the [docs][ref] here.\n\n[ref]: https://example.com\n",
+            replacing: "example", with: "sample"
         )
     }
 
-    func testTypingReferenceDefinitionShapedLineForcesFullReparse() {
+    func testTypingReferenceDefinitionShapedLineParsesTheWholeDocument() {
         // Forming a definition resolves previously-unresolved usages elsewhere.
-        let pre = "See the [docs][ref] here.\n\nx\n"
-        let post = "See the [docs][ref] here.\n\n[ref]: u\n"
-        let parsed = parser.parse(pre)
+        assertParsesWhole(from: "See the [docs][ref] here.\n\nx\n", replacing: "x", with: "[ref]: u")
+    }
 
-        XCTAssertEqual(
-            planner.reparseRange(
-                source: post,
-                parsedBlocks: parsed.blocks,
-                editRange: NSRange(location: 27, length: 1),
-                editDelta: 7
-            ),
-            NSRange(location: 0, length: (post as NSString).length)
+    private func assertParsesWhole(
+        from pre: String, replacing old: String, with new: String, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        // Enough text around it that a window would be worth its while.
+        let filler = "Plain words that stay the same in every line of this.\n\n"
+        let pre = filler + pre + "\n" + filler
+        let edited = (pre as NSString).range(of: old, options: .backwards)
+        let post = (pre as NSString).replacingCharacters(in: edited, with: new)
+        let delta = (new as NSString).length - (old as NSString).length
+        let prior = parser.parse(pre)
+        let window = planner.reparseRange(
+            source: post, parsedBlocks: prior.blocks,
+            editRange: NSRange(location: edited.location, length: (old as NSString).length), editDelta: delta
         )
+        let result = parser.parseIncrementalWithSliceBlocks(source: post, prior: prior, safeRange: window)
+        XCTAssertNil(result.reparsedSliceBlocks, file: file, line: line)
+        XCTAssertEqual(result.document.spans, parser.parse(post).spans, file: file, line: line)
     }
 
     func testUnderlineShapedLineAfterBlankLineStaysWindowed() {
         // A `=`/`-` run with a blank line above cannot attach to a paragraph,
         // so ordinary list-marker typing after a blank line keeps the fast
         // windowed path.
-        let pre = "Para\n\nx\n"
-        let post = "Para\n\n=\n"
+        let filler = "\nPlain words that stay the same in this line.\n"
+        let pre = "Para\n\nx\n" + filler
+        let post = "Para\n\n=\n" + filler
         let parsed = parser.parse(pre)
 
         XCTAssertEqual(
@@ -338,7 +340,7 @@ final class MarkdownReparseWindowPlannerTests: XCTestCase {
                 editRange: NSRange(location: 6, length: 1),
                 editDelta: 0
             ),
-            NSRange(location: 6, length: 2)
+            NSRange(location: 5, length: 4)
         )
     }
 

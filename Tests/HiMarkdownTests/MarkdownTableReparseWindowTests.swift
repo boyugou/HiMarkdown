@@ -47,7 +47,7 @@ final class MarkdownTableReparseWindowTests: XCTestCase {
         )
     }
 
-    func testMultilineRewriteWithoutInPlaceFlagStillForcesFullReparse() {
+    func testMultilineRewriteReparsesFromBlankLineToBlankLine() throws {
         let f = fixture()
         f.container.apply(
             replacementString: f.newTable,
@@ -55,10 +55,16 @@ final class MarkdownTableReparseWindowTests: XCTestCase {
             selectedRangeAfterEdit: NSRange(location: f.tableRange.location, length: 0),
             actionName: "Edit Table Cell"
         )
-        XCTAssertTrue(
-            f.container.pendingForceFullReparse,
-            "a multi-line replacement without the in-place guarantee keeps the conservative full reparse"
-        )
+        XCTAssertFalse(f.container.pendingForceFullReparse)
+        let window = try XCTUnwrap(f.container.pendingReparseRange)
+        let text = f.container.textView.string as NSString
+        let table = text.range(of: f.newTable)
+        XCTAssertEqual(NSIntersectionRange(window, table), table, "every line of the replacement is parsed")
+        XCTAssertLessThan(window.length, f.fullLength / 2)
+        for edge in [text.lineRange(for: NSRange(location: window.location, length: 0)),
+                     text.lineRange(for: NSRange(location: NSMaxRange(window) - 1, length: 0))] {
+            XCTAssertEqual(text.substring(with: edge), "\n", "the window begins and ends with a blank line")
+        }
     }
 
     func testTypingANewSeparatorOutsideAnyTableStillFullReparses() {

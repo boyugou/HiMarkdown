@@ -87,7 +87,8 @@ extension MarkdownParseState {
 }
 
 /// The reparsed slice of an incremental parse, in post-edit coordinates, and the text's net
-/// length change; present only when the block, span, and nested-span splices all held over it.
+/// length change. The slice can be wider than the window that was asked for. It is present only
+/// when the block, span, and nested-span splices all held over it.
 public struct MarkdownIncrementalWindow: Equatable, Sendable {
     public var safeRange: NSRange
     public var lengthDelta: Int
@@ -146,7 +147,17 @@ extension MarkdownParser {
                 newLength: newLength,
                 safeRange: pending
             )
-            let incremental = parseIncrementalWithSliceBlocks(source: source, prior: priorDocument, safeRange: pending)
+            var window = pending
+            var splice = splicing(source: source, prior: priorDocument, safeRange: window)
+            if splice == nil, sliceIsSplittable, let wider = MarkdownReparseWindowPlanner().selfContainedWindow(
+                source: nsSource, sortedBlocks: priorDocument.blocks,
+                editRange: NSRange(location: pending.location, length: pending.length - (newLength - priorLength)),
+                editDelta: newLength - priorLength
+            ), wider != pending {
+                window = wider
+                splice = splicing(source: source, prior: priorDocument, safeRange: window)
+            }
+            let incremental = splice ?? IncrementalParseResult(document: parse(source), reparsedSliceBlocks: nil)
             document = incremental.document
             if incremental.reparsedSliceBlocks == nil {
                 statistics.fullParses += 1
@@ -159,14 +170,13 @@ extension MarkdownParser {
             // predicate `parseIncremental` used to decide whether it spliced: otherwise, when it
             // fell back to a whole-document parse, this would still splice prior nested spans with
             // the rejected position math and leave stale styling until the next full render.
-            let safeStart = max(0, min(pending.location, newLength))
-            let safeEnd = max(safeStart, min(pending.location + pending.length, newLength))
+            let safeStart = max(0, min(window.location, newLength))
+            let safeEnd = max(safeStart, min(NSMaxRange(window), newLength))
             let safe = NSRange(location: safeStart, length: safeEnd - safeStart)
             if let sliceBlocks = incremental.reparsedSliceBlocks,
                Self.nestedSpliceIsSound(
                    priorSpans: prior.nestedEmphasis + prior.nestedLinks, safeRange: safe,
-                   priorLength: priorLength, newLength: newLength,
-                   sliceBlocks: sliceBlocks, priorBlocks: priorDocument.blocks
+                   priorLength: priorLength, newLength: newLength
                ) {
                 let slice = safe.length > 0 ? nsSource.substring(with: safe) : ""
                 nestedEmphasis = nestedSpansIncremental(

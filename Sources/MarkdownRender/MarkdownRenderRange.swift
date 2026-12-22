@@ -43,6 +43,25 @@ public enum MarkdownRenderRange {
         return NSRange(location: start, length: end - start)
     }
 
+    /// The lines whose style can follow from an edit of the lines in `edit`. Neighbors gain or lose
+    /// the gap between paragraphs, and a list's indent carries on across blank lines and indented
+    /// continuations below it.
+    public static func linesStyled(withEditOf edit: NSRange, in source: NSString) -> NSRange {
+        let edit = edit.clamped(to: NSRange(location: 0, length: source.length))
+        let start = max(0, edit.location - 1)
+        let end = min(source.length, NSMaxRange(edit) + 1)
+        var lines = source.paragraphRange(for: NSRange(location: start, length: end - start))
+        while NSMaxRange(lines) < source.length {
+            switch source.character(at: NSMaxRange(lines)) {
+            case 0x20, 0x09, 0x0D, 0x0A:
+                lines = NSUnionRange(lines, source.paragraphRange(for: NSRange(location: NSMaxRange(lines), length: 0)))
+            default:
+                return lines
+            }
+        }
+        return lines
+    }
+
     /// A hard-break span ends in a space, backslash, or the closer of a br tag.
     static func canEndHardBreak(_ character: unichar) -> Bool {
         character == 0x20 || character == 0x5C || character == 0x3E

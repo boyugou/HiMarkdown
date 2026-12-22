@@ -25,7 +25,8 @@ extension MarkdownParser {
 
     // MARK: - Block parsing
 
-    func parseBlocks(_ source: String) -> [MarkdownBlock] {
+    /// `startsDocument` is false for lines out of the middle of a document, where `---` opens no front matter.
+    func parseBlocks(_ source: String, startsDocument: Bool = true) -> [MarkdownBlock] {
         var lineBlocks: [MarkdownBlock] = []
         let nsSource = source as NSString
         let lineIndex = SourceLineIndex(source)
@@ -37,7 +38,7 @@ extension MarkdownParser {
         }
         demoteIndentedLinesContinuingParagraphs(&lineBlocks)
 
-        let absorbing = parseAbsorbingBlocks(from: lineBlocks, source: source)
+        let absorbing = parseAbsorbingBlocks(from: lineBlocks, source: source, startsDocument: startsDocument)
         let containers = absorbing.all
         // Use the same boundaries for setext and filtering. Otherwise a heading
         // can absorb a comment and be dropped along with it, leaving unstyled lines.

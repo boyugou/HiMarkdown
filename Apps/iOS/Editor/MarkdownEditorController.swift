@@ -365,6 +365,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         // Resolve the document's image root (front-matter `root-url`) per render
         // so `/`-rooted image paths preview against it — it tracks the live text,
         // so it can't live on the long-lived renderer. Mirrors the macOS render.
+        let previousImageRoot = renderer.imageRootURL
         renderer.imageRootURL = MarkdownImageRootURL.resolved(forSource: source, documentBaseURL: imageBaseURL)
         // The iOS overlay does not paint the macOS "preview below the source"
         // for an active `$$…$$` block, so suppress its gap reservation and `$$`
@@ -381,7 +382,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         // authoritative trait so every dynamic color resolves to the live
         // appearance.
         let mathDefinitionsChanged = renderer.updateMathDefinitions(for: document)
-        let windows = samePresentation && !mathDefinitionsChanged
+        let windows = samePresentation && !mathDefinitionsChanged && renderer.imageRootURL == previousImageRoot
             ? parseCache.renderWindows(selection: selectedRange)
             : nil
         let index = initialDocument.map { MarkdownEditorRenderIndex($0, previous: nil, window: nil) } ?? parseCache

@@ -18,18 +18,55 @@ public struct MarkdownReparseWindowPlanner {
         parsedBlocksAreSourceOrdered: Bool = false,
         sourceOrderedBlockIndex: MarkdownSourceRangeIndex? = nil
     ) -> NSRange {
-        let sourceLength = (source as NSString).length
+        let nsSource = source as NSString
+        let sourceLength = nsSource.length
         let fullDocumentRange = NSRange(location: 0, length: sourceLength)
-        guard MarkdownSelectionRangeValidator.isValid(editRange, sourceLength: sourceLength) else {
+        // The edited text as it is now: a deletion at the end leaves `editRange` past the end.
+        let editedNow = NSRange(location: editRange.location, length: editRange.length + editDelta)
+        guard editRange.length >= 0,
+              MarkdownSelectionRangeValidator.isValid(editedNow, sourceLength: sourceLength) else {
             return fullDocumentRange
         }
+        let sortedBlocks = parsedBlocksAreSourceOrdered ? parsedBlocks : Self.sourceOrderedBlocks(parsedBlocks)
+
+        let selfContained = selfContainedWindow(
+            source: nsSource,
+            sortedBlocks: sortedBlocks,
+            editRange: editRange,
+            editDelta: editDelta,
+            blockIndex: sourceOrderedBlockIndex
+        )
+        if let selfContained, selfContained.length <= Self.promptWindowLength { return selfContained }
+        let window = windowInsideRun(
+            source: source,
+            sortedBlocks: sortedBlocks,
+            editRange: editRange,
+            editDelta: editDelta,
+            sourceOrderedBlockIndex: sourceOrderedBlockIndex
+        )
+        return window == fullDocumentRange ? selfContained ?? window : window
+    }
+
+    /// A window inside a long run of lines without a blank line, such as a list of hundreds of
+    /// items. What an edit can change beyond its own line differs for each kind of block, so every
+    /// case that these rules do not know to be local takes the whole document.
+    private func windowInsideRun(
+        source: String,
+        sortedBlocks: [MarkdownBlock],
+        editRange: NSRange,
+        editDelta: Int,
+        sourceOrderedBlockIndex: MarkdownSourceRangeIndex?
+    ) -> NSRange {
+        let nsSource = source as NSString
+        let sourceLength = nsSource.length
+        let fullDocumentRange = NSRange(location: 0, length: sourceLength)
 
         // Direct line-range queries, NOT a SourceLineIndex build: constructing
         // the index copies and scans the whole document, and this runs on
         // every keystroke.
         guard var plannedRange = SourceLineIndex.affectedFullLineRange(
             for: editRange,
-            in: source as NSString
+            in: nsSource
         ) else {
             return fullDocumentRange
         }
@@ -40,12 +77,10 @@ public struct MarkdownReparseWindowPlanner {
         let insertedEnd = min(editRange.location + max(0, editRange.length + editDelta), sourceLength)
         if let endWindow = SourceLineIndex.affectedFullLineRange(
             for: NSRange(location: insertedEnd, length: 0),
-            in: source as NSString
+            in: nsSource
         ) {
             plannedRange = NSUnionRange(plannedRange, endWindow)
         }
-
-        let sortedBlocks = parsedBlocksAreSourceOrdered ? parsedBlocks : Self.sourceOrderedBlocks(parsedBlocks)
 
         // Prior block ranges are in PRE-edit coordinates. Widening the window to a
         // boundary-sensitive block uses those ranges, but the edit shifted every
@@ -54,8 +89,6 @@ public struct MarkdownReparseWindowPlanner {
         // the pre-edit upper bound trails the new source, so an un-mapped union
         // would stop the slice before the block's new end and re-parse it as an
         // unterminated block. Map each prior range to new coordinates first.
-        let nsSource = source as NSString
-
         func mappedToNewCoordinates(_ range: NSRange) -> NSRange {
             guard editDelta != 0, range.location != NSNotFound else { return range }
             let newLocation = range.location >= editRange.upperBound ? range.location + editDelta : range.location
@@ -327,52 +360,6 @@ public struct MarkdownReparseWindowPlanner {
         }
 
         return plannedRange.clamped(to: fullDocumentRange)
-    }
-
-    public static func sourceOrderedBlocks(_ blocks: [MarkdownBlock]) -> [MarkdownBlock] {
-        guard blocks.count > 1 else {
-            return blocks
-        }
-
-        for index in blocks.indices.dropFirst() {
-            if !blocks[index - 1].sourceRange.isOrdered(beforeOrAt: blocks[index].sourceRange) {
-                return blocks.sorted { lhs, rhs in
-                    lhs.sourceRange.isOrdered(before: rhs.sourceRange)
-                }
-            }
-        }
-
-        return blocks
-    }
-
-    public static func sourceOrderedSpans(_ spans: [MarkdownSpan]) -> [MarkdownSpan] {
-        guard spans.count > 1 else {
-            return spans
-        }
-
-        for index in spans.indices.dropFirst() {
-            if !spans[index - 1].sourceRange.isOrdered(beforeOrAt: spans[index].sourceRange) {
-                return spans.sorted { lhs, rhs in
-                    lhs.sourceRange.isOrdered(before: rhs.sourceRange)
-                }
-            }
-        }
-
-        return spans
-    }
-
-    public static func blocksAreSourceOrdered(_ blocks: [MarkdownBlock]) -> Bool {
-        guard blocks.count > 1 else {
-            return true
-        }
-
-        for index in blocks.indices.dropFirst() {
-            if !blocks[index - 1].sourceRange.isOrdered(beforeOrAt: blocks[index].sourceRange) {
-                return false
-            }
-        }
-
-        return true
     }
 
     func touchedBlocks(
@@ -655,21 +642,5 @@ private extension NSRange {
 
     func union(_ other: NSRange) -> NSRange {
         NSUnionRange(self, other)
-    }
-
-    func isOrdered(beforeOrAt other: NSRange) -> Bool {
-        if location == other.location {
-            length >= other.length
-        } else {
-            location < other.location
-        }
-    }
-
-    func isOrdered(before other: NSRange) -> Bool {
-        if location == other.location {
-            length > other.length
-        } else {
-            location < other.location
-        }
     }
 }

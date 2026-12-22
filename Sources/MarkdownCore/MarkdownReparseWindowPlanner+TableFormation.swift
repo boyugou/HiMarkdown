@@ -336,6 +336,16 @@ extension MarkdownReparseWindowPlanner {
 }
 
 extension MarkdownReparseWindowPlanner {
+    /// Characters of constructs that can open on one line of a paragraph or quote and close on
+    /// another: emphasis, strikethrough, math, code, links and inline HTML.
+    private static func pairsAcrossSoftBreaks(_ byte: UInt8) -> Bool {
+        switch byte {
+        case UInt8(ascii: "*"), UInt8(ascii: "_"), UInt8(ascii: "~"), UInt8(ascii: "$"),
+             UInt8(ascii: "`"), UInt8(ascii: "["), UInt8(ascii: "<"): true
+        default: false
+        }
+    }
+
     enum RunExpansion {
         case none
         case expand(NSRange)
@@ -408,8 +418,7 @@ extension MarkdownReparseWindowPlanner {
             let clamped = NSIntersectionRange(runRange, NSRange(location: 0, length: nsSource.length))
             guard clamped.length > 0 else { continue }
             let text = nsSource.substring(with: clamped)
-            // A code fence makes every line up to its partner code.
-            guard ["*", "_", "$", "[", "```", "~~~"].contains(where: text.contains) else { continue }
+            guard text.utf8.contains(where: Self.pairsAcrossSoftBreaks) else { continue }
             expansion = expansion.map { NSUnionRange($0, clamped) } ?? clamped
         }
         return expansion.map(RunExpansion.expand) ?? .none

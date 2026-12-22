@@ -41,9 +41,6 @@ extension MarkdownTextViewContainer {
         // finishes, after any sibling numbers and offsets have been updated.
         let isBulletContext = MarkdownBlockMarkerParser.unorderedListMarker(in: unquotedLine) != nil
         if !sourceCodeMode, quoteRun.depth > 0 || isBulletContext || isOrderedContext {
-            if quoteRun.depth > 0 || isBulletContext {
-                recordPendingFullReparse()
-            }
             applyMarkdownRendering(preservingSelection: true)
             textView.scrollRangeToVisible(textView.selectedRange())
         }

@@ -106,7 +106,8 @@ final class MarkdownTextViewContainerSourceEditTests: XCTestCase {
     @MainActor
     func testStructuredReplacementsRecordCoalescedPendingReparseRange() {
         let container = MarkdownTextViewContainer()
-        container.updateText("Alpha\nBeta text\nGamma\n")
+        let rest = "\nWords that no replacement touches.\n"
+        container.updateText("Alpha\nBeta text\nGamma\n" + rest)
 
         container.applyStructuredReplacements(
             [
@@ -116,7 +117,8 @@ final class MarkdownTextViewContainerSourceEditTests: XCTestCase {
             selectedRangeAfterEdit: NSRange(location: 9, length: 0)
         )
 
-        XCTAssertEqual(container.pendingReparseRange, NSRange(location: 6, length: 16))
+        // Both replacements and the lines around them, to the blank line below.
+        XCTAssertEqual(container.pendingReparseRange, NSRange(location: 0, length: 23))
     }
 
     @MainActor

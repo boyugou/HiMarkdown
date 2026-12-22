@@ -156,13 +156,14 @@ final class MarkdownTextViewContainer: NSView {
     var lastRenderedSourceOrderedNestedEmphasisSpans: [MarkdownSpan]?
     var lastRenderedSourceOrderedNestedLinkSpans: [MarkdownSpan]?
     var lastRenderedLinkedImages: [MarkdownParser.LinkedImage]?
+    /// The text of each footnote at the last render, which its references show.
+    var lastRenderedFootnoteBodies: [String: String] = [:]
     var lastRenderedSourceOrderedLinkedImages: [MarkdownParser.LinkedImage]?
     /// Source ranges of spans that cross a soft line break (multi-line emphasis,
     /// link, or inline math), captured per render. An edit inside one of these
-    /// can't be reparsed by an incremental slice — the slice excludes the span's
-    /// opener on the prior line — so `recordPendingSourceEdit` falls back to a
-    /// full reparse when an edit lands in one. Few per document, so the
-    /// per-keystroke containment check is cheap.
+    /// changes lines that the edited line does not show, so the reparse takes
+    /// the whole paragraph; see `MarkdownEditTracker.recordEdit`. Few per
+    /// document, so the per-keystroke containment check is cheap.
     var lastRenderedMultiLineSpanRanges: [NSRange] = [] {
         didSet { currentMultiLineSpanRanges = lastRenderedMultiLineSpanRanges }
     }
@@ -217,7 +218,7 @@ final class MarkdownTextViewContainer: NSView {
         set { reparseTracker.lastConsumedRange = newValue }
     }
 
-    /// Forces a full reparse next render — see `recordPendingFullReparse`.
+    /// Forces a full reparse next render; see `MarkdownEditTracker.recordEdit`.
     var pendingForceFullReparse: Bool {
         get { reparseTracker.forcesFullReparse }
         set { reparseTracker.forcesFullReparse = newValue }

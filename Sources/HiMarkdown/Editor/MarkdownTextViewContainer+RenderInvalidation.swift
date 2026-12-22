@@ -2,8 +2,9 @@ import Foundation
 
 extension MarkdownTextViewContainer {
     /// Records an edit whose range, before the edit, was `affectedRange`. `editApplied` is false for
-    /// a structured edit that records first and applies the change after.
-    func recordPendingSourceEdit(affectedRange: NSRange, editApplied: Bool = true) {
+    /// a structured edit that records first and applies the change after. `reachesOtherLines` marks
+    /// one that inserts several lines or removes a delimiter; see `MarkdownEditTracker.recordEdit`.
+    func recordPendingSourceEdit(affectedRange: NSRange, editApplied: Bool = true, reachesOtherLines: Bool = false) {
         reparseTracker.recordEdit(
             affectedRange: affectedRange,
             source: textView.string,
@@ -14,27 +15,14 @@ extension MarkdownTextViewContainer {
                 sourceOrderedBlockIndex: lastRenderedBlockIndex
             ),
             sourceCodeMode: sourceCodeMode,
-            editApplied: editApplied
+            editApplied: editApplied,
+            reachesOtherLines: reachesOtherLines
         )
     }
 
-    /// Forces the next render to reparse the whole document. Used for edits an
-    /// incremental window can't represent — chiefly multi-line inserts (paste,
-    /// drag-in, multi-line structured edits): the pre-edit affected range can't
-    /// convey how many new lines appeared, so an incremental splice would drop
-    /// the interior inserted lines. Multi-line inserts are not per-keystroke, so
-    /// the full-reparse cost is acceptable.
-    func recordPendingFullReparse() {
-        reparseTracker.recordFullReparse()
-    }
-
-    /// True when inserted text introduces a fully-interior new line (two or more
-    /// line breaks), which the incremental reparse window cannot represent — the
-    /// planner only sees the pre-edit affected range, so an interior inserted
-    /// line would be dropped from the spliced block list. A SINGLE line break
-    /// (Return, list/quote continuation, hard break, line move/duplicate) splits
-    /// one line into two adjacent lines the incremental splice already handles,
-    /// so it does NOT force a full reparse — keeping per-keystroke editing fast.
+    /// True when inserted text has a whole line of its own (two or more line breaks). The lines at
+    /// its two ends do not show that line, so the edit reaches other lines. A SINGLE line break
+    /// (Return, list or quote continuation, hard break) splits one line into two that both do.
     nonisolated static func insertSpansMultipleLines(_ text: String) -> Bool {
         var breaks = 0
         for character in text where character.isNewline {
@@ -51,13 +39,10 @@ extension MarkdownTextViewContainer {
         text.reduce(0) { $1.isNewline ? $0 + 1 : $0 }
     }
 
-    /// Whether a structured edit needs a full-document reparse: a multi-line
-    /// insert adds interior lines the incremental window (planned from the
-    /// pre-edit affected range) can't represent. `rewritesExistingLinesInPlace`
-    /// lets a caller assert the replacement only rewrites lines its range already
-    /// spans (e.g. a table cell edit), so a same-or-fewer-line replacement —
-    /// whose lines the window already covers — stays on the incremental path.
-    static func multilineEditNeedsFullReparse(
+    /// Whether a structured edit inserts lines that the lines at its ends do not show.
+    /// `rewritesExistingLinesInPlace` lets a caller assert the replacement only rewrites lines its
+    /// range already spans (e.g. a table cell edit), so a same-or-fewer-line replacement adds none.
+    static func multilineEditReachesOtherLines(
         replacement: String,
         replacedText: String,
         rewritesExistingLinesInPlace: Bool

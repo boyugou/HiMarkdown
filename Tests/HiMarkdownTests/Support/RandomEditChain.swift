@@ -10,6 +10,9 @@ struct RandomEditChain {
         /// Complete blocks with empty lines between them, and mostly words typed, as people
         /// write. Most edits are parsed and styled in place.
         case prose
+        /// Hundreds of lines of a few constructs without an empty line, such as a long list. An
+        /// edit is parsed inside the run, between lines that belong to the same block or paragraph.
+        case longRun
     }
 
     enum Step: CustomStringConvertible {
@@ -107,6 +110,11 @@ struct RandomEditChain {
         "> ~~~\n",
         "> ```\n"
     ]
+    /// Pasted text of several lines.
+    private static let pasted = [
+        "one\ntwo\n\nthree", "```\ncode\n```\n", "- a\n- b\n- c\n", "\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n",
+        "> q\n> r\n\n", "\n\n# Title\n\n", "[^1]: other\n\n", "**a\nb\nc** d"
+    ]
 
     private let style: Style
     private var state: UInt64
@@ -143,12 +151,17 @@ struct RandomEditChain {
             )).map { _ in Self.blocks[pick(Self.blocks.count)] }.joined(separator: "\n\n") + "\n"
         }
         var lines: [String] = []
+        if style == .longRun {
+            let palette = (0..<(1 + pick(4)))
+                .map { _ in Self.fragments.filter { !$0.isEmpty }[pick(Self.fragments.count - 1)] }
+            return (0..<160).map { _ in palette[pick(palette.count)] }.joined(separator: "\n") + "\n\nThe end.\n"
+        }
         for _ in 0..<(24 + pick(20)) { lines.append(Self.fragments[pick(Self.fragments.count)]) }
         return lines.joined(separator: "\n") + "\n"
     }
 
     private mutating func typedText() -> String {
-        let choices = style == .prose && pick(5) > 0 ? Self.words : Self.typed
+        let choices = style != .fragments && pick(5) > 0 ? Self.words : Self.typed
         return choices[pick(choices.count)]
     }
 
@@ -198,6 +211,12 @@ struct RandomEditChain {
         if style == .prose, text.length > 0, pick(3) == 0 {
             let (range, replacement) = lineEdit(in: text)
             return replace(range, with: replacement)
+        }
+        if pick(12) == 0 {
+            return replace(
+                NSRange(location: boundary(pick(text.length + 1)), length: 0),
+                with: Self.pasted[pick(Self.pasted.count)]
+            )
         }
         switch pick(12) {
         case 0...3:

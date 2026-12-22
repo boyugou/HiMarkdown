@@ -27,7 +27,7 @@ extension MarkdownTextViewContainer {
     ///   is untouched; only the visible origin is held.
     /// - Parameter rewritesExistingLinesInPlace: asserts the replacement rewrites
     ///   only the lines `replacementRange` spans (e.g. a table cell edit), keeping
-    ///   the incremental path — see `multilineEditNeedsFullReparse`.
+    ///   the narrow window; see `multilineEditReachesOtherLines`.
     func apply(
         replacementString: String,
         replacementRange: NSRange,
@@ -50,19 +50,20 @@ extension MarkdownTextViewContainer {
         let preservedScrollOrigin = preservesScrollOrigin ? scrollView.contentView.bounds.origin : nil
         withStructuredEdit {
             recordPendingSourceEdit(affectedRange: replacementRange, editApplied: false)
-            if Self.multilineEditNeedsFullReparse(
+            let reachesOtherLines = Self.multilineEditReachesOtherLines(
                 replacement: replacementString,
                 replacedText: source.substring(with: replacementRange),
                 rewritesExistingLinesInPlace: rewritesExistingLinesInPlace
-            ) {
-                recordPendingFullReparse()
-            }
+            )
             if actionName != nil {
                 // Named commands get their own undo step. Typing commands such
                 // as list continuation and auto-pairing inherit typing's coalescing.
                 textView.breakUndoCoalescing()
             }
             textView.insertText(replacementString, replacementRange: replacementRange)
+            if reachesOtherLines {
+                recordPendingSourceEdit(affectedRange: replacementRange, reachesOtherLines: true)
+            }
             textView.setSelectedRange(selectedRangeAfterEdit)
             if let actionName {
                 textView.undoManager?.setActionName(L(actionName))
@@ -95,9 +96,6 @@ extension MarkdownTextViewContainer {
 
             let selectionBeforeEdit = textView.selectedRanges
             recordPendingSourceEdits(orderedReplacements.map(\.range))
-            if orderedReplacements.contains(where: { Self.insertSpansMultipleLines($0.replacement) }) {
-                recordPendingFullReparse()
-            }
             textView.undoManager?.beginUndoGrouping()
             defer {
                 if let actionName {
@@ -109,6 +107,15 @@ extension MarkdownTextViewContainer {
             for replacement in orderedReplacements {
                 textView.textStorage?.replaceCharacters(in: replacement.range, with: replacement.replacement)
                 textView.didChangeText()
+            }
+            // The windows so far describe each replacement alone. Now that all are in the text, plan
+            // for the text between the first and the last as well.
+            if let first = orderedReplacements.map(\.range).min(by: { $0.location < $1.location }) {
+                recordPendingSourceEdit(
+                    affectedRange: first,
+                    reachesOtherLines: orderedReplacements.count > 1
+                        || orderedReplacements.contains { Self.insertSpansMultipleLines($0.replacement) }
+                )
             }
 
             if let selectedRangeAfterEdit {
