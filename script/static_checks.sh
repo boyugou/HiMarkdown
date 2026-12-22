@@ -112,6 +112,7 @@ while IFS= read -r strings; do
   [[ -f "$strings" ]] || continue
   plutil -lint "$strings" >/dev/null 2>&1 || fail "$strings is not a valid strings file"
 done < <(git ls-files '*.strings')
+python3 script/ios_strings_check.py || fail "an iOS string has no Simplified Chinese translation"
 
 section "Platform floors agree"
 mac_floor="$(sed -n 's/.*\.macOS(\.v\([0-9]*\)).*/\1/p' Package.swift | head -1)"
