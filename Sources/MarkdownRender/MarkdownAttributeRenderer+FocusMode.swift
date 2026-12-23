@@ -2,8 +2,9 @@ import MarkdownCore
 import PlatformKit
 
 public extension MarkdownAttributeRenderer {
-    /// Dims paragraphs that do not contain any active-range character by
-    /// overriding their foreground color to a muted theme color. Paragraphs
+    /// Fades the paragraphs that do not contain any active-range character
+    /// toward the page. Every color keeps its hue and loses the same share of
+    /// its strength, so nothing stands out more than before. Paragraphs
     /// containing at least one active-range character are left at their
     /// normal color. When `activeRanges` is empty, no dimming is applied so
     /// the toggle is a no-op until a selection or insertion point exists.
@@ -21,6 +22,7 @@ public extension MarkdownAttributeRenderer {
         let scanRange = restrictedTo.map { NSIntersectionRange($0, fullRange) } ?? fullRange
         guard scanRange.length > 0 else { return }
 
+        var faded: [PlatformColor: PlatformColor] = [:]
         var location = scanRange.location
         while location < NSMaxRange(scanRange) {
             let paragraphRange = nsSource.paragraphRange(for: NSRange(location: location, length: 0))
@@ -38,9 +40,14 @@ public extension MarkdownAttributeRenderer {
                 // glyph behind a Mermaid/math/image block. Skip transparent spans
                 // so concealment survives focus dimming.
                 attributed.enumerateAttribute(.foregroundColor, in: renderRange, options: []) { value, subRange, _ in
-                    if let color = value as? PlatformColor, color.srgbComponents.alpha == 0 { return }
-                    attributed.addAttribute(.foregroundColor, value: focusDimmedTextColor, range: subRange)
+                    let color = value as? PlatformColor ?? settings.palette.color(.text)
+                    guard color != .clear, color.srgbComponents.alpha > 0 else { return }
+                    let dimmed = faded[color] ?? color.faded(by: Self.focusFade)
+                    faded[color] = dimmed
+                    attributed.addAttribute(.foregroundColor, value: dimmed, range: subRange)
                 }
+                // What is drawn in place of text fades with it.
+                attributed.addAttribute(.hiMarkdownFaded, value: true, range: renderRange)
             }
 
             let next = paragraphRange.location + paragraphRange.length
@@ -49,7 +56,11 @@ public extension MarkdownAttributeRenderer {
         }
     }
 
-    private var focusDimmedTextColor: PlatformColor {
-        settings.palette.color(.secondaryText).withAlphaComponent(0.68)
-    }
+    /// How far text outside the active paragraph moves toward the page.
+    static var focusFade: CGFloat { 0.65 }
+}
+
+public extension NSAttributedString.Key {
+    /// A paragraph that focus mode has faded.
+    static let hiMarkdownFaded = NSAttributedString.Key("HiMarkdownFaded")
 }

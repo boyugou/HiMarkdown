@@ -2,24 +2,27 @@ import MarkdownCore
 import PlatformKit
 
 extension MarkdownAttributeRenderer {
+    /// - Parameter textIndent: Where the text of an item of this level starts. A numbered task has
+    ///   its number in front of that column, its checkbox at it and its text behind the checkbox.
     func applyTaskListStyle(
         in attributed: NSMutableAttributedString,
         task: MarkdownTaskListMarker,
         paragraphRange: NSRange,
         source: NSString,
-        base: CGFloat
+        textIndent: CGFloat
     ) {
+        let checkbox = metrics.checkboxWidth
         let paragraph: NSParagraphStyle
         if task.list.numberRange != nil {
             let prefix = task.list.prefixRange
             styleSubtleSourceMarkup(in: attributed, range: prefix)
             applyOrderedListMarkerStyle(in: attributed, range: prefix)
-            paragraph = orderedListParagraphStyle(
-                base: base, markerWidth: orderedMarkerWidth(source.substring(with: prefix)),
-                hangingExtra: checkboxBoxWidth
+            paragraph = indentedParagraphStyle(
+                textIndent: textIndent + checkbox,
+                markerWidth: orderedMarkerWidth(source.substring(with: prefix)) + checkbox
             )
         } else {
-            paragraph = listParagraphStyle(indent: base, hangingExtra: checkboxBoxWidth)
+            paragraph = indentedParagraphStyle(textIndent: textIndent, markerWidth: checkbox)
         }
         attributed.addAttribute(.paragraphStyle, value: paragraph, range: paragraphRange)
 
@@ -47,7 +50,7 @@ extension MarkdownAttributeRenderer {
             ),
             .foregroundColor: PlatformColor.clear,
             .font: font,
-            .kern: max(0, checkboxBoxWidth - natural)
+            .kern: max(0, metrics.checkboxWidth - natural)
         ], range: carrier)
         attributed.addAttributes([
             .foregroundColor: PlatformColor.clear,

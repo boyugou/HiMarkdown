@@ -144,8 +144,7 @@ final class MarkdownRightToLeftLayoutTests: XCTestCase {
         let letterX = layout.location(forGlyphAt: word).x + view.textContainerOrigin.x
         XCTAssertLessThan(letterX, boxes[0].minX)
 
-        var bars: [NSRect] = []
-        view.enumerateBlockquoteBarRects(in: view.bounds) { bars.append($0) }
+        let bars = view.quoteDecorations(in: view.bounds).bars.map(\.rect)
         XCTAssertEqual(bars.count, 3)
         XCTAssertEqual(bars[0].maxX, right, accuracy: 0.5)
         XCTAssertLessThan(bars[1].maxX, bars[0].minX)

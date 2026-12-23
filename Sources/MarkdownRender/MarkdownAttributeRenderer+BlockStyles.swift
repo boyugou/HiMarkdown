@@ -17,10 +17,6 @@ public extension MarkdownAttributeRenderer {
         // Source-ordered blocks (pipeline reparse blocks, else ordered here)
         // for equation numbering and paragraph-separator neighbor probing.
         let orderedBlocks = sourceOrderedBlocks ?? MarkdownReparseWindowPlanner.sourceOrderedBlocks(document.blocks)
-        // Consecutive indented-code lines are separate blocks but one visual
-        // panel; sharing one blockOriginID across all indented-code runs lets
-        // the panel renderer merge them (it groups by id, not class identity).
-        let indentedCodeBackground = codeBlockBackground(blockOriginID: -1)
         // Concealed tables render as a grid image: one carrier row holds the
         // attachment (see applyTableHeaderRow/applyTableSeparatorRow) and each
         // other row collapses itself (see applyTableRowConcealment).
@@ -52,82 +48,20 @@ public extension MarkdownAttributeRenderer {
         let stylingIndices = restrictedTo.flatMap { sourceOrderedBlockIndex?.candidateIndices(touching: $0) }
             ?? orderedBlocks.indices
         let nsSource = source as NSString
-        var listDepths = MarkdownListIndent.DepthResolver(source: nsSource)
+        var lists = MarkdownListIndent.DepthResolver(source: nsSource)
         for index in stylingIndices {
             let block = orderedBlocks[index]
             if let restrictedTo {
                 if block.sourceRange.location > NSMaxRange(restrictedTo) { break }
                 if !MarkdownRenderRange.intersects(block.sourceRange, restrictedTo) { continue }
             }
+            // A block in a list item starts at the item's text and is that much narrower.
+            let indent = isPlacedInItems(block.kind) ? itemIndent(of: block, source: nsSource, lists: &lists) : 0
+            let width = width > 0 ? max(1, width - indent) : 0
             switch block.kind {
-            case .heading(level: 1):
-                applyHeadingParagraphSpacing(
-                    to: attributed,
-                    block: block,
-                    paragraphSpacingBefore: 18,
-                    paragraphSpacing: 16,
-                    weight: .bold,
-                    level: 1,
-                    source: source,
-                    visibilityPolicy: visibilityPolicy
-                )
-            case .heading(level: 2):
-                applyHeadingParagraphSpacing(
-                    to: attributed,
-                    block: block,
-                    paragraphSpacingBefore: 16,
-                    paragraphSpacing: 12,
-                    weight: .bold,
-                    level: 2,
-                    source: source,
-                    visibilityPolicy: visibilityPolicy
-                )
-            case .heading(level: 3):
-                applyHeadingParagraphSpacing(
-                    to: attributed,
-                    block: block,
-                    paragraphSpacingBefore: 14,
-                    paragraphSpacing: 10,
-                    weight: .semibold,
-                    level: 3,
-                    source: source,
-                    visibilityPolicy: visibilityPolicy
-                )
-            case .heading(level: 4):
-                applyHeadingParagraphSpacing(
-                    to: attributed,
-                    block: block,
-                    paragraphSpacingBefore: 12,
-                    paragraphSpacing: 8,
-                    weight: .semibold,
-                    level: 4,
-                    source: source,
-                    visibilityPolicy: visibilityPolicy
-                )
-            case .heading(level: 5):
-                applyHeadingParagraphSpacing(
-                    to: attributed,
-                    block: block,
-                    paragraphSpacingBefore: 10,
-                    paragraphSpacing: 6,
-                    weight: .semibold,
-                    level: 5,
-                    source: source,
-                    visibilityPolicy: visibilityPolicy
-                )
-            case .heading:
-                // H6 and below: keep the heading color (smaller size + semibold
-                // weight already distinguish it from body); dimming to secondary
-                // made H6 read as a muted caption with less presence than the body.
-                applyHeadingParagraphSpacing(
-                    to: attributed,
-                    block: block,
-                    paragraphSpacingBefore: 8,
-                    paragraphSpacing: 6,
-                    weight: .semibold,
-                    level: 6,
-                    source: source,
-                    visibilityPolicy: visibilityPolicy
+            case .heading(let level):
+                applyHeadingStyle(
+                    to: attributed, block: block, level: level, source: source, visibilityPolicy: visibilityPolicy
                 )
             case .quote:
                 styleQuoteBlock(
@@ -135,7 +69,8 @@ public extension MarkdownAttributeRenderer {
                     block: block,
                     source: source,
                     visibilityPolicy: visibilityPolicy,
-                    orderedBlocks: orderedBlocks
+                    orderedBlocks: orderedBlocks,
+                    lists: &lists
                 )
             case .unorderedListItem:
                 // A bare marker (`-`/`*`/`+` with no following space) is not yet
@@ -147,81 +82,53 @@ public extension MarkdownAttributeRenderer {
                 guard listMarkerIsCommitted(block, source: nsSource) else {
                     break
                 }
-                let depth = listDepths.depth(of: block.markupRange)
+                let depth = lists.depth(of: block.markupRange)
                 // The paragraph style must span the whole line, not just the
                 // content: TextKit takes a paragraph's indent from its first
-                // character, which sits in the concealed marker prefix. Applied
-                // only to contentRange, firstLineHeadIndent is ignored and
-                // nested items never step in.
-                attributed.addAttributes([
-                    // Hang wrapped lines under the item text (past the bullet box)
-                    // rather than back under the bullet itself.
-                    .paragraphStyle: listParagraphStyle(
-                        indent: listIndent(base: listBaseIndent, depth: depth),
-                        hangingExtra: bulletBoxWidth
-                    )
-                ], range: listLineParagraphRange(block))
+                // character, which sits in the concealed marker prefix.
+                attributed.addAttribute(
+                    .paragraphStyle,
+                    value: indentedParagraphStyle(
+                        textIndent: metrics.listTextIndent(depth: depth), markerWidth: metrics.bulletWidth
+                    ),
+                    range: listLineParagraphRange(block)
+                )
                 // Frozen render: the bullet glyph always replaces the literal
                 // `-`/`*`/`+` marker, even when the caret is on the line, so
                 // editing a list item never flips it back to raw source.
                 styleFrozenBlockMarkup(in: attributed, block: block, visibilityPolicy: visibilityPolicy)
                 applyBulletAttachment(to: attributed, block: block, source: source, resolvedDepth: depth)
-                applyNestedHeadingStyle(
-                    in: attributed, lineRange: block.sourceRange, innerStart: block.contentRange.location,
-                    source: nsSource
-                )
+                applyNestedHeadingStyle(in: attributed, content: block.contentRange, source: nsSource)
             case .orderedListItem:
                 styleReadableBlockMarkup(in: attributed, block: block, visibilityPolicy: visibilityPolicy)
                 guard listMarkerIsCommitted(block, source: nsSource) else { break }
-                attributed.addAttributes([
-                    .paragraphStyle: orderedListParagraphStyle(
-                        for: block,
-                        source: source,
-                        depth: listDepths.depth(of: block.markupRange)
-                    )
-                ], range: listLineParagraphRange(block))
                 if let markup = block.markupRange {
+                    attributed.addAttribute(
+                        .paragraphStyle,
+                        value: indentedParagraphStyle(
+                            textIndent: metrics.listTextIndent(depth: lists.depth(of: markup)),
+                            markerWidth: orderedMarkerWidth(nsSource.substring(with: markup))
+                        ),
+                        range: listLineParagraphRange(block)
+                    )
                     applyOrderedListMarkerStyle(in: attributed, range: markup)
                 }
-                applyNestedHeadingStyle(
-                    in: attributed, lineRange: block.sourceRange, innerStart: block.contentRange.location,
-                    source: nsSource
-                )
+                applyNestedHeadingStyle(in: attributed, content: block.contentRange, source: nsSource)
             case .taskListItem:
                 guard let task = MarkdownTaskListMarker(in: nsSource, line: block.sourceRange) else { break }
                 styleFrozenBlockMarkup(in: attributed, block: block, visibilityPolicy: visibilityPolicy)
-                let base = listIndent(base: listBaseIndent, depth: listDepths.depth(of: block.markupRange))
                 applyTaskListStyle(
                     in: attributed,
                     task: task,
                     paragraphRange: listLineParagraphRange(block),
                     source: nsSource,
-                    base: base
+                    textIndent: metrics.listTextIndent(depth: lists.depth(of: block.markupRange))
                 )
             case .fencedCodeDelimiter:
-                // Partial renders can install a diagram preview before styling its closing
-                // fence. Restore that space after applying the normal fence style so full
-                // and partial renders give the preview the same room.
-                let reservedPreviewSpacing: CGFloat? = (attributed.attribute(
-                    .hiMarkdownMathPreview,
-                    at: block.sourceRange.location,
-                    effectiveRange: nil
-                ) != nil)
-                    ? (attributed.attribute(
-                        .paragraphStyle,
-                        at: block.sourceRange.location,
-                        effectiveRange: nil
-                    ) as? NSParagraphStyle)?.paragraphSpacing
-                    : nil
-                var fenceAttributes = codeBlockAttributes()
-                if block.startsWithinLine(of: nsSource) {
-                    // The line of a list item keeps the item's paragraph style, and the panel
-                    // starts below it.
-                    fenceAttributes[.paragraphStyle] = nil
-                    fenceAttributes[.hiMarkdownCodeBlock] = nil
-                }
-                fenceAttributes[.foregroundColor] = settings.palette.color(.secondaryText)
-                attributed.addAttributes(fenceAttributes, range: block.sourceRange)
+                attributed.addAttributes(codeBlockAttributes(), range: block.sourceRange)
+                attributed.addAttributes([
+                    .foregroundColor: settings.palette.color(.secondaryText)
+                ], range: block.sourceRange)
                 // A fence that is being typed has no code body or language picker
                 // to edit yet. Leave its marker and info string at code font size.
                 let editingLoneOpener = visibilityPolicy.visibility(for: block) == .revealed
@@ -232,22 +139,11 @@ public extension MarkdownAttributeRenderer {
                 if !editingLoneOpener {
                     styleFrozenBlockMarkup(in: attributed, block: block, visibilityPolicy: visibilityPolicy)
                 }
-                if let reservedPreviewSpacing {
-                    let para = (attributed.attribute(
-                        .paragraphStyle,
-                        at: block.sourceRange.location,
-                        effectiveRange: nil
-                    ) as? NSParagraphStyle)
-                        .flatMap { $0.mutableCopy() as? NSMutableParagraphStyle } ?? NSMutableParagraphStyle()
-                    para.paragraphSpacing = reservedPreviewSpacing
-                    attributed.addAttribute(.paragraphStyle, value: para, range: block.sourceRange)
-                }
             case .fencedCodeBlock(let language):
-                // `mermaid` / `math` fences render as a transparent block image (no
-                // code panel; panel/fence styling for ordinary code runs in the
-                // post-pass). Ordinary languages and not-yet-rendered images fall
-                // through to code. Both are editable: the caret inside reveals the
-                // source and a live preview below, re-freezing the image on exit.
+                // `mermaid` / `math` fences render as a transparent block image. Ordinary
+                // languages and not-yet-rendered images are code, and `applyCodePanels` lays
+                // it out. Both are editable: the caret inside reveals the source and a live
+                // preview below, re-freezing the image on exit.
                 let editingDiagram = ["mermaid", "math"].contains(language?.lowercased() ?? "")
                     && visibilityPolicy.isRangeActive(block.sourceRange)
                 if editingDiagram
@@ -259,19 +155,12 @@ public extension MarkdownAttributeRenderer {
                         width: width,
                         mermaidImageProvider: mermaidImageProvider
                     ) {
-                    let blockBackground = codeBlockBackground(
-                        blockOriginID: block.sourceRange.location,
-                        language: language
-                    )
                     // The last code row owns its line ending for layout. In an
                     // empty row that newline is its only glyph and carries both
                     // the insertion indent and its gutter number.
                     var bodyRows = block.contentRange
                     bodyRows.length += parser.lineBreakLength(after: bodyRows, in: source)
-                    attributed.addAttributes(
-                        codeBlockAttributes(isBody: true, background: blockBackground),
-                        range: bodyRows
-                    )
+                    attributed.addAttributes(codeBlockAttributes(), range: bodyRows)
                     applySyntaxHighlighting(
                         to: attributed,
                         contentRange: block.contentRange,
@@ -284,16 +173,8 @@ public extension MarkdownAttributeRenderer {
                         source: source as NSString,
                         language: language
                     )
-                    if editingDiagram {
-                        applyActiveFencedDiagramPreview(
-                            to: attributed,
-                            block: block,
-                            language: language?.lowercased(),
-                            source: source,
-                            width: width,
-                            mermaidImageProvider: mermaidImageProvider
-                        )
-                    }
+                } else {
+                    attributed.insetParagraphs(leading: indent, in: nsSource.lineRange(for: block.contentRange))
                 }
             case .mathBlockDelimiter:
                 applyMathBlockDelimiterStyle(
@@ -312,25 +193,14 @@ public extension MarkdownAttributeRenderer {
                     visibilityPolicy: visibilityPolicy,
                     preview: mathPreviewByConstructStart[block.sourceRange.location],
                     equationNumber: equationNumbers.number(for: block),
-                    width: width
+                    width: width,
+                    leadingInset: indent
                 )
             case .indentedCodeBlock:
-                // Style the WHOLE line (including the leading 4-space / tab
-                // indent), not just contentRange: TextKit reads a line's
-                // paragraph style from its first glyph, so styling only the
-                // post-indent content left the line at the default headIndent and
-                // collapsed the panel's left inset. Indented code reserves no
-                // line-number gutter (isBody: false) and emits no line numbers —
-                // each indented line is its own block, so a per-block counter
-                // can't number a run 1..n across partial renders, and a
-                // reserved-but-unnumbered gutter overlapped the code. Fenced code
-                // is the line-numbered path.
-                attributed.addAttributes(
-                    codeBlockAttributes(isBody: false, background: indentedCodeBackground),
-                    range: block.sourceRange
-                )
+                // Lines of indented code are separate blocks. `applyCodePanels` makes one panel of them.
+                attributed.addAttributes(codeBlockAttributes(), range: block.sourceRange)
             case .thematicBreak:
-                applyThematicBreakStyle(to: attributed, block: block, visibilityPolicy: visibilityPolicy)
+                applyThematicBreakStyle(to: attributed, block: block)
             case .frontMatter:
                 // A subtle rounded card sets the document's metadata apart from the
                 // body: key/value lines inset from the card edges, `---`/`+++`
@@ -369,7 +239,7 @@ public extension MarkdownAttributeRenderer {
             case .alert(let alertKind):
                 styleAlertBlock(
                     in: attributed, block: block, source: nsSource, kind: alertKind,
-                    markerVisibility: visibilityPolicy.markupVisibility(for: block), restrictedTo: restrictedTo
+                    visibilityPolicy: visibilityPolicy, lists: &lists, restrictedTo: restrictedTo
                 )
             case .footnoteDefinition:
                 attributed.addAttributes(metadataBlockAttributes(), range: block.sourceRange)
@@ -388,9 +258,11 @@ public extension MarkdownAttributeRenderer {
                 // governs the paragraph; on contentRange alone TextKit reads the
                 // indent from the line's first glyph (the `:` marker) and ignores
                 // it, leaving the description flush instead of indented.
-                attributed.addAttributes([
-                    .paragraphStyle: listParagraphStyle(indent: listBaseIndent)
-                ], range: listLineParagraphRange(block))
+                attributed.addAttribute(
+                    .paragraphStyle,
+                    value: indentedParagraphStyle(textIndent: metrics.listLevelIndent),
+                    range: listLineParagraphRange(block)
+                )
                 // Conceal the leading `:` marker in the rendered view (it reveals
                 // on caret entry like other block markup), so a definition reads as
                 // a clean indented description rather than a literal `: text` line.
@@ -398,20 +270,45 @@ public extension MarkdownAttributeRenderer {
             case .paragraph, .blank:
                 break
             }
+            if indent > 0, block.kind != .mathBlock, !block.kind.isFencedCode {
+                attributed.insetParagraphs(leading: indent, in: nsSource.lineRange(for: block.sourceRange))
+            }
         }
 
-        // Post-passes that must win over the main loop (panel unification, blank
-        // collapse, paragraph tightening, list/footnote continuations).
-        applyBlockStylePostPasses(
+        applyItemParagraphStyles(
+            to: attributed, blocks: orderedBlocks, blockIndex: sourceOrderedBlockIndex, spans: document.spans,
+            source: nsSource, restrictedTo: restrictedTo
+        )
+        applyCodePanels(
+            to: attributed, blocks: orderedBlocks, blockIndex: sourceOrderedBlockIndex, source: nsSource,
+            width: width, visibilityPolicy: visibilityPolicy, mermaidImageProvider: mermaidImageProvider,
+            restrictedTo: restrictedTo
+        )
+        styleQuotedTableRuns(
             to: attributed,
-            document: document,
             orderedBlocks: orderedBlocks,
             source: source,
             width: width,
             visibilityPolicy: visibilityPolicy,
-            restrictedTo: restrictedTo,
-            blockIndex: sourceOrderedBlockIndex
+            restrictedTo: restrictedTo
         )
         return tablePlan
+    }
+
+    /// Whether the main loop moves a block of this kind to the text of the list item around it.
+    /// Quotes, paragraphs and code have more than one start and do it themselves.
+    private func isPlacedInItems(_ kind: MarkdownBlock.Kind) -> Bool {
+        switch kind {
+        case .heading, .fencedCodeBlock, .mathBlock, .htmlBlock, .htmlComment, .thematicBreak,
+             .tableHeaderRow, .tableSeparatorRow, .tableDataRow, .referenceDefinition: true
+        default: false
+        }
+    }
+}
+
+private extension MarkdownBlock.Kind {
+    var isFencedCode: Bool {
+        if case .fencedCodeBlock = self { return true }
+        return false
     }
 }

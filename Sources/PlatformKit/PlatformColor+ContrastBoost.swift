@@ -20,6 +20,29 @@ public extension PlatformColor {
         )
     }
 
+    /// The color with less strength: `fraction` of the way to whatever is behind it. Unlike
+    /// `withAlphaComponent` this keeps the transparency that the color already has, so the result
+    /// is never stronger than the color.
+    func faded(by fraction: CGFloat) -> PlatformColor {
+        let strength = 1 - max(0, min(1, fraction))
+        #if canImport(AppKit)
+        guard type != .componentBased else { return withAlphaComponent(alphaComponent * strength) }
+        return NSColor(name: nil) { appearance in
+            var color = self
+            appearance.performAsCurrentDrawingAppearance {
+                let own = self.srgbComponents
+                color = .srgb(red: own.red, green: own.green, blue: own.blue, alpha: own.alpha * strength)
+            }
+            return color
+        }
+        #else
+        return UIColor { traits in
+            let own = self.resolvedColor(with: traits)
+            return own.withAlphaComponent(own.srgbComponents.alpha * strength)
+        }
+        #endif
+    }
+
     /// Pulls each channel away from the receiver's own perceived gray value by
     /// `factor` (1 = unchanged, >1 = more saturated), clamped back into the
     /// valid sRGB range. Avoids an HSB round-trip — `NSColor`/`UIColor` expose

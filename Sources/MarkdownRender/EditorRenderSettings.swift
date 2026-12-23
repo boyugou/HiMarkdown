@@ -3,7 +3,7 @@ import MarkdownCore
 import PlatformKit
 
 public struct EditorRenderSettings: Equatable, Sendable {
-    public static let `default` = EditorRenderSettings(bodyFontSize: 17, lineHeightMultiple: 1.18)
+    public static let `default` = EditorRenderSettings(bodyFontSize: 17, lineHeightMultiple: 1.25)
 
     /// Canonical clamp ranges for the render-affecting numeric settings. Defined
     /// here (not on the app's preferences model) so the renderer package owns

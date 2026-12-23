@@ -1,6 +1,8 @@
 import MarkdownCore
 import PlatformKit
 
+enum StructuralHTMLTag { case opening, closing }
+
 public extension MarkdownAttributeRenderer {
     /// Tags whose raw HTML block renders richly in the editor: the structural tag
     /// lines collapse and the wrapped content renders styled. Every other
@@ -97,7 +99,6 @@ public extension MarkdownAttributeRenderer {
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineHeightMultiple = CGFloat(settings.lineHeightMultiple)
         paragraph.alignment = .center
-        paragraph.paragraphSpacing = 6 * CGFloat(settings.bodyFontSize) / 17.0
         return [
             .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize) - 2, traits: .italic),
             .foregroundColor: settings.palette.color(.secondaryText),
@@ -197,6 +198,14 @@ public extension MarkdownAttributeRenderer {
             .font: MarkdownAttributeRenderer.concealedMarkupFont,
             .paragraphStyle: collapsed
         ], range: lineRange)
+    }
+
+    /// Whether `line` starts or ends a disclosure or a figure. Such a line shows nothing itself.
+    internal func structuralHTMLTag(ofLine line: String) -> StructuralHTMLTag? {
+        let line = trimmedLeadingSpaces(line)
+        guard line.hasPrefix("<") else { return nil }
+        if isStructuralCloserTag(line) { return .closing }
+        return Self.richStructuralHTMLOpenerTags.contains { isStructuralOpenerTag(line, named: $0) } ? .opening : nil
     }
 
     /// Whether the trimmed line opens `<name>` (case-insensitive) followed by `>`,

@@ -2,9 +2,9 @@ import AppKit
 
 extension MarkdownTextViewContainer {
     static let defaultTextInset = NSSize(width: 44, height: 36)
+    /// In a narrow window the margins shrink to this before the text does.
+    static let minimumTextInset: CGFloat = 24
     private static let minimumTextColumnWidth: CGFloat = 120
-    static let elasticColumnGrowthFactor: CGFloat = 0.42
-    static let maximumElasticColumnExpansion: CGFloat = 520
 
     func applyLayoutOptions(_ options: EditorLayoutOptions) {
         layoutOptions = options
@@ -17,6 +17,10 @@ extension MarkdownTextViewContainer {
             naturalViewportWidth = availableViewportWidth()
         }
         let inset = textContainerInset(for: naturalViewportWidth ?? bounds.width)
+        let leading = layoutOptions.usesFullWidth || layoutOptions.centersTextColumn
+            ? nil
+            : min(inset.width, max(Self.defaultTextInset.width, sourceCodeMode ? inset.width : 0))
+        if textView.leadingMargin != leading { textView.leadingMargin = leading }
         if textView.textContainerInset != inset { textView.textContainerInset = inset }
         if isCanvasMagnified || canvasWidthPin != nil, let textContainer = textView.textContainer {
             let width = currentTextColumnWidth()
@@ -72,27 +76,9 @@ extension MarkdownTextViewContainer {
                 (containerWidth - Self.minimumTextColumnWidth) / 2
             )
             : 0
-        let minimumInset = max(Self.defaultTextInset.width, sourceInset)
-        let horizontalInset: CGFloat
-        if layoutOptions.usesFullWidth || !layoutOptions.centersTextColumn {
-            horizontalInset = minimumInset
-        } else {
-            let columnWidth = centeredTextColumnWidth(for: containerWidth, minimumInset: minimumInset)
-            horizontalInset = max(minimumInset, (containerWidth - columnWidth) / 2)
-        }
-
-        return NSSize(width: horizontalInset, height: Self.defaultTextInset.height)
-    }
-
-    private func centeredTextColumnWidth(for containerWidth: CGFloat, minimumInset: CGFloat) -> CGFloat {
-        let availableWidth = max(0, containerWidth - 2 * minimumInset)
-        let preferredWidth = CGFloat(layoutOptions.preferredLineWidth)
-        guard availableWidth > preferredWidth else {
-            return availableWidth
-        }
-
-        let surplus = availableWidth - preferredWidth
-        let expansion = min(Self.maximumElasticColumnExpansion, surplus * Self.elasticColumnGrowthFactor)
-        return min(availableWidth, preferredWidth + expansion)
+        let margin = layoutOptions.usesFullWidth
+            ? Self.defaultTextInset.width
+            : (containerWidth - CGFloat(layoutOptions.preferredLineWidth)) / 2
+        return NSSize(width: max(Self.minimumTextInset, sourceInset, margin), height: Self.defaultTextInset.height)
     }
 }

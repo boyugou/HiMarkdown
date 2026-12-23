@@ -76,6 +76,9 @@ public extension MarkdownAttributeRenderer {
     ) -> Bool {
         guard case let .image(altText, destination, title) = span.kind,
               let carrierLocation = imageCarrierLocation(for: span) else { return false }
+        // In a list item or a quote the text column is narrower.
+        let line = attributed.attribute(.paragraphStyle, at: carrierLocation, effectiveRange: nil) as? NSParagraphStyle
+        let width = width - (line?.headIndent ?? 0)
         let carrierRange = (attributed.string as NSString).rangeOfComposedCharacterSequence(at: carrierLocation)
         guard let preview = imagePreview(
             destination: destination,

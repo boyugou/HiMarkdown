@@ -7,14 +7,16 @@ extension MarkdownTextView {
         textStorage.enumerateAttribute(.hiMarkdownCheckboxGlyph, in: range) { value, markerRange, _ in
             guard let glyph = value as? MarkdownCheckboxGlyph,
                   let placement = checkboxPlacement(glyph, markerRange: markerRange) else { return }
-            placement.image.draw(
-                in: placement.rect,
-                from: NSRect(origin: .zero, size: placement.image.size),
-                operation: .sourceOver,
-                fraction: 1,
-                respectFlipped: true,
-                hints: nil
-            )
+            self.withStrength(ofTextAt: markerRange.location) {
+                placement.image.draw(
+                    in: placement.rect,
+                    from: NSRect(origin: .zero, size: placement.image.size),
+                    operation: .sourceOver,
+                    fraction: 1,
+                    respectFlipped: true,
+                    hints: nil
+                )
+            }
         }
     }
 

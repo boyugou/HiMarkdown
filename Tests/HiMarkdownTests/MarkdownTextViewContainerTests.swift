@@ -110,7 +110,7 @@ final class MarkdownTextViewContainerTests: XCTestCase {
     }
 
     @MainActor
-    func testBlockListRuleAndHeadingDividerUseThemeSecondaryText() {
+    func testRulesAndQuoteBarsUseThemeSecondaryText() {
         let container = MarkdownTextViewContainer()
         let palette = ThemePalette(theme: .midnight)
         container.renderSettings = EditorRenderSettings(
@@ -119,10 +119,8 @@ final class MarkdownTextViewContainerTests: XCTestCase {
             palette: palette
         )
 
-        // The thematic-break rule is deliberately stronger (and thicker, drawn
-        // elsewhere) than the hairline heading divider so the two read distinctly.
-        XCTAssertEqual(container.textView.blockListRuleColor, palette.color(.secondaryText).withAlphaComponent(0.45))
-        XCTAssertEqual(container.textView.headingDividerColor, palette.color(.secondaryText).withAlphaComponent(0.22))
+        XCTAssertEqual(container.textView.blockListRuleColor, palette.pageRule)
+        XCTAssertEqual(container.textView.blockquoteBarColor, palette.quoteBar)
     }
 
     @MainActor

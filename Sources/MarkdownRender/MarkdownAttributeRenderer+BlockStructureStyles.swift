@@ -2,22 +2,12 @@ import MarkdownCore
 import PlatformKit
 
 public extension MarkdownAttributeRenderer {
-    /// The overlay paints the rule through the middle of a body-sized caret
-    /// line. Keep the same vertical band on focus changes and while typing.
-    func applyThematicBreakStyle(
-        to attributed: NSMutableAttributedString,
-        block: MarkdownBlock,
-        visibilityPolicy: MarkupVisibilityPolicy
-    ) {
+    /// The rule is drawn through the middle of a line as high as the caret. It keeps its place
+    /// while the caret is on it and while text is typed there.
+    func applyThematicBreakStyle(to attributed: NSMutableAttributedString, block: MarkdownBlock) {
         let paragraph = NSMutableParagraphStyle()
-        paragraph.lineSpacing = 0
-        let bodySize = CGFloat(settings.bodyFontSize)
-        paragraph.minimumLineHeight = bodySize
-        paragraph.maximumLineHeight = bodySize
-        let margin = 10 * bodySize / 17.0
-        paragraph.paragraphSpacingBefore = margin
-        paragraph.paragraphSpacing = margin
-
+        paragraph.minimumLineHeight = metrics.bodySize
+        paragraph.maximumLineHeight = metrics.bodySize
         attributed.addAttributes([
             .paragraphStyle: paragraph,
             .foregroundColor: PlatformColor.clear,
@@ -27,40 +17,23 @@ public extension MarkdownAttributeRenderer {
         ], range: block.sourceRange)
     }
 
+    /// The style every line of running text starts from. It brings no space above or below: see
+    /// `applyPageRhythm`.
+    func bodyParagraphStyle() -> NSMutableParagraphStyle {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineHeightMultiple = CGFloat(settings.lineHeightMultiple)
+        // Letters of another script can be much taller. They do not push the lines apart.
+        paragraph.maximumLineHeight = metrics.bodySize * max(1.65, 1.3 * CGFloat(settings.lineHeightMultiple))
+        return paragraph
+    }
+
     func headingFontSize(forLevel level: Int) -> CGFloat {
         MarkdownHeadingScale.fontSize(forLevel: level, bodyFontSize: settings.bodyFontSize)
     }
 
-    func headingParagraphStyle(paragraphSpacingBefore: CGFloat = 0, paragraphSpacing: CGFloat) -> NSParagraphStyle {
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.lineHeightMultiple = CGFloat(settings.lineHeightMultiple)
-        // Scale spacing with the body font size (like the heading sizes) so the
-        // gap stays proportional at any zoom. `scale == 1` at the default 17.
-        let scale = CGFloat(settings.bodyFontSize) / 17.0
-        paragraph.paragraphSpacingBefore = paragraphSpacingBefore * scale
-        paragraph.paragraphSpacing = paragraphSpacing * scale
-        return paragraph
-    }
-
-    /// Indent for a blockquote line, one step per nesting level so `> >` quotes
-    /// sit progressively further in. Step matches the accent-bar spacing in
-    /// `drawBlockListBlockquoteBars` so content always clears the innermost bar.
-    static let quoteIndentStep: CGFloat = 18
-
-    func quoteParagraphStyle(depth: Int = 1) -> NSParagraphStyle {
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.lineHeightMultiple = 1.15
-        let indent = Self.quoteIndentStep * CGFloat(max(1, depth))
-        paragraph.headIndent = indent
-        paragraph.firstLineHeadIndent = indent
-        paragraph.paragraphSpacing = 8 * CGFloat(settings.bodyFontSize) / 17.0
-        return paragraph
-    }
-
     func metadataBlockAttributes() -> [NSAttributedString.Key: Any] {
         let paragraph = NSMutableParagraphStyle()
-        paragraph.lineHeightMultiple = 1.05
-        paragraph.paragraphSpacing = 3
+        paragraph.lineHeightMultiple = 1.15
 
         return [
             // Use the theme's code font and scale with the body size (== 13 at the
@@ -73,7 +46,7 @@ public extension MarkdownAttributeRenderer {
     }
 
     var metadataBlockTextColor: PlatformColor {
-        settings.palette.color(.secondaryText).withAlphaComponent(0.82)
+        settings.palette.color(.secondaryText)
     }
 
     /// A subtle rounded "card" background for a front-matter metadata block. Drawn
@@ -87,65 +60,30 @@ public extension MarkdownAttributeRenderer {
             border: settings.palette.color(.secondaryText).withAlphaComponent(0.18),
             labelColor: settings.palette.color(.secondaryText),
             blockOriginID: blockOriginID,
-            language: nil
+            language: nil,
+            topPadding: codeTopPadding,
+            bottomPadding: codeBottomPadding
         )
     }
 
-    func alertAccentColor(for kind: MarkdownBlock.AlertKind) -> PlatformColor {
-        MarkdownAttributeRenderer.alertAccent(for: kind, prefersDark: settings.palette.theme.prefersDarkAppearance)
-    }
-
-    /// Styles one blockquote line: dimmed text indented per nesting depth,
-    /// with the `> ` marker run collapsed. Frozen render: the text view paints
-    /// the left-edge bars (one per nesting level, `drawBlockListBlockquoteBars`)
-    /// as the quote's visual identity, so the marker run stays collapsed even
-    /// while the caret is inside the quote — every level, not just the first.
-    /// The frozen-markup tag keeps a resting caret out of the collapsed run
-    /// (typing there would silently produce `x> quote`).
-    func styleQuoteBlock(
-        in attributed: NSMutableAttributedString,
-        block: MarkdownBlock,
-        source: String,
-        visibilityPolicy: MarkupVisibilityPolicy,
-        orderedBlocks: [MarkdownBlock]
-    ) {
-        let ns = source as NSString
-        let quoteMarker = MarkdownBlockquote.markerRun(atLineStart: block.sourceRange.location, in: ns)
-        guard !visibilityPolicy.showsUncommittedQuoteMarker(
-            block,
-            marker: quoteMarker,
-            in: ns,
-            orderedBlocks: orderedBlocks
-        ) else { return }
-        attributed.addAttributes([
-            .paragraphStyle: quoteParagraphStyle(depth: quoteMarker.depth),
-            .foregroundColor: settings.palette.color(.secondaryText)
-        ], range: block.sourceRange)
-        styleReadableBlockMarkup(in: attributed, block: block, visibilityPolicy: visibilityPolicy)
-        if quoteMarker.depth > 0,
-           NSMaxRange(quoteMarker.range) <= attributed.length {
-            attributed.addAttributes([
-                .font: PlatformFont.systemFont(ofSize: 0.1),
-                .foregroundColor: PlatformColor.clear,
-                .hiMarkdownFrozenBlockMarkup: true
-            ], range: quoteMarker.range)
+    /// The icon and the title of a callout. On a light page they are darker than its bar, because
+    /// text needs more contrast than an area. Every theme's page gives them at least 4.5:1.
+    static func alertTitleColor(for kind: MarkdownBlock.AlertKind, prefersDark: Bool?) -> PlatformColor {
+        func light() -> PlatformColor {
+            let hex = switch kind {
+            case .note: "#2263A8"
+            case .tip: "#02713A"
+            case .important: "#7545C8"
+            case .warning: "#805C04"
+            case .caution: "#B62E21"
+            }
+            return ThemeColor.color(fromHex: hex) ?? .systemBlue
         }
-        let innerStart = NSMaxRange(quoteMarker.range)
-        if quoteMarker.isEmpty(on: block) {
-            preserveEmptyQuoteMetrics(in: attributed, marker: quoteMarker, source: ns)
+        switch prefersDark {
+        case true?: return alertAccent(for: kind, prefersDark: true)
+        case false?: return light()
+        case nil: return PlatformColor.dynamic { $0 ? alertAccent(for: kind, prefersDark: true) : light() }
         }
-        guard block.quotedCodeRanges.isEmpty else { return }
-        applyNestedHeadingStyle(in: attributed, lineRange: block.sourceRange, innerStart: innerStart, source: ns)
-        applyQuotedTaskStyle(in: attributed, lineRange: block.sourceRange, innerStart: innerStart, source: ns)
-        applyQuotedUnorderedListStyle(in: attributed, lineRange: block.sourceRange, innerStart: innerStart, source: ns)
-        applyQuotedOrderedListStyle(in: attributed, lineRange: block.sourceRange, innerStart: innerStart, source: ns)
-        applyQuotedAlertStyle(
-            in: attributed,
-            lineRange: block.sourceRange,
-            innerStart: innerStart,
-            source: ns,
-            visibilityPolicy: visibilityPolicy
-        )
     }
 
     /// Theme-appearance-aware accent for an alert callout (the left bar + tint).

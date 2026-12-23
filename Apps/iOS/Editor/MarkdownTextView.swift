@@ -71,7 +71,9 @@ final class MarkdownTextView: UITextView {
 
     /// Body point size used to scale hand-drawn glyphs (bullets), read back from
     /// the renderer's base attributes the controller applies.
-    var bodyFontSize: CGFloat = 17
+    var bodyFontSize: CGFloat = 17 {
+        didSet { if bodyFontSize != oldValue { setNeedsLayout() } }
+    }
 
     // MARK: - Hardware keyboard shortcuts
 
@@ -254,19 +256,11 @@ final class MarkdownTextView: UITextView {
     /// rather than per-character attributes.
     var renderedIndex: MarkdownEditorRenderIndex?
     var renderedBlocks: [MarkdownBlock] { renderedIndex?.blocks ?? [] }
-    var quoteBarColor: UIColor = .tertiaryLabel
-    var thematicRuleColor: UIColor = .separator
-    /// The hairline rule drawn under H1/H2 headings, matching the Mac editor.
-    var headingDividerColor: UIColor = .separator
+    /// The theme of the last render, for what is drawn around the text.
+    var palette = ThemePalette(theme: .system)
     /// Dimmed prompt drawn when the document is empty (matches the Mac editor's
     /// "Start writing in Markdown…"). Repaints on change.
     var placeholderText: String? { didSet { setNeedsDisplay() } }
-    var tocAccentColor: UIColor = .link
-    /// Dark/light flag for alert-callout accent colors, or nil to resolve them
-    /// dynamically per the live appearance. Set from the render theme so a fixed
-    /// (non-system) theme tints callouts the same as the Mac editor.
-    var alertPrefersDark: Bool?
-    var quoteIndentStep: CGFloat = 18
 
     /// Sublayers that paint linked-image previews (`![alt](url)`). These are kept
     /// out of `draw(_:)`: a sole-line block image's carrier line also carries the
@@ -331,13 +325,10 @@ final class MarkdownTextView: UITextView {
     override func draw(_ rect: CGRect) {
         // Backgrounds first so the text paints over them, then the text, then
         // the foreground glyphs that replace concealed markup.
+        drawQuotesAndCallouts(in: rect)
         drawCodeBlockPanels(in: rect)
-        drawAlertBackgrounds(in: rect)
         drawInlineCodeBackgrounds(in: rect)
-        drawBlockquoteBars(in: rect)
-        drawNestedAlertBackgrounds(in: rect)
         drawThematicBreaks(in: rect)
-        drawHeadingDividers(in: rect)
         drawPlaceholderIfNeeded()
         super.draw(rect)
         drawTableOfContents(in: rect)
@@ -365,11 +356,9 @@ final class MarkdownTextView: UITextView {
         setNeedsDisplay()
     }
 
-    /// Widest text column kept regardless of view width, so long lines stay
-    /// readable on iPad and large windows instead of stretching edge to edge.
-    var maxContentWidth: CGFloat = 760 {
-        didSet { if maxContentWidth != oldValue { setNeedsLayout() } }
-    }
+    /// The widest text column, so that lines stay readable on iPad and in large windows.
+    /// Larger text gets a wider column, with as many characters in a line.
+    var maxContentWidth: CGFloat { 40 * max(17, bodyFontSize) }
 
     var contentWidth: CGFloat {
         max(

@@ -82,12 +82,9 @@ public extension MarkdownAttributeRenderer {
             // PANEL, not the bare fence line, so the gap must clear the chrome that
             // sits between the fence line's bottom and the preview image's top:
             // the panel's bottom pad (16) + the separator offset (8) + the image's
-            // top gap (10) = 34pt, plus a comfortable bottom margin so the preview
-            // does not crowd the following paragraph. Reserving only the image
-            // height left the image overrunning into the next block.
+            // top gap (10) = 34pt. The gap to the next block comes on top of it.
             let previewChrome: CGFloat = 34
-            let previewBottomMargin: CGFloat = 16
-            paragraph.paragraphSpacing = preview.drawSize.height + previewChrome + previewBottomMargin
+            paragraph.paragraphSpacing = preview.drawSize.height + previewChrome
             attributes[.hiMarkdownMathPreview] = MarkdownMathPreviewGlyph(
                 artwork: .formula(preview.formula),
                 drawSize: preview.drawSize

@@ -6,11 +6,13 @@ extension MarkdownTextView {
         textStorage.enumerateAttribute(.hiMarkdownBlockImageGlyph, in: range) { value, carrierRange, _ in
             guard let glyph = value as? MarkdownBlockImageGlyph,
                   let drawRect = blockImageGlyphDrawRect(glyph: glyph, carrierRange: carrierRange) else { return }
-            glyph.draw(in: drawRect, clippedTo: dirtyRect)
-            glyph.drawEquationNumber(
-                rightEdge: textContainerOrigin.x + textContainer.size.width - MarkdownBlockMetrics.columnMargin,
-                beside: drawRect
-            )
+            withStrength(ofTextAt: carrierRange.location) {
+                glyph.draw(in: drawRect, clippedTo: dirtyRect)
+                glyph.drawEquationNumber(
+                    rightEdge: textContainerOrigin.x + textContainer.size.width - MarkdownBlockMetrics.columnMargin,
+                    beside: drawRect
+                )
+            }
         }
     }
 

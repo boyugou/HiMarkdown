@@ -43,23 +43,39 @@ public enum MarkdownRenderRange {
         return NSRange(location: start, length: end - start)
     }
 
-    /// The lines whose style can follow from an edit of the lines in `edit`. Neighbors gain or lose
-    /// the gap between paragraphs, and a list's indent carries on across blank lines and indented
-    /// continuations below it.
+    /// The lines whose style can follow from an edit of the lines in `edit`. The gap between two
+    /// blocks belongs to one of them or to the first empty line between them. The indent of a list
+    /// carries on across empty lines and indented lines below it, also in a quote, and a callout
+    /// in a quote goes on to the end of its lines.
     public static func linesStyled(withEditOf edit: NSRange, in source: NSString) -> NSRange {
         let edit = edit.clamped(to: NSRange(location: 0, length: source.length))
         let start = max(0, edit.location - 1)
         let end = min(source.length, NSMaxRange(edit) + 1)
         var lines = source.paragraphRange(for: NSRange(location: start, length: end - start))
+        while lines.location > 0, isBlank(
+            source.paragraphRange(for: NSRange(location: lines.location, length: 0)),
+            in: source
+        ) {
+            lines = NSUnionRange(lines, source.paragraphRange(for: NSRange(location: lines.location - 1, length: 0)))
+        }
         while NSMaxRange(lines) < source.length {
-            switch source.character(at: NSMaxRange(lines)) {
-            case 0x20, 0x09, 0x0D, 0x0A:
-                lines = NSUnionRange(lines, source.paragraphRange(for: NSRange(location: NSMaxRange(lines), length: 0)))
-            default:
-                return lines
-            }
+            let next = source.paragraphRange(for: NSRange(location: NSMaxRange(lines), length: 0))
+            lines = NSUnionRange(lines, next)
+            if !continuesLinesAbove(next, in: source) { break }
         }
         return lines
+    }
+
+    private static func isBlank(_ line: NSRange, in source: NSString) -> Bool {
+        (line.location..<NSMaxRange(line)).allSatisfy { [0x20, 0x09, 0x0D, 0x0A].contains(source.character(at: $0)) }
+    }
+
+    /// Whether the place of `line` can depend on lines above its neighbor.
+    private static func continuesLinesAbove(_ line: NSRange, in source: NSString) -> Bool {
+        let markers = MarkdownBlockquote.markerRun(atLineStart: line.location, in: source)
+        let start = NSMaxRange(markers.range)
+        return markers.depth > 1 || start == NSMaxRange(line)
+            || [0x20, 0x09, 0x0D, 0x0A].contains(source.character(at: start))
     }
 
     /// A hard-break span ends in a space, backslash, or the closer of a br tag.

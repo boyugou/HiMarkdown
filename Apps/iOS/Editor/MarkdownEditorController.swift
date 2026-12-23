@@ -432,12 +432,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         lastRender = (paintedRevision, width, dark, imageBaseURL, revealsSelection)
         refreshToolbarState()
         textView.renderedIndex = parseCache.renderIndex
-        textView.quoteBarColor = renderSettings.palette.color(.secondaryText).withAlphaComponent(0.55)
-        textView.thematicRuleColor = renderSettings.palette.color(.secondaryText).withAlphaComponent(0.5)
-        textView.headingDividerColor = renderSettings.palette.color(.secondaryText).withAlphaComponent(0.22)
-        textView.tocAccentColor = renderSettings.palette.color(.accent)
-        textView.alertPrefersDark = renderSettings.palette.theme.prefersDarkAppearance
-        textView.quoteIndentStep = MarkdownAttributeRenderer.quoteIndentStep
+        textView.palette = renderSettings.palette
 
         let length = textView.textStorage.length
         let clamped = NSRange(

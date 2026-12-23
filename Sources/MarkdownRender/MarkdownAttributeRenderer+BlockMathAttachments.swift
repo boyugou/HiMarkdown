@@ -63,16 +63,12 @@ public extension MarkdownAttributeRenderer {
         anchorParagraph.lineBreakMode = .byClipping
         anchorParagraph.maximumLineHeight = drawSize.height
         anchorParagraph.minimumLineHeight = drawSize.height
-        // The paragraph above brings most of the space above the formula.
-        let scale = CGFloat(settings.bodyFontSize) / 17
-        anchorParagraph.paragraphSpacingBefore = 4 * scale
-        anchorParagraph.paragraphSpacing = 12 * scale
         attributed.addAttributes([
             .hiMarkdownBlockImageGlyph: MarkdownBlockImageGlyph(
                 formula: formula,
                 drawSize: drawSize,
                 equationNumber: drawnNumber,
-                equationNumberColor: settings.palette.color(.secondaryText).withAlphaComponent(0.82)
+                equationNumberColor: settings.palette.color(.secondaryText)
             ),
             .foregroundColor: PlatformColor.clear,
             .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize)),

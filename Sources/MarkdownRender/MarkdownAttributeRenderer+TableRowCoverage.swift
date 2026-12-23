@@ -18,7 +18,7 @@ public extension MarkdownAttributeRenderer {
             guard value != nil else { return }
             let row = source.lineRange(for: NSRange(location: range.location, length: 0))
             let depth = MarkdownBlockquote.markerRun(atLineStart: row.location, in: source).depth
-            var attributes = sourceTypingAttributes(gutterWidth: CGFloat(depth) * Self.quoteIndentStep)
+            var attributes = sourceTypingAttributes(gutterWidth: CGFloat(depth) * metrics.quoteIndent)
             attributes[.hiMarkdownLiteralTable] = true
             attributed.setAttributes(attributes, range: range)
         }
