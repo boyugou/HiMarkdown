@@ -72,7 +72,8 @@ extension MarkdownHTMLExporter.Renderer {
             return "<a href=\"\(escapeAttribute(sanitizeURL(destination)))\"\(titleAttribute)>\(inner)</a>"
         case .image(let altText, let destination, let title):
             let titleAttribute = title.map { " title=\"\(escapeAttribute($0))\"" } ?? ""
-            return "<img src=\"\(escapeAttribute(sanitizeURL(destination)))\" alt=\"\(escapeAttribute(altText))\"\(titleAttribute)>"
+            let alternative = MarkdownInlineText.visible(in: altText)
+            return "<img src=\"\(escapeAttribute(sanitizeURL(destination)))\" alt=\"\(escapeAttribute(alternative))\"\(titleAttribute)>"
         case .hardLineBreak:
             return "<br>"
         case .escape:

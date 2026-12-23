@@ -26,7 +26,7 @@ extension MarkdownAttributeRenderer {
         // A block of several lines can start above the window.
         while index > 0, NSMaxRange(blocks[index - 1].sourceRange) >= window.location { index -= 1 }
         while index < blocks.count, blocks[index].sourceRange.location <= NSMaxRange(window) {
-            let group = MarkdownWritingDirection.textGroup(around: index, in: blocks)
+            let group = MarkdownWritingDirection.textGroup(around: index, in: blocks, source: ns)
             let location = blocks[group.lowerBound].sourceRange.location
             let text = NSRange(
                 location: location, length: NSMaxRange(blocks[group.upperBound].sourceRange) - location
@@ -83,7 +83,7 @@ public extension MarkdownRenderRange {
         let next = MarkdownAttributeRenderer.firstBlockIndex(startingAtOrAfter: NSMaxRange(lines), in: blocks)
         var result = lines
         for index in [first, next] where blocks.indices.contains(index) {
-            let group = MarkdownWritingDirection.textGroup(around: index, in: blocks)
+            let group = MarkdownWritingDirection.textGroup(around: index, in: blocks, source: source)
             result = NSUnionRange(result, NSUnionRange(
                 blocks[group.lowerBound].sourceRange, blocks[group.upperBound].sourceRange
             ))

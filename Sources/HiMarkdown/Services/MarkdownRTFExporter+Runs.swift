@@ -47,7 +47,8 @@ extension MarkdownRTFExporter.Renderer {
                 let literal = NSRange(location: cursor, length: span.sourceRange.location - cursor)
                 output += MarkdownRTFExporter.escapeText(substring(source, literal))
             }
-            output += renderSpan(span, source: source)
+            // A line starts on a new row anyway, and nothing follows the last one.
+            if !span.isBreakBehindLastText(of: range, in: source) { output += renderSpan(span, source: source) }
             cursor = span.sourceRange.location + span.sourceRange.length
         }
         if cursor < end {
@@ -104,7 +105,7 @@ extension MarkdownRTFExporter.Renderer {
         case .image(let altText, let destination, _):
             // RTF image embedding from a path is out of scope; emit the alt
             // text (or destination as a fallback) so nothing is lost.
-            let label = altText.isEmpty ? destination : altText
+            let label = altText.isEmpty ? destination : MarkdownInlineText.visible(in: altText)
             return MarkdownRTFExporter.escapeText(label)
         case .footnoteReference(let label):
             guard definedFootnoteLabels.contains(label) else { return text(span.sourceRange) }
