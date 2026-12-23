@@ -309,8 +309,7 @@ The folder menu and a directory row context menu also offer `New Folder`, which
 creates a subfolder containing a starter Markdown file (a brand-new empty folder
 would be hidden by the empty-directory pruning) and opens that file.
 
-Still planned for this surface: recursive change watching;
-and undo of the most recent file operation.
+Still planned for this surface: undo of Move to Trash.
 
 ### File tree sorting
 
@@ -607,10 +606,30 @@ without a document extension keeps the present one. Nothing is ever replaced: a
 taken name is an error, and a file that is open in another tab or window has to
 be closed there first. The App Sandbox does not allow a new name for a file that
 was opened by itself, outside a folder the person has opened; the system's save
-panel then asks to confirm the new place. The text stays as it is, so relative
-links in it are not adapted to a new folder. `File → Duplicate` opens an unsaved
+panel then asks to confirm the new place. `File → Duplicate` opens an unsaved
 copy, `Name copy`, in a new tab and leaves the file as it is. All three need a
 document that has been saved.
+
+A document that gets another place, by a command, by dragging in the sidebar, or
+with its folder, keeps its pictures and links: relative addresses in it change so
+that they lead to the same files as before. That goes for links, images, reference
+definitions, and the front matter keys `cover-image` and `root-url`, and not for
+code, comments, wikilinks, and HTML. A saved document stays saved, and text that
+is not saved yet stays unsaved. Documents that are not open are changed too, with
+their encoding and line ends. A link without a file at its old place stays as it
+is: it can mean a file at the new place, or an address on a website that has the
+document. An alert names the files that could not be changed, for example because
+they are only in iCloud or in an encoding that the app does not write. Links in
+other documents to what was moved or renamed stay as they are.
+
+While the sidebar has the keyboard, `Edit → Undo` (⌘Z) and Redo take back what was
+moved or renamed there, with the links. A window remembers these changes until its
+folder is closed or changed. When another command, or another window, changes the
+place of a file, the earlier changes of that file can no longer be undone.
+
+Saving replaces the file at once, so that a crash leaves the old or the new text.
+The new file keeps the creation date, the tags, the color, and everything else
+that people and other apps have attached to it.
 
 ### Title-bar rename and folder navigation
 

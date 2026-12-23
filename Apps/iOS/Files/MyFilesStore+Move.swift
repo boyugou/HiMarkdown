@@ -107,7 +107,7 @@ extension MyFilesStore {
                 guard try Data(contentsOf: rewrite.destination) == Data(contentsOf: rewrite.originalSnapshot) else {
                     throw CocoaError(.fileWriteUnknown, userInfo: [NSURLErrorKey: rewrite.destination])
                 }
-                try Data(contentsOf: rewrite.rewrittenSnapshot).write(to: rewrite.destination, options: .atomic)
+                try Data(contentsOf: rewrite.rewrittenSnapshot).replaceContents(ofFileAt: rewrite.destination)
                 rewritten.append(rewrite)
             }
         } catch {
@@ -116,7 +116,7 @@ extension MyFilesStore {
                 do {
                     let current = try Data(contentsOf: rewrite.destination)
                     guard current == (try Data(contentsOf: rewrite.rewrittenSnapshot)) else { continue }
-                    try Data(contentsOf: rewrite.originalSnapshot).write(to: rewrite.destination, options: .atomic)
+                    try Data(contentsOf: rewrite.originalSnapshot).replaceContents(ofFileAt: rewrite.destination)
                 } catch {
                     log
                         .error(
@@ -166,7 +166,8 @@ extension MyFilesStore {
                 let bytes = try Data(contentsOf: original)
                 guard let decoded = MarkdownFileEncoding.decode(bytes) else { continue }
                 let source = MarkdownRelativeReferenceRebaser.rebase(
-                    decoded.text, from: original, to: destination, relocatedTarget: relocatedTarget
+                    decoded.text, from: original, to: destination, relocatedTarget: relocatedTarget,
+                    isMissing: Self.isMissing
                 )
                 guard !source.utf8.elementsEqual(decoded.text.utf8) else { continue }
                 guard let body = source.data(using: decoded.encoding.encoding) else {
@@ -184,6 +185,14 @@ extension MyFilesStore {
             }
         }
         return rewrites
+    }
+
+    /// iCloud Drive can keep `.map.png.icloud` in the place of a file that is not on
+    /// the device.
+    private static func isMissing(_ file: URL) -> Bool {
+        let placeholder = file.deletingLastPathComponent()
+            .appendingPathComponent(".\(file.lastPathComponent).icloud")
+        return file.isMissingFile && placeholder.isMissingFile
     }
 
     private func markdownDocuments(in item: MyFilesItem) throws -> [URL] {

@@ -7,6 +7,7 @@ import SwiftUI
 struct SidebarList: NSViewRepresentable {
     let content: SidebarContent
     let folderMenu: SidebarFolderMenu
+    let undo: SidebarUndo?
     let actions: SidebarActions
 
     func makeCoordinator() -> SidebarListController { SidebarListController() }
@@ -15,6 +16,7 @@ struct SidebarList: NSViewRepresentable {
         let controller = context.coordinator
         controller.folderMenu = folderMenu
         controller.actions = actions
+        controller.outline.fileUndo = undo
         let scrollView = controller.makeScrollView()
         controller.show(content)
         return scrollView
@@ -23,6 +25,7 @@ struct SidebarList: NSViewRepresentable {
     func updateNSView(_ scrollView: NSScrollView, context: Context) {
         context.coordinator.folderMenu = folderMenu
         context.coordinator.actions = actions
+        context.coordinator.outline.fileUndo = undo
         context.coordinator.show(content)
     }
 }
@@ -59,6 +62,8 @@ final class SidebarListController: NSObject {
         outline.action = #selector(rowClicked)
         outline.activateSelection = { [weak self] in self?.activateSelectedRow() }
         outline.lostFocus = { [weak self] in self?.selectActiveDocument() }
+        outline.undoFileChange = { [weak self] in self?.actions.undo() }
+        outline.redoFileChange = { [weak self] in self?.actions.redo() }
         let menu = NSMenu()
         menu.autoenablesItems = false
         menu.delegate = self

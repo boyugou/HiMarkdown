@@ -261,10 +261,14 @@ struct MarkdownDocumentWorkspace: Equatable {
 
     /// Re-points those documents after the place was renamed or moved, so that
     /// they keep editing the same files.
-    mutating func updateFileURLs(_ paths: [UUID: String], movedTo place: URL) {
+    mutating func updateFileURLs(
+        _ paths: [UUID: String], movedTo place: URL,
+        _ followLinks: (inout MarkdownDocument, _ path: String) -> Void = { _, _ in }
+    ) {
         func update(_ document: inout MarkdownDocument) {
             guard let path = paths[document.sessionID] else { return }
             let url = place.appendingPath(below: path)
+            followLinks(&document, path)
             document.fileURL = url
             // The tab and window titles read displayName; without this the old
             // file name lingers until the next save.

@@ -200,6 +200,23 @@ final class MyFilesStoreTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: other, encoding: .utf8), "![Map](map.jpeg)")
     }
 
+    /// It can mean a note at the new place, or an address on a website.
+    func testMovingNoteKeepsALinkWithoutAFileAndWhatIsAttachedToTheNote() throws {
+        let source = try store.createFolder(named: "Source", in: root)
+        let target = try store.createFolder(named: "Target", in: root)
+        _ = try store.createDocument(named: "Other", in: source)
+        let note = try store.createDocument(
+            named: "Index", in: source, contents: "[Other](Other.md) [later](later.md) [issues](../../issues)"
+        )
+        XCTAssertEqual(setxattr(note.path, "com.example.note", "kept", 4, 0, 0), 0)
+        let moved = try store.move(fileItem(note), into: target)
+        XCTAssertEqual(
+            try String(contentsOf: moved, encoding: .utf8),
+            "[Other](../Source/Other.md) [later](later.md) [issues](../../issues)"
+        )
+        XCTAssertEqual(getxattr(moved.path, "com.example.note", nil, 0, 0, 0), 4)
+    }
+
     func testBatchMoveFollowsCollisionResolvedNoteAndKeepsOriginalBOMAndLineEndings() throws {
         let source = try store.createFolder(named: "Source", in: root)
         let destination = try store.createFolder(named: "Destination", in: root)

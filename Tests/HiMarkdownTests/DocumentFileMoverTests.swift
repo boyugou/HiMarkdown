@@ -37,7 +37,11 @@ final class DocumentFileMoverTests: XCTestCase {
             rememberAccess: { [unowned self] in steps.append("remember \($0.lastPathComponent)") }
         )
         try mover.move(url, to: destination, granting: granted, FileRelocation(
-            isTaken: { taken.contains($0) }, finish: { [unowned self] in steps.append("now \($0.lastPathComponent)") }
+            isTaken: { taken.contains($0) },
+            finish: { [unowned self] in
+                steps.append("now \($0.lastPathComponent)")
+                return [:]
+            }
         ))
     }
 

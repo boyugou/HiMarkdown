@@ -18,6 +18,7 @@ struct ContentView: View {
     @State var pendingTableCellChanges = false
     /// The folder browsed in the sidebar, or `nil` when no folder is open.
     @State var workspaceFolder: WorkspaceFolder?
+    /// What was moved or renamed in the sidebar.
     @State var workspaceImageAccessRevision: UInt64 = 0
     /// Watches the open folder so external file changes refresh the tree.
     @State var workspaceFolderWatcher = WorkspaceFolderWatcher()

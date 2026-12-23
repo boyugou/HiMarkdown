@@ -157,20 +157,20 @@ struct MarkdownFileService {
     }
 
     /// Changes the text of a file and nothing else about it, and returns what it
-    /// contains then. Nil, without a change, for a link to a file elsewhere. Bytes
+    /// contains then. `change` also hears whether the text is readable. Nil, without a change, for a link to a file elsewhere. Bytes
     /// that would not be the same after reading and writing them stay as they are:
     /// nil if there is nothing to change in them, and otherwise an error.
-    func rewrite(_ url: URL, _ change: (String) -> String) throws -> Contents? {
+    func rewrite(_ url: URL, _ change: (String, Bool) -> String) throws -> Contents? {
         guard try url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink != true else { return nil }
         return try fileAccess.withWriteAccess(to: url) { url in
             let bytes = try Data(contentsOf: url)
             guard let (text, encoding) = try? TextEncoding.decode(bytes),
                   try encoding.encodedData(for: text) == bytes else {
                 let text = Self.rawText(bytes)
-                if change(text).isLiterallyEqual(to: text) { return nil }
+                if change(text, false).isLiterallyEqual(to: text) { return nil }
                 throw CocoaError(.fileReadInapplicableStringEncoding)
             }
-            let changed = change(text)
+            let changed = change(text, true)
             if !changed.isLiterallyEqual(to: text) {
                 try encoding.encodedData(for: changed).replaceContents(ofFileAt: url)
                 FileQuarantine.remove(from: url)

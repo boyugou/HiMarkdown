@@ -55,7 +55,8 @@ any other tool.
   tabs; New Tab is ⌘T and Reopen Closed File is ⇧⌘T.
 - **Rename, move, duplicate.** Rename… and Move To… in the File menu change the
   name or the folder of the file you are editing, and the document follows. They
-  never replace another file. Duplicate opens an unsaved copy in a new tab.
+  never replace another file, and pictures and links in the document keep
+  working. Duplicate opens an unsaved copy in a new tab.
 - **Windows.** New Window (⌥⌘N) opens another window, and Open in New Window
   moves the current document, or a file you right-click in the sidebar, to a
   window of its own. A file is only ever open once: opening it again brings its

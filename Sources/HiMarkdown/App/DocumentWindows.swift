@@ -32,6 +32,7 @@ final class DocumentWindow {
     var id: UUID
     var host: HostingWindowBox?
     let positions = EditorDocumentPositions()
+    let folderUndo = SidebarUndo()
     /// The session of the last run while its files are still being read.
     var returningSession: WindowSession?
     /// The tab that session put in front.
@@ -52,14 +53,17 @@ final class DocumentWindow {
 
 /// What a window has in a file or folder that gets another place.
 struct FileFollower {
+    /// The paths from there to the documents that the window knows.
+    var documents: [String] = []
     /// Every path by which the window knows a file there, with the new one.
     let moves: @MainActor (_ new: URL) -> [FileMove]
-    let follow: @MainActor (_ new: URL) -> Void
+    let follow: @MainActor (_ new: URL, MovedDocumentLinks) -> Void
 }
 
 struct FileRelocation {
     let isTaken: @MainActor (URL) -> Bool
-    let finish: @MainActor (_ new: URL) -> Void
+    /// Returns what the way back needs.
+    let finish: @MainActor (_ new: URL) -> MovedDocumentLinks.Texts
 }
 
 /// The document windows of the app. Keeps one file from being edited in two of
@@ -208,8 +212,11 @@ final class DocumentWindows {
 
     /// Changes `place`, a file or a folder, while no window writes in it.
     /// `change` calls `finish` with the new place, as long as it has access to it.
+    /// `failed` can also get `MovedDocumentLinks.Missed`: the change is made then.
+    /// `returning` has the texts of the change that this one takes back.
     func relocate(
         _ place: URL,
+        returning: MovedDocumentLinks.Texts = [:],
         _ change: @escaping @MainActor (FileRelocation) throws -> Void,
         failed: @escaping @MainActor (Error) -> Void
     ) {
@@ -218,16 +225,31 @@ final class DocumentWindows {
             // The old names lead nowhere once the change is made.
             let followers = windows.compactMap { $0.actions?.follow(place) }
             let resolved = place.canonicalDocumentPath
+            var missed: [URL] = []
             try change(FileRelocation(
                 isTaken: { [self] in isTaken($0, besides: place) },
                 finish: { [self] new in
-                    guard new.standardizedFileURL != place.standardizedFileURL else { return }
+                    guard new.standardizedFileURL != place.standardizedFileURL else { return [:] }
+                    var links = MovedDocumentLinks(
+                        from: place, to: new, returning: returning,
+                        syntaxOptions: EditorPreferences.currentMarkdownSyntax()
+                    )
+                    links.rewriteFiles(open: followers.flatMap(\.documents))
+                    missed = links.missed
                     let moves = [FileMove(from: place, to: new), FileMove(from: resolved, to: new)]
                     memory?.follow(moves + followers.flatMap { $0.moves(new) })
-                    followers.forEach { $0.follow(new) }
+                    followers.forEach { $0.follow(new, links) }
+                    forgetMoves(at: place)
+                    return links.texts
                 }
             ))
+            if !missed.isEmpty { throw MovedDocumentLinks.Missed(files: missed) }
         }, failed: failed)
+    }
+
+    /// Something else can be at this place from now on, which no sidebar may move back.
+    func forgetMoves(at place: URL) {
+        windows.forEach { $0.folderUndo.forgetChanges(at: place) }
     }
 
     func changeFiles(

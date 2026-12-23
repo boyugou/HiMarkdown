@@ -4,6 +4,7 @@ import SwiftUI
 struct SidebarView: View {
     let workspace: MarkdownDocumentWorkspace
     let folder: WorkspaceFolder?
+    var undo: SidebarUndo?
     var actions = SidebarActions()
 
     @AppStorage(EditorPreferences.workspaceFolderSortKey)
@@ -25,7 +26,7 @@ struct SidebarView: View {
                 setFlat: { browserMode = $0 ? "flat" : "tree" },
                 togglePin: { RecentFoldersStore.shared.togglePin($0) }
             ),
-            actions: actions
+            undo: undo, actions: actions
         )
         // Rows scroll under the title bar, which insets them by itself.
         .ignoresSafeArea()
