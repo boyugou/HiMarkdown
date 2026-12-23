@@ -226,7 +226,8 @@ extension MarkdownTextViewContainer {
         } else if followsTypewriterCaret {
             if globalReflow { ensureLayoutThroughSourceLocation(textView.selectedRange().location) }
             recenterCursorIfNeeded()
-        } else if !typewriterMode, isSelectionDrivenRender, textView.window?.firstResponder === textView,
+        } else if !typewriterMode, isSelectionDrivenRender, !textView.isWorkingInTableCell,
+                  textView.window?.firstResponder === textView,
                   activeRanges.count == 1, activeRanges[0].length == 0, !caretIsVisibleInViewport() {
             textView.scrollRangeToVisible(activeRanges[0])
         }

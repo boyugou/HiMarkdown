@@ -7,8 +7,8 @@ final class MarkdownTextView: NSTextView, @preconcurrency NSTextFinderClient {
     var tableToolbar: MarkdownTableToolbar?
     var pendingTableCellOpen: DispatchWorkItem?
     var isOpeningTableCell = false
-    /// How many scrolls that somebody asked for are running inside one another.
-    var requestedScrollDepth = 0
+    /// The position of the page when a range was last revealed while a table cell was being edited.
+    var pageBeforeReveal: NSPoint?
     /// The transient popover for choosing a fenced block's language. Held so it
     /// stays alive while shown and can be dismissed on selection (see
     /// MarkdownTextView+CodeLanguagePicker).

@@ -17,30 +17,32 @@ extension MarkdownTextView {
         }
     }
 
-    /// While a table cell is edited or about to open, the caret of the document is somewhere else,
-    /// often screens away.
-    private var isWorkingInTableCell: Bool {
+    /// Whether a table cell is edited or about to open. The caret of the document is then somewhere
+    /// else, often screens away.
+    var isWorkingInTableCell: Bool {
         activeTableCellField != nil || pendingTableCellOpen != nil || isOpeningTableCell
     }
 
+    /// When a layout is complete, AppKit puts the text that it found at the top of the page back to its
+    /// place: it reveals that text here and then calls `scroll(_:)`. It can have looked while the
+    /// document was shorter for a moment, and then the page is a part of a tall table row away. The
+    /// editor holds the page of an open cell itself, so the second step goes back to that page.
     override func scrollRangeToVisible(_ range: NSRange) {
-        // A render follows the caret of the document.
-        if isWorkingInTableCell, markdownContainer?.isApplyingRendering == true { return }
-        requestedScrollDepth += 1
-        defer { requestedScrollDepth -= 1 }
+        let page = isWorkingInTableCell ? readingClip?.readingOrigin(textVersion: textVersion) : nil
         super.scrollRangeToVisible(range)
+        // Revealing the range can complete another layout, which reveals and goes back by itself.
+        pageBeforeReveal = page
     }
 
-    /// AppKit also calls this for the caret whenever a layout is complete.
-    override func scrollToVisible(_ rect: NSRect) -> Bool {
-        if isWorkingInTableCell, requestedScrollDepth == 0 { return false }
-        return super.scrollToVisible(rect)
-    }
-
-    /// The other way in which AppKit follows the caret after a layout: it keeps the distance between
-    /// the line of the caret and the top of the page. The line of a table is as tall as its grid.
     override func scroll(_ point: NSPoint) {
-        if isWorkingInTableCell, requestedScrollDepth == 0 { return }
-        super.scroll(point)
+        guard isWorkingInTableCell, let pageBeforeReveal, let readingClip else {
+            super.scroll(point)
+            return
+        }
+        self.pageBeforeReveal = nil
+        readingClip.scroll(toReadingOrigin: pageBeforeReveal, textVersion: textVersion)
     }
+
+    private var readingClip: MarkdownWritingClipView? { enclosingScrollView?.contentView as? MarkdownWritingClipView }
+    private var textVersion: Int { markdownContainer?.textVersion ?? 0 }
 }

@@ -134,11 +134,7 @@ final class MarkdownWritingClipView: NSClipView {
             resize()
             return
         }
-        var requestedY = bounds.minY
-        if let deferredReadingOrigin, deferredReadingOrigin.textVersion == textVersion,
-           abs(requestedY - deferredReadingOrigin.clampedY) <= 0.5 {
-            requestedY = deferredReadingOrigin.requestedY
-        }
+        let requestedY = readingOrigin(textVersion: textVersion).y
         readingOriginDuringResize = requestedY
         defer { readingOriginDuringResize = nil }
 
@@ -148,13 +144,30 @@ final class MarkdownWritingClipView: NSClipView {
             scroll(to: restored)
             enclosingScrollView?.reflectScrolledClipView(self)
         }
-        // The document can be shorter only until the rest of its layout appears.
-        // A later resize goes back to this position, unless the text has changed
-        // or somebody has scrolled in the meantime.
+        deferReadingOrigin(requestedY, textVersion: textVersion)
+    }
+
+    /// The document can be shorter only until the rest of its layout appears.
+    /// A later resize goes back to this position, unless the text has changed
+    /// or somebody has scrolled in the meantime.
+    private func deferReadingOrigin(_ requestedY: CGFloat, textVersion: Int) {
         let clampedY = bounds.minY
         deferredReadingOrigin = abs(clampedY - requestedY) > 0.5
             ? DeferredReadingOrigin(textVersion: textVersion, requestedY: requestedY, clampedY: clampedY)
             : nil
+    }
+
+    /// Where the page is, or where it returns to when the document has its whole layout again.
+    func readingOrigin(textVersion: Int) -> NSPoint {
+        guard let deferredReadingOrigin, deferredReadingOrigin.textVersion == textVersion,
+              abs(bounds.minY - deferredReadingOrigin.clampedY) <= 0.5 else { return bounds.origin }
+        return NSPoint(x: bounds.minX, y: deferredReadingOrigin.requestedY)
+    }
+
+    func scroll(toReadingOrigin origin: NSPoint, textVersion: Int) {
+        scroll(to: constrainBoundsRect(NSRect(origin: origin, size: bounds.size)).origin)
+        enclosingScrollView?.reflectScrolledClipView(self)
+        if readingOriginDuringResize == nil { deferReadingOrigin(origin.y, textVersion: textVersion) }
     }
 
     override func scroll(to newOrigin: NSPoint) {
