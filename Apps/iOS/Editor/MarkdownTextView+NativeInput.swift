@@ -7,6 +7,23 @@ extension MarkdownTextView {
         super.insertText(text)
     }
 
+    /// When the keyboard belongs to a view that allows smart punctuation, UIKit offers it
+    /// for the whole text of this view after a replacement, although this view turns it
+    /// off. Each `---` would become a dash. The delegate accepts only the replacement
+    /// itself while one is made.
+    override func replace(_ range: UITextRange, withText text: String) {
+        let previous = literalReplacement
+        literalReplacement = (
+            NSRange(
+                location: offset(from: beginningOfDocument, to: range.start),
+                length: offset(from: range.start, to: range.end)
+            ),
+            text
+        )
+        defer { literalReplacement = previous }
+        super.replace(range, withText: text)
+    }
+
     override func setMarkedText(_ markedText: String?, selectedRange: NSRange) {
         if markedTextRange == nil, self.selectedRange.length > 0, markedText?.isEmpty == false {
             onBeginComposition?()

@@ -121,8 +121,9 @@ final class EditorDragDropTests: XCTestCase {
             EditorViewController.linkTitle(for: URL(string: "https://docs.example.org")!),
             "docs.example.org"
         )
-        // A mailto URL carries no host; the address (the path component) is the title.
+        // A mailto URL carries no host; the address is the title.
         XCTAssertEqual(EditorViewController.linkTitle(for: URL(string: "mailto:a@b.com")!), "a@b.com")
+        XCTAssertEqual(EditorViewController.linkTitle(for: URL(string: "mailto:a@b.com?subject=Tides")!), "a@b.com")
     }
 
     func testInsertLinkAtCaretRoutesThroughLinkEdit() {

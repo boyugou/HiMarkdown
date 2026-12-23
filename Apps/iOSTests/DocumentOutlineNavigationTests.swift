@@ -62,7 +62,8 @@ final class DocumentOutlineNavigationTests: XCTestCase {
         )
         let labelFrame = try XCTUnwrap(content.textLayoutGuide).layoutFrame
         let needed = (title as NSString).boundingRect(
-            with: CGSize(width: labelFrame.width, height: .greatestFiniteMagnitude),
+            // The guide can be as narrow as the longest line, rounded down.
+            with: CGSize(width: labelFrame.width + 1, height: .greatestFiniteMagnitude),
             options: [.usesLineFragmentOrigin, .usesFontLeading],
             attributes: [.font: large.textProperties.font], context: nil
         )

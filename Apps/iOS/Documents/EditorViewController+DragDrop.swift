@@ -204,6 +204,11 @@ extension EditorViewController: UIDropInteractionDelegate {
         if let host = url.host, !host.isEmpty {
             return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
         }
+        // Older systems report no path for an address.
+        if url.scheme?.lowercased() == "mailto" {
+            let address = String(url.absoluteString.dropFirst("mailto:".count).prefix { $0 != "?" })
+            if !address.isEmpty { return address.removingPercentEncoding ?? address }
+        }
         let lastComponent = url.lastPathComponent
         if !lastComponent.isEmpty, lastComponent != "/" { return lastComponent }
         let string = url.absoluteString

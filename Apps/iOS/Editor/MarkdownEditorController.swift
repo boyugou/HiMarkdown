@@ -25,7 +25,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     /// delegate callbacks and recurse.
     private var isApplyingRendering = false
     private var isReplacingSource = false
-    private var literalReplacement: (range: NSRange, text: String)?
+    private var isApplyingSourceEdit = false
     private var pendingEmphasisPair: MarkdownPairedDelimiterTyping.EmphasisPair?
     private var hasEditingFocus = false
     /// Formatting chosen with nothing to enclose yet, and the text it was chosen in.
@@ -506,8 +506,8 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     // MARK: - UITextViewDelegate
 
     func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
-        if let literalReplacement {
-            return range == literalReplacement.range && text.isLiterallyEqual(to: literalReplacement.text)
+        if let replacement = self.textView.literalReplacement {
+            return range == replacement.range && text.isLiterallyEqual(to: replacement.text)
         }
         guard !isApplyingRendering else { return true }
         // During IME composition every structured edit stands down: a
@@ -575,9 +575,9 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         self.textView.clearSearchIndicator()
         guard !isApplyingRendering, !isReplacingSource, textView.markedTextRange == nil else { return }
         outlineAnchor = .selection
-        if literalReplacement == nil, encloseTextInPendingFormat() { return }
+        if !isApplyingSourceEdit, encloseTextInPendingFormat() { return }
         onSourceChange?(textView.textStorage.string)
-        if literalReplacement == nil,
+        if !isApplyingSourceEdit,
            renderer.needsImmediateATXHeadingRender(at: textView.selectedRange.location, in: textView.textStorage)
            || renderer.needsImmediateThematicBreakExit(at: textView.selectedRange.location, in: textView.textStorage) {
             applyRendering(preservingSelection: true)
@@ -669,16 +669,14 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         applyRendering(preservingSelection: true)
     }
 
-    /// UIKit may propose smart punctuation inside a programmatic replacement,
-    /// even with smart dashes disabled if the keyboard belongs to another view.
-    /// Keep native undo and accept only the exact Markdown edit being applied.
+    /// Keeps native undo.
     @discardableResult
     private func replaceSourceCharacters(in range: NSRange, with replacement: String) -> Bool {
         guard let nativeRange = textRange(for: range) else { return false }
         pendingInlineFormat = nil
-        let previous = literalReplacement
-        literalReplacement = (range, replacement)
-        defer { literalReplacement = previous }
+        let previous = isApplyingSourceEdit
+        isApplyingSourceEdit = true
+        defer { isApplyingSourceEdit = previous }
         textView.replace(nativeRange, withText: replacement)
         return true
     }

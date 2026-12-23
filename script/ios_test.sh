@@ -26,7 +26,9 @@ while [[ $# -gt 0 ]]; do
     --skip-build) build=0; shift ;;
     --test)
       [[ $# -ge 2 && -n "$2" ]] || { echo "--test requires a class, or a class and a test" >&2; exit 2; }
-      only+=("-only-testing:HiMarkdown-iOSTests/$2")
+      target="HiMarkdown-iOSTests"
+      [[ "$2" == *UITests* ]] && target="HiMarkdown-iOSUITests"
+      only+=("-only-testing:$target/$2")
       shift 2
       ;;
     --destination)
