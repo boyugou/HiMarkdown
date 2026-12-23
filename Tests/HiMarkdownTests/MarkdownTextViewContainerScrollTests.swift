@@ -64,13 +64,20 @@ final class MarkdownTextViewContainerScrollTests: XCTestCase {
         XCTAssertEqual(clip.bounds.minY, 12, accuracy: 0.5, "a position chosen in the meantime stays")
     }
 
-    /// On a slow Mac, the render that a moved caret asks for comes after the click in the cell.
+    /// On a slow Mac, the render that a moved caret asks for comes after the click in the cell. The text
+    /// that it restyles can be laid out by the render, by the opening of the cell, or at a later time.
     @MainActor
-    func testARenderWhileATableCellOpensLeavesThePageInPlace() async throws {
+    func testLayoutWhileATableCellOpensLeavesThePageInPlace() async throws {
         let text = String(repeating: "A phrase with several words. ", count: 160) + "End."
         let source = "Above.\n\n| Name | Value |\n| --- | --- |\n| \(text) | 1 |\n\nAfter."
         let carrier = (source as NSString).range(of: "| Name").location
-        for rendersBeforeOpening in [true, false] {
+        for (rendersBeforeOpening, restylesBeforeOpening) in [
+            (true, false),
+            (true, true),
+            (false, true),
+            (false, false)
+        ] {
+            let context = "render \(rendersBeforeOpening), new layout \(restylesBeforeOpening) before opening"
             let host = await modeToggleEditor(source)
             let view = host.container.textView
             let clip = host.container.scrollView.contentView
@@ -84,14 +91,27 @@ final class MarkdownTextViewContainerScrollTests: XCTestCase {
             view.setSelectedRange(NSRange(location: 3, length: 0))
             XCTAssertTrue(view.handleTableCellClick(at: NSPoint(x: cell.minX + 20, y: cell.maxY - 14)))
             if rendersBeforeOpening { host.container.applyMarkdownRendering(preservingSelection: true) }
+            if restylesBeforeOpening { try discardLayout(of: view) }
             for _ in 0..<3 {
                 await withCheckedContinuation { next in DispatchQueue.main.async { next.resume() } }
             }
-            XCTAssertNotNil(view.activeTableCellField)
+            XCTAssertNotNil(view.activeTableCellField, context)
+            XCTAssertEqual(clip.bounds.minY, position, accuracy: 1, context)
+
             host.container.applyMarkdownRendering(preservingSelection: true)
+            try discardLayout(of: view)
             host.container.ensureFullDocumentLayout()
-            XCTAssertEqual(clip.bounds.minY, position, accuracy: 1, "render before opening: \(rendersBeforeOpening)")
+            XCTAssertEqual(clip.bounds.minY, position, accuracy: 1, context)
+
+            host.container.scrollToRange(NSRange(location: 0, length: 0))
+            XCTAssertEqual(clip.bounds.minY, 0, accuracy: 1, "a jump to a place in the document is followed")
         }
+    }
+
+    @MainActor
+    private func discardLayout(of view: MarkdownTextView) throws {
+        let whole = NSRange(location: 0, length: view.string.utf16.count)
+        try XCTUnwrap(view.layoutManager).invalidateLayout(forCharacterRange: whole, actualCharacterRange: nil)
     }
 
     @MainActor

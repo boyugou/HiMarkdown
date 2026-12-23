@@ -16,6 +16,8 @@ extension MarkdownTextView {
         let work = DispatchWorkItem { [weak self] in
             guard let self, self.window != nil else { return }
             self.pendingTableCellOpen = nil
+            self.isOpeningTableCell = true
+            defer { self.isOpeningTableCell = false }
             open(self)
         }
         pendingTableCellOpen = work

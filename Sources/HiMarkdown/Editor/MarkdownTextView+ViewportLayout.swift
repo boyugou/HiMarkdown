@@ -17,11 +17,23 @@ extension MarkdownTextView {
         }
     }
 
-    /// AppKit scrolls to the caret of the document once restyled text is laid out. While a table
-    /// cell is edited or about to open, that caret is somewhere else, often screens away.
+    /// While a table cell is edited or about to open, the caret of the document is somewhere else,
+    /// often screens away.
+    private var isWorkingInTableCell: Bool {
+        activeTableCellField != nil || pendingTableCellOpen != nil || isOpeningTableCell
+    }
+
+    override func scrollRangeToVisible(_ range: NSRange) {
+        // A render follows the caret of the document.
+        if isWorkingInTableCell, markdownContainer?.isApplyingRendering == true { return }
+        requestedScrollDepth += 1
+        defer { requestedScrollDepth -= 1 }
+        super.scrollRangeToVisible(range)
+    }
+
+    /// AppKit also calls this for the caret whenever a layout is complete.
     override func scrollToVisible(_ rect: NSRect) -> Bool {
-        if markdownContainer?.isApplyingRendering == true,
-           activeTableCellField != nil || pendingTableCellOpen != nil { return false }
+        if isWorkingInTableCell, requestedScrollDepth == 0 { return false }
         return super.scrollToVisible(rect)
     }
 }

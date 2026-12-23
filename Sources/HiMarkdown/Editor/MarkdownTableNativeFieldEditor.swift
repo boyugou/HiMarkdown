@@ -32,6 +32,14 @@ final class MarkdownTableNativeFieldEditor: NSTextView {
         super.mouseDown(with: event)
     }
 
+    /// The document moves its page only for the text that is being edited.
+    override func scrollToVisible(_ rect: NSRect) -> Bool {
+        let host = owningCell?.superview as? MarkdownTextView
+        host?.requestedScrollDepth += 1
+        defer { host?.requestedScrollDepth -= 1 }
+        return super.scrollToVisible(rect)
+    }
+
     override func menu(for event: NSEvent) -> NSMenu? {
         let menu = super.menu(for: event) ?? NSMenu()
         owningCell?.appendTableContextMenuItems(to: menu)

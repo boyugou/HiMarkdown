@@ -6,6 +6,9 @@ final class MarkdownTextView: NSTextView, @preconcurrency NSTextFinderClient {
     /// MarkdownTextView+TableToolbar). Lazily created on first table entry.
     var tableToolbar: MarkdownTableToolbar?
     var pendingTableCellOpen: DispatchWorkItem?
+    var isOpeningTableCell = false
+    /// How many scrolls that somebody asked for are running inside one another.
+    var requestedScrollDepth = 0
     /// The transient popover for choosing a fenced block's language. Held so it
     /// stays alive while shown and can be dismissed on selection (see
     /// MarkdownTextView+CodeLanguagePicker).
