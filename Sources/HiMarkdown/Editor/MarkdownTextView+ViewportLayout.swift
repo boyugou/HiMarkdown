@@ -32,6 +32,10 @@ extension MarkdownTextView {
         super.scrollRangeToVisible(range)
         // Revealing the range can complete another layout, which reveals and goes back by itself.
         pageBeforeReveal = page
+        if page != nil {
+            // The second step follows at once. A later scroll is somebody's own.
+            DispatchQueue.main.async { [weak self] in self?.pageBeforeReveal = nil }
+        }
     }
 
     override func scroll(_ point: NSPoint) {

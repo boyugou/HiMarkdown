@@ -225,7 +225,9 @@ extension MarkdownTextViewContainer {
         // growing from 0.01 pt to full size), pushing the caret out of the
         // viewport AFTER AppKit's own key-press scroll already ran.
         if let readingAnchor {
-            restoreModeViewportAnchor(readingAnchor, afterGlobalReflow: globalReflow)
+            // The place of a table is an estimate until the text above it has its layout.
+            let needsLayout = globalReflow || textView.isWorkingInTableCell
+            restoreModeViewportAnchor(readingAnchor, ensuringLayout: needsLayout)
         } else if followsTypewriterCaret {
             if globalReflow { ensureLayoutThroughSourceLocation(textView.selectedRange().location) }
             recenterCursorIfNeeded()

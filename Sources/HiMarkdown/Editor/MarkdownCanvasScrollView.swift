@@ -23,15 +23,11 @@ final class MarkdownCanvasScrollView: NSScrollView {
         let previousStyle = tiledScrollerStyle
         let style = scrollerStyle
         tiledScrollerStyle = style
-        // A scroll bar that takes space must not come and go with the height of
-        // the text. It changes the width of the column, which discards the
-        // layout, whose estimated height can hide the scroll bar again, so that
-        // layout never ends.
-        if autohidesScrollers != (style == .overlay) { autohidesScrollers = style == .overlay }
         guard let previousStyle, previousStyle != style, !isChangingMagnification,
               let clip = contentView as? MarkdownWritingClipView, !clip.bounds.isEmpty,
               let editor = documentView as? MarkdownTextView, let container = editor.markdownContainer,
               !container.isLiveMagnifying, !container.isUpdatingCanvasLayout else {
+            fitScrollerVisibility(to: style)
             super.tile()
             return
         }
@@ -49,6 +45,8 @@ final class MarkdownCanvasScrollView: NSScrollView {
             )
         }
         clip.resizeDocumentPreservingReadingOrigin(textVersion: container.textVersion) {
+            // This tiles as well, so it belongs to the resize.
+            fitScrollerVisibility(to: style)
             super.tile()
         }
         if abs(container.currentTextColumnWidth() - previousWidth) > 0.5 {
@@ -57,13 +55,21 @@ final class MarkdownCanvasScrollView: NSScrollView {
         }
     }
 
+    /// A scroll bar that takes space must not come and go with the height of
+    /// the text. It changes the width of the column, which discards the
+    /// layout, whose estimated height can hide the scroll bar again, so that
+    /// layout never ends.
+    private func fitScrollerVisibility(to style: NSScroller.Style) {
+        if autohidesScrollers != (style == .overlay) { autohidesScrollers = style == .overlay }
+    }
+
     func restoreScrollerReflow(in container: MarkdownTextViewContainer) {
         guard !container.isDeferringWidthTracking, let reflow = pendingScrollerReflow else { return }
         pendingScrollerReflow = nil
         guard reflow.session == container.installedDocumentSessionID, reflow.version == container.textVersion,
               reflow.sourceMode == container.sourceCodeMode,
               reflow.selection == container.textView.selectedRanges else { return }
-        container.restoreModeViewportAnchor(reflow.anchor, afterGlobalReflow: true)
+        container.restoreModeViewportAnchor(reflow.anchor, ensuringLayout: true)
     }
 
     func discardScrollerReflow() {
@@ -159,9 +165,13 @@ final class MarkdownWritingClipView: NSClipView {
 
     /// Where the page is, or where it returns to when the document has its whole layout again.
     func readingOrigin(textVersion: Int) -> NSPoint {
-        guard let deferredReadingOrigin, deferredReadingOrigin.textVersion == textVersion,
-              abs(bounds.minY - deferredReadingOrigin.clampedY) <= 0.5 else { return bounds.origin }
-        return NSPoint(x: bounds.minX, y: deferredReadingOrigin.requestedY)
+        if let readingOriginDuringResize { return NSPoint(x: bounds.minX, y: readingOriginDuringResize) }
+        guard let deferredReadingOrigin, deferredReadingOrigin.textVersion == textVersion else { return bounds.origin }
+        let requested = NSPoint(x: bounds.minX, y: deferredReadingOrigin.requestedY)
+        // The end of the document can move again and takes the page along.
+        let nearest = constrainBoundsRect(NSRect(origin: requested, size: bounds.size)).minY
+        let waits = abs(bounds.minY - deferredReadingOrigin.clampedY) <= 0.5 || abs(bounds.minY - nearest) <= 0.5
+        return waits ? requested : bounds.origin
     }
 
     func scroll(toReadingOrigin origin: NSPoint, textVersion: Int) {

@@ -93,7 +93,7 @@ extension MarkdownTextViewContainer {
         if let anchor = pending.viewport.anchor {
             restoreModeViewportAnchor(
                 anchor,
-                afterGlobalReflow: pending.viewport.layout != currentTabLayout,
+                ensuringLayout: pending.viewport.layout != currentTabLayout,
                 previousOriginY: pending.viewport.origin.y
             )
         } else {

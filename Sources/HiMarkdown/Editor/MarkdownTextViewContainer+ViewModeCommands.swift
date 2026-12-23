@@ -132,7 +132,7 @@ extension MarkdownTextViewContainer {
         // until the source projection is installed. Map its selection after that.
         let cellAnchor = cellTarget.flatMap(restoreTableSourceEditingTarget)
         guard let anchor = cellAnchor ?? readingAnchor else { return }
-        restoreModeViewportAnchor(anchor, afterGlobalReflow: cellAnchor != nil)
+        restoreModeViewportAnchor(anchor, ensuringLayout: cellAnchor != nil)
     }
 
     func captureModeViewportAnchor(prefersInsertion: Bool = true) -> ModeViewportAnchor? {
@@ -179,7 +179,7 @@ extension MarkdownTextViewContainer {
     }
 
     func restoreModeViewportAnchor(
-        _ anchor: ModeViewportAnchor, afterGlobalReflow: Bool = false, previousOriginY: CGFloat? = nil
+        _ anchor: ModeViewportAnchor, ensuringLayout: Bool = false, previousOriginY: CGFloat? = nil
     ) {
         let starts = sourceTextStorage.sourceLineStarts
         guard starts.indices.contains(anchor.sourceLine) else { return }
@@ -188,7 +188,7 @@ extension MarkdownTextViewContainer {
         var end = start
         source.getLineStart(nil, end: nil, contentsEnd: &end, for: NSRange(location: start, length: 0))
         let location = min(start + anchor.offsetInLine, end)
-        if afterGlobalReflow { ensureLayoutThroughSourceLocation(location) }
+        if ensuringLayout { ensureLayoutThroughSourceLocation(location) }
         let clip = scrollView.contentView
         func viewportForAnchor() -> NSRect? {
             let line: NSRect?
@@ -206,7 +206,7 @@ extension MarkdownTextViewContainer {
         }
         guard let firstTarget = viewportForAnchor() else { return }
         var target = firstTarget
-        if !afterGlobalReflow, let previousOriginY, abs(firstTarget.minY - previousOriginY) > 1 {
+        if !ensuringLayout, let previousOriginY, abs(firstTarget.minY - previousOriginY) > 1 {
             // On tab reuse TextKit may still estimate the height of unlaid
             // paragraphs above this fragment. Materialize the prefix only if
             // the estimated position differs from its last measured position.
