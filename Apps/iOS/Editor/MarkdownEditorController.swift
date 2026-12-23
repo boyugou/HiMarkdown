@@ -235,9 +235,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         self.renderer = MarkdownAttributeRenderer(
             settings: renderSettings,
             syntaxOptions: syntaxOptions,
-            remoteImageProvider: renderSettings.loadsRemoteImages
-                ? { MarkdownRemoteImageLoader.shared.image(for: $0) }
-                : nil
+            remoteImageProvider: Self.remotePictures(for: renderSettings)
         )
         self.textView = MarkdownTextView(syntaxOptions: syntaxOptions)
         super.init()
@@ -497,9 +495,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         self.renderer = MarkdownAttributeRenderer(
             settings: renderSettings,
             syntaxOptions: syntaxOptions,
-            remoteImageProvider: renderSettings.loadsRemoteImages
-                ? { MarkdownRemoteImageLoader.shared.image(for: $0) }
-                : nil
+            remoteImageProvider: Self.remotePictures(for: renderSettings)
         )
         connectPictureLoader()
         renderAgain()
@@ -715,6 +711,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
 
     private func connectPictureLoader() {
         renderer.localImageLoader = { [localPictures] url, cache in localPictures.load(url, using: cache) }
+        renderer.missingPictureText = \.message
     }
 
     /// Draws the page although its text, width and appearance are the same as

@@ -775,3 +775,11 @@
 "Give the file of this document another name." = "为此文档的文件更改名称。";
 "Move the file of this document to another folder." = "将此文档的文件移到其他文件夹。";
 "Could not move “%@”." = "无法移动“%@”。";
+
+/* Images that cannot be shown */
+"Not found: %@" = "未找到：%@";
+"This file is not an image." = "此文件不是图片。";
+"The image has no address." = "图片没有地址。";
+"Could not be loaded from %@." = "无法从 %@ 加载。";
+"Remote images are turned off in Settings." = "“设置”中已关闭远程图片。";
+"Save the document to show images from its folder." = "存储文档后即可显示其文件夹中的图片。";

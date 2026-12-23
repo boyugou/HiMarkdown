@@ -27,6 +27,6 @@ final class LocalPictureLoader {
                 onArrival?()
             }
         }
-        return .unavailable
+        return .loading
     }
 }

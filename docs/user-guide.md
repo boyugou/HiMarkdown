@@ -116,6 +116,9 @@ A few conveniences make the raw syntax pleasant to type:
   beside the Markdown file when possible. In an untitled Mac document or when
   the folder cannot accept an attachment, the pasted picture is stored in the
   Markdown itself.
+- **Pictures that are missing.** In place of a picture that cannot be shown, the
+  page says why, for example that the file was not found. On the Mac, click it to
+  correct the address.
 
 ## Structure and blocks
 

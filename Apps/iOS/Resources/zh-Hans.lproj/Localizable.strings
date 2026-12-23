@@ -247,3 +247,11 @@
 "Link text" = "链接文字";
 "Correct Spelling Automatically" = "自动纠正拼写";
 "Code, math, link addresses, HTML and front matter always stay as you type them." = "代码、公式、链接地址、HTML 和文首元数据始终保持原样。";
+
+/* Images that cannot be shown */
+"Not found: %@" = "未找到：%@";
+"This file is not an image." = "此文件不是图片。";
+"The image has no address." = "图片没有地址。";
+"Could not be loaded from %@." = "无法从 %@ 加载。";
+"Remote images are turned off in Settings." = "“设置”中已关闭远程图片。";
+"Save the document to show images from its folder." = "存储文稿后即可显示其文件夹中的图片。";

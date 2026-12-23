@@ -19,9 +19,12 @@ public struct MarkdownAttributeRenderer {
     public let tableGridImageCache: MarkdownTableGridImageCache
     public let inlineGlyphImageCache: MarkdownInlineGlyphImageCache
     /// Synchronous cache probe for an `http`/`https` image; see `MarkdownRemoteImageLoader`.
-    public let remoteImageProvider: ((String) -> PlatformImage?)?
+    /// Nil if the person does not want such images.
+    public let remoteImageProvider: ((String) -> RemotePicture)?
     /// Hosts that have explicit folder access can hold it during a local read.
     public var localImageLoader: ((URL, MarkdownImageCache) -> MarkdownLocalImageLoadResult)?
+    /// Says in the language of the app why a picture is missing.
+    public var missingPictureText: (MissingPictureReason) -> String? = { _ in nil }
     /// Per-render image root from front matter. Nil keeps absolute filesystem paths.
     public var imageRootURL: URL?
     /// The commands the document defines for its formulas. Nil finds them with
@@ -37,7 +40,7 @@ public struct MarkdownAttributeRenderer {
         imageCache: MarkdownImageCache = MarkdownImageCache(),
         tableGridImageCache: MarkdownTableGridImageCache = MarkdownTableGridImageCache(),
         inlineGlyphImageCache: MarkdownInlineGlyphImageCache = MarkdownInlineGlyphImageCache(),
-        remoteImageProvider: ((String) -> PlatformImage?)? = nil
+        remoteImageProvider: ((String) -> RemotePicture)? = nil
     ) {
         self.settings = settings
         self.syntaxOptions = syntaxOptions

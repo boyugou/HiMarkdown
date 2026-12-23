@@ -29,16 +29,12 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
         DiagramRenderer.observers.add(self)
     }
 
-    /// Provider closure the renderer uses to draw `http`/`https` images. Returns
-    /// the cached `NSImage` for the URL or nil while an async fetch runs; the
-    /// refresh callback re-renders on completion. Returns nil unconditionally
-    /// when the `loadsRemoteImages` preference is off, so no network call is made
-    /// (the renderer then leaves the image reference as source text).
-    func remoteImageProvider() -> ((String) -> NSImage?)? {
+    /// Where the renderer gets `http`/`https` images. The first request for one
+    /// starts to load it, and the page is drawn again when it is there. Nil if
+    /// the `loadsRemoteImages` preference is off, so that nothing is loaded.
+    func remoteImageProvider() -> ((String) -> RemotePicture)? {
         guard renderSettings.loadsRemoteImages else { return nil }
-        return { url in
-            MarkdownRemoteImageLoader.shared.image(for: url)
-        }
+        return { MarkdownRemoteImageLoader.shared.picture(for: $0) }
     }
 
     /// Registers this container so an async remote-image fetch that completes

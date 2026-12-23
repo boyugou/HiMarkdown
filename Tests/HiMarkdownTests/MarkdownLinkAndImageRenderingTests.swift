@@ -109,19 +109,18 @@ final class MarkdownLinkAndImageRenderingTests: XCTestCase {
         XCTAssertNotEqual(aliasColor, .clear, "the alias must remain visible")
     }
 
-    func testRendererStylesMissingImageSpanAsSafePlaceholder() {
+    func testRendererShowsALabelForAMissingImageWithinALine() {
         let source = "Look ![Alt text](images/pic.png) here."
         let rendered = MarkdownAttributeRenderer().render(source, width: 800)
         let imageLocation = (source as NSString).range(of: "Alt text").location
-        let color = rendered.attribute(.foregroundColor, at: imageLocation, effectiveRange: nil) as? NSColor
         let preview = rendered.attribute(
             .hiMarkdownImagePreview,
             at: imageLocation,
             effectiveRange: nil
         ) as? MarkdownImagePreview
 
-        XCTAssertEqual(color, .controlAccentColor)
         XCTAssertNil(preview)
+        XCTAssertEqual(rendered.missingPicture(in: (source as NSString).range(of: "![Alt"))?.title, "Alt text")
     }
 
     func testRendererLoadsLocalImageSpanAsSourcePreservingPreview() throws {

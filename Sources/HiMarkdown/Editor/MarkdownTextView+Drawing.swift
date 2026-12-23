@@ -43,14 +43,7 @@ extension MarkdownTextView {
                   let drawingRect = imagePreviewDrawRect(preview, carrierRange: range) else { return }
 
             self.withStrength(ofTextAt: range.location) {
-                preview.image.draw(
-                    in: drawingRect,
-                    from: NSRect(origin: .zero, size: preview.image.size),
-                    operation: .sourceOver,
-                    fraction: 1,
-                    respectFlipped: true,
-                    hints: nil
-                )
+                preview.draw(in: drawingRect)
             }
         }
     }

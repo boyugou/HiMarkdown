@@ -1,6 +1,12 @@
 import MarkdownCore
 import PlatformKit
 
+/// What there is at the address of an image.
+enum PictureLookup {
+    case picture(PlatformImage)
+    case missing(MissingPictureReason)
+}
+
 public extension MarkdownAttributeRenderer {
     /// Renders the badge pattern `[![alt](img)](href)`: an image that is the
     /// sole content of a wrapping link. `parseSpans` drops the inner image
@@ -62,44 +68,57 @@ public extension MarkdownAttributeRenderer {
         }
     }
 
-    /// Returns true when a preview was attached. A false return for an
-    /// empty-alt image means the span has no visible characters at all (the
-    /// alt badge is empty and the markup is concealed); the caller reveals
-    /// the markup so the construct does not render as nothing.
-    @discardableResult
+    /// Shows the picture in place of its concealed source, or says why it is
+    /// missing. Does nothing while the source is shown.
     func applyImageAttachmentIfAvailable(
         to attributed: NSMutableAttributedString,
         span: MarkdownSpan,
         width: CGFloat,
         imageBaseURL: URL?,
         visibility: MarkupVisibility
-    ) -> Bool {
+    ) {
         guard case let .image(altText, destination, title) = span.kind,
-              let carrierLocation = imageCarrierLocation(for: span) else { return false }
+              let carrierLocation = imageCarrierLocation(for: span) else { return }
         // In a list item, a quote or a callout the text column is narrower.
         let line = attributed.attribute(.paragraphStyle, at: carrierLocation, effectiveRange: nil) as? NSParagraphStyle
         let width = width - (line?.headIndent ?? 0) + min(0, line?.tailIndent ?? 0)
         let carrierRange = (attributed.string as NSString).rangeOfComposedCharacterSequence(at: carrierLocation)
-        guard let preview = imagePreview(
-            destination: destination,
-            width: width,
-            imageBaseURL: imageBaseURL,
-            requestedSize: MarkdownImageSize.parse(title: title),
-            altText: altText,
-            loadsPreview: visibility == .concealed,
+        guard let lookup = lookUpPicture(
+            at: destination, imageBaseURL: imageBaseURL, loadsPreview: visibility == .concealed,
             onPermissionDenied: { folder in
                 attributed.addAttribute(.hiMarkdownImageNeedsFolderAccess, value: folder, range: carrierRange)
             }
-        ) else {
-            return false
-        }
-
-        // The badge identifies unresolved image source. A real preview replaces
-        // that treatment, including behind its concealed URL and alt text.
-        attributed.removeAttribute(.backgroundColor, range: span.sourceRange)
+        ) else { return }
 
         let nsString = attributed.string as NSString
         let blockLine = blockImageLineRange(for: span, carrier: carrierLocation, in: nsString)
+        let preview: MarkdownImagePreview
+        switch lookup {
+        case .picture(let image):
+            preview = MarkdownImagePreview(
+                image: image,
+                bounds: fittedImageBounds(
+                    for: image.size, availableWidth: width, requestedSize: MarkdownImageSize.parse(title: title)
+                ),
+                altText: altText
+            )
+        case .missing(let reason):
+            let missing = missingPicture(
+                reason, altText: altText, destination: destination, isLabel: blockLine == nil
+            )
+            guard blockLine != nil else {
+                applyInlineImageGlyph(
+                    to: attributed, sourceRange: span.sourceRange, artwork: .missingPicture(missing),
+                    drawSize: missing.size(fitting: width), baselineOffset: -missing.labelDepth
+                )
+                return
+            }
+            let address = addressEnd(of: destination, after: span.closingMarkupRange, in: nsString)
+            preview = MarkdownImagePreview(
+                missing: missing, width: width,
+                distanceToAddress: (address ?? NSMaxRange(span.sourceRange)) - carrierLocation
+            )
+        }
         // Kern reserves the image width independently of its glyph's font.
         // The paragraph reserves a block image's height, so its carrier can
         // keep the body font for the native insertion caret and input methods.
@@ -143,7 +162,7 @@ public extension MarkdownAttributeRenderer {
         // whole line; this also overrides the collapsed style applied to the
         // concealed source above (whose glyphs remain clear and tiny).
         // Scoped to block images so an inline image keeps the prose line height.
-        guard let lineRange = blockLine else { return true }
+        guard let lineRange = blockLine else { return }
         let reserved = (attributed.attribute(
             .paragraphStyle,
             at: lineRange.location,
@@ -157,7 +176,16 @@ public extension MarkdownAttributeRenderer {
         // extra rows with the image's reserved height.
         reserved.lineBreakMode = .byClipping
         attributed.addAttribute(.paragraphStyle, value: reserved, range: lineRange)
-        return true
+    }
+
+    /// Where the address that follows `[alt]` ends. Nil for a reference, whose
+    /// address is elsewhere.
+    private func addressEnd(of destination: String, after closing: NSRange, in source: NSString) -> Int? {
+        guard closing.location != NSNotFound, NSMaxRange(closing) <= source.length else { return nil }
+        let address = source.range(of: destination, options: .literal, range: closing)
+        if address.location != NSNotFound { return NSMaxRange(address) }
+        let opening = source.range(of: "](", options: .literal, range: closing)
+        return opening.location == NSNotFound ? nil : NSMaxRange(opening)
     }
 
     /// The character that carries the rendered preview: the alt text's first
@@ -291,6 +319,22 @@ public extension MarkdownAttributeRenderer {
         loadsPreview: Bool = true,
         onPermissionDenied: ((URL) -> Void)? = nil
     ) -> MarkdownImagePreview? {
+        guard case .picture(let image) = lookUpPicture(
+            at: destination, imageBaseURL: imageBaseURL, loadsPreview: loadsPreview,
+            onPermissionDenied: onPermissionDenied
+        ) else { return nil }
+        return MarkdownImagePreview(
+            image: image,
+            bounds: fittedImageBounds(for: image.size, availableWidth: width, requestedSize: requestedSize),
+            altText: altText
+        )
+    }
+
+    /// Nil while the source of the image is shown instead (`loadsPreview` is
+    /// false). A missing permission is reported in that case too.
+    internal func lookUpPicture(
+        at destination: String, imageBaseURL: URL?, loadsPreview: Bool, onPermissionDenied: ((URL) -> Void)?
+    ) -> PictureLookup? {
         // Inline base64 data URLs (`![alt](data:image/png;base64,…)`) render
         // directly from their decoded bytes. Beyond enabling the preview,
         // this is the load-bearing fix for cold-open performance on documents
@@ -299,51 +343,48 @@ public extension MarkdownAttributeRenderer {
         // (~900 ms on a 77 KB doc). Rendering it as an image collapses the
         // source under a 1 pt attachment, so TextKit lays out one glyph.
         if destination.hasPrefix("data:") {
-            guard loadsPreview, let image = imageCache.dataURLImage(destination),
-                  image.size.width > 0, image.size.height > 0 else {
-                return nil
-            }
-            return MarkdownImagePreview(
-                image: image,
-                bounds: fittedImageBounds(for: image.size, availableWidth: width, requestedSize: requestedSize),
-                altText: altText
-            )
+            guard loadsPreview else { return nil }
+            return imageCache.dataURLImage(destination).map(PictureLookup.picture) ?? .missing(.notAPicture)
         }
 
         // `http`/`https` images are fetched asynchronously through the container-
         // supplied provider (a cache probe that kicks an off-main fetch on a
-        // miss). The first pass returns nil; the loader's completion callback
-        // re-renders once the bytes arrive. The provider is absent when the
-        // `loadsRemoteImages` preference is off and in export/test contexts, so
-        // remote URLs then fall through and render as source text.
-        if let remoteImageProvider, MarkdownImageURL.remote(from: destination) != nil {
-            guard loadsPreview, let image = remoteImageProvider(destination),
-                  image.size.width > 0, image.size.height > 0 else {
-                return nil
+        // miss). The loader's completion callback re-renders once the bytes
+        // arrive. The provider is absent when the `loadsRemoteImages` preference
+        // is off.
+        if let address = MarkdownImageURL.remote(from: destination) {
+            guard loadsPreview else { return nil }
+            guard let remoteImageProvider else { return .missing(.remotePicturesOff) }
+            switch remoteImageProvider(destination) {
+            case .image(let image): return .picture(image)
+            case .loading: return .missing(.loading)
+            case .failed: return .missing(.notLoaded(host: address.host() ?? destination))
             }
-            return MarkdownImagePreview(
-                image: image,
-                bounds: fittedImageBounds(for: image.size, availableWidth: width, requestedSize: requestedSize),
-                altText: altText
-            )
         }
 
-        guard loadsPreview || localImageLoader != nil,
-              let imageURL = localImageURL(destination: destination, imageBaseURL: imageBaseURL) else { return nil }
+        guard loadsPreview || localImageLoader != nil else { return nil }
+        guard let imageURL = localImageURL(destination: destination, imageBaseURL: imageBaseURL) else {
+            return loadsPreview ? .missing(problem(withPath: destination, imageBaseURL: imageBaseURL)) : nil
+        }
         let result = localImageLoader?(imageURL, imageCache) ?? imageCache.load(at: imageURL)
-        guard case let .image(image) = result else {
-            if case .permissionDenied = result {
-                onPermissionDenied?(imageURL.deletingLastPathComponent())
-            }
-            return nil
-        }
-
+        if case .permissionDenied = result { onPermissionDenied?(imageURL.deletingLastPathComponent()) }
         guard loadsPreview else { return nil }
-        return MarkdownImagePreview(
-            image: image,
-            bounds: fittedImageBounds(for: image.size, availableWidth: width, requestedSize: requestedSize),
-            altText: altText
-        )
+        switch result {
+        case .image(let image): return .picture(image)
+        case .permissionDenied: return .missing(.needsFolderAccess)
+        case .notFound: return .missing(.notFound(path: destination.removingPercentEncoding ?? destination))
+        case .notAPicture: return .missing(.notAPicture)
+        case .loading: return .missing(.loading)
+        }
+    }
+
+    /// Why a path leads to no file at all.
+    private func problem(withPath destination: String, imageBaseURL: URL?) -> MissingPictureReason {
+        if destination.isEmpty { return .noAddress }
+        let isRelative = URL(string: destination)?.scheme == nil
+        return imageBaseURL == nil && isRelative
+            ? .needsSavedDocument
+            : .notFound(path: destination.removingPercentEncoding ?? destination)
     }
 
     func localImageURL(destination: String, imageBaseURL: URL?) -> URL? {
