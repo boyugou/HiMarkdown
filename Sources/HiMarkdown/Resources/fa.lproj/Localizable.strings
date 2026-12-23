@@ -113,6 +113,15 @@
 "Close Document" = "بستن سند";
 "Code Blocks" = "بلوک‌های کد";
 "Export this document as a PNG image." = "صدور این سند به‌صورت تصویر PNG.";
+"Paper size:" = "اندازهٔ کاغذ:";
+"Margins:" = "حاشیه‌ها:";
+"Narrow" = "باریک";
+"Normal" = "معمولی";
+"Wide" = "پهن";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "شماره‌گذاری صفحه‌ها";
+"Start each Heading 1 on a new page" = "شروع هر عنوان ۱ در صفحهٔ جدید";
 "Replace All in Selection" = "جایگزینی همه در انتخاب";
 "Your current unsaved changes will be discarded." = "تغییرات ذخیره‌نشدهٔ کنونی شما دور انداخته خواهد شد.";
 "Copy as HTML" = "رونوشت به‌صورت HTML";

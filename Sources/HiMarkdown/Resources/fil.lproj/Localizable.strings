@@ -113,6 +113,15 @@
 "Close Document" = "Isara ang Dokumento";
 "Code Blocks" = "Mga Code Block";
 "Export this document as a PNG image." = "I-export ang dokumentong ito bilang larawang PNG.";
+"Paper size:" = "Laki ng papel:";
+"Margins:" = "Mga margin:";
+"Narrow" = "Makitid";
+"Normal" = "Karaniwan";
+"Wide" = "Malapad";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "Lagyan ng numero ang mga pahina";
+"Start each Heading 1 on a new page" = "Simulan ang bawat Pamagat 1 sa bagong pahina";
 "Replace All in Selection" = "Palitan Lahat sa Pinili";
 "Your current unsaved changes will be discarded." = "Itatapon ang iyong kasalukuyang hindi nakasave na mga pagbabago.";
 "Copy as HTML" = "Kopyahin bilang HTML";

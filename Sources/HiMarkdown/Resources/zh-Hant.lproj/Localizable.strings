@@ -71,6 +71,15 @@
 "Export this document as a rich text file." = "將此文件輸出為富文字檔案。";
 "Export this document as a Word (.docx) file." = "將此文件輸出為 Word（.docx）檔案。";
 "Export this document as a PNG image." = "將此文件輸出為 PNG 圖片。";
+"Paper size:" = "紙張大小：";
+"Margins:" = "邊界：";
+"Narrow" = "窄";
+"Normal" = "標準";
+"Wide" = "寬";
+"US Letter" = "美國信紙";
+"US Legal" = "美國法律用紙";
+"Number the pages" = "加入頁碼";
+"Start each Heading 1 on a new page" = "每個標題 1 另起一頁";
 
 /* Inline styles */
 "Bold" = "粗體";

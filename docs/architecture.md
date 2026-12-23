@@ -299,10 +299,11 @@ These full-document numbers are not the per-keystroke cost: interactive edits ro
 
 ## Shared export target and the iOS app
 
-`Sources/MarkdownExport` holds the Foundation-only export emitters — the
+`Sources/MarkdownExport` holds the export emitters that need no AppKit or UIKit — the
 HTML document/body renderer with its sanitization and code-highlighting
 bridge, the JSCore math pre-renderer, the local-image data:-URI inliner,
-XML text sanitation, and the table-row splitter — shared by the macOS
+XML text sanitation, the table-row splitter, and the steps that turn a printed
+web view into a finished PDF file (`PDFComposer`) — shared by the macOS
 app's export commands and the iOS app's Share as HTML/PDF. The DOCX/RTF
 emitters stay in the macOS target (they depend on AppKit imaging).
 

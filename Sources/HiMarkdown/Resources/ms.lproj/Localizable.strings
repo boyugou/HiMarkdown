@@ -113,6 +113,15 @@
 "Close Document" = "Tutup Dokumen";
 "Code Blocks" = "Blok Kod";
 "Export this document as a PNG image." = "Eksport dokumen ini sebagai imej PNG.";
+"Paper size:" = "Saiz kertas:";
+"Margins:" = "Jidar:";
+"Narrow" = "Sempit";
+"Normal" = "Biasa";
+"Wide" = "Lebar";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "Nomborkan halaman";
+"Start each Heading 1 on a new page" = "Mulakan setiap Tajuk 1 pada halaman baharu";
 "Replace All in Selection" = "Gantikan Semua dalam Pilihan";
 "Your current unsaved changes will be discarded." = "Perubahan anda yang belum disimpan akan dibuang.";
 "Copy as HTML" = "Salin sebagai HTML";

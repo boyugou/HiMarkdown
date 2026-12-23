@@ -113,6 +113,15 @@
 "Close Document" = "Fechar Documento";
 "Code Blocks" = "Blocos de Código";
 "Export this document as a PNG image." = "Exportar este documento como uma imagem PNG.";
+"Paper size:" = "Tamanho do papel:";
+"Margins:" = "Margens:";
+"Narrow" = "Estreitas";
+"Normal" = "Normais";
+"Wide" = "Largas";
+"US Letter" = "Carta EUA";
+"US Legal" = "Ofício EUA";
+"Number the pages" = "Numerar as páginas";
+"Start each Heading 1 on a new page" = "Começar cada Título 1 em uma nova página";
 "Replace All in Selection" = "Substituir Tudo na Seleção";
 "Your current unsaved changes will be discarded." = "Suas alterações não salvas atuais serão descartadas.";
 "Copy as HTML" = "Copiar como HTML";

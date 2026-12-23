@@ -70,6 +70,15 @@
 "Export this document as a rich text file." = "ఈ పత్రాన్ని రిచ్ టెక్స్ట్ ఫైల్‌గా ఎగుమతి చేయి.";
 "Export this document as a Word (.docx) file." = "ఈ పత్రాన్ని Word (.docx) ఫైల్‌గా ఎగుమతి చేయి.";
 "Export this document as a PNG image." = "ఈ పత్రాన్ని PNG చిత్రంగా ఎగుమతి చేయి.";
+"Paper size:" = "కాగితం పరిమాణం:";
+"Margins:" = "అంచులు:";
+"Narrow" = "ఇరుకు";
+"Normal" = "సాధారణం";
+"Wide" = "వెడల్పు";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "పేజీలకు సంఖ్యలు ఇవ్వండి";
+"Start each Heading 1 on a new page" = "ప్రతి శీర్షిక 1ని కొత్త పేజీలో ప్రారంభించండి";
 
 /* Inline styles */
 "Bold" = "బోల్డ్";

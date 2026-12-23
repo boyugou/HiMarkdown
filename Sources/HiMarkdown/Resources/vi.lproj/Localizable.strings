@@ -70,6 +70,15 @@
 "Export this document as a rich text file." = "Xuất tài liệu này thành tệp văn bản định dạng.";
 "Export this document as a Word (.docx) file." = "Xuất tài liệu này thành tệp Word (.docx).";
 "Export this document as a PNG image." = "Xuất tài liệu này thành hình ảnh PNG.";
+"Paper size:" = "Khổ giấy:";
+"Margins:" = "Lề:";
+"Narrow" = "Hẹp";
+"Normal" = "Bình thường";
+"Wide" = "Rộng";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "Đánh số trang";
+"Start each Heading 1 on a new page" = "Bắt đầu mỗi Tiêu đề 1 ở trang mới";
 
 /* Inline styles */
 "Bold" = "Đậm";

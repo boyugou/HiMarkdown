@@ -58,6 +58,53 @@ public enum MarkdownFrontMatter {
         return nil
     }
 
+    /// The values of a key that may hold one value or a list, written as
+    /// `[a, b]` or as lines that begin with a hyphen.
+    public static func values(forKey key: String, in source: NSString) -> [String] {
+        let end = leadingBlockEnd(in: source)
+        guard end > 0 else { return [] }
+        let lines = source.substring(to: end).components(separatedBy: .newlines)
+        guard let line = lines.firstIndex(where: { line in
+            line.firstIndex(of: ":").map { line[..<$0].trimmingCharacters(in: .whitespaces) == key } ?? false
+        }), let colon = lines[line].firstIndex(of: ":") else { return [] }
+        let value = lines[line][lines[line].index(after: colon)...].trimmingCharacters(in: .whitespaces)
+        let items: [String] = if value.isEmpty {
+            lines[(line + 1)...].map { $0.trimmingCharacters(in: .whitespaces) }
+                .prefix { $0.hasPrefix("- ") }.map { String($0.dropFirst(2)) }
+        } else if value.hasPrefix("["), value.hasSuffix("]") {
+            listItems(value.dropFirst().dropLast())
+        } else {
+            [value]
+        }
+        return items.map(unquoted).filter { !$0.isEmpty }
+    }
+
+    /// Divides a list at its commas, except those inside quotes.
+    private static func listItems(_ list: Substring) -> [String] {
+        var items = [""]
+        var quote: Character?
+        for character in list {
+            if character == quote {
+                quote = nil
+            } else if quote == nil, character == "\"" || character == "'",
+                      items[items.count - 1].allSatisfy(\.isWhitespace) {
+                quote = character
+            } else if quote == nil, character == "," {
+                items.append("")
+                continue
+            }
+            items[items.count - 1].append(character)
+        }
+        return items
+    }
+
+    private static func unquoted(_ value: String) -> String {
+        let value = value.trimmingCharacters(in: .whitespaces)
+        guard value.count > 1, let first = value.first, first == "\"" || first == "'", value.last == first
+        else { return value }
+        return String(value.dropFirst().dropLast())
+    }
+
     public static func closes(opener: String, line: String) -> Bool {
         opener == "---" ? (line == "---" || line == "...") : (line == "+++")
     }

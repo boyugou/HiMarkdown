@@ -70,6 +70,15 @@
 "Export this document as a rich text file." = "Ekspor dokumen ini sebagai berkas teks kaya.";
 "Export this document as a Word (.docx) file." = "Ekspor dokumen ini sebagai berkas Word (.docx).";
 "Export this document as a PNG image." = "Ekspor dokumen ini sebagai gambar PNG.";
+"Paper size:" = "Ukuran kertas:";
+"Margins:" = "Margin:";
+"Narrow" = "Sempit";
+"Normal" = "Normal";
+"Wide" = "Lebar";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "Beri nomor halaman";
+"Start each Heading 1 on a new page" = "Mulai setiap Judul 1 di halaman baru";
 
 /* Inline styles */
 "Bold" = "Tebal";

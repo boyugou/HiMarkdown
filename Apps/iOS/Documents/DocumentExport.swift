@@ -95,34 +95,51 @@ enum DocumentExport {
         return result
     }
 
-    static func pdfFileURL(source: String, title: String, documentURL: URL?) async throws -> URL {
-        // The printable rectangle below supplies the margins. WebKit leaves the
+    static func pdfFileURL(
+        source: String, title: String, documentURL: URL?, setup: PDFPageSetup = .stored()
+    ) async throws -> URL {
+        // The printable rectangle supplies the margins. WebKit leaves the
         // stylesheet's page margin out when it counts pages but applies it when
         // it draws them, so a long document would lose its last pages.
         let html = await renderedHTML(
             source: source, title: title, documentURL: documentURL, customCSS: "@page { margin: 0; }"
         )
-        let page = CGRect(x: 0, y: 0, width: 612, height: 792)
-        let printable = page.insetBy(dx: 43, dy: 43)
-
-        let host = PDFWebViewHost(contentSize: printable.size)
+        let host = PDFWebViewHost(contentSize: setup.textArea.size)
         let webView = try host.makeWebView()
         defer { host.cleanup() }
 
-        try await host.load(html: html, in: webView)
-        await host.awaitLayout(in: webView)
-        webView.mediaType = "print"
-        _ = try? await webView.callAsyncJavaScript(
-            MarkdownExportPageFit.script, arguments: ["pageWidth": printable.width],
-            in: nil, contentWorld: .defaultClient
+        let composer = PDFComposer(
+            load: {
+                try await host.load(html: html, in: webView)
+                await host.awaitLayout(in: webView)
+                webView.mediaType = "print"
+                _ = try? await webView.callAsyncJavaScript(
+                    MarkdownExportPageFit.script,
+                    arguments: ["pageWidth": setup.textArea.width, "pageHeight": setup.textArea.height],
+                    in: nil, contentWorld: .defaultClient
+                )
+            },
+            run: { script, arguments in
+                try await webView.callAsyncJavaScript(
+                    script, arguments: arguments, in: nil, contentWorld: .defaultClient
+                )
+            },
+            printPages: { try printedPages(of: webView, setup: setup) }
         )
+        let data = try await composer.data(
+            source: source, parsed: MarkdownParser().parse(source), title: title, setup: setup
+        )
+        let url = temporaryURL(title: title, ext: "pdf")
+        try data.write(to: url, options: .atomic)
+        return url
+    }
 
-        let formatter = webView.viewPrintFormatter()
+    private static func printedPages(of webView: WKWebView, setup: PDFPageSetup) throws -> CGPDFDocument {
+        let page = CGRect(origin: .zero, size: setup.paper.size)
         let renderer = UIPrintPageRenderer()
-        renderer.addPrintFormatter(formatter, startingAtPageAt: 0)
-        // US Letter at 72 dpi with 0.6" margins; UIKit paginates the markup.
+        renderer.addPrintFormatter(webView.viewPrintFormatter(), startingAtPageAt: 0)
         renderer.setValue(page, forKey: "paperRect")
-        renderer.setValue(printable, forKey: "printableRect")
+        renderer.setValue(setup.textArea, forKey: "printableRect")
 
         let data = NSMutableData()
         UIGraphicsBeginPDFContextToData(data, page, nil)
@@ -131,10 +148,9 @@ enum DocumentExport {
             renderer.drawPage(at: pageIndex, in: UIGraphicsGetPDFContextBounds())
         }
         UIGraphicsEndPDFContext()
-
-        let url = temporaryURL(title: title, ext: "pdf")
-        try data.write(to: url, options: .atomic)
-        return url
+        guard let provider = CGDataProvider(data: data), let document = CGPDFDocument(provider)
+        else { throw CocoaError(.fileWriteUnknown) }
+        return document
     }
 
     private static func temporaryURL(title: String, ext: String) -> URL {

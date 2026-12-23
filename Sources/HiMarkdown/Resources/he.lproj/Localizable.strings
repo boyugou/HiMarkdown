@@ -113,6 +113,15 @@
 "Close Document" = "סגירת המסמך";
 "Code Blocks" = "בלוקי קוד";
 "Export this document as a PNG image." = "ייצוא מסמך זה כתמונת PNG.";
+"Paper size:" = "גודל נייר:";
+"Margins:" = "שוליים:";
+"Narrow" = "צרים";
+"Normal" = "רגילים";
+"Wide" = "רחבים";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "מספור העמודים";
+"Start each Heading 1 on a new page" = "התחלת כל כותרת 1 בעמוד חדש";
 "Replace All in Selection" = "החלפת הכול בבחירה";
 "Your current unsaved changes will be discarded." = "השינויים הנוכחיים שלא נשמרו יבוטלו.";
 "Copy as HTML" = "העתקה כ‑HTML";
