@@ -163,11 +163,10 @@ extension MarkdownTextViewContainer {
             && (globalReflow || preservesTypewriterReadingPosition)
         let keepsImageReflowAnchor = updatesImagePreviews && !isApplyingExternalUpdate
             && scrollView.contentView.bounds.minY > 0
-        // Focus has moved to another control, for example out of a table cell.
-        // TextKit can report a shorter document until the restyled text is laid
-        // out again, which would push the page up near its end.
-        let keepsUnfocusedAnchor = !textChanged && !globalReflow && !isActiveEditor && cellField == nil
-            && !isApplyingExternalUpdate
+        // Focus has moved into a table cell or to another control. TextKit can
+        // report a shorter document until the restyled text is laid out again,
+        // which would push the page up near its end.
+        let keepsUnfocusedAnchor = !textChanged && !globalReflow && !isActiveEditor && !isApplyingExternalUpdate
             && previousSnapshot?.sourceCodeMode == snapshot.sourceCodeMode && scrollView.contentView.bounds.minY > 0
         let readingAnchor = headingAnchor ?? (keepsReadingAnchor || keepsImageReflowAnchor || keepsUnfocusedAnchor
             ? captureModeViewportAnchor(prefersInsertion: keepsImageReflowAnchor && isActiveEditor)
