@@ -46,6 +46,14 @@ current scope.
 - Keep interface copy clear and localized. Review changed surfaces in the
   running app, using isolated sample documents or offscreen captures.
 
+## Branches
+
+`main` is the newest version that people can download. `next` holds the finished
+work for the version after it. Start a branch from `next` and send the pull
+request there. Only a correction that cannot wait for the next version, as the
+[distribution guide](docs/distribution.md#when-to-release) defines it, starts from
+`main`, and is then merged into `next` as well.
+
 ## Development workflow
 
 Use the normal entry points from the repository root:
@@ -62,10 +70,10 @@ the classes you are working on, as in `./script/mac_test.sh MarkdownParserTests`
 and run everything once before a push. Failures and totals are printed, and
 the complete output is in `build/test-logs/`.
 
-Builds and test runs of all checkouts on one Mac take turns, because
-`mac_test.sh` and `ios_test.sh` go through `script/queue.sh`. It also waits while
-other programs keep the computer busy. Put it in front of any other heavy
-command: `./script/queue.sh ./script/run_benchmarks.sh`.
+Builds and test runs on one Mac take turns, whichever checkout starts them,
+because the test scripts go through `script/heavy.sh`. It also waits while other
+programs keep the computer busy. Put it in front of any other command that takes
+minutes: `./script/heavy.sh ./script/run_benchmarks.sh`.
 
 The Swift check runs on macOS and downloads checksum-pinned tools into
 `build/swift-tools/` on first use. It runs in CI, outside app builds.
@@ -102,6 +110,9 @@ branch on request:
 ```sh
 gh workflow run random-edits.yml --ref <branch> -f first=100000
 ```
+
+`gh workflow run speed.yml --ref <branch>` compares the speed of a branch with the
+point where it started. `./script/compare_speed.sh` does the same on your Mac.
 
 Use `./script/build_and_run.sh --verify` to verify the staged Mac app when
 app, packaging, or launch behavior changes. Packaging, resource, and

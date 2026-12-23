@@ -13,7 +13,7 @@
 # build/test-logs. A simulator that this script starts is shut down at the end.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [[ -z "${CI:-}${BUILD_QUEUE_HELD:-}" ]]; then exec ./script/queue.sh ./script/ios_test.sh "$@"; fi
+if [[ -z "${CI:-}${HEAVY_LOCK_HELD:-}" ]]; then exec ./script/heavy.sh ./script/ios_test.sh "$@"; fi
 
 device="iPhone"
 destination=""

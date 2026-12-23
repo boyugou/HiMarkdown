@@ -14,21 +14,27 @@ Finder Quick Look extensions ship as arm64 executables.
 
 ## When to release
 
-Finished changes are merged into `main` whenever they are ready. A version is
-released when a group of them makes the app noticeably better for one kind of work,
-and has been used in the internal TestFlight group for a few days. Several weeks
-between two versions are normal. Every version costs a translation of the listing,
-a review by Apple for each platform, and an update for everyone who has the app.
+Everybody who has the app gets every version, so versions are few and finished.
 
-Do not wait with a correction for a crash, lost or damaged text, a file that
-cannot be opened, or a build that does not start. Release it alone, from `main`
-when nothing unfinished is there, otherwise from a branch of the last tag.
+A regular version needs all of this:
 
-Do not replace a version that waits for review, unless it has one of those faults.
+- It has something new that a person notices and that works from beginning to end.
+- Three weeks have passed since the last regular version.
+- Its newest feature has been on `next` for a week, in use in the internal TestFlight
+  group, and only corrections came after it.
+- CI, the random edits, and the speed comparison pass on the commit.
+
+A correction is released at once, alone, from `main`, only for one of these faults:
+
+- Text or a file is lost or damaged.
+- The app quits, does not start, or cannot open or save documents, for many people.
+- The security of a person's files is at risk.
+
+A version that waits for Apple's review stays there, unless it has one of those faults.
 
 ## Publish a GitHub release
 
-Make the version and build agree in `Packaging/Info.plist`, `project.yml`, and
+Merge `next` into `main`. Make the version and build agree in `Packaging/Info.plist`, `project.yml`, and
 `Apps/QuickLook/project.yml`. Add the version as the first numbered section
 in [CHANGELOG.md](../CHANGELOG.md). Commit and push the release source, then
 check that CI passes for that commit.

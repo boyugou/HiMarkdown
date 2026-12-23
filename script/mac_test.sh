@@ -9,7 +9,7 @@
 # Prints failures and one line for each group. The complete output is in build/test-logs.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [[ -z "${CI:-}${BUILD_QUEUE_HELD:-}" ]]; then exec ./script/queue.sh ./script/mac_test.sh "$@"; fi
+if [[ -z "${CI:-}${HEAVY_LOCK_HELD:-}" ]]; then exec ./script/heavy.sh ./script/mac_test.sh "$@"; fi
 
 logs="$PWD/build/test-logs"
 mkdir -p "$logs"
