@@ -25,7 +25,7 @@ struct RecentDocumentsMenuItem: Identifiable, Equatable {
             } else {
                 title = fileName
             }
-            let presentation = RecentDocumentRowPresentation(url: url)
+            let presentation = RecentItemRowPresentation(url: url)
             return RecentDocumentsMenuItem(
                 url: url,
                 title: title,

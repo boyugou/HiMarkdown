@@ -111,6 +111,7 @@ struct EditorWorkspaceView: View {
             if let externalChangeWarning {
                 ExternalChangeNotice(
                     fileExists: externalChangeWarning.fingerprint.exists,
+                    hasUnsavedEdits: document.isDirty,
                     saveCopy: saveConflictCopy,
                     revert: revertConflict
                 )

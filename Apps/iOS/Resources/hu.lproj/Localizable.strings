@@ -71,7 +71,7 @@
 "Row %d" = "%d. sor";
 "empty" = "üres";
 "Start writing in Markdown…" = "Kezdjen el írni Markdown formátumban…";
-"Thematic Break" = "Tematikus elválasztó";
+"Divider" = "Tematikus elválasztó";
 "Toggle Comment" = "Megjegyzés be- és kikapcsolása";
 "Select" = "Kijelölés";
 "Move" = "Áthelyezés";

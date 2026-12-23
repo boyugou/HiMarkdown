@@ -46,9 +46,8 @@ public extension MarkdownAttributeRenderer {
                 attributes = [:]
                 emphasisFamilyTraits = [.bold, .italic]
             case .code:
-                // The rounded badge behind inline code is painted by the text
-                // view (drawInlineCodeBackgrounds); a flat `.backgroundColor`
-                // can't round or pad. The marker carries the content range.
+                // The editor paints the color behind the text, see `textFills`.
+                // A flat `.backgroundColor` is as tall as the line.
                 attributes = [
                     .font: codeFont(ofSize: CGFloat(settings.bodyFontSize - 1.5)),
                     .foregroundColor: settings.palette.color(.codeText),
@@ -80,7 +79,7 @@ public extension MarkdownAttributeRenderer {
                 attributes = [:]
             case .highlight:
                 attributes = [
-                    .backgroundColor: highlightBackgroundColor(),
+                    .hiMarkdownHighlight: highlightBackgroundColor(),
                     .foregroundColor: settings.palette.color(.text)
                 ]
             case .footnoteReference(let label):
@@ -127,7 +126,7 @@ public extension MarkdownAttributeRenderer {
                     ]
                 case "mark":
                     attributes = [
-                        .backgroundColor: highlightBackgroundColor(),
+                        .hiMarkdownHighlight: highlightBackgroundColor(),
                         .foregroundColor: settings.palette.color(.text)
                     ]
                 case "sub":

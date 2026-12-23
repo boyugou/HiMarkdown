@@ -6,15 +6,85 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- The iPhone and iPad keyboard capitalizes sentences, marks misspelled words, suggests words, and corrects them. Code, formulas, addresses, HTML, and front matter stay as typed. Correct Spelling Automatically in Settings turns the correction off.
+- On iPhone and iPad, Insert adds a picture, table, link, code block, formula, footnote, callout, or divider. Underline is available too, also with ⌘U.
+- On the Mac, Settings → Themes shows a short page in the selected theme, drawn by the editor. It changes with every color of a theme you edit.
+- On the Mac, a window without a document lists recent folders below the recent documents.
+- A new table on iPhone and iPad opens in its first cell. While a cell is edited, a menu adds, moves, and deletes rows and columns, aligns the column, and deletes the table.
+- A PDF has the paper size, margins, and page numbers that you choose: in the save panel on Mac, and in the settings on iPhone and iPad. Each Heading 1 can start a new page.
+- A PDF has bookmarks for its headings, which Preview and other apps show as a table of contents. Its title, author, subject, and keywords come from the document's front matter.
+- `<div style="page-break-after:always"></div>` starts a new page in PDF files and in print.
+
+### Changed
+
+- On iPhone, one bar above the keyboard shows all its controls without scrolling, and Text Styles opens Title, Heading, Subheading, Body, quotes, code, and the styles for words in place of the keyboard. On iPad, the commands are in the shortcut bar beside the word suggestions.
+- Adding a link on iPhone and iPad asks for its text and address and offers to paste an address from the clipboard.
+- Documents have a new, calmer look on every device. The space between two paragraphs, around headings, lists, code, tables, pictures, and formulas follows one set of rules and grows with the text size.
+- Bullets, numbers, and checkboxes stand in one column, and the text of all lists starts at the same place. Code, tables, and quotes in a list item start where its text starts.
+- Headings stand out by size and space. The lines below the first two levels are gone.
+- The text of quotes and callouts has the same color as the rest of the page, and gray text is easier to read.
+- On the Mac, the text column has exactly the width you choose in Settings, 680 points at first. Before, it grew with the window.
+- On iPad, the text column gets wider with larger text, so that a line holds as many words as before.
+- An empty code block shows a small panel. Before, nothing showed that it was there.
+- A wide picture is as wide as the text column, like tables and code. Before, it was 80 points narrower.
+- Exported web pages and PDF files follow the new look. A formula stands on the page without a gray box.
+- On the Mac, some shortcuts moved because the system uses the old ones, or because a MacBook has no free function keys: Code is Control-Command-C, Math Block is Shift-Command-M, Focus Mode is Control-Command-O, and Typewriter Mode is Control-Command-T.
+- On the Mac, the Edit menu has one Find submenu that also holds Find in Folder, and Smart Punctuation is beside Substitutions. The View menu shows or hides the sidebar, also with Control-Command-S.
+- On the Mac, the context menu offers Heading 4 to Heading 6.
+- On the Mac, the notice for a file that another app changed or deleted says what that means for your edits and what each button does with them.
+- On the Mac, every setting for code blocks is in Settings → Appearance, including the language of a new block, which was in Markdown.
+- On the Mac, a window without a document has one main button and shortens long names in the middle, so that their endings stay visible.
+- On the Mac, Acknowledgements lists each library with its license in readable paragraphs.
+- A PDF has US Letter pages in the regions that use that paper and A4 pages elsewhere. Before, it was always A4 on Mac and always US Letter on iPhone and iPad.
+
 ### Fixed
 
+- Pasting an address over selected words on iPhone and iPad links them. Before, the words were replaced.
 - On the Mac, a click in a tall table cell no longer moves the page. Near the end of a document it could jump to another part of the cell.
 - On iOS 18, an email link that you drop into a document gets the address as its text.
 - On iPhone and iPad, the export of a long document to PDF no longer gives up after 15 seconds.
 - Exported and shared files contain every Mermaid diagram on a busy device too. When a diagram was not drawn in time, the file had its source instead.
 - On the Mac, the language list of a code block opens on the language that the block has. Before, Return right after opening it removed the language. A language that the app does not color is in the list too.
 - When a document is open in two windows on iPad, a change that one window makes right after the other one was saved shows there at once.
+- On the Mac, the spelling and substitution items in the Edit menu show a checkmark while they are on, and a choice applies to all documents and is kept. Before, it was lost with the tab.
+- The color behind highlighted words sits around the words and has rounded corners. On iPhone and iPad, so does the color behind inline code. Before, it stood too high.
+- Indented code in a quote or a callout has a panel like other code.
+- The title in `<details><summary>Title</summary>` on one line is shown, and so is text behind `</details>`. Before, both disappeared from the editor.
+- Links work in a PDF that is made on iPhone or iPad, both web addresses and links to a heading of the same document. In a PDF made on Mac, a link that continues on the next line no longer covers the text around it.
+- On iPhone and iPad, a table that continues on the next page of a PDF repeats its column labels, and no row is cut in half.
+- In a PDF or a printout, a heading is no longer the last line of a page, and a large picture is no longer missing or blurred.
+- When a document has several long tables, the later ones fill their pages in a PDF too.
+- In a PDF or a printout, the line above the footnotes stays with the first footnote.
+- In PDF files, printouts, and web pages, finished tasks are easy to tell from open ones.
+- On the Mac, a folder renamed in the sidebar gets exactly the name you type. Before, a period was added at the end.
+- On the Mac, open documents follow when their folder is renamed in the sidebar. Before, the app said that their files were missing.
+- On the Mac, a new name with a period, such as "Plan 2.1", keeps a document a Markdown file, so it stays in the sidebar.
+- On the Mac, a file can no longer be renamed to the name of an open document whose own file is gone. The text of that document would have been replaced.
 - On older systems, two changes to a document in neighboring paragraphs come together without a question when a blank line between them moved.
+- A code block can start directly behind a list marker, as in `- ```swift`. It is shown and exported as code of that item. Before, the fence was text, and the items below could end up in a code block. Typing, Return, Backspace, pasting, and moving lines keep the code in its item, and Return behind the code starts the next item.
+- Code in a list item that has no closing fence ends with the item, so it does not take in the rest of the document.
+- Text behind a comment on the same line, as in `<!-- note --> text`, is shown and exported. Before, it disappeared.
+- A line that only looks like a link definition, such as `[name]: address "title" and more`, stays visible. The same is true of one directly below other text. Before, these lines disappeared from exports.
+- The address and the title of a link definition can be on lines of their own.
+- Indented code can contain lines that look like a list. Indented code below a numbered item such as `10.` is code of that item.
+- Code between fences that are indented by up to three spaces is no longer shifted to the right.
+- Exports no longer move text into the quote above it when the quote ends with an empty `>` line, a heading, a divider, a table, or code.
+- A backslash at the end of a text is shown, as in `C:\Users\`. It is a line break only when the text goes on in the next line.
+- In exported Word documents, a line break made with two spaces no longer adds an empty line. In Word and RTF, one at the end of a paragraph no longer adds one either.
+- In exports, two spaces break the line inside bold, italic, and other formatted text too.
+- Raw HTML is kept in RTF exports. Before, it was left out with its text.
+- The description of an exported picture, which screen readers read, contains no Markdown. The same is true of VoiceOver in the editor.
+- Formats can go across the lines of an underlined heading of several lines.
+- A divider, table, formula, code block, or callout that you insert stands between empty lines and never cuts your text. Before, a divider below a paragraph turned that paragraph into a heading.
+- A table whose columns line up in the source keeps lining up when you change a cell or add, move, or delete a row or column.
+- Code Block around text that contains fences uses a longer fence, and in a quote it stays in the quote.
+- `\![text](address)` is an exclamation mark and a link.
+- A heading directly behind a list marker, as in `- ## Title`, is shown and exported as a heading.
+- Backspace at the start of a heading in a quote removes its `#` characters.
+- Indented code in a quote or a callout is shown and exported as code.
+- In Word exports, code in a quote keeps its characters, such as `*`, and its fences are left out.
 
 ## [0.1.51] - 2026-12-22
 

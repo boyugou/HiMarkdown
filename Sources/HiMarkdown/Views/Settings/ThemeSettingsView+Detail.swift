@@ -15,7 +15,6 @@ struct ThemeBuiltInDetail: View {
                 Button(L("Duplicate to Customize"), action: duplicate)
                 Button(L("Export…"), action: export)
             }
-            Spacer()
         }
         .padding(Spacing.xLarge)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -32,11 +31,9 @@ struct ThemeEditableDetail: View {
     let delete: () -> Void
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.large) {
+        Form {
+            Section {
                 TextField(L("Theme name"), text: name)
-                    .textFieldStyle(.roundedBorder)
-
                 Picker(L("Appearance"), selection: appearance) {
                     Text(L("Follow System")).tag(Int?.none)
                     Text(L("Light")).tag(Int?.some(0))
@@ -48,11 +45,15 @@ struct ThemeEditableDetail: View {
                         "Light/Dark re-skin the whole window to match this theme and let unset colors resolve correctly. Choose the side your background was designed for."
                     )
                 )
+            }
 
+            Section {
                 ForEach(ThemeColorToken.allCases, id: \.self) { token in
                     ColorPicker(L(label(token)), selection: color(token), supportsOpacity: false)
                 }
+            }
 
+            Section {
                 HStack {
                     Button(L("Duplicate"), action: duplicate)
                     Button(L("Export…"), action: export)
@@ -61,10 +62,9 @@ struct ThemeEditableDetail: View {
                         Text(L("Delete Theme"))
                     }
                 }
-                .padding(.top, Spacing.xSmall)
             }
-            .padding(Spacing.xLarge)
         }
+        .formStyle(.grouped)
     }
 
     private func label(_ token: ThemeColorToken) -> String {

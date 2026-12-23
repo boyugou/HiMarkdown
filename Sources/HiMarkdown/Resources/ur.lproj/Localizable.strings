@@ -10,7 +10,6 @@
 "Appended after the default stylesheet of HTML, PDF, PNG, and printed output, so your rules win. Does not affect the live editor." = "HTML، PDF، PNG اور پرنٹ شدہ آؤٹ پٹ کی پہلے سے طے شدہ اسٹائل شیٹ کے بعد شامل کیا جاتا ہے، اس لیے آپ کے اصول غالب رہتے ہیں۔ لائیو ایڈیٹر پر اثر انداز نہیں ہوتا۔";
 "Editor Mode" = "ایڈیٹر موڈ";
 "Export Theme" = "تھیم برآمد کریں";
-"changed on disk" = "ڈسک پر تبدیل ہوگیا";
 "Crash Recovery Error" = "کریش ریکوری کی خرابی";
 "Select the current source line." = "موجودہ سورس لائن منتخب کریں۔";
 "Footnote" = "فٹ نوٹ";
@@ -50,7 +49,6 @@
 "Pin Folder" = "فولڈر پن کریں";
 "Wrap the selection as a Markdown link." = "انتخاب کو Markdown لنک کے طور پر لپیٹیں۔";
 "Reset" = "ری سیٹ";
-"Discard local state for the deleted file" = "حذف شدہ فائل کی مقامی حالت رد کریں";
 "Enter a line number. Current line: %d." = "لائن نمبر درج کریں۔ موجودہ لائن: %d۔";
 "Date Modified (Newest)" = "تاریخِ ترمیم (تازہ ترین)";
 "Save As…" = "بطور محفوظ کریں…";
@@ -67,7 +65,6 @@
 "Move the selected line block up." = "منتخب لائن بلاک کو اوپر منتقل کریں۔";
 "The file's bytes are not valid %@. Try a different encoding." = "فائل کے بائٹس درست %@ نہیں ہیں۔ کوئی اور انکوڈنگ آزمائیں۔";
 "Code · string" = "کوڈ · اسٹرنگ";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "یہ فائل ڈسک پر تبدیل ہوگئی ہے۔ مقامی ترامیم رکھنے کے لیے ”بطور محفوظ کریں“ استعمال کریں، یا ڈسک ورژن دوبارہ لوڈ کرنے کے لیے ”محفوظ شدہ پر واپس“۔";
 "Show Code Block Line Numbers" = "کوڈ بلاک کے لائن نمبر دکھائیں";
 "Apply italic Markdown formatting." = "Markdown ترچھی فارمیٹنگ لاگو کریں۔";
 "Insert Row Below" = "نیچے قطار داخل کریں";
@@ -86,7 +83,6 @@
 "Apply inline code formatting." = "ان لائن کوڈ فارمیٹنگ لاگو کریں۔";
 "Copy the selected Markdown as rendered HTML." = "منتخب Markdown کو رینڈر شدہ HTML کے طور پر کاپی کریں۔";
 "Enter a new name for “%@”." = "”%@“ کے لیے نیا نام درج کریں۔";
-"deleted on disk" = "ڈسک پر حذف ہوگیا";
 "Increase Heading Level" = "سرخی کی سطح بڑھائیں";
 "Folder options" = "فولڈر کے اختیارات";
 "Tree" = "درختی";
@@ -99,7 +95,6 @@
 "Revert %@ to the last saved version?" = "%@ کو آخری محفوظ شدہ ورژن پر واپس لائیں؟";
 "Open the native replace interface." = "مقامی تبدیلی انٹرفیس کھولیں۔";
 "Find in Folder…" = "فولڈر میں تلاش کریں…";
-"Revert to the disk version" = "ڈسک ورژن پر واپس";
 "If you don't save, your changes to %@ will be permanently discarded." = "اگر آپ محفوظ نہیں کرتے، تو %@ میں آپ کی تبدیلیاں مستقل طور پر رد ہو جائیں گی۔";
 "You can restore it from the Trash." = "آپ اسے ردی کی ٹوکری سے بحال کر سکتے ہیں۔";
 "Editor Width" = "ایڈیٹر کی چوڑائی";
@@ -113,6 +108,15 @@
 "Close Document" = "دستاویز بند کریں";
 "Code Blocks" = "کوڈ بلاکس";
 "Export this document as a PNG image." = "اس دستاویز کو PNG تصویر کے طور پر برآمد کریں۔";
+"Paper size:" = "کاغذ کا سائز:";
+"Margins:" = "حاشیے:";
+"Narrow" = "تنگ";
+"Normal" = "معمول";
+"Wide" = "چوڑے";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "صفحات پر نمبر لگائیں";
+"Start each Heading 1 on a new page" = "ہر سرخی 1 نئے صفحے سے شروع کریں";
 "Replace All in Selection" = "انتخاب میں سب بدلیں";
 "Your current unsaved changes will be discarded." = "آپ کی موجودہ غیر محفوظ شدہ تبدیلیاں رد کر دی جائیں گی۔";
 "Copy as HTML" = "بطور HTML کاپی کریں";
@@ -130,7 +134,6 @@
 "Export this document as a paginated PDF file." = "اس دستاویز کو صفحہ بند PDF فائل کے طور پر برآمد کریں۔";
 "Open documents in source mode" = "دستاویزات سورس موڈ میں کھولیں";
 "Code · attribute" = "کوڈ · خصوصیت";
-"Changed on disk" = "ڈسک پر تبدیل ہوگیا";
 "Create a new Markdown document." = "ایک نئی Markdown دستاویز بنائیں۔";
 "Could not %@ “%@”." = "”%@“ کو %@ نہیں کر سکا۔";
 "Code background" = "کوڈ پس منظر";
@@ -141,7 +144,6 @@
 "Print…" = "پرنٹ کریں…";
 "Open a new untitled Markdown document tab." = "ایک نیا بے عنوان Markdown دستاویز ٹیب کھولیں۔";
 "Center the writing column in the editor window." = "ایڈیٹر ونڈو میں تحریری کالم درمیان میں کریں۔";
-"Discard the local document state for the deleted file." = "حذف شدہ فائل کی مقامی دستاویز حالت رد کریں۔";
 "New document" = "نئی دستاویز";
 "Blockquote" = "اقتباس";
 "New Markdown File" = "نئی Markdown فائل";
@@ -211,7 +213,6 @@
 "Appearance" = "ظاہری شکل";
 "Export as Image" = "بطور تصویر برآمد کریں";
 "Check Document Now" = "ابھی دستاویز جانچیں";
-"Deleted on disk" = "ڈسک پر حذف ہوگیا";
 "Layout" = "خاکہ بندی";
 "Heading 3" = "سرخی 3";
 "Duplicate to Customize" = "حسبِ ضرورت بنانے کے لیے نقل کریں";
@@ -234,7 +235,6 @@
 "%@ · %@ selected" = "%@ · %@ منتخب";
 "Sort every line touched by the selection in reverse case-insensitive alphabetical order." = "انتخاب سے متاثر ہر لائن کو الٹے، حروفِ تہجی کے لحاظ سے (حروف کی حساسیت کے بغیر) ترتیب دیں۔";
 "Fuzzy-find a file in the open workspace folder." = "کھلے ورک اسپیس فولڈر میں فائل کی مبہم تلاش کریں۔";
-"Save local edits as a new file" = "مقامی ترامیم کو نئی فائل کے طور پر محفوظ کریں";
 "Insert Table" = "ٹیبل داخل کریں";
 "Convert the current block to Heading 5." = "موجودہ بلاک کو سرخی 5 میں تبدیل کریں۔";
 "(untitled heading)" = "(بے عنوان سرخی)";
@@ -250,7 +250,6 @@
 "Sort Ascending" = "صعودی ترتیب";
 "Convert selected text to lowercase." = "منتخب متن کو چھوٹے حروف میں تبدیل کریں۔";
 "saved" = "محفوظ";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "یہ فائل ڈسک پر حذف کر دی گئی۔ اس دستاویز کو نئی Markdown فائل میں رکھنے کے لیے ”بطور محفوظ کریں“ استعمال کریں، یا مقامی دستاویز حالت رد کرنے کے لیے ”محفوظ شدہ پر واپس“۔";
 "Source Code Mode" = "سورس کوڈ موڈ";
 "Toggle smart dash substitution." = "اسمارٹ ڈیش متبادل ٹوگل کریں۔";
 "Copy Code Block" = "کوڈ بلاک کاپی کریں";
@@ -262,7 +261,6 @@
 "not saved yet" = "ابھی محفوظ نہیں ہوا";
 "If you don't save, your changes will be permanently discarded." = "اگر آپ محفوظ نہیں کرتے، تو آپ کی تبدیلیاں مستقل طور پر رد ہو جائیں گی۔";
 "Solstice Light" = "Solstice ہلکا";
-"Reload the version currently on disk." = "ڈسک پر موجودہ ورژن دوبارہ لوڈ کریں۔";
 "Sort Column Ascending" = "کالم صعودی ترتیب دیں";
 "Unpin Folder" = "فولڈر اَن پن کریں";
 "Search the contents of files in the open workspace folder." = "کھلے ورک اسپیس فولڈر میں فائلوں کے مواد کو تلاش کریں۔";
@@ -338,7 +336,6 @@
 "Bulleted List" = "بلٹ فہرست";
 "Jump to Selection" = "انتخاب پر جائیں";
 "Link" = "لنک";
-"Keep your local edits by saving this document to a new file." = "اس دستاویز کو نئی فائل میں محفوظ کر کے اپنی مقامی ترامیم رکھیں۔";
 "Font Size" = "فونٹ سائز";
 "Clear Menu" = "مینو صاف کریں";
 "Code Block" = "کوڈ بلاک";
@@ -384,7 +381,6 @@
 "Regular Expression" = "ریگولر ایکسپریشن";
 "Invalid regular expression." = "غیر معتبر ریگولر ایکسپریشن۔";
 "Toggle the active line highlight." = "فعال لائن کی نمایاں سازی ٹوگل کریں۔";
-"Open File…" = "فائل کھولیں…";
 "Close the active Markdown document tab." = "فعال Markdown دستاویز ٹیب بند کریں۔";
 "Filter headings" = "سرخیاں فلٹر کریں";
 "Clear filter" = "فلٹر صاف کریں";
@@ -498,7 +494,6 @@
 "Smart Dashes" = "اسمارٹ ڈیشز";
 "Sort By" = "ترتیب بلحاظ";
 "Export as RTF" = "بطور RTF برآمد کریں";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N نیا · ⌘O فائل کھولیں · ⌘⇧O فولڈر کھولیں · ⌘⇧P فوری کھولیں";
 "Heading 2" = "سرخی 2";
 "Print the current rendered Markdown document." = "موجودہ رینڈر شدہ Markdown دستاویز پرنٹ کریں۔";
 "Show Document Statistics" = "دستاویز کے اعداد و شمار دکھائیں";
@@ -535,7 +530,6 @@
 "Markdown" = "Markdown";
 "Reduce the writing column width." = "تحریری کالم کی چوڑائی کم کریں۔";
 "Move the caret to the closest heading before the current position." = "کرسر کو موجودہ پوزیشن سے پہلے قریب ترین سرخی پر منتقل کریں۔";
-"Native macOS Markdown writing" = "مقامی macOS Markdown تحریر";
 "Highlight" = "نمایاں";
 "Delete Theme" = "تھیم حذف کریں";
 "Typography" = "ٹائپوگرافی";
@@ -579,7 +573,6 @@
 "Clear the recent document history." = "حالیہ دستاویزات کی تاریخ صاف کریں۔";
 "Default Language" = "ڈیفالٹ زبان";
 "No Default" = "کوئی ڈیفالٹ نہیں";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "ٹول بار، سیاقی مینو یا Format مینو سے شامل کیے گئے کوڈ بلاکس کے لیے استعمال ہوتا ہے۔";
 "Refresh Math Preview" = "ریاضی پیش منظر تازہ کریں";
 "Refresh rendered math and diagram previews in the current document." = "موجودہ دستاویز میں رینڈر شدہ ریاضی اور خاکوں کے پیش منظر تازہ کرتا ہے۔";
 

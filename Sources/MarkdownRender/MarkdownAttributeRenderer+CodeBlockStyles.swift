@@ -2,134 +2,11 @@ import MarkdownCore
 import PlatformKit
 
 public extension MarkdownAttributeRenderer {
-    func codeBlockAttributes(
-        isBody: Bool = false,
-        background: MarkdownCodeBlockBackground? = nil
-    ) -> [NSAttributedString.Key: Any] {
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.lineHeightMultiple = 1.25
-        paragraph.paragraphSpacing = 1
-        // Char-wrapping (not word) so a long unbroken token — a URL, path, or
-        // minified line — still wraps instead of overflowing the fixed-width
-        // code panel, matching IDE soft-wrap. `.byClipping` keeps long lines on
-        // one (clipped) line when wrapping is off.
-        paragraph.lineBreakMode = settings.wrapsCodeBlockLines ? .byCharWrapping : .byClipping
-        // Inset text inside the panel that `MarkdownTextView` draws behind it.
-        let gutter = settings.showsCodeBlockLineNumbers && isBody ? codeLineNumberGutterWidth : 0
-        paragraph.headIndent = MarkdownCodeBlockMetrics.sourceHorizontalInset + gutter
-        paragraph.firstLineHeadIndent = MarkdownCodeBlockMetrics.sourceHorizontalInset + gutter
-        paragraph.tailIndent = -MarkdownCodeBlockMetrics.sourceHorizontalInset
+    var codeBlockFont: PlatformFont { codeFont(ofSize: metrics.bodySize - 1.5) }
 
-        let codeFontForBlock = codeFont(ofSize: CGFloat(settings.bodyFontSize - 1.5))
-        // Render a literal tab as the configured number of space-widths. Clearing
-        // the default tab stops makes `defaultTabInterval` the sole tab metric, so
-        // every tab column is exactly `codeBlockTabWidth` spaces wide.
-        let spaceWidth = (" " as NSString).size(withAttributes: [.font: codeFontForBlock]).width
-        paragraph.tabStops = []
-        paragraph.defaultTabInterval = spaceWidth * CGFloat(settings.codeBlockTabWidth)
-
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: codeFontForBlock,
-            .foregroundColor: codeBlockForegroundColor(),
-            .hiMarkdownCodeBlock: background ?? codeBlockBackground(),
-            .paragraphStyle: paragraph
-        ]
-
-        return attributes
-    }
-
-    /// Unifies each fenced code block's panel decoration AFTER the main block
-    /// loop, so it wins regardless of the order in which the block and its two
-    /// `.fencedCodeDelimiter` lines were styled.
-    ///
-    /// Two block-ordering hazards make this a separate pass over the full
-    /// `document.blocks` (source-scoped by `restrictedTo`) rather than inline work
-    /// in the content block's case:
-    ///
-    /// 1. Background instance. The panel renderer groups the `.hiMarkdownCodeBlock`
-    ///    runs by `blockOriginID`; the content block tags its whole range with one
-    ///    instance (id = source location) while each delimiter line carries the
-    ///    default instance (id 0). A full render styles `document.blocks` content
-    ///    last, so the content's instance overwrites both fences and the block is
-    ///    one panel. A partial (windowed) render styles blocks source-ordered, so
-    ///    the closing delimiter runs after the content and re-stamps the closing
-    ///    fence with the default instance — splitting it off the panel, which then
-    ///    measured its interior padding against the now-excluded fence line and
-    ///    collapsed top/bottom the moment the caret entered the block.
-    /// 2. Fence spacing. The opening/closing fence paragraph spacing lives on the
-    ///    delimiter lines and is likewise overwritten by source-ordered delimiter
-    ///    styling.
-    ///
-    /// Re-stamping the unified background over the whole `sourceRange` and the
-    /// fence spacing here, last, makes both render paths agree.
-    func unifyFencedCodeBlockDecoration(
-        to attributed: NSMutableAttributedString,
-        blocks: [MarkdownBlock],
-        restrictedTo: NSRange?
-    ) {
-        for block in blocks {
-            guard case .fencedCodeBlock(let language) = block.kind else { continue }
-            if let restrictedTo {
-                if block.sourceRange.location > NSMaxRange(restrictedTo) { break }
-                if !MarkdownRenderRange.intersects(block.sourceRange, restrictedTo) { continue }
-            }
-            let clamped = NSIntersectionRange(block.sourceRange, NSRange(location: 0, length: attributed.length))
-            guard clamped.length > 0 else { continue }
-            // A fenced block rendered as a diagram or equation image is presented
-            // transparently; strip any code background the delimiter styling left
-            // on its fence lines so no panel, border, or label draws behind it.
-            if fencedBlockRendersAsBlockImage(in: attributed, contentRange: block.contentRange) {
-                attributed.removeAttribute(.hiMarkdownCodeBlock, range: clamped)
-                continue
-            }
-            let blockBackground = codeBlockBackground(
-                blockOriginID: block.sourceRange.location,
-                language: language
-            )
-            attributed.addAttribute(.hiMarkdownCodeBlock, value: blockBackground, range: block.sourceRange)
-            if let opening = block.markupRange { applyOpeningFenceSpacing(to: attributed, openingFence: opening) }
-            if let closing = block
-                .trailingMarkupRange { applyClosingFenceSpacing(to: attributed, closingFence: closing) }
-        }
-    }
-
-    /// Adds breathing room above a fenced code block's opening fence line so the
-    /// panel does not hug the block above it (notably a heading, whose trailing
-    /// gap plus the collapsed blank separator is otherwise the only space). Only
-    /// the opening fence line is affected; interior code lines keep their tight
-    /// spacing. Preserves the code paragraph style already applied to that line.
-    func applyOpeningFenceSpacing(to attributed: NSMutableAttributedString, openingFence markup: NSRange) {
-        guard markup.length > 0, NSMaxRange(markup) <= attributed.length else { return }
-        let base = (attributed.attribute(
-            .paragraphStyle,
-            at: markup.location,
-            effectiveRange: nil
-        ) as? NSParagraphStyle)?
-            .mutableCopy() as? NSMutableParagraphStyle ?? NSMutableParagraphStyle()
-        base.paragraphSpacingBefore = 14 * CGFloat(settings.bodyFontSize) / 17.0
-        attributed.addAttribute(.paragraphStyle, value: base, range: markup)
-    }
-
-    /// Adds breathing room below a fenced code block's closing fence line so the
-    /// panel does not hug the block that follows it (the interior code lines keep
-    /// `paragraphSpacing = 1`, so without this the next paragraph abuts the
-    /// panel). Only the closing fence line is affected; the gap falls below the
-    /// panel since paragraph spacing is empty space outside the drawn background.
-    func applyClosingFenceSpacing(to attributed: NSMutableAttributedString, closingFence markup: NSRange) {
-        guard markup.length > 0, NSMaxRange(markup) <= attributed.length else { return }
-        // An actively-edited Mermaid/`math` fence draws its diagram preview in the
-        // gap below this line and reserved that gap as paragraph spacing
-        // (`applyActiveFencedDiagramPreview`). Leave it intact — shrinking it to
-        // the default code-block gap would let the preview overlap the next block.
-        if attributed.attribute(.hiMarkdownMathPreview, at: markup.location, effectiveRange: nil) != nil { return }
-        let base = (attributed.attribute(
-            .paragraphStyle,
-            at: markup.location,
-            effectiveRange: nil
-        ) as? NSParagraphStyle)?
-            .mutableCopy() as? NSMutableParagraphStyle ?? NSMutableParagraphStyle()
-        base.paragraphSpacing = 14 * CGFloat(settings.bodyFontSize) / 17.0
-        attributed.addAttribute(.paragraphStyle, value: base, range: markup)
+    /// The look of the characters. `applyCodePanels` lays the lines out.
+    func codeBlockAttributes() -> [NSAttributedString.Key: Any] {
+        [.font: codeBlockFont, .foregroundColor: codeBlockForegroundColor()]
     }
 
     func mathBlockAttributes() -> [NSAttributedString.Key: Any] {
@@ -140,7 +17,7 @@ public extension MarkdownAttributeRenderer {
         ]
     }
 
-    var codeLineNumberGutterWidth: CGFloat { 38 }
+    var codeLineNumberGutterWidth: CGFloat { metrics.lineNumberWidth }
 
     func mathSourceFont() -> PlatformFont {
         codeFont(ofSize: CGFloat(settings.bodyFontSize - 1.5), weight: .regular)
@@ -161,23 +38,21 @@ public extension MarkdownAttributeRenderer {
     func codeLineNumberColor() -> PlatformColor {
         switch settings.codeBlockTheme {
         case .light:
-            return PlatformColor.gray(white: 0.48, alpha: 1)
+            return PlatformColor.gray(white: 0.42, alpha: 1)
         case .dark:
-            return PlatformColor.gray(white: 0.56, alpha: 1)
+            return PlatformColor.gray(white: 0.58, alpha: 1)
         case .auto:
-            return settings.palette.color(.secondaryText).withAlphaComponent(0.82)
+            return settings.palette.color(.secondaryText)
         }
     }
 
     private func codeBlockLabelColor() -> PlatformColor {
         switch settings.codeBlockTheme {
         case .light:
-            return PlatformColor.gray(white: 0.48, alpha: 1)
+            return PlatformColor.gray(white: 0.42, alpha: 1)
         case .dark:
             return PlatformColor.gray(white: 0.58, alpha: 1)
         case .auto:
-            // Full secondary-text strength: the extra 0.72 fade pushed the badge
-            // toward invisible on low-contrast themes (e.g. Solstice).
             return settings.palette.color(.secondaryText)
         }
     }
@@ -195,7 +70,7 @@ public extension MarkdownAttributeRenderer {
     /// editable code) when the block is empty or the provider has no image yet (a
     /// diagram still rendering, or a syntax error). A `true` result means the
     /// block is presented as a transparent diagram, so the caller skips the code
-    /// panel — see `unifyFencedCodeBlockDecoration`.
+    /// panel — see `applyCodePanels`.
     @discardableResult
     func applyMermaidAttachmentIfAvailable(
         to attributed: NSMutableAttributedString,
@@ -209,8 +84,8 @@ public extension MarkdownAttributeRenderer {
               NSMaxRange(contentRange) <= attributed.length else {
             return false
         }
-        let diagramSource = (source as NSString).substring(with: contentRange)
-        guard let image = provider(diagramSource), image.size.width > 0, image.size.height > 0 else {
+        guard let image = provider(block.fencedCodeText(in: source as NSString)), image.size.width > 0,
+              image.size.height > 0 else {
             return false
         }
 
@@ -231,10 +106,6 @@ public extension MarkdownAttributeRenderer {
         anchorParagraph.lineBreakMode = .byClipping
         anchorParagraph.maximumLineHeight = drawSize.height
         anchorParagraph.minimumLineHeight = drawSize.height
-        // Gap above the diagram so it doesn't crowd the text line directly above
-        // it. The collapsed source lines that follow the carrier carry no
-        // height, so without this the image abuts the preceding paragraph.
-        anchorParagraph.paragraphSpacingBefore = CGFloat(settings.bodyFontSize) * 0.75
         attributed.addAttributes([
             .hiMarkdownBlockImageGlyph: MarkdownBlockImageGlyph(image: image, drawSize: drawSize, alignment: .center),
             .foregroundColor: PlatformColor.clear,
@@ -284,7 +155,7 @@ public extension MarkdownAttributeRenderer {
         case "mermaid":
             let content = block.contentRange
             guard content.length > 0, NSMaxRange(content) <= attributed.length,
-                  let rendered = mermaidImageProvider?((source as NSString).substring(with: content)),
+                  let rendered = mermaidImageProvider?(block.fencedCodeText(in: source as NSString)),
                   rendered.size.width > 0, rendered.size.height > 0 else { return }
             artwork = .image(rendered)
             naturalSize = rendered.size
@@ -305,9 +176,8 @@ public extension MarkdownAttributeRenderer {
             effectiveRange: nil
         ) as? NSParagraphStyle)
             .flatMap { $0.mutableCopy() as? NSMutableParagraphStyle } ?? NSMutableParagraphStyle()
-        // Same chrome budget as active math (panel pad + separator + image gap +
-        // a bottom margin) so the diagram clears the next block.
-        paragraph.paragraphSpacing = drawSize.height + 50
+        // The bottom of the panel, a separator line and the space around it, as in active math.
+        paragraph.paragraphSpacing = codeBottomPadding + 18 + drawSize.height
         attributed.addAttributes([
             .hiMarkdownMathPreview: MarkdownMathPreviewGlyph(artwork: artwork, drawSize: drawSize),
             .paragraphStyle: paragraph
@@ -364,7 +234,9 @@ public extension MarkdownAttributeRenderer {
     func codeBlockBackground(
         blockOriginID: Int = 0,
         language: String? = nil,
-        leadingInset: CGFloat = 0
+        leadingInset: CGFloat = 0,
+        trailingInset: CGFloat = 0,
+        verticalPadding: CGFloat? = nil
     ) -> MarkdownCodeBlockBackground {
         MarkdownCodeBlockBackground(
             fill: codeBlockBackgroundColor(),
@@ -372,7 +244,10 @@ public extension MarkdownAttributeRenderer {
             labelColor: codeBlockLabelColor(),
             blockOriginID: blockOriginID,
             language: language,
-            leadingInset: leadingInset
+            leadingInset: leadingInset,
+            trailingInset: trailingInset,
+            topPadding: verticalPadding ?? codeTopPadding,
+            bottomPadding: verticalPadding ?? codeBottomPadding
         )
     }
 
@@ -416,10 +291,10 @@ public extension MarkdownAttributeRenderer {
 
     private func themedCodeBlockBorderColor() -> PlatformColor {
         if let prefersDark = settings.palette.theme.prefersDarkAppearance {
-            return settings.palette.color(.secondaryText).withAlphaComponent(prefersDark ? 0.30 : 0.26)
+            return settings.palette.color(.secondaryText).withAlphaComponent(prefersDark ? 0.22 : 0.18)
         }
         return PlatformColor.dynamic { isDark in
-            settings.palette.color(.secondaryText).withAlphaComponent(isDark ? 0.30 : 0.26)
+            settings.palette.color(.secondaryText).withAlphaComponent(isDark ? 0.22 : 0.18)
         }
     }
 }

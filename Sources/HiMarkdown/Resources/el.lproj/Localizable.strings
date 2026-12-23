@@ -10,7 +10,6 @@
 "Appended after the default stylesheet of HTML, PDF, PNG, and printed output, so your rules win. Does not affect the live editor." = "Προστίθεται μετά το προεπιλεγμένο φύλλο στυλ της εξόδου HTML, PDF, PNG και εκτύπωσης, ώστε να υπερισχύουν οι δικοί σας κανόνες. Δεν επηρεάζει τον ζωντανό επεξεργαστή.";
 "Editor Mode" = "Λειτουργία επεξεργαστή";
 "Export Theme" = "Εξαγωγή θέματος";
-"changed on disk" = "άλλαξε στον δίσκο";
 "Crash Recovery Error" = "Σφάλμα ανάκτησης μετά από κατάρρευση";
 "Select the current source line." = "Επιλογή της τρέχουσας γραμμής πηγαίου κώδικα.";
 "Footnote" = "Υποσημείωση";
@@ -50,7 +49,6 @@
 "Pin Folder" = "Καρφίτσωμα φακέλου";
 "Wrap the selection as a Markdown link." = "Περικλεισμός της επιλογής ως σύνδεσμος Markdown.";
 "Reset" = "Επαναφορά";
-"Discard local state for the deleted file" = "Απόρριψη της τοπικής κατάστασης για το διαγραμμένο αρχείο";
 "Enter a line number. Current line: %d." = "Εισαγάγετε αριθμό γραμμής. Τρέχουσα γραμμή: %d.";
 "Date Modified (Newest)" = "Ημερομηνία τροποποίησης (νεότερα πρώτα)";
 "Save As…" = "Αποθήκευση ως…";
@@ -67,7 +65,6 @@
 "Move the selected line block up." = "Μετακίνηση του επιλεγμένου μπλοκ γραμμών πάνω.";
 "The file's bytes are not valid %@. Try a different encoding." = "Τα bytes του αρχείου δεν είναι έγκυρα %@. Δοκιμάστε διαφορετική κωδικοποίηση.";
 "Code · string" = "Κώδικας · συμβολοσειρά";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "Αυτό το αρχείο άλλαξε στον δίσκο. Χρησιμοποιήστε το «Αποθήκευση ως» για να διατηρήσετε τις τοπικές επεξεργασίες ή το «Επαναφορά στο αποθηκευμένο» για να φορτώσετε ξανά την έκδοση του δίσκου.";
 "Show Code Block Line Numbers" = "Εμφάνιση αριθμών γραμμών σε μπλοκ κώδικα";
 "Apply italic Markdown formatting." = "Εφαρμογή πλάγιας μορφοποίησης Markdown.";
 "Insert Row Below" = "Εισαγωγή γραμμής κάτω";
@@ -86,7 +83,6 @@
 "Apply inline code formatting." = "Εφαρμογή μορφοποίησης ενσωματωμένου κώδικα.";
 "Copy the selected Markdown as rendered HTML." = "Αντιγραφή του επιλεγμένου Markdown ως αποδομημένο HTML.";
 "Enter a new name for “%@”." = "Εισαγάγετε νέο όνομα για το «%@».";
-"deleted on disk" = "διαγράφηκε στον δίσκο";
 "Increase Heading Level" = "Αύξηση επιπέδου επικεφαλίδας";
 "Folder options" = "Επιλογές φακέλου";
 "Tree" = "Δέντρο";
@@ -99,7 +95,6 @@
 "Revert %@ to the last saved version?" = "Επαναφορά του %@ στην τελευταία αποθηκευμένη έκδοση;";
 "Open the native replace interface." = "Άνοιγμα του εγγενούς περιβάλλοντος αντικατάστασης.";
 "Find in Folder…" = "Εύρεση στον φάκελο…";
-"Revert to the disk version" = "Επαναφορά στην έκδοση του δίσκου";
 "If you don't save, your changes to %@ will be permanently discarded." = "Αν δεν αποθηκεύσετε, οι αλλαγές σας στο %@ θα απορριφθούν οριστικά.";
 "You can restore it from the Trash." = "Μπορείτε να το επαναφέρετε από τον Κάδο απορριμμάτων.";
 "Editor Width" = "Πλάτος επεξεργαστή";
@@ -113,6 +108,15 @@
 "Close Document" = "Κλείσιμο εγγράφου";
 "Code Blocks" = "Μπλοκ κώδικα";
 "Export this document as a PNG image." = "Εξαγωγή αυτού του εγγράφου ως εικόνα PNG.";
+"Paper size:" = "Μέγεθος χαρτιού:";
+"Margins:" = "Περιθώρια:";
+"Narrow" = "Στενά";
+"Normal" = "Κανονικά";
+"Wide" = "Πλατιά";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "Αρίθμηση σελίδων";
+"Start each Heading 1 on a new page" = "Έναρξη κάθε Επικεφαλίδας 1 σε νέα σελίδα";
 "Replace All in Selection" = "Αντικατάσταση όλων στην επιλογή";
 "Your current unsaved changes will be discarded." = "Οι τρέχουσες μη αποθηκευμένες αλλαγές σας θα απορριφθούν.";
 "Copy as HTML" = "Αντιγραφή ως HTML";
@@ -130,7 +134,6 @@
 "Export this document as a paginated PDF file." = "Εξαγωγή αυτού του εγγράφου ως αρχείο PDF με σελιδοποίηση.";
 "Open documents in source mode" = "Άνοιγμα εγγράφων σε λειτουργία πηγαίου κώδικα";
 "Code · attribute" = "Κώδικας · χαρακτηριστικό";
-"Changed on disk" = "Άλλαξε στον δίσκο";
 "Create a new Markdown document." = "Δημιουργία νέου εγγράφου Markdown.";
 "Could not %@ “%@”." = "Δεν ήταν δυνατή η ενέργεια %@ για το «%@».";
 "Code background" = "Φόντο κώδικα";
@@ -141,7 +144,6 @@
 "Print…" = "Εκτύπωση…";
 "Open a new untitled Markdown document tab." = "Άνοιγμα νέας καρτέλας ανώνυμου εγγράφου Markdown.";
 "Center the writing column in the editor window." = "Κεντράρισμα της στήλης γραφής στο παράθυρο του επεξεργαστή.";
-"Discard the local document state for the deleted file." = "Απόρριψη της τοπικής κατάστασης εγγράφου για το διαγραμμένο αρχείο.";
 "New document" = "Νέο έγγραφο";
 "Blockquote" = "Παράθεση";
 "New Markdown File" = "Νέο αρχείο Markdown";
@@ -211,7 +213,6 @@
 "Appearance" = "Εμφάνιση";
 "Export as Image" = "Εξαγωγή ως εικόνα";
 "Check Document Now" = "Έλεγχος εγγράφου τώρα";
-"Deleted on disk" = "Διαγράφηκε στον δίσκο";
 "Layout" = "Διάταξη";
 "Heading 3" = "Επικεφαλίδα 3";
 "Duplicate to Customize" = "Δημιουργία αντιγράφου για προσαρμογή";
@@ -234,7 +235,6 @@
 "%@ · %@ selected" = "%@ · %@ επιλεγμένα";
 "Sort every line touched by the selection in reverse case-insensitive alphabetical order." = "Ταξινόμηση κάθε γραμμής που αγγίζει η επιλογή με αντίστροφη αλφαβητική σειρά, χωρίς διάκριση πεζών-κεφαλαίων.";
 "Fuzzy-find a file in the open workspace folder." = "Ασαφής αναζήτηση αρχείου στον ανοιχτό φάκελο του χώρου εργασίας.";
-"Save local edits as a new file" = "Αποθήκευση των τοπικών επεξεργασιών ως νέο αρχείο";
 "Insert Table" = "Εισαγωγή πίνακα";
 "Convert the current block to Heading 5." = "Μετατροπή του τρέχοντος μπλοκ σε Επικεφαλίδα 5.";
 "(untitled heading)" = "(επικεφαλίδα χωρίς τίτλο)";
@@ -250,7 +250,6 @@
 "Sort Ascending" = "Ταξινόμηση αύξουσα";
 "Convert selected text to lowercase." = "Μετατροπή του επιλεγμένου κειμένου σε πεζά.";
 "saved" = "αποθηκευμένο";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "Αυτό το αρχείο διαγράφηκε στον δίσκο. Χρησιμοποιήστε το «Αποθήκευση ως» για να διατηρήσετε αυτό το έγγραφο σε νέο αρχείο Markdown ή το «Επαναφορά στο αποθηκευμένο» για να απορρίψετε την τοπική κατάσταση του εγγράφου.";
 "Source Code Mode" = "Λειτουργία πηγαίου κώδικα";
 "Toggle smart dash substitution." = "Εναλλαγή έξυπνης αντικατάστασης παύλας.";
 "Copy Code Block" = "Αντιγραφή μπλοκ κώδικα";
@@ -262,7 +261,6 @@
 "not saved yet" = "δεν έχει αποθηκευτεί ακόμα";
 "If you don't save, your changes will be permanently discarded." = "Αν δεν αποθηκεύσετε, οι αλλαγές σας θα απορριφθούν οριστικά.";
 "Solstice Light" = "Solstice Φωτεινό";
-"Reload the version currently on disk." = "Επαναφόρτωση της έκδοσης που υπάρχει αυτή τη στιγμή στον δίσκο.";
 "Sort Column Ascending" = "Ταξινόμηση στήλης αύξουσα";
 "Unpin Folder" = "Ξεκαρφίτσωμα φακέλου";
 "Search the contents of files in the open workspace folder." = "Αναζήτηση στο περιεχόμενο των αρχείων στον ανοιχτό φάκελο του χώρου εργασίας.";
@@ -338,7 +336,6 @@
 "Bulleted List" = "Λίστα με κουκκίδες";
 "Jump to Selection" = "Μετάβαση στην επιλογή";
 "Link" = "Σύνδεσμος";
-"Keep your local edits by saving this document to a new file." = "Διατηρήστε τις τοπικές σας επεξεργασίες αποθηκεύοντας αυτό το έγγραφο σε νέο αρχείο.";
 "Font Size" = "Μέγεθος γραμματοσειράς";
 "Clear Menu" = "Εκκαθάριση μενού";
 "Code Block" = "Μπλοκ κώδικα";
@@ -384,7 +381,6 @@
 "Regular Expression" = "Κανονική έκφραση";
 "Invalid regular expression." = "Μη έγκυρη κανονική έκφραση.";
 "Toggle the active line highlight." = "Εναλλαγή της επισήμανσης ενεργής γραμμής.";
-"Open File…" = "Άνοιγμα αρχείου…";
 "Close the active Markdown document tab." = "Κλείσιμο της ενεργής καρτέλας εγγράφου Markdown.";
 "Filter headings" = "Φιλτράρισμα επικεφαλίδων";
 "Clear filter" = "Εκκαθάριση φίλτρου";
@@ -498,7 +494,6 @@
 "Smart Dashes" = "Έξυπνες παύλες";
 "Sort By" = "Ταξινόμηση κατά";
 "Export as RTF" = "Εξαγωγή ως RTF";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N νέο · ⌘O άνοιγμα αρχείου · ⌘⇧O άνοιγμα φακέλου · ⌘⇧P γρήγορο άνοιγμα";
 "Heading 2" = "Επικεφαλίδα 2";
 "Print the current rendered Markdown document." = "Εκτύπωση του τρέχοντος αποδομημένου εγγράφου Markdown.";
 "Show Document Statistics" = "Εμφάνιση στατιστικών εγγράφου";
@@ -535,7 +530,6 @@
 "Markdown" = "Markdown";
 "Reduce the writing column width." = "Μείωση του πλάτους της στήλης γραφής.";
 "Move the caret to the closest heading before the current position." = "Μετακίνηση του δρομέα στην πλησιέστερη επικεφαλίδα πριν από την τρέχουσα θέση.";
-"Native macOS Markdown writing" = "Εγγενής γραφή Markdown για macOS";
 "Highlight" = "Επισήμανση";
 "Delete Theme" = "Διαγραφή θέματος";
 "Typography" = "Τυπογραφία";
@@ -579,7 +573,6 @@
 "Clear the recent document history." = "Εκκαθάριση του ιστορικού πρόσφατων εγγράφων.";
 "Default Language" = "Προεπιλεγμένη γλώσσα";
 "No Default" = "Χωρίς προεπιλογή";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "Χρησιμοποιείται για μπλοκ κώδικα που εισάγονται από τη γραμμή εργαλείων, το μενού περιβάλλοντος ή το μενού «Μορφή».";
 "Refresh Math Preview" = "Ανανέωση προεπισκόπησης μαθηματικών";
 "Refresh rendered math and diagram previews in the current document." = "Ανανέωση των αποδομημένων προεπισκοπήσεων μαθηματικών και διαγραμμάτων στο τρέχον έγγραφο.";
 

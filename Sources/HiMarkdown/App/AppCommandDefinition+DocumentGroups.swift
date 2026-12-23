@@ -54,14 +54,6 @@ extension AppCommandDefinition {
             helpDescription: "Fuzzy-find a file in the open workspace folder."
         ),
         .notification(
-            id: "find-in-folder",
-            title: "Find in Folder…",
-            name: .showHiMarkdownFindInFolder,
-            shortcut: AppCommandShortcut(key: "f", modifiers: [.command, .shift]),
-            availability: .workspaceFolder,
-            helpDescription: "Search the contents of files in the open workspace folder."
-        ),
-        .notification(
             id: "save",
             title: "Save",
             name: .saveHiMarkdownDocument,
@@ -120,7 +112,6 @@ extension AppCommandDefinition {
     static let workspaceOpeningCommands: [AppCommandDefinition] = documentCommands(withIDs: [
         "open-folder",
         "open-quickly",
-        "find-in-folder",
     ])
 
     static let documentSavingCommands: [AppCommandDefinition] = documentCommands(withIDs: [

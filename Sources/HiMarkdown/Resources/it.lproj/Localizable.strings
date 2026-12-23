@@ -70,6 +70,15 @@
 "Export this document as a rich text file." = "Esporta questo documento come file di testo formattato.";
 "Export this document as a Word (.docx) file." = "Esporta questo documento come file Word (.docx).";
 "Export this document as a PNG image." = "Esporta questo documento come immagine PNG.";
+"Paper size:" = "Formato carta:";
+"Margins:" = "Margini:";
+"Narrow" = "Stretti";
+"Normal" = "Normali";
+"Wide" = "Larghi";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "Numera le pagine";
+"Start each Heading 1 on a new page" = "Inizia ogni Titolo 1 in una nuova pagina";
 
 /* Inline styles */
 "Bold" = "Grassetto";
@@ -286,7 +295,6 @@
 "Unpin Folder" = "Sblocca cartella";
 
 /* Welcome */
-"Native macOS Markdown writing" = "Scrittura Markdown nativa per macOS";
 "Recent" = "Recenti";
 "Hi Markdown" = "Hi Markdown";
 
@@ -361,16 +369,6 @@
 "This untitled document is being protected by local autosave until you choose Save." = "Questo documento senza titolo è protetto dal salvataggio automatico locale finché non scegli Salva.";
 
 /* Toolbar — external (on-disk) change warnings */
-"Reload the version currently on disk." = "Ricarica la versione attualmente sul disco.";
-"Revert to the disk version" = "Ripristina la versione del disco";
-"Changed on disk" = "Modificato sul disco";
-"changed on disk" = "modificato sul disco";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "Questo file è stato modificato sul disco. Usa Salva con nome per conservare le modifiche locali, oppure Ripristina versione salvata per ricaricare la versione del disco.";
-"Deleted on disk" = "Eliminato dal disco";
-"deleted on disk" = "eliminato dal disco";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "Questo file è stato eliminato dal disco. Usa Salva con nome per conservare questo documento in un nuovo file Markdown, oppure Ripristina versione salvata per annullare lo stato locale del documento.";
-"Discard the local document state for the deleted file." = "Annulla lo stato locale del documento per il file eliminato.";
-"Discard local state for the deleted file" = "Annulla lo stato locale del file eliminato";
 
 /* Undo/redo action names (shown as “Undo X” / “Redo X” in the Edit menu) */
 "Cut" = "Taglia";
@@ -399,8 +397,6 @@
 "Heading 6" = "Titolo 6";
 
 /* Welcome buttons + shortcut hint */
-"Open File…" = "Apri file…";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N nuovo · ⌘O apri file · ⌘⇧O apri cartella · ⌘⇧P apertura rapida";
 
 /* Theme editor: name field, color-token labels, and import/export panels */
 "Theme name" = "Nome del tema";
@@ -491,8 +487,6 @@
 "Hide outline" = "Nascondi struttura";
 "Show outline" = "Mostra struttura";
 "Word and character count of the current selection" = "Conteggio di parole e caratteri della selezione attuale";
-"Keep your local edits by saving this document to a new file." = "Conserva le modifiche locali salvando questo documento in un nuovo file.";
-"Save local edits as a new file" = "Salva le modifiche locali come nuovo file";
 "%d word" = "%d parola";
 "%d words" = "%d parole";
 "%d char" = "%d carattere";
@@ -666,7 +660,6 @@
 "Clear the recent document history." = "Cancella la cronologia dei documenti recenti.";
 "Default Language" = "Linguaggio predefinito";
 "No Default" = "Nessun valore predefinito";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "Usato per i blocchi di codice inseriti dalla barra degli strumenti, dal menu contestuale o dal menu Formato.";
 "Refresh Math Preview" = "Aggiorna anteprima formule";
 "Refresh rendered math and diagram previews in the current document." = "Aggiorna le anteprime renderizzate di formule e diagrammi nel documento attuale.";
 

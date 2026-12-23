@@ -10,7 +10,6 @@
 "Appended after the default stylesheet of HTML, PDF, PNG, and printed output, so your rules win. Does not affect the live editor." = "מצורף אחרי גיליון הסגנונות המוגדר כברירת מחדל של פלט HTML, PDF, PNG והדפסה, כך שהכללים שלך גוברים. אינו משפיע על העורך החי.";
 "Editor Mode" = "מצב העורך";
 "Export Theme" = "ייצוא ערכת נושא";
-"changed on disk" = "השתנה בכונן";
 "Crash Recovery Error" = "שגיאת התאוששות מקריסה";
 "Select the current source line." = "בחירת שורת המקור הנוכחית.";
 "Footnote" = "הערת שוליים";
@@ -50,7 +49,6 @@
 "Pin Folder" = "הצמדת תיקייה";
 "Wrap the selection as a Markdown link." = "עטיפת הבחירה כקישור Markdown.";
 "Reset" = "איפוס";
-"Discard local state for the deleted file" = "ביטול המצב המקומי של הקובץ שנמחק";
 "Enter a line number. Current line: %d." = "הזן מספר שורה. השורה הנוכחית: %d.";
 "Date Modified (Newest)" = "תאריך שינוי (החדש ביותר)";
 "Save As…" = "שמירה בשם…";
@@ -67,7 +65,6 @@
 "Move the selected line block up." = "הזזת מקטע השורות שנבחר למעלה.";
 "The file's bytes are not valid %@. Try a different encoding." = "הבייטים של הקובץ אינם %@ תקין. נסה קידוד אחר.";
 "Code · string" = "קוד · מחרוזת";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "קובץ זה השתנה בכונן. השתמש ב„שמירה בשם” כדי לשמור את העריכות המקומיות, או ב„חזרה לגרסה השמורה” כדי לטעון מחדש את הגרסה שבכונן.";
 "Show Code Block Line Numbers" = "הצגת מספרי שורות בבלוקי קוד";
 "Apply italic Markdown formatting." = "החלת עיצוב נטוי של Markdown.";
 "Insert Row Below" = "הוספת שורה מתחת";
@@ -86,7 +83,6 @@
 "Apply inline code formatting." = "החלת עיצוב קוד מוטבע.";
 "Copy the selected Markdown as rendered HTML." = "העתקת ה‑Markdown שנבחר כ‑HTML מעובד.";
 "Enter a new name for “%@”." = "הזן שם חדש עבור „%@”.";
-"deleted on disk" = "נמחק בכונן";
 "Increase Heading Level" = "הגדלת רמת הכותרת";
 "Folder options" = "אפשרויות תיקייה";
 "Tree" = "עץ";
@@ -99,7 +95,6 @@
 "Revert %@ to the last saved version?" = "לשחזר את %@ לגרסה השמורה האחרונה?";
 "Open the native replace interface." = "פתיחת ממשק ההחלפה המקורי.";
 "Find in Folder…" = "חיפוש בתיקייה…";
-"Revert to the disk version" = "חזרה לגרסה שבכונן";
 "If you don't save, your changes to %@ will be permanently discarded." = "אם לא תשמור, השינויים שלך ב‑%@ יבוטלו לצמיתות.";
 "You can restore it from the Trash." = "ניתן לשחזר אותו מסל האשפה.";
 "Editor Width" = "רוחב העורך";
@@ -113,6 +108,15 @@
 "Close Document" = "סגירת המסמך";
 "Code Blocks" = "בלוקי קוד";
 "Export this document as a PNG image." = "ייצוא מסמך זה כתמונת PNG.";
+"Paper size:" = "גודל נייר:";
+"Margins:" = "שוליים:";
+"Narrow" = "צרים";
+"Normal" = "רגילים";
+"Wide" = "רחבים";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "מספור העמודים";
+"Start each Heading 1 on a new page" = "התחלת כל כותרת 1 בעמוד חדש";
 "Replace All in Selection" = "החלפת הכול בבחירה";
 "Your current unsaved changes will be discarded." = "השינויים הנוכחיים שלא נשמרו יבוטלו.";
 "Copy as HTML" = "העתקה כ‑HTML";
@@ -130,7 +134,6 @@
 "Export this document as a paginated PDF file." = "ייצוא מסמך זה כקובץ PDF מעומד.";
 "Open documents in source mode" = "פתיחת מסמכים במצב מקור";
 "Code · attribute" = "קוד · מאפיין";
-"Changed on disk" = "השתנה בכונן";
 "Create a new Markdown document." = "יצירת מסמך Markdown חדש.";
 "Could not %@ “%@”." = "לא ניתן ל%@ את „%@”.";
 "Code background" = "רקע הקוד";
@@ -141,7 +144,6 @@
 "Print…" = "הדפסה…";
 "Open a new untitled Markdown document tab." = "פתיחת לשונית מסמך Markdown חדשה ללא שם.";
 "Center the writing column in the editor window." = "מרכוז עמודת הכתיבה בחלון העורך.";
-"Discard the local document state for the deleted file." = "ביטול מצב המסמך המקומי של הקובץ שנמחק.";
 "New document" = "מסמך חדש";
 "Blockquote" = "ציטוט";
 "New Markdown File" = "קובץ Markdown חדש";
@@ -211,7 +213,6 @@
 "Appearance" = "מראה";
 "Export as Image" = "ייצוא כתמונה";
 "Check Document Now" = "בדיקת המסמך כעת";
-"Deleted on disk" = "נמחק בכונן";
 "Layout" = "פריסה";
 "Heading 3" = "כותרת 3";
 "Duplicate to Customize" = "שכפול להתאמה אישית";
@@ -234,7 +235,6 @@
 "%@ · %@ selected" = "%@ · %@ נבחרו";
 "Sort every line touched by the selection in reverse case-insensitive alphabetical order." = "מיון כל שורה שהבחירה נוגעת בה בסדר אלפביתי הפוך, ללא הבחנה בין אותיות גדולות לקטנות.";
 "Fuzzy-find a file in the open workspace folder." = "מציאת קובץ בחיפוש מקורב בתיקיית סביבת העבודה הפתוחה.";
-"Save local edits as a new file" = "שמירת העריכות המקומיות כקובץ חדש";
 "Insert Table" = "הוספת טבלה";
 "Convert the current block to Heading 5." = "המרת הבלוק הנוכחי לכותרת 5.";
 "(untitled heading)" = "(כותרת ללא שם)";
@@ -250,7 +250,6 @@
 "Sort Ascending" = "מיון בסדר עולה";
 "Convert selected text to lowercase." = "המרת הטקסט שנבחר לאותיות קטנות.";
 "saved" = "נשמר";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "קובץ זה נמחק בכונן. השתמש ב„שמירה בשם” כדי לשמור מסמך זה בקובץ Markdown חדש, או ב„חזרה לגרסה השמורה” כדי לבטל את מצב המסמך המקומי.";
 "Source Code Mode" = "מצב קוד מקור";
 "Toggle smart dash substitution." = "החלפת מצב החלפת מקפים חכמה.";
 "Copy Code Block" = "העתקת בלוק הקוד";
@@ -262,7 +261,6 @@
 "not saved yet" = "טרם נשמר";
 "If you don't save, your changes will be permanently discarded." = "אם לא תשמור, השינויים שלך יבוטלו לצמיתות.";
 "Solstice Light" = "Solstice בהיר";
-"Reload the version currently on disk." = "טעינה מחדש של הגרסה הנמצאת כעת בכונן.";
 "Sort Column Ascending" = "מיון העמודה בסדר עולה";
 "Unpin Folder" = "ביטול הצמדת התיקייה";
 "Search the contents of files in the open workspace folder." = "חיפוש בתוכן הקבצים בתיקיית סביבת העבודה הפתוחה.";
@@ -338,7 +336,6 @@
 "Bulleted List" = "רשימת תבליטים";
 "Jump to Selection" = "קפיצה לבחירה";
 "Link" = "קישור";
-"Keep your local edits by saving this document to a new file." = "שמור על העריכות המקומיות שלך על ידי שמירת מסמך זה לקובץ חדש.";
 "Font Size" = "גודל גופן";
 "Clear Menu" = "ניקוי התפריט";
 "Code Block" = "בלוק קוד";
@@ -384,7 +381,6 @@
 "Regular Expression" = "ביטוי רגולרי";
 "Invalid regular expression." = "ביטוי רגולרי לא תקין.";
 "Toggle the active line highlight." = "החלפת מצב הדגשת השורה הפעילה.";
-"Open File…" = "פתיחת קובץ…";
 "Close the active Markdown document tab." = "סגירת לשונית מסמך ה‑Markdown הפעילה.";
 "Filter headings" = "סינון כותרות";
 "Clear filter" = "ניקוי הסינון";
@@ -498,7 +494,6 @@
 "Smart Dashes" = "מקפים חכמים";
 "Sort By" = "מיון לפי";
 "Export as RTF" = "ייצוא כ‑RTF";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N חדש · ⌘O פתיחת קובץ · ⌘⇧O פתיחת תיקייה · ⌘⇧P פתיחה מהירה";
 "Heading 2" = "כותרת 2";
 "Print the current rendered Markdown document." = "הדפסת מסמך ה‑Markdown המעובד הנוכחי.";
 "Show Document Statistics" = "הצגת סטטיסטיקת המסמך";
@@ -535,7 +530,6 @@
 "Markdown" = "Markdown";
 "Reduce the writing column width." = "הקטנת רוחב עמודת הכתיבה.";
 "Move the caret to the closest heading before the current position." = "הזזת הסמן לכותרת הקרובה ביותר לפני המיקום הנוכחי.";
-"Native macOS Markdown writing" = "כתיבת Markdown מקורית ל‑macOS";
 "Highlight" = "הדגשה";
 "Delete Theme" = "מחיקת ערכת נושא";
 "Typography" = "טיפוגרפיה";
@@ -579,7 +573,6 @@
 "Clear the recent document history." = "ניקוי היסטוריית המסמכים האחרונים.";
 "Default Language" = "שפת ברירת המחדל";
 "No Default" = "ללא ברירת מחדל";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "משמש עבור בלוקי קוד שנוספים מסרגל הכלים, מתפריט ההקשר או מתפריט „עיצוב”.";
 "Refresh Math Preview" = "רענון תצוגה מקדימה של נוסחאות";
 "Refresh rendered math and diagram previews in the current document." = "רענון תצוגות מקדימות מעובדות של נוסחאות ותרשימים במסמך הנוכחי.";
 

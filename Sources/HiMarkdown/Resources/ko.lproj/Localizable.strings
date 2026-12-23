@@ -70,6 +70,15 @@
 "Export this document as a rich text file." = "이 도큐멘트를 서식 있는 텍스트 파일로 내보냅니다.";
 "Export this document as a Word (.docx) file." = "이 도큐멘트를 Word(.docx) 파일로 내보냅니다.";
 "Export this document as a PNG image." = "이 도큐멘트를 PNG 이미지로 내보냅니다.";
+"Paper size:" = "용지 크기:";
+"Margins:" = "여백:";
+"Narrow" = "좁게";
+"Normal" = "보통";
+"Wide" = "넓게";
+"US Letter" = "US 레터";
+"US Legal" = "US 리갈";
+"Number the pages" = "페이지 번호 매기기";
+"Start each Heading 1 on a new page" = "각 제목 1을 새 페이지에서 시작";
 
 /* Inline styles */
 "Bold" = "볼드체";
@@ -286,7 +295,6 @@
 "Unpin Folder" = "폴더 고정 해제";
 
 /* Welcome */
-"Native macOS Markdown writing" = "네이티브 macOS Markdown 작성";
 "Recent" = "최근 사용";
 "Hi Markdown" = "Hi Markdown";
 
@@ -361,16 +369,6 @@
 "This untitled document is being protected by local autosave until you choose Save." = "이 제목 없는 도큐멘트는 ‘저장’을 선택할 때까지 로컬 자동 저장으로 보호됩니다.";
 
 /* Toolbar — external (on-disk) change warnings */
-"Reload the version currently on disk." = "현재 디스크에 있는 버전을 다시 불러옵니다.";
-"Revert to the disk version" = "디스크 버전으로 복귀";
-"Changed on disk" = "디스크에서 변경됨";
-"changed on disk" = "디스크에서 변경됨";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "이 파일이 디스크에서 변경되었습니다. 로컬 편집을 유지하려면 ‘다른 이름으로 저장’을, 디스크 버전을 다시 불러오려면 ‘저장된 상태로 복귀’를 사용하십시오.";
-"Deleted on disk" = "디스크에서 삭제됨";
-"deleted on disk" = "디스크에서 삭제됨";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "이 파일이 디스크에서 삭제되었습니다. 이 도큐멘트를 새로운 Markdown 파일로 보관하려면 ‘다른 이름으로 저장’을, 로컬 도큐멘트 상태를 버리려면 ‘저장된 상태로 복귀’를 사용하십시오.";
-"Discard the local document state for the deleted file." = "삭제된 파일의 로컬 도큐멘트 상태를 버립니다.";
-"Discard local state for the deleted file" = "삭제된 파일의 로컬 상태 버리기";
 
 /* Undo/redo action names (shown as “Undo X” / “Redo X” in the Edit menu) */
 "Cut" = "오려두기";
@@ -399,8 +397,6 @@
 "Heading 6" = "제목 6";
 
 /* Welcome buttons + shortcut hint */
-"Open File…" = "파일 열기…";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N 새로 만들기 · ⌘O 파일 열기 · ⌘⇧O 폴더 열기 · ⌘⇧P 빠른 열기";
 
 /* Theme editor: name field, color-token labels, and import/export panels */
 "Theme name" = "테마 이름";
@@ -491,8 +487,6 @@
 "Hide outline" = "개요 가리기";
 "Show outline" = "개요 보기";
 "Word and character count of the current selection" = "현재 선택 영역의 단어 수 및 글자 수";
-"Keep your local edits by saving this document to a new file." = "이 도큐멘트를 새로운 파일로 저장하여 로컬 편집 내용을 유지합니다.";
-"Save local edits as a new file" = "로컬 편집 내용을 새로운 파일로 저장";
 "%d word" = "단어 %d개";
 "%d words" = "단어 %d개";
 "%d char" = "글자 %d개";
@@ -666,7 +660,6 @@
 "Clear the recent document history." = "최근 문서 기록을 지웁니다.";
 "Default Language" = "기본 언어";
 "No Default" = "기본값 없음";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "도구 막대, 컨텍스트 메뉴 또는 포맷 메뉴에서 삽입한 코드 블록에 사용됩니다.";
 "Refresh Math Preview" = "수식 미리보기 새로 고침";
 "Refresh rendered math and diagram previews in the current document." = "현재 문서의 렌더링된 수식 및 다이어그램 미리보기를 새로 고칩니다.";
 

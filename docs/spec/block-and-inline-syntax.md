@@ -57,7 +57,8 @@ This is an H2
 Type one to six `#` markers followed by a space to start an ATX heading.
 The line takes the size of the heading with the space. An empty heading keeps its
 markers visible when editing or moving to another paragraph; they give way to the
-title as you add text. Levels 1 and 2 also gain a divider. Keyboard shortcuts ⌘1 through ⌘6 set heading levels 1–6.
+title as you add text. A heading stands apart by its size, its weight, and the space
+around it, without a line below it. Keyboard shortcuts ⌘1 through ⌘6 set heading levels 1–6.
 
 #### Heading anchors and slugs
 
@@ -82,7 +83,9 @@ blank line (one Return press) creates a new paragraph.
 
 A hard line break within a paragraph is produced by ending the line with two
 trailing spaces or a trailing backslash; an explicit `<br/>` tag is also
-honored. Shift + Return inserts the two-space hard-break form while preserving
+honored. There is a break only where the text goes on in the next line. At the
+end of a text, a backslash is an ordinary character, and exports show nothing for
+the two spaces. Shift + Return inserts the two-space hard-break form while preserving
 the document's current line ending. Inline formatting carries across a single
 line break: a span wrapped over two source lines keeps its formatting.
 
@@ -102,6 +105,10 @@ content creates a quote block. Nested blockquotes are created by adding
 additional `>` levels. A blockquote may contain multiple paragraphs, separated
 internally by a `>` on an otherwise blank line. A blank line inside a blockquote
 opens a new paragraph within it on HTML export.
+
+A line of text directly below a quote belongs to it without a `>` of its own only
+when it goes on with text. Below an empty `>` line, a heading, a divider, a table,
+or code, it is a paragraph of its own.
 
 ```
 > This is a blockquote with two paragraphs. This is the first paragraph.
@@ -170,12 +177,18 @@ incrementing ordered numbers; Return on an empty item outdents one level and
 exits the list at the top.
 
 On HTML export, lists follow CommonMark loose/tight semantics per list element:
-a list whose items are separated by blank lines, or any of whose items carries
-an indented continuation paragraph, wraps each item's text in `<p>`; a list with
+a list whose items are separated by blank lines, or any of whose items has a
+blank line between two of its blocks, wraps each item's text in `<p>`; a list with
 no internal blanks stays tight (bare `<li>`). An outer list can be loose while a
 nested sublist stays tight, and vice versa. An unindented soft-wrap of an item's
 first paragraph merges into the item text with a soft break rather than a
 separate `<p>`.
+
+A heading can stand directly behind a list marker, as in `- ## Title`. The editor
+draws the title in the style of the heading behind the bullet or the number, and
+every export writes a heading in the item. Backspace at the start of the title
+removes the `##` and keeps the item. The outline lists only headings outside of
+lists and quotes.
 
 ### Task lists
 
@@ -307,11 +320,11 @@ containing the literal inner `****`, identically in the editor and the HTML
 export. This diverges from CommonMark's two adjacent strong runs; both
 surfaces agree, so what is seen is what exports.
 
-Block constructs nested inside containers — a heading inside a blockquote, a
-fence inside a list item — render literally in the editor (the line keeps its
-container styling and shows the inner markers as text) while the HTML export
-emits the structural form. The editor's line-based parser deliberately does
-not open blocks inside containers; the export pipeline does.
+The parser gives each line one container marker. In a quote, the editor shows
+headings, list items, tasks, and code of the quote in their own form. In a list
+item, it does so for headings and code. Other blocks that start on the line of a
+list marker, such as `- > quote` or `- - item`, keep the style of the item and show
+the inner marker as text. The HTML export emits the structural form of blocks in a quote.
 
 ### Emphasis (italic)
 
@@ -453,7 +466,9 @@ still opens.
 
 A reference-style link uses a second set of square brackets containing a label,
 with the label defined elsewhere in the document as `[label]: URL "Optional
-Title"`. Reference definitions may appear anywhere in the document.
+Title"`. Reference definitions may appear anywhere in the document, but not
+directly below a line of text. The address and the title can each be on the next
+line. A line with any other text behind the address is ordinary text.
 
 ```
 This is [an example][id] reference-style link.

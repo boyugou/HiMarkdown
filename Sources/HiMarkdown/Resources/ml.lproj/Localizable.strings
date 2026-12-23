@@ -10,7 +10,6 @@
 "Appended after the default stylesheet of HTML, PDF, PNG, and printed output, so your rules win. Does not affect the live editor." = "HTML, PDF, PNG, പ്രിന്റ് ഔട്ട്പുട്ട് എന്നിവയുടെ ഡിഫോൾട്ട് സ്റ്റൈൽഷീറ്റിന് ശേഷം ചേർക്കുന്നു, അതിനാൽ നിങ്ങളുടെ നിയമങ്ങൾ ഫലപ്രദമാകും. ലൈവ് എഡിറ്ററിനെ ബാധിക്കുന്നില്ല.";
 "Editor Mode" = "എഡിറ്റർ മോഡ്";
 "Export Theme" = "തീം എക്സ്പോർട്ട് ചെയ്യുക";
-"changed on disk" = "ഡിസ്കിൽ മാറ്റം വന്നു";
 "Crash Recovery Error" = "ക്രാഷ് റിക്കവറി പിശക്";
 "Select the current source line." = "നിലവിലെ സോഴ്സ് വരി തിരഞ്ഞെടുക്കുക.";
 "Footnote" = "അടിക്കുറിപ്പ്";
@@ -50,7 +49,6 @@
 "Pin Folder" = "ഫോൾഡർ പിൻ ചെയ്യുക";
 "Wrap the selection as a Markdown link." = "തിരഞ്ഞെടുത്തത് Markdown ലിങ്കായി പൊതിയുക.";
 "Reset" = "പുനഃസജ്ജമാക്കുക";
-"Discard local state for the deleted file" = "ഇല്ലാതാക്കിയ ഫയലിന്റെ പ്രാദേശിക അവസ്ഥ ഉപേക്ഷിക്കുക";
 "Enter a line number. Current line: %d." = "ഒരു വരി നമ്പർ നൽകുക. നിലവിലെ വരി: %d.";
 "Date Modified (Newest)" = "പരിഷ്കരിച്ച തീയതി (പുതിയത് ആദ്യം)";
 "Save As…" = "ഇങ്ങനെ സംരക്ഷിക്കുക…";
@@ -67,7 +65,6 @@
 "Move the selected line block up." = "തിരഞ്ഞെടുത്ത വരി ബ്ലോക്ക് മുകളിലേക്ക് നീക്കുക.";
 "The file's bytes are not valid %@. Try a different encoding." = "ഫയലിന്റെ ബൈറ്റുകൾ സാധുവായ %@ അല്ല. മറ്റൊരു എൻകോഡിംഗ് പരീക്ഷിക്കുക.";
 "Code · string" = "കോഡ് · സ്ട്രിംഗ്";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "ഈ ഫയൽ ഡിസ്കിൽ മാറ്റം വന്നു. പ്രാദേശിക മാറ്റങ്ങൾ നിലനിർത്താൻ \"ഇങ്ങനെ സംരക്ഷിക്കുക\" ഉപയോഗിക്കുക, അല്ലെങ്കിൽ ഡിസ്ക് പതിപ്പ് വീണ്ടും ലോഡ് ചെയ്യാൻ \"സംരക്ഷിച്ചതിലേക്ക് തിരികെ\" ഉപയോഗിക്കുക.";
 "Show Code Block Line Numbers" = "കോഡ് ബ്ലോക്കിലെ വരി നമ്പറുകൾ കാണിക്കുക";
 "Apply italic Markdown formatting." = "Markdown ഇറ്റാലിക് ഫോർമാറ്റിംഗ് പ്രയോഗിക്കുക.";
 "Insert Row Below" = "താഴെ വരി ചേർക്കുക";
@@ -86,7 +83,6 @@
 "Apply inline code formatting." = "ഇൻലൈൻ കോഡ് ഫോർമാറ്റിംഗ് പ്രയോഗിക്കുക.";
 "Copy the selected Markdown as rendered HTML." = "തിരഞ്ഞെടുത്ത Markdown-നെ റെൻഡർ ചെയ്ത HTML ആയി പകർത്തുക.";
 "Enter a new name for “%@”." = "\"%@\"-ന് പുതിയ ഒരു പേര് നൽകുക.";
-"deleted on disk" = "ഡിസ്കിൽ ഇല്ലാതാക്കി";
 "Increase Heading Level" = "ശീർഷക തലം വർദ്ധിപ്പിക്കുക";
 "Folder options" = "ഫോൾഡർ ഓപ്ഷനുകൾ";
 "Tree" = "ട്രീ";
@@ -99,7 +95,6 @@
 "Revert %@ to the last saved version?" = "%@ അവസാനം സംരക്ഷിച്ച പതിപ്പിലേക്ക് പഴയപടിയാക്കണോ?";
 "Open the native replace interface." = "നേറ്റീവ് മാറ്റിസ്ഥാപിക്കൽ ഇന്റർഫേസ് തുറക്കുക.";
 "Find in Folder…" = "ഫോൾഡറിൽ കണ്ടെത്തുക…";
-"Revert to the disk version" = "ഡിസ്ക് പതിപ്പിലേക്ക് പഴയപടിയാക്കുക";
 "If you don't save, your changes to %@ will be permanently discarded." = "സംരക്ഷിച്ചില്ലെങ്കിൽ %@-ലെ നിങ്ങളുടെ മാറ്റങ്ങൾ സ്ഥിരമായി നഷ്ടപ്പെടും.";
 "You can restore it from the Trash." = "ട്രാഷിൽ നിന്ന് ഇത് പുനഃസ്ഥാപിക്കാം.";
 "Editor Width" = "എഡിറ്റർ വീതി";
@@ -113,6 +108,15 @@
 "Close Document" = "ഡോക്യുമെന്റ് അടയ്ക്കുക";
 "Code Blocks" = "കോഡ് ബ്ലോക്കുകൾ";
 "Export this document as a PNG image." = "ഈ ഡോക്യുമെന്റ് PNG ചിത്രമായി എക്സ്പോർട്ട് ചെയ്യുക.";
+"Paper size:" = "പേപ്പർ വലുപ്പം:";
+"Margins:" = "മാർജിനുകൾ:";
+"Narrow" = "ഇടുങ്ങിയത്";
+"Normal" = "സാധാരണ";
+"Wide" = "വീതിയുള്ളത്";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "പേജുകൾക്ക് നമ്പർ നൽകുക";
+"Start each Heading 1 on a new page" = "ഓരോ ശീർഷകം 1-ഉം പുതിയ പേജിൽ തുടങ്ങുക";
 "Replace All in Selection" = "തിരഞ്ഞെടുത്തതിൽ എല്ലാം മാറ്റിസ്ഥാപിക്കുക";
 "Your current unsaved changes will be discarded." = "നിങ്ങളുടെ നിലവിലെ സംരക്ഷിക്കാത്ത മാറ്റങ്ങൾ ഉപേക്ഷിക്കപ്പെടും.";
 "Copy as HTML" = "HTML ആയി പകർത്തുക";
@@ -130,7 +134,6 @@
 "Export this document as a paginated PDF file." = "ഈ ഡോക്യുമെന്റ് പേജ് ചെയ്ത PDF ഫയലായി എക്സ്പോർട്ട് ചെയ്യുക.";
 "Open documents in source mode" = "ഡോക്യുമെന്റുകൾ സോഴ്സ് മോഡിൽ തുറക്കുക";
 "Code · attribute" = "കോഡ് · ആട്രിബ്യൂട്ട്";
-"Changed on disk" = "ഡിസ്കിൽ മാറ്റം വന്നു";
 "Create a new Markdown document." = "പുതിയൊരു Markdown ഡോക്യുമെന്റ് സൃഷ്ടിക്കുക.";
 "Could not %@ “%@”." = "\"%@\" %@ ചെയ്യാനായില്ല.";
 "Code background" = "കോഡ് പശ്ചാത്തലം";
@@ -141,7 +144,6 @@
 "Print…" = "പ്രിന്റ് ചെയ്യുക…";
 "Open a new untitled Markdown document tab." = "പേരില്ലാ Markdown ഡോക്യുമെന്റ് ടാബ് പുതുതായി തുറക്കുക.";
 "Center the writing column in the editor window." = "എഡിറ്റർ വിൻഡോയിൽ എഴുത്ത് കോളം മധ്യത്തിൽ ആക്കുക.";
-"Discard the local document state for the deleted file." = "ഇല്ലാതാക്കിയ ഫയലിന്റെ പ്രാദേശിക ഡോക്യുമെന്റ് അവസ്ഥ ഉപേക്ഷിക്കുക.";
 "New document" = "പുതിയ ഡോക്യുമെന്റ്";
 "Blockquote" = "ഉദ്ധരണി ബ്ലോക്ക്";
 "New Markdown File" = "പുതിയ Markdown ഫയൽ";
@@ -211,7 +213,6 @@
 "Appearance" = "രൂപഭാവം";
 "Export as Image" = "ചിത്രമായി എക്സ്പോർട്ട് ചെയ്യുക";
 "Check Document Now" = "ഡോക്യുമെന്റ് ഇപ്പോൾ പരിശോധിക്കുക";
-"Deleted on disk" = "ഡിസ്കിൽ ഇല്ലാതാക്കി";
 "Layout" = "ലേഔട്ട്";
 "Heading 3" = "ശീർഷകം 3";
 "Duplicate to Customize" = "ഇഷ്ടാനുസൃതമാക്കാൻ ഡ്യൂപ്ലിക്കേറ്റ് ചെയ്യുക";
@@ -234,7 +235,6 @@
 "%@ · %@ selected" = "%@ · %@ തിരഞ്ഞെടുത്തു";
 "Sort every line touched by the selection in reverse case-insensitive alphabetical order." = "തിരഞ്ഞെടുക്കൽ ബാധിക്കുന്ന ഓരോ വരിയും കേസ് ഭേദം ഇല്ലാതെ വർണ്ണക്രമത്തിന് വിപരീതമായി അടുക്കുക.";
 "Fuzzy-find a file in the open workspace folder." = "തുറന്ന വർക്ക്സ്പേസ് ഫോൾഡറിൽ ഒരു ഫയൽ ഫസ്സി-കണ്ടെത്തുക.";
-"Save local edits as a new file" = "പ്രാദേശിക മാറ്റങ്ങൾ പുതിയ ഫയലായി സംരക്ഷിക്കുക";
 "Insert Table" = "പട്ടിക ചേർക്കുക";
 "Convert the current block to Heading 5." = "നിലവിലെ ബ്ലോക്ക് ശീർഷകം 5 ആക്കുക.";
 "(untitled heading)" = "(പേരില്ലാ ശീർഷകം)";
@@ -250,7 +250,6 @@
 "Sort Ascending" = "ആരോഹണ ക്രമത്തിൽ അടുക്കുക";
 "Convert selected text to lowercase." = "തിരഞ്ഞെടുത്ത ടെക്സ്റ്റ് ചെറിയ അക്ഷരമാക്കുക.";
 "saved" = "സംരക്ഷിച്ചു";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "ഈ ഫയൽ ഡിസ്കിൽ ഇല്ലാതാക്കി. ഈ ഡോക്യുമെന്റ് പുതിയ Markdown ഫയലിൽ സൂക്ഷിക്കാൻ \"ഇങ്ങനെ സംരക്ഷിക്കുക\" ഉപയോഗിക്കുക, അല്ലെങ്കിൽ പ്രാദേശിക ഡോക്യുമെന്റ് അവസ്ഥ ഉപേക്ഷിക്കാൻ \"സംരക്ഷിച്ചതിലേക്ക് തിരികെ\" ഉപയോഗിക്കുക.";
 "Source Code Mode" = "സോഴ്സ് കോഡ് മോഡ്";
 "Toggle smart dash substitution." = "സ്മാർട്ട് ഡാഷ് പകരംവെക്കൽ ടോഗിൾ ചെയ്യുക.";
 "Copy Code Block" = "കോഡ് ബ്ലോക്ക് പകർത്തുക";
@@ -262,7 +261,6 @@
 "not saved yet" = "ഇതുവരെ സംരക്ഷിച്ചിട്ടില്ല";
 "If you don't save, your changes will be permanently discarded." = "സംരക്ഷിച്ചില്ലെങ്കിൽ നിങ്ങളുടെ മാറ്റങ്ങൾ സ്ഥിരമായി നഷ്ടപ്പെടും.";
 "Solstice Light" = "Solstice ലൈറ്റ്";
-"Reload the version currently on disk." = "നിലവിൽ ഡിസ്കിലുള്ള പതിപ്പ് വീണ്ടും ലോഡ് ചെയ്യുക.";
 "Sort Column Ascending" = "കോളം ആരോഹണ ക്രമത്തിൽ അടുക്കുക";
 "Unpin Folder" = "ഫോൾഡർ അൺപിൻ ചെയ്യുക";
 "Search the contents of files in the open workspace folder." = "തുറന്ന വർക്ക്സ്പേസ് ഫോൾഡറിലെ ഫയലുകളുടെ ഉള്ളടക്കം തിരയുക.";
@@ -338,7 +336,6 @@
 "Bulleted List" = "ബുള്ളറ്റ് ലിസ്റ്റ്";
 "Jump to Selection" = "തിരഞ്ഞെടുക്കലിലേക്ക് ചാടുക";
 "Link" = "ലിങ്ക്";
-"Keep your local edits by saving this document to a new file." = "ഈ ഡോക്യുമെന്റ് പുതിയ ഫയലിൽ സംരക്ഷിച്ച് നിങ്ങളുടെ പ്രാദേശിക മാറ്റങ്ങൾ നിലനിർത്തുക.";
 "Font Size" = "ഫോണ്ട് വലുപ്പം";
 "Clear Menu" = "മെനു മായ്ക്കുക";
 "Code Block" = "കോഡ് ബ്ലോക്ക്";
@@ -384,7 +381,6 @@
 "Regular Expression" = "റെഗ്യുലർ എക്സ്പ്രഷൻ";
 "Invalid regular expression." = "അസാധുവായ റെഗ്യുലർ എക്സ്പ്രഷൻ.";
 "Toggle the active line highlight." = "സജീവ വരി ഹൈലൈറ്റ് ടോഗിൾ ചെയ്യുക.";
-"Open File…" = "ഫയൽ തുറക്കുക…";
 "Close the active Markdown document tab." = "സജീവ Markdown ഡോക്യുമെന്റ് ടാബ് അടയ്ക്കുക.";
 "Filter headings" = "ശീർഷകങ്ങൾ ഫിൽട്ടർ ചെയ്യുക";
 "Clear filter" = "ഫിൽട്ടർ മായ്ക്കുക";
@@ -498,7 +494,6 @@
 "Smart Dashes" = "സ്മാർട്ട് ഡാഷുകൾ";
 "Sort By" = "ഇതനുസരിച്ച് അടുക്കുക";
 "Export as RTF" = "RTF ആയി എക്സ്പോർട്ട് ചെയ്യുക";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N പുതിയത് · ⌘O ഫയൽ തുറക്കുക · ⌘⇧O ഫോൾഡർ തുറക്കുക · ⌘⇧P വേഗം തുറക്കുക";
 "Heading 2" = "ശീർഷകം 2";
 "Print the current rendered Markdown document." = "നിലവിലെ റെൻഡർ ചെയ്ത Markdown ഡോക്യുമെന്റ് പ്രിന്റ് ചെയ്യുക.";
 "Show Document Statistics" = "ഡോക്യുമെന്റ് സ്ഥിതിവിവരം കാണിക്കുക";
@@ -535,7 +530,6 @@
 "Markdown" = "Markdown";
 "Reduce the writing column width." = "എഴുത്ത് കോളം വീതി കുറയ്ക്കുക.";
 "Move the caret to the closest heading before the current position." = "നിലവിലെ സ്ഥാനത്തിന് മുമ്പുള്ള ഏറ്റവും അടുത്ത ശീർഷകത്തിലേക്ക് ക്യാരറ്റ് നീക്കുക.";
-"Native macOS Markdown writing" = "നേറ്റീവ് macOS Markdown എഴുത്ത്";
 "Highlight" = "ഹൈലൈറ്റ്";
 "Delete Theme" = "തീം ഇല്ലാതാക്കുക";
 "Typography" = "ടൈപ്പോഗ്രഫി";
@@ -579,7 +573,6 @@
 "Clear the recent document history." = "അടുത്തിടെ ഉപയോഗിച്ച ഡോക്യുമെന്റ് ചരിത്രം മായ്ക്കുക.";
 "Default Language" = "ഡിഫോൾട്ട് ഭാഷ";
 "No Default" = "ഡിഫോൾട്ട് ഇല്ല";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "ടൂൾബാർ, കോൺടെക്സ്റ്റ് മെനു, ഫോർമാറ്റ് മെനു എന്നിവ ഉപയോഗിച്ച് ചേർക്കുന്ന കോഡ് ബ്ലോക്കുകൾക്കായി ഉപയോഗിക്കുന്നു.";
 "Refresh Math Preview" = "ഗണിത പ്രിവ്യൂ പുതുക്കുക";
 "Refresh rendered math and diagram previews in the current document." = "നിലവിലെ ഡോക്യുമെന്റിൽ റെൻഡർ ചെയ്ത ഗണിത, ഡയഗ്രം പ്രിവ്യൂകൾ പുതുക്കുക.";
 

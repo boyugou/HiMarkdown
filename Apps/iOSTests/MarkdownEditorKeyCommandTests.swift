@@ -34,7 +34,7 @@ final class MarkdownEditorKeyCommandTests: XCTestCase {
         XCTAssertNotNil(command(textView, input: "\\", .command), "Clear Formatting is command-backslash")
         XCTAssertNotNil(
             command(textView, input: "-", [.command, .alternate]),
-            "Thematic Break is command-option-hyphen"
+            "Divider is command-option-hyphen"
         )
         XCTAssertNotNil(command(textView, input: "/", [.command, .alternate]), "Toggle Comment is command-option-slash")
         XCTAssertNotNil(command(textView, input: "u", [.command, .shift]), "Toggle Task Completion is command-shift-U")
@@ -168,7 +168,7 @@ final class MarkdownEditorKeyCommandTests: XCTestCase {
         XCTAssertEqual(EditorPreferenceStore.bodyFontSize, 18)
         XCTAssertEqual(controller.bodyFontSize, expectedSize, accuracy: 0.01)
         XCTAssertEqual(controller.renderSettings.loadsRemoteImages, false)
-        XCTAssertEqual(controller.textView.alertPrefersDark, true)
+        XCTAssertEqual(controller.textView.palette.theme.prefersDarkAppearance, true)
         let font = try XCTUnwrap(controller.textView.textStorage.attribute(
             .font,
             at: 0,

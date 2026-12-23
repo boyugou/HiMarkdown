@@ -4,7 +4,7 @@ import XCTest
 @testable import MarkdownRender
 
 final class MarkdownMetadataRenderingTests: XCTestCase {
-    private let systemMetadataTextColor = ThemePalette(theme: .system).color(.secondaryText).withAlphaComponent(0.82)
+    private let systemMetadataTextColor = ThemePalette(theme: .system).color(.secondaryText)
 
     func testRendererThemesTableOfContentsDirectiveBackground() {
         let source = "[TOC]"
@@ -84,7 +84,7 @@ final class MarkdownMetadataRenderingTests: XCTestCase {
         let titleLocation = (source as NSString).range(of: "title").location
         let color = rendered.attribute(.foregroundColor, at: titleLocation, effectiveRange: nil) as? NSColor
 
-        XCTAssertEqual(color, palette.color(.secondaryText).withAlphaComponent(0.82))
+        XCTAssertEqual(color, palette.color(.secondaryText))
     }
 
     func testRendererConcealsInactiveFrontMatterDelimiters() {

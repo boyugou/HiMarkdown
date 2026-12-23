@@ -93,7 +93,13 @@ final class MarkdownActiveFencePreviewReservationTests: XCTestCase {
                 let availableWidth = width - 2 * MarkdownCodeBlockMetrics.activeMathSourceHorizontalInset
                 XCTAssertEqual(preview.drawSize.width, min(availableWidth, image.size.width), accuracy: 0.01)
                 XCTAssertEqual(preview.drawSize.width / preview.drawSize.height, 2, accuracy: 0.01)
-                XCTAssertEqual(paragraph.paragraphSpacing, preview.drawSize.height + 50, accuracy: 0.01)
+                // The bottom of the panel, the separator and the space around it. The next block
+                // brings its own distance.
+                let metrics = MarkdownPageMetrics(bodySize: 17)
+                XCTAssertEqual(
+                    paragraph.paragraphSpacing,
+                    preview.drawSize.height + metrics.codePadding + metrics.textRise + 18, accuracy: 0.01
+                )
             }
         }
     }

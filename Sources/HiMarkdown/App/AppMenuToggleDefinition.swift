@@ -62,7 +62,6 @@ extension AppMenuToggleDefinition {
     static let viewToggles: [AppMenuToggleDefinition] = [
         .outlineVisible,
         .statusBarVisible,
-        .smartPunctuation,
         .centerTextColumn,
         .fullWidthEditor,
     ]

@@ -118,12 +118,15 @@ func escapeAttribute(_ string: String) -> String {
     return result
 }
 
+/// The proportions are those of the page in the editor (`MarkdownPageMetrics`), as parts of the
+/// text size: 12 points between paragraphs at a body size of 17 are 0.7 em. A change there
+/// belongs here too.
 let defaultCSS = """
 :root { color-scheme: light dark; }
 body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    line-height: 1.6;
-    max-width: 740px;
+    line-height: 1.5;
+    max-width: 42em;
     margin: 2rem auto;
     padding: 0 1rem;
     color: #1d1d1f;
@@ -131,99 +134,149 @@ body {
     /* A long address in the text breaks only where the line would not fit. */
     overflow-wrap: break-word;
 }
-h1, h2, h3, h4, h5, h6 { line-height: 1.25; margin-top: 1.6em; margin-bottom: 0.6em; }
-p { margin: 0.8em 0; }
+h1, h2, h3, h4, h5, h6 { line-height: 1.25; }
+h1 { font-size: 1.88em; margin: 1.06em 0 0.25em; }
+h2 { font-size: 1.53em; margin: 1.23em 0 0.31em; }
+h3 { font-size: 1.24em; margin: 1.33em 0 0.29em; }
+h4 { font-size: 1.06em; margin: 1.22em 0 0.33em; }
+h5 { font-size: 0.94em; margin: 1.25em 0 0.38em; }
+h6 { font-size: 0.82em; margin: 1.43em 0 0.43em; }
+h1 + h2, h2 + h3, h3 + h4, h4 + h5, h5 + h6 { margin-top: 0.6em; }
+body > :first-child { margin-top: 0; }
+p { margin: 0 0 0.7em; }
 a { color: #0066cc; text-decoration: none; }
 a:hover { text-decoration: underline; }
 code {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    background: rgba(127, 127, 127, 0.12);
+    background: rgba(0, 0, 0, 0.07);
     padding: 0.1em 0.35em;
-    border-radius: 3px;
-    font-size: 0.95em;
+    border-radius: 4px;
+    font-size: 0.91em;
 }
 pre {
-    background: #f6f8fa;
-    padding: 1em;
-    border-radius: 6px;
+    background: #f5f5f5;
+    margin: 0.94em 0;
+    padding: 0.65em 0.94em;
+    border-radius: 8px;
     overflow-x: auto;
     direction: ltr;
 }
 pre code { background: transparent; padding: 0; border-radius: 0; }
-pre.front-matter { color: #57606a; font-size: 0.85em; }
+pre.front-matter { color: #66666c; font-size: 0.85em; }
 .hl-keyword { color: #b02275; }
 .hl-string { color: #247438; }
 .hl-number { color: #b55c12; }
-.hl-comment { color: #757575; font-style: italic; }
+.hl-comment { color: #6b6b6b; font-style: italic; }
 .hl-type { color: #0f6e85; }
 .hl-attribute { color: #693cab; }
 .hashtag { color: #0a7e8c; font-weight: 500; }
-blockquote {
-    margin: 1em 0;
-    padding: 0.4em 1em;
-    border-inline-start: 4px solid #d0d7de;
-    color: #57606a;
+/* Text of every kind of list starts at the same distance. Markers stand to its left. */
+ul, ol { margin: 0 0 0.7em; padding-inline-start: 2.6em; }
+li ul, li ol { margin: 0.24em 0 0; padding-inline-start: 1.65em; }
+li + li { margin-top: 0.24em; }
+li::marker { color: #66666c; }
+/* The marker needs a line of its own above something that can scroll. */
+li:has(> pre:first-child, > .table-scroll:first-child, > .math-block:first-child, > .mermaid-svg:first-child)::before {
+    content: "\\200b";
 }
-blockquote.alert { padding: 0.6em 1em; border-start-end-radius: 4px; border-end-end-radius: 4px; }
+li > pre:first-child { margin-top: 0.24em; }
+ul.task-list { list-style: none; }
+ul.task-list > li > input, ul.task-list > li > p:first-child > input { margin-inline-start: -1.3em; }
+blockquote {
+    margin: 0.94em 0;
+    padding: 0;
+    padding-inline-start: 0.76em;
+    border-inline-start: 3px solid #b3b3b6;
+}
+blockquote > :first-child { margin-top: 0; }
+blockquote > :last-child { margin-bottom: 0; }
+blockquote.alert { padding: 0.7em 0.76em; border-start-end-radius: 6px; border-end-end-radius: 6px; }
 blockquote.alert > :first-child { margin-top: 0; }
-blockquote.alert > :last-child { margin-bottom: 0; }
-blockquote.alert::before { display: block; font-weight: 600; margin-bottom: 0.4em; }
-blockquote.alert-note { border-inline-start-color: #0969da; background: rgba(9, 105, 218, 0.08); }
-blockquote.alert-note::before { content: "Note"; color: #0969da; }
-blockquote.alert-tip { border-inline-start-color: #1a7f37; background: rgba(26, 127, 55, 0.08); }
-blockquote.alert-tip::before { content: "Tip"; color: #1a7f37; }
-blockquote.alert-important { border-inline-start-color: #8250df; background: rgba(130, 80, 223, 0.08); }
-blockquote.alert-important::before { content: "Important"; color: #8250df; }
-blockquote.alert-warning { border-inline-start-color: #bf8700; background: rgba(191, 135, 0, 0.08); }
-blockquote.alert-warning::before { content: "Warning"; color: #bf8700; }
-blockquote.alert-caution { border-inline-start-color: #cf222e; background: rgba(207, 34, 46, 0.08); }
-blockquote.alert-caution::before { content: "Caution"; color: #cf222e; }
-dl { margin: 1em 0; }
-dt { font-weight: 600; margin-top: 0.8em; }
-dd { margin: 0.2em 0; margin-inline-start: 1.6em; color: #57606a; }
-table { border-collapse: collapse; margin: 1em 0; }
+blockquote.alert::before { display: block; font-weight: 600; margin-bottom: 0.24em; }
+blockquote.alert-note { border-inline-start-color: #2f6fb5; background: rgba(47, 111, 181, 0.1); }
+blockquote.alert-note::before { content: "Note"; color: #2263a8; }
+blockquote.alert-tip { border-inline-start-color: #2e8b52; background: rgba(46, 139, 82, 0.1); }
+blockquote.alert-tip::before { content: "Tip"; color: #02713a; }
+blockquote.alert-important { border-inline-start-color: #7c4dd0; background: rgba(124, 77, 208, 0.1); }
+blockquote.alert-important::before { content: "Important"; color: #7545c8; }
+blockquote.alert-warning { border-inline-start-color: #b8860b; background: rgba(184, 134, 11, 0.1); }
+blockquote.alert-warning::before { content: "Warning"; color: #805c04; }
+blockquote.alert-caution { border-inline-start-color: #c0392b; background: rgba(192, 57, 43, 0.1); }
+blockquote.alert-caution::before { content: "Caution"; color: #b62e21; }
+details { margin: 0 0 0.7em; }
+details > :last-child { margin-bottom: 0; }
+summary { font-weight: 600; }
+summary + * { margin-top: 0.7em; }
+dl { margin: 0 0 0.7em; }
+dt { font-weight: 600; }
+dd + dt { margin-top: 0.7em; }
+dd { margin: 0.24em 0 0; margin-inline-start: 1.65em; }
+table { border-collapse: collapse; margin: 0.94em 0; }
 table[dir="rtl"] { margin-left: auto; }
-.table-scroll { margin: 1em 0; }
+.table-scroll { margin: 0.94em 0; }
 .table-scroll > table { margin-block: 0; }
 th, td { border: 1px solid #d0d7de; padding: 0.4em 0.8em; text-align: start; }
-th { background: #f6f8fa; }
-tbody tr:nth-child(even) td { background: #f6f8fa; }
-hr { border: none; border-top: 1px solid #d0d7de; margin: 2em 0; }
-ul.task-list { list-style: none; padding-inline-start: 1.2em; }
-ul.task-list li input, ol li input[type="checkbox"] { margin-inline-end: 0.4em; }
+th { background: #f5f5f5; }
+tbody tr:nth-child(even) td { background: #f9f9f9; }
+hr { border: none; border-top: 1px solid #c2c2c4; margin: 1.4em 0; }
+/* Browsers draw a check box that cannot be clicked in a faint gray, which paper
+   does not show. */
+li input[type="checkbox"] {
+    appearance: none; -webkit-appearance: none;
+    display: inline-block; box-sizing: border-box;
+    font: inherit; width: 0.85em; height: 0.85em;
+    margin: 0; margin-inline-end: 0.2em; /* A space follows. */
+    vertical-align: -0.08em;
+    border: 1px solid #7a828b; border-radius: 0.2em;
+    background: transparent;
+}
+li input[type="checkbox"]:checked { border-color: #0066cc; background: #0066cc; }
+li input[type="checkbox"]:checked::before {
+    content: ""; display: block; box-sizing: border-box;
+    width: 0.3em; height: 0.55em;
+    margin: 0.05em auto 0;
+    border: solid #ffffff; border-width: 0 0.12em 0.12em 0;
+    transform: rotate(45deg);
+}
 img { max-width: 100%; }
 mark { background: #fff3a3; padding: 0 0.15em; }
-.math.math-block { padding: 0.6em 1em; background: rgba(127,127,127,0.08); border-radius: 4px; font-family: ui-monospace, monospace; }
+.math.math-block { font-family: ui-monospace, monospace; }
+/* A formula that is typeset in the browser gets a distance of its own there. */
+.math-block mjx-container[display="true"] { margin: 0 !important; }
 .math.math-inline { font-family: ui-monospace, monospace; }
 .math { direction: ltr; }
 .table-scroll, .math.math-block { overflow-x: auto; }
 \(MarkdownHTMLExporter.mathCSS)
 pre.mermaid { background: none; padding: 0; text-align: center; overflow-x: auto; }
 .mermaid-svg { text-align: center; overflow-x: auto; }
-.math.math-block, .mermaid-svg { margin: 1em 0; }
-.footnotes { margin-top: 3em; border-top: 1px solid #d0d7de; padding-top: 1em; font-size: 0.92em; }
+.math.math-block, .mermaid-svg { margin: 0.94em 0; }
+.footnotes { margin-top: 3em; border-top: 1px solid #c2c2c4; padding-top: 1em; font-size: 0.92em; }
 .footnote-backref { text-decoration: none; margin-inline-start: 0.25em; }
 @media (prefers-color-scheme: dark) {
     body { color: #e6e6e6; background: #1c1c1e; }
     a { color: #4d9ff0; }
     \(MarkdownHTMLExporter.diagramOnDarkCSS)
-    pre { background: #2a2a2d; }
-    pre.front-matter { color: #a0a0a5; }
-    blockquote { color: #a0a0a5; border-inline-start-color: #3a3a3d; }
-    dd { color: #a0a0a5; }
-    blockquote.alert-note { border-inline-start-color: #4c9df0; }
+    code { background: rgba(255, 255, 255, 0.13); }
+    pre { background: #2c2c2e; }
+    pre code { background: transparent; }
+    pre.front-matter, li::marker { color: #a5a5ab; }
+    blockquote { border-inline-start-color: #616164; }
+    blockquote.alert-note { border-inline-start-color: #4c9df0; background: rgba(76, 157, 240, 0.1); }
     blockquote.alert-note::before { color: #4c9df0; }
-    blockquote.alert-tip { border-inline-start-color: #43c06a; }
+    blockquote.alert-tip { border-inline-start-color: #43c06a; background: rgba(67, 192, 106, 0.1); }
     blockquote.alert-tip::before { color: #43c06a; }
-    blockquote.alert-important { border-inline-start-color: #a98bfa; }
+    blockquote.alert-important { border-inline-start-color: #a98bfa; background: rgba(169, 139, 250, 0.1); }
     blockquote.alert-important::before { color: #a98bfa; }
-    blockquote.alert-warning { border-inline-start-color: #e3b341; }
+    blockquote.alert-warning { border-inline-start-color: #e3b341; background: rgba(227, 179, 65, 0.1); }
     blockquote.alert-warning::before { color: #e3b341; }
-    blockquote.alert-caution { border-inline-start-color: #f26d6d; }
+    blockquote.alert-caution { border-inline-start-color: #f26d6d; background: rgba(242, 109, 109, 0.1); }
     blockquote.alert-caution::before { color: #f26d6d; }
-    th { background: #2a2a2d; }
-    tbody tr:nth-child(even) td { background: #2a2a2d; }
+    th { background: #2c2c2e; }
+    tbody tr:nth-child(even) td { background: #242426; }
     th, td { border-color: #3a3a3d; }
+    hr, .footnotes { border-top-color: #525255; }
+    li input[type="checkbox"] { border-color: #8e8e93; }
+    li input[type="checkbox"]:checked { border-color: #2f7fd8; background: #2f7fd8; }
     .hl-keyword { color: #ff7dbb; }
     .hl-string { color: #77d187; }
     .hl-number { color: #f6a852; }

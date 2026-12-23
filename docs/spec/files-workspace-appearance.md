@@ -131,6 +131,13 @@ warning again if the file changes anew. On Mac, resolving access and checking
 open files happens in the background. If an older check finishes after a
 newer request for the same tab, only the newer result can update the editor.
 
+On Mac, a notice above the page says what happened to the file and what that
+means for the text in the window. A changed file with unsaved edits: the edits
+are not saved, `Save As…` keeps them in a new file, and `Revert to Saved` loads
+the changed file and loses them. A deleted or moved file: the window holds the
+only copy, `Save As…` keeps it, and `Discard` drops it. While the notice is
+there, neither Save nor autosave writes to the file.
+
 ### Security-scoped bookmarks and file coordination
 
 **Status:** Supported
@@ -199,7 +206,11 @@ menu offers `New Markdown File`, `Open Folder…`, and `Close Folder`. Right-cli
 context menus provide `New Markdown File` (on a directory), `Open` (on a file),
 `Rename…`, `Duplicate`, `Reveal in Finder`, `Copy Path`, and `Move to Trash`. A new file is
 created with a non-colliding name, the tree refreshes, and the file opens for
-editing. Rename re-points any open tab to the new name; Move to Trash asks for
+editing. Rename re-points the open tabs of a file, or of every file in a renamed
+folder. A folder gets exactly the name that was typed; a document keeps its
+extension unless the new name ends in another document extension. The name of an
+open document is taken even when its file is gone, because its tab has the only
+copy of the text. Move to Trash asks for
 confirmation and an open tab keeps its in-memory content. The tree also watches
 the folder and refreshes when files are added, removed, or renamed in its top
 level outside the app (e.g. in Finder); changes nested deeper than the immediate
@@ -216,7 +227,7 @@ typing ranks the folder's files by a subsequence match on the file name (with
 bonuses for word-boundary and consecutive matches), Return opens the top result,
 and clicking a row opens that file. It is available only while a folder is open.
 
-`File` → `Find in Folder…` (⌘⇧F) searches the *contents* of the open folder's
+`Edit` → `Find` → `Find in Folder…` (⌘⇧F) searches the *contents* of the open folder's
 files. The query runs on Return; results group by file with each matching line,
 its line number, and the hit highlighted. Clicking a result opens that file and
 scrolls the editor to the match. Three precision toggles in the search field
@@ -310,7 +321,10 @@ blockquotes, links, accent markup, inline code / kbd / samp backgrounds, and the
 ==highlight== tint). Built-in themes are read-only; "Duplicate to Customize"
 creates an editable user copy, whose name, appearance, and per-token colors are
 edited (an Appearance segmented control and color wells) and which can be
-deleted. User themes and the selection persist across launches (`ThemeStore`).
+deleted. Beside the list, a short page shows the selected theme in the theme's
+own appearance. The editor draws it, with the fonts and code block theme from
+Settings, and it follows each color while it is edited. User themes and the
+selection persist across launches (`ThemeStore`).
 
 On iOS/iPadOS, the editor's Settings sheet exposes the built-in themes as a
 deliberate subset (no user-theme creation): selecting one applies it live to the
@@ -426,6 +440,28 @@ unresolvable saved family (e.g. an uninstalled font) falls back to the system
 (or system monospace) font. All four persist and are covered by the Editor tab's
 Reset to Defaults.
 
+### Page layout
+
+**Status:** Supported
+
+The Mac editor and the iPhone and iPad editor take their spacing from the same
+rules, in `MarkdownPageRhythm` and `MarkdownPageMetrics`. All measures grow with
+the font size.
+
+- The space between two blocks depends on what they are and on whether an empty
+  line stands between them. An empty line has exactly the height of that space.
+  Every edge, such as that of code, a table, a formula, a picture, or a callout, has the
+  same distance to the text above and below it.
+- More space stands above a heading than below it, so it belongs to what follows.
+- Bullets, numbers, and checkboxes stand in one column, and the text of every
+  kind of list starts at the same place. Everything inside a list item, such as code,
+  a table, or a quote, starts where the text of the item starts.
+- A wide picture is as wide as the column it stands in, like a table or code. A small one keeps
+  its size.
+- The text column has the chosen width, 680 points at first, and gets narrower only
+  when the window has less room. On iPad it holds the same number of words in a line at every text
+  size.
+
 ### Reading statistics and word count
 
 **Status:** Supported
@@ -447,14 +483,14 @@ metric such as lines) remains **Planned**.
 
 **Status:** Supported
 
-Focus mode (F8) dims everything except the active text unit to reduce
+Focus mode (⌃⌘O) dims everything except the active text unit to reduce
 distraction.
 
 ### Typewriter mode
 
 **Status:** Supported
 
-Typewriter mode (F9) keeps the active line vertically centered as the user
+Typewriter mode (⌃⌘T) keeps the active line vertically centered as the user
 types.
 
 ### Active-line highlight
@@ -475,8 +511,10 @@ view.
 
 **Status:** Supported
 
-A welcome view is presented when no document is open, offering entry points into
-recent and new documents.
+A window without a document offers New Document, Open…, and Open Folder…, up to
+five recent documents, and up to three pinned or recent folders. A long name is
+shortened in the middle, so that its version and its file type stay visible. The
+view scrolls in a small window.
 
 ## macOS integration
 
@@ -515,8 +553,11 @@ Typing, Check Grammar With Spelling, Correct Spelling Automatically), with
 learned words stored in the system dictionary so they carry across applications.
 macOS text substitutions (smart quotes, smart dashes, smart links, smart
 copy/paste, text replacement) are toggleable from the Edit → Substitutions menu.
-Both menus are backed by the standard `NSTextView` editing machinery, so state
-persists per the system. Substitutions default to off at first launch.
+The menu items show a checkmark while an option is on. A choice made in a menu,
+the context menu, or the Substitutions panel applies to every document and window
+and is kept for the next launch. Checking spelling while typing and smart
+copy/paste are on at first, the other options are off. Smart Punctuation, the
+app's own option that knows code from text, is beside the Substitutions menu.
 
 ### Services
 

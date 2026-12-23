@@ -176,7 +176,9 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
             return true
         }
 
-        if replacementString?.isEmpty == true, container.deleteFormattedText(in: affectedCharRange) { return false }
+        if replacementString?.isEmpty == true,
+           container.deleteListItemCode(in: affectedCharRange)
+           || container.deleteFormattedText(in: affectedCharRange) { return false }
         if let replacementString,
            container.replaceSelectedLines(in: affectedCharRange, with: replacementString) { return false }
         if let replacementString, replacementString != "\n",

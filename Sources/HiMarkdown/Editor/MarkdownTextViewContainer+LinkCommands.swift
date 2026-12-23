@@ -94,58 +94,23 @@ extension MarkdownTextViewContainer {
            formattedSelection(in: range)?.replacing(with: pastedURL) != nil {
             guard let label = textView.plainCopyText(for: [range]), !label.isEmpty,
                   !label.contains(where: \.isNewline) else { return false }
-            let literal = label.reduce(into: "") { result, character in
-                if ["\\", "[", "]"].contains(character) { result.append("\\") }
-                result.append(character)
-            }
-            let link = "[\(literal)](\(MarkdownInlineEditor.markdownDestinationLiteral(pastedURL)))"
+            let link = MarkdownLinkPaste.link(plainLabel: label, address: pastedURL)
             return replaceFormattedSelection(in: range, with: link, actionName: "Paste Link", revealSelection: true)
         }
 
         let source = textView.string as NSString
-        let spans = linkCommandSpans(in: source)
-        var edits: [(range: NSRange, replacement: String)] = []
-        var visited = Set<NSRange>()
-        var delta = 0
-        var cursor: NSRange?
-        for range in selectionPlan.sourceRanges where range.length > 0 {
-            let edit: MarkdownInlineEdit
-            if let link = existingLink(for: range, in: source, spans: spans) {
-                guard visited.insert(link.span.sourceRange).inserted else { continue }
-                let label = link.containsLabel(range) ? range : link.span.contentRange
-                if link.destination.isLiterallyEqual(to: pastedURL) {
-                    cursor = NSRange(location: NSMaxRange(label) + delta, length: 0)
-                    continue
-                }
-                guard let change = link.updatingDestination(to: pastedURL, source: source, selection: label)
-                else { return false }
-                edit = change
-            } else {
-                // Don't wrap part of a link plus surrounding text in a new
-                // link. A normal paste keeps its ordinary text semantics.
-                guard !spans.contains(where: { NSIntersectionRange($0.sourceRange, range).length > 0 })
-                else { return false }
-                let selectedText = source.substring(with: range)
-                guard !selectedText.contains(where: { $0.isNewline || $0 == "[" || $0 == "]" }),
-                      let insertion = MarkdownInlineEditor.linkEdit(
-                          text: source as String, selectedRange: range, destination: pastedURL
-                      ) else { return false }
-                edit = insertion
-            }
-            edits.append((edit.replacementRange, edit.replacementString))
-            cursor = NSRange(location: NSMaxRange(edit.selectedRangeAfterEdit) + delta, length: 0)
-            delta += edit.replacementString.utf16.count - edit.replacementRange.length
-        }
-
-        if let cursor, !edits.isEmpty {
+        guard let edit = MarkdownLinkPaste.edit(
+            address: pastedURL, over: selectionPlan.sourceRanges, in: source, links: linkCommandSpans(in: source)
+        ) else { return false }
+        if !edit.replacements.isEmpty {
             applyStructuredReplacements(
-                edits,
-                selectedRangeAfterEdit: cursor,
+                edit.replacements,
+                selectedRangeAfterEdit: NSRange(location: edit.caret, length: 0),
                 actionName: "Paste Link",
                 revealsSelectionAfterEdit: true
             )
         }
-        return !edits.isEmpty || !visited.isEmpty
+        return true
     }
 
     func linkCommandSpans(in source: NSString) -> [MarkdownSpan] {
@@ -173,13 +138,6 @@ extension MarkdownTextViewContainer {
     }
 
     static func supportedPastedURLString(from pasteboard: NSPasteboard) -> String? {
-        guard let pastedText = pasteboard.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines),
-              let url = URL(string: pastedText),
-              let scheme = url.scheme?.lowercased(),
-              ["http", "https", "mailto", "file"].contains(scheme) else {
-            return nil
-        }
-
-        return pastedText
+        MarkdownLinkPaste.address(in: pasteboard.string(forType: .string))
     }
 }

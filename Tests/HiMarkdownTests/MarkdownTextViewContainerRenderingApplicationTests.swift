@@ -206,9 +206,10 @@ final class MarkdownTextViewContainerRenderingApplicationTests: XCTestCase {
         let container = MarkdownTextViewContainer()
         // Blank-line separated: the edited line is its own paragraph
         // run, so the delimiter-bearing run expansion stays on that
-        // line and the partial-application machinery is exercised.
-        container.updateText("Alpha\n\n**Beta**\n\nGamma\n")
-        container.textView.setSelectedRange(NSRange(location: 9, length: 0))
+        // line and the partial-application machinery is exercised. The
+        // neighbors are styled again, because the gaps depend on them.
+        container.updateText("First\n\nAlpha\n\n**Beta**\n\nGamma\n")
+        container.textView.setSelectedRange(NSRange(location: 16, length: 0))
         container.applyMarkdownRendering(preservingSelection: true)
 
         // An INTERIOR edit (not touching the ** delimiters): an edit whose
@@ -222,16 +223,16 @@ final class MarkdownTextViewContainerRenderingApplicationTests: XCTestCase {
 
         let testKey = NSAttributedString.Key("HiMarkdownPartialRenderTest")
         container.textView.textStorage?.addAttribute(testKey, value: "outside", range: NSRange(location: 0, length: 1))
-        container.textView.textStorage?.addAttribute(testKey, value: "inside", range: NSRange(location: 7, length: 1))
+        container.textView.textStorage?.addAttribute(testKey, value: "inside", range: NSRange(location: 14, length: 1))
 
         container.applyMarkdownRendering(preservingSelection: true)
 
-        XCTAssertEqual(container.textView.string, "Alpha\n\n**Betta**\n\nGamma\n")
+        XCTAssertEqual(container.textView.string, "First\n\nAlpha\n\n**Betta**\n\nGamma\n")
         XCTAssertEqual(
             container.textView.textStorage?.attribute(testKey, at: 0, effectiveRange: nil) as? String,
             "outside"
         )
-        XCTAssertNil(container.textView.textStorage?.attribute(testKey, at: 7, effectiveRange: nil))
+        XCTAssertNil(container.textView.textStorage?.attribute(testKey, at: 14, effectiveRange: nil))
     }
 
     @MainActor
@@ -239,8 +240,9 @@ final class MarkdownTextViewContainerRenderingApplicationTests: XCTestCase {
         let container = MarkdownTextViewContainer()
         // Blank-line separated: the edited line is its own paragraph
         // run, so the delimiter-bearing run expansion stays on that
-        // line and the partial-application machinery is exercised.
-        container.updateText("Alpha\n\n**Beta**\n\nGamma\n")
+        // line and the partial-application machinery is exercised. The
+        // neighbors are styled again, because the gaps depend on them.
+        container.updateText("First\n\nAlpha\n\n**Beta**\n\nGamma\n")
         container.textView.setSelectedRange(NSRange(location: 1, length: 0))
         container.applyMarkdownRendering(preservingSelection: true)
 
@@ -251,16 +253,16 @@ final class MarkdownTextViewContainerRenderingApplicationTests: XCTestCase {
 
         let testKey = NSAttributedString.Key("HiMarkdownPartialRenderTest")
         container.textView.textStorage?.addAttribute(testKey, value: "outside", range: NSRange(location: 0, length: 1))
-        container.textView.textStorage?.addAttribute(testKey, value: "inside", range: NSRange(location: 7, length: 1))
+        container.textView.textStorage?.addAttribute(testKey, value: "inside", range: NSRange(location: 14, length: 1))
 
         container.applyMarkdownRendering(preservingSelection: true)
 
-        XCTAssertEqual(container.textView.string, "Alpha\n\n**Betta**\n\nGamma\n")
+        XCTAssertEqual(container.textView.string, "First\n\nAlpha\n\n**Betta**\n\nGamma\n")
         XCTAssertEqual(
             container.textView.textStorage?.attribute(testKey, at: 0, effectiveRange: nil) as? String,
             "outside"
         )
-        XCTAssertNil(container.textView.textStorage?.attribute(testKey, at: 7, effectiveRange: nil))
+        XCTAssertNil(container.textView.textStorage?.attribute(testKey, at: 14, effectiveRange: nil))
     }
 
     @MainActor

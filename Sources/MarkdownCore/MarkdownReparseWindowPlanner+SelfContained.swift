@@ -59,12 +59,11 @@ extension MarkdownReparseWindowPlanner {
         for index in touching {
             let block = sortedBlocks[index]
             guard block.kind.runsToItsCloser else { continue }
-            let isClosed = block.trailingMarkupRange != nil
+            let isOpen = block.isOpen(atEndOf: source.length - editDelta)
             let reaches = block.sourceRange.location < priorEnd
-                && (NSMaxRange(block.sourceRange) > start || !isClosed)
+                && (NSMaxRange(block.sourceRange) > start || isOpen)
             guard reaches else { continue }
-            if !isClosed || block.sourceRange
-                .location < start || NSMaxRange(block.sourceRange) > priorEnd { return nil }
+            if isOpen || block.sourceRange.location < start || NSMaxRange(block.sourceRange) > priorEnd { return nil }
         }
         return commentCrosses(edgeOf: window, in: source) ? nil : window
     }
@@ -120,6 +119,9 @@ extension MarkdownReparseWindowPlanner {
                     .drop { $0 == " " || $0 == "\t" || $0 == "\u{FEFF}" }
                 // `-->` can also close a comment that opened above the block.
                 if closers.contains(where: { text.hasPrefix($0) }) || text.contains("-->") { return nil }
+                // And `---` can close front matter that a line at the start of the document opens.
+                if ["---", "+++", "..."].contains(where: { text.hasPrefix($0) }), lines.source.length > 3,
+                   ["---", "+++"].contains(lines.source.substring(to: 3)) { return nil }
                 line = end
             }
             let start = lines.start(ofLineAt: opener.location)
@@ -136,6 +138,20 @@ private extension MarkdownBlock.Kind {
         switch self {
         case .fencedCodeBlock, .mathBlock, .htmlComment, .frontMatter: true
         default: false
+        }
+    }
+}
+
+extension MarkdownBlock {
+    /// Whether no closing fence ends this code or math block before the end of the text, so that
+    /// more text would be part of it. Code in a list item can also end with the item.
+    func isOpen(atEndOf length: Int) -> Bool {
+        switch kind {
+        case .fencedCodeBlock, .mathBlock:
+            // A line break at the end of the text is not part of the block.
+            trailingMarkupRange == nil && NSMaxRange(sourceRange) + 2 >= length
+        default:
+            false
         }
     }
 }

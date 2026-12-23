@@ -80,55 +80,66 @@ enum DocumentExport {
         for block in parsed.blocks {
             guard case let .fencedCodeBlock(language) = block.kind,
                   language?.lowercased() == "mermaid" else { continue }
-            let raw = ns.substring(with: block.contentRange)
-            let stripped = stripCommonLeadingIndent(raw)
-            var image = await MermaidImageRenderer.shared.drawnImage(for: raw, dark: false)
-            if image == nil, stripped != raw {
-                image = await MermaidImageRenderer.shared.drawnImage(for: stripped, dark: false)
-            }
-            guard let image, let png = image.pngData() else { continue }
+            let diagram = block.fencedCodeText(in: ns)
+            guard let image = await MermaidImageRenderer.shared.drawnImage(for: diagram, dark: false),
+                  let png = image.pngData() else { continue }
             // The cached diagram bitmap is 2x-oversampled (the editor halves it
             // back to point size when drawing); pin the export <img> to that
             // natural point width so it renders at a sensible size instead of
             // ballooning to fill the page when laid out at max-width: 100%.
             let displayWidth = max(1, Int((image.size.width / 2).rounded()))
             let replacement = "<div class=\"mermaid-svg\"><img src=\"data:image/png;base64,\(png.base64EncodedString())\" alt=\"diagram\" style=\"width: \(displayWidth)px; max-width: 100%;\"></div>"
-            for body in Set([raw, stripped]) {
-                let needle = "<pre spellcheck=\"false\" class=\"mermaid\">\(escapeHTML(body))</pre>"
-                result = result.replacingOccurrences(of: needle, with: replacement)
-            }
+            let needle = "<pre spellcheck=\"false\" class=\"mermaid\">\(escapeHTML(diagram))</pre>"
+            result = result.replacingOccurrences(of: needle, with: replacement)
         }
         return result
     }
 
-    static func pdfFileURL(source: String, title: String, documentURL: URL?) async throws -> URL {
-        // The printable rectangle below supplies the margins. WebKit leaves the
+    static func pdfFileURL(
+        source: String, title: String, documentURL: URL?, setup: PDFPageSetup = .stored()
+    ) async throws -> URL {
+        // The printable rectangle supplies the margins. WebKit leaves the
         // stylesheet's page margin out when it counts pages but applies it when
         // it draws them, so a long document would lose its last pages.
         let html = await renderedHTML(
             source: source, title: title, documentURL: documentURL, customCSS: "@page { margin: 0; }"
         )
-        let page = CGRect(x: 0, y: 0, width: 612, height: 792)
-        let printable = page.insetBy(dx: 43, dy: 43)
-
-        let host = PDFWebViewHost(contentSize: printable.size)
+        let host = PDFWebViewHost(contentSize: setup.textArea.size)
         let webView = try host.makeWebView()
         defer { host.cleanup() }
 
-        try await host.load(html: html, in: webView)
-        await host.awaitLayout(in: webView)
-        webView.mediaType = "print"
-        _ = try? await webView.callAsyncJavaScript(
-            MarkdownExportPageFit.script, arguments: ["pageWidth": printable.width],
-            in: nil, contentWorld: .defaultClient
+        let composer = PDFComposer(
+            load: {
+                try await host.load(html: html, in: webView)
+                await host.awaitLayout(in: webView)
+                webView.mediaType = "print"
+                _ = try? await webView.callAsyncJavaScript(
+                    MarkdownExportPageFit.script,
+                    arguments: ["pageWidth": setup.textArea.width, "pageHeight": setup.textArea.height],
+                    in: nil, contentWorld: .defaultClient
+                )
+            },
+            run: { script, arguments in
+                try await webView.callAsyncJavaScript(
+                    script, arguments: arguments, in: nil, contentWorld: .defaultClient
+                )
+            },
+            printPages: { try printedPages(of: webView, setup: setup) }
         )
+        let data = try await composer.data(
+            source: source, parsed: MarkdownParser().parse(source), title: title, setup: setup
+        )
+        let url = temporaryURL(title: title, ext: "pdf")
+        try data.write(to: url, options: .atomic)
+        return url
+    }
 
-        let formatter = webView.viewPrintFormatter()
+    private static func printedPages(of webView: WKWebView, setup: PDFPageSetup) throws -> CGPDFDocument {
+        let page = CGRect(origin: .zero, size: setup.paper.size)
         let renderer = UIPrintPageRenderer()
-        renderer.addPrintFormatter(formatter, startingAtPageAt: 0)
-        // US Letter at 72 dpi with 0.6" margins; UIKit paginates the markup.
+        renderer.addPrintFormatter(webView.viewPrintFormatter(), startingAtPageAt: 0)
         renderer.setValue(page, forKey: "paperRect")
-        renderer.setValue(printable, forKey: "printableRect")
+        renderer.setValue(setup.textArea, forKey: "printableRect")
 
         let data = NSMutableData()
         UIGraphicsBeginPDFContextToData(data, page, nil)
@@ -137,10 +148,9 @@ enum DocumentExport {
             renderer.drawPage(at: pageIndex, in: UIGraphicsGetPDFContextBounds())
         }
         UIGraphicsEndPDFContext()
-
-        let url = temporaryURL(title: title, ext: "pdf")
-        try data.write(to: url, options: .atomic)
-        return url
+        guard let provider = CGDataProvider(data: data), let document = CGPDFDocument(provider)
+        else { throw CocoaError(.fileWriteUnknown) }
+        return document
     }
 
     private static func temporaryURL(title: String, ext: String) -> URL {

@@ -14,28 +14,25 @@ extension MarkdownRTFExporter.Renderer {
     /// source) into RTF paragraphs. `source` is the string the blocks index
     /// into. `depth` guards recursion (blockquote / alert / footnote bodies
     /// re-enter this walk).
-    func renderBlocks(_ source: NSString, _ ordered: [MarkdownBlock], depth: Int) -> String {
+    func renderBlocks(_ source: NSString, _ blocks: [MarkdownBlock], depth: Int) -> String {
         guard depth <= MarkdownRTFExporter.maxNestingDepth else {
             return paragraph(MarkdownRTFExporter.escapeText(source as String))
         }
-        let fencedRanges = MarkdownRangeOverlapIndex(ordered.compactMap { block in
-            if case .fencedCodeBlock = block.kind { return block.sourceRange }
-            return nil
-        })
+        let ordered = blocks.withoutLinesOfFencedCode()
         var output = String()
         var index = 0
         while index < ordered.count {
             let block = ordered[index]
-            if case .fencedCodeBlock = block.kind {
-                // render below
-            } else if fencedRanges.intersects(block.sourceRange) {
-                index += 1
-                continue
-            }
             switch block.kind {
             case .blank, .htmlComment, .referenceDefinition,
-                 .fencedCodeDelimiter, .mathBlockDelimiter, .htmlBlock,
-                 .tableOfContents:
+                 .fencedCodeDelimiter, .mathBlockDelimiter, .tableOfContents:
+                index += 1
+            case .htmlBlock:
+                // The source is all there is to show of raw HTML, as in Word.
+                output += paragraph(
+                    substring(source, block.sourceRange).components(separatedBy: .newlines)
+                        .map(MarkdownRTFExporter.escapeText).joined(separator: "\\line ")
+                )
                 index += 1
             case .frontMatter:
                 // The editor shows front matter as a visible metadata card; export
@@ -51,21 +48,13 @@ extension MarkdownRTFExporter.Renderer {
                 index += 1
             case .paragraph:
                 let runEnd = runOf(ordered, from: index) { if case .paragraph = $0.kind { return true }; return false }
-                // Soft-wrapped lines join with `\line`, but a hard line break
-                // (`  \n` or `\`+`\n`) already emitted `\line` via its inline
-                // `.hardLineBreak` span (the only producer of `\line `), so adding
-                // another join would double it into a blank line.
-                var joined = ""
-                for blockInRun in ordered[index..<runEnd] {
-                    let piece = inlineFor(source, blockInRun.contentRange)
-                    if !joined.isEmpty, !joined.hasSuffix("\\line ") { joined += "\\line " }
-                    joined += piece
-                }
-                output += paragraph(joined)
+                output += paragraph(
+                    ordered[index..<runEnd].map { inlineFor(source, $0.contentRange) }
+                        .joined(separator: "\\line ")
+                )
                 index = runEnd
             case .quote:
-                var runEnd = index + 1
-                while runEnd < ordered.count, ordered[runEnd].kind == .quote { runEnd += 1 }
+                let runEnd = ordered.endOfQuote(from: index, in: source)
                 let innerSource = ordered[index..<runEnd]
                     .map { substring(source, $0.contentRange) }
                     .joined(separator: "\n")
@@ -82,7 +71,7 @@ extension MarkdownRTFExporter.Renderer {
                 if language?.lowercased() == "mermaid" {
                     output += captionParagraph("Diagram (Mermaid)")
                 }
-                output += codeBlock(substring(source, block.contentRange), language: language)
+                output += codeBlock(block.fencedCodeText(in: source), language: language)
                 index += 1
             case .indentedCodeBlock:
                 var runEnd = index + 1
@@ -169,11 +158,14 @@ extension MarkdownRTFExporter.Renderer {
 
     /// Heading paragraph: larger font (scaled by level) and bold.
     private func headingParagraph(level: Int, content: String) -> String {
-        let clamped = max(1, min(6, level))
+        "\\pard\\sa120\\sb120" + headingText(content, level: level) + "\\par\n"
+    }
+
+    func headingText(_ content: String, level: Int) -> String {
         // 1 -> 32pt … 6 -> 13pt, in half-points.
         let sizes = [64, 56, 48, 40, 32, 26]
-        let fs = sizes[clamped - 1]
-        return "\\pard\\sa120\\sb120\\fs\(fs)\\b " + content + "\\b0\\fs\(MarkdownRTFExporter.bodyHalfPoints)\\par\n"
+        let size = sizes[max(1, min(6, level)) - 1]
+        return "\\fs\(size)\\b " + content + "\\b0\\fs\(MarkdownRTFExporter.bodyHalfPoints)"
     }
 
     /// Blockquote: italic, indented, with a left border bar. The inner source

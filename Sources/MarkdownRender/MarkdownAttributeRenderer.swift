@@ -200,12 +200,6 @@ public struct MarkdownAttributeRenderer {
             sourceOrderedBlocks: sourceOrderedBlocks,
             precomputedTablePlan: tablePlan
         )
-        styleAlertBodyFencedCode(
-            to: attributed,
-            document: document,
-            restrictedTo: restrictedTo,
-            sourceOrderedBlocks: sourceOrderedBlocks
-        )
         formulaRenderer.reapplyQuotedTableConcealment(
             to: attributed,
             document: document,
@@ -217,6 +211,10 @@ public struct MarkdownAttributeRenderer {
         if literalTableCaret != nil || activeRanges.contains(where: { $0.length > 0 }) {
             applyTableSourceSelectionPresentation(to: attributed, source: document.source, restrictedTo: restrictedTo)
         }
+        layOutPage(
+            attributed, document: document, blocks: orderedBlocks, blockIndex: blockIndex, width: width,
+            activeRanges: activeRanges, restrictedTo: restrictedTo
+        )
 
         applyWritingDirections(
             to: attributed,
@@ -251,7 +249,7 @@ public struct MarkdownAttributeRenderer {
         return [
             .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize)),
             .foregroundColor: settings.palette.color(.text),
-            .paragraphStyle: bodyParagraphStyle(paragraphSpacing: bodyParagraphSpacing)
+            .paragraphStyle: bodyParagraphStyle()
         ]
     }
 
@@ -263,7 +261,7 @@ public struct MarkdownAttributeRenderer {
         }
 
         attributed.addAttributes([
-            .foregroundColor: settings.palette.color(.secondaryText).withAlphaComponent(0.72)
+            .foregroundColor: settings.palette.color(.secondaryText)
         ], range: range)
     }
 }

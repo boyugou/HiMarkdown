@@ -71,7 +71,7 @@
 "Row %d" = "Rad %d";
 "empty" = "tom";
 "Start writing in Markdown…" = "Börja skriva i Markdown …";
-"Thematic Break" = "Tematisk avgränsare";
+"Divider" = "Tematisk avgränsare";
 "Toggle Comment" = "Växla kommentar";
 "Select" = "Markera";
 "Move" = "Flytta";

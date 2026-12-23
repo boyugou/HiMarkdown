@@ -10,7 +10,6 @@
 "Appended after the default stylesheet of HTML, PDF, PNG, and printed output, so your rules win. Does not affect the live editor." = "Lisätään HTML-, PDF-, PNG- ja tulostetun tulosteen oletustyylitiedoston jälkeen, joten säännöilläsi on etusija. Ei vaikuta reaaliaikaiseen editoriin.";
 "Editor Mode" = "Editorin tila";
 "Export Theme" = "Vie teema";
-"changed on disk" = "muuttunut levyllä";
 "Crash Recovery Error" = "Kaatumisen palautusvirhe";
 "Select the current source line." = "Valitse nykyinen lähderivi.";
 "Footnote" = "Alaviite";
@@ -50,7 +49,6 @@
 "Pin Folder" = "Kiinnitä kansio";
 "Wrap the selection as a Markdown link." = "Kääri valinta Markdown-linkiksi.";
 "Reset" = "Palauta";
-"Discard local state for the deleted file" = "Hylkää poistetun tiedoston paikallinen tila";
 "Enter a line number. Current line: %d." = "Anna rivinumero. Nykyinen rivi: %d.";
 "Date Modified (Newest)" = "Muokkauspäivä (uusin ensin)";
 "Save As…" = "Tallenna nimellä …";
@@ -67,7 +65,6 @@
 "Move the selected line block up." = "Siirrä valittua rivilohkoa ylös.";
 "The file's bytes are not valid %@. Try a different encoding." = "Tiedoston tavut eivät ole kelvollista muotoa %@. Kokeile toista merkistöä.";
 "Code · string" = "Koodi · merkkijono";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "Tämä tiedosto muuttui levyllä. Säilytä paikalliset muutokset valitsemalla ”Tallenna nimellä” tai lataa levyversio uudelleen valitsemalla ”Palauta tallennettuun”.";
 "Show Code Block Line Numbers" = "Näytä koodilohkojen rivinumerot";
 "Apply italic Markdown formatting." = "Käytä Markdown-kursivointia.";
 "Insert Row Below" = "Lisää rivi alapuolelle";
@@ -86,7 +83,6 @@
 "Apply inline code formatting." = "Käytä tekstinsisäisen koodin muotoilua.";
 "Copy the selected Markdown as rendered HTML." = "Kopioi valittu Markdown renderöitynä HTML:nä.";
 "Enter a new name for “%@”." = "Anna uusi nimi kohteelle ”%@”.";
-"deleted on disk" = "poistettu levyltä";
 "Increase Heading Level" = "Nosta otsikkotasoa";
 "Folder options" = "Kansion asetukset";
 "Tree" = "Puu";
@@ -99,7 +95,6 @@
 "Revert %@ to the last saved version?" = "Palautetaanko %@ viimeksi tallennettuun versioon?";
 "Open the native replace interface." = "Avaa järjestelmän korvauskäyttöliittymä.";
 "Find in Folder…" = "Etsi kansiosta …";
-"Revert to the disk version" = "Palauta levyversioon";
 "If you don't save, your changes to %@ will be permanently discarded." = "Jos et tallenna, muutoksesi kohteeseen %@ hylätään pysyvästi.";
 "You can restore it from the Trash." = "Voit palauttaa sen roskakorista.";
 "Editor Width" = "Editorin leveys";
@@ -113,6 +108,15 @@
 "Close Document" = "Sulje asiakirja";
 "Code Blocks" = "Koodilohkot";
 "Export this document as a PNG image." = "Vie tämä asiakirja PNG-kuvana.";
+"Paper size:" = "Paperikoko:";
+"Margins:" = "Marginaalit:";
+"Narrow" = "Kapeat";
+"Normal" = "Normaalit";
+"Wide" = "Leveät";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "Numeroi sivut";
+"Start each Heading 1 on a new page" = "Aloita jokainen Otsikko 1 uudelta sivulta";
 "Replace All in Selection" = "Korvaa kaikki valinnassa";
 "Your current unsaved changes will be discarded." = "Nykyiset tallentamattomat muutoksesi hylätään.";
 "Copy as HTML" = "Kopioi HTML-muodossa";
@@ -130,7 +134,6 @@
 "Export this document as a paginated PDF file." = "Vie tämä asiakirja sivutettuna PDF-tiedostona.";
 "Open documents in source mode" = "Avaa asiakirjat lähdetilassa";
 "Code · attribute" = "Koodi · attribuutti";
-"Changed on disk" = "Muuttunut levyllä";
 "Create a new Markdown document." = "Luo uusi Markdown-asiakirja.";
 "Could not %@ “%@”." = "Toiminto %@ kohteelle ”%@” ei onnistunut.";
 "Code background" = "Koodin tausta";
@@ -141,7 +144,6 @@
 "Print…" = "Tulosta …";
 "Open a new untitled Markdown document tab." = "Avaa uusi nimetön Markdown-asiakirjan välilehti.";
 "Center the writing column in the editor window." = "Keskitä kirjoitussarake editori-ikkunaan.";
-"Discard the local document state for the deleted file." = "Hylkää poistetun tiedoston paikallinen asiakirjatila.";
 "New document" = "Uusi asiakirja";
 "Blockquote" = "Lainauslohko";
 "New Markdown File" = "Uusi Markdown-tiedosto";
@@ -211,7 +213,6 @@
 "Appearance" = "Ulkoasu";
 "Export as Image" = "Vie kuvana";
 "Check Document Now" = "Tarkista asiakirja nyt";
-"Deleted on disk" = "Poistettu levyltä";
 "Layout" = "Asettelu";
 "Heading 3" = "Otsikko 3";
 "Duplicate to Customize" = "Kahdenna mukauttamista varten";
@@ -234,7 +235,6 @@
 "%@ · %@ selected" = "%@ · %@ valittu";
 "Sort every line touched by the selection in reverse case-insensitive alphabetical order." = "Lajittele jokainen valinnan koskettama rivi käänteiseen aakkosjärjestykseen kirjainkoosta riippumatta.";
 "Fuzzy-find a file in the open workspace folder." = "Etsi tiedostoa sumeahaulla avoimesta työtilakansiosta.";
-"Save local edits as a new file" = "Tallenna paikalliset muutokset uutena tiedostona";
 "Insert Table" = "Lisää taulukko";
 "Convert the current block to Heading 5." = "Muunna nykyinen lohko otsikoksi 5.";
 "(untitled heading)" = "(nimetön otsikko)";
@@ -250,7 +250,6 @@
 "Sort Ascending" = "Lajittele nousevasti";
 "Convert selected text to lowercase." = "Muunna valittu teksti pieniksi kirjaimiksi.";
 "saved" = "tallennettu";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "Tämä tiedosto poistettiin levyltä. Säilytä tämä asiakirja uudessa Markdown-tiedostossa valitsemalla ”Tallenna nimellä” tai hylkää paikallinen asiakirjatila valitsemalla ”Palauta tallennettuun”.";
 "Source Code Mode" = "Lähdekooditila";
 "Toggle smart dash substitution." = "Vaihda älykäs ajatusviivan korvaus.";
 "Copy Code Block" = "Kopioi koodilohko";
@@ -262,7 +261,6 @@
 "not saved yet" = "ei vielä tallennettu";
 "If you don't save, your changes will be permanently discarded." = "Jos et tallenna, muutoksesi hylätään pysyvästi.";
 "Solstice Light" = "Solstice Vaalea";
-"Reload the version currently on disk." = "Lataa levyllä nyt oleva versio uudelleen.";
 "Sort Column Ascending" = "Lajittele sarake nousevasti";
 "Unpin Folder" = "Irrota kansio";
 "Search the contents of files in the open workspace folder." = "Etsi tiedostojen sisältöä avoimesta työtilakansiosta.";
@@ -338,7 +336,6 @@
 "Bulleted List" = "Luettelomerkitty luettelo";
 "Jump to Selection" = "Hyppää valintaan";
 "Link" = "Linkki";
-"Keep your local edits by saving this document to a new file." = "Säilytä paikalliset muutoksesi tallentamalla tämä asiakirja uuteen tiedostoon.";
 "Font Size" = "Kirjasinkoko";
 "Clear Menu" = "Tyhjennä valikko";
 "Code Block" = "Koodilohko";
@@ -384,7 +381,6 @@
 "Regular Expression" = "Säännöllinen lauseke";
 "Invalid regular expression." = "Virheellinen säännöllinen lauseke.";
 "Toggle the active line highlight." = "Vaihda aktiivisen rivin korostus.";
-"Open File…" = "Avaa tiedosto …";
 "Close the active Markdown document tab." = "Sulje aktiivinen Markdown-asiakirjan välilehti.";
 "Filter headings" = "Suodata otsikoita";
 "Clear filter" = "Tyhjennä suodatin";
@@ -498,7 +494,6 @@
 "Smart Dashes" = "Älykkäät ajatusviivat";
 "Sort By" = "Lajitteluperuste";
 "Export as RTF" = "Vie RTF-muodossa";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N uusi · ⌘O avaa tiedosto · ⌘⇧O avaa kansio · ⌘⇧P avaa nopeasti";
 "Heading 2" = "Otsikko 2";
 "Print the current rendered Markdown document." = "Tulosta nykyinen renderöity Markdown-asiakirja.";
 "Show Document Statistics" = "Näytä asiakirjatilastot";
@@ -535,7 +530,6 @@
 "Markdown" = "Markdown";
 "Reduce the writing column width." = "Pienennä kirjoitussarakkeen leveyttä.";
 "Move the caret to the closest heading before the current position." = "Siirrä kohdistin lähimpään otsikkoon ennen nykyistä sijaintia.";
-"Native macOS Markdown writing" = "Natiivi Markdown-kirjoittaminen macOS:lle";
 "Highlight" = "Korostus";
 "Delete Theme" = "Poista teema";
 "Typography" = "Typografia";
@@ -579,7 +573,6 @@
 "Clear the recent document history." = "Tyhjennä viimeaikaisten asiakirjojen historia.";
 "Default Language" = "Oletuskieli";
 "No Default" = "Ei oletusta";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "Käytetään koodilohkoissa, jotka lisätään työkalupalkista, kontekstivalikosta tai Muotoile-valikosta.";
 "Refresh Math Preview" = "Päivitä kaavan esikatselu";
 "Refresh rendered math and diagram previews in the current document." = "Päivittää renderöidyt kaava- ja kaavioesikatselut nykyisessä asiakirjassa.";
 

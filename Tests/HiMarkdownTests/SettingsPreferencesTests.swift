@@ -33,7 +33,7 @@ final class SettingsPreferencesTests: XCTestCase {
         XCTAssertNil(defaults.object(forKey: EditorPreferences.codeBlockLineWrappingKey))
         XCTAssertNil(defaults.object(forKey: EditorPreferences.defaultCodeBlockLanguageKey))
 
-        XCTAssertEqual(EditorPreferences.defaultEditorWidth, 720)
+        XCTAssertEqual(EditorPreferences.defaultEditorWidth, 680)
         XCTAssertTrue(EditorPreferences.defaultCenterEditor)
         XCTAssertFalse(EditorPreferences.defaultFullWidthEditor)
         XCTAssertTrue(EditorPreferences.defaultOutlineVisible)
@@ -90,7 +90,7 @@ final class SettingsPreferencesTests: XCTestCase {
         defaults.set(false, forKey: EditorPreferences.outlineVisibleKey)         // general
         defaults.set(22.0, forKey: EditorPreferences.fontSizeKey)                // editor
         defaults.set(false, forKey: EditorPreferences.markdownSubscriptKey)      // markdown
-        defaults.set("swift", forKey: EditorPreferences.defaultCodeBlockLanguageKey) // markdown
+        defaults.set("swift", forKey: EditorPreferences.defaultCodeBlockLanguageKey) // appearance
         defaults.set(CodeBlockTheme.light.rawValue, forKey: EditorPreferences.codeBlockThemeKey) // appearance
         defaults.set(true, forKey: EditorPreferences.codeBlockLineNumbersKey) // appearance
         defaults.set(false, forKey: EditorPreferences.codeBlockLineWrappingKey) // appearance
@@ -110,7 +110,7 @@ final class SettingsPreferencesTests: XCTestCase {
         XCTAssertTrue(defaults.bool(forKey: EditorPreferences.codeBlockLineNumbersKey))
         XCTAssertFalse(defaults.bool(forKey: EditorPreferences.codeBlockLineWrappingKey))
 
-        EditorPreferences.resetKeys(EditorPreferences.markdownResetKeys, in: defaults)
+        EditorPreferences.resetKeys(EditorPreferences.appearanceResetKeys, in: defaults)
         XCTAssertNil(defaults.object(forKey: EditorPreferences.defaultCodeBlockLanguageKey))
     }
 

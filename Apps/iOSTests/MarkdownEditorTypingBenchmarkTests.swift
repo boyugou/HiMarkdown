@@ -421,8 +421,8 @@ final class MarkdownEditorTypingBenchmarkTests: XCTestCase {
             let viewport = CGRect(origin: .zero, size: view.bounds.size)
             let imageRenderer = UIGraphicsImageRenderer(size: viewport.size, format: format)
             let drawPasses: [(String, (CGRect) -> Void)] = [
-                ("inline-code", view.drawInlineCodeBackgrounds), ("bullets", view.drawBulletGlyphs),
-                ("code-panels", view.drawCodeBlockPanels), ("quote-bars", view.drawBlockquoteBars)
+                ("text-fills", view.drawTextFills), ("bullets", view.drawBulletGlyphs),
+                ("code-panels", view.drawCodeBlockPanels), ("quotes", view.drawQuotesAndCallouts)
             ]
             for (name, draw) in drawPasses {
                 var samples: [Cost] = []

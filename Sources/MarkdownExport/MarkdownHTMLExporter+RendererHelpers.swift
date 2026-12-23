@@ -34,7 +34,8 @@ extension MarkdownHTMLExporter.Renderer {
             for c in line {
                 if c == " " || c == "\t" {
                     seen += 1
-                    if seen > 3 { return false }
+                    // Indented code, or text that goes on with the line above.
+                    if seen > 3 { return true }
                     continue
                 }
                 switch c {
@@ -75,7 +76,7 @@ extension MarkdownHTMLExporter.Renderer {
             location: runStart,
             length: (lastContent.location + lastContent.length) - runStart
         )
-        return ("<p>\(renderInline(in: runRange))</p>", runEnd)
+        return ("<p>\(renderInline(in: runRange, isWholeBlock: true))</p>", runEnd)
     }
 
     /// First index at or after `start` where `predicate` stops holding, used to
@@ -159,7 +160,7 @@ extension MarkdownHTMLExporter.Renderer {
     /// content column after `:` in a definition list — and therefore a
     /// continuation of the most recent description.
     private func isIndentedDefinitionContinuation(_ block: MarkdownBlock) -> Bool {
-        MarkdownHTMLExporter.leadingWhitespace(of: block.sourceRange, in: nsSource) >= 2
+        MarkdownHTMLExporter.lineIndent(of: block, in: nsSource) >= 2
     }
 
     /// Renders an indented code block run starting at `blocks[index]` and

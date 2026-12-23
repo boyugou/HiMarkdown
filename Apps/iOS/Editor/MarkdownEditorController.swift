@@ -15,8 +15,12 @@ import UIKit
 final class MarkdownEditorController: NSObject, UITextViewDelegate {
     let textView: MarkdownTextView
 
-    private var renderer: MarkdownAttributeRenderer
+    private(set) var renderer: MarkdownAttributeRenderer
     let localPictures = LocalPictureLoader()
+    private(set) lazy var typingHelp = MarkdownTypingHelpCoordinator(textView: textView) { [weak self] in
+        self?.typingHelpAtCaret ?? .none
+    }
+
     private(set) var renderSettings: EditorRenderSettings
     private(set) var syntaxOptions: MarkdownSyntaxOptions
 
@@ -39,13 +43,8 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
             .contains(.editedCharacters)
     }
 
-    /// The keyboard accessory bar, retained so its block-format buttons can be
-    /// highlighted for the line the caret sits in.
-    private weak var accessoryToolbar: MarkdownEditorAccessoryView?
-
-    func refreshToolbarState() {
-        accessoryToolbar?.setState(active: activeFormatKeys(), unavailable: unavailableFormatKeys())
-    }
+    /// The bar above the keyboard and the panel of text styles.
+    private(set) lazy var editingControls = EditingControls(controller: self)
 
     func parsedDocument(for source: String) -> ParsedMarkdown {
         parseCache.resolve(source).document
@@ -128,8 +127,10 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     /// share sheet — the controller forwards to the host.
     var onRequestExport: (() -> Void)?
 
-    /// Asks the host to edit the address of the link under the caret.
+    /// Asks the host to edit the address of the link under the caret, or for the
+    /// text and the address of a new link.
     var onRequestLinkEdit: ((MarkdownExistingLink) -> Void)?
+    var onRequestNewLink: ((MarkdownNewLink) -> Void)?
     /// Asks the host whether a link leads to a note it can open, and opens it.
     var canOpenLinkedDocument: ((URL) -> Bool)?
     var onOpenLinkedDocument: ((URL, String?) -> Void)?
@@ -244,9 +245,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         localPictures.onArrival = { [weak self] in self?.asyncRenderedImageDidBecomeAvailable() }
         textView.backgroundColor = renderSettings.palette.color(.background)
         textView.delegate = self
-        let toolbar = makeKeyboardToolbar()
-        accessoryToolbar = toolbar
-        textView.inputAccessoryView = toolbar
+        editingControls.refresh()
         configureInputActions()
         // Re-render when an offscreen Mermaid render lands, so the
         // image is painted in place of its placeholder. Notification-based:
@@ -430,14 +429,9 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         }
         parseCache.didPaint(selection: selectedRange)
         lastRender = (paintedRevision, width, dark, imageBaseURL, revealsSelection)
-        refreshToolbarState()
+        editingControls.refresh()
         textView.renderedIndex = parseCache.renderIndex
-        textView.quoteBarColor = renderSettings.palette.color(.secondaryText).withAlphaComponent(0.55)
-        textView.thematicRuleColor = renderSettings.palette.color(.secondaryText).withAlphaComponent(0.5)
-        textView.headingDividerColor = renderSettings.palette.color(.secondaryText).withAlphaComponent(0.22)
-        textView.tocAccentColor = renderSettings.palette.color(.accent)
-        textView.alertPrefersDark = renderSettings.palette.theme.prefersDarkAppearance
-        textView.quoteIndentStep = MarkdownAttributeRenderer.quoteIndentStep
+        textView.palette = renderSettings.palette
 
         let length = textView.textStorage.length
         let clamped = NSRange(
@@ -452,6 +446,11 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         if clamped == NSRange(location: length, length: 0),
            length == 0 || source.last?.isNewline == true,
            MarkdownFinalLine.startsBodyText(after: document.blocks) {
+            textView.typingAttributes = renderer.lastLineTypingAttributes(
+                after: parsed.sourceOrderedBlocks, in: source as NSString
+            )
+        } else if clamped.length == 0, textView.gap(at: clamped.location) != nil {
+            // The text of this line has just been deleted.
             textView.typingAttributes = renderer.bodyTypingAttributes
         }
         textView.bodyFontSize = CGFloat(renderSettings.bodyFontSize)
@@ -517,9 +516,22 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         // Undo and Redo replay recorded edits through this same question.
         guard textView.undoManager?.isUndoing != true, textView.undoManager?.isRedoing != true else { return true }
         let source = textView.textStorage.string
+        if let typed = MarkdownTypingHelp.replacement(
+            for: text, in: range, of: source as NSString, isProse: caretIsInProse,
+            curlsApostrophes: smartPunctuationEnabled
+        ) {
+            apply(
+                replacementRange: range, replacementString: typed,
+                selectedAfter: NSRange(location: range.location + typed.utf16.count, length: 0)
+            )
+            return false
+        }
         if text.isEmpty {
             setPendingInlineFormat(nil)
             if handleRenderedBlockDeletion(range, in: source as NSString) { return false }
+            if deleteListItemCode(in: range) { return false }
+        } else if typeListItemCode(text, over: range) {
+            return false
         } else if pendingInlineFormat != nil {
             // The text goes in as typed and is enclosed when it settles.
             guard text.contains(where: \.isNewline) else { return true }
@@ -554,6 +566,11 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         return false
     }
 
+    func textViewShouldBeginEditing(_ textView: UITextView) -> Bool {
+        typingHelp.update()
+        return true
+    }
+
     func textViewDidBeginEditing(_ textView: UITextView) {
         self.textView.clearSearchIndicator()
         hasEditingFocus = true
@@ -566,6 +583,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     func textViewDidEndEditing(_ textView: UITextView) {
         pendingEmphasisPair = nil
         setPendingInlineFormat(nil)
+        editingControls.editingDidEnd()
         hasEditingFocus = false
         scheduleRender(delay: 0)
     }
@@ -573,6 +591,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     func textViewDidChange(_ textView: UITextView) {
         if !isApplyingRendering { pendingEmphasisPair = nil }
         self.textView.clearSearchIndicator()
+        typingHelp.caretDidMove()
         guard !isApplyingRendering, !isReplacingSource, textView.markedTextRange == nil else { return }
         outlineAnchor = .selection
         if !isApplyingSourceEdit, encloseTextInPendingFormat() { return }
@@ -589,6 +608,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
 
     func textViewDidChangeSelection(_ textView: UITextView) {
         guard !isApplyingRendering, !isReplacingSource, textView.markedTextRange == nil else { return }
+        self.textView.moveCaretOutOfGap()
         if let pair = pendingEmphasisPair, textView.selectedRange != pair.caret {
             pendingEmphasisPair = nil
         }
@@ -601,7 +621,8 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         // Reveal markup under the new caret position, debounced so caret moves
         // during typing don't each trigger a full re-render mid-input.
         scheduleRender()
-        refreshToolbarState()
+        editingControls.refresh()
+        typingHelp.caretDidMove()
         onOutlineChange?()
     }
 

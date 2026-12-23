@@ -10,7 +10,6 @@
 "Appended after the default stylesheet of HTML, PDF, PNG, and printed output, so your rules win. Does not affect the live editor." = "Ajouté après la feuille de style par défaut des sorties HTML, PDF, PNG et imprimées, afin que vos règles l’emportent. N’affecte pas l’éditeur en direct.";
 "Editor Mode" = "Mode éditeur";
 "Export Theme" = "Exporter le thème";
-"changed on disk" = "modifié sur le disque";
 "Crash Recovery Error" = "Erreur de récupération après plantage";
 "Select the current source line." = "Sélectionner la ligne source actuelle.";
 "Footnote" = "Note de bas de page";
@@ -50,7 +49,6 @@
 "Pin Folder" = "Épingler le dossier";
 "Wrap the selection as a Markdown link." = "Encadrer la sélection en tant que lien Markdown.";
 "Reset" = "Réinitialiser";
-"Discard local state for the deleted file" = "Abandonner l’état local du fichier supprimé";
 "Enter a line number. Current line: %d." = "Saisissez un numéro de ligne. Ligne actuelle : %d.";
 "Date Modified (Newest)" = "Date de modification (la plus récente)";
 "Save As…" = "Enregistrer sous…";
@@ -67,7 +65,6 @@
 "Move the selected line block up." = "Déplacer le bloc de lignes sélectionné vers le haut.";
 "The file's bytes are not valid %@. Try a different encoding." = "Les octets du fichier ne sont pas un %@ valide. Essayez un autre encodage.";
 "Code · string" = "Code · chaîne";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "Ce fichier a été modifié sur le disque. Utilisez « Enregistrer sous » pour conserver les modifications locales, ou « Revenir à la version enregistrée » pour recharger la version du disque.";
 "Show Code Block Line Numbers" = "Afficher les numéros de ligne des blocs de code";
 "Apply italic Markdown formatting." = "Appliquer le formatage italique Markdown.";
 "Insert Row Below" = "Insérer une ligne en dessous";
@@ -86,7 +83,6 @@
 "Apply inline code formatting." = "Appliquer le formatage de code en ligne.";
 "Copy the selected Markdown as rendered HTML." = "Copier le Markdown sélectionné en tant que HTML rendu.";
 "Enter a new name for “%@”." = "Saisissez un nouveau nom pour « %@ ».";
-"deleted on disk" = "supprimé sur le disque";
 "Increase Heading Level" = "Augmenter le niveau de titre";
 "Folder options" = "Options du dossier";
 "Tree" = "Arborescence";
@@ -99,7 +95,6 @@
 "Revert %@ to the last saved version?" = "Revenir à la dernière version enregistrée de %@ ?";
 "Open the native replace interface." = "Ouvrir l’interface de remplacement native.";
 "Find in Folder…" = "Rechercher dans le dossier…";
-"Revert to the disk version" = "Revenir à la version du disque";
 "If you don't save, your changes to %@ will be permanently discarded." = "Si vous n’enregistrez pas, vos modifications de %@ seront définitivement perdues.";
 "You can restore it from the Trash." = "Vous pouvez le restaurer depuis la corbeille.";
 "Editor Width" = "Largeur de l’éditeur";
@@ -113,6 +108,15 @@
 "Close Document" = "Fermer le document";
 "Code Blocks" = "Blocs de code";
 "Export this document as a PNG image." = "Exporter ce document en tant qu’image PNG.";
+"Paper size:" = "Format du papier :";
+"Margins:" = "Marges :";
+"Narrow" = "Étroites";
+"Normal" = "Normales";
+"Wide" = "Larges";
+"US Letter" = "Lettre US";
+"US Legal" = "Légal US";
+"Number the pages" = "Numéroter les pages";
+"Start each Heading 1 on a new page" = "Commencer chaque Titre 1 sur une nouvelle page";
 "Replace All in Selection" = "Tout remplacer dans la sélection";
 "Your current unsaved changes will be discarded." = "Vos modifications non enregistrées seront perdues.";
 "Copy as HTML" = "Copier au format HTML";
@@ -130,7 +134,6 @@
 "Export this document as a paginated PDF file." = "Exporter ce document en tant que fichier PDF paginé.";
 "Open documents in source mode" = "Ouvrir les documents en mode source";
 "Code · attribute" = "Code · attribut";
-"Changed on disk" = "Modifié sur le disque";
 "Create a new Markdown document." = "Créer un nouveau document Markdown.";
 "Could not %@ “%@”." = "Impossible de %@ « %@ ».";
 "Code background" = "Arrière-plan du code";
@@ -141,7 +144,6 @@
 "Print…" = "Imprimer…";
 "Open a new untitled Markdown document tab." = "Ouvrir un nouvel onglet de document Markdown sans titre.";
 "Center the writing column in the editor window." = "Centrer la colonne d’écriture dans la fenêtre de l’éditeur.";
-"Discard the local document state for the deleted file." = "Abandonner l’état local du document pour le fichier supprimé.";
 "New document" = "Nouveau document";
 "Blockquote" = "Citation";
 "New Markdown File" = "Nouveau fichier Markdown";
@@ -211,7 +213,6 @@
 "Appearance" = "Apparence";
 "Export as Image" = "Exporter en tant qu’image";
 "Check Document Now" = "Vérifier le document maintenant";
-"Deleted on disk" = "Supprimé sur le disque";
 "Layout" = "Disposition";
 "Heading 3" = "Titre 3";
 "Duplicate to Customize" = "Dupliquer pour personnaliser";
@@ -234,7 +235,6 @@
 "%@ · %@ selected" = "%@ · %@ sélectionnés";
 "Sort every line touched by the selection in reverse case-insensitive alphabetical order." = "Trier chaque ligne touchée par la sélection dans l’ordre alphabétique inverse, sans tenir compte de la casse.";
 "Fuzzy-find a file in the open workspace folder." = "Rechercher un fichier de manière approximative dans le dossier de l’espace de travail ouvert.";
-"Save local edits as a new file" = "Enregistrer les modifications locales dans un nouveau fichier";
 "Insert Table" = "Insérer un tableau";
 "Convert the current block to Heading 5." = "Convertir le bloc actuel en titre 5.";
 "(untitled heading)" = "(titre sans nom)";
@@ -250,7 +250,6 @@
 "Sort Ascending" = "Trier par ordre croissant";
 "Convert selected text to lowercase." = "Convertir le texte sélectionné en minuscules.";
 "saved" = "enregistré";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "Ce fichier a été supprimé sur le disque. Utilisez « Enregistrer sous » pour conserver ce document dans un nouveau fichier Markdown, ou « Revenir à la version enregistrée » pour abandonner l’état local du document.";
 "Source Code Mode" = "Mode code source";
 "Toggle smart dash substitution." = "Activer/désactiver la substitution intelligente des tirets.";
 "Copy Code Block" = "Copier le bloc de code";
@@ -262,7 +261,6 @@
 "not saved yet" = "pas encore enregistré";
 "If you don't save, your changes will be permanently discarded." = "Si vous n’enregistrez pas, vos modifications seront définitivement perdues.";
 "Solstice Light" = "Solstice clair";
-"Reload the version currently on disk." = "Recharger la version actuellement sur le disque.";
 "Sort Column Ascending" = "Trier la colonne par ordre croissant";
 "Unpin Folder" = "Désépingler le dossier";
 "Search the contents of files in the open workspace folder." = "Rechercher dans le contenu des fichiers du dossier de l’espace de travail ouvert.";
@@ -338,7 +336,6 @@
 "Bulleted List" = "Liste à puces";
 "Jump to Selection" = "Atteindre la sélection";
 "Link" = "Lien";
-"Keep your local edits by saving this document to a new file." = "Conservez vos modifications locales en enregistrant ce document dans un nouveau fichier.";
 "Font Size" = "Taille de la police";
 "Clear Menu" = "Effacer le menu";
 "Code Block" = "Bloc de code";
@@ -384,7 +381,6 @@
 "Regular Expression" = "Expression régulière";
 "Invalid regular expression." = "Expression régulière invalide.";
 "Toggle the active line highlight." = "Activer/désactiver la mise en évidence de la ligne active.";
-"Open File…" = "Ouvrir un fichier…";
 "Close the active Markdown document tab." = "Fermer l’onglet du document Markdown actif.";
 "Filter headings" = "Filtrer les titres";
 "Clear filter" = "Effacer le filtre";
@@ -498,7 +494,6 @@
 "Smart Dashes" = "Tirets intelligents";
 "Sort By" = "Trier par";
 "Export as RTF" = "Exporter au format RTF";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N nouveau · ⌘O ouvrir un fichier · ⌘⇧O ouvrir un dossier · ⌘⇧P ouverture rapide";
 "Heading 2" = "Titre 2";
 "Print the current rendered Markdown document." = "Imprimer le document Markdown rendu actuel.";
 "Show Document Statistics" = "Afficher les statistiques du document";
@@ -535,7 +530,6 @@
 "Markdown" = "Markdown";
 "Reduce the writing column width." = "Réduire la largeur de la colonne d’écriture.";
 "Move the caret to the closest heading before the current position." = "Déplacer le curseur vers le titre le plus proche avant la position actuelle.";
-"Native macOS Markdown writing" = "Rédaction Markdown native pour macOS";
 "Highlight" = "Surlignage";
 "Delete Theme" = "Supprimer le thème";
 "Typography" = "Typographie";
@@ -579,7 +573,6 @@
 "Clear the recent document history." = "Effacer l'historique des documents récents.";
 "Default Language" = "Langage par défaut";
 "No Default" = "Aucun par défaut";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "Utilisé pour les blocs de code insérés depuis la barre d'outils, le menu contextuel ou le menu Format.";
 "Refresh Math Preview" = "Actualiser l’aperçu des formules";
 "Refresh rendered math and diagram previews in the current document." = "Actualise les aperçus de formules et de diagrammes rendus dans le document actuel.";
 

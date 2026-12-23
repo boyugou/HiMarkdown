@@ -42,14 +42,16 @@ extension MarkdownTextView {
             guard let preview = value as? MarkdownImagePreview,
                   let drawingRect = imagePreviewDrawRect(preview, carrierRange: range) else { return }
 
-            preview.image.draw(
-                in: drawingRect,
-                from: NSRect(origin: .zero, size: preview.image.size),
-                operation: .sourceOver,
-                fraction: 1,
-                respectFlipped: true,
-                hints: nil
-            )
+            self.withStrength(ofTextAt: range.location) {
+                preview.image.draw(
+                    in: drawingRect,
+                    from: NSRect(origin: .zero, size: preview.image.size),
+                    operation: .sourceOver,
+                    fraction: 1,
+                    respectFlipped: true,
+                    hints: nil
+                )
+            }
         }
     }
 

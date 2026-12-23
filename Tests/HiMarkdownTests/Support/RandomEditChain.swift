@@ -49,7 +49,11 @@ struct RandomEditChain {
         "\u{645}\u{631}\u{62D}\u{628}\u{627} **\u{633}\u{644}\u{627}\u{645}**",
         "\u{5E9}\u{5DC}\u{5D5}\u{5DD} and `code`",
         "12 + 34",
-        "> \u{633}\u{644}\u{627}\u{645}", "- \u{5E9}\u{5DC}\u{5D5}\u{5DD}"
+        "> \u{633}\u{644}\u{627}\u{645}", "- \u{5E9}\u{5DC}\u{5D5}\u{5DD}",
+        // Code in a list item, which ends with the item, and text behind a comment.
+        "- ```swift", "- # Title", "1. ## *T* ##", "1. ~~~", "  ```", "   ```", "    ```", "  text in the item",
+        "    text in the item",
+        "<!-- comment --> and text", "[ref]:", "https://y.example", "  \"title\"", "    - nested"
     ]
     private static let blocks = [
         "# Heading with *emphasis*", "## Second heading", "Setext heading\n===",
@@ -78,7 +82,11 @@ struct RandomEditChain {
         "12 + 34\n\u{645}\u{631}\u{62D}\u{628}\u{627} **\u{633}\u{644}\u{627}\u{645}**\nand English",
         "> \u{633}\u{644}\u{627}\u{645}\n> second line\n> ```\n> code\n> ```",
         "> ~~~\n> **a** `b` $c$ # d\n> ~~~\n> *e*", "> [!TIP]\n> ```\n> - **f**\n> ```\n> $g$",
-        "> [!NOTE]\n> \u{5E9}\u{5DC}\u{5D5}\u{5DD}", "- \u{5E9}\u{5DC}\u{5D5}\u{5DD}\n  second line\n- item"
+        "> [!NOTE]\n> \u{5E9}\u{5DC}\u{5D5}\u{5DD}", "- \u{5E9}\u{5DC}\u{5D5}\u{5DD}\n  second line\n- item",
+        "- ```swift\n  let a = 1\n\n  - b\n  ```\n- item", "1. ~~~\n   code\n2. two",
+        "- a\n\n  ```\n  code\n  ```\n  text",
+        "- item\n\n      code\n\n  - ```\n    code\n    ```", "<!-- comment --> and **text**\nbelow it",
+        "[ref]:\n  https://y.example\n  \"title\""
     ]
     private static let typed = ["x", " ", "*", "`", "$", "_", "|", "-", "#", ">", "\n", "[", "]", "(", ")", "!", "=",
                                 "\u{4F60}", "\u{1F600}", "\u{301}", "\u{645}"]
@@ -110,12 +118,16 @@ struct RandomEditChain {
         "```",
         "$$",
         "> ~~~\n",
-        "> ```\n"
+        "> ```\n",
+        "- ```\n",
+        "  ```\n",
+        "<!-- a --> "
     ]
     /// Pasted text of several lines.
     private static let pasted = [
         "one\ntwo\n\nthree", "```\ncode\n```\n", "- a\n- b\n- c\n", "\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n",
-        "> q\n> r\n\n", "\n\n# Title\n\n", "[^1]: other\n\n", "**a\nb\nc** d"
+        "> q\n> r\n\n", "\n\n# Title\n\n", "[^1]: other\n\n", "**a\nb\nc** d",
+        "- ```\n  code\n  ```\n"
     ]
 
     private let style: Style

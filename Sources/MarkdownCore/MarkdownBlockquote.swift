@@ -59,3 +59,32 @@ public enum MarkdownBlockquote {
         )
     }
 }
+
+public extension MarkdownBlock {
+    /// Whether text on the line below this line of a quote goes on with the quote, although it has
+    /// no `>`. Only text goes on like that: an empty line, a heading, a rule, a table, and code end there.
+    func quotedTextGoesOnBelow(in source: NSString) -> Bool {
+        let markers = MarkdownBlockquote.markerRun(atLineStart: sourceRange.location, in: source)
+        let start = NSMaxRange(markers.range)
+        guard kind == .quote, quotedCodeRanges.isEmpty, start < NSMaxRange(sourceRange) else { return false }
+        let line = source.substring(with: NSRange(location: start, length: NSMaxRange(sourceRange) - start))
+        guard let first = line.first(where: { !$0.isWhitespace }) else { return false }
+        switch first {
+        case "|": return false
+        case "#": return MarkdownParser().parseATXHeadingLine(line) == nil
+        case "-", "*", "_": return !MarkdownParser().isThematicBreakLine(line)
+        case "`", "~": return MarkdownParser.fenceOpener(inLine: line) == nil
+        default: return true
+        }
+    }
+}
+
+public extension [MarkdownBlock] {
+    /// The index behind the quote that starts at `index`, with the lines that go on with its text.
+    func endOfQuote(from index: Int, in source: NSString) -> Int {
+        var end = index + 1
+        while end < count, self[end].kind == .quote
+            || self[end].kind == .paragraph && self[end].continuesText(of: self[end - 1], in: source) { end += 1 }
+        return end
+    }
+}

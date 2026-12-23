@@ -10,7 +10,6 @@
 "Appended after the default stylesheet of HTML, PDF, PNG, and printed output, so your rules win. Does not affect the live editor." = "S'afegeix després del full d'estil per defecte de la sortida HTML, PDF, PNG i impresa, de manera que les vostres regles tenen prioritat. No afecta l'editor en directe.";
 "Editor Mode" = "Mode d'editor";
 "Export Theme" = "Exporta el tema";
-"changed on disk" = "modificat al disc";
 "Crash Recovery Error" = "Error de recuperació de fallades";
 "Select the current source line." = "Selecciona la línia de codi font actual.";
 "Footnote" = "Nota al peu";
@@ -50,7 +49,6 @@
 "Pin Folder" = "Fixa la carpeta";
 "Wrap the selection as a Markdown link." = "Embolcalla la selecció com un enllaç de Markdown.";
 "Reset" = "Restableix";
-"Discard local state for the deleted file" = "Descarta l'estat local del fitxer suprimit";
 "Enter a line number. Current line: %d." = "Introduïu un número de línia. Línia actual: %d.";
 "Date Modified (Newest)" = "Data de modificació (més recent primer)";
 "Save As…" = "Anomena i desa…";
@@ -67,7 +65,6 @@
 "Move the selected line block up." = "Mou amunt el bloc de línies seleccionat.";
 "The file's bytes are not valid %@. Try a different encoding." = "Els bytes del fitxer no són %@ vàlid. Proveu una altra codificació.";
 "Code · string" = "Codi · cadena";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "Aquest fitxer s'ha modificat al disc. Utilitzeu «Anomena i desa» per conservar les modificacions locals, o «Reverteix a la versió desada» per tornar a carregar la versió del disc.";
 "Show Code Block Line Numbers" = "Mostra els números de línia dels blocs de codi";
 "Apply italic Markdown formatting." = "Aplica el format de cursiva de Markdown.";
 "Insert Row Below" = "Insereix una fila a sota";
@@ -86,7 +83,6 @@
 "Apply inline code formatting." = "Aplica el format de codi en línia.";
 "Copy the selected Markdown as rendered HTML." = "Copia el Markdown seleccionat com a HTML renderitzat.";
 "Enter a new name for “%@”." = "Introduïu un nom nou per a «%@».";
-"deleted on disk" = "suprimit del disc";
 "Increase Heading Level" = "Augmenta el nivell de l'encapçalament";
 "Folder options" = "Opcions de la carpeta";
 "Tree" = "Arbre";
@@ -99,7 +95,6 @@
 "Revert %@ to the last saved version?" = "Voleu revertir %@ a l'última versió desada?";
 "Open the native replace interface." = "Obre la interfície de substitució nativa.";
 "Find in Folder…" = "Cerca a la carpeta…";
-"Revert to the disk version" = "Reverteix a la versió del disc";
 "If you don't save, your changes to %@ will be permanently discarded." = "Si no deseu, els canvis a %@ es descartaran permanentment.";
 "You can restore it from the Trash." = "El podeu recuperar de la paperera.";
 "Editor Width" = "Amplada de l'editor";
@@ -113,6 +108,15 @@
 "Close Document" = "Tanca el document";
 "Code Blocks" = "Blocs de codi";
 "Export this document as a PNG image." = "Exporta aquest document com a imatge PNG.";
+"Paper size:" = "Mida del paper:";
+"Margins:" = "Marges:";
+"Narrow" = "Estrets";
+"Normal" = "Normals";
+"Wide" = "Amples";
+"US Letter" = "Carta EUA";
+"US Legal" = "Legal EUA";
+"Number the pages" = "Numera les pàgines";
+"Start each Heading 1 on a new page" = "Comença cada Encapçalament 1 en una pàgina nova";
 "Replace All in Selection" = "Substitueix-ho tot a la selecció";
 "Your current unsaved changes will be discarded." = "Els canvis actuals sense desar es descartaran.";
 "Copy as HTML" = "Copia com a HTML";
@@ -130,7 +134,6 @@
 "Export this document as a paginated PDF file." = "Exporta aquest document com a fitxer PDF paginat.";
 "Open documents in source mode" = "Obre els documents en mode de codi font";
 "Code · attribute" = "Codi · atribut";
-"Changed on disk" = "Modificat al disc";
 "Create a new Markdown document." = "Crea un document Markdown nou.";
 "Could not %@ “%@”." = "No s'ha pogut %@ «%@».";
 "Code background" = "Fons del codi";
@@ -141,7 +144,6 @@
 "Print…" = "Imprimeix…";
 "Open a new untitled Markdown document tab." = "Obre una pestanya de document Markdown nou sense títol.";
 "Center the writing column in the editor window." = "Centra la columna d'escriptura a la finestra de l'editor.";
-"Discard the local document state for the deleted file." = "Descarta l'estat local del document per al fitxer suprimit.";
 "New document" = "Document nou";
 "Blockquote" = "Cita en bloc";
 "New Markdown File" = "Fitxer Markdown nou";
@@ -211,7 +213,6 @@
 "Appearance" = "Aparença";
 "Export as Image" = "Exporta com a imatge";
 "Check Document Now" = "Comprova el document ara";
-"Deleted on disk" = "Suprimit del disc";
 "Layout" = "Disposició";
 "Heading 3" = "Encapçalament 3";
 "Duplicate to Customize" = "Duplica per personalitzar";
@@ -234,7 +235,6 @@
 "%@ · %@ selected" = "%@ · %@ seleccionat";
 "Sort every line touched by the selection in reverse case-insensitive alphabetical order." = "Ordena totes les línies afectades per la selecció en ordre alfabètic invers sense distingir majúscules i minúscules.";
 "Fuzzy-find a file in the open workspace folder." = "Cerca aproximada d'un fitxer a la carpeta de l'espai de treball obert.";
-"Save local edits as a new file" = "Desa les modificacions locals com a fitxer nou";
 "Insert Table" = "Insereix una taula";
 "Convert the current block to Heading 5." = "Converteix el bloc actual a Encapçalament 5.";
 "(untitled heading)" = "(encapçalament sense títol)";
@@ -250,7 +250,6 @@
 "Sort Ascending" = "Ordena ascendentment";
 "Convert selected text to lowercase." = "Converteix el text seleccionat a minúscules.";
 "saved" = "desat";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "Aquest fitxer s'ha suprimit del disc. Utilitzeu «Anomena i desa» per conservar aquest document en un fitxer Markdown nou, o «Reverteix a la versió desada» per descartar l'estat local del document.";
 "Source Code Mode" = "Mode de codi font";
 "Toggle smart dash substitution." = "Activa o desactiva la substitució de guions intel·ligents.";
 "Copy Code Block" = "Copia el bloc de codi";
@@ -262,7 +261,6 @@
 "not saved yet" = "encara no s'ha desat";
 "If you don't save, your changes will be permanently discarded." = "Si no deseu, els canvis es descartaran permanentment.";
 "Solstice Light" = "Solstice Clar";
-"Reload the version currently on disk." = "Torna a carregar la versió que hi ha actualment al disc.";
 "Sort Column Ascending" = "Ordena la columna ascendentment";
 "Unpin Folder" = "Allibera la carpeta";
 "Search the contents of files in the open workspace folder." = "Cerca dins del contingut dels fitxers de la carpeta de l'espai de treball obert.";
@@ -338,7 +336,6 @@
 "Bulleted List" = "Llista amb pics";
 "Jump to Selection" = "Salta a la selecció";
 "Link" = "Enllaç";
-"Keep your local edits by saving this document to a new file." = "Conserveu les modificacions locals desant aquest document en un fitxer nou.";
 "Font Size" = "Mida de la lletra";
 "Clear Menu" = "Esborra el menú";
 "Code Block" = "Bloc de codi";
@@ -384,7 +381,6 @@
 "Regular Expression" = "Expressió regular";
 "Invalid regular expression." = "Expressió regular no vàlida.";
 "Toggle the active line highlight." = "Activa o desactiva el ressaltat de la línia activa.";
-"Open File…" = "Obre un fitxer…";
 "Close the active Markdown document tab." = "Tanca la pestanya de document Markdown activa.";
 "Filter headings" = "Filtra els encapçalaments";
 "Clear filter" = "Esborra el filtre";
@@ -498,7 +494,6 @@
 "Smart Dashes" = "Guions intel·ligents";
 "Sort By" = "Ordena per";
 "Export as RTF" = "Exporta com a RTF";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N nou · ⌘O obre un fitxer · ⌘⇧O obre una carpeta · ⌘⇧P obertura ràpida";
 "Heading 2" = "Encapçalament 2";
 "Print the current rendered Markdown document." = "Imprimeix el document Markdown renderitzat actual.";
 "Show Document Statistics" = "Mostra les estadístiques del document";
@@ -535,7 +530,6 @@
 "Markdown" = "Markdown";
 "Reduce the writing column width." = "Redueix l'amplada de la columna d'escriptura.";
 "Move the caret to the closest heading before the current position." = "Mou el cursor a l'encapçalament més proper abans de la posició actual.";
-"Native macOS Markdown writing" = "Escriptura Markdown nativa per a macOS";
 "Highlight" = "Ressaltat";
 "Delete Theme" = "Suprimeix el tema";
 "Typography" = "Tipografia";
@@ -579,7 +573,6 @@
 "Clear the recent document history." = "Esborra l'historial de documents recents.";
 "Default Language" = "Idioma per defecte";
 "No Default" = "Sense valor per defecte";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "S'utilitza per als blocs de codi inserits des de la barra d'eines, el menú contextual o el menú Format.";
 "Refresh Math Preview" = "Actualitza la previsualització de fórmules";
 "Refresh rendered math and diagram previews in the current document." = "Actualitza les previsualitzacions renderitzades de fórmules i diagrames al document actual.";
 

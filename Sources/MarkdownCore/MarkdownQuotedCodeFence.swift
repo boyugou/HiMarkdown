@@ -98,8 +98,10 @@ extension MarkdownParser {
     /// Where the quote lines start that hold fenced code. They stay lines of their quote, but
     /// their text is code, not Markdown. Blocks may be out of source order.
     func quotedCodeLines(in blocks: [MarkdownBlock], source: NSString) -> Set<Int> {
-        guard blocks.contains(where: { $0.kind == .quote }),
-              ["```", "~~~"].contains(where: { source.range(of: $0).location != NSNotFound }) else { return [] }
+        guard blocks.contains(where: { $0.kind == .quote }) else { return [] }
+        let mayHoldFences = ["```", "~~~"].contains { source.range(of: $0).location != NSNotFound }
+        let mayHoldIndentedCode = MarkdownQuotedIndentedCode.mayBeIn(source as String)
+        guard mayHoldFences || mayHoldIndentedCode else { return [] }
         let ordered = MarkdownReparseWindowPlanner.sourceOrderedBlocks(blocks)
         var lines: Set<Int> = []
         var row = 0
@@ -110,15 +112,24 @@ extension MarkdownParser {
             for fence in MarkdownQuotedCodeFence.closedFences(in: ordered, rows: start..<row, source: source) {
                 lines.formUnion(ordered[fence.openingRow...fence.closingRow].map(\.sourceRange.location))
             }
+            guard mayHoldIndentedCode else { continue }
+            for code in MarkdownQuotedIndentedCode.runs(in: ordered, rows: start..<row, source: source) {
+                lines.formUnion(ordered[code].map(\.sourceRange.location))
+            }
         }
         return lines
     }
 
     func quotedCodeRanges(inAlertBody content: NSRange, source: NSString) -> [NSRange] {
-        guard ["```", "~~~"].contains(where: { source.range(of: $0, range: content).location != NSNotFound })
+        let mayHoldIndentedCode = MarkdownQuotedIndentedCode.mayBeIn(source.substring(with: content))
+        guard mayHoldIndentedCode
+            || ["```", "~~~"].contains(where: { source.range(of: $0, range: content).location != NSNotFound })
         else { return [] }
         let rows = MarkdownQuotedCodeFence.alertBodyRows(in: content, source: source)
-        return MarkdownQuotedCodeFence.closedFences(in: rows, rows: rows.indices, source: source)
+        let fenced = MarkdownQuotedCodeFence.closedFences(in: rows, rows: rows.indices, source: source)
             .map { $0.sourceRange(in: rows) }
+        guard mayHoldIndentedCode else { return fenced }
+        return fenced + MarkdownQuotedIndentedCode.runs(in: rows, rows: rows.indices, source: source)
+            .map { NSUnionRange(rows[$0.lowerBound].sourceRange, rows[$0.upperBound].sourceRange) }
     }
 }

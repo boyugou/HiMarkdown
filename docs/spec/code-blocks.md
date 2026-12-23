@@ -30,12 +30,33 @@ The closing fence must use the same fence character as the opener (backticks
 close a backtick fence). A block left unclosed at end of document runs to the
 end of the document.
 
+The fences can be indented by up to three spaces. Exports and Copy Code Block
+take the same indentation from the lines of code.
+
+A fence can stand in a list item: below its text, or directly behind its marker.
+
+````text
+- ```swift
+  let answer = 42
+  ```
+- The next item
+````
+
+The code ends with the item, at the first line of text that is indented less than
+the text of the item, also when the closing fence is missing. In an item that
+starts with a fence, text typed or pasted on a line without indentation gets the
+indentation of the item. Return on an empty last line of the code, or behind it,
+starts the next item. A fence behind a task checkbox is text.
+
 ### Indented code blocks
 
 **Status:** Supported
 
 A line indented by four or more spaces (outside of a list or other container
-that already consumes the indentation) is an indented code block. Consecutive
+that already consumes the indentation) is an indented code block. In a list item,
+the four spaces count from where the text of the item starts, and in a quote or a
+callout from behind the `> ` markers. A line below code
+with the same indentation is code too when it looks like a list item. Consecutive
 indented lines, including blank lines between them, form a single block. The
 four-space prefix is presentation indentation only and is not part of the code
 content shown as the block's text.
@@ -53,9 +74,9 @@ syntax highlighting.
 **Status:** Supported
 
 Each code block draws as one rounded panel sized to its own content. An empty
-```` ``` ```` pair paints no panel while inactive, two back-to-back blocks
-remain two separate panels rather than fusing, and adjacent panels meet flush
-rather than overlapping.
+```` ``` ```` pair has a small panel, so that the page shows the block. Two blocks
+that follow each other are two panels, with the same space between them as
+between code and text.
 
 ## Language selection
 
@@ -154,8 +175,8 @@ never alters anything else in the source.
 
 **Status:** Partial
 
-Settings → Markdown → Code Blocks can pre-assign a language to code blocks
-inserted from the toolbar, context menu, or Format menu. The setting writes the
+Settings → Appearance → Code Blocks can pre-assign a language to code blocks
+inserted from the Format menu or the context menu. The setting writes the
 language into the opening fence (for example, ```` ```swift ````) and leaves the
 default empty for plain fences. Typed fences are deliberately not auto-mutated
 yet; that path needs a separate undo/backspace design so hand-written source

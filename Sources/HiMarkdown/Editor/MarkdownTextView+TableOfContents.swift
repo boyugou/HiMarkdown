@@ -44,12 +44,16 @@ extension MarkdownTextView {
     /// title scrolls to that heading (see `tableOfContentsHeadingLocation`).
     func drawTableOfContents(in dirtyRect: NSRect) {
         let titleColor = tableOfContentsPalette()?.color(.accent) ?? NSColor.linkColor
-        for item in tableOfContentsRowDrawItems(in: dirtyRect) {
-            var attributes = item.row.titleAttributes(color: titleColor)
-            if item.rect == tableOfContentsHoverRect {
-                attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue
+        for layout in tableOfContentsLayouts(in: dirtyRect) {
+            withStrength(ofTextAt: layout.carrierRange.location) {
+                for item in layout.rows(in: dirtyRect) {
+                    var attributes = item.row.titleAttributes(color: titleColor)
+                    if item.rect == tableOfContentsHoverRect {
+                        attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue
+                    }
+                    (item.row.entry.title as NSString).draw(in: item.rect, withAttributes: attributes)
+                }
             }
-            (item.row.entry.title as NSString).draw(in: item.rect, withAttributes: attributes)
         }
     }
 

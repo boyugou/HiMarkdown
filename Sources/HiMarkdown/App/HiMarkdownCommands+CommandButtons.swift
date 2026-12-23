@@ -20,21 +20,18 @@ extension HiMarkdownCommands {
             multipleDocumentsAvailable: multipleDocumentsAvailable == true
         )
 
-        if let shortcut = command.shortcut {
-            Button(L(command.title)) {
-                command.perform()
+        Group {
+            if let target = command.behaviorPreferenceTarget {
+                CommandPreferenceToggle(command, target: target)
+            } else {
+                Button(L(command.title)) { command.perform() }
+                    .keyboardShortcut(command.shortcut.map {
+                        KeyboardShortcut($0.keyEquivalent, modifiers: $0.modifiers)
+                    })
+                    .help(command.helpText)
+                    .accessibilityLabel(command.accessibilityLabel)
             }
-            .keyboardShortcut(shortcut.keyEquivalent, modifiers: shortcut.modifiers)
-            .disabled(!commandEnabled)
-            .help(command.helpText)
-            .accessibilityLabel(command.accessibilityLabel)
-        } else {
-            Button(L(command.title)) {
-                command.perform()
-            }
-            .disabled(!commandEnabled)
-            .help(command.helpText)
-            .accessibilityLabel(command.accessibilityLabel)
         }
+        .disabled(!commandEnabled)
     }
 }

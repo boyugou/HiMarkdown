@@ -7,7 +7,7 @@ final class EditorRenderSettingsTests: XCTestCase {
         let settings = EditorRenderSettings.default
 
         XCTAssertEqual(settings.bodyFontSize, 17)
-        XCTAssertEqual(settings.lineHeightMultiple, 1.18)
+        XCTAssertEqual(settings.lineHeightMultiple, 1.25)
     }
 
     func testSettingsClampFontSizeToSupportedRange() {

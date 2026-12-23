@@ -23,6 +23,7 @@ extension MarkdownEditorController {
         let columnCount: Int
         let horizontalPadding: CGFloat
         let scale: CGFloat
+        let alignment: MarkdownColumnAlignment
         let textAlignment: NSTextAlignment
         /// The table has no header line; its grid shows no header band, so
         /// display row 0 is the first data row and `sourceRowIndex` shifts by two.
@@ -63,6 +64,7 @@ extension MarkdownEditorController {
             columnCount: layout.columnCount,
             horizontalPadding: layout.cellPadX * scale,
             scale: scale,
+            alignment: table.alignment(at: displayColumn),
             textAlignment: layout.textAlignment(for: table.alignment(at: displayColumn)),
             isHeaderless: table.isHeaderless
         )
@@ -154,7 +156,7 @@ extension MarkdownEditorController {
         applyTableRowInsertion(edit, from: field, context: context)
     }
 
-    private func editRenderedTable(
+    func editRenderedTable(
         _ context: TableCellContext, using makeEdit: (String, NSRange) -> MarkdownBlockEdit?
     ) -> MarkdownBlockEdit? {
         let source = textView.textStorage.string
@@ -243,8 +245,6 @@ extension MarkdownEditorController {
         field.layer.borderColor = textView.tintColor.cgColor
         field.layer.borderWidth = 1.5
         field.layer.cornerRadius = CornerRadius.mark
-        field.autocorrectionType = .no
-        field.autocapitalizationType = .none
         field.onCommit = { [weak self] field, reason in
             self?.commitCellEditor(field, reason: reason)
         }
@@ -256,12 +256,25 @@ extension MarkdownEditorController {
         field.onNavigate = { [weak self] forward in
             self?.navigateActiveCellEditor(forward: forward)
         }
+        field.onDocumentHistory = { [weak self] field, redo in
+            self?.performTableDocumentHistory(from: field, redo: redo) == true
+        }
+        field.controls.allowsHistory = { [weak self] redo in
+            guard let manager = self?.textView.undoManager else { return false }
+            return redo ? manager.canRedo : manager.canUndo
+        }
+        field.controls.allowsTableCommand = { [weak self, weak field] command in
+            guard let self, let context = field?.context else { return false }
+            return allows(command, in: context)
+        }
+        field.controls.onTableCommand = { [weak self] in self?.perform($0) }
         textView.addSubview(field.readingMask)
         textView.addSubview(field)
         activeCellField = field
         let end = field.text.utf16.count
         field.selectedRange = NSRange(location: min(editingOffset ?? end, end), length: 0)
         updateActiveCellEditorViewport()
+        field.typingHelpCoordinator.update()
         field.becomeFirstResponder()
     }
 
@@ -399,7 +412,7 @@ extension MarkdownEditorController {
             .contains(.editedCharacters)
     }
 
-    private func commitCellEditor(
+    func commitCellEditor(
         _ field: TableCellField,
         reason: TableCellField.CommitReason = .editingEnded,
         then openNext: (MarkdownBlockEdit?) -> Void = { _ in }

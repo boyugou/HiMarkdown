@@ -104,11 +104,12 @@ Hi Markdown direction:
   subscript/superscript, footnotes, alerts, and images.
 - Settings should not become a parser fork. Prefer one well-tested dialect and
   document it in `markdown-feature-reference.md`.
-- Code fence line numbers and long-line wrapping are supported as
-  presentation-only Appearance settings because they do not alter source.
-- Default code language is partially supported for structured code-block
-  insertion from the menu, toolbar, and context menu; typed fences are not
-  auto-mutated so hand-written source stays predictable.
+- Every code block setting is in Settings → Appearance → Code Blocks: theme,
+  line numbers, long-line wrapping, and tab width, which do not alter source,
+  and the default language.
+- Default code language is partially supported for code blocks inserted from the
+  Format menu and the context menu; typed fences are not auto-mutated so
+  hand-written source stays predictable.
 - Syntax-normalization preferences should wait until editing commands can
   guarantee no source churn.
 - Diagram support should be treated separately from math: Mermaid needs DOM-like
@@ -148,10 +149,13 @@ Hi Markdown direction:
 
 - Core: native light/dark appearance, readable typography, editor zoom, reading
   statistics, and high-contrast math/code rendering. **Implemented**, plus a
-  light/dark/system appearance override, body and code font-family pickers, and
-  user-authored color themes (built-in + editable, Settings → Themes).
-- Later: importing themes from a folder, separate per-appearance themes, and
-  theming code-block panels / remaining feature colors.
+  light/dark/system appearance override, body and code font-family pickers,
+  user-authored color themes (built-in + editable, Settings → Themes), and a
+  pair of themes that follows the system's light and dark appearance.
+- The Themes pane shows a short page in the selected theme. The editor itself
+  draws it, so it cannot differ from a document.
+- Later: importing themes from a folder and theming code-block panels /
+  remaining feature colors.
 - Theme architecture is constrained to a fixed token palette resolved to colors,
   so custom themes recolor without destabilizing the editor layout or source
   mapping.

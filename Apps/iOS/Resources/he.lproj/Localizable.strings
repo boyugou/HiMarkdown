@@ -71,7 +71,7 @@
 "Row %d" = "שורה %d";
 "empty" = "ריק";
 "Start writing in Markdown…" = "התחל לכתוב ב‑Markdown…";
-"Thematic Break" = "קו מפריד נושאי";
+"Divider" = "קו מפריד נושאי";
 "Toggle Comment" = "החלפת מצב הערה";
 "Select" = "בחירה";
 "Move" = "העברה";

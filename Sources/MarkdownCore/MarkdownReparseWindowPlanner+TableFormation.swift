@@ -216,7 +216,9 @@ extension MarkdownReparseWindowPlanner {
     /// paragraph content and the run continues through it.
     func lineBreaksParagraphRun(_ trimmed: String) -> Bool {
         guard let first = trimmed.first else { return true }
-        if first == ">" || first == "#" { return true }
+        if first == ">" { return true }
+        // `#tag` is text.
+        if first == "#" { return MarkdownParser().parseATXHeadingLine(trimmed) != nil }
         // Fence chars break the run only as an actual fence (3+ repeats);
         // a lone backtick/tilde is inline content the run flows through.
         if first == "`" || first == "~" {
@@ -418,7 +420,9 @@ extension MarkdownReparseWindowPlanner {
             let clamped = NSIntersectionRange(runRange, NSRange(location: 0, length: nsSource.length))
             guard clamped.length > 0 else { continue }
             let text = nsSource.substring(with: clamped)
-            guard text.utf8.contains(where: Self.pairsAcrossSoftBreaks) else { continue }
+            // An indented line of a quote is code or text depending on the lines above it.
+            guard text.utf8.contains(where: Self.pairsAcrossSoftBreaks)
+                || anchorRun == .quote && MarkdownQuotedIndentedCode.mayBeIn(text) else { continue }
             expansion = expansion.map { NSUnionRange($0, clamped) } ?? clamped
         }
         return expansion.map(RunExpansion.expand) ?? .none

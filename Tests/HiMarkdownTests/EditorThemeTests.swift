@@ -94,7 +94,7 @@ final class EditorThemeTests: XCTestCase {
     func testInlineCodeIsMarkedForBadgeRendering() throws {
         // Inline code no longer sets a flat `.backgroundColor`; the text view
         // paints a rounded, theme-adaptive badge keyed on the
-        // `.hiMarkdownInlineCode` marker (see drawInlineCodeBackgrounds).
+        // `.hiMarkdownInlineCode` marker (see drawTextFills).
         let renderer = MarkdownAttributeRenderer(
             settings: EditorPreferences.settings(fontSize: 17, lineHeight: 1.18, palette: ThemePalette(theme: .sepia))
         )
@@ -149,82 +149,6 @@ final class EditorThemeTests: XCTestCase {
             at: normalizedPaddingAfter.location,
             effectiveRange: nil
         ))
-    }
-
-    func testInlineCodeBadgeLayoutUsesCompactCenteredChipMetrics() {
-        let rect = NSRect(x: 12, y: 20, width: 80, height: 24)
-        let badge = MarkdownInlineCodeBadgeLayout.badgeRect(
-            for: rect,
-            textContainerOrigin: NSPoint(x: 5, y: 7)
-        )
-
-        XCTAssertEqual(badge.minX, 16)
-        XCTAssertEqual(badge.maxX, 98)
-        XCTAssertEqual(badge.minY, 27)
-        XCTAssertEqual(badge.maxY, 51)
-    }
-
-    func testInlineCodeBadgeHorizontalPaddingStaysTightNearAdjacentSpaces() {
-        XCTAssertEqual(MarkdownInlineCodeBadgeLayout.horizontalPadding, 1)
-    }
-
-    func testInlineCodeBadgeTypographicRectUsesFontMetricsInsteadOfLineFragmentHeight() {
-        let font = NSFont.monospacedSystemFont(ofSize: 17, weight: .regular)
-        let glyphRect = NSRect(x: 40, y: 18, width: 160, height: 32)
-        let baselineY: CGFloat = 46
-        let badge = MarkdownInlineCodeBadgeLayout.badgeRect(
-            forGlyphRect: glyphRect,
-            baselineY: baselineY,
-            font: font,
-            textContainerOrigin: NSPoint(x: 12, y: 30)
-        )
-
-        XCTAssertEqual(badge.minX, 51)
-        XCTAssertEqual(badge.maxX, 213)
-        XCTAssertLessThan(
-            badge.height,
-            glyphRect.height,
-            "inline-code badges should hug typographic bounds instead of inheriting a tall wrapped line fragment"
-        )
-        XCTAssertEqual(badge.midY, baselineY - (font.ascender + font.descender) / 2, accuracy: 1.5)
-    }
-
-    func testInlineCodeBadgeExtendsBeyondGlyphLineSoLineOnlyInvalidationIsInsufficient() {
-        // A partial restyle invalidates only the edited glyph line, but the
-        // pill is taller than the glyph run: it rises above the glyph top by the
-        // font ascender plus vertical padding and drops below by the descender
-        // plus padding. The renderer must therefore invalidate the badge's full
-        // bounds, not just the line, or the pill repaints only as a sliver.
-        let font = NSFont.monospacedSystemFont(ofSize: 15, weight: .regular)
-        let glyphRect = NSRect(x: 40, y: 0, width: 50, height: font.ascender - font.descender)
-        let baselineY = glyphRect.minY + font.ascender
-        let badge = MarkdownInlineCodeBadgeLayout.badgeRect(
-            forGlyphRect: glyphRect,
-            baselineY: baselineY,
-            font: font,
-            textContainerOrigin: .zero
-        )
-        XCTAssertLessThan(badge.minY, glyphRect.minY, "badge top rises above the glyph rect")
-        XCTAssertGreaterThan(badge.maxY, glyphRect.maxY, "badge bottom drops below the glyph rect")
-    }
-
-    func testWrappedInlineCodeBadgeRoundsEveryVisualFragment() {
-        XCTAssertEqual(
-            MarkdownInlineCodeBadgeLayout.cornerStyle(fragmentIndex: 0, fragmentCount: 1),
-            MarkdownInlineCodeBadgeLayout.CornerStyle(roundsLeading: true, roundsTrailing: true)
-        )
-        XCTAssertEqual(
-            MarkdownInlineCodeBadgeLayout.cornerStyle(fragmentIndex: 0, fragmentCount: 3),
-            MarkdownInlineCodeBadgeLayout.CornerStyle(roundsLeading: true, roundsTrailing: true)
-        )
-        XCTAssertEqual(
-            MarkdownInlineCodeBadgeLayout.cornerStyle(fragmentIndex: 1, fragmentCount: 3),
-            MarkdownInlineCodeBadgeLayout.CornerStyle(roundsLeading: true, roundsTrailing: true)
-        )
-        XCTAssertEqual(
-            MarkdownInlineCodeBadgeLayout.cornerStyle(fragmentIndex: 2, fragmentCount: 3),
-            MarkdownInlineCodeBadgeLayout.CornerStyle(roundsLeading: true, roundsTrailing: true)
-        )
     }
 
     func testSyntaxThemeUsesPaletteOverrideWhenSet() {

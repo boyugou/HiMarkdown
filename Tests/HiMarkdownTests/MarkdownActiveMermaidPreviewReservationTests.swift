@@ -70,13 +70,7 @@ final class MarkdownActiveMermaidPreviewReservationTests: XCTestCase {
             rendered.attribute(.paragraphStyle, at: closingFence.location, effectiveRange: nil) as? NSParagraphStyle,
             "closing fence should have a paragraph style"
         )
-        XCTAssertEqual(
-            para.headIndent,
-            MarkdownCodeBlockMetrics.sourceHorizontalInset,
-            accuracy: 0.5,
-            "opened closing fence keeps the code-panel indent, not zero indent"
-        )
-        XCTAssertEqual(para.firstLineHeadIndent, MarkdownCodeBlockMetrics.sourceHorizontalInset, accuracy: 0.5)
+        XCTAssertEqual(para.firstLineHeadIndent, MarkdownPageMetrics(bodySize: 17).codeInset, accuracy: 0.5)
         XCTAssertGreaterThan(para.paragraphSpacing, 200, "still reserves the preview height below the opened fence")
     }
 }

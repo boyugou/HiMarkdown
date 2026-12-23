@@ -10,7 +10,6 @@
 "Appended after the default stylesheet of HTML, PDF, PNG, and printed output, so your rules win. Does not affect the live editor." = "ผนวกไว้หลังสไตล์ชีตเริ่มต้นของผลลัพธ์ HTML, PDF, PNG และงานพิมพ์ ดังนั้นกฎของคุณจึงมีผลเหนือกว่า ไม่มีผลต่อตัวแก้ไขแบบสด";
 "Editor Mode" = "โหมดตัวแก้ไข";
 "Export Theme" = "ส่งออกธีม";
-"changed on disk" = "เปลี่ยนแปลงบนดิสก์";
 "Crash Recovery Error" = "เกิดข้อผิดพลาดในการกู้คืนจากการขัดข้อง";
 "Select the current source line." = "เลือกบรรทัดต้นฉบับปัจจุบัน";
 "Footnote" = "เชิงอรรถ";
@@ -50,7 +49,6 @@
 "Pin Folder" = "ปักหมุดโฟลเดอร์";
 "Wrap the selection as a Markdown link." = "ครอบส่วนที่เลือกเป็นลิงก์ Markdown";
 "Reset" = "รีเซ็ต";
-"Discard local state for the deleted file" = "ละทิ้งสถานะภายในเครื่องของไฟล์ที่ถูกลบ";
 "Enter a line number. Current line: %d." = "ป้อนหมายเลขบรรทัด บรรทัดปัจจุบัน: %d";
 "Date Modified (Newest)" = "วันที่แก้ไข (ใหม่สุด)";
 "Save As…" = "บันทึกเป็น…";
@@ -67,7 +65,6 @@
 "Move the selected line block up." = "ย้ายบล็อกบรรทัดที่เลือกขึ้น";
 "The file's bytes are not valid %@. Try a different encoding." = "ไบต์ของไฟล์ไม่ใช่ %@ ที่ถูกต้อง ลองใช้การเข้ารหัสอื่น";
 "Code · string" = "โค้ด · สตริง";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "ไฟล์นี้เปลี่ยนแปลงบนดิสก์ ใช้ “บันทึกเป็น” เพื่อเก็บการแก้ไขในเครื่อง หรือ “เปลี่ยนกลับไปยังที่บันทึกไว้” เพื่อโหลดเวอร์ชันบนดิสก์ใหม่";
 "Show Code Block Line Numbers" = "แสดงหมายเลขบรรทัดในบล็อกโค้ด";
 "Apply italic Markdown formatting." = "ใช้การจัดรูปแบบตัวเอียงของ Markdown";
 "Insert Row Below" = "แทรกแถวด้านล่าง";
@@ -86,7 +83,6 @@
 "Apply inline code formatting." = "ใช้การจัดรูปแบบโค้ดในบรรทัด";
 "Copy the selected Markdown as rendered HTML." = "คัดลอก Markdown ที่เลือกเป็น HTML ที่แสดงผลแล้ว";
 "Enter a new name for “%@”." = "ป้อนชื่อใหม่สำหรับ “%@”";
-"deleted on disk" = "ถูกลบบนดิสก์";
 "Increase Heading Level" = "เพิ่มระดับหัวข้อ";
 "Folder options" = "ตัวเลือกโฟลเดอร์";
 "Tree" = "แบบต้นไม้";
@@ -99,7 +95,6 @@
 "Revert %@ to the last saved version?" = "เปลี่ยน %@ กลับไปยังเวอร์ชันที่บันทึกล่าสุดหรือไม่";
 "Open the native replace interface." = "เปิดส่วนติดต่อการแทนที่ของระบบ";
 "Find in Folder…" = "ค้นหาในโฟลเดอร์…";
-"Revert to the disk version" = "เปลี่ยนกลับไปยังเวอร์ชันบนดิสก์";
 "If you don't save, your changes to %@ will be permanently discarded." = "หากคุณไม่บันทึก การเปลี่ยนแปลงของคุณต่อ %@ จะถูกละทิ้งอย่างถาวร";
 "You can restore it from the Trash." = "คุณสามารถเรียกคืนได้จากถังขยะ";
 "Editor Width" = "ความกว้างตัวแก้ไข";
@@ -113,6 +108,15 @@
 "Close Document" = "ปิดเอกสาร";
 "Code Blocks" = "บล็อกโค้ด";
 "Export this document as a PNG image." = "ส่งออกเอกสารนี้เป็นรูปภาพ PNG";
+"Paper size:" = "ขนาดกระดาษ:";
+"Margins:" = "ขอบกระดาษ:";
+"Narrow" = "แคบ";
+"Normal" = "ปกติ";
+"Wide" = "กว้าง";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "ใส่หมายเลขหน้า";
+"Start each Heading 1 on a new page" = "เริ่มหัวข้อ 1 แต่ละรายการในหน้าใหม่";
 "Replace All in Selection" = "แทนที่ทั้งหมดในส่วนที่เลือก";
 "Your current unsaved changes will be discarded." = "การเปลี่ยนแปลงที่ยังไม่ได้บันทึกในปัจจุบันของคุณจะถูกละทิ้ง";
 "Copy as HTML" = "คัดลอกเป็น HTML";
@@ -130,7 +134,6 @@
 "Export this document as a paginated PDF file." = "ส่งออกเอกสารนี้เป็นไฟล์ PDF แบบแบ่งหน้า";
 "Open documents in source mode" = "เปิดเอกสารในโหมดต้นฉบับ";
 "Code · attribute" = "โค้ด · แอตทริบิวต์";
-"Changed on disk" = "เปลี่ยนแปลงบนดิสก์";
 "Create a new Markdown document." = "สร้างเอกสาร Markdown ใหม่";
 "Could not %@ “%@”." = "ไม่สามารถ %@ “%@” ได้";
 "Code background" = "พื้นหลังโค้ด";
@@ -141,7 +144,6 @@
 "Print…" = "พิมพ์…";
 "Open a new untitled Markdown document tab." = "เปิดแท็บเอกสาร Markdown ใหม่ที่ไม่มีชื่อ";
 "Center the writing column in the editor window." = "จัดคอลัมน์การเขียนให้อยู่กึ่งกลางในหน้าต่างตัวแก้ไข";
-"Discard the local document state for the deleted file." = "ละทิ้งสถานะเอกสารภายในเครื่องของไฟล์ที่ถูกลบ";
 "New document" = "เอกสารใหม่";
 "Blockquote" = "บล็อกคำพูด";
 "New Markdown File" = "ไฟล์ Markdown ใหม่";
@@ -211,7 +213,6 @@
 "Appearance" = "ลักษณะ";
 "Export as Image" = "ส่งออกเป็นรูปภาพ";
 "Check Document Now" = "ตรวจเอกสารตอนนี้";
-"Deleted on disk" = "ถูกลบบนดิสก์";
 "Layout" = "เลย์เอาต์";
 "Heading 3" = "หัวข้อ 3";
 "Duplicate to Customize" = "ทำสำเนาเพื่อปรับแต่ง";
@@ -234,7 +235,6 @@
 "%@ · %@ selected" = "%@ · เลือก %@ แล้ว";
 "Sort every line touched by the selection in reverse case-insensitive alphabetical order." = "เรียงทุกบรรทัดที่ส่วนที่เลือกแตะถึงตามลำดับตัวอักษรย้อนกลับโดยไม่คำนึงถึงตัวพิมพ์ใหญ่เล็ก";
 "Fuzzy-find a file in the open workspace folder." = "ค้นหาไฟล์แบบคลุมเครือในโฟลเดอร์พื้นที่ทำงานที่เปิดอยู่";
-"Save local edits as a new file" = "บันทึกการแก้ไขในเครื่องเป็นไฟล์ใหม่";
 "Insert Table" = "แทรกตาราง";
 "Convert the current block to Heading 5." = "แปลงบล็อกปัจจุบันเป็นหัวข้อ 5";
 "(untitled heading)" = "(หัวข้อไม่มีชื่อ)";
@@ -250,7 +250,6 @@
 "Sort Ascending" = "เรียงจากน้อยไปมาก";
 "Convert selected text to lowercase." = "แปลงข้อความที่เลือกเป็นตัวพิมพ์เล็ก";
 "saved" = "บันทึกแล้ว";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "ไฟล์นี้ถูกลบบนดิสก์ ใช้ “บันทึกเป็น” เพื่อเก็บเอกสารนี้ไว้ในไฟล์ Markdown ใหม่ หรือ “เปลี่ยนกลับไปยังที่บันทึกไว้” เพื่อละทิ้งสถานะเอกสารภายในเครื่อง";
 "Source Code Mode" = "โหมดซอร์สโค้ด";
 "Toggle smart dash substitution." = "สลับการแทนที่ขีดอัจฉริยะ";
 "Copy Code Block" = "คัดลอกบล็อกโค้ด";
@@ -262,7 +261,6 @@
 "not saved yet" = "ยังไม่ได้บันทึก";
 "If you don't save, your changes will be permanently discarded." = "หากคุณไม่บันทึก การเปลี่ยนแปลงของคุณจะถูกละทิ้งอย่างถาวร";
 "Solstice Light" = "Solstice สว่าง";
-"Reload the version currently on disk." = "โหลดเวอร์ชันที่อยู่บนดิสก์ปัจจุบันใหม่";
 "Sort Column Ascending" = "เรียงคอลัมน์จากน้อยไปมาก";
 "Unpin Folder" = "เลิกปักหมุดโฟลเดอร์";
 "Search the contents of files in the open workspace folder." = "ค้นหาเนื้อหาของไฟล์ในโฟลเดอร์พื้นที่ทำงานที่เปิดอยู่";
@@ -338,7 +336,6 @@
 "Bulleted List" = "รายการแบบสัญลักษณ์";
 "Jump to Selection" = "ข้ามไปยังส่วนที่เลือก";
 "Link" = "ลิงก์";
-"Keep your local edits by saving this document to a new file." = "เก็บการแก้ไขในเครื่องของคุณไว้โดยการบันทึกเอกสารนี้ลงในไฟล์ใหม่";
 "Font Size" = "ขนาดฟอนต์";
 "Clear Menu" = "ล้างเมนู";
 "Code Block" = "บล็อกโค้ด";
@@ -384,7 +381,6 @@
 "Regular Expression" = "นิพจน์ปรกติ";
 "Invalid regular expression." = "นิพจน์ปรกติไม่ถูกต้อง";
 "Toggle the active line highlight." = "สลับการไฮไลต์บรรทัดที่ใช้งานอยู่";
-"Open File…" = "เปิดไฟล์…";
 "Close the active Markdown document tab." = "ปิดแท็บเอกสาร Markdown ที่ใช้งานอยู่";
 "Filter headings" = "กรองหัวข้อ";
 "Clear filter" = "ล้างตัวกรอง";
@@ -498,7 +494,6 @@
 "Smart Dashes" = "ขีดอัจฉริยะ";
 "Sort By" = "เรียงตาม";
 "Export as RTF" = "ส่งออกเป็น RTF";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N สร้างใหม่ · ⌘O เปิดไฟล์ · ⌘⇧O เปิดโฟลเดอร์ · ⌘⇧P เปิดอย่างรวดเร็ว";
 "Heading 2" = "หัวข้อ 2";
 "Print the current rendered Markdown document." = "พิมพ์เอกสาร Markdown ที่แสดงผลแล้วปัจจุบัน";
 "Show Document Statistics" = "แสดงสถิติเอกสาร";
@@ -535,7 +530,6 @@
 "Markdown" = "Markdown";
 "Reduce the writing column width." = "ลดความกว้างคอลัมน์การเขียน";
 "Move the caret to the closest heading before the current position." = "ย้ายเคอร์เซอร์ไปยังหัวข้อที่ใกล้ที่สุดก่อนตำแหน่งปัจจุบัน";
-"Native macOS Markdown writing" = "การเขียน Markdown แบบเนทีฟสำหรับ macOS";
 "Highlight" = "ไฮไลต์";
 "Delete Theme" = "ลบธีม";
 "Typography" = "การจัดวางตัวอักษร";
@@ -579,7 +573,6 @@
 "Clear the recent document history." = "ล้างประวัติเอกสารล่าสุด";
 "Default Language" = "ภาษาเริ่มต้น";
 "No Default" = "ไม่มีค่าเริ่มต้น";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "ใช้สำหรับบล็อกโค้ดที่แทรกจากแถบเครื่องมือ เมนูคลิกขวา หรือเมนูรูปแบบ";
 "Refresh Math Preview" = "รีเฟรชตัวอย่างสูตร";
 "Refresh rendered math and diagram previews in the current document." = "รีเฟรชตัวอย่างสูตรและไดอะแกรมที่แสดงผลแล้วในเอกสารปัจจุบัน";
 

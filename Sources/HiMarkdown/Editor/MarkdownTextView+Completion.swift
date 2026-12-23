@@ -25,8 +25,9 @@ extension MarkdownTextView {
         guard let context = CodeFenceLanguageCompletion.infoStringContext(in: string, caretLocation: caret),
               let container = markdownContainer else { return nil }
         let line = (string as NSString).lineRange(for: NSRange(location: caret, length: 0))
-        let origin = renderedFenceOrigin(at: line.location)
-        if let origin, origin != line.location { return nil }
+        // The character in front of the language belongs to the fence, also in `- ```swift`.
+        let origin = renderedFenceOrigin(at: context.range.location - 1)
+        if let origin, origin < line.location { return nil }
         if origin == nil, container.lastRenderedTextVersion == container.textVersion, !container.sourceCodeMode {
             return nil
         }
@@ -53,9 +54,9 @@ extension MarkdownTextView {
         return nil
     }
 
-    private func isFenceOpening(_ block: MarkdownBlock, at location: Int) -> Bool {
-        guard case .fencedCodeBlock = block.kind else { return false }
-        return block.markupRange?.location == location
+    private func isFenceOpening(_ block: MarkdownBlock, onLine line: NSRange) -> Bool {
+        guard case .fencedCodeBlock = block.kind, let fence = block.markupRange else { return false }
+        return NSLocationInRange(fence.location, line)
     }
 
     /// Whether the caret sits in a code or math region — places where a
@@ -144,13 +145,18 @@ extension MarkdownTextView {
             insertNewline(nil)
         } else if fence.closerFollowsOpeningLine {
             let lineEnding = updated.substring(with: NSRange(location: contentEnd, length: end - contentEnd))
+            let indentation = MarkdownFenceScanner.openFence(in: updated, before: contentEnd)
+                .map { MarkdownBlockEditor.codeIndentation(of: $0, in: updated) } ?? ""
             markdownContainer?.applyStructuredReplacements(
-                [(range: NSRange(location: end, length: 0), replacement: lineEnding)],
-                selectedRangeAfterEdit: NSRange(location: end, length: 0),
+                [(range: NSRange(location: end, length: 0), replacement: indentation + lineEnding)],
+                selectedRangeAfterEdit: NSRange(location: end + indentation.utf16.count, length: 0),
                 recordsSelectionUndo: false
             )
         } else {
-            let body = NSRange(location: end, length: 0)
+            let line = updated.lineRange(for: NSRange(location: end, length: 0))
+            let column = MarkdownFenceScanner.openFence(in: updated, before: contentEnd)?.column ?? 0
+            let indentation = MarkdownListMarkerGeometry.leadingLength(in: updated, line: line, column: column)
+            let body = NSRange(location: end + indentation, length: 0)
             setSelectedRange(body)
             scrollRangeToVisible(body)
         }
@@ -167,23 +173,20 @@ extension MarkdownTextView {
         var end = 0
         var contentEnd = 0
         source.getLineStart(&start, end: &end, contentsEnd: &contentEnd, for: NSRange(location: caret, length: 0))
-        if let origin = renderedFenceOrigin(at: start) {
-            guard origin == start else { return nil }
+        if let origin = renderedFenceOrigin(at: context.range.location - 1) {
+            guard origin >= start else { return nil }
             // Edits in the opener can shift or alter the closing delimiter.
             // Check the next line in the live source before inserting space.
             var followingEnd = end
             source.getLineStart(nil, end: nil, contentsEnd: &followingEnd, for: NSRange(location: end, length: 0))
-            let opening = source.substring(with: NSRange(location: start, length: contentEnd - start))
-            let following = source.substring(with: NSRange(location: end, length: max(0, followingEnd - end)))
-            let closes = MarkdownParser.fenceOpener(inLine: opening).map { MarkdownParser.isFenceCloser(
-                following,
-                forOpener: $0
-            ) } ?? false
-            return (context.range, start, closes)
+            let following = NSRange(location: end, length: max(0, followingEnd - end))
+            let closes = MarkdownFenceScanner.openFence(in: source, before: contentEnd)?
+                .isClosed(by: following, in: source)
+            return (context.range, start, closes == true)
         }
         guard let fence = container.currentParsedDocument(source: string).blocks.first(where: { isFenceOpening(
             $0,
-            at: start
+            onLine: NSRange(location: start, length: end - start)
         ) }) else { return nil }
         return (context.range, start, fence.trailingMarkupRange?.location == end)
     }

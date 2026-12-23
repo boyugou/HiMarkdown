@@ -3,24 +3,18 @@ import XCTest
 /// The system keyboard reaches the document through entry points a unit test
 /// cannot call, so the edits that protect hidden markup are checked here too.
 final class KeyboardFormattingUITests: EditorUITestCase {
-    private func toolbar(_ app: XCUIApplication) -> XCUIElement {
-        app.scrollViews.containing(.button, identifier: "Bold").firstMatch
-    }
-
-    /// Link sits at the end of the row, past the visible edge on most devices.
-    private func tapLink(in app: XCUIApplication) {
-        let link = toolbar(app).buttons["Link"]
-        for _ in 0..<4 where !link.isHittable { toolbar(app).swipeLeft(velocity: .slow) }
-        let settled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: link)
-        XCTAssertEqual(XCTWaiter.wait(for: [settled], timeout: 5), .completed)
-        link.tap()
+    private func choose(_ command: String, from menu: String, in app: XCUIApplication) {
+        app.buttons[menu].tap()
+        let item = app.buttons[command].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5))
+        item.tap()
     }
 
     func testBoldChosenOnAnEmptyLineAppliesToTheNextWord() throws {
         let source = "Intro\n\n"
         let app = try launchEditor(source: source, caret: source.utf16.count)
         let editor = app.textViews.firstMatch
-        let bold = toolbar(app).buttons["Bold"]
+        let bold = app.buttons["editor.bold"]
         bold.tap()
         XCTAssertTrue(waitForValue(source, in: editor), "Choosing Bold leaves the document alone")
         XCTAssertTrue(bold.isSelected)
@@ -54,7 +48,7 @@ final class KeyboardFormattingUITests: EditorUITestCase {
         let source = "Read the [guide](https://example.com/old) today"
         let app = try launchEditor(source: source, caret: (source as NSString).range(of: "guide").location + 2)
         let editor = app.textViews.firstMatch
-        tapLink(in: app)
+        choose("Link", from: "editor.insert", in: app)
         let address = app.descendants(matching: .any)["link.address"].firstMatch
         XCTAssertTrue(address.waitForExistence(timeout: 5))
         XCTAssertEqual(address.value as? String, "https://example.com/old")
@@ -63,7 +57,7 @@ final class KeyboardFormattingUITests: EditorUITestCase {
         app.navigationBars["Edit Link"].buttons["Save"].tap()
         XCTAssertTrue(waitForValue(source.replacingOccurrences(of: "/old", with: "/older"), in: editor))
 
-        tapLink(in: app)
+        choose("Link", from: "editor.insert", in: app)
         let remove = app.buttons["link.remove"]
         XCTAssertTrue(remove.waitForExistence(timeout: 5))
         remove.tap()
@@ -76,9 +70,65 @@ final class KeyboardFormattingUITests: EditorUITestCase {
             source: source, caret: (source as NSString).range(of: "count").location,
             spokenValue: "Before\n\nswift code block: let count = 6\n"
         )
-        XCTAssertFalse(toolbar(app).buttons["Bold"].isEnabled)
-        XCTAssertFalse(toolbar(app).buttons["Heading"].isEnabled)
-        XCTAssertTrue(toolbar(app).buttons["Undo"].exists)
-        capture("toolbar-inside-code", app: app)
+        XCTAssertFalse(app.buttons["editor.bold"].isEnabled)
+        XCTAssertFalse(app.buttons["editor.list"].isEnabled)
+        capture("controls-inside-code", app: app)
+    }
+
+    /// The keyboard has to load its settings again at the edge of the code
+    /// without moving the controls above it.
+    func testTheKeyboardCorrectsProseAndLeavesCodeAlone() throws {
+        let app = try launchEditor(source: "Run it. ", caret: 8)
+        let editor = app.textViews.firstMatch
+        try XCTSkipUnless(app.keys["T"].waitForExistence(timeout: 5), "Needs the English software keyboard")
+        tapKeys(["T", "e", "h", "space"], in: app)
+        XCTAssertTrue(waitForValue("Run it. The ", in: editor), String(describing: editor.value))
+        let bold = app.buttons["editor.bold"]
+        let place = bold.frame
+        app.typeText("`")
+        XCTAssertTrue(app.keys["t"].waitForExistence(timeout: 5), "No capital letter in code")
+        tapKeys(["t", "e", "h", "space", "space"], in: app)
+        XCTAssertTrue(waitForValue("Run it. The `teh  `", in: editor), String(describing: editor.value))
+        XCTAssertEqual(bold.frame, place)
+    }
+
+    func testTheStylePanelTakesThePlaceOfTheKeyboard() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "An iPad has a menu instead")
+        let app = try launchEditor(source: "Trail", caret: 5)
+        let editor = app.textViews.firstMatch
+        let styles = app.buttons["editor.styles"]
+        let place = styles.frame
+        styles.tap()
+        let heading = app.buttons["Heading"]
+        XCTAssertTrue(heading.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.keys["space"].exists)
+        XCTAssertEqual(styles.frame.minY, place.minY, accuracy: 1)
+        heading.tap()
+        app.buttons["Quote"].tap()
+        XCTAssertTrue(app.buttons["Quote"].isSelected)
+        capture("style-panel", app: app)
+        styles.tap()
+        XCTAssertTrue(app.keys["space"].waitForExistence(timeout: 5))
+        app.typeText("s")
+        XCTAssertTrue(waitForValue("## > Trails", in: editor) || waitForValue("> Trails", in: editor))
+    }
+
+    func testAddingALinkToTheSelectedWords() throws {
+        let source = "Read our site today"
+        let app = try launchEditor(source: source, selection: (source as NSString).range(of: "our site"))
+        choose("Link", from: "editor.insert", in: app)
+        let address = app.descendants(matching: .any)["link.address"].firstMatch
+        XCTAssertTrue(address.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.textFields["link.text"].value as? String, "our site")
+        let add = app.navigationBars["Add Link"].buttons["Add"]
+        XCTAssertFalse(add.isEnabled)
+        address.typeText("example.com")
+        capture("new-link", app: app)
+        add.tap()
+        XCTAssertTrue(waitForValue("Read [our site](https://example.com) today", in: app.textViews.firstMatch))
+    }
+
+    private func tapKeys(_ keys: [String], in app: XCUIApplication) {
+        for key in keys { app.keys[key].tap() }
     }
 }

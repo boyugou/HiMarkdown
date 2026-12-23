@@ -10,7 +10,6 @@
 "Appended after the default stylesheet of HTML, PDF, PNG, and printed output, so your rules win. Does not affect the live editor." = "HTML、PDF、PNG、印刷出力のデフォルトスタイルシートの後に追加されるため、あなたのルールが優先されます。ライブエディタには影響しません。";
 "Editor Mode" = "エディタモード";
 "Export Theme" = "テーマを書き出す";
-"changed on disk" = "ディスク上で変更されました";
 "Crash Recovery Error" = "クラッシュ復旧エラー";
 "Select the current source line." = "現在のソース行を選択します。";
 "Footnote" = "脚注";
@@ -50,7 +49,6 @@
 "Pin Folder" = "フォルダをピン留め";
 "Wrap the selection as a Markdown link." = "選択範囲を Markdown のリンクで囲みます。";
 "Reset" = "リセット";
-"Discard local state for the deleted file" = "削除されたファイルのローカル状態を破棄";
 "Enter a line number. Current line: %d." = "行番号を入力してください。現在の行：%d。";
 "Date Modified (Newest)" = "変更日（新しい順）";
 "Save As…" = "別名で保存…";
@@ -67,7 +65,6 @@
 "Move the selected line block up." = "選択した行ブロックを上に移動します。";
 "The file's bytes are not valid %@. Try a different encoding." = "このファイルのバイト列は有効な %@ ではありません。別のエンコーディングを試してください。";
 "Code · string" = "コード・文字列";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "このファイルはディスク上で変更されました。ローカルの編集を保持するには「別名で保存」を、ディスク上のバージョンを再読み込みするには「保存した状態に戻す」を使用してください。";
 "Show Code Block Line Numbers" = "コードブロックの行番号を表示";
 "Apply italic Markdown formatting." = "Markdown のイタリック書式を適用します。";
 "Insert Row Below" = "下に行を挿入";
@@ -86,7 +83,6 @@
 "Apply inline code formatting." = "インラインコードの書式を適用します。";
 "Copy the selected Markdown as rendered HTML." = "選択した Markdown をレンダリングした HTML としてコピーします。";
 "Enter a new name for “%@”." = "「%@」の新しい名前を入力してください。";
-"deleted on disk" = "ディスク上で削除されました";
 "Increase Heading Level" = "見出しレベルを上げる";
 "Folder options" = "フォルダオプション";
 "Tree" = "ツリー";
@@ -99,7 +95,6 @@
 "Revert %@ to the last saved version?" = "%@ を最後に保存したバージョンに戻しますか？";
 "Open the native replace interface." = "標準の置換インターフェースを開きます。";
 "Find in Folder…" = "フォルダ内を検索…";
-"Revert to the disk version" = "ディスク上のバージョンに戻す";
 "If you don't save, your changes to %@ will be permanently discarded." = "保存しない場合、%@ への変更は完全に破棄されます。";
 "You can restore it from the Trash." = "ゴミ箱から復元できます。";
 "Editor Width" = "エディタ幅";
@@ -113,6 +108,15 @@
 "Close Document" = "書類を閉じる";
 "Code Blocks" = "コードブロック";
 "Export this document as a PNG image." = "この書類を PNG 画像として書き出します。";
+"Paper size:" = "用紙サイズ:";
+"Margins:" = "余白:";
+"Narrow" = "狭い";
+"Normal" = "標準";
+"Wide" = "広い";
+"US Letter" = "USレター";
+"US Legal" = "USリーガル";
+"Number the pages" = "ページ番号を付ける";
+"Start each Heading 1 on a new page" = "「見出し 1」ごとに改ページする";
 "Replace All in Selection" = "選択範囲内をすべて置換";
 "Your current unsaved changes will be discarded." = "現在の未保存の変更は破棄されます。";
 "Copy as HTML" = "HTML としてコピー";
@@ -130,7 +134,6 @@
 "Export this document as a paginated PDF file." = "この書類をページ分割された PDF ファイルとして書き出します。";
 "Open documents in source mode" = "書類をソースモードで開く";
 "Code · attribute" = "コード・属性";
-"Changed on disk" = "ディスク上で変更されました";
 "Create a new Markdown document." = "新しい Markdown 書類を作成します。";
 "Could not %@ “%@”." = "「%@」を%@できませんでした。";
 "Code background" = "コードの背景";
@@ -141,7 +144,6 @@
 "Print…" = "プリント…";
 "Open a new untitled Markdown document tab." = "新しい名称未設定の Markdown 書類タブを開きます。";
 "Center the writing column in the editor window." = "エディタウインドウ内で執筆カラムを中央に配置します。";
-"Discard the local document state for the deleted file." = "削除されたファイルのローカル書類状態を破棄します。";
 "New document" = "新規書類";
 "Blockquote" = "引用";
 "New Markdown File" = "新規 Markdown ファイル";
@@ -211,7 +213,6 @@
 "Appearance" = "外観";
 "Export as Image" = "画像として書き出す";
 "Check Document Now" = "今すぐ書類をチェック";
-"Deleted on disk" = "ディスク上で削除されました";
 "Layout" = "レイアウト";
 "Heading 3" = "見出し 3";
 "Duplicate to Customize" = "複製してカスタマイズ";
@@ -234,7 +235,6 @@
 "%@ · %@ selected" = "%@ · %@ を選択中";
 "Sort every line touched by the selection in reverse case-insensitive alphabetical order." = "選択範囲に含まれるすべての行を、大文字小文字を区別しない逆アルファベット順に並べ替えます。";
 "Fuzzy-find a file in the open workspace folder." = "開いているワークスペースフォルダ内のファイルをあいまい検索します。";
-"Save local edits as a new file" = "ローカルの編集を新規ファイルとして保存";
 "Insert Table" = "表を挿入";
 "Convert the current block to Heading 5." = "現在のブロックを見出し 5 に変換します。";
 "(untitled heading)" = "（名称未設定の見出し）";
@@ -250,7 +250,6 @@
 "Sort Ascending" = "昇順に並べ替え";
 "Convert selected text to lowercase." = "選択したテキストを小文字に変換します。";
 "saved" = "保存済み";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "このファイルはディスク上で削除されました。この書類を新規 Markdown ファイルに保持するには「別名で保存」を、ローカル書類状態を破棄するには「保存した状態に戻す」を使用してください。";
 "Source Code Mode" = "ソースコードモード";
 "Toggle smart dash substitution." = "スマートダッシュの置換を切り替えます。";
 "Copy Code Block" = "コードブロックをコピー";
@@ -262,7 +261,6 @@
 "not saved yet" = "未保存";
 "If you don't save, your changes will be permanently discarded." = "保存しない場合、変更は完全に破棄されます。";
 "Solstice Light" = "Solstice ライト";
-"Reload the version currently on disk." = "現在ディスク上にあるバージョンを再読み込みします。";
 "Sort Column Ascending" = "列を昇順に並べ替え";
 "Unpin Folder" = "フォルダのピン留めを解除";
 "Search the contents of files in the open workspace folder." = "開いているワークスペースフォルダ内のファイルの内容を検索します。";
@@ -338,7 +336,6 @@
 "Bulleted List" = "箇条書きリスト";
 "Jump to Selection" = "選択範囲へジャンプ";
 "Link" = "リンク";
-"Keep your local edits by saving this document to a new file." = "この書類を新規ファイルに保存して、ローカルの編集を保持します。";
 "Font Size" = "フォントサイズ";
 "Clear Menu" = "メニューを消去";
 "Code Block" = "コードブロック";
@@ -384,7 +381,6 @@
 "Regular Expression" = "正規表現";
 "Invalid regular expression." = "無効な正規表現です。";
 "Toggle the active line highlight." = "アクティブな行のハイライトを切り替えます。";
-"Open File…" = "ファイルを開く…";
 "Close the active Markdown document tab." = "アクティブな Markdown 書類タブを閉じます。";
 "Filter headings" = "見出しをフィルタ";
 "Clear filter" = "フィルタをクリア";
@@ -498,7 +494,6 @@
 "Smart Dashes" = "スマートダッシュ";
 "Sort By" = "並べ替え基準";
 "Export as RTF" = "RTF として書き出す";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N 新規 · ⌘O ファイルを開く · ⌘⇧O フォルダを開く · ⌘⇧P クイックオープン";
 "Heading 2" = "見出し 2";
 "Print the current rendered Markdown document." = "現在レンダリングされた Markdown 書類をプリントします。";
 "Show Document Statistics" = "書類の統計を表示";
@@ -535,7 +530,6 @@
 "Markdown" = "Markdown";
 "Reduce the writing column width." = "執筆カラムの幅を狭めます。";
 "Move the caret to the closest heading before the current position." = "カーソルを現在位置より前の最も近い見出しに移動します。";
-"Native macOS Markdown writing" = "ネイティブ macOS の Markdown 執筆";
 "Highlight" = "ハイライト";
 "Delete Theme" = "テーマを削除";
 "Typography" = "タイポグラフィ";
@@ -579,7 +573,6 @@
 "Clear the recent document history." = "最近使った書類の履歴を消去します。";
 "Default Language" = "デフォルト言語";
 "No Default" = "デフォルトなし";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "ツールバー、コンテキストメニュー、またはフォーマットメニューから挿入するコードブロックに使用されます。";
 "Refresh Math Preview" = "数式プレビューを更新";
 "Refresh rendered math and diagram previews in the current document." = "現在の書類内のレンダリング済み数式と図表プレビューを更新します。";
 

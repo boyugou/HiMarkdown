@@ -65,17 +65,33 @@ extension MarkdownParser {
         return line[afterDelimiter...].allSatisfy { $0 == " " || $0 == "\t" }
     }
 
-    func makeFencedCodeBlock(opening: MarkdownBlock, closing: MarkdownBlock?, source: String) -> MarkdownBlock {
+    /// A fence as a block of its own. Its content is the text behind the run of markers.
+    func fencedCodeDelimiter(_ range: NSRange, infoStart: Int) -> MarkdownBlock {
+        MarkdownBlock(
+            kind: .fencedCodeDelimiter,
+            sourceRange: range,
+            markupRange: range,
+            contentRange: NSRange(location: infoStart, length: NSMaxRange(range) - infoStart)
+        )
+    }
+
+    /// - Parameter end: Where the line starts that ends a block without a closing fence. Without it,
+    ///   the block runs to the end of the document.
+    func makeFencedCodeBlock(
+        opening: MarkdownBlock, closing: MarkdownBlock?, end: Int?, source: String
+    ) -> MarkdownBlock {
         let language = fenceLanguage(for: opening, source: source)
         let contentStart = opening.sourceRange.location + opening.sourceRange.length + lineBreakLength(
             after: opening.sourceRange,
             in: source
         )
-        let closingStart = closing?.sourceRange.location ?? (source as NSString).length
+        let closingStart = closing?.sourceRange.location ?? end ?? (source as NSString).length
         let contentEnd = max(contentStart, closingStart - lineBreakLength(before: closingStart, in: source))
         let contentLength = max(0, contentEnd - contentStart)
         let blockEnd = if let closing {
             closing.sourceRange.location + closing.sourceRange.length
+        } else if end == contentStart {
+            NSMaxRange(opening.sourceRange)
         } else {
             contentEnd
         }
@@ -101,22 +117,5 @@ extension MarkdownParser {
         let info = (source as NSString).substring(with: block.contentRange).trimmingCharacters(in: .whitespaces)
         let firstToken = info.split(whereSeparator: { $0.isWhitespace }).first.map(String.init) ?? ""
         return firstToken.isEmpty ? nil : firstToken
-    }
-
-    func fencedCodeMarker(for block: MarkdownBlock, source: String) -> String? {
-        let line = (source as NSString).substring(with: block.sourceRange)
-        let indentationLength = leadingMarkdownIndentLength(in: line)
-        guard indentationLength <= 3 else { return nil }
-        let markerStart = line.index(line.startIndex, offsetBy: indentationLength)
-        guard markerStart < line.endIndex else { return nil }
-        let markerCharacter = line[markerStart]
-        guard markerCharacter == "`" || markerCharacter == "~" else { return nil }
-        let marker = line[markerStart...].prefix { $0 == markerCharacter }
-        return String(marker)
-    }
-
-    func isFencedCodeClosingDelimiter(_ block: MarkdownBlock, source: String) -> Bool {
-        let suffix = (source as NSString).substring(with: block.contentRange)
-        return suffix.allSatisfy { $0 == " " || $0 == "\t" }
     }
 }

@@ -137,9 +137,19 @@ extension MarkdownParser {
             return nil
         }
 
+        guard codeAboveStillEnds(before: safeRange, in: nsSource, prior: prior) else { return nil }
+
         let slice = nsSource.substring(with: safeRange)
-        let sliceBlocks = parseBlocks(slice, startsDocument: safeRange.location == 0)
+        var context = context(ofSlice: safeRange, in: nsSource, blocks: prior.blocks)
+        let sliceBlocks = parseBlocks(slice, startsDocument: safeRange.location == 0, context: &context)
             .map { shift($0, by: safeRange.location) }
+        guard handsOnTheSame(
+            context, below: NSMaxRange(safeRange), in: nsSource,
+            oldSlice: NSRange(location: safeRange.location, length: oldSliceUpperBound - safeRange.location),
+            prior: prior
+        ) else {
+            return nil
+        }
 
         // Prior blocks entirely before the slice are unchanged in content
         // AND position; reuse them as-is. Prior blocks entirely after the
@@ -208,15 +218,14 @@ extension MarkdownParser {
         }
 
         // An open code or math block takes in everything below it, so it cannot end with the slice.
-        if NSMaxRange(safeRange) < newLength, sliceBlocks.contains(where: { block in
-            switch block.kind {
-            case .fencedCodeBlock, .mathBlock: block.trailingMarkupRange == nil
-            default: false
-            }
+        if NSMaxRange(safeRange) < newLength, sliceBlocks.contains(where: {
+            $0.isOpen(atEndOf: NSMaxRange(safeRange))
         }) {
             return nil
         }
 
+        if followsBackslash(lineAt: safeRange.location, in: nsSource)
+            || followsBackslash(lineAt: NSMaxRange(safeRange), in: nsSource) { return nil }
         if !isBoundedByBlankLines(safeRange, sliceBlocks: sliceBlocks, documentLength: newLength),
            changesBlockKinds(sliceBlocks, prior: prior, oldSlice: safeRange.location..<oldSliceUpperBound)
            || inlineRunCrossesSlice(
@@ -405,7 +414,7 @@ extension MarkdownParser {
 
     /// Translates a MarkdownBlock's NSRanges by `delta`, leaving the
     /// kind and column alignments untouched.
-    private func shift(_ block: MarkdownBlock, by delta: Int) -> MarkdownBlock {
+    func shift(_ block: MarkdownBlock, by delta: Int) -> MarkdownBlock {
         guard delta != 0 else { return block }
         return MarkdownBlock(
             kind: block.kind,

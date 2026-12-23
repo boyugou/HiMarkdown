@@ -56,6 +56,11 @@ extension MarkdownTextView {
             return
         }
 
+        if let text = pointOnText(besideGapAt: point),
+           let moved = event.moved(to: convert(text, to: nil)) {
+            super.mouseDown(with: moved)
+            return
+        }
         if !event.modifierFlags.contains(.shift),
            let redirectedLocation = paragraphSeparatorCaretLocation(forCharacterIndex: characterLocation) {
             setSelectedRange(NSRange(location: redirectedLocation, length: 0))
@@ -80,5 +85,45 @@ extension MarkdownTextView {
         if let marginCarrier, markdownContainer?.textVersion == textVersion {
             finishTableMarginClick(at: point, carrierLocation: marginCarrier, clickCount: event.clickCount)
         }
+    }
+
+    /// The gap between two blocks has no caret of its own. A click in it means the nearer line, at
+    /// the same distance from the margin. Nil if the point is not in a gap, or if a drawing or code
+    /// is what it is nearest to.
+    func pointOnText(besideGapAt point: NSPoint) -> NSPoint? {
+        guard let gap = paragraphSeparatorRange(at: characterIndexForInsertion(at: point)),
+              let textStorage, let rect = lineRect(at: gap.location),
+              rect.minY...rect.maxY ~= point.y else { return nil }
+        let isAbove = point.y < rect.midY && gap.location > 0
+        let neighbor = isAbove ? gap.location - 1 : NSMaxRange(gap)
+        guard neighbor < textStorage.length else { return nil }
+        let start = (string as NSString).lineRange(for: NSRange(location: neighbor, length: 0)).location
+        let drawn: [NSAttributedString.Key] = [
+            .hiMarkdownBlockImageGlyph, .hiMarkdownGeneratedBlockLine, .hiMarkdownCodeBlock,
+            .hiMarkdownParagraphSeparatorBlank, .hiMarkdownImagePreview
+        ]
+        let attributes = textStorage.attributes(at: start, effectiveRange: nil)
+        guard drawn.allSatisfy({ attributes[$0] == nil }), frozenTableBlock(containing: start) == nil,
+              let line = lineRect(at: neighbor) else { return nil }
+        return NSPoint(x: point.x, y: isAbove ? line.maxY - 1 : line.minY + 1)
+    }
+
+    /// The room of the text in the line at `location`, without the space above and below it.
+    private func lineRect(at location: Int) -> NSRect? {
+        guard let layoutManager,
+              let glyph = renderableGlyphRange(forCharacterRange: NSRange(location: location, length: 1))?.location
+        else { return nil }
+        return layoutManager.lineFragmentUsedRect(forGlyphAt: glyph, effectiveRange: nil)
+            .offsetBy(dx: textContainerOrigin.x, dy: textContainerOrigin.y)
+    }
+}
+
+private extension NSEvent {
+    func moved(to location: NSPoint) -> NSEvent? {
+        NSEvent.mouseEvent(
+            with: type, location: location, modifierFlags: modifierFlags, timestamp: timestamp,
+            windowNumber: windowNumber, context: nil, eventNumber: eventNumber, clickCount: clickCount,
+            pressure: pressure
+        )
     }
 }

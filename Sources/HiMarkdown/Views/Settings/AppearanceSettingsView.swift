@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// Appearance preferences: code block theme picker plus informational notes
-/// about accent color and light/dark mode (both of which follow the system).
+/// Light and dark mode, everything about code blocks, and exported files.
 struct AppearanceSettingsView: View {
     @AppStorage(EditorPreferences.appearanceModeKey)
     private var appearanceModeRaw = EditorPreferences.defaultAppearanceMode
@@ -13,6 +12,8 @@ struct AppearanceSettingsView: View {
     private var codeBlockLineWrapping = EditorPreferences.defaultCodeBlockLineWrapping
     @AppStorage(EditorPreferences.codeBlockTabWidthKey)
     private var codeBlockTabWidth = EditorPreferences.defaultCodeBlockTabWidth
+    @AppStorage(EditorPreferences.defaultCodeBlockLanguageKey)
+    private var defaultCodeBlockLanguage = EditorPreferences.defaultCodeBlockLanguage
     @AppStorage(EditorPreferences.exportMatchesEditorAppearanceKey)
     private var exportMatchesEditorAppearance =
         EditorPreferences.defaultExportMatchesEditorAppearance
@@ -27,6 +28,13 @@ struct AppearanceSettingsView: View {
         Binding(
             get: { CodeBlockTheme(rawValue: codeBlockThemeRaw) ?? .auto },
             set: { codeBlockThemeRaw = $0.rawValue }
+        )
+    }
+
+    private var codeBlockLanguage: Binding<String> {
+        Binding(
+            get: { EditorPreferences.sanitizedCodeBlockLanguage(defaultCodeBlockLanguage) },
+            set: { defaultCodeBlockLanguage = EditorPreferences.sanitizedCodeBlockLanguage($0) }
         )
     }
 
@@ -73,6 +81,16 @@ struct AppearanceSettingsView: View {
                         Text(String(format: L("%d spaces"), width)).tag(width)
                     }
                 }
+                Picker(L("Default Language"), selection: codeBlockLanguage) {
+                    Text(L("No Default")).tag(EditorPreferences.defaultCodeBlockLanguage)
+                    Divider()
+                    ForEach(CodeFenceLanguageCompletion.languages, id: \.self) { language in
+                        Text(language).tag(language)
+                    }
+                }
+                Text(L("Used for code blocks inserted from the Format menu or the context menu."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
 
             Section(L("Export")) {
@@ -108,6 +126,7 @@ struct AppearanceSettingsView: View {
                 codeBlockLineNumbers = EditorPreferences.defaultCodeBlockLineNumbers
                 codeBlockLineWrapping = EditorPreferences.defaultCodeBlockLineWrapping
                 codeBlockTabWidth = EditorPreferences.defaultCodeBlockTabWidth
+                defaultCodeBlockLanguage = EditorPreferences.defaultCodeBlockLanguage
                 gestureZoom = EditorPreferences.defaultGestureZoom
                 exportMatchesEditorAppearance = EditorPreferences.defaultExportMatchesEditorAppearance
                 revealExportedFile = EditorPreferences.defaultRevealExportedFile
