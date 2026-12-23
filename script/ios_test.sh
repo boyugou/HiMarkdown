@@ -78,7 +78,7 @@ xcodebuild -project HiMarkdown.xcodeproj -scheme HiMarkdown-iOS -destination "$d
   -derivedDataPath "$products" ${only[@]+"${only[@]}"} test-without-building \
   > "$logs/ios-test.log" 2>&1 || status=$?
 if [[ -n "$simulator" ]]; then xcrun simctl shutdown "$simulator" 2>/dev/null || true; fi
-grep -E " error: |Restarting after|crashed" "$logs/ios-test.log" | sed "s#$PWD/##" | sort -u | head -60 || true
+grep -E " error: |Restarting after|crashed" "$logs/ios-test.log" | grep -v ProcessSuspension | sed "s#$PWD/##" | sort -u | head -60 || true
 grep -E "Executed [0-9]+ test" "$logs/ios-test.log" | tail -1 | sed 's/^[[:space:]]*//' || true
 if ! grep -qE "Executed [1-9][0-9]* test" "$logs/ios-test.log"; then
   echo "No test has run:"

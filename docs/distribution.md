@@ -12,12 +12,26 @@ The Developer ID path here yields a signed, notarized `.app` wrapped in a
 `.dmg` for Apple silicon Macs running macOS 15 Sequoia or later. The app and both
 Finder Quick Look extensions ship as arm64 executables.
 
+## When to release
+
+Finished changes are merged into `main` whenever they are ready. A version is
+released when a group of them makes the app noticeably better for one kind of work,
+and has been used in the internal TestFlight group for a few days. Several weeks
+between two versions are normal. Every version costs a translation of the listing,
+a review by Apple for each platform, and an update for everyone who has the app.
+
+Do not wait with a correction for a crash, lost or damaged text, a file that
+cannot be opened, or a build that does not start. Release it alone, from `main`
+when nothing unfinished is there, otherwise from a branch of the last tag.
+
+Do not replace a version that waits for review, unless it has one of those faults.
+
 ## Publish a GitHub release
 
 Make the version and build agree in `Packaging/Info.plist`, `project.yml`, and
 `Apps/QuickLook/project.yml`. Add the version as the first numbered section
 in [CHANGELOG.md](../CHANGELOG.md). Commit and push the release source, then
-check that macOS CI passes for that commit.
+check that CI passes for that commit.
 
 ```bash
 NOTARY_PROFILE=hi-markdown-notary ./script/publish_release.sh --dry-run

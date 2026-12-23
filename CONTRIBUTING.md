@@ -54,8 +54,18 @@ Use the normal entry points from the repository root:
 ./script/build_and_run.sh
 ./script/static_checks.sh
 ./script/swift_checks.sh
-swift test
+./script/mac_test.sh
 ```
+
+`mac_test.sh` runs the same tests as `swift test`, in groups side by side. Give it
+the classes you are working on, as in `./script/mac_test.sh MarkdownParserTests`,
+and run everything once before a push. Failures and totals are printed, and
+the complete output is in `build/test-logs/`.
+
+Builds and test runs of all checkouts on one Mac take turns, because
+`mac_test.sh` and `ios_test.sh` go through `script/queue.sh`. It also waits while
+other programs keep the computer busy. Put it in front of any other heavy
+command: `./script/queue.sh ./script/run_benchmarks.sh`.
 
 The Swift check runs on macOS and downloads checksum-pinned tools into
 `build/swift-tools/` on first use. It runs in CI, outside app builds.
@@ -76,12 +86,22 @@ checks. Use scripts and rendered artifacts to verify packaging and interface
 changes.
 
 On iOS/iPadOS, install XcodeGen (`brew install xcodegen`) and run
-`./script/ios_test.sh`. It regenerates the project from
-[project.yml](project.yml). Use `--ipad`, `--unit-only`, or
-`--destination` as needed. List available devices with
-`xcrun simctl list devices available`. Changes affecting shared MarkdownCore,
-MarkdownRender, EditorKit, or MarkdownExport behavior need Mac and iOS
-verification.
+`./script/ios_test.sh --unit-only`. It regenerates the project from
+[project.yml](project.yml), builds with four jobs, and shuts down the simulator that
+it started. `--test <class>` runs one class, `--skip-build` tests the last build
+again, and `--ipad` or `--destination` chooses another device. Without
+`--unit-only` the interface tests run too.
+
+[CI](.github/workflows/ci.yml) covers what one Mac does not: the Mac tests on
+macOS 15 and on the newest system, the iOS tests on an iPhone, an iPad, and an iPhone
+with iOS 18, and the packaged app. One device is enough before a push. Changes
+to the parser, the renderer, or the editor also need the
+[random edits](.github/workflows/random-edits.yml), which GitHub runs for a
+branch on request:
+
+```sh
+gh workflow run random-edits.yml --ref <branch> -f first=100000
+```
 
 Use `./script/build_and_run.sh --verify` to verify the staged Mac app when
 app, packaging, or launch behavior changes. Packaging, resource, and
