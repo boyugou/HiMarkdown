@@ -71,8 +71,7 @@ extension MyFilesViewController: UICollectionViewDelegate {
                 image: UIImage(systemName: "trash"),
                 attributes: .destructive
             ) { _ in self.delete([item]) }
-            return UIMenu(children: [
-                open,
+            return UIMenu(children: [open] + newWindowActions(for: item) + [
                 rename,
                 move,
                 duplicate,
@@ -104,6 +103,13 @@ extension MyFilesViewController: UICollectionViewDelegate {
         let nav = UINavigationController(rootViewController: editor)
         nav.modalPresentationStyle = .fullScreen
         present(nav, animated: true)
+    }
+
+    /// The system names this action and leaves it out where there is only one window.
+    func newWindowActions(for item: MyFilesItem) -> [UIMenuElement] {
+        guard !item.isDirectory, UIApplication.shared.supportsMultipleScenes,
+              let activity = SceneDelegate.activity(for: item.url, in: locations) else { return [] }
+        return [UIWindowScene.ActivationAction { _ in UIWindowScene.ActivationConfiguration(userActivity: activity) }]
     }
 
     // MARK: - Create

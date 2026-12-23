@@ -25,6 +25,7 @@ final class EditorViewController: UIViewController {
 
     private(set) var optionsBarButton: UIBarButtonItem?
     private(set) var shareBarButton: UIBarButtonItem?
+    private(set) var outlineBarButton: UIBarButtonItem?
 
     /// Leading "Done" (save-and-close). Shown only when the split is collapsed
     /// (compact width / iPhone), where it is the way back to My Files; in an
@@ -169,6 +170,7 @@ final class EditorViewController: UIViewController {
         )
         outlineButton.accessibilityLabel = NSLocalizedString("Outline", comment: "")
         outlineButton.accessibilityIdentifier = "editor.outline"
+        outlineBarButton = outlineButton
         // Right-to-left: options (•••) sits outermost, then Share, then the
         // outline toggle nearest the content it reveals.
         navigationItem.rightBarButtonItems = [options, shareButton, outlineButton]

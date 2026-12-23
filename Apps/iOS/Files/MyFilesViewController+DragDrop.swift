@@ -15,6 +15,10 @@ extension MyFilesViewController: UICollectionViewDragDelegate {
         guard !isSearching, let item = item(at: indexPath), !item.isDirectory, item.outside == nil else { return [] }
         let provider = NSItemProvider(contentsOf: item.url) ?? NSItemProvider()
         provider.suggestedName = item.displayName
+        // Dropped at the edge of the screen, it opens in a window of its own.
+        if let activity = SceneDelegate.activity(for: item.url, in: locations) {
+            provider.registerObject(activity, visibility: .all)
+        }
         let drag = UIDragItem(itemProvider: provider)
         drag.localObject = item.url
         return [drag]

@@ -11,6 +11,7 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - On iPhone and iPad, documents outside the app are edited where they are. A file opened from the Files app, from iCloud Drive, or from another service keeps its place, and changes are saved there. Before, it was copied into My Files, and the original never changed.
 - Add Folder in My Files shows a folder from iCloud Drive or another service beside the app's own, with its documents, subfolders, and search.
 - When two devices changed the same document, the iPhone and iPad app asks what to keep: both versions, this one, or the other one.
+- On iPad, a document opens in a window of its own from the menu of its row, or when its row is dragged to the edge of the screen.
 - On iPhone and iPad, a new note takes its first line as its name, and a tap on the title renames a document while it is open.
 
 ### Changed
@@ -19,6 +20,7 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The Share button on iPhone and iPad offers the Markdown document, a PDF, a web page, and an EPUB book, and shows progress while a file is made.
 - The welcome document on iPhone and iPad is something to try out, and it is in the language of the device.
 - Text and lists scroll beneath the bars on iPhone and iPad.
+- Where an iPad window has no room for the outline beside the text, it opens as a popover and no longer covers the page.
 - A heading has its final size as soon as `#` and a space are typed, so that the line no longer jumps with the first letter.
 - A new note that is closed without a word in it leaves no empty file behind on iPhone and iPad.
 - Deleted documents and folders go to Recently Deleted in the Files app on iPhone and iPad. Before, they were gone after a few seconds.

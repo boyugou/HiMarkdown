@@ -34,12 +34,16 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         if let context = connectionOptions.urlContexts.first {
             open(context.url, inPlace: context.options.openInPlace)
         } else if let activity = connectionOptions.userActivities.first {
-            if let path = SpotlightIndexer.documentPath(from: activity), FileManager.default.fileExists(atPath: path) {
+            if let document = Self.document(in: activity) {
+                // A row that was opened in a window of its own, or dragged to the edge.
+                root?.openDocument(named: document)
+            } else if let path = SpotlightIndexer.documentPath(from: activity),
+                      FileManager.default.fileExists(atPath: path) {
                 root?.openDocument(URL(fileURLWithPath: path))
             } else if let url = MarkdownHandoff.fileURL(from: activity) {
                 open(url)
             }
-        } else if let document = session.stateRestorationActivity?.userInfo?[Self.sceneDocumentKey] as? String {
+        } else if let document = session.stateRestorationActivity.flatMap(Self.document(in:)) {
             // Restore THIS scene's own last document (multi-window: each window
             // resumes independently, rather than sharing a single global key).
             root?.openDocument(named: document)
@@ -47,11 +51,21 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func stateRestorationActivity(for scene: UIScene) -> NSUserActivity? {
-        guard let url = root?.currentOpenDocumentURL,
-              let document = DocumentReference.string(for: url) else { return nil }
-        let activity = NSUserActivity(activityType: Self.sceneDocumentActivityType)
-        activity.userInfo = [Self.sceneDocumentKey: document]
+        root?.currentOpenDocumentURL.flatMap { Self.activity(for: $0) }
+    }
+
+    /// Asks a window to show `url`: the one that is restored, or a new one.
+    static func activity(for url: URL, in locations: OutsideLocations = .shared) -> NSUserActivity? {
+        guard let document = DocumentReference.string(for: url, in: locations) else { return nil }
+        let activity = NSUserActivity(activityType: sceneDocumentActivityType)
+        activity.title = url.deletingPathExtension().lastPathComponent
+        activity.userInfo = [sceneDocumentKey: document]
         return activity
+    }
+
+    static func document(in activity: NSUserActivity) -> String? {
+        guard activity.activityType == sceneDocumentActivityType else { return nil }
+        return activity.userInfo?[sceneDocumentKey] as? String
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {

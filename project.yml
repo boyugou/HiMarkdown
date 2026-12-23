@@ -114,6 +114,7 @@ targets:
         # or Mac). The type is platform-neutral and shared with the Mac app.
         NSUserActivityTypes:
           - com.himarkdown.editing
+          - com.himarkdown.sceneDocument
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.boyugou.himarkdown

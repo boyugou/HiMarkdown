@@ -253,8 +253,9 @@ The touch app edits the same plain `.md` files with the same rendering engine.
   at the linked heading when the address has one.
 - **Pictures, tables, formulas, and code blocks.** Delete beside a rendered one
   selects it first, and a second press removes it whole.
-- **iPad.** Two documents sit side by side in Split View, and a hardware
-  keyboard gets the full shortcut set.
+- **iPad.** Touch and hold a document and choose **Open in New Window**, or drag it
+  to the edge of the screen, to have two side by side. A hardware keyboard gets
+  the full shortcut set.
 - **Find, share, and hand off.** Find and replace uses the system find panel.
   Share sends the Markdown file together with its local pictures, or a PDF, a web page,
   or an EPUB book with offline math and diagrams. Handoff carries a

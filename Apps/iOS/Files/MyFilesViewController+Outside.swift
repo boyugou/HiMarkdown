@@ -108,13 +108,14 @@ extension MyFilesViewController {
 
     /// The file stays where it is, so the actions are about the list and about copies.
     func outsideMenu(for item: MyFilesItem, location: OutsideLocation, from cell: UIView?) -> UIMenu {
-        var actions = [
+        var actions: [UIMenuElement] = [
             UIAction(
                 title: NSLocalizedString("Open", comment: ""),
                 image: UIImage(systemName: location.isFolder ? "folder" : "doc.text")
             ) { [weak self] _ in self?.openLocation(location) }
         ]
         if !location.isFolder {
+            actions += newWindowActions(for: item)
             actions.append(UIAction(
                 title: NSLocalizedString("Copy to My Files", comment: ""),
                 image: UIImage(systemName: "plus.square.on.square")
