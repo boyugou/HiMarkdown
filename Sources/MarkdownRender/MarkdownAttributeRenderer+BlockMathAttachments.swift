@@ -10,10 +10,8 @@ public extension MarkdownAttributeRenderer {
     /// outside the construct.
     ///
     /// A multi-line body renders too: its interior lines would otherwise sit as
-    /// near-empty lines under the image, so a collapsing paragraph style is
-    /// applied from the first interior newline onward. TextKit 2 keeps a small
-    /// per-line floor, so a trailing residual of roughly a point per interior
-    /// line remains; the image's own (first) line is left untouched.
+    /// near-empty lines under the image, so every line but the image's own is
+    /// collapsed.
     func applyBlockMathAttachmentIfNeeded(
         to attributed: NSMutableAttributedString,
         block: MarkdownBlock,
@@ -41,6 +39,10 @@ public extension MarkdownAttributeRenderer {
             .font: PlatformFont.systemFont(ofSize: 1)
         ], range: contentRange)
         attributed.removeAttribute(.backgroundColor, range: contentRange)
+
+        // The lines of the source keep the spacing of source text otherwise,
+        // which would stand above and below the formula.
+        attributed.addAttribute(.paragraphStyle, value: Self.collapsedLineStyle, range: block.sourceRange)
 
         // Concrete palette text color, not dynamic labelColor: the equation image
         // is rasterized offscreen against the system appearance, so a forced-light
@@ -71,11 +73,14 @@ public extension MarkdownAttributeRenderer {
                 equationNumberColor: settings.palette.color(.secondaryText)
             ),
             .foregroundColor: PlatformColor.clear,
-            .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize)),
-            .paragraphStyle: anchorParagraph
-        ], range: MarkdownRenderRange.firstCharacter(of: contentRange, in: attributed.string as NSString))
-
-        collapseConcealedInteriorLines(in: attributed, body: body, contentRange: contentRange)
+            .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize))
+        ], range: MarkdownRenderRange.firstCharacter(of: contentRange, in: nsSource))
+        // The whole line, because the first character of a paragraph decides
+        // its style, and that is the `$$` of a formula on one line.
+        let anchorLine = nsSource.lineRange(for: NSRange(location: contentRange.location, length: 0))
+        attributed.addAttribute(
+            .paragraphStyle, value: anchorParagraph, range: NSIntersectionRange(anchorLine, block.sourceRange)
+        )
     }
 
     /// Renders an active (being-edited) math block's body to an image
@@ -107,24 +112,10 @@ public extension MarkdownAttributeRenderer {
         )
     }
 
-    /// Collapses the line height of a concealed multi-line math body from its
-    /// first interior newline to its end, so the rendered image is not trailed
-    /// by near-empty source lines. No-op for a single-line body.
-    private func collapseConcealedInteriorLines(
-        in attributed: NSMutableAttributedString,
-        body: String,
-        contentRange: NSRange
-    ) {
-        let firstNewline = (body as NSString).rangeOfCharacter(from: .newlines)
-        guard firstNewline.location != NSNotFound else { return }
+    private static var collapsedLineStyle: NSParagraphStyle {
         let style = NSMutableParagraphStyle()
         style.minimumLineHeight = 0.01
         style.maximumLineHeight = 0.01
-        style.lineSpacing = 0
-        style.paragraphSpacing = 0
-        style.paragraphSpacingBefore = 0
-        let start = contentRange.location + firstNewline.location
-        let length = contentRange.location + contentRange.length - start
-        attributed.addAttribute(.paragraphStyle, value: style, range: NSRange(location: start, length: length))
+        return style
     }
 }

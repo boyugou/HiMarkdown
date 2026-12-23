@@ -148,7 +148,9 @@ final class MarkdownPageLayoutTests: XCTestCase {
                 ("code", "```\ncode\n```", { self.view.codeBlockPanels().first?.rect }),
                 ("indented code", "    code\n    more", { self.view.codeBlockPanels().first?.rect }),
                 ("table", "| A |\n| - |\n| 1 |", { self.view.blockImageGlyphDrawRects().first?.rect }),
-                ("formula", "$$\nx^2\n$$", { self.view.blockImageGlyphDrawRects().first?.rect })
+                ("formula", "$$\nx^2\n$$", { self.view.blockImageGlyphDrawRects().first?.rect }),
+                ("formula on one line", "$$x^2$$", { self.view.blockImageGlyphDrawRects().first?.rect }),
+                ("long formula", "$$\nx^2\n+ y^2\n+ z^2\n$$", { self.view.blockImageGlyphDrawRects().first?.rect })
             ]
             for (name, source, rect) in blocks {
                 try layOut("Before\n\n\(source)\n\nAfter", size: size)
@@ -366,6 +368,7 @@ final class MarkdownPageLayoutTests: XCTestCase {
             String(repeating: "> [!NOTE]\n> Text\n\n", count: 2_000)
         ]
         for source in sources {
+            container = MarkdownTextViewContainer(frame: NSRect(x: 0, y: 0, width: 820, height: 900))
             container.updateText(source)
             container.applyMarkdownRendering(preservingSelection: true)
             let manager = try XCTUnwrap(view.layoutManager)

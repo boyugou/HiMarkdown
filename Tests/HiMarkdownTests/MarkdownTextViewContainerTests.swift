@@ -124,25 +124,20 @@ final class MarkdownTextViewContainerTests: XCTestCase {
     }
 
     @MainActor
-    func testEmptyFencedCodeBlockDrawsNoStrayPanel() {
-        // An empty ```/``` pair collapses to its concealed 1pt fence lines; it
-        // must not paint a stray thin code panel. A block with content still
-        // draws exactly one panel.
-        func panelCount(for source: String) -> Int {
-            let editor = makeMarkdownTextViewFocusedEditor()
-            let textView = editor.container.textView
-            textView.frame = NSRect(x: 0, y: 0, width: 600, height: 400)
-            textView.textContainer?.size = NSSize(width: 580, height: 1_000_000)
-            editor.container.updateText(source)
-            editor.container.applyMarkdownRendering(preservingSelection: true)
-            if let container = textView.textContainer {
-                textView.layoutManager?.ensureLayout(for: container)
-            }
-            return textView.codeBlockPanels().count
-        }
+    func testAnEmptyFencedCodeBlockHasAPanelThatCanBeSeen() throws {
+        // Its fences are hidden, so without a panel nothing on the page would
+        // show that there is a code block.
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let textView = editor.container.textView
+        textView.frame = NSRect(x: 0, y: 0, width: 600, height: 400)
+        textView.textContainer?.size = NSSize(width: 580, height: 1_000_000)
+        editor.container.updateText("para\n\n```\n```\n\nx")
+        editor.container.applyMarkdownRendering(preservingSelection: true)
+        textView.layoutManager?.ensureLayout(for: try XCTUnwrap(textView.textContainer))
 
-        XCTAssertEqual(panelCount(for: "para\n\n```\n```\n\nx"), 0)
-        XCTAssertEqual(panelCount(for: "para\n\n```\ncode\n```\n\nx"), 1)
+        let panels = textView.codeBlockPanels()
+        XCTAssertEqual(panels.count, 1)
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(panels.first).rect.height, 16)
     }
 
     @MainActor
