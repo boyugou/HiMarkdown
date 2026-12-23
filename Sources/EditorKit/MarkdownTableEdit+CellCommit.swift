@@ -16,7 +16,8 @@ public extension MarkdownTableEditor {
     }
 
     /// Replaces the text of one header/data cell of the table the cursor is in,
-    /// keeping the source spelling and padding of surrounding cells.
+    /// keeping the source spelling and padding of surrounding cells. Only a table
+    /// whose columns line up in the source is padded again, so that they still do.
     /// A raw `|` in `newText` is escaped to `\|` and line breaks use inline
     /// `<br>` tags so each source row stays on one physical line. The separator row
     /// (index 1) is not an editable content cell. Returns nil for an out-of-range
@@ -49,19 +50,10 @@ public extension MarkdownTableEditor {
         let rawRow = raw as NSString
         let parsed = MarkdownTableRow(raw)
         let stored = table.cells[row].indices.contains(column) ? table.cells[row][column] : ""
-        let input = newText.trimmingCharacters(in: .whitespaces)
         let existingRange = parsed.contentRange(column: column)
-        guard (materializesEmptyCell && existingRange == nil)
-            || !input.isLiterallyEqual(to: MarkdownTableModel.editingText(
-                forSourceCell: stored,
-                syntaxOptions: syntaxOptions
-            ))
-        else { return nil }
-        let value = MarkdownTableModel.sourceCell(
-            forEditingText: input,
-            preservingBreaksIn: stored,
-            syntaxOptions: syntaxOptions
-        )
+        let changed = changedValue(of: stored, to: newText, syntaxOptions: syntaxOptions)
+        guard let value = changed ?? (materializesEmptyCell && existingRange == nil ? "" : nil) else { return nil }
+        if let edit = alignedCellEdit(text: text, table: table, row: row, column: column, value: value) { return edit }
         var replacementRange = rowRange
         var replacement: String
         var contentEdit: (range: NSRange, value: String)?
@@ -127,6 +119,58 @@ public extension MarkdownTableEditor {
             replacementRange: replacementRange,
             replacementString: replacement,
             selectedRangeAfterEdit: NSRange(location: selection, length: 0)
+        )
+    }
+
+    /// The source for the edited text of a cell, or nil when the text is as it was.
+    internal static func changedValue(
+        of stored: String, to text: String, syntaxOptions: MarkdownSyntaxOptions
+    ) -> String? {
+        let input = text.trimmingCharacters(in: .whitespaces)
+        let shown = MarkdownTableModel.editingText(forSourceCell: stored, syntaxOptions: syntaxOptions)
+        guard !input.isLiterallyEqual(to: shown) else { return nil }
+        return MarkdownTableModel.sourceCell(
+            forEditingText: input, preservingBreaksIn: stored, syntaxOptions: syntaxOptions
+        )
+    }
+
+    /// Nil for a table that is not padded, where nothing but the cell changes.
+    /// With `appendsRow`, an empty row follows and takes the caret.
+    internal static func alignedCellEdit(
+        text: String, table: TableBlock, row: Int, column: Int, value: String, appendsRow: Bool = false
+    ) -> MarkdownBlockEdit? {
+        guard table.cells[row].indices.contains(column), isAligned(table, in: text) else { return nil }
+        var rows = table.cells
+        rows[row][column] = value
+        var origins = rows.indices.map(Optional.some)
+        if appendsRow {
+            rows.append(Array(repeating: "", count: rows[row].count))
+            origins.append(nil)
+        }
+        let edit = rebuildEdit(
+            text: text, table: table, rows: rows,
+            cursorRow: appendsRow ? rows.count - 1 : row, cursorColumn: appendsRow ? 0 : column, rowOrigins: origins
+        )
+        return appendsRow ? edit : limited(edit, toRow: row, of: table, in: text as NSString)
+    }
+
+    /// While every column keeps its width, the other rows stay as they are and are no part of the edit.
+    private static func limited(
+        _ edit: MarkdownBlockEdit, toRow row: Int, of table: TableBlock, in source: NSString
+    ) -> MarkdownBlockEdit {
+        guard let range = sourceRowRange(row, in: table, source: source) else { return edit }
+        let old = source.substring(with: edit.replacementRange) as NSString
+        let new = edit.replacementString as NSString
+        let above = range.location - edit.replacementRange.location
+        let below = old.length - above - range.length
+        guard new.length >= above + below,
+              new.substring(to: above).isLiterallyEqual(to: old.substring(to: above)),
+              new.substring(from: new.length - below).isLiterallyEqual(to: old.substring(from: old.length - below))
+        else { return edit }
+        return MarkdownBlockEdit(
+            replacementRange: range,
+            replacementString: new.substring(with: NSRange(location: above, length: new.length - above - below)),
+            selectedRangeAfterEdit: edit.selectedRangeAfterEdit
         )
     }
 

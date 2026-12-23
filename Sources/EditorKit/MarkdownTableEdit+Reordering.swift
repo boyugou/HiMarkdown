@@ -23,6 +23,7 @@ public extension MarkdownTableEditor {
         var origins = table.cells.indices.map(Optional.some)
         origins.swapAt(table.rowIndex, target)
         return rebuildEdit(
+            text: text,
             table: table,
             rows: rows,
             cursorRow: target,
@@ -57,7 +58,7 @@ public extension MarkdownTableEditor {
             }
             rows[index].swapAt(lo, hi)
         }
-        return rebuildEdit(table: table, rows: rows, cursorRow: table.rowIndex, cursorColumn: target)
+        return rebuildEdit(text: text, table: table, rows: rows, cursorRow: table.rowIndex, cursorColumn: target)
     }
 
     /// Sorts the table's data rows by the cursor's column.
@@ -93,6 +94,7 @@ public extension MarkdownTableEditor {
         rows.replaceSubrange(2..., with: sorted.map { table.cells[$0] })
         let origins = ([0, 1] + sorted).map(Optional.some)
         return rebuildEdit(
+            text: text,
             table: table,
             rows: rows,
             cursorRow: min(max(0, table.rowIndex), rows.count - 1),

@@ -149,11 +149,13 @@ public enum MarkdownRenderedBlockDeletion {
             .flatMap { presentation.fencedBlock($0, true) }
         guard fenced == selection || presentation.renderedBlock(selection.location) == selection
             || presentation.image(selection.location) == selection else { return nil }
-        return deleting(rangeWithSeparator(for: selection, in: source))
+        return removing(selection, in: source)
     }
 
-    private static func deleting(_ range: NSRange) -> MarkdownBlockEdit {
-        MarkdownBlockEdit(
+    /// Removes a whole block. The text around it stays apart, without a gap where the block was.
+    public static func removing(_ block: NSRange, in source: NSString) -> MarkdownBlockEdit {
+        let range = rangeWithSeparator(for: block, in: source)
+        return MarkdownBlockEdit(
             replacementRange: range,
             replacementString: "",
             selectedRangeAfterEdit: NSRange(location: range.location, length: 0)

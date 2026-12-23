@@ -174,6 +174,13 @@ and demote the current heading; Clear Format (⌘\) strips inline formatting fro
 the selection. All commands edit the `.md` source directly and apply paired
 typing and deletion.
 
+An inserted block (table, code, formula, divider, or callout on an empty line)
+stands on lines of its own with a blank line on each side. It goes above a line
+when the caret is at its start and below it otherwise, and it never cuts or
+replaces written text. Code Block chosen as the *style* of a line turns the line
+into code and drops its heading or list marker; inside a fenced block it removes
+the fences.
+
 With no selection, an inline format chosen on an empty line or between words
 waits for the next typed text and applies to it. Choosing it again cancels it.
 Inside code, commands that would write Markdown markers are unavailable.

@@ -228,8 +228,8 @@ final class MarkdownTextViewContainerCommandTests: XCTestCase {
 
         container.applyThematicBreakStyle()
 
-        XCTAssertEqual(container.textView.string, "Intro\n---\n")
-        XCTAssertEqual(container.textView.selectedRange(), NSRange(location: 10, length: 0))
+        XCTAssertEqual(container.textView.string, "Intro\n\n---\n")
+        XCTAssertEqual(container.textView.selectedRange(), NSRange(location: 11, length: 0))
     }
 
     @MainActor
@@ -493,11 +493,12 @@ final class MarkdownTextViewContainerCommandTests: XCTestCase {
 
         XCTAssertEqual(
             container.textView.string,
-            "Intro\r\n| Header 1 | Header 2 | Header 3 |\r\n| -------- | -------- | -------- |\r\n| Cell     | Cell     | Cell     |\r\nOutro"
+            "Intro\r\n\r\n| Header 1 | Header 2 | Header 3 |\r\n| -------- | -------- | -------- |\r\n"
+                + "| Cell     | Cell     | Cell     |\r\n\r\nOutro"
         )
         // Caret lands just before the frozen-presentation table; the "Header 1"
         // placeholder is selected in the opened cell editor, not the document.
-        XCTAssertEqual(container.textView.selectedRange(), NSRange(location: 7, length: 0))
+        XCTAssertEqual(container.textView.selectedRange(), NSRange(location: 9, length: 0))
     }
 
     @MainActor

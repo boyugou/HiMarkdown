@@ -46,46 +46,7 @@ public enum MarkdownBlockIndentationDirection {
 
 public enum MarkdownBlockEditor {
     public static func thematicBreakEdit(text: String, selectedRange: NSRange) -> MarkdownBlockEdit? {
-        let source = text as NSString
-        guard isValidSelectionRange(selectedRange, in: source) else {
-            return nil
-        }
-
-        if selectedRange.length > 0 {
-            let affectedRange = affectedLineRange(in: source, selectedRange: selectedRange)
-            let selectedText = source.substring(with: affectedRange)
-            let newline = inferredNewline(
-                in: source,
-                lineRange: affectedRange,
-                insertionLocation: selectedRange.location
-            )
-            let replacement = "---" + (hasTrailingLineEnding(selectedText) ? newline : "")
-
-            return MarkdownBlockEdit(
-                replacementRange: affectedRange,
-                replacementString: replacement,
-                selectedRangeAfterEdit: NSRange(
-                    location: affectedRange.location + (replacement as NSString).length,
-                    length: 0
-                )
-            )
-        }
-
-        let newline = lineEndingBeforeInsertion(in: source, insertionLocation: selectedRange.location) ?? "\n"
-        let needsLeadingNewline = selectedRange.location > 0 && !isAtLineStart(
-            in: source,
-            location: selectedRange.location
-        )
-        let replacement = (needsLeadingNewline ? newline : "") + "---" + newline
-
-        return MarkdownBlockEdit(
-            replacementRange: selectedRange,
-            replacementString: replacement,
-            selectedRangeAfterEdit: NSRange(
-                location: selectedRange.location + (replacement as NSString).length,
-                length: 0
-            )
-        )
+        insertionEdit(in: text as NSString, selectedRange: selectedRange) { _ in ("---", nil) }
     }
 
     /// Post-edit selection for a per-line block edit (list / blockquote /
@@ -265,18 +226,5 @@ public enum MarkdownBlockEditor {
             in: source,
             insertionLocation: insertionLocation
         )
-    }
-
-    private static func hasTrailingLineEnding(_ text: String) -> Bool {
-        MarkdownLineEndingInference.hasTrailingLineEnding(text)
-    }
-
-    private static func isAtLineStart(in source: NSString, location: Int) -> Bool {
-        guard location > 0 else {
-            return true
-        }
-
-        let previous = source.substring(with: NSRange(location: location - 1, length: 1))
-        return previous == "\n" || previous == "\r"
     }
 }

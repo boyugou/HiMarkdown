@@ -18,7 +18,7 @@ public enum MarkdownFencedCodePaste {
         public var boundaries: [Replacement]
     }
 
-    private struct Fence {
+    struct Fence {
         let range: NSRange
         let body: NSRange
         let opening: MarkdownCodeFence
@@ -125,7 +125,7 @@ public enum MarkdownFencedCodePaste {
         return plan
     }
 
-    private static func quotedFences(in blocks: [MarkdownBlock], source: NSString, near range: NSRange) -> [Fence] {
+    static func quotedFences(in blocks: [MarkdownBlock], source: NSString, near range: NSRange) -> [Fence] {
         func isNear(_ candidate: NSRange) -> Bool {
             candidate.location <= NSMaxRange(range) && range.location <= NSMaxRange(candidate)
         }

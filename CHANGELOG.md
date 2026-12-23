@@ -61,6 +61,9 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Raw HTML is kept in RTF exports. Before, it was left out with its text.
 - The description of an exported picture, which screen readers read, contains no Markdown. The same is true of VoiceOver in the editor.
 - Formats can go across the lines of an underlined heading of several lines.
+- A divider, table, formula, code block, or callout that you insert stands between empty lines and never cuts your text. Before, a divider below a paragraph turned that paragraph into a heading.
+- A table whose columns line up in the source keeps lining up when you change a cell or add, move, or delete a row or column.
+- Code Block around text that contains fences uses a longer fence, and in a quote it stays in the quote.
 - `\![text](address)` is an exclamation mark and a link.
 - A heading directly behind a list marker, as in `- ## Title`, is shown and exported as a heading.
 - Backspace at the start of a heading in a quote removes its `#` characters.
