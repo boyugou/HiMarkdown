@@ -263,14 +263,4 @@ extension MarkdownHTMLExporter.Renderer {
         }
         return s
     }
-
-    /// The label of a footnote definition (`[^label]:` → `label`), or `nil`.
-    func extractFootnoteLabel(block: MarkdownBlock) -> String? {
-        guard let markupRange = block.markupRange else { return nil }
-        let markup = safeSubstring(markupRange)
-        guard markup.hasPrefix("[^"),
-              let closing = markup.firstIndex(of: "]") else { return nil }
-        let start = markup.index(markup.startIndex, offsetBy: 2)
-        return String(markup[start..<closing])
-    }
 }

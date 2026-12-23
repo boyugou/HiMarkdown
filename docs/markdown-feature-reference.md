@@ -152,7 +152,7 @@ Executable or interactive elements (`<script>`, `<style>`, `<iframe>`, `<form>`,
 | `[text][id]` + `[id]: url "title"` | reference link/image |
 | `<https://example.com>`, bare `https://…`, `www.…` | autolink (`www.` links to `http://…`) |
 | `<a@b.com>`, bare `a@b.com` | email autolink (`mailto:`) |
-| `[^1]` + `[^1]: note` | footnote (definition on hover; Format > Insert > Footnote inserts the next numeric reference and appends its definition) |
+| `[^1]` + `[^1]: note` | footnote, numbered in the order of the text (definition on hover; Format > Insert > Footnote inserts the next numeric reference and appends its definition) |
 | `[[Page]]`, `[[Page\|Label]]` | wikilink (⌘-click opens `Page.md` beside the document; inside an open workspace folder a missing target is created) |
 | `#tag`, `#parent/child` | hashtag |
 | `:smile:` | emoji |

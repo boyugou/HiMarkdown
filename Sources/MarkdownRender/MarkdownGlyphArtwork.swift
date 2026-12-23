@@ -5,6 +5,7 @@ public enum MarkdownGlyphArtwork {
     case image(PlatformImage)
     case formula(MathFormula)
     case diagram(DiagramPicture)
+    case text(NSAttributedString)
     case missingPicture(MissingPicture)
 
     /// Draws upright into the current context, whose y axis points down in
@@ -28,6 +29,8 @@ public enum MarkdownGlyphArtwork {
             if let context = Self.currentContext { formula.draw(in: rect, context: context) }
         case let .diagram(picture):
             if let context = Self.currentContext { picture.draw(in: rect, context: context) }
+        case let .text(text):
+            text.draw(in: rect)
         case let .missingPicture(notice):
             notice.draw(in: rect)
         }

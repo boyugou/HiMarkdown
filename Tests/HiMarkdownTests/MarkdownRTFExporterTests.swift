@@ -212,6 +212,27 @@ final class MarkdownRTFExporterTests: XCTestCase {
         XCTAssertTrue(decoded.string.contains("The note body."), "decoded: \(decoded.string)")
     }
 
+    func testNotesCountInTheOrderOfTheText() throws {
+        let source = """
+        First[^b], second[^a] and none[^c].
+
+        [^a]: Note of the second.
+        [^b]: Note of the first,
+
+            with a second paragraph.
+        [^d]: A note without a reference.
+        """
+        let data = try XCTUnwrap(MarkdownRTFExporter.rtfData(from: source))
+        let words = try XCTUnwrap(NSAttributedString(rtf: data, documentAttributes: nil)).string
+        XCTAssertTrue(words.contains("First1, second2 and none[^c]."), words)
+        let first = try XCTUnwrap(words.range(of: "Note of the first,"))
+        let more = try XCTUnwrap(words.range(of: "with a second paragraph."))
+        let second = try XCTUnwrap(words.range(of: "Note of the second."))
+        XCTAssertLessThan(first.lowerBound, more.lowerBound)
+        XCTAssertLessThan(more.lowerBound, second.lowerBound)
+        XCTAssertFalse(words.contains("without a reference"))
+    }
+
     func testBlockMathDoesNotCrashAndEmitsSource() throws {
         let data = try XCTUnwrap(MarkdownRTFExporter.rtfData(from: "$$\nE = mc^2\n$$"))
         let decoded = try XCTUnwrap(NSAttributedString(rtf: data, documentAttributes: nil))

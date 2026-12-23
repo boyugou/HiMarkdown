@@ -11,7 +11,8 @@ extension MarkdownAccessibleSpokenText.Labels {
         mathFormula: NSLocalizedString("Math formula", comment: ""),
         tableSummaryFormat: NSLocalizedString("Table, %1$d rows, %2$d columns", comment: ""),
         tableRowFormat: NSLocalizedString("Row %d", comment: ""),
-        tableEmptyCell: NSLocalizedString("empty", comment: "")
+        tableEmptyCell: NSLocalizedString("empty", comment: ""),
+        footnoteFormat: NSLocalizedString("footnote %d", comment: "")
     )
 }
 

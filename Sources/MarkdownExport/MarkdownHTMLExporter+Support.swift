@@ -250,6 +250,8 @@ mark { background: #fff3a3; padding: 0 0.15em; }
 pre.mermaid { background: none; padding: 0; text-align: center; overflow-x: auto; }
 .mermaid-svg { text-align: center; overflow-x: auto; }
 .math.math-block, .mermaid-svg { margin: 0.94em 0; }
+/* The notes 1 and 2 of one word would read as 12. */
+sup[id^="fnref:"] + sup[id^="fnref:"] { margin-inline-start: 0.3em; }
 .footnotes { margin-top: 3em; border-top: 1px solid #c2c2c4; padding-top: 1em; font-size: 0.92em; }
 .footnote-backref { text-decoration: none; margin-inline-start: 0.25em; }
 @media (prefers-color-scheme: dark) {

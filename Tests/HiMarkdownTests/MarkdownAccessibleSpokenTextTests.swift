@@ -169,6 +169,19 @@ final class MarkdownAccessibleSpokenTextTests: XCTestCase {
         )
     }
 
+    func testFootnotesAreSpokenWithTheirNumbers() throws {
+        let source = "One[^b] and two[^a], but not[^c].\n\n[^a]: Second note.\n[^b]: First note."
+        let container = renderedContainer(source)
+        let full = NSRange(location: 0, length: (source as NSString).length)
+        let spoken = try XCTUnwrap(container.textView.accessibilityAttributedString(for: full))
+        XCTAssertEqual(spoken.string, """
+        One, footnote 1 and two, footnote 2, but not[^c].
+
+        footnote 2: Second note.
+        footnote 1: First note.
+        """)
+    }
+
     func testProseAroundATableIsUntouched() throws {
         let source = "Before.\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n\nAfter."
         let container = renderedContainer(source)

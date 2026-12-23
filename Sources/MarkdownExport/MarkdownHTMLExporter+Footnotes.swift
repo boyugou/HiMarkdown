@@ -10,30 +10,16 @@ extension MarkdownHTMLExporter.Renderer {
     /// Collect a definition and its indented continuations. Render its body
     /// later, so citations in an unused definition do not create backlinks.
     func consumeFootnoteDefinition(block: MarkdownBlock, blocks: [MarkdownBlock], from index: Int) -> Int {
-        var contEnd = index + 1
-        var continuationLines: [String] = []
-        while contEnd < blocks.count {
-            if case .blank = blocks[contEnd].kind {
-                continuationLines.append("")
-                contEnd += 1
-                continue
-            }
-            let line = safeSubstring(blocks[contEnd].sourceRange)
-            guard let body = MarkdownParser.footnoteContinuationBody(in: line) else { break }
-            continuationLines.append(String(body))
-            contEnd += 1
-        }
-        while continuationLines.last == "" { continuationLines.removeLast() }
-
-        if let label = extractFootnoteLabel(block: block), footnoteBodies[label] == nil {
-            if continuationLines.contains(where: { !$0.isEmpty }) {
+        let (continuationLines, end) = blocks.footnoteContinuation(after: index, in: nsSource)
+        if let label = block.footnoteLabel(in: nsSource), footnoteBodies[label] == nil {
+            if !continuationLines.isEmpty {
                 let firstLine = String(safeSubstring(block.contentRange).drop { $0 == " " || $0 == "\t" })
                 footnoteBodies[label] = .blocks(([firstLine] + continuationLines).joined(separator: "\n"))
             } else {
                 footnoteBodies[label] = .inline(block.contentRange)
             }
         }
-        return contEnd
+        return end
     }
 
     func renderFootnotes() -> String? {
@@ -58,22 +44,25 @@ extension MarkdownHTMLExporter.Renderer {
         }
 
         guard !rendered.isEmpty else { return nil }
+        rendered.sort { ($0.note.shown ?? 0) < ($1.note.shown ?? 0) }
         var section = "<section class=\"footnotes\"><ol>"
         let firstNote = switch footnoteBodies[rendered[0].label] {
         case .inline(let range)?: safeSubstring(range)
         case .blocks(let source)?: source
         case nil: ""
         }
-        for (label, note, html) in rendered {
+        for (index, (_, note, html)) in rendered.enumerated() {
+            let shown = note.shown ?? index + 1
             let links = note.references.enumerated().map { index, reference in
                 let number = index + 1
                 let arrow = "\u{21A9}"
-                let description = escapeAttribute("Back to reference \(number) for footnote \(label)")
+                let description = escapeAttribute("Back to reference \(number) for footnote \(shown)")
                 let title = note.references.count > 1 ? "\(arrow)\(number)" : arrow
                 return "<a href=\"#\(escapeAttribute(reference))\" class=\"footnote-backref\""
                     + " aria-label=\"\(description)\">\(title)</a>"
             }.joined(separator: " ")
-            section += "<li id=\"\(escapeAttribute(note.anchor))\">\(html) \(links)</li>"
+            let number = shown == index + 1 ? "" : " value=\"\(shown)\""
+            section += "<li id=\"\(escapeAttribute(note.anchor))\"\(number)>\(html) \(links)</li>"
         }
         return addingDirection(to: section + "</ol></section>", text: firstNote)
     }

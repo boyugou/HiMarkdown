@@ -255,6 +255,25 @@ final class MarkdownDOCXExporterTests: XCTestCase {
         XCTAssertTrue(document.contains("The note."))
     }
 
+    func testNotesCountInTheOrderOfTheText() throws {
+        let words = try documentWords(from: """
+        First[^b], second[^a] and none[^c].
+
+        [^a]: Note of the second.
+        [^b]: Note of the first,
+
+            with a second paragraph.
+        [^d]: A note without a reference.
+        """)
+        XCTAssertTrue(words.contains("First1, second2 and none[^c]."), words)
+        let first = try XCTUnwrap(words.range(of: "Note of the first,"))
+        let more = try XCTUnwrap(words.range(of: "with a second paragraph."))
+        let second = try XCTUnwrap(words.range(of: "Note of the second."))
+        XCTAssertLessThan(first.lowerBound, more.lowerBound)
+        XCTAssertLessThan(more.lowerBound, second.lowerBound)
+        XCTAssertFalse(words.contains("without a reference"))
+    }
+
     func testWikilinkRendersDisplayText() throws {
         let document = try documentXML(from: "See [[Target Page|the page]].")
         XCTAssertTrue(document.contains("the page"))
@@ -342,6 +361,13 @@ final class MarkdownDOCXExporterTests: XCTestCase {
         let external = try documentXML(from: "[x](https://example.com)")
         XCTAssertTrue(external.contains("<w:hyperlink"), external)
         XCTAssertTrue(external.contains(#"<w:rStyle w:val="Hyperlink"/>"#), external)
+    }
+
+    /// The text of the document, one line for each paragraph.
+    private func documentWords(from source: String) throws -> String {
+        try documentXML(from: source)
+            .replacingOccurrences(of: "</w:p>", with: "\n")
+            .replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
     }
 
     private func documentXML(from source: String) throws -> String {

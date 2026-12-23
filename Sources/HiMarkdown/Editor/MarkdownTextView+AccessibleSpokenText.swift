@@ -64,6 +64,7 @@ extension MarkdownAccessibleSpokenText.Labels {
         mathFormula: L("Math formula"),
         tableSummaryFormat: L("Table, %1$d rows, %2$d columns"),
         tableRowFormat: L("Row %d"),
-        tableEmptyCell: L("empty")
+        tableEmptyCell: L("empty"),
+        footnoteFormat: L("footnote %d")
     )
 }

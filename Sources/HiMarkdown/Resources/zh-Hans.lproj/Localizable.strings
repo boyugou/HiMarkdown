@@ -783,3 +783,6 @@
 "Could not be loaded from %@." = "无法从 %@ 加载。";
 "Remote images are turned off in Settings." = "“设置”中已关闭远程图片。";
 "Save the document to show images from its folder." = "存储文档后即可显示其文件夹中的图片。";
+
+/* What VoiceOver says for a footnote */
+"footnote %d" = "脚注 %d";

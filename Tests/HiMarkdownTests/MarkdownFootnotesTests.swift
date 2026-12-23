@@ -2,9 +2,9 @@ import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
 
-final class MarkdownFootnoteIndexTests: XCTestCase {
+final class MarkdownFootnotesTests: XCTestCase {
     private func index(_ source: String) -> [String: String] {
-        MarkdownFootnoteIndex.definitionsByLabel(in: MarkdownParser().parse(source))
+        MarkdownFootnotes(in: MarkdownParser().parse(source)).texts
     }
 
     func testSingleDefinitionMapsLabelToBody() {

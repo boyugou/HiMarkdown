@@ -42,7 +42,7 @@ enum RenderFingerprint {
         #endif
     }
 
-    /// Attribute keys, font, color, paragraph geometry, drawn block, picture and tooltip of one character.
+    /// Attribute keys, font, color, paragraph geometry, drawn glyphs, picture and tooltip of one character.
     static func of(_ attributes: [NSAttributedString.Key: Any]) -> String {
         let keys = attributes.keys.filter { $0 != originalFontKey }.map(\.rawValue).sorted().joined(separator: ",")
         let styledFont = (attributes[originalFontKey] as? Font) ?? (attributes[.font] as? Font)
@@ -58,11 +58,14 @@ enum RenderFingerprint {
             "\($0.paragraphSpacing)/\($0.paragraphSpacingBefore)/\($0.headIndent)/\($0.firstLineHeadIndent)/\($0.minimumLineHeight)/\($0.maximumLineHeight)/\($0.baseWritingDirection.rawValue)/\($0.alignment.rawValue)"
         } ?? "-"
         let glyph = (attributes[.hiMarkdownBlockImageGlyph] as? MarkdownBlockImageGlyph).map { "\($0.drawSize)" } ?? "-"
+        let inlineGlyph = (attributes[.hiMarkdownInlineImageGlyph] as? MarkdownInlineImageGlyph).map { glyph in
+            if case .text(let text) = glyph.artwork { text.string } else { "\(glyph.drawSize)" }
+        } ?? "-"
         let picture = (attributes[.hiMarkdownImagePreview] as? MarkdownImagePreview).map {
             "\($0.bounds) \($0.missingPicture.map { "\($0.title) \($0.reason)" } ?? "shown")"
         } ?? "-"
         let toolTip = attributes[.hiMarkdownToolTip] as? String ?? "-"
-        return "\(keys)|\(font)|\(color)|\(paragraph)|\(glyph)|\(picture)|\(toolTip)"
+        return "\(keys)|\(font)|\(color)|\(paragraph)|\(glyph)|\(inlineGlyph)|\(picture)|\(toolTip)"
     }
 
     /// The first character at which `live` and `full` are styled differently, if any.

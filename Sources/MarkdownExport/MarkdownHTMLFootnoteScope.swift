@@ -6,7 +6,9 @@ import MarkdownCore
 final class MarkdownHTMLFootnoteScope {
     final class Note {
         let number: Int
-        var references: [String] = []
+        /// What the page shows for the note. Its anchor can have another number.
+        fileprivate(set) var shown: Int?
+        fileprivate(set) var references: [String] = []
 
         init(number: Int) {
             self.number = number
@@ -21,6 +23,8 @@ final class MarkdownHTMLFootnoteScope {
     private let reservedNoteNumbers: Set<Int>
     private var lastNoteNumber = 0
     private var notes: [String: Note] = [:]
+    /// The numbers of the notes that are defined here.
+    var numbers = MarkdownFootnoteNumbers()
     private(set) var citedLabels: [String] = []
 
     init(source: String = "", parent: MarkdownHTMLFootnoteScope? = nil) {
@@ -45,19 +49,28 @@ final class MarkdownHTMLFootnoteScope {
         notes[label] = Note(number: nextNoteNumber())
     }
 
-    func contains(_ label: String) -> Bool {
-        notes[label] != nil || parent?.contains(label) == true
-    }
-
     func noteDefinedHere(_ label: String) -> Note? { notes[label] }
 
-    func cite(_ label: String) -> (note: String, reference: String)? {
+    func cite(_ label: String) -> (note: String, reference: String, shown: Int)? {
         guard let note = notes[label] else { return parent?.cite(label) }
-        let occurrence = note.references.count + 1
-        if occurrence == 1 { citedLabels.append(label) }
-        let reference = "fnref:\(note.number):\(occurrence)"
+        let shown = show(label, note)
+        let reference = "fnref:\(note.number):\(note.references.count + 1)"
         note.references.append(reference)
-        return (note.anchor, reference)
+        return (note.anchor, reference, shown)
+    }
+
+    /// The number of a note where no link can be: in a link and in the table of contents.
+    func mention(_ label: String) -> Int? {
+        guard let note = notes[label] else { return parent?.mention(label) }
+        return show(label, note)
+    }
+
+    private func show(_ label: String, _ note: Note) -> Int {
+        if let shown = note.shown { return shown }
+        citedLabels.append(label)
+        let shown = numbers.assign(label)
+        note.shown = shown
+        return shown
     }
 
     private func nextNoteNumber() -> Int {

@@ -49,6 +49,7 @@ public extension MarkdownAttributeRenderer {
             ?? orderedBlocks.indices
         let nsSource = source as NSString
         var lists = MarkdownListIndent.DepthResolver(source: nsSource)
+        var indexes = MarkdownInlineRenderIndexes(document: document, footnotes: footnotes)
         for index in stylingIndices {
             let block = orderedBlocks[index]
             if let restrictedTo {
@@ -243,12 +244,10 @@ public extension MarkdownAttributeRenderer {
                     visibilityPolicy: visibilityPolicy, lists: &lists, restrictedTo: restrictedTo
                 )
             case .footnoteDefinition:
-                attributed.addAttributes(metadataBlockAttributes(), range: block.sourceRange)
-                // Readable label, like ordered-list numbers: the `[^1]:`
-                // marker is the only thing identifying which note a stacked
-                // definition belongs to, so concealing it left a wall of
-                // indistinguishable note bodies.
-                styleReadableBlockMarkup(in: attributed, block: block, visibilityPolicy: visibilityPolicy)
+                applyFootnoteStyle(
+                    to: attributed, note: block, source: nsSource, visibilityPolicy: visibilityPolicy,
+                    numbers: indexes.footnotes().numbers
+                )
             case .definitionTerm:
                 attributed.addAttributes([
                     .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize), weight: .semibold),

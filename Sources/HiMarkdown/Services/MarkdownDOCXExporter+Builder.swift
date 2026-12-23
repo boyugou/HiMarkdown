@@ -28,9 +28,8 @@ extension MarkdownDOCXExporter {
         private var mediaStore: [MediaPart] = []
         private var nextRelationshipNumber = 1
         private var nextMediaNumber = 1
-        /// 1-based footnote numbers assigned in first-reference order, shared so a
-        /// reference and its definition render the same number.
-        private var footnoteNumbers: [String: Int] = [:]
+        private let definedFootnotes: Set<String>
+        private var footnoteNumbers: MarkdownFootnoteNumbers
         /// Start number of each ordered-list run, in document order. OOXML
         /// numbering counters are document-global per (numId, ilvl), so every
         /// run needs its own `w:num` instance or a second list continues the
@@ -66,6 +65,8 @@ extension MarkdownDOCXExporter {
             self.imageBaseURL = imageBaseURL
             self.imageRootURL = MarkdownImageRootURL.resolved(forSource: parsed.source, documentBaseURL: imageBaseURL)
             self.root = nil
+            self.definedFootnotes = Set(blocks.compactMap { $0.footnoteLabel(in: parsed.source as NSString) })
+            self.footnoteNumbers = MarkdownFootnoteNumbers(parsed)
             var assigned: Set<String> = []
             for block in blocks {
                 guard case .heading = block.kind else { continue }
@@ -94,6 +95,8 @@ extension MarkdownDOCXExporter {
             self.imageBaseURL = parent.imageBaseURL
             self.imageRootURL = parent.imageRootURL
             self.root = parent.root ?? parent
+            self.definedFootnotes = []
+            self.footnoteNumbers = MarkdownFootnoteNumbers()
         }
 
         func substring(_ range: NSRange) -> String {
@@ -155,15 +158,14 @@ extension MarkdownDOCXExporter {
 
         // MARK: - Footnotes
 
-        /// The display number for a footnote label, assigning the next sequential
-        /// number on first encounter so references and the endnote list agree.
-        func footnoteNumberText(for label: String) -> String {
+        /// The number that a reference shows, nil for a label without a definition.
+        func footnoteNumber(referredTo label: String) -> Int? {
             let owner = root ?? self
-            if let existing = owner.footnoteNumbers[label] { return String(existing) }
-            let number = owner.footnoteNumbers.count + 1
-            owner.footnoteNumbers[label] = number
-            return String(number)
+            return owner.definedFootnotes.contains(label) ? owner.footnoteNumbers.assign(label) : nil
         }
+
+        /// The number of a note, nil if nothing refers to it.
+        func footnoteNumber(of label: String) -> Int? { (root ?? self).footnoteNumbers[label] }
 
         // MARK: - Span window helpers
 

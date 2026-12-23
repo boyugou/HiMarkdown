@@ -233,22 +233,17 @@ extension MarkdownRTFExporter.Renderer {
 
     // MARK: - Footnotes
 
-    /// Renders the trailing notes section for footnotes referenced in the
-    /// document, one indented paragraph per note. Skips definitions whose label
-    /// was never referenced.
+    /// The notes that the text refers to, one indented paragraph for each, in the order of their numbers.
     private func footnoteSection() -> String {
-        let referenced = Set(spans.compactMap { span -> String? in
-            if case let .footnoteReference(label) = span.kind { return label } else { return nil }
-        })
-        let used = footnotes.filter { referenced.contains($0.label) }
+        let used = footnotes.compactMap { note in footnoteNumber(of: note.label).map { (number: $0, body: note.body) } }
+            .sorted { $0.number < $1.number }
         guard !used.isEmpty else { return "" }
         var output = "\\pard\\sb240\\brdrt\\brdrs\\brdrw10\\sa120 " + group(
             "\\b ",
             MarkdownRTFExporter.escapeText("Notes")
         ) + "\\par\n"
         for note in used {
-            let marker = group("\\super ", MarkdownRTFExporter.escapeText(footnoteNumberText(for: note.label)))
-            output += "\\pard\\li240\\sa80 " + marker + " " + note.body + "\\par\n"
+            output += "\\pard\\li240\\sa80 " + group("\\super ", String(note.number)) + " " + note.body + "\\par\n"
         }
         return output
     }
@@ -258,40 +253,17 @@ extension MarkdownRTFExporter.Renderer {
     /// repeated label is dropped.
     private func consumeFootnoteDefinition(_ source: NSString, _ ordered: [MarkdownBlock], from index: Int) -> Int {
         let block = ordered[index]
-        var contEnd = index + 1
-        var continuationLines: [String] = []
-        while contEnd < ordered.count {
-            if case .blank = ordered[contEnd].kind { continuationLines.append(""); contEnd += 1; continue }
-            guard MarkdownRTFExporter.leadingWhitespace(of: ordered[contEnd].sourceRange, in: source) >= 4
-            else { break }
-            let line = substring(source, ordered[contEnd].sourceRange)
-            continuationLines.append(String(line.drop { $0 == " " || $0 == "\t" }))
-            contEnd += 1
+        let (continuation, end) = ordered.footnoteContinuation(after: index, in: source)
+        if let label = block.footnoteLabel(in: source), !footnotes.contains(where: { $0.label == label }) {
+            let lines = [substring(source, block.contentRange)] + continuation
+            let text = lines.map { $0.drop { $0 == " " || $0 == "\t" } }.joined(separator: " ")
+            footnotes.append((label: label, body: renderInlineMarkdown(text)))
         }
-        while continuationLines.last == "" { continuationLines.removeLast() }
-        if let label = MarkdownRTFExporter.footnoteLabel(block: block, in: source),
-           !footnotes.contains(where: { $0.label == label }) {
-            let firstLine = String(substring(source, block.contentRange).drop { $0 == " " || $0 == "\t" })
-            let full = ([firstLine] + continuationLines).joined(separator: " ")
-            footnotes.append((label: label, body: renderInlineMarkdown(full)))
-        }
-        return contEnd
+        return end
     }
 }
 
 extension MarkdownRTFExporter {
-    /// The label of a footnote definition (`[^label]:` → `label`), or `nil`.
-    static func footnoteLabel(block: MarkdownBlock, in source: NSString) -> String? {
-        guard let markupRange = block.markupRange else { return nil }
-        let location = max(0, markupRange.location)
-        let length = max(0, min(markupRange.length, source.length - location))
-        guard length > 0 else { return nil }
-        let markup = source.substring(with: NSRange(location: location, length: length))
-        guard markup.hasPrefix("[^"), let closing = markup.firstIndex(of: "]") else { return nil }
-        let start = markup.index(markup.startIndex, offsetBy: 2)
-        return String(markup[start..<closing])
-    }
-
     /// Count of leading space/tab columns in `range` (tabs count as one).
     static func leadingWhitespace(of range: NSRange, in source: NSString) -> Int {
         MarkdownListIndent.leadingWhitespaceColumns(of: range, in: source)

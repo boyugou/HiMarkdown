@@ -62,7 +62,7 @@ extension MarkdownAttributeRenderer {
                 applyMathPanelPadding(to: attributed, block: block)
             case .indentedCodeBlock where page.isFootnoteText(index):
                 attributed.removeAttribute(.hiMarkdownCodeBlock, range: block.sourceRange)
-                attributed.addAttributes(metadataBlockAttributes(), range: block.sourceRange)
+                applyFootnoteContinuationStyle(to: attributed, line: block, source: source)
             case .indentedCodeBlock:
                 let first = blocks[page.firstLine(ofIndentedCodeAt: index)].sourceRange.location
                 applyIndentedCodeLine(

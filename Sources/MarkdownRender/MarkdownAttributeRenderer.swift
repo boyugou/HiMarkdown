@@ -30,6 +30,8 @@ public struct MarkdownAttributeRenderer {
     /// The commands the document defines for its formulas. Nil finds them with
     /// every render; see `updateMathDefinitions(for:)`.
     var mathDefinitions: MathDefinitions?
+    /// The notes of the document. Nil finds them with every render that needs them.
+    public var footnotes: MarkdownFootnotes?
 
     /// Whether edited math and diagrams reserve room for a preview beneath the source.
     public var drawsActiveMathBlockPreview = true

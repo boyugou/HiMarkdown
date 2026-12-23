@@ -16,7 +16,7 @@ public struct MarkdownAccessibleSpokenSubstitution: Equatable, Sendable {
 }
 
 /// Computes VoiceOver substitutions for concealed non-prose constructs —
-/// images, inline math, fenced code blocks, math blocks, and pipe tables —
+/// images, inline math, footnotes, fenced code blocks, math blocks, and pipe tables —
 /// that would otherwise be read as raw Markdown syntax (an image's full
 /// `![alt](url)` including a `data:` URL's base64 token; a `$…$`/`$$…$$`
 /// delimiter pair around raw LaTeX; a fenced code block's ` ``` ` delimiters
@@ -54,6 +54,9 @@ public enum MarkdownAccessibleSpokenText {
         /// Spoken in place of a table cell whose text is empty, so a blank cell
         /// is not silently skipped (which would misalign the header pairing).
         public let tableEmptyCell: String
+        /// Format string with one `%d` for the number of a footnote, spoken for
+        /// a reference to it and before the note itself (e.g. "footnote %d").
+        public let footnoteFormat: String
 
         public init(
             emptyImagePlaceholder: String?,
@@ -63,7 +66,8 @@ public enum MarkdownAccessibleSpokenText {
             mathFormula: String,
             tableSummaryFormat: String,
             tableRowFormat: String,
-            tableEmptyCell: String
+            tableEmptyCell: String,
+            footnoteFormat: String
         ) {
             self.emptyImagePlaceholder = emptyImagePlaceholder
             self.codeBlock = codeBlock
@@ -73,6 +77,7 @@ public enum MarkdownAccessibleSpokenText {
             self.tableSummaryFormat = tableSummaryFormat
             self.tableRowFormat = tableRowFormat
             self.tableEmptyCell = tableEmptyCell
+            self.footnoteFormat = footnoteFormat
         }
     }
 
@@ -107,6 +112,8 @@ public enum MarkdownAccessibleSpokenText {
             tables.contains { NSLocationInRange(span.location, $0.range) }
         }
 
+        lazy var footnotes = MarkdownFootnoteNumbers(document)
+
         for span in document.spans {
             guard isContained(span.sourceRange, in: range), !insideATable(span.sourceRange) else { continue }
             switch span.kind {
@@ -121,6 +128,12 @@ public enum MarkdownAccessibleSpokenText {
                 results.append(MarkdownAccessibleSpokenSubstitution(
                     range: span.sourceRange,
                     spokenText: source.substring(with: span.contentRange)
+                ))
+            case .footnoteReference(let label):
+                guard let number = footnotes[label] else { continue }
+                results.append(MarkdownAccessibleSpokenSubstitution(
+                    range: span.sourceRange,
+                    spokenText: ", " + String(format: labels.footnoteFormat, number)
                 ))
             default:
                 continue
@@ -147,6 +160,14 @@ public enum MarkdownAccessibleSpokenText {
                 results.append(MarkdownAccessibleSpokenSubstitution(
                     range: block.sourceRange,
                     spokenText: labels.mathFormula + ": " + latex
+                ))
+            case .footnoteDefinition:
+                guard let marker = block.markupRange, let number = footnotes.number(of: block, in: source) else {
+                    continue
+                }
+                results.append(MarkdownAccessibleSpokenSubstitution(
+                    range: marker,
+                    spokenText: String(format: labels.footnoteFormat, number) + ":"
                 ))
             default:
                 continue

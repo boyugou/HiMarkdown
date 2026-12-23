@@ -35,7 +35,8 @@ public extension MarkdownAttributeRenderer {
             contentWidth: contentWidth,
             scaleMultiplier: settings.imageRasterScaleMultiplier,
             isHeaderless: isHeaderless,
-            mathDefinitions: cellMathDefinitions(cells.joined().joined(separator: " "))
+            mathDefinitions: cellMathDefinitions(cells.joined().joined(separator: " ")),
+            footnoteNumbers: cells.joined().contains { $0.contains("[^") } ? footnotes?.numbers : nil
         )
         if let cached = tableGridImageCache.raster(for: key), let layout = cached.layout,
            cached.width == key.rasterWidth || canRenderTableGrid(
@@ -276,7 +277,18 @@ public extension MarkdownAttributeRenderer {
                          .baselineOffset: -3 * scale],
                         range: content
                     )
-                case .footnoteReference:
+                case .footnoteReference(let label):
+                    if draft == nil, let number = footnotes?.numbers[label] {
+                        let text = NSMutableAttributedString(
+                            attributedString: footnoteNumber(number, besideTextOfSize: size)
+                        )
+                        text.addAttribute(
+                            .baselineOffset, value: footnoteNumberRise(besideTextOfSize: size),
+                            range: NSRange(location: 0, length: text.length)
+                        )
+                        replacements.append((span.sourceRange, text))
+                        continue
+                    }
                     result.addAttributes([
                         .font: bodyFont(ofSize: smallSize, weight: .regular), .baselineOffset: 4 * scale,
                         .foregroundColor: settings.palette.color(.link)

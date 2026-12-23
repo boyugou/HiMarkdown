@@ -119,7 +119,7 @@ final class MarkdownExportCompletenessTests: XCTestCase {
             containedIn: NSRange(location: 0, length: source.utf16.count),
             labels: .init(
                 emptyImagePlaceholder: nil, codeBlock: "", languageCodeBlockFormat: "%@", mermaidDiagramPlaceholder: "",
-                mathFormula: "", tableSummaryFormat: "", tableRowFormat: "", tableEmptyCell: ""
+                mathFormula: "", tableSummaryFormat: "", tableRowFormat: "", tableEmptyCell: "", footnoteFormat: ""
             )
         )
         XCTAssertEqual(spoken.map(\.spokenText), ["a b"])

@@ -84,14 +84,12 @@ extension MarkdownHTMLExporter.Renderer {
         case .footnoteReference(let label):
             // Undefined references render as literal `[^label]` rather than a
             // dangling `<sup>` link — matches the common footnote extension.
-            if suppressLinks, footnoteScope.contains(label) {
-                return "<sup>\(escapeHTML(label))</sup>"
-            }
+            if suppressLinks, let shown = footnoteScope.mention(label) { return "<sup>\(shown)</sup>" }
             guard let target = footnoteScope.cite(label) else {
                 return escapeHTML(safeSubstring(span.sourceRange))
             }
             return "<sup id=\"\(escapeAttribute(target.reference))\">"
-                + "<a href=\"#\(escapeAttribute(target.note))\">\(escapeHTML(label))</a></sup>"
+                + "<a href=\"#\(escapeAttribute(target.note))\">\(target.shown)</a></sup>"
         case .subscriptText:
             return "<sub>\(renderNestedContent(span.contentRange, suppressLinks: suppressLinks))</sub>"
         case .superscriptText:
