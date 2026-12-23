@@ -54,7 +54,8 @@ starts the next item. A fence behind a task checkbox is text.
 
 A line indented by four or more spaces (outside of a list or other container
 that already consumes the indentation) is an indented code block. In a list item,
-the four spaces count from where the text of the item starts. A line below code
+the four spaces count from where the text of the item starts, and in a quote or a
+callout from behind the `> ` markers. A line below code
 with the same indentation is code too when it looks like a list item. Consecutive
 indented lines, including blank lines between them, form a single block. The
 four-space prefix is presentation indentation only and is not part of the code

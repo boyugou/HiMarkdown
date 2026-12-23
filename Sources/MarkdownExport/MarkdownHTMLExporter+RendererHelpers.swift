@@ -34,7 +34,8 @@ extension MarkdownHTMLExporter.Renderer {
             for c in line {
                 if c == " " || c == "\t" {
                     seen += 1
-                    if seen > 3 { return false }
+                    // Indented code, or text that goes on with the line above.
+                    if seen > 3 { return true }
                     continue
                 }
                 switch c {

@@ -66,6 +66,25 @@ final class MarkdownExportCompletenessTests: XCTestCase {
         XCTAssertTrue(try rtf("> a\n>\nb").contains("\\pard\\sa120 b\\par"))
     }
 
+    func testIndentedCodeInAQuoteIsCode() {
+        XCTAssertEqual(
+            html("> Text\n>\n>     let *a*\n>\n>       b\n>\n> More"),
+            "<blockquote><p>Text</p>\n<pre spellcheck=\"false\"><code>let *a*\n\n  b</code></pre>\n<p>More</p></blockquote>"
+        )
+        // It goes on with a text, or belongs to a list item.
+        XCTAssertEqual(html("> Text\n>     more"), "<blockquote><p>Text\n    more</p></blockquote>")
+        XCTAssertFalse(html("> 1. a\n>\n>     b").contains("<code>"))
+        let document = word("> Text\n>\n>     let *a*\n>\n> ```\n> *b*\n> ```")
+        XCTAssertTrue(document.contains(">let *a*<") && document.contains(">*b*<"), document)
+        XCTAssertFalse(document.contains("```"))
+        let callout = word("> [!NOTE]\n> *a*\n>\n>     let *a*\n>\n> ```\n> *b*\n> ```\n\nText")
+        XCTAssertTrue(callout.contains(">let *a*<") && callout.contains(">*b*<") && callout.contains(">a<"), callout)
+        XCTAssertFalse(callout.contains("```"))
+        XCTAssertTrue(word("> [!NOTE]\n>     *a*").contains(">a<"))
+        // A line without a marker goes on with the quote and holds no code.
+        XCTAssertTrue(word("> a\nb\n    *c*").contains(">c<"))
+    }
+
     func testALineBreakNeedsTextBelowIt() throws {
         XCTAssertEqual(html("a  \nb  \n\n# c  \n"), "<p>a<br>\nb</p>\n<h1 id=\"c\">c</h1>")
         XCTAssertEqual(html("*a  \nb*"), "<p><em>a<br>\nb</em></p>")
