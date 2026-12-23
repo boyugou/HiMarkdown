@@ -108,6 +108,10 @@ public extension MarkdownAttributeRenderer {
                         range: listLineParagraphRange(block)
                     )
                 }
+            case .fencedCodeBlock, .fencedCodeDelimiter:
+                // Text below code can still belong to the item, unless the code starts at the margin.
+                let first = ns.character(at: block.sourceRange.location)
+                if first != 0x20, first != 0x09, !block.startsWithinLine(of: ns) { pendingItem = nil }
             default:
                 pendingItem = nil
             }
@@ -180,7 +184,9 @@ public extension MarkdownAttributeRenderer {
         restrictedTo: NSRange?,
         blockIndex: MarkdownSourceRangeIndex? = nil
     ) {
-        unifyFencedCodeBlockDecoration(to: attributed, blocks: document.blocks, restrictedTo: restrictedTo)
+        unifyFencedCodeBlockDecoration(
+            to: attributed, blocks: document.blocks, source: source as NSString, restrictedTo: restrictedTo
+        )
         tightenSoftWrappedParagraphSpacing(
             to: attributed,
             orderedBlocks: orderedBlocks,

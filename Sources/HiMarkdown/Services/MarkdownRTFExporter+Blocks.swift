@@ -14,24 +14,15 @@ extension MarkdownRTFExporter.Renderer {
     /// source) into RTF paragraphs. `source` is the string the blocks index
     /// into. `depth` guards recursion (blockquote / alert / footnote bodies
     /// re-enter this walk).
-    func renderBlocks(_ source: NSString, _ ordered: [MarkdownBlock], depth: Int) -> String {
+    func renderBlocks(_ source: NSString, _ blocks: [MarkdownBlock], depth: Int) -> String {
         guard depth <= MarkdownRTFExporter.maxNestingDepth else {
             return paragraph(MarkdownRTFExporter.escapeText(source as String))
         }
-        let fencedRanges = MarkdownRangeOverlapIndex(ordered.compactMap { block in
-            if case .fencedCodeBlock = block.kind { return block.sourceRange }
-            return nil
-        })
+        let ordered = blocks.withoutLinesOfFencedCode()
         var output = String()
         var index = 0
         while index < ordered.count {
             let block = ordered[index]
-            if case .fencedCodeBlock = block.kind {
-                // render below
-            } else if fencedRanges.intersects(block.sourceRange) {
-                index += 1
-                continue
-            }
             switch block.kind {
             case .blank, .htmlComment, .referenceDefinition,
                  .fencedCodeDelimiter, .mathBlockDelimiter, .htmlBlock,
@@ -82,7 +73,7 @@ extension MarkdownRTFExporter.Renderer {
                 if language?.lowercased() == "mermaid" {
                     output += captionParagraph("Diagram (Mermaid)")
                 }
-                output += codeBlock(substring(source, block.contentRange), language: language)
+                output += codeBlock(block.fencedCodeText(in: source), language: language)
                 index += 1
             case .indentedCodeBlock:
                 var runEnd = index + 1

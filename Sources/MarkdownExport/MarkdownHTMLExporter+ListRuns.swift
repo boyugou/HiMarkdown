@@ -16,56 +16,37 @@ extension MarkdownHTMLExporter {
             return false
         }
 
-        // A `.paragraph` indented by at least one list-content level (two spaces)
-        // is a continuation of the open item, not a new top-level paragraph.
-        // A `.fencedCodeBlock` indented under the marker is also a continuation
-        // (CommonMark allows fenced code inside a list item). Per-line blocks
-        // covered by a fenced code's source range are skipped on iteration.
-        func isContinuation(_ block: MarkdownBlock) -> Bool {
-            if case .paragraph = block.kind {
-                return leadingWhitespace(of: block.contentRange, in: nsSource) >= 2
-            }
-            if case .fencedCodeBlock = block.kind {
-                return leadingWhitespace(of: block.sourceRange, in: nsSource) >= 2
-            }
-            if case .fencedCodeDelimiter = block.kind {
-                return leadingWhitespace(of: block.sourceRange, in: nsSource) >= 2
-            }
-            // A `>` blockquote line indented under the marker is a continuation
-            // -- CommonMark allows blockquotes inside a list item.
-            if case .quote = block.kind {
-                return leadingWhitespace(of: block.sourceRange, in: nsSource) >= 2
-            }
-            // A pipe-table row, heading, thematic break, math block, or alert
-            // indented under the marker is part of the item.
+        // A block indented by at least one list-content level (two columns) is part of
+        // the open item, not a new top-level block. A comment or a definition shows
+        // nothing, and must not end the list either.
+        func isContinuation(at index: Int) -> Bool {
+            let block = blocks[index]
             switch block.kind {
-            case .tableHeaderRow, .tableSeparatorRow, .tableDataRow,
-                 .heading, .thematicBreak, .mathBlock, .mathBlockDelimiter, .alert:
-                return leadingWhitespace(of: block.sourceRange, in: nsSource) >= 2
-            default: break
+            case .paragraph, .quote, .fencedCodeDelimiter, .indentedCodeBlock,
+                 .tableHeaderRow, .tableSeparatorRow, .tableDataRow,
+                 .heading, .thematicBreak, .mathBlock, .mathBlockDelimiter, .alert,
+                 .htmlComment, .referenceDefinition:
+                return lineIndent(of: block, in: nsSource) >= 2
+            case .fencedCodeBlock:
+                // The code can also be the text of the item.
+                return lineIndent(of: block, in: nsSource) >= 2
+                    || index > start && blocks[index - 1].contentRange.location == block.sourceRange.location
+            default:
+                return false
             }
-            // A 4+-space-indented line that the parser tagged as indented code
-            // is a list-item continuation when it sits at or below a list's
-            // content column -- needed for `- a\n   - sub\n     more`, where
-            // the 5-space `more` falls at the sublist's content column, not
-            // four columns past it.
-            if case .indentedCodeBlock = block.kind {
-                return leadingWhitespace(of: block.sourceRange, in: nsSource) >= 2
-            }
-            return false
         }
 
         var end = start
         while end < blocks.count {
             if listMarker(for: blocks[end], in: nsSource) != nil {
                 end += 1
-            } else if isContinuation(blocks[end]) {
+            } else if isContinuation(at: end) {
                 end += 1
             } else if isBlank(blocks[end]) {
                 var lookahead = end
                 while lookahead < blocks.count, isBlank(blocks[lookahead]) { lookahead += 1 }
                 guard lookahead < blocks.count,
-                      listMarker(for: blocks[lookahead], in: nsSource) != nil || isContinuation(blocks[lookahead])
+                      listMarker(for: blocks[lookahead], in: nsSource) != nil || isContinuation(at: lookahead)
                 else { break }
                 end = lookahead
             } else {
@@ -75,10 +56,11 @@ extension MarkdownHTMLExporter {
         return end
     }
 
-    /// Count of leading space/tab characters in a block's content (used to decide
-    /// whether a paragraph is indented enough to be a list-item continuation).
-    static func leadingWhitespace(of range: NSRange, in nsSource: NSString) -> Int {
-        MarkdownListIndent.leadingWhitespaceColumns(of: range, in: nsSource)
+    /// The column where the text of the line starts on which the block begins. A block can begin
+    /// behind a comment.
+    static func lineIndent(of block: MarkdownBlock, in nsSource: NSString) -> Int {
+        let line = nsSource.lineRange(for: NSRange(location: block.sourceRange.location, length: 0))
+        return MarkdownListMarkerGeometry.leadingIndent(in: nsSource, line: line).column
     }
 
     /// The leading number of an ordered-list item, parsed from its markup

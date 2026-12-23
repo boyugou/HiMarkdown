@@ -159,7 +159,7 @@ extension MarkdownHTMLExporter.Renderer {
     /// content column after `:` in a definition list — and therefore a
     /// continuation of the most recent description.
     private func isIndentedDefinitionContinuation(_ block: MarkdownBlock) -> Bool {
-        MarkdownHTMLExporter.leadingWhitespace(of: block.sourceRange, in: nsSource) >= 2
+        MarkdownHTMLExporter.lineIndent(of: block, in: nsSource) >= 2
     }
 
     /// Renders an indented code block run starting at `blocks[index]` and

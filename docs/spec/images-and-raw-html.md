@@ -255,6 +255,7 @@ so a collapsible `<details>` still renders in the browser.
 
 `<!-- … -->` comments, including multi-line comments, are recognized and rendered
 as de-emphasized metadata. They are omitted from exported and printed output.
+Text behind `-->` on the same line is ordinary text and is exported.
 Toggle Comment (⌘⌥/) wraps a selection in `<!-- … -->` for hiding draft passages.
 
 ### Escaped executable and interactive tags

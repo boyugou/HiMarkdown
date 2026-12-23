@@ -7,23 +7,11 @@ extension MarkdownDOCXExporter.DocumentBuilder {
     /// definitions are gathered and appended as an endnote-style section at the
     /// end so references and definitions read together.
     func buildDocumentXML() -> String {
-        // Per-line blocks inside a fenced code body are skipped; the
-        // `.fencedCodeBlock` renders the body once.
-        let fencedRanges = blocks.compactMap { block -> NSRange? in
-            if case .fencedCodeBlock = block.kind { return block.sourceRange }
-            return nil
-        }
-        func insideFence(_ block: MarkdownBlock) -> Bool {
-            if case .fencedCodeBlock = block.kind { return false }
-            return fencedRanges.contains { NSIntersectionRange($0, block.sourceRange).length > 0 }
-        }
-
         var output = ""
         var footnoteSection = ""
         var index = 0
         while index < blocks.count {
             let block = blocks[index]
-            if insideFence(block) { index += 1; continue }
             switch block.kind {
             case .blank, .htmlComment, .referenceDefinition,
                  .fencedCodeDelimiter, .mathBlockDelimiter:

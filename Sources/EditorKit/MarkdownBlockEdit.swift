@@ -119,16 +119,12 @@ public enum MarkdownBlockEditor {
         let currentLine = source.substring(with: lineContentRange(in: source, lineRange: lineRange))
 
         guard selectedRange.length == 0 else {
-            if MarkdownBlockEditor.isInsideOpenFence(source: source, before: selectedRange.location) {
-                guard NSMaxRange(selectedRange) <= NSMaxRange(lineRange) else {
-                    return nil
-                }
-
+            if let fence = openFence(in: source, around: selectedRange.location) {
                 return fencedCodeContentReturnEdit(
                     source: source,
                     selectedRange: selectedRange,
                     lineRange: lineRange,
-                    currentLine: currentLine
+                    fence: fence
                 )
             }
 
@@ -161,12 +157,12 @@ public enum MarkdownBlockEditor {
         // `- item` / `1. step` / `> quote` there must NOT trigger list or
         // blockquote continuation (which would inject a marker into the code).
         // fencedCodeExitEdit already handled the blank-line / fence-marker cases.
-        if MarkdownBlockEditor.isInsideOpenFence(source: source, before: selectedRange.location) {
+        if let fence = openFence(in: source, around: selectedRange.location) {
             return fencedCodeContentReturnEdit(
                 source: source,
                 selectedRange: selectedRange,
                 lineRange: lineRange,
-                currentLine: currentLine
+                fence: fence
             )
         }
 

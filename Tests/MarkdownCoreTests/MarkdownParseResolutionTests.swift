@@ -262,7 +262,11 @@ final class MarkdownParseResolutionTests: XCTestCase {
         "[![b](i.png)](https://x.example)",
         "*emphasis that\nspans lines*", "a [link\nacross](https://x.example) b", "inline $m^2$ math",
         "\u{4F60}\u{597D}\u{FF0C}\u{4E16}\u{754C}",
-        "emoji \u{1F600} line", "Plain paragraph with enough words that edits land in the middle of it."
+        "emoji \u{1F600} line", "Plain paragraph with enough words that edits land in the middle of it.",
+        "- ```swift", "1. ~~~", "  - ```", "  ```", "   ```", "    ```", "      ```", "  code in item",
+        "    code in item",
+        "<!-- a --> tail", "end --> tail", "[rd]:", "/url", "  \"title\"", "[rd]: /url \"t\" ok",
+        "    - nested", "      - deep", "  text in item", "-     code behind"
     ]
     private static let typed = [
         "x",

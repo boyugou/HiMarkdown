@@ -65,6 +65,7 @@ public extension MarkdownAttributeRenderer {
     func unifyFencedCodeBlockDecoration(
         to attributed: NSMutableAttributedString,
         blocks: [MarkdownBlock],
+        source: NSString,
         restrictedTo: NSRange?
     ) {
         for block in blocks {
@@ -86,19 +87,28 @@ public extension MarkdownAttributeRenderer {
                 blockOriginID: block.sourceRange.location,
                 language: language
             )
-            attributed.addAttribute(.hiMarkdownCodeBlock, value: blockBackground, range: block.sourceRange)
-            if let opening = block.markupRange { applyOpeningFenceSpacing(to: attributed, openingFence: opening) }
+            var panel = block.sourceRange
+            var firstRow = block.markupRange
+            if block.startsWithinLine(of: source) {
+                // The opening fence is on the line of a list item, above the panel.
+                let start = min(block.contentRange.location, NSMaxRange(panel))
+                panel = NSRange(location: start, length: NSMaxRange(panel) - start)
+                firstRow = NSIntersectionRange(source.lineRange(for: NSRange(location: start, length: 0)), panel)
+            }
+            attributed.addAttribute(.hiMarkdownCodeBlock, value: blockBackground, range: panel)
+            if let firstRow { applyOpeningFenceSpacing(to: attributed, firstRow: firstRow) }
             if let closing = block
                 .trailingMarkupRange { applyClosingFenceSpacing(to: attributed, closingFence: closing) }
         }
     }
 
-    /// Adds breathing room above a fenced code block's opening fence line so the
+    /// Adds breathing room above a fenced code block's first row, which is its opening
+    /// fence line except in a list item that starts with the fence, so the
     /// panel does not hug the block above it (notably a heading, whose trailing
     /// gap plus the collapsed blank separator is otherwise the only space). Only
-    /// the opening fence line is affected; interior code lines keep their tight
+    /// that row is affected; interior code lines keep their tight
     /// spacing. Preserves the code paragraph style already applied to that line.
-    func applyOpeningFenceSpacing(to attributed: NSMutableAttributedString, openingFence markup: NSRange) {
+    func applyOpeningFenceSpacing(to attributed: NSMutableAttributedString, firstRow markup: NSRange) {
         guard markup.length > 0, NSMaxRange(markup) <= attributed.length else { return }
         let base = (attributed.attribute(
             .paragraphStyle,
@@ -209,8 +219,8 @@ public extension MarkdownAttributeRenderer {
               NSMaxRange(contentRange) <= attributed.length else {
             return false
         }
-        let diagramSource = (source as NSString).substring(with: contentRange)
-        guard let image = provider(diagramSource), image.size.width > 0, image.size.height > 0 else {
+        guard let image = provider(block.fencedCodeText(in: source as NSString)), image.size.width > 0,
+              image.size.height > 0 else {
             return false
         }
 
@@ -284,7 +294,7 @@ public extension MarkdownAttributeRenderer {
         case "mermaid":
             let content = block.contentRange
             guard content.length > 0, NSMaxRange(content) <= attributed.length,
-                  let rendered = mermaidImageProvider?((source as NSString).substring(with: content)),
+                  let rendered = mermaidImageProvider?(block.fencedCodeText(in: source as NSString)),
                   rendered.size.width > 0, rendered.size.height > 0 else { return }
             artwork = .image(rendered)
             naturalSize = rendered.size

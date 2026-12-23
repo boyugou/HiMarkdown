@@ -205,17 +205,21 @@ public extension MarkdownAttributeRenderer {
                         effectiveRange: nil
                     ) as? NSParagraphStyle)?.paragraphSpacing
                     : nil
-                attributed.addAttributes(codeBlockAttributes(), range: block.sourceRange)
-                attributed.addAttributes([
-                    .foregroundColor: settings.palette.color(.secondaryText)
-                ], range: block.sourceRange)
-                // A fence being typed at EOF has no code body or language picker
+                var fenceAttributes = codeBlockAttributes()
+                if block.startsWithinLine(of: nsSource) {
+                    // The line of a list item keeps the item's paragraph style, and the panel
+                    // starts below it.
+                    fenceAttributes[.paragraphStyle] = nil
+                    fenceAttributes[.hiMarkdownCodeBlock] = nil
+                }
+                fenceAttributes[.foregroundColor] = settings.palette.color(.secondaryText)
+                attributed.addAttributes(fenceAttributes, range: block.sourceRange)
+                // A fence that is being typed has no code body or language picker
                 // to edit yet. Leave its marker and info string at code font size.
-                let editingLoneOpener = NSMaxRange(block.sourceRange) == attributed.length
-                    && visibilityPolicy.visibility(for: block) == .revealed
+                let editingLoneOpener = visibilityPolicy.visibility(for: block) == .revealed
                     && document.blocks.contains { owner in
                         guard case .fencedCodeBlock = owner.kind else { return false }
-                        return owner.markupRange == block.sourceRange && owner.trailingMarkupRange == nil
+                        return owner.sourceRange == block.sourceRange && owner.trailingMarkupRange == nil
                     }
                 if !editingLoneOpener {
                     styleFrozenBlockMarkup(in: attributed, block: block, visibilityPolicy: visibilityPolicy)

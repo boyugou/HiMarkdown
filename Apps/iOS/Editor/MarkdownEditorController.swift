@@ -520,6 +520,9 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         if text.isEmpty {
             setPendingInlineFormat(nil)
             if handleRenderedBlockDeletion(range, in: source as NSString) { return false }
+            if deleteListItemCode(in: range) { return false }
+        } else if typeListItemCode(text, over: range) {
+            return false
         } else if pendingInlineFormat != nil {
             // The text goes in as typed and is enclosed when it settles.
             guard text.contains(where: \.isNewline) else { return true }

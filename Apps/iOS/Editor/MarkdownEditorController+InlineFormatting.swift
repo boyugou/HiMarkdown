@@ -128,6 +128,7 @@ extension MarkdownEditorController {
     /// revise. Repair the delimiters around one stand-in character first, then
     /// let the composition replace only that character.
     func prepareFormattedSelectionForComposition() {
+        indentListItemCodeForComposition()
         let range = textView.selectedRange
         guard textView.markedTextRange == nil, range.length > 0 else { return }
         switch formattedSelection(in: range)?.replacing(with: "x") {

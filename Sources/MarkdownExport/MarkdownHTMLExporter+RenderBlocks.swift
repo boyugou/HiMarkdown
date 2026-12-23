@@ -3,7 +3,8 @@ import MarkdownCore
 import MarkdownRender
 
 extension MarkdownHTMLExporter.Renderer {
-    func render(blocks: [MarkdownBlock]) -> String {
+    func render(blocks allBlocks: [MarkdownBlock]) -> String {
+        let blocks = allBlocks.withoutLinesOfFencedCode()
         let equationNumbering = MarkdownEquationLabels.numbering(in: blocks, source: nsSource as String)
         equationNumberByLocation = equationNumbering.byBlockLocation
         equationNumbersByLabel = equationNumbering.byLabel
@@ -11,13 +12,6 @@ extension MarkdownHTMLExporter.Renderer {
         for block in blocks where block.kind == .footnoteDefinition {
             if let label = extractFootnoteLabel(block: block) { footnoteScope.define(label) }
         }
-        // Skip per-line blocks inside a `.fencedCodeBlock` (the parser emits
-        // them for the editor) so the fenced body renders once, not also as
-        // a trailing `<p>`.
-        let fencedCodeRanges = MarkdownRangeOverlapIndex(blocks.compactMap { block in
-            if case .fencedCodeBlock = block.kind { return block.sourceRange }
-            return nil
-        })
         let tableRenderer = MarkdownHTMLTableRenderer(
             nsSource: nsSource,
             renderInlineSnippet: {
@@ -32,14 +26,6 @@ extension MarkdownHTMLExporter.Renderer {
         var index = 0
         while index < blocks.count {
             let block = blocks[index]
-            // Skip per-line classifications inside a fenced body (see above);
-            // the `.fencedCodeBlock` itself renders the body once.
-            if case .fencedCodeBlock = block.kind {
-                // fall through to switch
-            } else if fencedCodeRanges.intersects(block.sourceRange) {
-                index += 1
-                continue
-            }
             let start = index
             let outputCount = output.count
             defer {
@@ -115,23 +101,7 @@ extension MarkdownHTMLExporter.Renderer {
                 output.append(html)
                 index = runEnd
             case .fencedCodeBlock(let language):
-                let body = escapeHTML(safeSubstring(block.contentRange))
-                if language?.lowercased() == "math" {
-                    // Fenced math (`math`-tagged) fence: render as display math
-                    // (MathJax loader injected in <head>), not as source code.
-                    output.append("<div class=\"math math-block\">\\[\(body)\\]</div>")
-                } else if language?.lowercased() == "mermaid" {
-                    // Mermaid reads the element's decoded text content and
-                    // replaces it with the rendered diagram (loader in <head>).
-                    output.append("<pre spellcheck=\"false\" class=\"mermaid\">\(body)</pre>")
-                } else if let language, !language.isEmpty {
-                    output
-                        .append(
-                            "<pre spellcheck=\"false\"><code class=\"language-\(escapeAttribute(language))\">\(MarkdownHTMLExporter.highlightedCodeHTML(safeSubstring(block.contentRange), language: language))</code></pre>"
-                        )
-                } else {
-                    output.append("<pre spellcheck=\"false\"><code>\(body)</code></pre>")
-                }
+                output.append(fencedCodeHTML(block, language: language))
                 index += 1
             case .indentedCodeBlock:
                 let (html, runEnd) = renderIndentedCodeRun(blocks: blocks, from: index)
@@ -182,5 +152,24 @@ extension MarkdownHTMLExporter.Renderer {
         if let footnotes = renderFootnotes() { output.append(footnotes) }
 
         return output.joined(separator: "\n")
+    }
+
+    func fencedCodeHTML(_ block: MarkdownBlock, language: String?) -> String {
+        let code = block.fencedCodeText(in: nsSource)
+        guard let language, !language.isEmpty else {
+            return "<pre spellcheck=\"false\"><code>\(escapeHTML(code))</code></pre>"
+        }
+        switch language.lowercased() {
+        case "math":
+            // Display math, which MathJax renders (loader in <head>).
+            return "<div class=\"math math-block\">\\[\(escapeHTML(code))\\]</div>"
+        case "mermaid":
+            // Mermaid reads the element's decoded text content and
+            // replaces it with the rendered diagram (loader in <head>).
+            return "<pre spellcheck=\"false\" class=\"mermaid\">\(escapeHTML(code))</pre>"
+        default:
+            let highlighted = MarkdownHTMLExporter.highlightedCodeHTML(code, language: language)
+            return "<pre spellcheck=\"false\"><code class=\"language-\(escapeAttribute(language))\">\(highlighted)</code></pre>"
+        }
     }
 }

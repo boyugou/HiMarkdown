@@ -18,7 +18,9 @@ final class MarkdownExportFuzzTests: XCTestCase {
             "![alt](data:image/png;base64,AA==)", "term", ": definition",
             "[^1]: note", "ref[^1]", "***", "<kbd>K</kbd> <u>u</u>",
             "[[wiki|show]]", "#tag :smile:", "    indented code",
-            "a\\|b \\* c", "<!-- comment -->", ""
+            "a\\|b \\* c", "<!-- comment -->", "",
+            "- ```swift", "1. ~~~", "  ```", "   ~~~", "  text in item", "      text far in", "    - nested",
+            "<!-- a --> tail", "[ref]:", "/url \"title\"", "[ref]: /url \"t\" ok", "- # heading", ">     code", ">"
         ]
         var lines: [String] = []
         for _ in 0..<Int.random(in: 5...30, using: &rng) {

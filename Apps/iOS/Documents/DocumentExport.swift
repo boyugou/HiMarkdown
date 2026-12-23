@@ -80,23 +80,17 @@ enum DocumentExport {
         for block in parsed.blocks {
             guard case let .fencedCodeBlock(language) = block.kind,
                   language?.lowercased() == "mermaid" else { continue }
-            let raw = ns.substring(with: block.contentRange)
-            let stripped = stripCommonLeadingIndent(raw)
-            var image = await MermaidImageRenderer.shared.drawnImage(for: raw, dark: false)
-            if image == nil, stripped != raw {
-                image = await MermaidImageRenderer.shared.drawnImage(for: stripped, dark: false)
-            }
-            guard let image, let png = image.pngData() else { continue }
+            let diagram = block.fencedCodeText(in: ns)
+            guard let image = await MermaidImageRenderer.shared.drawnImage(for: diagram, dark: false),
+                  let png = image.pngData() else { continue }
             // The cached diagram bitmap is 2x-oversampled (the editor halves it
             // back to point size when drawing); pin the export <img> to that
             // natural point width so it renders at a sensible size instead of
             // ballooning to fill the page when laid out at max-width: 100%.
             let displayWidth = max(1, Int((image.size.width / 2).rounded()))
             let replacement = "<div class=\"mermaid-svg\"><img src=\"data:image/png;base64,\(png.base64EncodedString())\" alt=\"diagram\" style=\"width: \(displayWidth)px; max-width: 100%;\"></div>"
-            for body in Set([raw, stripped]) {
-                let needle = "<pre spellcheck=\"false\" class=\"mermaid\">\(escapeHTML(body))</pre>"
-                result = result.replacingOccurrences(of: needle, with: replacement)
-            }
+            let needle = "<pre spellcheck=\"false\" class=\"mermaid\">\(escapeHTML(diagram))</pre>"
+            result = result.replacingOccurrences(of: needle, with: replacement)
         }
         return result
     }
