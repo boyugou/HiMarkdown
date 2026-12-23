@@ -241,7 +241,7 @@ li input[type="checkbox"]:checked::before {
 img { max-width: 100%; }
 mark { background: #fff3a3; padding: 0 0.15em; }
 .math.math-block { font-family: ui-monospace, monospace; }
-/* MathJax adds a distance of its own when it runs in the browser. */
+/* A formula that is typeset in the browser gets a distance of its own there. */
 .math-block mjx-container[display="true"] { margin: 0 !important; }
 .math.math-inline { font-family: ui-monospace, monospace; }
 .math { direction: ltr; }
