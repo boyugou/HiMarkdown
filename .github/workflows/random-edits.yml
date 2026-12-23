@@ -41,17 +41,19 @@ jobs:
         run: swift build --build-tests
       - name: Edit
         run: |
-          bundle="$(swift build --show-bin-path)/HiMarkdownTests.xctest"
-          test=HiMarkdownTests.MarkdownWindowedRenderFuzzTests/testRandomChainsMatchFullRenders
+          test=MarkdownWindowedRenderFuzzTests/testRandomChainsMatchFullRenders
           jobs=()
           for process in 0 1 2; do
             HIMARKDOWN_RENDER_CHAIN_FIRST=$((FIRST + (${{ matrix.machine }} * 3 + process) * HIMARKDOWN_RENDER_CHAIN_COUNT)) \
-              xcrun xctest -XCTest "$test" "$bundle" > "$process.log" 2>&1 &
+              swift test --skip-build --ignore-lock --disable-swift-testing --filter "$test" > "$process.log" 2>&1 &
             jobs+=($!)
           done
           status=0
           for job in "${jobs[@]}"; do wait "$job" || status=1; done
           grep -hE "error:|Executed 1 test" ./*.log | sort -u | cut -c1-4000
+          for process in 0 1 2; do
+            grep -q "Executed 1 test" "$process.log" || { tail -20 "$process.log"; status=1; }
+          done
           exit $status
 
   parsing:
