@@ -22,6 +22,7 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - On iPad, the text column gets wider with larger text, so that a line holds as many words as before.
 - An empty code block shows a small panel. Before, nothing showed that it was there.
 - A wide picture is as wide as the text column, like tables and code. Before, it was 80 points narrower.
+- Exported web pages and PDF files follow the new look. A formula stands on the page without a gray box.
 - A PDF has US Letter pages in the regions that use that paper and A4 pages elsewhere. Before, it was always A4 on Mac and always US Letter on iPhone and iPad.
 
 ### Fixed

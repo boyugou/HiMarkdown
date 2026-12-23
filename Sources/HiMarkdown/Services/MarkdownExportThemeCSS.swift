@@ -91,6 +91,7 @@ enum MarkdownExportThemeCSS {
         pre.mermaid { border: 0; }
         pre code { color: \(hex(.codeText)); background: transparent; }
         blockquote { color: \(hex(.text)); border-inline-start-color: \(line(0.5)); }
+        li::marker { color: \(hex(.secondaryText)); }
         dt { color: \(hex(.text)); }
         dd { color: \(hex(.text)); }
         th { background: \(hex(.codeBackground)); color: \(hex(.text)); }
@@ -105,7 +106,6 @@ enum MarkdownExportThemeCSS {
         .hl-comment { color: \(hex(.syntaxComment)); }
         .hl-type { color: \(hex(.syntaxType)); }
         .hl-attribute { color: \(hex(.syntaxAttribute)); }
-        .math.math-block { background: \(hex(.codeBackground)); color: \(hex(.text)); }
         .footnotes { border-top-color: \(line(0.3)); }
         \(alerts.joined(separator: "\n"))
         \(isDark ? MarkdownHTMLExporter.diagramOnDarkCSS : "")

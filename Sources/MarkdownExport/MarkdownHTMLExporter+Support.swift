@@ -174,6 +174,12 @@ pre.front-matter { color: #66666c; font-size: 0.85em; }
 ul, ol { margin: 0 0 0.7em; padding-inline-start: 2.6em; }
 li ul, li ol { margin: 0.24em 0 0; padding-inline-start: 1.65em; }
 li + li { margin-top: 0.24em; }
+li::marker { color: #66666c; }
+/* The marker needs a line of its own above something that can scroll. */
+li:has(> pre:first-child, > .table-scroll:first-child, > .math-block:first-child, > .mermaid-svg:first-child)::before {
+    content: "\\200b";
+}
+li > pre:first-child { margin-top: 0.24em; }
 ul.task-list { list-style: none; }
 ul.task-list > li > input, ul.task-list > li > p:first-child > input { margin-inline-start: -1.3em; }
 blockquote {
@@ -197,6 +203,10 @@ blockquote.alert-warning { border-inline-start-color: #b8860b; background: rgba(
 blockquote.alert-warning::before { content: "Warning"; color: #805c04; }
 blockquote.alert-caution { border-inline-start-color: #c0392b; background: rgba(192, 57, 43, 0.1); }
 blockquote.alert-caution::before { content: "Caution"; color: #b62e21; }
+details { margin: 0 0 0.7em; }
+details > :last-child { margin-bottom: 0; }
+summary { font-weight: 600; }
+summary + * { margin-top: 0.7em; }
 dl { margin: 0 0 0.7em; }
 dt { font-weight: 600; }
 dd + dt { margin-top: 0.7em; }
@@ -215,7 +225,7 @@ li input[type="checkbox"] {
     appearance: none; -webkit-appearance: none;
     display: inline-block; box-sizing: border-box;
     font: inherit; width: 0.85em; height: 0.85em;
-    margin: 0; margin-inline-end: 0.45em;
+    margin: 0; margin-inline-end: 0.2em; /* A space follows. */
     vertical-align: -0.08em;
     border: 1px solid #7a828b; border-radius: 0.2em;
     background: transparent;
@@ -230,7 +240,7 @@ li input[type="checkbox"]:checked::before {
 }
 img { max-width: 100%; }
 mark { background: #fff3a3; padding: 0 0.15em; }
-.math.math-block { padding: 0.6em 1em; background: rgba(127,127,127,0.08); border-radius: 4px; font-family: ui-monospace, monospace; }
+.math.math-block { font-family: ui-monospace, monospace; }
 .math.math-inline { font-family: ui-monospace, monospace; }
 .math { direction: ltr; }
 .table-scroll, .math.math-block { overflow-x: auto; }
@@ -247,7 +257,7 @@ pre.mermaid { background: none; padding: 0; text-align: center; overflow-x: auto
     code { background: rgba(255, 255, 255, 0.13); }
     pre { background: #2c2c2e; }
     pre code { background: transparent; }
-    pre.front-matter { color: #a5a5ab; }
+    pre.front-matter, li::marker { color: #a5a5ab; }
     blockquote { border-inline-start-color: #616164; }
     blockquote.alert-note { border-inline-start-color: #4c9df0; background: rgba(76, 157, 240, 0.1); }
     blockquote.alert-note::before { color: #4c9df0; }
