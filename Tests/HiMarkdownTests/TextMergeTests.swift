@@ -31,6 +31,38 @@ final class TextMergeTests: XCTestCase {
         )
     }
 
+    /// Texts with few different lines, because several ways to compare them are right then.
+    func testRandomChangesArriveCompletelyAndInEitherOrder() {
+        var random = SystemRandomNumberGenerator()
+        func edited(_ lines: [String]) -> [String] {
+            var lines = lines
+            for _ in 0..<Int.random(in: 0...3, using: &random) {
+                let at = Int.random(in: 0...lines.count, using: &random)
+                if Bool.random(using: &random), at < lines.count { lines.remove(at: at) }
+                if Bool.random(using: &random) { lines.insert(["", "a", "b"].randomElement(using: &random)!, at: at) }
+            }
+            return lines
+        }
+        func text(_ lines: [String]) -> String { lines.map { $0 + "\n" }.joined() }
+        for _ in 0..<5000 {
+            let lines = (0..<Int.random(in: 0...9, using: &random)).map { _ in
+                ["", "", "a", "b", "c"].randomElement(using: &random)!
+            }
+            let base = text(lines), ours = text(edited(lines)), theirs = text(edited(lines))
+            XCTAssertEqual(
+                TextMerge.merge(base: base, ours: base, theirs: theirs),
+                theirs,
+                "from \(base.debugDescription)"
+            )
+            XCTAssertEqual(TextMerge.merge(base: base, ours: ours, theirs: base), ours, "from \(base.debugDescription)")
+            XCTAssertEqual(
+                TextMerge.merge(base: base, ours: ours, theirs: theirs),
+                TextMerge.merge(base: base, ours: theirs, theirs: ours),
+                "\([base, ours, theirs])"
+            )
+        }
+    }
+
     func testTheSameLinesNeedADecision() {
         let ours = base.replacingOccurrences(of: "Second day.", with: "Second day at sea.")
         let theirs = base.replacingOccurrences(of: "Second day.", with: "Second day inland.")

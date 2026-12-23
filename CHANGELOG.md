@@ -6,6 +6,10 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- On older systems, two changes to a document in neighboring paragraphs come together without a question when a blank line between them moved.
+
 ## [0.1.51] - 2026-12-22
 
 ### Added

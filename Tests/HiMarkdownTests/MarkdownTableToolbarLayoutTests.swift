@@ -334,8 +334,9 @@ final class MarkdownTableToolbarLayoutTests: XCTestCase {
         let insert = try XCTUnwrap(menu.items.first { ($0.representedObject as? String) == "table-insert-row-above" })
         XCTAssertEqual(insert.title, L("Insert Row Above"))
         XCTAssertTrue(host.window.firstResponder === input)
+        let before = "toolbar hidden \(toolbar.isHidden), key window \(String(describing: NSApp.keyWindow)), target \(insert.target === toolbar)"
         _ = insert.target?.perform(insert.action, with: insert)
-        XCTAssertTrue(view.string.contains("Draft"))
+        XCTAssertTrue(view.string.contains("Draft"), "\(before), text \(view.string.debugDescription)")
         let lines = view.string.components(separatedBy: "\n")
         let savedRow = try XCTUnwrap(lines.firstIndex { $0.contains("Draft") })
         XCTAssertEqual(savedRow, 3)
