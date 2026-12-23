@@ -3,7 +3,7 @@ import SwiftUI
 
 extension ContentView {
     func planWindowClose() -> DocumentClosePlan? {
-        (hostingWindow.window?.firstResponder as? MarkdownTextView)?.finishFormattedComposition()
+        documentWindow.positions.editor?.confirmComposition()
         return documentCloseDecisions().closePlan(for: workspace.documents)
     }
 
@@ -29,7 +29,7 @@ extension ContentView {
         defer { preparation.release() }
         guard preparation.beginDecision() else { return }
         if id == workspace.activeDocumentID {
-            (hostingWindow.window?.firstResponder as? MarkdownTextView)?.finishFormattedComposition()
+            documentWindow.positions.editor?.confirmComposition()
         }
         guard let target = workspace.documents.first(where: { $0.sessionID == id }),
               documentCloseDecisions().shouldClose(target),
@@ -40,6 +40,7 @@ extension ContentView {
         externalChangeWarningState.clear(for: closingDocument)
         let canReopen = closingDocument.fileURL != nil && !closingDocument.needsUserSaveDecision
         workspace.close(at: index, recordForReopen: canReopen)
+        showWelcomeWhenEmpty()
     }
 
     private func documentCloseDecisions() -> DocumentCloseDecisionController {
@@ -47,7 +48,9 @@ extension ContentView {
         return DocumentCloseDecisionController(
             pendingEditDocumentID: pendingID,
             promptForUnsavedChanges: { document in
-                unsavedChangesPrompt.decision(for: document, hasPendingEdit: document.sessionID == pendingID)
+                // With several windows, show the one the question is about.
+                documentWindows.bringForward(documentWindow)
+                return prompts.unsavedChanges.decision(for: document, hasPendingEdit: document.sessionID == pendingID)
             },
             saveDocument: { saveOpenDocument(id: $0.sessionID) },
             discardDocument: cleanupDiscardedDocument

@@ -17,18 +17,40 @@ extension AppCommandDefinition {
             helpDescription: "Open a new untitled Markdown document tab."
         ),
         .notification(
+            id: "new-window",
+            title: "New Window",
+            name: .newHiMarkdownWindow,
+            shortcut: AppCommandShortcut(key: "n", modifiers: [.command, .option]),
+            helpDescription: "Open another window."
+        ),
+        .notification(
             id: "open",
             title: "Open…",
             name: .openHiMarkdownDocument,
             shortcut: AppCommandShortcut(key: "o", modifiers: .command)
         ),
         .notification(
+            id: "open-in-new-window",
+            title: "Open in New Window",
+            name: .openHiMarkdownDocumentInNewWindow,
+            availability: .multipleDocuments,
+            helpDescription: "Move this document to a window of its own."
+        ),
+        .notification(
             id: "close-document",
-            title: "Close Document",
+            title: "Close",
             name: .closeHiMarkdownDocument,
             shortcut: AppCommandShortcut(key: "w", modifiers: .command),
-            availability: .closeableDocument,
-            helpDescription: "Close the active Markdown document tab."
+            availability: .keyWindow,
+            helpDescription: "Close the document, or the window when it has none."
+        ),
+        .notification(
+            id: "close-window",
+            title: "Close Window",
+            name: .closeHiMarkdownWindow,
+            shortcut: AppCommandShortcut(key: "w", modifiers: [.command, .shift]),
+            availability: .keyWindow,
+            helpDescription: "Close the window with all its documents."
         ),
         .notification(
             id: "reopen-closed-document",
@@ -76,6 +98,27 @@ extension AppCommandDefinition {
             availability: .saveableDocuments
         ),
         .notification(
+            id: "duplicate-document",
+            title: "Duplicate",
+            name: .duplicateHiMarkdownDocument,
+            availability: .documentFile,
+            helpDescription: "Open an unsaved copy of this document."
+        ),
+        .notification(
+            id: "rename-document",
+            title: "Rename…",
+            name: .renameHiMarkdownDocument,
+            availability: .documentFile,
+            helpDescription: "Give the file of this document another name."
+        ),
+        .notification(
+            id: "move-document",
+            title: "Move To…",
+            name: .moveHiMarkdownDocument,
+            availability: .documentFile,
+            helpDescription: "Move the file of this document to another folder."
+        ),
+        .notification(
             id: "revert-to-saved",
             title: "Revert to Saved",
             name: .revertHiMarkdownDocument,
@@ -101,12 +144,18 @@ extension AppCommandDefinition {
     static let documentCreationCommands: [AppCommandDefinition] = documentCommands(withIDs: [
         "new-document",
         "new-tab",
+        "new-window",
         "open",
+    ])
+
+    static let documentReopeningCommands: [AppCommandDefinition] = documentCommands(withIDs: [
+        "open-in-new-window",
+        "reopen-closed-document",
     ])
 
     static let documentClosingCommands: [AppCommandDefinition] = documentCommands(withIDs: [
         "close-document",
-        "reopen-closed-document",
+        "close-window",
     ])
 
     static let workspaceOpeningCommands: [AppCommandDefinition] = documentCommands(withIDs: [
@@ -118,6 +167,12 @@ extension AppCommandDefinition {
         "save",
         "save-as",
         "save-all",
+    ])
+
+    static let documentFileCommands: [AppCommandDefinition] = documentCommands(withIDs: [
+        "duplicate-document",
+        "rename-document",
+        "move-document",
     ])
 
     static let documentRecoveryCommands: [AppCommandDefinition] = documentCommands(withIDs: [

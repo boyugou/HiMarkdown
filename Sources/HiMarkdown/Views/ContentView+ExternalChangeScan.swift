@@ -46,7 +46,8 @@ extension ContentView {
             switch workspace.applyExternalFileChange(
                 outcome,
                 checked: original,
-                protectingActiveEditor: protectsEditor
+                protectingActiveEditor: protectsEditor,
+                isOpenElsewhere: { documentWindows.owner(of: $0, except: sessionID) != nil }
             ) {
             case .discarded:
                 break

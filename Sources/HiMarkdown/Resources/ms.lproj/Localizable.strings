@@ -1,6 +1,5 @@
 "Behavior" = "Tingkah Laku";
 "Reset the editor font size." = "Set semula saiz fon penyunting.";
-"Restore last open document on launch" = "Pulihkan dokumen terakhir dibuka semasa pelancaran";
 "Image folder name" = "Nama folder imej";
 "Code" = "Kod";
 "Find Previous" = "Cari Sebelumnya";
@@ -105,7 +104,6 @@
 "Typewriter mode by default" = "Mod mesin taip secara lalai";
 "Center Text Column" = "Tengahkan Lajur Teks";
 "Inline math ($...$)" = "Matematik sebaris ($...$)";
-"Close Document" = "Tutup Dokumen";
 "Code Blocks" = "Blok Kod";
 "Export this document as a PNG image." = "Eksport dokumen ini sebagai imej PNG.";
 "Paper size:" = "Saiz kertas:";
@@ -381,7 +379,6 @@
 "Regular Expression" = "Ungkapan Nalar";
 "Invalid regular expression." = "Ungkapan nalar tidak sah.";
 "Toggle the active line highlight." = "Togol sorotan baris aktif.";
-"Close the active Markdown document tab." = "Tutup tab dokumen Markdown yang aktif.";
 "Filter headings" = "Tapis tajuk";
 "Clear filter" = "Kosongkan tapisan";
 "Capitalize" = "Huruf Besarkan";
@@ -640,7 +637,6 @@
 "Language" = "Bahasa";
 "A file named “%@” already exists." = "Fail bernama “%@” sudah wujud.";
 "The name can’t be empty or contain a slash." = "Nama tidak boleh kosong atau mengandungi garis miring.";
-"Click to rename" = "Klik untuk menamakan semula";
 "Privacy Policy" = "Dasar Privasi";
 "Edit Link" = "Edit Pautan";
 "Link address" = "Alamat pautan";

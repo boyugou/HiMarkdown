@@ -22,7 +22,6 @@
 "New Document" = "Nuovo documento";
 "New Tab" = "Nuova scheda";
 "Open…" = "Apri…";
-"Close Document" = "Chiudi documento";
 "Reopen Closed File" = "Riapri file chiuso";
 "Open Quickly…" = "Apertura rapida…";
 "Open Folder…" = "Apri cartella…";
@@ -250,7 +249,6 @@
 "Focus mode by default" = "Modalità focus predefinita";
 "Typewriter mode by default" = "Modalità macchina da scrivere predefinita";
 "Open documents in source mode" = "Apri i documenti in modalità sorgente";
-"Restore last open document on launch" = "Ripristina l'ultimo documento aperto all'avvio";
 "Image folder name" = "Nome della cartella delle immagini";
 "Save untitled documents automatically" = "Salva automaticamente i documenti senza titolo";
 "Match theme to system appearance" = "Adatta il tema all'aspetto del sistema";
@@ -517,7 +515,6 @@
 "Create a new Markdown document." = "Crea un nuovo documento Markdown.";
 "Open a new untitled Markdown document tab." = "Apri una nuova scheda di documento Markdown senza titolo.";
 "Open an existing Markdown file." = "Apri un file Markdown esistente.";
-"Close the active Markdown document tab." = "Chiudi la scheda del documento Markdown attivo.";
 "Reopen the most recently closed Markdown file tab." = "Riapri l'ultima scheda di file Markdown chiusa.";
 "Browse a folder's Markdown files in the sidebar." = "Sfoglia i file Markdown di una cartella nella barra laterale.";
 "Fuzzy-find a file in the open workspace folder." = "Trova un file in modo approssimativo nella cartella dell'area di lavoro aperta.";
@@ -727,7 +724,6 @@
 "Language" = "Lingua";
 "A file named “%@” already exists." = "Esiste già un file denominato «%@».";
 "The name can’t be empty or contain a slash." = "Il nome non può essere vuoto né contenere una barra.";
-"Click to rename" = "Fai clic per rinominare";
 "Privacy Policy" = "Informativa sulla privacy";
 "Edit Link" = "Modifica collegamento";
 "Link address" = "Indirizzo del collegamento";

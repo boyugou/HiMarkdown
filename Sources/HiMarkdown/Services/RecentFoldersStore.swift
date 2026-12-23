@@ -86,6 +86,19 @@ public final class RecentFoldersStore: @unchecked Sendable {
         postDidChangeNotification()
     }
 
+    /// Renamed and moved folders stay in both lists.
+    func follow(_ moves: [FileMove]) {
+        lock.lock()
+        let old = (recentsUnsafe(), pinnedUnsafe())
+        let new = (moves.newPaths(for: old.0), moves.newPaths(for: old.1))
+        if new != old {
+            userDefaults.set(new.0, forKey: Self.recentsKey)
+            userDefaults.set(new.1, forKey: Self.pinnedKey)
+        }
+        lock.unlock()
+        if new != old { postDidChangeNotification() }
+    }
+
     private func snapshot() -> (recents: [String], pinned: [String]) {
         lock.lock()
         defer { lock.unlock() }

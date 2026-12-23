@@ -22,7 +22,6 @@
 "New Document" = "새로운 도큐멘트";
 "New Tab" = "새로운 탭";
 "Open…" = "열기…";
-"Close Document" = "도큐멘트 닫기";
 "Reopen Closed File" = "닫은 파일 다시 열기";
 "Open Quickly…" = "빠른 열기…";
 "Open Folder…" = "폴더 열기…";
@@ -250,7 +249,6 @@
 "Focus mode by default" = "기본적으로 집중 모드 사용";
 "Typewriter mode by default" = "기본적으로 타자기 모드 사용";
 "Open documents in source mode" = "소스 모드로 도큐멘트 열기";
-"Restore last open document on launch" = "실행 시 마지막으로 연 도큐멘트 복원";
 "Image folder name" = "이미지 폴더 이름";
 "Save untitled documents automatically" = "제목 없는 도큐멘트 자동 저장";
 "Match theme to system appearance" = "테마를 시스템 모양에 맞춤";
@@ -517,7 +515,6 @@
 "Create a new Markdown document." = "새로운 Markdown 도큐멘트를 생성합니다.";
 "Open a new untitled Markdown document tab." = "새로운 제목 없는 Markdown 도큐멘트 탭을 엽니다.";
 "Open an existing Markdown file." = "기존 Markdown 파일을 엽니다.";
-"Close the active Markdown document tab." = "현재 Markdown 도큐멘트 탭을 닫습니다.";
 "Reopen the most recently closed Markdown file tab." = "가장 최근에 닫은 Markdown 파일 탭을 다시 엽니다.";
 "Browse a folder's Markdown files in the sidebar." = "사이드바에서 폴더의 Markdown 파일을 탐색합니다.";
 "Fuzzy-find a file in the open workspace folder." = "열린 작업 영역 폴더에서 파일을 퍼지 검색합니다.";
@@ -727,7 +724,6 @@
 "Language" = "언어";
 "A file named “%@” already exists." = "“%@”이라는 이름의 파일이 이미 있습니다.";
 "The name can’t be empty or contain a slash." = "이름은 비워 둘 수 없으며 슬래시를 포함할 수 없습니다.";
-"Click to rename" = "클릭하여 이름 변경";
 "Privacy Policy" = "개인정보 처리방침";
 "Edit Link" = "링크 편집";
 "Link address" = "링크 주소";

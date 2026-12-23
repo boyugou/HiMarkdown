@@ -9,9 +9,15 @@ extension ContentView {
         requestDocumentOpen([url])
     }
 
+    /// Returns the tab of this window that shows the file, or nil when it could
+    /// not be read or another window has it.
     @discardableResult
     func openDocument(at url: URL) -> UUID? {
         documentOpenRequests.preserveCurrentTab()
+        if let owner = ownerInOtherWindow(of: url) {
+            documentWindows.show(owner.session, in: owner.window)
+            return nil
+        }
         let result = documentOpenController.open(url)
         if let openedDocument = result.document {
             finishEditingActiveTab()
@@ -34,6 +40,11 @@ extension ContentView {
     func reopenLastClosedDocument() {
         guard !workspace.recentlyClosedDocuments.isEmpty else { return }
         documentOpenRequests.preserveCurrentTab()
+        if let url = workspace.recentlyClosedDocuments.last?.fileURL, let owner = ownerInOtherWindow(of: url) {
+            workspace.forgetLastClosed()
+            documentWindows.show(owner.session, in: owner.window)
+            return
+        }
         finishEditingActiveTab()
         guard workspace.reopenLastClosed() else { return }
         documentSessionState.markEnteredEditor()
@@ -67,7 +78,13 @@ extension ContentView {
         switch destination {
         case .save: selectedURL = nil
         case .saveAs:
-            guard let url = saveDocumentPanelPresenter.selectedURL(for: target) else { return false }
+            guard let url = prompts.saveLocation.selectedURL(for: target) else { return false }
+            // The file that is written, which can have an extension more than the entered name.
+            let written = MarkdownSaveURLResolver.saveURL(for: url)
+            guard documentWindows.owner(of: written, except: id) == nil else {
+                prompts.reportOpenElsewhere(written.lastPathComponent)
+                return false
+            }
             selectedURL = url
         }
 

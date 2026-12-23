@@ -1,6 +1,5 @@
 "Behavior" = "Comportamento";
 "Reset the editor font size." = "Redefinir o tamanho da fonte do editor.";
-"Restore last open document on launch" = "Restaurar o último documento aberto ao iniciar";
 "Image folder name" = "Nome da pasta de imagens";
 "Code" = "Código";
 "Find Previous" = "Buscar Anterior";
@@ -105,7 +104,6 @@
 "Typewriter mode by default" = "Modo máquina de escrever por padrão";
 "Center Text Column" = "Centralizar Coluna de Texto";
 "Inline math ($...$)" = "Matemática em linha ($...$)";
-"Close Document" = "Fechar Documento";
 "Code Blocks" = "Blocos de Código";
 "Export this document as a PNG image." = "Exportar este documento como uma imagem PNG.";
 "Paper size:" = "Tamanho do papel:";
@@ -381,7 +379,6 @@
 "Regular Expression" = "Expressão regular";
 "Invalid regular expression." = "Expressão regular inválida.";
 "Toggle the active line highlight." = "Alternar o destaque da linha ativa.";
-"Close the active Markdown document tab." = "Fechar a aba de documento Markdown ativa.";
 "Filter headings" = "Filtrar títulos";
 "Clear filter" = "Limpar filtro";
 "Capitalize" = "Maiúsculas Iniciais";
@@ -640,7 +637,6 @@
 "Language" = "Idioma";
 "A file named “%@” already exists." = "Já existe um arquivo chamado “%@”.";
 "The name can’t be empty or contain a slash." = "O nome não pode estar vazio nem conter uma barra.";
-"Click to rename" = "Clique para renomear";
 "Privacy Policy" = "Política de Privacidade";
 "Edit Link" = "Editar Link";
 "Link address" = "Endereço do link";

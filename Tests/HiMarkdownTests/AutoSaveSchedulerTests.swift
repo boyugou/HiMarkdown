@@ -87,21 +87,17 @@ final class AutoSaveSchedulerTests: XCTestCase {
         XCTAssertFalse(didSchedule)
     }
 
-    func testCleanDocumentClearsPendingAutoSaveForSameFile() {
+    func testADocumentWithoutChangesClearsItsPendingAutoSave() {
         var scheduled: (() -> Void)?
         let recorder = AutoSaveRecorder()
         let scheduler = AutoSaveScheduler(schedule: { action in
             scheduled = action
         })
-        let fileURL = URL(fileURLWithPath: "/tmp/Draft.md")
-
+        var document = dirtyDocument(displayName: "Draft.md", text: "# Dirty\n")
+        scheduler.requestAutoSave(document, write: recorder.recordingWrite, applyResult: recorder.recordingApply)
+        document.text = document.savedText
         scheduler.requestAutoSave(
-            dirtyDocument(displayName: "Draft.md", text: "# Dirty\n", fileURL: fileURL),
-            write: recorder.recordingWrite,
-            applyResult: recorder.recordingApply
-        )
-        scheduler.requestAutoSave(
-            cleanDocument(displayName: "Draft.md", text: "# Dirty\n", fileURL: fileURL),
+            document,
             write: recorder.recordingWrite,
             applyResult: recorder.recordingApply
         )

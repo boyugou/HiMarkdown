@@ -38,6 +38,9 @@ final class MarkdownTextView: NSTextView, @preconcurrency NSTextFinderClient {
     var caretSettlingDepth = 0
     var renderedBlockSelectionGesture: RenderedBlockSelectionGesture?
     var formattedComposition: MarkdownFormattedComposition?
+    /// The text without what an input method is composing. The document has this
+    /// text until the composition is confirmed.
+    var sourceBeforeComposition: String?
     /// Selection AppKit temporarily clears when it starts Replace All.
     var findCaretBeforeSelectionReset: (location: Int, version: Int, sessionID: UUID?)?
     /// True for the duration of `paste(_:)`. A lone "\n" reaching the change

@@ -1,6 +1,5 @@
 "Behavior" = "वर्तन";
 "Reset the editor font size." = "एडिटरचा फॉन्ट आकार रीसेट करा.";
-"Restore last open document on launch" = "सुरू झाल्यावर शेवटचा उघडलेला दस्तऐवज पुनर्संचयित करा";
 "Image folder name" = "इमेज फोल्डरचे नाव";
 "Code" = "कोड";
 "Find Previous" = "मागील शोधा";
@@ -105,7 +104,6 @@
 "Typewriter mode by default" = "डीफॉल्टनुसार टाइपरायटर मोड";
 "Center Text Column" = "मजकूर स्तंभ मध्यभागी ठेवा";
 "Inline math ($...$)" = "इनलाइन गणित ($...$)";
-"Close Document" = "दस्तऐवज बंद करा";
 "Code Blocks" = "कोड ब्लॉक्स";
 "Export this document as a PNG image." = "हा दस्तऐवज PNG इमेज म्हणून निर्यात करा.";
 "Paper size:" = "कागदाचा आकार:";
@@ -381,7 +379,6 @@
 "Regular Expression" = "रेग्युलर एक्सप्रेशन";
 "Invalid regular expression." = "अवैध रेग्युलर एक्सप्रेशन.";
 "Toggle the active line highlight." = "सक्रिय ओळ हायलाइट टॉगल करा.";
-"Close the active Markdown document tab." = "सक्रिय Markdown दस्तऐवज टॅब बंद करा.";
 "Filter headings" = "शीर्षके फिल्टर करा";
 "Clear filter" = "फिल्टर साफ करा";
 "Capitalize" = "कॅपिटलाइझ करा";
@@ -640,7 +637,6 @@
 "Language" = "भाषा";
 "A file named “%@” already exists." = "“%@” नावाची एक फाइल आधीच अस्तित्वात आहे.";
 "The name can’t be empty or contain a slash." = "नाव रिकामे असू शकत नाही किंवा त्यात स्लॅश असू शकत नाही.";
-"Click to rename" = "नाव बदलण्यासाठी क्लिक करा";
 "Privacy Policy" = "गोपनीयता धोरण";
 "Edit Link" = "दुवा संपादित करा";
 "Link address" = "दुव्याचा पत्ता";

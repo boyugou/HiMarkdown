@@ -80,6 +80,33 @@ final class MarkdownEditorTabSessionTests: XCTestCase {
         XCTAssertLessThan(tabs.viewportY, position / 2)
     }
 
+    /// A document from another window or from the last launch has a place but
+    /// no session in this editor.
+    @MainActor
+    func testAPositionFromAnotherEditorIsRestoredOnFirstDisplay() throws {
+        let text = (1...75).map { "Paragraph \($0) of the text." }.joined(separator: "\n\n")
+        let source = EditorTabs(alpha: text, beta: "")
+        let sourcePositions = EditorDocumentPositions()
+        source.host.container.documentPositions = sourcePositions
+        source.activate(source.alpha)
+        let caret = (text as NSString).range(of: "Paragraph 36")
+        source.view.setSelectedRange(caret)
+        let y = try source.setVisibleLine(at: caret.location)
+        source.activate(source.beta)
+        let saved = try JSONEncoder().encode(XCTUnwrap(sourcePositions.position(for: source.alpha)))
+
+        let target = EditorTabs(alpha: text, beta: "Beta")
+        let positions = EditorDocumentPositions()
+        target.host.container.documentPositions = positions
+        positions.restore(try JSONDecoder().decode(EditorDocumentPosition.self, from: saved), for: target.alpha)
+        XCTAssertEqual(positions.position(for: target.alpha)?.ranges, [NSValue(range: caret)], "known before display")
+        target.activate(target.beta)
+        XCTAssertEqual(target.viewportY, 0, accuracy: 2)
+        target.activate(target.alpha)
+        XCTAssertEqual(target.view.selectedRange(), caret)
+        XCTAssertEqual(target.viewportY, y, accuracy: 2)
+    }
+
     @MainActor
     func testDocumentHistoriesSurviveSwitchingAndNeverShareUndo() throws {
         let tabs = EditorTabs(alpha: "Alpha", beta: "Beta")
@@ -160,6 +187,27 @@ final class MarkdownEditorTabSessionTests: XCTestCase {
         XCTAssertEqual(tabs.view.selectedRange(), selection)
     }
 
+    /// The binding of a closed tab still has the tabs from before. Writing the
+    /// text of a composition to it brought the tab back.
+    @MainActor
+    func testACompositionIsNotWrittenToATabThatIsClosed() {
+        let tabs = EditorTabs(alpha: "Alpha ", beta: "Beta")
+        tabs.activate(tabs.alpha)
+        tabs.view.setSelectedRange(NSRange(location: 6, length: 0))
+        tabs.view.setMarkedText(
+            "你",
+            selectedRange: NSRange(location: 1, length: 0),
+            replacementRange: NSRange(location: NSNotFound, length: 0)
+        )
+        XCTAssertTrue(tabs.view.hasMarkedText())
+
+        tabs.close(tabs.alpha, showing: tabs.beta)
+
+        XCTAssertEqual(tabs.text, [tabs.beta: "Beta"])
+        XCTAssertEqual(tabs.view.string, "Beta")
+        XCTAssertFalse(tabs.view.hasMarkedText())
+    }
+
     @MainActor
     func testExternalReplacementInvalidatesOnlyTheHistoryOfTheChangedDocument() throws {
         let tabs = EditorTabs(alpha: "Alpha", beta: "Beta")
@@ -208,6 +256,12 @@ private final class EditorTabs {
         host.container.installDocumentSession(id)
         coordinator.installTextBinding(binding(for: id))
         host.container.updateTextDeferringRender(coordinator.currentText)
+    }
+
+    func close(_ id: UUID, showing next: UUID) {
+        text[id] = nil
+        MarkdownEditorView(text: binding(for: next), documentSessionID: next, openDocumentSessionIDs: [next])
+            .updateEditor(host.container, coordinator: coordinator)
     }
 
     func append(_ value: String) {

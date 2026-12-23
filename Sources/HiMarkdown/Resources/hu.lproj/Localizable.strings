@@ -1,6 +1,5 @@
 "Behavior" = "Viselkedés";
 "Reset the editor font size." = "A szerkesztő betűméretének visszaállítása.";
-"Restore last open document on launch" = "Utoljára megnyitott dokumentum visszaállítása indításkor";
 "Image folder name" = "Képmappa neve";
 "Code" = "Kód";
 "Find Previous" = "Előző keresése";
@@ -105,7 +104,6 @@
 "Typewriter mode by default" = "Írógép mód alapértelmezetten";
 "Center Text Column" = "Szövegoszlop középre igazítása";
 "Inline math ($...$)" = "Soron belüli képlet ($...$)";
-"Close Document" = "Dokumentum bezárása";
 "Code Blocks" = "Kódblokkok";
 "Export this document as a PNG image." = "A dokumentum exportálása PNG-képként.";
 "Paper size:" = "Papírméret:";
@@ -381,7 +379,6 @@
 "Regular Expression" = "Reguláris kifejezés";
 "Invalid regular expression." = "Érvénytelen reguláris kifejezés.";
 "Toggle the active line highlight." = "Az aktív sor kiemelésének be- és kikapcsolása.";
-"Close the active Markdown document tab." = "Az aktív Markdown-dokumentumlap bezárása.";
 "Filter headings" = "Címek szűrése";
 "Clear filter" = "Szűrő törlése";
 "Capitalize" = "Nagy kezdőbetű";
@@ -640,7 +637,6 @@
 "Language" = "Nyelv";
 "A file named “%@” already exists." = "Már létezik „%@” nevű fájl.";
 "The name can’t be empty or contain a slash." = "A név nem lehet üres, és nem tartalmazhat perjelet.";
-"Click to rename" = "Kattintson az átnevezéshez";
 "Privacy Policy" = "Adatvédelmi szabályzat";
 "Edit Link" = "Link szerkesztése";
 "Link address" = "Link címe";

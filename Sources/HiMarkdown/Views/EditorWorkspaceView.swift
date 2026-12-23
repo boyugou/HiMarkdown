@@ -9,6 +9,7 @@ struct EditorWorkspaceView: View {
     var externalChangeWarning: ExternalChangeWarning?
     let saveConflictCopy: () -> Void
     let revertConflict: () -> Void
+    var documentPositions: EditorDocumentPositions?
     var linkedHeading: WorkspaceHeadingReveal?
     var onOpenLocalDocumentLink: ((URL, String?) -> Bool)?
     var workspaceImageAccess: WorkspaceImageAccess?
@@ -224,6 +225,7 @@ struct EditorWorkspaceView: View {
             documentSessionID: document.sessionID,
             newDocumentFocusRequest: newDocumentFocusRequest,
             openDocumentSessionIDs: openDocumentSessionIDs,
+            documentPositions: documentPositions,
             linkedHeading: linkedHeading,
             onOpenLocalDocumentLink: onOpenLocalDocumentLink,
             workspaceImageAccess: workspaceImageAccess,

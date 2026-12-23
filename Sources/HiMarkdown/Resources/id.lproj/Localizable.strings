@@ -22,7 +22,6 @@
 "New Document" = "Dokumen Baru";
 "New Tab" = "Tab Baru";
 "Open…" = "Buka…";
-"Close Document" = "Tutup Dokumen";
 "Reopen Closed File" = "Buka Lagi Berkas yang Ditutup";
 "Open Quickly…" = "Buka dengan Cepat…";
 "Open Folder…" = "Buka Folder…";
@@ -250,7 +249,6 @@
 "Focus mode by default" = "Mode fokus secara bawaan";
 "Typewriter mode by default" = "Mode mesin tik secara bawaan";
 "Open documents in source mode" = "Buka dokumen dalam mode sumber";
-"Restore last open document on launch" = "Pulihkan dokumen terakhir yang dibuka saat peluncuran";
 "Image folder name" = "Nama folder gambar";
 "Save untitled documents automatically" = "Simpan dokumen tanpa judul secara otomatis";
 "Match theme to system appearance" = "Cocokkan tema dengan tampilan sistem";
@@ -517,7 +515,6 @@
 "Create a new Markdown document." = "Buat dokumen Markdown baru.";
 "Open a new untitled Markdown document tab." = "Buka tab dokumen Markdown tanpa judul yang baru.";
 "Open an existing Markdown file." = "Buka berkas Markdown yang ada.";
-"Close the active Markdown document tab." = "Tutup tab dokumen Markdown yang aktif.";
 "Reopen the most recently closed Markdown file tab." = "Buka lagi tab berkas Markdown yang baru saja ditutup.";
 "Browse a folder's Markdown files in the sidebar." = "Jelajahi berkas Markdown sebuah folder di bilah sisi.";
 "Fuzzy-find a file in the open workspace folder." = "Cari samar berkas di folder ruang kerja yang terbuka.";
@@ -727,7 +724,6 @@
 "Language" = "Bahasa";
 "A file named “%@” already exists." = "File bernama “%@” sudah ada.";
 "The name can’t be empty or contain a slash." = "Nama tidak boleh kosong atau mengandung garis miring.";
-"Click to rename" = "Klik untuk mengganti nama";
 "Privacy Policy" = "Kebijakan Privasi";
 "Edit Link" = "Edit Tautan";
 "Link address" = "Alamat tautan";

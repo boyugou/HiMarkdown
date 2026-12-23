@@ -9,15 +9,12 @@ extension MarkdownTextViewContainer {
     /// background window would also move its caret, scroll, or stack a second
     /// "Go to Line" modal in response to one keystroke.
     ///
-    /// When no window is key the guard opens. That is chiefly the headless test
-    /// environment, where `NSWindow`s are never made key — keeping command
-    /// behavior unit-testable — but it also covers the brief window between a
-    /// window closing and another becoming key, where dropping the command
-    /// outright would feel like a dead shortcut.
+    /// Without a key window the frontmost document window responds; see
+    /// `HostingWindowBox.isCommandTarget`.
     var isCommandTargetWindow: Bool {
         // The sample page in Settings has no caret for a command to act on.
         guard textView.isSelectable, let window = textView.window else { return false }
-        return window.isKeyWindow || NSApp.keyWindow == nil
+        return HostingWindowBox.isCommandTarget(window)
     }
 
     /// Whether this container is the active editor for a command that edits the

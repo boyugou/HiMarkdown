@@ -1,6 +1,5 @@
 "Behavior" = "رفتار";
 "Reset the editor font size." = "بازنشانی اندازه قلم ویرایشگر.";
-"Restore last open document on launch" = "بازیابی آخرین سند باز هنگام راه‌اندازی";
 "Image folder name" = "نام پوشهٔ تصاویر";
 "Code" = "کد";
 "Find Previous" = "یافتن قبلی";
@@ -105,7 +104,6 @@
 "Typewriter mode by default" = "حالت ماشین تحریر به‌صورت پیش‌فرض";
 "Center Text Column" = "وسط‌چین کردن ستون متن";
 "Inline math ($...$)" = "فرمول درون‌خطی ($...$)";
-"Close Document" = "بستن سند";
 "Code Blocks" = "بلوک‌های کد";
 "Export this document as a PNG image." = "صدور این سند به‌صورت تصویر PNG.";
 "Paper size:" = "اندازهٔ کاغذ:";
@@ -381,7 +379,6 @@
 "Regular Expression" = "عبارت باقاعده";
 "Invalid regular expression." = "عبارت باقاعدهٔ نامعتبر.";
 "Toggle the active line highlight." = "تغییر وضعیت برجسته‌سازی خط فعال.";
-"Close the active Markdown document tab." = "بستن زبانهٔ سند Markdown فعال.";
 "Filter headings" = "پالایش عنوان‌ها";
 "Clear filter" = "پاک کردن پالایه";
 "Capitalize" = "بزرگ کردن حرف اول";
@@ -640,7 +637,6 @@
 "Language" = "زبان";
 "A file named “%@” already exists." = "پرونده‌ای با نام «%@» از پیش وجود دارد.";
 "The name can’t be empty or contain a slash." = "نام نمی‌تواند خالی باشد یا حاوی خط مورب باشد.";
-"Click to rename" = "برای تغییر نام کلیک کنید";
 "Privacy Policy" = "سیاست حریم خصوصی";
 "Edit Link" = "ویرایش پیوند";
 "Link address" = "نشانی پیوند";

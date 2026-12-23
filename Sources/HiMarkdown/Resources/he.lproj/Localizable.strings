@@ -1,6 +1,5 @@
 "Behavior" = "התנהגות";
 "Reset the editor font size." = "איפוס גודל הגופן של העורך.";
-"Restore last open document on launch" = "שחזור המסמך האחרון שנפתח עם ההפעלה";
 "Image folder name" = "שם תיקיית התמונות";
 "Code" = "קוד";
 "Find Previous" = "חיפוש הקודם";
@@ -105,7 +104,6 @@
 "Typewriter mode by default" = "מצב מכונת כתיבה כברירת מחדל";
 "Center Text Column" = "מרכוז עמודת הטקסט";
 "Inline math ($...$)" = "נוסחה מוטבעת ($...$)";
-"Close Document" = "סגירת המסמך";
 "Code Blocks" = "בלוקי קוד";
 "Export this document as a PNG image." = "ייצוא מסמך זה כתמונת PNG.";
 "Paper size:" = "גודל נייר:";
@@ -381,7 +379,6 @@
 "Regular Expression" = "ביטוי רגולרי";
 "Invalid regular expression." = "ביטוי רגולרי לא תקין.";
 "Toggle the active line highlight." = "החלפת מצב הדגשת השורה הפעילה.";
-"Close the active Markdown document tab." = "סגירת לשונית מסמך ה‑Markdown הפעילה.";
 "Filter headings" = "סינון כותרות";
 "Clear filter" = "ניקוי הסינון";
 "Capitalize" = "אות ראשונה גדולה";
@@ -640,7 +637,6 @@
 "Language" = "שפה";
 "A file named “%@” already exists." = "קובץ בשם „%@” כבר קיים.";
 "The name can’t be empty or contain a slash." = "השם לא יכול להיות ריק או להכיל קו נטוי.";
-"Click to rename" = "לחץ כדי לשנות שם";
 "Privacy Policy" = "מדיניות פרטיות";
 "Edit Link" = "עריכת קישור";
 "Link address" = "כתובת הקישור";

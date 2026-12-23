@@ -40,10 +40,6 @@ private struct HiMarkdownRecentlyClosedDocumentAvailableKey: FocusedValueKey {
     typealias Value = Bool
 }
 
-private struct HiMarkdownCloseableDocumentAvailableKey: FocusedValueKey {
-    typealias Value = Bool
-}
-
 private struct HiMarkdownRevertableDocumentAvailableKey: FocusedValueKey {
     typealias Value = Bool
 }
@@ -100,11 +96,6 @@ extension FocusedValues {
     var hiMarkdownRecentlyClosedDocumentAvailable: Bool? {
         get { self[HiMarkdownRecentlyClosedDocumentAvailableKey.self] }
         set { self[HiMarkdownRecentlyClosedDocumentAvailableKey.self] = newValue }
-    }
-
-    var hiMarkdownCloseableDocumentAvailable: Bool? {
-        get { self[HiMarkdownCloseableDocumentAvailableKey.self] }
-        set { self[HiMarkdownCloseableDocumentAvailableKey.self] = newValue }
     }
 
     var hiMarkdownRevertableDocumentAvailable: Bool? {

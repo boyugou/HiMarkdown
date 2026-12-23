@@ -100,12 +100,20 @@ struct SecurityScopedSaveAccess: @unchecked Sendable {
 }
 
 extension URL {
-    /// Resolve a document and its existing parent, including when the file
-    /// itself is missing or has yet to be created by Save As.
+    /// Resolve a document and the nearest folder that exists, including when the
+    /// file itself is missing or has yet to be created by Save As.
     var canonicalDocumentPath: URL {
         let resolved = resolvingSymlinksInPath().standardizedFileURL
-        let parent = resolved.deletingLastPathComponent().resolvingSymlinksInPath()
-        return parent.appendingPathComponent(resolved.lastPathComponent, isDirectory: false).standardizedFileURL
+        guard resolved.pathComponents.count > 1 else { return resolved }
+        var folder = resolved.deletingLastPathComponent()
+        var missing = [resolved.lastPathComponent]
+        while folder.pathComponents.count > 1, !FileManager.default.fileExists(atPath: folder.path) {
+            missing.append(folder.lastPathComponent)
+            folder.deleteLastPathComponent()
+        }
+        return missing.reversed().reduce(folder.resolvingSymlinksInPath()) {
+            $0.appendingPathComponent($1, isDirectory: false)
+        }.standardizedFileURL
     }
 
     /// Whether the path lies in a Trash folder: `~/.Trash`, or a volume's `.Trashes`.

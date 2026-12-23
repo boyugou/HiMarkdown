@@ -1,6 +1,5 @@
 "Behavior" = "Beteende";
 "Reset the editor font size." = "Återställ teckenstorleken i editorn.";
-"Restore last open document on launch" = "Återställ senast öppnade dokument vid start";
 "Image folder name" = "Namn på bildmapp";
 "Code" = "Kod";
 "Find Previous" = "Sök föregående";
@@ -105,7 +104,6 @@
 "Typewriter mode by default" = "Skrivmaskinsläge som standard";
 "Center Text Column" = "Centrera textkolumn";
 "Inline math ($...$)" = "Infogad matematik ($...$)";
-"Close Document" = "Stäng dokument";
 "Code Blocks" = "Kodblock";
 "Export this document as a PNG image." = "Exportera detta dokument som en PNG-bild.";
 "Paper size:" = "Pappersstorlek:";
@@ -381,7 +379,6 @@
 "Regular Expression" = "Reguljärt uttryck";
 "Invalid regular expression." = "Ogiltigt reguljärt uttryck.";
 "Toggle the active line highlight." = "Växla markering av den aktiva raden.";
-"Close the active Markdown document tab." = "Stäng den aktiva fliken för Markdown-dokument.";
 "Filter headings" = "Filtrera rubriker";
 "Clear filter" = "Rensa filter";
 "Capitalize" = "Inled med versal";
@@ -640,7 +637,6 @@
 "Language" = "Språk";
 "A file named “%@” already exists." = "Det finns redan en fil med namnet ”%@”.";
 "The name can’t be empty or contain a slash." = "Namnet får inte vara tomt eller innehålla ett snedstreck.";
-"Click to rename" = "Klicka för att byta namn";
 "Privacy Policy" = "Integritetspolicy";
 "Edit Link" = "Redigera länk";
 "Link address" = "Länkadress";

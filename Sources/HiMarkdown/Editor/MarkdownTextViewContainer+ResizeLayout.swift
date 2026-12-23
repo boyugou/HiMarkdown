@@ -26,6 +26,7 @@ extension MarkdownTextViewContainer {
                 textView.layoutManager?.delegate = spellCheckLayoutDelegate
             }
             lastRenderedSnapshot = nil
+            let readingPlace = pendingDocumentViewport
             applyMarkdownRendering(preservingSelection: true)
             forceVisibleTextLayout()
             // Resolve every block's horizontal metrics once at open. TextKit lays
@@ -39,7 +40,11 @@ extension MarkdownTextViewContainer {
             // A heading jump can land before the queued initial pass. Restore
             // its destination after the delegate and full layout settle.
             if !revealPendingLinkedHeading() {
-                if let readingAnchor = currentWritingViewportAnchor() {
+                if let readingPlace, readingPlace.version == textVersion {
+                    // The full layout above can have moved the line again.
+                    pendingDocumentViewport = readingPlace
+                    restoreDocumentTabViewport()
+                } else if let readingAnchor = currentWritingViewportAnchor() {
                     restoreModeViewportAnchor(readingAnchor)
                 } else if shouldCenterOnOpen {
                     recenterCursorIfNeeded()

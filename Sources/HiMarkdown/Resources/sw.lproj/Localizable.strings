@@ -1,6 +1,5 @@
 "Behavior" = "Tabia";
 "Reset the editor font size." = "Rejesha ukubwa wa fonti ya kihariri.";
-"Restore last open document on launch" = "Rejesha hati iliyofunguliwa mwisho wakati wa kuanzisha";
 "Image folder name" = "Jina la folda ya picha";
 "Code" = "Msimbo";
 "Find Previous" = "Tafuta Iliyopita";
@@ -105,7 +104,6 @@
 "Typewriter mode by default" = "Hali ya taipureita kwa chaguomsingi";
 "Center Text Column" = "Weka Safu ya Maandishi Katikati";
 "Inline math ($...$)" = "Hisabati ndani ya mstari ($...$)";
-"Close Document" = "Funga Hati";
 "Code Blocks" = "Vizuizi vya Msimbo";
 "Export this document as a PNG image." = "Hamisha hati hii kama picha ya PNG.";
 "Paper size:" = "Ukubwa wa karatasi:";
@@ -381,7 +379,6 @@
 "Regular Expression" = "Usemi wa Kawaida";
 "Invalid regular expression." = "Usemi wa kawaida si halali.";
 "Toggle the active line highlight." = "Washa/zima uangaziaji wa mstari amilifu.";
-"Close the active Markdown document tab." = "Funga kichupo cha hati ya Markdown amilifu.";
 "Filter headings" = "Chuja vichwa";
 "Clear filter" = "Futa kichujio";
 "Capitalize" = "Anza kwa Herufi Kubwa";
@@ -640,7 +637,6 @@
 "Language" = "Lugha";
 "A file named “%@” already exists." = "Faili yenye jina “%@” tayari ipo.";
 "The name can’t be empty or contain a slash." = "Jina haliwezi kuwa tupu au kuwa na mkwaju.";
-"Click to rename" = "Bofya ili kubadilisha jina";
 "Privacy Policy" = "Sera ya Faragha";
 "Edit Link" = "Hariri Kiungo";
 "Link address" = "Anwani ya kiungo";

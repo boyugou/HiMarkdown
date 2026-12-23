@@ -1,6 +1,5 @@
 "Behavior" = "Adfærd";
 "Reset the editor font size." = "Nulstil editorens skriftstørrelse.";
-"Restore last open document on launch" = "Gendan senest åbnede dokument ved start";
 "Image folder name" = "Navn på billedmappe";
 "Code" = "Kode";
 "Find Previous" = "Find forrige";
@@ -105,7 +104,6 @@
 "Typewriter mode by default" = "Skrivemaskinetilstand som standard";
 "Center Text Column" = "Centrér tekstkolonne";
 "Inline math ($...$)" = "Indlejret formel ($...$)";
-"Close Document" = "Luk dokument";
 "Code Blocks" = "Kodeblokke";
 "Export this document as a PNG image." = "Eksportér dette dokument som et PNG-billede.";
 "Paper size:" = "Papirstørrelse:";
@@ -381,7 +379,6 @@
 "Regular Expression" = "Regulært udtryk";
 "Invalid regular expression." = "Ugyldigt regulært udtryk.";
 "Toggle the active line highlight." = "Slå fremhævning af den aktive linje til/fra.";
-"Close the active Markdown document tab." = "Luk det aktive Markdown-dokumentfaneblad.";
 "Filter headings" = "Filtrér overskrifter";
 "Clear filter" = "Ryd filter";
 "Capitalize" = "Stort begyndelsesbogstav";
@@ -640,7 +637,6 @@
 "Language" = "Sprog";
 "A file named “%@” already exists." = "Der findes allerede en fil med navnet “%@”.";
 "The name can’t be empty or contain a slash." = "Navnet må ikke være tomt eller indeholde en skråstreg.";
-"Click to rename" = "Klik for at omdøbe";
 "Privacy Policy" = "Anonymitetspolitik";
 "Edit Link" = "Rediger link";
 "Link address" = "Linkadresse";

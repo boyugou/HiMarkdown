@@ -1,6 +1,5 @@
 "Behavior" = "Поведение";
 "Reset the editor font size." = "Сбросить размер шрифта редактора.";
-"Restore last open document on launch" = "Восстанавливать последний открытый документ при запуске";
 "Image folder name" = "Имя папки для изображений";
 "Code" = "Код";
 "Find Previous" = "Найти предыдущее";
@@ -105,7 +104,6 @@
 "Typewriter mode by default" = "Режим печатной машинки по умолчанию";
 "Center Text Column" = "Центрировать колонку текста";
 "Inline math ($...$)" = "Встроенные формулы ($...$)";
-"Close Document" = "Закрыть документ";
 "Code Blocks" = "Блоки кода";
 "Export this document as a PNG image." = "Экспортировать этот документ как изображение PNG.";
 "Paper size:" = "Размер бумаги:";
@@ -381,7 +379,6 @@
 "Regular Expression" = "Регулярное выражение";
 "Invalid regular expression." = "Недопустимое регулярное выражение.";
 "Toggle the active line highlight." = "Включить или выключить подсветку активной строки.";
-"Close the active Markdown document tab." = "Закрыть активную вкладку с документом Markdown.";
 "Filter headings" = "Фильтровать заголовки";
 "Clear filter" = "Очистить фильтр";
 "Capitalize" = "С прописной буквы";
@@ -640,7 +637,6 @@
 "Language" = "Язык";
 "A file named “%@” already exists." = "Файл с именем «%@» уже существует.";
 "The name can’t be empty or contain a slash." = "Имя не может быть пустым или содержать косую черту.";
-"Click to rename" = "Нажмите, чтобы переименовать";
 "Privacy Policy" = "Политика конфиденциальности";
 "Edit Link" = "Изменить ссылку";
 "Link address" = "Адрес ссылки";

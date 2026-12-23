@@ -1,6 +1,5 @@
 "Behavior" = "Συμπεριφορά";
 "Reset the editor font size." = "Επαναφορά του μεγέθους γραμματοσειράς του επεξεργαστή.";
-"Restore last open document on launch" = "Επαναφορά του τελευταίου ανοιχτού εγγράφου κατά την εκκίνηση";
 "Image folder name" = "Όνομα φακέλου εικόνων";
 "Code" = "Κώδικας";
 "Find Previous" = "Εύρεση προηγούμενου";
@@ -105,7 +104,6 @@
 "Typewriter mode by default" = "Λειτουργία γραφομηχανής από προεπιλογή";
 "Center Text Column" = "Κεντράρισμα στήλης κειμένου";
 "Inline math ($...$)" = "Ενσωματωμένα μαθηματικά ($...$)";
-"Close Document" = "Κλείσιμο εγγράφου";
 "Code Blocks" = "Μπλοκ κώδικα";
 "Export this document as a PNG image." = "Εξαγωγή αυτού του εγγράφου ως εικόνα PNG.";
 "Paper size:" = "Μέγεθος χαρτιού:";
@@ -381,7 +379,6 @@
 "Regular Expression" = "Κανονική έκφραση";
 "Invalid regular expression." = "Μη έγκυρη κανονική έκφραση.";
 "Toggle the active line highlight." = "Εναλλαγή της επισήμανσης ενεργής γραμμής.";
-"Close the active Markdown document tab." = "Κλείσιμο της ενεργής καρτέλας εγγράφου Markdown.";
 "Filter headings" = "Φιλτράρισμα επικεφαλίδων";
 "Clear filter" = "Εκκαθάριση φίλτρου";
 "Capitalize" = "Κεφαλαιοποίηση";
@@ -640,7 +637,6 @@
 "Language" = "Γλώσσα";
 "A file named “%@” already exists." = "Υπάρχει ήδη ένα αρχείο με όνομα «%@».";
 "The name can’t be empty or contain a slash." = "Το όνομα δεν μπορεί να είναι κενό ούτε να περιέχει κάθετη γραμμή.";
-"Click to rename" = "Κάντε κλικ για μετονομασία";
 "Privacy Policy" = "Πολιτική απορρήτου";
 "Edit Link" = "Επεξεργασία συνδέσμου";
 "Link address" = "Διεύθυνση συνδέσμου";

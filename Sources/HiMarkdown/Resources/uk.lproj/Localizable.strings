@@ -1,6 +1,5 @@
 "Behavior" = "Поведінка";
 "Reset the editor font size." = "Скинути розмір шрифту редактора.";
-"Restore last open document on launch" = "Відновлювати останній відкритий документ під час запуску";
 "Image folder name" = "Назва теки для зображень";
 "Code" = "Код";
 "Find Previous" = "Знайти попереднє";
@@ -105,7 +104,6 @@
 "Typewriter mode by default" = "Режим друкарської машинки за замовчуванням";
 "Center Text Column" = "Центрувати колонку тексту";
 "Inline math ($...$)" = "Вбудовані формули ($...$)";
-"Close Document" = "Закрити документ";
 "Code Blocks" = "Блоки коду";
 "Export this document as a PNG image." = "Експортувати цей документ як зображення PNG.";
 "Paper size:" = "Розмір паперу:";
@@ -381,7 +379,6 @@
 "Regular Expression" = "Регулярний вираз";
 "Invalid regular expression." = "Недійсний регулярний вираз.";
 "Toggle the active line highlight." = "Увімкнути або вимкнути підсвічування активного рядка.";
-"Close the active Markdown document tab." = "Закрити активну вкладку з документом Markdown.";
 "Filter headings" = "Фільтрувати заголовки";
 "Clear filter" = "Очистити фільтр";
 "Capitalize" = "З великої літери";
@@ -640,7 +637,6 @@
 "Language" = "Мова";
 "A file named “%@” already exists." = "Файл із назвою «%@» вже існує.";
 "The name can’t be empty or contain a slash." = "Назва не може бути порожньою або містити косу риску.";
-"Click to rename" = "Натисніть, щоб перейменувати";
 "Privacy Policy" = "Політика конфіденційності";
 "Edit Link" = "Редагувати посилання";
 "Link address" = "Адреса посилання";

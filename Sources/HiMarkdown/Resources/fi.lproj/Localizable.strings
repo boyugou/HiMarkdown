@@ -1,6 +1,5 @@
 "Behavior" = "Toiminta";
 "Reset the editor font size." = "Palauta editorin kirjasinkoko.";
-"Restore last open document on launch" = "Palauta viimeksi avattu asiakirja käynnistettäessä";
 "Image folder name" = "Kuvakansion nimi";
 "Code" = "Koodi";
 "Find Previous" = "Etsi edellinen";
@@ -105,7 +104,6 @@
 "Typewriter mode by default" = "Kirjoituskonetila oletuksena";
 "Center Text Column" = "Keskitä tekstisarake";
 "Inline math ($...$)" = "Tekstinsisäinen kaava ($...$)";
-"Close Document" = "Sulje asiakirja";
 "Code Blocks" = "Koodilohkot";
 "Export this document as a PNG image." = "Vie tämä asiakirja PNG-kuvana.";
 "Paper size:" = "Paperikoko:";
@@ -381,7 +379,6 @@
 "Regular Expression" = "Säännöllinen lauseke";
 "Invalid regular expression." = "Virheellinen säännöllinen lauseke.";
 "Toggle the active line highlight." = "Vaihda aktiivisen rivin korostus.";
-"Close the active Markdown document tab." = "Sulje aktiivinen Markdown-asiakirjan välilehti.";
 "Filter headings" = "Suodata otsikoita";
 "Clear filter" = "Tyhjennä suodatin";
 "Capitalize" = "Isot alkukirjaimet";
@@ -640,7 +637,6 @@
 "Language" = "Kieli";
 "A file named “%@” already exists." = "Tiedosto nimeltä ”%@” on jo olemassa.";
 "The name can’t be empty or contain a slash." = "Nimi ei voi olla tyhjä eikä sisältää vinoviivaa.";
-"Click to rename" = "Nimeä uudelleen napsauttamalla";
 "Privacy Policy" = "Tietosuojakäytäntö";
 "Edit Link" = "Muokkaa linkkiä";
 "Link address" = "Linkin osoite";

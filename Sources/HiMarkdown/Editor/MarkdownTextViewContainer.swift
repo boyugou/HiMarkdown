@@ -20,6 +20,10 @@ final class MarkdownTextViewContainer: NSView {
     var inactiveEditorTabs: [UUID: EditorTabSession] = [:]
     var isChangingDocumentTab = false
     var pendingDocumentViewport: (version: Int, viewport: EditorTabViewport)?
+    var documentPositions: EditorDocumentPositions? {
+        didSet { documentPositions?.editor = self }
+    }
+
     var isSavingTableCell = false
     var renderSettings: EditorRenderSettings = .default {
         didSet {

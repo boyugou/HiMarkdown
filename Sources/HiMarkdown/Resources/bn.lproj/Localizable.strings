@@ -1,6 +1,5 @@
 "Behavior" = "আচরণ";
 "Reset the editor font size." = "এডিটরের ফন্টের আকার রিসেট করুন।";
-"Restore last open document on launch" = "চালু করার সময় সর্বশেষ খোলা নথি পুনরুদ্ধার করুন";
 "Image folder name" = "ছবির ফোল্ডারের নাম";
 "Code" = "কোড";
 "Find Previous" = "পূর্ববর্তী খুঁজুন";
@@ -105,7 +104,6 @@
 "Typewriter mode by default" = "ডিফল্টরূপে টাইপরাইটার মোড";
 "Center Text Column" = "টেক্সট কলাম মাঝে রাখুন";
 "Inline math ($...$)" = "ইনলাইন ম্যাথ ($...$)";
-"Close Document" = "নথি বন্ধ করুন";
 "Code Blocks" = "কোড ব্লক";
 "Export this document as a PNG image." = "এই নথিটি PNG ছবি হিসেবে এক্সপোর্ট করুন।";
 "Paper size:" = "কাগজের আকার:";
@@ -380,7 +378,6 @@
 "Regular Expression" = "রেগুলার এক্সপ্রেশন";
 "Invalid regular expression." = "অবৈধ রেগুলার এক্সপ্রেশন।";
 "Toggle the active line highlight." = "সক্রিয় লাইন হাইলাইট টগল করুন।";
-"Close the active Markdown document tab." = "সক্রিয় Markdown নথির ট্যাবটি বন্ধ করুন।";
 "Filter headings" = "শিরোনাম ফিল্টার করুন";
 "Clear filter" = "ফিল্টার মুছুন";
 "Capitalize" = "বড় হাতের অক্ষর";
@@ -640,7 +637,6 @@
 "Language" = "ভাষা";
 "A file named “%@” already exists." = "“%@” নামের একটি ফাইল ইতিমধ্যেই রয়েছে।";
 "The name can’t be empty or contain a slash." = "নামটি খালি থাকতে পারবে না বা এতে স্ল্যাশ থাকতে পারবে না।";
-"Click to rename" = "নাম পরিবর্তন করতে ক্লিক করুন";
 "Privacy Policy" = "গোপনীয়তা নীতি";
 "Edit Link" = "লিঙ্ক সম্পাদনা করুন";
 "Link address" = "লিঙ্কের ঠিকানা";

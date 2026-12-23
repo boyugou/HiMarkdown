@@ -9,7 +9,8 @@ extension ContentView {
     /// lifecycle modifiers in one expression exceeds the Swift type-checker's
     /// comfortable bound.
     func applyingNotificationHandlers(_ content: some View) -> some View {
-        applyingSaveNotificationHandlers(applyingOpenNotificationHandlers(applyingTabNotificationHandlers(content)))
+        let content = applyingDocumentFileCommands(applyingTabNotificationHandlers(content))
+        return applyingSaveNotificationHandlers(applyingOpenNotificationHandlers(content))
             .onChange(of: alertState.isPresented) { _, isPresented in
                 if !isPresented { alertState.presentPendingOpenErrors() }
             }
@@ -18,6 +19,13 @@ extension ContentView {
                       let field = note.object as? MarkdownTableCellField else { return }
                 pendingTableCellChanges = field.hasPendingChanges
             }
+    }
+
+    /// Settings or another utility window can be in front of the window that
+    /// takes a command.
+    private func bringForwardIfBehind() {
+        guard let window = hostingWindow.window, !window.isKeyWindow else { return }
+        documentWindows.bringForward(documentWindow)
     }
 
     func activateDocument(id: UUID) {
@@ -33,7 +41,14 @@ extension ContentView {
     func addDocument(_ newDocument: MarkdownDocument = .empty) {
         documentOpenRequests.preserveCurrentTab()
         finishEditingActiveTab()
-        workspace.addNew(newDocument)
+        if workspace.isLoneEmptyDefault, documentSessionState.shouldShowWelcome(for: document) {
+            // Nobody has seen the document behind Welcome.
+            workspace = MarkdownDocumentWorkspace(
+                initial: newDocument, recentlyClosed: workspace.recentlyClosedDocuments
+            )
+        } else {
+            workspace.addNew(newDocument)
+        }
         newDocumentFocusRequest?.invalidate()
         let activeWorkspace = $workspace
         newDocumentFocusRequest = MarkdownNewDocumentFocusRequest(sessionID: newDocument.sessionID) {
@@ -50,7 +65,12 @@ extension ContentView {
                 guard hostingWindow.isExternalOpenTarget else { return }
                 // Multi-tab workspace: a new document always opens in a fresh tab
                 // alongside whatever the user already has open. No replace prompt.
+                bringForwardIfBehind()
                 addDocument()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .openHiMarkdownDocumentInNewWindow)) { _ in
+                guard hostingWindow.isCommandTargetWindow else { return }
+                openInNewWindow(sessionID: workspace.activeDocumentID)
             }
             .onReceive(NotificationCenter.default.publisher(for: .newHiMarkdownDocumentFromSelection)) { notification in
                 guard hostingWindow.isExternalOpenTarget else { return }
@@ -84,12 +104,16 @@ extension ContentView {
     private func applyingOpenNotificationHandlers(_ content: some View) -> some View {
         content
             .onReceive(NotificationCenter.default.publisher(for: .openHiMarkdownDocument)) { _ in
-                guard hostingWindow.isCommandTargetWindow else { return }
+                guard hostingWindow.isExternalOpenTarget else { return }
                 openDocument()
             }
-            .onReceive(NotificationCenter.default.publisher(for: .openHiMarkdownFolder)) { _ in
-                guard hostingWindow.isCommandTargetWindow else { return }
-                openWorkspaceFolder()
+            .onReceive(NotificationCenter.default.publisher(for: .openHiMarkdownFolder)) { notification in
+                guard hostingWindow.isExternalOpenTarget else { return }
+                if let url = notification.object as? URL {
+                    openWorkspaceFolder(at: url)
+                } else {
+                    openWorkspaceFolder()
+                }
             }
             .onReceive(NotificationCenter.default.publisher(for: .showHiMarkdownQuickOpen)) { _ in
                 guard hostingWindow.isCommandTargetWindow else { return }
@@ -112,6 +136,7 @@ extension ContentView {
             .onReceive(NotificationCenter.default.publisher(for: .openHiMarkdownFileURL)) { notification in
                 guard hostingWindow.isExternalOpenTarget else { return }
                 guard let url = notification.object as? URL else { return }
+                bringForwardIfBehind()
                 requestDocumentOpen([url])
             }
             .onReceive(NotificationCenter.default.publisher(for: .openHiMarkdownExternalFiles)) { notification in
@@ -130,7 +155,7 @@ extension ContentView {
             }
     }
 
-    /// Save, rename, encoding and export observers.
+    /// Save, encoding and export observers.
     private func applyingSaveNotificationHandlers(_ content: some View) -> some View {
         content
             .onReceive(NotificationCenter.default.publisher(for: .saveHiMarkdownDocument)) { _ in
@@ -148,15 +173,6 @@ extension ContentView {
             .onReceive(NotificationCenter.default.publisher(for: .revertHiMarkdownDocument)) { _ in
                 guard hostingWindow.isCommandTargetWindow else { return }
                 revertDocument()
-            }
-            .onReceive(NotificationCenter.default.publisher(for: .renameHiMarkdownDocument)) { notification in
-                // The title-bar accessory carries its own window: route the
-                // rename to that window's document only, so a second open
-                // window ignores a rename meant for another.
-                let postingWindow = notification.userInfo?[RenameNotificationKey.window] as? NSWindow
-                guard hostingWindow.window == nil || hostingWindow.window === postingWindow else { return }
-                guard let newName = notification.object as? String else { return }
-                renameActiveDocument(to: newName)
             }
             .onReceive(NotificationCenter.default.publisher(for: .reopenHiMarkdownWithEncoding)) { _ in
                 guard hostingWindow.isCommandTargetWindow else { return }

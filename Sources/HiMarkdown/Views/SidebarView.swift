@@ -11,10 +11,12 @@ struct SidebarView: View {
     let onSelectDocument: (UUID) -> Void
     let onAddDocument: () -> Void
     let onCloseDocument: (Int) -> Void
+    var onOpenDocumentInNewWindow: (UUID) -> Void = { _ in }
     var workspaceFolder: WorkspaceFolder?
     var onOpenFolder: () -> Void = {}
     var onCloseFolder: () -> Void = {}
     var onOpenFile: (URL) -> Void = { _ in }
+    var onOpenFileInNewWindow: (URL) -> Void = { _ in }
     var onNewFile: (URL) -> Void = { _ in }
     var onNewFolder: (URL) -> Void = { _ in }
     var onRevealInFinder: (URL) -> Void = { _ in }
@@ -35,6 +37,7 @@ struct SidebarView: View {
                 onOpenFolder: onOpenFolder,
                 onCloseFolder: onCloseFolder,
                 onOpenFile: onOpenFile,
+                onOpenFileInNewWindow: onOpenFileInNewWindow,
                 onNewFile: onNewFile,
                 onNewFolder: onNewFolder,
                 onRevealInFinder: onRevealInFinder,
@@ -57,7 +60,11 @@ struct SidebarView: View {
                     DocumentRowView(
                         document: document,
                         isActive: index == workspace.activeIndex,
-                        onClose: { onCloseDocument(index) }
+                        onClose: { onCloseDocument(index) },
+                        // The only tab of a window already has a window of its own.
+                        onOpenInNewWindow: workspace.documents.count > 1
+                            ? { onOpenDocumentInNewWindow(document.sessionID) }
+                            : nil
                     )
                     .tag(document.sessionID)
                 }
@@ -104,6 +111,7 @@ private struct DocumentRowView: View {
     let document: MarkdownDocument
     let isActive: Bool
     let onClose: () -> Void
+    let onOpenInNewWindow: (() -> Void)?
     @State private var hovering = false
 
     var body: some View {
@@ -157,6 +165,9 @@ private struct DocumentRowView: View {
         // independent of pointer hover.
         .accessibilityAction(named: Text(L("Close tab"))) { onClose() }
         .contextMenu {
+            Button(L("Open in New Window")) { onOpenInNewWindow?() }
+                .disabled(onOpenInNewWindow == nil)
+            Divider()
             Button(L("Close Tab"), action: onClose)
         }
     }

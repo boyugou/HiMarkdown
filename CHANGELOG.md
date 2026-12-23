@@ -12,6 +12,9 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - On iPhone and iPad, Insert adds a picture, table, link, code block, formula, footnote, callout, or divider. Underline is available too, also with ⌘U.
 - On the Mac, Settings → Themes shows a short page in the selected theme, drawn by the editor. It changes with every color of a theme you edit.
 - On the Mac, a window without a document lists recent folders below the recent documents.
+- On the Mac, New Window (⌥⌘N) opens another window, and Open in New Window moves a document to a window of its own with its unsaved text, its insertion point, and its scroll position.
+- On the Mac, the File menu has Rename…, Move To…, and Duplicate. The open document follows its file, and no other file is ever replaced.
+- On the Mac, all windows return at the next launch with their documents, insertion points, scroll positions, folder, and sidebar. Files on a disk that is not connected return once it is.
 - A new table on iPhone and iPad opens in its first cell. While a cell is edited, a menu adds, moves, and deletes rows and columns, aligns the column, and deletes the table.
 - A PDF has the paper size, margins, and page numbers that you choose: in the save panel on Mac, and in the settings on iPhone and iPad. Each Heading 1 can start a new page.
 - A PDF has bookmarks for its headings, which Preview and other apps show as a table of contents. Its title, author, subject, and keywords come from the document's front matter.
@@ -34,6 +37,7 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Exported web pages and PDF files follow the new look. A formula stands on the page without a gray box.
 - On the Mac, some shortcuts moved because the system uses the old ones, or because a MacBook has no free function keys: Code is Control-Command-C, Math Block is Shift-Command-M, Focus Mode is Control-Command-O, and Typewriter Mode is Control-Command-T.
 - On the Mac, the Edit menu has one Find submenu that also holds Find in Folder, and Smart Punctuation is beside Substitutions. The View menu shows or hides the sidebar, also with Control-Command-S.
+- On the Mac, Close (⌘W) closes the document, and then the empty window. Close Window (⇧⌘W) closes the window with all its documents. Both also work in Settings and Acknowledgements.
 - On the Mac, the context menu offers Heading 4 to Heading 6.
 - On the Mac, the notice for a file that another app changed or deleted says what that means for your edits and what each button does with them.
 - On the Mac, every setting for code blocks is in Settings → Appearance, including the language of a new block, which was in Markdown.
@@ -63,9 +67,16 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - In a PDF or a printout, the line above the footnotes stays with the first footnote.
 - In PDF files, printouts, and web pages, finished tasks are easy to tell from open ones.
 - On the Mac, a folder renamed in the sidebar gets exactly the name you type. Before, a period was added at the end.
-- On the Mac, open documents follow when their folder is renamed in the sidebar. Before, the app said that their files were missing.
+- On the Mac, open and recently closed documents follow when their folder is renamed in the sidebar, in every window and also at the next launch. Before, the app said that their files were missing.
+- On the Mac, a file or folder that is renamed or put in the Trash while the app saves is changed after the save is over. Before, the text could be written to the old place.
+- On the Mac, New, Open, Open Recent, Open Folder, and files from the Finder work when no window is open.
+- On the Mac, a file is open only once, also when it is opened through a link or with other capitals. Opening it again shows its window. Save As no longer replaces a file that is open in another tab.
+- On the Mac, a folder that was closed can be opened again from Recent Folders.
+- On the Mac, closing a document while an input method is composing text no longer brings its tab back, and the text is part of what Save, Rename, and the question about unsaved changes concern.
 - On the Mac, a new name with a period, such as "Plan 2.1", keeps a document a Markdown file, so it stays in the sidebar.
-- On the Mac, a file can no longer be renamed to the name of an open document whose own file is gone. The text of that document would have been replaced.
+- On the Mac, a file can no longer be renamed or saved to the name of an open document whose own file is gone. The text of that document would have been replaced.
+- On the Mac, a document that was opened through a symbolic link is saved to the file behind the link. Before, a new file took the place of the link, and the original kept the old text.
+- On the Mac, text that an input method is still composing no longer disappears when the window changes in the meantime, for example after an automatic save.
 - On older systems, two changes to a document in neighboring paragraphs come together without a question when a blank line between them moved.
 - A code block can start directly behind a list marker, as in `- ```swift`. It is shown and exported as code of that item. Before, the fence was text, and the items below could end up in a code block. Typing, Return, Backspace, pasting, and moving lines keep the code in its item, and Return behind the code starts the next item.
 - Code in a list item that has no closing fence ends with the item, so it does not take in the rest of the document.

@@ -1,6 +1,5 @@
 "Behavior" = "Davranış";
 "Reset the editor font size." = "Düzenleyici yazı tipi boyutunu sıfırla.";
-"Restore last open document on launch" = "Başlatıldığında son açık belgeyi geri yükle";
 "Image folder name" = "Görüntü klasörü adı";
 "Code" = "Kod";
 "Find Previous" = "Öncekini Bul";
@@ -105,7 +104,6 @@
 "Typewriter mode by default" = "Varsayılan olarak daktilo modu";
 "Center Text Column" = "Metin Sütununu Ortala";
 "Inline math ($...$)" = "Satır içi matematik ($...$)";
-"Close Document" = "Belgeyi Kapat";
 "Code Blocks" = "Kod Blokları";
 "Export this document as a PNG image." = "Bu belgeyi PNG görüntü olarak dışa aktar.";
 "Paper size:" = "Kâğıt boyutu:";
@@ -381,7 +379,6 @@
 "Regular Expression" = "Düzenli İfade";
 "Invalid regular expression." = "Geçersiz düzenli ifade.";
 "Toggle the active line highlight." = "Etkin satır vurgusunu aç/kapat.";
-"Close the active Markdown document tab." = "Etkin Markdown belgesi sekmesini kapat.";
 "Filter headings" = "Başlıkları filtrele";
 "Clear filter" = "Filtreyi temizle";
 "Capitalize" = "Baş Harfleri Büyüt";
@@ -640,7 +637,6 @@
 "Language" = "Dil";
 "A file named “%@” already exists." = "“%@” adlı bir dosya zaten var.";
 "The name can’t be empty or contain a slash." = "Ad boş olamaz veya eğik çizgi içeremez.";
-"Click to rename" = "Yeniden adlandırmak için tıklayın";
 "Privacy Policy" = "Gizlilik Politikası";
 "Edit Link" = "Bağlantıyı Düzenle";
 "Link address" = "Bağlantı adresi";

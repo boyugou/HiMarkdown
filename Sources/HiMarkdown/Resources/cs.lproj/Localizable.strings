@@ -1,6 +1,5 @@
 "Behavior" = "Chování";
 "Reset the editor font size." = "Obnovit velikost písma editoru.";
-"Restore last open document on launch" = "Při spuštění obnovit naposledy otevřený dokument";
 "Image folder name" = "Název složky s obrázky";
 "Code" = "Kód";
 "Find Previous" = "Najít předchozí";
@@ -105,7 +104,6 @@
 "Typewriter mode by default" = "Režim psacího stroje jako výchozí";
 "Center Text Column" = "Vystředit textový sloupec";
 "Inline math ($...$)" = "Řádkový vzorec ($...$)";
-"Close Document" = "Zavřít dokument";
 "Code Blocks" = "Bloky kódu";
 "Export this document as a PNG image." = "Exportovat tento dokument jako obrázek PNG.";
 "Paper size:" = "Velikost papíru:";
@@ -381,7 +379,6 @@
 "Regular Expression" = "Regulární výraz";
 "Invalid regular expression." = "Neplatný regulární výraz.";
 "Toggle the active line highlight." = "Přepnout zvýraznění aktivního řádku.";
-"Close the active Markdown document tab." = "Zavřít aktivní panel dokumentu Markdown.";
 "Filter headings" = "Filtrovat nadpisy";
 "Clear filter" = "Vymazat filtr";
 "Capitalize" = "Velká počáteční písmena";
@@ -640,7 +637,6 @@
 "Language" = "Jazyk";
 "A file named “%@” already exists." = "Soubor s názvem „%@“ již existuje.";
 "The name can’t be empty or contain a slash." = "Název nesmí být prázdný ani obsahovat lomítko.";
-"Click to rename" = "Kliknutím přejmenujete";
 "Privacy Policy" = "Zásady ochrany osobních údajů";
 "Edit Link" = "Upravit odkaz";
 "Link address" = "Adresa odkazu";

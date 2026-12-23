@@ -6,8 +6,11 @@ extension ContentView {
     func followLocalDocumentLink(_ url: URL, fragment: String?) -> Bool {
         guard !url.hasDirectoryPath, WorkspaceFolderTree.isMarkdown(url) else { return false }
         let url = url.standardizedFileURL
-        let path = url.canonicalDocumentPath
-        let tab = workspace.documents.first { $0.fileURL?.canonicalDocumentPath == path }
+        let tab = workspace.documents.first { $0.fileURL?.isSameDocument(as: url) == true }
+        if tab == nil, let owner = ownerInOtherWindow(of: url) {
+            documentWindows.show(owner.session, in: owner.window, heading: fragment)
+            return true
+        }
         let folder = workspaceFolder.flatMap { folder in
             MarkdownWikilinkResolver.path(url.path, isWithin: folder.url.standardizedFileURL.path) ? folder : nil
         }

@@ -1,6 +1,5 @@
 "Behavior" = "Comportament";
 "Reset the editor font size." = "Resetează dimensiunea fontului editorului.";
-"Restore last open document on launch" = "Restaurează ultimul document deschis la pornire";
 "Image folder name" = "Numele folderului de imagini";
 "Code" = "Cod";
 "Find Previous" = "Caută anteriorul";
@@ -105,7 +104,6 @@
 "Typewriter mode by default" = "Mod mașină de scris în mod implicit";
 "Center Text Column" = "Centrează coloana de text";
 "Inline math ($...$)" = "Formulă în linie ($...$)";
-"Close Document" = "Închide documentul";
 "Code Blocks" = "Blocuri de cod";
 "Export this document as a PNG image." = "Exportă acest document ca imagine PNG.";
 "Paper size:" = "Dimensiune hârtie:";
@@ -381,7 +379,6 @@
 "Regular Expression" = "Expresie regulată";
 "Invalid regular expression." = "Expresie regulată nevalidă.";
 "Toggle the active line highlight." = "Comută evidențierea liniei active.";
-"Close the active Markdown document tab." = "Închide tabul activ de document Markdown.";
 "Filter headings" = "Filtrează titlurile";
 "Clear filter" = "Șterge filtrul";
 "Capitalize" = "Majusculă inițială";
@@ -640,7 +637,6 @@
 "Language" = "Limbă";
 "A file named “%@” already exists." = "Un fișier numit „%@” există deja.";
 "The name can’t be empty or contain a slash." = "Numele nu poate fi gol și nu poate conține o bară oblică.";
-"Click to rename" = "Faceți clic pentru a redenumi";
 "Privacy Policy" = "Politica de confidențialitate";
 "Edit Link" = "Editează legătura";
 "Link address" = "Adresa legăturii";

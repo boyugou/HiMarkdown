@@ -1,6 +1,5 @@
 "Behavior" = "പ്രവർത്തനരീതി";
 "Reset the editor font size." = "എഡിറ്റർ ഫോണ്ട് വലുപ്പം പുനഃസജ്ജമാക്കുക.";
-"Restore last open document on launch" = "തുറക്കുമ്പോൾ അവസാനം തുറന്ന ഡോക്യുമെന്റ് പുനഃസ്ഥാപിക്കുക";
 "Image folder name" = "ചിത്ര ഫോൾഡറിന്റെ പേര്";
 "Code" = "കോഡ്";
 "Find Previous" = "മുമ്പത്തേത് കണ്ടെത്തുക";
@@ -105,7 +104,6 @@
 "Typewriter mode by default" = "സ്ഥിരസ്ഥിതിയായി ടൈപ്പ്‌റൈറ്റർ മോഡ്";
 "Center Text Column" = "ടെക്സ്റ്റ് കോളം മധ്യത്തിൽ ആക്കുക";
 "Inline math ($...$)" = "ഇൻലൈൻ ഗണിതം ($...$)";
-"Close Document" = "ഡോക്യുമെന്റ് അടയ്ക്കുക";
 "Code Blocks" = "കോഡ് ബ്ലോക്കുകൾ";
 "Export this document as a PNG image." = "ഈ ഡോക്യുമെന്റ് PNG ചിത്രമായി എക്സ്പോർട്ട് ചെയ്യുക.";
 "Paper size:" = "പേപ്പർ വലുപ്പം:";
@@ -381,7 +379,6 @@
 "Regular Expression" = "റെഗ്യുലർ എക്സ്പ്രഷൻ";
 "Invalid regular expression." = "അസാധുവായ റെഗ്യുലർ എക്സ്പ്രഷൻ.";
 "Toggle the active line highlight." = "സജീവ വരി ഹൈലൈറ്റ് ടോഗിൾ ചെയ്യുക.";
-"Close the active Markdown document tab." = "സജീവ Markdown ഡോക്യുമെന്റ് ടാബ് അടയ്ക്കുക.";
 "Filter headings" = "ശീർഷകങ്ങൾ ഫിൽട്ടർ ചെയ്യുക";
 "Clear filter" = "ഫിൽട്ടർ മായ്ക്കുക";
 "Capitalize" = "ആദ്യ അക്ഷരം വലുതാക്കൽ";
@@ -640,7 +637,6 @@
 "Language" = "ഭാഷ";
 "A file named “%@” already exists." = "\"%@\" എന്ന പേരിലുള്ള ഒരു ഫയൽ ഇതിനോടകം അംതര്‍ഭവിക്കുന്നു.";
 "The name can’t be empty or contain a slash." = "പേര് ഖാലിയായിരിക്കാനോ സ്ലാഷ് അടങ്ങാനോ പാടില്ല.";
-"Click to rename" = "പേരുമാറ്റാൻ ക്ലിക്ക് ചെയ്യുക";
 "Privacy Policy" = "സ്വകാര്യതാ നയം";
 "Edit Link" = "ലിങ്ക് തിരുത്തുക";
 "Link address" = "ലിങ്കിന്റെ വിലാസം";
