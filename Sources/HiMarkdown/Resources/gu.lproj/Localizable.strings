@@ -113,6 +113,15 @@
 "Close Document" = "દસ્તાવેજ બંધ કરો";
 "Code Blocks" = "કોડ બ્લૉક";
 "Export this document as a PNG image." = "આ દસ્તાવેજ PNG છબી તરીકે નિકાસ કરો.";
+"Paper size:" = "કાગળનું કદ:";
+"Margins:" = "માર્જિન:";
+"Narrow" = "સાંકડા";
+"Normal" = "સામાન્ય";
+"Wide" = "પહોળા";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "પૃષ્ઠોને નંબર આપો";
+"Start each Heading 1 on a new page" = "દરેક શીર્ષક 1 નવા પૃષ્ઠ પર શરૂ કરો";
 "Replace All in Selection" = "પસંદગીમાં બધા બદલો";
 "Your current unsaved changes will be discarded." = "તમારા વર્તમાન અસાચવ્યા ફેરફારો કાઢી નાખવામાં આવશે.";
 "Copy as HTML" = "HTML તરીકે નકલ કરો";

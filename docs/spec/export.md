@@ -154,7 +154,8 @@ Headings carry deduplicated
 navigation list linking to them. The
 exported stylesheet is inline with light/dark support: alert callouts
 gain a tinted background and a colored type label, and definition lists style
-their terms and descriptions. Lists follow CommonMark loose/tight semantics per
+their terms and descriptions. The check boxes of tasks are drawn by the stylesheet,
+because browsers show a box that cannot be clicked in a faint gray. Lists follow CommonMark loose/tight semantics per
 list element. HTML entity references are preserved; allow-listed raw HTML blocks
 and inline tags pass through verbatim.
 
@@ -247,23 +248,65 @@ Custom head/body content injection from preferences remains **Planned**.
 
 **Status: Supported**
 
-PDF is rendered from the HTML output via WebKit, configured under `Export` →
-`PDF`. Because pagination happens here, the stylesheet's `@media print` rules
-apply: a `@page` margin of 0.75 in keeps content off the paper edge, content
-uses the full page width (not the centered on-screen column), colors are forced
+PDF is rendered from the HTML output via WebKit, with `File` → `Export` →
+`Export as PDF…` on the Mac and `Share` on iPhone and iPad. Because pagination
+happens here, the stylesheet's `@media print` rules apply: content uses the full
+width of the text area (not the centered on-screen column), colors are forced
 paper-light (so a dark-mode session doesn't print a dark background), and code
-blocks, tables, blockquotes, images, math, and diagrams avoid splitting across
-page boundaries, with headings kept with the content that follows them. The same
-rules apply to Print. PNG export renders a single screen-media image and is
-unaffected. The options below extend the base exporter and are tracked
-individually.
+blocks, blockquotes, images, math, and diagrams avoid splitting across page
+boundaries. WebKit ignores the rule that keeps a heading with the text below it, so
+the exporter reserves the room for that text itself. The line above the footnotes
+stays with the first note in the same way. The same rules apply to Print.
+PNG export renders a single screen-media image and is unaffected.
 
-### PDF paper size and margins
+Both apps make the file in the same three steps (`PDFComposer`):
 
-**Status: Planned**
+1. WebKit prints the page with every link, heading, and link target, and the first
+   and last row of every table, in a color of its own and everything else invisible.
+   Colors do not change the layout, so the boxes read back from that print
+   (`PDFPaintedBoxes`) are the exact places in the real one, with one box for each
+   line of a link that wraps.
+2. A table that does not end on the page it begins on is divided between its rows
+   into tables that each begin with the header row, and the places are measured
+   again. Tables with merged cells or more than one header row are left to WebKit.
+3. WebKit prints the page without the colors, and `PDFFinisher` copies those pages
+   into the final file and adds links, bookmarks, page numbers, and metadata.
 
-Paper size (A4, A5, and similar), custom dimensions, and page margins are
-configurable.
+The text of the file can be selected and searched. One limit comes from the system's
+PDF writer: it stores some Chinese characters, such as 方 and 一, with the code points
+of the radicals that look the same, so a search for a word with one of them finds
+nothing.
+
+If the measurement fails, the document is exported without links and bookmarks.
+
+### PDF page setup
+
+**Status: Supported**
+
+Four choices describe the pages (`PDFPageSetup`). The Mac shows them in the save panel
+of `Export as PDF…`, and iPhone and iPad under `PDF` in the settings. Each app
+remembers the last choice.
+
+| Choice | Values | Default |
+| --- | --- | --- |
+| Paper size | A4, US Letter, A5, US Legal | US Letter in the regions that use it (among them the United States, Canada, and Mexico), A4 elsewhere |
+| Margins | Narrow (0.5 in), Normal (0.75 in), Wide (1.25 in), the same on all four sides | Normal |
+| Page numbers | On, off | On; a document of one page has no number |
+| Start each Heading 1 on a new page | On, off | Off |
+
+The margins replace an `@page` margin in Custom CSS. Print uses the paper of the
+system's print panel instead of these choices. Custom paper dimensions are not
+available.
+
+### PDF links and bookmarks
+
+**Status: Supported**
+
+Web and mail links and links to a place in the document (`[text](#heading)`,
+footnotes) work in the file, on every line that a link covers. Links to other local
+files are left out, because the file does not know where it will be opened. Every
+heading outside quotes and tables is a bookmark with its level, so that Preview and
+other readers show a table of contents.
 
 ### PDF export theme
 
@@ -281,15 +324,25 @@ PDF export may use a dark theme and paint the page background by default.
 
 ### PDF page breaks
 
-**Status: Planned**
+**Status: Supported**
 
-When `Page Break Between Top Headings` is enabled, page breaks are inserted
-between sections divided by level-1 (`h1`) headings and before footnote
-definitions. Manual page breaks use:
+`Start each Heading 1 on a new page` begins a page at every level 1 heading outside
+quotes and lists, except where that would leave an empty page. A page break at any
+other place is written as
 
 ```html
 <div style="page-break-after:always"></div>
 ```
+
+`page-break-before`, `break-before`, and `break-after` work too. A request for a page
+break is the only part of a `style` attribute that survives sanitization, in all
+HTML-based exports and in Print.
+
+### PDF page numbers
+
+**Status: Supported**
+
+From two pages on, the number of the page stands centered in the bottom margin.
 
 ### PDF header and footer
 
@@ -310,17 +363,17 @@ footer: Written in Hi Markdown
 
 ### PDF metadata
 
-**Status: Planned**
+**Status: Supported**
 
-PDF metadata is supplied via YAML front matter (title, author, creator, subject,
-keywords). When `keywords` is absent, `tags` is checked instead. Array values use
-consistent list formatting.
+The title, author, subject, and keywords of the file come from the YAML front matter.
+Without a `title`, the title is the name of the document. When `keywords` is absent,
+`tags` is used instead. A list may be written as `[a, b]` or with one `- item` per
+line. The creator is always Hi Markdown.
 
 ```yaml
 ---
 title: Export Example
 author: Hi Markdown
-creator: Hi Markdown
 subject: Tutorial
 keywords: [Documents, Tutorial, Export]
 ---
@@ -397,7 +450,10 @@ document is rendered to the same export HTML the PDF exporter uses and printed
 through WebKit's print operation, so the printout is the clean, paginated
 preview form (no concealed markup or attachment glyphs). Colors are pinned to
 the light appearance, giving dark-on-light output on paper regardless of the
-app's current theme.
+app's current theme. The paper comes from the system's print panel. The
+[PDF page setup](#pdf-page-setup) does not apply, and a printout has no page numbers,
+because WebKit gives the pages to the printer itself. Page breaks in the document do
+apply.
 
 ## Image export (native, PNG)
 

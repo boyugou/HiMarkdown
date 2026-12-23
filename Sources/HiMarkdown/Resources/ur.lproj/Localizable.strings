@@ -113,6 +113,15 @@
 "Close Document" = "دستاویز بند کریں";
 "Code Blocks" = "کوڈ بلاکس";
 "Export this document as a PNG image." = "اس دستاویز کو PNG تصویر کے طور پر برآمد کریں۔";
+"Paper size:" = "کاغذ کا سائز:";
+"Margins:" = "حاشیے:";
+"Narrow" = "تنگ";
+"Normal" = "معمول";
+"Wide" = "چوڑے";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "صفحات پر نمبر لگائیں";
+"Start each Heading 1 on a new page" = "ہر سرخی 1 نئے صفحے سے شروع کریں";
 "Replace All in Selection" = "انتخاب میں سب بدلیں";
 "Your current unsaved changes will be discarded." = "آپ کی موجودہ غیر محفوظ شدہ تبدیلیاں رد کر دی جائیں گی۔";
 "Copy as HTML" = "بطور HTML کاپی کریں";

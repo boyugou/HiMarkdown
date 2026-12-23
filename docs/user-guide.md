@@ -215,13 +215,20 @@ Hi Markdown exports the rendered document natively, with no external tools:
 - **HTML** — a standalone HTML5 document with embedded styles, sanitized at the
   point of emission so dangerous URL schemes and unsafe HTML attributes are
   stripped.
-- **PDF** and **PNG** — rendered through the system web engine with print-style
-  page rules; PNG is a full-height snapshot at a fixed width.
+- **PDF** — pages with working links, bookmarks for the headings, and text that can
+  be selected and searched. Choose the paper size, the margins, page numbers, and
+  whether each Heading 1 starts a new page below the file name in the save panel. The
+  next export begins with the same choices. The title, author, subject, and keywords
+  of the file come from the document's front matter if it has them. To start a new
+  page anywhere, put `<div style="page-break-after:always"></div>` on a line of its
+  own.
+- **PNG** — a full-height snapshot at a fixed width.
 - **Word (`.docx`)** and **RTF** — real document structure (heading styles,
   lists, tables, code), generated in-process.
 - **EPUB** — an EPUB 3 package with a heading-based table of contents and
   bundled local images.
-- **Print** uses the same paginated layout as PDF.
+- **Print** uses the same layout as PDF, on the paper that you choose in the print
+  panel.
 
 Math and diagrams are pre-rendered to inline images before export, so PDF, PNG,
 and self-contained HTML render them fully offline. The Copy submenu also offers
@@ -261,8 +268,9 @@ The touch app edits the same plain `.md` files with the same rendering engine.
   the full shortcut set.
 - **Find, share, and hand off.** Find and replace uses the system find panel.
   Share sends the Markdown file together with its local pictures, or a PDF, a web page,
-  or an EPUB book with offline math and diagrams. Handoff carries a
-  document between your devices.
+  or an EPUB book with offline math and diagrams. The settings hold the paper size,
+  the margins, and page numbers of a PDF. Handoff carries a document between your
+  devices.
 
 ## Keyboard shortcuts
 

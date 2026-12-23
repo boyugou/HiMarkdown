@@ -113,6 +113,15 @@
 "Close Document" = "ปิดเอกสาร";
 "Code Blocks" = "บล็อกโค้ด";
 "Export this document as a PNG image." = "ส่งออกเอกสารนี้เป็นรูปภาพ PNG";
+"Paper size:" = "ขนาดกระดาษ:";
+"Margins:" = "ขอบกระดาษ:";
+"Narrow" = "แคบ";
+"Normal" = "ปกติ";
+"Wide" = "กว้าง";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "ใส่หมายเลขหน้า";
+"Start each Heading 1 on a new page" = "เริ่มหัวข้อ 1 แต่ละรายการในหน้าใหม่";
 "Replace All in Selection" = "แทนที่ทั้งหมดในส่วนที่เลือก";
 "Your current unsaved changes will be discarded." = "การเปลี่ยนแปลงที่ยังไม่ได้บันทึกในปัจจุบันของคุณจะถูกละทิ้ง";
 "Copy as HTML" = "คัดลอกเป็น HTML";

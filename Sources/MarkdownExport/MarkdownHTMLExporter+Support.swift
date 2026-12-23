@@ -190,7 +190,25 @@ th { background: #f6f8fa; }
 tbody tr:nth-child(even) td { background: #f6f8fa; }
 hr { border: none; border-top: 1px solid #d0d7de; margin: 2em 0; }
 ul.task-list { list-style: none; padding-inline-start: 1.2em; }
-ul.task-list li input, ol li input[type="checkbox"] { margin-inline-end: 0.4em; }
+/* Browsers draw a check box that cannot be clicked in a faint gray, which paper
+   does not show. */
+li input[type="checkbox"] {
+    appearance: none; -webkit-appearance: none;
+    display: inline-block; box-sizing: border-box;
+    font: inherit; width: 0.85em; height: 0.85em;
+    margin: 0; margin-inline-end: 0.45em;
+    vertical-align: -0.08em;
+    border: 1px solid #7a828b; border-radius: 0.2em;
+    background: transparent;
+}
+li input[type="checkbox"]:checked { border-color: #0066cc; background: #0066cc; }
+li input[type="checkbox"]:checked::before {
+    content: ""; display: block; box-sizing: border-box;
+    width: 0.3em; height: 0.55em;
+    margin: 0.05em auto 0;
+    border: solid #ffffff; border-width: 0 0.12em 0.12em 0;
+    transform: rotate(45deg);
+}
 img { max-width: 100%; }
 mark { background: #fff3a3; padding: 0 0.15em; }
 .math.math-block { padding: 0.6em 1em; background: rgba(127,127,127,0.08); border-radius: 4px; font-family: ui-monospace, monospace; }
@@ -224,6 +242,8 @@ pre.mermaid { background: none; padding: 0; text-align: center; overflow-x: auto
     th { background: #2a2a2d; }
     tbody tr:nth-child(even) td { background: #2a2a2d; }
     th, td { border-color: #3a3a3d; }
+    li input[type="checkbox"] { border-color: #8e8e93; }
+    li input[type="checkbox"]:checked { border-color: #2f7fd8; background: #2f7fd8; }
     .hl-keyword { color: #ff7dbb; }
     .hl-string { color: #77d187; }
     .hl-number { color: #f6a852; }

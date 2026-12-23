@@ -113,6 +113,15 @@
 "Close Document" = "दस्तऐवज बंद करा";
 "Code Blocks" = "कोड ब्लॉक्स";
 "Export this document as a PNG image." = "हा दस्तऐवज PNG इमेज म्हणून निर्यात करा.";
+"Paper size:" = "कागदाचा आकार:";
+"Margins:" = "समास:";
+"Narrow" = "अरुंद";
+"Normal" = "सामान्य";
+"Wide" = "रुंद";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "पानांना क्रमांक द्या";
+"Start each Heading 1 on a new page" = "प्रत्येक शीर्षक 1 नवीन पानावर सुरू करा";
 "Replace All in Selection" = "निवडीमध्ये सर्व बदला";
 "Your current unsaved changes will be discarded." = "तुमचे सध्याचे सेव्ह न केलेले बदल टाकून दिले जातील.";
 "Copy as HTML" = "HTML म्हणून कॉपी करा";

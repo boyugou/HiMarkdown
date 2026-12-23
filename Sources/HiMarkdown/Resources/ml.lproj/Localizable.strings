@@ -113,6 +113,15 @@
 "Close Document" = "ഡോക്യുമെന്റ് അടയ്ക്കുക";
 "Code Blocks" = "കോഡ് ബ്ലോക്കുകൾ";
 "Export this document as a PNG image." = "ഈ ഡോക്യുമെന്റ് PNG ചിത്രമായി എക്സ്പോർട്ട് ചെയ്യുക.";
+"Paper size:" = "പേപ്പർ വലുപ്പം:";
+"Margins:" = "മാർജിനുകൾ:";
+"Narrow" = "ഇടുങ്ങിയത്";
+"Normal" = "സാധാരണ";
+"Wide" = "വീതിയുള്ളത്";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "പേജുകൾക്ക് നമ്പർ നൽകുക";
+"Start each Heading 1 on a new page" = "ഓരോ ശീർഷകം 1-ഉം പുതിയ പേജിൽ തുടങ്ങുക";
 "Replace All in Selection" = "തിരഞ്ഞെടുത്തതിൽ എല്ലാം മാറ്റിസ്ഥാപിക്കുക";
 "Your current unsaved changes will be discarded." = "നിങ്ങളുടെ നിലവിലെ സംരക്ഷിക്കാത്ത മാറ്റങ്ങൾ ഉപേക്ഷിക്കപ്പെടും.";
 "Copy as HTML" = "HTML ആയി പകർത്തുക";

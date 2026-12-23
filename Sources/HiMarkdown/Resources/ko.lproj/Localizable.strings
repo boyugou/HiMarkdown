@@ -70,6 +70,15 @@
 "Export this document as a rich text file." = "이 도큐멘트를 서식 있는 텍스트 파일로 내보냅니다.";
 "Export this document as a Word (.docx) file." = "이 도큐멘트를 Word(.docx) 파일로 내보냅니다.";
 "Export this document as a PNG image." = "이 도큐멘트를 PNG 이미지로 내보냅니다.";
+"Paper size:" = "용지 크기:";
+"Margins:" = "여백:";
+"Narrow" = "좁게";
+"Normal" = "보통";
+"Wide" = "넓게";
+"US Letter" = "US 레터";
+"US Legal" = "US 리갈";
+"Number the pages" = "페이지 번호 매기기";
+"Start each Heading 1 on a new page" = "각 제목 1을 새 페이지에서 시작";
 
 /* Inline styles */
 "Bold" = "볼드체";

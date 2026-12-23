@@ -113,6 +113,15 @@
 "Close Document" = "Stäng dokument";
 "Code Blocks" = "Kodblock";
 "Export this document as a PNG image." = "Exportera detta dokument som en PNG-bild.";
+"Paper size:" = "Pappersstorlek:";
+"Margins:" = "Marginaler:";
+"Narrow" = "Smala";
+"Normal" = "Normala";
+"Wide" = "Breda";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "Numrera sidorna";
+"Start each Heading 1 on a new page" = "Börja varje Rubrik 1 på en ny sida";
 "Replace All in Selection" = "Ersätt alla i markering";
 "Your current unsaved changes will be discarded." = "Dina aktuella osparade ändringar kommer att förkastas.";
 "Copy as HTML" = "Kopiera som HTML";

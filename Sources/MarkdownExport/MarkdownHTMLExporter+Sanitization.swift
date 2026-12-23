@@ -132,7 +132,8 @@ private func numericEntity(_ scalars: [Unicode.Scalar], at start: Int) -> (Unico
 ///    so an un-escaped `<script>` would execute at export time (and in the
 ///    shared `.html` file).
 /// 2. Dangerous attributes are stripped from the surviving allow-listed tags:
-///    event handlers (`on*`), `style` (CSS injection / spoofing overlays).
+///    event handlers (`on*`), `style` (CSS injection / spoofing overlays). Only
+///    a request for a page break survives, rewritten by `pageBreakAttribute`.
 /// 3. URL-bearing attributes are clamped to safe URL schemes via `sanitizeURL`.
 func sanitizeRawHTMLBlock(_ html: String) -> String {
     var result = escapingDisallowedTags(in: html)
@@ -143,7 +144,7 @@ func sanitizeRawHTMLBlock(_ html: String) -> String {
     // tokenizer bug here can only over-strip (benign), never re-admit a handler.
     result = keepingOnlyAllowedAttributes(in: result)
     result = removingAttributes(matching: "on[a-zA-Z]+", in: result)
-    result = removingAttributes(matching: "style", in: result)
+    result = removingAttributes(matching: foreignStyleAttributePattern, in: result)
     // `ping` (on click) and the obsolete `background` (auto-loaded on render for
     // table/body elements) both fetch an arbitrary URL, letting an untrusted
     // `.md` track or exfiltrate to whoever opens the shared HTML. Neither is ever

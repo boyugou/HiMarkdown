@@ -113,6 +113,15 @@
 "Close Document" = "Lukk dokument";
 "Code Blocks" = "Kodeblokker";
 "Export this document as a PNG image." = "Eksporter dette dokumentet som et PNG-bilde.";
+"Paper size:" = "Papirstørrelse:";
+"Margins:" = "Marger:";
+"Narrow" = "Smale";
+"Normal" = "Normale";
+"Wide" = "Brede";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "Nummerer sidene";
+"Start each Heading 1 on a new page" = "Start hver Overskrift 1 på en ny side";
 "Replace All in Selection" = "Erstatt alle i utvalg";
 "Your current unsaved changes will be discarded." = "De gjeldende endringene dine som ikke er arkivert, blir forkastet.";
 "Copy as HTML" = "Kopier som HTML";

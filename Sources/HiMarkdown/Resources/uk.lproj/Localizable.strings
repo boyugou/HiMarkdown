@@ -113,6 +113,15 @@
 "Close Document" = "Закрити документ";
 "Code Blocks" = "Блоки коду";
 "Export this document as a PNG image." = "Експортувати цей документ як зображення PNG.";
+"Paper size:" = "Розмір паперу:";
+"Margins:" = "Поля:";
+"Narrow" = "Вузькі";
+"Normal" = "Звичайні";
+"Wide" = "Широкі";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "Нумерувати сторінки";
+"Start each Heading 1 on a new page" = "Починати кожен Заголовок 1 з нової сторінки";
 "Replace All in Selection" = "Замінити все у виділенні";
 "Your current unsaved changes will be discarded." = "Ваші поточні незбережені зміни буде відхилено.";
 "Copy as HTML" = "Скопіювати як HTML";

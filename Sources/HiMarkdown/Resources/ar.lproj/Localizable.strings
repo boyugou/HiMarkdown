@@ -113,6 +113,15 @@
 "Close Document" = "إغلاق المستند";
 "Code Blocks" = "كتل التعليمات البرمجية";
 "Export this document as a PNG image." = "تصدير هذا المستند كصورة PNG.";
+"Paper size:" = "حجم الورق:";
+"Margins:" = "الهوامش:";
+"Narrow" = "ضيقة";
+"Normal" = "عادية";
+"Wide" = "واسعة";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "ترقيم الصفحات";
+"Start each Heading 1 on a new page" = "بدء كل عنوان 1 في صفحة جديدة";
 "Replace All in Selection" = "استبدال الكل في التحديد";
 "Your current unsaved changes will be discarded." = "سيتم تجاهل تغييراتك الحالية غير المحفوظة.";
 "Copy as HTML" = "نسخ كـ HTML";

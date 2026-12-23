@@ -104,6 +104,10 @@ private func filteredAttributeRegion(_ region: String) -> String {
             rawValue = String(chars[valueStart..<j])
             i = j
         }
+        if name.lowercased() == "style", let pageBreak = pageBreakAttribute(fromStyle: rawValue) {
+            kept += pageBreak
+            continue
+        }
         guard !name.isEmpty, isAllowedAttributeName(name) else { continue }
         kept += hasValue ? " \(name)=\(rawValue)" : " \(name)"
     }

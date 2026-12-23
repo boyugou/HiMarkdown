@@ -206,6 +206,7 @@ targets:
     sources:
       - path: Apps/iOSTests
       - path: Tests/HiMarkdownTests/MarkdownTableWrappingTests.swift
+      - path: Tests/HiMarkdownTests/PDFPagesTests.swift
       - path: Tests/HiMarkdownTests/Support/LargeMarkdownFixture.swift
       - path: Tests/HiMarkdownTests/Support/RandomEditChain.swift
       - path: Tests/HiMarkdownTests/Support/RenderFingerprint.swift

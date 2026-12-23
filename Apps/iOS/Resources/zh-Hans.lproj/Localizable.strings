@@ -92,6 +92,16 @@
 "Duplicate" = "复制";
 "Fetches images at http and https addresses so they display inline. Each fetch contacts the image's host, which can reveal your IP address and that you opened the document." = "获取 http 和 https 地址处的图片以便内联显示。每次获取都会联系该图片的主机，这可能暴露你的 IP 地址以及你打开了此文档。";
 "Images" = "图片";
+"Paper Size" = "纸张大小";
+"Margins" = "页边距";
+"Narrow" = "窄";
+"Normal" = "标准";
+"Wide" = "宽";
+"US Letter" = "美国信纸";
+"US Legal" = "美国法律用纸";
+"Page Numbers" = "页码";
+"New Page Before Each Heading 1" = "每个一级标题另起一页";
+"For documents that you share as PDF. A document of one page has no page number." = "用于共享为 PDF 的文档。只有一页的文档没有页码。";
 "Insert Image" = "插入图片";
 "Lines" = "行";
 "Name" = "名称";

@@ -113,6 +113,15 @@
 "Close Document" = "Κλείσιμο εγγράφου";
 "Code Blocks" = "Μπλοκ κώδικα";
 "Export this document as a PNG image." = "Εξαγωγή αυτού του εγγράφου ως εικόνα PNG.";
+"Paper size:" = "Μέγεθος χαρτιού:";
+"Margins:" = "Περιθώρια:";
+"Narrow" = "Στενά";
+"Normal" = "Κανονικά";
+"Wide" = "Πλατιά";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "Αρίθμηση σελίδων";
+"Start each Heading 1 on a new page" = "Έναρξη κάθε Επικεφαλίδας 1 σε νέα σελίδα";
 "Replace All in Selection" = "Αντικατάσταση όλων στην επιλογή";
 "Your current unsaved changes will be discarded." = "Οι τρέχουσες μη αποθηκευμένες αλλαγές σας θα απορριφθούν.";
 "Copy as HTML" = "Αντιγραφή ως HTML";

@@ -113,6 +113,15 @@
 "Close Document" = "Sulje asiakirja";
 "Code Blocks" = "Koodilohkot";
 "Export this document as a PNG image." = "Vie tämä asiakirja PNG-kuvana.";
+"Paper size:" = "Paperikoko:";
+"Margins:" = "Marginaalit:";
+"Narrow" = "Kapeat";
+"Normal" = "Normaalit";
+"Wide" = "Leveät";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "Numeroi sivut";
+"Start each Heading 1 on a new page" = "Aloita jokainen Otsikko 1 uudelta sivulta";
 "Replace All in Selection" = "Korvaa kaikki valinnassa";
 "Your current unsaved changes will be discarded." = "Nykyiset tallentamattomat muutoksesi hylätään.";
 "Copy as HTML" = "Kopioi HTML-muodossa";

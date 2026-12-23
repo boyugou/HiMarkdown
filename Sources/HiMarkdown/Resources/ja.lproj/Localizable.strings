@@ -113,6 +113,15 @@
 "Close Document" = "書類を閉じる";
 "Code Blocks" = "コードブロック";
 "Export this document as a PNG image." = "この書類を PNG 画像として書き出します。";
+"Paper size:" = "用紙サイズ:";
+"Margins:" = "余白:";
+"Narrow" = "狭い";
+"Normal" = "標準";
+"Wide" = "広い";
+"US Letter" = "USレター";
+"US Legal" = "USリーガル";
+"Number the pages" = "ページ番号を付ける";
+"Start each Heading 1 on a new page" = "「見出し 1」ごとに改ページする";
 "Replace All in Selection" = "選択範囲内をすべて置換";
 "Your current unsaved changes will be discarded." = "現在の未保存の変更は破棄されます。";
 "Copy as HTML" = "HTML としてコピー";

@@ -113,6 +113,15 @@
 "Close Document" = "নথি বন্ধ করুন";
 "Code Blocks" = "কোড ব্লক";
 "Export this document as a PNG image." = "এই নথিটি PNG ছবি হিসেবে এক্সপোর্ট করুন।";
+"Paper size:" = "কাগজের আকার:";
+"Margins:" = "মার্জিন:";
+"Narrow" = "সরু";
+"Normal" = "স্বাভাবিক";
+"Wide" = "চওড়া";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "পৃষ্ঠায় নম্বর দিন";
+"Start each Heading 1 on a new page" = "প্রতিটি শিরোনাম ১ নতুন পৃষ্ঠায় শুরু করুন";
 "Replace All in Selection" = "নির্বাচনের মধ্যে সব প্রতিস্থাপন করুন";
 "Your current unsaved changes will be discarded." = "আপনার বর্তমান অসংরক্ষিত পরিবর্তনগুলো বাতিল হয়ে যাবে।";
 "Copy as HTML" = "HTML হিসেবে অনুলিপি করুন";

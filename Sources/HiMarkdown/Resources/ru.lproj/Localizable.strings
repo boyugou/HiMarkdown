@@ -113,6 +113,15 @@
 "Close Document" = "Закрыть документ";
 "Code Blocks" = "Блоки кода";
 "Export this document as a PNG image." = "Экспортировать этот документ как изображение PNG.";
+"Paper size:" = "Размер бумаги:";
+"Margins:" = "Поля:";
+"Narrow" = "Узкие";
+"Normal" = "Обычные";
+"Wide" = "Широкие";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "Нумеровать страницы";
+"Start each Heading 1 on a new page" = "Начинать каждый Заголовок 1 с новой страницы";
 "Replace All in Selection" = "Заменить всё в выделении";
 "Your current unsaved changes will be discarded." = "Ваши текущие несохранённые изменения будут потеряны.";
 "Copy as HTML" = "Скопировать как HTML";

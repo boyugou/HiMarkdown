@@ -6,6 +6,16 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- A PDF has the paper size, margins, and page numbers that you choose: in the save panel on Mac, and in the settings on iPhone and iPad. Each Heading 1 can start a new page.
+- A PDF has bookmarks for its headings, which Preview and other apps show as a table of contents. Its title, author, subject, and keywords come from the document's front matter.
+- `<div style="page-break-after:always"></div>` starts a new page in PDF files and in print.
+
+### Changed
+
+- A PDF has US Letter pages in the regions that use that paper and A4 pages elsewhere. Before, it was always A4 on Mac and always US Letter on iPhone and iPad.
+
 ### Fixed
 
 - On the Mac, a click in a tall table cell no longer moves the page. Near the end of a document it could jump to another part of the cell.
@@ -14,6 +24,12 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Exported and shared files contain every Mermaid diagram on a busy device too. When a diagram was not drawn in time, the file had its source instead.
 - On the Mac, the language list of a code block opens on the language that the block has. Before, Return right after opening it removed the language. A language that the app does not color is in the list too.
 - When a document is open in two windows on iPad, a change that one window makes right after the other one was saved shows there at once.
+- Links work in a PDF that is made on iPhone or iPad, both web addresses and links to a heading of the same document. In a PDF made on Mac, a link that continues on the next line no longer covers the text around it.
+- On iPhone and iPad, a table that continues on the next page of a PDF repeats its column labels, and no row is cut in half.
+- In a PDF or a printout, a heading is no longer the last line of a page, and a large picture is no longer missing or blurred.
+- When a document has several long tables, the later ones fill their pages in a PDF too.
+- In a PDF or a printout, the line above the footnotes stays with the first footnote.
+- In PDF files, printouts, and web pages, finished tasks are easy to tell from open ones.
 - On the Mac, a folder renamed in the sidebar gets exactly the name you type. Before, a period was added at the end.
 - On the Mac, open documents follow when their folder is renamed in the sidebar. Before, the app said that their files were missing.
 - On the Mac, a new name with a period, such as "Plan 2.1", keeps a document a Markdown file, so it stays in the sidebar.
