@@ -210,7 +210,7 @@ final class MarkdownBlockquoteBarRenderingTests: XCTestCase {
             palette: palette
         )
 
-        XCTAssertEqual(container.textView.blockquoteBarColor, palette.color(.secondaryText).withAlphaComponent(0.55))
+        XCTAssertEqual(container.textView.blockquoteBarColor, palette.quoteBar)
     }
 
     func testConcealedAlertInstallsIconGlyphAndIsParsedAsAlert() {

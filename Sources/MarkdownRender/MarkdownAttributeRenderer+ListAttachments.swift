@@ -29,9 +29,7 @@ public extension MarkdownAttributeRenderer {
         let font = bodyFont(ofSize: CGFloat(settings.bodyFontSize))
         let markerChar = (attributed.string as NSString).substring(with: marker.range)
         let natural = (markerChar as NSString).size(withAttributes: [.font: font]).width
-        // Shared with listParagraphStyle's hanging indent so wrapped lines align
-        // exactly under the text following the bullet.
-        let boxWidth = bulletBoxWidth
+        let boxWidth = metrics.bulletWidth
         attributed.addAttributes([
             .hiMarkdownBulletGlyph: MarkdownBulletGlyph(depth: depth, color: settings.palette.color(.secondaryText)),
             .foregroundColor: PlatformColor.clear,

@@ -69,7 +69,7 @@ final class MarkdownTextViewContainerResizeTests: XCTestCase {
 
         container.finalizeDeferredWidthTracking()
 
-        XCTAssertEqual(container.textView.textContainerInset.width, 244.68, accuracy: 0.01)
+        XCTAssertEqual(container.textView.textContainerInset.width, 390, accuracy: 0.01)
     }
 
     func testDeferredWidthTrackingFinalizationRestoresOverlayDrawing() {
@@ -93,25 +93,6 @@ final class MarkdownTextViewContainerResizeTests: XCTestCase {
         XCTAssertFalse(deferredDrawBody.contains("drawCodeBlockLineNumbers"))
         XCTAssertFalse(deferredDrawBody.contains("drawMathPreviews"))
         XCTAssertFalse(deferredDrawBody.contains("drawImagePreviews"))
-    }
-
-    func testBlockListOverlayDrawingScansOnlyVisibleOrderedBlocks() throws {
-        let source = try readSourceFile("Sources/HiMarkdown/Editor/MarkdownTextView+BlockListOverlays.swift")
-
-        XCTAssertTrue(source.contains("markdownContainer?.lastRenderedReparseBlocks"))
-        XCTAssertTrue(source.contains("MarkdownReparseWindowPlanner.sourceOrderedBlocks($0.blocks)"))
-        XCTAssertTrue(
-            source
-                .contains("func visibleOverlayBlocks(in ctx: OverlayContext) -> ArraySlice<MarkdownBlock>?")
-        )
-        XCTAssertTrue(
-            source
-                .contains("firstOverlayBlockIndex(in: blocks, visibleLocation: ctx.visibleCharacterRange.location)")
-        )
-        XCTAssertTrue(source.contains("NSMaxRange(blocks[mid].sourceRange) < visibleLocation"))
-        XCTAssertTrue(source.contains("if block.sourceRange.location > ctx.visibleCharacterRange.upperBound { break }"))
-        XCTAssertTrue(source.contains("blockCanAffectOverlay(block, in: ctx)"))
-        XCTAssertFalse(source.contains("markdownContainer?.lastRenderedDocument?.blocks else { return }"))
     }
 
     func testPostLaunchResizeDoesNotRenderMarkdownUntilWidthTrackingFinalizes() {
@@ -184,11 +165,11 @@ final class MarkdownTextViewContainerResizeTests: XCTestCase {
         container.setFrameSize(NSSize(width: 2_800, height: 520))
         container.finalizeDeferredWidthTracking()
 
-        XCTAssertEqual(container.currentTextColumnWidth(), 1_240, accuracy: 0.01)
+        XCTAssertEqual(container.currentTextColumnWidth(), 720, accuracy: 0.01)
         XCTAssertEqual(
             container.lastRenderedSnapshot,
             renderedBeforeResize,
-            "when centered mode has reached its maximum elastic column width, a wider window only repositions the column and must not be modeled as a Markdown render-width change"
+            "when centered mode has reached its column width, a wider window only repositions the column and must not be modeled as a Markdown render-width change"
         )
     }
 
@@ -273,7 +254,7 @@ final class MarkdownTextViewContainerResizeTests: XCTestCase {
         container.finalizeDeferredWidthTracking()
 
         XCTAssertEqual(container.textView.textContainer?.widthTracksTextView, true)
-        XCTAssertEqual(container.textView.textContainerInset.width, 157.68, accuracy: 0.01)
+        XCTAssertEqual(container.textView.textContainerInset.width, 240, accuracy: 0.01)
         XCTAssertEqual(container.textView.textContainerInset.height, 36, accuracy: 0.01)
     }
 

@@ -110,8 +110,11 @@ public struct MarkdownListMarkerGeometry {
     /// Looks through blank lines and deeper item bodies for the preceding
     /// item at the requested column or shallower. An intervening unindented
     /// block ends the search.
+    ///
+    /// With a `quoteDepth`, the lines are those of a quote: each counts from
+    /// behind its markers, and a line of another depth ends the search.
     public static func precedingItem(
-        in source: NSString, before start: Int, atOrAbove indent: Int
+        in source: NSString, before start: Int, atOrAbove indent: Int, quoteDepth: Int = 0
     ) -> (location: Int, marker: Self)? {
         guard indent >= 0 else { return nil }
         var cursor = start
@@ -125,11 +128,17 @@ public struct MarkdownListMarkerGeometry {
                 contentsEnd: &contentEnd,
                 for: NSRange(location: cursor - 1, length: 0)
             )
-            let range = NSRange(location: lineStart, length: contentEnd - lineStart)
+            var range = NSRange(location: lineStart, length: contentEnd - lineStart)
+            if quoteDepth > 0 {
+                let run = MarkdownBlockquote.markerRun(atLineStart: lineStart, in: source)
+                guard run.depth == quoteDepth else { return nil }
+                let content = min(NSMaxRange(run.range), contentEnd)
+                range = NSRange(location: content, length: contentEnd - content)
+            }
             if let marker = Self(in: source, line: range) {
                 if marker.indent <= indent {
                     guard marker.contentColumn <= minimumBodyColumn else { return nil }
-                    return (lineStart, marker)
+                    return (range.location, marker)
                 }
             } else {
                 let leading = leadingIndent(in: source, line: range)

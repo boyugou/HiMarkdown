@@ -54,7 +54,7 @@ public struct SyntaxTheme: Sendable {
         case .keyword: return PlatformColor.srgb(red: 0.690, green: 0.135, blue: 0.460, alpha: 1)
         case .string: return PlatformColor.srgb(red: 0.140, green: 0.455, blue: 0.220, alpha: 1)
         case .number: return PlatformColor.srgb(red: 0.710, green: 0.360, blue: 0.070, alpha: 1)
-        case .comment: return PlatformColor.gray(white: 0.46, alpha: 1)
+        case .comment: return PlatformColor.gray(white: 0.42, alpha: 1)
         case .type: return PlatformColor.srgb(red: 0.060, green: 0.430, blue: 0.520, alpha: 1)
         case .attribute: return PlatformColor.srgb(red: 0.410, green: 0.235, blue: 0.670, alpha: 1)
         case .identifier, .punctuation: return PlatformColor.gray(white: 0.13, alpha: 1)
@@ -66,7 +66,7 @@ public struct SyntaxTheme: Sendable {
         case .keyword: return PlatformColor.srgb(red: 0.957, green: 0.439, blue: 0.404, alpha: 1) // #F47067
         case .string: return PlatformColor.srgb(red: 0.545, green: 0.796, blue: 0.533, alpha: 1) // #8BCB88
         case .number: return PlatformColor.srgb(red: 0.843, green: 0.729, blue: 0.490, alpha: 1) // #D7BA7D
-        case .comment: return PlatformColor.srgb(red: 0.545, green: 0.580, blue: 0.620, alpha: 1) // #8B949E
+        case .comment: return PlatformColor.srgb(red: 0.588, green: 0.624, blue: 0.663, alpha: 1) // #969FA9
         case .type: return PlatformColor.srgb(red: 0.490, green: 0.812, blue: 1.000, alpha: 1) // #7DCFFF
         case .attribute: return PlatformColor.srgb(red: 0.475, green: 0.753, blue: 1.000, alpha: 1)
         case .identifier, .punctuation: return PlatformColor.gray(white: 0.90, alpha: 1)

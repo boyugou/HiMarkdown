@@ -17,8 +17,9 @@ extension MarkdownTextView {
     /// part of `NSTextStorage`; they are derived from line-number attributes
     /// emitted by the renderer over code block body ranges.
     func drawCodeBlockLineNumbers(in dirtyRect: NSRect) {
-        enumerateCodeBlockLineNumbers(in: dirtyRect) { style, _, baseline in
-            let rightEdge = textContainerOrigin.x + 16 + style.gutterWidth - Self.lineNumberTextGap
+        enumerateCodeBlockLineNumbers(in: dirtyRect) { style, row, baseline in
+            // `row` starts at the edge of the panel.
+            let rightEdge = row.minX + pageMetrics.codeInset + style.gutterWidth - Self.lineNumberTextGap
             drawCodeLineNumber(style.lineNumber, rightEdge: rightEdge, color: style.color, baseline: baseline)
         }
     }
@@ -42,10 +43,12 @@ extension MarkdownTextView {
             guard start >= scanRange.location,
                   let glyph = renderableGlyphRange(forCharacterRange: NSRange(location: start, length: 1))?.location
             else { return }
-            let row = layoutManager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).offsetBy(
-                dx: origin.x,
-                dy: origin.y
-            )
+            let panel = textStorage.attribute(.hiMarkdownCodeBlock, at: start, effectiveRange: nil)
+            let inset = (panel as? MarkdownCodeBlockBackground)?.leadingInset ?? 0
+            var row = layoutManager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
+                .offsetBy(dx: origin.x, dy: origin.y)
+            row.origin.x += inset
+            row.size.width -= inset
             if row.intersects(band) {
                 draw(style, row, row.minY + layoutManager.location(forGlyphAt: glyph).y)
             }

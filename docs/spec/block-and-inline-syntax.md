@@ -57,7 +57,8 @@ This is an H2
 Type one to six `#` markers followed by a space to start an ATX heading.
 The line takes the size of the heading with the space. An empty heading keeps its
 markers visible when editing or moving to another paragraph; they give way to the
-title as you add text. Levels 1 and 2 also gain a divider. Keyboard shortcuts ⌘1 through ⌘6 set heading levels 1–6.
+title as you add text. A heading stands apart by its size, its weight, and the space
+around it, without a line below it. Keyboard shortcuts ⌘1 through ⌘6 set heading levels 1–6.
 
 #### Heading anchors and slugs
 

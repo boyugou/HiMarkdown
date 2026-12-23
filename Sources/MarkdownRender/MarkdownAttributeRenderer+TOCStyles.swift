@@ -35,7 +35,6 @@ public extension MarkdownAttributeRenderer {
         anchor.lineBreakMode = .byClipping
         anchor.maximumLineHeight = listHeight
         anchor.minimumLineHeight = listHeight
-        anchor.paragraphSpacingBefore = CGFloat(settings.bodyFontSize) * 0.4
         attributed.addAttributes([
             .hiMarkdownTableOfContents: glyph,
             .foregroundColor: PlatformColor.clear,

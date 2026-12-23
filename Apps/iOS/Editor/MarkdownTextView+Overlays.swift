@@ -45,7 +45,7 @@ extension MarkdownTextView {
 
     /// Dirty rectangles are in text-view coordinates. Include neighboring lines
     /// for rounded panel edges, language labels, and glyphs that overhang a line.
-    private func overlayCharacterRange(in rect: CGRect) -> NSRange {
+    func overlayCharacterRange(in rect: CGRect) -> NSRange {
         let full = NSRange(location: 0, length: textStorage.length)
         guard full.length > 0, !rect.isInfinite else { return full }
         guard !rect.isNull, rect.height > 0, textContainer.size.width > 0 else { return NSRange() }
@@ -58,13 +58,6 @@ extension MarkdownTextView {
         )
         let glyphs = layoutManager.glyphRange(forBoundingRect: band, in: textContainer)
         return layoutManager.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
-    }
-
-    private func overlayBlocks(in rect: CGRect) -> ArraySlice<MarkdownBlock> {
-        guard let renderedIndex else { return [] }
-        let scope = overlayCharacterRange(in: rect)
-        guard scope.length > 0 else { return [] }
-        return renderedIndex.blocks[renderedIndex.blockIndex.candidateIndices(touching: scope)]
     }
 
     func enumerateOverlay(_ key: NSAttributedString.Key, in rect: CGRect, visit: (Any, NSRange) -> Void) {
@@ -138,7 +131,7 @@ extension MarkdownTextView {
     func drawTableOfContents(in rect: CGRect) {
         for item in tableOfContentsRowDrawItems(in: rect) {
             (item.row.entry.title as NSString).draw(
-                in: item.rect, withAttributes: item.row.titleAttributes(color: tocAccentColor)
+                in: item.rect, withAttributes: item.row.titleAttributes(color: palette.color(.accent))
             )
         }
     }
@@ -181,19 +174,10 @@ extension MarkdownTextView {
 
     func drawCheckboxGlyphs(in rect: CGRect) {
         enumerateOverlay(.hiMarkdownCheckboxGlyph, in: rect) { value, markerRange in
-            guard let glyph = value as? MarkdownCheckboxGlyph,
-                  let box = glyphRect(forCharacterRange: markerRange) else { return }
-            let pointSize = box.height * 0.72
-            guard let image = MarkdownCheckboxImageCache.image(
-                isChecked: glyph.isChecked,
-                pointSize: pointSize,
-                color: glyph.color
-            ) else { return }
-            let size = image.size
-            guard let x = optionalLayoutManager?.leadingX(ofDrawing: size.width, forCharacterAt: markerRange.location)
+            guard let glyph = value as? MarkdownCheckboxGlyph, glyphRect(forCharacterRange: markerRange) != nil,
+                  let box = optionalLayoutManager?.checkboxPlacement(of: glyph, forCharacterAt: markerRange.location)
             else { return }
-            let left = textContainerInset.left + x
-            image.draw(in: CGRect(x: left, y: box.midY - size.height / 2, width: size.width, height: size.height))
+            box.image.draw(in: box.frame.offsetBy(dx: textContainerInset.left, dy: textContainerInset.top))
         }
     }
 
@@ -246,150 +230,13 @@ extension MarkdownTextView {
         return CGRect(x: x, y: line.minY, width: size.width, height: size.height)
     }
 
-    // MARK: - Blockquote bars and thematic-break rules
-
-    /// View-coordinate bounding rect covering a block's source range, or nil if
-    /// it is unlaid.
-    private func blockBoundingRect(for sourceRange: NSRange) -> CGRect? {
-        guard let layoutManager = optionalLayoutManager else { return nil }
-        let length = (textStorage.string as NSString).length
-        let clamped = NSRange(
-            location: min(sourceRange.location, length),
-            length: min(sourceRange.length, max(0, length - min(sourceRange.location, length)))
-        )
-        guard clamped.length > 0 else { return nil }
-        let glyphRange = layoutManager.glyphRange(forCharacterRange: clamped, actualCharacterRange: nil)
-        guard glyphRange.length > 0 else { return nil }
-        var rect = layoutManager.boundingRect(forGlyphRange: glyphRange, in: textContainer)
-        rect.origin.x += textContainerInset.left
-        rect.origin.y += textContainerInset.top
-        return rect
-    }
-
-    /// Paints a continuous left-edge bar over each blockquote, one per nesting
-    /// level, coalescing the per-line `.quote` blocks into a single rail.
-    func drawBlockquoteBars(in rect: CGRect) {
-        guard let renderedIndex else { return }
-        let source = renderedIndex.source
-        let barWidth: CGFloat = 4
-
-        // All lines of a quote start at the same side, except for code in it.
-        var run: [(rect: CGRect, depth: Int, startsAtRight: Bool)] = []
-        func flush() {
-            guard !run.isEmpty else { return }
-            let startsAtRight = run.contains(where: \.startsAtRight)
-            let maxDepth = run.map(\.depth).max() ?? 1
-            for level in 0..<maxDepth {
-                var segment: CGRect?
-                func emit() {
-                    if let s = segment {
-                        let bar = CGRect(
-                            x: MarkdownBlockMetrics.leadingX(
-                                offset: CGFloat(level) * quoteIndentStep, width: barWidth,
-                                left: blockLeftEdge, right: blockRightEdge, startsAtRight: startsAtRight
-                            ),
-                            y: s.minY + 1,
-                            width: barWidth,
-                            height: max(0, s.height - 2)
-                        )
-                        quoteBarColor.setFill()
-                        UIBezierPath(roundedRect: bar, cornerRadius: CornerRadius.bar).fill()
-                    }
-                    segment = nil
-                }
-                for line in run {
-                    if line.depth > level {
-                        segment = segment.map { $0.union(line.rect) } ?? line.rect
-                    } else {
-                        emit()
-                    }
-                }
-                emit()
-            }
-            run = []
-        }
-
-        for block in overlayBlocks(in: rect) {
-            let railDepth = MarkdownBlockquote.railDepth(for: block, in: textStorage, source: source)
-            guard railDepth >= 1 else {
-                flush()
-                continue
-            }
-            // Keep the run open across a quote member with no renderable rect (a
-            // collapsed/concealed line, e.g. a quoted table's grid-replaced rows)
-            // so the rail stays continuous instead of breaking around them.
-            if let lineRect = blockBoundingRect(for: block.sourceRange) {
-                run.append((lineRect, railDepth, textStorage.lineStartsAtRight(at: block.sourceRange.location)))
-            }
-        }
-        flush()
-    }
-
-    /// Paints a full-width horizontal rule for each thematic break (`---`).
-    func drawThematicBreaks(in rect: CGRect) {
-        guard !renderedBlocks.isEmpty else { return }
-        let left = textContainerInset.left
-        let right = textContainerInset.left + textContainer.size.width
-        let thickness: CGFloat = 2
-        for block in overlayBlocks(in: rect) where block.kind == .thematicBreak {
-            guard let lineRect = blockBoundingRect(for: block.sourceRange) else { continue }
-            let y = lineRect.midY - thickness / 2
-            thematicRuleColor.setFill()
-            UIBezierPath(rect: CGRect(x: left, y: y, width: right - left, height: thickness)).fill()
-        }
-    }
-
-    /// The hairline rules drawn under H1 and H2 headings (none for H3-H6 or other
-    /// blocks), spanning the text column — the same chrome the macOS editor draws,
-    /// so a heading reads as a titled section divider. H1 hangs the rule 8pt below
-    /// the heading, H2 6pt. Exposed (rather than inlined into the draw pass) so the
-    /// geometry can be unit-tested without a live draw.
-    func headingDividerRects(in rect: CGRect = .infinite) -> [CGRect] {
-        guard !renderedBlocks.isEmpty else { return [] }
-        let left = textContainerInset.left
-        let right = textContainerInset.left + textContainer.size.width
-        guard right > left else { return [] }
-        var rects: [CGRect] = []
-        for block in overlayBlocks(in: rect) {
-            guard !block.isEmptyHeading else { continue }
-            let underHang: CGFloat
-            switch block.kind {
-            case .heading(level: 1): underHang = 8
-            case .heading(level: 2): underHang = 6
-            default: continue
-            }
-            guard let headingRect = blockBoundingRect(for: block.sourceRange) else { continue }
-            let y = (headingRect.maxY + underHang).rounded()
-            rects.append(CGRect(x: left, y: y, width: right - left, height: 1))
-        }
-        return rects
-    }
-
-    func drawHeadingDividers(in rect: CGRect) {
-        let color = headingDividerColor
-        for line in headingDividerRects(in: rect) where line.intersects(rect) {
-            color.setFill()
-            UIBezierPath(rect: line).fill()
-        }
-    }
-
     // MARK: - Inline-code pills
-
-    /// Appearance-adaptive fill behind inline `code` spans, matching the macOS
-    /// editor's fixed badge gray.
-    private var inlineCodeFillColor: UIColor {
-        UIColor { traits in
-            traits.userInterfaceStyle == .dark
-                ? UIColor(red: 99 / 255, green: 110 / 255, blue: 123 / 255, alpha: 0.38)
-                : UIColor(red: 175 / 255, green: 184 / 255, blue: 193 / 255, alpha: 0.24)
-        }
-    }
 
     /// Paints a rounded pill behind each inline-code span, one per line fragment
     /// so a wrapped span stays hugging on both lines.
     func drawInlineCodeBackgrounds(in rect: CGRect) {
         guard let layoutManager = optionalLayoutManager else { return }
-        let fill = inlineCodeFillColor
+        let fill = palette.inlineCodeFill
         for badge in NSAttributedString.Key.hiMarkdownBadges { enumerateOverlay(badge, in: rect) { _, codeRange in
             let glyphRange = layoutManager.glyphRange(forCharacterRange: codeRange, actualCharacterRange: nil)
             guard glyphRange.length > 0 else { return }
@@ -414,231 +261,6 @@ extension MarkdownTextView {
                 path.fill()
             }
         } }
-    }
-
-    // MARK: - Code-block panels
-
-    /// Draws one rounded full-width panel behind each contiguous code block.
-    /// A complete fenced panel shares one style object. Indented code uses
-    /// separate line blocks that belong to the same panel when adjacent.
-    func drawCodeBlockPanels(in rect: CGRect) {
-        guard let layoutManager = optionalLayoutManager else { return }
-
-        var groups: [(rect: CGRect, style: MarkdownCodeBlockBackground)] = []
-        enumerateOverlay(.hiMarkdownCodeBlock, in: rect) { value, range in
-            guard let style = value as? MarkdownCodeBlockBackground, range.length > 0 else { return }
-            let glyphRange = layoutManager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
-            guard glyphRange.length > 0 else { return }
-            // Union the line fragments' USED rects (the tight glyph box), not the
-            // full fragment rects: a fragment rect bakes in the line-height leading
-            // and the opening/closing fence's paragraph spacing, so the panel would
-            // overshoot into the inter-block gap and bleed over the neighbouring
-            // block, reading as a second outline / drop shadow. The used rect hugs
-            // the code. (Math/diagram carriers, whose huge reserving font would
-            // balloon a bounding rect, never carry `.hiMarkdownCodeBlock` — the
-            // renderer strips it off block-image fences — so they cannot appear here.)
-            var blockRect = CGRect.null
-            layoutManager.enumerateLineFragments(forGlyphRange: glyphRange) { _, usedRect, _, _, _ in
-                blockRect = blockRect.union(usedRect)
-            }
-            guard !blockRect.isNull else { return }
-            blockRect.origin.x += textContainerInset.left
-            blockRect.origin.y += textContainerInset.top
-            // An untouched panel's original source offset can now belong to
-            // a neighboring panel after typing above it. Compare the styles
-            // applied to each complete fence, independent of its old offset.
-            if var last = groups.last,
-               last.style === style || (last.style.blockOriginID == -1 && style.blockOriginID == -1),
-               last.rect.maxY + 14 >= blockRect.minY {
-                last.rect = last.rect.union(blockRect)
-                groups[groups.count - 1] = last
-            } else {
-                groups.append((blockRect, style))
-            }
-        }
-
-        let margin = MarkdownBlockMetrics.columnMargin
-        let baseLeft = textContainerInset.left + margin
-        let baseRight = textContainerInset.left + textContainer.size.width - margin
-        guard baseRight > baseLeft else { return }
-
-        for group in groups where group.rect.height >= 8 {
-            // A blockquote- / callout-nested code block insets its panel past the
-            // quote bar on the left and mirrors that inset on the right, matching
-            // the macOS editor, so the panel stays symmetric inside the quote body.
-            let left = baseLeft + group.style.leadingInset
-            let right = baseRight - group.style.leadingInset
-            let panel = CGRect(
-                x: left,
-                y: group.rect.minY - 6,
-                width: max(0, right - left),
-                height: group.rect.height + 12
-            )
-            let path = UIBezierPath(roundedRect: panel, cornerRadius: CornerRadius.panel)
-            group.style.fill.setFill()
-            path.fill()
-            group.style.border.setStroke()
-            path.lineWidth = 1
-            path.stroke()
-            drawCodeLanguageLabel(group.style.language, color: group.style.labelColor, in: panel)
-        }
-    }
-
-    /// Draws the fenced block's language as a small chrome label at the panel's
-    /// bottom-right edge (e.g. "SWIFT"), matching the macOS editor. Shares the
-    /// placement math with macOS via `MarkdownCodeLanguageLabelLayout`, so a
-    /// label too wide for a narrow panel is dropped rather than overrunning code.
-    private func drawCodeLanguageLabel(_ language: String?, color: UIColor, in panel: CGRect) {
-        guard let label = MarkdownCodeLanguageLabelLayout.labelText(for: language),
-              let frame = MarkdownCodeLanguageLabelLayout.frame(for: language, in: panel, bodyFontSize: bodyFontSize)
-        else { return }
-        (label as NSString).draw(
-            at: frame.origin,
-            withAttributes: MarkdownCodeLanguageLabelLayout.attributes(color: color, bodyFontSize: bodyFontSize)
-        )
-    }
-
-    // MARK: - Alert callouts
-
-    /// Paints the tinted rounded background + accent left bar behind each
-    /// alert callout (`> [!NOTE]` … `> [!CAUTION]`), mirroring the Mac
-    /// editor. The renderer supplies only the icon and the colored `[!KIND]`
-    /// title as text attributes; without this pass the callout has no card or bar
-    /// on iOS. The band spans the column from the first line's top to the LAST
-    /// line's text bottom — the used rect, so trailing paragraph spacing is
-    /// excluded and consecutive callouts read as separate cards.
-    func drawAlertBackgrounds(in rect: CGRect) {
-        guard let layoutManager = optionalLayoutManager else { return }
-        let length = (textStorage.string as NSString).length
-        guard length > 0 else { return }
-        let left = textContainerInset.left + MarkdownBlockMetrics.columnMargin
-        let right = textContainerInset.left + textContainer.size.width - MarkdownBlockMetrics.columnMargin
-        guard right > left else { return }
-        for block in overlayBlocks(in: rect) {
-            guard case .alert(let kind) = block.kind else { continue }
-            let charRange = block.sourceRange
-            guard charRange.length > 0, NSMaxRange(charRange) <= length else { continue }
-            let glyphRange = layoutManager.glyphRange(forCharacterRange: charRange, actualCharacterRange: nil)
-            guard glyphRange.length > 0 else { continue }
-            let topFragment = layoutManager.lineFragmentRect(forGlyphAt: glyphRange.location, effectiveRange: nil)
-            let lastGlyph = max(glyphRange.location, NSMaxRange(glyphRange) - 1)
-            let bottomUsed = layoutManager.lineFragmentUsedRect(forGlyphAt: lastGlyph, effectiveRange: nil)
-            let top = topFragment.minY + textContainerInset.top
-            let bottom = bottomUsed.maxY + textContainerInset.top
-            guard bottom > top else { continue }
-            let band = CGRect(x: left, y: top, width: right - left, height: bottom - top).insetBy(dx: 0, dy: -4)
-            guard band.intersects(rect) else { continue }
-            let accent = MarkdownAttributeRenderer.alertAccent(for: kind, prefersDark: alertPrefersDark)
-            accent.withAlphaComponent(0.10).setFill()
-            UIBezierPath(roundedRect: band, cornerRadius: CornerRadius.control).fill()
-            accent.setFill()
-            let barX = MarkdownBlockMetrics.leadingX(
-                offset: 0, width: 4, left: band.minX, right: band.maxX,
-                startsAtRight: textStorage.lineStartsAtRight(at: charRange.location)
-            )
-            UIBezierPath(
-                roundedRect: CGRect(x: barX, y: band.minY, width: 4, height: band.height),
-                cornerRadius: CornerRadius.bar
-            ).fill()
-        }
-    }
-
-    /// Paints the tinted card + accent bar for an alert nested inside a blockquote
-    /// (`> > [!WARNING]`). The alert parser matches a single `>` level, so a nested
-    /// alert is a run of depth >= 2 `.quote` blocks rather than an `.alert` block;
-    /// detect that run and paint the callout band over it, indented past the outer
-    /// quote rail. Mirrors the Mac editor; drawn after the quote bars so the accent
-    /// bar sits over the inner rail.
-    func drawNestedAlertBackgrounds(in rect: CGRect) {
-        guard let layoutManager = optionalLayoutManager else { return }
-        let source = textStorage.string as NSString
-        let length = source.length
-        guard length > 0 else { return }
-        let columnRight = textContainerInset.left + textContainer.size.width - MarkdownBlockMetrics.columnMargin
-        var i = 0
-        while i < renderedBlocks.count {
-            let block = renderedBlocks[i]
-            guard block.kind == .quote,
-                  NSMaxRange(block.sourceRange) <= length,
-                  let kind = nestedAlertKind(atLineStart: block.sourceRange.location, source: source)
-            else { i += 1; continue }
-            var runEnd = i
-            while runEnd + 1 < renderedBlocks.count {
-                let next = renderedBlocks[runEnd + 1]
-                guard next.kind == .quote,
-                      NSMaxRange(next.sourceRange) <= length,
-                      MarkdownBlockquote.markerRun(atLineStart: next.sourceRange.location, in: source).depth >= 2
-                else { break }
-                runEnd += 1
-            }
-            drawNestedAlertBand(
-                headerBlock: block,
-                lastBlock: renderedBlocks[runEnd],
-                kind: kind,
-                source: source,
-                layoutManager: layoutManager,
-                columnRight: columnRight,
-                rect: rect
-            )
-            i = runEnd + 1
-        }
-    }
-
-    /// The alert kind of a `> > [!KIND]` line (depth >= 2 with an opening alert
-    /// marker after the quote markers), or nil.
-    private func nestedAlertKind(atLineStart location: Int, source ns: NSString) -> MarkdownBlock.AlertKind? {
-        let marker = MarkdownBlockquote.markerRun(atLineStart: location, in: ns)
-        guard marker.depth >= 2 else { return nil }
-        let lineEnd = NSMaxRange(ns.lineRange(for: NSRange(location: location, length: 0)))
-        var i = NSMaxRange(marker.range)
-        while i < lineEnd, ns.character(at: i) == 0x20 || ns.character(at: i) == 0x09 { i += 1 }
-        guard i + 2 < lineEnd, ns.character(at: i) == 0x5B, ns.character(at: i + 1) == 0x21 else { return nil } // [ !
-        var j = i + 2
-        while j < lineEnd, ns.character(at: j) != 0x5D { j += 1 }
-        guard j < lineEnd else { return nil }
-        let kindText = ns.substring(with: NSRange(location: i + 2, length: j - (i + 2)))
-            .trimmingCharacters(in: .whitespaces).lowercased()
-        return MarkdownBlock.AlertKind(rawValue: kindText)
-    }
-
-    private func drawNestedAlertBand(
-        headerBlock: MarkdownBlock,
-        lastBlock: MarkdownBlock,
-        kind: MarkdownBlock.AlertKind,
-        source ns: NSString,
-        layoutManager: NSLayoutManager,
-        columnRight: CGFloat,
-        rect: CGRect
-    ) {
-        let depth = MarkdownBlockquote.markerRun(atLineStart: headerBlock.sourceRange.location, in: ns).depth
-        let topGlyph = layoutManager.glyphIndexForCharacter(at: headerBlock.sourceRange.location)
-        let topFragment = layoutManager.lineFragmentRect(forGlyphAt: topGlyph, effectiveRange: nil)
-        let lastChar = max(lastBlock.sourceRange.location, NSMaxRange(lastBlock.sourceRange) - 1)
-        let bottomGlyph = layoutManager.glyphIndexForCharacter(at: lastChar)
-        let bottomUsed = layoutManager.lineFragmentUsedRect(forGlyphAt: bottomGlyph, effectiveRange: nil)
-        let top = topFragment.minY + textContainerInset.top
-        let bottom = bottomUsed.maxY + textContainerInset.top
-        guard bottom > top else { return }
-        let indent = 6 + CGFloat(max(0, depth - 1)) * quoteIndentStep
-        let startsAtRight = textStorage.lineStartsAtRight(at: headerBlock.sourceRange.location)
-        func x(_ width: CGFloat) -> CGFloat {
-            MarkdownBlockMetrics.leadingX(
-                offset: indent, width: width, left: textContainerInset.left, right: columnRight,
-                startsAtRight: startsAtRight
-            )
-        }
-        let width = columnRight - textContainerInset.left - indent
-        let band = CGRect(x: x(width), y: top, width: width, height: bottom - top).insetBy(dx: 0, dy: -4)
-        guard band.width > 0, band.intersects(rect) else { return }
-        let accent = MarkdownAttributeRenderer.alertAccent(for: kind, prefersDark: alertPrefersDark)
-        accent.withAlphaComponent(0.10).setFill()
-        UIBezierPath(roundedRect: band, cornerRadius: CornerRadius.control).fill()
-        accent.setFill()
-        UIBezierPath(
-            roundedRect: CGRect(x: x(4), y: band.minY, width: 4, height: band.height),
-            cornerRadius: CornerRadius.bar
-        )
-        .fill()
     }
 
     // MARK: - Inline images (inline math, emoji, alert icons)

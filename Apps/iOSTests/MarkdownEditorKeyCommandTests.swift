@@ -168,7 +168,7 @@ final class MarkdownEditorKeyCommandTests: XCTestCase {
         XCTAssertEqual(EditorPreferenceStore.bodyFontSize, 18)
         XCTAssertEqual(controller.bodyFontSize, expectedSize, accuracy: 0.01)
         XCTAssertEqual(controller.renderSettings.loadsRemoteImages, false)
-        XCTAssertEqual(controller.textView.alertPrefersDark, true)
+        XCTAssertEqual(controller.textView.palette.theme.prefersDarkAppearance, true)
         let font = try XCTUnwrap(controller.textView.textStorage.attribute(
             .font,
             at: 0,

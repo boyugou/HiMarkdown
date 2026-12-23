@@ -430,6 +430,28 @@ unresolvable saved family (e.g. an uninstalled font) falls back to the system
 (or system monospace) font. All four persist and are covered by the Editor tab's
 Reset to Defaults.
 
+### Page layout
+
+**Status:** Supported
+
+The Mac editor and the iPhone and iPad editor take their spacing from the same
+rules, in `MarkdownPageRhythm` and `MarkdownPageMetrics`. All measures grow with
+the font size.
+
+- The space between two blocks depends on what they are and on whether an empty
+  line stands between them. An empty line has exactly the height of that space.
+  Every edge, such as that of code, a table, a formula, a picture, or a callout, has the
+  same distance to the text above and below it.
+- More space stands above a heading than below it, so it belongs to what follows.
+- Bullets, numbers, and checkboxes stand in one column, and the text of every
+  kind of list starts at the same place. Everything inside a list item, such as code,
+  a table, or a quote, starts where the text of the item starts.
+- A wide picture is as wide as the column it stands in, like a table or code. A small one keeps
+  its size.
+- The text column has the chosen width, 680 points at first, and gets narrower only
+  when the window has less room. On iPad it holds the same number of words in a line at every text
+  size.
+
 ### Reading statistics and word count
 
 **Status:** Supported

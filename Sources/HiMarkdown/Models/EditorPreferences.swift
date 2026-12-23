@@ -65,7 +65,7 @@ enum EditorPreferences {
 
     /// Maximum text width (in points) for the centered editor column.
     static let editorWidthKey = "hiMarkdownEditorWidth"
-    static let defaultEditorWidth: Double = 720
+    static let defaultEditorWidth: Double = 680
     static let editorWidthRange: ClosedRange<Double> = 480...1200
 
     /// Whether the editor centers its content column horizontally.

@@ -54,8 +54,7 @@ final class MarkdownNestedQuoteTests: XCTestCase {
         )
     }
 
-    func testSingleQuoteIndentUnchanged() {
-        // Depth-1 quotes must keep their original 18pt indent (no regression).
+    func testTheTextOfAQuoteStandsBehindItsBar() {
         let source = "> Just one level\n"
         let ns = source as NSString
         let rendered = MarkdownAttributeRenderer().render(source, width: 700)
@@ -64,6 +63,6 @@ final class MarkdownNestedQuoteTests: XCTestCase {
             at: ns.range(of: "Just").location,
             effectiveRange: nil
         ) as? NSParagraphStyle)?.headIndent
-        XCTAssertEqual(indent, 18)
+        XCTAssertEqual(indent, MarkdownPageMetrics(bodySize: 17).quoteIndent)
     }
 }

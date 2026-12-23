@@ -432,12 +432,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         lastRender = (paintedRevision, width, dark, imageBaseURL, revealsSelection)
         refreshToolbarState()
         textView.renderedIndex = parseCache.renderIndex
-        textView.quoteBarColor = renderSettings.palette.color(.secondaryText).withAlphaComponent(0.55)
-        textView.thematicRuleColor = renderSettings.palette.color(.secondaryText).withAlphaComponent(0.5)
-        textView.headingDividerColor = renderSettings.palette.color(.secondaryText).withAlphaComponent(0.22)
-        textView.tocAccentColor = renderSettings.palette.color(.accent)
-        textView.alertPrefersDark = renderSettings.palette.theme.prefersDarkAppearance
-        textView.quoteIndentStep = MarkdownAttributeRenderer.quoteIndentStep
+        textView.palette = renderSettings.palette
 
         let length = textView.textStorage.length
         let clamped = NSRange(
@@ -452,6 +447,11 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         if clamped == NSRange(location: length, length: 0),
            length == 0 || source.last?.isNewline == true,
            MarkdownFinalLine.startsBodyText(after: document.blocks) {
+            textView.typingAttributes = renderer.lastLineTypingAttributes(
+                after: parsed.sourceOrderedBlocks, in: source as NSString
+            )
+        } else if clamped.length == 0, textView.gap(at: clamped.location) != nil {
+            // The text of this line has just been deleted.
             textView.typingAttributes = renderer.bodyTypingAttributes
         }
         textView.bodyFontSize = CGFloat(renderSettings.bodyFontSize)
@@ -592,6 +592,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
 
     func textViewDidChangeSelection(_ textView: UITextView) {
         guard !isApplyingRendering, !isReplacingSource, textView.markedTextRange == nil else { return }
+        self.textView.moveCaretOutOfGap()
         if let pair = pendingEmphasisPair, textView.selectedRange != pair.caret {
             pendingEmphasisPair = nil
         }
