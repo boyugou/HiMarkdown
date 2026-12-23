@@ -127,53 +127,78 @@ public struct MarkdownTableGridLayout {
     /// never collapses a column to a sliver. Columns whose natural content is
     /// already narrower than this keep their natural width.
     public static let minShrunkContentWidth: CGFloat = 32
+    /// A longer word may break, so that one identifier or URL cannot take the
+    /// room of the other columns. In ems, enough for "Temperature" in bold.
+    private static let longestWholeWord: CGFloat = 7
+    /// What a column gets for text that may break anywhere, in ems. Chinese
+    /// would otherwise stand in lines of one character.
+    private static let shortestLine: CGFloat = 4
+    /// Before words break, a grid gets wider than its place and is drawn
+    /// smaller as a whole, down to this scale and this size of its text.
+    private static let smallestScale: CGFloat = 0.7
+    private static let smallestTextSize: CGFloat = 11
 
+    /// Columns for a grid whose single-line width exceeds `target`. The room
+    /// goes, in this order, to whole words and numbers, to short values on one
+    /// line, to longer tokens, and to prose.
     private static func fittedColumns(
         rows: [[NSAttributedString]], measuredWidths: [[CGFloat]], naturalWidths: [CGFloat],
         naturalTotal: CGFloat, target: CGFloat
     ) -> (widths: [CGFloat], padding: CGFloat) {
         let paddingCount = CGFloat(naturalWidths.count) * 2
-        let proportionalPadding = max(compactCellPadX, defaultCellPadX * target / naturalTotal)
+        let compactPadding = paddingCount * compactCellPadX
         let minimums = naturalWidths.map { min($0, minShrunkContentWidth) }
-        let compactBudget = target - paddingCount * compactCellPadX
-        guard compactBudget > minimums.reduce(0, +) else {
+        let textSize = textSize(of: rows)
+        let longestWord = max(minShrunkContentWidth, longestWholeWord * textSize)
+        let longestToken = max(longestWord, (target - compactPadding) / CGFloat(min(naturalWidths.count, 2)))
+        let tokens = widestSegments(
+            of: rows, measuredWidths: measuredWidths, minimums: minimums, limit: longestToken
+        )
+        let words = zip(tokens, naturalWidths).map {
+            max(min($0, longestWord), min($1, shortestLine * textSize))
+        }
+
+        let wordsTotal = words.reduce(0, +) + compactPadding
+        let scale = min(1, max(smallestScale, smallestTextSize / textSize))
+        let width = min(max(target, wordsTotal), target / scale)
+        guard width - compactPadding > minimums.reduce(0, +) else {
             // Retain usable columns when even the compact grid cannot fit.
             return (minimums.map { $0 + 2 * compactCellPadX }, compactCellPadX)
         }
 
-        // Reserve room for natural line-break segments, with a ceiling so a
-        // single URL or identifier cannot set the minimum for a whole table.
-        let largestSegment = max(minShrunkContentWidth, compactBudget / CGFloat(min(naturalWidths.count, 2)))
-        var readableWidths = minimums
-        var measuredSegments: [NSAttributedString: CGFloat] = [:]
-        var measuredCells = [Set<NSAttributedString>](repeating: [], count: naturalWidths.count)
-        for (rowIndex, row) in rows.enumerated() {
-            for (column, cell) in row.enumerated() {
-                let measured = measuredWidths[rowIndex][column]
-                guard measured > readableWidths[column], readableWidths[column] < largestSegment,
-                      measuredCells[column].insert(cell).inserted else { continue }
-                readableWidths[column] = protectedSegmentWidth(
-                    in: cell, measuredWidth: measured, minimum: readableWidths[column], limit: largestSegment,
-                    measuredSegments: &measuredSegments
-                )
-            }
+        let shortValues = zip(words, naturalWidths).map { $1 <= longestWord ? $1 : $0 }
+        let readable = zip(shortValues, tokens).map { max($0, $1) }
+        let padding = max(compactCellPadX, min(
+            defaultCellPadX * target / naturalTotal, (width - readable.reduce(0, +)) / paddingCount
+        ))
+        let budget = width - paddingCount * padding
+        var contentWidths = minimums
+        for wanted in [words, shortValues, readable] {
+            contentWidths = raising(contentWidths, toward: wanted, budget: budget)
         }
-
-        let readableTotal = readableWidths.reduce(0, +)
-        let padding = max(compactCellPadX, min(proportionalPadding, (target - readableTotal) / paddingCount))
-        let budget = target - paddingCount * padding
-        let contentWidths: [CGFloat]
-        if budget < readableTotal {
-            // If the available width cannot preserve every segment, keep the
-            // usable minimums and share the remaining width among them.
-            contentWidths = distributing(budget, from: minimums, toward: readableWidths)
-        } else {
-            // Compact columns already at their natural width need no extra
-            // room. Denser columns get a larger share of the remaining space.
-            let usefulWidths = naturalWidths.map { min($0, budget) }
-            contentWidths = distributing(budget, from: readableWidths, toward: usefulWidths)
-        }
+        // Compact columns already at their natural width need no extra
+        // room. Denser columns get a larger share of the remaining space.
+        contentWidths = distributing(budget, from: contentWidths, toward: naturalWidths.map { min($0, budget) })
         return (contentWidths.map { $0 + 2 * padding }, padding)
+    }
+
+    private static func textSize(of rows: [[NSAttributedString]]) -> CGFloat {
+        let cell = rows.lazy.joined().first { $0.length > 0 }
+        return (cell?.attribute(.font, at: 0, effectiveRange: nil) as? PlatformFont)?.pointSize ?? 16
+    }
+
+    /// Raises every column to what it wants when the budget allows that.
+    /// Otherwise those that want least get it, and the widest give way.
+    private static func raising(_ lower: [CGFloat], toward upper: [CGFloat], budget: CGFloat) -> [CGFloat] {
+        func widths(upTo cap: CGFloat) -> [CGFloat] { zip(lower, upper).map { max($0, min($1, cap)) } }
+        var high = upper.max() ?? 0
+        guard widths(upTo: high).reduce(0, +) > budget else { return widths(upTo: high) }
+        var low: CGFloat = 0
+        for _ in 0..<40 {
+            let middle = (low + high) / 2
+            if widths(upTo: middle).reduce(0, +) > budget { high = middle } else { low = middle }
+        }
+        return widths(upTo: low)
     }
 
     private static func distributing(_ budget: CGFloat, from lower: [CGFloat], toward upper: [CGFloat]) -> [CGFloat] {
@@ -184,45 +209,66 @@ public struct MarkdownTableGridLayout {
         return zip(lower, upper).map { low, high in low + fraction * (high - low) }
     }
 
-    private static func protectedSegmentWidth(
-        in cell: NSAttributedString, measuredWidth: CGFloat, minimum: CGFloat, limit: CGFloat,
-        measuredSegments: inout [NSAttributedString: CGFloat]
-    ) -> CGFloat {
-        let source = cell.string
+    /// The widest part of each column that a line break would split, up to `limit`.
+    private static func widestSegments(
+        of rows: [[NSAttributedString]], measuredWidths: [[CGFloat]], minimums: [CGFloat], limit: CGFloat
+    ) -> [CGFloat] {
+        var widths = minimums
+        var measuredSegments: [NSAttributedString: CGFloat] = [:]
+        var measuredCells = [Set<NSAttributedString>](repeating: [], count: minimums.count)
+        for (rowIndex, row) in rows.enumerated() {
+            for (column, cell) in row.enumerated() {
+                let measured = measuredWidths[rowIndex][column]
+                guard measured > widths[column], widths[column] < limit,
+                      measuredCells[column].insert(cell).inserted else { continue }
+                for segment in segments(of: cell.string) where widths[column] < limit {
+                    let width: CGFloat
+                    if segment.length == cell.length {
+                        width = measured
+                    } else {
+                        let text = cell.attributedSubstring(from: segment)
+                        width = measuredSegments[text] ?? ceil(text.size().width)
+                        measuredSegments[text] = width
+                    }
+                    widths[column] = max(widths[column], min(measured, width, limit))
+                }
+            }
+        }
+        return widths
+    }
+
+    /// The parts of a text between its possible line breaks, without the spaces
+    /// after them. These are line break boundaries, including CJK graphemes and
+    /// hyphenated words. A number stays whole, so a date does not break at its hyphens.
+    private static func segments(of source: String) -> [NSRange] {
         let text = source as NSString
-        let length = text.length
-        // Use line break boundaries, including CJK graphemes and hyphenated
-        // words, rather than treating every run without spaces as indivisible.
         let tokenizer = CFStringTokenizerCreate(
-            kCFAllocatorDefault, source as CFString, CFRange(location: 0, length: length),
+            kCFAllocatorDefault, source as CFString, CFRange(location: 0, length: text.length),
             kCFStringTokenizerUnitLineBreak, nil
         )
         let nonWhitespace = CharacterSet.whitespacesAndNewlines.inverted
-        var widest = minimum
-        while !CFStringTokenizerAdvanceToNextToken(tokenizer).isEmpty, widest < limit {
+        var segments: [NSRange] = []
+        while !CFStringTokenizerAdvanceToNextToken(tokenizer).isEmpty {
             let token = CFStringTokenizerGetCurrentTokenRange(tokenizer)
             let range = NSRange(location: token.location, length: token.length)
             let last = text.rangeOfCharacter(from: nonWhitespace, options: .backwards, range: range)
             guard last.location != NSNotFound else { continue }
-            let content = NSRange(location: range.location, length: NSMaxRange(last) - range.location)
-            let width: CGFloat
-            if content.length == length {
-                width = measuredWidth
-            } else {
-                let segment = cell.attributedSubstring(from: content)
-                if let cached = measuredSegments[segment] {
-                    width = cached
-                } else {
-                    width = ceil(segment.size().width)
-                    measuredSegments[segment] = width
+            let segment = NSRange(location: range.location, length: NSMaxRange(last) - range.location)
+            if let previous = segments.last, NSMaxRange(previous) == segment.location {
+                let both = NSUnionRange(previous, segment)
+                if isNumber(both, in: text) {
+                    segments[segments.count - 1] = both
+                    continue
                 }
             }
-            // Taper protection above the limit so a small window resize
-            // cannot suddenly reserve an entire long token's width.
-            let protected = min(width, limit - (width - limit))
-            widest = max(widest, min(measuredWidth, protected))
+            segments.append(segment)
         }
-        return widest
+        return segments
+    }
+
+    private static func isNumber(_ range: NSRange, in text: NSString) -> Bool {
+        text.rangeOfCharacter(from: .decimalDigits, options: [], range: range).location != NSNotFound
+            && text.rangeOfCharacter(from: .letters, options: [], range: range).location == NSNotFound
     }
 
     /// Height the cell text occupies when laid out to `width`, wrapping as the

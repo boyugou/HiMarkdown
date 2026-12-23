@@ -76,11 +76,14 @@ public extension MarkdownAttributeRenderer {
             hasHeader: !isHeaderless,
             allowsTallGrid: allowsTallGrid
         ) else { return nil }
+        // A grid that is drawn smaller to fit its place gets the pixels of that
+        // place, so that its text stays sharp.
+        let scale = key.scale * min(1, max(1, key.rasterWidth) / drawing.size.width)
         // Zoom can multiply the bitmap's area even when the grid fits in
         // points. Keep editor grid bitmaps below 64 MiB of RGBA pixel data.
-        let rasterPixels = drawing.size.width * drawing.size.height * key.scale * key.scale
+        let rasterPixels = drawing.size.width * drawing.size.height * scale * scale
         if (!allowsTallGrid || rasterPixels <= 16_777_216),
-           let image = MarkdownTableImageRenderer.image(of: drawing, scale: key.scale) {
+           let image = MarkdownTableImageRenderer.image(of: drawing, scale: scale) {
             tableGridImageCache.insert(image, for: key, drawing: drawing)
             return .raster(image, drawing.layout, drawing: drawing)
         }

@@ -56,8 +56,12 @@ Markdown. The editor also shows pipe source for an exact match inside the table
 or when the columns exceed the supported grid width. Headerless tables follow
 the same editing rules.
 
-In narrow columns, text wraps at word boundaries when each word fits. A token
-wider than the column, such as a long URL, breaks as needed without overflowing.
+A table that is wider than the text column shares out the width in this order:
+whole words and numbers, short values such as `48 GB` on one line, longer tokens, and
+prose. Text that may break after every character, such as Chinese, keeps lines of
+at least four characters. When whole words do not fit, the table is drawn smaller,
+down to 70 % and never with text below 11 pt. Only then do words break, the longest
+first. A long token, such as a URL, breaks as needed and never makes the table smaller.
 Native text layout handles languages without spaces and keeps composed
 characters together. Row heights and cell hit targets follow the wrapped text
 on macOS, iOS, and iPadOS.

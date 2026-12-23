@@ -16,6 +16,7 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Words, numbers, and dates in a wide table stay whole. Before, narrow columns split them, as in "Coun t" and "349 9", and Chinese could stand in lines of one character. When there is too little room, the table gets a little smaller first.
 - My Files on iPhone starts a new note with one tap, with a button beside the search field. Everything else is in one menu at the top. Selecting shows a check circle in every row, the number of selected items, and Select All.
 - The Share button on iPhone and iPad offers the Markdown document, a PDF, a web page, and an EPUB book, and shows progress while a file is made.
 - The welcome document on iPhone and iPad is something to try out, and it is in the language of the device.
