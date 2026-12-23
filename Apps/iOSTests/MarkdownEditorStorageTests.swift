@@ -375,8 +375,9 @@ final class MarkdownEditorStorageTests: XCTestCase {
         var start = 0
         for line in lines {
             for location in [start, start + line.utf16.count] {
-                let selection = NSRange(location: location, length: 0)
-                controller.textView.selectedRange = selection
+                controller.textView.selectedRange = NSRange(location: location, length: 0)
+                // A caret that is put into the gap between two blocks goes on to the line beside it.
+                let selection = controller.textView.selectedRange
                 controller.applyRendering(preservingSelection: true)
                 let reference = fullRenderReference(for: source, frame: controller.textView.frame, selection: selection)
                 assertSemanticallyEqual(

@@ -40,7 +40,10 @@ final class MarkdownGapCaretTests: XCTestCase {
     }
 
     func testACaretThatMovesIntoAGapGoesOnToTheNextLine() {
-        let view = controller("First\n\nSecond\n").textView
+        // The text view holds its controller weakly, and the controller moves the caret.
+        let controller = controller("First\n\nSecond\n")
+        defer { withExtendedLifetime(controller) {} }
+        let view = controller.textView
         view.selectedRange = NSRange(location: 5, length: 0)
         view.selectedRange = NSRange(location: 6, length: 0)
         XCTAssertEqual(view.selectedRange, NSRange(location: 7, length: 0))
