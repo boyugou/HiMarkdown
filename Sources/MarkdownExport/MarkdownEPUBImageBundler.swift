@@ -120,26 +120,14 @@ public enum MarkdownEPUBImageBundler {
         for block in parsed.blocks {
             guard case let .fencedCodeBlock(language) = block.kind,
                   language?.lowercased() == "mermaid" else { continue }
-            let raw = ns.substring(with: block.contentRange)
-            let stripped = stripCommonLeadingIndent(raw)
-            let data: Data
-            if let strippedData = await provider(stripped) {
-                data = strippedData
-            } else if let rawData = await provider(raw) {
-                data = rawData
-            } else {
-                continue
-            }
+            let diagram = block.fencedCodeText(in: ns)
+            guard let data = await provider(diagram) else { continue }
             let id = "diagram-\(images.count + 1)"
             let packagePath = "images/\(id).png"
             images.append(BundledImage(packagePath: packagePath, manifestID: id, mediaType: "image/png", data: data))
             let replacement = "<img src=\"\(packagePath)\" alt=\"diagram\"/>"
-            // The exporter emits the raw body for a top-level fence and the
-            // stripped body for a list-nested one; replace whichever appears.
-            for body in Set([raw, stripped]) {
-                let needle = "<pre spellcheck=\"false\" class=\"mermaid\">\(escapeHTML(body))</pre>"
-                result = result.replacingOccurrences(of: needle, with: replacement)
-            }
+            let needle = "<pre spellcheck=\"false\" class=\"mermaid\">\(escapeHTML(diagram))</pre>"
+            result = result.replacingOccurrences(of: needle, with: replacement)
         }
         return Result(html: result, images: images)
     }

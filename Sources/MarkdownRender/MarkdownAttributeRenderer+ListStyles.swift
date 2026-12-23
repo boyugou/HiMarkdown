@@ -37,7 +37,8 @@ public extension MarkdownAttributeRenderer {
             return block.contentRange
         }
         let start = min(markup.location, block.contentRange.location)
-        let end = max(NSMaxRange(markup), NSMaxRange(block.contentRange))
+        // The text of an item that starts with a code fence is not part of its content.
+        let end = max(NSMaxRange(markup), NSMaxRange(block.contentRange), NSMaxRange(block.sourceRange))
         return NSRange(location: start, length: max(0, end - start))
     }
 

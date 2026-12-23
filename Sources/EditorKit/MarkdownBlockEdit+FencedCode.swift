@@ -93,7 +93,8 @@ public extension MarkdownBlockEditor {
 
         let openingLineRange = source.lineRange(for: NSRange(location: max(0, selectedRange.location - 1), length: 0))
         let openingLine = source.substring(with: lineContentRange(in: source, lineRange: openingLineRange))
-        guard MarkdownBlockMarkerParser.isFenceLine(openingLine) else {
+        let itemFence = MarkdownCodeFence(startingItemOn: openingLineRange, in: source)
+        guard itemFence != nil || MarkdownBlockMarkerParser.isFenceLine(openingLine) else {
             return nil
         }
 
@@ -108,16 +109,24 @@ public extension MarkdownBlockEditor {
             return nil
         }
 
-        let replacementRange = NSRange(
-            location: openingLineRange.location,
-            length: closingLineRange.location + closingLineRange.length - openingLineRange.location
-        )
-        let content = source.substring(with: selectedRange)
-
+        // The code of a list item becomes the text behind its marker.
+        let start = itemFence?.location ?? openingLineRange.location
+        var kept = selectedRange
+        if let itemFence {
+            let indentation = MarkdownListMarkerGeometry.leadingLength(
+                in: source, line: selectedRange, column: itemFence.itemColumn
+            )
+            kept = NSRange(location: kept.location + indentation, length: kept.length - indentation)
+        }
+        // Without its line break in the selection, the code would run into the text below the block.
+        let last = source.character(at: selectedEnd - 1)
+        let end = last == 0x0A || last == 0x0D
+            ? NSMaxRange(closingLineRange)
+            : NSMaxRange(lineContentRange(in: source, lineRange: closingLineRange))
         return MarkdownBlockEdit(
-            replacementRange: replacementRange,
-            replacementString: content,
-            selectedRangeAfterEdit: NSRange(location: openingLineRange.location, length: selectedRange.length)
+            replacementRange: NSRange(location: start, length: end - start),
+            replacementString: source.substring(with: kept),
+            selectedRangeAfterEdit: NSRange(location: start, length: kept.length)
         )
     }
 

@@ -65,18 +65,16 @@ public enum MarkdownExportMathPreRenderer {
         // math-block">\[…\]</div>` (without equation numbering), but is a
         // `.fencedCodeBlock`, not a `.mathBlock` — so the loop above skips it and
         // it would fall back to the CDN loader offline. Pre-render it identically
-        // (raw and list-stripped forms) so both math spellings inline as SVG.
+        // so both math spellings inline as SVG.
         for block in parsed.blocks {
             guard case .fencedCodeBlock(let language) = block.kind,
                   language?.lowercased() == "math" else { continue }
-            let raw = ns.substring(with: block.contentRange)
-            let stripped = stripCommonLeadingIndent(raw)
-            guard let svg = svg(stripped, display: true, at: block.contentRange.location) else { continue }
-            let replacement = #"<div class="math math-block">\#(svg)</div>"#
-            for body in Set([raw, stripped]) {
-                let needle = #"<div class="math math-block">\[\#(escapeHTML(body))\]</div>"#
-                replacements.add(needle, replacement)
-            }
+            let latex = block.fencedCodeText(in: ns)
+            guard let svg = svg(latex, display: true, at: block.contentRange.location) else { continue }
+            replacements.add(
+                #"<div class="math math-block">\[\#(escapeHTML(latex))\]</div>"#,
+                #"<div class="math math-block">\#(svg)</div>"#
+            )
         }
 
         // Inline math (`$…$`, `\(…\)`, or `\[…\]`). The exporter normalizes the

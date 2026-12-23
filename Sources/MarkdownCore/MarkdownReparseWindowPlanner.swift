@@ -161,7 +161,8 @@ public struct MarkdownReparseWindowPlanner {
             }
         }
 
-        if requiresFullDocumentReparse(source: source, touchedRange: plannedRange) {
+        if requiresFullDocumentReparse(source: source, touchedRange: plannedRange)
+            || followsDefinition(plannedRange, in: nsSource) {
             return fullDocumentRange
         }
 
@@ -440,12 +441,12 @@ public struct MarkdownReparseWindowPlanner {
             nsSource.substring(with: lineRange).trimmingCharacters(in: .whitespacesAndNewlines)
         }
 
-        var lastTouchedLineIsBlank = true
+        var lastTouchedLine = ""
         var location = touchedRange.location
         while location < touchedRange.upperBound {
             let lineRange = nsSource.lineRange(for: NSRange(location: location, length: 0))
             let trimmed = trimmedLine(at: lineRange)
-            lastTouchedLineIsBlank = trimmed.isEmpty
+            lastTouchedLine = trimmed
             if isSetextUnderlineShaped(trimmed), lineRange.location > 0 {
                 if !intersectsHeading(lineRange) {
                     let previousLineRange = nsSource.lineRange(for: NSRange(
@@ -476,7 +477,7 @@ public struct MarkdownReparseWindowPlanner {
         // it) changes structure even when the underline sits several lines
         // below the window. Bounded; stops at a blank line or a line that
         // still breaks paragraph runs.
-        if !lastTouchedLineIsBlank {
+        if !lastTouchedLine.isEmpty {
             var scan = touchedRange.upperBound
             var steps = 0
             while scan < nsSource.length, steps < 64 {
@@ -485,6 +486,8 @@ public struct MarkdownReparseWindowPlanner {
                 if trimmed.isEmpty { break }
                 if isSetextUnderlineShaped(trimmed) {
                     if !intersectsHeading(lineRange) { return true }
+                    // The touched line stood above the heading and can now be its first line.
+                    if !intersectsHeading(touchedRange), !lineBreaksParagraphRun(lastTouchedLine) { return true }
                     // The underline already belongs to a heading, but run
                     // fusion can EXTEND that heading upward past the window:
                     // if the line above the touched range is part of the same
@@ -530,6 +533,7 @@ public struct MarkdownReparseWindowPlanner {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
             return trimmed.hasPrefix("```")
                 || trimmed.hasPrefix("~~~")
+                || opensCodeInListItem(line)
                 || trimmed == "---"
                 || trimmed == "+++"
                 || trimmed.hasPrefix("<!--")
@@ -539,6 +543,14 @@ public struct MarkdownReparseWindowPlanner {
         }
     }
 
+    private func opensCodeInListItem(_ line: String) -> Bool {
+        guard line.contains("```") || line.contains("~~~") else { return false }
+        let source = line as NSString
+        let range = NSRange(location: 0, length: source.length)
+        return MarkdownListMarkerGeometry(in: source, line: range)
+            .flatMap { MarkdownCodeFence(behind: $0, in: source, line: range) } != nil
+    }
+
     /// Shape test for a `[label]: destination` line. Forming a definition
     /// resolves previously-unresolved `[text][label]` usages anywhere in the
     /// document, so it forces a full reparse. Deliberately a superset of the
@@ -546,6 +558,19 @@ public struct MarkdownReparseWindowPlanner {
     /// merely costs one conservative full reparse.
     private func looksLikeReferenceDefinition(_ trimmedLine: String) -> Bool {
         trimmedLine.hasPrefix("[") && trimmedLine.contains("]:")
+    }
+
+    /// The address and the title of a definition can stand on the two lines below its label.
+    private func followsDefinition(_ range: NSRange, in source: NSString) -> Bool {
+        var start = range.location
+        for _ in 0..<2 where start > 0 {
+            let line = source.lineRange(for: NSRange(location: start - 1, length: 0))
+            let text = source.substring(with: line).trimmingCharacters(in: .whitespacesAndNewlines)
+            if text.isEmpty { return false }
+            if looksLikeReferenceDefinition(text) { return true }
+            start = line.location
+        }
+        return false
     }
 
     private func looksLikeTableBoundary(_ trimmedLine: String) -> Bool {

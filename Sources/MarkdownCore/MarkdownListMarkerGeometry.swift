@@ -96,6 +96,17 @@ public struct MarkdownListMarkerGeometry {
         return (index - line.location, column)
     }
 
+    /// How many of the spaces and tabs at the start of the line come before `column`.
+    public static func leadingLength(in source: NSString, line: NSRange, column limit: Int) -> Int {
+        var index = line.location
+        var column = 0
+        while column < limit, index < NSMaxRange(line), isHorizontalWhitespace(source.character(at: index)) {
+            column = nextColumn(after: column, character: source.character(at: index))
+            index += 1
+        }
+        return index - line.location
+    }
+
     /// Looks through blank lines and deeper item bodies for the preceding
     /// item at the requested column or shallower. An intervening unindented
     /// block ends the search.

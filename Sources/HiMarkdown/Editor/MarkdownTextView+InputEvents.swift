@@ -44,6 +44,9 @@ extension MarkdownTextView {
            commitFormattedComposition(with: candidate, replacing: replacementRange) {
             return
         }
+        if replacementRange.location == NSNotFound, !isPerformingPaste {
+            markdownContainer?.indentListItemCode(forTyping: insertString)
+        }
         // While an input method is composing (marked text present), the system
         // can route a commit through insertText before the marked text is
         // cleared. Paired-delimiter and smart-punctuation auto-edits apply a

@@ -29,7 +29,9 @@ extension MarkdownTextViewContainer {
                 length: NSMaxRange(lineRange) - NSMaxRange(quoteRun.range)
             ))
             : lineText
-        let isOrderedContext = MarkdownBlockMarkerParser.orderedListMarker(in: unquotedLine) != nil
+        // Return in or behind the code that an item consists of starts the next item as well.
+        let lines = [unquotedLine] + edit.replacementString.components(separatedBy: .newlines)
+        let isOrderedContext = lines.contains { MarkdownBlockMarkerParser.orderedListMarker(in: $0) != nil }
 
         if isOrderedContext {
             applyRenumberedEdit(edit)
@@ -39,7 +41,7 @@ extension MarkdownTextViewContainer {
 
         // The caret needs the new marker or paragraph style as soon as Return
         // finishes, after any sibling numbers and offsets have been updated.
-        let isBulletContext = MarkdownBlockMarkerParser.unorderedListMarker(in: unquotedLine) != nil
+        let isBulletContext = lines.contains { MarkdownBlockMarkerParser.unorderedListMarker(in: $0) != nil }
         if !sourceCodeMode, quoteRun.depth > 0 || isBulletContext || isOrderedContext {
             applyMarkdownRendering(preservingSelection: true)
             textView.scrollRangeToVisible(textView.selectedRange())

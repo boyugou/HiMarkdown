@@ -231,6 +231,7 @@ extension MarkdownTextView {
     func codeFenceContentRedirect(forCharacterIndex characterIndex: Int) -> Int? {
         guard let textStorage, textStorage.length > 0 else { return nil }
         let clamped = min(max(0, characterIndex), textStorage.length - 1)
+        if let code = codeStart(belowListItemLineAt: clamped) { return code }
         guard textStorage.attribute(.hiMarkdownCodeBlock, at: clamped, effectiveRange: nil) != nil,
               isConcealedMarkup(at: clamped) else {
             return nil
@@ -281,6 +282,23 @@ extension MarkdownTextView {
             lastContent -= 1
         }
         return lastContent
+    }
+
+    /// The line of `- ```swift` shows a bullet and nothing else. A click there is meant for the code
+    /// below, and text typed into the hidden fence would break it.
+    private func codeStart(belowListItemLineAt location: Int) -> Int? {
+        let source = string as NSString
+        let line = MarkdownBlockEditor.lineContentRange(
+            in: source, lineRange: source.lineRange(for: NSRange(location: location, length: 0))
+        )
+        guard let fence = MarkdownCodeFence(startingItemOn: line, in: source),
+              let block = structuredCaretNeighbor(at: fence.location),
+              case .fencedCodeBlock(let language) = block.kind, block.contentRange.length > 0,
+              !["mermaid", "math"].contains(language?.lowercased()) else { return nil }
+        let first = source.lineRange(for: NSRange(location: block.contentRange.location, length: 0))
+        return first.location + MarkdownListMarkerGeometry.leadingLength(
+            in: source, line: first, column: fence.itemColumn
+        )
     }
 
     func paragraphSeparatorCaretLocation(forCharacterIndex characterIndex: Int) -> Int? {

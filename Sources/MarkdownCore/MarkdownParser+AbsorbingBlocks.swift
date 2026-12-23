@@ -7,21 +7,32 @@ extension MarkdownParser {
         var htmlComments: [MarkdownBlock] = []
         var htmlBlocks: [MarkdownBlock] = []
         var fencedCode: [MarkdownBlock] = []
+        /// The opening fences that stand behind a list marker. The other fences are lines of their own.
+        var itemFences: [MarkdownBlock] = []
         var math: [MarkdownBlock] = []
+        /// Link reference definitions that take more than one line.
+        var definitions: [MarkdownBlock] = []
+        /// Where the text behind a comment starts, on the comment's last line.
+        var textBehindComments: Set<Int> = []
 
         var all: [MarkdownBlock] {
-            frontMatter + htmlComments + htmlBlocks + fencedCode + math
+            frontMatter + htmlComments + htmlBlocks + fencedCode + itemFences + math + definitions
         }
     }
 
-    /// Assembles the front matter, fenced code, display math, HTML comment, and raw HTML blocks
-    /// in one left-to-right pass over the lines. The first opener wins: a line that would open
+    /// Settles the kinds of the lines that depend on the lines above them, and assembles the front
+    /// matter, fenced code, display math, HTML comment, raw HTML and definition blocks that take in
+    /// several lines, in one left-to-right pass. The first opener wins: a line that would open
     /// another kind inside an open block is content of that block, so these blocks never overlap
     /// and none is cut short by another. Resolving them one kind at a time, each excluding the
     /// kinds found before it, let a later kind's opener sit inside an earlier kind's span, or
     /// pair with a closer that belongs to somewhere else.
+    ///
+    /// `context` is what the text above the first line hands down, and afterwards what the last
+    /// line hands on.
     func parseAbsorbingBlocks(
-        from lineBlocks: [MarkdownBlock], source: String, startsDocument: Bool
+        from lineBlocks: inout [MarkdownBlock], source: String, startsDocument: Bool,
+        context: inout MarkdownLineContext
     ) -> AbsorbingBlocks {
         let nsSource = source as NSString
         var result = AbsorbingBlocks()
@@ -37,19 +48,31 @@ extension MarkdownParser {
         // Once one comment opener finds no `-->` after it, no later opener can.
         var commentsMayClose = true
         while index < lineBlocks.count {
-            let line = lineBlocks[index]
-            switch line.kind {
-            case .fencedCodeDelimiter:
-                index = assembleFencedCode(openingAt: index, in: lineBlocks, source: source, into: &result.fencedCode)
+            guard lineBlocks[index].kind != .blank else {
+                context.followsText = false
+                index += 1
                 continue
-            case .mathBlockDelimiter:
+            }
+            let isBehindComment = !result.textBehindComments.isEmpty
+                && result.textBehindComments.contains(lineBlocks[index].sourceRange.location)
+            let fence = isBehindComment
+                ? nil
+                : settleLine(at: index, in: &lineBlocks, source: nsSource, context: &context)
+            let line = lineBlocks[index]
+            let followedText = context.followsText
+            context.followsText = false
+
+            if let fence {
+                index = assembleFencedCode(fence, openingAt: index, in: &lineBlocks, source: source, into: &result)
+                continue
+            }
+            if line.kind == .mathBlockDelimiter {
                 index = assembleMath(openingAt: index, in: lineBlocks, source: nsSource, into: &result.math)
                 continue
-            default:
-                break
             }
 
-            if commentsMayClose, let openingRange = htmlCommentOpeningRange(in: line, source: nsSource) {
+            if commentsMayClose, line.kind != .indentedCodeBlock,
+               let openingRange = htmlCommentOpeningRange(in: line, source: nsSource) {
                 if let comment = assembleHTMLComment(
                     openingAt: index,
                     openingRange: openingRange,
@@ -58,6 +81,12 @@ extension MarkdownParser {
                 ) {
                     result.htmlComments.append(comment.block)
                     index = comment.nextIndex
+                    if let rest = comment.restOfLine {
+                        // The comment stands between the text above it and the text behind it.
+                        lineBlocks[index - 1] = comment.block
+                        lineBlocks.insert(rest, at: index)
+                        result.textBehindComments.insert(rest.sourceRange.location)
+                    }
                     continue
                 }
                 commentsMayClose = false
@@ -83,35 +112,71 @@ extension MarkdownParser {
                 continue
             }
 
+            if !followedText, !isBehindComment,
+               let definition = definitionOverSeveralLines(at: index, in: lineBlocks, source: nsSource) {
+                result.definitions.append(definition.block)
+                index = definition.nextIndex
+                continue
+            }
+
+            context.followsText = line.holdsText(in: nsSource)
             index += 1
         }
+        context.settle(in: nsSource)
         return result
     }
 
+    /// Finds the end of a code block. `fence` opens it on the line at `index`, which is all of the
+    /// line or the text of a list item. Returns the index of the first line below the block.
     private func assembleFencedCode(
+        _ fence: MarkdownCodeFence,
         openingAt index: Int,
-        in lineBlocks: [MarkdownBlock],
+        in lineBlocks: inout [MarkdownBlock],
         source: String,
-        into blocks: inout [MarkdownBlock]
+        into result: inout AbsorbingBlocks
     ) -> Int {
-        let opening = lineBlocks[index]
-        let openingMarker = fencedCodeMarker(for: opening, source: source)
-        var closingIndex = index + 1
-        while closingIndex < lineBlocks.count {
-            let candidate = lineBlocks[closingIndex]
-            if candidate.kind == .fencedCodeDelimiter,
-               let openingMarker,
-               let closingMarker = fencedCodeMarker(for: candidate, source: source),
-               closingMarker.first == openingMarker.first,
-               closingMarker.count >= openingMarker.count,
-               isFencedCodeClosingDelimiter(candidate, source: source) {
-                blocks.append(makeFencedCodeBlock(opening: opening, closing: candidate, source: source))
-                return closingIndex + 1
-            }
-            closingIndex += 1
+        let nsSource = source as NSString
+        var opening = lineBlocks[index]
+        if opening.kind != .fencedCodeDelimiter {
+            // The item keeps its line and has no text of its own. Its code stands beside it.
+            let item = opening
+            opening = fencedCodeDelimiter(
+                NSRange(location: fence.location, length: NSMaxRange(item.sourceRange) - fence.location),
+                infoStart: fence.location + fence.count
+            )
+            lineBlocks[index] = MarkdownBlock(
+                kind: item.kind,
+                sourceRange: item.sourceRange,
+                markupRange: item.markupRange,
+                contentRange: NSRange(location: fence.location, length: 0)
+            )
+            result.itemFences.append(opening)
         }
-        blocks.append(makeFencedCodeBlock(opening: opening, closing: nil, source: source))
-        return lineBlocks.count
+
+        var next = index + 1
+        while next < lineBlocks.count {
+            let candidate = lineBlocks[next]
+            // Outside of a list, the line's own kind shows whether it can close the block.
+            guard candidate.kind == .fencedCodeDelimiter || fence.itemColumn > 0 && candidate.kind != .blank else {
+                next += 1
+                continue
+            }
+            if fence.isOutsideItem(candidate.sourceRange, in: nsSource) { break }
+            if fence.isClosed(by: candidate.sourceRange, in: nsSource) {
+                let closing = candidate.kind == .fencedCodeDelimiter
+                    ? candidate
+                    : fencedCodeDelimiter(candidate.sourceRange, infoStart: NSMaxRange(candidate.sourceRange))
+                lineBlocks[next] = closing
+                result.fencedCode.append(
+                    makeFencedCodeBlock(opening: opening, closing: closing, end: nil, source: source)
+                )
+                return next + 1
+            }
+            next += 1
+        }
+        let end = next < lineBlocks.count ? lineBlocks[next].sourceRange.location : nil
+        result.fencedCode.append(makeFencedCodeBlock(opening: opening, closing: nil, end: end, source: source))
+        return next
     }
 
     private func assembleMath(
@@ -149,13 +214,14 @@ extension MarkdownParser {
     }
 
     /// A comment opened on `index` and closed by the first `-->` after it (on the same line or any
-    /// later one), or nil when nothing closes it: an unclosed `<!--` is ordinary text.
+    /// later one), or nil when nothing closes it: an unclosed `<!--` is ordinary text. Text behind
+    /// the `-->` is not part of the comment. It comes back as a paragraph line of its own.
     private func assembleHTMLComment(
         openingAt index: Int,
         openingRange: NSRange,
         in lineBlocks: [MarkdownBlock],
         source: NSString
-    ) -> (block: MarkdownBlock, nextIndex: Int)? {
+    ) -> (block: MarkdownBlock, nextIndex: Int, restOfLine: MarkdownBlock?)? {
         let opening = lineBlocks[index]
         var closingIndex = index
         var closingRange = htmlCommentClosingRange(
@@ -173,7 +239,10 @@ extension MarkdownParser {
             )
         }
         guard let closingRange else { return nil }
-        let sourceEnd = NSMaxRange(lineBlocks[closingIndex].sourceRange)
+        let lineEnd = NSMaxRange(lineBlocks[closingIndex].sourceRange)
+        let restStart = NSMaxRange(closingRange)
+        let rest = Self.trimmingBlanks(NSRange(location: restStart, length: lineEnd - restStart), in: source)
+        let sourceEnd = rest.length > 0 ? restStart : lineEnd
         let contentStart = NSMaxRange(openingRange)
         let block = MarkdownBlock(
             kind: .htmlComment,
@@ -185,7 +254,15 @@ extension MarkdownParser {
             trailingMarkupRange: closingRange,
             contentRange: NSRange(location: contentStart, length: max(0, closingRange.location - contentStart))
         )
-        return (block, closingIndex + 1)
+        let restOfLine = rest.length == 0
+            ? nil
+            : MarkdownBlock(
+                kind: .paragraph,
+                sourceRange: NSRange(location: restStart, length: lineEnd - restStart),
+                markupRange: nil,
+                contentRange: NSRange(location: rest.location, length: lineEnd - rest.location)
+            )
+        return (block, closingIndex + 1, restOfLine)
     }
 
     /// Cheap pre-check for `htmlBlockOpener`: after at most three spaces the line must start

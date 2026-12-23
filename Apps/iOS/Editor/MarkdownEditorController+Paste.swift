@@ -75,8 +75,10 @@ extension MarkdownEditorController {
     /// list. Tab/LF/CR are preserved.
     func pasteSanitized(_ raw: String) {
         commitActiveCellEditor()
-        let sanitized = MarkdownPasteSanitizer.stripInvisibleControlCharacters(raw)
         let range = textView.selectedRange
+        let plain = MarkdownPasteSanitizer.stripInvisibleControlCharacters(raw)
+        let source = textView.textStorage.string as NSString
+        let sanitized = MarkdownListItemCode.pasted(plain, over: range, in: source) ?? plain
         if replaceSelectedLines(in: range, with: sanitized) { return }
         if replaceFormattedSelection(in: range, with: sanitized) { return }
         apply(

@@ -25,7 +25,7 @@ extension MarkdownTextView {
     }
 
     override func setMarkedText(_ markedText: String?, selectedRange: NSRange) {
-        if markedTextRange == nil, self.selectedRange.length > 0, markedText?.isEmpty == false {
+        if markedTextRange == nil, markedText?.isEmpty == false {
             onBeginComposition?()
         }
         super.setMarkedText(markedText, selectedRange: selectedRange)
