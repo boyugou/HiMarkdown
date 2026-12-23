@@ -63,6 +63,7 @@ struct MarkdownRelativeReferenceRebaserTests {
         let source = """
         [Open](guide.md "Use ![icon](icon.png)")
         ![Map](map.png "Example: [open](example.md)")
+
         [guide]: notes.md "Example ![label](sample.png) and `ticks`"
 
         A comment <!-- [literal](comment.md) --> and a [real link](visible.md).
@@ -154,6 +155,7 @@ struct MarkdownRelativeReferenceRebaserTests {
         Text <!--
         [example]: ./literal.md
         -->
+
         [live]: ./live.md
         """
         let expected = source
