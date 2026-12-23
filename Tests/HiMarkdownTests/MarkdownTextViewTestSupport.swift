@@ -21,6 +21,9 @@ func makeMarkdownTextViewFocusedEditor(
         defer: false
     )
     window.contentView = container
+    // Nobody types or clicks before the window has its layout. Without a width, a table is drawn half
+    // a point wide, and whether AppKit's own layout comes before the test needs it varies.
+    window.layoutIfNeeded()
     window.makeFirstResponder(container.textView)
     return MarkdownTextViewFocusedEditor(container: container, window: window)
 }
