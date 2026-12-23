@@ -10,7 +10,8 @@
 #
 # Regenerates the Xcode project from project.yml first (the .xcodeproj is not committed; the
 # manifest is the source of truth). Prints failures and totals. The complete output is in
-# build/test-logs. A simulator that this script starts is shut down at the end.
+# build/test-logs. A simulator that this script starts is shut down at the end. Tests that write
+# nothing for ten minutes are stopped.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [[ -z "${CI:-}${HEAVY_LOCK_HELD:-}" ]]; then exec ./script/heavy.sh ./script/ios_test.sh "$@"; fi
@@ -78,7 +79,22 @@ fi
 status=0
 xcodebuild -project HiMarkdown.xcodeproj -scheme HiMarkdown-iOS -destination "$destination" \
   -derivedDataPath "$products" ${only[@]+"${only[@]}"} test-without-building \
-  > "$logs/ios-test.log" 2>&1 || status=$?
+  > "$logs/ios-test.log" 2>&1 &
+run=$!
+trap 'kill "$run" 2>/dev/null || true' EXIT
+# When a simulator does not start the tests, xcodebuild waits without an end, and everything else on
+# this Mac waits with it. The interface tests write a line at least every minute.
+quiet_minutes="${QUIET_MINUTES:-10}"
+while kill -0 "$run" 2>/dev/null; do
+  sleep 5
+  [[ -z "$(find "$logs/ios-test.log" -mmin "+$quiet_minutes")" ]] && continue
+  echo "The tests have written nothing for $quiet_minutes minutes and were stopped." >&2
+  kill "$run" 2>/dev/null || true
+  sleep 5
+  kill -9 "$run" 2>/dev/null || true
+done
+wait "$run" || status=$?
+trap - EXIT
 if [[ -n "$simulator" ]]; then xcrun simctl shutdown "$simulator" 2>/dev/null || true; fi
 grep -E " error: |Restarting after|crashed" "$logs/ios-test.log" | grep -v ProcessSuspension | sed "s#$PWD/##" | sort -u | head -60 || true
 grep -E "Executed [0-9]+ test" "$logs/ios-test.log" | tail -1 | sed 's/^[[:space:]]*//' || true
