@@ -1,5 +1,6 @@
 import Foundation
 import MarkdownCore
+import PlatformKit
 
 /// One hit from a My Files search: the matched folder or document, plus an
 /// optional line excerpt when the match was found in a document's content
@@ -33,13 +34,13 @@ struct MyFilesSearchEngine {
     /// Stop walking after this many entries so a pathological tree can't hang.
     private let maxScanned = 8_000
 
-    /// Returns up to `limit` results for `query` within the subtree rooted at
-    /// `root`: name matches first (alphabetical), then content-only matches.
+    /// Returns up to `limit` results for `query` in the folders `roots` and everything
+    /// below them: name matches first (alphabetical), then content-only matches.
     /// Each URL appears once. `isCancelled` is polled so a superseded search
     /// (the user typed another key) abandons its walk promptly.
     func search(
         _ query: String,
-        in root: URL,
+        in roots: [URL],
         limit: Int = 100,
         isCancelled: () -> Bool = { false }
     ) -> [MyFilesSearchResult] {
@@ -47,37 +48,52 @@ struct MyFilesSearchEngine {
         guard !trimmed.isEmpty, limit > 0, !isCancelled() else { return [] }
 
         let keys: [URLResourceKey] = [.isDirectoryKey, .isRegularFileKey, .contentModificationDateKey, .fileSizeKey]
-        guard let enumerator = fileManager.enumerator(
-            at: root,
-            includingPropertiesForKeys: keys,
-            options: [.skipsHiddenFiles, .skipsPackageDescendants]
-        ) else { return [] }
-
         var names: [MyFilesItem] = []
         var candidates: [MyFilesItem] = []
         let resourceKeys = Set(keys)
         var scanned = 0
+        // One added folder can be inside another.
+        var seen: Set<String> = []
 
-        for case let url as URL in enumerator {
-            if isCancelled() { return [] }
-            scanned += 1
-            if scanned > maxScanned { break }
+        scan: for root in roots {
+            guard let enumerator = fileManager.enumerator(
+                at: root,
+                includingPropertiesForKeys: keys,
+                options: .skipsPackageDescendants
+            ) else { continue }
+            for case let entry as URL in enumerator {
+                if isCancelled() { return [] }
+                if roots.count > 1, !seen.insert(entry.resolvingSymlinksInPath().path).inserted {
+                    if entry.hasDirectoryPath { enumerator.skipDescendants() }
+                    continue
+                }
+                scanned += 1
+                if scanned > maxScanned { break scan }
 
-            let values = try? url.resourceValues(forKeys: resourceKeys)
-            let isDirectory = values?.isDirectory ?? false
-            if !isDirectory, url.pathExtension.lowercased() != "md" { continue }
+                let url = MyFilesStore.documentURL(of: entry)
+                let values = try? entry.resourceValues(forKeys: resourceKeys)
+                let isDirectory = values?.isDirectory ?? false
+                if url.lastPathComponent.hasPrefix(".") {
+                    if isDirectory { enumerator.skipDescendants() }
+                    continue
+                }
+                if !isDirectory, !MarkdownFileTypes.isDocument(url) { continue }
 
-            let item = MyFilesItem(
-                url: url,
-                isDirectory: isDirectory,
-                modifiedDate: values?.contentModificationDate ?? .distantPast,
-                size: isDirectory ? 0 : (values?.fileSize ?? 0)
-            )
+                let item = MyFilesItem(
+                    url: url,
+                    isDirectory: isDirectory,
+                    modifiedDate: values?.contentModificationDate ?? .distantPast,
+                    size: isDirectory ? 0 : (values?.fileSize ?? 0),
+                    isDownloaded: isDirectory || (url == entry && !MyFilesStore.isDataless(entry))
+                )
 
-            if Self.match(trimmed, in: item.displayName) != nil {
-                names.append(item)
-            } else if values?.isRegularFile == true, let size = values?.fileSize, size <= maxContentBytes {
-                candidates.append(item)
+                if Self.match(trimmed, in: item.displayName) != nil {
+                    names.append(item)
+                } else if values?.isRegularFile == true, let size = values?.fileSize, size <= maxContentBytes,
+                          url == entry, !MyFilesStore.isDataless(entry) {
+                    // A search must not download a whole folder from the cloud.
+                    candidates.append(item)
+                }
             }
         }
 

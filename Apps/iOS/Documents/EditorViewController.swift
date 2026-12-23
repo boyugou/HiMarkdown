@@ -9,7 +9,15 @@ import UIKit
 /// back through the document so `UIDocument` autosave persists them. A Done
 /// button closes the document and returns to the browser.
 final class EditorViewController: UIViewController {
-    private let document: MarkdownUIDocument
+    let document: MarkdownUIDocument
+    /// The person wants to settle the versions of this document another time.
+    var hasPostponedConflict = false
+    var isLookingAtVersions = false
+    weak var versionQuestion: UIAlertController?
+    /// See `EditorViewController+Saving`.
+    var savingDelay: Task<Void, Never>?
+    var firstUnsavedChange: ContinuousClock.Instant?
+    var hasReportedSaveFailure = false
     /// Internal (not private) so the outline panel extension in its own file can
     /// reach the controller's heading/scroll API.
     // No trait context exists yet at property-init time; viewDidLoad's
@@ -21,7 +29,9 @@ final class EditorViewController: UIViewController {
     /// The open document's file URL, exposed for the Handoff activity.
     var documentFileURL: URL { document.fileURL }
 
-    private var optionsBarButton: UIBarButtonItem?
+    private(set) var optionsBarButton: UIBarButtonItem?
+    private(set) var shareBarButton: UIBarButtonItem?
+    private(set) var outlineBarButton: UIBarButtonItem?
 
     /// Leading "Done" (save-and-close). Shown only when the split is collapsed
     /// (compact width / iPhone), where it is the way back to My Files; in an
@@ -55,6 +65,23 @@ final class EditorViewController: UIViewController {
 
     private var fileState = FileState.unopened
     var pendingReveal: DocumentReveal?
+
+    /// A long document takes a while to become a PDF. The Share button turns into a
+    /// spinner meanwhile.
+    var isExporting = false {
+        didSet {
+            guard isExporting != oldValue else { return }
+            let spinner = UIActivityIndicatorView(style: .medium)
+            spinner.startAnimating()
+            shareBarButton?.customView = isExporting ? spinner : nil
+        }
+    }
+
+    /// See `EditorViewController+Naming`.
+    var followsTitle = false
+    var namingDelay: Task<Void, Never>?
+    /// The app just made this file for a new note.
+    var isNewNote = false
     private(set) var hasAppeared = false
     private let openingIndicator = UIActivityIndicatorView(style: .medium)
 
@@ -72,7 +99,13 @@ final class EditorViewController: UIViewController {
         }
     }
 
+    /// The outside files and folders that the app may use.
+    var locations = OutsideLocations.shared
+    var hasOfferedPictureFolder = false
+    var onFolderChosen: ((URL) -> Void)?
+
     var onDocumentOpened: (() -> Void)?
+    var onOpeningFailed: (() -> Void)?
 
     var isDocumentReady: Bool {
         if case .ready = fileState { return true }
@@ -105,10 +138,8 @@ final class EditorViewController: UIViewController {
         let textTrailing = textView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor)
         textTrailingConstraint = textTrailing
         NSLayoutConstraint.activate([
-            // Top pins below the hosting navigation bar (in the safe area); the
-            // bottom runs to the view edge so the keyboard inset can extend under
-            // the home indicator.
-            textView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            // Text runs beneath the bar at the top and the home indicator.
+            textView.topAnchor.constraint(equalTo: view.topAnchor),
             textView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             textView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
             textTrailing
@@ -127,7 +158,7 @@ final class EditorViewController: UIViewController {
         // the shared navigation bar via `navigationItem` rather than a private
         // bar — that composes correctly when the editor is pushed on a compact
         // width instead of stacking two bars.
-        navigationItem.title = document.fileURL.deletingPathExtension().lastPathComponent
+        updateLocation()
         navigationItem.largeTitleDisplayMode = .never
         updateLeadingItem()
         let options = makeOptionsButton()
@@ -135,15 +166,17 @@ final class EditorViewController: UIViewController {
         optionsBarButton = options
         let shareButton = UIBarButtonItem(
             image: UIImage(systemName: "square.and.arrow.up"),
-            primaryAction: UIAction { [weak self] _ in self?.shareDocument() }
+            menu: makeShareMenu()
         )
         shareButton.accessibilityLabel = NSLocalizedString("Share", comment: "")
+        shareBarButton = shareButton
         let outlineButton = UIBarButtonItem(
             image: UIImage(systemName: "sidebar.right"),
             primaryAction: UIAction { [weak self] _ in self?.toggleOutline() }
         )
         outlineButton.accessibilityLabel = NSLocalizedString("Outline", comment: "")
         outlineButton.accessibilityIdentifier = "editor.outline"
+        outlineBarButton = outlineButton
         // Right-to-left: options (•••) sits outermost, then Share, then the
         // outline toggle nearest the content it reveals.
         navigationItem.rightBarButtonItems = [options, shareButton, outlineButton]
@@ -151,6 +184,7 @@ final class EditorViewController: UIViewController {
         // Update visible heading rows as the user reads or edits the document.
         controller.onOutlineChange = { [weak self] in self?.refreshOutlineIfVisible() }
         controller.onRequestImageInsertion = { [weak self] in self?.presentImagePicker() }
+        controller.localPictures.onMissingPermission = { [weak self] in self?.offerPictureFolder() }
         controller.onRequestLinkEdit = { [weak self] link in self?.presentLinkEditor(for: link) }
         controller.canOpenLinkedDocument = { [weak self] url in self?.canOpenLinkedDocument(url) ?? false }
         controller.onOpenLinkedDocument = { [weak self] url, heading in
@@ -179,35 +213,43 @@ final class EditorViewController: UIViewController {
 
         // Write committed edits back into the document and flag it dirty so
         // autosave persists them.
-        controller.documentURL = document.fileURL
         controller.onSourceChange = { [weak self] source in
             guard let self, self.canKeepOpen else { return }
             if !self.document.source.isLiterallyEqual(to: source) {
                 self.document.source = source
                 self.document.updateChangeCount(.done)
+                self.titleMayHaveChanged()
+                self.saveSoon()
             }
         }
 
-        // The user-activity carries the open file so the document can be handed
-        // off to another device (resolved by SceneDelegate / the browser).
-        userActivity = makeHandoffActivity()
-
-        // iCloud lifecycle: a revert from a remote sync pushes the new source
-        // into the editor (preserving the caret when possible), and conflicts
-        // resolve by keeping the current version. Save errors surface.
-        document.onSourceReload = { [weak self] newSource in
+        document.commitPendingInput = { [weak self] in
             guard let self, self.isDocumentReady else { return }
-            let selection = self.controller.textView.selectedRange
-            self.controller.source = newSource
-            let length = (newSource as NSString).length
-            self.controller.textView.selectedRange = NSRange(
-                location: min(selection.location, length), length: 0
-            )
+            self.controller.commitPendingInput()
         }
+        document.onSourceReload = { [weak self] in self?.takeIn($0) }
+        document.onCompetingVersion = { [weak self] in self?.askAboutVersionsIfNeeded() }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(appDidEnterBackground),
+            name: UIApplication.didEnterBackgroundNotification, object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(appWillEnterForeground),
+            name: UIApplication.willEnterForegroundNotification, object: nil
+        )
         NotificationCenter.default.addObserver(
             self, selector: #selector(documentStateChanged),
             name: UIDocument.stateChangedNotification, object: document
         )
+    }
+
+    /// The name and place of the file, at first and after it moved elsewhere.
+    func updateLocation() {
+        showName()
+        controller.documentURL = document.fileURL
+        // The user-activity carries the open file so the document can be handed
+        // off to another device (resolved by SceneDelegate / the browser).
+        userActivity = makeHandoffActivity()
     }
 
     /// Shows the leading Back item only in a collapsed split (where it returns to
@@ -273,6 +315,7 @@ final class EditorViewController: UIViewController {
 
     private func showOpenedDocument(prepared: MarkdownOpeningParse? = nil) {
         controller.replaceSource(document.source, prepared: prepared)
+        startFollowingTitle()
         onDocumentOpened?()
         // A new (empty) document opens ready to type; an existing
         // one waits for a deliberate tap so its content is read
@@ -280,10 +323,10 @@ final class EditorViewController: UIViewController {
         let testFocus = ProcessInfo.processInfo.environment["HIMARKDOWN_OPEN_SAMPLE"] != nil
         // The browser seeds new files with "# \n", so empty-only
         // never matched and a fresh document didn't focus.
-        let isFreshTemplate = document.source.isEmpty || document.source == "# \n"
+        let isFreshTemplate = document.source.isEmpty || document.source == MyFilesStore.newNote
         if isFreshTemplate || testFocus {
             controller.textView.becomeFirstResponder()
-            if document.source == "# \n" {
+            if document.source == MyFilesStore.newNote {
                 controller.textView.selectedRange = NSRange(location: 2, length: 0)
             }
             // Launch seam: place the caret at a given offset so a
@@ -313,6 +356,7 @@ final class EditorViewController: UIViewController {
             }
         }
         performPendingReveal()
+        askAboutVersionsIfNeeded()
     }
 
     override func viewDidLayoutSubviews() {
@@ -325,6 +369,7 @@ final class EditorViewController: UIViewController {
         hasAppeared = true
         adaptOutlineToWindow(restoringPreference: true)
         performPendingReveal()
+        askAboutVersionsIfNeeded()
     }
 
     override func viewDidDisappear(_ animated: Bool) {
@@ -344,8 +389,6 @@ final class EditorViewController: UIViewController {
     /// The editor's options menu: share the document and adjust the reader text
     /// size (persisted across documents and relaunches).
     private func makeOptionsButton() -> UIBarButtonItem {
-        // Share is its own nav-bar button; the menu keeps the less-frequent
-        // actions (find, text size).
         let find = UIAction(
             title: NSLocalizedString("Find & Replace…", comment: ""),
             image: UIImage(systemName: "magnifyingglass")
@@ -387,130 +430,24 @@ final class EditorViewController: UIViewController {
             title: NSLocalizedString("Settings…", comment: ""),
             image: UIImage(systemName: "gearshape")
         ) { [weak self] _ in
-            self?.presentSettings()
+            (self?.splitViewController as? WorkspaceSplitViewController)?.presentSettings()
         }
         let textSize = UIMenu(
             title: NSLocalizedString("Text Size", comment: ""),
             image: UIImage(systemName: "textformat.size"),
             children: [textSizeActions]
         )
-        // Deferred + uncached so the checkmarks reflect the CURRENT stored
-        // values each time the menu opens. Em dashes only applies when smart
-        // punctuation is on, so it is disabled until then.
-        let punctuation = UIDeferredMenuElement.uncached { [weak self] completion in
-            let smart = UIAction(
-                title: NSLocalizedString("Smart Punctuation", comment: ""),
-                image: UIImage(systemName: "quote.opening"),
-                state: EditorPreferenceStore.smartPunctuation ? .on : .off
-            ) { _ in
-                EditorPreferenceStore.smartPunctuation.toggle()
-                self?.controller.smartPunctuationEnabled = EditorPreferenceStore.smartPunctuation
-            }
-            let emDashes = UIAction(
-                title: NSLocalizedString("Prefer Em Dashes", comment: ""),
-                image: UIImage(systemName: "minus"),
-                attributes: EditorPreferenceStore.smartPunctuation ? [] : .disabled,
-                state: EditorPreferenceStore.preferEmDashes ? .on : .off
-            ) { _ in
-                EditorPreferenceStore.preferEmDashes.toggle()
-                self?.controller.preferEmDashes = EditorPreferenceStore.preferEmDashes
-            }
-            completion([smart, emDashes])
-        }
-        let export = UIMenu(
-            title: NSLocalizedString("Export", comment: ""),
-            image: UIImage(systemName: "square.and.arrow.up.on.square"),
-            children: exportActions()
-        )
-        // Quick text-size nudges stay on the menu for one-tap access; the full
-        // Settings sheet (theme, size, typing) sits in its own group below.
-        let quickActions = UIMenu(title: "", options: .displayInline, children: [find, statistics, export, textSize])
-        let preferences = UIMenu(title: "", options: .displayInline, children: [settings, punctuation])
-        let menu = UIMenu(children: [quickActions, preferences])
-        return UIBarButtonItem(image: UIImage(systemName: "ellipsis.circle"), menu: menu)
-    }
-
-    /// A single export choice: its menu title, SF Symbol, and the render-and-share
-    /// operation. One descriptor list backs both the options-menu Export submenu
-    /// and the ⌘⇧E action sheet, so both offer the same set through the same
-    /// `shareRendered` path.
-    private struct ExportChoice {
-        let title: String
-        let symbol: String
-        let run: (EditorViewController) -> Void
-    }
-
-    private var exportChoices: [ExportChoice] {
-        [
-            ExportChoice(
-                title: NSLocalizedString("Share as HTML", comment: ""),
-                symbol: "chevron.left.forwardslash.chevron.right"
-            ) { editor in
-                editor.shareRendered { try await DocumentExport.htmlFileURL(source: $0, title: $1, documentURL: $2) }
-            },
-            ExportChoice(title: NSLocalizedString("Share as PDF", comment: ""), symbol: "doc.richtext") { editor in
-                editor.shareRendered { try await DocumentExport.pdfFileURL(source: $0, title: $1, documentURL: $2) }
-            },
-            ExportChoice(title: NSLocalizedString("Share as EPUB", comment: ""), symbol: "book") { editor in
-                editor.shareRendered { try await DocumentExport.epubFileURL(source: $0, title: $1, documentURL: $2) }
-            },
-        ]
-    }
-
-    private func exportActions() -> [UIAction] {
-        exportChoices.map { choice in
-            UIAction(title: choice.title, image: UIImage(systemName: choice.symbol)) { [weak self] _ in
-                guard let self else { return }
-                choice.run(self)
-            }
-        }
-    }
-
-    /// The ⌘⇧E entry point: the options menu's Export submenu is only reachable
-    /// by opening the menu, so the keyboard shortcut presents the same choices as
-    /// an action sheet anchored to the options button.
-    func presentExportOptions() {
-        let sheet = UIAlertController(
-            title: NSLocalizedString("Export", comment: ""),
-            message: nil,
-            preferredStyle: .actionSheet
-        )
-        for choice in exportChoices {
-            sheet.addAction(UIAlertAction(title: choice.title, style: .default) { [weak self] _ in
-                guard let self else { return }
-                choice.run(self)
-            })
-        }
-        sheet.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
-        sheet.popoverPresentationController?.barButtonItem = optionsBarButton
-        sheet.popoverPresentationController?.sourceView = view
-        present(sheet, animated: true)
+        let menu = UIMenu(children: [
+            UIMenu(options: .displayInline, children: [find, statistics, textSize]),
+            UIMenu(options: .displayInline, children: [settings])
+        ])
+        return UIBarButtonItem(image: UIImage(systemName: "ellipsis"), menu: menu)
     }
 
     /// The ⌘N entry point: creation lives on the file browser (a sibling split
     /// column), reached through the workspace split coordinator.
     func requestNewDocument() {
         (splitViewController as? WorkspaceSplitViewController)?.rootBrowser.createDocument()
-    }
-
-    /// Presents the reader settings sheet (theme, text size, typing). Changes
-    /// apply live to the open editor via `applyReaderSettings`.
-    private func presentSettings() {
-        let settingsView = MarkdownSettingsView(
-            onApply: { [weak self] in self?.applyReaderSettings() },
-            onDone: { [weak self] in self?.dismiss(animated: true) }
-        )
-        let host = UIHostingController(rootView: settingsView)
-        host.modalPresentationStyle = .formSheet
-        // A presented sheet takes its appearance from the window, not the
-        // presenter's override, so pin it to the theme too — otherwise a dark
-        // theme leaves the editor chrome dark but the sheet stranded in light.
-        host.overrideUserInterfaceStyle = EditorPreferenceStore.selectedThemeInterfaceStyle
-        if let sheet = host.sheetPresentationController {
-            sheet.detents = [.medium(), .large()]
-            sheet.prefersGrabberVisible = true
-        }
-        present(host, animated: true)
     }
 
     /// Presents the document statistics (words, characters, structure, reading
@@ -533,14 +470,19 @@ final class EditorViewController: UIViewController {
     func appendToLiveDocument(_ text: String) async throws -> Bool {
         loadViewIfNeeded()
         startOpeningIfNeeded()
+        var pauses = 0
         while true {
             switch fileState {
             case .opening(let opening):
                 guard await opening.value else { throw CocoaError(.fileReadUnknown) }
             case .closing(let closing):
                 _ = await closing.value
+            case .ready where document.documentState.contains(.editingDisabled):
+                // The system pauses editing for a moment, such as while the file is renamed elsewhere.
+                guard pauses < 50 else { throw CocoaError(.fileWriteUnknown) }
+                pauses += 1
+                try await Task.sleep(for: .milliseconds(100))
             case .ready:
-                guard !document.documentState.contains(.editingDisabled) else { throw CocoaError(.fileWriteUnknown) }
                 let view = controller.textView
                 if view.markedTextRange != nil { view.unmarkText() }
                 let suffix = MarkdownDocumentAppender.suffix(
@@ -548,10 +490,7 @@ final class EditorViewController: UIViewController {
                     after: controller.source
                 )
                 try controller.appendDocumentSuffix(suffix)
-                let saved = await withCheckedContinuation { continuation in
-                    document.autosave { continuation.resume(returning: $0) }
-                }
-                guard saved else { throw CocoaError(.fileWriteUnknown) }
+                guard await saveNow() else { throw CocoaError(.fileWriteUnknown) }
                 return true
             case .closed, .unopened:
                 return false
@@ -562,7 +501,7 @@ final class EditorViewController: UIViewController {
     /// Rebuilds the editor's renderer with the latest stored reader settings
     /// (theme + size) and pins the editor's appearance to the theme's side, so a
     /// settings change is reflected without reopening the document.
-    private func applyReaderSettings() {
+    func applyReaderSettings() {
         controller.smartPunctuationEnabled = EditorPreferenceStore.smartPunctuation
         controller.preferEmDashes = EditorPreferenceStore.preferEmDashes
         let settings = EditorPreferenceStore.themedRenderSettings(scaledFor: traitCollection)
@@ -573,62 +512,21 @@ final class EditorViewController: UIViewController {
         // Pin the whole window (sidebar + editor) to the theme so the two columns
         // stay coherent rather than splitting light/dark down the middle.
         (splitViewController as? WorkspaceSplitViewController)?.applyThemeAppearance()
-        // Keep the open settings sheet in step with the theme it is changing.
-        presentedViewController?.overrideUserInterfaceStyle = style
-    }
-
-    /// Saves the latest edits, then presents the system share sheet for the
-    /// document file so it can be sent to other apps or saved elsewhere.
-    private func shareDocument() {
-        controller.commitPendingInput()
-        document.save(to: document.fileURL, for: .forOverwriting) { [weak self] success in
-            MainActor.assumeIsolated {
-                guard let self, self.isDocumentReady else { return }
-                guard success else { self.presentSaveFailure(); return }
-                let file = self.document.fileURL
-                let items = (try? DocumentSharePackage.items(for: file, source: self.controller.source)) ?? [file]
-                let activity = UIActivityViewController(activityItems: items, applicationActivities: nil)
-                activity.popoverPresentationController?.barButtonItem = self.optionsBarButton
-                activity.popoverPresentationController?.sourceView = self.view
-                self.present(activity, animated: true)
-            }
-        }
-    }
-
-    /// Renders the current source through `makeFile` and presents the share
-    /// sheet for the produced file.
-    private func shareRendered(_ makeFile: @escaping @MainActor @Sendable (String, String, URL?) async throws -> URL) {
-        controller.commitPendingInput()
-        let title = document.fileURL.deletingPathExtension().lastPathComponent
-        let source = controller.source
-        let documentURL = document.fileURL
-        Task { @MainActor [weak self] in
-            do {
-                let url = try await makeFile(source, title, documentURL)
-                guard let self else { return }
-                let activity = UIActivityViewController(activityItems: [url], applicationActivities: nil)
-                activity.popoverPresentationController?.barButtonItem = self.optionsBarButton
-                activity.popoverPresentationController?.sourceView = self.view
-                self.present(activity, animated: true)
-            } catch {
-                guard let self else { return }
-                let alert = UIAlertController(
-                    title: NSLocalizedString("Couldn't export the document", comment: ""),
-                    message: error.localizedDescription,
-                    preferredStyle: .alert
-                )
-                alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
-                self.present(alert, animated: true)
-            }
-        }
     }
 
     /// All callers share the in-flight final save. Keep the editor and its
     /// draft alive until UIKit returns, even if its window is being removed.
-    func flushAndCloseDocument(completion: (@MainActor @Sendable (Bool) -> Void)? = nil) {
+    /// The file keeps its name with `keepsName`, for a change that already refers to it.
+    func flushAndCloseDocument(
+        keepsName: Bool = false, completion: (@MainActor @Sendable (Bool) -> Void)? = nil
+    ) {
         let opening: Task<Bool, Never>?
         switch fileState {
         case .closed, .unopened:
+            // Nobody saw this note, so there is nothing to save in it.
+            if case .unopened = fileState, isNewNote, !keepsName {
+                MyFilesStore().discardNoteWithoutText(document.fileURL)
+            }
             fileState = .closed
             completion?(true)
             return
@@ -645,15 +543,23 @@ final class EditorViewController: UIViewController {
 
         let closing = Task { @MainActor in
             let wasOpened = await opening?.value ?? true
+            if keepsName { namingDelay?.cancel() } else { await takeNameFromTitle() }
+            // `close` waits more than half a second before it writes changes. Saving first
+            // brings the list back at once; `close` still reports text that was not saved.
+            if wasOpened, document.hasUnsavedChanges { _ = await saveKeepingEveryVersion() }
             let success = wasOpened
                 ? await withCheckedContinuation { continuation in
                     document.close { continuation.resume(returning: $0) }
                 }
                 : true
             fileState = success ? .closed : .ready
+            if success, isNewNote, !keepsName {
+                let file = document.fileURL
+                await Task.detached { MyFilesStore().discardNoteWithoutText(file) }.value
+            }
             updateDocumentInteraction()
             if !success {
-                if opening != nil { showOpenedDocument() }
+                if opening != nil { showOpenedDocument() } else { takeIn(document.source) }
                 presentSaveFailure()
             }
             return success
@@ -718,36 +624,16 @@ final class EditorViewController: UIViewController {
         updateDocumentInteraction()
 
         if isDocumentReady, state.contains(.inConflict) {
-            // Fold the live buffer into the document before resolving, so the
-            // user's unsaved edits are part of the kept "current" version rather
-            // than discarded in favor of the last autosave.
+            // The version on this device is the text in the editor, with the edits
+            // that are not saved yet.
             controller.commitPendingInput()
             let source = controller.source
             if !document.source.isLiterallyEqual(to: source) {
                 document.source = source
                 document.updateChangeCount(.done)
             }
-            document.resolveConflictKeepingCurrent()
+            askAboutVersionsIfNeeded()
         }
-        // Skip when something is already presented (a share sheet or a prior
-        // alert): presenting over it would log "presentation in progress" and
-        // drop the alert. The document stays in .savingError, so a later state
-        // change re-surfaces it once the editor is clear.
-        if isDocumentReady, state.contains(.savingError) { presentSaveFailure() }
-    }
-
-    private func presentSaveFailure() {
-        guard presentedViewController == nil, viewIfLoaded?.window != nil else { return }
-        let alert = UIAlertController(
-            title: NSLocalizedString("Couldn't save the document", comment: ""),
-            message: NSLocalizedString(
-                "Your latest edits may not be persisted. Check iCloud or device storage.",
-                comment: ""
-            ),
-            preferredStyle: .alert
-        )
-        alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
-        present(alert, animated: true)
     }
 
     private func presentOpenFailure() {
@@ -763,9 +649,7 @@ final class EditorViewController: UIViewController {
             // to restore the placeholder, and forget the unreadable file so a
             // relaunch doesn't retry it forever.
             if let onClose = self.onClose {
-                if EditorPreferenceStore.lastOpenedDocumentPath == self.document.fileURL.path {
-                    EditorPreferenceStore.lastOpenedDocumentPath = nil
-                }
+                self.onOpeningFailed?()
                 onClose()
             } else {
                 self.dismiss(animated: true)

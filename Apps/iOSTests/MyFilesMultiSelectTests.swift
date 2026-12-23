@@ -20,7 +20,7 @@ final class MyFilesMultiSelectTests: XCTestCase {
     }
 
     func testNotSelectingByDefault() {
-        let browser = MyFilesViewController(directory: root)
+        let browser = MyFilesViewController(directory: root, isRoot: false)
         browser.loadViewIfNeeded()
         XCTAssertFalse(browser.isSelecting)
         XCTAssertTrue(browser.selectedItems.isEmpty)
@@ -75,7 +75,7 @@ final class MyFilesMultiSelectTests: XCTestCase {
         let store = MyFilesStore()
         let note = try store.createDocument(named: "Trip", in: root)
         let destination = try store.createFolder(named: "Destination", in: root)
-        let browser = MyFilesViewController(directory: root)
+        let browser = MyFilesViewController(directory: root, isRoot: false)
         browser.loadViewIfNeeded()
         browser.view.frame = CGRect(x: 0, y: 0, width: 390, height: 650)
         browser.reload(animated: false)
@@ -85,44 +85,53 @@ final class MyFilesMultiSelectTests: XCTestCase {
         let path = try XCTUnwrap(browser.dataSource.indexPath(for: item))
         browser.collectionView.selectItem(at: path, animated: false, scrollPosition: [])
         browser.selectionDidChange()
-        let toolbar = try XCTUnwrap(browser.selectionToolbar)
-        XCTAssertEqual(toolbar.items?.first?.isEnabled, true)
-        XCTAssertEqual(toolbar.items?.last?.isEnabled, true)
+        XCTAssertEqual(browser.navigationItem.title, "1 Selected")
+        XCTAssertEqual(browser.toolbarItems?.first?.isEnabled, true)
+        XCTAssertEqual(browser.toolbarItems?.last?.isEnabled, true)
 
         browser.moveItems(browser.selectedItems, into: destination)
 
-        XCTAssertEqual(toolbar.items?.first?.isEnabled, false)
-        XCTAssertEqual(toolbar.items?.last?.isEnabled, false)
+        XCTAssertEqual(browser.toolbarItems?.first?.isEnabled, false)
+        XCTAssertEqual(browser.toolbarItems?.last?.isEnabled, false)
         let deadline = ContinuousClock.now + .seconds(2)
         while browser.isMovingItems, ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(10))
         }
         XCTAssertFalse(browser.isSelecting)
         XCTAssertTrue(browser.selectedItems.isEmpty)
-        XCTAssertNil(browser.selectionToolbar)
+        XCTAssertNotNil(browser.navigationItem.searchController, "the search field returns")
         XCTAssertFalse(FileManager.default.fileExists(atPath: note.path))
         XCTAssertTrue(FileManager.default.fileExists(atPath: destination.appendingPathComponent("Trip.md").path))
     }
 
-    func testBatchStageForDeletionAndRestoreRoundTrips() throws {
+    func testDeletingSelectedItemsIsUndoneFromTheMessage() async throws {
+        // Only the app's own folder has a trash in the simulator.
+        let folder = try MyFilesStore().createFolder(named: "Trip \(UUID().uuidString)", in: MyFilesStore.documentsRoot)
+        defer { try? FileManager.default.removeItem(at: folder) }
         let store = MyFilesStore()
-        let first = try store.createDocument(named: "first", in: root)
-        let second = try store.createDocument(named: "second", in: root)
-        let items = [
-            MyFilesItem(url: first, isDirectory: false, modifiedDate: .now, size: 0),
-            MyFilesItem(url: second, isDirectory: false, modifiedDate: .now, size: 0)
-        ]
+        let urls = try ["first", "second"].map { try store.createDocument(named: $0, in: folder, contents: $0) }
+        let browser = MyFilesViewController(directory: folder, isRoot: false)
+        browser.loadViewIfNeeded()
+        browser.view.frame = CGRect(x: 0, y: 0, width: 390, height: 650)
 
-        let staged = try items.map { try store.stageForDeletion($0) }
-        for item in items {
-            XCTAssertFalse(FileManager.default.fileExists(atPath: item.url.path))
-        }
+        browser.delete(store.items(in: folder, sort: .name, ascending: true))
+        try await waitFor { browser.view.subviews.contains { $0 is ActionToast } }
+        XCTAssertTrue(urls.allSatisfy { !FileManager.default.fileExists(atPath: $0.path) })
+        XCTAssertEqual(browser.dataSource.snapshot().numberOfItems, 0)
 
-        for (item, stagedURL) in zip(items, staged) {
-            try store.restoreFromStaging(stagedURL, to: item.url)
-        }
-        for item in items {
-            XCTAssertTrue(FileManager.default.fileExists(atPath: item.url.path), "restore should bring every item back")
-        }
+        let toast = try XCTUnwrap(browser.view.subviews.compactMap { $0 as? ActionToast }.first)
+        toast.performAction()
+        try await waitFor { browser.dataSource.snapshot().numberOfItems == 2 }
+        XCTAssertEqual(try urls.map { try String(contentsOf: $0, encoding: .utf8) }, ["first", "second"])
+        XCTAssertEqual(
+            browser.dataSource.snapshot().itemIdentifiers.map(\.url.lastPathComponent),
+            ["first.md", "second.md"]
+        )
+    }
+
+    private func waitFor(_ condition: () -> Bool) async throws {
+        let deadline = ContinuousClock.now + .seconds(5)
+        while !condition(), ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertTrue(condition())
     }
 }

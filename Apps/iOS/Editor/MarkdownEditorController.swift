@@ -16,6 +16,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     let textView: MarkdownTextView
 
     private var renderer: MarkdownAttributeRenderer
+    let localPictures = LocalPictureLoader()
     private(set) var renderSettings: EditorRenderSettings
     private(set) var syntaxOptions: MarkdownSyntaxOptions
 
@@ -239,6 +240,8 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         )
         self.textView = MarkdownTextView(syntaxOptions: syntaxOptions)
         super.init()
+        connectPictureLoader()
+        localPictures.onArrival = { [weak self] in self?.asyncRenderedImageDidBecomeAvailable() }
         textView.backgroundColor = renderSettings.palette.color(.background)
         textView.delegate = self
         let toolbar = makeKeyboardToolbar()
@@ -495,6 +498,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
                 ? { MarkdownRemoteImageLoader.shared.image(for: $0) }
                 : nil
         )
+        connectPictureLoader()
         lastRender = nil
         applyRendering(preservingSelection: true)
     }
@@ -685,6 +689,10 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
             return nil
         }
         return textView.textRange(from: start, to: end)
+    }
+
+    private func connectPictureLoader() {
+        renderer.localImageLoader = { [localPictures] url, cache in localPictures.load(url, using: cache) }
     }
 
     static let renderedImageAvailableNotification = Notification.Name("himarkdown.renderedImageAvailable")

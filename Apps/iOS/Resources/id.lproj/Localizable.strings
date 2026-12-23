@@ -21,8 +21,6 @@
 "Redo" = "Ulangi";
 "Reset Text Size" = "Atur Ulang Ukuran Teks";
 "Share" = "Bagikan";
-"Share as HTML" = "Bagikan sebagai HTML";
-"Share as PDF" = "Bagikan sebagai PDF";
 "Smaller Text" = "Teks Lebih Kecil";
 "Strikethrough" = "Coret";
 "Task List" = "Daftar Tugas";
@@ -58,7 +56,6 @@
 "System follows your device's light or dark setting. Other themes set their own colors." = "Tema “Sistem” mengikuti pengaturan terang atau gelap perangkat Anda. Tema lainnya menetapkan warnanya sendiri.";
 "Convert a typed double hyphen toward an em dash." = "Mengonversi dua tanda hubung yang diketik menjadi tanda pisah panjang.";
 
-"Share as EPUB" = "Bagikan sebagai EPUB";
 "Highlight" = "Sorot";
 "Inline Math" = "Matematika Sebaris";
 "Increase Indent" = "Tambah Indentasi";
@@ -78,11 +75,7 @@
 "Toggle Comment" = "Alihkan Komentar";
 "Select" = "Pilih";
 "Move" = "Pindahkan";
-"No items selected" = "Tidak ada item yang dipilih";
-"%d items selected" = "%d item dipilih";
-"Delete %d items?" = "Hapus %d item?";
 "Deleted %d items" = "%d item dihapus";
-"Some items could not be deleted." = "Beberapa item tidak dapat dihapus.";
 "Copy as Plain Text" = "Salin sebagai Teks Polos";
 "Privacy Policy" = "Kebijakan Privasi";
 "Previous Cell" = "Sel sebelumnya";
@@ -119,8 +112,6 @@
 "No folders here. Move it into this folder, or pick another." = "Tidak ada subfolder di sini. Pindahkan ke folder ini, atau pilih folder lain.";
 "Tap + to create your first Markdown document or a folder." = "Ketuk + untuk membuat dokumen Markdown atau folder pertama.";
 "No Results" = "Tidak ada hasil";
-"Delete this folder and everything in it?" = "Hapus folder ini beserta isinya?";
-"Import from Files…" = "Impor dari File…";
 "Couldn't add the image" = "Tidak dapat menambahkan gambar";
 "Move Here" = "Pindahkan ke sini";
 "No documents match “%@”." = "Tidak ada dokumen yang cocok dengan “%@”.";
@@ -132,7 +123,6 @@
 "Under a minute" = "Kurang dari semenit";
 "1 item" = "1 item";
 "Size" = "Ukuran";
-"This folder is empty. Tap + to add a document." = "Folder ini kosong. Ketuk + untuk menambahkan dokumen.";
 "Folder Name" = "Nama folder";
 "Choose a document from My Files to start editing." = "Pilih dokumen dari File Saya untuk mulai mengedit.";
 "As you type, straight quotes become curly quotes and two hyphens become an en dash (–). Prefer Em Dashes makes them an em dash (—) instead." = "Saat mengetik, tanda kutip lurus menjadi tanda kutip melengkung, dan dua tanda hubung menjadi tanda pisah pendek (–). Jika “Utamakan Tanda Pisah Panjang” diaktifkan, keduanya menjadi tanda pisah panjang (—).";
@@ -151,7 +141,6 @@
 "Imported" = "Diimpor";
 "Tints the folders, selection, and controls across the app." = "Mewarnai folder, pilihan, dan kontrol di seluruh aplikasi.";
 "File Name" = "Nama File";
-"Delete this document?" = "Hapus dokumen ini?";
 "Welcome" = "Selamat Datang";
 "Characters (no spaces)" = "Karakter (tanpa spasi)";
 "Ascending" = "Menaik";

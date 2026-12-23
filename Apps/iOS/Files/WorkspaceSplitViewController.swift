@@ -1,4 +1,5 @@
 import PlatformKit
+import SwiftUI
 import UIKit
 
 /// The app's root on iPad/iPhone: a two-column split of the My Files browser
@@ -11,13 +12,15 @@ import UIKit
 /// import / Handoff all land in the same column.
 final class WorkspaceSplitViewController: UISplitViewController, UISplitViewControllerDelegate,
     UINavigationControllerDelegate {
-    private let browser = MyFilesViewController()
+    private let browser: MyFilesViewController
+    private let locations: OutsideLocations
     private var currentEditor: EditorViewController?
     private let makeDocument: (URL) -> MarkdownUIDocument
 
     private struct OpenRequest: Equatable {
         let url: URL
         let target: DocumentReveal?
+        var isNewNote = false
     }
 
     /// The document most recently requested to open. A document's `close` is async,
@@ -25,6 +28,8 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
     /// presents it once A's close completes — the editor and the persisted
     /// last-opened/selection never disagree.
     private var pendingOpen: OpenRequest?
+    private var openings = 0
+    private var isEditorWaitingForList = false
     /// A flush-and-close → present transition is in flight.
     private var isTransitioningDocument = false
     private typealias CloseAction = (Bool, @escaping () -> Void) -> Void
@@ -47,10 +52,16 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
         isDocumentOpen(url) ? currentEditor : nil
     }
 
-    init(makeDocument: @escaping (URL) -> MarkdownUIDocument = MarkdownUIDocument.init(fileURL:)) {
+    init(
+        locations: OutsideLocations = .shared,
+        makeDocument: @escaping (URL) -> MarkdownUIDocument = MarkdownUIDocument.init(fileURL:)
+    ) {
+        self.locations = locations
         self.makeDocument = makeDocument
+        browser = MyFilesViewController(locations: locations)
         super.init(style: .doubleColumn)
         delegate = self
+        browser.owner = self
         // Sidebar beside the document on a regular width; the browser can be
         // hidden to give the editor the full width.
         preferredDisplayMode = .oneBesideSecondary
@@ -77,6 +88,30 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
         overrideUserInterfaceStyle = EditorPreferenceStore.selectedThemeInterfaceStyle
     }
 
+    /// Settings belong to the app, so they open from the list and from the editor.
+    /// Changes show at once in the open document.
+    func presentSettings() {
+        let settings = MarkdownSettingsView(
+            onApply: { [weak self] in
+                guard let self else { return }
+                currentEditor?.applyReaderSettings()
+                applyThemeAppearance()
+                presentedViewController?.overrideUserInterfaceStyle = overrideUserInterfaceStyle
+            },
+            onDone: { [weak self] in self?.dismiss(animated: true) }
+        )
+        let host = UIHostingController(rootView: settings)
+        host.modalPresentationStyle = .formSheet
+        // A presented sheet takes its appearance from the window, not the presenter's
+        // override, so it is pinned to the theme too.
+        host.overrideUserInterfaceStyle = overrideUserInterfaceStyle
+        if let sheet = host.sheetPresentationController {
+            sheet.detents = [.medium(), .large()]
+            sheet.prefersGrabberVisible = true
+        }
+        present(host, animated: true)
+    }
+
     private var didRestoreAtLaunch = false
 
     override func viewDidAppear(_ animated: Bool) {
@@ -90,7 +125,7 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
         // a real editor in the detail tiles cleanly. Skip when a document already
         // opened from an incoming open-in / Handoff URL, or on a compact width
         // (iPhone) where launching into the browser list is correct.
-        guard traitCollection.horizontalSizeClass == .regular, currentEditor == nil else { return }
+        guard traitCollection.horizontalSizeClass == .regular, currentEditor == nil, openings == 0 else { return }
         if !restoreLastDocument() {
             // Empty store: tile the placeholder beside the sidebar once the
             // initial appearance settles (no document to resume).
@@ -107,11 +142,11 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
     /// document. Returns false when there is nothing to open.
     @discardableResult
     private func restoreLastDocument() -> Bool {
-        if let path = EditorPreferenceStore.lastOpenedDocumentPath,
-           FileManager.default.fileExists(atPath: path) {
-            openDocument(URL(fileURLWithPath: path))
-            return true
-        }
+        if let last = EditorPreferenceStore.lastOpenedDocument, openDocument(named: last) { return true }
+        return openMostRecentOwnDocument()
+    }
+
+    private func openMostRecentOwnDocument() -> Bool {
         let recent = MyFilesStore().items(in: MyFilesStore.documentsRoot, sort: .modified, ascending: false)
         if let document = recent.first(where: { !$0.isDirectory }) {
             openDocument(document.url)
@@ -120,18 +155,47 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
         return false
     }
 
+    /// Opens the document that a `DocumentReference` names. An outside document can
+    /// take a moment to find; another one opened in the meantime wins. Returns false
+    /// when there is nothing to open.
+    @discardableResult
+    func openDocument(named reference: String) -> Bool {
+        if let own = DocumentReference.ownDocument(reference) {
+            openDocument(own)
+            return true
+        }
+        guard DocumentReference.mayBeOutside(reference, in: locations) else { return false }
+        let request = beginOpening()
+        Task {
+            let url = await DocumentReference.outsideDocument(reference, in: locations)
+            guard isLatestOpening(request), currentEditor == nil, pendingOpen == nil else { return }
+            if let url { openDocument(url) } else if !isCollapsed { _ = openMostRecentOwnDocument() }
+        }
+        return true
+    }
+
+    /// Finding an outside document can take a while. What the person opens later wins.
+    @discardableResult
+    func beginOpening() -> Int {
+        openings += 1
+        return openings
+    }
+
+    func isLatestOpening(_ opening: Int?) -> Bool { opening == openings }
+
     /// Opens `url` in the secondary (editor) column, flushing and closing any
     /// document already open there first. On a compact width this pushes the
     /// editor onto the browser's stack; on a regular width it fills the detail
     /// column beside the browser.
-    func openDocument(_ url: URL, revealing target: DocumentReveal? = nil) {
+    func openDocument(_ url: URL, revealing target: DocumentReveal? = nil, isNewNote: Bool = false) {
+        beginOpening()
         browser.selectedURL = url
         if !isTransitioningDocument, isDocumentOpen(url), currentEditor?.canKeepOpen == true {
             show(.secondary)
             currentEditor?.reveal(target)
             return
         }
-        pendingOpen = OpenRequest(url: url, target: target)
+        pendingOpen = OpenRequest(url: url, target: target, isNewNote: isNewNote)
         transitionDocument()
     }
 
@@ -155,7 +219,7 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
             return
         }
         isTransitioningDocument = true
-        editor.flushAndCloseDocument { success in
+        editor.flushAndCloseDocument(keepsName: !actionsAfterClose.isEmpty) { success in
             let actions = self.actionsAfterClose
             self.actionsAfterClose.removeAll()
             guard success else {
@@ -199,9 +263,39 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
         let url = request.url
         browser.selectedURL = url
         let editor = EditorViewController(document: makeDocument(url))
+        let reference = DocumentReference.string(for: url, in: locations)
         editor.onDocumentOpened = { [weak self, weak editor] in
             guard let self, let editor, self.currentEditor === editor else { return }
-            EditorPreferenceStore.lastOpenedDocumentPath = url.path
+            EditorPreferenceStore.lastOpenedDocument = reference
+        }
+        editor.onOpeningFailed = {
+            guard EditorPreferenceStore.lastOpenedDocument == reference else { return }
+            EditorPreferenceStore.lastOpenedDocument = nil
+        }
+        editor.document.onMove = { [weak self, weak editor] old, new in
+            guard let self, let editor else { return }
+            let isLastOpened = EditorPreferenceStore.lastOpenedDocument == DocumentReference.string(
+                for: old,
+                in: locations
+            )
+            locations.fileDidMove(from: old, to: new)
+            if isLastOpened {
+                EditorPreferenceStore.lastOpenedDocument = DocumentReference.string(for: new, in: locations)
+            }
+            if let pending = pendingOpen, pending.url.isSameFile(as: old) {
+                pendingOpen = OpenRequest(url: new, target: pending.target)
+            }
+            editor.updateLocation()
+            if currentEditor === editor, !isTransitioningDocument { browser.selectedURL = new }
+        }
+        editor.locations = locations
+        editor.isNewNote = request.isNewNote
+        editor.document.onDeletion = { [weak self, weak editor] file, trash in
+            guard let self, let editor, currentEditor === editor else { return }
+            let name = editor.navigationItem.title ?? ""
+            if let location = locations.file(at: file) { locations.remove(location) }
+            closeCurrentDocument()
+            presentDeletion(of: name, isInTrash: trash != nil)
         }
         editor.onClose = { [weak self, weak editor] in
             guard let self, let editor, self.currentEditor === editor else { return }
@@ -210,7 +304,38 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
         editor.reveal(request.target)
         currentEditor = editor
         setViewController(UINavigationController(rootViewController: editor), for: .secondary)
-        show(.secondary)
+        showEditor()
+    }
+
+    /// A tap can arrive while the list is still sliding back in. The system ignores
+    /// `show` until that is over, which is one step after it calls the completion.
+    private func showEditor() {
+        guard isCollapsed, let sliding = browser.navigationController?.transitionCoordinator else {
+            show(.secondary)
+            return
+        }
+        isEditorWaitingForList = true
+        sliding.animate(alongsideTransition: nil) { _ in
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                isEditorWaitingForList = false
+                if currentEditor != nil { show(.secondary) }
+            }
+        }
+    }
+
+    private func presentDeletion(of name: String, isInTrash: Bool) {
+        let alert = UIAlertController(
+            title: String(
+                format: NSLocalizedString("\u{201C}%@\u{201D} was deleted", comment: "A document, by another app"), name
+            ),
+            message: isInTrash
+                ? NSLocalizedString("It is under Recently Deleted in the Files app.", comment: "")
+                : NSLocalizedString("Another app or another device deleted this document.", comment: ""),
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
+        (presentedViewController ?? self).present(alert, animated: true)
     }
 
     func closeCurrentDocument() {
@@ -225,13 +350,12 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
     /// lived.
     func receiveHandoff(_ payload: MarkdownHandoffPayload) {
         let base = MarkdownFileNameSanitizer.component((payload.fileName as NSString).deletingPathExtension)
-        let target = browser.store.uniqueURL(
-            forBaseName: base.isEmpty ? NSLocalizedString("Handoff", comment: "") : base,
-            extension: "md",
-            in: MyFilesStore.documentsRoot
-        )
         do {
-            try Data(payload.contents.utf8).write(to: target)
+            let target = try browser.store.createFile(
+                Data(payload.contents.utf8),
+                named: base.isEmpty ? NSLocalizedString("Handoff", comment: "") : base,
+                extension: "md", in: MyFilesStore.documentsRoot
+            )
             browser.reload(animated: true)
             openDocument(target)
         } catch {
@@ -244,20 +368,10 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
         currentEditor?.documentFileURL.standardizedFileURL == url.standardizedFileURL
     }
 
-    /// Wait for the last save before touching the open file or a containing
-    /// folder. A document the user is still reading follows the change.
-    func changeFile(
-        _ item: MyFilesItem,
-        onCloseFailure: @escaping () -> Void = {},
-        perform change: @escaping () -> URL?
-    ) {
-        changeFiles([item], onCloseFailure: onCloseFailure) { complete in
-            complete([(item, change())])
-        }
-    }
-
-    /// One close gate covers a whole batch. Requests that arrive while a move
-    /// is in progress follow their item to its final location.
+    /// Waits for the last save before touching the open file or a containing folder. A
+    /// document that is still being read follows the change. One close gate covers a
+    /// whole batch, and requests that arrive meanwhile follow their item to its final
+    /// location.
     func changeFiles(
         _ items: [MyFilesItem], onCloseFailure: @escaping () -> Void = {},
         perform change: @escaping (@escaping ([(item: MyFilesItem, destination: URL?)]) -> Void) -> Void
@@ -326,7 +440,7 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
         // selection don't go stale — a stale editor would otherwise be re-tiled
         // (and re-opened) when the window expands back to a regular width. The
         // document itself is closed by the editor's own teardown.
-        guard isCollapsed, !isTransitioningDocument, currentEditor != nil,
+        guard isCollapsed, !isTransitioningDocument, !isEditorWaitingForList, currentEditor != nil,
               viewController is MyFilesViewController else { return }
         closeCurrentDocument()
     }

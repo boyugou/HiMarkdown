@@ -21,8 +21,6 @@
 "Redo" = "Yinele";
 "Reset Text Size" = "Metin Boyutunu Sıfırla";
 "Share" = "Paylaş";
-"Share as HTML" = "HTML Olarak Paylaş";
-"Share as PDF" = "PDF Olarak Paylaş";
 "Smaller Text" = "Daha Küçük Metin";
 "Strikethrough" = "Üstü Çizili";
 "Task List" = "Görev Listesi";
@@ -58,7 +56,6 @@
 "System follows your device's light or dark setting. Other themes set their own colors." = "“Sistem” teması, aygıtınızın açık veya koyu ayarını izler. Diğer temalar kendi renklerini belirler.";
 "Convert a typed double hyphen toward an em dash." = "Yazılan iki kısa çizgiyi uzun tireye dönüştürür.";
 
-"Share as EPUB" = "EPUB Olarak Paylaş";
 "Highlight" = "Vurgu";
 "Inline Math" = "Satır İçi Matematik";
 "Increase Indent" = "Girintiyi Artır";
@@ -78,11 +75,7 @@
 "Toggle Comment" = "Yorumu Aç/Kapat";
 "Select" = "Seç";
 "Move" = "Taşı";
-"No items selected" = "Öğe seçilmedi";
-"%d items selected" = "%d öğe seçildi";
-"Delete %d items?" = "%d öğe silinsin mi?";
 "Deleted %d items" = "%d öğe silindi";
-"Some items could not be deleted." = "Bazı öğeler silinemedi.";
 "Copy as Plain Text" = "Düz Metin Olarak Kopyala";
 "Privacy Policy" = "Gizlilik Politikası";
 "Previous Cell" = "Önceki hücre";
@@ -119,8 +112,6 @@
 "No folders here. Move it into this folder, or pick another." = "Burada alt klasör yok. Öğeyi bu klasöre taşıyın veya başka bir klasör seçin.";
 "Tap + to create your first Markdown document or a folder." = "İlk Markdown belgenizi veya bir klasörü oluşturmak için + düğmesine dokunun.";
 "No Results" = "Sonuç Yok";
-"Delete this folder and everything in it?" = "Bu klasör ve içindeki her şey silinsin mi?";
-"Import from Files…" = "“Dosyalar”dan İçe Aktar…";
 "Couldn't add the image" = "Görüntü eklenemedi";
 "Move Here" = "Buraya Taşı";
 "No documents match “%@”." = "“%@” ile eşleşen belge yok.";
@@ -132,7 +123,6 @@
 "Under a minute" = "Bir dakikadan kısa";
 "1 item" = "1 öğe";
 "Size" = "Boyut";
-"This folder is empty. Tap + to add a document." = "Klasör boş. Belge eklemek için + düğmesine dokunun.";
 "Folder Name" = "Klasör Adı";
 "Choose a document from My Files to start editing." = "Düzenlemeye başlamak için “Dosyalarım”dan bir belge seçin.";
 "As you type, straight quotes become curly quotes and two hyphens become an en dash (–). Prefer Em Dashes makes them an em dash (—) instead." = "Yazarken düz tırnaklar kıvrık tırnağa, iki kısa çizgi de kısa tireye (–) dönüşür. “Uzun Tireleri Tercih Et” seçeneği açıksa bunun yerine uzun tire (—) olur.";
@@ -151,7 +141,6 @@
 "Imported" = "İçe aktarılan";
 "Tints the folders, selection, and controls across the app." = "Uygulama genelinde klasörleri, seçimi ve denetimleri bu renkle boyar.";
 "File Name" = "Dosya Adı";
-"Delete this document?" = "Bu belge silinsin mi?";
 "Welcome" = "Hoş Geldiniz";
 "Characters (no spaces)" = "Karakterler (boşluksuz)";
 "Ascending" = "Artan";

@@ -21,8 +21,6 @@
 "Redo" = "دوبارہ کریں";
 "Reset Text Size" = "متن کا سائز ری سیٹ کریں";
 "Share" = "شیئر کریں";
-"Share as HTML" = "HTML کے طور پر شیئر کریں";
-"Share as PDF" = "PDF کے طور پر شیئر کریں";
 "Smaller Text" = "چھوٹا متن";
 "Strikethrough" = "اسٹرائیک تھرو";
 "Task List" = "ٹاسک فہرست";
@@ -58,7 +56,6 @@
 "System follows your device's light or dark setting. Other themes set their own colors." = "”سسٹم“ تھیم آپ کے آلے کی روشن یا تاریک ترتیب کی پیروی کرتی ہے۔ دیگر تھیمز اپنے رنگ خود طے کرتی ہیں۔";
 "Convert a typed double hyphen toward an em dash." = "ٹائپ کیے گئے دو ہائفن کو لمبے ڈیش میں تبدیل کرتا ہے۔";
 
-"Share as EPUB" = "EPUB کے طور پر شیئر کریں";
 "Highlight" = "نمایاں";
 "Inline Math" = "ان لائن ریاضی";
 "Increase Indent" = "حاشیہ بڑھائیں";
@@ -78,11 +75,7 @@
 "Toggle Comment" = "تبصرہ ٹوگل کریں";
 "Select" = "منتخب کریں";
 "Move" = "منتقل کریں";
-"No items selected" = "کوئی آئٹم منتخب نہیں";
-"%d items selected" = "%d آئٹمز منتخب";
-"Delete %d items?" = "%d آئٹمز حذف کریں؟";
 "Deleted %d items" = "%d آئٹمز حذف کر دی گئیں";
-"Some items could not be deleted." = "کچھ آئٹمز حذف نہیں ہو سکیں۔";
 "Copy as Plain Text" = "بطور سادہ متن کاپی کریں";
 "Privacy Policy" = "رازداری کی پالیسی";
 "Previous Cell" = "پچھلا سیل";
@@ -119,8 +112,6 @@
 "No folders here. Move it into this folder, or pick another." = "یہاں کوئی فولڈر نہیں۔ اسے اس فولڈر میں منتقل کریں یا کوئی اور فولڈر منتخب کریں۔";
 "Tap + to create your first Markdown document or a folder." = "پہلی Markdown دستاویز یا فولڈر بنانے کے لیے + پر ٹیپ کریں۔";
 "No Results" = "کوئی نتیجہ نہیں";
-"Delete this folder and everything in it?" = "کیا یہ فولڈر اور اس کے اندر کی ہر چیز حذف کریں؟";
-"Import from Files…" = "“فائلز” سے درآمد کریں…";
 "Couldn't add the image" = "تصویر شامل نہیں ہو سکی";
 "Move Here" = "یہاں منتقل کریں";
 "No documents match “%@”." = "“%@” سے ملتی کوئی دستاویز نہیں۔";
@@ -132,7 +123,6 @@
 "Under a minute" = "ایک منٹ سے کم";
 "1 item" = "1 آئٹم";
 "Size" = "سائز";
-"This folder is empty. Tap + to add a document." = "یہ فولڈر خالی ہے۔ دستاویز شامل کرنے کے لیے + پر ٹیپ کریں۔";
 "Folder Name" = "فولڈر کا نام";
 "Choose a document from My Files to start editing." = "ترمیم شروع کرنے کے لیے “میری فائلز” سے ایک دستاویز منتخب کریں۔";
 "As you type, straight quotes become curly quotes and two hyphens become an en dash (–). Prefer Em Dashes makes them an em dash (—) instead." = "ٹائپ کرتے وقت سیدھے کوٹس خمدار کوٹس میں بدل جاتے ہیں اور دو ہائفن ایک این ڈیش (–) بن جاتے ہیں۔ “لمبے ڈیش کو ترجیح دیں” آن ہونے پر یہ ایک ایم ڈیش (—) بن جاتے ہیں۔";
@@ -151,7 +141,6 @@
 "Imported" = "درآمد شدہ";
 "Tints the folders, selection, and controls across the app." = "پوری ایپ میں فولڈرز، منتخب آئٹمز اور کنٹرولز کو اسی رنگ سے رنگتا ہے۔";
 "File Name" = "فائل کا نام";
-"Delete this document?" = "کیا یہ دستاویز حذف کریں؟";
 "Welcome" = "خوش آمدید";
 "Characters (no spaces)" = "حروف (خالی جگہ کے بغیر)";
 "Ascending" = "صعودی";

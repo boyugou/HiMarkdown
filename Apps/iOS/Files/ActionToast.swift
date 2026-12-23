@@ -1,19 +1,15 @@
 import PlatformKit
 import UIKit
 
-/// A transient "Deleted 'X' — Undo" banner shown after a destructive action so
-/// it can be reversed before it is committed. A calm material capsule that
-/// slides up from the bottom and auto-dismisses; tapping Undo reverses, letting
-/// it expire commits. Honors Reduce Motion.
-final class UndoToast: UIView {
-    private let onUndo: () -> Void
-    private let onExpire: () -> Void
+/// A short message with one action, such as "Deleted “Trip”" and Undo. A calm material
+/// capsule that slides up from the bottom and leaves by itself. Honors Reduce Motion.
+final class ActionToast: UIView {
+    private let action: () -> Void
     private var didResolve = false
     private var expiry: DispatchWorkItem?
 
-    private init(message: String, accent: UIColor, onUndo: @escaping () -> Void, onExpire: @escaping () -> Void) {
-        self.onUndo = onUndo
-        self.onExpire = onExpire
+    private init(message: String, actionTitle: String, accent: UIColor, action: @escaping () -> Void) {
+        self.action = action
         super.init(frame: .zero)
 
         let blur = UIVisualEffectView(
@@ -35,26 +31,26 @@ final class UndoToast: UIView {
         label.font = .preferredFont(forTextStyle: .subheadline)
         label.adjustsFontForContentSizeCategory = true
         label.textColor = .label
-        label.numberOfLines = 1
+        label.numberOfLines = 2
         label.lineBreakMode = .byTruncatingMiddle
         label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
         var config = UIButton.Configuration.plain()
-        config.title = NSLocalizedString("Undo", comment: "")
+        config.title = actionTitle
         config.baseForegroundColor = accent
         config.contentInsets = .init(
             top: Spacing.small, leading: Spacing.medium, bottom: Spacing.small, trailing: Spacing.medium
         )
-        let undoButton = UIButton(
+        let actionButton = UIButton(
             configuration: config,
-            primaryAction: UIAction { [weak self] _ in self?.resolve(undo: true) }
+            primaryAction: UIAction { [weak self] _ in self?.performAction() }
         )
-        undoButton.titleLabel?.font = .preferredFont(forTextStyle: .headline)
-        undoButton.setContentHuggingPriority(.required, for: .horizontal)
+        actionButton.titleLabel?.font = .preferredFont(forTextStyle: .headline)
+        actionButton.setContentHuggingPriority(.required, for: .horizontal)
         // iPad trackpads get the standard hover highlight.
-        undoButton.isPointerInteractionEnabled = true
+        actionButton.isPointerInteractionEnabled = true
 
-        let stack = UIStackView(arrangedSubviews: [label, undoButton])
+        let stack = UIStackView(arrangedSubviews: [label, actionButton])
         stack.axis = .horizontal
         stack.alignment = .center
         stack.spacing = Spacing.small
@@ -89,13 +85,14 @@ final class UndoToast: UIView {
     static func present(
         in host: UIView,
         message: String,
+        actionTitle: String,
         accent: UIColor,
-        onUndo: @escaping () -> Void,
-        onExpire: @escaping () -> Void
+        duration: TimeInterval = 4.5,
+        action: @escaping () -> Void
     ) {
-        host.subviews.compactMap { $0 as? UndoToast }.forEach { $0.resolve(undo: false, animated: false) }
+        host.subviews.compactMap { $0 as? ActionToast }.forEach { $0.resolve(performing: false, animated: false) }
 
-        let toast = UndoToast(message: message, accent: accent, onUndo: onUndo, onExpire: onExpire)
+        let toast = ActionToast(message: message, actionTitle: actionTitle, accent: accent, action: action)
         toast.translatesAutoresizingMaskIntoConstraints = false
         host.addSubview(toast)
         NSLayoutConstraint.activate([
@@ -122,20 +119,20 @@ final class UndoToast: UIView {
             }
         }
 
-        let expiry = DispatchWorkItem { [weak toast] in toast?.resolve(undo: false) }
+        let expiry = DispatchWorkItem { [weak toast] in toast?.resolve(performing: false) }
         toast.expiry = expiry
-        DispatchQueue.main.asyncAfter(deadline: .now() + 4.5, execute: expiry)
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration, execute: expiry)
     }
 
-    private func resolve(undo: Bool, animated: Bool = true) {
+    func performAction() { resolve(performing: true) }
+
+    private func resolve(performing: Bool, animated: Bool = true) {
         guard !didResolve else { return }
         didResolve = true
         expiry?.cancel()
-        if undo {
+        if performing {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
-            onUndo()
-        } else {
-            onExpire()
+            action()
         }
         let remove = { self.removeFromSuperview() }
         guard animated, !UIAccessibility.isReduceMotionEnabled else { remove(); return }

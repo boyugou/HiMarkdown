@@ -21,8 +21,6 @@
 "Redo" = "Повторити";
 "Reset Text Size" = "Скинути розмір тексту";
 "Share" = "Поділитися";
-"Share as HTML" = "Поділитися як HTML";
-"Share as PDF" = "Поділитися як PDF";
 "Smaller Text" = "Менший текст";
 "Strikethrough" = "Закреслений";
 "Task List" = "Список завдань";
@@ -58,7 +56,6 @@
 "System follows your device's light or dark setting. Other themes set their own colors." = "Тема «Система» використовує світле або темне налаштування вашого пристрою. Інші теми задають власні кольори.";
 "Convert a typed double hyphen toward an em dash." = "Перетворює два введені дефіси на довге тире.";
 
-"Share as EPUB" = "Поділитися як EPUB";
 "Highlight" = "Виділення";
 "Inline Math" = "Вбудована формула";
 "Increase Indent" = "Збільшити відступ";
@@ -78,11 +75,7 @@
 "Toggle Comment" = "Закоментувати або розкоментувати";
 "Select" = "Вибрати";
 "Move" = "Перемістити";
-"No items selected" = "Елементи не вибрано";
-"%d items selected" = "Вибрано елементів: %d";
-"Delete %d items?" = "Видалити елементів: %d?";
 "Deleted %d items" = "Видалено елементів: %d";
-"Some items could not be deleted." = "Не вдалося видалити деякі елементи.";
 "Copy as Plain Text" = "Скопіювати як простий текст";
 "Privacy Policy" = "Політика конфіденційності";
 "Previous Cell" = "Попередня клітинка";
@@ -119,8 +112,6 @@
 "No folders here. Move it into this folder, or pick another." = "Тут немає тек. Перемістіть сюди або виберіть іншу теку.";
 "Tap + to create your first Markdown document or a folder." = "Торкніться +, щоб створити перший документ Markdown або теку.";
 "No Results" = "Немає результатів";
-"Delete this folder and everything in it?" = "Видалити цю теку та все, що в ній?";
-"Import from Files…" = "Імпортувати з «Файлів»…";
 "Couldn't add the image" = "Не вдалося додати зображення";
 "Move Here" = "Перемістити сюди";
 "No documents match “%@”." = "Немає документів, що відповідають «%@».";
@@ -132,7 +123,6 @@
 "Under a minute" = "Менше хвилини";
 "1 item" = "1 елемент";
 "Size" = "Розмір";
-"This folder is empty. Tap + to add a document." = "Тека порожня. Торкніться +, щоб додати документ.";
 "Folder Name" = "Назва теки";
 "Choose a document from My Files to start editing." = "Виберіть документ у «Мої файли», щоб почати редагування.";
 "As you type, straight quotes become curly quotes and two hyphens become an en dash (–). Prefer Em Dashes makes them an em dash (—) instead." = "Під час введення прямі лапки перетворюються на типографські, а два дефіси — на коротке тире (–). Якщо увімкнено «Віддавати перевагу довгим тире», замість нього використовується довге тире (—).";
@@ -151,7 +141,6 @@
 "Imported" = "Імпортований";
 "Tints the folders, selection, and controls across the app." = "Колір застосовується до тек, виділення та елементів керування в усій програмі.";
 "File Name" = "Назва файлу";
-"Delete this document?" = "Видалити цей документ?";
 "Welcome" = "Вітаємо";
 "Characters (no spaces)" = "Символи (без пробілів)";
 "Ascending" = "За зростанням";

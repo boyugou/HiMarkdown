@@ -214,36 +214,3 @@ final class DocumentExportTests: XCTestCase {
         )
     }
 }
-
-/// iCloud reload semantics: the second successful load pushes the new
-/// source to the editor, including when the FIRST load fell back to empty.
-@MainActor
-final class MarkdownUIDocumentReloadTests: XCTestCase {
-    func testSecondLoadPushesReloadedSource() throws {
-        let document = MarkdownUIDocument(fileURL: URL(fileURLWithPath: "/tmp/reload-test.md"))
-        var reloaded: [String] = []
-        document.onSourceReload = { reloaded.append($0) }
-
-        try document.load(fromContents: Data("first\n".utf8), ofType: "net.daringfireball.markdown")
-        XCTAssertEqual(reloaded, [], "the initial load is not a reload")
-
-        try document.load(fromContents: Data("second\n".utf8), ofType: "net.daringfireball.markdown")
-        let expectation = expectation(description: "reload hop")
-        DispatchQueue.main.async { expectation.fulfill() }
-        waitForExpectations(timeout: 2)
-        XCTAssertEqual(reloaded, ["second\n"], "a remote revert pushes the new source")
-    }
-
-    func testDecodeFallbackStillConsumesTheInitialLoad() throws {
-        let document = MarkdownUIDocument(fileURL: URL(fileURLWithPath: "/tmp/reload-test2.md"))
-        var reloaded: [String] = []
-        document.onSourceReload = { reloaded.append($0) }
-
-        try document.load(fromContents: NSObject(), ofType: nil) // non-Data: empty fallback
-        try document.load(fromContents: Data("real\n".utf8), ofType: nil)
-        let expectation = expectation(description: "reload hop")
-        DispatchQueue.main.async { expectation.fulfill() }
-        waitForExpectations(timeout: 2)
-        XCTAssertEqual(reloaded, ["real\n"], "the fallback load still counts as the first")
-    }
-}

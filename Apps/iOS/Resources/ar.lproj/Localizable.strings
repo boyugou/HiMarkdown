@@ -21,8 +21,6 @@
 "Redo" = "إعادة";
 "Reset Text Size" = "إعادة تعيين حجم النص";
 "Share" = "مشاركة";
-"Share as HTML" = "مشاركة كـ HTML";
-"Share as PDF" = "مشاركة كـ PDF";
 "Smaller Text" = "نص أصغر";
 "Strikethrough" = "يتوسطه خط";
 "Task List" = "قائمة مهام";
@@ -58,7 +56,6 @@
 "System follows your device's light or dark setting. Other themes set their own colors." = "تتبع سمة «النظام» الإعداد الفاتح أو الداكن لجهازك، بينما تحدّد السمات الأخرى ألوانها الخاصة.";
 "Convert a typed double hyphen toward an em dash." = "تحويل شرطتين متتاليتين عند كتابتهما إلى شرطة طويلة.";
 
-"Share as EPUB" = "مشاركة كـ EPUB";
 "Highlight" = "تمييز";
 "Inline Math" = "معادلة مضمّنة";
 "Increase Indent" = "زيادة المسافة البادئة";
@@ -78,11 +75,7 @@
 "Toggle Comment" = "تبديل التعليق";
 "Select" = "تحديد";
 "Move" = "نقل";
-"No items selected" = "لم يتم تحديد أي عناصر";
-"%d items selected" = "تم تحديد %d عناصر";
-"Delete %d items?" = "هل تريد حذف %d عناصر؟";
 "Deleted %d items" = "تم حذف %d عناصر";
-"Some items could not be deleted." = "تعذّر حذف بعض العناصر.";
 "Copy as Plain Text" = "نسخ كنص عادي";
 "Privacy Policy" = "سياسة الخصوصية";
 "Previous Cell" = "الخلية السابقة";
@@ -119,8 +112,6 @@
 "No folders here. Move it into this folder, or pick another." = "لا توجد مجلدات فرعية هنا. انقل العنصر إلى هذا المجلد، أو اختر مجلدًا آخر.";
 "Tap + to create your first Markdown document or a folder." = "اضغط على + لإنشاء أول مستند Markdown أو مجلد.";
 "No Results" = "لا توجد نتائج";
-"Delete this folder and everything in it?" = "هل تريد حذف هذا المجلد وكل ما فيه؟";
-"Import from Files…" = "استيراد من «الملفات»…";
 "Couldn't add the image" = "تعذّر إضافة الصورة";
 "Move Here" = "نقل إلى هنا";
 "No documents match “%@”." = "لا توجد مستندات تطابق «%@».";
@@ -132,7 +123,6 @@
 "Under a minute" = "أقل من دقيقة";
 "1 item" = "عنصر واحد";
 "Size" = "الحجم";
-"This folder is empty. Tap + to add a document." = "هذا المجلد فارغ. اضغط على + لإضافة مستند.";
 "Folder Name" = "اسم المجلد";
 "Choose a document from My Files to start editing." = "اختر مستندًا من «ملفاتي» لبدء التحرير.";
 "As you type, straight quotes become curly quotes and two hyphens become an en dash (–). Prefer Em Dashes makes them an em dash (—) instead." = "أثناء الكتابة، تتحول علامات التنصيص المستقيمة إلى علامات منحنية، وتتحول شرطتان متتاليتان إلى شرطة قصيرة (–). يؤدي تفعيل «تفضيل الشرطات الطويلة» إلى تحويلهما إلى شرطة طويلة (—) بدلًا من ذلك.";
@@ -151,7 +141,6 @@
 "Imported" = "مستند مستورد";
 "Tints the folders, selection, and controls across the app." = "يلوّن المجلدات والتحديدات وعناصر التحكم في التطبيق كله.";
 "File Name" = "اسم الملف";
-"Delete this document?" = "هل تريد حذف هذا المستند؟";
 "Welcome" = "مرحبًا";
 "Characters (no spaces)" = "الأحرف (بدون مسافات)";
 "Ascending" = "تصاعدي";

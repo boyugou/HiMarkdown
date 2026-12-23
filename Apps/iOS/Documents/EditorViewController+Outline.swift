@@ -2,8 +2,9 @@ import UIKit
 
 /// The document outline panel beside the editor: a heading navigator that
 /// scrolls the text view. On a regular width it slides in as a trailing panel
-/// (so it can sit alongside the My Files sidebar on a large iPad); on a compact
-/// width it presents as a sheet. The toggle lives on the editor's nav bar.
+/// (so it can sit alongside the My Files sidebar on a large iPad). An iPad column that
+/// is too narrow for the panel shows it as a popover, and an iPhone as a sheet. The
+/// toggle lives on the editor's nav bar.
 extension EditorViewController {
     private var outlinePanelWidth: CGFloat { 272 }
 
@@ -19,7 +20,7 @@ extension EditorViewController {
 
     func toggleOutline() {
         if !canShowInlineOutline {
-            presentOutlineSheet()
+            presentOutline()
         } else if isOutlineInlineShown {
             hideOutlinePanel(animated: true)
         } else {
@@ -138,28 +139,39 @@ extension EditorViewController {
             outline.view.widthAnchor.constraint(equalToConstant: outlinePanelWidth - hairline)
         ])
 
+        view.keyboardLayoutGuide.usesBottomSafeArea = false
         outlineContainer = container
         outlineVC = outline
     }
 
-    // MARK: - Sheet (compact width)
+    // MARK: - Popover and sheet
 
     private var presentedOutline: DocumentOutlineViewController? {
         (presentedViewController as? UINavigationController)?.viewControllers.first as? DocumentOutlineViewController
     }
 
-    private func presentOutlineSheet() {
+    private func presentOutline() {
         let outline = DocumentOutlineViewController()
         outline.onSelect = { [weak self] location in
             self?.dismiss(animated: true) { self?.controller.scrollToSourceLocation(location) }
         }
-        outline.navigationItem.rightBarButtonItem = UIBarButtonItem(
-            systemItem: .done,
-            primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true) }
-        )
         let nav = UINavigationController(rootViewController: outline)
         nav.overrideUserInterfaceStyle = EditorPreferenceStore.selectedThemeInterfaceStyle
-        if let sheet = nav.sheetPresentationController {
+        let sheet: UISheetPresentationController?
+        if traitCollection.horizontalSizeClass == .regular {
+            nav.modalPresentationStyle = .popover
+            nav.preferredContentSize = CGSize(width: 340, height: 460)
+            nav.popoverPresentationController?.barButtonItem = outlineBarButton
+            // In case the window becomes narrow meanwhile.
+            sheet = nav.popoverPresentationController?.adaptiveSheetPresentationController
+        } else {
+            outline.navigationItem.rightBarButtonItem = UIBarButtonItem(
+                systemItem: .done,
+                primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true) }
+            )
+            sheet = nav.sheetPresentationController
+        }
+        if let sheet {
             sheet.detents = [.medium(), .large()]
             if traitCollection.preferredContentSizeCategory.isAccessibilityCategory {
                 sheet.selectedDetentIdentifier = .large

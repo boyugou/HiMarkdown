@@ -21,7 +21,7 @@ struct CreateMarkdownDocumentIntent: AppIntent {
         if let content, !content.isEmpty {
             body = content.hasSuffix("\n") ? content : content + "\n"
         } else {
-            body = "# \n"
+            body = MyFilesStore.newNote
         }
         let url = try store.createDocument(
             named: documentTitle ?? "",

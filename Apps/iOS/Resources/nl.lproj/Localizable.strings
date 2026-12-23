@@ -21,8 +21,6 @@
 "Redo" = "Opnieuw";
 "Reset Text Size" = "Stel tekstgrootte opnieuw in";
 "Share" = "Deel";
-"Share as HTML" = "Deel als HTML";
-"Share as PDF" = "Deel als PDF";
 "Smaller Text" = "Kleinere tekst";
 "Strikethrough" = "Doorgehaald";
 "Task List" = "Takenlijst";
@@ -58,7 +56,6 @@
 "System follows your device's light or dark setting. Other themes set their own colors." = "Het thema “Systeem” volgt de lichte of donkere instelling van je apparaat. Andere thema's stellen hun eigen kleuren in.";
 "Convert a typed double hyphen toward an em dash." = "Zet twee getypte koppeltekens om naar een kastlijntje.";
 
-"Share as EPUB" = "Deel als EPUB";
 "Highlight" = "Markering";
 "Inline Math" = "Inline-formule";
 "Increase Indent" = "Inspringing vergroten";
@@ -78,11 +75,7 @@
 "Toggle Comment" = "Commentaar in-/uitschakelen";
 "Select" = "Selecteer";
 "Move" = "Verplaats";
-"No items selected" = "Geen items geselecteerd";
-"%d items selected" = "%d items geselecteerd";
-"Delete %d items?" = "%d items verwijderen?";
 "Deleted %d items" = "%d items verwijderd";
-"Some items could not be deleted." = "Sommige items konden niet worden verwijderd.";
 "Copy as Plain Text" = "Kopiëren als platte tekst";
 "Privacy Policy" = "Privacybeleid";
 "Previous Cell" = "Vorige cel";
@@ -119,8 +112,6 @@
 "No folders here. Move it into this folder, or pick another." = "Hier staan geen submappen. Verplaats het naar deze map of kies een andere.";
 "Tap + to create your first Markdown document or a folder." = "Tik op + om een eerste Markdown-document of een map te maken.";
 "No Results" = "Geen resultaten";
-"Delete this folder and everything in it?" = "Deze map en alles erin verwijderen?";
-"Import from Files…" = "Importeer uit Bestanden…";
 "Couldn't add the image" = "Kan de afbeelding niet toevoegen";
 "Move Here" = "Verplaats hierheen";
 "No documents match “%@”." = "Geen documenten gevonden voor “%@”.";
@@ -132,7 +123,6 @@
 "Under a minute" = "Minder dan een minuut";
 "1 item" = "1 item";
 "Size" = "Grootte";
-"This folder is empty. Tap + to add a document." = "Deze map is leeg. Tik op + om een document toe te voegen.";
 "Folder Name" = "Mapnaam";
 "Choose a document from My Files to start editing." = "Kies een document uit Mijn bestanden om te beginnen met bewerken.";
 "As you type, straight quotes become curly quotes and two hyphens become an en dash (–). Prefer Em Dashes makes them an em dash (—) instead." = "Terwijl je typt, worden rechte aanhalingstekens krullende aanhalingstekens en worden twee koppeltekens een en-dash (–). Met “Voorkeur voor kastlijntjes” worden ze een em-dash (—).";
@@ -151,7 +141,6 @@
 "Imported" = "Geïmporteerd";
 "Tints the folders, selection, and controls across the app." = "Kleurt de mappen, selecties en bedieningselementen in de hele app.";
 "File Name" = "Bestandsnaam";
-"Delete this document?" = "Dit document verwijderen?";
 "Welcome" = "Welkom";
 "Characters (no spaces)" = "Tekens (zonder spaties)";
 "Ascending" = "Oplopend";

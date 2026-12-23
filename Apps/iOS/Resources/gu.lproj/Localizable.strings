@@ -21,8 +21,6 @@
 "Redo" = "ફરી કરો";
 "Reset Text Size" = "ટેક્સ્ટનું કદ રીસેટ કરો";
 "Share" = "શેર કરો";
-"Share as HTML" = "HTML તરીકે શેર કરો";
-"Share as PDF" = "PDF તરીકે શેર કરો";
 "Smaller Text" = "નાનું ટેક્સ્ટ";
 "Strikethrough" = "સ્ટ્રાઇકથ્રૂ";
 "Task List" = "કાર્ય સૂચિ";
@@ -58,7 +56,6 @@
 "System follows your device's light or dark setting. Other themes set their own colors." = "“સિસ્ટમ” થીમ તમારા ઉપકરણના લાઇટ કે ડાર્ક સેટિંગને અનુસરે છે. અન્ય થીમ પોતાના રંગ સેટ કરે છે.";
 "Convert a typed double hyphen toward an em dash." = "ટાઇપ કરેલા બે હાઇફનને લાંબા ડૅશમાં રૂપાંતરિત કરે છે.";
 
-"Share as EPUB" = "EPUB તરીકે શેર કરો";
 "Highlight" = "હાઇલાઇટ";
 "Inline Math" = "ઇનલાઇન ગણિત";
 "Increase Indent" = "ઇન્ડૅન્ટ વધારો";
@@ -78,11 +75,7 @@
 "Toggle Comment" = "ટિપ્પણ ટૉગલ કરો";
 "Select" = "પસંદ કરો";
 "Move" = "ખસેડો";
-"No items selected" = "કોઈ આઇટમ પસંદ કરેલ નથી";
-"%d items selected" = "%d આઇટમ પસંદ કરેલ";
-"Delete %d items?" = "%d આઇટમ ડિલીટ કરીએ?";
 "Deleted %d items" = "%d આઇટમ ડિલીટ થઈ";
-"Some items could not be deleted." = "કેટલીક આઇટમ ડિલીટ કરી શકાઈ નથી.";
 "Copy as Plain Text" = "સાદા ટેક્સ્ટ તરીકે નકલ કરો";
 "Privacy Policy" = "ગોપનીયતા નીતિ";
 "Previous Cell" = "પહેલાનો કોષ";
@@ -119,8 +112,6 @@
 "No folders here. Move it into this folder, or pick another." = "અહીં કોઈ સબફોલ્ડર નથી. તેને આ ફોલ્ડરમાં ખસેડો, અથવા બીજો પસંદ કરો.";
 "Tap + to create your first Markdown document or a folder." = "તમારો પહેલો Markdown દસ્તાવેજ અથવા ફોલ્ડર બનાવવા + પર ટૅપ કરો.";
 "No Results" = "કોઈ પરિણામ નથી";
-"Delete this folder and everything in it?" = "આ ફોલ્ડર અને તેની અંદરની બધી સામગ્રી ડિલીટ કરીએ?";
-"Import from Files…" = "ફાઇલ્સમાંથી આયાત કરો…";
 "Couldn't add the image" = "છબી ઉમેરી શકાઈ નથી";
 "Move Here" = "અહીં ખસેડો";
 "No documents match “%@”." = "“%@” સાથે મેળ ખાતો કોઈ દસ્તાવેજ નથી.";
@@ -132,7 +123,6 @@
 "Under a minute" = "એક મિનિટથી ઓછો સમય";
 "1 item" = "1 આઇટમ";
 "Size" = "કદ";
-"This folder is empty. Tap + to add a document." = "ફોલ્ડર ખાલી છે. દસ્તાવેજ ઉમેરવા + પર ટૅપ કરો.";
 "Folder Name" = "ફોલ્ડરનું નામ";
 "Choose a document from My Files to start editing." = "સંપાદન શરૂ કરવા “મારી ફાઇલ્સ”માંથી એક દસ્તાવેજ પસંદ કરો.";
 "As you type, straight quotes become curly quotes and two hyphens become an en dash (–). Prefer Em Dashes makes them an em dash (—) instead." = "ટાઇપ કરતી વખતે સીધાં અવતરણ ચિહ્નો વળેલાં બને છે, અને બે હાઇફન એન ડૅશ (–) બને છે. “લાંબા ડૅશ પસંદ કરો” ચાલુ હોય તો તે એમ ડૅશ (—) બને છે.";
@@ -151,7 +141,6 @@
 "Imported" = "આયાત કરેલો";
 "Tints the folders, selection, and controls across the app." = "ફોલ્ડર, પસંદગી અને નિયંત્રણોને આખી એપમાં રંગ આપે છે.";
 "File Name" = "ફાઇલનું નામ";
-"Delete this document?" = "આ દસ્તાવેજ ડિલીટ કરીએ?";
 "Welcome" = "સ્વાગત";
 "Characters (no spaces)" = "અક્ષરો (જગ્યા સિવાય)";
 "Ascending" = "ચડતો ક્રમ";

@@ -37,10 +37,10 @@ enum EditorPreferenceStore {
 
     private static let lastOpenedDocumentKey = "himarkdown.lastOpenedDocument"
 
-    /// Filesystem path of the most recently opened document, so a regular-width
+    /// The most recently opened document as a `DocumentReference`, so a regular-width
     /// (iPad) launch can resume it beside the sidebar — the detail is never empty,
     /// so the split tiles immediately instead of flashing an overlay.
-    static var lastOpenedDocumentPath: String? {
+    static var lastOpenedDocument: String? {
         get { UserDefaults.standard.string(forKey: lastOpenedDocumentKey) }
         set { UserDefaults.standard.set(newValue, forKey: lastOpenedDocumentKey) }
     }

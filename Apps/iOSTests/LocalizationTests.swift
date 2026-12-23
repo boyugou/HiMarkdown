@@ -9,9 +9,9 @@ final class LocalizationTests: XCTestCase {
         "Couldn't open the document", "Couldn't save the document", "Export",
         "Find & Replace…", "Heading", "Hide Keyboard", "Italic", "Larger Text",
         "Link", "Numbered List", "OK", "Prefer Em Dashes", "Quote", "Redo",
-        "Reset Text Size", "Share", "Share as HTML", "Share as PDF",
+        "Reset Text Size", "Share",
         "Smaller Text", "Strikethrough", "Task List", "Text Size",
-        "Toggle Task Completion", "Undo", "Share as EPUB",
+        "Toggle Task Completion", "Undo",
         // Link editor.
         "Edit Link", "Link address", "Remove Link", "Changes apply to this link only.", "Cancel", "Save",
         // Hardware-keyboard command titles.

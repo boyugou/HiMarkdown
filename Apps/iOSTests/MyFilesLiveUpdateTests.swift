@@ -12,7 +12,7 @@ final class MyFilesLiveUpdateTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: root) }
         try Data("One".utf8).write(to: root.appendingPathComponent("One.md"))
 
-        let browser = MyFilesViewController(directory: root)
+        let browser = MyFilesViewController(directory: root, isRoot: false)
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 800))
         window.rootViewController = UINavigationController(rootViewController: browser)
         window.isHidden = false

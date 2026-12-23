@@ -21,8 +21,6 @@
 "Redo" = "Utfør likevel";
 "Reset Text Size" = "Tilbakestill tekststørrelse";
 "Share" = "Del";
-"Share as HTML" = "Del som HTML";
-"Share as PDF" = "Del som PDF";
 "Smaller Text" = "Mindre tekst";
 "Strikethrough" = "Gjennomstreking";
 "Task List" = "Oppgaveliste";
@@ -58,7 +56,6 @@
 "System follows your device's light or dark setting. Other themes set their own colors." = "«System»-temaet følger den lyse eller mørke innstillingen på enheten din. Andre temaer angir sine egne farger.";
 "Convert a typed double hyphen toward an em dash." = "Konverterer to skrevne bindestreker til en lang tankestrek.";
 
-"Share as EPUB" = "Del som EPUB";
 "Highlight" = "Fremheving";
 "Inline Math" = "Innebygd matematikk";
 "Increase Indent" = "Øk innrykk";
@@ -78,11 +75,7 @@
 "Toggle Comment" = "Slå kommentar av/på";
 "Select" = "Velg";
 "Move" = "Flytt";
-"No items selected" = "Ingen elementer valgt";
-"%d items selected" = "%d elementer valgt";
-"Delete %d items?" = "Vil du slette %d elementer?";
 "Deleted %d items" = "%d elementer slettet";
-"Some items could not be deleted." = "Noen elementer kunne ikke slettes.";
 "Copy as Plain Text" = "Kopier som ren tekst";
 "Privacy Policy" = "Personvernerklæring";
 "Previous Cell" = "Forrige celle";
@@ -119,8 +112,6 @@
 "No folders here. Move it into this folder, or pick another." = "Her finnes ingen undermapper. Flytt elementet hit, eller velg en annen mappe.";
 "Tap + to create your first Markdown document or a folder." = "Trykk på + for å opprette det første Markdown-dokumentet eller en mappe.";
 "No Results" = "Ingen resultater";
-"Delete this folder and everything in it?" = "Vil du slette denne mappen og alt i den?";
-"Import from Files…" = "Importer fra Filer…";
 "Couldn't add the image" = "Kunne ikke legge til bildet";
 "Move Here" = "Flytt hit";
 "No documents match “%@”." = "Ingen dokumenter samsvarer med «%@».";
@@ -132,7 +123,6 @@
 "Under a minute" = "Under ett minutt";
 "1 item" = "1 element";
 "Size" = "Størrelse";
-"This folder is empty. Tap + to add a document." = "Mappen er tom. Trykk på + for å legge til et dokument.";
 "Folder Name" = "Mappenavn";
 "Choose a document from My Files to start editing." = "Velg et dokument fra «Mine filer» for å begynne å redigere.";
 "As you type, straight quotes become curly quotes and two hyphens become an en dash (–). Prefer Em Dashes makes them an em dash (—) instead." = "Når du skriver, blir rette anførselstegn til buede, og to bindestreker blir en kort tankestrek (–). Når «Foretrekk lange tankestreker» er på, blir de i stedet en lang tankestrek (—).";
@@ -151,7 +141,6 @@
 "Imported" = "Importert";
 "Tints the folders, selection, and controls across the app." = "Farger mappene, markeringene og kontrollene i hele appen.";
 "File Name" = "Filnavn";
-"Delete this document?" = "Vil du slette dette dokumentet?";
 "Welcome" = "Velkommen";
 "Characters (no spaces)" = "Tegn (uten mellomrom)";
 "Ascending" = "Stigende";

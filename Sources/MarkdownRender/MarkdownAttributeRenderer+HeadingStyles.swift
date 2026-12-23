@@ -40,9 +40,22 @@ public extension MarkdownAttributeRenderer {
                 range: block.sourceRange
             )
         }
-        // Keep an unfinished heading readable and its line geometry steady
-        // while the user moves between it and the rest of the document.
-        guard !block.isEmptyHeading else { return }
+        // An unfinished heading keeps its markers readable wherever the caret is. It has
+        // its final size from the space on, so the first letter moves nothing.
+        guard !block.isEmptyHeading else {
+            let line = (source as NSString).substring(with: block.sourceRange)
+            guard let next = line.drop(while: { $0 == " " }).drop(while: { $0 == "#" }).first,
+                  next == " " || next == "\t" else { return }
+            attributed.addAttributes([
+                .font: bodyFont(ofSize: headingFontSize(forLevel: level), weight: weight),
+                .foregroundColor: settings.palette.color(.secondaryText),
+                .paragraphStyle: headingParagraphStyle(
+                    paragraphSpacingBefore: paragraphSpacingBefore,
+                    paragraphSpacing: paragraphSpacing
+                )
+            ], range: block.sourceRange)
+            return
+        }
         attributed.addAttributes([
             .font: bodyFont(ofSize: headingFontSize(forLevel: level), weight: weight),
             .foregroundColor: settings.palette.color(.heading),

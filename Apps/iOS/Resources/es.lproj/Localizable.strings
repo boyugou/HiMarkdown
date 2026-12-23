@@ -21,8 +21,6 @@
 "Redo" = "Rehacer";
 "Reset Text Size" = "Restablecer tamaño del texto";
 "Share" = "Compartir";
-"Share as HTML" = "Compartir como HTML";
-"Share as PDF" = "Compartir como PDF";
 "Smaller Text" = "Texto más pequeño";
 "Strikethrough" = "Tachado";
 "Task List" = "Lista de tareas";
@@ -58,7 +56,6 @@
 "System follows your device's light or dark setting. Other themes set their own colors." = "El tema «Sistema» sigue el ajuste claro u oscuro de tu dispositivo. Los demás temas establecen sus propios colores.";
 "Convert a typed double hyphen toward an em dash." = "Convierte dos guiones escritos en una raya.";
 
-"Share as EPUB" = "Compartir como EPUB";
 "Highlight" = "Resaltado";
 "Inline Math" = "Fórmula en línea";
 "Increase Indent" = "Aumentar sangría";
@@ -78,11 +75,7 @@
 "Toggle Comment" = "Activar o desactivar comentario";
 "Select" = "Seleccionar";
 "Move" = "Mover";
-"No items selected" = "No hay elementos seleccionados";
-"%d items selected" = "%d elementos seleccionados";
-"Delete %d items?" = "¿Eliminar %d elementos?";
 "Deleted %d items" = "%d elementos eliminados";
-"Some items could not be deleted." = "No se pudieron eliminar algunos elementos.";
 "Copy as Plain Text" = "Copiar como texto sin formato";
 "Privacy Policy" = "Política de privacidad";
 "Previous Cell" = "Celda anterior";
@@ -119,8 +112,6 @@
 "No folders here. Move it into this folder, or pick another." = "No hay subcarpetas aquí. Mueve el elemento a esta carpeta o elige otra.";
 "Tap + to create your first Markdown document or a folder." = "Toca + para crear tu primer documento Markdown o una carpeta.";
 "No Results" = "Sin resultados";
-"Delete this folder and everything in it?" = "¿Eliminar esta carpeta y todo su contenido?";
-"Import from Files…" = "Importar desde Archivos…";
 "Couldn't add the image" = "No se pudo añadir la imagen";
 "Move Here" = "Mover aquí";
 "No documents match “%@”." = "No hay documentos que coincidan con “%@”.";
@@ -132,7 +123,6 @@
 "Under a minute" = "Menos de un minuto";
 "1 item" = "1 elemento";
 "Size" = "Tamaño";
-"This folder is empty. Tap + to add a document." = "La carpeta está vacía. Toca + para añadir un documento.";
 "Folder Name" = "Nombre de la carpeta";
 "Choose a document from My Files to start editing." = "Elige un documento de Mis archivos para empezar a editar.";
 "As you type, straight quotes become curly quotes and two hyphens become an en dash (–). Prefer Em Dashes makes them an em dash (—) instead." = "Al escribir, las comillas rectas se convierten en comillas tipográficas y dos guiones se convierten en una semirraya (–). Con la opción “Preferir rayas”, se convierten en una raya (—).";
@@ -151,7 +141,6 @@
 "Imported" = "Importado";
 "Tints the folders, selection, and controls across the app." = "Tiñe las carpetas, la selección y los controles de toda la app.";
 "File Name" = "Nombre de archivo";
-"Delete this document?" = "¿Eliminar este documento?";
 "Welcome" = "Bienvenido";
 "Characters (no spaces)" = "Caracteres (sin espacios)";
 "Ascending" = "Ascendente";

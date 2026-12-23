@@ -1,10 +1,10 @@
+import MarkdownCore
 import XCTest
 @testable import HiMarkdowniOS
 
-/// Verifies the first-launch welcome seeding: the document is written once, is
-/// not re-seeded or resurrected after deletion, and its body carries the
-/// showcase content intact (the `\\`-continuation joins and escaped math must
-/// survive into the on-disk Markdown).
+/// The welcome document is written once, never returns after deletion, and has the same
+/// parts in every language.
+@MainActor
 final class WelcomeDocumentTests: XCTestCase {
     private var tempRoot: URL!
     private var defaults: UserDefaults!
@@ -17,13 +17,13 @@ final class WelcomeDocumentTests: XCTestCase {
         try FileManager.default.createDirectory(at: tempRoot, withIntermediateDirectories: true)
         suiteName = "test.welcome.\(UUID().uuidString)"
         defaults = UserDefaults(suiteName: suiteName)
-        savedLastOpened = EditorPreferenceStore.lastOpenedDocumentPath
+        savedLastOpened = EditorPreferenceStore.lastOpenedDocument
     }
 
     override func tearDownWithError() throws {
         try? FileManager.default.removeItem(at: tempRoot)
         defaults.removePersistentDomain(forName: suiteName)
-        EditorPreferenceStore.lastOpenedDocumentPath = savedLastOpened
+        EditorPreferenceStore.lastOpenedDocument = savedLastOpened
     }
 
     func testSeedsOnFirstLaunch() throws {
@@ -56,19 +56,22 @@ final class WelcomeDocumentTests: XCTestCase {
         )
     }
 
-    func testBodyCarriesShowcaseContentIntact() {
-        let body = WelcomeDocument.body
-        // Prose joins from the `\`-continuations land without gluing words.
-        XCTAssertTrue(body.contains("exactly what you see"))
-        XCTAssertTrue(body.contains("stands on its own:"))
-        XCTAssertFalse(body.contains("exactlywhat"), "a continuation join dropped a space")
-        // Each showcased construct survives.
-        XCTAssertTrue(body.contains("[link](https://github.com/boyugou/HiMarkdown)"))
-        XCTAssertTrue(body.contains("- [x] Open Hi Markdown"))
-        XCTAssertTrue(body.contains("```swift"))
-        XCTAssertTrue(body.contains("| Feature   | Where it shows  |"))
-        // Math backslashes are single (escaped `\\` in source -> one `\` on disk).
-        XCTAssertTrue(body.contains("$e^{i\\pi} + 1 = 0$"))
-        XCTAssertTrue(body.contains("\\int_0^1 x^2 \\, dx = \\frac{1}{3}"))
+    /// Each language asks for the same three actions and keeps the same constructs.
+    func testEveryTranslationHasTheSameParts() throws {
+        let folders = try XCTUnwrap(Bundle.main.urls(forResourcesWithExtension: "lproj", subdirectory: nil))
+        let files = folders.map { $0.appendingPathComponent("Welcome.markdown") }
+            .filter { FileManager.default.fileExists(atPath: $0.path) }
+        XCTAssertGreaterThan(files.count, 1)
+        for file in files {
+            let body = try String(contentsOf: file, encoding: .utf8)
+            let kinds = MarkdownParser().parse(body).blocks.map(\.kind)
+            let place = file.deletingLastPathComponent().lastPathComponent
+            XCTAssertEqual(kinds.filter { if case .taskListItem = $0 { true } else { false } }.count, 3, place)
+            XCTAssertEqual(kinds.filter { if case .heading = $0 { true } else { false } }.count, 3, place)
+            XCTAssertTrue(body.contains("](https://github.com/boyugou/HiMarkdown)"), place)
+            XCTAssertTrue(body.contains("```swift\n"), place)
+            XCTAssertTrue(body.contains("$e^{i\\pi} + 1 = 0$"), place)
+            XCTAssertTrue(body.contains("\\int_0^1 x^2 \\, dx = \\frac{1}{3}"), place)
+        }
     }
 }

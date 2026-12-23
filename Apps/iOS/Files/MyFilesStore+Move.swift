@@ -1,14 +1,19 @@
 import Foundation
 import MarkdownCore
 import OSLog
+import PlatformKit
 
 extension MyFilesStore {
     private static let moveQueue = DispatchQueue(label: "com.boyugou.himarkdown.my-files-move")
 
-    static func moveInBackground(_ items: [MyFilesItem], into destination: URL) async throws -> [URL: URL] {
+    static func moveInBackground(
+        _ items: [MyFilesItem], into destination: URL, outsideFolders: [URL]
+    ) async throws -> [URL: URL] {
         try await withCheckedThrowingContinuation { continuation in
             moveQueue.async {
-                continuation.resume(with: Result { try MyFilesStore().move(items, into: destination) })
+                continuation.resume(with: Result {
+                    try MyFilesStore().move(items, into: destination, outsideFolders: outsideFolders)
+                })
             }
         }
     }
@@ -31,9 +36,17 @@ extension MyFilesStore {
 
     /// Plans all names before inspecting references, then relocates the selected
     /// items together. Assets outside the selection keep their existing paths
-    /// so notes left behind can keep referring to them.
+    /// so notes left behind can keep referring to them. The links in a note that goes to
+    /// another place, such as from an outside folder to My Files, stay as they are: no
+    /// path leads from one place to the other.
     @discardableResult
-    func move(_ items: [MyFilesItem], into destination: URL) throws -> [URL: URL] {
+    func move(
+        _ items: [MyFilesItem], into destination: URL, outsideFolders: [URL] = []
+    ) throws -> [URL: URL] {
+        func place(of url: URL) -> URL? {
+            (outsideFolders + [Self.documentsRoot]).first { url.path(inside: $0) != nil }
+        }
+        let target = place(of: destination)
         let targetFolder = destination.resolvingSymlinksInPath().standardizedFileURL
         let caseSensitive = try destination.resourceValues(forKeys: [.volumeSupportsCaseSensitiveNamesKey])
             .volumeSupportsCaseSensitiveNames ?? true
@@ -77,12 +90,14 @@ extension MyFilesStore {
         )
         try fileManager.createDirectory(at: staging, withIntermediateDirectories: false)
         defer { try? fileManager.removeItem(at: staging) }
-        let rewrites = try referenceRewrites(for: moves, caseSensitive: caseSensitive, staging: staging)
+        let rewrites = try referenceRewrites(
+            for: moves.filter { place(of: $0.item.url) == target }, caseSensitive: caseSensitive, staging: staging
+        )
         var moved: [Move] = []
         var rewritten: [Rewrite] = []
         do {
             for move in moves {
-                try fileManager.moveItem(at: move.item.url, to: move.destination)
+                try relocate(move.item.url, to: move.destination)
                 moved.append(move)
             }
             for rewrite in rewrites {
@@ -110,7 +125,7 @@ extension MyFilesStore {
                 }
             }
             for move in moved.reversed() {
-                do { try fileManager.moveItem(at: move.destination, to: move.item.url) }
+                do { try relocate(move.destination, to: move.item.url) }
                 catch {
                     log
                         .error(
@@ -191,7 +206,7 @@ extension MyFilesStore {
             let values = try url.resourceValues(forKeys: keys)
             if values.isSymbolicLink == true {
                 contents.skipDescendants()
-            } else if values.isRegularFile == true, url.pathExtension.lowercased() == "md" {
+            } else if values.isRegularFile == true, MarkdownFileTypes.isDocument(url) {
                 documents.append(url)
             }
         }

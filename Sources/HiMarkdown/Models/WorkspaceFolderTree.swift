@@ -1,4 +1,5 @@
 import Foundation
+import PlatformKit
 
 /// One entry in the workspace folder browser: a Markdown file or a directory
 /// that (transitively) contains Markdown files. Directories carry their already
@@ -52,9 +53,6 @@ enum WorkspaceFolderTree {
         let fileName = fileURL.lastPathComponent
         return parentName.isEmpty ? fileName : "\(parentName)/\(fileName)"
     }
-
-    /// File extensions treated as Markdown by the browser.
-    static let markdownExtensions: Set<String> = ["md", "markdown", "mdown", "mkd", "mkdn", "markdn", "txt"]
 
     private static let maxDepth = 16
 
@@ -114,7 +112,7 @@ enum WorkspaceFolderTree {
     }
 
     static func isMarkdown(_ url: URL) -> Bool {
-        markdownExtensions.contains(url.pathExtension.lowercased())
+        MarkdownFileTypes.isDocument(url)
     }
 
     /// Flattens a built tree into a single list of every Markdown *file* (no

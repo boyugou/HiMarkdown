@@ -373,22 +373,6 @@ extension MarkdownTextView {
         }
     }
 
-    /// Draws the dimmed placeholder prompt at the text origin when the document is
-    /// empty, matching the Mac editor. The font tracks the body size so it sits
-    /// where typing will begin.
-    func drawPlaceholderIfNeeded() {
-        guard isEditable, textStorage.length == 0, let placeholderText, !placeholderText.isEmpty else { return }
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: UIFont.systemFont(ofSize: bodyFontSize),
-            .foregroundColor: UIColor.placeholderText
-        ]
-        let origin = CGPoint(
-            x: textContainerInset.left + textContainer.lineFragmentPadding,
-            y: textContainerInset.top
-        )
-        (placeholderText as NSString).draw(at: origin, withAttributes: attributes)
-    }
-
     // MARK: - Inline-code pills
 
     /// Appearance-adaptive fill behind inline `code` spans, matching the macOS

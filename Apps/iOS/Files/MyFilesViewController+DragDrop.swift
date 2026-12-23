@@ -12,9 +12,13 @@ extension MyFilesViewController: UICollectionViewDragDelegate {
         itemsForBeginning session: UIDragSession,
         at indexPath: IndexPath
     ) -> [UIDragItem] {
-        guard !isSearching, let item = item(at: indexPath), !item.isDirectory else { return [] }
+        guard !isSearching, let item = item(at: indexPath), !item.isDirectory, item.outside == nil else { return [] }
         let provider = NSItemProvider(contentsOf: item.url) ?? NSItemProvider()
         provider.suggestedName = item.displayName
+        // Dropped at the edge of the screen, it opens in a window of its own.
+        if let activity = SceneDelegate.activity(for: item.url, in: locations) {
+            provider.registerObject(activity, visibility: .all)
+        }
         let drag = UIDragItem(itemProvider: provider)
         drag.localObject = item.url
         return [drag]
@@ -41,7 +45,8 @@ extension MyFilesViewController: UICollectionViewDropDelegate {
         if isSearching { return UICollectionViewDropProposal(operation: .cancel) }
         let isLocal = session.localDragSession != nil
         // A local document dropped onto a folder row moves into it.
-        if isLocal, let dest = destinationIndexPath, let target = item(at: dest), target.isDirectory {
+        if isLocal, let dest = destinationIndexPath, let target = item(at: dest), target.isDirectory,
+           target.outside == nil {
             return UICollectionViewDropProposal(operation: .move, intent: .insertIntoDestinationIndexPath)
         }
         // A local document dropped anywhere else has no meaning (order is by the
@@ -58,7 +63,8 @@ extension MyFilesViewController: UICollectionViewDropDelegate {
         let dragItems = coordinator.items.map(\.dragItem)
         // Move local documents into a folder row.
         if coordinator.session.localDragSession != nil,
-           let dest = coordinator.destinationIndexPath, let folder = item(at: dest), folder.isDirectory {
+           let dest = coordinator.destinationIndexPath, let folder = item(at: dest), folder.isDirectory,
+           folder.outside == nil {
             let documents = dragItems.compactMap { dragItem -> MyFilesItem? in
                 guard let source = dragItem.localObject as? URL else { return nil }
                 return MyFilesItem(url: source, isDirectory: false, modifiedDate: .distantPast, size: 0)

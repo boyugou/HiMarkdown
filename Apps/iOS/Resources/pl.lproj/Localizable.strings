@@ -21,8 +21,6 @@
 "Redo" = "Przywróć";
 "Reset Text Size" = "Wyzeruj wielkość tekstu";
 "Share" = "Udostępnij";
-"Share as HTML" = "Udostępnij jako HTML";
-"Share as PDF" = "Udostępnij jako PDF";
 "Smaller Text" = "Mniejszy tekst";
 "Strikethrough" = "Przekreślenie";
 "Task List" = "Lista zadań";
@@ -58,7 +56,6 @@
 "System follows your device's light or dark setting. Other themes set their own colors." = "Motyw „System“ jest zgodny z jasnym lub ciemnym ustawieniem Twojego urządzenia. Pozostałe motywy ustawiają własne kolory.";
 "Convert a typed double hyphen toward an em dash." = "Zamienia dwa wpisane łączniki na pauzę.";
 
-"Share as EPUB" = "Udostępnij jako EPUB";
 "Highlight" = "Wyróżnienie";
 "Inline Math" = "Wzór w wierszu";
 "Increase Indent" = "Zwiększ wcięcie";
@@ -78,11 +75,7 @@
 "Toggle Comment" = "Przełącz komentarz";
 "Select" = "Wybierz";
 "Move" = "Przenieś";
-"No items selected" = "Nie wybrano żadnych elementów";
-"%d items selected" = "Wybrano %d elementów";
-"Delete %d items?" = "Usunąć %d elementów?";
 "Deleted %d items" = "Usunięto %d elementów";
-"Some items could not be deleted." = "Nie udało się usunąć niektórych elementów.";
 "Copy as Plain Text" = "Kopiuj jako zwykły tekst";
 "Privacy Policy" = "Polityka prywatności";
 "Previous Cell" = "Poprzednia komórka";
@@ -119,8 +112,6 @@
 "No folders here. Move it into this folder, or pick another." = "Nie ma tu podfolderów. Przenieś element do tego folderu lub wybierz inny.";
 "Tap + to create your first Markdown document or a folder." = "Stuknij +, aby utworzyć pierwszy dokument Markdown lub folder.";
 "No Results" = "Brak wyników";
-"Delete this folder and everything in it?" = "Usunąć ten folder i wszystko, co się w nim znajduje?";
-"Import from Files…" = "Importuj z Plików…";
 "Couldn't add the image" = "Nie udało się dodać obrazu";
 "Move Here" = "Przenieś tutaj";
 "No documents match “%@”." = "Brak dokumentów pasujących do „%@”.";
@@ -132,7 +123,6 @@
 "Under a minute" = "Mniej niż minuta";
 "1 item" = "1 element";
 "Size" = "Rozmiar";
-"This folder is empty. Tap + to add a document." = "Ten folder jest pusty. Stuknij +, aby dodać dokument.";
 "Folder Name" = "Nazwa folderu";
 "Choose a document from My Files to start editing." = "Wybierz dokument z „Moje pliki”, aby zacząć edycję.";
 "As you type, straight quotes become curly quotes and two hyphens become an en dash (–). Prefer Em Dashes makes them an em dash (—) instead." = "Podczas pisania proste cudzysłowy zmieniają się w typograficzne, a dwa łączniki w półpauzę (–). Opcja „Preferuj pauzy” zamienia je w pauzę (—).";
@@ -151,7 +141,6 @@
 "Imported" = "Zaimportowany";
 "Tints the folders, selection, and controls across the app." = "Koloruje foldery, zaznaczenia i elementy sterujące w całej aplikacji.";
 "File Name" = "Nazwa pliku";
-"Delete this document?" = "Usunąć ten dokument?";
 "Welcome" = "Witamy";
 "Characters (no spaces)" = "Znaki (bez spacji)";
 "Ascending" = "Rosnąco";

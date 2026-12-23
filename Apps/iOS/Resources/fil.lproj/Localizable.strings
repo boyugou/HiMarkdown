@@ -21,8 +21,6 @@
 "Redo" = "I-redo";
 "Reset Text Size" = "I-reset ang Laki ng Teksto";
 "Share" = "Ibahagi";
-"Share as HTML" = "Ibahagi bilang HTML";
-"Share as PDF" = "Ibahagi bilang PDF";
 "Smaller Text" = "Mas Maliit na Teksto";
 "Strikethrough" = "Strikethrough";
 "Task List" = "Listahan ng Gawain";
@@ -58,7 +56,6 @@
 "System follows your device's light or dark setting. Other themes set their own colors." = "Sinusunod ng temang “Sistema” ang light o dark na setting ng iyong device. May sariling mga kulay ang ibang tema.";
 "Convert a typed double hyphen toward an em dash." = "Kino-convert ang dalawang magkasunod na gitling tungo sa isang mahabang gitling.";
 
-"Share as EPUB" = "Ibahagi bilang EPUB";
 "Highlight" = "Highlight";
 "Inline Math" = "Inline na Math";
 "Increase Indent" = "Palakihin ang Indent";
@@ -78,11 +75,7 @@
 "Toggle Comment" = "I-toggle ang Komento";
 "Select" = "Piliin";
 "Move" = "Ilipat";
-"No items selected" = "Walang napiling item";
-"%d items selected" = "%d item na napili";
-"Delete %d items?" = "Burahin ang %d item?";
 "Deleted %d items" = "Nabura ang %d item";
-"Some items could not be deleted." = "Hindi mabura ang ilang item.";
 "Copy as Plain Text" = "Kopyahin bilang Plain na Teksto";
 "Privacy Policy" = "Patakaran sa Privacy";
 "Previous Cell" = "Nakaraang cell";
@@ -119,8 +112,6 @@
 "No folders here. Move it into this folder, or pick another." = "Walang subfolder dito. Ilipat ito dito, o pumili ng ibang folder.";
 "Tap + to create your first Markdown document or a folder." = "Pindutin ang + para gumawa ng unang dokumentong Markdown o folder.";
 "No Results" = "Walang Resulta";
-"Delete this folder and everything in it?" = "Burahin ang folder na ito at ang lahat ng nasa loob nito?";
-"Import from Files…" = "Mag-import mula sa Files…";
 "Couldn't add the image" = "Hindi maidagdag ang larawan";
 "Move Here" = "Ilipat Dito";
 "No documents match “%@”." = "Walang dokumentong tumutugma sa “%@”.";
@@ -132,7 +123,6 @@
 "Under a minute" = "Wala pang isang minuto";
 "1 item" = "Isang item";
 "Size" = "Laki";
-"This folder is empty. Tap + to add a document." = "Walang laman ang folder na ito. Pindutin ang + para magdagdag ng dokumento.";
 "Folder Name" = "Pangalan ng Folder";
 "Choose a document from My Files to start editing." = "Pumili ng dokumento mula sa Aking mga File para magsimulang mag-edit.";
 "As you type, straight quotes become curly quotes and two hyphens become an en dash (–). Prefer Em Dashes makes them an em dash (—) instead." = "Habang nagta-type, nagiging kulot na quote ang tuwid na quote at nagiging en dash (–) ang dalawang gitling. Kapag naka-on ang “Piliin ang Mahahabang Gitling”, nagiging em dash (—) ang mga ito.";
@@ -151,7 +141,6 @@
 "Imported" = "Na-import";
 "Tints the folders, selection, and controls across the app." = "Kinukulayan ang mga folder, mga napiling item, at mga kontrol sa buong app.";
 "File Name" = "Pangalan ng File";
-"Delete this document?" = "Burahin ang dokumentong ito?";
 "Welcome" = "Welcome";
 "Characters (no spaces)" = "Mga Karakter (walang espasyo)";
 "Ascending" = "Pataas";

@@ -40,18 +40,19 @@ final class SpotlightIndexerTests: XCTestCase {
         XCTAssertEqual(item.attributeSet.contentDescription, "Project Details.")
     }
 
-    func testBuildItemsFindsMarkdownRecursivelyOnly() throws {
+    func testBuildItemsFindsDocumentsInEveryFolder() throws {
         try Data("a".utf8).write(to: root.appendingPathComponent("a.md"))
         let sub = root.appendingPathComponent("sub")
         try FileManager.default.createDirectory(at: sub, withIntermediateDirectories: true)
         try Data("b".utf8).write(to: sub.appendingPathComponent("b.md"))
         try Data("c".utf8).write(to: root.appendingPathComponent("c.txt"))
+        try Data("d".utf8).write(to: root.appendingPathComponent("d.png"))
 
         let names = Set(
             SpotlightIndexer.buildItems(root: root)
                 .map { URL(fileURLWithPath: $0.uniqueIdentifier).lastPathComponent }
         )
-        XCTAssertEqual(names, ["a.md", "b.md"])
+        XCTAssertEqual(names, ["a.md", "b.md", "c.txt"])
     }
 
     func testDocumentPathFromSpotlightActivity() {

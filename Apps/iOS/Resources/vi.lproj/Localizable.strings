@@ -21,8 +21,6 @@
 "Redo" = "Làm lại";
 "Reset Text Size" = "Đặt lại cỡ chữ";
 "Share" = "Chia sẻ";
-"Share as HTML" = "Chia sẻ dưới dạng HTML";
-"Share as PDF" = "Chia sẻ dưới dạng PDF";
 "Smaller Text" = "Chữ nhỏ hơn";
 "Strikethrough" = "Gạch ngang";
 "Task List" = "Danh sách công việc";
@@ -58,7 +56,6 @@
 "System follows your device's light or dark setting. Other themes set their own colors." = "Giao diện “Hệ thống” tuân theo cài đặt sáng hoặc tối của thiết bị của bạn. Các giao diện khác tự đặt màu của riêng mình.";
 "Convert a typed double hyphen toward an em dash." = "Chuyển hai dấu gạch nối được nhập thành một dấu gạch ngang dài.";
 
-"Share as EPUB" = "Chia sẻ dưới dạng EPUB";
 "Highlight" = "Tô sáng";
 "Inline Math" = "Công thức nội dòng";
 "Increase Indent" = "Tăng thụt lề";
@@ -78,11 +75,7 @@
 "Toggle Comment" = "Bật/tắt chú thích";
 "Select" = "Chọn";
 "Move" = "Di chuyển";
-"No items selected" = "Không có mục nào được chọn";
-"%d items selected" = "Đã chọn %d mục";
-"Delete %d items?" = "Xóa %d mục?";
 "Deleted %d items" = "Đã xóa %d mục";
-"Some items could not be deleted." = "Không thể xóa một số mục.";
 "Copy as Plain Text" = "Sao chép dưới dạng văn bản thuần";
 "Privacy Policy" = "Chính sách quyền riêng tư";
 "Previous Cell" = "Ô trước";
@@ -119,8 +112,6 @@
 "No folders here. Move it into this folder, or pick another." = "Không có thư mục con nào ở đây. Hãy di chuyển vào thư mục này hoặc chọn thư mục khác.";
 "Tap + to create your first Markdown document or a folder." = "Chạm vào + để tạo tài liệu Markdown đầu tiên hoặc một thư mục.";
 "No Results" = "Không có kết quả";
-"Delete this folder and everything in it?" = "Xóa thư mục này và mọi nội dung bên trong?";
-"Import from Files…" = "Nhập từ Tệp…";
 "Couldn't add the image" = "Không thể thêm hình ảnh";
 "Move Here" = "Di chuyển đến đây";
 "No documents match “%@”." = "Không có tài liệu nào khớp với “%@”.";
@@ -132,7 +123,6 @@
 "Under a minute" = "Chưa đến một phút";
 "1 item" = "1 mục";
 "Size" = "Kích thước";
-"This folder is empty. Tap + to add a document." = "Thư mục này trống. Chạm vào + để thêm tài liệu.";
 "Folder Name" = "Tên thư mục";
 "Choose a document from My Files to start editing." = "Chọn một tài liệu trong “Tệp của tôi” để bắt đầu chỉnh sửa.";
 "As you type, straight quotes become curly quotes and two hyphens become an en dash (–). Prefer Em Dashes makes them an em dash (—) instead." = "Khi bạn gõ, dấu nháy thẳng sẽ đổi thành dấu nháy cong và hai dấu gạch nối sẽ đổi thành gạch ngang ngắn (–). Nếu bật “Ưu tiên gạch ngang dài”, chúng sẽ đổi thành gạch ngang dài (—).";
@@ -151,7 +141,6 @@
 "Imported" = "Tài liệu đã nhập";
 "Tints the folders, selection, and controls across the app." = "Tô màu cho thư mục, mục được chọn và các điều khiển trong toàn bộ ứng dụng.";
 "File Name" = "Tên tệp";
-"Delete this document?" = "Xóa tài liệu này?";
 "Welcome" = "Chào mừng";
 "Characters (no spaces)" = "Ký tự (không tính khoảng trắng)";
 "Ascending" = "Tăng dần";

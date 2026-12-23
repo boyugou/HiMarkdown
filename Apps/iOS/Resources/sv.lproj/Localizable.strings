@@ -21,8 +21,6 @@
 "Redo" = "Gör om";
 "Reset Text Size" = "Återställ textstorlek";
 "Share" = "Dela";
-"Share as HTML" = "Dela som HTML";
-"Share as PDF" = "Dela som PDF";
 "Smaller Text" = "Mindre text";
 "Strikethrough" = "Genomstruken";
 "Task List" = "Uppgiftslista";
@@ -58,7 +56,6 @@
 "System follows your device's light or dark setting. Other themes set their own colors." = "Temat ”System” följer enhetens ljusa eller mörka inställning. Andra teman anger sina egna färger.";
 "Convert a typed double hyphen toward an em dash." = "Omvandlar två skrivna bindestreck till ett tankstreck.";
 
-"Share as EPUB" = "Dela som EPUB";
 "Highlight" = "Markering";
 "Inline Math" = "Infogad matematik";
 "Increase Indent" = "Öka indrag";
@@ -78,11 +75,7 @@
 "Toggle Comment" = "Växla kommentar";
 "Select" = "Markera";
 "Move" = "Flytta";
-"No items selected" = "Inga objekt markerade";
-"%d items selected" = "%d objekt markerade";
-"Delete %d items?" = "Vill du radera %d objekt?";
 "Deleted %d items" = "%d objekt raderade";
-"Some items could not be deleted." = "Vissa objekt kunde inte raderas.";
 "Copy as Plain Text" = "Kopiera som oformaterad text";
 "Privacy Policy" = "Integritetspolicy";
 "Previous Cell" = "Föregående cell";
@@ -119,8 +112,6 @@
 "No folders here. Move it into this folder, or pick another." = "Inga mappar här. Flytta objektet hit eller välj en annan mapp.";
 "Tap + to create your first Markdown document or a folder." = "Tryck på + för att skapa ditt första Markdown-dokument eller en mapp.";
 "No Results" = "Inga resultat";
-"Delete this folder and everything in it?" = "Vill du radera den här mappen och allt i den?";
-"Import from Files…" = "Importera från Filer…";
 "Couldn't add the image" = "Det gick inte att lägga till bilden";
 "Move Here" = "Flytta hit";
 "No documents match “%@”." = "Inga dokument matchar ”%@”.";
@@ -132,7 +123,6 @@
 "Under a minute" = "Mindre än en minut";
 "1 item" = "1 objekt";
 "Size" = "Storlek";
-"This folder is empty. Tap + to add a document." = "Mappen är tom. Tryck på + för att lägga till ett dokument.";
 "Folder Name" = "Mappnamn";
 "Choose a document from My Files to start editing." = "Välj ett dokument i Mina filer för att börja redigera.";
 "As you type, straight quotes become curly quotes and two hyphens become an en dash (–). Prefer Em Dashes makes them an em dash (—) instead." = "När du skriver blir raka citattecken typografiska och två bindestreck blir ett kort tankstreck (–). Med ”Föredra tankstreck” blir de i stället ett långt tankstreck (—).";
@@ -151,7 +141,6 @@
 "Imported" = "Importerat";
 "Tints the folders, selection, and controls across the app." = "Färgar mapparna, markeringen och kontrollerna i hela appen.";
 "File Name" = "Filnamn";
-"Delete this document?" = "Vill du radera dokumentet?";
 "Welcome" = "Välkommen";
 "Characters (no spaces)" = "Tecken (utan mellanslag)";
 "Ascending" = "Stigande";

@@ -232,9 +232,19 @@ The touch app edits the same plain `.md` files with the same rendering engine.
 
 - **My Files.** The sidebar lists the documents and folders in the app's own
   folder, which the Files app shows as **Hi Markdown** on your device. Search
-  finds names and the text inside documents. **Import from Files…** copies a
-  document into My Files. A document that you open from the Files app, for
-  example in iCloud Drive, stays where it is, and your changes are saved there.
+  finds names and the text inside documents. Deleted items go to **Recently
+  Deleted** in the Files app.
+- **New notes.** The button with the pencil opens a new note. Its first line becomes
+  its name. Tap the title above a document to give it another name.
+- **Files elsewhere.** **Open from Files…** and **Add Folder…** in the menu above the
+  list open documents and whole folders from iCloud Drive or another service. They
+  stay where they are, your changes are saved there, and My Files keeps them at
+  the top of the list. The same is true of a document that you open from the
+  Files app. If the document shows pictures from its folder, choose that folder
+  once when the app asks for it.
+- **Changes on another device.** What another device, app, or window writes into an
+  open document appears in it and joins what you typed. If both changed the same
+  lines, the app asks whether to keep both versions or one of them.
 - **Editing.** Tap a checkbox to toggle it, and tap a table cell to edit it in
   place. The toolbar above the keyboard puts formatting one tap away and shows
   which formats are active. A format chosen on an empty line or between words
@@ -245,11 +255,12 @@ The touch app edits the same plain `.md` files with the same rendering engine.
   at the linked heading when the address has one.
 - **Pictures, tables, formulas, and code blocks.** Delete beside a rendered one
   selects it first, and a second press removes it whole.
-- **iPad.** Two documents sit side by side in Split View, and a hardware
-  keyboard gets the full shortcut set.
+- **iPad.** Touch and hold a document and choose **Open in New Window**, or drag it
+  to the edge of the screen, to have two side by side. A hardware keyboard gets
+  the full shortcut set.
 - **Find, share, and hand off.** Find and replace uses the system find panel.
-  Share exports as HTML, PDF, or EPUB with offline math and diagrams, or sends
-  the Markdown file together with its local pictures. Handoff carries a
+  Share sends the Markdown file together with its local pictures, or a PDF, a web page,
+  or an EPUB book with offline math and diagrams. Handoff carries a
   document between your devices.
 
 ## Keyboard shortcuts

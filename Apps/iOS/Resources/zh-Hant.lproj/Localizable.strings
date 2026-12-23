@@ -21,8 +21,6 @@
 "Redo" = "重做";
 "Reset Text Size" = "重設文字大小";
 "Share" = "分享";
-"Share as HTML" = "以 HTML 分享";
-"Share as PDF" = "以 PDF 分享";
 "Smaller Text" = "縮小文字";
 "Strikethrough" = "刪除線";
 "Task List" = "任務列表";
@@ -58,7 +56,6 @@
 "System follows your device's light or dark setting. Other themes set their own colors." = "「系統」佈景主題會跟隨裝置的淺色或深色設定，其他佈景主題則使用各自的顏色。";
 "Convert a typed double hyphen toward an em dash." = "將連續輸入的兩個連字號轉換為長破折號。";
 
-"Share as EPUB" = "以 EPUB 分享";
 "Highlight" = "標示";
 "Inline Math" = "行內公式";
 "Increase Indent" = "增加縮排";
@@ -78,11 +75,7 @@
 "Toggle Comment" = "切換註解";
 "Select" = "選取";
 "Move" = "移動";
-"No items selected" = "未選取任何項目";
-"%d items selected" = "已選取 %d 個項目";
-"Delete %d items?" = "刪除 %d 個項目？";
 "Deleted %d items" = "已刪除 %d 個項目";
-"Some items could not be deleted." = "部分項目無法刪除。";
 "Copy as Plain Text" = "拷貝為純文字";
 "Privacy Policy" = "隱私權政策";
 "Previous Cell" = "上一個儲存格";
@@ -119,8 +112,6 @@
 "No folders here. Move it into this folder, or pick another." = "這裡沒有子檔案夾。可以將它移到這個檔案夾，或選擇其他檔案夾。";
 "Tap + to create your first Markdown document or a folder." = "輕點 + 新增第一篇 Markdown 文件或檔案夾。";
 "No Results" = "沒有結果";
-"Delete this folder and everything in it?" = "要刪除這個檔案夾及其中的所有內容嗎？";
-"Import from Files…" = "從「檔案」匯入…";
 "Couldn't add the image" = "無法加入圖片";
 "Move Here" = "移到這裡";
 "No documents match “%@”." = "沒有符合「%@」的文件。";
@@ -132,7 +123,6 @@
 "Under a minute" = "不到一分鐘";
 "1 item" = "1 個項目";
 "Size" = "大小";
-"This folder is empty. Tap + to add a document." = "這個檔案夾是空的。輕點 + 新增文件。";
 "Folder Name" = "檔案夾名稱";
 "Choose a document from My Files to start editing." = "從「我的檔案」中選擇一篇文件開始編輯。";
 "As you type, straight quotes become curly quotes and two hyphens become an en dash (–). Prefer Em Dashes makes them an em dash (—) instead." = "輸入時，直引號會變成彎引號，兩個連字號會變成短破折號（–）。開啟「偏好長破折號」後，則會改為長破折號（—）。";
@@ -151,7 +141,6 @@
 "Imported" = "匯入的文件";
 "Tints the folders, selection, and controls across the app." = "用於整個 App 中的檔案夾、所選項目與控制項。";
 "File Name" = "檔案名稱";
-"Delete this document?" = "要刪除這份文件嗎？";
 "Welcome" = "歡迎";
 "Characters (no spaces)" = "字元數（不含空格）";
 "Ascending" = "遞增";

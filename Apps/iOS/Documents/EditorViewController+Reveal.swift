@@ -1,4 +1,5 @@
 import EditorKit
+import PlatformKit
 import UIKit
 
 /// The place to show once a document is open: a search result or a linked heading.
@@ -34,7 +35,7 @@ extension EditorViewController {
     /// A linked note opens here when it exists where the link points. Any other
     /// file stays a link the person can edit.
     func canOpenLinkedDocument(_ url: URL) -> Bool {
-        url.pathExtension.lowercased() == "md" && FileManager.default.isReadableFile(atPath: url.path)
+        MarkdownFileTypes.isDocument(url) && FileManager.default.isReadableFile(atPath: url.path)
     }
 
     func openLinkedDocument(_ url: URL, heading: String?) {

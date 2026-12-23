@@ -37,6 +37,11 @@ final class MarkdownHeadingTypingExperienceTests: XCTestCase {
         for key in ["#", "#", " ", "T", "i", "t", "l", "e"] {
             typed += key
             view.insertText(key, replacementRange: NSRange(location: NSNotFound, length: 0))
+            if key == " " {
+                host.container.applyMarkdownRendering(preservingSelection: true)
+                let marker = try XCTUnwrap(view.textStorage?.attribute(.font, at: 0, effectiveRange: nil) as? NSFont)
+                XCTAssertGreaterThan(marker.pointSize, 20, "The line has its final height before the title")
+            }
             if key == "T" {
                 let storage = try XCTUnwrap(view.textStorage)
                 let title = try XCTUnwrap(storage.attribute(
