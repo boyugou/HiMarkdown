@@ -1,4 +1,5 @@
 import AppKit
+import PlatformKit
 import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
@@ -102,6 +103,108 @@ final class MarkdownTableGridLayoutTests: XCTestCase {
         let before = try XCTUnwrap(MarkdownTableGridLayout.measure(rows: rows, targetWidth: threshold - 0.5))
         let after = try XCTUnwrap(MarkdownTableGridLayout.measure(rows: rows, targetWidth: threshold + 0.5))
         XCTAssertEqual(before.columnWidths[1], after.columnWidths[1], accuracy: 4)
+    }
+
+    private func rows(_ texts: [[String]]) -> [[NSAttributedString]] { texts.map { $0.map(cell) } }
+
+    private var months: [[NSAttributedString]] {
+        rows([
+            ["Site", "January", "February", "March", "April", "May", "June", "July", "August", "Total"],
+            ["Outer ledge", "412", "388", "405", "431", "420", "444", "502", "497", "13499"]
+        ])
+    }
+
+    /// The width a column has for text, for the widest of `words` in it.
+    private func assertWhole(
+        _ words: [String], column: Int, in layout: MarkdownTableGridLayout, line: UInt = #line
+    ) {
+        for word in words {
+            XCTAssertGreaterThanOrEqual(
+                layout.columnWidths[column] - 2 * layout.cellPadX, ceil(cell(word).size().width) - 0.01, word,
+                line: line
+            )
+        }
+    }
+
+    func testAGridGetsALittleSmallerBeforeWordsAndNumbersBreak() throws {
+        let layout = try XCTUnwrap(MarkdownTableGridLayout.measure(rows: months, targetWidth: 440))
+        for column in 0..<layout.columnCount {
+            let words = months.flatMap { $0[column].string.components(separatedBy: " ") }
+            assertWhole(words, column: column, in: layout)
+        }
+        XCTAssertGreaterThan(layout.totalWidth, 441)
+        XCTAssertLessThanOrEqual(layout.totalWidth, 440 * 14 / 11 + 1, "14 pt text is never drawn smaller than 11 pt")
+    }
+
+    func testTextThatIsSmallAlreadyKeepsItsSize() throws {
+        let small = months.map { $0.map {
+            NSAttributedString(string: $0.string, attributes: [.font: NSFont.systemFont(ofSize: 11)])
+        } }
+        let layout = try XCTUnwrap(MarkdownTableGridLayout.measure(rows: small, targetWidth: 420))
+        XCTAssertEqual(layout.totalWidth, 420 + layout.border, accuracy: 0.01)
+    }
+
+    func testALongIdentifierBreaksAndDoesNotMakeTheGridSmaller() throws {
+        let table = rows([
+            ["Name", "Default", "Description"],
+            ["maximumNumberOfSimultaneousConnections", "64", "Connections that may be open at the same time."]
+        ])
+        let layout = try XCTUnwrap(MarkdownTableGridLayout.measure(rows: table, targetWidth: 320))
+        XCTAssertEqual(layout.totalWidth, 320 + layout.border, accuracy: 0.01)
+        assertWhole(["Default", "64"], column: 1, in: layout)
+        assertWhole(["Description", "Connections"], column: 2, in: layout)
+    }
+
+    func testDatesAndShortValuesStayOnOneLineBesideProse() throws {
+        let table = rows([
+            ["Date", "Storage", "Notes"],
+            ["2026-03-14", "256 GB", "Strong wind from the west, visibility poor after noon and in the evening."]
+        ])
+        let layout = try XCTUnwrap(MarkdownTableGridLayout.measure(rows: table, targetWidth: 260))
+        XCTAssertEqual(layout.totalWidth, 260 + layout.border, accuracy: 0.01)
+        assertWhole(["2026-03-14"], column: 0, in: layout)
+        assertWhole(["256 GB"], column: 1, in: layout)
+        XCTAssertGreaterThan(layout.columnWidths[2], layout.columnWidths[1])
+    }
+
+    func testChineseColumnsKeepLinesOfSeveralCharacters() throws {
+        let table = rows([
+            ["日期", "观测站", "物种", "数量", "温度", "备注"],
+            ["2026-03-14", "北侧潮池", "银鸥", "1213", "11.4 °C", "西风较强，中午以后能见度变差。"]
+        ])
+        let layout = try XCTUnwrap(MarkdownTableGridLayout.measure(rows: table, targetWidth: 340))
+        for (column, text) in ["日期", "观测站", "物种", "1213", "11.4 °C", "西风较强"].enumerated() {
+            assertWhole([text], column: column, in: layout)
+        }
+    }
+
+    func testColumnsChangeSmoothlyWhileTheWindowIsResized() throws {
+        let tables = [months, rows([
+            ["Name", "Type", "Notes"],
+            ["timeoutIntervalForRequest", "TimeInterval", "Seconds to wait for more data, 2026-03-14."],
+            ["x", "Int", "表格应该自然换行，文字不能丢失。"]
+        ])]
+        for table in tables {
+            var previous: MarkdownTableGridLayout?
+            for target in stride(from: CGFloat(160), to: 900, by: 1) {
+                let layout = try XCTUnwrap(MarkdownTableGridLayout.measure(rows: table, targetWidth: target))
+                if let previous {
+                    for (old, new) in zip(previous.columnWidths, layout.columnWidths) {
+                        XCTAssertEqual(old, new, accuracy: 6, "at \(target)")
+                    }
+                }
+                previous = layout
+            }
+        }
+    }
+
+    func testAGridDrawnSmallerHasThePixelsOfItsPlace() throws {
+        let renderer = MarkdownAttributeRenderer()
+        let cells = [months[0].map(\.string), months[0].map { _ in "---" }, months[1].map(\.string)]
+        let image = try XCTUnwrap(renderer.tableGridImage(cells: cells, alignments: [], contentWidth: 440))
+        XCTAssertGreaterThan(image.size.width, 450)
+        let bitmap = try XCTUnwrap(image.cgImage(forProposedRect: nil, context: nil, hints: nil))
+        XCTAssertEqual(CGFloat(bitmap.width), 440 * PlatformScreen.mainScale, accuracy: 1)
     }
 
     func testCellRectsTileWithoutOverlap() throws {

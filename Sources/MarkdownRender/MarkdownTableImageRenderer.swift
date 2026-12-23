@@ -62,7 +62,7 @@ public enum MarkdownTableImageRenderer {
     static func image(of drawing: MarkdownTableDrawing, scale: CGFloat) -> PlatformImage? {
         guard drawing.layout.fitsRaster else { return nil }
         let size = drawing.size
-        let pixelScale = max(1, scale)
+        let pixelScale = scale > 0 ? scale : 1
         #if canImport(AppKit)
         // Render into a CGContext at the requested `scale` (display backing scale ×
         // canvas magnification), NOT via `NSImage.lockFocus`, which pins drawing to
