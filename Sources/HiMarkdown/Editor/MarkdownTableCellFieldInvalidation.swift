@@ -92,6 +92,30 @@ extension MarkdownTextViewContainer {
         textView.updateTableToolbar()
     }
 
+    /// The cell that is being edited, and how far its top is below the top of the page.
+    struct TableCellOnPage {
+        weak var field: MarkdownTableCellField?
+        let distance: CGFloat
+    }
+
+    func tableCellOnPage() -> TableCellOnPage? {
+        guard !isDeferringWidthTracking, let field = textView.activeTableCellField, !field.didCommit,
+              let cell = field.editContext?.cellFrame,
+              let clip = scrollView.contentView as? MarkdownWritingClipView else { return nil }
+        return TableCellOnPage(field: field, distance: cell.minY - clip.readingOrigin(textVersion: textVersion).y)
+    }
+
+    /// Text above the table can get another height, for example with a new width. The cell stays
+    /// where the person sees it.
+    func putBack(_ cell: TableCellOnPage) {
+        guard let field = cell.field, textView.activeTableCellField === field,
+              let frame = field.editContext?.cellFrame,
+              let clip = scrollView.contentView as? MarkdownWritingClipView else { return }
+        let top = frame.minY - cell.distance
+        guard abs(top - clip.readingOrigin(textVersion: textVersion).y) > 0.5 else { return }
+        clip.scroll(toReadingOrigin: NSPoint(x: clip.bounds.minX, y: top), textVersion: textVersion)
+    }
+
     /// A character edit landed in the storage while a cell field is open.
     /// Every field-originated mutation dismisses the field BEFORE applying
     /// (commit, toolbar ops, click-away), so an edit observed here is

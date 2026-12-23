@@ -84,13 +84,17 @@ final class MarkdownTextViewContainerScrollTests: XCTestCase {
         let host = await modeToggleEditor(source)
         let view = host.container.textView
         let clip = host.container.scrollView.contentView
-        let cell = try XCTUnwrap(view.makeTableCellContext(
-            carrierLocation: (source as NSString).range(of: "| Name").location, displayRow: 1, displayColumn: 0
-        )).cellFrame
+        let carrier = (source as NSString).range(of: "| Name").location
+        func currentCell() throws -> NSRect {
+            try XCTUnwrap(view.makeTableCellContext(carrierLocation: carrier, displayRow: 1, displayColumn: 0))
+                .cellFrame
+        }
+        let cell = try currentCell()
         XCTAssertGreaterThan(cell.height, clip.bounds.height * 2)
         view.setSelectedRange(NSRange(location: caret, length: 0))
         clip.scroll(to: NSPoint(x: 0, y: cell.maxY - clip.bounds.height + 12))
-        let position = clip.bounds.minY
+        // The text above the table can get another height when the caret leaves it.
+        let distance = cell.minY - clip.bounds.minY
 
         XCTAssertTrue(view.handleTableCellClick(at: NSPoint(x: cell.minX + 20, y: cell.maxY - 14)), context)
         if renders { host.container.applyMarkdownRendering(preservingSelection: true) }
@@ -99,13 +103,13 @@ final class MarkdownTextViewContainerScrollTests: XCTestCase {
             await withCheckedContinuation { next in DispatchQueue.main.async { next.resume() } }
         }
         XCTAssertNotNil(view.activeTableCellField, context)
-        XCTAssertEqual(clip.bounds.minY, position, accuracy: 1, context)
+        XCTAssertEqual(try currentCell().minY - clip.bounds.minY, distance, accuracy: 1, context)
 
         host.container.applyMarkdownRendering(preservingSelection: true)
-        XCTAssertEqual(clip.bounds.minY, position, accuracy: 1, context)
+        XCTAssertEqual(try currentCell().minY - clip.bounds.minY, distance, accuracy: 1, context)
         try discardLayout(of: view)
         host.container.ensureFullDocumentLayout()
-        XCTAssertEqual(clip.bounds.minY, position, accuracy: 1, context)
+        XCTAssertEqual(try currentCell().minY - clip.bounds.minY, distance, accuracy: 1, context)
 
         host.container.scrollToRange(NSRange(location: 0, length: 0))
         XCTAssertLessThan(clip.bounds.minY, cell.minY, "a jump to a place in the document is followed")

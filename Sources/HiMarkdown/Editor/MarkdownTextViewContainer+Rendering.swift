@@ -77,8 +77,10 @@ extension MarkdownTextViewContainer {
         isApplyingRendering = true
         let previousSnapshot = lastRenderedSnapshot
         let textChanged = textVersion != lastRenderedTextVersion
+        let heldCell = tableCellOnPage()
         defer {
             refreshActiveTableCellLayout(previousSettings: previousSnapshot?.renderSettings)
+            if let heldCell { putBack(heldCell) }
             scrollView.restoreScrollerReflow(in: self)
             restoreDocumentTabViewport()
             isApplyingRendering = false
@@ -166,7 +168,8 @@ extension MarkdownTextViewContainer {
         // Focus has moved into a table cell or to another control. TextKit can
         // report a shorter document until the restyled text is laid out again,
         // which would push the page up near its end.
-        let keepsUnfocusedAnchor = !textChanged && !globalReflow && !isActiveEditor && !isApplyingExternalUpdate
+        let hasFocusInText = isActiveEditor && !textView.isWorkingInTableCell
+        let keepsUnfocusedAnchor = !textChanged && !globalReflow && !hasFocusInText && !isApplyingExternalUpdate
             && previousSnapshot?.sourceCodeMode == snapshot.sourceCodeMode && scrollView.contentView.bounds.minY > 0
         let readingAnchor = headingAnchor ?? (keepsReadingAnchor || keepsImageReflowAnchor || keepsUnfocusedAnchor
             ? captureModeViewportAnchor(prefersInsertion: keepsImageReflowAnchor && isActiveEditor)

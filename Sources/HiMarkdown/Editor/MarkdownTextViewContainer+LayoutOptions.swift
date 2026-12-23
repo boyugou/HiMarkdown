@@ -53,10 +53,12 @@ extension MarkdownTextViewContainer {
               !isUpdatingCanvasLayout, !scrollView.isChangingMagnification else { return }
         let width = availableViewportWidth()
         guard width > 0, naturalViewportWidth != width else { return }
+        let heldCell = tableCellOnPage()
         updateTextContainerInset()
         // The existing raster fits the new column immediately. Move its live
         // input to that same cell while the replacement raster is queued.
         refreshActiveTableCellLayout(previousSettings: renderSettings)
+        if let heldCell { putBack(heldCell) }
         scheduleMarkdownRendering(preservingSelection: true)
     }
 
