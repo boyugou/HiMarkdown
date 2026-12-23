@@ -307,11 +307,11 @@ final class MarkdownParserTests: XCTestCase {
         XCTAssertEqual(document.spans.map(\.kind), [.escape])
     }
 
-    func testDoesNotParseEscapedImage() {
+    func testAnEscapedExclamationMarkIsFollowedByALink() {
         let source = #"Look \![Alt](image.png)."#
         let document = MarkdownParser().parse(source)
 
-        XCTAssertEqual(document.spans.map(\.kind), [.escape])
+        XCTAssertEqual(document.spans.map(\.kind), [.escape, .link(destination: "image.png", title: nil)])
     }
 
     func testDoesNotParseBackslashBeforeLetterAsEscape() {

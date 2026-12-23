@@ -130,10 +130,10 @@ extension MarkdownParser {
             cursor = bytes.index(after: start)
             if isImage {
                 guard cursor < bytes.endIndex, bytes[cursor] == UInt8(ascii: "[") else { continue }
-            } else if start > bytes.startIndex, bytes[bytes.index(before: start)] == UInt8(ascii: "!") {
-                continue
             }
             let location = start.utf16Offset(in: source)
+            if !isImage, start > bytes.startIndex, bytes[bytes.index(before: start)] == UInt8(ascii: "!"),
+               !isEscaped(location: location - 1, in: source) { continue }
             guard !isEscaped(location: location, in: source), let span = parse(location) else { continue }
             spans.append(span)
             cursor = String.Index(utf16Offset: NSMaxRange(span.sourceRange), in: source)

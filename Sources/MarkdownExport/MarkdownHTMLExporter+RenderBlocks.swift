@@ -59,7 +59,7 @@ extension MarkdownHTMLExporter.Renderer {
                 output.append(sanitizeRawHTMLBlock(safeSubstring(block.sourceRange)))
                 index += 1
             case .heading(let level):
-                let inline = renderInline(in: block.contentRange)
+                let inline = renderInline(in: block.contentRange, isWholeBlock: true)
                 let clamped = max(1, min(6, level))
                 let slug = headingSlugs[block.sourceRange.location] ?? ""
                 output.append("<h\(clamped) id=\"\(escapeAttribute(slug))\">\(inline)</h\(clamped)>")
@@ -76,17 +76,8 @@ extension MarkdownHTMLExporter.Renderer {
                 index += 1
             case .quote:
                 // Re-render the joined inner source (headings/lists/nested
-                // quotes work). CommonMark lazy continuation: a non-`>` line
-                // directly after a `>` line (no blank between) joins the quote.
-                var runEnd = index + 1
-                while runEnd < blocks.count {
-                    if blocks[runEnd].kind == .quote { runEnd += 1; continue }
-                    if case .paragraph = blocks[runEnd].kind, runEnd > index,
-                       blocks[runEnd - 1].kind == .quote || blocks[runEnd - 1].kind == .paragraph {
-                        runEnd += 1; continue
-                    }
-                    break
-                }
+                // quotes work).
+                let runEnd = blocks.endOfQuote(from: index, in: nsSource)
                 let innerSource = blocks[index..<runEnd]
                     .map { safeSubstring($0.contentRange) }
                     .joined(separator: "\n")

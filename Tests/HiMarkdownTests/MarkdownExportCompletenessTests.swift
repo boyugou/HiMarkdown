@@ -55,6 +55,72 @@ final class MarkdownExportCompletenessTests: XCTestCase {
         )
     }
 
+    func testTextBelowTheEndOfAQuoteIsNotPartOfIt() throws {
+        for end in [">", "> ", "> # H", "> ---", "> ```\n> c\n> ```", "> | a |\n> | - |"] {
+            let result = html("> a\n>\n" + end + "\nbelow")
+            XCTAssertTrue(result.hasSuffix("</blockquote>\n<p>below</p>"), result)
+        }
+        // Text can go on without a `>`.
+        XCTAssertEqual(html("> a\nb\n> c"), "<blockquote><p>a\nb\nc</p></blockquote>")
+        XCTAssertFalse(try rtf("> a\nb").contains("\\par\n\\pard\\sa120 b"))
+        XCTAssertTrue(try rtf("> a\n>\nb").contains("\\pard\\sa120 b\\par"))
+    }
+
+    func testALineBreakNeedsTextBelowIt() throws {
+        XCTAssertEqual(html("a  \nb  \n\n# c  \n"), "<p>a<br>\nb</p>\n<h1 id=\"c\">c</h1>")
+        XCTAssertEqual(html("*a  \nb*"), "<p><em>a<br>\nb</em></p>")
+        XCTAssertEqual(html("a\\\nb"), "<p>a<br>\nb</p>")
+        XCTAssertEqual(html("<br>"), "<p><br></p>")
+        // Word showed an empty line in the middle, and both one at the end.
+        XCTAssertEqual(word("a  \nb  \n").components(separatedBy: "<w:br/>").count, 2)
+        XCTAssertEqual(try rtf("a  \nb<br>\nc  \n").components(separatedBy: "\\line ").count, 3)
+    }
+
+    func testABackslashAtTheEndOfATextIsShown() {
+        XCTAssertEqual(html("C:\\Users\\"), "<p>C:\\Users\\</p>")
+        for source in [
+            "Text\\\n", "Text\\\n\nMore", "Text\\\n- More", "- Text\\\n- More", "> Text\\\n\nMore",
+            "Text\\\n```\nMore\n```",
+            "# Text\\\nMore", "Text\\\n===\nMore"
+        ] {
+            XCTAssertTrue(html(source).contains("Text\\<"), html(source))
+        }
+        XCTAssertEqual(html("- a\\\n  b"), "<ul><li>a<br>\nb</li></ul>")
+    }
+
+    func testTheAlternativeTextOfAPictureHasNoMarkup() throws {
+        XCTAssertEqual(
+            html("![a **b** ![c](/d) `e` \\*](/u)"), #"<p><img src="/u" alt="a b c e *"></p>"#
+        )
+        XCTAssertTrue(try rtf("![a **b**](/u)").contains("a b"))
+        XCTAssertTrue(word("![a **b**](/u)").contains("a b"))
+        let source = "![a **b**](/u)"
+        let spoken = MarkdownAccessibleSpokenText.substitutions(
+            in: MarkdownParser().parse(source), source: source as NSString,
+            containedIn: NSRange(location: 0, length: source.utf16.count),
+            labels: .init(
+                emptyImagePlaceholder: nil, codeBlock: "", languageCodeBlockFormat: "%@", mermaidDiagramPlaceholder: "",
+                mathFormula: "", tableSummaryFormat: "", tableRowFormat: "", tableEmptyCell: ""
+            )
+        )
+        XCTAssertEqual(spoken.map(\.spokenText), ["a b"])
+    }
+
+    func testAnEscapedExclamationMarkStandsBeforeALink() {
+        XCTAssertEqual(html("\\![a](/u)"), #"<p>!<a href="/u">a</a></p>"#)
+    }
+
+    func testFormatsGoAcrossTheLinesOfAnUnderlinedHeading() {
+        XCTAssertEqual(
+            html("A *b\nc* `d`\n==="),
+            "<h1 id=\"a-bc-d\">A <em>b\nc</em> <code spellcheck=\"false\">d</code></h1>"
+        )
+    }
+
+    func testRawHTMLIsKeptInRTF() throws {
+        try assertTextOfRTFAndWord("<div align=\"center\">\nHello\n</div>", contains: ["Hello"])
+    }
+
     // MARK: - Helpers
 
     private func html(_ source: String) -> String {

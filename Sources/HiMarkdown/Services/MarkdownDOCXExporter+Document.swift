@@ -40,15 +40,7 @@ extension MarkdownDOCXExporter.DocumentBuilder {
                 output += thematicBreakParagraph()
                 index += 1
             case .quote:
-                var runEnd = index + 1
-                while runEnd < blocks.count {
-                    if blocks[runEnd].kind == .quote { runEnd += 1; continue }
-                    if case .paragraph = blocks[runEnd].kind,
-                       blocks[runEnd - 1].kind == .quote || blocks[runEnd - 1].kind == .paragraph {
-                        runEnd += 1; continue
-                    }
-                    break
-                }
+                let runEnd = blocks.endOfQuote(from: index, in: nsSource)
                 output += quoteParagraphs(blocks[index..<runEnd])
                 index = runEnd
             case .unorderedListItem, .orderedListItem, .taskListItem:

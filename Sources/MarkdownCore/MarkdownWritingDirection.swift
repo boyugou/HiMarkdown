@@ -117,11 +117,13 @@ public enum MarkdownWritingDirection: Equatable, Sendable {
 
 public extension MarkdownBlock {
     /// Whether this block's line continues the text of the line before it.
-    func continuesText(of previous: MarkdownBlock) -> Bool {
+    func continuesText(of previous: MarkdownBlock, in source: NSString) -> Bool {
         switch (previous.kind, kind) {
         case (.quote, .quote):
             true
-        case (.paragraph, .paragraph), (.quote, .paragraph), (.footnoteDefinition, .paragraph),
+        case (.quote, .paragraph):
+            previous.quotedTextGoesOnBelow(in: source)
+        case (.paragraph, .paragraph), (.footnoteDefinition, .paragraph),
              (.definitionDescription, .paragraph), (.unorderedListItem, .paragraph),
              (.orderedListItem, .paragraph), (.taskListItem, .paragraph):
             true
@@ -142,11 +144,13 @@ public extension MarkdownBlock {
 
 public extension MarkdownWritingDirection {
     /// The blocks that share one text, and so one direction, with the block at `index`.
-    static func textGroup(around index: Int, in blocks: [MarkdownBlock]) -> ClosedRange<Int> {
+    static func textGroup(
+        around index: Int, in blocks: [MarkdownBlock], source: NSString
+    ) -> ClosedRange<Int> {
         var first = index
         var last = index
-        while first > 0, blocks[first].continuesText(of: blocks[first - 1]) { first -= 1 }
-        while last + 1 < blocks.count, blocks[last + 1].continuesText(of: blocks[last]) { last += 1 }
+        while first > 0, blocks[first].continuesText(of: blocks[first - 1], in: source) { first -= 1 }
+        while last + 1 < blocks.count, blocks[last + 1].continuesText(of: blocks[last], in: source) { last += 1 }
         return first...last
     }
 

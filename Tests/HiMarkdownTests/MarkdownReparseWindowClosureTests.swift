@@ -6,6 +6,56 @@ import XCTest
 /// inside a multi-line block (a comment, a fence), and the slice parse then
 /// classifies that block's tail on its own.
 final class MarkdownReparseWindowClosureTests: XCTestCase {
+    func testDashesTypedInCodeCanCloseFrontMatter() {
+        assertEditMatchesFullParse(in: "---\na: b\n```\ncode\n```\ntext\n", at: 13, inserting: "---\n")
+    }
+
+    func testALineThatBecomesTextJoinsTheUnderlinedHeadingBelow() {
+        assertEditMatchesFullParse(in: ": a\nb\n===\n\ntext\n", at: 0, deleting: 2, inserting: "")
+    }
+
+    func testABackslashDependsOnTheLineBelow() {
+        assertEditMatchesFullParse(in: "- a\\\nb\n- c\n", at: 4, inserting: "\n")
+        assertEditMatchesFullParse(in: "a\\\n\nb\n- c\n", at: 3, deleting: 1, inserting: "")
+    }
+
+    private func assertEditMatchesFullParse(
+        in source: String, at location: Int, deleting length: Int = 0, inserting text: String, line: UInt = #line
+    ) {
+        let parser = MarkdownParser()
+        var statistics = ParseStatistics()
+        let before = parser.resolveParse(
+            source: source, prior: nil, pendingRange: nil, spliceAllowed: false, statistics: &statistics
+        ).state
+        let edited = NSRange(location: location, length: length)
+        let result = (source as NSString).replacingCharacters(in: edited, with: text)
+        let tracker = MarkdownEditTracker()
+        tracker.remap(
+            forEditedRange: NSRange(location: location, length: text.utf16.count), delta: text.utf16.count - length
+        )
+        tracker.recordEdit(
+            affectedRange: edited, source: result,
+            parsed: .init(
+                sourceOrderedBlocks: before.sourceOrderedBlocks, sourceLength: source.utf16.count,
+                multiLineSpanRanges: []
+            ),
+            sourceCodeMode: false, reachesOtherLines: false
+        )
+        let after = parser.resolveParse(
+            source: result, prior: before.asPrior, pendingRange: tracker.pendingRange,
+            spliceAllowed: !tracker.forcesFullReparse, statistics: &statistics
+        ).state.document
+        let full = parser.parse(result)
+        XCTAssertEqual(
+            MarkdownReparseWindowPlanner.sourceOrderedBlocks(after.blocks),
+            MarkdownReparseWindowPlanner.sourceOrderedBlocks(full.blocks), line: line
+        )
+        XCTAssertEqual(
+            MarkdownReparseWindowPlanner.sourceOrderedSpans(after.spans),
+            MarkdownReparseWindowPlanner.sourceOrderedSpans(full.spans), line: line
+        )
+    }
+
     private let parser = MarkdownParser()
     private let planner = MarkdownReparseWindowPlanner()
 

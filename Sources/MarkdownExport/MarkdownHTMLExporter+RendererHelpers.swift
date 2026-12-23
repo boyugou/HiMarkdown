@@ -75,7 +75,7 @@ extension MarkdownHTMLExporter.Renderer {
             location: runStart,
             length: (lastContent.location + lastContent.length) - runStart
         )
-        return ("<p>\(renderInline(in: runRange))</p>", runEnd)
+        return ("<p>\(renderInline(in: runRange, isWholeBlock: true))</p>", runEnd)
     }
 
     /// First index at or after `start` where `predicate` stops holding, used to

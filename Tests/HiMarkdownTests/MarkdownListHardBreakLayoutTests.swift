@@ -30,7 +30,7 @@ final class MarkdownListHardBreakLayoutTests: XCTestCase {
         let host = makeMarkdownTextViewFocusedEditor()
         let editor = host.container
         let view = editor.textView
-        var source = "- Phase B" + "\\" + "\n  \n- B child\n\n"
+        var source = "- Phase B  \n  \n- B child\n\n"
             + String(repeating: "A paragraph elsewhere in the document.\n\n", count: 150)
         let coordinator = MarkdownEditorCoordinator(text: Binding(get: { source }, set: { source = $0 }))
         view.delegate = coordinator
@@ -38,7 +38,7 @@ final class MarkdownListHardBreakLayoutTests: XCTestCase {
         host.window.layoutIfNeeded()
         editor.updateText(source)
         let storage = try XCTUnwrap(view.textStorage)
-        let marker = NSRange(location: "- Phase B".utf16.count, length: 1)
+        let marker = NSRange(location: "- Phase B".utf16.count, length: 2)
         view.setSelectedRange(NSRange(location: marker.location, length: 0))
         editor.applyMarkdownRendering(preservingSelection: true)
 
@@ -52,7 +52,7 @@ final class MarkdownListHardBreakLayoutTests: XCTestCase {
         editor.applyMarkdownRendering(preservingSelection: true)
         XCTAssertNotNil(blankSeparator())
 
-        view.insertText("\\", replacementRange: NSRange(location: marker.location, length: 0))
+        view.insertText("  ", replacementRange: NSRange(location: marker.location, length: 0))
         editor.applyMarkdownRendering(preservingSelection: true)
         XCTAssertNil(blankSeparator())
     }

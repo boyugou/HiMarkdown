@@ -119,6 +119,9 @@ extension MarkdownReparseWindowPlanner {
                     .drop { $0 == " " || $0 == "\t" || $0 == "\u{FEFF}" }
                 // `-->` can also close a comment that opened above the block.
                 if closers.contains(where: { text.hasPrefix($0) }) || text.contains("-->") { return nil }
+                // And `---` can close front matter that a line at the start of the document opens.
+                if ["---", "+++", "..."].contains(where: { text.hasPrefix($0) }), lines.source.length > 3,
+                   ["---", "+++"].contains(lines.source.substring(to: 3)) { return nil }
                 line = end
             }
             let start = lines.start(ofLineAt: opener.location)
