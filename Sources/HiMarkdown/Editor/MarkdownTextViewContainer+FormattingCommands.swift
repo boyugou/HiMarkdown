@@ -59,6 +59,18 @@ extension MarkdownTextViewContainer {
         applyHeadingLevel(3)
     }
 
+    @objc func applyHeading4Style() {
+        applyHeadingLevel(4)
+    }
+
+    @objc func applyHeading5Style() {
+        applyHeadingLevel(5)
+    }
+
+    @objc func applyHeading6Style() {
+        applyHeadingLevel(6)
+    }
+
     @objc func promoteHeading() {
         guard isActiveEditor,
               let selectedRange = singleSelectedRange() else { return }

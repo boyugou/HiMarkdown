@@ -15,7 +15,7 @@ extension AppCommandDefinition {
             id: "code",
             title: "Code",
             name: .applyHiMarkdownCode,
-            shortcut: AppCommandShortcut(key: "`", modifiers: .command),
+            shortcut: AppCommandShortcut(key: "c", modifiers: [.command, .control]),
             availability: .inlineFormatting,
             format: .inlineCode
         ),
@@ -31,7 +31,7 @@ extension AppCommandDefinition {
             id: "inline-math",
             title: "Inline Math",
             name: .applyHiMarkdownInlineMath,
-            // Not command-M: that is the system-standard Window > Minimize.
+            // Command-M minimizes a window and Option-Command-M all of them.
             shortcut: AppCommandShortcut(key: "m", modifiers: [.command, .control]),
             availability: .inlineFormatting,
             format: .inlineMath
@@ -40,7 +40,7 @@ extension AppCommandDefinition {
             id: "math-block",
             title: "Math Block",
             name: .applyHiMarkdownMathBlock,
-            shortcut: AppCommandShortcut(key: "m", modifiers: [.command, .option]),
+            shortcut: AppCommandShortcut(key: "m", modifiers: [.command, .shift]),
             availability: .editableEditor,
             format: .mathBlock
         ),

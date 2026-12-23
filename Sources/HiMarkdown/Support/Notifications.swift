@@ -34,6 +34,8 @@ extension Notification.Name {
     /// carried in `userInfo` under `RenameNotificationKey.window` so only that
     /// window's `ContentView` acts on it.
     static let renameHiMarkdownDocument = Notification.Name("renameHiMarkdownDocument")
+    /// A spelling or substitution option changed; every editor applies it.
+    static let hiMarkdownTextCheckingChanged = Notification.Name("hiMarkdownTextCheckingChanged")
     static let printHiMarkdownDocument = Notification.Name("printHiMarkdownDocument")
     static let applyHiMarkdownBlockquote = Notification.Name("applyHiMarkdownBlockquote")
     /// Toggles an alert callout; the object carries the alert

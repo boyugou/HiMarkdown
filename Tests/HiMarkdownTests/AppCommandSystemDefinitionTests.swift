@@ -23,16 +23,13 @@ final class AppCommandSystemDefinitionTests: XCTestCase {
         XCTAssertEqual(commandsByID["check-document-now"]?.responderActionSelectorName, "checkSpelling:")
         XCTAssertEqual(commandsByID["check-document-now"]?.shortcut?.description, "command+;")
         XCTAssertEqual(
-            commandsByID["check-spelling-while-typing"]?.responderActionSelectorName,
-            "toggleContinuousSpellChecking:"
+            commandsByID["check-spelling-while-typing"]?.behaviorPreferenceTarget, .textChecking(.checkSpelling)
         )
         XCTAssertEqual(
-            commandsByID["check-grammar-with-spelling"]?.responderActionSelectorName,
-            "toggleGrammarChecking:"
+            commandsByID["check-grammar-with-spelling"]?.behaviorPreferenceTarget, .textChecking(.checkGrammar)
         )
         XCTAssertEqual(
-            commandsByID["correct-spelling-automatically"]?.responderActionSelectorName,
-            "toggleAutomaticSpellingCorrection:"
+            commandsByID["correct-spelling-automatically"]?.behaviorPreferenceTarget, .textChecking(.correctSpelling)
         )
     }
 
@@ -150,11 +147,11 @@ final class AppCommandSystemDefinitionTests: XCTestCase {
             ($0.id, $0)
         })
         XCTAssertEqual(commandsByID["show-substitutions"]?.responderActionSelectorName, "orderFrontSubstitutionsPanel:")
-        XCTAssertEqual(commandsByID["smart-copy-paste"]?.responderActionSelectorName, "toggleSmartInsertDelete:")
-        XCTAssertEqual(commandsByID["smart-quotes"]?.responderActionSelectorName, "toggleAutomaticQuoteSubstitution:")
-        XCTAssertEqual(commandsByID["smart-dashes"]?.responderActionSelectorName, "toggleAutomaticDashSubstitution:")
-        XCTAssertEqual(commandsByID["smart-links"]?.responderActionSelectorName, "toggleAutomaticLinkDetection:")
-        XCTAssertEqual(commandsByID["text-replacement"]?.responderActionSelectorName, "toggleAutomaticTextReplacement:")
+        XCTAssertEqual(commandsByID["smart-copy-paste"]?.behaviorPreferenceTarget, .textChecking(.smartCopyPaste))
+        XCTAssertEqual(commandsByID["smart-quotes"]?.behaviorPreferenceTarget, .textChecking(.smartQuotes))
+        XCTAssertEqual(commandsByID["smart-dashes"]?.behaviorPreferenceTarget, .textChecking(.smartDashes))
+        XCTAssertEqual(commandsByID["smart-links"]?.behaviorPreferenceTarget, .textChecking(.smartLinks))
+        XCTAssertEqual(commandsByID["text-replacement"]?.behaviorPreferenceTarget, .textChecking(.textReplacement))
     }
 
     func testTextSubstitutionCommandsRequireEditableEditorContext() {

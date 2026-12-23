@@ -166,7 +166,7 @@ when invoked on already-wrapped text: bold, italic, strikethrough, Highlight
 Wikilink (`[[…]]`), and Toggle Comment (`<!-- … -->`, ⌘⌥/) for hiding draft
 passages without deleting them. Block-level insertions wrap selected lines
 or insert empty scaffolds at the caret: Code Block, Math Block (`$$ … $$`,
-⌘⌥M), Blockquote, Thematic Break, Footnote (with auto-incrementing numeric
+⇧⌘M), Blockquote, Thematic Break, Footnote (with auto-incrementing numeric
 label), and Image. Sort Lines Ascending / Descending reorders the lines a
 selection touches with a case-insensitive localised compare. Previous /
 Next Heading (⌃⌘↑ / ⌃⌘↓) jump the caret between heading boundaries.

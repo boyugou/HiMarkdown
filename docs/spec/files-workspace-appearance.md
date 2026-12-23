@@ -220,7 +220,7 @@ typing ranks the folder's files by a subsequence match on the file name (with
 bonuses for word-boundary and consecutive matches), Return opens the top result,
 and clicking a row opens that file. It is available only while a folder is open.
 
-`File` → `Find in Folder…` (⌘⇧F) searches the *contents* of the open folder's
+`Edit` → `Find` → `Find in Folder…` (⌘⇧F) searches the *contents* of the open folder's
 files. The query runs on Return; results group by file with each matching line,
 its line number, and the hit highlighted. Clicking a result opens that file and
 scrolls the editor to the match. Three precision toggles in the search field
@@ -473,14 +473,14 @@ metric such as lines) remains **Planned**.
 
 **Status:** Supported
 
-Focus mode (F8) dims everything except the active text unit to reduce
+Focus mode (⌃⌘O) dims everything except the active text unit to reduce
 distraction.
 
 ### Typewriter mode
 
 **Status:** Supported
 
-Typewriter mode (F9) keeps the active line vertically centered as the user
+Typewriter mode (⌃⌘T) keeps the active line vertically centered as the user
 types.
 
 ### Active-line highlight
@@ -541,8 +541,11 @@ Typing, Check Grammar With Spelling, Correct Spelling Automatically), with
 learned words stored in the system dictionary so they carry across applications.
 macOS text substitutions (smart quotes, smart dashes, smart links, smart
 copy/paste, text replacement) are toggleable from the Edit → Substitutions menu.
-Both menus are backed by the standard `NSTextView` editing machinery, so state
-persists per the system. Substitutions default to off at first launch.
+The menu items show a checkmark while an option is on. A choice made in a menu,
+the context menu, or the Substitutions panel applies to every document and window
+and is kept for the next launch. Checking spelling while typing and smart
+copy/paste are on at first, the other options are off. Smart Punctuation, the
+app's own option that knows code from text, is beside the Substitutions menu.
 
 ### Services
 

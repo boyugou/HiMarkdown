@@ -122,16 +122,15 @@ struct AppCommandDefinition: Identifiable {
         title: String,
         target: EditorBehaviorPreferenceToggle.Target,
         shortcut: AppCommandShortcut? = nil,
+        availability: Availability = .always,
         helpDescription: String? = nil
     ) -> AppCommandDefinition {
-        // Behavior-mode commands render as @AppStorage-bound toggles (see
-        // HiMarkdownCommands.modeBinding), so they never post a notification —
-        // notificationName stays nil.
+        // These are drawn by `CommandPreferenceToggle` and post nothing.
         AppCommandDefinition(
             id: id,
             title: title,
             kind: .notification,
-            availability: .always,
+            availability: availability,
             notificationName: nil,
             payload: nil,
             finderAction: nil,
