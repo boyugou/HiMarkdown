@@ -64,6 +64,36 @@ final class MarkdownTextViewContainerScrollTests: XCTestCase {
         XCTAssertEqual(clip.bounds.minY, 12, accuracy: 0.5, "a position chosen in the meantime stays")
     }
 
+    /// On a slow Mac, the render that a moved caret asks for comes after the click in the cell.
+    @MainActor
+    func testARenderWhileATableCellOpensLeavesThePageInPlace() async throws {
+        let text = String(repeating: "A phrase with several words. ", count: 160) + "End."
+        let source = "Above.\n\n| Name | Value |\n| --- | --- |\n| \(text) | 1 |\n\nAfter."
+        let carrier = (source as NSString).range(of: "| Name").location
+        for rendersBeforeOpening in [true, false] {
+            let host = await modeToggleEditor(source)
+            let view = host.container.textView
+            let clip = host.container.scrollView.contentView
+            let cell = try XCTUnwrap(
+                view.makeTableCellContext(carrierLocation: carrier, displayRow: 1, displayColumn: 0)
+            ).cellFrame
+            XCTAssertGreaterThan(cell.height, clip.bounds.height * 2)
+            clip.scroll(to: NSPoint(x: 0, y: cell.maxY - clip.bounds.height + 12))
+            let position = clip.bounds.minY
+
+            view.setSelectedRange(NSRange(location: 3, length: 0))
+            XCTAssertTrue(view.handleTableCellClick(at: NSPoint(x: cell.minX + 20, y: cell.maxY - 14)))
+            if rendersBeforeOpening { host.container.applyMarkdownRendering(preservingSelection: true) }
+            for _ in 0..<3 {
+                await withCheckedContinuation { next in DispatchQueue.main.async { next.resume() } }
+            }
+            XCTAssertNotNil(view.activeTableCellField)
+            host.container.applyMarkdownRendering(preservingSelection: true)
+            host.container.ensureFullDocumentLayout()
+            XCTAssertEqual(clip.bounds.minY, position, accuracy: 1, "render before opening: \(rendersBeforeOpening)")
+        }
+    }
+
     @MainActor
     func testTogglingSourceModeKeepsTheVisibleSectionWhenCaretIsOffscreen() async throws {
         let (host, source, location) = try await readingPositionFixture()

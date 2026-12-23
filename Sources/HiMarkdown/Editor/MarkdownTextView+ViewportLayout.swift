@@ -16,4 +16,12 @@ extension MarkdownTextView {
             super.setFrameSize(newSize)
         }
     }
+
+    /// AppKit scrolls to the caret of the document once restyled text is laid out. While a table
+    /// cell is edited or about to open, that caret is somewhere else, often screens away.
+    override func scrollToVisible(_ rect: NSRect) -> Bool {
+        if markdownContainer?.isApplyingRendering == true,
+           activeTableCellField != nil || pendingTableCellOpen != nil { return false }
+        return super.scrollToVisible(rect)
+    }
 }
