@@ -32,7 +32,10 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
     private var isEditorWaitingForList = false
     /// Between one column and two, the system takes the editor off the screen to
     /// put it elsewhere. Nobody has gone back then, and the document stays open.
-    private var isChangingColumns = false
+    private var isChangingColumns = false {
+        didSet { if isChangingColumns { currentEditor?.holdEditing() } else { currentEditor?.resumeHeldEditing() } }
+    }
+
     /// A flush-and-close → present transition is in flight.
     private var isTransitioningDocument = false
     private typealias CloseAction = (Bool, @escaping () -> Void) -> Void
@@ -449,8 +452,11 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
         _ svc: UISplitViewController,
         topColumnForCollapsingToProposedTopColumn proposedTopColumn: UISplitViewController.Column
     ) -> UISplitViewController.Column {
-        currentEditor != nil ? .secondary : .primary
+        isChangingColumns = true
+        return currentEditor != nil ? .secondary : .primary
     }
+
+    func splitViewControllerDidCollapse(_ svc: UISplitViewController) { isChangingColumns = false }
 
     // MARK: - UINavigationControllerDelegate
 
