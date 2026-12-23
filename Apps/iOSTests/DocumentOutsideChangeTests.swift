@@ -133,6 +133,18 @@ final class DocumentOutsideChangeTests: XCTestCase {
         try await waitFor { self.read(url) == both }
     }
 
+    /// Another window can write between the save here and the moment in which `UIDocument`
+    /// notes the date of the file. It then takes the file for its own.
+    func testAChangeShowsAlthoughTheDateOfTheFileIsKnown() async throws {
+        let url = try file(), (_, editor) = try await open(url)
+        try Data("Written in the other window".utf8).write(to: url)
+        editor.document.fileModificationDate = try FileManager.default
+            .attributesOfItem(atPath: url.path)[.modificationDate] as? Date
+        editor.document.presentedItemDidChange()
+        try await waitFor { editor.controller.source == "Written in the other window" }
+        XCTAssertFalse(editor.document.hasUnsavedChanges)
+    }
+
     // MARK: - The same lines
 
     func testTheSameLineIsAskedAboutAndNothingIsWrittenBefore() async throws {
