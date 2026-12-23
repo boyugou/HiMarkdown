@@ -199,7 +199,11 @@ menu offers `New Markdown File`, `Open Folder…`, and `Close Folder`. Right-cli
 context menus provide `New Markdown File` (on a directory), `Open` (on a file),
 `Rename…`, `Duplicate`, `Reveal in Finder`, `Copy Path`, and `Move to Trash`. A new file is
 created with a non-colliding name, the tree refreshes, and the file opens for
-editing. Rename re-points any open tab to the new name; Move to Trash asks for
+editing. Rename re-points the open tabs of a file, or of every file in a renamed
+folder. A folder gets exactly the name that was typed; a document keeps its
+extension unless the new name ends in another document extension. The name of an
+open document is taken even when its file is gone, because its tab has the only
+copy of the text. Move to Trash asks for
 confirmation and an open tab keeps its in-memory content. The tree also watches
 the folder and refreshes when files are added, removed, or renamed in its top
 level outside the app (e.g. in Finder); changes nested deeper than the immediate

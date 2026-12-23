@@ -38,13 +38,15 @@ struct TitlebarRenameService {
     private let withFolderAccess: (URL, () throws -> URL) throws -> URL
     private let resolveFileBookmark: (URL) -> URL?
     private let fileAccess: SecurityScopedFileAccess
-    private let performRename: (URL, String) throws -> URL
+    private let performRename: (URL, String, (URL) -> Bool) throws -> URL
 
     init(
         workspaceFolderService: WorkspaceFolderService = WorkspaceFolderService(),
         bookmarkStore: SecurityScopedBookmarkStore = SecurityScopedBookmarkStore(),
         fileAccess: SecurityScopedFileAccess = SecurityScopedFileAccess(),
-        performRename: @escaping (URL, String) throws -> URL = { try WorkspaceFileMutation.rename($0, to: $1) }
+        performRename: @escaping (URL, String, (URL) -> Bool) throws -> URL = {
+            try WorkspaceFileMutation.rename($0, to: $1, isTaken: $2)
+        }
     ) {
         self.init(
             withFolderAccess: { folderURL, body in
@@ -62,7 +64,7 @@ struct TitlebarRenameService {
         withFolderAccess: @escaping (URL, () throws -> URL) throws -> URL,
         resolveFileBookmark: @escaping (URL) -> URL?,
         fileAccess: SecurityScopedFileAccess = SecurityScopedFileAccess(),
-        performRename: @escaping (URL, String) throws -> URL
+        performRename: @escaping (URL, String, (URL) -> Bool) throws -> URL
     ) {
         self.withFolderAccess = withFolderAccess
         self.resolveFileBookmark = resolveFileBookmark
@@ -75,11 +77,13 @@ struct TitlebarRenameService {
     /// `invalidName` / `destinationExists` and any file-system failure so the
     /// caller can surface a real error instead of failing silently.
     @discardableResult
-    func rename(_ url: URL, to newName: String, scope: Scope) throws -> URL {
+    func rename(
+        _ url: URL, to newName: String, scope: Scope, isTaken: (URL) -> Bool = { _ in false }
+    ) throws -> URL {
         switch scope {
         case .workspaceFolder(let folderURL):
             return try withFolderAccess(folderURL) {
-                try performRename(url, newName)
+                try performRename(url, newName, isTaken)
             }
         case .standaloneFile:
             // Hold the file's own bookmark scope for the move. The bookmark
@@ -87,7 +91,7 @@ struct TitlebarRenameService {
             // access to a rename within its parent directory.
             let accessURL = resolveFileBookmark(url) ?? url
             return try fileAccess.withAccess(to: accessURL) {
-                try performRename(url, newName)
+                try performRename(url, newName, isTaken)
             }
         }
     }

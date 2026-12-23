@@ -73,6 +73,51 @@ final class WorkspaceFileMutationTests: XCTestCase {
         XCTAssertEqual(renamed.lastPathComponent, "new.markdown")
     }
 
+    func testAFolderGetsExactlyTheNameThatWasTyped() throws {
+        for (old, new) in [("Notes", "Work"), ("v2.1", "Final"), ("Drafts", "v2.2")] {
+            let folder = dir.appendingPathComponent(old)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+            XCTAssertEqual(try WorkspaceFileMutation.rename(folder, to: new).lastPathComponent, new)
+        }
+        XCTAssertEqual(
+            try FileManager.default.contentsOfDirectory(atPath: dir.path).sorted(),
+            ["Final", "Work", "v2.2"]
+        )
+    }
+
+    func testANameWithAPeriodStaysADocument() throws {
+        let url = try makeFile("plan.md")
+        XCTAssertEqual(try WorkspaceFileMutation.rename(url, to: "Plan 2.1").lastPathComponent, "Plan 2.1.md")
+    }
+
+    /// The tab has the only copy of its text once its file is gone. Another file with that name would
+    /// be loaded into it as a change from outside.
+    func testTheNameOfAnOpenDocumentIsTakenAfterItsFileIsGone() throws {
+        let plan = try makeFile("plan.md"), other = try makeFile("other.md")
+        let folder = dir.appendingPathComponent("Old"), inside = folder.appendingPathComponent("a.md")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        try "x".write(to: inside, atomically: true, encoding: .utf8)
+        var workspace = MarkdownDocumentWorkspace()
+        workspace.addOrActivate(try MarkdownFileService().load(plan))
+        workspace.addOrActivate(try MarkdownFileService().load(inside))
+        try FileManager.default.removeItem(at: plan)
+        try FileManager.default.removeItem(at: folder)
+        let newFolder = dir.appendingPathComponent("New")
+        try FileManager.default.createDirectory(at: newFolder, withIntermediateDirectories: false)
+
+        for (url, name) in [(other, "plan"), (newFolder, "Old")] {
+            XCTAssertThrowsError(try WorkspaceFileMutation.rename(url, to: name) {
+                workspace.hasOpenDocument(at: $0, besides: url)
+            })
+            XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
+        }
+        // The open document itself may change the case of its name.
+        workspace.addOrActivate(try MarkdownFileService().load(other))
+        XCTAssertEqual(try WorkspaceFileMutation.rename(other, to: "Other") {
+            workspace.hasOpenDocument(at: $0, besides: other)
+        }.lastPathComponent, "Other.md")
+    }
+
     func testRenameToSameNameIsNoOp() throws {
         let url = try makeFile("same.md")
         let result = try WorkspaceFileMutation.rename(url, to: "same.md")

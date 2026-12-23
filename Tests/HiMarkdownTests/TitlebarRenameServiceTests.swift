@@ -38,7 +38,7 @@ final class TitlebarRenameServiceTests: XCTestCase {
                 onResolveFileBookmark(url)
                 return nil
             },
-            performRename: { try WorkspaceFileMutation.rename($0, to: $1) }
+            performRename: { try WorkspaceFileMutation.rename($0, to: $1, isTaken: $2) }
         )
     }
 
