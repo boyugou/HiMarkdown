@@ -185,7 +185,8 @@ is presentation-only — never written to the source — and is omitted for inde
 code, a bare fence with no language, or a panel too narrow to seat the label
 without crowding the code. On macOS, clicking the label (or the empty
 bottom-right zone of an unlabeled block) opens a type-to-filter language picker
-that rewrites the fence info string.
+that rewrites the fence info string. The picker opens with the language of the
+block selected and in view, so Return without a choice changes nothing.
 
 ### Long-line wrapping
 

@@ -196,9 +196,10 @@ private final class EditorTabs {
     var viewportY: CGFloat { host.container.scrollView.contentView.bounds.minY }
 
     init(alpha: String, beta: String, renderScheduler: RenderScheduler = RenderScheduler()) {
-        host = makeMarkdownTextViewFocusedEditor(renderScheduler: renderScheduler)
+        host = makeMarkdownTextViewFocusedEditor(
+            size: NSSize(width: 640, height: 250), renderScheduler: renderScheduler
+        )
         text = [self.alpha: alpha, self.beta: beta]
-        host.window.setContentSize(NSSize(width: 640, height: 250))
         host.container.layoutSubtreeIfNeeded()
         view.delegate = coordinator
     }

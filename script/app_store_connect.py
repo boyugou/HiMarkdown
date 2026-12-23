@@ -26,6 +26,7 @@ from urllib.parse import urlsplit
 
 import jwt
 import store_listing
+import strings_check
 
 HOST = "api.appstoreconnect.apple.com"
 BUNDLE_ID = "com.boyugou.himarkdown"
@@ -241,6 +242,8 @@ def testflight(app: str) -> None:
 
 
 def submit(app: str, platform: str) -> None:
+    if untranslated := strings_check.check(every_language=True):
+        sys.exit("\n".join(untranslated))
     listings = store_listing.every_listing()
     build = processed_build(app, platform)
     if not build:

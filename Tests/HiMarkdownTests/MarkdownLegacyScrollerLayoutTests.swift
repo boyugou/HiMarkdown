@@ -30,9 +30,8 @@ final class MarkdownLegacyScrollerLayoutTests: XCTestCase {
     """
 
     private func open(_ text: String, height: CGFloat) -> MarkdownTextViewFocusedEditor {
-        let host = makeMarkdownTextViewFocusedEditor()
+        let host = makeMarkdownTextViewFocusedEditor(size: NSSize(width: 700, height: height))
         host.container.scrollView.scrollerStyle = .legacy
-        host.window.setContentSize(NSSize(width: 700, height: height))
         host.container.layoutSubtreeIfNeeded()
         host.container.updateText(text)
         host.container.applyMarkdownRendering(preservingSelection: true)

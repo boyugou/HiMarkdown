@@ -19,9 +19,8 @@ final class MarkdownRightToLeftLayoutTests: XCTestCase {
     }
 
     private func layOut(_ source: String) throws -> (container: MarkdownTextViewContainer, view: MarkdownTextView) {
-        let editor = makeMarkdownTextViewFocusedEditor()
+        let editor = makeMarkdownTextViewFocusedEditor(size: NSSize(width: 820, height: 700))
         windows.append(editor.window)
-        editor.window.setContentSize(NSSize(width: 820, height: 700))
         editor.window.contentView?.layoutSubtreeIfNeeded()
         let container = editor.container
         let view = container.textView

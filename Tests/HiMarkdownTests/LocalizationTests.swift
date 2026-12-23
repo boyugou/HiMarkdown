@@ -400,20 +400,14 @@ final class LocalizationTests: XCTestCase {
         }
     }
 
-    /// Every translated language must cover the full key set (the keys present
-    /// in the reference zh-Hans table). A missing key would silently fall back
-    /// to English for that one string in an otherwise-translated UI.
-    func testEveryTranslatedLanguageCoversTheFullKeySet() throws {
+    /// New strings are translated before a release, where `strings_check.py --every-language`
+    /// looks for missing ones. A string that nothing uses any more has to go at once.
+    func testNoLanguageKeepsAStringThatIsNoLongerUsed() throws {
         let canonical = Set(try zhStrings().keys)
         XCTAssertGreaterThan(canonical.count, 400, "reference key set looks too small")
         for localization in try translatedLocalizations() {
-            let keys = Set(try strings(for: localization).keys)
-            let missing = canonical.subtracting(keys)
-            let extra = keys.subtracting(canonical)
-            XCTAssertTrue(
-                missing.isEmpty && extra.isEmpty,
-                "\(localization) key set differs from zh-Hans — missing \(missing.count) \(missing.prefix(3)), extra \(extra.count) \(extra.prefix(3))"
-            )
+            let extra = Set(try strings(for: localization).keys).subtracting(canonical)
+            XCTAssertEqual(extra, [], "\(localization) translates strings that zh-Hans does not have")
         }
     }
 

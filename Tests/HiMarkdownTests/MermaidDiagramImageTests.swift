@@ -29,7 +29,7 @@ final class MermaidDiagramImageTests: XCTestCase {
         let html = try MermaidDiagramHarness.html(
             source: "flowchart TD\n  \(chain)", theme: "light", vendoredJS: String(contentsOf: url, encoding: .utf8)
         )
-        return await MermaidWebViewDriver(html: html).run()
+        return await MermaidWebViewDriver(html: html).run().picture
     }
 
     /// The distance in points from each side to the first pixel that is not the

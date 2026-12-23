@@ -118,7 +118,7 @@ while IFS= read -r strings; do
   [[ -f "$strings" ]] || continue
   plutil -lint "$strings" >/dev/null 2>&1 || fail "$strings is not a valid strings file"
 done < <(git ls-files '*.strings')
-python3 script/ios_strings_check.py || fail "an iOS string has no Simplified Chinese translation"
+python3 script/strings_check.py || fail "a string of the iPhone app has no Simplified Chinese translation"
 python3 script/store_listing.py || fail "an App Store listing text is missing, too long or out of date"
 
 section "Source and project rules"

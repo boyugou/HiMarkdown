@@ -12,8 +12,7 @@ final class MarkdownTableSearchExperienceTests: XCTestCase {
         let suffix = "\n\nAfter the table.\n\nLast paragraph."
         for tableRows in [rows, Array(rows.dropFirst()), rows.map { "> " + $0 }] {
             let source = prefix + tableRows.joined(separator: "\n") + suffix
-            let host = makeMarkdownTextViewFocusedEditor()
-            host.window.setContentSize(NSSize(width: 590, height: 260))
+            let host = makeMarkdownTextViewFocusedEditor(size: NSSize(width: 590, height: 260))
             let container = host.container
             let view = container.textView
             let coordinator = MarkdownEditorCoordinator(text: .constant(source))

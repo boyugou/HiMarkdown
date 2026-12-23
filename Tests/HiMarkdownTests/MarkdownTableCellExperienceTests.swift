@@ -12,8 +12,7 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         source: String,
         settings: EditorRenderSettings = .default
     ) throws -> MarkdownTextViewFocusedEditor {
-        let editor = makeMarkdownTextViewFocusedEditor()
-        editor.window.setContentSize(NSSize(width: 380, height: 700))
+        let editor = makeMarkdownTextViewFocusedEditor(size: NSSize(width: 380, height: 700))
         editor.container.scrollView.scrollerStyle = .overlay
         editor.container.layoutSubtreeIfNeeded()
         editor.container.renderSettings = settings

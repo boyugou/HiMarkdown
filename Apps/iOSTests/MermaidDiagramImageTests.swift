@@ -23,25 +23,30 @@ final class MermaidDiagramImageTests: XCTestCase {
     }
 
     func testDiagramThatCannotBeDrawnHasNoImage() async throws {
-        let driver = try MermaidWebViewDriver(html: html(source: "flowchart TD\n  A -->"))
-        let image = await driver.run()
-        XCTAssertNil(image)
+        guard case .refused = try await draw("flowchart TD\n  A -->") else { return XCTFail("Expected a refusal") }
     }
 
-    private func html(source: String) throws -> String {
+    /// Again if the web view does not answer in time, as the app does.
+    private func draw(_ source: String) async throws -> DiagramDrawing<UIImage> {
         let url = try XCTUnwrap(Bundle.main.url(forResource: "mermaid.bundle", withExtension: "js"))
-        return try MermaidDiagramHarness.html(
+        let html = try MermaidDiagramHarness.html(
             source: source, theme: "light", vendoredJS: String(contentsOf: url, encoding: .utf8),
             transparentBackground: true
         )
+        for _ in 0..<2 {
+            let drawing = await MermaidWebViewDriver(html: html).run()
+            if case .unanswered = drawing { continue }
+            return drawing
+        }
+        return await MermaidWebViewDriver(html: html).run()
     }
 
     /// The image and the distance in points between its first and last rows
     /// that have something drawn.
     private func ink(nodes: Int) async throws -> (image: UIImage, height: CGFloat) {
         let chain = (0..<nodes).map { "N\($0)[Step \($0)]" }.joined(separator: " --> ")
-        let drawn = try await MermaidWebViewDriver(html: html(source: "flowchart TD\n  \(chain)")).run()
-        let image = try XCTUnwrap(drawn)
+        let drawn = try await draw("flowchart TD\n  \(chain)")
+        let image = try XCTUnwrap(drawn.picture)
         let width = 100, height = Int(image.size.height)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1

@@ -10,7 +10,7 @@ final class MarkdownTableEditingTargetTests: XCTestCase {
         let table = "| Name | Status |\n| --- | --- |\n| West pool | Pending |"
         let original = intro + table + "\n\nAfter the table."
         var source = original
-        let host = makeMarkdownTextViewFocusedEditor()
+        let host = makeMarkdownTextViewFocusedEditor(size: NSSize(width: 720, height: 240))
         let container = host.container
         let view = container.textView
         let coordinator = MarkdownEditorCoordinator(text: Binding(get: { source }, set: { source = $0 }))
@@ -18,7 +18,6 @@ final class MarkdownTableEditingTargetTests: XCTestCase {
         container.installDocumentSession(session)
         view.delegate = coordinator
         defer { withExtendedLifetime(coordinator) {} }
-        host.window.setContentSize(NSSize(width: 720, height: 240))
         container.layoutSubtreeIfNeeded()
         container.updateText(source)
         container.finalizeDeferredWidthTracking()
