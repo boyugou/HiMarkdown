@@ -606,9 +606,10 @@ without a document extension keeps the present one. Nothing is ever replaced: a
 taken name is an error, and a file that is open in another tab or window has to
 be closed there first. The App Sandbox does not allow a new name for a file that
 was opened by itself, outside a folder the person has opened; the system's save
-panel then asks to confirm the new place. `File → Duplicate` opens an unsaved
-copy, `Name copy`, in a new tab and leaves the file as it is. All three need a
-document that has been saved.
+panel then asks to confirm the new place. `File → Duplicate` makes a file
+`Name copy` beside the first one, with the text of the editor, and opens it in a
+new tab. Its pictures and links work there. Where the app may not add a file, the
+copy is an unsaved document. All three need a document that has been saved.
 
 A document that gets another place, by a command, by dragging in the sidebar, or
 with its folder, keeps its pictures and links: relative addresses in it change so
