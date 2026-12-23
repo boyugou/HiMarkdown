@@ -30,6 +30,9 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
     private var pendingOpen: OpenRequest?
     private var openings = 0
     private var isEditorWaitingForList = false
+    /// Between one column and two, the system takes the editor off the screen to
+    /// put it elsewhere. Nobody has gone back then, and the document stays open.
+    private var isChangingColumns = false
     /// A flush-and-close → present transition is in flight.
     private var isTransitioningDocument = false
     private typealias CloseAction = (Bool, @escaping () -> Void) -> Void
@@ -301,6 +304,7 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
             guard let self, let editor, self.currentEditor === editor else { return }
             self.closeCurrentDocument()
         }
+        editor.isMovingWithinWindow = { [weak self] in self?.isChangingColumns ?? false }
         editor.reveal(request.target)
         currentEditor = editor
         setViewController(UINavigationController(rootViewController: editor), for: .secondary)
@@ -415,7 +419,28 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
         UINavigationController(rootViewController: EditorPlaceholderViewController())
     }
 
+    override func willTransition(
+        to newCollection: UITraitCollection, with coordinator: any UIViewControllerTransitionCoordinator
+    ) {
+        if newCollection.horizontalSizeClass != traitCollection.horizontalSizeClass {
+            isChangingColumns = coordinator.animate(alongsideTransition: nil) { [weak self] _ in
+                self?.isChangingColumns = false
+            }
+        }
+        super.willTransition(to: newCollection, with: coordinator)
+    }
+
     // MARK: - UISplitViewControllerDelegate
+
+    func splitViewController(
+        _ svc: UISplitViewController,
+        displayModeForExpandingToProposedDisplayMode proposedDisplayMode: UISplitViewController.DisplayMode
+    ) -> UISplitViewController.DisplayMode {
+        isChangingColumns = true
+        return proposedDisplayMode
+    }
+
+    func splitViewControllerDidExpand(_ svc: UISplitViewController) { isChangingColumns = false }
 
     /// Collapsing to a compact width keeps the editor on top when a document is
     /// open, so rotating an iPad with a document open does not drop to the
@@ -440,7 +465,8 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
         // selection don't go stale — a stale editor would otherwise be re-tiled
         // (and re-opened) when the window expands back to a regular width. The
         // document itself is closed by the editor's own teardown.
-        guard isCollapsed, !isTransitioningDocument, !isEditorWaitingForList, currentEditor != nil,
+        guard isCollapsed, !isChangingColumns, traitCollection.horizontalSizeClass != .regular,
+              !isTransitioningDocument, !isEditorWaitingForList, currentEditor != nil,
               viewController is MyFilesViewController else { return }
         closeCurrentDocument()
     }

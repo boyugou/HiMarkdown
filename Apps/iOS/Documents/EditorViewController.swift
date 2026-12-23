@@ -52,6 +52,9 @@ final class EditorViewController: UIViewController {
     var textTrailingConstraint: NSLayoutConstraint?
     var outlineVC: DocumentOutlineViewController?
     var outlineContainer: UIView?
+    /// Whether the window is changing its columns, which takes the editor off the
+    /// screen for a moment.
+    var isMovingWithinWindow: () -> Bool = { false }
     var outlineWidthConstraint: NSLayoutConstraint?
     var lastOutlineInlineAvailability: Bool?
     // Each open document keeps its own layout when another window changes the default.
@@ -382,7 +385,7 @@ final class EditorViewController: UIViewController {
         // nil` conflated the latter with teardown and could close a live
         // document mid-transition; `isMovingFromParent` / `isBeingDismissed` name
         // the real teardown. Scene disconnect is handled in SceneDelegate.
-        if isBeingDismissed || isMovingFromParent {
+        if isBeingDismissed || isMovingFromParent, !isMovingWithinWindow() {
             flushAndCloseDocument()
         }
     }
