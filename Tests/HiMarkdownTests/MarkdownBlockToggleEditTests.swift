@@ -581,7 +581,7 @@ struct MarkdownBlockToggleEditTests {
 
         #expect(result.replacementRange == NSRange(location: 0, length: 11))
         #expect(result.replacementString == "- [ ] One\n- [ ] Two")
-        #expect(result.selectedRangeAfterEdit == NSRange(location: 4, length: 15))
+        #expect(result.selectedRangeAfterEdit == NSRange(location: 6, length: 13))
     }
 
     @Test("Task formatting leaves a selected ordered marker selected")

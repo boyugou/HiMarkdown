@@ -6,6 +6,14 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Choosing another type for a line replaces the one it has. Turning a bulleted list into a numbered one, a list item into a heading, or a heading into a list item kept the old marker, so that a second bullet, a `#`, or a `[ ]` was left in the text. What is inside a list item moves along and stays inside.
+- In a quote, a list or heading starts inside the quote.
+- The heading and paragraph commands change every selected line, not only the first one.
+- Text taken out of a list or quote no longer becomes a part of the item above it when the document is exported or opened elsewhere.
+- Pressing an arrow key right after a formatting shortcut no longer moves the cursor to the end of the line.
+
 ## [0.1.50] - 2026-12-22
 
 ### Fixed

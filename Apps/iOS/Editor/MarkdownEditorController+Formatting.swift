@@ -145,7 +145,8 @@ extension MarkdownEditorController {
 
     func setHeadingLevel(_ level: Int) {
         guard allowsFormat(.heading) else { return }
-        applyBlockEdit { source, range in
+        // Taking an item out of a numbered list splits the list.
+        applyRenumberedBlockEdit { source, range in
             MarkdownBlockEditor.headingEdit(text: source, selectedRange: range, level: level)
         }
     }
@@ -160,11 +161,9 @@ extension MarkdownEditorController {
 
     /// The ATX heading level (0 for none) of the line the caret sits on.
     var currentHeadingLevel: Int {
-        let ns = textView.textStorage.string as NSString
-        let lineRange = ns.lineRange(for: NSRange(location: textView.selectedRange.location, length: 0))
-        var line = ns.substring(with: lineRange)
-        if line.hasSuffix("\n") { line.removeLast() }
-        return MarkdownBlockMarkerParser.headingLevel(in: line)
+        MarkdownBlockEditor.headingLevel(
+            onLineAt: textView.selectedRange.location, in: textView.textStorage.string as NSString
+        )
     }
 
     func toggleBulletList() {

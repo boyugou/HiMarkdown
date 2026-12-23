@@ -133,6 +133,7 @@ extension MarkdownTextViewContainer {
             return
         }
 
-        apply(edit, actionName: level == 0 ? "Paragraph" : "Heading \(level)")
+        // Taking an item out of a numbered list splits the list.
+        applyRenumberedEdit(edit, actionName: level == 0 ? "Paragraph" : "Heading \(level)")
     }
 }

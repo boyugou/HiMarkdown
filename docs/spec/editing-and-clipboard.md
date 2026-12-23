@@ -204,6 +204,16 @@ writes lowercase `[x]` when completing. An authored capital `[X]` therefore
 becomes `[x]` after a toggle round-trip: the unchecked form `[ ]` carries no
 case, so plain Markdown cannot preserve the original character through it.
 
+A line has one type. The list, heading, and paragraph commands replace its list
+marker, checkbox, and `#` instead of adding to them, apply to every selected line,
+and work behind the quote markers of a quoted line. A numbered task keeps its
+checkbox when it becomes a bulleted one, and the other way round. Choosing the type
+that all selected lines have already removes it. The body of a list item moves with
+its text, so that nested items stay nested. A line joins the list beside it: it takes
+over its marker and goes on with its numbers. Where a line leaves a list or quote, or
+text follows a new one, a blank line keeps them apart. Rows of a table, thematic
+breaks, titles of callouts, and definitions stay as they are.
+
 Blockquote toggling wraps or unwraps the selected paragraph range. The
 Paragraph > Alert submenu's five toggles (Note, Tip, Important, Warning,
 Caution) behave the same way: invoking one wraps the selected lines into a
