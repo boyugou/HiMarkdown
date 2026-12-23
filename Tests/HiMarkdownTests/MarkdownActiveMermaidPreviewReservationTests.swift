@@ -13,7 +13,7 @@ final class MarkdownActiveMermaidPreviewReservationTests: XCTestCase {
         let source = "```mermaid\nflowchart TD\nA --> B\n```\n\nNext section.\n"
         let ns = source as NSString
         let caret = ns.range(of: "flowchart").location
-        let previewImage = NSImage(size: NSSize(width: 360, height: 280))
+        let previewImage = SampleDiagram.picture(width: 360, height: 280)
 
         let renderer = MarkdownAttributeRenderer()
         let document = renderer.parse(source)
@@ -21,7 +21,7 @@ final class MarkdownActiveMermaidPreviewReservationTests: XCTestCase {
             document: document,
             width: 800,
             activeRanges: [NSRange(location: caret, length: 0)],
-            mermaidImageProvider: { _ in previewImage }
+            diagramProvider: { _ in previewImage }
         )
 
         // The closing ``` fence line carries the reservation.
@@ -48,7 +48,7 @@ final class MarkdownActiveMermaidPreviewReservationTests: XCTestCase {
         let source = "```mermaid\nflowchart TD\nA --> B\n```\n\nNext section.\n"
         let ns = source as NSString
         let caret = ns.range(of: "flowchart").location
-        let previewImage = NSImage(size: NSSize(width: 360, height: 280))
+        let previewImage = SampleDiagram.picture(width: 360, height: 280)
 
         let renderer = MarkdownAttributeRenderer()
         let document = renderer.parse(source)
@@ -63,7 +63,7 @@ final class MarkdownActiveMermaidPreviewReservationTests: XCTestCase {
             activeRanges: [NSRange(location: caret, length: 0)],
             restrictedTo: window,
             sourceOrderedBlocks: sourceOrdered,
-            mermaidImageProvider: { _ in previewImage }
+            diagramProvider: { _ in previewImage }
         )
 
         let para = try XCTUnwrap(

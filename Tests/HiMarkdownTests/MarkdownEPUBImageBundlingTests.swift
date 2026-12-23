@@ -1,3 +1,4 @@
+import AppKit
 import XCTest
 @testable import MarkdownExport
 
@@ -113,7 +114,6 @@ final class MarkdownEPUBImageBundlingTests: XCTestCase {
     }
 
     func testMermaidDiagramBundledWhenProviderSuppliesImage() async throws {
-        let pngData = Data(base64Encoded: pngBase64)!
         let source = """
         # Diagrams
 
@@ -123,14 +123,16 @@ final class MarkdownEPUBImageBundlingTests: XCTestCase {
         """
         let renderedEpub = await MarkdownEPUBExporter.epubData(
             from: source, title: "Diagrams", imageBaseURL: dir,
-            mermaidImageProvider: { _ in pngData }
+            diagramProvider: { _ in SampleDiagram.picture() }
         )
         let epub = try XCTUnwrap(renderedEpub)
-        XCTAssertEqual(try extractData(epub, entry: "OEBPS/images/diagram-1.png"), pngData)
+        let image = try XCTUnwrap(NSImage(data: extractData(epub, entry: "OEBPS/images/diagram-1.png")))
+        XCTAssertEqual(image.size.width, 360, "three pixels for a point")
         let opf = try extractString(epub, entry: "OEBPS/content.opf")
         XCTAssertTrue(opf.contains(#"<item id="diagram-1" href="images/diagram-1.png" media-type="image/png"/>"#), opf)
         let content = try extractString(epub, entry: "OEBPS/content.xhtml")
-        XCTAssertTrue(content.contains("images/diagram-1.png"))
+        XCTAssertTrue(content.contains(#"src="images/diagram-1.png""#))
+        XCTAssertTrue(content.contains("width: 120px; max-width: 100%"), "a book shows it as large as the editor")
         XCTAssertFalse(content.contains(#"class="mermaid""#), "the mermaid <pre> should be replaced by an <img>")
     }
 
@@ -139,7 +141,7 @@ final class MarkdownEPUBImageBundlingTests: XCTestCase {
         let renderedEpub = await MarkdownEPUBExporter.epubData(
             from: source,
             title: "D",
-            mermaidImageProvider: { _ in nil }
+            diagramProvider: { _ in nil }
         )
         let epub = try XCTUnwrap(renderedEpub)
         let names = try entries(epub).filter { $0.contains("/diagram-") }
@@ -147,7 +149,6 @@ final class MarkdownEPUBImageBundlingTests: XCTestCase {
     }
 
     func testMermaidProviderIsInvokedWithEachDiagramSource() async throws {
-        let pngData = Data(base64Encoded: pngBase64)!
         let source = """
         # Two Diagrams
 
@@ -168,9 +169,9 @@ final class MarkdownEPUBImageBundlingTests: XCTestCase {
         let log = CallLog()
         let renderedEpub = await MarkdownEPUBExporter.epubData(
             from: source, title: "Two Diagrams",
-            mermaidImageProvider: { diagram in
+            diagramProvider: { diagram in
                 await log.record(diagram)
-                return pngData
+                return SampleDiagram.picture()
             }
         )
         let epub = try XCTUnwrap(renderedEpub)

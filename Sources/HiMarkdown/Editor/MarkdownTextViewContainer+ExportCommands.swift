@@ -163,9 +163,6 @@ extension MarkdownTextViewContainer {
         panel.beginSheetModal(for: window) { [weak window] response in
             guard response == .OK, let url = panel.url else { return }
             Task { @MainActor [weak window] in
-                // Render each Mermaid diagram to a bundled PNG (light theme, to
-                // match the export CSS), the same offscreen-WebKit path the
-                // HTML/PDF exports use.
                 let epubData = await MarkdownExportImageScope.holdingDocumentScope(
                     for: snapshot.documentURL,
                     workspaceFolderURL: snapshot.workspaceFolderURL
@@ -174,7 +171,7 @@ extension MarkdownTextViewContainer {
                         from: snapshot.source, title: title, syntaxOptions: snapshot.syntaxOptions,
                         imageBaseURL: snapshot.imageBaseURL,
                         readImage: MarkdownExportImageScope.assetReader,
-                        mermaidImageProvider: MarkdownEPUBMermaidProvider.provider()
+                        diagramProvider: { await DiagramRenderer.shared.diagram(for: $0, look: .paper)?.picture }
                     )
                 }
                 do {

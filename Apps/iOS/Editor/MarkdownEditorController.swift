@@ -255,7 +255,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
             self, selector: #selector(renderedImageBecameAvailable),
             name: Self.renderedImageAvailableNotification, object: nil
         )
-        MermaidImageRenderer.shared.onImageAvailable = {
+        DiagramRenderer.shared.onDrawn = {
             NotificationCenter.default.post(
                 name: MarkdownEditorController.renderedImageAvailableNotification,
                 object: nil
@@ -391,6 +391,10 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
             .renderIndex
         let full = NSRange(location: 0, length: index?.source.length ?? textView.textStorage.length)
         textView.traitCollection.performAsCurrent {
+            lazy var diagramLook = DiagramLook(
+                palette: renderSettings.palette,
+                bodyFontSize: renderSettings.bodyFontSize
+            )
             for window in windows ?? [full] where window.length > 0 {
                 let attributed = renderer.render(
                     document: document, width: width, activeRanges: revealsSelection ? [selectedRange] : [],
@@ -403,7 +407,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
                     restrictedTo: window == full ? nil : window,
                     sourceOrderedBlocks: parsed.sourceOrderedBlocks, sourceOrderedSpans: parsed.sourceOrderedSpans,
                     sourceOrderedBlockIndex: index?.blockIndex, sourceOrderedSpanIndex: index?.spanIndex,
-                    mermaidImageProvider: { MermaidImageRenderer.shared.image(for: $0, dark: dark) },
+                    diagramProvider: { DiagramRenderer.shared.picture(for: $0, look: diagramLook) },
                     forTextStorage: true
                 )
                 assert(attributed.string.isLiterallyEqual(to: source))
@@ -498,8 +502,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
                 : nil
         )
         connectPictureLoader()
-        lastRender = nil
-        applyRendering(preservingSelection: true)
+        renderAgain()
     }
 
     // MARK: - UITextViewDelegate
@@ -714,39 +717,9 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         renderer.localImageLoader = { [localPictures] url, cache in localPictures.load(url, using: cache) }
     }
 
-    static let renderedImageAvailableNotification = Notification.Name("himarkdown.renderedImageAvailable")
-
-    @objc private func renderedImageBecameAvailable() {
-        // The render inputs are unchanged but the image cache is not; drop
-        // the identical-inputs memo or the skip guard eats this render and
-        // the placeholder never paints over.
-        lastRender = nil
-        applyRendering(preservingSelection: true)
-    }
-
-    @objc private func applicationWillEnterForeground() {
-        MermaidImageRenderer.shared.retryFailedRenders()
-        MathJaxSVGRenderer.shared.retryFailedRenders()
-        // Appearance can flip while backgrounded (auto light/dark at sunset); the
-        // table-grid cache omits appearance, so drop the baked-color caches before
-        // re-rendering or a stale-appearance grid survives the foreground.
-        renderer.invalidateBakedColorImageCaches()
-        lastRender = nil
-        applyRendering(preservingSelection: true)
-    }
-
-    /// Re-renders for an appearance flip (mermaid bitmaps are theme-keyed
-    /// and palette-derived overlay colors are sampled per render).
-    ///
-    /// The table-grid raster bakes cell text and fill colors into the image and
-    /// is cached under a key that omits appearance (cells + alignments + width +
-    /// scale). Without dropping that cache a light/dark flip reuses the prior
-    /// appearance's grid, so a non-zebra body row — drawn with the old dark text
-    /// on a now-dark background — reads as blank. Invalidate the baked-color
-    /// caches (table grid + block/inline math) so the next render re-rasterizes
-    /// in the new appearance's colors, mirroring the macOS appearance refresh.
-    func traitAppearanceChanged() {
-        renderer.invalidateBakedColorImageCaches()
+    /// Draws the page although its text, width and appearance are the same as
+    /// before. Without this, the check for equal input would skip the pass.
+    func renderAgain() {
         lastRender = nil
         applyRendering(preservingSelection: true)
     }
@@ -786,13 +759,6 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         pendingRender?.cancel()
         outlineAnchor = .selection
         textView.selectedRange = selection.clamped(to: NSRange(location: 0, length: textView.textStorage.length))
-        applyRendering(preservingSelection: true)
-    }
-}
-
-extension MarkdownEditorController: AsyncRenderedImageObserver {
-    func asyncRenderedImageDidBecomeAvailable() {
-        lastRender = nil
         applyRendering(preservingSelection: true)
     }
 }

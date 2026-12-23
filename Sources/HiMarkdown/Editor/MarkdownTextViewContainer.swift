@@ -368,7 +368,7 @@ final class MarkdownTextViewContainer: NSView {
 
     private func configureContainer() {
         textView.markdownContainer = self
-        configureMermaidDiagramRefresh()
+        configureDiagramRefresh()
         configureRemoteImageRefresh()
         configureTextView()
         configureScrollView()

@@ -68,7 +68,10 @@ enum MarkdownPDFExporter {
         // doesn't depend on CDN scripts loading (and diagrams render reliably,
         // not subject to the async-CDN race). Both are main-actor confined
         // (JavaScriptCore / offscreen WebKit).
-        let mermaidHTML = await MarkdownExportOfflineHTML.prepared(baseHTML: baseHTML, source: source, parsed: parsed)
+        let mermaidHTML = await MarkdownExportOfflineHTML.prepared(
+            baseHTML: baseHTML, source: source, parsed: parsed,
+            diagramLook: MarkdownExportThemeCSS.diagramLook(for: .paper)
+        )
         // Local images must inline: the nil-base-URL load below can neither
         // resolve relative paths nor read file:// subresources. Reading and
         // base64-encoding them is pure CPU/IO, so it runs off the main actor.

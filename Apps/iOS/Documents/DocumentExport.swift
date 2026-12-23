@@ -34,12 +34,9 @@ enum DocumentExport {
     /// package, mirroring the macOS path.
     static func epubFileURL(source: String, title: String, documentURL: URL?) async throws -> URL {
         let imageBaseURL = documentURL?.deletingLastPathComponent()
-        // Light diagrams match the export CSS.
-        let mermaidImageProvider: (String) async -> Data? = { diagram in
-            await MermaidImageRenderer.shared.drawnImage(for: diagram, dark: false)?.pngData()
-        }
         guard let data = await MarkdownEPUBExporter.epubData(
-            from: source, title: title, imageBaseURL: imageBaseURL, mermaidImageProvider: mermaidImageProvider
+            from: source, title: title, imageBaseURL: imageBaseURL,
+            diagramProvider: { await DiagramRenderer.shared.diagram(for: $0, look: .paper)?.picture }
         ) else {
             throw EPUBShareError.emptyDocument
         }
@@ -56,7 +53,9 @@ enum DocumentExport {
             from: source, title: title, parsed: parsed, customCSS: customCSS
         )
         let mathHTML = MarkdownExportMathPreRenderer.substitutingMath(in: baseHTML, source: source, parsed: parsed)
-        let mermaidHTML = await substitutingMermaidImages(in: mathHTML, source: source, parsed: parsed)
+        let mermaidHTML = await MarkdownExportDiagrams.substitutingDiagrams(
+            in: mathHTML, source: source, parsed: parsed, look: .paper, renderer: .shared
+        )
         // Inline the document's local images as data: URLs so the exported file
         // still renders them once it leaves the document's folder, mirroring the
         // macOS HTML/PDF export path. imageBaseURL is the document's folder, the
@@ -67,32 +66,6 @@ enum DocumentExport {
             imageBaseURL: imageBaseURL,
             imageRootURL: MarkdownImageRootURL.resolved(forSource: source, documentBaseURL: imageBaseURL)
         )
-    }
-
-    /// Replaces mermaid blocks with light images as inline data: PNGs. One that
-    /// the editor has not shown yet is drawn now. A diagram that cannot be drawn
-    /// keeps its source.
-    private static func substitutingMermaidImages(
-        in html: String, source: String, parsed: ParsedMarkdown
-    ) async -> String {
-        let ns = source as NSString
-        var result = html
-        for block in parsed.blocks {
-            guard case let .fencedCodeBlock(language) = block.kind,
-                  language?.lowercased() == "mermaid" else { continue }
-            let diagram = block.fencedCodeText(in: ns)
-            guard let image = await MermaidImageRenderer.shared.drawnImage(for: diagram, dark: false),
-                  let png = image.pngData() else { continue }
-            // The cached diagram bitmap is 2x-oversampled (the editor halves it
-            // back to point size when drawing); pin the export <img> to that
-            // natural point width so it renders at a sensible size instead of
-            // ballooning to fill the page when laid out at max-width: 100%.
-            let displayWidth = max(1, Int((image.size.width / 2).rounded()))
-            let replacement = "<div class=\"mermaid-svg\"><img src=\"data:image/png;base64,\(png.base64EncodedString())\" alt=\"diagram\" style=\"width: \(displayWidth)px; max-width: 100%;\"></div>"
-            let needle = "<pre spellcheck=\"false\" class=\"mermaid\">\(escapeHTML(diagram))</pre>"
-            result = result.replacingOccurrences(of: needle, with: replacement)
-        }
-        return result
     }
 
     static func pdfFileURL(

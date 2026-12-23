@@ -15,7 +15,7 @@ final class MarkdownActiveFencePreviewReservationTests: XCTestCase {
         caretNeedle: String,
         restricted: Bool,
         drawsPreview: Bool = true,
-        provider: ((String) -> PlatformImage?)? = nil
+        provider: ((String) -> DiagramPicture?)? = nil
     ) -> CGFloat? {
         let ns = source as NSString
         let caret = ns.range(of: caretNeedle).location
@@ -27,7 +27,7 @@ final class MarkdownActiveFencePreviewReservationTests: XCTestCase {
             width: 800,
             activeRanges: [NSRange(location: caret, length: 0)],
             restrictedTo: restricted ? NSRange(location: 0, length: NSMaxRange(closing)) : nil,
-            mermaidImageProvider: provider
+            diagramProvider: provider
         )
         return (rendered.attribute(.paragraphStyle, at: closing.location, effectiveRange: nil) as? NSParagraphStyle)?
             .paragraphSpacing
@@ -49,7 +49,7 @@ final class MarkdownActiveFencePreviewReservationTests: XCTestCase {
 
     func testMermaidFenceReservesPreviewGapInFullAndPartialRenders() {
         let source = "```mermaid\nflowchart TD\nA --> B\n```\n\n# Next\n"
-        let img = NSImage(size: NSSize(width: 360, height: 280))
+        let img = SampleDiagram.picture(width: 360, height: 280)
         XCTAssertGreaterThan(
             closingFenceSpacing(source, caretNeedle: "flowchart", restricted: false, provider: { _ in img }) ?? 0,
             200,
@@ -64,7 +64,7 @@ final class MarkdownActiveFencePreviewReservationTests: XCTestCase {
 
     func testActiveMermaidPreviewFitsThePanelAndReservesItsScaledHeight() throws {
         let source = "```mermaid\nflowchart LR\nA --> B\n```\n\nNext paragraph\n"
-        let image = NSImage(size: NSSize(width: 400, height: 200))
+        let image = SampleDiagram.picture(width: 400, height: 200)
         let text = source as NSString
         let caret = text.range(of: "flowchart").location
         let closing = text.range(of: "```", options: .backwards).location
@@ -78,7 +78,7 @@ final class MarkdownActiveFencePreviewReservationTests: XCTestCase {
                     width: width,
                     activeRanges: [NSRange(location: caret, length: 0)],
                     restrictedTo: restricted ? NSRange(location: 0, length: closing + 3) : nil,
-                    mermaidImageProvider: { _ in image }
+                    diagramProvider: { _ in image }
                 )
                 let preview = try XCTUnwrap(rendered.attribute(
                     .hiMarkdownMathPreview,
@@ -116,7 +116,7 @@ final class MarkdownActiveFencePreviewReservationTests: XCTestCase {
         )
 
         let mermaid = "```mermaid\nflowchart TD\nA --> B\n```\n\n# Next\n"
-        let img = NSImage(size: NSSize(width: 360, height: 280))
+        let img = SampleDiagram.picture(width: 360, height: 280)
         XCTAssertLessThan(
             closingFenceSpacing(
                 mermaid,

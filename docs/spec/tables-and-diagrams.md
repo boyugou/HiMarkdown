@@ -294,15 +294,23 @@ a diagram remains an alternative that needs no extension.
 
 **Status:** Supported
 
-A `mermaid` fenced block renders as a diagram both in the editor and on export.
-In the editor the diagram is rendered to an image (off-screen WebView) and shown
-in place of the concealed block; moving the caret into the block reveals the
-source. On export, the diagram is pre-rendered offline to inline `<svg>` through
-the same off-screen WebKit renderer the editor uses (`MarkdownExportMermaidPreRenderer`),
-so HTML, PDF, and PNG all render diagrams without network access and without the
-async-CDN race. For HTML export the inlined `<svg>` replaces the `<pre class="mermaid">`
-block, and once every diagram has inlined the CDN Mermaid loader is dropped; a
-diagram that fails to pre-render keeps the loader as an online fallback.
+A `mermaid` fenced block is shown as a diagram in the editors and in exports.
+Mermaid comes with the app, so a diagram needs no network, and one that names a
+picture on the web is drawn without loading it. In the editor the diagram takes
+the place of the block, and the caret in the block shows the source, on the Mac
+with the diagram below it. A block with a mistake stays code, also in exports.
+
+A diagram looks like the page around it. It has the colors of the theme and no
+background of its own, and its text has the size of the text in tables. It is a
+vector picture, sharp at every size. It becomes smaller when it is wider than the
+text column, and it is never enlarged. When the theme changes, the old picture
+stays until the new one is drawn. A diagram that names a theme itself, with a
+directive or in its front matter, keeps that theme.
+
+In HTML, PDF, PNG, and print the diagram is an inline `<svg>`, and in EPUB a PNG
+picture. Exports show diagrams in the colors of a light page, or in those of the
+theme with Export Using Current Theme. A web page that turns dark with the system
+of its reader shows them on a light panel then.
 
 ### Mermaid blocks
 
@@ -458,29 +466,30 @@ and inline `<br/>` line breaks in node text.
 
 #### Other Mermaid diagram types
 
-These additional Mermaid diagram types are supported; their full grammar follows the
-Mermaid specification:
+These additional Mermaid diagram types are supported. Their full grammar follows the
+specification of Mermaid 13:
 
 | Keyword / type | Purpose |
 | -------------- | ------- |
 | `timeline` | Chronological events grouped by period. |
 | `quadrantChart` | Items plotted across a four-quadrant matrix. |
-| `sankey` | Flow magnitudes between nodes. |
+| `sankey-beta` | Flow magnitudes between nodes. |
 | `journey` | User-journey stages with satisfaction scores. |
-| `xychart` | XY line / bar chart. |
-| `C4` | C4 architecture diagrams (PlantUML-compatible syntax). |
-| `block` | Block diagrams. |
-| `packet` | TCP packet structure layout. |
+| `xychart-beta` | XY line / bar chart. |
+| `C4Context` and others | C4 architecture diagrams (PlantUML-compatible syntax). |
+| `block-beta` | Block diagrams. |
+| `packet-beta` | TCP packet structure layout. |
 | `kanban` | Task-status columns with tickets and assignments. |
-| `architecture` | Services, databases, and storage with grouped connections. |
-| `radar` | Multi-dimensional comparison (radar / spider chart). |
-| `treemap` | Hierarchical data as nested rectangles. |
-| ZenUML | Sequence-style diagrams via the ZenUML engine. Not a first-class Mermaid type; some features such as dark themes may be unavailable. |
-| Venn | Set-overlap diagrams. |
-| Ishikawa | Cause-and-effect (fishbone) diagrams. |
+| `architecture-beta` | Services, databases, and storage with grouped connections. |
+| `radar-beta` | Multi-dimensional comparison (radar / spider chart). |
+| `treemap-beta` | Hierarchical data as nested rectangles. |
+| `zenuml` | Sequence diagrams in the syntax of ZenUML. |
+| `venn-beta` | Set-overlap diagrams. |
+| `ishikawa-beta` | Cause-and-effect (fishbone) diagrams. |
+| `treeView-beta` | Folders and files as an indented tree. |
 
-Invalid diagram source displays an error message in place of the diagram rather
-than failing silently.
+A message that says what is wrong in the source of a diagram is planned. Until
+then, the block stays code.
 
 ### Legacy single-purpose diagram engines
 
@@ -544,8 +553,7 @@ variables. The variable names are Hi Markdown's own:
 
 ```css
 :root {
-  --mermaid-theme: default;            /* base, default, dark, forest, neutral, night */
-  --mermaid-font-family: "Trebuchet MS", Verdana, Arial, sans-serif;
+  --mermaid-theme: default;            /* base, default, dark, forest, neutral */
   --mermaid-sequence-numbers: off;     /* on enables auto-numbered sequence messages */
   --mermaid-flowchart-curve: linear;   /* basis, natural, step */
   --mermaid-gantt-left-padding: 75;
@@ -553,13 +561,10 @@ variables. The variable names are Hi Markdown's own:
 }
 ```
 
-The Mermaid theme accepts `base`, `default`, `dark`, `forest`, `neutral`, and
-`night`. Setting `--mermaid-sequence-numbers: on` auto-numbers sequence-diagram
+The Mermaid theme accepts `base`, `default`, `dark`, `forest`, and `neutral`. It
+takes the place of the look described above. Setting `--mermaid-sequence-numbers: on` auto-numbers sequence-diagram
 messages. The flowchart curve style accepts `linear` (default), `basis`, `natural`,
 and `step`. The Gantt left padding takes a pixel value (e.g. `75`).
-
-When the app is in dark mode, Mermaid diagrams render with Mermaid's native dark
-theme.
 
 #### Diagram alignment
 
@@ -574,7 +579,7 @@ preview container:
 
 #### Inline per-diagram configuration
 
-**Status:** Planned
+**Status:** Supported
 
 A Mermaid `%%{init: …}%%` directive placed on the first line of a `mermaid` block
 configures that single diagram, overriding the global options for that block only.

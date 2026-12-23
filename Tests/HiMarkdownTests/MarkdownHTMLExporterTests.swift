@@ -352,17 +352,9 @@ final class MarkdownHTMLExporterTests: XCTestCase {
         XCTAssertTrue(html.contains("<code class=\"language-swift\">"), html)
     }
 
-    func testDocumentWithMermaidInjectsLoader() {
+    func testADocumentWithADiagramLoadsNoScript() {
         let html = MarkdownHTMLExporter.htmlDocument(from: "```mermaid\ngraph TD; A-->B;\n```", title: "T")
-        XCTAssertTrue(html.contains("mermaid.esm.min.mjs"), html)
-        XCTAssertTrue(html.contains("mermaid.initialize"), html)
-    }
-
-    func testDocumentWithoutMermaidOmitsLoader() {
-        // The .mermaid CSS rule is always present; only the loader script is
-        // conditional, so assert on that rather than the bare word.
-        let html = MarkdownHTMLExporter.htmlDocument(from: "Just text", title: "T")
-        XCTAssertFalse(html.contains("mermaid.esm.min.mjs"), html)
+        XCTAssertFalse(html.contains("<script"), html)
     }
 
     func testSoftWrappedLinesFormOneParagraph() {

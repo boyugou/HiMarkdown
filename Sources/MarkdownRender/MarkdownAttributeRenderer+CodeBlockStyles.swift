@@ -57,57 +57,37 @@ public extension MarkdownAttributeRenderer {
         }
     }
 
-    /// Draws a rendered Mermaid diagram over a ` ```mermaid ` block as a frozen
-    /// presentation. The diagram replaces the block's content range with a single
-    /// attachment glyph (on the content's first character); the remaining source
-    /// is collapsed to a 1 pt clear, char-wrapping run so the literal Mermaid
-    /// source stays intact without adding layout height. The whole content range
-    /// is tagged `.hiMarkdownFrozenBlockMarkup` so the caret snaps out of it (a
-    /// click never reveals the source and jolts the page); the source is edited
-    /// through Source Code Mode. No-op when the provider has no image yet.
-    /// Draws the cached Mermaid diagram over the fenced block's source as a frozen
-    /// block image and returns `true`. Returns `false` (leaving the block as
-    /// editable code) when the block is empty or the provider has no image yet (a
-    /// diagram still rendering, or a syntax error). A `true` result means the
-    /// block is presented as a transparent diagram, so the caller skips the code
-    /// panel — see `applyCodePanels`.
+    /// Shows the drawing of a ` ```mermaid ` block in place of its text and returns `true`. The first
+    /// character carries the drawing, and the rest of the text takes no room. Returns `false` when there
+    /// is no drawing: the block is empty, has a mistake, or its diagram is not drawn yet. The block then
+    /// shows its code.
     @discardableResult
-    func applyMermaidAttachmentIfAvailable(
+    func applyDiagramIfAvailable(
         to attributed: NSMutableAttributedString,
         block: MarkdownBlock,
         source: String,
         width: CGFloat,
-        provider: (String) -> PlatformImage?
+        provider: (String) -> DiagramPicture?
     ) -> Bool {
         let contentRange = block.contentRange
         guard contentRange.length > 0,
-              NSMaxRange(contentRange) <= attributed.length else {
-            return false
-        }
-        guard let image = provider(block.fencedCodeText(in: source as NSString)), image.size.width > 0,
-              image.size.height > 0 else {
+              NSMaxRange(contentRange) <= attributed.length,
+              let picture = provider(block.fencedCodeText(in: source as NSString)) else {
             return false
         }
 
-        // Mermaid diagrams render at a small natural size. The driver captures
-        // them oversampled (2x), so the image's point size is already ~2x the
-        // diagram; display it at up to the content width (capped at 680), which
-        // fills the column and stays crisp because the raster has the extra
-        // pixels. Clamping to the content width keeps a 2x raster from spilling
-        // past a narrow column (e.g. iPhone), where the old fixed 680 cap drew the
-        // diagram wider than the text and clipped it. `width <= 0` (callers that
-        // don't supply one) falls back to the 680 cap.
-        let renderedWidth = max(1, image.size.width)
-        let widthCap = width > 0 ? min(width, 680) : 680
-        let drawWidth = min(widthCap, renderedWidth)
-        let drawScale = drawWidth / renderedWidth
-        let drawSize = CGSize(width: ceil(renderedWidth * drawScale), height: ceil(image.size.height * drawScale))
+        // The text of a diagram has the size of the text around it. One that is wider than the
+        // column becomes smaller, and none becomes larger.
+        let drawWidth = width > 0 ? min(width, picture.size.width) : picture.size.width
+        let drawSize = CGSize(
+            width: ceil(drawWidth), height: ceil(picture.size.height * drawWidth / picture.size.width)
+        )
         let anchorParagraph = NSMutableParagraphStyle()
         anchorParagraph.lineBreakMode = .byClipping
         anchorParagraph.maximumLineHeight = drawSize.height
         anchorParagraph.minimumLineHeight = drawSize.height
         attributed.addAttributes([
-            .hiMarkdownBlockImageGlyph: MarkdownBlockImageGlyph(image: image, drawSize: drawSize, alignment: .center),
+            .hiMarkdownBlockImageGlyph: MarkdownBlockImageGlyph(diagram: picture, drawSize: drawSize),
             .foregroundColor: PlatformColor.clear,
             .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize)),
             .paragraphStyle: anchorParagraph
@@ -143,7 +123,7 @@ public extension MarkdownAttributeRenderer {
         language: String?,
         source: String,
         width: CGFloat,
-        mermaidImageProvider: ((String) -> PlatformImage?)?
+        diagramProvider: ((String) -> DiagramPicture?)?
     ) {
         // No preview-below host (iOS): show the editable source without a gap.
         guard drawsActiveMathBlockPreview,
@@ -155,10 +135,9 @@ public extension MarkdownAttributeRenderer {
         case "mermaid":
             let content = block.contentRange
             guard content.length > 0, NSMaxRange(content) <= attributed.length,
-                  let rendered = mermaidImageProvider?(block.fencedCodeText(in: source as NSString)),
-                  rendered.size.width > 0, rendered.size.height > 0 else { return }
-            artwork = .image(rendered)
-            naturalSize = rendered.size
+                  let picture = diagramProvider?(block.fencedCodeText(in: source as NSString)) else { return }
+            artwork = .diagram(picture)
+            naturalSize = picture.size
         case "math":
             guard let rendered = renderedMathPreview(for: block, source: source) else { return }
             artwork = .formula(rendered.formula)
@@ -197,12 +176,12 @@ public extension MarkdownAttributeRenderer {
         language: String?,
         source: String,
         width: CGFloat,
-        mermaidImageProvider: ((String) -> PlatformImage?)?
+        diagramProvider: ((String) -> DiagramPicture?)?
     ) -> Bool {
         switch language?.lowercased() {
         case "mermaid":
-            guard let provider = mermaidImageProvider else { return false }
-            return applyMermaidAttachmentIfAvailable(
+            guard let provider = diagramProvider else { return false }
+            return applyDiagramIfAvailable(
                 to: attributed,
                 block: block,
                 source: source,

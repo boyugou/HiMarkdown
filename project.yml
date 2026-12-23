@@ -205,6 +205,7 @@ targets:
     deploymentTarget: "18.0"
     sources:
       - path: Apps/iOSTests
+      - path: Tests/HiMarkdownTests/DiagramDrawingTests.swift
       - path: Tests/HiMarkdownTests/MarkdownTableWrappingTests.swift
       - path: Tests/HiMarkdownTests/PDFPagesTests.swift
       - path: Tests/HiMarkdownTests/Support/LargeMarkdownFixture.swift

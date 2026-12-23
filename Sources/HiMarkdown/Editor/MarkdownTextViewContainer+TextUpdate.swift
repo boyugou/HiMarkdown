@@ -8,25 +8,25 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
             .map { NSValue(range: $0) }
     }
 
-    /// Image-provider closure handed to the renderer so a concealed
-    /// ` ```mermaid ` block can draw its rendered diagram. Returns the cached
-    /// image for the diagram source (theme/point-size keyed) or nil while an
-    /// async render runs; the refresh callback re-renders on completion.
-    func mermaidImageProvider() -> (String) -> NSImage? {
-        let theme = MermaidDiagramRenderer.Theme.resolve(from: textView.effectiveAppearance)
-        let pointSize = CGFloat(renderSettings.bodyFontSize)
-        return { source in
-            MermaidDiagramRenderer.shared.image(for: source, theme: theme, pointSize: pointSize)
-        }
+    /// Gives the renderer the drawings of ` ```mermaid ` blocks in the look of this page. One that is
+    /// missing is drawn, and `asyncRenderedImageDidBecomeAvailable` renders again.
+    func diagramProvider() -> (String) -> DiagramPicture? {
+        // Most pages have no diagram, and this runs for each key press.
+        lazy var look = diagramLook()
+        return { source in DiagramRenderer.shared.picture(for: source, look: look) }
     }
 
-    /// Registers this container so an async Mermaid render that completes paints
-    /// the cached diagram in place of the code block. The renderer is a
-    /// process-wide singleton fanning out to every registered window, so a
-    /// background document still repaints (a single callback slot would be
-    /// clobbered by the most recently created window).
-    func configureMermaidDiagramRefresh() {
-        MermaidDiagramRenderer.shared.addImageObserver(self)
+    private func diagramLook() -> DiagramLook {
+        var look = DiagramLook.paper
+        textView.effectiveAppearance.performAsCurrentDrawingAppearance {
+            look = DiagramLook(palette: renderSettings.palette, bodyFontSize: renderSettings.bodyFontSize)
+        }
+        return look
+    }
+
+    /// The renderer serves the whole app, so a document in the background learns of its diagrams too.
+    func configureDiagramRefresh() {
+        DiagramRenderer.observers.add(self)
     }
 
     /// Provider closure the renderer uses to draw `http`/`https` images. Returns
@@ -43,7 +43,7 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
 
     /// Registers this container so an async remote-image fetch that completes
     /// paints the decoded image in place of its source. Mirrors
-    /// `configureMermaidDiagramRefresh`: a process-wide singleton fans out to
+    /// `configureDiagramRefresh`: a process-wide singleton fans out to
     /// every registered window.
     func configureRemoteImageRefresh() {
         MarkdownRemoteImageLoader.shared.addImageObserver(self)
@@ -85,7 +85,7 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
         // Clear remembered Mermaid failures so a refresh re-attempts diagrams that
         // failed transiently (e.g. a render that timed out under load); otherwise
         // they stay blank until their source is edited.
-        MermaidDiagramRenderer.shared.retryFailedRenders()
+        DiagramRenderer.shared.forgetFailures()
         MathJaxSVGRenderer.shared.retryFailedRenders()
         localImages.revalidatePreviews()
         lastRenderedSnapshot = nil

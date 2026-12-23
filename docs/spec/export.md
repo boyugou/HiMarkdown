@@ -145,10 +145,9 @@ Hi Markdown's own pipeline, configured under `Export` → `HTML`. The markup and
 stylesheet are emitted inline (no external CSS). Math and diagrams are
 pre-rendered offline to inline `<svg>` — math through the in-app
 JavaScriptCore MathJax bundle, `mermaid` fenced blocks through the offscreen
-WebKit renderer — and once every expression and diagram has inlined, the
-otherwise-dead CDN loader scripts are dropped, so the exported file is fully
-self-contained and renders without network access. An expression or diagram
-that fails to pre-render keeps its CDN-script fallback for online rendering.
+WebKit renderer — so the exported file is fully self-contained and renders
+without network access. A page with an expression that fails to pre-render keeps a
+script that typesets it online. A diagram with a mistake stays code.
 Headings carry deduplicated
 `id` slug anchors, and a `[toc]` directive expands to a nested
 navigation list linking to them. The
@@ -542,15 +541,11 @@ untouched.
 Math is pre-rendered to inline SVG via the shared
 `MarkdownExportMathPreRenderer` (the offline JavaScriptCore MathJax path) before
 the body is packaged, so equations render in a reader, which runs no CDN script;
-a failed render falls back to the source markup. Mermaid diagrams are bundled as
-PNG images when the caller supplies a rendered bitmap (`epubData`'s
-`mermaidImageProvider`): each `<pre class="mermaid">` becomes an `<img>` pointing
-at a packaged `OEBPS/images/diagram-N.png`, and a diagram with no available image
-stays as its source block. iOS supplies its (size-independent) cached bitmap, so
-diagrams the editor has rendered export correctly; the macOS path still passes
-no provider because its bitmap cache is keyed by point size (so an export-time
-lookup misses) — wiring macOS to the async SVG renderer it uses for HTML/PDF is
-the remaining **Planned** piece. The richer options below remain **Planned**.
+a failed render falls back to the source markup. Mermaid diagrams are drawn for
+the export and bundled as PNG pictures with three pixels for a point
+(`epubData`'s `diagramProvider`): each `<pre class="mermaid">` becomes an `<img>`
+with the packaged `OEBPS/images/diagram-N.png`, as large as in the editor. A
+diagram with a mistake stays code. The richer options below remain **Planned**.
 
 A cover image is defined via `cover-image: ${path}` in the leading YAML/TOML
 front matter — a relative path resolves against the current Markdown file's
