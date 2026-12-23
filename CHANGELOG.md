@@ -14,6 +14,13 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Documents have a new, calmer look on every device. The space between two paragraphs, around headings, lists, code, tables, pictures, and formulas follows one set of rules and grows with the text size.
+- Bullets, numbers, and checkboxes stand in one column, and the text of all lists starts at the same place. Code, tables, and quotes in a list item start where its text starts.
+- Headings stand out by size and space. The lines below the first two levels are gone.
+- The text of quotes and callouts has the same color as the rest of the page, and gray text is easier to read.
+- On the Mac, the text column has exactly the width you choose in Settings, 680 points at first. Before, it grew with the window.
+- On iPad, the text column gets wider with larger text, so that a line holds as many words as before.
+- An empty code block shows a small panel. Before, nothing showed that it was there.
 - A PDF has US Letter pages in the regions that use that paper and A4 pages elsewhere. Before, it was always A4 on Mac and always US Letter on iPhone and iPad.
 
 ### Fixed
@@ -22,6 +29,7 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - On iOS 18, an email link that you drop into a document gets the address as its text.
 - On iPhone and iPad, the export of a long document to PDF no longer gives up after 15 seconds.
 - When a document is open in two windows on iPad, a change that one window makes right after the other one was saved shows there at once.
+- Indented code in a quote or a callout has a panel like other code.
 - Links work in a PDF that is made on iPhone or iPad, both web addresses and links to a heading of the same document. In a PDF made on Mac, a link that continues on the next line no longer covers the text around it.
 - On iPhone and iPad, a table that continues on the next page of a PDF repeats its column labels, and no row is cut in half.
 - In a PDF or a printout, a heading is no longer the last line of a page, and a large picture is no longer missing or blurred.

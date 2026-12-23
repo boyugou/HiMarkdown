@@ -74,9 +74,9 @@ syntax highlighting.
 **Status:** Supported
 
 Each code block draws as one rounded panel sized to its own content. An empty
-```` ``` ```` pair paints no panel while inactive, two back-to-back blocks
-remain two separate panels rather than fusing, and adjacent panels meet flush
-rather than overlapping.
+```` ``` ```` pair has a small panel, so that the page shows the block. Two blocks
+that follow each other are two panels, with the same space between them as
+between code and text.
 
 ## Language selection
 
