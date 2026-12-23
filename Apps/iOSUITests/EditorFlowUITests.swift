@@ -92,9 +92,7 @@ final class EditorFlowUITests: EditorUITestCase {
         let app = try launchEditor(source: "plainword", caret: 9)
         let textView = app.textViews.firstMatch
         textPoint(textView, x: 28, y: 38).doubleTap()
-        let bold = app.buttons["Bold"]
-        XCTAssertTrue(bold.waitForExistence(timeout: 5))
-        bold.tap()
+        tapBold(in: app)
         XCTAssertTrue(waitForValue("**plainword**", in: textView))
     }
 }

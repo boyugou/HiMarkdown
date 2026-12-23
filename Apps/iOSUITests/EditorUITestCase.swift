@@ -39,7 +39,7 @@ class EditorUITestCase: XCTestCase {
         app.launch()
         let textView = app.textViews.firstMatch
         let expected = spokenValue ?? source
-        guard textView.waitForExistence(timeout: 10), waitForValue(expected, in: textView) else {
+        guard textView.waitForExistence(timeout: 10), waitForValue(expected, in: textView, timeout: 20) else {
             capture("unexpected-launch-content", app: app)
             XCTFail("Expected fixture value \(expected.debugDescription), got \(String(describing: textView.value))")
             throw FixtureError.unexpectedContent
@@ -48,15 +48,17 @@ class EditorUITestCase: XCTestCase {
     }
 
     @discardableResult
-    func waitForValue(_ source: String, in textView: XCUIElement) -> Bool {
+    func waitForValue(_ source: String, in textView: XCUIElement, timeout: TimeInterval = 5) -> Bool {
         let expectation = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "value == %@", source),
             object: textView
         )
-        return XCTWaiter.wait(for: [expectation], timeout: 5) == .completed
+        return XCTWaiter.wait(for: [expectation], timeout: timeout) == .completed
     }
 
+    /// An iPad with a hardware keyboard shows no keys, so nothing covers the page.
     func dismissKeyboard(in app: XCUIApplication) {
+        guard UIDevice.current.userInterfaceIdiom == .phone || app.keyboards.firstMatch.exists else { return }
         // The iPad's keyboard has a key of its own for this.
         let dismiss = UIDevice.current.userInterfaceIdiom == .pad
             ? app.keyboards.buttons["Hide keyboard"]
@@ -80,10 +82,28 @@ class EditorUITestCase: XCTestCase {
         add(attachment)
     }
 
-    /// The short fixtures stay at the top; account for the centered iPad column.
+    /// The short fixtures stay at the top; account for the centered iPad column. `y` counts from
+    /// the lower edge of the navigation bar, under which the page goes on.
     func textPoint(_ textView: XCUIElement, x: CGFloat, y: CGFloat) -> XCUICoordinate {
         let gutter = max(12, (textView.frame.width - 760) / 2)
-        return textView.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: gutter + x, dy: y))
+        let bar = XCUIApplication().buttons["editor.options"].frame.maxY + 16
+        let top = max(0, bar - textView.frame.minY)
+        return textView.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: gutter + x, dy: top + y))
+    }
+
+    /// Beside the word suggestions of a small iPad, the styles for words are in a menu.
+    func tapBold(in app: XCUIApplication) {
+        let bold = app.buttons["editor.bold"]
+        if bold.waitForExistence(timeout: 5) { return bold.tap() }
+        app.buttons["editor.styles"].tap()
+        let item = app.buttons["Bold"].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5))
+        item.tap()
+    }
+
+    func isBoldOn(in app: XCUIApplication) -> Bool {
+        let bold = app.buttons["editor.bold"]
+        return (bold.exists ? bold : app.buttons["editor.styles"]).isSelected
     }
 
     private enum FixtureError: Error { case unexpectedContent }

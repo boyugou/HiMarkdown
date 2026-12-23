@@ -4,8 +4,8 @@ import UIKit
 
 /// The formatting controls around the keyboard. An iPhone has a bar above the
 /// keyboard and a panel of text styles that takes the keyboard's place. An iPad
-/// has a shortcut bar with room for them beside the word suggestions; the
-/// system already puts Undo, Redo and hiding the keyboard there.
+/// has a shortcut bar with room for them beside the word suggestions, and a key
+/// that hides the keyboard.
 @MainActor
 final class EditingControls: NSObject {
     private unowned let controller: MarkdownEditorController
@@ -16,7 +16,14 @@ final class EditingControls: NSObject {
         pageColor: { [weak self] in self?.textView.backgroundColor },
         items: { [weak self] isRoomy in self?.barItems(isRoomy: isRoomy) ?? [] }
     )
-    private lazy var shortcuts = ShortcutBar { [weak self] in self?.shortcutItems() ?? [] }
+    private lazy var shortcuts = ShortcutBar { [weak self] in self?.shortcutGroups() ?? [] }
+    /// The system's own Undo stays dimmed after a change that the editor made for
+    /// the person, such as the next marker of a list.
+    private lazy var history = ShortcutBar { [weak self] in
+        guard let self else { return [] }
+        return [.init(items: [item(.undo), item(.redo)])]
+    }
+
     private let usesShortcutBar: Bool
 
     private let panelModel = TextStylePanelModel()
@@ -29,6 +36,7 @@ final class EditingControls: NSObject {
         usesShortcutBar = idiom == .pad
         super.init()
         if usesShortcutBar {
+            textView.inputAssistantItem.leadingBarButtonGroups = history.makeGroups()
             textView.inputAssistantItem.trailingBarButtonGroups = shortcuts.makeGroups()
         } else {
             textView.inputAccessoryView = bar
@@ -44,6 +52,7 @@ final class EditingControls: NSObject {
         guard current != state else { return }
         state = current
         if usesShortcutBar {
+            history.reload()
             shortcuts.reload()
         } else {
             bar.reload()
@@ -55,19 +64,25 @@ final class EditingControls: NSObject {
 
     // MARK: - Bar
 
-    private func shortcutItems() -> [[KeyboardBarItem]] {
+    private func shortcutGroups() -> [ShortcutBar.Group] {
         var styles = styleItem()
         styles.action = nil
-        styles.menu = styleMenu()
+        styles.menu = styleMenu(words: [.underline, .strikethrough, .highlight, .code])
+        var allStyles = styles
+        allStyles.menu = styleMenu(words: EditingAction.inlineStyles)
+        allStyles.isActive = styles.isActive || !state.inlineStyles.isEmpty
+        var allLists = listItem(active: state.list)
+        allLists.menu = UIMenu(children: [section(EditingAction.lists), section([.outdent, .indent])])
         return [
-            [styles, item(.bold), item(.italic)],
-            [
-                item(.taskList),
-                listItem(active: state.list == .taskList ? nil : state.list),
-                item(.outdent),
-                item(.indent)
-            ],
-            [insertItem()]
+            .init(items: [styles, item(.bold), item(.italic)], summary: allStyles),
+            .init(
+                items: [
+                    item(.taskList), listItem(active: state.list == .taskList ? nil : state.list),
+                    item(.outdent), item(.indent)
+                ],
+                summary: allLists
+            ),
+            .init(items: [insertItem()])
         ]
     }
 
@@ -162,11 +177,9 @@ final class EditingControls: NSObject {
     }
 
     /// The panel's choices for the shortcut bar, which has no room to show them.
-    private func styleMenu() -> UIMenu {
+    private func styleMenu(words: [EditingAction]) -> UIMenu {
         UIMenu(children: [
-            section(EditingAction.textStyles),
-            section(EditingAction.blockStyles),
-            section([.underline, .strikethrough, .highlight, .code])
+            section(EditingAction.textStyles), section(EditingAction.blockStyles), section(words)
         ])
     }
 
