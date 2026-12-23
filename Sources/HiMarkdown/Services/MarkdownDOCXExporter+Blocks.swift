@@ -93,7 +93,7 @@ extension MarkdownDOCXExporter.DocumentBuilder {
     // MARK: - Code
 
     func fencedCodeParagraphs(_ block: MarkdownBlock, language: String?) -> String {
-        let body = substring(block.contentRange)
+        let body = block.fencedCodeText(in: nsSource)
         if language?.lowercased() == "mermaid" {
             return mermaidParagraphs(body)
         }

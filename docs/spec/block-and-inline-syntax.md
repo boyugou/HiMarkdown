@@ -453,7 +453,9 @@ still opens.
 
 A reference-style link uses a second set of square brackets containing a label,
 with the label defined elsewhere in the document as `[label]: URL "Optional
-Title"`. Reference definitions may appear anywhere in the document.
+Title"`. Reference definitions may appear anywhere in the document, but not
+directly below a line of text. The address and the title can each be on the next
+line. A line with any other text behind the address is ordinary text.
 
 ```
 This is [an example][id] reference-style link.

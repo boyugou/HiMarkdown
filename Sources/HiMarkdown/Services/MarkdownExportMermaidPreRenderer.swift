@@ -36,23 +36,14 @@ enum MarkdownExportMermaidPreRenderer {
         for block in parsed.blocks {
             guard case let .fencedCodeBlock(language) = block.kind,
                   language?.lowercased() == "mermaid" else { continue }
-            // Render the diagram from the indent-stripped body — a fence
-            // absorbed into a list item carries the list's leading indent, which
-            // is not part of the diagram source (and the exporter emits the
-            // stripped form there).
-            let raw = ns.substring(with: block.contentRange)
-            let stripped = stripCommonLeadingIndent(raw)
-            guard let svg = await MermaidDiagramRenderer.shared.svg(for: stripped, theme: .light) else { continue }
+            let diagram = block.fencedCodeText(in: ns)
+            guard let svg = await MermaidDiagramRenderer.shared.svg(for: diagram, theme: .light) else { continue }
             // A distinct class (not `mermaid`) so that if some blocks fail to
             // pre-render and the CDN loader stays as a fallback, `mermaid.run()`
             // doesn't reprocess an element that already holds rendered SVG.
             let replacement = "<div class=\"mermaid-svg\">\(svg)</div>"
-            // The exporter emits the raw body for a top-level fence and the
-            // stripped body for a list-nested one; replace whichever appears.
-            for body in Set([raw, stripped]) {
-                let needle = "<pre spellcheck=\"false\" class=\"mermaid\">\(escapeHTML(body))</pre>"
-                result = result.replacingOccurrences(of: needle, with: replacement)
-            }
+            let needle = "<pre spellcheck=\"false\" class=\"mermaid\">\(escapeHTML(diagram))</pre>"
+            result = result.replacingOccurrences(of: needle, with: replacement)
         }
         return result
     }

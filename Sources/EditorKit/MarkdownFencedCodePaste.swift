@@ -21,7 +21,8 @@ public enum MarkdownFencedCodePaste {
     private struct Fence {
         let range: NSRange
         let body: NSRange
-        let opening: NSRange
+        let opening: MarkdownCodeFence
+        /// The closing fence, without the markers of a quote.
         let closing: NSRange?
         let quoteDepth: Int
 
@@ -54,17 +55,24 @@ public enum MarkdownFencedCodePaste {
             boundaries: []
         ) }
         let envelope = NSUnionRange(first.range, last.range)
+        func isTouched(_ block: NSRange, _ body: NSRange) -> Bool {
+            block.location <= NSMaxRange(envelope)
+                && envelope.location <= max(NSMaxRange(block), NSMaxRange(body))
+        }
         let topLevel = blocks.compactMap { block -> Fence? in
             guard case .fencedCodeBlock = block.kind, let opening = block.markupRange else { return nil }
-            let bodyEnd = block.trailingMarkupRange == nil ? source.length : NSMaxRange(block.contentRange)
+            let runsToEnd = block.trailingMarkupRange == nil && NSMaxRange(block.sourceRange) + 2 >= source.length
+            let bodyEnd = runsToEnd ? source.length : NSMaxRange(block.contentRange)
             let body = NSRange(location: block.contentRange.location, length: bodyEnd - block.contentRange.location)
             guard NSMaxRange(opening) < body.location,
-                  block.trailingMarkupRange?.location != body.location else { return nil }
+                  block.trailingMarkupRange?.location != body.location,
+                  isTouched(block.sourceRange, body),
+                  let fence = MarkdownCodeFence(opening: block, in: source) else { return nil }
             let range = NSRange(
                 location: block.sourceRange.location,
                 length: max(NSMaxRange(block.sourceRange), bodyEnd) - block.sourceRange.location
             )
-            return Fence(range: range, body: body, opening: opening, closing: block.trailingMarkupRange, quoteDepth: 0)
+            return Fence(range: range, body: body, opening: fence, closing: block.trailingMarkupRange, quoteDepth: 0)
         }
         let fences = topLevel + quotedFences(in: blocks, source: source, near: envelope)
         var plan = Plan(contents: replacements, boundaries: [])
@@ -81,21 +89,25 @@ public enum MarkdownFencedCodePaste {
             guard !touching.isEmpty,
                   touching.allSatisfy({ fence.containsBodyEdit(replacements[$0].range, source: source) })
             else { continue }
-            if fence.quoteDepth > 0 {
-                let quotePrefix = String(repeating: "> ", count: fence.quoteDepth)
-                for index in touching {
-                    let edit = replacements[index]
+            for index in touching {
+                let edit = replacements[index]
+                if fence.opening.endsWithItem {
+                    plan.contents[index].replacement = MarkdownListItemCode.indenting(
+                        edit.replacement, over: edit.range, toColumn: fence.opening.itemColumn, in: source
+                    )
+                } else if fence.quoteDepth > 0 {
                     let end = NSMaxRange(edit.range)
                     let leavesQuotePrefix = end < NSMaxRange(fence.body) &&
                         source.lineRange(for: NSRange(location: end, length: 0)).location == end
                     plan.contents[index].replacement = quotingNewLines(
-                        in: edit.replacement, prefix: quotePrefix, leavesQuotePrefix: leavesQuotePrefix
+                        in: edit.replacement,
+                        prefix: String(repeating: "> ", count: fence.quoteDepth),
+                        leavesQuotePrefix: leavesQuotePrefix
                     )
                 }
             }
 
-            let originalLine = source.substring(with: fence.opening)
-            guard let opener = MarkdownParser.fenceOpener(inLine: originalLine) else { continue }
+            let opener = fence.opening
             let collision = longestCloser(
                 in: source,
                 after: touching.map { plan.contents[$0] },
@@ -103,13 +115,11 @@ public enum MarkdownFencedCodePaste {
                 quoteDepth: fence.quoteDepth
             )
             guard collision >= opener.count else { continue }
-            let delimiter = String(repeating: String(opener.marker), count: collision + 1)
-            plan.boundaries.append((markerRange(in: fence.opening, line: originalLine, marker: opener), delimiter))
+            let delimiter = String(repeating: String(opener.text.prefix(1)), count: collision + 1)
+            plan.boundaries.append((NSRange(location: opener.location, length: opener.count), delimiter))
             if let closing = fence.closing {
-                let line = source.substring(with: closing)
-                if let closer = MarkdownParser.fenceOpener(inLine: line), closer.count < delimiter.utf16.count {
-                    plan.boundaries.append((markerRange(in: closing, line: line, marker: closer), delimiter))
-                }
+                let closer = markerRun(in: closing, of: source)
+                if closer.length < collision + 1 { plan.boundaries.append((closer, delimiter)) }
             }
         }
         return plan
@@ -149,6 +159,9 @@ public enum MarkdownFencedCodePaste {
             let closing = blocks[frame.closingRow]
             guard frame.closingRow > frame.openingRow + 1,
                   let open = MarkdownQuotedCodeFence.innerRange(of: opening, source: source),
+                  let fence = MarkdownFenceScanner.fence(
+                      onLine: MarkdownBlockEditor.lineContentRange(in: source, lineRange: open), in: source
+                  ),
                   let close = MarkdownQuotedCodeFence.innerRange(of: closing, source: source) else { continue }
             let start = NSMaxRange(source.lineRange(for: NSRange(location: opening.sourceRange.location, length: 0)))
             let beforeCloser = NSRange(location: closing.sourceRange.location - 1, length: 0)
@@ -159,7 +172,7 @@ public enum MarkdownFencedCodePaste {
             result.append(Fence(
                 range: frame.sourceRange(in: blocks),
                 body: NSRange(location: start, length: end - start),
-                opening: MarkdownBlockEditor.lineContentRange(in: source, lineRange: open),
+                opening: fence,
                 closing: MarkdownBlockEditor.lineContentRange(in: source, lineRange: close),
                 quoteDepth: depth
             ))
@@ -176,17 +189,18 @@ public enum MarkdownFencedCodePaste {
         }.joined()
     }
 
-    private static func markerRange(
-        in range: NSRange, line: String, marker: (marker: Character, count: Int)
-    ) -> NSRange {
-        let indentation = line.prefix { $0 != marker.marker }.utf16.count
-        return NSRange(location: range.location + indentation, length: marker.count)
+    /// The run of markers on a closing fence.
+    private static func markerRun(in line: NSRange, of source: NSString) -> NSRange {
+        let start = line.location + MarkdownListMarkerGeometry.leadingIndent(in: source, line: line).length
+        var end = start
+        while end < NSMaxRange(line), source.character(at: end) == source.character(at: start) { end += 1 }
+        return NSRange(location: start, length: end - start)
     }
 
     private static func longestCloser(
         in source: NSString,
         after replacements: [(range: NSRange, replacement: String)],
-        for opener: (marker: Character, count: Int)?, quoteDepth: Int = 0
+        for opener: MarkdownCodeFence?, quoteDepth: Int = 0
     ) -> Int {
         // Only lines touched by this paste can become a new closing fence.
         // Merge overlapping line ranges because multiple selections on one
@@ -251,7 +265,7 @@ public enum MarkdownFencedCodePaste {
         in range: NSRange,
         source: NSString,
         replacements: ArraySlice<(range: NSRange, replacement: String)>,
-        opener: (marker: Character, count: Int)?, quoteDepth: Int
+        opener: MarkdownCodeFence?, quoteDepth: Int
     ) -> Int {
         let edited = NSMutableString(string: source.substring(with: range))
         for edit in replacements.reversed() {
@@ -270,10 +284,13 @@ public enum MarkdownFencedCodePaste {
                     length: NSMaxRange(content) - NSMaxRange(markers.range)
                 )
             }
-            let line = edited.substring(with: content)
-            guard let marker = MarkdownParser.fenceOpener(inLine: line),
-                  MarkdownParser.isFenceCloser(line, forOpener: opener ?? marker) else { return longest }
-            return max(longest, marker.count)
+            let run = markerRun(in: content, of: edited)
+            guard run.length >= max(longest, 3) else { return longest }
+            // Without a known opener, any line that could close some fence counts.
+            let text = NSRange(location: run.location, length: NSMaxRange(content) - run.location)
+            let closes = opener.map { $0.isClosed(by: content, in: edited) }
+                ?? MarkdownFenceScanner.fence(onLine: text, in: edited)?.isClosed(by: text, in: edited)
+            return closes == true ? run.length : longest
         }
     }
 }

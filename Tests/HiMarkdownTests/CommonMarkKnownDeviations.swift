@@ -7,32 +7,27 @@
 /// editing-friendly constructs).
 enum CommonMarkKnownDeviations {
     static let examples: Set<Int> = [
-        // Tabs (6)
-        2, 4, 5, 6, 7, 9,
+        // Tabs (5)
+        2, 5, 6, 7, 9,
         // Backslash escapes (3)
         20, 21, 24,
         // Thematic breaks (1)
         61,
         // Setext headings (5)
         81, 82, 90, 93, 96,
-        // Indented code blocks (1)
-        110,
-        // Fenced code blocks (2)
-        131, 133,
         // HTML blocks (21)
         148, 162, 163, 164, 165, 166, 167, 169, 170, 171, 172, 173, 174, 176, 177, 178, 179,
         180, 181, 182, 183,
-        // Link reference definitions (14)
-        193, 195, 196, 197, 198, 200, 201, 202, 206, 208, 209, 213, 217, 218,
+        // Link reference definitions (8)
+        195, 196, 200, 201, 202, 206, 208, 218,
         // Paragraphs (1)
         226,
         // Block quotes (5)
         236, 237, 238, 249, 252,
-        // List items (19)
-        257, 264, 273, 274, 276, 278, 280, 285, 289, 290, 292, 293, 294, 296, 298, 299,
-        300,
-        // Lists (16)
-        304, 307, 308, 309, 312, 313, 315, 317, 318, 319, 320, 321, 323, 324,
+        // List items (15)
+        257, 273, 274, 276, 280, 285, 289, 290, 292, 293, 294, 296, 298, 299, 300,
+        // Lists (11)
+        304, 307, 308, 309, 312, 313, 318, 319, 320, 321, 323,
         // Code spans (5)
         335, 337, 342, 344, 346,
         // Emphasis and strong emphasis (4): block classification / raw HTML.

@@ -27,8 +27,7 @@ public enum CodeFenceLanguageCompletion {
         return trimmed
     }
 
-    /// Returns the entire language token and its prefix up to the caret.
-    /// The caller checks that the line opens a fence in the document.
+    /// Returns the entire language token and its prefix up to the caret, if its line opens a fence.
     public static func infoStringContext(in text: String, caretLocation: Int) -> (range: NSRange, prefix: String)? {
         let source = text as NSString
         guard let token = languageToken(in: source, at: caretLocation),
@@ -46,23 +45,21 @@ public enum CodeFenceLanguageCompletion {
         var start = 0
         var end = 0
         source.getLineStart(&start, end: nil, contentsEnd: &end, for: NSRange(location: location, length: 0))
-        let fenceStart = allowingQuote
-            ? NSMaxRange(MarkdownBlockquote.markerRun(atLineStart: start, in: source).range)
-            : start
-        var markerStart = fenceStart
-        while markerStart < end {
-            let unit = source.character(at: markerStart)
-            guard unit == 0x20 || unit == 0x09 || unit == 0xFEFF else { break }
-            markerStart += 1
-            if markerStart - fenceStart > 3 { return nil }
-        }
-        guard markerStart < end else { return nil }
-        let first = source.character(at: markerStart)
-        guard first == 0x60 || first == 0x7E else { return nil }
         let line = NSRange(location: start, length: end - start)
-        let inner = NSRange(location: fenceStart, length: end - fenceStart)
-        guard let marker = MarkdownFenceMarkerParser.marker(in: source.substring(with: inner)) else { return nil }
-        let infoStart = markerStart + marker.length
+        // This runs for each typed character, so ordinary lines leave before the document is read.
+        guard ["```", "~~~"].contains(where: {
+            source.range(of: $0, options: .literal, range: line).location != NSNotFound
+        }) else { return nil }
+        let quote = MarkdownBlockquote.markerRun(atLineStart: start, in: source)
+        let fence: MarkdownCodeFence?
+        if allowingQuote, quote.depth > 0 {
+            let inner = NSRange(location: NSMaxRange(quote.range), length: end - NSMaxRange(quote.range))
+            fence = MarkdownFenceScanner.fence(onLine: inner, in: source)
+        } else {
+            fence = MarkdownFenceScanner.openFence(in: source, before: end)
+        }
+        guard let fence, fence.location >= start else { return nil }
+        let infoStart = fence.location + fence.count
         let info = source.substring(with: NSRange(location: infoStart, length: end - infoStart))
         let leadingSpace = info.prefix(while: \.isWhitespace)
         let token = info.dropFirst(leadingSpace.count).prefix { !$0.isWhitespace }

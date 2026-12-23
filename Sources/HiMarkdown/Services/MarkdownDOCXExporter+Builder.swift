@@ -59,7 +59,8 @@ extension MarkdownDOCXExporter {
 
         init(parsed: ParsedMarkdown, syntaxOptions: MarkdownSyntaxOptions, imageBaseURL: URL? = nil) {
             self.nsSource = parsed.source as NSString
-            self.blocks = parsed.blocks.sorted { $0.sourceRange.location < $1.sourceRange.location }
+            self.blocks = parsed.blocks.withoutLinesOfFencedCode()
+                .sorted { $0.sourceRange.location < $1.sourceRange.location }
             self.spans = parsed.spans.sorted { $0.sourceRange.location < $1.sourceRange.location }
             self.syntaxOptions = syntaxOptions
             self.imageBaseURL = imageBaseURL

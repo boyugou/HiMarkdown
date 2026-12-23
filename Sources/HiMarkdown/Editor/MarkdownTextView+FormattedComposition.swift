@@ -17,6 +17,7 @@ extension MarkdownTextView {
         }
         if !hasMarkedText(), let container = markdownContainer {
             formattedComposition = nil
+            if replacementRange.location == NSNotFound { container.indentListItemCode(forTyping: string) }
             let selection = replacementRange.location == NSNotFound ? self.selectedRange() : replacementRange
             if let candidate, !candidate.isEmpty, selection == self.selectedRange(),
                let formatting = container.formattedSelection(in: selection),
