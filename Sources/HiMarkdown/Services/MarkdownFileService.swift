@@ -126,7 +126,8 @@ struct MarkdownFileService {
             // An atomic write replaces what is at the path. Behind a link it has
             // to replace the file, not the link.
             let file = coordinatedURL.resolvingSymlinksInPath()
-            try data.write(to: file, options: .atomic)
+            try data.replaceContents(ofFileAt: file)
+            document.textEncoding.removeOtherEncodingName(from: file)
             // Don't leave the app's own quarantine on the user's document: an
             // unnotarized (quarantined) build would otherwise propagate
             // com.apple.quarantine to the saved file, making any later open of it
@@ -145,6 +146,53 @@ struct MarkdownFileService {
             document.lineEnding = LineEnding.detect(in: textToWrite)
             document.isAutosavedUntitled = false
         }
+    }
+
+    /// What a file contains after this app has read or changed it.
+    struct Contents: Sendable {
+        let text: String
+        let encoding: TextEncoding
+        let modificationDate: Date?
+        let identity: DocumentDiskIdentity?
+    }
+
+    /// Changes the text of a file and nothing else about it, and returns what it
+    /// contains then. Nil, without a change, for a link to a file elsewhere. Bytes
+    /// that would not be the same after reading and writing them stay as they are:
+    /// nil if there is nothing to change in them, and otherwise an error.
+    func rewrite(_ url: URL, _ change: (String) -> String) throws -> Contents? {
+        guard try url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink != true else { return nil }
+        return try fileAccess.withWriteAccess(to: url) { url in
+            let bytes = try Data(contentsOf: url)
+            guard let (text, encoding) = try? TextEncoding.decode(bytes),
+                  try encoding.encodedData(for: text) == bytes else {
+                let text = Self.rawText(bytes)
+                if change(text).isLiterallyEqual(to: text) { return nil }
+                throw CocoaError(.fileReadInapplicableStringEncoding)
+            }
+            let changed = change(text)
+            if !changed.isLiterallyEqual(to: text) {
+                try encoding.encodedData(for: changed).replaceContents(ofFileAt: url)
+                FileQuarantine.remove(from: url)
+            }
+            // A file provider can delay this even after a successful write.
+            let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
+            return Contents(
+                text: changed, encoding: encoding, modificationDate: attributes?[.modificationDate] as? Date,
+                identity: attributes.flatMap(DocumentDiskIdentity.init(attributes:))
+            )
+        }
+    }
+
+    /// A character for each byte, to find links in a text of an unknown encoding.
+    static func rawText(_ bytes: Data) -> String { String(data: bytes, encoding: .isoLatin1) ?? "" }
+
+    /// This app has read or changed the file just now. If it contains what the
+    /// document was saved with, its new date is no change by another app.
+    func adoptMetadata(of file: Contents, in document: inout MarkdownDocument) {
+        guard !differsFromSaved(document, text: file.text, encoding: file.encoding) else { return }
+        document.loadedFileModificationDate = file.modificationDate ?? .distantPast
+        document.diskIdentity = file.identity
     }
 
     func hasExternalChanges(for document: MarkdownDocument) throws -> Bool {

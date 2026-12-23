@@ -106,6 +106,23 @@ final class DocumentLifecycleTests: XCTestCase {
         try await waitFor { completed == 2 }
     }
 
+    /// Tags of the Files app are attached to a file like this.
+    func testSavingKeepsTheCreationDateAndWhatIsAttachedToTheFile() async throws {
+        let url = try file("Old"), created = Date(timeIntervalSince1970: 1_000_000_000)
+        XCTAssertEqual(setxattr(url.path, "com.example.note", "kept", 4, 0, 0), 0)
+        try FileManager.default.setAttributes([.creationDate: created], ofItemAtPath: url.path)
+        let document = MarkdownUIDocument(fileURL: url)
+        let opened = await document.open()
+        XCTAssertTrue(opened)
+        document.source = "New"
+        document.updateChangeCount(.done)
+        let closed = await document.close()
+        XCTAssertTrue(closed)
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "New")
+        XCTAssertEqual(getxattr(url.path, "com.example.note", nil, 0, 0, 0), 4)
+        XCTAssertEqual(try FileManager.default.attributesOfItem(atPath: url.path)[.creationDate] as? Date, created)
+    }
+
     func testAutosaveKeepsCommittedTextAndCloseFinishesPendingInput() async throws {
         let url = try file("标题\r\n原文")
         let document = MarkdownUIDocument(fileURL: url)

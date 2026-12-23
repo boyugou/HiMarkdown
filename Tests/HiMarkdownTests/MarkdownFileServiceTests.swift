@@ -3,6 +3,24 @@ import XCTest
 @testable import MarkdownRender
 
 final class MarkdownFileServiceTests: XCTestCase {
+    func testSavingKeepsTheTagsOfTheFileAndDropsAWrongEncodingName() throws {
+        for (name, isRight) in [("UTF-8;134217984", true), ("windows-1252;1280", false)] {
+            let url = try makeTemporaryDirectory().appendingPathComponent("Note.md")
+            try Data("Old".utf8).write(to: url)
+            try (url as NSURL).setResourceValue(["Important"], forKey: .tagNamesKey)
+            XCTAssertEqual(setxattr(url.path, "com.apple.TextEncoding", name, name.utf8.count, 0, 0), 0)
+            let service = MarkdownFileService()
+            var document = try service.load(url)
+            document.text = "New"
+            try service.save(&document, to: url)
+
+            let saved = URL(fileURLWithPath: url.path)
+            XCTAssertEqual(try saved.resourceValues(forKeys: [.tagNamesKey]).tagNames, ["Important"])
+            XCTAssertEqual(getxattr(url.path, "com.apple.TextEncoding", nil, 0, 0, 0) > 0, isRight, name)
+            XCTAssertFalse(try service.hasExternalChanges(for: document))
+        }
+    }
+
     func testLoadsMarkdownFileWithoutChangingText() throws {
         let directory = try makeTemporaryDirectory()
         let url = directory.appendingPathComponent("Note.md")
