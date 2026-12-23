@@ -153,16 +153,16 @@ extension ContentView {
     }
 
     /// Renames a file or folder after prompting for a new name. Runs under the
-    /// folder's security scope, re-points any open tab to the new URL, and
+    /// folder's security scope, re-points the open tabs to the new place, and
     /// refreshes the tree. Surfaces a modal error on failure (name taken, etc.).
     func renameWorkspaceFile(_ url: URL) {
         guard let folder = workspaceFolder,
               let newName = promptForFileName(currentName: url.lastPathComponent) else { return }
         do {
             let newURL = try workspaceFolderService.withFolderAccess(folder) {
-                try WorkspaceFileMutation.rename(url, to: newName)
+                try WorkspaceFileMutation.rename(url, to: newName) { workspace.hasOpenDocument(at: $0, besides: url) }
             }
-            workspace.updateFileURL(from: url, to: newURL)
+            workspace.updateFileURLs(movedFrom: url, to: newURL)
             refreshWorkspaceFolder()
         } catch {
             presentFileOperationFailure(.rename, url: url, error: error)
@@ -195,8 +195,10 @@ extension ContentView {
             scope = .standaloneFile
         }
         do {
-            let newURL = try titlebarRenameService.rename(url, to: newName, scope: scope)
-            workspace.updateFileURL(from: url, to: newURL)
+            let newURL = try titlebarRenameService.rename(url, to: newName, scope: scope) {
+                workspace.hasOpenDocument(at: $0, besides: url)
+            }
+            workspace.updateFileURLs(movedFrom: url, to: newURL)
             if workspaceFolder != nil { refreshWorkspaceFolder() }
         } catch {
             presentFileOperationFailure(.rename, url: url, error: error)
