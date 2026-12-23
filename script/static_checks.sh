@@ -86,13 +86,19 @@ if ! ruby -ryaml -e '
   triggers = workflow["on"] || workflow[true] # YAML 1.1 parses on as a boolean.
   abort "CI must verify pull requests and main pushes" unless triggers.is_a?(Hash) &&
     triggers.key?("pull_request") && Array(triggers.dig("push", "branches")).include?("main")
+  # What runs for every commit on main, where the scope job always answers true.
+  on_main = lambda do |item|
+    condition = item["if"].to_s
+    condition.empty? || condition.include?("needs.scope.outputs.app == \x27true\x27") && !condition.include?("&&")
+  end
   commands = workflow.fetch("jobs").values.flat_map do |job|
-    next [] unless job["runs-on"].to_s.include?("macos") && !job.key?("if")
-    job.fetch("steps").reject { |step| step.key?("if") || step["continue-on-error"] }
+    runners = [job["runs-on"]] + Array(job.dig("strategy", "matrix", "include")).map { |entry| entry["runner"] }
+    next [] unless runners.any? { |runner| runner.to_s.match?(/macos|xcode/) } && on_main.call(job)
+    job.fetch("steps").select { |step| on_main.call(step) && !step["continue-on-error"] }
       .flat_map { |step| step["run"].to_s.lines.map(&:strip) }
   end
-  required = [/^\.\/script\/static_checks\.sh(?:\s|$)/, /^\.\/script\/swift_checks\.sh( check)?$/, /^swift build(?:\s|$)/,
-    /^swift test(?:\s|$)/, /^\.\/script\/app_store_preflight\.sh(?:\s|$)/]
+  required = [/^\.\/script\/static_checks\.sh(?:\s|$)/, /^\.\/script\/swift_checks\.sh( check)?$/,
+    /^swift test(?:\s|$)/, /^\.\/script\/ios_test\.sh(?:\s|$)/, /^\.\/script\/app_store_preflight\.sh(?:\s|$)/]
   required.each do |gate|
     abort "Missing macOS CI gate: #{gate.inspect}" unless commands.any? { |command| gate.match?(command) }
   end

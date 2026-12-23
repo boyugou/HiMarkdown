@@ -10,12 +10,42 @@ on:
 permissions:
   contents: read
 
-jobs:
-  macos-swiftpm:
-    name: macOS SwiftPM
-    runs-on: macos-latest
-    timeout-minutes: 30
+# A newer commit of a pull request makes the run of the older one pointless. Every commit on main
+# is tested to the end, because a release needs that result.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
 
+jobs:
+  scope:
+    name: Scope
+    runs-on: ubuntu-latest
+    outputs:
+      app: ${{ steps.changes.outputs.app }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # A pull request that changes only documents, the store listing, or the scripts around a
+      # release is tested on one Mac. Everything else, and every commit on main, is tested everywhere.
+      - name: Find out whether the app changes
+        id: changes
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          app=true
+          if [[ -n "$BASE" ]] && ! git diff --name-only "$BASE...HEAD" \
+            | grep -qvE '^docs/|\.md$|^Packaging/(Listing|WhatsNew)/|^script/(app_store_connect|store_listing|render_store_gallery)\.py$|^script/(publish_release|testflight|store_gallery)\.sh$'; then
+            app=false
+          fi
+          echo "app=$app" | tee -a "$GITHUB_OUTPUT"
+
+  checks:
+    name: Checks
+    runs-on: macos-latest
+    timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -33,22 +63,103 @@ jobs:
           git archive HEAD | tar -x -C "$scan_dir"
           gitleaks dir --redact --config .gitleaks.toml "$scan_dir"
 
-      - name: Show Swift version
-        run: swift --version
+  mac:
+    name: ${{ matrix.name }}
+    needs: scope
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS SwiftPM
+            runner: macos-latest
+            always: true
+          # The oldest system the app supports, with the newest Xcode that runs on it.
+          - name: macOS 15
+            runner: macos-15
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        if: matrix.always || needs.scope.outputs.app == 'true'
+        uses: actions/checkout@v4
+
+      - name: Use the newest Xcode
+        if: matrix.runner == 'macos-15' && needs.scope.outputs.app == 'true'
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
 
       - name: Cache SwiftPM build artifacts
+        if: matrix.always || needs.scope.outputs.app == 'true'
         uses: actions/cache@v4
         with:
           path: .build
-          key: ${{ runner.os }}-spm-${{ hashFiles('Package.swift', 'Sources/**/*.swift', 'Tests/**/*.swift') }}
+          key: ${{ matrix.runner }}-spm-${{ hashFiles('Package.swift', 'Sources/**/*.swift', 'Tests/**/*.swift') }}
           restore-keys: |
-            ${{ runner.os }}-spm-
-
-      - name: Build
-        run: swift build
+            ${{ matrix.runner }}-spm-
 
       - name: Test
-        run: swift test
+        if: matrix.always || needs.scope.outputs.app == 'true'
+        run: |
+          swift --version
+          swift test
+
+  ios:
+    name: ${{ matrix.name }}
+    needs: scope
+    if: needs.scope.outputs.app == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: iPhone
+            runner: xcode-27
+          - name: iPad
+            runner: xcode-27
+            options: --ipad
+          # The oldest system the app supports.
+          - name: iPhone with iOS 18
+            runner: macos-15
+            system: "18"
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: command -v xcodegen || brew install xcodegen
+
+      - name: Use the newest Xcode
+        if: matrix.runner == 'macos-15'
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+
+      - name: Test
+        env:
+          BUILD_JOBS: 6
+        run: |
+          options=(--unit-only ${{ matrix.options }})
+          if [[ -n "${{ matrix.system }}" ]]; then
+            udid="$(xcrun simctl list devices available --json | jq -r '[.devices | to_entries[]
+              | select(.key | test("iOS-${{ matrix.system }}-")) | .value[] | select(.name | startswith("iPhone"))][-1].udid')"
+            options+=(--destination "platform=iOS Simulator,id=$udid")
+          fi
+          ./script/ios_test.sh "${options[@]}"
+
+      - name: Keep the log of a failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }} log
+          path: build/test-logs
+
+  package:
+    name: Package
+    needs: scope
+    if: needs.scope.outputs.app == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
 
       - name: App Store preflight
         run: ./script/app_store_preflight.sh --skip-tests
