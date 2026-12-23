@@ -22,7 +22,6 @@
 "New Document" = "కొత్త పత్రం";
 "New Tab" = "కొత్త ట్యాబ్";
 "Open…" = "తెరువు…";
-"Close Document" = "పత్రాన్ని మూసివేయి";
 "Reopen Closed File" = "మూసిన ఫైల్‌ను మళ్లీ తెరువు";
 "Open Quickly…" = "త్వరగా తెరువు…";
 "Open Folder…" = "ఫోల్డర్ తెరువు…";
@@ -250,7 +249,6 @@
 "Focus mode by default" = "డిఫాల్ట్‌గా ఫోకస్ మోడ్";
 "Typewriter mode by default" = "డిఫాల్ట్‌గా టైప్‌రైటర్ మోడ్";
 "Open documents in source mode" = "పత్రాలను సోర్స్ మోడ్‌లో తెరువు";
-"Restore last open document on launch" = "ప్రారంభంలో చివరిగా తెరిచిన పత్రాన్ని పునరుద్ధరించు";
 "Image folder name" = "చిత్ర ఫోల్డర్ పేరు";
 "Save untitled documents automatically" = "శీర్షిక లేని పత్రాలను స్వయంచాలకంగా సేవ్ చేయి";
 "Match theme to system appearance" = "థీమ్‌ను సిస్టమ్ రూపానికి సరిపోల్చు";
@@ -517,7 +515,6 @@
 "Create a new Markdown document." = "కొత్త Markdown పత్రాన్ని సృష్టించు.";
 "Open a new untitled Markdown document tab." = "కొత్త శీర్షిక లేని Markdown పత్ర ట్యాబ్‌ను తెరువు.";
 "Open an existing Markdown file." = "ఇప్పటికే ఉన్న Markdown ఫైల్‌ను తెరువు.";
-"Close the active Markdown document tab." = "సక్రియ Markdown పత్ర ట్యాబ్‌ను మూసివేయి.";
 "Reopen the most recently closed Markdown file tab." = "ఇటీవల మూసిన Markdown ఫైల్ ట్యాబ్‌ను మళ్లీ తెరువు.";
 "Browse a folder's Markdown files in the sidebar." = "సైడ్‌బార్‌లో ఫోల్డర్‌లోని Markdown ఫైల్‌లను బ్రౌజ్ చేయి.";
 "Fuzzy-find a file in the open workspace folder." = "తెరిచిన వర్క్‌స్పేస్ ఫోల్డర్‌లో ఫైల్‌ను అస్పష్ట శోధనతో కనుగొను.";

@@ -1,0 +1,226 @@
+import SwiftUI
+
+/// The window among the other document windows: how it starts, what it leaves
+/// for the next launch, and how a document moves to another window.
+extension ContentView {
+    func registerWindow() {
+        documentWindow.host = hostingWindow
+        documentWindow.actions = DocumentWindow.Actions(
+            workspace: { workspace },
+            session: windowSession,
+            show: showDocument(id:heading:),
+            offer: offerDocument(id:),
+            receive: receiveDocument(_:position:),
+            giveUp: giveUpDocument(id:),
+            autoSave: autoSaveScheduler,
+            follow: follow(_:)
+        )
+        let fileWork = documentWindows.fileWork
+        autoSaveScheduler.isHeld = fileWork.holds
+        autoSaveScheduler.didSettle = fileWork.performReadyWork
+        documentWindows.register(documentWindow)
+    }
+
+    // MARK: Start
+
+    func start(with request: DocumentWindowRequest) {
+        switch request {
+        case .empty:
+            break
+        case .newDocument:
+            addDocument()
+        case .files(let urls, let folder):
+            showFolderOfOtherWindow(folder)
+            if folder == nil {
+                requestDocumentOpen(urls)
+            } else {
+                urls.forEach(openFileFromWorkspaceFolder)
+            }
+        case .folder(let url):
+            openWorkspaceFolder(at: url)
+        case .document(let id, let folder):
+            showFolderOfOtherWindow(folder)
+            documentWindows.move(id, to: documentWindow)
+        }
+    }
+
+    /// Links, images and searches keep working in the new window; its sidebar
+    /// stays closed, because the window was opened for one document.
+    private func showFolderOfOtherWindow(_ folder: WorkspaceFolder?) {
+        guard let folder else { return }
+        workspaceFolder = folder
+        workspaceImageAccessRevision &+= 1
+        startWatchingWorkspaceFolder(folder.url)
+    }
+
+    // MARK: Moving a document
+
+    func openInNewWindow(sessionID: UUID) {
+        guard workspace.documents.contains(where: { $0.sessionID == sessionID }) else { return }
+        documentWindows.open(.document(sessionID, folder: workspaceFolder))
+    }
+
+    /// A file that is open already moves with its text; one that another
+    /// window shows is brought forward there.
+    func openInNewWindow(_ url: URL) {
+        guard let owner = documentWindows.owner(of: url) else {
+            documentWindows.open(.files([url], folder: workspaceFolder))
+            return
+        }
+        if owner.window === documentWindow {
+            openInNewWindow(sessionID: owner.session)
+        } else {
+            documentWindows.show(owner.session, in: owner.window)
+        }
+    }
+
+    private func offerDocument(id: UUID) -> (document: MarkdownDocument, position: EditorDocumentPosition?)? {
+        if workspace.activeDocumentID == id { finishEditingActiveTab() }
+        guard let document = workspace.documents.first(where: { $0.sessionID == id }) else { return nil }
+        // A crash before the other window has written its first draft must not lose the text.
+        flushRecoveryDraft()
+        return (document, documentWindow.positions.position(for: id))
+    }
+
+    private func receiveDocument(_ document: MarkdownDocument, position: EditorDocumentPosition?) {
+        documentOpenRequests.preserveCurrentTab()
+        documentWindow.positions.restore(position, for: document.sessionID)
+        workspace.addOrActivate(document)
+        documentSessionState.markEnteredEditor()
+        requestAutoSave(for: document)
+        persistRecoveryDraft(for: document)
+        checkForExternalFileChanges(sessionID: document.sessionID)
+    }
+
+    /// The draft on disk stays: its document lives on under the same session.
+    private func giveUpDocument(id: UUID) {
+        guard let index = workspace.documents.firstIndex(where: { $0.sessionID == id }) else { return }
+        documentOpenRequests.preserveCurrentTab()
+        autoSaveScheduler.cancelPendingAutoSave(for: workspace.documents[index])
+        externalChangeWarningState.clear(for: workspace.documents[index])
+        workspace.close(at: index)
+        showWelcomeWhenEmpty()
+    }
+
+    private func showDocument(id: UUID, heading: String?) {
+        activateDocument(id: id)
+        linkedHeading?.cancel()
+        linkedHeading = heading.map { WorkspaceHeadingReveal(sessionID: id, fragment: $0) }
+    }
+
+    /// Follows a file or a folder that this or another window renames or moves.
+    private func follow(_ place: URL) -> FileFollower {
+        if document.fileURL?.path(below: place) != nil { finishEditingActiveTab() }
+        let documents = workspace.paths(below: place)
+        let known = workspace.documents + workspace.recentlyClosedDocuments
+        let session = documentWindow.returningSession?.paths(below: place)
+        let folder = workspaceFolder.flatMap { folder in
+            folder.url.path(below: place).map { (folder, path: $0) }
+        }
+        let followReads = documentOpenRequests.follow(place)
+
+        return FileFollower(
+            moves: { new in
+                let files = known.compactMap { document -> FileMove? in
+                    guard let old = document.fileURL, let path = documents[document.sessionID] else { return nil }
+                    return FileMove(from: old, to: new.appendingPath(below: path))
+                }
+                let folders = folder.map { folder, path in
+                    [folder.url, folder.bookmarkURL].map { FileMove(from: $0, to: new.appendingPath(below: path)) }
+                }
+                return files + (folders ?? [])
+            },
+            follow: { new in
+                workspace.updateFileURLs(documents, movedTo: new)
+                for document in workspace.documents where documents[document.sessionID] != nil {
+                    requestAutoSave(for: document)
+                    persistRecoveryDraft(for: document)
+                }
+                if let session { documentWindow.returningSession?.update(session, movedTo: new) }
+                if let (folder, path) = folder { showMovedFolder(folder, at: new.appendingPath(below: path)) }
+                followReads(new)
+            }
+        )
+    }
+
+    private func showMovedFolder(_ folder: WorkspaceFolder, at url: URL) {
+        let moved = workspaceFolderService.folder(folder, movedTo: url)
+        workspaceFolder = moved
+        workspaceImageAccessRevision &+= 1
+        startWatchingWorkspaceFolder(moved.url)
+        refreshWorkspaceFolder()
+    }
+
+    /// After its last document an empty window offers what to open next.
+    func showWelcomeWhenEmpty() {
+        if workspace.isLoneEmptyDefault { documentSessionState = DocumentSessionState() }
+    }
+
+    // MARK: Session
+
+    /// The parts of a session that a person changes with one action. The caret
+    /// and the scroll position are read when the window loses focus or closes.
+    struct WindowSessionContent: Equatable {
+        let files: [URL?]
+        let active: UUID
+        let folder: URL?
+        let isSidebarVisible: Bool
+    }
+
+    var windowSessionContent: WindowSessionContent {
+        WindowSessionContent(
+            files: workspace.documents.map(\.fileURL), active: workspace.activeDocumentID,
+            folder: workspaceFolder?.bookmarkURL, isSidebarVisible: sidebarVisibility != .detailOnly
+        )
+    }
+
+    private func windowSession() -> WindowSession {
+        if let returning = documentWindow.returningSession { return returning }
+        var session = WindowSession(
+            workspace: workspace, positions: documentWindow.positions,
+            folderPath: workspaceFolder?.bookmarkURL.standardizedFileURL.path,
+            isSidebarVisible: sidebarVisibility != .detailOnly
+        )
+        session.add(&documentWindow.unreachable)
+        return session
+    }
+
+    /// Reads the files together, so that the window fills in one step. A file
+    /// that is gone or open by now is left out, and one on a disk that is not
+    /// connected waits for the next launch.
+    func reopenDocuments(of session: WindowSession) {
+        documentWindow.returningSession = session
+        sidebarVisibility = session.isSidebarVisible ? .all : .detailOnly
+        documentWindow.unreachable = WindowSession(
+            tabs: session.tabs.filter(\.url.isOnDisconnectedDisk),
+            folderPath: session.folderPath.flatMap { URL(fileURLWithPath: $0).isOnDisconnectedDisk ? $0 : nil }
+        )
+        documentOpenRequests.open(session.tabs.map(\.url)) { results, _ in
+            var reopened: [MarkdownDocument] = []
+            var active: UUID?
+            for (index, tab) in session.tabs.enumerated() {
+                guard let document = results.first(where: { $0.requestedURL == tab.url })?.document,
+                      let url = document.fileURL, documentWindows.owner(of: url) == nil else { continue }
+                // Two tabs can name one file by now, if it was moved in the Finder.
+                let same = reopened.first { $0.fileURL?.isSameDocument(as: url) == true }
+                if index == session.activeTab { active = (same ?? document).sessionID }
+                guard same == nil else { continue }
+                documentWindow.positions.restore(tab.position, for: document.sessionID)
+                reopened.append(document)
+            }
+            if !reopened.isEmpty {
+                // A file from the Finder that is still being read comes in front of them later.
+                let isUntouched = workspace.isLoneEmptyDefault && !documentSessionState.hasEnteredEditor
+                workspace.addReopened(reopened, active: active, replacingPlaceholder: isUntouched)
+                if isUntouched { documentWindow.reopenedDocument = workspace.activeDocumentID }
+                documentSessionState.markEnteredEditor()
+                externalChangeWarningState.update(for: workspace.activeDocument)
+            }
+            alertState.reportDocumentOpenErrors(results.compactMap { result in
+                guard let url = result.requestedURL,
+                      FileManager.default.fileExists(atPath: url.path) else { return nil }
+                return result.alert
+            })
+        }
+    }
+}

@@ -1,6 +1,5 @@
 "Behavior" = "Atferd";
 "Reset the editor font size." = "Tilbakestill skriftstørrelsen i editoren.";
-"Restore last open document on launch" = "Gjenopprett sist åpnede dokument ved oppstart";
 "Image folder name" = "Navn på bildemappe";
 "Code" = "Kode";
 "Find Previous" = "Finn forrige";
@@ -105,7 +104,6 @@
 "Typewriter mode by default" = "Skrivemaskinmodus som standard";
 "Center Text Column" = "Sentrer tekstkolonne";
 "Inline math ($...$)" = "Innebygd matematikk ($...$)";
-"Close Document" = "Lukk dokument";
 "Code Blocks" = "Kodeblokker";
 "Export this document as a PNG image." = "Eksporter dette dokumentet som et PNG-bilde.";
 "Paper size:" = "Papirstørrelse:";
@@ -381,7 +379,6 @@
 "Regular Expression" = "Regulært uttrykk";
 "Invalid regular expression." = "Ugyldig regulært uttrykk.";
 "Toggle the active line highlight." = "Slå fremheving av den aktive linjen av/på.";
-"Close the active Markdown document tab." = "Lukk den aktive Markdown-dokumentfanen.";
 "Filter headings" = "Filtrer overskrifter";
 "Clear filter" = "Fjern filter";
 "Capitalize" = "Stor forbokstav";

@@ -91,6 +91,43 @@ mark also counts as a change. Saving preserves the form the user entered.
 On Mac, New Document (⌘N) opens a new tab and places the insertion point
 in its editor, including when the Outline filter had focus.
 
+### Windows on Mac
+
+**Status:** Supported
+
+- `File` → `New Window` (⌥⌘N) opens an empty window. `Open in New Window`, in
+  the File menu and in the context menus of open files and of the folder tree,
+  gives a document a window of its own. A document that is open already moves
+  there with its unsaved text, its caret, and its scroll position; its undo
+  history starts anew. While its file is being written it stays in the old
+  window, and it stays there for good if the new window closes first.
+- When no window is open, New Document, New Tab, Open…, Open Recent, Open
+  Folder…, the Services command, and files opened or dropped in Finder or on
+  the Dock icon open one.
+- `Close` (⌘W) closes the document, and the window once it has none.
+  `Close Window` (⇧⌘W) closes the window with all its documents and asks about
+  unsaved changes. Both also work in Settings and Acknowledgements.
+- A file is open in one tab of one window at most. Opening it anywhere else,
+  through whatever command or spelling of its path, brings that window and tab
+  forward. `Save As…` onto a file that is open in another tab is refused, since
+  that tab would later overwrite it.
+- A name counts as taken when an open document has it, even if its file is gone:
+  the tab then holds the only copy of the text. Renaming, moving, and `Save As…`
+  refuse such a name, and new files and duplicates get another one.
+- A change of a file or a folder in the app (renaming, moving, the Trash) and
+  the writes of the files in it never overlap. The change waits for the writes
+  that are under way in any window. No window begins a new one meanwhile; what
+  is typed is saved at the new place afterwards. `DocumentFileWork` owns this
+  order.
+- Documents follow a renamed or moved file or folder in every window: open ones,
+  recently closed ones, the folder of the sidebar, recent files and folders, and
+  the session for the next launch. This includes files that were opened through
+  a link or with other capitals.
+- Text that an input method is still composing belongs to the document. Saving,
+  renaming, moving to another window, and closing confirm it first.
+- Quitting asks about the unsaved documents of all windows before it changes
+  anything. Each question brings the window it is about to the front.
+
 On Mac, saving a copy in another folder updates relative Markdown links,
 images, and front matter paths for its image root and EPUB cover to keep the
 same destinations. The original document keeps its paths. If the copy needs
@@ -104,9 +141,9 @@ starts a fresh undo history for that tab.
 Saved documents use the system document-autosave mechanism. An untitled
 document that has not yet been written to a user-chosen location is autosaved as
 plain Markdown into an app-managed Application Support location and recovered on
-the next launch, so unsaved work survives an unexpected quit. On launch the
-recovery check runs before recent-document restoration, so recovered unsaved
-work takes precedence over reopening the most recent file.
+the next launch, so unsaved work survives an unexpected quit. Recovered text
+opens as a document without a file, beside the documents of the last session on
+Mac, and is the first one shown. It never replaces a file by itself.
 
 ### Crash-resilient recovery
 
@@ -184,12 +221,20 @@ Documents list does not cover opened workspace folders.
 
 ### Restore last session on launch
 
-**Status:** Partial
+**Status:** Supported
 
-Reopening the most recent document on launch follows standard macOS window
-restoration. The launch path always lets recovered unsaved work win over
-restoring the most recent document. A dedicated startup-behavior preference is
-deferred until restoration and recovery are fully reliable.
+On Mac, all windows return at the next launch with their documents, the active
+document, the caret and the scroll position of each, the folder, and the
+sidebar. The system decides whether windows return (System Settings → Desktop &
+Dock → "Close windows when quitting an application"); each window has an
+identity that the system keeps, and `WindowSessionStore` keeps what the window
+with that identity showed. Files that are gone are left out. Files and folders
+on a disk that is not connected are left out too, but the next launch tries them
+again. A window that was closed does not return.
+
+If no window returns, the first window opens the most recent document. Files
+opened from Finder take the place of that document. Settings → General →
+`Reopen windows and documents on launch` turns all of this off.
 
 ### File tree / folder sidebar
 

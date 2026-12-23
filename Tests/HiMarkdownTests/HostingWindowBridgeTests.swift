@@ -51,4 +51,30 @@ final class HostingWindowBridgeTests: XCTestCase {
             "a non-view post stays unfiltered"
         )
     }
+
+    /// Right after a window closed, no window is key for a moment.
+    @MainActor
+    func testACommandRunsInOneWindowWhileNoneIsKey() {
+        let windows = (0..<2).map { _ in
+            NSWindow(contentRect: .zero, styleMask: [.titled], backing: .buffered, defer: true)
+        }
+        let boxes = windows.map { window in
+            let box = HostingWindowBox(receivesExternalFiles: true)
+            box.window = window
+            return box
+        }
+        let utility = NSWindow(contentRect: .zero, styleMask: [.titled], backing: .buffered, defer: true)
+        withExtendedLifetime(boxes) {
+            let ordered = [utility, windows[1], windows[0]]
+            XCTAssertEqual(
+                windows.map { HostingWindowBox.isCommandTarget($0, key: nil, ordered: ordered) }, [false, true]
+            )
+            XCTAssertEqual(
+                windows.map { HostingWindowBox.isCommandTarget($0, key: windows[0], ordered: ordered) }, [true, false]
+            )
+            XCTAssertEqual(
+                windows.map { HostingWindowBox.isCommandTarget($0, key: utility, ordered: ordered) }, [false, false]
+            )
+        }
+    }
 }

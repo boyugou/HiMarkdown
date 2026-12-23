@@ -28,6 +28,7 @@ extension ContentView {
                     externalChangeWarning: externalChangeWarningState.warning(for: document),
                     saveConflictCopy: saveDocumentAs,
                     revertConflict: revertDocument,
+                    documentPositions: documentWindow.positions,
                     linkedHeading: linkedHeading,
                     onOpenLocalDocumentLink: followLocalDocumentLink,
                     workspaceImageAccess: WorkspaceImageAccess(

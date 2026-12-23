@@ -1,6 +1,5 @@
 "Behavior" = "Pag-uugali";
 "Reset the editor font size." = "I-reset ang laki ng font ng editor.";
-"Restore last open document on launch" = "Ibalik ang huling bukas na dokumento sa pagbukas";
 "Image folder name" = "Pangalan ng folder ng larawan";
 "Code" = "Code";
 "Find Previous" = "Hanapin ang Nauna";
@@ -105,7 +104,6 @@
 "Typewriter mode by default" = "Mode ng makinilya bilang default";
 "Center Text Column" = "Igitna ang Hanay ng Teksto";
 "Inline math ($...$)" = "Inline na math ($...$)";
-"Close Document" = "Isara ang Dokumento";
 "Code Blocks" = "Mga Code Block";
 "Export this document as a PNG image." = "I-export ang dokumentong ito bilang larawang PNG.";
 "Paper size:" = "Laki ng papel:";
@@ -381,7 +379,6 @@
 "Regular Expression" = "Regular na Ekspresyon";
 "Invalid regular expression." = "Hindi wastong regular na ekspresyon.";
 "Toggle the active line highlight." = "I-toggle ang highlight ng aktibong linya.";
-"Close the active Markdown document tab." = "Isara ang aktibong tab ng dokumentong Markdown.";
 "Filter headings" = "I-filter ang mga heading";
 "Clear filter" = "Linisin ang filter";
 "Capitalize" = "Malakihin ang Unang Titik";

@@ -8,6 +8,7 @@ struct MarkdownEditorView: NSViewRepresentable {
     var documentSessionID: UUID?
     var newDocumentFocusRequest: MarkdownNewDocumentFocusRequest?
     var openDocumentSessionIDs: Set<UUID>
+    var documentPositions: EditorDocumentPositions?
     var linkedHeading: WorkspaceHeadingReveal?
     var onOpenLocalDocumentLink: ((URL, String?) -> Bool)?
     var workspaceImageAccess: WorkspaceImageAccess?

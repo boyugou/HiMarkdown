@@ -1,6 +1,5 @@
 "Behavior" = "Verhalten";
 "Reset the editor font size." = "Schriftgröße des Editors zurücksetzen.";
-"Restore last open document on launch" = "Zuletzt geöffnetes Dokument beim Start wiederherstellen";
 "Image folder name" = "Name des Bildordners";
 "Code" = "Code";
 "Find Previous" = "Vorheriges suchen";
@@ -105,7 +104,6 @@
 "Typewriter mode by default" = "Schreibmaschinenmodus standardmäßig";
 "Center Text Column" = "Textspalte zentrieren";
 "Inline math ($...$)" = "Inline-Formel ($...$)";
-"Close Document" = "Dokument schließen";
 "Code Blocks" = "Codeblöcke";
 "Export this document as a PNG image." = "Dieses Dokument als PNG-Bild exportieren.";
 "Paper size:" = "Papierformat:";
@@ -381,7 +379,6 @@
 "Regular Expression" = "Regulärer Ausdruck";
 "Invalid regular expression." = "Ungültiger regulärer Ausdruck.";
 "Toggle the active line highlight." = "Hervorhebung der aktiven Zeile umschalten.";
-"Close the active Markdown document tab." = "Den aktiven Markdown-Dokument-Tab schließen.";
 "Filter headings" = "Überschriften filtern";
 "Clear filter" = "Filter löschen";
 "Capitalize" = "Großschreibung";

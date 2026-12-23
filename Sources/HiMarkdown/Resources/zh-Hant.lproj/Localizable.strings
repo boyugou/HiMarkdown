@@ -22,7 +22,6 @@
 "New Document" = "新增文件";
 "New Tab" = "新增標籤頁";
 "Open…" = "打開…";
-"Close Document" = "關閉文件";
 "Reopen Closed File" = "重新打開已關閉的檔案";
 "Open Quickly…" = "快速打開…";
 "Open Folder…" = "打開檔案夾…";
@@ -251,7 +250,6 @@
 "Focus mode by default" = "預設使用專注模式";
 "Typewriter mode by default" = "預設使用打字機模式";
 "Open documents in source mode" = "以原始碼模式打開文件";
-"Restore last open document on launch" = "啟動時回復上次打開的文件";
 "Image folder name" = "圖片檔案夾名稱";
 "Save untitled documents automatically" = "自動儲存未命名文件";
 "Match theme to system appearance" = "佈景主題符合系統外觀";
@@ -518,7 +516,6 @@
 "Create a new Markdown document." = "建立新的 Markdown 文件。";
 "Open a new untitled Markdown document tab." = "打開新的未命名 Markdown 文件標籤頁。";
 "Open an existing Markdown file." = "打開現有的 Markdown 檔案。";
-"Close the active Markdown document tab." = "關閉作用中的 Markdown 文件標籤頁。";
 "Reopen the most recently closed Markdown file tab." = "重新打開最近關閉的 Markdown 檔案標籤頁。";
 "Browse a folder's Markdown files in the sidebar." = "在側邊欄中瀏覽檔案夾中的 Markdown 檔案。";
 "Fuzzy-find a file in the open workspace folder." = "在已打開的工作區檔案夾中模糊尋找檔案。";

@@ -37,8 +37,9 @@ Observed setting groups:
 
 Hi Markdown direction:
 
-- Keep startup behavior simple until document restoration and recovery are
-  fully reliable.
+- One setting covers startup: Reopen windows and documents on launch, on by
+  default. It never overrides the system setting that closes windows when an app
+  quits.
 - Prefer native Recent Documents integration over a parallel custom recent list.
 - Treat file switching, unsaved-change prompts, autosave, and crash recovery as
   reliability features first, not as cosmetic preferences.

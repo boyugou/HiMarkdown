@@ -53,14 +53,22 @@ any other tool.
 - **New, open, save.** New Document (⌘N), Open… (⌘O), Save (⌘S), Save As… (⇧⌘S),
   and Save All (⌥⌘S) behave the way they do in any Mac app. Documents open in
   tabs; New Tab is ⌘T and Reopen Closed File is ⇧⌘T.
+- **Windows.** New Window (⌥⌘N) opens another window, and Open in New Window
+  moves the current document, or a file you right-click in the sidebar, to a
+  window of its own. A file is only ever open once: opening it again brings its
+  window and tab forward. Close (⌘W) closes the document and then the empty
+  window; Close Window (⇧⌘W) closes the window at once.
 - **A folder sidebar.** Open Folder… (⇧⌘O) shows a working directory in a
   sidebar so you can move between related files. **Open Quickly…** (⇧⌘P) jumps to
   a file by fuzzy name match, and **Find in Folder…** (⇧⌘F) searches the text of
   every file in the folder, with case-sensitive, whole-word, and regular
   expression options.
-- **Recent files.** The Open Recent menu remembers where you left off, and an
-  optional launch-restore reopens your most recent document automatically. A
-  window without a document offers recent documents and folders.
+- **Picking up where you left off.** Your windows return at the next launch
+  with their documents, carets, and scroll positions, unless you have asked
+  macOS to close windows when quitting an app or turned off Reopen windows and
+  documents on launch in Settings → General. Documents on a disk that is not
+  connected return at a later launch, when it is. Open Recent lists earlier
+  files, and a window without a document offers recent documents and folders.
 - **Safety by default.** Saves are coordinated and never silently overwrite a
   file that changed on disk underneath you. If that happens while you have
   unsaved edits, a notice above the page says so: save your edits as a new file,
@@ -298,10 +306,12 @@ The touch app edits the same plain `.md` files with the same rendering engine.
 | ------- | -------- |
 | New Document | ⌘N |
 | New Tab | ⌘T |
+| New Window | ⌥⌘N |
 | Open… | ⌘O |
 | Open Folder… | ⇧⌘O |
 | Open Quickly… | ⇧⌘P |
-| Close Document | ⌘W |
+| Close | ⌘W |
+| Close Window | ⇧⌘W |
 | Reopen Closed File | ⇧⌘T |
 | Save | ⌘S |
 | Save As… | ⇧⌘S |

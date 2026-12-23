@@ -1,6 +1,5 @@
 "Behavior" = "動作";
 "Reset the editor font size." = "エディタのフォントサイズをリセットします。";
-"Restore last open document on launch" = "起動時に前回開いていた書類を復元";
 "Image folder name" = "画像フォルダ名";
 "Code" = "インラインコード";
 "Find Previous" = "前を検索";
@@ -105,7 +104,6 @@
 "Typewriter mode by default" = "デフォルトでタイプライターモード";
 "Center Text Column" = "テキスト列を中央に配置";
 "Inline math ($...$)" = "インライン数式（$...$）";
-"Close Document" = "書類を閉じる";
 "Code Blocks" = "コードブロック";
 "Export this document as a PNG image." = "この書類を PNG 画像として書き出します。";
 "Paper size:" = "用紙サイズ:";
@@ -381,7 +379,6 @@
 "Regular Expression" = "正規表現";
 "Invalid regular expression." = "無効な正規表現です。";
 "Toggle the active line highlight." = "アクティブな行のハイライトを切り替えます。";
-"Close the active Markdown document tab." = "アクティブな Markdown 書類タブを閉じます。";
 "Filter headings" = "見出しをフィルタ";
 "Clear filter" = "フィルタをクリア";
 "Capitalize" = "先頭を大文字に";

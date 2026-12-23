@@ -1,6 +1,5 @@
 "Behavior" = "ਵਰਤਾਰਾ";
 "Reset the editor font size." = "ਐਡੀਟਰ ਫੌਂਟ ਆਕਾਰ ਮੁੜ-ਸੈੱਟ ਕਰੋ।";
-"Restore last open document on launch" = "ਲਾਂਚ ਵੇਲੇ ਆਖਰੀ ਖੁੱਲ੍ਹਿਆ ਦਸਤਾਵੇਜ਼ ਮੁੜ-ਬਹਾਲ ਕਰੋ";
 "Image folder name" = "ਚਿੱਤਰ ਫੋਲਡਰ ਦਾ ਨਾਮ";
 "Code" = "ਕੋਡ";
 "Find Previous" = "ਪਿਛਲਾ ਲੱਭੋ";
@@ -105,7 +104,6 @@
 "Typewriter mode by default" = "ਡਿਫਾਲਟ ਤੌਰ 'ਤੇ ਟਾਈਪਰਾਈਟਰ ਮੋਡ";
 "Center Text Column" = "ਟੈਕਸਟ ਕਾਲਮ ਕੇਂਦਰ ਵਿੱਚ ਰੱਖੋ";
 "Inline math ($...$)" = "ਇਨਲਾਈਨ ਗਣਿਤ ($...$)";
-"Close Document" = "ਦਸਤਾਵੇਜ਼ ਬੰਦ ਕਰੋ";
 "Code Blocks" = "ਕੋਡ ਬਲਾਕ";
 "Export this document as a PNG image." = "ਇਸ ਦਸਤਾਵੇਜ਼ ਨੂੰ PNG ਚਿੱਤਰ ਵਜੋਂ ਐਕਸਪੋਰਟ ਕਰੋ।";
 "Paper size:" = "ਕਾਗਜ਼ ਦਾ ਆਕਾਰ:";
@@ -381,7 +379,6 @@
 "Regular Expression" = "ਰੈਗੂਲਰ ਐਕਸਪ੍ਰੈਸ਼ਨ";
 "Invalid regular expression." = "ਅਜਾਇਜ਼ ਰੈਗੂਲਰ ਐਕਸਪ੍ਰੈਸ਼ਨ।";
 "Toggle the active line highlight." = "ਸਰਗਰਮ ਲਾਈਨ ਹਾਈਲਾਈਟ ਟੌਗਲ ਕਰੋ।";
-"Close the active Markdown document tab." = "ਸਰਗਰਮ Markdown ਦਸਤਾਵੇਜ਼ ਟੈਬ ਬੰਦ ਕਰੋ।";
 "Filter headings" = "ਸਿਰਲੇਖ ਫਿਲਟਰ ਕਰੋ";
 "Clear filter" = "ਫਿਲਟਰ ਸਾਫ਼ ਕਰੋ";
 "Capitalize" = "ਪਹਿਲਾ ਅੱਖਰ ਵੱਡਾ ਕਰੋ";

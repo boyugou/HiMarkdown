@@ -1,6 +1,5 @@
 "Behavior" = "พฤติกรรม";
 "Reset the editor font size." = "รีเซ็ตขนาดฟอนต์ของตัวแก้ไข";
-"Restore last open document on launch" = "เรียกคืนเอกสารที่เปิดล่าสุดเมื่อเริ่มทำงาน";
 "Image folder name" = "ชื่อโฟลเดอร์รูปภาพ";
 "Code" = "โค้ด";
 "Find Previous" = "ค้นหาก่อนหน้า";
@@ -105,7 +104,6 @@
 "Typewriter mode by default" = "ใช้โหมดเครื่องพิมพ์ดีดโดยค่าเริ่มต้น";
 "Center Text Column" = "จัดคอลัมน์ข้อความกึ่งกลาง";
 "Inline math ($...$)" = "สูตรในบรรทัด ($...$)";
-"Close Document" = "ปิดเอกสาร";
 "Code Blocks" = "บล็อกโค้ด";
 "Export this document as a PNG image." = "ส่งออกเอกสารนี้เป็นรูปภาพ PNG";
 "Paper size:" = "ขนาดกระดาษ:";
@@ -381,7 +379,6 @@
 "Regular Expression" = "นิพจน์ปรกติ";
 "Invalid regular expression." = "นิพจน์ปรกติไม่ถูกต้อง";
 "Toggle the active line highlight." = "สลับการไฮไลต์บรรทัดที่ใช้งานอยู่";
-"Close the active Markdown document tab." = "ปิดแท็บเอกสาร Markdown ที่ใช้งานอยู่";
 "Filter headings" = "กรองหัวข้อ";
 "Clear filter" = "ล้างตัวกรอง";
 "Capitalize" = "ทำตัวอักษรแรกเป็นตัวพิมพ์ใหญ่";

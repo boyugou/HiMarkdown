@@ -70,7 +70,7 @@ struct GeneralSettingsView: View {
                 )
                 .font(.caption)
                 .foregroundStyle(.secondary)
-                Toggle(L("Restore last open document on launch"), isOn: $restoreLastDocument)
+                Toggle(L("Reopen windows and documents on launch"), isOn: $restoreLastDocument)
                 Toggle(L("Quit when the last window is closed"), isOn: $quitWhenLastWindowClosed)
             }
 

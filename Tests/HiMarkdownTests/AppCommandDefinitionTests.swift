@@ -16,6 +16,7 @@ final class AppCommandDefinitionTests: XCTestCase {
             "documentCreationCommands": AppCommandDefinition.documentCreationCommands,
             "documentPrintCommands": AppCommandDefinition.documentPrintCommands,
             "documentRecoveryCommands": AppCommandDefinition.documentRecoveryCommands,
+            "documentReopeningCommands": AppCommandDefinition.documentReopeningCommands,
             "documentSavingCommands": AppCommandDefinition.documentSavingCommands,
             "exportCommands": AppCommandDefinition.exportCommands,
             "fileLocationCommands": AppCommandDefinition.fileLocationCommands,
@@ -55,8 +56,11 @@ final class AppCommandDefinitionTests: XCTestCase {
             [
                 "New Document",
                 "New Tab",
+                "New Window",
                 "Open…",
-                "Close Document",
+                "Open in New Window",
+                "Close",
+                "Close Window",
                 "Reopen Closed File",
                 "Open Folder…",
                 "Open Quickly…",
@@ -73,8 +77,10 @@ final class AppCommandDefinitionTests: XCTestCase {
             [
                 "command+n",
                 "command+t",
+                "command+option+n",
                 "command+o",
                 "command+w",
+                "command+shift+w",
                 "command+shift+t",
                 "command+shift+o",
                 "command+shift+p",
@@ -152,33 +158,17 @@ final class AppCommandDefinitionTests: XCTestCase {
         })
     }
 
-    func testCloseCommandClosesActiveDocumentTab() {
-        let command = AppCommandDefinition.documentCommands.first { $0.id == "close-document" }
-
-        XCTAssertEqual(command?.title, "Close Document")
-        XCTAssertEqual(command?.notificationName, .closeHiMarkdownDocument)
-        XCTAssertEqual(command?.shortcut?.description, "command+w")
-        XCTAssertEqual(command?.helpText, "Close the active Markdown document tab. (⌘W)")
-    }
-
-    func testCloseCommandRequiresCloseableDocument() {
-        let command = AppCommandDefinition.documentCommands.first { $0.id == "close-document" }
-
-        XCTAssertEqual(command?.availability, .closeableDocument)
-        XCTAssertFalse(command?.isEnabled(
-            workspaceFolderAvailable: true,
-            tableContextAvailable: true,
-            documentFileAvailable: true,
-            recentlyClosedDocumentAvailable: true,
-            closeableDocumentAvailable: false
-        ) == true)
-        XCTAssertTrue(command?.isEnabled(
-            workspaceFolderAvailable: false,
-            tableContextAvailable: false,
-            documentFileAvailable: false,
-            recentlyClosedDocumentAvailable: false,
-            closeableDocumentAvailable: true
-        ) == true)
+    /// Settings and Acknowledgements have no document, and Close works there too.
+    func testCloseCommandsNeedOnlyAWindow() {
+        let commands = AppCommandDefinition.documentClosingCommands
+        XCTAssertEqual(commands.map(\.notificationName), [.closeHiMarkdownDocument, .closeHiMarkdownWindow])
+        for command in commands {
+            XCTAssertTrue(command.isEnabled(workspaceFolderAvailable: false, keyWindowAvailable: true))
+            XCTAssertFalse(command.isEnabled(
+                workspaceFolderAvailable: true, documentOpen: true, documentFileAvailable: true,
+                keyWindowAvailable: false
+            ))
+        }
     }
 
     func testReopenClosedCommandRestoresMostRecentFileTab() {
@@ -211,11 +201,15 @@ final class AppCommandDefinitionTests: XCTestCase {
     func testDocumentCommandsAreSplitIntoNativeFileMenuGroups() {
         XCTAssertEqual(
             AppCommandDefinition.documentCreationCommands.map(\.id),
-            ["new-document", "new-tab", "open"]
+            ["new-document", "new-tab", "new-window", "open"]
         )
         XCTAssertEqual(
             AppCommandDefinition.documentClosingCommands.map(\.id),
-            ["close-document", "reopen-closed-document"]
+            ["close-document", "close-window"]
+        )
+        XCTAssertEqual(
+            AppCommandDefinition.documentReopeningCommands.map(\.id),
+            ["open-in-new-window", "reopen-closed-document"]
         )
         XCTAssertEqual(
             AppCommandDefinition.workspaceOpeningCommands.map(\.id),
@@ -473,7 +467,7 @@ final class AppCommandDefinitionTests: XCTestCase {
             tableContextAvailable: true,
             documentFileAvailable: true,
             recentlyClosedDocumentAvailable: true,
-            closeableDocumentAvailable: true,
+            keyWindowAvailable: true,
             revertableDocumentAvailable: false
         ) == true)
         XCTAssertTrue(command?.isEnabled(
@@ -481,7 +475,7 @@ final class AppCommandDefinitionTests: XCTestCase {
             tableContextAvailable: false,
             documentFileAvailable: false,
             recentlyClosedDocumentAvailable: false,
-            closeableDocumentAvailable: false,
+            keyWindowAvailable: false,
             revertableDocumentAvailable: true
         ) == true)
     }
@@ -916,6 +910,7 @@ final class AppCommandDefinitionTests: XCTestCase {
         let expectedAlwaysEnabledCommandIDs: Set<String> = [
             "new-document",
             "new-tab",
+            "new-window",
             "open",
             "open-folder",
             "zoom-in",

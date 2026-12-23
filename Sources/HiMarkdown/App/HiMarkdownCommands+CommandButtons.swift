@@ -14,7 +14,7 @@ extension HiMarkdownCommands {
             formatAvailability: formatAvailability,
             documentFileAvailable: documentFileAvailable == true,
             recentlyClosedDocumentAvailable: recentlyClosedDocumentAvailable == true,
-            closeableDocumentAvailable: closeableDocumentAvailable == true,
+            keyWindowAvailable: keyWindow.isAvailable,
             revertableDocumentAvailable: revertableDocumentAvailable == true,
             saveableDocumentsAvailable: saveableDocumentsAvailable == true,
             multipleDocumentsAvailable: multipleDocumentsAvailable == true

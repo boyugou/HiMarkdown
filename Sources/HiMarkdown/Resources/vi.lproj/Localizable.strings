@@ -22,7 +22,6 @@
 "New Document" = "Tài liệu mới";
 "New Tab" = "Thẻ mới";
 "Open…" = "Mở…";
-"Close Document" = "Đóng tài liệu";
 "Reopen Closed File" = "Mở lại tệp đã đóng";
 "Open Quickly…" = "Mở nhanh…";
 "Open Folder…" = "Mở thư mục…";
@@ -250,7 +249,6 @@
 "Focus mode by default" = "Mặc định chế độ tập trung";
 "Typewriter mode by default" = "Mặc định chế độ máy đánh chữ";
 "Open documents in source mode" = "Mở tài liệu ở chế độ mã nguồn";
-"Restore last open document on launch" = "Khôi phục tài liệu mở lần trước khi khởi động";
 "Image folder name" = "Tên thư mục hình ảnh";
 "Save untitled documents automatically" = "Tự động lưu tài liệu chưa đặt tên";
 "Match theme to system appearance" = "Khớp giao diện với giao diện hệ thống";
@@ -517,7 +515,6 @@
 "Create a new Markdown document." = "Tạo một tài liệu Markdown mới.";
 "Open a new untitled Markdown document tab." = "Mở một thẻ tài liệu Markdown mới chưa đặt tên.";
 "Open an existing Markdown file." = "Mở một tệp Markdown hiện có.";
-"Close the active Markdown document tab." = "Đóng thẻ tài liệu Markdown đang hoạt động.";
 "Reopen the most recently closed Markdown file tab." = "Mở lại thẻ tệp Markdown đã đóng gần đây nhất.";
 "Browse a folder's Markdown files in the sidebar." = "Duyệt các tệp Markdown của thư mục trong thanh bên.";
 "Fuzzy-find a file in the open workspace folder." = "Tìm mờ một tệp trong thư mục không gian làm việc đang mở.";

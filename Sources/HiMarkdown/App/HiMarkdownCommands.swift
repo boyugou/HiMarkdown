@@ -2,6 +2,7 @@ import SwiftUI
 
 struct HiMarkdownCommands: Commands {
     @ObservedObject var recentDocuments = RecentDocumentsMenuModel.shared
+    @ObservedObject var keyWindow = KeyWindowModel.shared
     @AppStorage(EditorPreferences.outlineVisibleKey)
     private var outlineVisible = EditorPreferences.defaultOutlineVisible
     @AppStorage(EditorPreferences.statusBarVisibleKey)
@@ -28,13 +29,18 @@ struct HiMarkdownCommands: Commands {
     @FocusedValue(\.hiMarkdownFormatAvailability) var formatAvailability
     @FocusedValue(\.hiMarkdownDocumentFileAvailable) var documentFileAvailable
     @FocusedValue(\.hiMarkdownRecentlyClosedDocumentAvailable) var recentlyClosedDocumentAvailable
-    @FocusedValue(\.hiMarkdownCloseableDocumentAvailable) var closeableDocumentAvailable
     @FocusedValue(\.hiMarkdownRevertableDocumentAvailable) var revertableDocumentAvailable
     @FocusedValue(\.hiMarkdownSaveableDocumentsAvailable) var saveableDocumentsAvailable
     @FocusedValue(\.hiMarkdownMultipleDocumentsAvailable) var multipleDocumentsAvailable
     @Environment(\.openWindow) var openWindow
 
     var body: some Commands {
+        // The menus stay when the last window is gone, so they provide the way
+        // to open one.
+        let _ = DocumentWindows.shared.openWindow = { [openWindow] id in
+            openWindow(id: HiMarkdownApp.documentWindowGroup, value: id)
+        }
+
         CommandGroup(replacing: .newItem) {
             fileCreationAndOpeningItems
         }

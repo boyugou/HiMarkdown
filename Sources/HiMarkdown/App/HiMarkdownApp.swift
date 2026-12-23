@@ -3,21 +3,29 @@ import SwiftUI
 
 @main
 struct HiMarkdownApp: App {
+    static let documentWindowGroup = "document"
+
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @AppStorage(EditorPreferences.restoreLastDocumentKey)
+    private var restoresLastSession = EditorPreferences.defaultRestoreLastDocument
 
     var body: some Scene {
-        WindowGroup {
+        // The system keeps the identity of each window and gives it back at the
+        // next launch if its setting for restoring windows allows that. The
+        // window finds its documents with it; see `WindowSessionStore`.
+        WindowGroup(id: Self.documentWindowGroup, for: UUID.self) { $windowID in
             if MarkdownExportVerificationLaunch.isRequested {
                 // Verification launch: run the export and exit without spinning up
                 // the editor scene, whose concurrent teardown otherwise traps at
                 // the abrupt exit. See `MarkdownExportVerificationLaunch`.
                 Color.clear
             } else {
-                ContentView()
+                ContentView(windowID: $windowID)
                     .frame(minWidth: 760, minHeight: 520)
             }
         }
         .windowStyle(.titleBar)
+        .restorationBehavior(restoresLastSession ? .automatic : .disabled)
         .commands {
             HiMarkdownCommands()
         }
@@ -33,18 +41,18 @@ struct HiMarkdownApp: App {
     }
 }
 
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let windowsForTermination: @MainActor () -> [NSWindow]
     private let activateApplication: @MainActor () -> Void
     // Internal (not private) so the Handoff extension in its own file can route
     // a received document through the same external-open queue.
     let pendingExternalOpenURLs: PendingExternalOpenURLs
+    let documentWindows: DocumentWindows
     private let diagnostics: AppDiagnostics
     private var sourceCodeModeShortcutMonitor: Any?
     private var isDeferringTermination = false
-    // NSApplication.servicesProvider does not retain its target. Created in
-    // applicationDidFinishLaunching (not as a stored-property default value),
-    // since ServicesProvider is @MainActor and this class's init isn't.
+    // NSApplication.servicesProvider does not retain its target.
     private var servicesProvider: ServicesProvider?
 
     override init() {
@@ -54,6 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSApp.activate(ignoringOtherApps: true)
         }
         pendingExternalOpenURLs = .shared
+        documentWindows = .shared
         diagnostics = AppDiagnostics()
         super.init()
     }
@@ -65,11 +74,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSApp.activate(ignoringOtherApps: true)
         },
         pendingExternalOpenURLs: PendingExternalOpenURLs = .shared,
+        documentWindows: DocumentWindows = DocumentWindows(),
         diagnostics: AppDiagnostics = AppDiagnostics()
     ) {
         self.windowsForTermination = windowsForTermination
         self.activateApplication = activateApplication
         self.pendingExternalOpenURLs = pendingExternalOpenURLs
+        self.documentWindows = documentWindows
         self.diagnostics = diagnostics
         super.init()
     }
@@ -122,7 +133,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard !supported.isEmpty else { return }
 
         diagnostics.record(.openedExternalDocument)
-        pendingExternalOpenURLs.submit(supported)
+        openExternally(supported)
+    }
+
+    func openExternally(_ urls: [URL]) {
+        pendingExternalOpenURLs.submit(urls)
+        documentWindows.openWindowForWaitingContent()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -142,6 +158,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func recordTerminationDecision(_ allowed: Bool) {
+        if allowed { documentWindows.finishSessions() }
         diagnostics.record(allowed ? .terminationAllowed : .terminationCancelledForUnsavedWindow)
     }
 }

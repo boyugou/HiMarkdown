@@ -1,6 +1,5 @@
 "Behavior" = "செயல்பாடு";
 "Reset the editor font size." = "எடிட்டர் எழுத்துரு அளவை மீட்டமை.";
-"Restore last open document on launch" = "தொடங்கும்போது கடைசியாக திறந்த ஆவணத்தை மீட்டெடு";
 "Image folder name" = "படக் கோப்புறை பெயர்";
 "Code" = "இன்லைன் குறியீடு";
 "Find Previous" = "முந்தையதைக் கண்டறி";
@@ -105,7 +104,6 @@
 "Typewriter mode by default" = "இயல்பாக தட்டச்சு இயந்திர முறை";
 "Center Text Column" = "உரை நெடுவரிசையை மையப்படுத்து";
 "Inline math ($...$)" = "இன்லைன் கணிதம் ($...$)";
-"Close Document" = "ஆவணத்தை மூடு";
 "Code Blocks" = "குறியீட்டுத் தொகுதிகள்";
 "Export this document as a PNG image." = "இந்த ஆவணத்தை PNG படமாக ஏற்றுமதி செய்.";
 "Paper size:" = "தாளின் அளவு:";
@@ -381,7 +379,6 @@
 "Regular Expression" = "வழக்கமான வெளிப்பாடு";
 "Invalid regular expression." = "தவறான வழக்கமான வெளிப்பாடு.";
 "Toggle the active line highlight." = "செயலில் உள்ள வரி முன்னிலைப்படுத்தலை நிலைமாற்று.";
-"Close the active Markdown document tab." = "செயலில் உள்ள Markdown ஆவணத் தாவலை மூடு.";
 "Filter headings" = "தலைப்புகளை வடிகட்டு";
 "Clear filter" = "வடிகட்டியை அழி";
 "Capitalize" = "முதலெழுத்தைப் பெரிதாக்கு";

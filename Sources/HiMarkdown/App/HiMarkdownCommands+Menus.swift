@@ -23,7 +23,7 @@ extension HiMarkdownCommands {
             } else {
                 ForEach(recentDocuments.items) { item in
                     Button(item.title) {
-                        NotificationCenter.default.post(name: .openHiMarkdownFileURL, object: item.url)
+                        DocumentWindows.shared.post(.openHiMarkdownFileURL, object: item.url)
                     }
                     .help(item.helpText)
                     .accessibilityLabel(item.accessibilityLabel)

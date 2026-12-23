@@ -1,6 +1,5 @@
 "Behavior" = "Comportament";
 "Reset the editor font size." = "Restableix la mida de la lletra de l'editor.";
-"Restore last open document on launch" = "Restaura l'últim document obert en iniciar";
 "Image folder name" = "Nom de la carpeta d'imatges";
 "Code" = "Codi";
 "Find Previous" = "Cerca l'anterior";
@@ -105,7 +104,6 @@
 "Typewriter mode by default" = "Mode màquina d'escriure per defecte";
 "Center Text Column" = "Centra la columna de text";
 "Inline math ($...$)" = "Fórmula en línia ($...$)";
-"Close Document" = "Tanca el document";
 "Code Blocks" = "Blocs de codi";
 "Export this document as a PNG image." = "Exporta aquest document com a imatge PNG.";
 "Paper size:" = "Mida del paper:";
@@ -381,7 +379,6 @@
 "Regular Expression" = "Expressió regular";
 "Invalid regular expression." = "Expressió regular no vàlida.";
 "Toggle the active line highlight." = "Activa o desactiva el ressaltat de la línia activa.";
-"Close the active Markdown document tab." = "Tanca la pestanya de document Markdown activa.";
 "Filter headings" = "Filtra els encapçalaments";
 "Clear filter" = "Esborra el filtre";
 "Capitalize" = "Majúscula inicial";

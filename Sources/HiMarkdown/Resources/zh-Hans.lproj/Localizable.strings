@@ -22,7 +22,6 @@
 "New Document" = "新建文档";
 "New Tab" = "新建标签页";
 "Open…" = "打开…";
-"Close Document" = "关闭文档";
 "Reopen Closed File" = "重新打开已关闭文件";
 "Open Quickly…" = "快速打开…";
 "Open Folder…" = "打开文件夹…";
@@ -251,7 +250,6 @@
 "Focus mode by default" = "默认专注模式";
 "Typewriter mode by default" = "默认打字机模式";
 "Open documents in source mode" = "以源代码模式打开文档";
-"Restore last open document on launch" = "启动时恢复上次打开的文档";
 "Image folder name" = "图片文件夹名称";
 "Save untitled documents automatically" = "自动保存未命名文档";
 "Match theme to system appearance" = "主题跟随系统外观";
@@ -520,7 +518,6 @@
 "Create a new Markdown document." = "创建一个新的 Markdown 文档。";
 "Open a new untitled Markdown document tab." = "打开一个新的未命名 Markdown 文档标签页。";
 "Open an existing Markdown file." = "打开已有 Markdown 文件。";
-"Close the active Markdown document tab." = "关闭当前 Markdown 文档标签页。";
 "Reopen the most recently closed Markdown file tab." = "重新打开最近关闭的 Markdown 文件标签页。";
 "Browse a folder's Markdown files in the sidebar." = "在侧边栏中浏览文件夹里的 Markdown 文件。";
 "Fuzzy-find a file in the open workspace folder." = "在已打开工作区文件夹中快速模糊查找文件。";
@@ -756,3 +753,16 @@
 
 /* Code block settings */
 "Used for code blocks inserted from the Format menu or the context menu." = "用于从格式菜单或上下文菜单插入的代码块。";
+
+/* Windows */
+"New Window" = "新建窗口";
+"Open another window." = "打开另一个窗口。";
+"Open in New Window" = "在新窗口中打开";
+"Move this document to a window of its own." = "将此文档移到单独的窗口。";
+"Close" = "关闭";
+"Close the document, or the window when it has none." = "关闭文档；没有文档时关闭窗口。";
+"Close Window" = "关闭窗口";
+"Close the window with all its documents." = "关闭窗口及其中的所有文档。";
+"“%@” is open in another tab or window." = "“%@”已在另一个标签页或窗口中打开。";
+"Close it there first, or choose another name or folder." = "请先在那里将其关闭，或选择其他名称或文件夹。";
+"Reopen windows and documents on launch" = "启动时重新打开窗口和文档";

@@ -1,6 +1,5 @@
 "Behavior" = "رویہ";
 "Reset the editor font size." = "ایڈیٹر کے فونٹ سائز کو ری سیٹ کریں۔";
-"Restore last open document on launch" = "آغاز پر آخری کھلی دستاویز بحال کریں";
 "Image folder name" = "تصویری فولڈر کا نام";
 "Code" = "ان لائن کوڈ";
 "Find Previous" = "پچھلا تلاش کریں";
@@ -105,7 +104,6 @@
 "Typewriter mode by default" = "بطور طے شدہ ٹائپ رائٹر موڈ";
 "Center Text Column" = "متن کالم درمیان میں کریں";
 "Inline math ($...$)" = "ان لائن ریاضی ($...$)";
-"Close Document" = "دستاویز بند کریں";
 "Code Blocks" = "کوڈ بلاکس";
 "Export this document as a PNG image." = "اس دستاویز کو PNG تصویر کے طور پر برآمد کریں۔";
 "Paper size:" = "کاغذ کا سائز:";
@@ -381,7 +379,6 @@
 "Regular Expression" = "ریگولر ایکسپریشن";
 "Invalid regular expression." = "غیر معتبر ریگولر ایکسپریشن۔";
 "Toggle the active line highlight." = "فعال لائن کی نمایاں سازی ٹوگل کریں۔";
-"Close the active Markdown document tab." = "فعال Markdown دستاویز ٹیب بند کریں۔";
 "Filter headings" = "سرخیاں فلٹر کریں";
 "Clear filter" = "فلٹر صاف کریں";
 "Capitalize" = "پہلے حروف بڑے کریں";

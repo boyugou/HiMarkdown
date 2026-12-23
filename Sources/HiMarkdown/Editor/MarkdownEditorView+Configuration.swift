@@ -3,6 +3,11 @@ import SwiftUI
 extension MarkdownEditorView {
     func updateEditor(_ nsView: MarkdownTextViewContainer, coordinator: Coordinator) {
         let previousURL = nsView.installedDocumentSessionID == documentSessionID ? nsView.documentURL : nil
+        if let outgoing = nsView.installedDocumentSessionID, !openDocumentSessionIDs.contains(outgoing) {
+            // Its tab is closed. This runs inside an update, where a binding still
+            // has the old tabs: writing the text of one would bring all back.
+            coordinator.installTextBinding(.constant(nsView.textView.string))
+        }
         nsView.installDocumentSession(documentSessionID)
         // The outgoing editor finishes using its original binding.
         coordinator.installTextBinding($text)
@@ -23,6 +28,7 @@ extension MarkdownEditorView {
     }
 
     func configure(_ view: MarkdownTextViewContainer) {
+        view.documentPositions = documentPositions
         view.localImages.onFolderAccessNeeded = onImageFolderAccessNeeded
         view.documentURL = documentURL
         view.workspaceImageAccess = workspaceImageAccess

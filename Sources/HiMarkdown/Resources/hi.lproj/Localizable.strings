@@ -1,6 +1,5 @@
 "Behavior" = "व्यवहार";
 "Reset the editor font size." = "संपादक फ़ॉन्ट आकार रीसेट करें।";
-"Restore last open document on launch" = "लॉन्च पर अंतिम खुला दस्तावेज़ पुनर्स्थापित करें";
 "Image folder name" = "छवि फ़ोल्डर का नाम";
 "Code" = "कोड";
 "Find Previous" = "पिछला खोजें";
@@ -105,7 +104,6 @@
 "Typewriter mode by default" = "डिफ़ॉल्ट रूप से टाइपराइटर मोड";
 "Center Text Column" = "टेक्स्ट कॉलम केंद्र में रखें";
 "Inline math ($...$)" = "इनलाइन गणित ($...$)";
-"Close Document" = "दस्तावेज़ बंद करें";
 "Code Blocks" = "कोड ब्लॉक";
 "Export this document as a PNG image." = "इस दस्तावेज़ को PNG छवि के रूप में निर्यात करें।";
 "Paper size:" = "काग़ज़ का आकार:";
@@ -381,7 +379,6 @@
 "Regular Expression" = "रेगुलर एक्सप्रेशन";
 "Invalid regular expression." = "अमान्य रेगुलर एक्सप्रेशन।";
 "Toggle the active line highlight." = "सक्रिय पंक्ति हाइलाइट टॉगल करें।";
-"Close the active Markdown document tab." = "सक्रिय Markdown दस्तावेज़ टैब बंद करें।";
 "Filter headings" = "शीर्षक फ़िल्टर करें";
 "Clear filter" = "फ़िल्टर साफ़ करें";
 "Capitalize" = "पहला अक्षर बड़ा करें";

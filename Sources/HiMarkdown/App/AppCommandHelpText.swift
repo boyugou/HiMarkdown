@@ -5,7 +5,6 @@ enum AppCommandHelpText {
         "new-document": "Create a new Markdown document.",
         "new-tab": "Open a new untitled Markdown document tab.",
         "open": "Open an existing Markdown file.",
-        "close-document": "Close the active Markdown document tab.",
         "reopen-closed-document": "Reopen the most recently closed Markdown file tab.",
         "save": "Save the current Markdown file.",
         "save-all": "Save every open Markdown document.",

@@ -20,6 +20,13 @@ extension ContentView {
             }
     }
 
+    /// Settings or another utility window can be in front of the window that
+    /// takes a command.
+    private func bringForwardIfBehind() {
+        guard let window = hostingWindow.window, !window.isKeyWindow else { return }
+        documentWindows.bringForward(documentWindow)
+    }
+
     func activateDocument(id: UUID) {
         documentOpenRequests.preserveCurrentTab()
         guard workspace.activeDocumentID != id else { return }
@@ -33,7 +40,14 @@ extension ContentView {
     func addDocument(_ newDocument: MarkdownDocument = .empty) {
         documentOpenRequests.preserveCurrentTab()
         finishEditingActiveTab()
-        workspace.addNew(newDocument)
+        if workspace.isLoneEmptyDefault, documentSessionState.shouldShowWelcome(for: document) {
+            // Nobody has seen the document behind Welcome.
+            workspace = MarkdownDocumentWorkspace(
+                initial: newDocument, recentlyClosed: workspace.recentlyClosedDocuments
+            )
+        } else {
+            workspace.addNew(newDocument)
+        }
         newDocumentFocusRequest?.invalidate()
         let activeWorkspace = $workspace
         newDocumentFocusRequest = MarkdownNewDocumentFocusRequest(sessionID: newDocument.sessionID) {
@@ -50,7 +64,12 @@ extension ContentView {
                 guard hostingWindow.isExternalOpenTarget else { return }
                 // Multi-tab workspace: a new document always opens in a fresh tab
                 // alongside whatever the user already has open. No replace prompt.
+                bringForwardIfBehind()
                 addDocument()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .openHiMarkdownDocumentInNewWindow)) { _ in
+                guard hostingWindow.isCommandTargetWindow else { return }
+                openInNewWindow(sessionID: workspace.activeDocumentID)
             }
             .onReceive(NotificationCenter.default.publisher(for: .newHiMarkdownDocumentFromSelection)) { notification in
                 guard hostingWindow.isExternalOpenTarget else { return }
@@ -84,12 +103,16 @@ extension ContentView {
     private func applyingOpenNotificationHandlers(_ content: some View) -> some View {
         content
             .onReceive(NotificationCenter.default.publisher(for: .openHiMarkdownDocument)) { _ in
-                guard hostingWindow.isCommandTargetWindow else { return }
+                guard hostingWindow.isExternalOpenTarget else { return }
                 openDocument()
             }
-            .onReceive(NotificationCenter.default.publisher(for: .openHiMarkdownFolder)) { _ in
-                guard hostingWindow.isCommandTargetWindow else { return }
-                openWorkspaceFolder()
+            .onReceive(NotificationCenter.default.publisher(for: .openHiMarkdownFolder)) { notification in
+                guard hostingWindow.isExternalOpenTarget else { return }
+                if let url = notification.object as? URL {
+                    openWorkspaceFolder(at: url)
+                } else {
+                    openWorkspaceFolder()
+                }
             }
             .onReceive(NotificationCenter.default.publisher(for: .showHiMarkdownQuickOpen)) { _ in
                 guard hostingWindow.isCommandTargetWindow else { return }
@@ -112,6 +135,7 @@ extension ContentView {
             .onReceive(NotificationCenter.default.publisher(for: .openHiMarkdownFileURL)) { notification in
                 guard hostingWindow.isExternalOpenTarget else { return }
                 guard let url = notification.object as? URL else { return }
+                bringForwardIfBehind()
                 requestDocumentOpen([url])
             }
             .onReceive(NotificationCenter.default.publisher(for: .openHiMarkdownExternalFiles)) { notification in

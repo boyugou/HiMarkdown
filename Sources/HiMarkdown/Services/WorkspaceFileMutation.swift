@@ -18,14 +18,18 @@ enum WorkspaceFileMutation {
     /// style: `spec.md` → `spec copy.md`, then `spec copy 2.md`, … . Works for
     /// both files and directories. Returns the new URL.
     @discardableResult
-    static func duplicate(_ url: URL, fileManager: FileManager = .default) throws -> URL {
-        let destination = uniqueCopyURL(for: url, fileManager: fileManager)
+    static func duplicate(
+        _ url: URL, fileManager: FileManager = .default, isTaken: (URL) -> Bool = { _ in false }
+    ) throws -> URL {
+        let destination = uniqueCopyURL(for: url, fileManager: fileManager, isTaken: isTaken)
         try fileManager.copyItem(at: url, to: destination)
         return destination
     }
 
     /// Computes the `… copy[N]` destination URL for duplicating `url`.
-    static func uniqueCopyURL(for url: URL, fileManager: FileManager = .default) -> URL {
+    static func uniqueCopyURL(
+        for url: URL, fileManager: FileManager = .default, isTaken: (URL) -> Bool = { _ in false }
+    ) -> URL {
         let directory = url.deletingLastPathComponent()
         let ext = url.pathExtension
         let base = (url.lastPathComponent as NSString).deletingPathExtension
@@ -34,11 +38,11 @@ enum WorkspaceFileMutation {
             return directory.appendingPathComponent(name)
         }
         let first = candidate(" copy")
-        if !fileManager.fileExists(atPath: first.path) { return first }
+        if !fileManager.fileExists(atPath: first.path), !isTaken(first) { return first }
         var index = 2
         while true {
             let next = candidate(" copy \(index)")
-            if !fileManager.fileExists(atPath: next.path) { return next }
+            if !fileManager.fileExists(atPath: next.path), !isTaken(next) { return next }
             index += 1
         }
     }
@@ -49,9 +53,10 @@ enum WorkspaceFileMutation {
     static func createFolder(
         in directory: URL,
         baseName: String = "untitled folder",
-        fileManager: FileManager = .default
+        fileManager: FileManager = .default,
+        isTaken: (URL) -> Bool = { _ in false }
     ) throws -> URL {
-        let url = uniqueFolderURL(in: directory, baseName: baseName, fileManager: fileManager)
+        let url = uniqueFolderURL(in: directory, baseName: baseName, fileManager: fileManager, isTaken: isTaken)
         try fileManager.createDirectory(at: url, withIntermediateDirectories: false)
         return url
     }
@@ -60,14 +65,15 @@ enum WorkspaceFileMutation {
     static func uniqueFolderURL(
         in directory: URL,
         baseName: String = "untitled folder",
-        fileManager: FileManager = .default
+        fileManager: FileManager = .default,
+        isTaken: (URL) -> Bool = { _ in false }
     ) -> URL {
         let first = directory.appendingPathComponent(baseName)
-        if !fileManager.fileExists(atPath: first.path) { return first }
+        if !fileManager.fileExists(atPath: first.path), !isTaken(first) { return first }
         var index = 2
         while true {
             let candidate = directory.appendingPathComponent("\(baseName) \(index)")
-            if !fileManager.fileExists(atPath: candidate.path) { return candidate }
+            if !fileManager.fileExists(atPath: candidate.path), !isTaken(candidate) { return candidate }
             index += 1
         }
     }
@@ -131,10 +137,15 @@ enum WorkspaceFileMutation {
     }
 
     static func isSameFile(_ first: URL, _ second: URL) -> Bool {
+        isSameFileIfPresent(first, second) ?? false
+    }
+
+    /// Nil when one of them does not exist.
+    static func isSameFileIfPresent(_ first: URL, _ second: URL) -> Bool? {
         let keys: Set<URLResourceKey> = [.fileResourceIdentifierKey]
         guard let firstIdentifier = try? first.resourceValues(forKeys: keys).fileResourceIdentifier,
               let secondIdentifier = try? second.resourceValues(forKeys: keys).fileResourceIdentifier else {
-            return false
+            return nil
         }
         return firstIdentifier.isEqual(secondIdentifier)
     }

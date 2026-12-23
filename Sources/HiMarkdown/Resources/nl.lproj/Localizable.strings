@@ -1,6 +1,5 @@
 "Behavior" = "Gedrag";
 "Reset the editor font size." = "Lettergrootte van de editor herstellen.";
-"Restore last open document on launch" = "Laatst geopende document herstellen bij starten";
 "Image folder name" = "Naam van afbeeldingenmap";
 "Code" = "Code";
 "Find Previous" = "Vorige zoeken";
@@ -105,7 +104,6 @@
 "Typewriter mode by default" = "Typemachinemodus standaard";
 "Center Text Column" = "Tekstkolom centreren";
 "Inline math ($...$)" = "Inline-formule ($...$)";
-"Close Document" = "Document sluiten";
 "Code Blocks" = "Codeblokken";
 "Export this document as a PNG image." = "Dit document exporteren als PNG-afbeelding.";
 "Paper size:" = "Papierformaat:";
@@ -381,7 +379,6 @@
 "Regular Expression" = "Reguliere expressie";
 "Invalid regular expression." = "Ongeldige reguliere expressie.";
 "Toggle the active line highlight." = "Markering van de actieve regel in-/uitschakelen.";
-"Close the active Markdown document tab." = "Het actieve Markdown-documenttabblad sluiten.";
 "Filter headings" = "Koppen filteren";
 "Clear filter" = "Filter wissen";
 "Capitalize" = "Met hoofdletter beginnen";

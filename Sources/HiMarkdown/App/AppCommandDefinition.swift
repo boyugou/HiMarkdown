@@ -21,7 +21,7 @@ struct AppCommandDefinition: Identifiable {
         case codeBlockContext
         case documentFile
         case recentlyClosedDocument
-        case closeableDocument
+        case keyWindow
         case revertableDocument
         case saveableDocuments
         case multipleDocuments
@@ -52,7 +52,7 @@ struct AppCommandDefinition: Identifiable {
         formatAvailability: MarkdownFormatAvailability? = nil,
         documentFileAvailable: Bool = false,
         recentlyClosedDocumentAvailable: Bool = false,
-        closeableDocumentAvailable: Bool = false,
+        keyWindowAvailable: Bool = false,
         revertableDocumentAvailable: Bool = false,
         saveableDocumentsAvailable: Bool = false,
         multipleDocumentsAvailable: Bool = false
@@ -80,8 +80,8 @@ struct AppCommandDefinition: Identifiable {
             return documentFileAvailable
         case .recentlyClosedDocument:
             return recentlyClosedDocumentAvailable
-        case .closeableDocument:
-            return closeableDocumentAvailable
+        case .keyWindow:
+            return keyWindowAvailable
         case .revertableDocument:
             return revertableDocumentAvailable
         case .saveableDocuments:
@@ -218,6 +218,7 @@ struct AppCommandDefinition: Identifiable {
                 return
             }
             Self.applyGlobalPreferenceMutation(for: notificationName)
+            guard !DocumentWindows.shared.perform(notificationName, object: payload) else { return }
             center.post(name: notificationName, object: payload)
         case .textFinder:
             guard let finderAction else {

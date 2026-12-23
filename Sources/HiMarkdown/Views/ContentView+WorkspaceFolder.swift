@@ -9,10 +9,12 @@ extension ContentView {
                 onSelectDocument: activateDocument(id:),
                 onAddDocument: { addDocument() },
                 onCloseDocument: closeDocument(at:),
+                onOpenDocumentInNewWindow: openInNewWindow(sessionID:),
                 workspaceFolder: workspaceFolder,
                 onOpenFolder: openWorkspaceFolder,
                 onCloseFolder: closeWorkspaceFolder,
                 onOpenFile: openFileFromWorkspaceFolder,
+                onOpenFileInNewWindow: { openInNewWindow($0) },
                 onNewFile: newFileInWorkspaceFolder,
                 onNewFolder: newFolderInWorkspaceFolder,
                 onRevealInFinder: revealInFinder,
@@ -143,7 +145,7 @@ extension ContentView {
         guard let folder = workspaceFolder else { return }
         do {
             let url = try workspaceFolderService.withFolderAccess(folder) {
-                try WorkspaceFileCreation.createMarkdownFile(in: directory)
+                try WorkspaceFileCreation.createMarkdownFile(in: directory, isTaken: { documentWindows.isTaken($0) })
             }
             refreshWorkspaceFolder()
             openFileFromWorkspaceFolder(url)
@@ -157,16 +159,13 @@ extension ContentView {
     /// refreshes the tree. Surfaces a modal error on failure (name taken, etc.).
     func renameWorkspaceFile(_ url: URL) {
         guard let folder = workspaceFolder,
-              let newName = promptForFileName(currentName: url.lastPathComponent) else { return }
-        do {
-            let newURL = try workspaceFolderService.withFolderAccess(folder) {
-                try WorkspaceFileMutation.rename(url, to: newName) { workspace.hasOpenDocument(at: $0, besides: url) }
+              let newName = prompts.newName(url.lastPathComponent) else { return }
+        documentWindows.relocate(url, { relocation in
+            try workspaceFolderService.withFolderAccess(folder) {
+                relocation.finish(try WorkspaceFileMutation.rename(url, to: newName, isTaken: relocation.isTaken))
             }
-            workspace.updateFileURLs(movedFrom: url, to: newURL)
             refreshWorkspaceFolder()
-        } catch {
-            presentFileOperationFailure(.rename, url: url, error: error)
-        }
+        }, failed: { presentFileOperationFailure(.rename, url: url, error: $0) })
     }
 
     /// Renames the active document's file to `newName` from the window title
@@ -194,15 +193,12 @@ extension ContentView {
         } else {
             scope = .standaloneFile
         }
-        do {
-            let newURL = try titlebarRenameService.rename(url, to: newName, scope: scope) {
-                workspace.hasOpenDocument(at: $0, besides: url)
-            }
-            workspace.updateFileURLs(movedFrom: url, to: newURL)
-            if workspaceFolder != nil { refreshWorkspaceFolder() }
-        } catch {
-            presentFileOperationFailure(.rename, url: url, error: error)
-        }
+        documentWindows.relocate(url, { relocation in
+            relocation.finish(try titlebarRenameService.rename(
+                url, to: newName, scope: scope, isTaken: relocation.isTaken
+            ))
+            refreshWorkspaceFolder()
+        }, failed: { presentFileOperationFailure(.rename, url: url, error: $0) })
     }
 
     /// Duplicates a file or folder (`name copy.ext`) under the folder's
@@ -211,7 +207,7 @@ extension ContentView {
         guard let folder = workspaceFolder else { return }
         do {
             _ = try workspaceFolderService.withFolderAccess(folder) {
-                try WorkspaceFileMutation.duplicate(url)
+                try WorkspaceFileMutation.duplicate(url, isTaken: { documentWindows.isTaken($0) })
             }
             refreshWorkspaceFolder()
         } catch {
@@ -222,15 +218,13 @@ extension ContentView {
     /// Moves a file or folder to the Trash after confirmation, then refreshes
     /// the tree. An open tab keeps its in-memory content (no data loss).
     func moveWorkspaceFileToTrash(_ url: URL) {
-        guard let folder = workspaceFolder, confirmMoveToTrash(url) else { return }
-        do {
+        guard let folder = workspaceFolder, prompts.movesToTrash(url) else { return }
+        documentWindows.changeFiles(at: url, {
             _ = try workspaceFolderService.withFolderAccess(folder) {
                 try WorkspaceFileMutation.moveToTrash(url)
             }
             refreshWorkspaceFolder()
-        } catch {
-            presentFileOperationFailure(.moveToTrash, url: url, error: error)
-        }
+        }, failed: { presentFileOperationFailure(.moveToTrash, url: url, error: $0) })
     }
 
     /// Creates a new subfolder in `directory` containing a starter Markdown
@@ -242,7 +236,9 @@ extension ContentView {
         guard let folder = workspaceFolder else { return }
         do {
             let fileURL = try workspaceFolderService.withFolderAccess(folder) { () -> URL in
-                let newFolder = try WorkspaceFileMutation.createFolder(in: directory)
+                let newFolder = try WorkspaceFileMutation.createFolder(
+                    in: directory, isTaken: { documentWindows.isTaken($0) }
+                )
                 return try WorkspaceFileCreation.createMarkdownFile(in: newFolder)
             }
             refreshWorkspaceFolder()
@@ -321,8 +317,14 @@ extension ContentView {
     /// "click a link to make the page" behavior. Outside any open folder the
     /// target is opened only if it already exists.
     func openWikilinkTarget(_ url: URL) {
-        if let folder = workspaceFolder,
-           MarkdownWikilinkResolver.path(url.standardizedFileURL.path, isWithin: folder.url.standardizedFileURL.path) {
+        if !FileManager.default.fileExists(atPath: url.path), let owner = documentWindows.owner(of: url) {
+            // The tab has the only copy of the text. A new file would replace it.
+            documentWindows.show(owner.session, in: owner.window)
+        } else if let folder = workspaceFolder,
+                  MarkdownWikilinkResolver.path(
+                      url.standardizedFileURL.path,
+                      isWithin: folder.url.standardizedFileURL.path
+                  ) {
             let created = workspaceFolderService.withFolderAccess(folder) { () -> Bool in
                 guard !FileManager.default.fileExists(atPath: url.path) else { return false }
                 return (try? Data().write(to: url)) != nil
@@ -347,6 +349,16 @@ extension ContentView {
         }) else { return }
         workspaceFolder = restored
         sidebarVisibility = workspaceFolderService.isLastFolderSidebarVisible ? .all : .detailOnly
+        startWatchingWorkspaceFolder(restored.url)
+    }
+
+    /// Shows the folder a returning window had.
+    func restoreWorkspaceFolder(at url: URL) async {
+        let generation = workspaceFolderRefreshGeneration.value
+        guard let restored = await workspaceFolderService.restoreFolder(at: url),
+              workspaceFolder == nil, workspaceFolderRefreshGeneration.value == generation else { return }
+        workspaceFolder = restored
+        workspaceImageAccessRevision &+= 1
         startWatchingWorkspaceFolder(restored.url)
     }
 

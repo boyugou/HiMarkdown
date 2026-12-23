@@ -1,6 +1,5 @@
 "Behavior" = "السلوك";
 "Reset the editor font size." = "إعادة تعيين حجم خط المحرر.";
-"Restore last open document on launch" = "استعادة آخر مستند مفتوح عند التشغيل";
 "Image folder name" = "اسم مجلد الصور";
 "Code" = "تعليمات برمجية";
 "Find Previous" = "البحث عن السابق";
@@ -105,7 +104,6 @@
 "Typewriter mode by default" = "وضع الآلة الكاتبة افتراضيًا";
 "Center Text Column" = "توسيط عمود النص";
 "Inline math ($...$)" = "معادلة مضمّنة ($...$)";
-"Close Document" = "إغلاق المستند";
 "Code Blocks" = "كتل التعليمات البرمجية";
 "Export this document as a PNG image." = "تصدير هذا المستند كصورة PNG.";
 "Paper size:" = "حجم الورق:";
@@ -381,7 +379,6 @@
 "Regular Expression" = "تعبير نمطي";
 "Invalid regular expression." = "تعبير نمطي غير صالح.";
 "Toggle the active line highlight." = "تبديل تمييز السطر النشط.";
-"Close the active Markdown document tab." = "إغلاق علامة تبويب مستند Markdown النشط.";
 "Filter headings" = "تصفية العناوين";
 "Clear filter" = "مسح التصفية";
 "Capitalize" = "كتابة الحرف الأول كبيرًا";

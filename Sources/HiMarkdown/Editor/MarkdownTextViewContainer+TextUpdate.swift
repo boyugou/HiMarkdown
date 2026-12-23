@@ -160,8 +160,10 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
         if !changesTab { finishOutgoingDocumentInteraction() }
 
         let saved = (activeEditorTab?.presentation).flatMap { $0.source.isLiterallyEqual(to: newText) ? $0 : nil }
+        // A document from another window or the last launch brings its place with it.
+        let brought = changesTab && saved == nil ? documentPositions?.take(for: installedDocumentSessionID) : nil
         var selection = changesTab
-            ? saved?.ranges ?? [NSValue(range: NSRange(location: 0, length: 0))]
+            ? saved?.ranges ?? brought?.ranges ?? [NSValue(range: NSRange(location: 0, length: 0))]
             : textView.selectedRanges
         if !changesTab, let previousURL, let documentURL, previousURL != documentURL,
            let relocated = MarkdownRelativeReferenceRebaser.selectionAfterRebase(
@@ -216,7 +218,7 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
             footnoteHistory = saved?.footnoteHistory ?? .init()
             activeEditorTab?.presentation = nil
             scrollToTabViewportOrigin(saved?.viewport.origin ?? .zero)
-            if let viewport = saved?.viewport {
+            if let viewport = saved?.viewport ?? brought?.viewport {
                 pendingDocumentViewport = (textVersion, viewport)
             }
         } else {

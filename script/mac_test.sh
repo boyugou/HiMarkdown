@@ -39,7 +39,7 @@ SHARED = re.compile(
     r"|applicationSupport|NotificationCenter\.default|DistributedNotification",
     re.IGNORECASE,
 )
-CLASS = re.compile(r"^(?:@MainActor\s+)?(?:final )?class (\w+)\s*:\s*XCTestCase", re.MULTILINE)
+CLASS = re.compile(r"^(?:@MainActor\s+)?(?:final )?class (\w+)\s*:\s*\w*TestCase", re.MULTILINE)
 times_file = logs / "times.txt"
 times = collections.Counter()
 if times_file.exists():

@@ -6,7 +6,11 @@ extension Notification.Name {
     /// the user invokes "New Markdown Document from Selection" from another
     /// app's Services menu.
     static let newHiMarkdownDocumentFromSelection = Notification.Name("newHiMarkdownDocumentFromSelection")
+    static let newHiMarkdownWindow = Notification.Name("newHiMarkdownWindow")
+    /// Moves the active document of the window to a window of its own.
+    static let openHiMarkdownDocumentInNewWindow = Notification.Name("openHiMarkdownDocumentInNewWindow")
     static let closeHiMarkdownDocument = Notification.Name("closeHiMarkdownDocument")
+    static let closeHiMarkdownWindow = Notification.Name("closeHiMarkdownWindow")
     static let reopenClosedHiMarkdownDocument = Notification.Name("reopenClosedHiMarkdownDocument")
     /// Switches to the previous open tab (wraps around to the last tab when
     /// the active tab is the first one).
@@ -17,6 +21,7 @@ extension Notification.Name {
     static let openHiMarkdownDocument = Notification.Name("openHiMarkdownDocument")
     static let openHiMarkdownFileURL = Notification.Name("openHiMarkdownFileURL")
     static let openHiMarkdownExternalFiles = Notification.Name("openHiMarkdownExternalFiles")
+    /// Asks for a folder, or opens the one given as `object`.
     static let openHiMarkdownFolder = Notification.Name("openHiMarkdownFolder")
     static let reopenHiMarkdownWithEncoding = Notification.Name("reopenHiMarkdownWithEncoding")
     static let openHiMarkdownWikilink = Notification.Name("openHiMarkdownWikilink")

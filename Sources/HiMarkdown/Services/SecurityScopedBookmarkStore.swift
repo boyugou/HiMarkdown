@@ -65,6 +65,8 @@ struct SecurityScopedBookmarkStore: @unchecked Sendable {
         do {
             return try resolveBookmarkData(data)
         } catch {
+            // It is valid again once the disk is connected.
+            if url.isOnDisconnectedDisk { throw error }
             // A manual open may have replaced the bookmark while the system
             // was still resolving it. Remove only the bytes that failed.
             Self.storageLock.withLock {
@@ -74,6 +76,20 @@ struct SecurityScopedBookmarkStore: @unchecked Sendable {
                 userDefaults.set(bookmarks, forKey: storageKey)
             }
             throw error
+        }
+    }
+
+    /// A bookmark follows its file, so the one of the old path is still right for
+    /// the new path. The old path can get another file, which it must not open.
+    func follow(_ moves: [FileMove]) {
+        Self.storageLock.withLock {
+            var bookmarks = storedBookmarks
+            for (path, data) in storedBookmarks {
+                guard let newPath = moves.newPath(for: path) else { continue }
+                bookmarks.removeValue(forKey: path)
+                bookmarks[newPath] = data
+            }
+            userDefaults.set(bookmarks, forKey: storageKey)
         }
     }
 

@@ -11,6 +11,7 @@ struct WorkspaceFolderView: View {
     let onOpenFolder: () -> Void
     let onCloseFolder: () -> Void
     let onOpenFile: (URL) -> Void
+    var onOpenFileInNewWindow: (URL) -> Void = { _ in }
     var onNewFile: (URL) -> Void = { _ in }
     var onNewFolder: (URL) -> Void = { _ in }
     var onRevealInFinder: (URL) -> Void = { _ in }
@@ -206,6 +207,7 @@ struct WorkspaceFolderView: View {
             .buttonStyle(.plain)
             .contextMenu {
                 Button(L("Open")) { onOpenFile(node.url) }
+                Button(L("Open in New Window")) { onOpenFileInNewWindow(node.url) }
                 Divider()
                 commonRowActions(for: node.url)
             }
