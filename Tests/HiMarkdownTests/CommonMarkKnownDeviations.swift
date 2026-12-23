@@ -20,8 +20,8 @@ enum CommonMarkKnownDeviations {
         180, 181, 182, 183,
         // Link reference definitions (8)
         195, 196, 200, 201, 202, 206, 208, 218,
-        // Block quotes (3)
-        236, 238, 252,
+        // Block quotes (1)
+        238,
         // List items (15)
         257, 273, 274, 276, 280, 285, 289, 290, 292, 293, 294, 296, 298, 299, 300,
         // Lists (11)

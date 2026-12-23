@@ -314,7 +314,7 @@ export. This diverges from CommonMark's two adjacent strong runs; both
 surfaces agree, so what is seen is what exports.
 
 The parser gives each line one container marker. In a quote, the editor shows
-headings, list items, tasks, and fenced code of the quote in their own form. In a list
+headings, list items, tasks, and code of the quote in their own form. In a list
 item, it does so for code. Other blocks that start on the line of a list marker,
 such as `- > quote` or `- - item`, keep the style of the item and show the inner
 marker as text. The HTML export emits the structural form of blocks in a quote.
