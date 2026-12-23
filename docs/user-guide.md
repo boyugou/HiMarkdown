@@ -82,7 +82,7 @@ already carries that style, so the same key both applies and removes formatting.
 | Underline | ⌘U | `<u>underline</u>` |
 | Strikethrough | ⇧⌘X | `~~strike~~` |
 | Highlight | ⇧⌘H | `==highlight==` |
-| Inline code | ⌘` | `` `code` `` |
+| Inline code | ⌃⌘C | `` `code` `` |
 | Inline math | ⌃⌘M | `$x^2$` |
 | Link | ⌘K | `[text](url)` |
 | Clear formatting | ⌘\ | — |
@@ -152,7 +152,7 @@ place:
 ## Math and diagrams
 
 - **Math.** Write inline math between `$…$` (Inline Math, ⌃⌘M) and display math
-  between `$$…$$` (Math Block, ⌥⌘M). Every formula, from a single letter to
+  between `$$…$$` (Math Block, ⇧⌘M). Every formula, from a single letter to
   matrices, alignment environments, and chemistry, is set in the same typeface
   by a bundled math engine that runs entirely offline. Optional alternative delimiters `\(…\)` and
   `\[…\]` can be enabled under Settings → Markdown. Display equations are
@@ -202,8 +202,8 @@ predictable.
   gestures share one font-size preference so the level stays consistent.
 - **Text column.** Narrow, Widen, and Reset the text column width (⇧⌥⌘- /
   ⇧⌥⌘= / ⇧⌥⌘0) to control the measure of a line.
-- **Writing modes.** Focus Mode (F8) dims everything but the active passage;
-  Typewriter Mode (F9) keeps the caret line vertically centered; an optional
+- **Writing modes.** Focus Mode (⌃⌘O) dims everything but the active passage;
+  Typewriter Mode (⌃⌘T) keeps the caret line vertically centered; an optional
   active-line highlight marks the current line.
 - **Settings.** The settings panel groups General, Editor, Markdown, Themes, and
   Appearance controls, including typography and code-block presentation.
@@ -294,7 +294,6 @@ The touch app edits the same plain `.md` files with the same rendering engine.
 | Open… | ⌘O |
 | Open Folder… | ⇧⌘O |
 | Open Quickly… | ⇧⌘P |
-| Find in Folder… | ⇧⌘F |
 | Close Document | ⌘W |
 | Reopen Closed File | ⇧⌘T |
 | Save | ⌘S |
@@ -312,7 +311,7 @@ The touch app edits the same plain `.md` files with the same rendering engine.
 | Underline | ⌘U |
 | Strikethrough | ⇧⌘X |
 | Highlight | ⇧⌘H |
-| Inline code | ⌘` |
+| Inline code | ⌃⌘C |
 | Inline math | ⌃⌘M |
 | Link | ⌘K |
 | Clear formatting | ⌘\ |
@@ -331,7 +330,7 @@ The touch app edits the same plain `.md` files with the same rendering engine.
 | Toggle Task Checkbox | ⇧⌘U |
 | Blockquote | ⌥⌘' |
 | Code Block | ⌥⌘C |
-| Math Block | ⌥⌘M |
+| Math Block | ⇧⌘M |
 | Insert Table | ⌥⌘T |
 | Image | ⇧⌘I |
 | Thematic Break | ⌥⌘- |
@@ -354,13 +353,16 @@ The touch app edits the same plain `.md` files with the same rendering engine.
 
 | Command | Shortcut |
 | ------- | -------- |
+| Show or Hide Sidebar | ⌃⌘S |
+| Show or Hide Outline | ⇧⌘L |
 | Source Code Mode | ⌘/ |
-| Focus Mode | F8 |
-| Typewriter Mode | F9 |
+| Focus Mode | ⌃⌘O |
+| Typewriter Mode | ⌃⌘T |
 | Zoom In / Out / Actual Size | ⌘= / ⌘- / ⌘0 |
 | Find… | ⌘F |
 | Find Next / Previous | ⌘G / ⇧⌘G |
 | Replace… | ⌥⌘F |
+| Find in Folder… | ⇧⌘F |
 
 ## Your files stay yours
 
@@ -371,4 +373,3 @@ remembering that access across launches through the system's security-scoped
 bookmarks. Optional untitled-document autosave writes plain `.md` files into an
 app-managed folder — never a private database. What you write is what is saved,
 and it stays readable by every other tool you use.
-</content>

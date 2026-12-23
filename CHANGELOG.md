@@ -28,6 +28,9 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - An empty code block shows a small panel. Before, nothing showed that it was there.
 - A wide picture is as wide as the text column, like tables and code. Before, it was 80 points narrower.
 - Exported web pages and PDF files follow the new look. A formula stands on the page without a gray box.
+- On the Mac, some shortcuts moved because the system uses the old ones, or because a MacBook has no free function keys: Code is Control-Command-C, Math Block is Shift-Command-M, Focus Mode is Control-Command-O, and Typewriter Mode is Control-Command-T.
+- On the Mac, the Edit menu has one Find submenu that also holds Find in Folder, and Smart Punctuation is beside Substitutions. The View menu shows or hides the sidebar, also with Control-Command-S.
+- On the Mac, the context menu offers Heading 4 to Heading 6.
 - A PDF has US Letter pages in the regions that use that paper and A4 pages elsewhere. Before, it was always A4 on Mac and always US Letter on iPhone and iPad.
 
 ### Fixed
@@ -39,6 +42,7 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Exported and shared files contain every Mermaid diagram on a busy device too. When a diagram was not drawn in time, the file had its source instead.
 - On the Mac, the language list of a code block opens on the language that the block has. Before, Return right after opening it removed the language. A language that the app does not color is in the list too.
 - When a document is open in two windows on iPad, a change that one window makes right after the other one was saved shows there at once.
+- On the Mac, the spelling and substitution items in the Edit menu show a checkmark while they are on, and a choice applies to all documents and is kept. Before, it was lost with the tab.
 - The color behind highlighted words sits around the words and has rounded corners. On iPhone and iPad, so does the color behind inline code. Before, it stood too high.
 - Indented code in a quote or a callout has a panel like other code.
 - The title in `<details><summary>Title</summary>` on one line is shown, and so is text behind `</details>`. Before, both disappeared from the editor.

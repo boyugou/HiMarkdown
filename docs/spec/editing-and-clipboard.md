@@ -84,7 +84,7 @@ table-aware bindings track the editing surface below.
 | Decrease Heading Level | Command+Option+[ |
 | Table | Command+Option+T |
 | Code Fences | Command+Option+C |
-| Math Block | Command+Option+M |
+| Math Block | Command+Shift+M |
 | Quote | Command+Option+' |
 | Ordered List | Command+Option+O |
 | Unordered List | Command+Option+U |
@@ -109,29 +109,31 @@ already underlined.
 | Strong | Command+B |
 | Emphasis | Command+I |
 | Underline | Command+U |
-| Code | Command+\` |
+| Code | Command+Control+C |
 | Strike | Command+Shift+X |
 | Hyperlink | Command+K |
 | Image | Command+Shift+I |
 | Clear Format | Command+\ |
 
-Inline Code is bound to Command+\` and Strikethrough to Command+Shift+X (no
+Inline Code is bound to Command+Control+C and Strikethrough to Command+Shift+X (no
 native Markdown delimiter forces a particular key, so a non-conflicting mnemonic
 is used). Any binding can be changed through the macOS App Shortcuts mechanism.
 
 ### View shortcuts
 
-**Status:** Partial — source-code mode (⌘/), focus mode (F8), typewriter mode
-(F9), and editor zoom are Supported, as are the outline panel toggle (⌘⇧L) and
-document tab switching (⌘⇧[ / ⌘⇧]); the file-navigation sidebar toggle and
-fullscreen are specified with the workspace surface and are Planned here.
+**Status:** Supported — source-code mode (⌘/), focus mode (⌃⌘O), typewriter
+mode (⌃⌘T), and editor zoom are Supported, as are the sidebar (⌃⌘S) and outline
+(⌘⇧L) toggles and document tab switching (⌘⇧[ / ⌘⇧]). No command uses a function
+key, because those change brightness and volume on a MacBook, or a shortcut that
+macOS uses itself.
 
 | Action | Shortcut |
 | ------ | -------- |
+| Show or Hide Sidebar | Command+Control+S |
 | Toggle Outline | Command+Shift+L |
 | Source Code Mode | Command+/ |
-| Focus Mode | F8 |
-| Typewriter Mode | F9 |
+| Focus Mode | Command+Control+O |
+| Typewriter Mode | Command+Control+T |
 | Actual Size | Command+0 |
 | Zoom In | Command+= |
 | Zoom Out | Command+- |
@@ -167,7 +169,7 @@ Selection-aware wrap commands toggle off on already-wrapped text: bold, italic,
 strikethrough, Highlight (`==…==`, ⇧⌘H), inline code, Inline Math (`$…$`, ⌃⌘M),
 Wikilink (`[[…]]`), and Toggle Comment (`<!-- … -->`, ⌘⌥/) for hiding draft
 passages without deleting them. Block-level insertions wrap selected lines or
-insert empty scaffolds at the caret: Code Block, Math Block (`$$ … $$`, ⌘⌥M),
+insert empty scaffolds at the caret: Code Block, Math Block (`$$ … $$`, ⇧⌘M),
 Blockquote, Thematic Break, Footnote (with an auto-incrementing numeric label),
 and Image. Heading shortcuts ⌘0–⌘6 set the level directly; ⌘= and ⌘- promote
 and demote the current heading; Clear Format (⌘\) strips inline formatting from
@@ -443,7 +445,7 @@ preserved when switching between source-code and live-preview (hybrid) modes.
 
 **Status:** Supported.
 
-Focus mode (F8) dims all content except the sentence or block at the caret to
+Focus mode (⌃⌘O) dims all content except the sentence or block at the caret to
 reduce distraction. A first-run notice explains the mode with a "never show
 again" option.
 
@@ -451,7 +453,7 @@ again" option.
 
 **Status:** Supported.
 
-Typewriter mode (F9) centers the insertion line as you type, including the first
+Typewriter mode (⌃⌘T) centers the insertion line as you type, including the first
 and last lines of the document. Centering keeps the canvas's horizontal position
 when magnified. You can scroll away from the insertion line to read before
 resuming typing. A first-run notice explains the mode.
@@ -624,7 +626,7 @@ of multiple replacements return to a single caret at the original editing
 position, adjusted for the replacements when redoing.
 
 Cross-file search across the loaded folder is provided separately by
-`File` → `Find in Folder…` (⌘⇧F); see the Files/Workspace spec. The cross-file
+`Edit` → `Find` → `Find in Folder…` (⌘⇧F); see the Files/Workspace spec. The cross-file
 palette offers its own case-sensitive, whole-word, and regular-expression
 toggles alongside the in-document find bar's native options.
 

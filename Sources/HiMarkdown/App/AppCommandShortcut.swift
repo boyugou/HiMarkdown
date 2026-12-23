@@ -39,10 +39,6 @@ struct AppCommandShortcut: Equatable {
             return "up"
         case "\u{F701}":
             return "down"
-        case "\u{F70B}":
-            return "F8"
-        case "\u{F70C}":
-            return "F9"
         default:
             return key
         }
@@ -69,10 +65,6 @@ struct AppCommandShortcut: Equatable {
             return "↑"
         case "\u{F701}":
             return "↓"
-        case "\u{F70B}":
-            return "F8"
-        case "\u{F70C}":
-            return "F9"
         default:
             return key.count == 1 ? key.uppercased() : key
         }

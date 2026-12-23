@@ -339,7 +339,7 @@ final class LocalizationTests: XCTestCase {
     @MainActor
     func testViewMenuToggleMetadataHasChineseEntries() throws {
         let strings = try zhStrings()
-        let keys = AppMenuToggleDefinition.viewToggles.flatMap {
+        let keys = (AppMenuToggleDefinition.viewToggles + [.smartPunctuation]).flatMap {
             [$0.title, $0.helpText, $0.accessibilityLabel]
         }
         let missing = keys.filter { strings[$0] == nil }

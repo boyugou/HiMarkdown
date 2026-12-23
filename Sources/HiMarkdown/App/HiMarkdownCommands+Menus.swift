@@ -115,7 +115,7 @@ extension HiMarkdownCommands {
     var modeMenu: some View {
         Menu(L("Editor Mode")) {
             ForEach(AppCommandDefinition.modeCommands) { command in
-                modeCommandToggle(command)
+                commandButton(command)
             }
         }
     }
@@ -129,7 +129,7 @@ extension HiMarkdownCommands {
     var codeBlockPresentationMenu: some View {
         Menu(L("Code Blocks")) {
             ForEach(AppCommandDefinition.codeBlockPresentationCommands) { command in
-                modeCommandToggle(command)
+                commandButton(command)
             }
         }
     }
@@ -148,6 +148,20 @@ extension HiMarkdownCommands {
         }
     }
 
+    var findMenu: some View {
+        Menu(L("Find")) {
+            ForEach(AppCommandDefinition.findCommands) { command in
+                commandButton(command)
+            }
+
+            Divider()
+
+            ForEach(AppCommandDefinition.folderFindCommands) { command in
+                commandButton(command)
+            }
+        }
+    }
+
     @ViewBuilder
     var textEditingToolsMenu: some View {
         Menu(L("Spelling and Grammar")) {
@@ -161,6 +175,8 @@ extension HiMarkdownCommands {
                 commandButton(command)
             }
         }
+
+        preferenceToggle(AppMenuToggleDefinition.smartPunctuation, isOn: $smartPunctuation)
 
         Menu(L("Transformations")) {
             ForEach(AppCommandDefinition.textTransformationCommands) { command in

@@ -81,7 +81,7 @@ final class MarkdownTextViewContainerCommandTests: XCTestCase {
         let paragraphMenu = try XCTUnwrap(writingMenu.item(withTitle: "Paragraph")?.submenu)
         XCTAssertEqual(
             paragraphMenu.items.map(\.title),
-            AppCommandDefinition.headingCommands.prefix(4).map(\.title)
+            AppCommandDefinition.headingCommands.prefix(7).map(\.title)
         )
     }
 

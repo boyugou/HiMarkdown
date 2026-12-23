@@ -13,6 +13,7 @@ extension MarkdownTextViewContainer {
     private func configureFormattingCommandObservers(_ center: NotificationCenter) {
         observe(center, .applyHiMarkdownStrong, #selector(applyStrongStyle))
         observe(center, .commitHiMarkdownPendingEditorEdits, #selector(commitPendingEditorEdits(_:)))
+        observe(center, .hiMarkdownTextCheckingChanged, #selector(applyTextCheckingOptions))
         observe(center, .applyHiMarkdownBlockquote, #selector(applyBlockquoteStyle))
         observe(center, .applyHiMarkdownAlert, #selector(applyAlertStyle(_:)))
         observe(center, .applyHiMarkdownEmphasis, #selector(applyEmphasisStyle))
