@@ -70,6 +70,15 @@
 "Export this document as a rich text file." = "Esporta questo documento come file di testo formattato.";
 "Export this document as a Word (.docx) file." = "Esporta questo documento come file Word (.docx).";
 "Export this document as a PNG image." = "Esporta questo documento come immagine PNG.";
+"Paper size:" = "Formato carta:";
+"Margins:" = "Margini:";
+"Narrow" = "Stretti";
+"Normal" = "Normali";
+"Wide" = "Larghi";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "Numera le pagine";
+"Start each Heading 1 on a new page" = "Inizia ogni Titolo 1 in una nuova pagina";
 
 /* Inline styles */
 "Bold" = "Grassetto";

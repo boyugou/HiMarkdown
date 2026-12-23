@@ -7,15 +7,12 @@ import os
 /// Renders a Markdown source string into a PDF file at the given URL.
 ///
 /// The HTML produced by `MarkdownHTMLExporter.htmlDocument(from:title:syntaxOptions:)` is loaded
-/// into an off-screen `WKWebView`; once the navigation finishes, WebKit's print
-/// operation writes a paginated PDF to `url`. The intermediate HTML is exposed
-/// via `htmlForExport(from:title:)` so tests can verify the pre-PDF stage
-/// without driving WebKit.
+/// into an off-screen `WKWebView`; once the navigation finishes, `PDFComposer`
+/// makes the file from what WebKit's print operation writes. The intermediate
+/// HTML is exposed via `htmlForExport(from:title:)` so tests can verify the
+/// pre-PDF stage without driving WebKit.
 @MainActor
 enum MarkdownPDFExporter {
-    private static let pdfPaperSize = NSSize(width: 595.28, height: 841.89)
-    private static let pdfMargin: CGFloat = 48
-
     /// Returns the standalone HTML document used as the source for PDF rendering.
     /// Identical to `MarkdownHTMLExporter.htmlDocument(from:title:syntaxOptions:)`;
     /// exists as a named seam so tests can assert the pre-PDF HTML without
@@ -34,14 +31,14 @@ enum MarkdownPDFExporter {
         )
     }
 
-    /// Renders `source` to a PDF file at `url`. Builds the HTML, loads it into an
-    /// off-screen `WKWebView`, waits for the load to finish, then asks WebKit for
-    /// a paginated PDF representation. Must run on the main actor because
-    /// `WKWebView` is main-thread bound.
+    /// Renders `source` to a PDF file at `url` with the pages that `setup`
+    /// describes. Must run on the main actor because `WKWebView` is main-thread
+    /// bound.
     static func writePDF(
         from source: String,
         title: String?,
         to url: URL,
+        setup: PDFPageSetup = PDFPageSetup(),
         syntaxOptions: MarkdownSyntaxOptions = .default,
         imageBaseURL: URL? = nil,
         documentURL: URL? = nil,
@@ -52,7 +49,10 @@ enum MarkdownPDFExporter {
         // computed on the main actor; the parse and body build it feeds are pure
         // CPU and run off it. One parse drives the body and both pre-renderers,
         // so a PDF export parses the full source once.
+        // WebKit prints with the margins of the stylesheet, not with those of the
+        // print operation.
         let customCSS = MarkdownExportThemeCSS.combinedCustomCSS(for: .paper)
+            + "\n@page { margin: \(setup.margins.width)pt; }"
         let (parsed, baseHTML) = await Task.detached(priority: .userInitiated) {
             let parsed = MarkdownParser(syntaxOptions: syntaxOptions).parse(source)
             let baseHTML = MarkdownHTMLExporter.htmlDocument(
@@ -84,19 +84,15 @@ enum MarkdownPDFExporter {
                 )
             }
         }.value
-        let printInfo = makePDFPrintInfo(savingTo: url)
-        let imageableSize = NSSize(
-            width: printInfo.paperSize.width - printInfo.leftMargin - printInfo.rightMargin,
-            height: printInfo.paperSize.height - printInfo.topMargin - printInfo.bottomMargin
-        )
-        let webView = WKWebView(frame: NSRect(origin: .zero, size: imageableSize))
+        let textArea = setup.textArea.size
+        let webView = WKWebView(frame: NSRect(origin: .zero, size: textArea))
         // Render light regardless of the system appearance: a PDF is a fixed,
         // printable/shareable artifact, so a dark background (which the export
         // CSS's prefers-color-scheme would pick up under dark mode) would waste
         // ink and read wrong on paper.
         webView.appearance = NSAppearance(named: .aqua)
         webView.autoresizingMask = [.width, .height]
-        let window = makeOffscreenPrintWindow(for: webView, size: imageableSize)
+        let window = makeOffscreenPrintWindow(for: webView, size: textArea)
         defer {
             webView.navigationDelegate = nil
             window.contentView = nil
@@ -106,48 +102,38 @@ enum MarkdownPDFExporter {
         let loader = PDFLoadDelegate()
         webView.navigationDelegate = loader
 
-        func loadOriginalHTML() async throws {
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-                loader.continuation = continuation
-                webView.loadHTMLString(html, baseURL: nil)
-            }
-            await waitForLayout(in: webView)
-            await fitWideContent(in: webView, pageWidth: imageableSize.width)
-        }
-
-        try await loadOriginalHTML()
-
-        if parsed.blocks.contains(where: { $0.kind == .tableHeaderRow }) {
-            do {
-                try await MarkdownPDFTablePagination.prepare(in: webView) { probe in
-                    try await printPDF(
-                        from: webView,
-                        to: probe,
-                        in: window,
-                        printInfo: makePDFPrintInfo(savingTo: probe)
-                    )
+        let composer = PDFComposer(
+            load: {
+                try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                    loader.continuation = continuation
+                    webView.loadHTMLString(html, baseURL: nil)
                 }
-            } catch {
-                // A failed measurement should never leak probe links into the
-                // user's PDF or prevent exporting the original document.
-                try await loadOriginalHTML()
-            }
-        }
-
-        try await printPDF(from: webView, to: url, in: window, printInfo: printInfo)
+                await waitForLayout(in: webView)
+                webView.mediaType = "print"
+                await fitContent(in: webView, textArea: textArea)
+            },
+            run: { script, arguments in
+                try await webView.callAsyncJavaScript(
+                    script, arguments: arguments, in: nil, contentWorld: .defaultClient
+                )
+            },
+            printPages: { try await printedPages(of: webView, in: window, setup: setup) }
+        )
+        let data = try await composer.data(source: source, parsed: parsed, title: title ?? "", setup: setup)
+        try data.write(to: url, options: .atomic)
         FileQuarantine.remove(from: url)
 
         // Keep `loader` alive until after PDF generation completes.
         _ = loader
     }
 
-    private static func makePDFPrintInfo(savingTo url: URL) -> NSPrintInfo {
+    private static func makePDFPrintInfo(savingTo url: URL, setup: PDFPageSetup) -> NSPrintInfo {
         let printInfo = NSPrintInfo()
-        printInfo.paperSize = pdfPaperSize
-        printInfo.leftMargin = pdfMargin
-        printInfo.rightMargin = pdfMargin
-        printInfo.topMargin = pdfMargin
-        printInfo.bottomMargin = pdfMargin
+        printInfo.paperSize = setup.paper.size
+        printInfo.leftMargin = setup.margins.width
+        printInfo.rightMargin = setup.margins.width
+        printInfo.topMargin = setup.margins.width
+        printInfo.bottomMargin = setup.margins.width
         printInfo.horizontalPagination = .fit
         printInfo.verticalPagination = .automatic
         printInfo.isHorizontallyCentered = false
@@ -182,24 +168,23 @@ enum MarkdownPDFExporter {
         webView.layoutSubtreeIfNeeded()
     }
 
-    static func fitWideContent(in webView: WKWebView, pageWidth: CGFloat) async {
+    static func fitContent(in webView: WKWebView, textArea: CGSize) async {
         let media = webView.mediaType
         webView.mediaType = "print"
         defer { webView.mediaType = media }
         _ = try? await webView.callAsyncJavaScript(
-            MarkdownExportPageFit.script, arguments: ["pageWidth": pageWidth],
+            MarkdownExportPageFit.script,
+            arguments: ["pageWidth": textArea.width, "pageHeight": textArea.height],
             in: nil, contentWorld: .defaultClient
         )
     }
 
-    private static func printPDF(
-        from webView: WKWebView,
-        to url: URL,
-        in window: NSWindow,
-        printInfo: NSPrintInfo
-    ) async throws {
-        try? FileManager.default.removeItem(at: url)
-        let operation = webView.printOperation(with: printInfo)
+    private static func printedPages(
+        of webView: WKWebView, in window: NSWindow, setup: PDFPageSetup
+    ) async throws -> CGPDFDocument {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).pdf")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let operation = webView.printOperation(with: makePDFPrintInfo(savingTo: url, setup: setup))
         operation.showsPrintPanel = false
         operation.showsProgressPanel = false
 
@@ -210,20 +195,11 @@ enum MarkdownPDFExporter {
         // schedules the print on the existing run loop and signals completion via
         // the delegate, which paginates correctly and terminates.
         let didRun = await PDFPrintModalDelegate.run(operation, for: window)
-        guard didRun, isPDFWritten(at: url) else {
-            throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: url.path])
-        }
-    }
-
-    private static func isPDFWritten(at url: URL) -> Bool {
-        guard let values = try? url.resourceValues(forKeys: [.fileSizeKey]),
-              let fileSize = values.fileSize,
-              fileSize > 4,
-              let data = try? Data(contentsOf: url, options: .mappedIfSafe)
-        else {
-            return false
-        }
-        return data.starts(with: [0x25, 0x50, 0x44, 0x46])
+        // The pages are read when they are used, so they cannot stay in the file.
+        guard didRun, let provider = CGDataProvider(data: try Data(contentsOf: url) as CFData),
+              let document = CGPDFDocument(provider), document.numberOfPages > 0
+        else { throw CocoaError(.fileWriteUnknown) }
+        return document
     }
 
     /// Bridges `WKNavigationDelegate` callbacks to the async load step. The

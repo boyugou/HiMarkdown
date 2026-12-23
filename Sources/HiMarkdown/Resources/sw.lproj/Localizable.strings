@@ -113,6 +113,15 @@
 "Close Document" = "Funga Hati";
 "Code Blocks" = "Vizuizi vya Msimbo";
 "Export this document as a PNG image." = "Hamisha hati hii kama picha ya PNG.";
+"Paper size:" = "Ukubwa wa karatasi:";
+"Margins:" = "Pambizo:";
+"Narrow" = "Nyembamba";
+"Normal" = "Kawaida";
+"Wide" = "Pana";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "Weka nambari za kurasa";
+"Start each Heading 1 on a new page" = "Anza kila Kichwa 1 kwenye ukurasa mpya";
 "Replace All in Selection" = "Badilisha Yote katika Uteuzi";
 "Your current unsaved changes will be discarded." = "Mabadiliko yako ya sasa ambayo hayajahifadhiwa yatatupwa.";
 "Copy as HTML" = "Nakili kama HTML";

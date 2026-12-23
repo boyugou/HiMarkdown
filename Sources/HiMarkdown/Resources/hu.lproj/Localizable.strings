@@ -113,6 +113,15 @@
 "Close Document" = "Dokumentum bezárása";
 "Code Blocks" = "Kódblokkok";
 "Export this document as a PNG image." = "A dokumentum exportálása PNG-képként.";
+"Paper size:" = "Papírméret:";
+"Margins:" = "Margók:";
+"Narrow" = "Keskeny";
+"Normal" = "Normál";
+"Wide" = "Széles";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "Oldalak számozása";
+"Start each Heading 1 on a new page" = "Minden 1. szintű cím új oldalon kezdődjön";
 "Replace All in Selection" = "Mindegyik cseréje a kijelölésben";
 "Your current unsaved changes will be discarded." = "Az aktuális, nem mentett módosításai elvesznek.";
 "Copy as HTML" = "Másolás HTML formátumban";

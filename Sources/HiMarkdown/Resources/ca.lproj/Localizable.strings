@@ -113,6 +113,15 @@
 "Close Document" = "Tanca el document";
 "Code Blocks" = "Blocs de codi";
 "Export this document as a PNG image." = "Exporta aquest document com a imatge PNG.";
+"Paper size:" = "Mida del paper:";
+"Margins:" = "Marges:";
+"Narrow" = "Estrets";
+"Normal" = "Normals";
+"Wide" = "Amples";
+"US Letter" = "Carta EUA";
+"US Legal" = "Legal EUA";
+"Number the pages" = "Numera les pàgines";
+"Start each Heading 1 on a new page" = "Comença cada Encapçalament 1 en una pàgina nova";
 "Replace All in Selection" = "Substitueix-ho tot a la selecció";
 "Your current unsaved changes will be discarded." = "Els canvis actuals sense desar es descartaran.";
 "Copy as HTML" = "Copia com a HTML";

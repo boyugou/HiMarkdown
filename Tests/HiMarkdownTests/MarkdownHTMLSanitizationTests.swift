@@ -175,6 +175,27 @@ final class MarkdownHTMLSanitizationTests: XCTestCase {
         XCTAssertTrue(out.contains("<div"), "allow-listed tag preserved")
     }
 
+    func testKeepsOnlyThePageBreaksOfAStyle() {
+        let after = " style=\"page-break-after: always;\""
+        for style in [
+            "page-break-after:always", "page-break-after: always;", "BREAK-AFTER : page !important",
+            "position:fixed; page-break-after:always; background:url(https://example.com/x)"
+        ] {
+            let out = html("<div style=\"\(style)\"></div>")
+            XCTAssertTrue(out.contains("<div\(after)></div>"), "\(style): \(out)")
+        }
+        XCTAssertTrue(html("<div style='page-break-after:always'></div>").contains("<div\(after)></div>"))
+        XCTAssertTrue(html("<p style=\"break-before: page; break-after: page\">x</p>").contains(
+            "<p style=\"page-break-after: always; page-break-before: always;\">x</p>"
+        ))
+        for style in [
+            "page-break-after:avoid", "color:red", "page-break-inside:always", "x-page-break-after:always",
+            "background:url(page-break-after:always)", "/*page-break-after:always*/"
+        ] {
+            XCTAssertFalse(html("<div style=\"\(style)\">x</div>").contains("style"), style)
+        }
+    }
+
     func testSanitizesJavascriptInRawHTMLHref() {
         let out = html("<div><a href=\"javascript:alert(1)\">x</a></div>")
         XCTAssertFalse(out.lowercased().contains("javascript:"))

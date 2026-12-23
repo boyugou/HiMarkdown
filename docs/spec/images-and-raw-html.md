@@ -245,7 +245,7 @@ asterisks. The styling is editor display only and never alters the bytes on disk
 
 All raw HTML blocks — rich or shown as source — are emitted verbatim on HTML
 export, with their attributes sanitized: event handlers (`on*`) and `style` are
-stripped, and `href`/`src` values are run through the URL-scheme sanitizer (see
+stripped (only a [page break](export.md#pdf-page-breaks) in a `style` is kept), and `href`/`src` values are run through the URL-scheme sanitizer (see
 "Escaped executable and interactive tags"). The element structure is preserved,
 so a collapsible `<details>` still renders in the browser.
 
@@ -267,7 +267,8 @@ elements are not allow-listed. They are not rendered and are shown as escaped,
 literal text in both the editor and exported output. The safety boundary has
 three parts, all enforced at the export emit site (the export HTML is rendered by
 the app's own WebKit and shared as a file): non-allow-listed tags are escaped;
-allow-listed raw-HTML tags keep only safe attributes (`on*` and `style` stripped);
+allow-listed raw-HTML tags keep only safe attributes (`on*` stripped, and `style`
+reduced to a page break or stripped);
 and every `href`/`src` — from Markdown links/images and from raw HTML — is passed
 through a URL-scheme sanitizer that blocks `javascript:`, `vbscript:`, and
 non-image `data:` URLs (matching browser normalization: entity-decoded,

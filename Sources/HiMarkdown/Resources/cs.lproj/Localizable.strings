@@ -113,6 +113,15 @@
 "Close Document" = "Zavřít dokument";
 "Code Blocks" = "Bloky kódu";
 "Export this document as a PNG image." = "Exportovat tento dokument jako obrázek PNG.";
+"Paper size:" = "Velikost papíru:";
+"Margins:" = "Okraje:";
+"Narrow" = "Úzké";
+"Normal" = "Normální";
+"Wide" = "Široké";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "Číslovat stránky";
+"Start each Heading 1 on a new page" = "Začínat každý Nadpis 1 na nové stránce";
 "Replace All in Selection" = "Nahradit vše ve výběru";
 "Your current unsaved changes will be discarded." = "Vaše aktuální neuložené změny budou zahozeny.";
 "Copy as HTML" = "Kopírovat jako HTML";

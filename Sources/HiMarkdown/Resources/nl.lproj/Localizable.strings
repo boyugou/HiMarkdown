@@ -113,6 +113,15 @@
 "Close Document" = "Document sluiten";
 "Code Blocks" = "Codeblokken";
 "Export this document as a PNG image." = "Dit document exporteren als PNG-afbeelding.";
+"Paper size:" = "Papierformaat:";
+"Margins:" = "Marges:";
+"Narrow" = "Smal";
+"Normal" = "Normaal";
+"Wide" = "Breed";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "Nummer de pagina's";
+"Start each Heading 1 on a new page" = "Begin elke Kop 1 op een nieuwe pagina";
 "Replace All in Selection" = "Alles vervangen in selectie";
 "Your current unsaved changes will be discarded." = "Je huidige niet-bewaarde wijzigingen gaan verloren.";
 "Copy as HTML" = "Kopiëren als HTML";

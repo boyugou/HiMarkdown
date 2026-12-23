@@ -113,6 +113,15 @@
 "Close Document" = "ஆவணத்தை மூடு";
 "Code Blocks" = "குறியீட்டுத் தொகுதிகள்";
 "Export this document as a PNG image." = "இந்த ஆவணத்தை PNG படமாக ஏற்றுமதி செய்.";
+"Paper size:" = "தாளின் அளவு:";
+"Margins:" = "ஓரங்கள்:";
+"Narrow" = "குறுகிய";
+"Normal" = "இயல்பான";
+"Wide" = "அகலமான";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "பக்கங்களுக்கு எண் இடு";
+"Start each Heading 1 on a new page" = "ஒவ்வொரு தலைப்பு 1-ஐயும் புதிய பக்கத்தில் தொடங்கு";
 "Replace All in Selection" = "தேர்வுக்குள் அனைத்தையும் மாற்று";
 "Your current unsaved changes will be discarded." = "உங்கள் தற்போதைய சேமிக்கப்படாத மாற்றங்கள் நிராகரிக்கப்படும்.";
 "Copy as HTML" = "HTML ஆக நகலெடு";

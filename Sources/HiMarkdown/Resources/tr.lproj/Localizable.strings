@@ -113,6 +113,15 @@
 "Close Document" = "Belgeyi Kapat";
 "Code Blocks" = "Kod Blokları";
 "Export this document as a PNG image." = "Bu belgeyi PNG görüntü olarak dışa aktar.";
+"Paper size:" = "Kâğıt boyutu:";
+"Margins:" = "Kenar boşlukları:";
+"Narrow" = "Dar";
+"Normal" = "Normal";
+"Wide" = "Geniş";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "Sayfaları numaralandır";
+"Start each Heading 1 on a new page" = "Her Başlık 1'i yeni sayfada başlat";
 "Replace All in Selection" = "Seçimde Tümünü Değiştir";
 "Your current unsaved changes will be discarded." = "Kaydedilmemiş geçerli değişiklikleriniz silinecek.";
 "Copy as HTML" = "HTML Olarak Kopyala";

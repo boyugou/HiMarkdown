@@ -78,9 +78,10 @@ final class MarkdownDocumentPrinter: NSObject, WKNavigationDelegate {
         Task { @MainActor in
             self.didBeginPrinting = true
             let paper = NSPrintInfo.shared
-            await MarkdownPDFExporter.fitWideContent(
-                in: webView, pageWidth: paper.paperSize.width - paper.leftMargin - paper.rightMargin
-            )
+            await MarkdownPDFExporter.fitContent(in: webView, textArea: CGSize(
+                width: paper.paperSize.width - paper.leftMargin - paper.rightMargin,
+                height: paper.paperSize.height - paper.topMargin - paper.bottomMargin
+            ))
             self.runPrintOperation()
         }
     }

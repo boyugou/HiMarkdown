@@ -1,5 +1,6 @@
 import AppKit
 import MarkdownExport
+import SwiftUI
 
 extension MarkdownTextViewContainer {
     @objc func exportAsRTF() {
@@ -80,13 +81,20 @@ extension MarkdownTextViewContainer {
         let panel = NSSavePanel()
         let configuration = MarkdownExportPanelConfiguration.pdf(documentURL: snapshot.documentURL)
         configuration.apply(to: panel)
+        let pages = PDFPageSetupModel(setup: .stored())
+        let pageControls = NSHostingView(rootView: PDFPageSetupView(model: pages))
+        pageControls.setFrameSize(pageControls.fittingSize)
+        panel.accessoryView = pageControls
         let title = configuration.documentTitle
         panel.beginSheetModal(for: window) { [weak window] response in
             guard response == .OK, let url = panel.url else { return }
+            let setup = pages.setup
+            setup.store()
             Task { @MainActor [weak window] in
                 do {
                     try await MarkdownPDFExporter.writePDF(
-                        from: snapshot.source, title: title, to: url, syntaxOptions: snapshot.syntaxOptions,
+                        from: snapshot.source, title: title, to: url, setup: setup,
+                        syntaxOptions: snapshot.syntaxOptions,
                         imageBaseURL: snapshot.imageBaseURL, documentURL: snapshot.documentURL,
                         workspaceFolderURL: snapshot.workspaceFolderURL
                     )

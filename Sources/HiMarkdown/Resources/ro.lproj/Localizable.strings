@@ -113,6 +113,15 @@
 "Close Document" = "Închide documentul";
 "Code Blocks" = "Blocuri de cod";
 "Export this document as a PNG image." = "Exportă acest document ca imagine PNG.";
+"Paper size:" = "Dimensiune hârtie:";
+"Margins:" = "Margini:";
+"Narrow" = "Înguste";
+"Normal" = "Normale";
+"Wide" = "Late";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "Numerotează paginile";
+"Start each Heading 1 on a new page" = "Începe fiecare Titlu 1 pe o pagină nouă";
 "Replace All in Selection" = "Înlocuiește tot în selecție";
 "Your current unsaved changes will be discarded." = "Modificările tale nesalvate curente vor fi eliminate.";
 "Copy as HTML" = "Copiază ca HTML";

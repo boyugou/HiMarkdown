@@ -113,6 +113,15 @@
 "Close Document" = "ਦਸਤਾਵੇਜ਼ ਬੰਦ ਕਰੋ";
 "Code Blocks" = "ਕੋਡ ਬਲਾਕ";
 "Export this document as a PNG image." = "ਇਸ ਦਸਤਾਵੇਜ਼ ਨੂੰ PNG ਚਿੱਤਰ ਵਜੋਂ ਐਕਸਪੋਰਟ ਕਰੋ।";
+"Paper size:" = "ਕਾਗਜ਼ ਦਾ ਆਕਾਰ:";
+"Margins:" = "ਹਾਸ਼ੀਏ:";
+"Narrow" = "ਤੰਗ";
+"Normal" = "ਸਧਾਰਨ";
+"Wide" = "ਚੌੜੇ";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "ਪੰਨਿਆਂ ਨੂੰ ਨੰਬਰ ਦਿਓ";
+"Start each Heading 1 on a new page" = "ਹਰ ਸਿਰਲੇਖ 1 ਨਵੇਂ ਪੰਨੇ ਤੋਂ ਸ਼ੁਰੂ ਕਰੋ";
 "Replace All in Selection" = "ਚੋਣ ਵਿੱਚ ਸਾਰੇ ਬਦਲੋ";
 "Your current unsaved changes will be discarded." = "ਤੁਹਾਡੀਆਂ ਮੌਜੂਦਾ ਅਣ-ਸੰਭਾਲੀਆਂ ਤਬਦੀਲੀਆਂ ਰੱਦ ਹੋ ਜਾਣਗੀਆਂ।";
 "Copy as HTML" = "HTML ਵਜੋਂ ਕਾਪੀ ਕਰੋ";

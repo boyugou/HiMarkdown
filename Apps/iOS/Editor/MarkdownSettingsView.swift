@@ -29,6 +29,7 @@ struct MarkdownSettingsView: View {
                 textSection
                 editingSection
                 imagesSection
+                PDFSettingsSection()
                 aboutSection
             }
             .navigationTitle(L("Settings"))
