@@ -61,12 +61,13 @@ final class DocumentOutlineNavigationTests: XCTestCase {
                 .compactMap { $0 as? UIListContentView }.first
         )
         let labelFrame = try XCTUnwrap(content.textLayoutGuide).layoutFrame
-        let needed = (title as NSString).boundingRect(
-            // The guide can be as narrow as the longest line, rounded down.
-            with: CGSize(width: labelFrame.width + 1, height: .greatestFiniteMagnitude),
-            options: [.usesLineFragmentOrigin, .usesFontLeading],
-            attributes: [.font: large.textProperties.font], context: nil
-        )
+        // Labels break lines at other places than `boundingRect` does on iOS 18.
+        let whole = UILabel()
+        whole.numberOfLines = 0
+        whole.font = large.textProperties.font
+        whole.text = title
+        // The guide can be as narrow as the longest line, rounded down.
+        let needed = whole.sizeThatFits(CGSize(width: labelFrame.width + 1, height: .greatestFiniteMagnitude))
         XCTAssertGreaterThanOrEqual(labelFrame.height + 2, needed.height)
         XCTAssertEqual(large.textProperties.numberOfLines, 0)
         XCTAssertLessThan(large.directionalLayoutMargins.leading, normal.directionalLayoutMargins.leading)
