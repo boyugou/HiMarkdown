@@ -6,6 +6,9 @@ final class MarkdownTextView: NSTextView, @preconcurrency NSTextFinderClient {
     /// MarkdownTextView+TableToolbar). Lazily created on first table entry.
     var tableToolbar: MarkdownTableToolbar?
     var pendingTableCellOpen: DispatchWorkItem?
+    var isOpeningTableCell = false
+    /// The position of the page when a range was last revealed while a table cell was being edited.
+    var pageBeforeReveal: NSPoint?
     /// The transient popover for choosing a fenced block's language. Held so it
     /// stays alive while shown and can be dismissed on selection (see
     /// MarkdownTextView+CodeLanguagePicker).

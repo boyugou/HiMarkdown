@@ -43,6 +43,84 @@ final class MarkdownTextViewContainerScrollTests: XCTestCase {
         return manager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).minY + view.textContainerOrigin.y
     }
 
+    /// TextKit reports a shorter document until restyled text is laid out again.
+    @MainActor
+    func testThePageReturnsWhenTheDocumentWasShorterForAMoment() async throws {
+        let (host, _, _) = try await readingPositionFixture()
+        let view = host.container.textView
+        let clip = host.container.scrollView.contentView
+        let position = clip.bounds.minY
+        let whole = view.frame.size
+        let short = NSSize(width: whole.width, height: clip.bounds.height + 40)
+
+        view.setFrameSize(short)
+        XCTAssertLessThan(clip.bounds.minY, 60)
+        view.setFrameSize(whole)
+        XCTAssertEqual(clip.bounds.minY, position, accuracy: 0.5)
+
+        view.setFrameSize(short)
+        clip.scroll(to: NSPoint(x: 0, y: 12))
+        view.setFrameSize(whole)
+        XCTAssertEqual(clip.bounds.minY, 12, accuracy: 0.5, "a position chosen in the meantime stays")
+    }
+
+    /// On a slow Mac, the render that a moved caret asks for comes after the click in the cell. The text
+    /// that it restyles can be laid out by the render, by the opening of the cell, or at a later time.
+    @MainActor
+    func testLayoutWhileATableCellOpensLeavesThePageInPlace() async throws {
+        let text = String(repeating: "A phrase with several words. ", count: 160) + "End."
+        let table = "| Name | Value |\n| --- | --- |\n| \(text) | 1 |\n\nAfter."
+        // AppKit follows a caret in the line of the table in another way than one that is out of sight.
+        for (source, caret) in [("Above.\n\n" + table, 3), (table, 0)] {
+            for (renders, restyles) in [(true, false), (true, true), (false, true), (false, false)] {
+                try await openTallCell(in: source, caret: caret, renders: renders, restyles: restyles)
+            }
+        }
+    }
+
+    @MainActor
+    private func openTallCell(in source: String, caret: Int, renders: Bool, restyles: Bool) async throws {
+        let context = "caret at \(caret), before opening: render \(renders), new layout \(restyles)"
+        let host = await modeToggleEditor(source)
+        let view = host.container.textView
+        let clip = host.container.scrollView.contentView
+        let carrier = (source as NSString).range(of: "| Name").location
+        func currentCell() throws -> NSRect {
+            try XCTUnwrap(view.makeTableCellContext(carrierLocation: carrier, displayRow: 1, displayColumn: 0))
+                .cellFrame
+        }
+        let cell = try currentCell()
+        XCTAssertGreaterThan(cell.height, clip.bounds.height * 2)
+        view.setSelectedRange(NSRange(location: caret, length: 0))
+        clip.scroll(to: NSPoint(x: 0, y: cell.maxY - clip.bounds.height + 12))
+        // The text above the table can get another height when the caret leaves it.
+        let distance = cell.minY - clip.bounds.minY
+
+        XCTAssertTrue(view.handleTableCellClick(at: NSPoint(x: cell.minX + 20, y: cell.maxY - 14)), context)
+        if renders { host.container.applyMarkdownRendering(preservingSelection: true) }
+        if restyles { try discardLayout(of: view) }
+        for _ in 0..<3 {
+            await withCheckedContinuation { next in DispatchQueue.main.async { next.resume() } }
+        }
+        XCTAssertNotNil(view.activeTableCellField, context)
+        XCTAssertEqual(try currentCell().minY - clip.bounds.minY, distance, accuracy: 1, context)
+
+        host.container.applyMarkdownRendering(preservingSelection: true)
+        XCTAssertEqual(try currentCell().minY - clip.bounds.minY, distance, accuracy: 1, context)
+        try discardLayout(of: view)
+        host.container.ensureFullDocumentLayout()
+        XCTAssertEqual(try currentCell().minY - clip.bounds.minY, distance, accuracy: 1, context)
+
+        host.container.scrollToRange(NSRange(location: 0, length: 0))
+        XCTAssertLessThan(clip.bounds.minY, cell.minY, "a jump to a place in the document is followed")
+    }
+
+    @MainActor
+    private func discardLayout(of view: MarkdownTextView) throws {
+        let whole = NSRange(location: 0, length: view.string.utf16.count)
+        try XCTUnwrap(view.layoutManager).invalidateLayout(forCharacterRange: whole, actualCharacterRange: nil)
+    }
+
     @MainActor
     func testTogglingSourceModeKeepsTheVisibleSectionWhenCaretIsOffscreen() async throws {
         let (host, source, location) = try await readingPositionFixture()

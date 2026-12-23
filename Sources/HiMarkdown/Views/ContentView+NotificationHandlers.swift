@@ -9,7 +9,7 @@ extension ContentView {
     /// lifecycle modifiers in one expression exceeds the Swift type-checker's
     /// comfortable bound.
     func applyingNotificationHandlers(_ content: some View) -> some View {
-        applyingFileNotificationHandlers(applyingTabNotificationHandlers(content))
+        applyingSaveNotificationHandlers(applyingOpenNotificationHandlers(applyingTabNotificationHandlers(content)))
             .onChange(of: alertState.isPresented) { _, isPresented in
                 if !isPresented { alertState.presentPendingOpenErrors() }
             }
@@ -80,8 +80,8 @@ extension ContentView {
             }
     }
 
-    /// Document open/save/folder/encoding/export observers.
-    private func applyingFileNotificationHandlers(_ content: some View) -> some View {
+    /// Observers that open documents, folders and links, and that search the folder.
+    private func applyingOpenNotificationHandlers(_ content: some View) -> some View {
         content
             .onReceive(NotificationCenter.default.publisher(for: .openHiMarkdownDocument)) { _ in
                 guard hostingWindow.isCommandTargetWindow else { return }
@@ -128,6 +128,11 @@ extension ContentView {
                 guard let url = notification.object as? URL else { return }
                 openWikilinkTarget(url)
             }
+    }
+
+    /// Save, rename, encoding and export observers.
+    private func applyingSaveNotificationHandlers(_ content: some View) -> some View {
+        content
             .onReceive(NotificationCenter.default.publisher(for: .saveHiMarkdownDocument)) { _ in
                 guard hostingWindow.isCommandTargetWindow else { return }
                 saveCurrentDocument()

@@ -418,6 +418,56 @@ final class MarkdownEditorIntegrityTests: XCTestCase {
         )
     }
 
+    /// UIKit offers smart punctuation for the whole document when another field has the
+    /// keyboard. The fields of the find panel turn it off, an ordinary one does not.
+    func testReplacingWhileAnotherFieldHasTheKeyboardChangesOnlyTheMatch() throws {
+        let source = """
+        ---
+        title: "Lakes"
+        ---
+
+        | A | B |
+        | --- | --- |
+        | one | two |
+
+        Run `tool --all "x"`, then see the lake.
+
+        ---
+
+        The lake again.
+
+        """
+        let controller = try editor(source)
+        let view = controller.textView
+        // The keyboard follows the first responder of the key window only.
+        window?.makeKeyAndVisible()
+        let field = UISearchTextField(frame: CGRect(x: 0, y: 600, width: 390, height: 40))
+        try XCTUnwrap(view.superview).addSubview(field)
+        XCTAssertTrue(field.becomeFirstResponder())
+        let search = try XCTUnwrap(view.documentSearch)
+        func replaceLake(with text: String) throws {
+            let range = (controller.source as NSString).range(of: "lake")
+            search.replace(
+                foundTextRange: try XCTUnwrap(view.textRange(forSourceRange: range)), document: nil, withText: text
+            )
+        }
+        try replaceLake(with: "bay")
+        let once = source.replacingOccurrences(of: "see the lake", with: "see the bay")
+        XCTAssertEqual(controller.source, once)
+        try replaceLake(with: "--- \"bay\"")
+        XCTAssertEqual(controller.source, once.replacingOccurrences(of: "The lake", with: "The --- \"bay\""))
+        view.insertText("x")
+        view.deleteBackward()
+
+        let undoManager = try XCTUnwrap(view.undoManager)
+        while undoManager.canUndo { undoManager.undo() }
+        XCTAssertEqual(controller.source, source)
+        while undoManager.canRedo { undoManager.redo() }
+        XCTAssertFalse(controller.source.contains("\u{2014}"))
+        search.replaceAll(queryString: "again", options: UITextSearchOptions(), withText: "--")
+        XCTAssertFalse(controller.source.contains("\u{2014}"))
+    }
+
     func testComposingOverPartOfACodeSpanLeavesNoStrayBacktick() throws {
         let controller = try editor("Use `tool` now")
         controller.textView.selectedRange = NSRange(location: 0, length: 7)

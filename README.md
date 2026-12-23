@@ -86,7 +86,7 @@ Run these commands from the repository root.
 
 ```sh
 ./script/build_and_run.sh
-swift test
+./script/mac_test.sh
 ```
 
 For the SwiftPM executable, use `swift run`. The [contribution guide](CONTRIBUTING.md) covers XcodeGen, the iOS project, and the development workflow.
@@ -106,7 +106,7 @@ No watchOS, CarPlay, or tvOS app is planned. The supported editing platforms are
 
 ## Continuous Integration
 
-The [CI workflow](.github/workflows/ci.yml) builds the package, runs the test suite, and checks App Store readiness. To stage and validate a local release bundle, run `./script/package_app.sh --check-bundle`. [Distribution guide](docs/distribution.md)
+The [CI workflow](.github/workflows/ci.yml) runs the Mac tests on macOS 15 and the newest system, the iOS tests on iPhone, iPad, and iOS 18, and checks App Store readiness. To stage and validate a local release bundle, run `./script/package_app.sh --check-bundle`. [Distribution guide](docs/distribution.md)
 
 **Performance.** Hi Markdown is built in Swift for Apple platforms. The [Mac performance measurements](docs/performance.md) show the results for specific workloads. Run `./script/run_benchmarks.sh --list-plan` to inspect the workloads or `./script/run_benchmarks.sh` to run them. The benchmark suite measures parse, render, redundant render, load, save, search, scroll, input, input render, live input render, edit invalidation, render application, delete, statistics, selection render, return key, open, live input render end, and typing sweep paths using deterministic 1 MB, 5 MB, and 10 MB Markdown documents.
 

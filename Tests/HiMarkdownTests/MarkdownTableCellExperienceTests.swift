@@ -1183,35 +1183,63 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         XCTAssertTrue(view.string.hasPrefix(source))
     }
 
-    func testTripleClickNearBottomOfTallCellKeepsTheClickedLineInView() async throws {
+    /// The new field restyles the document, and TextKit reports a shorter one until
+    /// the text is laid out again.
+    func testClickNearTheBottomOfATallCellKeepsThePageStill() async throws {
         let text = String(repeating: "A phrase with several words. ", count: 42) + "End."
         let source = "| Name | Value |\n| --- | --- |\n| \(text) | 1 |\n\nAfter."
-        let host = try editor(source: source)
+        for (clickCount, scroller) in [(1, NSScroller.Style.overlay), (3, .overlay), (1, .legacy), (3, .legacy)] {
+            // The system can set the style of all scroll bars, for example when it finds a mouse. The
+            // column then gets another width, which moves the page for a good reason.
+            var isUndisturbed = false
+            for _ in 0..<5 where !isUndisturbed {
+                let host = try editor(source: source)
+                isUndisturbed = try await clickNearTheBottomOfATallCell(
+                    in: host, scroller: scroller, clickCount: clickCount, textLength: text.utf16.count
+                )
+                XCTAssertEqual(host.container.textView.string, source)
+            }
+            XCTAssertTrue(isUndisturbed, "the style of the scroll bars changed in every attempt")
+        }
+    }
+
+    /// - Returns: Whether the scroll bars kept their style.
+    private func clickNearTheBottomOfATallCell(
+        in host: MarkdownTextViewFocusedEditor, scroller: NSScroller.Style, clickCount: Int, textLength: Int
+    ) async throws -> Bool {
+        host.container.scrollView.scrollerStyle = scroller
         host.window.setContentSize(NSSize(width: 380, height: 235))
         host.container.layoutSubtreeIfNeeded()
         let view = host.container.textView
         view.setSelectedRange(NSRange(location: 0, length: 0))
         host.container.applyMarkdownRendering(preservingSelection: true)
-        await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+        await nextTurn()
         let cell = try XCTUnwrap(view.makeTableCellContext(carrierLocation: 0, displayRow: 1, displayColumn: 0))
         let clip = host.container.scrollView.contentView
         clip.scroll(to: NSPoint(x: 0, y: cell.cellFrame.maxY - clip.bounds.height + 12))
         host.container.forceVisibleTextLayout()
         let point = NSPoint(x: cell.cellFrame.minX + 20, y: cell.cellFrame.maxY - 14)
-        let initialX = clip.bounds.origin.x
+        let position = clip.bounds.origin
         XCTAssertTrue(view.visibleRect.contains(point))
         XCTAssertLessThan(cell.cellFrame.minY, view.visibleRect.minY)
 
-        XCTAssertTrue(view.handleTableCellClick(at: point, clickCount: 3))
-        await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+        XCTAssertTrue(view.handleTableCellClick(at: point, clickCount: clickCount))
+        for _ in 0..<3 { await nextTurn() }
+        guard host.container.scrollView.scrollerStyle == scroller else { return false }
 
+        let context = "\(clickCount) clicks, legacy scroll bars \(scroller == .legacy)"
         let field = try XCTUnwrap(view.activeTableCellField)
         let active = try XCTUnwrap(field.currentEditor() as? NSTextView)
-        XCTAssertEqual(active.selectedRange(), NSRange(location: 0, length: text.utf16.count))
-        XCTAssertEqual(clip.bounds.origin.x, initialX, accuracy: 1)
-        XCTAssertLessThan(cell.cellFrame.minY, view.visibleRect.minY)
-        XCTAssertTrue(view.visibleRect.contains(point))
-        XCTAssertEqual(view.string, source)
+        if clickCount == 3 {
+            XCTAssertEqual(active.selectedRange(), NSRange(location: 0, length: textLength), context)
+        }
+        XCTAssertEqual(clip.bounds.origin.x, position.x, accuracy: 1, context)
+        XCTAssertEqual(clip.bounds.origin.y, position.y, accuracy: 1, context)
+        return true
+    }
+
+    private func nextTurn() async {
+        await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
     }
 
     func testHorizontalArrowsAtOuterGridEdgesKeepEditingTheSameCell() throws {

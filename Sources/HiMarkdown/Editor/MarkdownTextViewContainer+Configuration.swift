@@ -169,8 +169,8 @@ extension MarkdownTextViewContainer {
         pendingDocumentViewport = nil
         writingViewportAnchor = nil
         scrollView.discardScrollerReflow()
-        guard typewriterMode else { return }
         (scrollView.contentView as? MarkdownWritingClipView)?.discardDeferredReadingOrigin()
+        guard typewriterMode else { return }
         cancelTypewriterRecenter()
         preservesTypewriterReadingPosition = true
     }

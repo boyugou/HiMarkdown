@@ -111,6 +111,37 @@ public enum TextMerge {
             from += 1
             to += 1
         }
-        return changes
+        return joined(changes, in: old)
+    }
+
+    /// Brings changes together that only equal lines keep apart, such as a sentence that went away
+    /// and the blank line that came for it. Which of several blank lines counts as the new one is
+    /// the choice of the system's comparison, and versions of the system choose differently. A
+    /// change that seems to touch the next paragraph would need a decision without a reason.
+    private static func joined(_ changes: [Change], in old: [Line]) -> [Change] {
+        changes.reduce(into: []) { result, next in
+            guard let last = result.last else { return result.append(next) }
+            let between = old[last.range.upperBound..<next.range.lowerBound]
+            let count = between.count
+            func startsWithGap(_ lines: ArraySlice<Line>) -> Bool {
+                (lines + between).prefix(count).elementsEqual(between)
+            }
+            func endsWithGap(_ lines: ArraySlice<Line>) -> Bool {
+                (between + lines).suffix(count).elementsEqual(between)
+            }
+            if startsWithGap(old[last.range]), startsWithGap(last.lines) {
+                result[result.count - 1] = Change(
+                    range: last.range.lowerBound + count..<next.range.upperBound,
+                    lines: (last.lines + between).dropFirst(count) + next.lines
+                )
+            } else if endsWithGap(old[next.range]), endsWithGap(next.lines) {
+                result[result.count - 1] = Change(
+                    range: last.range.lowerBound..<next.range.upperBound - count,
+                    lines: last.lines + (between + next.lines).dropLast(count)
+                )
+            } else {
+                result.append(next)
+            }
+        }
     }
 }

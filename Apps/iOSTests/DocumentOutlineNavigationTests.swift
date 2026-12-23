@@ -60,14 +60,16 @@ final class DocumentOutlineNavigationTests: XCTestCase {
             largeCell.contentView as? UIListContentView ?? largeCell.contentView.subviews
                 .compactMap { $0 as? UIListContentView }.first
         )
-        let labelFrame = try XCTUnwrap(content.textLayoutGuide).layoutFrame
-        let needed = (title as NSString).boundingRect(
-            with: CGSize(width: labelFrame.width, height: .greatestFiniteMagnitude),
-            options: [.usesLineFragmentOrigin, .usesFontLeading],
-            attributes: [.font: large.textProperties.font], context: nil
-        )
-        XCTAssertGreaterThanOrEqual(labelFrame.height + 2, needed.height)
-        XCTAssertEqual(large.textProperties.numberOfLines, 0)
+        // The label of the row knows best where it breaks its lines. That differs between systems.
+        func labels(in view: UIView) -> [UILabel] {
+            (view as? UILabel).map { [$0] } ?? view.subviews.flatMap(labels)
+        }
+        let label = try XCTUnwrap(labels(in: content).first { $0.text == title })
+        let needed = label.sizeThatFits(CGSize(width: label.bounds.width, height: .greatestFiniteMagnitude))
+        XCTAssertEqual(label.numberOfLines, 0)
+        XCTAssertGreaterThan(needed.height, 4 * label.font.lineHeight)
+        XCTAssertGreaterThanOrEqual(label.bounds.height + 1, needed.height)
+        XCTAssertTrue(largeCell.bounds.contains(label.convert(label.bounds, to: largeCell)))
         XCTAssertLessThan(large.directionalLayoutMargins.leading, normal.directionalLayoutMargins.leading)
         XCTAssertEqual(largeCell.accessibilityLabel, title)
         XCTAssertTrue(largeCell.accessibilityTraits.contains(.header))

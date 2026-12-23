@@ -175,6 +175,11 @@ private final class PDFWebViewHost: NSObject, WKNavigationDelegate {
         }
     }
 
+    /// Only for a page that never finishes. A process that stops is reported
+    /// by WebKit at once, and a long document on a busy or old device needs
+    /// more than a quarter of a minute.
+    private static let loadLimit = Duration.seconds(90)
+
     private let contentSize: CGSize
     private var webView: WKWebView?
     private var hostingWindow: UIWindow?
@@ -207,7 +212,7 @@ private final class PDFWebViewHost: NSObject, WKNavigationDelegate {
             loadContinuation = continuation
             webView.loadHTMLString(html, baseURL: nil)
             Task { @MainActor [weak self] in
-                try? await Task.sleep(nanoseconds: 15_000_000_000)
+                try? await Task.sleep(for: Self.loadLimit)
                 self?.finishLoad(with: .failure(ExportError.loadTimedOut))
             }
         }

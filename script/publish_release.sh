@@ -139,7 +139,7 @@ if [[ "$mode" != "--resume" || ! -f "$work/$checksum" ]]; then
 fi
 ci="$(gh run list --repo "$gh_repo" --workflow ci.yml --branch main --commit "$source" \
   --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
-[[ -n "$ci" ]] || fail "The release commit needs a successful macOS CI run."
+[[ -n "$ci" ]] || fail "The release commit needs a successful CI run."
 
 if [[ "$mode" == "--dry-run" ]]; then
   printf 'Ready to publish %s from %s (CI %s).\n%s\n' "$tag" "$source" "$ci" "$notes"

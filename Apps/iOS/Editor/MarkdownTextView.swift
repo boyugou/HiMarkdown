@@ -122,6 +122,8 @@ final class MarkdownTextView: UITextView {
     /// Returning true means the controller already made the edit.
     var onReplaceSelection: ((String) -> Bool)?
     var onBeginComposition: (() -> Void)?
+    /// The replacement that UIKit is making, while it makes it.
+    var literalReplacement: (range: NSRange, text: String)?
     /// The find panel holds its searchable object weakly.
     var documentSearch: MarkdownDocumentSearch?
     /// Link activation while not editing: the gate decides whether a touch

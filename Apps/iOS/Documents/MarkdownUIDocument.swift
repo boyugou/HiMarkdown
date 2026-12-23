@@ -112,6 +112,14 @@ class MarkdownUIDocument: UIDocument {
         lookForChanges(completionHandler)
     }
 
+    /// `UIDocument` compares only the date of the file with the one it noted after its last
+    /// save. Another window can write between that save and the note, and its change would
+    /// not show here until the next one.
+    override func presentedItemDidChange() {
+        super.presentedItemDidChange()
+        lookForChanges()
+    }
+
     /// Looks into the file. It can change without a message while the app is in the background.
     func lookForChanges(_ completionHandler: (@Sendable (Bool) -> Void)? = nil) {
         performAsynchronousFileAccess {

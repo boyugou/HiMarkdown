@@ -77,8 +77,10 @@ extension MarkdownTextViewContainer {
         isApplyingRendering = true
         let previousSnapshot = lastRenderedSnapshot
         let textChanged = textVersion != lastRenderedTextVersion
+        let heldCell = tableCellOnPage()
         defer {
             refreshActiveTableCellLayout(previousSettings: previousSnapshot?.renderSettings)
+            if let heldCell { putBack(heldCell) }
             scrollView.restoreScrollerReflow(in: self)
             restoreDocumentTabViewport()
             isApplyingRendering = false
@@ -163,11 +165,11 @@ extension MarkdownTextViewContainer {
             && (globalReflow || preservesTypewriterReadingPosition)
         let keepsImageReflowAnchor = updatesImagePreviews && !isApplyingExternalUpdate
             && scrollView.contentView.bounds.minY > 0
-        // Focus has moved to another control, for example out of a table cell.
-        // TextKit can report a shorter document until the restyled text is laid
-        // out again, which would push the page up near its end.
-        let keepsUnfocusedAnchor = !textChanged && !globalReflow && !isActiveEditor && cellField == nil
-            && !isApplyingExternalUpdate
+        // Focus has moved into a table cell or to another control. TextKit can
+        // report a shorter document until the restyled text is laid out again,
+        // which would push the page up near its end.
+        let hasFocusInText = isActiveEditor && !textView.isWorkingInTableCell
+        let keepsUnfocusedAnchor = !textChanged && !globalReflow && !hasFocusInText && !isApplyingExternalUpdate
             && previousSnapshot?.sourceCodeMode == snapshot.sourceCodeMode && scrollView.contentView.bounds.minY > 0
         let readingAnchor = headingAnchor ?? (keepsReadingAnchor || keepsImageReflowAnchor || keepsUnfocusedAnchor
             ? captureModeViewportAnchor(prefersInsertion: keepsImageReflowAnchor && isActiveEditor)
@@ -223,11 +225,14 @@ extension MarkdownTextViewContainer {
         // growing from 0.01 pt to full size), pushing the caret out of the
         // viewport AFTER AppKit's own key-press scroll already ran.
         if let readingAnchor {
-            restoreModeViewportAnchor(readingAnchor, afterGlobalReflow: globalReflow)
+            // The place of a table is an estimate until the text above it has its layout.
+            let needsLayout = globalReflow || textView.isWorkingInTableCell
+            restoreModeViewportAnchor(readingAnchor, ensuringLayout: needsLayout)
         } else if followsTypewriterCaret {
             if globalReflow { ensureLayoutThroughSourceLocation(textView.selectedRange().location) }
             recenterCursorIfNeeded()
-        } else if !typewriterMode, isSelectionDrivenRender, textView.window?.firstResponder === textView,
+        } else if !typewriterMode, isSelectionDrivenRender, !textView.isWorkingInTableCell,
+                  textView.window?.firstResponder === textView,
                   activeRanges.count == 1, activeRanges[0].length == 0, !caretIsVisibleInViewport() {
             textView.scrollRangeToVisible(activeRanges[0])
         }
