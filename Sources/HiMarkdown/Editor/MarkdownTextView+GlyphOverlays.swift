@@ -51,6 +51,19 @@ extension MarkdownTextView {
         return NSRange(location: clampedLocation, length: clampedLength)
     }
 
+    /// Focus mode fades text. This draws something that stands in place of text as faintly as that.
+    func withStrength(ofTextAt location: Int, draw: () -> Void) {
+        guard let textStorage, location < textStorage.length,
+              textStorage.attribute(.hiMarkdownFaded, at: location, effectiveRange: nil) != nil,
+              let context = NSGraphicsContext.current?.cgContext else { return draw() }
+        context.saveGState()
+        context.setAlpha(1 - MarkdownAttributeRenderer.focusFade)
+        context.beginTransparencyLayer(auxiliaryInfo: nil)
+        draw()
+        context.endTransparencyLayer()
+        context.restoreGState()
+    }
+
     func drawBulletGlyphs(in dirtyRect: NSRect) {
         guard let textStorage, let layoutManager, let range = visibleCharacterRange(for: dirtyRect) else { return }
         textStorage.enumerateAttribute(.hiMarkdownBulletGlyph, in: range) { value, markerRange, _ in
@@ -66,7 +79,9 @@ extension MarkdownTextView {
             let font = (textStorage.attribute(.font, at: markerRange.location, effectiveRange: nil) as? NSFont)
                 ?? NSFont.systemFont(ofSize: 16)
             let centerY = baselineY - font.xHeight / 2
-            self.drawBullet(glyph, at: markerRange.location, centerY: centerY, lineHeight: rect.height)
+            self.withStrength(ofTextAt: markerRange.location) {
+                self.drawBullet(glyph, at: markerRange.location, centerY: centerY, lineHeight: rect.height)
+            }
         }
     }
 

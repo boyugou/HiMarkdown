@@ -177,36 +177,21 @@ final class MarkdownSetextHeadingExperienceTests: XCTestCase {
         }
     }
 
-    func testHeadingDividersClearTheFollowingTextForBothHeadingSyntaxes() throws {
-        let titles = ["Archive heading\n===============", "Secondary heading\n-----------------", "## ATX control"]
-        for theme in [EditorTheme.daylight, .midnight] {
-            for (index, title) in titles.enumerated() {
-                let body = "AFTER-MARKER."
-                let source = title + "\n\n" + body
-                let host = editor(source, theme: theme)
-                let view = host.container.textView
+    func testBothHeadingSyntaxesKeepTheSameDistanceToTheText() throws {
+        for (underlined, marked) in [("Archive\n===", "# Archive"), ("Archive\n---", "## Archive")] {
+            let distances = try [underlined, marked].map { title in
+                let source = title + "\n\nAFTER"
+                let view = editor(source).container.textView
                 let manager = try XCTUnwrap(view.layoutManager)
                 manager.ensureLayout(for: try XCTUnwrap(view.textContainer))
-                let divider = try XCTUnwrap(view.headingDividerRects(in: view.bounds).first)
-                let bodyLocation = (source as NSString).range(of: body).location
-                let bodyGlyph = manager.glyphIndexForCharacter(at: bodyLocation)
-                let bodyLine = manager.lineFragmentRect(forGlyphAt: bodyGlyph, effectiveRange: nil)
-                let baseline = view.textContainerOrigin.y + bodyLine.minY + manager.location(forGlyphAt: bodyGlyph).y
-                let font = try XCTUnwrap(view.textStorage?.attribute(
-                    .font,
-                    at: bodyLocation,
-                    effectiveRange: nil
-                ) as? NSFont)
-                XCTAssertLessThan(divider.maxY + 2, baseline - font.capHeight, title)
-                let stripe = divider.insetBy(dx: 0, dy: -0.5)
-                XCTAssertEqual(view.headingDividerRects(in: stripe), [divider], title)
-                let renderRect = NSRect(x: 0, y: 0, width: view.bounds.width, height: baseline + 20)
-                try captureAffordance(
-                    view,
-                    rect: renderRect,
-                    name: "setext-divider-\(theme.name.lowercased())-\(index)"
-                )
+                func baseline(of word: String) -> CGFloat {
+                    let glyph = manager.glyphIndexForCharacter(at: (source as NSString).range(of: word).location)
+                    return manager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).minY
+                        + manager.location(forGlyphAt: glyph).y
+                }
+                return baseline(of: "AFTER") - baseline(of: "Archive")
             }
+            XCTAssertEqual(distances[0], distances[1], accuracy: 0.5, underlined)
         }
     }
 

@@ -74,10 +74,11 @@ enum MarkdownExportThemeCSS {
         }
         let alerts = MarkdownBlock.AlertKind.allCases.map { kind in
             let accent = MarkdownAttributeRenderer.alertAccent(for: kind, prefersDark: isDark)
-            let (color, tint) = (ThemeColor.hex(from: accent), ThemeColor.hex(from: accent.withAlphaComponent(0.1)))
+            let title = MarkdownAttributeRenderer.alertTitleColor(for: kind, prefersDark: isDark)
+            let tint = accent.withAlphaComponent(ThemePalette.calloutFillAlpha)
             return """
-            blockquote.alert-\(kind.rawValue) { border-inline-start-color: \(color); background: \(tint); }
-            blockquote.alert-\(kind.rawValue)::before { color: \(color); }
+            blockquote.alert-\(kind.rawValue) { border-inline-start-color: \(ThemeColor.hex(from: accent)); background: \(ThemeColor.hex(from: tint)); }
+            blockquote.alert-\(kind.rawValue)::before { color: \(ThemeColor.hex(from: title)); }
             """
         }
         return """
@@ -85,17 +86,18 @@ enum MarkdownExportThemeCSS {
         body { color: \(hex(.text)); background: \(hex(.background)); }
         h1, h2, h3, h4, h5, h6 { color: \(hex(.heading)); }
         a { color: \(hex(.link)); }
-        code { background: \(ThemeColor.hex(from: .inlineCodeBadge)); color: \(hex(.codeText)); }
-        pre { background: \(hex(.codeBackground)); border: 1px solid \(line(isDark ? 0.3 : 0.26)); }
+        code { background: \(ThemeColor.hex(from: palette.inlineCodeFill)); color: \(hex(.codeText)); }
+        pre { background: \(hex(.codeBackground)); border: 1px solid \(line(isDark ? 0.22 : 0.18)); }
         pre.mermaid { border: 0; }
         pre code { color: \(hex(.codeText)); background: transparent; }
-        blockquote { color: \(hex(.secondaryText)); border-inline-start-color: \(line(0.55)); }
+        blockquote { color: \(hex(.text)); border-inline-start-color: \(line(0.5)); }
+        li::marker { color: \(hex(.secondaryText)); }
         dt { color: \(hex(.text)); }
-        dd { color: \(hex(.secondaryText)); }
+        dd { color: \(hex(.text)); }
         th { background: \(hex(.codeBackground)); color: \(hex(.text)); }
         tbody tr:nth-child(even) td { background: \(ThemeColor.hex(from: palette.tableStripeFill)); }
         th, td { border-color: \(line(0.3)); }
-        hr { border-top-color: \(line(0.45)); }
+        hr { border-top-color: \(line(0.4)); }
         mark { background: \(hex(.highlight)); color: \(hex(.text)); }
         .hashtag { color: \(hex(.accent)); }
         .hl-keyword { color: \(hex(.syntaxKeyword)); }
@@ -104,7 +106,6 @@ enum MarkdownExportThemeCSS {
         .hl-comment { color: \(hex(.syntaxComment)); }
         .hl-type { color: \(hex(.syntaxType)); }
         .hl-attribute { color: \(hex(.syntaxAttribute)); }
-        .math.math-block { background: \(hex(.codeBackground)); color: \(hex(.text)); }
         .footnotes { border-top-color: \(line(0.3)); }
         \(alerts.joined(separator: "\n"))
         \(isDark ? MarkdownHTMLExporter.diagramOnDarkCSS : "")

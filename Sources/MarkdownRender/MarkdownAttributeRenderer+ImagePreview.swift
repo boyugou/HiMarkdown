@@ -76,6 +76,9 @@ public extension MarkdownAttributeRenderer {
     ) -> Bool {
         guard case let .image(altText, destination, title) = span.kind,
               let carrierLocation = imageCarrierLocation(for: span) else { return false }
+        // In a list item, a quote or a callout the text column is narrower.
+        let line = attributed.attribute(.paragraphStyle, at: carrierLocation, effectiveRange: nil) as? NSParagraphStyle
+        let width = width - (line?.headIndent ?? 0) + min(0, line?.tailIndent ?? 0)
         let carrierRange = (attributed.string as NSString).rangeOfComposedCharacterSequence(at: carrierLocation)
         guard let preview = imagePreview(
             destination: destination,
@@ -356,7 +359,8 @@ public extension MarkdownAttributeRenderer {
         availableWidth: CGFloat,
         requestedSize: (width: CGFloat?, height: CGFloat?)? = nil
     ) -> CGRect {
-        let maxWidth = max(96, min(availableWidth - 80, 680))
+        // A picture is never enlarged. A wide one ends where the text, tables and code end.
+        let maxWidth = max(96, availableWidth)
         // An explicit `=WxH` size wins (scaled to fit the column), preserving
         // the image's aspect ratio when only one dimension is given.
         if let requestedSize, requestedSize.width != nil || requestedSize.height != nil {

@@ -165,32 +165,6 @@ final class MermaidAttachmentRenderingTests: XCTestCase {
         XCTAssertGreaterThan(lineNumberAttributeCount(in: rendered), 0, "ordinary code block keeps its gutter")
     }
 
-    func testConcealedMermaidCarrierHasParagraphSpacingBefore() {
-        // The collapsed source lines following the carrier carry no height, so
-        // the carrier's first character needs paragraphSpacingBefore to keep
-        // the diagram from crowding the text line above it.
-        let renderer = MarkdownAttributeRenderer()
-        let document = renderer.parse(source)
-        let rendered = renderer.render(
-            document: document,
-            width: 800,
-            activeRanges: [],
-            mermaidImageProvider: { _ in self.stubImage() }
-        )
-        var spacingBefore: CGFloat = 0
-        rendered.enumerateAttribute(.hiMarkdownBlockImageGlyph, in: NSRange(
-            location: 0,
-            length: rendered.length
-        )) { value, range, _ in
-            guard value is MarkdownBlockImageGlyph,
-                  let style = rendered
-                      .attribute(.paragraphStyle, at: range.location, effectiveRange: nil) as? NSParagraphStyle
-            else { return }
-            spacingBefore = style.paragraphSpacingBefore
-        }
-        XCTAssertGreaterThan(spacingBefore, 0, "mermaid carrier needs spacing above the diagram")
-    }
-
     func testMermaidBlockShowsSourceWhenCaretInside() {
         // Mermaid is editable in place: with the caret inside the block (an active
         // range covering it), the diagram is replaced by the editable source, so

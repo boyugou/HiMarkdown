@@ -251,7 +251,9 @@ extension MarkdownTextViewContainer {
         } else if length == 0
             || lastRenderedTextVersion == textVersion && MarkdownFinalLine
             .startsBodyText(after: lastRenderedReparseBlocks ?? []) {
-            textView.typingAttributes = renderer.bodyTypingAttributes
+            textView.typingAttributes = renderer.lastLineTypingAttributes(
+                after: length == 0 ? [] : lastRenderedReparseBlocks ?? [], in: textView.string as NSString
+            )
         }
     }
 

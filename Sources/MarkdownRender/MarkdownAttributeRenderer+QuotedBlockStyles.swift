@@ -1,199 +1,193 @@
 import MarkdownCore
 import PlatformKit
 
-/// Renders single-line block constructs written inside a blockquote (`> ### Title`)
-/// as that construct while keeping the quote's indent and bar. This is a
-/// renderer-only treatment driven by the source `>` prefix, so it adds no parser
-/// or incremental-reparse surface; multi-line quoted constructs (fenced code,
-/// tables) are not handled here.
+/// Styles the lines of quotes and callouts. The parser sees one block for each line of a quote and
+/// one for a whole callout, so what a line holds, such as a heading or a list item, is found here.
 public extension MarkdownAttributeRenderer {
-    /// Renders an ATX heading inside a blockquote or behind a list marker: the title takes the
-    /// heading font and color while keeping the paragraph style (indent) of the quote or the item,
-    /// and the `###` marker is concealed like a top-level heading's.
-    func applyNestedHeadingStyle(
+    /// Styles one line of a quote. The text keeps the color of the page: the bar marks the quote.
+    /// The markers stay hidden while the caret is in the quote, and a caret keeps out of them,
+    /// because typing there would silently produce `x> quote`.
+    internal func styleQuoteBlock(
         in attributed: NSMutableAttributedString,
-        lineRange: NSRange,
-        innerStart: Int,
-        source: NSString
+        block: MarkdownBlock,
+        source: String,
+        visibilityPolicy: MarkupVisibilityPolicy,
+        orderedBlocks: [MarkdownBlock],
+        lists: inout MarkdownListIndent.DepthResolver
     ) {
-        let lineEnd = NSMaxRange(lineRange)
-        guard innerStart >= 0, innerStart < lineEnd, lineEnd <= source.length else { return }
-        // Most lines have none, so do not copy their text.
-        var start = innerStart
-        while start < lineEnd, source.character(at: start) == 0x20 { start += 1 }
-        guard start < lineEnd, source.character(at: start) == 0x23 else { return }
-        let inner = NSRange(location: innerStart, length: lineEnd - innerStart)
-        guard let heading = parser.parseATXHeadingLine(source.substring(with: inner)),
+        let ns = source as NSString
+        let markers = MarkdownBlockquote.markerRun(atLineStart: block.sourceRange.location, in: ns)
+        guard !visibilityPolicy.showsUncommittedQuoteMarker(
+            block,
+            marker: markers,
+            in: ns,
+            orderedBlocks: orderedBlocks
+        ) else { return }
+        styleQuotedLine(
+            in: attributed, line: block.sourceRange, markers: markers, holdsCode: !block.quotedCodeRanges.isEmpty,
+            source: ns, visibilityPolicy: visibilityPolicy, lists: &lists
+        )
+    }
+
+    /// - Parameter line: The line without its line break.
+    internal func styleQuotedLine(
+        in attributed: NSMutableAttributedString,
+        line: NSRange,
+        markers: MarkdownBlockquote.MarkerRun,
+        holdsCode: Bool,
+        source: NSString,
+        visibilityPolicy: MarkupVisibilityPolicy,
+        lists: inout MarkdownListIndent.DepthResolver
+    ) {
+        guard markers.depth > 0, NSMaxRange(line) <= attributed.length else { return }
+        attributed.addAttributes([
+            .font: MarkdownAttributeRenderer.concealedMarkupFont,
+            .foregroundColor: PlatformColor.clear,
+            .hiMarkdownFrozenBlockMarkup: true
+        ], range: markers.range)
+        let content = NSRange(
+            location: NSMaxRange(markers.range), length: max(0, NSMaxRange(line) - NSMaxRange(markers.range))
+        )
+        if content.length == 0 {
+            preserveEmptyQuoteMetrics(in: attributed, marker: markers, source: source)
+        } else if !holdsCode {
+            applyNestedHeadingStyle(in: attributed, content: content, source: source)
+            applyQuotedListStyle(
+                in: attributed, line: line, content: content, depth: markers.depth, source: source, lists: &lists
+            )
+            applyQuotedAlertStyle(
+                in: attributed, content: content, source: source, visibilityPolicy: visibilityPolicy
+            )
+        }
+        attributed.insetParagraphs(
+            leading: metrics.quoteTextIndent(
+                ofLineAt: line.location,
+                depth: markers.depth,
+                source: source,
+                lists: &lists
+            ),
+            in: line
+        )
+    }
+
+    /// A heading in a quote or behind a list marker. The title takes the font and color of a
+    /// heading, and its `###` is hidden. The line keeps the indent of the quote or the item.
+    internal func applyNestedHeadingStyle(
+        in attributed: NSMutableAttributedString, content: NSRange, source: NSString
+    ) {
+        // Most lines hold none, so do not copy their text.
+        var start = content.location
+        while start < NSMaxRange(content), source.character(at: start) == 0x20 { start += 1 }
+        guard start < NSMaxRange(content), source.character(at: start) == 0x23 else { return }
+        guard let heading = parser.parseATXHeadingLine(source.substring(with: content)),
               case .heading(let level) = heading.kind, let markup = heading.markupRange else { return }
-        attributed.addAttribute(.hiMarkdownATXHeadingHasTitle, value: !heading.isEmptyHeading, range: lineRange)
+        let line = source.lineRange(for: content)
+        attributed.addAttribute(.hiMarkdownATXHeadingHasTitle, value: !heading.isEmptyHeading, range: line)
         guard !heading.isEmptyHeading else { return }
 
         func sourceRange(_ range: NSRange) -> NSRange {
-            NSRange(location: innerStart + range.location, length: range.length)
+            NSRange(location: content.location + range.location, length: range.length)
         }
-        let weight: PlatformFont.Weight = level <= 2 ? .bold : .semibold
         attributed.addAttributes([
-            .font: bodyFont(ofSize: headingFontSize(forLevel: level), weight: weight),
+            .font: bodyFont(ofSize: headingFontSize(forLevel: level), weight: headingWeight(forLevel: level)),
             .foregroundColor: settings.palette.color(.heading)
         ], range: sourceRange(heading.contentRange))
+        attributed.changeParagraphs(in: line) {
+            $0.lineHeightMultiple = headingLineHeightMultiple
+            $0.maximumLineHeight = 0
+        }
         let leading = sourceRange(markup)
         styleMarkup(in: attributed, range: leading, visibility: .concealed)
         styleMarkup(in: attributed, range: heading.trailingMarkupRange.map(sourceRange), visibility: .concealed)
         attributed.addAttribute(.hiMarkdownFrozenBlockMarkup, value: true, range: leading)
     }
 
-    /// A quoted task uses the same checkbox and number columns as a
-    /// top-level task, offset by the enclosing quote or callout.
-    func applyQuotedTaskStyle(
+    /// Lists have the same geometry in a quote as on the page.
+    private func applyQuotedListStyle(
         in attributed: NSMutableAttributedString,
-        lineRange: NSRange,
-        innerStart: Int,
-        source: NSString
+        line: NSRange,
+        content: NSRange,
+        depth quoteDepth: Int,
+        source: NSString,
+        lists: inout MarkdownListIndent.DepthResolver
     ) {
-        let end = NSMaxRange(lineRange)
-        guard innerStart >= 0, innerStart < end, end <= source.length, end <= attributed.length else { return }
-        let inner = NSRange(location: innerStart, length: end - innerStart)
-        guard let task = MarkdownTaskListMarker(in: source, line: inner) else { return }
-
-        let quoteBase = (attributed.attribute(
-            .paragraphStyle,
-            at: lineRange.location,
-            effectiveRange: nil
-        ) as? NSParagraphStyle)?.headIndent ?? 0
-        let base = listIndent(base: quoteBase, depth: task.list.indent / 2)
-        let concealedStart = task.list.numberRange == nil ? innerStart : NSMaxRange(task.list.prefixRange)
-        let endOfMarkup = task.contentRange.location
-        styleMarkup(
-            in: attributed,
-            range: NSRange(location: concealedStart, length: endOfMarkup - concealedStart),
-            visibility: .concealed
-        )
-        attributed.addAttribute(
-            .hiMarkdownFrozenBlockMarkup,
-            value: true,
-            range: NSRange(location: innerStart, length: endOfMarkup - innerStart)
-        )
-        applyTaskListStyle(in: attributed, task: task, paragraphRange: lineRange, source: source, base: base)
+        guard let marker = MarkdownListMarkerGeometry(in: source, line: content) else {
+            applyQuotedItemTextStyle(
+                in: attributed, line: line, content: content, depth: quoteDepth, source: source, lists: &lists
+            )
+            return
+        }
+        guard marker.hasSeparatingWhitespace else { return }
+        let textIndent = metrics.listTextIndent(depth: lists.depth(of: content, quoteDepth: quoteDepth))
+        if let task = MarkdownTaskListMarker(in: source, line: content) {
+            let hidden = task.list.numberRange == nil ? content.location : NSMaxRange(task.list.prefixRange)
+            let markup = NSRange(location: content.location, length: task.contentRange.location - content.location)
+            styleMarkup(
+                in: attributed,
+                range: NSRange(location: hidden, length: NSMaxRange(markup) - hidden),
+                visibility: .concealed
+            )
+            attributed.addAttribute(.hiMarkdownFrozenBlockMarkup, value: true, range: markup)
+            applyTaskListStyle(
+                in: attributed, task: task, paragraphRange: line, source: source, textIndent: textIndent
+            )
+        } else if marker.numberRange != nil {
+            attributed.addAttribute(
+                .paragraphStyle,
+                value: orderedItemParagraphStyle(
+                    textIndent: textIndent, marker: marker.prefixRange, source: source
+                ),
+                range: line
+            )
+            styleSubtleSourceMarkup(in: attributed, range: marker.prefixRange)
+            applyOrderedListMarkerStyle(in: attributed, range: marker.prefixRange)
+            applyNestedHeadingStyle(in: attributed, content: marker.text(in: content), source: source)
+        } else {
+            attributed.addAttribute(
+                .paragraphStyle,
+                value: indentedParagraphStyle(
+                    textIndent: textIndent, markerWidth: metrics.bulletWidth,
+                    prefix: hiddenPrefix(of: marker.prefixRange, source: source)
+                ),
+                range: line
+            )
+            styleMarkup(in: attributed, range: marker.prefixRange, visibility: .concealed)
+            attributed.addAttribute(.hiMarkdownFrozenBlockMarkup, value: true, range: marker.prefixRange)
+            applyBulletAttachment(
+                to: attributed,
+                block: MarkdownBlock(
+                    kind: .unorderedListItem, sourceRange: content, markupRange: marker.prefixRange,
+                    contentRange: marker.text(in: content)
+                ),
+                source: source as String,
+                resolvedDepth: lists.depth(of: content, quoteDepth: quoteDepth)
+            )
+            applyNestedHeadingStyle(in: attributed, content: marker.text(in: content), source: source)
+        }
     }
 
-    /// Renders an unordered-list item written inside a blockquote (`> - item`) with
-    /// a bullet glyph in place of the `-`/`*`/`+` marker (reusing the top-level
-    /// bullet attachment over a synthetic list block), keeping the quote indent. A
-    /// task item (`- [x]`) is left to `applyQuotedTaskStyle`. A nested item steps
-    /// its indent in per level — see `applyQuotedListDepthIndent`.
-    func applyQuotedUnorderedListStyle(
+    /// A further line of an item in a quote.
+    private func applyQuotedItemTextStyle(
         in attributed: NSMutableAttributedString,
-        lineRange: NSRange,
-        innerStart: Int,
-        source: NSString
+        line: NSRange,
+        content: NSRange,
+        depth quoteDepth: Int,
+        source: NSString,
+        lists: inout MarkdownListIndent.DepthResolver
     ) {
-        let lineEnd = NSMaxRange(lineRange)
-        guard innerStart >= 0, innerStart < lineEnd, lineEnd <= source.length else { return }
-        var i = innerStart
-        while i < lineEnd, source.character(at: i) == 0x20 || source.character(at: i) == 0x09 { i += 1 }
-        guard i + 1 < lineEnd else { return }
-        let bullet = source.character(at: i)
-        guard bullet == 0x2D || bullet == 0x2A || bullet == 0x2B,
-              source.character(at: i + 1) == 0x20 || source.character(at: i + 1) == 0x09 else { return }
-        let afterMarker = i + 2
-        let inner = NSRange(location: innerStart, length: lineEnd - innerStart)
-        guard MarkdownTaskListMarker(in: source, line: inner) == nil else { return }
-        guard afterMarker <= lineEnd else { return }
-        // `markupRange` starts at `innerStart` (not `i`), so it carries the
-        // item's own leading whitespace: `blockMarkerRangeAndIndent`
-        // (`applyBulletAttachment`'s depth lookup) and `listDepth` both derive
-        // nesting depth by counting leading whitespace WITHIN `markupRange`
-        // itself, the same convention a top-level list item's markupRange
-        // (which starts at its line's true beginning) already uses. Starting
-        // this one at the marker instead would always read depth 0, flattening
-        // every nested item's bullet shape to a top-level disc.
-        let block = MarkdownBlock(
-            kind: .unorderedListItem,
-            sourceRange: NSRange(location: innerStart, length: lineEnd - innerStart),
-            markupRange: NSRange(location: innerStart, length: (i - innerStart) + 2),
-            contentRange: NSRange(location: afterMarker, length: lineEnd - afterMarker)
-        )
-        applyBulletAttachment(to: attributed, block: block, source: source as String)
-        applyQuotedListDepthIndent(
-            in: attributed, lineRange: lineRange, leadingWhitespaceColumns: i - innerStart, hangingExtra: bulletBoxWidth
-        )
-        applyNestedHeadingStyle(in: attributed, lineRange: lineRange, innerStart: afterMarker, source: source)
-    }
-
-    /// Renders an ordered-list item written inside a blockquote (`> 1. item`):
-    /// right-aligns the number in a fixed column with tabular figures, the
-    /// same as a top-level ordered item, on top of the quote's own base
-    /// indent — nesting steps in per level like the unordered/task cases.
-    /// Unlike those, the depth-aware paragraph style always applies (even at
-    /// depth 0), since an ordered item's right-aligned-number column layout
-    /// is not simply "the quote's plain paragraph style, unchanged."
-    func applyQuotedOrderedListStyle(
-        in attributed: NSMutableAttributedString,
-        lineRange: NSRange,
-        innerStart: Int,
-        source: NSString
-    ) {
-        let lineEnd = NSMaxRange(lineRange)
-        guard innerStart >= 0, innerStart < lineEnd, lineEnd <= source.length else { return }
-        let inner = NSRange(location: innerStart, length: lineEnd - innerStart)
-        guard let marker = MarkdownListMarkerGeometry(in: source, line: inner),
-              let numberRange = marker.numberRange, marker.hasSeparatingWhitespace,
-              lineEnd <= attributed.length,
-              MarkdownTaskListMarker(in: source, line: inner) == nil else { return }
-        let quoteBase = (attributed.attribute(
-            .paragraphStyle,
-            at: lineRange.location,
-            effectiveRange: nil
-        ) as? NSParagraphStyle)?.headIndent ?? 0
-        let depth = marker.indent / 2
-        let base = quoteBase + MarkdownAttributeRenderer.listIndentStep * CGFloat(depth)
-        let markerText = source.substring(with: marker.prefixRange)
+        guard let item = lists.enclosure(ofLineAt: content.location, quoteDepth: quoteDepth, continuesText: true)
+        else { return }
+        let prefix = MarkdownListMarkerGeometry.leadingIndent(in: source, line: content)
         attributed.addAttribute(
             .paragraphStyle,
-            value: orderedListParagraphStyle(base: base, markerWidth: orderedMarkerWidth(markerText)),
-            range: lineRange
-        )
-        let numberAndSeparator = NSRange(
-            location: numberRange.location,
-            length: NSMaxRange(marker.prefixRange) - numberRange.location
-        )
-        applyOrderedListMarkerStyle(in: attributed, range: numberAndSeparator)
-        applyNestedHeadingStyle(
-            in: attributed, lineRange: lineRange, innerStart: NSMaxRange(marker.prefixRange), source: source
-        )
-    }
-
-    /// Steps a quoted list item's indent in per nesting level, on top of
-    /// whatever base indent the enclosing quote/callout already applied
-    /// (read back from the paragraph style already in effect at the line's
-    /// start, so this works uniformly whether the caller is a plain
-    /// blockquote's `quoteParagraphStyle(depth:)` or an alert callout's own
-    /// callout-body paragraph style — no separate quote-depth parameter
-    /// needed). A depth-0 item (flush with the quote's own indent, no
-    /// leading whitespace before its marker beyond the `> ` prefix) is left
-    /// alone: the base indent already positions it correctly, and skipping
-    /// the no-op avoids replacing a paragraph style object for every
-    /// non-nested quoted list item.
-    private func applyQuotedListDepthIndent(
-        in attributed: NSMutableAttributedString,
-        lineRange: NSRange,
-        leadingWhitespaceColumns: Int,
-        hangingExtra: CGFloat
-    ) {
-        let depth = max(0, leadingWhitespaceColumns) / 2
-        guard depth > 0, lineRange.location >= 0, lineRange.location < attributed.length else { return }
-        let base = (attributed.attribute(
-            .paragraphStyle,
-            at: lineRange.location,
-            effectiveRange: nil
-        ) as? NSParagraphStyle)?.headIndent ?? 0
-        attributed.addAttribute(
-            .paragraphStyle,
-            value: listParagraphStyle(
-                indent: MarkdownAttributeRenderer.listIndentStep * CGFloat(depth) + base,
-                hangingExtra: hangingExtra
+            value: indentedParagraphStyle(
+                textIndent: metrics.contentIndent(in: item, source: source),
+                prefix: LeadingSpace(
+                    in: source, range: NSRange(location: content.location, length: prefix.length),
+                    font: bodyFont(ofSize: metrics.bodySize)
+                )
             ),
-            range: lineRange
+            range: line
         )
     }
 
@@ -218,28 +212,14 @@ public extension MarkdownAttributeRenderer {
 
     /// Accents a nested alert's `[!KIND]` marker line written inside a blockquote
     /// (`> > [!WARNING]`) — which the alert parser only matches at one `>` level —
-    /// so it reads as a callout header in the kind's accent color. The body lines
-    /// and any nested list are styled by the other quoted helpers.
-    func applyQuotedAlertStyle(
+    /// so it reads as a callout header in the kind's accent color.
+    private func applyQuotedAlertStyle(
         in attributed: NSMutableAttributedString,
-        lineRange: NSRange,
-        innerStart: Int,
+        content: NSRange,
         source: NSString,
         visibilityPolicy: MarkupVisibilityPolicy
     ) {
-        let lineEnd = NSMaxRange(lineRange)
-        guard innerStart >= 0, innerStart < lineEnd, lineEnd <= source.length else { return }
-        var i = innerStart
-        while i < lineEnd, source.character(at: i) == 0x20 || source.character(at: i) == 0x09 { i += 1 }
-        guard i + 2 < lineEnd, source.character(at: i) == 0x5B,
-              source.character(at: i + 1) == 0x21 else { return } // [ !
-        var j = i + 2
-        while j < lineEnd, source.character(at: j) != 0x5D { j += 1 }
-        guard j < lineEnd else { return }
-        let kindText = source.substring(with: NSRange(location: i + 2, length: j - (i + 2)))
-            .trimmingCharacters(in: .whitespaces).lowercased()
-        guard let kind = MarkdownBlock.AlertKind(rawValue: kindText) else { return }
-        let marker = NSRange(location: i, length: j - i + 1)
+        guard let (kind, marker) = MarkdownQuotedAlert.marker(in: content, source: source) else { return }
         styleAlertHeader(
             in: attributed,
             range: marker,
@@ -247,5 +227,12 @@ public extension MarkdownAttributeRenderer {
             kind: kind,
             visibility: visibilityPolicy.alertMarkerVisibility(in: marker)
         )
+    }
+}
+
+private extension MarkdownListMarkerGeometry {
+    /// What stands behind the marker in `line`.
+    func text(in line: NSRange) -> NSRange {
+        NSRange(location: contentLocation, length: max(0, NSMaxRange(line) - contentLocation))
     }
 }

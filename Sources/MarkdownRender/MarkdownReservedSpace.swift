@@ -24,6 +24,24 @@ public extension NSLayoutManager {
         guard let span = reservedSpan(forCharacterAt: index), let textStorage else { return nil }
         return textStorage.lineStartsAtRight(at: index) ? span.minX + span.width - width : span.minX
     }
+
+    /// The picture of the checkbox at `index` and its frame in container coordinates. It is centered
+    /// on the body of a label in mixed case. Line spacing and descenders do not move that center.
+    @MainActor
+    func checkboxPlacement(
+        of checkbox: MarkdownCheckboxGlyph, forCharacterAt index: Int
+    ) -> (image: PlatformImage, frame: CGRect)? {
+        guard let textStorage, index < textStorage.length,
+              let font = textStorage.attribute(.font, at: index, effectiveRange: nil) as? PlatformFont,
+              let image = MarkdownCheckboxImageCache.image(
+                  isChecked: checkbox.isChecked, pointSize: font.pointSize * 0.88, color: checkbox.color
+              ),
+              let x = leadingX(ofDrawing: image.size.width, forCharacterAt: index) else { return nil }
+        let glyph = glyphIndexForCharacter(at: index)
+        let baseline = lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).minY + location(forGlyphAt: glyph).y
+        let center = baseline - (font.xHeight + font.capHeight) / 4
+        return (image, CGRect(origin: CGPoint(x: x, y: center - image.size.height / 2), size: image.size))
+    }
 }
 
 public extension NSAttributedString {

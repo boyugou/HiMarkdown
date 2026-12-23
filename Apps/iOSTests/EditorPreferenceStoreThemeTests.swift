@@ -77,17 +77,18 @@ final class EditorPreferenceStoreThemeTests: XCTestCase {
     }
 
     @MainActor
-    func testLiveContrastTraitRestylesQuotesWithoutReplacingTheDocument() throws {
+    func testLiveContrastTraitRestylesLinksWithoutReplacingTheDocument() throws {
         EditorPreferenceStore.selectedTheme = .sepia
         let host = EditorViewController(document: MarkdownUIDocument(fileURL: URL(fileURLWithPath: "/unused.md")))
         host.loadViewIfNeeded()
         host.traitOverrides.accessibilityContrast = .normal
         host.updateTraitsIfNeeded()
         let controller = host.controller
-        let source = "> A quote with **bold text**."
+        let source = "> A quote with [a link](https://example.com)."
         controller.source = source
         let storage = controller.textView.textStorage
         let quote = (source as NSString).range(of: "quote").location
+        let link = (source as NSString).range(of: "a link").location
         let selection = NSRange(location: quote, length: 0)
         controller.textView.selectedRange = selection
         let revision = controller.parseCache.characterRevision
@@ -95,7 +96,7 @@ final class EditorPreferenceStoreThemeTests: XCTestCase {
         XCTAssertEqual(controller.textView.backgroundColor, paper)
         XCTAssertEqual(host.view.backgroundColor, paper)
         func color() throws -> UIColor {
-            try XCTUnwrap(storage.attribute(.foregroundColor, at: quote, effectiveRange: nil) as? UIColor)
+            try XCTUnwrap(storage.attribute(.foregroundColor, at: link, effectiveRange: nil) as? UIColor)
         }
         let original = try color()
         host.traitOverrides.accessibilityContrast = .high

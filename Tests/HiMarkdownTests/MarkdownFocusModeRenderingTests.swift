@@ -22,7 +22,7 @@ final class MarkdownFocusModeRenderingTests: XCTestCase {
         let dimmedColor = rendered.attribute(.foregroundColor, at: para2Location, effectiveRange: nil) as? NSColor
 
         XCTAssertEqual(activeColor, NSColor.labelColor)
-        XCTAssertEqual(dimmedColor, ThemePalette(theme: .system).color(.secondaryText).withAlphaComponent(0.68))
+        XCTAssertEqual(dimmedColor, MarkdownAttributeRenderer.fadedInFocusMode(.labelColor))
     }
 
     func testFocusModeDimmingUsesCurrentThemePalette() {
@@ -45,7 +45,7 @@ final class MarkdownFocusModeRenderingTests: XCTestCase {
         let para2Location = (source as NSString).range(of: "Para 2").location
         let dimmedColor = rendered.attribute(.foregroundColor, at: para2Location, effectiveRange: nil) as? NSColor
 
-        XCTAssertEqual(dimmedColor, palette.color(.secondaryText).withAlphaComponent(0.68))
+        XCTAssertEqual(dimmedColor, palette.color(.text).faded(by: MarkdownAttributeRenderer.focusFade))
     }
 
     func testFocusModeOffLeavesParagraphsAtNormalColor() {
@@ -114,7 +114,7 @@ final class MarkdownFocusModeRenderingTests: XCTestCase {
             effectiveRange: nil
         ) as? NSColor
 
-        XCTAssertEqual(dimmedColor, ThemePalette(theme: .system).color(.secondaryText).withAlphaComponent(0.68))
+        XCTAssertEqual(dimmedColor, MarkdownAttributeRenderer.fadedInFocusMode(.labelColor))
         XCTAssertNil(
             untouchedColor,
             "partial focus-mode renders should not scan or write attributes outside the restricted range"

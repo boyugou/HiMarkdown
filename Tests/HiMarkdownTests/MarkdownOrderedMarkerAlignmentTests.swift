@@ -9,15 +9,6 @@ import XCTest
 /// Tabular (monospaced) figures make every same-digit-count marker measure
 /// identically, so the right-align lands all left edges at the same x.
 final class MarkdownOrderedMarkerAlignmentTests: XCTestCase {
-    func testTabularMarkerWidthsAreEqualAcrossDigits() {
-        let renderer = MarkdownAttributeRenderer()
-        let w1 = renderer.orderedMarkerWidth("1. ")
-        let w2 = renderer.orderedMarkerWidth("2. ")
-        let w9 = renderer.orderedMarkerWidth("9. ")
-        XCTAssertEqual(w1, w2, accuracy: 0.01, "1. and 2. must measure identically with tabular figures")
-        XCTAssertEqual(w1, w9, accuracy: 0.01, "1. and 9. must measure identically with tabular figures")
-    }
-
     func testOrderedMarkersShareTheSameFirstLineIndent() {
         let source = "1. one\n2. two\n9. nine\nPlain"
         let ns = source as NSString

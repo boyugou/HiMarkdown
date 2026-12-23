@@ -151,7 +151,7 @@ final class MarkdownLinkAndImageRenderingTests: XCTestCase {
 
         XCTAssertEqual(rendered.string, source)
         XCTAssertNil(rendered.attribute(.attachment, at: imageLocation, effectiveRange: nil))
-        XCTAssertLessThanOrEqual(preview.bounds.width, 220)
+        XCTAssertEqual(preview.bounds.width, 300, accuracy: 0.5, "a wide picture fills the column")
         XCTAssertEqual(preview.bounds.width / preview.bounds.height, 2.0, accuracy: 0.01)
     }
 

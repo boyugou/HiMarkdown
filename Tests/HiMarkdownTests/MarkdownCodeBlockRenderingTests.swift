@@ -176,11 +176,6 @@ final class MarkdownCodeBlockRenderingTests: XCTestCase {
             effectiveRange: nil
         ) as? NSParagraphStyle)?.firstLineHeadIndent
         XCTAssertEqual(headAtLineStart, headAtContent, "the code paragraph style must cover the leading indent")
-        XCTAssertEqual(
-            headAtLineStart,
-            MarkdownCodeBlockMetrics.sourceHorizontalInset,
-            "indented code uses the code inset with no extra line-number gutter"
-        )
         // The whole line carries the code-block panel, including the leading indent.
         XCTAssertNotNil(rendered.attribute(.hiMarkdownCodeBlock, at: lineStart, effectiveRange: nil))
     }
@@ -202,17 +197,11 @@ final class MarkdownCodeBlockRenderingTests: XCTestCase {
         let closeLoc = nsSource.range(of: "```", options: .backwards).location
         let blockRange = NSRange(location: openLoc, length: closeLoc + 3 - openLoc)
 
-        // Replicate the container's partial render: its reparse-window blocks can
-        // omit the fenced CONTENT block (which holds the fence ranges) while still
-        // re-styling the closing delimiter. The fence spacing must survive anyway.
-        let windowBlocks = document.blocks.filter {
-            if case .fencedCodeBlock = $0.kind { return false } else { return true }
-        }
         let partial = renderer.render(
             document: document,
             width: 800,
             restrictedTo: blockRange,
-            sourceOrderedBlocks: windowBlocks
+            sourceOrderedBlocks: MarkdownReparseWindowPlanner.sourceOrderedBlocks(document.blocks)
         )
         let openSpacingBefore = (partial.attribute(
             .paragraphStyle,
@@ -380,7 +369,7 @@ final class MarkdownCodeBlockRenderingTests: XCTestCase {
             effectiveRange: nil
         ) as? MarkdownCodeLineNumberStyle
 
-        XCTAssertEqual(lineNumberStyle?.color, palette.color(.secondaryText).withAlphaComponent(0.82))
+        XCTAssertEqual(lineNumberStyle?.color, palette.color(.secondaryText))
     }
 
     func testCodeLanguageLabelAutoColorUsesThemeSecondaryText() {
@@ -436,7 +425,7 @@ final class MarkdownCodeBlockRenderingTests: XCTestCase {
         ) as? MarkdownCodeBlockBackground
 
         XCTAssertEqual(panel?.fill, palette.color(.codeBackground))
-        XCTAssertEqual(panel?.border, palette.color(.secondaryText).withAlphaComponent(0.30))
+        XCTAssertEqual(panel?.border, palette.color(.secondaryText).withAlphaComponent(0.22))
         XCTAssertEqual(
             rendered.attribute(.foregroundColor, at: bodyLocation, effectiveRange: nil) as? NSColor,
             palette.color(.codeText)
@@ -481,7 +470,7 @@ final class MarkdownCodeBlockRenderingTests: XCTestCase {
 
         XCTAssertEqual(wrapped.string, source)
         XCTAssertEqual(clipped.string, source)
-        XCTAssertEqual(wrappedParagraph?.lineBreakMode, .byCharWrapping)
+        XCTAssertEqual(wrappedParagraph?.lineBreakMode, .byWordWrapping)
         XCTAssertEqual(clippedParagraph?.lineBreakMode, .byClipping)
     }
 

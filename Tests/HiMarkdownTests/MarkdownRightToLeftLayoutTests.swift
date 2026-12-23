@@ -144,8 +144,7 @@ final class MarkdownRightToLeftLayoutTests: XCTestCase {
         let letterX = layout.location(forGlyphAt: word).x + view.textContainerOrigin.x
         XCTAssertLessThan(letterX, boxes[0].minX)
 
-        var bars: [NSRect] = []
-        view.enumerateBlockquoteBarRects(in: view.bounds) { bars.append($0) }
+        let bars = view.quoteDecorations(in: view.bounds).bars.map(\.rect)
         XCTAssertEqual(bars.count, 3)
         XCTAssertEqual(bars[0].maxX, right, accuracy: 0.5)
         XCTAssertLessThan(bars[1].maxX, bars[0].minX)
@@ -166,6 +165,24 @@ final class MarkdownRightToLeftLayoutTests: XCTestCase {
             let point = NSPoint(x: item.rect.midX, y: item.rect.midY)
             XCTAssertEqual(
                 view.tableOfContentsHeadingLocation(forClickAt: point), item.row.entry.sourceLocation
+            )
+        }
+    }
+
+    func testCodeInAnItemStartsAtTheInsetOfItsPanel() throws {
+        for item in [
+            "1. \(hello)\n\n   ```\n   code\n   ```",
+            "- \(hello)\n\n  - \(shalom)\n\n    ```\n    code\n    ```"
+        ] {
+            let (_, view) = try layOut(item + "\n\n\(hello)\n")
+            let layout = try XCTUnwrap(view.layoutManager)
+            let glyphs = layout.glyphRange(
+                forCharacterRange: (view.string as NSString).range(of: "code"), actualCharacterRange: nil
+            )
+            let code = layout.boundingRect(forGlyphRange: glyphs, in: try XCTUnwrap(view.textContainer))
+            let panel = try XCTUnwrap(view.codeBlockPanels().first).rect
+            XCTAssertEqual(
+                code.minX + view.textContainerOrigin.x, panel.minX + view.pageMetrics.codeInset, accuracy: 1, item
             )
         }
     }
