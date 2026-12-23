@@ -58,6 +58,23 @@ final class EditorViewController: UIViewController {
 
     private var fileState = FileState.unopened
     var pendingReveal: DocumentReveal?
+
+    /// A long document takes a while to become a PDF. The Share button turns into a
+    /// spinner meanwhile.
+    var isExporting = false {
+        didSet {
+            guard isExporting != oldValue else { return }
+            let spinner = UIActivityIndicatorView(style: .medium)
+            spinner.startAnimating()
+            shareBarButton?.customView = isExporting ? spinner : nil
+        }
+    }
+
+    /// See `EditorViewController+Naming`.
+    var followsTitle = false
+    var namingDelay: Task<Void, Never>?
+    /// The app just made this file for a new note.
+    var isNewNote = false
     private(set) var hasAppeared = false
     private let openingIndicator = UIActivityIndicatorView(style: .medium)
 
@@ -114,10 +131,8 @@ final class EditorViewController: UIViewController {
         let textTrailing = textView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor)
         textTrailingConstraint = textTrailing
         NSLayoutConstraint.activate([
-            // Top pins below the hosting navigation bar (in the safe area); the
-            // bottom runs to the view edge so the keyboard inset can extend under
-            // the home indicator.
-            textView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            // Text runs beneath the bar at the top and the home indicator.
+            textView.topAnchor.constraint(equalTo: view.topAnchor),
             textView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             textView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
             textTrailing
@@ -144,7 +159,7 @@ final class EditorViewController: UIViewController {
         optionsBarButton = options
         let shareButton = UIBarButtonItem(
             image: UIImage(systemName: "square.and.arrow.up"),
-            primaryAction: UIAction { [weak self] _ in self?.shareDocument() }
+            menu: makeShareMenu()
         )
         shareButton.accessibilityLabel = NSLocalizedString("Share", comment: "")
         shareBarButton = shareButton
@@ -195,6 +210,7 @@ final class EditorViewController: UIViewController {
             if !self.document.source.isLiterallyEqual(to: source) {
                 self.document.source = source
                 self.document.updateChangeCount(.done)
+                self.titleMayHaveChanged()
             }
         }
 
@@ -217,7 +233,7 @@ final class EditorViewController: UIViewController {
 
     /// The name and place of the file, at first and after it moved elsewhere.
     func updateLocation() {
-        navigationItem.title = document.fileURL.deletingPathExtension().lastPathComponent
+        showName()
         controller.documentURL = document.fileURL
         // The user-activity carries the open file so the document can be handed
         // off to another device (resolved by SceneDelegate / the browser).
@@ -287,6 +303,7 @@ final class EditorViewController: UIViewController {
 
     private func showOpenedDocument(prepared: MarkdownOpeningParse? = nil) {
         controller.replaceSource(document.source, prepared: prepared)
+        startFollowingTitle()
         onDocumentOpened?()
         // A new (empty) document opens ready to type; an existing
         // one waits for a deliberate tap so its content is read
@@ -294,10 +311,10 @@ final class EditorViewController: UIViewController {
         let testFocus = ProcessInfo.processInfo.environment["HIMARKDOWN_OPEN_SAMPLE"] != nil
         // The browser seeds new files with "# \n", so empty-only
         // never matched and a fresh document didn't focus.
-        let isFreshTemplate = document.source.isEmpty || document.source == "# \n"
+        let isFreshTemplate = document.source.isEmpty || document.source == MyFilesStore.newNote
         if isFreshTemplate || testFocus {
             controller.textView.becomeFirstResponder()
-            if document.source == "# \n" {
+            if document.source == MyFilesStore.newNote {
                 controller.textView.selectedRange = NSRange(location: 2, length: 0)
             }
             // Launch seam: place the caret at a given offset so a
@@ -360,8 +377,6 @@ final class EditorViewController: UIViewController {
     /// The editor's options menu: share the document and adjust the reader text
     /// size (persisted across documents and relaunches).
     private func makeOptionsButton() -> UIBarButtonItem {
-        // Share is its own nav-bar button; the menu keeps the less-frequent
-        // actions (find, text size).
         let find = UIAction(
             title: NSLocalizedString("Find & Replace…", comment: ""),
             image: UIImage(systemName: "magnifyingglass")
@@ -403,73 +418,24 @@ final class EditorViewController: UIViewController {
             title: NSLocalizedString("Settings…", comment: ""),
             image: UIImage(systemName: "gearshape")
         ) { [weak self] _ in
-            self?.presentSettings()
+            (self?.splitViewController as? WorkspaceSplitViewController)?.presentSettings()
         }
         let textSize = UIMenu(
             title: NSLocalizedString("Text Size", comment: ""),
             image: UIImage(systemName: "textformat.size"),
             children: [textSizeActions]
         )
-        // Deferred + uncached so the checkmarks reflect the CURRENT stored
-        // values each time the menu opens. Em dashes only applies when smart
-        // punctuation is on, so it is disabled until then.
-        let punctuation = UIDeferredMenuElement.uncached { [weak self] completion in
-            let smart = UIAction(
-                title: NSLocalizedString("Smart Punctuation", comment: ""),
-                image: UIImage(systemName: "quote.opening"),
-                state: EditorPreferenceStore.smartPunctuation ? .on : .off
-            ) { _ in
-                EditorPreferenceStore.smartPunctuation.toggle()
-                self?.controller.smartPunctuationEnabled = EditorPreferenceStore.smartPunctuation
-            }
-            let emDashes = UIAction(
-                title: NSLocalizedString("Prefer Em Dashes", comment: ""),
-                image: UIImage(systemName: "minus"),
-                attributes: EditorPreferenceStore.smartPunctuation ? [] : .disabled,
-                state: EditorPreferenceStore.preferEmDashes ? .on : .off
-            ) { _ in
-                EditorPreferenceStore.preferEmDashes.toggle()
-                self?.controller.preferEmDashes = EditorPreferenceStore.preferEmDashes
-            }
-            completion([smart, emDashes])
-        }
-        let export = UIMenu(
-            title: NSLocalizedString("Export", comment: ""),
-            image: UIImage(systemName: "square.and.arrow.up.on.square"),
-            children: exportActions()
-        )
-        // Quick text-size nudges stay on the menu for one-tap access; the full
-        // Settings sheet (theme, size, typing) sits in its own group below.
-        let quickActions = UIMenu(title: "", options: .displayInline, children: [find, statistics, export, textSize])
-        let preferences = UIMenu(title: "", options: .displayInline, children: [settings, punctuation])
-        let menu = UIMenu(children: [quickActions, preferences])
-        return UIBarButtonItem(image: UIImage(systemName: "ellipsis.circle"), menu: menu)
+        let menu = UIMenu(children: [
+            UIMenu(options: .displayInline, children: [find, statistics, textSize]),
+            UIMenu(options: .displayInline, children: [settings])
+        ])
+        return UIBarButtonItem(image: UIImage(systemName: "ellipsis"), menu: menu)
     }
 
     /// The ⌘N entry point: creation lives on the file browser (a sibling split
     /// column), reached through the workspace split coordinator.
     func requestNewDocument() {
         (splitViewController as? WorkspaceSplitViewController)?.rootBrowser.createDocument()
-    }
-
-    /// Presents the reader settings sheet (theme, text size, typing). Changes
-    /// apply live to the open editor via `applyReaderSettings`.
-    private func presentSettings() {
-        let settingsView = MarkdownSettingsView(
-            onApply: { [weak self] in self?.applyReaderSettings() },
-            onDone: { [weak self] in self?.dismiss(animated: true) }
-        )
-        let host = UIHostingController(rootView: settingsView)
-        host.modalPresentationStyle = .formSheet
-        // A presented sheet takes its appearance from the window, not the
-        // presenter's override, so pin it to the theme too — otherwise a dark
-        // theme leaves the editor chrome dark but the sheet stranded in light.
-        host.overrideUserInterfaceStyle = EditorPreferenceStore.selectedThemeInterfaceStyle
-        if let sheet = host.sheetPresentationController {
-            sheet.detents = [.medium(), .large()]
-            sheet.prefersGrabberVisible = true
-        }
-        present(host, animated: true)
     }
 
     /// Presents the document statistics (words, characters, structure, reading
@@ -526,7 +492,7 @@ final class EditorViewController: UIViewController {
     /// Rebuilds the editor's renderer with the latest stored reader settings
     /// (theme + size) and pins the editor's appearance to the theme's side, so a
     /// settings change is reflected without reopening the document.
-    private func applyReaderSettings() {
+    func applyReaderSettings() {
         controller.smartPunctuationEnabled = EditorPreferenceStore.smartPunctuation
         controller.preferEmDashes = EditorPreferenceStore.preferEmDashes
         let settings = EditorPreferenceStore.themedRenderSettings(scaledFor: traitCollection)
@@ -537,16 +503,21 @@ final class EditorViewController: UIViewController {
         // Pin the whole window (sidebar + editor) to the theme so the two columns
         // stay coherent rather than splitting light/dark down the middle.
         (splitViewController as? WorkspaceSplitViewController)?.applyThemeAppearance()
-        // Keep the open settings sheet in step with the theme it is changing.
-        presentedViewController?.overrideUserInterfaceStyle = style
     }
 
     /// All callers share the in-flight final save. Keep the editor and its
     /// draft alive until UIKit returns, even if its window is being removed.
-    func flushAndCloseDocument(completion: (@MainActor @Sendable (Bool) -> Void)? = nil) {
+    /// The file keeps its name with `keepsName`, for a change that already refers to it.
+    func flushAndCloseDocument(
+        keepsName: Bool = false, completion: (@MainActor @Sendable (Bool) -> Void)? = nil
+    ) {
         let opening: Task<Bool, Never>?
         switch fileState {
         case .closed, .unopened:
+            // Nobody saw this note, so there is nothing to save in it.
+            if case .unopened = fileState, isNewNote, !keepsName {
+                MyFilesStore().discardNoteWithoutText(document.fileURL)
+            }
             fileState = .closed
             completion?(true)
             return
@@ -563,12 +534,22 @@ final class EditorViewController: UIViewController {
 
         let closing = Task { @MainActor in
             let wasOpened = await opening?.value ?? true
+            if keepsName { namingDelay?.cancel() } else { await takeNameFromTitle() }
+            // `close` waits more than half a second before it writes changes. Saving first
+            // brings the list back at once; `close` still reports text that was not saved.
+            if wasOpened, document.hasUnsavedChanges {
+                await withCheckedContinuation { saved in document.autosave { _ in saved.resume() } }
+            }
             let success = wasOpened
                 ? await withCheckedContinuation { continuation in
                     document.close { continuation.resume(returning: $0) }
                 }
                 : true
             fileState = success ? .closed : .ready
+            if success, isNewNote, !keepsName {
+                let file = document.fileURL
+                await Task.detached { MyFilesStore().discardNoteWithoutText(file) }.value
+            }
             updateDocumentInteraction()
             if !success {
                 if opening != nil { showOpenedDocument() }

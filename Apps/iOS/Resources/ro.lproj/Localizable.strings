@@ -21,8 +21,6 @@
 "Redo" = "Refă";
 "Reset Text Size" = "Resetează dimensiunea textului";
 "Share" = "Partajează";
-"Share as HTML" = "Partajează ca HTML";
-"Share as PDF" = "Partajează ca PDF";
 "Smaller Text" = "Text mai mic";
 "Strikethrough" = "Tăiat cu o linie";
 "Task List" = "Listă de sarcini";
@@ -58,7 +56,6 @@
 "System follows your device's light or dark setting. Other themes set their own colors." = "Tema „Sistem“ urmează setarea luminoasă sau întunecată a dispozitivului tău. Celelalte teme își stabilesc propriile culori.";
 "Convert a typed double hyphen toward an em dash." = "Convertește două cratime introduse într-o linie de pauză.";
 
-"Share as EPUB" = "Partajează ca EPUB";
 "Highlight" = "Evidențiere";
 "Inline Math" = "Formulă în linie";
 "Increase Indent" = "Mărește indentarea";
@@ -78,8 +75,6 @@
 "Toggle Comment" = "Comută comentariul";
 "Select" = "Selectează";
 "Move" = "Mută";
-"No items selected" = "Niciun element selectat";
-"%d items selected" = "%d elemente selectate";
 "Deleted %d items" = "%d elemente șterse";
 "Copy as Plain Text" = "Copiază ca text simplu";
 "Privacy Policy" = "Politica de confidențialitate";
@@ -128,7 +123,6 @@
 "Under a minute" = "Sub un minut";
 "1 item" = "1 element";
 "Size" = "Dimensiune";
-"This folder is empty. Tap + to add a document." = "Folderul este gol. Atinge + ca să adaugi un document.";
 "Folder Name" = "Nume folder";
 "Choose a document from My Files to start editing." = "Alege un document din „Fișierele mele” ca să începi editarea.";
 "As you type, straight quotes become curly quotes and two hyphens become an en dash (–). Prefer Em Dashes makes them an em dash (—) instead." = "Pe măsură ce scrii, ghilimelele drepte devin ghilimele curbate, iar două cratime devin o liniuță de interval (–). Dacă „Preferă liniile de pauză” este activat, devin o linie de pauză (—).";

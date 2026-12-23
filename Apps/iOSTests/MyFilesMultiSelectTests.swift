@@ -85,21 +85,21 @@ final class MyFilesMultiSelectTests: XCTestCase {
         let path = try XCTUnwrap(browser.dataSource.indexPath(for: item))
         browser.collectionView.selectItem(at: path, animated: false, scrollPosition: [])
         browser.selectionDidChange()
-        let toolbar = try XCTUnwrap(browser.selectionToolbar)
-        XCTAssertEqual(toolbar.items?.first?.isEnabled, true)
-        XCTAssertEqual(toolbar.items?.last?.isEnabled, true)
+        XCTAssertEqual(browser.navigationItem.title, "1 Selected")
+        XCTAssertEqual(browser.toolbarItems?.first?.isEnabled, true)
+        XCTAssertEqual(browser.toolbarItems?.last?.isEnabled, true)
 
         browser.moveItems(browser.selectedItems, into: destination)
 
-        XCTAssertEqual(toolbar.items?.first?.isEnabled, false)
-        XCTAssertEqual(toolbar.items?.last?.isEnabled, false)
+        XCTAssertEqual(browser.toolbarItems?.first?.isEnabled, false)
+        XCTAssertEqual(browser.toolbarItems?.last?.isEnabled, false)
         let deadline = ContinuousClock.now + .seconds(2)
         while browser.isMovingItems, ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(10))
         }
         XCTAssertFalse(browser.isSelecting)
         XCTAssertTrue(browser.selectedItems.isEmpty)
-        XCTAssertNil(browser.selectionToolbar)
+        XCTAssertNotNil(browser.navigationItem.searchController, "the search field returns")
         XCTAssertFalse(FileManager.default.fileExists(atPath: note.path))
         XCTAssertTrue(FileManager.default.fileExists(atPath: destination.appendingPathComponent("Trip.md").path))
     }

@@ -84,7 +84,7 @@ extension MyFilesViewController: UICollectionViewDelegate {
 
     // MARK: - Open
 
-    func openEditor(for url: URL, matching query: String? = nil) {
+    func openEditor(for url: URL, matching query: String? = nil, isNewNote: Bool = false) {
         // Mark the row open in the sidebar (tap, create, import, and open-in all
         // route through here).
         selectedURL = url
@@ -93,7 +93,7 @@ extension MyFilesViewController: UICollectionViewDelegate {
         // The split coordinator owns the editor column and the open-document
         // lifecycle (flush/close on swap); route every open through it.
         if let split = workspace {
-            split.openDocument(url, revealing: query.map(DocumentReveal.searchResult))
+            split.openDocument(url, revealing: query.map(DocumentReveal.searchResult), isNewNote: isNewNote)
             return
         }
         // Defensive fallback when not hosted in the split coordinator: present
@@ -113,7 +113,7 @@ extension MyFilesViewController: UICollectionViewDelegate {
             let url = try store.createDocument(named: NSLocalizedString("Untitled", comment: ""), in: directory)
             reload(animated: true)
             Haptics.created()
-            openEditor(for: url)
+            openEditor(for: url, isNewNote: true)
         } catch { presentError(error) }
     }
 
@@ -195,10 +195,10 @@ extension MyFilesViewController: UICollectionViewDelegate {
     func moveItems(_ items: [MyFilesItem], into destination: URL) {
         guard !items.isEmpty, !isMovingItems else { return }
         isMovingItems = true
-        updateSelectionToolbarState()
+        updateSelectionItems()
         let finish = {
             self.isMovingItems = false
-            self.updateSelectionToolbarState()
+            self.updateSelectionItems()
         }
         let change: (@escaping ([(item: MyFilesItem, destination: URL?)]) -> Void) -> Void = { complete in
             Task {

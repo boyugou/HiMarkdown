@@ -21,8 +21,6 @@
 "Redo" = "மீண்டும்செய்";
 "Reset Text Size" = "உரை அளவை மீட்டமை";
 "Share" = "பகிர்";
-"Share as HTML" = "HTML ஆகப் பகிர்";
-"Share as PDF" = "PDF ஆகப் பகிர்";
 "Smaller Text" = "சிறிய உரை";
 "Strikethrough" = "குறுக்குக்கோடு";
 "Task List" = "பணிப் பட்டியல்";
@@ -58,7 +56,6 @@
 "System follows your device's light or dark setting. Other themes set their own colors." = "“கணினி” தீம் உங்கள் சாதனத்தின் ஒளி அல்லது இருள் அமைப்பைப் பின்பற்றும். மற்ற தீம்கள் தங்கள் சொந்த வண்ணங்களை அமைக்கும்.";
 "Convert a typed double hyphen toward an em dash." = "தட்டச்சு செய்த இரண்டு ஹைபன்களை நீள கோடாக மாற்றும்.";
 
-"Share as EPUB" = "EPUB ஆகப் பகிர்";
 "Highlight" = "முன்னிலைப்படுத்து";
 "Inline Math" = "இன்லைன் கணிதம்";
 "Increase Indent" = "உள்தள்ளலை அதிகரி";
@@ -78,8 +75,6 @@
 "Toggle Comment" = "கருத்தை நிலைமாற்று";
 "Select" = "தேர்ந்தெடு";
 "Move" = "நகர்த்து";
-"No items selected" = "எந்த உருப்படியும் தேர்ந்தெடுக்கப்படவில்லை";
-"%d items selected" = "%d உருப்படிகள் தேர்ந்தெடுக்கப்பட்டன";
 "Deleted %d items" = "%d உருப்படிகள் நீக்கப்பட்டன";
 "Copy as Plain Text" = "எளிய உரையாக நகலெடு";
 "Privacy Policy" = "தனியுரிமைக் கொள்கை";
@@ -128,7 +123,6 @@
 "Under a minute" = "ஒரு நிமிடத்துக்கும் குறைவு";
 "1 item" = "1 உருப்படி";
 "Size" = "அளவு";
-"This folder is empty. Tap + to add a document." = "கோப்புறை காலியாக உள்ளது. ஆவணத்தைச் சேர்க்க + ஐத் தட்டு.";
 "Folder Name" = "கோப்புறைப் பெயர்";
 "Choose a document from My Files to start editing." = "திருத்தத் தொடங்க “எனது கோப்புகள்”இலிருந்து ஓர் ஆவணத்தைத் தேர்ந்தெடு.";
 "As you type, straight quotes become curly quotes and two hyphens become an en dash (–). Prefer Em Dashes makes them an em dash (—) instead." = "தட்டச்சு செய்யும்போது நேர் மேற்கோள்கள் வளைந்த மேற்கோள்களாகவும், இரண்டு ஹைபன்கள் குறுகிய கோடாகவும் (–) மாறும். “நீள கோடுகளை விரும்பு” இயக்கப்பட்டிருந்தால், அவை நீள கோடாக (—) மாறும்.";

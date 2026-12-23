@@ -21,8 +21,6 @@
 "Redo" = "실행 복귀";
 "Reset Text Size" = "텍스트 크기 재설정";
 "Share" = "공유";
-"Share as HTML" = "HTML로 공유";
-"Share as PDF" = "PDF로 공유";
 "Smaller Text" = "텍스트 작게";
 "Strikethrough" = "취소선";
 "Task List" = "작업 목록";
@@ -58,7 +56,6 @@
 "System follows your device's light or dark setting. Other themes set their own colors." = "“시스템” 테마는 기기의 밝게 또는 어둡게 설정을 따릅니다. 다른 테마는 자체 색상을 설정합니다.";
 "Convert a typed double hyphen toward an em dash." = "입력한 두 개의 하이픈을 전각 대시로 변환합니다.";
 
-"Share as EPUB" = "EPUB로 공유";
 "Highlight" = "하이라이트";
 "Inline Math" = "인라인 수식";
 "Increase Indent" = "들여쓰기 늘리기";
@@ -78,8 +75,6 @@
 "Toggle Comment" = "주석 켜기/끄기";
 "Select" = "선택";
 "Move" = "이동";
-"No items selected" = "선택된 항목 없음";
-"%d items selected" = "%d개 항목 선택됨";
 "Deleted %d items" = "%d개 항목 삭제됨";
 "Copy as Plain Text" = "일반 텍스트로 복사";
 "Privacy Policy" = "개인정보 처리방침";
@@ -128,7 +123,6 @@
 "Under a minute" = "1분 미만";
 "1 item" = "1개 항목";
 "Size" = "크기";
-"This folder is empty. Tap + to add a document." = "이 폴더는 비어 있습니다. +를 탭하여 문서를 추가하십시오.";
 "Folder Name" = "폴더 이름";
 "Choose a document from My Files to start editing." = "편집을 시작하려면 “내 파일”에서 문서를 선택하십시오.";
 "As you type, straight quotes become curly quotes and two hyphens become an en dash (–). Prefer Em Dashes makes them an em dash (—) instead." = "입력할 때 곧은 따옴표는 둥근 따옴표로, 두 개의 하이픈은 짧은 대시(–)로 바뀝니다. “전각 대시 선호”를 켜면 대신 긴 대시(—)로 바뀝니다.";

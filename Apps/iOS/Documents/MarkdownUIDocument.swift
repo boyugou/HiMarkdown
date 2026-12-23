@@ -99,6 +99,29 @@ class MarkdownUIDocument: UIDocument {
     /// The file was moved or renamed elsewhere while it is open here.
     var onMove: (@MainActor @Sendable (_ old: URL, _ new: URL) -> Void)?
 
+    /// Gives the open file another place. `UIDocument` pauses editing when someone else
+    /// moves the file; as its own presenter it hears about this move only from here.
+    func move(to target: URL, completion: @escaping @Sendable ((any Error)?) -> Void) {
+        performAsynchronousFileAccess {
+            let source = self.fileURL
+            var failure: NSError?
+            var result = Result<Void, any Error>.success(())
+            let coordinator = NSFileCoordinator(filePresenter: self)
+            coordinator.coordinate(
+                writingItemAt: source, options: .forMoving, writingItemAt: target, options: [], error: &failure
+            ) { from, to in
+                result = Result {
+                    try FileManager.default.moveItem(at: from, to: to)
+                    coordinator.item(at: from, didMoveTo: to)
+                }
+            }
+            if let failure { result = .failure(failure) }
+            if case .failure(let error) = result { completion(error); return }
+            self.presentedItemDidMove(to: target)
+            completion(nil)
+        }
+    }
+
     /// The file was deleted elsewhere while it is open here. `trash` is its place in
     /// the system's trash, if it went there.
     var onDeletion: (@MainActor @Sendable (_ trash: URL?) -> Void)?

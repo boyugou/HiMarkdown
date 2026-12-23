@@ -2,59 +2,52 @@ import UIKit
 
 /// Sharing the document itself, and exporting it in other formats.
 extension EditorViewController {
-    /// A single export choice: its menu title, SF Symbol, and the render-and-share
-    /// operation. One descriptor list backs both the options-menu Export submenu
-    /// and the ⌘⇧E action sheet, so both offer the same set through the same
-    /// `shareRendered` path.
-    private struct ExportChoice {
+    /// A format the document can leave in. The Share button and the ⌘⇧E sheet
+    /// offer the same ones.
+    private struct Format {
         let title: String
         let symbol: String
-        let run: (EditorViewController) -> Void
+        let share: (EditorViewController) -> Void
     }
 
-    private var exportChoices: [ExportChoice] {
+    private var formats: [Format] {
         [
-            ExportChoice(
-                title: NSLocalizedString("Share as HTML", comment: ""),
-                symbol: "chevron.left.forwardslash.chevron.right"
-            ) { editor in
-                editor.shareRendered { try await DocumentExport.htmlFileURL(source: $0, title: $1, documentURL: $2) }
-            },
-            ExportChoice(title: NSLocalizedString("Share as PDF", comment: ""), symbol: "doc.richtext") { editor in
+            Format(
+                title: NSLocalizedString("Markdown Document", comment: "Share the file itself"), symbol: "doc.text"
+            ) { $0.shareDocument() },
+            Format(title: "PDF", symbol: "doc.richtext") { editor in
                 editor.shareRendered { try await DocumentExport.pdfFileURL(source: $0, title: $1, documentURL: $2) }
             },
-            ExportChoice(title: NSLocalizedString("Share as EPUB", comment: ""), symbol: "book") { editor in
-                editor.shareRendered { try await DocumentExport.epubFileURL(source: $0, title: $1, documentURL: $2) }
+            Format(title: NSLocalizedString("Web Page", comment: "An HTML file"), symbol: "globe") { editor in
+                editor.shareRendered { try await DocumentExport.htmlFileURL(source: $0, title: $1, documentURL: $2) }
             },
+            Format(title: "EPUB", symbol: "book") { editor in
+                editor.shareRendered { try await DocumentExport.epubFileURL(source: $0, title: $1, documentURL: $2) }
+            }
         ]
     }
 
-    func exportActions() -> [UIAction] {
-        exportChoices.map { choice in
-            UIAction(title: choice.title, image: UIImage(systemName: choice.symbol)) { [weak self] _ in
-                guard let self else { return }
-                choice.run(self)
+    func makeShareMenu() -> UIMenu {
+        UIMenu(children: formats.map { format in
+            UIAction(title: format.title, image: UIImage(systemName: format.symbol)) { [weak self] _ in
+                if let self { format.share(self) }
             }
-        }
+        })
     }
 
-    /// The ⌘⇧E entry point: the options menu's Export submenu is only reachable
-    /// by opening the menu, so the keyboard shortcut presents the same choices as
-    /// an action sheet anchored to the options button.
+    /// The keyboard shortcut cannot open the menu of a button, so it shows the same
+    /// choices as a sheet.
     func presentExportOptions() {
         let sheet = UIAlertController(
-            title: NSLocalizedString("Export", comment: ""),
-            message: nil,
-            preferredStyle: .actionSheet
+            title: NSLocalizedString("Export", comment: ""), message: nil, preferredStyle: .actionSheet
         )
-        for choice in exportChoices {
-            sheet.addAction(UIAlertAction(title: choice.title, style: .default) { [weak self] _ in
-                guard let self else { return }
-                choice.run(self)
+        for format in formats {
+            sheet.addAction(UIAlertAction(title: format.title, style: .default) { [weak self] _ in
+                if let self { format.share(self) }
             })
         }
         sheet.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
-        sheet.popoverPresentationController?.barButtonItem = optionsBarButton
+        sheet.popoverPresentationController?.barButtonItem = shareBarButton
         present(sheet, animated: true)
     }
 
@@ -79,16 +72,19 @@ extension EditorViewController {
     /// Renders the current source through `makeFile` and presents the share
     /// sheet for the produced file.
     private func shareRendered(_ makeFile: @escaping @MainActor @Sendable (String, String, URL?) async throws -> URL) {
+        guard !isExporting else { return }
+        isExporting = true
         controller.commitPendingInput()
         let title = document.fileURL.deletingPathExtension().lastPathComponent
         let source = controller.source
         let documentURL = document.fileURL
         Task { @MainActor [weak self] in
             do {
+                defer { self?.isExporting = false }
                 let url = try await makeFile(source, title, documentURL)
                 guard let self else { return }
                 let activity = UIActivityViewController(activityItems: [url], applicationActivities: nil)
-                activity.popoverPresentationController?.barButtonItem = self.optionsBarButton
+                activity.popoverPresentationController?.barButtonItem = self.shareBarButton
                 self.present(activity, animated: true)
             } catch {
                 guard let self else { return }

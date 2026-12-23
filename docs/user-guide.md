@@ -234,8 +234,10 @@ The touch app edits the same plain `.md` files with the same rendering engine.
   folder, which the Files app shows as **Hi Markdown** on your device. Search
   finds names and the text inside documents. Deleted items go to **Recently
   Deleted** in the Files app.
-- **Files elsewhere.** **Open from Files…** and **Add Folder…** in the + menu
-  open documents and whole folders from iCloud Drive or another service. They
+- **New notes.** The button with the pencil opens a new note. Its first line becomes
+  its name. Tap the title above a document to give it another name.
+- **Files elsewhere.** **Open from Files…** and **Add Folder…** in the menu above the
+  list open documents and whole folders from iCloud Drive or another service. They
   stay where they are, your changes are saved there, and My Files keeps them at
   the top of the list. The same is true of a document that you open from the
   Files app. If the document shows pictures from its folder, choose that folder
@@ -254,8 +256,8 @@ The touch app edits the same plain `.md` files with the same rendering engine.
 - **iPad.** Two documents sit side by side in Split View, and a hardware
   keyboard gets the full shortcut set.
 - **Find, share, and hand off.** Find and replace uses the system find panel.
-  Share exports as HTML, PDF, or EPUB with offline math and diagrams, or sends
-  the Markdown file together with its local pictures. Handoff carries a
+  Share sends the Markdown file together with its local pictures, or a PDF, a web page,
+  or an EPUB book with offline math and diagrams. Handoff carries a
   document between your devices.
 
 ## Keyboard shortcuts

@@ -21,8 +21,6 @@
 "Redo" = "Rudia";
 "Reset Text Size" = "Weka Upya Ukubwa wa Maandishi";
 "Share" = "Shiriki";
-"Share as HTML" = "Shiriki kama HTML";
-"Share as PDF" = "Shiriki kama PDF";
 "Smaller Text" = "Maandishi Madogo Zaidi";
 "Strikethrough" = "Mstari Katikati";
 "Task List" = "Orodha ya Kazi";
@@ -58,7 +56,6 @@
 "System follows your device's light or dark setting. Other themes set their own colors." = "Mandhari ya “Mfumo” hufuata mpangilio wa mwanga au giza wa kifaa chako. Mandhari nyingine huweka rangi zake zenyewe.";
 "Convert a typed double hyphen toward an em dash." = "Hubadilisha vistari viwili vilivyochapwa kuwa kistari kirefu.";
 
-"Share as EPUB" = "Shiriki kama EPUB";
 "Highlight" = "Angazia";
 "Inline Math" = "Hisabati ya Ndani ya Mstari";
 "Increase Indent" = "Ongeza Ujongezo";
@@ -78,8 +75,6 @@
 "Toggle Comment" = "Washa/zima Maoni";
 "Select" = "Chagua";
 "Move" = "Hamisha";
-"No items selected" = "Hakuna kipengee kilichochaguliwa";
-"%d items selected" = "Vipengee %d vimechaguliwa";
 "Deleted %d items" = "Vipengee %d vimefutwa";
 "Copy as Plain Text" = "Nakili kama Maandishi Sahili";
 "Privacy Policy" = "Sera ya Faragha";
@@ -128,7 +123,6 @@
 "Under a minute" = "Chini ya dakika moja";
 "1 item" = "Kipengee 1";
 "Size" = "Ukubwa";
-"This folder is empty. Tap + to add a document." = "Folda hii ni tupu. Gusa + ili uongeze hati.";
 "Folder Name" = "Jina la Folda";
 "Choose a document from My Files to start editing." = "Chagua hati kutoka kwenye Faili Zangu ili uanze kuhariri.";
 "As you type, straight quotes become curly quotes and two hyphens become an en dash (–). Prefer Em Dashes makes them an em dash (—) instead." = "Unapoandika, nukuu zilizonyooka hubadilika kuwa nukuu zilizopinda, na vistari viwili hubadilika kuwa kistari kifupi (–). Ukiwasha “Pendelea Vistari Virefu”, hubadilika kuwa kistari kirefu (—).";

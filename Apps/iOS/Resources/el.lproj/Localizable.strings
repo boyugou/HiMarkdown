@@ -21,8 +21,6 @@
 "Redo" = "Επανάληψη";
 "Reset Text Size" = "Επαναφορά μεγέθους κειμένου";
 "Share" = "Κοινή χρήση";
-"Share as HTML" = "Κοινή χρήση ως HTML";
-"Share as PDF" = "Κοινή χρήση ως PDF";
 "Smaller Text" = "Μικρότερο κείμενο";
 "Strikethrough" = "Διακριτή διαγραφή";
 "Task List" = "Λίστα εργασιών";
@@ -58,7 +56,6 @@
 "System follows your device's light or dark setting. Other themes set their own colors." = "Το θέμα «Σύστημα» ακολουθεί τη φωτεινή ή σκοτεινή ρύθμιση της συσκευής σας. Τα άλλα θέματα ορίζουν τα δικά τους χρώματα.";
 "Convert a typed double hyphen toward an em dash." = "Μετατρέπει δύο πληκτρολογημένες παύλες σε μεγάλη παύλα.";
 
-"Share as EPUB" = "Κοινή χρήση ως EPUB";
 "Highlight" = "Επισήμανση";
 "Inline Math" = "Ενσωματωμένα μαθηματικά";
 "Increase Indent" = "Αύξηση εσοχής";
@@ -78,8 +75,6 @@
 "Toggle Comment" = "Εναλλαγή σχολίου";
 "Select" = "Επιλογή";
 "Move" = "Μετακίνηση";
-"No items selected" = "Δεν έχουν επιλεγεί στοιχεία";
-"%d items selected" = "%d στοιχεία επιλέχθηκαν";
 "Deleted %d items" = "Διαγράφηκαν %d στοιχεία";
 "Copy as Plain Text" = "Αντιγραφή ως απλό κείμενο";
 "Privacy Policy" = "Πολιτική απορρήτου";
@@ -128,7 +123,6 @@
 "Under a minute" = "Λιγότερο από ένα λεπτό";
 "1 item" = "1 στοιχείο";
 "Size" = "Μέγεθος";
-"This folder is empty. Tap + to add a document." = "Ο φάκελος είναι άδειος. Πατήστε το + για να προσθέσετε έγγραφο.";
 "Folder Name" = "Όνομα φακέλου";
 "Choose a document from My Files to start editing." = "Επιλέξτε ένα έγγραφο από τα «Τα αρχεία μου» για να αρχίσετε την επεξεργασία.";
 "As you type, straight quotes become curly quotes and two hyphens become an en dash (–). Prefer Em Dashes makes them an em dash (—) instead." = "Κατά την πληκτρολόγηση, τα ίσια εισαγωγικά γίνονται καμπύλα και δύο παύλες γίνονται ενδιάμεση παύλα (–). Η «Προτίμηση μεγάλων παυλών» τις κάνει μεγάλη παύλα (—).";

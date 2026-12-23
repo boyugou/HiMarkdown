@@ -21,8 +21,6 @@
 "Redo" = "Redo";
 "Reset Text Size" = "Reset Text Size";
 "Share" = "Share";
-"Share as HTML" = "Share as HTML";
-"Share as PDF" = "Share as PDF";
 "Smaller Text" = "Smaller Text";
 "Strikethrough" = "Strikethrough";
 "Task List" = "Task List";
@@ -59,7 +57,6 @@
 "High Contrast" = "High Contrast";
 
 /* Export submenu (EPUB parity with macOS). */
-"Share as EPUB" = "Share as EPUB";
 "Highlight" = "Highlight";
 "Inline Math" = "Inline Math";
 "Increase Indent" = "Increase Indent";
@@ -79,8 +76,6 @@
 "Toggle Comment" = "Toggle Comment";
 "Select" = "Select";
 "Move" = "Move";
-"No items selected" = "No items selected";
-"%d items selected" = "%d items selected";
 "Deleted %d items" = "Deleted %d items";
 
 /* Share extension: the capture sheet and the drain into My Files. These keys are

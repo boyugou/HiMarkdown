@@ -138,6 +138,7 @@ extension EditorViewController {
             outline.view.widthAnchor.constraint(equalToConstant: outlinePanelWidth - hairline)
         ])
 
+        view.keyboardLayoutGuide.usesBottomSafeArea = false
         outlineContainer = container
         outlineVC = outline
     }

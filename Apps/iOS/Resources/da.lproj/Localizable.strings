@@ -21,8 +21,6 @@
 "Redo" = "Gentag";
 "Reset Text Size" = "Nulstil tekststørrelse";
 "Share" = "Del";
-"Share as HTML" = "Del som HTML";
-"Share as PDF" = "Del som PDF";
 "Smaller Text" = "Mindre tekst";
 "Strikethrough" = "Gennemstregning";
 "Task List" = "Opgaveliste";
@@ -58,7 +56,6 @@
 "System follows your device's light or dark setting. Other themes set their own colors." = "Temaet »System« følger enhedens lyse eller mørke indstilling. Andre temaer fastsætter deres egne farver.";
 "Convert a typed double hyphen toward an em dash." = "Konverterer to indtastede bindestreger til en lang tankestreg.";
 
-"Share as EPUB" = "Del som EPUB";
 "Highlight" = "Fremhævning";
 "Inline Math" = "Indlejret formel";
 "Increase Indent" = "Forøg indrykning";
@@ -78,8 +75,6 @@
 "Toggle Comment" = "Slå kommentar til/fra";
 "Select" = "Vælg";
 "Move" = "Flyt";
-"No items selected" = "Ingen elementer valgt";
-"%d items selected" = "%d elementer valgt";
 "Deleted %d items" = "%d elementer slettet";
 "Copy as Plain Text" = "Kopiér som ren tekst";
 "Privacy Policy" = "Anonymitetspolitik";
@@ -128,7 +123,6 @@
 "Under a minute" = "Under et minut";
 "1 item" = "1 element";
 "Size" = "Størrelse";
-"This folder is empty. Tap + to add a document." = "Mappen er tom. Tryk på + for at tilføje et dokument.";
 "Folder Name" = "Mappenavn";
 "Choose a document from My Files to start editing." = "Vælg et dokument fra Mine filer for at begynde at redigere.";
 "As you type, straight quotes become curly quotes and two hyphens become an en dash (–). Prefer Em Dashes makes them an em dash (—) instead." = "Mens du skriver, bliver lige anførselstegn til buede anførselstegn, og to bindestreger bliver til en kort tankestreg (–). Hvis »Foretræk lange tankestreger« er slået til, bliver de i stedet til en lang tankestreg (—).";

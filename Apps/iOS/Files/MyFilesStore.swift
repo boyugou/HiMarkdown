@@ -119,13 +119,25 @@ struct MyFilesStore {
     /// Creates a new Markdown document seeded with an empty H1 (matching the
     /// browser-created template), returning its URL.
     @discardableResult
-    func createDocument(named name: String, in directory: URL, contents: String = "# \n") throws -> URL {
+    func createDocument(named name: String, in directory: URL, contents: String = newNote) throws -> URL {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let base = trimmed.hasSuffix(".md") ? String(trimmed.dropLast(3)) : trimmed
         let safe = base.isEmpty ? NSLocalizedString("Untitled", comment: "") : base
         let url = uniqueURL(forBaseName: safe, extension: "md", in: directory)
         try write(Data(contents.utf8), to: url)
         return url
+    }
+
+    static let newNote = "# \n"
+
+    /// Removes a note that was opened for writing and left without a word in it. The file
+    /// is read again first, because another device may have written to it.
+    func discardNoteWithoutText(_ url: URL) {
+        try? coordinate(writing: url, options: .forDeleting) { file in
+            let text = try String(contentsOf: file, encoding: .utf8)
+            guard text.allSatisfy({ $0.isWhitespace || $0 == "#" }) else { return }
+            try fileManager.removeItem(at: file)
+        }
     }
 
     /// Renames a folder or document. A document keeps its extension when the

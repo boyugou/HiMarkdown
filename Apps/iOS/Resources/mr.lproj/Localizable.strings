@@ -21,8 +21,6 @@
 "Redo" = "पुन्हा करा";
 "Reset Text Size" = "मजकूर आकार रीसेट करा";
 "Share" = "सामायिक करा";
-"Share as HTML" = "HTML म्हणून सामायिक करा";
-"Share as PDF" = "PDF म्हणून सामायिक करा";
 "Smaller Text" = "लहान मजकूर";
 "Strikethrough" = "स्ट्राइकथ्रू";
 "Task List" = "कार्य सूची";
@@ -58,7 +56,6 @@
 "System follows your device's light or dark setting. Other themes set their own colors." = "“सिस्टीम” थीम तुमच्या डिव्हाइसच्या लाइट किंवा डार्क सेटिंगचे अनुसरण करते. इतर थीम स्वतःचे रंग सेट करतात.";
 "Convert a typed double hyphen toward an em dash." = "टाइप केलेल्या दोन हायफनचे रूपांतर लांब डॅशमध्ये करते.";
 
-"Share as EPUB" = "EPUB म्हणून सामायिक करा";
 "Highlight" = "हायलाइट";
 "Inline Math" = "इनलाइन गणित";
 "Increase Indent" = "इंडेंट वाढवा";
@@ -78,8 +75,6 @@
 "Toggle Comment" = "टिप्पणी टॉगल करा";
 "Select" = "निवडा";
 "Move" = "हलवा";
-"No items selected" = "कोणतेही आयटम निवडलेले नाहीत";
-"%d items selected" = "%d आयटम निवडले";
 "Deleted %d items" = "%d आयटम हटवले";
 "Copy as Plain Text" = "साधा मजकूर म्हणून कॉपी करा";
 "Privacy Policy" = "गोपनीयता धोरण";
@@ -128,7 +123,6 @@
 "Under a minute" = "एका मिनिटापेक्षा कमी";
 "1 item" = "1 आयटम";
 "Size" = "आकार";
-"This folder is empty. Tap + to add a document." = "हे फोल्डर रिकामे आहे. दस्तऐवज जोडण्यासाठी + वर टॅप करा.";
 "Folder Name" = "फोल्डरचे नाव";
 "Choose a document from My Files to start editing." = "संपादन सुरू करण्यासाठी “माझ्या फाइल्स”मधून एक दस्तऐवज निवडा.";
 "As you type, straight quotes become curly quotes and two hyphens become an en dash (–). Prefer Em Dashes makes them an em dash (—) instead." = "टाइप करताना सरळ अवतरण चिन्हे वळणदार अवतरण चिन्हांमध्ये बदलतात आणि दोन हायफन एन डॅश (–) बनतात. “लांब डॅशला प्राधान्य द्या” चालू असल्यास ते त्याऐवजी लांब डॅश (—) बनतात.";

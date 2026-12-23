@@ -1,118 +1,94 @@
 import UIKit
 
-/// Operations on several items. A Select button (top-left) enters an editing mode where
-/// tapping a row toggles its checkmark instead of opening it, and a bottom toolbar
-/// offers Move and Delete for the whole selection, as in the system's Files app.
+/// Operations on several items. Selecting shows a check circle in each row, the count as
+/// the title, and Move and Delete in place of the search field.
 extension MyFilesViewController {
     var isSelecting: Bool { collectionView?.isEditing ?? false }
-
-    /// The toolbar while browsing. It shows symbols only: a long word for
-    /// "Select" makes the system move Add into an overflow menu.
-    func showBrowsingItems() {
-        let select = UIBarButtonItem(
-            image: UIImage(systemName: "checkmark.circle"),
-            primaryAction: UIAction { [weak self] _ in self?.beginSelecting() }
-        )
-        select.accessibilityLabel = NSLocalizedString("Select", comment: "")
-        let sort = UIBarButtonItem(image: UIImage(systemName: "arrow.up.arrow.down"), menu: makeSortMenu())
-        sort.accessibilityLabel = NSLocalizedString("Sort By", comment: "")
-        navigationItem.leftBarButtonItem = select
-        navigationItem.rightBarButtonItems = [UIBarButtonItem(systemItem: .add, menu: makeAddMenu()), sort]
-    }
 
     func beginSelecting() {
         guard !isSelecting else { return }
         collectionView.isEditing = true
         collectionView.allowsMultipleSelectionDuringEditing = true
-        // Cancel is the way out while choosing files.
+        // The person can select among search results, so only an idle search leaves.
+        if navigationItem.searchController?.isActive == false {
+            hiddenSearch = navigationItem.searchController
+            navigationItem.searchController = nil
+        }
+        // Done is the way out while choosing files.
         navigationItem.hidesBackButton = true
-        navigationItem.leftBarButtonItem = UIBarButtonItem(
-            title: NSLocalizedString("Cancel", comment: ""),
-            primaryAction: UIAction { [weak self] _ in self?.endSelecting() }
-        )
-        navigationItem.rightBarButtonItems = nil
-        showSelectionToolbar()
-        updateSelectionToolbarState()
+        updateSelectionItems()
     }
 
     func endSelecting() {
         guard isSelecting else { return }
         collectionView.indexPathsForSelectedItems?.forEach { collectionView.deselectItem(at: $0, animated: false) }
         collectionView.isEditing = false
-        navigationItem.hidesBackButton = false
+        if let hiddenSearch { navigationItem.searchController = hiddenSearch }
+        hiddenSearch = nil
         showBrowsingItems()
-        hideSelectionToolbar()
     }
 
-    /// Every currently-checked row, in list order (not selection order) — a
-    /// batch delete/move should act top-to-bottom regardless of tap sequence.
+    /// Every checked row, in list order and not in the order of the taps.
     var selectedItems: [MyFilesItem] {
         guard let indexPaths = collectionView.indexPathsForSelectedItems else { return [] }
-        return indexPaths.sorted { $0.item < $1.item }.compactMap { item(at: $0) }
+        return indexPaths.sorted().compactMap { item(at: $0) }
     }
 
-    /// Called from `collectionView(_:didSelectItemAt:)`/`didDeselectItemAt:`
-    /// while selecting, instead of opening the row.
+    /// Called instead of opening the row while selecting.
     func selectionDidChange() {
-        updateSelectionToolbarState()
-        announceSelectionCount()
+        updateSelectionItems()
+        UIAccessibility.post(notification: .announcement, argument: selectionTitle)
     }
 
-    private func announceSelectionCount() {
+    private var selectionTitle: String {
         let count = selectedItems.count
-        let message = count == 0
-            ? NSLocalizedString("No items selected", comment: "")
-            : String(format: NSLocalizedString("%d items selected", comment: ""), count)
-        UIAccessibility.post(notification: .announcement, argument: message)
+        return count == 0
+            ? NSLocalizedString("Select Items", comment: "Title while choosing files")
+            : String(format: NSLocalizedString("%d Selected", comment: "Number of chosen files"), count)
     }
 
-    private func showSelectionToolbar() {
-        guard selectionToolbar == nil else { return }
-        let toolbar = UIToolbar()
-        toolbar.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(toolbar)
-        NSLayoutConstraint.activate([
-            toolbar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            toolbar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            toolbar.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)
-        ])
-        selectionToolbar = toolbar
-        let reduceMotion = UIAccessibility.isReduceMotionEnabled
-        toolbar.alpha = reduceMotion ? 1 : 0
-        if !reduceMotion {
-            UIView.animate(withDuration: 0.2) { toolbar.alpha = 1 }
+    private var selectablePaths: [IndexPath] {
+        dataSource.snapshot().itemIdentifiers.filter { $0.outside == nil }.compactMap { dataSource.indexPath(for: $0) }
+    }
+
+    private func toggleAll() {
+        if selectedItems.count == selectablePaths.count {
+            selectablePaths.forEach { collectionView.deselectItem(at: $0, animated: false) }
+        } else {
+            selectablePaths.forEach { collectionView.selectItem(at: $0, animated: false, scrollPosition: []) }
         }
+        selectionDidChange()
     }
 
-    private func hideSelectionToolbar() {
-        guard let toolbar = selectionToolbar else { return }
-        selectionToolbar = nil
-        let reduceMotion = UIAccessibility.isReduceMotionEnabled
-        let remove = { toolbar.removeFromSuperview() }
-        guard !reduceMotion else { remove(); return }
-        UIView.animate(withDuration: 0.2, animations: { toolbar.alpha = 0 }, completion: { _ in remove() })
-    }
+    func updateSelectionItems() {
+        guard isSelecting else { return }
+        navigationItem.title = selectionTitle
+        let areAllSelected = !selectablePaths.isEmpty && selectedItems.count == selectablePaths.count
+        navigationItem.leftBarButtonItem = UIBarButtonItem(
+            title: areAllSelected
+                ? NSLocalizedString("Deselect All", comment: "")
+                : NSLocalizedString("Select All", comment: ""),
+            primaryAction: UIAction { [weak self] _ in self?.toggleAll() }
+        )
+        let done = UIBarButtonItem(systemItem: .done, primaryAction: UIAction { [weak self] _ in self?.endSelecting() })
+        done.accessibilityIdentifier = "files.doneSelecting"
+        navigationItem.rightBarButtonItems = [done]
 
-    func updateSelectionToolbarState() {
-        guard let toolbar = selectionToolbar else { return }
-        let hasSelection = !selectedItems.isEmpty && !isMovingItems
-        let moveButton = UIBarButtonItem(
-            title: NSLocalizedString("Move", comment: ""),
-            primaryAction: UIAction { [weak self] _ in
-                guard let self else { return }
-                self.promptMove(self.selectedItems)
-            }
+        let canChange = !selectedItems.isEmpty && !isMovingItems
+        let move = UIBarButtonItem(
+            image: UIImage(systemName: "folder"),
+            primaryAction: UIAction { [weak self] _ in self.map { $0.promptMove($0.selectedItems) } }
         )
-        moveButton.isEnabled = hasSelection
-        let deleteButton = UIBarButtonItem(
-            title: NSLocalizedString("Delete", comment: ""),
-            primaryAction: UIAction { [weak self] _ in
-                guard let self, !self.isMovingItems else { return }
-                self.delete(self.selectedItems)
-            }
+        move.accessibilityLabel = NSLocalizedString("Move", comment: "")
+        move.isEnabled = canChange
+        let delete = UIBarButtonItem(
+            image: UIImage(systemName: "trash"),
+            primaryAction: UIAction { [weak self] _ in self.map { $0.delete($0.selectedItems) } }
         )
-        deleteButton.tintColor = .systemRed
-        deleteButton.isEnabled = hasSelection
-        toolbar.items = [moveButton, .flexibleSpace(), deleteButton]
+        delete.accessibilityLabel = NSLocalizedString("Delete", comment: "")
+        delete.tintColor = .systemRed
+        delete.isEnabled = canChange
+        toolbarItems = [move, .flexibleSpace(), delete]
+        updateBottomBar()
     }
 }

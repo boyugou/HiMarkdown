@@ -21,8 +21,6 @@
 "Redo" = "重做";
 "Reset Text Size" = "还原文字大小";
 "Share" = "共享";
-"Share as HTML" = "以 HTML 共享";
-"Share as PDF" = "以 PDF 共享";
 "Smaller Text" = "缩小文字";
 "Strikethrough" = "删除线";
 "Task List" = "任务列表";
@@ -58,7 +56,6 @@
 "System follows your device's light or dark setting. Other themes set their own colors." = "“系统”主题会跟随设备的浅色或深色外观设置，其他主题则使用各自的颜色。";
 "Convert a typed double hyphen toward an em dash." = "将连续输入的两个连字符转换为长破折号。";
 
-"Share as EPUB" = "以 EPUB 共享";
 "Highlight" = "高亮";
 "Inline Math" = "行内公式";
 "Increase Indent" = "增加缩进";
@@ -78,8 +75,6 @@
 "Toggle Comment" = "切换注释";
 "Select" = "选择";
 "Move" = "移动";
-"No items selected" = "未选择任何项目";
-"%d items selected" = "已选择 %d 个项目";
 "Deleted %d items" = "已删除 %d 个项目";
 "Copy as Plain Text" = "拷贝为纯文本";
 "Privacy Policy" = "隐私政策";
@@ -145,7 +140,6 @@
 "Size" = "大小";
 "Something went wrong" = "出了点问题";
 "Tap + to create your first Markdown document or a folder." = "轻点 + 新建第一篇 Markdown 文档或文件夹。";
-"This folder is empty. Tap + to add a document." = "文件夹是空的。轻点 + 添加文档。";
 "This kind of content can't be saved as Markdown." = "这类内容无法存储为 Markdown。";
 "Tints the folders, selection, and controls across the app." = "用于整个 App 中的文件夹、所选项目和控件。";
 "Under a minute" = "不到一分钟";
@@ -195,3 +189,12 @@
 "“%@” was deleted" = "“%@”已被删除";
 "It is under Recently Deleted in the Files app." = "它位于“文件”App 的“最近删除”中。";
 "Another app or another device deleted this document." = "其他 App 或其他设备删除了此文稿。";
+"Select Items" = "选择项目";
+"%d Selected" = "已选择 %d 项";
+"Deselect All" = "取消全选";
+"Select All" = "全选";
+"More" = "更多";
+"Notes you write appear here. The menu above opens files from iCloud Drive." = "你写的笔记会出现在这里。用上方的菜单可以打开 iCloud 云盘里的文件。";
+"This folder is empty." = "这个文件夹是空的。";
+"Couldn’t rename the document" = "无法给文稿改名";
+"Web Page" = "网页";

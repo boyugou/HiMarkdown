@@ -1,4 +1,5 @@
 import PlatformKit
+import SwiftUI
 import UIKit
 
 /// The app's root on iPad/iPhone: a two-column split of the My Files browser
@@ -19,6 +20,7 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
     private struct OpenRequest: Equatable {
         let url: URL
         let target: DocumentReveal?
+        var isNewNote = false
     }
 
     /// The document most recently requested to open. A document's `close` is async,
@@ -26,6 +28,7 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
     /// presents it once A's close completes — the editor and the persisted
     /// last-opened/selection never disagree.
     private var pendingOpen: OpenRequest?
+    private var isEditorWaitingForList = false
     /// A flush-and-close → present transition is in flight.
     private var isTransitioningDocument = false
     private typealias CloseAction = (Bool, @escaping () -> Void) -> Void
@@ -82,6 +85,30 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
     /// resolves to `.unspecified`, so the window keeps following the device.
     func applyThemeAppearance() {
         overrideUserInterfaceStyle = EditorPreferenceStore.selectedThemeInterfaceStyle
+    }
+
+    /// Settings belong to the app, so they open from the list and from the editor.
+    /// Changes show at once in the open document.
+    func presentSettings() {
+        let settings = MarkdownSettingsView(
+            onApply: { [weak self] in
+                guard let self else { return }
+                currentEditor?.applyReaderSettings()
+                applyThemeAppearance()
+                presentedViewController?.overrideUserInterfaceStyle = overrideUserInterfaceStyle
+            },
+            onDone: { [weak self] in self?.dismiss(animated: true) }
+        )
+        let host = UIHostingController(rootView: settings)
+        host.modalPresentationStyle = .formSheet
+        // A presented sheet takes its appearance from the window, not the presenter's
+        // override, so it is pinned to the theme too.
+        host.overrideUserInterfaceStyle = overrideUserInterfaceStyle
+        if let sheet = host.sheetPresentationController {
+            sheet.detents = [.medium(), .large()]
+            sheet.prefersGrabberVisible = true
+        }
+        present(host, animated: true)
     }
 
     private var didRestoreAtLaunch = false
@@ -149,14 +176,14 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
     /// document already open there first. On a compact width this pushes the
     /// editor onto the browser's stack; on a regular width it fills the detail
     /// column beside the browser.
-    func openDocument(_ url: URL, revealing target: DocumentReveal? = nil) {
+    func openDocument(_ url: URL, revealing target: DocumentReveal? = nil, isNewNote: Bool = false) {
         browser.selectedURL = url
         if !isTransitioningDocument, isDocumentOpen(url), currentEditor?.canKeepOpen == true {
             show(.secondary)
             currentEditor?.reveal(target)
             return
         }
-        pendingOpen = OpenRequest(url: url, target: target)
+        pendingOpen = OpenRequest(url: url, target: target, isNewNote: isNewNote)
         transitionDocument()
     }
 
@@ -180,7 +207,7 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
             return
         }
         isTransitioningDocument = true
-        editor.flushAndCloseDocument { success in
+        editor.flushAndCloseDocument(keepsName: !actionsAfterClose.isEmpty) { success in
             let actions = self.actionsAfterClose
             self.actionsAfterClose.removeAll()
             guard success else {
@@ -235,11 +262,22 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
         }
         editor.document.onMove = { [weak self, weak editor] old, new in
             guard let self, let editor else { return }
+            let isLastOpened = EditorPreferenceStore.lastOpenedDocument == DocumentReference.string(
+                for: old,
+                in: locations
+            )
             locations.fileDidMove(from: old, to: new)
+            if isLastOpened {
+                EditorPreferenceStore.lastOpenedDocument = DocumentReference.string(for: new, in: locations)
+            }
+            if let pending = pendingOpen, pending.url.isSameFile(as: old) {
+                pendingOpen = OpenRequest(url: new, target: pending.target)
+            }
             editor.updateLocation()
             if currentEditor === editor, !isTransitioningDocument { browser.selectedURL = new }
         }
         editor.locations = locations
+        editor.isNewNote = request.isNewNote
         editor.document.onDeletion = { [weak self, weak editor] trash in
             guard let self, let editor, currentEditor === editor else { return }
             let name = editor.navigationItem.title ?? ""
@@ -254,7 +292,24 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
         editor.reveal(request.target)
         currentEditor = editor
         setViewController(UINavigationController(rootViewController: editor), for: .secondary)
-        show(.secondary)
+        showEditor()
+    }
+
+    /// A tap can arrive while the list is still sliding back in. The system ignores
+    /// `show` until that is over, which is one step after it calls the completion.
+    private func showEditor() {
+        guard isCollapsed, let sliding = browser.navigationController?.transitionCoordinator else {
+            show(.secondary)
+            return
+        }
+        isEditorWaitingForList = true
+        sliding.animate(alongsideTransition: nil) { _ in
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                isEditorWaitingForList = false
+                if currentEditor != nil { show(.secondary) }
+            }
+        }
     }
 
     private func presentDeletion(of name: String, isInTrash: Bool) {
@@ -374,7 +429,7 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
         // selection don't go stale — a stale editor would otherwise be re-tiled
         // (and re-opened) when the window expands back to a regular width. The
         // document itself is closed by the editor's own teardown.
-        guard isCollapsed, !isTransitioningDocument, currentEditor != nil,
+        guard isCollapsed, !isTransitioningDocument, !isEditorWaitingForList, currentEditor != nil,
               viewController is MyFilesViewController else { return }
         closeCurrentDocument()
     }

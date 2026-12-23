@@ -25,10 +25,26 @@ The list shows every file type the app opens (`MarkdownFileTypes`). A name keeps
 extension unless it is `.md`. A cloud symbol marks a document that a sync service
 has not downloaded yet; opening it downloads it.
 
+One button starts a new note: beside the search field on an iPhone, at the top of the
+sidebar on an iPad. Everything else is in the menu at the top. **Select** shows a check
+circle in each row, with Move and Delete at the bottom.
+
+## The name of a note
+
+A new note is called "Untitled" until its first line has words. Then the file takes that
+line as its name, without Markdown and with at most 60 characters, and follows it two
+seconds after the last change and when the note closes. A number is added when the name
+is taken. The file stops following the line when the person renames it or closes it. A
+note that is left without a word is removed.
+
+Tapping the title above a document renames any document except a single outside file,
+because the app has no permission for the folder around it. `MarkdownUIDocument.move`
+moves the open file through file coordination, so typing continues while it happens.
+
 ## Files and folders outside the app
 
-A document opened from the Files app, or through **+ › Open from Files…**, is edited
-where it is, and **+ › Add Folder…** does the same for a whole folder. The root
+A document opened from the Files app, or through **… › Open from Files…**, is edited
+where it is, and **… › Add Folder…** does the same for a whole folder. The root
 list shows them under **Other Locations**, above the app's own folder: folders until
 they are removed from the list, and the ten files opened last. Removing one from the
 list never touches the file.

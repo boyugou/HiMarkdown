@@ -21,8 +21,6 @@
 "Redo" = "Повторить";
 "Reset Text Size" = "Сбросить размер текста";
 "Share" = "Поделиться";
-"Share as HTML" = "Поделиться как HTML";
-"Share as PDF" = "Поделиться как PDF";
 "Smaller Text" = "Мельче текст";
 "Strikethrough" = "Зачёркнутый";
 "Task List" = "Список задач";
@@ -58,7 +56,6 @@
 "System follows your device's light or dark setting. Other themes set their own colors." = "Тема «Система» следует светлой или тёмной настройке вашего устройства. Другие темы задают собственные цвета.";
 "Convert a typed double hyphen toward an em dash." = "Преобразует два введённых дефиса в длинное тире.";
 
-"Share as EPUB" = "Поделиться как EPUB";
 "Highlight" = "Выделение";
 "Inline Math" = "Встроенная формула";
 "Increase Indent" = "Увеличить отступ";
@@ -78,8 +75,6 @@
 "Toggle Comment" = "Закомментировать или раскомментировать";
 "Select" = "Выбрать";
 "Move" = "Переместить";
-"No items selected" = "Элементы не выбраны";
-"%d items selected" = "Выбрано элементов: %d";
 "Deleted %d items" = "Удалено элементов: %d";
 "Copy as Plain Text" = "Скопировать как обычный текст";
 "Privacy Policy" = "Политика конфиденциальности";
@@ -128,7 +123,6 @@
 "Under a minute" = "Меньше минуты";
 "1 item" = "1 элемент";
 "Size" = "Размер";
-"This folder is empty. Tap + to add a document." = "Папка пуста. Нажмите «+», чтобы добавить документ.";
 "Folder Name" = "Имя папки";
 "Choose a document from My Files to start editing." = "Выберите документ в «Мои файлы», чтобы начать редактирование.";
 "As you type, straight quotes become curly quotes and two hyphens become an en dash (–). Prefer Em Dashes makes them an em dash (—) instead." = "При вводе прямые кавычки превращаются в типографские, а два дефиса превращаются в среднее тире (–). Если включён параметр «Предпочитать длинные тире», два дефиса превращаются в длинное тире (—).";

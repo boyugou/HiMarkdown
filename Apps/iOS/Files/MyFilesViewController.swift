@@ -22,7 +22,8 @@ final class MyFilesViewController: UIViewController {
     private var listRegistration: UICollectionView.CellRegistration<UICollectionViewListCell, MyFilesItem>!
     /// The bottom batch-action bar shown only while selecting; see
     /// `MyFilesViewController+MultiSelect.swift`.
-    var selectionToolbar: UIToolbar?
+    /// The search field, which gives way while files are selected.
+    var hiddenSearch: UISearchController?
     var isMovingItems = false
     private var folderWatch: FolderChangeWatch?
 
@@ -35,7 +36,7 @@ final class MyFilesViewController: UIViewController {
     /// so membership matches regardless of path form.
     private var newlyArrivedURLs: Set<URL> = []
 
-    private var sort: MyFilesSort {
+    private(set) var sort: MyFilesSort {
         get { MyFilesSort(rawValue: UserDefaults.standard.string(forKey: "himarkdown.myfiles.sort") ?? "") ?? .name }
         set { UserDefaults.standard.set(newValue.rawValue, forKey: "himarkdown.myfiles.sort") }
     }
@@ -110,8 +111,14 @@ final class MyFilesViewController: UIViewController {
         // Re-read on every appearance so edits, new docs, Inbox arrivals, and
         // child-folder changes show. While the list stays on screen beside the
         // editor or another app, the watch keeps it current.
+        updateBottomBar()
         reload(animated: false)
         folderWatch = FolderChangeWatch(directory) { [weak self] in self?.reload(animated: true) }
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        if !(navigationController?.topViewController is MyFilesViewController) { updateBottomBar(isLeaving: true) }
     }
 
     override func viewDidDisappear(_ animated: Bool) {
@@ -213,6 +220,8 @@ final class MyFilesViewController: UIViewController {
             collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             collectionView.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)
         ])
+        // Rows run beneath the bar at the bottom.
+        view.keyboardLayoutGuide.usesBottomSafeArea = false
 
         listRegistration = UICollectionView
             .CellRegistration<UICollectionViewListCell, MyFilesItem> { [weak self] cell, _, item in
@@ -232,18 +241,21 @@ final class MyFilesViewController: UIViewController {
                 content.textToSecondaryTextVerticalPadding = 2
                 cell.contentConfiguration = content
                 self?.styleSelection(of: cell)
+                let check: [UICellAccessory] = item.outside == nil ? [.multiselect(displayed: .whenEditing)] : []
                 if self?.newlyArrivedURLs.contains(item.url.standardizedFileURL) == true, !item.isDirectory {
                     let dot = UIImageView(image: UIImage(
                         systemName: "circle.fill",
                         withConfiguration: UIImage.SymbolConfiguration(pointSize: 9)
                     ))
                     dot.tintColor = self?.accent
-                    cell.accessories = [.customView(configuration: .init(
+                    cell.accessories = check + [.customView(configuration: .init(
                         customView: dot,
                         placement: .trailing(displayed: .always)
                     ))]
                 } else {
-                    cell.accessories = item.isDirectory ? [.disclosureIndicator()] : self?.cloudAccessory(item) ?? []
+                    cell.accessories = check + (item.isDirectory
+                        ? [.disclosureIndicator(displayed: .whenNotEditing)]
+                        : self?.cloudAccessory(item) ?? [])
                 }
             }
     }
@@ -295,7 +307,7 @@ final class MyFilesViewController: UIViewController {
             guard let self, let section = dataSource.sectionIdentifier(for: indexPath.section) else { return }
             switch section {
             case .noResults(let query): header.configureNoResults(query: query)
-            case .emptyFolder: header.configure(isRoot: isRoot)
+            case .emptyFolder: header.configure(isRoot: isRoot) { [weak self] in self?.createDocument() }
             case .main, .outside: break
             }
         }
@@ -335,10 +347,6 @@ final class MyFilesViewController: UIViewController {
             browser.updateTitleDisplayMode()
         }
 
-        showBrowsingItems()
-        // Select shares the leading edge with Back inside a folder.
-        navigationItem.leftItemsSupplementBackButton = true
-
         let search = UISearchController(searchResultsController: nil)
         search.searchResultsUpdater = self
         search.obscuresBackgroundDuringPresentation = false
@@ -346,6 +354,7 @@ final class MyFilesViewController: UIViewController {
         navigationItem.searchController = search
         navigationItem.hidesSearchBarWhenScrolling = true
         definesPresentationContext = true
+        showBrowsingItems()
     }
 
     private func updateTitleDisplayMode() {
@@ -363,7 +372,6 @@ final class MyFilesViewController: UIViewController {
         guard isViewLoaded else { return }
         if refreshSearchIfNeeded() { return }
         searchResultMap = nil
-        navigationItem.rightBarButtonItems?.last?.menu = makeSortMenu()
         listing?.cancel()
         guard locations.location(containing: directory) != nil else {
             let items = store.items(in: directory, sort: sort, ascending: ascending)
@@ -407,7 +415,7 @@ final class MyFilesViewController: UIViewController {
         let animateRows = animated && !items.isEmpty && previous.sectionIdentifiers == snapshot.sectionIdentifiers
         dataSource.apply(snapshot, animatingDifferences: animateRows) { [weak self] in
             self?.applySelectionHighlight()
-            self?.updateSelectionToolbarState()
+            self?.updateSelectionItems()
         }
     }
 
@@ -437,34 +445,6 @@ final class MyFilesViewController: UIViewController {
     @objc private func accentDidChange() {
         view.tintColor = accent
         reload(animated: false)
-    }
-
-    // MARK: - Menus (built in MyFilesViewController+Actions)
-
-    func makeAddMenu() -> UIMenu {
-        UIMenu(children: [
-            UIAction(
-                title: NSLocalizedString("New Document", comment: ""),
-                image: UIImage(systemName: "doc.badge.plus")
-            ) { [weak self] _ in self?.createDocument() },
-            UIAction(
-                title: NSLocalizedString("New Folder", comment: ""),
-                image: UIImage(systemName: "folder.badge.plus")
-            ) { [weak self] _ in self?.promptNewFolder() },
-            UIMenu(options: .displayInline, children: [
-                UIAction(
-                    title: NSLocalizedString("Open from Files…", comment: ""),
-                    image: UIImage(systemName: "folder")
-                ) { [weak self] _ in self?.openFromFiles() }
-            ] + (isRoot
-                ? [
-                    UIAction(
-                        title: NSLocalizedString("Add Folder…", comment: "Show an outside folder in the list"),
-                        image: UIImage(systemName: "plus.rectangle.on.folder")
-                    ) { [weak self] _ in self?.addFolderFromFiles() }
-                ]
-                : []))
-        ])
     }
 
     func makeSortMenu() -> UIMenu {
