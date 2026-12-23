@@ -32,4 +32,5 @@ jobs:
           exit $status
       - name: What happened
         if: always()
-        run: grep -ahE "SLIDE|^Test Case.*(started|passed|failed)|error: -" first.log run2.log run3.log | cut -c1-400
+        run: |
+          grep -ahE "SLIDE|^Test Case.*(started|passed|failed)|error: -" first.log run2.log run3.log | cut -c1-400
