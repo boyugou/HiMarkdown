@@ -313,6 +313,7 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
             guard let self, let editor, self.currentEditor === editor else { return }
             self.closeCurrentDocument()
         }
+        NSLog("SLIDE present %@ sliding %d", url.lastPathComponent, browser.navigationController?.transitionCoordinator == nil ? 0 : 1)
         editor.isMovingWithinWindow = { [weak self] in self?.isChangingColumns ?? false }
         editor.reveal(request.target)
         currentEditor = editor
@@ -352,6 +353,7 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
     }
 
     func closeCurrentDocument() {
+        NSLog("SLIDE close %@ from %@", currentOpenDocumentURL?.lastPathComponent ?? "none", Thread.callStackSymbols[1..<5].map { String($0.dropFirst(59).prefix(90)) }.joined(separator: " | "))
         // A linked note that is still looked for does not open over the list.
         beginOpening()
         goNext(to: nil)
@@ -478,6 +480,8 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
         didShow viewController: UIViewController,
         animated: Bool
     ) {
+        let stack = navigationController.viewControllers.map { String(describing: type(of: $0)) }
+        NSLog("SLIDE didShow %@ stack %@ transitioning %d changing %d editor %@ appeared %d", String(describing: type(of: viewController)), stack.joined(separator: ","), isTransitioningDocument ? 1 : 0, isChangingColumns ? 1 : 0, currentOpenDocumentURL?.lastPathComponent ?? "none", currentEditor?.hasAppeared == true ? 1 : 0)
         // Compact width: the editor is pushed onto the browser stack. Popping
         // back to a browser (back button / swipe) means the user dismissed the
         // open document; reset the coordinator so currentEditor and the sidebar

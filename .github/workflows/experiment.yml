@@ -1,0 +1,35 @@
+name: Experiment
+on:
+  push:
+    branches: [experiment/slide]
+permissions:
+  contents: read
+jobs:
+  slide:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [before, after]
+    name: ${{ matrix.variant }}
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      BUILD_JOBS: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: command -v xcodegen || brew install xcodegen
+      - if: matrix.variant == 'after'
+        run: git apply slide.patch
+      - name: Tests
+        run: |
+          status=0
+          ./script/ios_test.sh --test LinkedNoteTests --test DocumentNamingTests || status=1
+          cp build/test-logs/ios-test.log first.log
+          for n in 2 3; do
+            ./script/ios_test.sh --skip-build --test LinkedNoteTests --test DocumentNamingTests || status=1
+            cp build/test-logs/ios-test.log run$n.log
+          done
+          exit $status
+      - name: What happened
+        if: always()
+        run: grep -ahE "SLIDE|^Test Case.*(started|passed|failed)|error: -" first.log run2.log run3.log | cut -c1-400

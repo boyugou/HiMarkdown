@@ -1,0 +1,63 @@
+diff --git a/Apps/iOS/Documents/EditorViewController.swift b/Apps/iOS/Documents/EditorViewController.swift
+index 29c47c5..2ebeade 100644
+--- a/Apps/iOS/Documents/EditorViewController.swift
++++ b/Apps/iOS/Documents/EditorViewController.swift
+@@ -88,6 +88,8 @@ final class EditorViewController: UIViewController {
+     var newNote: NewNote?
+     var linkSearch: Task<Void, Never>?
+     private(set) var hasAppeared = false
++    /// Whether it has begun to come onto the screen, now or before.
++    private(set) var hasBeenShown = false
+     private let openingIndicator = UIActivityIndicatorView(style: .medium)
+ 
+     var canKeepOpen: Bool {
+@@ -289,6 +291,7 @@ final class EditorViewController: UIViewController {
+ 
+     override func viewWillAppear(_ animated: Bool) {
+         super.viewWillAppear(animated)
++        hasBeenShown = true
+         updateLeadingItem()
+         startOpeningIfNeeded()
+     }
+diff --git a/Apps/iOS/Files/WorkspaceSplitViewController.swift b/Apps/iOS/Files/WorkspaceSplitViewController.swift
+index f8edecf..3547ef3 100644
+--- a/Apps/iOS/Files/WorkspaceSplitViewController.swift
++++ b/Apps/iOS/Files/WorkspaceSplitViewController.swift
+@@ -29,7 +29,6 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
+     /// last-opened/selection never disagree.
+     private var pendingOpen: OpenRequest?
+     private var openings = 0
+-    private var isEditorWaitingForList = false
+     /// Between one column and two, the system takes the editor off the screen to
+     /// put it elsewhere. Nobody has gone back then, and the document stays open.
+     private var isChangingColumns = false {
+@@ -327,12 +326,9 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
+             show(.secondary)
+             return
+         }
+-        isEditorWaitingForList = true
+         sliding.animate(alongsideTransition: nil) { _ in
+             DispatchQueue.main.async { [weak self] in
+-                guard let self else { return }
+-                isEditorWaitingForList = false
+-                if currentEditor != nil { show(.secondary) }
++                if let self, currentEditor != nil { show(.secondary) }
+             }
+         }
+     }
+@@ -484,9 +480,13 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
+         // selection don't go stale — a stale editor would otherwise be re-tiled
+         // (and re-opened) when the window expands back to a regular width. The
+         // document itself is closed by the editor's own teardown.
++        //
++        // On a slow device, the news that the list is there for one document can come when the next
++        // one is already on its way. Nobody can have gone back from an editor that is still to come.
+         guard isCollapsed, !isChangingColumns, traitCollection.horizontalSizeClass != .regular,
+-              !isTransitioningDocument, !isEditorWaitingForList, currentEditor != nil,
+-              viewController is MyFilesViewController else { return }
++              !isTransitioningDocument, currentEditor?.hasBeenShown == true,
++              viewController is MyFilesViewController,
++              navigationController.topViewController === viewController else { return }
+         closeCurrentDocument()
+     }
+ }
