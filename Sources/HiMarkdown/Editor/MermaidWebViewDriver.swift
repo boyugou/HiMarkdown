@@ -33,27 +33,29 @@ final class MermaidWebViewDriver: NSObject, WKNavigationDelegate {
     private var webView: WKWebView?
     private var window: NSWindow?
     private var didFinish: CheckedContinuation<Void, Never>?
-    private let timeoutSeconds: TimeInterval = 4
+    /// The system stopped the web view's process, so nothing will come back.
+    private var isStopped = false
+    // The first diagram of a session also starts WebKit and compiles the bundle,
+    // which takes seconds on a busy Mac.
+    private let timeoutSeconds: TimeInterval = 10
 
     init(html: String) {
         self.html = html
     }
 
-    func run() async -> NSImage? {
+    func run() async -> DiagramDrawing<NSImage> {
         let webView = makeWebView()
         let window = makeWindow(webView: webView)
         self.webView = webView
         self.window = window
+        defer { cleanup() }
 
         await loadHarness(in: webView)
-        guard let result = await waitForMermaidReady(),
-              result.ok,
-              result.width > 0,
-              result.height > 0 else {
+        let ready = await waitForMermaidReady()
+        guard let result = ready, result.ok, result.width > 0, result.height > 0 else {
             let diagnostic = await readMermaidDiagnostic()
             mermaidDriverLog.error("Mermaid render failed: \(diagnostic, privacy: .public)")
-            cleanup()
-            return nil
+            return ready == nil ? .unanswered : .refused
         }
 
         let size = NSSize(width: result.width, height: result.height)
@@ -65,32 +67,28 @@ final class MermaidWebViewDriver: NSObject, WKNavigationDelegate {
         // grab a frame where the relaid-out label text hasn't been rastered yet.
         try? await Task.sleep(nanoseconds: 120_000_000)
 
-        let image = await snapshot(webView: webView, size: size)
-        cleanup()
-        return image
+        return await snapshot(webView: webView, size: size).map { .drawn($0) } ?? .unanswered
     }
 
     /// Loads the harness and returns the rendered diagram's `<svg>` markup
-    /// (self-contained because Mermaid inlines its styles), or `nil` on failure.
-    func runSVG() async -> String? {
+    /// (self-contained because Mermaid inlines its styles).
+    func runSVG() async -> DiagramDrawing<String> {
         let webView = makeWebView()
         let window = makeWindow(webView: webView)
         self.webView = webView
         self.window = window
+        defer { cleanup() }
 
         await loadHarness(in: webView)
-        guard let result = await waitForMermaidReady(), result.ok else {
-            cleanup()
-            return nil
-        }
-        let svg = await boundedByTimeout(fallback: nil) { done in
+        guard let result = await waitForMermaidReady() else { return .unanswered }
+        guard result.ok else { return .refused }
+        let svg: String? = await boundedByTimeout(fallback: nil) { done in
             webView
                 .evaluateJavaScript("document.querySelector('svg') ? document.querySelector('svg').outerHTML : null") { value, _ in
                     MainActor.assumeIsolated { done(value as? String) }
                 }
         }
-        cleanup()
-        return svg
+        return svg.map { .drawn($0) } ?? .unanswered
     }
 
     private struct Ready {
@@ -132,7 +130,7 @@ final class MermaidWebViewDriver: NSObject, WKNavigationDelegate {
             // check and cleanup. Whoever resumes first nils `didFinish`, and both
             // paths run on the main actor, so there is no double-resume.
             Task { @MainActor [weak self] in
-                try? await Task.sleep(nanoseconds: UInt64((self?.timeoutSeconds ?? 4) * 1_000_000_000))
+                try? await Task.sleep(nanoseconds: UInt64((self?.timeoutSeconds ?? 0) * 1_000_000_000))
                 guard let self, let pending = self.didFinish else { return }
                 self.didFinish = nil
                 pending.resume()
@@ -158,7 +156,7 @@ final class MermaidWebViewDriver: NSObject, WKNavigationDelegate {
 
     private func waitForMermaidReady() async -> Ready? {
         let deadline = Date().addingTimeInterval(timeoutSeconds)
-        while Date() < deadline {
+        while Date() < deadline, !isStopped {
             if let value = await readMermaidReady() {
                 return value
             }
@@ -244,6 +242,7 @@ final class MermaidWebViewDriver: NSObject, WKNavigationDelegate {
         // pending load/eval/snapshot callback, so resume the load continuation
         // now (the bounded eval/snapshot awaits fall through on their timeout).
         Task { @MainActor in
+            self.isStopped = true
             let cont = self.didFinish
             self.didFinish = nil
             cont?.resume()

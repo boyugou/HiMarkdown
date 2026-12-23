@@ -1,3 +1,4 @@
+import MarkdownRender
 import UIKit
 @preconcurrency import WebKit
 
@@ -10,23 +11,22 @@ final class MermaidWebViewDriver: WebViewRenderHost {
     private let html: String
     // Generous because the first Mermaid render in a session also loads and
     // compiles the bundle in the web view; a cold start on a slow device can
-    // exceed a few seconds, and a timeout here is remembered as a failure.
+    // exceed a few seconds.
     private let timeoutSeconds: TimeInterval = 10
 
     init(html: String) {
         self.html = html
     }
 
-    func run() async -> UIImage? {
+    func run() async -> DiagramDrawing<UIImage> {
         let webView = makeWebView()
         attach(webView)
+        defer { cleanup() }
 
         await load(html: html, in: webView, timeout: timeoutSeconds)
-        guard let result = await pollJS(timeout: timeoutSeconds, interval: 30_000_000, read: readMermaidReady),
-              result.ok, result.width > 0, result.height > 0 else {
-            cleanup()
-            return nil
-        }
+        guard let result = await pollJS(timeout: timeoutSeconds, interval: 30_000_000, read: readMermaidReady)
+        else { return .unanswered }
+        guard result.ok, result.width > 0, result.height > 0 else { return .refused }
 
         // Never make the frame narrower: under the iOS viewport meta the SVG
         // reports less than its rendered width, and a frame of that width reflows
@@ -34,9 +34,7 @@ final class MermaidWebViewDriver: WebViewRenderHost {
         // needs a taller one, because the snapshot only holds what is inside it.
         webView.frame.size.height = max(webView.frame.height, (result.height + 40).rounded(.up))
         try? await Task.sleep(nanoseconds: 120_000_000)
-        let image = await drawnDiagram(in: webView)
-        cleanup()
-        return image
+        return await drawnDiagram(in: webView).map { .drawn($0) } ?? .unanswered
     }
 
     /// The diagram without the empty page around it. The reported geometry is not

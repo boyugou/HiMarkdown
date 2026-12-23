@@ -11,6 +11,7 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - On the Mac, a click in a tall table cell no longer moves the page. Near the end of a document it could jump to another part of the cell.
 - On iOS 18, an email link that you drop into a document gets the address as its text.
 - On iPhone and iPad, the export of a long document to PDF no longer gives up after 15 seconds.
+- Exported and shared files contain every Mermaid diagram on a busy device too. When a diagram was not drawn in time, the file had its source instead.
 - When a document is open in two windows on iPad, a change that one window makes right after the other one was saved shows there at once.
 - On older systems, two changes to a document in neighboring paragraphs come together without a question when a blank line between them moved.
 

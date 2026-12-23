@@ -36,6 +36,8 @@ private final class TimeoutContinuation<T> {
 class WebViewRenderHost: NSObject, WKNavigationDelegate {
     private(set) var webView: WKWebView?
     private var didFinish: CheckedContinuation<Void, Never>?
+    /// The system stopped the web view's process, so nothing will come back.
+    private var isStopped = false
 
     /// Stores `webView` and inserts it behind everything in the key window so
     /// WebKit lays it out and rasterizes it off-screen.
@@ -70,10 +72,10 @@ class WebViewRenderHost: NSObject, WKNavigationDelegate {
     }
 
     /// Polls `read` every `interval` nanoseconds until it returns a non-nil value
-    /// or `timeout` elapses. `read` evaluates JavaScript against the live web view.
+    /// or `timeout` elapses, or the web view's process has stopped. `read` evaluates JavaScript against the live web view.
     func pollJS<T>(timeout: TimeInterval, interval: UInt64, read: () async -> T?) async -> T? {
         let deadline = Date().addingTimeInterval(timeout)
-        while Date() < deadline {
+        while Date() < deadline, !isStopped {
             if let value = await read() { return value }
             try? await Task.sleep(nanoseconds: interval)
         }
@@ -112,6 +114,7 @@ class WebViewRenderHost: NSObject, WKNavigationDelegate {
         // pending load callback, so resume the load wait now (bounded eval/
         // snapshot awaits fall through on their own timeout).
         Task { @MainActor in
+            self.isStopped = true
             let cont = self.didFinish
             self.didFinish = nil
             cont?.resume()
