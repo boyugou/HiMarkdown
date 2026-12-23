@@ -9,13 +9,19 @@ public struct MarkdownFootnotes: Equatable, Sendable {
     /// The text of each note by its label. The first definition of a label counts.
     public private(set) var texts: [String: String] = [:]
     public private(set) var numbers = MarkdownFootnoteNumbers()
+    /// The labels that several notes have. Only the first of them has the number.
+    private var repeated: Set<String> = []
 
     private init() {}
 
     public init(in document: ParsedMarkdown) {
         let source = document.source as NSString
         for block in document.blocks {
-            guard let label = block.footnoteLabel(in: source), texts[label] == nil else { continue }
+            guard let label = block.footnoteLabel(in: source) else { continue }
+            guard texts[label] == nil else {
+                repeated.insert(label)
+                continue
+            }
             let first = source.substring(with: block.contentRange).trimmingCharacters(in: .whitespacesAndNewlines)
             let continuation = Self.indentedContinuationLines(after: block.sourceRange, in: source)
             texts[label] = ((first.isEmpty ? [] : [first]) + continuation).joined(separator: "\n")
@@ -25,15 +31,23 @@ public struct MarkdownFootnotes: Equatable, Sendable {
 
     /// The references and notes that look different than with `previous`. The edit that changed
     /// them can be anywhere in the document.
-    public func places(changedFrom previous: Self, blocks: [MarkdownBlock], spans: [MarkdownSpan]) -> [NSRange] {
-        guard self != previous else { return [] }
+    public func places(
+        changedFrom previous: Self, blocks: [MarkdownBlock], spans: [MarkdownSpan], in source: NSString
+    ) -> [NSRange] {
+        // Another one of several notes can have become the first one, with the same number.
+        let repeated = repeated.union(previous.repeated)
+        guard self != previous || !repeated.isEmpty else { return [] }
         let references = spans.compactMap { span -> NSRange? in
             guard case .footnoteReference(let label) = span.kind,
                   texts[label] != previous.texts[label] || numbers[label] != previous.numbers[label] else { return nil }
             return span.sourceRange
         }
-        guard numbers != previous.numbers else { return references }
-        return references + blocks.filter { $0.kind == .footnoteDefinition }.map(\.sourceRange)
+        guard numbers != previous.numbers || !repeated.isEmpty else { return references }
+        return references + blocks.compactMap { block in
+            guard let label = block.footnoteLabel(in: source),
+                  repeated.contains(label) || numbers[label] != previous.numbers[label] else { return nil }
+            return block.sourceRange
+        }
     }
 
     /// Footnote definitions can continue onto following indented lines. For

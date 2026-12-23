@@ -126,7 +126,8 @@ final class MarkdownEditorParseCache: NSObject {
                 dirtyWindows = MarkdownEditorRenderIndex.merged(
                     dirtyWindows + [Self.affectedRange(for: window, previous: previous, current: index)]
                         + index.footnotes.places(
-                            changedFrom: previous.footnotes, blocks: index.blocks, spans: result.sourceOrderedSpans
+                            changedFrom: previous.footnotes, blocks: index.blocks, spans: result.sourceOrderedSpans,
+                            in: result.document.source as NSString
                         )
                 )
             } else {
