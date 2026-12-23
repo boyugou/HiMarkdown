@@ -13,6 +13,7 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - On the Mac, Settings → Themes shows a short page in the selected theme, drawn by the editor. It changes with every color of a theme you edit.
 - On the Mac, a window without a document lists recent folders below the recent documents.
 - On the Mac, New Window (⌥⌘N) opens another window, and Open in New Window moves a document to a window of its own with its unsaved text, its insertion point, and its scroll position.
+- On the Mac, the File menu has Rename…, Move To…, and Duplicate. The open document follows its file, and no other file is ever replaced.
 - On the Mac, all windows return at the next launch with their documents, insertion points, scroll positions, folder, and sidebar. Files on a disk that is not connected return once it is.
 - A new table on iPhone and iPad opens in its first cell. While a cell is edited, a menu adds, moves, and deletes rows and columns, aligns the column, and deletes the table.
 - A PDF has the paper size, margins, and page numbers that you choose: in the save panel on Mac, and in the settings on iPhone and iPad. Each Heading 1 can start a new page.

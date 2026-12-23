@@ -32,6 +32,10 @@ extension HiMarkdownCommands {
             commandButton(command)
         }
 
+        ForEach(AppCommandDefinition.documentFileCommands) { command in
+            commandButton(command)
+        }
+
         Divider()
 
         ForEach(AppCommandDefinition.documentRecoveryCommands) { command in

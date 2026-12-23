@@ -34,11 +34,9 @@ extension Notification.Name {
     static let saveHiMarkdownDocumentAs = Notification.Name("saveHiMarkdownDocumentAs")
     static let saveAllHiMarkdownDocuments = Notification.Name("saveAllHiMarkdownDocuments")
     static let revertHiMarkdownDocument = Notification.Name("revertHiMarkdownDocument")
-    /// Posted by the window title bar's click-to-rename accessory with the
-    /// committed new name as `object` (a `String`). The posting window is
-    /// carried in `userInfo` under `RenameNotificationKey.window` so only that
-    /// window's `ContentView` acts on it.
     static let renameHiMarkdownDocument = Notification.Name("renameHiMarkdownDocument")
+    static let moveHiMarkdownDocument = Notification.Name("moveHiMarkdownDocument")
+    static let duplicateHiMarkdownDocument = Notification.Name("duplicateHiMarkdownDocument")
     /// A spelling or substitution option changed; every editor applies it.
     static let hiMarkdownTextCheckingChanged = Notification.Name("hiMarkdownTextCheckingChanged")
     static let printHiMarkdownDocument = Notification.Name("printHiMarkdownDocument")
@@ -151,11 +149,4 @@ enum SelectionNotificationKey {
 /// notification object so commands reach the matching editor.
 enum OutlineMoveNotificationKey {
     static let heading = "heading"
-}
-
-/// userInfo keys for the title-bar rename notification. The committed new name
-/// is the notification object (a `String`); the posting window lives here so a
-/// second open window's `ContentView` ignores a rename meant for another.
-enum RenameNotificationKey {
-    static let window = "window"
 }

@@ -9,7 +9,8 @@ extension ContentView {
     /// lifecycle modifiers in one expression exceeds the Swift type-checker's
     /// comfortable bound.
     func applyingNotificationHandlers(_ content: some View) -> some View {
-        applyingSaveNotificationHandlers(applyingOpenNotificationHandlers(applyingTabNotificationHandlers(content)))
+        let content = applyingDocumentFileCommands(applyingTabNotificationHandlers(content))
+        return applyingSaveNotificationHandlers(applyingOpenNotificationHandlers(content))
             .onChange(of: alertState.isPresented) { _, isPresented in
                 if !isPresented { alertState.presentPendingOpenErrors() }
             }
@@ -154,7 +155,7 @@ extension ContentView {
             }
     }
 
-    /// Save, rename, encoding and export observers.
+    /// Save, encoding and export observers.
     private func applyingSaveNotificationHandlers(_ content: some View) -> some View {
         content
             .onReceive(NotificationCenter.default.publisher(for: .saveHiMarkdownDocument)) { _ in
@@ -172,15 +173,6 @@ extension ContentView {
             .onReceive(NotificationCenter.default.publisher(for: .revertHiMarkdownDocument)) { _ in
                 guard hostingWindow.isCommandTargetWindow else { return }
                 revertDocument()
-            }
-            .onReceive(NotificationCenter.default.publisher(for: .renameHiMarkdownDocument)) { notification in
-                // The title-bar accessory carries its own window: route the
-                // rename to that window's document only, so a second open
-                // window ignores a rename meant for another.
-                let postingWindow = notification.userInfo?[RenameNotificationKey.window] as? NSWindow
-                guard hostingWindow.window == nil || hostingWindow.window === postingWindow else { return }
-                guard let newName = notification.object as? String else { return }
-                renameActiveDocument(to: newName)
             }
             .onReceive(NotificationCenter.default.publisher(for: .reopenHiMarkdownWithEncoding)) { _ in
                 guard hostingWindow.isCommandTargetWindow else { return }

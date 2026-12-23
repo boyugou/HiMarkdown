@@ -50,7 +50,6 @@ struct ContentView: View {
     let documentRevertPrompt = DocumentRevertPrompt()
     let openDocumentPanelPresenter = OpenDocumentPanelPresenter()
     let workspaceFolderService = WorkspaceFolderService()
-    let titlebarRenameService = TitlebarRenameService()
     let crashRecoveryStore: CrashRecoveryStore
     let startupRestoration: StartupDocumentRestoreCoordinator
     @State var recoveryDraftScheduler = RecoveryDraftScheduler()

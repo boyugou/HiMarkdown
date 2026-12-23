@@ -18,6 +18,7 @@ final class AppCommandDefinitionTests: XCTestCase {
             "documentRecoveryCommands": AppCommandDefinition.documentRecoveryCommands,
             "documentReopeningCommands": AppCommandDefinition.documentReopeningCommands,
             "documentSavingCommands": AppCommandDefinition.documentSavingCommands,
+            "documentFileCommands": AppCommandDefinition.documentFileCommands,
             "exportCommands": AppCommandDefinition.exportCommands,
             "fileLocationCommands": AppCommandDefinition.fileLocationCommands,
             "findCommands": AppCommandDefinition.findCommands,
@@ -67,6 +68,9 @@ final class AppCommandDefinitionTests: XCTestCase {
                 "Save",
                 "Save As…",
                 "Save All",
+                "Duplicate",
+                "Rename…",
+                "Move To…",
                 "Revert to Saved",
                 "Reopen with Encoding…",
                 "Print…"

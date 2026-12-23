@@ -724,7 +724,6 @@
 "Language" = "Ngôn ngữ";
 "A file named “%@” already exists." = "Đã có một tập tin có tên “%@”.";
 "The name can’t be empty or contain a slash." = "Tên không được để trống hoặc chứa dấu gạch chéo.";
-"Click to rename" = "Nhấp để đổi tên";
 "Privacy Policy" = "Chính sách quyền riêng tư";
 "Edit Link" = "Chỉnh sửa liên kết";
 "Link address" = "Địa chỉ liên kết";

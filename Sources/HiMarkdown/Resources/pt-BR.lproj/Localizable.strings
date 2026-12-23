@@ -637,7 +637,6 @@
 "Language" = "Idioma";
 "A file named “%@” already exists." = "Já existe um arquivo chamado “%@”.";
 "The name can’t be empty or contain a slash." = "O nome não pode estar vazio nem conter uma barra.";
-"Click to rename" = "Clique para renomear";
 "Privacy Policy" = "Política de Privacidade";
 "Edit Link" = "Editar Link";
 "Link address" = "Endereço do link";

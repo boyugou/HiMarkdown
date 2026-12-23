@@ -1,4 +1,5 @@
 import AppKit
+import UniformTypeIdentifiers
 
 /// What a document window asks a person, and what it tells them about files.
 /// Tests give the answers themselves.
@@ -7,6 +8,10 @@ struct DocumentPrompts {
     var unsavedChanges = UnsavedChangesPrompt()
     var saveLocation = SaveDocumentPanelPresenter()
     var newName: @MainActor (_ current: String) -> String? = Self.askForName
+    var newFolder: @MainActor (_ current: URL) -> URL? = Self.askForFolder
+    /// Asks where a renamed file goes, which includes the permission to put it
+    /// there; see `DocumentFileMover`.
+    var confirmedPlace: @MainActor (URL) -> URL? = Self.confirmPlace
     var movesToTrash: @MainActor (URL) -> Bool = Self.confirmMoveToTrash
     var report: @MainActor (Error, _ message: String) -> Void = {
         AlertPresenter.presentError($0, messageOverride: $1)
@@ -29,6 +34,30 @@ struct DocumentPrompts {
         guard alert.runModal() == .alertFirstButtonReturn else { return nil }
         let entered = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         return entered.isEmpty ? nil : entered
+    }
+
+    private static func askForFolder(startingAt current: URL) -> URL? {
+        let panel = NSOpenPanel()
+        panel.title = L("Move To…")
+        panel.message = L("Choose the folder for this file.")
+        panel.prompt = L("Move")
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.directoryURL = current
+        return panel.runModal() == .OK ? panel.url : nil
+    }
+
+    private static func confirmPlace(_ place: URL) -> URL? {
+        let panel = NSSavePanel()
+        panel.title = L("Rename")
+        panel.message = L("macOS lets Hi Markdown rename this file after you confirm its new place here.")
+        panel.prompt = L("Rename")
+        panel.directoryURL = place.deletingLastPathComponent()
+        panel.nameFieldStringValue = place.lastPathComponent
+        // Without its extension the file would no longer be a document.
+        if let type = UTType(filenameExtension: place.pathExtension) { panel.allowedContentTypes = [type] }
+        return panel.runModal() == .OK ? panel.url : nil
     }
 
     private static func confirmMoveToTrash(_ url: URL) -> Bool {
@@ -73,7 +102,7 @@ extension ContentView {
     /// sentence — composing a raw English verb phrase into a format string
     /// broke word order for translation.
     enum FileOperationFailure {
-        case createFile, createFolder, rename, duplicate, moveToTrash
+        case createFile, createFolder, rename, move, duplicate, moveToTrash
 
         func message(for url: URL) -> String {
             let name = url.lastPathComponent
@@ -81,6 +110,7 @@ extension ContentView {
             case .createFile: return String(format: L("Could not create a file in “%@”."), name)
             case .createFolder: return String(format: L("Could not create a folder in “%@”."), name)
             case .rename: return String(format: L("Could not rename “%@”."), name)
+            case .move: return String(format: L("Could not move “%@”."), name)
             case .duplicate: return String(format: L("Could not duplicate “%@”."), name)
             case .moveToTrash: return String(format: L("Could not move “%@” to the Trash."), name)
             }

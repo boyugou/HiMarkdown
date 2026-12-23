@@ -168,39 +168,6 @@ extension ContentView {
         }, failed: { presentFileOperationFailure(.rename, url: url, error: $0) })
     }
 
-    /// Renames the active document's file to `newName` from the window title
-    /// bar's click-to-rename accessory. Reuses the same file-mutation and
-    /// tab-re-point machinery the sidebar rename uses, choosing the security
-    /// scope from how the document was opened:
-    ///
-    /// - **Folder-opened** (a folder is browsed in the sidebar): the folder's
-    ///   scope covers the parent-directory write, exactly as
-    ///   ``renameWorkspaceFile(_:)`` does.
-    /// - **Standalone** (`workspaceFolder == nil`): the document's own per-file
-    ///   security-scoped bookmark is held for the move, so a sandboxed rename of
-    ///   a single opened file is not silently denied.
-    ///
-    /// A no-op when the active document has no file on disk yet (nothing to
-    /// rename). Surfaces a modal error on failure (taken name, sandbox denial)
-    /// rather than failing silently, then refreshes the folder tree when one is
-    /// open.
-    func renameActiveDocument(to newName: String) {
-        guard let url = workspace.activeDocument.fileURL,
-              !workspace.activeDocument.isAutosavedUntitled else { return }
-        let scope: TitlebarRenameService.Scope
-        if let folder = workspaceFolder {
-            scope = .workspaceFolder(folder.url)
-        } else {
-            scope = .standaloneFile
-        }
-        documentWindows.relocate(url, { relocation in
-            relocation.finish(try titlebarRenameService.rename(
-                url, to: newName, scope: scope, isTaken: relocation.isTaken
-            ))
-            refreshWorkspaceFolder()
-        }, failed: { presentFileOperationFailure(.rename, url: url, error: $0) })
-    }
-
     /// Duplicates a file or folder (`name copy.ext`) under the folder's
     /// security scope and refreshes the tree.
     func duplicateWorkspaceFile(_ url: URL) {

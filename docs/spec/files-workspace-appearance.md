@@ -573,6 +573,21 @@ and window restoration. It is registrable as the default handler for `.md` files
 through LaunchServices and opens files passed via the standard `open` command;
 no app-specific command-line interface is required.
 
+### Rename, move, and duplicate
+
+**Status:** Supported on Mac
+
+`File → Rename…` and `File → Move To…` change the name or the folder of the file
+of the active document, which stays open and is saved to its new place. A name
+without a document extension keeps the present one. Nothing is ever replaced: a
+taken name is an error, and a file that is open in another tab or window has to
+be closed there first. The App Sandbox does not allow a new name for a file that
+was opened by itself, outside a folder the person has opened; the system's save
+panel then asks to confirm the new place. The text stays as it is, so relative
+links in it are not adapted to a new folder. `File → Duplicate` opens an unsaved
+copy, `Name copy`, in a new tab and leaves the file as it is. All three need a
+document that has been saved.
+
 ### Title-bar rename and folder navigation
 
 **Status:** Planned

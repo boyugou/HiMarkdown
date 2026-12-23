@@ -95,33 +95,45 @@ enum WorkspaceFileMutation {
     static func rename(
         _ url: URL, to newName: String, fileManager: FileManager = .default, isTaken: (URL) -> Bool = { _ in false }
     ) throws -> URL {
+        let destination = try renamedURL(url, to: newName)
+        guard destination.standardizedFileURL != url.standardizedFileURL else { return url }
+        guard !isTaken(destination) else { throw MutationError.destinationExists(destination) }
+        try move(url, to: destination, fileManager: fileManager)
+        return destination
+    }
+
+    /// Where `url` is once it has the name `newName`.
+    static func renamedURL(_ url: URL, to newName: String) throws -> URL {
         let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !trimmed.contains("/") else {
             throw MutationError.invalidName(newName)
         }
-        let directory = url.deletingLastPathComponent()
-        let destination = directory.appendingPathComponent(fileName(trimmed, for: url))
-        guard destination.standardizedFileURL != url.standardizedFileURL else { return url }
-        guard !isTaken(destination) else { throw MutationError.destinationExists(destination) }
-        if fileManager.fileExists(atPath: destination.path) {
-            // On a case-insensitive volume the destination of a case-only rename is the file
-            // being renamed; the volume will not move a file onto its own name, so go through
-            // a temporary one. Anything else already there is a real collision.
-            guard isSameFile(url, destination) else {
-                throw MutationError.destinationExists(destination)
+        return url.deletingLastPathComponent().appendingPathComponent(fileName(trimmed, for: url))
+    }
+
+    /// Nothing is ever replaced: another file at `destination` is an error.
+    static func move(_ url: URL, to destination: URL, fileManager: FileManager = .default) throws {
+        guard fileManager.fileExists(atPath: destination.path) else {
+            try fileManager.moveItem(at: url, to: destination)
+            if !fileManager.fileExists(atPath: destination.path) {
+                // It is a link whose path begins at its own folder, and leads nowhere from here.
+                try fileManager.moveItem(at: destination, to: url)
+                throw CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: destination.path])
             }
-            let temporary = directory.appendingPathComponent(".\(UUID().uuidString).rename")
-            try fileManager.moveItem(at: url, to: temporary)
-            do {
-                try fileManager.moveItem(at: temporary, to: destination)
-            } catch {
-                try? fileManager.moveItem(at: temporary, to: url)
-                throw error
-            }
-            return destination
+            return
         }
-        try fileManager.moveItem(at: url, to: destination)
-        return destination
+        // On a case-insensitive volume the destination of a case-only rename is the file
+        // being renamed; the volume will not move a file onto its own name, so go through
+        // a temporary one. Anything else already there is a real collision.
+        guard isSameFile(url, destination) else { throw MutationError.destinationExists(destination) }
+        let temporary = destination.deletingLastPathComponent().appendingPathComponent(".\(UUID().uuidString).rename")
+        try fileManager.moveItem(at: url, to: temporary)
+        do {
+            try fileManager.moveItem(at: temporary, to: destination)
+        } catch {
+            try? fileManager.moveItem(at: temporary, to: url)
+            throw error
+        }
     }
 
     /// The name of a folder is used as it is. A document stays one: "Plan 2.1" is

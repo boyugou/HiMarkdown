@@ -20,6 +20,9 @@ final class HiddenWindowsApp {
     private(set) var askedAboutUnsavedChanges: [String] = []
     var saveLocation: URL?
     var newName: String?
+    var newFolder: URL?
+    /// The place that the person confirms in the system's save panel.
+    var confirmPlace: (URL) -> URL? = { _ in nil }
     private(set) var reports: [String] = []
 
     private var hosted: [UUID: NSWindow] = [:]
@@ -148,7 +151,8 @@ final class HiddenWindowsApp {
             hasExternalChanges: MarkdownFileService().hasExternalChanges,
             externalFileFingerprint: MarkdownFileService().externalFileFingerprint,
             resolveBookmark: disk.resolveBookmark, rememberBookmark: disk.bookmarks.remember,
-            rememberRecentDocument: { _ in }, fileAccess: disk.access
+            rememberRecentDocument: { _ in }, fileAccess: disk.access,
+            enclosingFolderAccessURL: disk.enclosingFolder(of:)
         )
         let view = ContentView(
             windowID: .constant(id), documentWindows: windows,
@@ -177,6 +181,8 @@ final class HiddenWindowsApp {
         }
         prompts.saveLocation = SaveDocumentPanelPresenter { [weak self] _ in self?.saveLocation }
         prompts.newName = { [weak self] _ in self?.newName }
+        prompts.newFolder = { [weak self] _ in self?.newFolder }
+        prompts.confirmedPlace = { [weak self] in self?.confirmPlace($0) }
         prompts.report = { [weak self] error, message in
             self?.reports.append("\(message) \(error.localizedDescription)")
         }
@@ -354,6 +360,12 @@ final class HeldDisk: @unchecked Sendable {
         let resolved = try bookmarks.resolveBookmark(for: url)
         lock.withLock { _ = scoped.insert(resolved.url.path) }
         return resolved
+    }
+
+    func enclosingFolder(of file: URL) -> URL? {
+        let folder = bookmarks.enclosingFolderAccessURL(for: file)
+        if let folder { lock.withLock { _ = scoped.insert(folder.path) } }
+        return folder
     }
 
     /// The same parts as the loader of `DocumentOpenRequests`.

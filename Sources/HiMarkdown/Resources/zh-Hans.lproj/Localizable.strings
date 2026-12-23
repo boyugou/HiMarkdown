@@ -727,7 +727,6 @@
 "Heading %d" = "标题 %d";
 "A file named “%@” already exists." = "名为“%@”的文件已经存在。";
 "The name can’t be empty or contain a slash." = "名称不能为空，也不能包含斜杠。";
-"Click to rename" = "点按以重命名";
 "Edit Link" = "编辑链接";
 "Link address" = "链接地址";
 "Changes apply to this link only." = "更改仅应用于这处链接。";
@@ -766,3 +765,13 @@
 "“%@” is open in another tab or window." = "“%@”已在另一个标签页或窗口中打开。";
 "Close it there first, or choose another name or folder." = "请先在那里将其关闭，或选择其他名称或文件夹。";
 "Reopen windows and documents on launch" = "启动时重新打开窗口和文档";
+
+/* Document file commands */
+"Move To…" = "移到…";
+"Move" = "移动";
+"Choose the folder for this file." = "选择此文件的文件夹。";
+"macOS lets Hi Markdown rename this file after you confirm its new place here." = "在此确认新位置后，macOS 才允许 Hi Markdown 重命名此文件。";
+"Open an unsaved copy of this document." = "打开此文档的未存储副本。";
+"Give the file of this document another name." = "为此文档的文件更改名称。";
+"Move the file of this document to another folder." = "将此文档的文件移到其他文件夹。";
+"Could not move “%@”." = "无法移动“%@”。";

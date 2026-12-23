@@ -637,7 +637,6 @@
 "Language" = "Sprog";
 "A file named “%@” already exists." = "Der findes allerede en fil med navnet “%@”.";
 "The name can’t be empty or contain a slash." = "Navnet må ikke være tomt eller indeholde en skråstreg.";
-"Click to rename" = "Klik for at omdøbe";
 "Privacy Policy" = "Anonymitetspolitik";
 "Edit Link" = "Rediger link";
 "Link address" = "Linkadresse";

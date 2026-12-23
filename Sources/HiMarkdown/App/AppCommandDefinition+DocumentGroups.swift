@@ -98,6 +98,27 @@ extension AppCommandDefinition {
             availability: .saveableDocuments
         ),
         .notification(
+            id: "duplicate-document",
+            title: "Duplicate",
+            name: .duplicateHiMarkdownDocument,
+            availability: .documentFile,
+            helpDescription: "Open an unsaved copy of this document."
+        ),
+        .notification(
+            id: "rename-document",
+            title: "Rename…",
+            name: .renameHiMarkdownDocument,
+            availability: .documentFile,
+            helpDescription: "Give the file of this document another name."
+        ),
+        .notification(
+            id: "move-document",
+            title: "Move To…",
+            name: .moveHiMarkdownDocument,
+            availability: .documentFile,
+            helpDescription: "Move the file of this document to another folder."
+        ),
+        .notification(
             id: "revert-to-saved",
             title: "Revert to Saved",
             name: .revertHiMarkdownDocument,
@@ -146,6 +167,12 @@ extension AppCommandDefinition {
         "save",
         "save-as",
         "save-all",
+    ])
+
+    static let documentFileCommands: [AppCommandDefinition] = documentCommands(withIDs: [
+        "duplicate-document",
+        "rename-document",
+        "move-document",
     ])
 
     static let documentRecoveryCommands: [AppCommandDefinition] = documentCommands(withIDs: [
