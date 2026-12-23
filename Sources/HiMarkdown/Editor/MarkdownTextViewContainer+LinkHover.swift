@@ -20,8 +20,8 @@ extension MarkdownTextViewContainer {
         ) != nil {
             return true
         }
-        if MarkdownWikilinkResolver.target(
-            in: document, characterLocation: characterLocation, documentURL: documentURL
+        if canFollowWikilinks, MarkdownWikilink(
+            in: document, at: characterLocation, nestedLinks: lastRenderedNestedLinkSpans ?? []
         ) != nil {
             return true
         }

@@ -178,6 +178,9 @@
 "The other one is in My Files as “%@”." = "另一个版本已存入“我的文件”，名称为“%@”。";
 "Couldn't settle the versions" = "无法处理这些版本";
 "Pictures need access to this document's folder." = "需要访问文稿所在的文件夹才能显示图片。";
+"Linked notes need access to this document's folder." = "需要访问文稿所在的文件夹才能打开链接的笔记。";
+"There is no page “%@”" = "没有页面“%@”";
+"Couldn't open “%@”" = "无法打开“%@”";
 "Choose Folder…" = "选取文件夹…";
 "This document is not in “%@”" = "此文稿不在“%@”中";
 "Choose this document's folder" = "选取此文稿所在的文件夹";

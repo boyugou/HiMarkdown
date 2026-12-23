@@ -85,7 +85,8 @@ final class EditorViewController: UIViewController {
     var followsTitle = false
     var namingDelay: Task<Void, Never>?
     /// The app just made this file for a new note.
-    var isNewNote = false
+    var newNote: NewNote?
+    var linkSearch: Task<Void, Never>?
     private(set) var hasAppeared = false
     private let openingIndicator = UIActivityIndicatorView(style: .medium)
 
@@ -195,6 +196,7 @@ final class EditorViewController: UIViewController {
         controller.onOpenLinkedDocument = { [weak self] url, heading in
             self?.openLinkedDocument(url, heading: heading)
         }
+        controller.onFollowWikilink = { [weak self] in self?.followWikilink($0) }
         controller.onPasteImage = { [weak self] image in
             self?.writeAndInsertImage(data: image.data, fileExtension: image.fileExtension, pastedImage: image)
         }
@@ -531,8 +533,9 @@ final class EditorViewController: UIViewController {
         switch fileState {
         case .closed, .unopened:
             // Nobody saw this note, so there is nothing to save in it.
-            if case .unopened = fileState, isNewNote, !keepsName {
-                MyFilesStore().discardNoteWithoutText(document.fileURL)
+            if case .unopened = fileState, let newNote, !keepsName {
+                let file = document.fileURL
+                Task.detached { MyFilesStore().discardIfWithoutText(newNote, at: file) }
             }
             fileState = .closed
             completion?(true)
@@ -560,9 +563,9 @@ final class EditorViewController: UIViewController {
                 }
                 : true
             fileState = success ? .closed : .ready
-            if success, isNewNote, !keepsName {
+            if success, let newNote, !keepsName {
                 let file = document.fileURL
-                await Task.detached { MyFilesStore().discardNoteWithoutText(file) }.value
+                await Task.detached { MyFilesStore().discardIfWithoutText(newNote, at: file) }.value
             }
             updateDocumentInteraction()
             if !success {

@@ -83,7 +83,7 @@ extension MyFilesViewController: UICollectionViewDelegate {
 
     // MARK: - Open
 
-    func openEditor(for url: URL, matching query: String? = nil, isNewNote: Bool = false) {
+    func openEditor(for url: URL, matching query: String? = nil, newNote: NewNote? = nil) {
         // Mark the row open in the sidebar (tap, create, import, and open-in all
         // route through here).
         selectedURL = url
@@ -92,7 +92,7 @@ extension MyFilesViewController: UICollectionViewDelegate {
         // The split coordinator owns the editor column and the open-document
         // lifecycle (flush/close on swap); route every open through it.
         if let split = workspace {
-            split.openDocument(url, revealing: query.map(DocumentReveal.searchResult), isNewNote: isNewNote)
+            split.openDocument(url, revealing: query.map(DocumentReveal.searchResult), newNote: newNote)
             return
         }
         // Defensive fallback when not hosted in the split coordinator: present
@@ -118,7 +118,7 @@ extension MyFilesViewController: UICollectionViewDelegate {
         let directory = directory
         changeFiles({
             try MyFilesStore().createDocument(named: NSLocalizedString("Untitled", comment: ""), in: directory)
-        }, then: { self.openEditor(for: $0, isNewNote: true) })
+        }, then: { self.openEditor(for: $0, newNote: NewNote()) })
     }
 
     /// Adds files away from the main thread. A sync service may keep the caller waiting,

@@ -767,6 +767,9 @@
 
 /* Document file commands */
 "Move To…" = "移到…";
+"“%@” could not be found." = "找不到“%@”。";
+"There is no page “%@” yet." = "还没有页面“%@”。";
+"Open the folder of this document. Then the link makes a new page there." = "请先打开此文档所在的文件夹，之后点按链接会在其中新建该页面。";
 "Move" = "移动";
 "Choose the folder for this file." = "选择此文件的文件夹。";
 "macOS lets Hi Markdown rename this file after you confirm its new place here." = "在此确认新位置后，macOS 才允许 Hi Markdown 重命名此文件。";

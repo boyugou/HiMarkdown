@@ -148,8 +148,7 @@ struct MyFilesStore {
 
     static let newNote = "# \n"
 
-    /// Removes a note that was opened for writing and left without a word in it. The file
-    /// is read again first, because another device may have written to it.
+    /// The file is read again first, because another device may have written to it.
     func discardNoteWithoutText(_ url: URL) {
         try? coordinate(writing: url, options: .forDeleting) { file in
             let text = try String(contentsOf: file, encoding: .utf8)
@@ -238,7 +237,7 @@ struct MyFilesStore {
         try result.get()
     }
 
-    private func coordinate(
+    func coordinate(
         writing url: URL, options: NSFileCoordinator.WritingOptions = .forReplacing, _ change: (URL) throws -> Void
     ) throws {
         var failure: NSError?

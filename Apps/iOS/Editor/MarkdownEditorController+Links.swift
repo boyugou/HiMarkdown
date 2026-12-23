@@ -5,10 +5,9 @@ import UIKit
 /// Link activation for the iOS editor: while the text view is NOT being
 /// edited (no keyboard), a tap on a link opens it — URLs through the system,
 /// notes in the app, heading anchors and footnote references as in-document
-/// jumps. While
+/// jumps, and `[[Page]]` opens the note of that name. While
 /// editing, taps place the caret as normal, so following a link never
-/// fights cursor placement. Wikilinks and hashtags are workspace concepts
-/// with no iOS counterpart and stay inert.
+/// fights cursor placement. Hashtags stay inert.
 extension MarkdownEditorController {
     /// The open document's file URL, for resolving relative link targets.
     var documentURL: URL? {
@@ -30,21 +29,37 @@ extension MarkdownEditorController {
             return true
         }
 
-        guard let destination = MarkdownLinkActivationResolver.destination(
-            in: document, characterLocation: location
-        ), let action = linkAction(for: destination, in: document) else { return false }
+        guard let action = linkAction(at: location, in: document) else { return false }
         action()
         return true
+    }
+
+    private func linkAction(
+        at location: Int, in document: ParsedMarkdown, nestedLinks: [MarkdownSpan]? = nil
+    ) -> (() -> Void)? {
+        if let destination = MarkdownLinkActivationResolver.destination(
+            in: document, characterLocation: location, nestedLinks: nestedLinks
+        ) {
+            return linkAction(for: destination, in: document)
+        }
+        guard let link = MarkdownWikilink(in: document, at: location, nestedLinks: nestedLinks) else { return nil }
+        if link.path.isEmpty { return link.heading.flatMap { headingAction(for: $0, in: document) } }
+        guard linkDocumentURL != nil, let onFollowWikilink else { return nil }
+        return { onFollowWikilink(link) }
+    }
+
+    private func headingAction(for fragment: String, in document: ParsedMarkdown) -> (() -> Void)? {
+        guard let location = MarkdownHeadingAnchor.headingLocation(
+            forDestination: fragment, in: document, source: document.source
+        ) else { return nil }
+        return { [weak self] in self?.jump(to: location) }
     }
 
     /// What following a link does, or nil when nothing here can follow it.
     private func linkAction(for destination: String, in document: ParsedMarkdown) -> (() -> Void)? {
         switch MarkdownLinkActivationResolver.target(forDestination: destination, documentURL: linkDocumentURL) {
         case .heading(let fragment):
-            guard let location = MarkdownHeadingAnchor.headingLocation(
-                forDestination: fragment, in: document, source: document.source
-            ) else { return nil }
-            return { [weak self] in self?.jump(to: location) }
+            return headingAction(for: fragment, in: document)
         case .localFile(let url, let heading):
             guard canOpenLinkedDocument?(url) == true else { return nil }
             return { [weak self] in self?.onOpenLinkedDocument?(url, heading) }
@@ -75,14 +90,16 @@ extension MarkdownEditorController {
         }
         guard document.spans.contains(where: { span in
             switch span.kind {
-            case .link, .footnoteReference:
+            case .link, .footnoteReference, .wikilink:
                 return spanCovers(span)
             default:
                 return false
             }
         }) || parsed.nestedLinks.contains(where: { span in
-            if case .link = span.kind { return spanCovers(span) }
-            return false
+            switch span.kind {
+            case .link, .wikilink: return spanCovers(span)
+            default: return false
+            }
         })
             || MarkdownFootnoteNavigation
             .counterpartLocation(in: document, source: source, characterLocation: index) != nil else {
@@ -93,9 +110,7 @@ extension MarkdownEditorController {
             .counterpartLocation(in: document, source: source, characterLocation: index) != nil {
             return index
         }
-        guard let destination = MarkdownLinkActivationResolver.destination(in: document, characterLocation: index)
-        else { return nil }
-        return linkAction(for: destination, in: document) == nil ? nil : index
+        return linkAction(at: index, in: document, nestedLinks: parsed.nestedLinks) == nil ? nil : index
     }
 
     /// The Link command: asks for a new link, or for the address of the link at the caret.
