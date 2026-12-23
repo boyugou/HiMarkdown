@@ -10,7 +10,6 @@
 "Appended after the default stylesheet of HTML, PDF, PNG, and printed output, so your rules win. Does not affect the live editor." = "Idinadagdag pagkatapos ng default na stylesheet ng HTML, PDF, PNG, at naka-print na output, kaya nananaig ang iyong mga panuntunan. Hindi nakaaapekto sa live na editor.";
 "Editor Mode" = "Mode ng Editor";
 "Export Theme" = "I-export ang Theme";
-"changed on disk" = "binago sa disk";
 "Crash Recovery Error" = "Error sa Pagbawi mula sa Crash";
 "Select the current source line." = "Piliin ang kasalukuyang linya ng source.";
 "Footnote" = "Talababa";
@@ -50,7 +49,6 @@
 "Pin Folder" = "I-pin ang Folder";
 "Wrap the selection as a Markdown link." = "Balutin ang pinili bilang isang link ng Markdown.";
 "Reset" = "I-reset";
-"Discard local state for the deleted file" = "Itapon ang lokal na estado ng tinanggal na file";
 "Enter a line number. Current line: %d." = "Maglagay ng numero ng linya. Kasalukuyang linya: %d.";
 "Date Modified (Newest)" = "Petsa ng Pagbabago (Pinakabago)";
 "Save As…" = "I-save Bilang…";
@@ -67,7 +65,6 @@
 "Move the selected line block up." = "Ilipat pataas ang piniling bloke ng linya.";
 "The file's bytes are not valid %@. Try a different encoding." = "Ang mga byte ng file ay hindi wastong %@. Subukan ang ibang encoding.";
 "Code · string" = "Code · teksto";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "Binago ang file na ito sa disk. Gamitin ang „I-save Bilang“ upang panatilihin ang mga lokal na pagbabago, o „Ibalik sa Nakasave“ upang muling i-load ang bersyon sa disk.";
 "Show Code Block Line Numbers" = "Ipakita ang mga Numero ng Linya sa Code Block";
 "Apply italic Markdown formatting." = "Ilapat ang italiko na pormat ng Markdown.";
 "Insert Row Below" = "Maglagay ng Hilera sa Ibaba";
@@ -86,7 +83,6 @@
 "Apply inline code formatting." = "Ilapat ang inline na pormat ng code.";
 "Copy the selected Markdown as rendered HTML." = "Kopyahin ang piniling Markdown bilang na-render na HTML.";
 "Enter a new name for “%@”." = "Maglagay ng bagong pangalan para sa „%@“.";
-"deleted on disk" = "tinanggal sa disk";
 "Increase Heading Level" = "Itaas ang Antas ng Heading";
 "Folder options" = "Mga opsyon ng folder";
 "Tree" = "Puno";
@@ -99,7 +95,6 @@
 "Revert %@ to the last saved version?" = "Ibalik ang %@ sa huling nakasave na bersyon?";
 "Open the native replace interface." = "Buksan ang native na interface ng pagpapalit.";
 "Find in Folder…" = "Maghanap sa Folder…";
-"Revert to the disk version" = "Ibalik sa bersyon sa disk";
 "If you don't save, your changes to %@ will be permanently discarded." = "Kung hindi ka magse-save, permanenteng itatapon ang iyong mga pagbabago sa %@.";
 "You can restore it from the Trash." = "Maaari mo itong ibalik mula sa Basurahan.";
 "Editor Width" = "Lapad ng Editor";
@@ -139,7 +134,6 @@
 "Export this document as a paginated PDF file." = "I-export ang dokumentong ito bilang nakapaginang PDF na file.";
 "Open documents in source mode" = "Buksan ang mga dokumento sa source mode";
 "Code · attribute" = "Code · katangian";
-"Changed on disk" = "Binago sa disk";
 "Create a new Markdown document." = "Gumawa ng bagong dokumentong Markdown.";
 "Could not %@ “%@”." = "Hindi ma-%@ ang „%@“.";
 "Code background" = "Background ng code";
@@ -150,7 +144,6 @@
 "Print…" = "I-print…";
 "Open a new untitled Markdown document tab." = "Magbukas ng bagong walang pamagat na tab ng dokumentong Markdown.";
 "Center the writing column in the editor window." = "Igitna ang hanay ng pagsusulat sa window ng editor.";
-"Discard the local document state for the deleted file." = "Itapon ang lokal na estado ng dokumento para sa tinanggal na file.";
 "New document" = "Bagong dokumento";
 "Blockquote" = "Blockquote";
 "New Markdown File" = "Bagong Markdown na File";
@@ -220,7 +213,6 @@
 "Appearance" = "Anyo";
 "Export as Image" = "I-export bilang Larawan";
 "Check Document Now" = "Suriin ang Dokumento Ngayon";
-"Deleted on disk" = "Tinanggal sa disk";
 "Layout" = "Layout";
 "Heading 3" = "Pamagat 3";
 "Duplicate to Customize" = "I-duplicate upang I-customize";
@@ -243,7 +235,6 @@
 "%@ · %@ selected" = "%@ · %@ ang napili";
 "Sort every line touched by the selection in reverse case-insensitive alphabetical order." = "Pagbukud-bukurin ang bawat linyang nahawakan ng pinili sa baligtad na pagkakasunud-sunod na alpabetiko na hindi isinasaalang-alang ang laki ng titik.";
 "Fuzzy-find a file in the open workspace folder." = "Maghanap nang malabo ng file sa bukas na folder ng workspace.";
-"Save local edits as a new file" = "I-save ang mga lokal na pagbabago bilang bagong file";
 "Insert Table" = "Maglagay ng Talahanayan";
 "Convert the current block to Heading 5." = "Gawing Heading 5 ang kasalukuyang bloke.";
 "(untitled heading)" = "(heading na walang pamagat)";
@@ -259,7 +250,6 @@
 "Sort Ascending" = "Pagbukud-bukurin nang Pataas";
 "Convert selected text to lowercase." = "Gawing maliliit na titik ang piniling teksto.";
 "saved" = "nasave";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "Tinanggal ang file na ito sa disk. Gamitin ang „I-save Bilang“ upang panatilihin ang dokumentong ito sa isang bagong Markdown na file, o „Ibalik sa Nakasave“ upang itapon ang lokal na estado ng dokumento.";
 "Source Code Mode" = "Mode ng Source Code";
 "Toggle smart dash substitution." = "I-toggle ang matalinong pagpapalit ng gitling.";
 "Copy Code Block" = "Kopyahin ang Code Block";
@@ -271,7 +261,6 @@
 "not saved yet" = "hindi pa nasasave";
 "If you don't save, your changes will be permanently discarded." = "Kung hindi ka magse-save, permanenteng itatapon ang iyong mga pagbabago.";
 "Solstice Light" = "Solstice na Maliwanag";
-"Reload the version currently on disk." = "Muling i-load ang bersyong kasalukuyang nasa disk.";
 "Sort Column Ascending" = "Pagbukud-bukurin ang Hanay nang Pataas";
 "Unpin Folder" = "I-unpin ang Folder";
 "Search the contents of files in the open workspace folder." = "Hanapin ang mga nilalaman ng mga file sa bukas na folder ng workspace.";
@@ -347,7 +336,6 @@
 "Bulleted List" = "Listahang May Bullet";
 "Jump to Selection" = "Tumalon sa Pinili";
 "Link" = "Link";
-"Keep your local edits by saving this document to a new file." = "Panatilihin ang iyong mga lokal na pagbabago sa pamamagitan ng pag-save ng dokumentong ito sa isang bagong file.";
 "Font Size" = "Laki ng Font";
 "Clear Menu" = "Linisin ang Menu";
 "Code Block" = "Bloke ng Code";
@@ -393,7 +381,6 @@
 "Regular Expression" = "Regular na Ekspresyon";
 "Invalid regular expression." = "Hindi wastong regular na ekspresyon.";
 "Toggle the active line highlight." = "I-toggle ang highlight ng aktibong linya.";
-"Open File…" = "Magbukas ng File…";
 "Close the active Markdown document tab." = "Isara ang aktibong tab ng dokumentong Markdown.";
 "Filter headings" = "I-filter ang mga heading";
 "Clear filter" = "Linisin ang filter";
@@ -507,7 +494,6 @@
 "Smart Dashes" = "Matatalinong Gitling";
 "Sort By" = "Pagbukud-bukurin Ayon Sa";
 "Export as RTF" = "I-export bilang RTF";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N bago · ⌘O buksan ang file · ⌘⇧O buksan ang folder · ⌘⇧P mabilis na buksan";
 "Heading 2" = "Pamagat 2";
 "Print the current rendered Markdown document." = "I-print ang kasalukuyang na-render na dokumentong Markdown.";
 "Show Document Statistics" = "Ipakita ang mga Estadistika ng Dokumento";
@@ -544,7 +530,6 @@
 "Markdown" = "Markdown";
 "Reduce the writing column width." = "Bawasan ang lapad ng hanay ng pagsusulat.";
 "Move the caret to the closest heading before the current position." = "Ilipat ang caret sa pinakamalapit na heading bago ang kasalukuyang posisyon.";
-"Native macOS Markdown writing" = "Native na pagsusulat ng Markdown para sa macOS";
 "Highlight" = "Highlight";
 "Delete Theme" = "Burahin ang Theme";
 "Typography" = "Tipograpiya";
@@ -588,7 +573,6 @@
 "Clear the recent document history." = "Linisin ang kasaysayan ng kamakailang dokumento.";
 "Default Language" = "Default na Wika";
 "No Default" = "Walang Default";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "Ginagamit para sa mga code block na inilagay mula sa toolbar, context menu, o Format menu.";
 "Refresh Math Preview" = "I-refresh ang Preview ng Math";
 "Refresh rendered math and diagram previews in the current document." = "I-refresh ang mga na-render na preview ng math at diagram sa kasalukuyang dokumento.";
 

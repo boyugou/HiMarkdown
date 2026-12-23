@@ -10,7 +10,6 @@
 "Appended after the default stylesheet of HTML, PDF, PNG, and printed output, so your rules win. Does not affect the live editor." = "Připojí se za výchozí styl výstupu HTML, PDF, PNG a tisku, takže vaše pravidla mají přednost. Neovlivňuje živý editor.";
 "Editor Mode" = "Režim editoru";
 "Export Theme" = "Exportovat motiv";
-"changed on disk" = "změněno na disku";
 "Crash Recovery Error" = "Chyba obnovy po pádu";
 "Select the current source line." = "Vybrat aktuální zdrojový řádek.";
 "Footnote" = "Poznámka pod čarou";
@@ -50,7 +49,6 @@
 "Pin Folder" = "Připnout složku";
 "Wrap the selection as a Markdown link." = "Obalit výběr jako odkaz Markdown.";
 "Reset" = "Obnovit";
-"Discard local state for the deleted file" = "Zahodit místní stav smazaného souboru";
 "Enter a line number. Current line: %d." = "Zadejte číslo řádku. Aktuální řádek: %d.";
 "Date Modified (Newest)" = "Datum úpravy (nejnovější)";
 "Save As…" = "Uložit jako…";
@@ -67,7 +65,6 @@
 "Move the selected line block up." = "Posunout vybraný blok řádků nahoru.";
 "The file's bytes are not valid %@. Try a different encoding." = "Bajty souboru nejsou platné %@. Zkuste jiné kódování.";
 "Code · string" = "Kód · řetězec";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "Tento soubor se na disku změnil. Použijte „Uložit jako“ k zachování místních úprav nebo „Vrátit k uloženému“ k opětovnému načtení verze z disku.";
 "Show Code Block Line Numbers" = "Zobrazit čísla řádků v blocích kódu";
 "Apply italic Markdown formatting." = "Použít kurzívové formátování Markdown.";
 "Insert Row Below" = "Vložit řádek pod";
@@ -86,7 +83,6 @@
 "Apply inline code formatting." = "Použít formátování řádkového kódu.";
 "Copy the selected Markdown as rendered HTML." = "Kopírovat vybraný Markdown jako vykreslené HTML.";
 "Enter a new name for “%@”." = "Zadejte nový název pro „%@“.";
-"deleted on disk" = "smazáno na disku";
 "Increase Heading Level" = "Zvýšit úroveň nadpisu";
 "Folder options" = "Možnosti složky";
 "Tree" = "Strom";
@@ -99,7 +95,6 @@
 "Revert %@ to the last saved version?" = "Vrátit %@ k naposledy uložené verzi?";
 "Open the native replace interface." = "Otevřít nativní rozhraní pro nahrazování.";
 "Find in Folder…" = "Najít ve složce…";
-"Revert to the disk version" = "Vrátit k verzi na disku";
 "If you don't save, your changes to %@ will be permanently discarded." = "Pokud neuložíte, vaše změny v %@ budou trvale zahozeny.";
 "You can restore it from the Trash." = "Můžete jej obnovit z koše.";
 "Editor Width" = "Šířka editoru";
@@ -139,7 +134,6 @@
 "Export this document as a paginated PDF file." = "Exportovat tento dokument jako stránkovaný soubor PDF.";
 "Open documents in source mode" = "Otevírat dokumenty v režimu zdroje";
 "Code · attribute" = "Kód · atribut";
-"Changed on disk" = "Změněno na disku";
 "Create a new Markdown document." = "Vytvořit nový dokument Markdown.";
 "Could not %@ “%@”." = "Nelze %@ „%@“.";
 "Code background" = "Pozadí kódu";
@@ -150,7 +144,6 @@
 "Print…" = "Tisknout…";
 "Open a new untitled Markdown document tab." = "Otevřít nový panel nepojmenovaného dokumentu Markdown.";
 "Center the writing column in the editor window." = "Vystředit sloupec psaní v okně editoru.";
-"Discard the local document state for the deleted file." = "Zahodit místní stav dokumentu smazaného souboru.";
 "New document" = "Nový dokument";
 "Blockquote" = "Citace";
 "New Markdown File" = "Nový soubor Markdown";
@@ -220,7 +213,6 @@
 "Appearance" = "Vzhled";
 "Export as Image" = "Exportovat jako obrázek";
 "Check Document Now" = "Zkontrolovat dokument nyní";
-"Deleted on disk" = "Smazáno na disku";
 "Layout" = "Rozvržení";
 "Heading 3" = "Nadpis 3";
 "Duplicate to Customize" = "Duplikovat pro úpravu";
@@ -243,7 +235,6 @@
 "%@ · %@ selected" = "%@ · vybráno %@";
 "Sort every line touched by the selection in reverse case-insensitive alphabetical order." = "Seřadit každý řádek dotčený výběrem v opačném abecedním pořadí bez rozlišování velikosti písmen.";
 "Fuzzy-find a file in the open workspace folder." = "Přibližně najít soubor v otevřené složce pracovního prostoru.";
-"Save local edits as a new file" = "Uložit místní úpravy jako nový soubor";
 "Insert Table" = "Vložit tabulku";
 "Convert the current block to Heading 5." = "Převést aktuální blok na Nadpis 5.";
 "(untitled heading)" = "(nadpis bez názvu)";
@@ -259,7 +250,6 @@
 "Sort Ascending" = "Seřadit vzestupně";
 "Convert selected text to lowercase." = "Převést vybraný text na malá písmena.";
 "saved" = "uloženo";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "Tento soubor byl smazán na disku. Použijte „Uložit jako“ k zachování tohoto dokumentu v novém souboru Markdown nebo „Vrátit k uloženému“ k zahození místního stavu dokumentu.";
 "Source Code Mode" = "Režim zdrojového kódu";
 "Toggle smart dash substitution." = "Přepnout chytré nahrazování pomlček.";
 "Copy Code Block" = "Kopírovat blok kódu";
@@ -271,7 +261,6 @@
 "not saved yet" = "dosud neuloženo";
 "If you don't save, your changes will be permanently discarded." = "Pokud neuložíte, vaše změny budou trvale zahozeny.";
 "Solstice Light" = "Solstice světlý";
-"Reload the version currently on disk." = "Znovu načíst verzi aktuálně na disku.";
 "Sort Column Ascending" = "Seřadit sloupec vzestupně";
 "Unpin Folder" = "Odepnout složku";
 "Search the contents of files in the open workspace folder." = "Prohledat obsah souborů v otevřené složce pracovního prostoru.";
@@ -347,7 +336,6 @@
 "Bulleted List" = "Odrážkový seznam";
 "Jump to Selection" = "Přejít na výběr";
 "Link" = "Odkaz";
-"Keep your local edits by saving this document to a new file." = "Zachovejte své místní úpravy uložením tohoto dokumentu do nového souboru.";
 "Font Size" = "Velikost písma";
 "Clear Menu" = "Vymazat nabídku";
 "Code Block" = "Blok kódu";
@@ -393,7 +381,6 @@
 "Regular Expression" = "Regulární výraz";
 "Invalid regular expression." = "Neplatný regulární výraz.";
 "Toggle the active line highlight." = "Přepnout zvýraznění aktivního řádku.";
-"Open File…" = "Otevřít soubor…";
 "Close the active Markdown document tab." = "Zavřít aktivní panel dokumentu Markdown.";
 "Filter headings" = "Filtrovat nadpisy";
 "Clear filter" = "Vymazat filtr";
@@ -507,7 +494,6 @@
 "Smart Dashes" = "Chytré pomlčky";
 "Sort By" = "Seřadit podle";
 "Export as RTF" = "Exportovat jako RTF";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N nový · ⌘O otevřít soubor · ⌘⇧O otevřít složku · ⌘⇧P rychle otevřít";
 "Heading 2" = "Nadpis 2";
 "Print the current rendered Markdown document." = "Vytisknout aktuální vykreslený dokument Markdown.";
 "Show Document Statistics" = "Zobrazit statistiky dokumentu";
@@ -544,7 +530,6 @@
 "Markdown" = "Markdown";
 "Reduce the writing column width." = "Zmenšit šířku sloupce psaní.";
 "Move the caret to the closest heading before the current position." = "Přesunout kurzor na nejbližší nadpis před aktuální pozicí.";
-"Native macOS Markdown writing" = "Nativní psaní v Markdownu pro macOS";
 "Highlight" = "Zvýraznění";
 "Delete Theme" = "Smazat motiv";
 "Typography" = "Typografie";
@@ -588,7 +573,6 @@
 "Clear the recent document history." = "Vymazat historii nedávných dokumentů.";
 "Default Language" = "Výchozí jazyk";
 "No Default" = "Bez výchozího";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "Použito pro bloky kódu vložené z panelu nástrojů, kontextové nabídky nebo nabídky Formát.";
 "Refresh Math Preview" = "Obnovit náhled vzorce";
 "Refresh rendered math and diagram previews in the current document." = "Obnovit vykreslené náhledy vzorců a diagramů v aktuálním dokumentu.";
 

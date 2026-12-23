@@ -295,7 +295,6 @@
 "Unpin Folder" = "ఫోల్డర్‌ను అన్‌పిన్ చేయి";
 
 /* Welcome */
-"Native macOS Markdown writing" = "స్థానిక macOS Markdown రాత";
 "Recent" = "ఇటీవలివి";
 "Hi Markdown" = "Hi Markdown";
 
@@ -370,16 +369,6 @@
 "This untitled document is being protected by local autosave until you choose Save." = "మీరు సేవ్ చేయి ఎంచుకునే వరకు ఈ శీర్షిక లేని పత్రం స్థానిక ఆటోసేవ్ ద్వారా రక్షించబడుతోంది.";
 
 /* Toolbar — external (on-disk) change warnings */
-"Reload the version currently on disk." = "ప్రస్తుతం డిస్క్‌లో ఉన్న వెర్షన్‌ను మళ్లీ లోడ్ చేయి.";
-"Revert to the disk version" = "డిస్క్ వెర్షన్‌కు తిరిగి వెళ్లు";
-"Changed on disk" = "డిస్క్‌లో మార్చబడింది";
-"changed on disk" = "డిస్క్‌లో మార్చబడింది";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "ఈ ఫైల్ డిస్క్‌లో మార్చబడింది. స్థానిక మార్పులను ఉంచుకోవడానికి “ఇలా సేవ్ చేయి” ఉపయోగించండి, లేదా డిస్క్ వెర్షన్‌ను మళ్లీ లోడ్ చేయడానికి “సేవ్ చేసిన దానికి తిరిగి వెళ్లు” ఉపయోగించండి.";
-"Deleted on disk" = "డిస్క్‌లో తొలగించబడింది";
-"deleted on disk" = "డిస్క్‌లో తొలగించబడింది";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "ఈ ఫైల్ డిస్క్‌లో తొలగించబడింది. ఈ పత్రాన్ని కొత్త Markdown ఫైల్‌లో ఉంచుకోవడానికి “ఇలా సేవ్ చేయి” ఉపయోగించండి, లేదా స్థానిక పత్ర స్థితిని విస్మరించడానికి “సేవ్ చేసిన దానికి తిరిగి వెళ్లు” ఉపయోగించండి.";
-"Discard the local document state for the deleted file." = "తొలగించిన ఫైల్ కోసం స్థానిక పత్ర స్థితిని విస్మరించు.";
-"Discard local state for the deleted file" = "తొలగించిన ఫైల్ కోసం స్థానిక స్థితిని విస్మరించు";
 
 /* Undo/redo action names (shown as “Undo X” / “Redo X” in the Edit menu) */
 "Cut" = "కత్తిరించు";
@@ -408,8 +397,6 @@
 "Heading 6" = "శీర్షిక 6";
 
 /* Welcome buttons + shortcut hint */
-"Open File…" = "ఫైల్ తెరువు…";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N కొత్త · ⌘O ఫైల్ తెరువు · ⌘⇧O ఫోల్డర్ తెరువు · ⌘⇧P త్వరగా తెరువు";
 
 /* Theme editor: name field, color-token labels, and import/export panels */
 "Theme name" = "థీమ్ పేరు";
@@ -500,8 +487,6 @@
 "Hide outline" = "రూపరేఖను దాచు";
 "Show outline" = "రూపరేఖను చూపించు";
 "Word and character count of the current selection" = "ప్రస్తుత ఎంపిక యొక్క పద మరియు అక్షర సంఖ్య";
-"Keep your local edits by saving this document to a new file." = "ఈ పత్రాన్ని కొత్త ఫైల్‌కు సేవ్ చేయడం ద్వారా మీ స్థానిక మార్పులను ఉంచుకోండి.";
-"Save local edits as a new file" = "స్థానిక మార్పులను కొత్త ఫైల్‌గా సేవ్ చేయి";
 "%d word" = "%d పదం";
 "%d words" = "%d పదాలు";
 "%d char" = "%d అక్షరం";
@@ -675,7 +660,6 @@
 "Clear the recent document history." = "ఇటీవలి పత్రాల చరిత్రను తొలగించు.";
 "Default Language" = "డిఫాల్ట్ భాష";
 "No Default" = "డిఫాల్ట్ లేదు";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "టూల్‌బార్, సందర్భ మెనూ లేదా Format మెనూ నుండి చొప్పించిన code block‌లకు ఉపయోగించబడుతుంది.";
 "Refresh Math Preview" = "గణిత ప్రివ్యూను రిఫ్రెష్ చేయి";
 "Refresh rendered math and diagram previews in the current document." = "ప్రస్తుత పత్రంలోని render చేసిన గణితం మరియు డయాగ్రామ్ ప్రివ్యూలను రిఫ్రెష్ చేస్తుంది.";
 

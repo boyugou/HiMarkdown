@@ -10,7 +10,6 @@
 "Appended after the default stylesheet of HTML, PDF, PNG, and printed output, so your rules win. Does not affect the live editor." = "HTML, PDF, PNG மற்றும் அச்சு வெளியீட்டின் இயல்புநிலை ஸ்டைல்ஷீட்டுக்குப் பிறகு இணைக்கப்படுகிறது, எனவே உங்கள் விதிகளே செயல்படும். நேரடி எடிட்டரைப் பாதிக்காது.";
 "Editor Mode" = "எடிட்டர் முறை";
 "Export Theme" = "தீம்மை ஏற்றுமதி செய்";
-"changed on disk" = "வட்டில் மாற்றப்பட்டது";
 "Crash Recovery Error" = "செயலிழப்பு மீட்பு பிழை";
 "Select the current source line." = "தற்போதைய மூல வரியைத் தேர்ந்தெடு.";
 "Footnote" = "அடிக்குறிப்பு";
@@ -50,7 +49,6 @@
 "Pin Folder" = "கோப்புறையைப் பொருத்து";
 "Wrap the selection as a Markdown link." = "தேர்வை Markdown இணைப்பாகச் சுற்று.";
 "Reset" = "மீட்டமை";
-"Discard local state for the deleted file" = "நீக்கப்பட்ட கோப்பின் உள்ளூர் நிலையை நிராகரி";
 "Enter a line number. Current line: %d." = "வரி எண்ணை உள்ளிடவும். தற்போதைய வரி: %d.";
 "Date Modified (Newest)" = "மாற்றிய தேதி (புதியது)";
 "Save As…" = "இவ்வாறு சேமி…";
@@ -67,7 +65,6 @@
 "Move the selected line block up." = "தேர்ந்தெடுத்த வரித் தொகுதியை மேலே நகர்த்து.";
 "The file's bytes are not valid %@. Try a different encoding." = "கோப்பின் பைட்டுகள் செல்லுபடியாகும் %@ அல்ல. வேறு குறியாக்கத்தை முயற்சிக்கவும்.";
 "Code · string" = "குறியீடு · சரம்";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "இந்தக் கோப்பு வட்டில் மாற்றப்பட்டது. உள்ளூர் திருத்தங்களை வைத்திருக்க “இவ்வாறு சேமி” பயன்படுத்தவும், அல்லது வட்டுப் பதிப்பை மீண்டும் ஏற்ற “சேமித்ததற்கு மீட்டெடு” பயன்படுத்தவும்.";
 "Show Code Block Line Numbers" = "குறியீட்டுத் தொகுதி வரி எண்களைக் காட்டு";
 "Apply italic Markdown formatting." = "Markdown சாய்வெழுத்து வடிவமைப்பைப் பயன்படுத்து.";
 "Insert Row Below" = "கீழே வரிசையைச் சேர்";
@@ -86,7 +83,6 @@
 "Apply inline code formatting." = "இன்லைன் குறியீட்டு வடிவமைப்பைப் பயன்படுத்து.";
 "Copy the selected Markdown as rendered HTML." = "தேர்ந்தெடுத்த Markdown-ஐ வழங்கப்பட்ட HTML ஆக நகலெடு.";
 "Enter a new name for “%@”." = "“%@”-க்கு புதிய பெயரை உள்ளிடவும்.";
-"deleted on disk" = "வட்டில் நீக்கப்பட்டது";
 "Increase Heading Level" = "தலைப்பு நிலையை அதிகரி";
 "Folder options" = "கோப்புறை விருப்பங்கள்";
 "Tree" = "மரம்";
@@ -99,7 +95,6 @@
 "Revert %@ to the last saved version?" = "%@-ஐ கடைசியாக சேமித்த பதிப்புக்கு மீட்டெடுக்கவா?";
 "Open the native replace interface." = "உள்ளமைந்த மாற்று இடைமுகத்தைத் திற.";
 "Find in Folder…" = "கோப்புறையில் கண்டறி…";
-"Revert to the disk version" = "வட்டுப் பதிப்புக்கு மீட்டெடு";
 "If you don't save, your changes to %@ will be permanently discarded." = "நீங்கள் சேமிக்காவிட்டால், %@-க்கான உங்கள் மாற்றங்கள் நிரந்தரமாக நிராகரிக்கப்படும்.";
 "You can restore it from the Trash." = "குப்பையிலிருந்து அதை மீட்டெடுக்கலாம்.";
 "Editor Width" = "எடிட்டர் அகலம்";
@@ -139,7 +134,6 @@
 "Export this document as a paginated PDF file." = "இந்த ஆவணத்தை பக்கமிட்ட PDF கோப்பாக ஏற்றுமதி செய்.";
 "Open documents in source mode" = "ஆவணங்களை மூல முறையில் திற";
 "Code · attribute" = "குறியீடு · பண்பு";
-"Changed on disk" = "வட்டில் மாற்றப்பட்டது";
 "Create a new Markdown document." = "புதிய Markdown ஆவணத்தை உருவாக்கு.";
 "Could not %@ “%@”." = "“%@”-ஐ %@ முடியவில்லை.";
 "Code background" = "குறியீட்டுப் பின்னணி";
@@ -150,7 +144,6 @@
 "Print…" = "அச்சிடு…";
 "Open a new untitled Markdown document tab." = "புதிய தலைப்பில்லா Markdown ஆவணத் தாவலைத் திற.";
 "Center the writing column in the editor window." = "எடிட்டர் சாளரத்தில் எழுதும் நெடுவரிசையை மையப்படுத்து.";
-"Discard the local document state for the deleted file." = "நீக்கப்பட்ட கோப்பின் உள்ளூர் ஆவண நிலையை நிராகரி.";
 "New document" = "புதிய ஆவணம்";
 "Blockquote" = "மேற்கோள் தொகுதி";
 "New Markdown File" = "புதிய Markdown கோப்பு";
@@ -220,7 +213,6 @@
 "Appearance" = "தோற்றம்";
 "Export as Image" = "படமாக ஏற்றுமதி செய்";
 "Check Document Now" = "ஆவணத்தை இப்போது சரிபார்";
-"Deleted on disk" = "வட்டில் நீக்கப்பட்டது";
 "Layout" = "தளவமைப்பு";
 "Heading 3" = "தலைப்பு 3";
 "Duplicate to Customize" = "தனிப்பயனாக்க நகலெடு";
@@ -243,7 +235,6 @@
 "%@ · %@ selected" = "%@ · %@ தேர்ந்தெடுக்கப்பட்டது";
 "Sort every line touched by the selection in reverse case-insensitive alphabetical order." = "தேர்வு தொடும் ஒவ்வொரு வரியையும் எழுத்துநிலை வேறுபாடின்றி தலைகீழ் அகர வரிசையில் வரிசைப்படுத்து.";
 "Fuzzy-find a file in the open workspace folder." = "திறந்த பணியிடக் கோப்புறையில் ஒரு கோப்பை தோராயமாகக் கண்டறி.";
-"Save local edits as a new file" = "உள்ளூர் திருத்தங்களைப் புதிய கோப்பாகச் சேமி";
 "Insert Table" = "அட்டவணையைச் சேர்";
 "Convert the current block to Heading 5." = "தற்போதைய தொகுதியை தலைப்பு 5 ஆக மாற்று.";
 "(untitled heading)" = "(தலைப்பில்லா தலைப்பு)";
@@ -259,7 +250,6 @@
 "Sort Ascending" = "ஏறுவரிசையில் வரிசைப்படுத்து";
 "Convert selected text to lowercase." = "தேர்ந்தெடுத்த உரையை சிற்றெழுத்தாக மாற்று.";
 "saved" = "சேமிக்கப்பட்டது";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "இந்தக் கோப்பு வட்டில் நீக்கப்பட்டது. இந்த ஆவணத்தைப் புதிய Markdown கோப்பில் வைத்திருக்க “இவ்வாறு சேமி” பயன்படுத்தவும், அல்லது உள்ளூர் ஆவண நிலையை நிராகரிக்க “சேமித்ததற்கு மீட்டெடு” பயன்படுத்தவும்.";
 "Source Code Mode" = "மூலக் குறியீட்டு முறை";
 "Toggle smart dash substitution." = "திறன் கோடு பதிலீட்டை நிலைமாற்று.";
 "Copy Code Block" = "குறியீட்டுத் தொகுதியை நகலெடு";
@@ -271,7 +261,6 @@
 "not saved yet" = "இன்னும் சேமிக்கப்படவில்லை";
 "If you don't save, your changes will be permanently discarded." = "நீங்கள் சேமிக்காவிட்டால், உங்கள் மாற்றங்கள் நிரந்தரமாக நிராகரிக்கப்படும்.";
 "Solstice Light" = "Solstice வெளிர்";
-"Reload the version currently on disk." = "தற்போது வட்டில் உள்ள பதிப்பை மீண்டும் ஏற்று.";
 "Sort Column Ascending" = "நெடுவரிசையை ஏறுவரிசையில் வரிசைப்படுத்து";
 "Unpin Folder" = "கோப்புறையை அகற்று";
 "Search the contents of files in the open workspace folder." = "திறந்த பணியிடக் கோப்புறையில் உள்ள கோப்புகளின் உள்ளடக்கத்தைத் தேடு.";
@@ -347,7 +336,6 @@
 "Bulleted List" = "புள்ளியிட்ட பட்டியல்";
 "Jump to Selection" = "தேர்வுக்குத் தாவு";
 "Link" = "இணைப்பு";
-"Keep your local edits by saving this document to a new file." = "இந்த ஆவணத்தைப் புதிய கோப்பில் சேமிப்பதன் மூலம் உங்கள் உள்ளூர் திருத்தங்களை வைத்திரு.";
 "Font Size" = "எழுத்துரு அளவு";
 "Clear Menu" = "மெனுவை அழி";
 "Code Block" = "குறியீட்டுத் தொகுதி";
@@ -393,7 +381,6 @@
 "Regular Expression" = "வழக்கமான வெளிப்பாடு";
 "Invalid regular expression." = "தவறான வழக்கமான வெளிப்பாடு.";
 "Toggle the active line highlight." = "செயலில் உள்ள வரி முன்னிலைப்படுத்தலை நிலைமாற்று.";
-"Open File…" = "கோப்பைத் திற…";
 "Close the active Markdown document tab." = "செயலில் உள்ள Markdown ஆவணத் தாவலை மூடு.";
 "Filter headings" = "தலைப்புகளை வடிகட்டு";
 "Clear filter" = "வடிகட்டியை அழி";
@@ -507,7 +494,6 @@
 "Smart Dashes" = "திறன் கோடுகள்";
 "Sort By" = "வரிசைப்படுத்தும் முறை";
 "Export as RTF" = "RTF ஆக ஏற்றுமதி செய்";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N புதியது · ⌘O கோப்பைத் திற · ⌘⇧O கோப்புறையைத் திற · ⌘⇧P விரைவாகத் திற";
 "Heading 2" = "தலைப்பு 2";
 "Print the current rendered Markdown document." = "தற்போதைய வழங்கப்பட்ட Markdown ஆவணத்தை அச்சிடு.";
 "Show Document Statistics" = "ஆவணப் புள்ளிவிவரங்களைக் காட்டு";
@@ -544,7 +530,6 @@
 "Markdown" = "Markdown";
 "Reduce the writing column width." = "எழுதும் நெடுவரிசை அகலத்தைக் குறை.";
 "Move the caret to the closest heading before the current position." = "காரட்டை தற்போதைய நிலைக்கு முன் அருகிலுள்ள தலைப்புக்கு நகர்த்து.";
-"Native macOS Markdown writing" = "சொந்த macOS Markdown எழுதுதல்";
 "Highlight" = "முன்னிலைப்படுத்து";
 "Delete Theme" = "தீம்மை நீக்கு";
 "Typography" = "எழுத்துருவமைப்பு";
@@ -588,7 +573,6 @@
 "Clear the recent document history." = "சமீபத்திய ஆவண வரலாற்றை அழி.";
 "Default Language" = "இயல்புநிலை மொழி";
 "No Default" = "இயல்புநிலை இல்லை";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "கருவிப்பட்டி, சூழல் மெனு அல்லது Format மெனுவில் இருந்து சேர்க்கப்படும் code block-களுக்குப் பயன்படுத்தப்படும்.";
 "Refresh Math Preview" = "கணித முன்னோட்டத்தைப் புதுப்பி";
 "Refresh rendered math and diagram previews in the current document." = "தற்போதைய ஆவணத்தில் render செய்யப்பட்ட கணித மற்றும் வரைபட முன்னோட்டங்களைப் புதுப்பிக்கும்.";
 

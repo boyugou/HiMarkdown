@@ -10,7 +10,6 @@
 "Appended after the default stylesheet of HTML, PDF, PNG, and printed output, so your rules win. Does not affect the live editor." = "Läggs till efter standardstilmallen för HTML-, PDF-, PNG- och utskriftsutdata, så att dina regler gäller. Påverkar inte liveeditorn.";
 "Editor Mode" = "Editorläge";
 "Export Theme" = "Exportera tema";
-"changed on disk" = "ändrad på disken";
 "Crash Recovery Error" = "Fel vid kraschåterställning";
 "Select the current source line." = "Markera den aktuella källtextraden.";
 "Footnote" = "Fotnot";
@@ -50,7 +49,6 @@
 "Pin Folder" = "Fäst mapp";
 "Wrap the selection as a Markdown link." = "Omslut markeringen som en Markdown-länk.";
 "Reset" = "Återställ";
-"Discard local state for the deleted file" = "Förkasta lokalt tillstånd för den raderade filen";
 "Enter a line number. Current line: %d." = "Ange ett radnummer. Aktuell rad: %d.";
 "Date Modified (Newest)" = "Ändringsdatum (nyaste först)";
 "Save As…" = "Spara som …";
@@ -67,7 +65,6 @@
 "Move the selected line block up." = "Flytta det markerade radblocket uppåt.";
 "The file's bytes are not valid %@. Try a different encoding." = "Filens byte är inte giltig %@. Prova en annan teckenkodning.";
 "Code · string" = "Kod · sträng";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "Den här filen har ändrats på disken. Använd ”Spara som” för att behålla lokala ändringar, eller ”Återgå till sparad version” för att läsa om diskversionen.";
 "Show Code Block Line Numbers" = "Visa radnummer i kodblock";
 "Apply italic Markdown formatting." = "Använd Markdown-kursivstil.";
 "Insert Row Below" = "Infoga rad nedanför";
@@ -86,7 +83,6 @@
 "Apply inline code formatting." = "Använd formatering för infogad kod.";
 "Copy the selected Markdown as rendered HTML." = "Kopiera den markerade Markdown-texten som renderad HTML.";
 "Enter a new name for “%@”." = "Ange ett nytt namn för ”%@”.";
-"deleted on disk" = "raderad på disken";
 "Increase Heading Level" = "Öka rubriknivå";
 "Folder options" = "Mappalternativ";
 "Tree" = "Träd";
@@ -99,7 +95,6 @@
 "Revert %@ to the last saved version?" = "Återgå %@ till den senast sparade versionen?";
 "Open the native replace interface." = "Öppna det inbyggda ersättningsgränssnittet.";
 "Find in Folder…" = "Sök i mapp …";
-"Revert to the disk version" = "Återgå till diskversionen";
 "If you don't save, your changes to %@ will be permanently discarded." = "Om du inte sparar kommer dina ändringar i %@ att förkastas permanent.";
 "You can restore it from the Trash." = "Du kan återställa det från papperskorgen.";
 "Editor Width" = "Editorbredd";
@@ -139,7 +134,6 @@
 "Export this document as a paginated PDF file." = "Exportera detta dokument som en paginerad PDF-fil.";
 "Open documents in source mode" = "Öppna dokument i källtextläge";
 "Code · attribute" = "Kod · attribut";
-"Changed on disk" = "Ändrad på disken";
 "Create a new Markdown document." = "Skapa ett nytt Markdown-dokument.";
 "Could not %@ “%@”." = "Kunde inte %@ ”%@”.";
 "Code background" = "Kodbakgrund";
@@ -150,7 +144,6 @@
 "Print…" = "Skriv ut …";
 "Open a new untitled Markdown document tab." = "Öppna en ny namnlös flik för Markdown-dokument.";
 "Center the writing column in the editor window." = "Centrera skrivkolumnen i editorfönstret.";
-"Discard the local document state for the deleted file." = "Förkasta det lokala dokumenttillståndet för den raderade filen.";
 "New document" = "Nytt dokument";
 "Blockquote" = "Citatblock";
 "New Markdown File" = "Ny Markdown-fil";
@@ -220,7 +213,6 @@
 "Appearance" = "Utseende";
 "Export as Image" = "Exportera som bild";
 "Check Document Now" = "Kontrollera dokumentet nu";
-"Deleted on disk" = "Raderad på disken";
 "Layout" = "Layout";
 "Heading 3" = "Rubrik 3";
 "Duplicate to Customize" = "Duplicera för att anpassa";
@@ -243,7 +235,6 @@
 "%@ · %@ selected" = "%@ · %@ markerade";
 "Sort every line touched by the selection in reverse case-insensitive alphabetical order." = "Sortera varje rad som berörs av markeringen i omvänd alfabetisk ordning utan hänsyn till versaler och gemener.";
 "Fuzzy-find a file in the open workspace folder." = "Hitta en fil i den öppna arbetsytemappen med oskarp sökning.";
-"Save local edits as a new file" = "Spara lokala ändringar som en ny fil";
 "Insert Table" = "Infoga tabell";
 "Convert the current block to Heading 5." = "Konvertera det aktuella blocket till Rubrik 5.";
 "(untitled heading)" = "(rubrik utan titel)";
@@ -259,7 +250,6 @@
 "Sort Ascending" = "Sortera stigande";
 "Convert selected text to lowercase." = "Konvertera markerad text till gemener.";
 "saved" = "sparad";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "Den här filen raderades på disken. Använd ”Spara som” för att behålla detta dokument i en ny Markdown-fil, eller ”Återgå till sparad version” för att förkasta det lokala dokumenttillståndet.";
 "Source Code Mode" = "Källtextläge";
 "Toggle smart dash substitution." = "Växla smart tankstrecksersättning.";
 "Copy Code Block" = "Kopiera kodblock";
@@ -271,7 +261,6 @@
 "not saved yet" = "inte sparad ännu";
 "If you don't save, your changes will be permanently discarded." = "Om du inte sparar kommer dina ändringar att förkastas permanent.";
 "Solstice Light" = "Solstice Ljust";
-"Reload the version currently on disk." = "Läs om den version som för närvarande finns på disken.";
 "Sort Column Ascending" = "Sortera kolumn stigande";
 "Unpin Folder" = "Lossa mapp";
 "Search the contents of files in the open workspace folder." = "Sök i innehållet i filer i den öppna arbetsytemappen.";
@@ -347,7 +336,6 @@
 "Bulleted List" = "Punktlista";
 "Jump to Selection" = "Hoppa till markering";
 "Link" = "Länk";
-"Keep your local edits by saving this document to a new file." = "Behåll dina lokala ändringar genom att spara detta dokument till en ny fil.";
 "Font Size" = "Teckenstorlek";
 "Clear Menu" = "Rensa meny";
 "Code Block" = "Kodblock";
@@ -393,7 +381,6 @@
 "Regular Expression" = "Reguljärt uttryck";
 "Invalid regular expression." = "Ogiltigt reguljärt uttryck.";
 "Toggle the active line highlight." = "Växla markering av den aktiva raden.";
-"Open File…" = "Öppna fil …";
 "Close the active Markdown document tab." = "Stäng den aktiva fliken för Markdown-dokument.";
 "Filter headings" = "Filtrera rubriker";
 "Clear filter" = "Rensa filter";
@@ -507,7 +494,6 @@
 "Smart Dashes" = "Smarta tankstreck";
 "Sort By" = "Sortera efter";
 "Export as RTF" = "Exportera som RTF";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N nytt · ⌘O öppna fil · ⌘⇧O öppna mapp · ⌘⇧P öppna snabbt";
 "Heading 2" = "Rubrik 2";
 "Print the current rendered Markdown document." = "Skriv ut det aktuella renderade Markdown-dokumentet.";
 "Show Document Statistics" = "Visa dokumentstatistik";
@@ -544,7 +530,6 @@
 "Markdown" = "Markdown";
 "Reduce the writing column width." = "Minska skrivkolumnens bredd.";
 "Move the caret to the closest heading before the current position." = "Flytta markören till närmaste rubrik före den aktuella positionen.";
-"Native macOS Markdown writing" = "Inbyggt Markdown-skrivande för macOS";
 "Highlight" = "Markering";
 "Delete Theme" = "Radera tema";
 "Typography" = "Typografi";
@@ -588,7 +573,6 @@
 "Clear the recent document history." = "Rensa historiken över senaste dokument.";
 "Default Language" = "Standardspråk";
 "No Default" = "Ingen standard";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "Används för kodblock som infogas från verktygsfältet, kontextmenyn eller Format-menyn.";
 "Refresh Math Preview" = "Uppdatera matematikförhandsvisning";
 "Refresh rendered math and diagram previews in the current document." = "Uppdaterar renderade förhandsvisningar av matematik och diagram i det aktuella dokumentet.";
 

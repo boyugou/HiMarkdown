@@ -18,155 +18,140 @@ enum WelcomeViewVisibility {
     }
 }
 
-/// Quiet empty-state screen shown when no document has been loaded or created
-/// yet. Offers New / Open buttons, a short Recent list, and a keyboard tip
-/// footer. Selecting a Recent row posts ``Notification/openHiMarkdownFileURL``
-/// so ``ContentView`` performs the actual document swap through its existing
-/// unsaved-changes plumbing.
+/// The window without a document: ways to start, and what was open lately.
 struct WelcomeView: View {
-    @ObservedObject private var recents = RecentDocumentsMenuModel.shared
+    var newDocument: () -> Void = {}
+    var openDocument: () -> Void = {}
+    var openFolder: () -> Void = {}
+    var openRecentDocument: (URL) -> Void = { _ in }
+    var openRecentFolder: (URL) -> Void = { _ in }
+
+    @ObservedObject private var recentDocuments = RecentDocumentsMenuModel.shared
+    @State private var recentFolders: [RecentFolderMenuEntry] = []
 
     var body: some View {
-        ZStack {
-            Color(nsColor: .windowBackgroundColor)
-                .ignoresSafeArea()
-
-            VStack {
-                Spacer()
-
+        GeometryReader { window in
+            ScrollView {
                 VStack(spacing: Spacing.xxLarge) {
                     appIcon
-
-                    VStack(spacing: Spacing.small) {
-                        Text(L("Hi Markdown"))
-                            .font(.title)
-                            .fontWeight(.semibold)
-                        Text(L("Native macOS Markdown writing"))
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-
-                    HStack(spacing: Spacing.medium) {
-                        Button {
-                            NotificationCenter.default.post(name: .newHiMarkdownDocument, object: nil)
-                        } label: {
-                            Label(L("New Document"), systemImage: "doc.badge.plus")
-                                .frame(minWidth: 130)
-                        }
-                        .controlSize(.large)
-
-                        Button {
-                            NotificationCenter.default.post(name: .openHiMarkdownDocument, object: nil)
-                        } label: {
-                            Label(L("Open File\u{2026}"), systemImage: "doc")
-                                .frame(minWidth: 130)
-                        }
-                        .controlSize(.large)
-
-                        Button {
-                            NotificationCenter.default.post(name: .openHiMarkdownFolder, object: nil)
-                        } label: {
-                            Label(L("Open Folder\u{2026}"), systemImage: "folder")
-                                .frame(minWidth: 130)
-                        }
-                        .controlSize(.large)
-                    }
-                    .buttonStyle(.borderedProminent)
-
-                    if !recents.urls.isEmpty {
-                        recentList
-                    }
+                    Text(L("Hi Markdown"))
+                        .font(.title)
+                        .fontWeight(.semibold)
+                    startButtons
+                    recentItems
                 }
                 .frame(maxWidth: 480)
                 .padding(.horizontal, Spacing.xxxLarge)
-
-                Spacer()
-
-                Text(
-                    L(
-                        "\u{2318}N new \u{00B7} \u{2318}O open file \u{00B7} \u{2318}\u{21E7}O open folder \u{00B7} \u{2318}\u{21E7}P quick open"
-                    )
-                )
-                .font(.footnote)
-                .foregroundStyle(.tertiary)
-                .padding(.bottom, Spacing.xLarge)
+                .padding(.vertical, Spacing.xLarge)
+                .frame(maxWidth: .infinity, minHeight: window.size.height)
             }
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .onAppear { recents.refreshAvailability() }
+        .background(Color(nsColor: .windowBackgroundColor), ignoresSafeAreaEdges: .all)
+        .onAppear { recentDocuments.refreshAvailability() }
+        .loadingRecentFolders(into: $recentFolders)
     }
 
+    @ViewBuilder
     private var appIcon: some View {
-        Group {
-            if let icon = NSApp?.applicationIconImage {
-                Image(nsImage: icon)
-                    .resizable()
-                    .interpolation(.high)
-            } else {
-                Image(systemName: "doc.text")
-                    .resizable()
-                    .foregroundStyle(.secondary)
-            }
+        if let icon = NSApp?.applicationIconImage {
+            Image(nsImage: icon)
+                .resizable()
+                .interpolation(.high)
+                .frame(width: 72, height: 72)
+                .accessibilityHidden(true)
         }
-        .frame(width: 96, height: 96)
     }
 
-    private var recentList: some View {
-        VStack(alignment: .leading, spacing: Spacing.small) {
-            Text(L("Recent"))
-                .font(.headline)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, Spacing.large)
+    private var startButtons: some View {
+        HStack(spacing: Spacing.medium) {
+            Button(L("New Document"), action: newDocument)
+                .buttonStyle(.borderedProminent)
+            Button(L("Open…"), action: openDocument)
+            Button(L("Open Folder…"), action: openFolder)
+        }
+        .controlSize(.large)
+    }
 
+    private var recentItems: some View {
+        VStack(alignment: .leading, spacing: Spacing.xLarge) {
+            if !recentDocuments.urls.isEmpty {
+                recentSection(
+                    L("Recent Documents"), Array(recentDocuments.urls.prefix(5)), open: openRecentDocument
+                )
+            }
+            if !recentFolders.isEmpty {
+                recentSection(
+                    L("Recent Folders"), recentFolders.prefix(3).map(\.url), isFolder: true, open: openRecentFolder
+                )
+            }
+        }
+    }
+
+    private func recentSection(
+        _ title: String, _ urls: [URL], isFolder: Bool = false, open: @escaping (URL) -> Void
+    ) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.xSmall) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, Spacing.medium)
+                .accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) {
-                ForEach(Array(recents.urls.prefix(5)), id: \.self) { url in
-                    RecentRow(url: url) {
-                        NotificationCenter.default.post(name: .openHiMarkdownFileURL, object: url)
-                    }
+                ForEach(urls, id: \.self) { url in
+                    RecentItemRow(
+                        presentation: RecentItemRowPresentation(url: url, isFolder: isFolder),
+                        symbol: isFolder ? "folder" : "doc.text"
+                    ) { open(url) }
                 }
             }
-            .background(
-                RoundedRectangle(cornerRadius: CornerRadius.panel, style: .continuous)
-                    .fill(Color(nsColor: .controlBackgroundColor))
-            )
         }
-        .padding(.top, Spacing.medium)
     }
 }
 
-private struct RecentRow: View {
-    let url: URL
+private struct RecentItemRow: View {
+    let presentation: RecentItemRowPresentation
+    let symbol: String
     let action: () -> Void
     @State private var isHovered = false
 
     var body: some View {
-        let presentation = RecentDocumentRowPresentation(url: url)
-
         Button(action: action) {
-            HStack {
-                Text(presentation.fileName)
-                    .font(.callout)
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                Spacer(minLength: 16)
-                Text(presentation.parentFolderName)
-                    .font(.callout)
+            HStack(spacing: Spacing.medium) {
+                Image(systemName: symbol)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
+                    .frame(width: 18)
+                ViewThatFits(in: .horizontal) {
+                    names(folderWidth: nil)
+                    names(folderWidth: 140)
+                }
             }
-            .padding(.horizontal, Spacing.large)
-            .padding(.vertical, Spacing.medium)
+            .lineLimit(1)
+            .padding(.horizontal, Spacing.medium)
+            .padding(.vertical, Spacing.small)
             .contentShape(Rectangle())
             .background(
-                RoundedRectangle(cornerRadius: CornerRadius.control, style: .continuous)
-                    .fill(isHovered ? Color.accentColor.opacity(0.12) : Color.clear)
+                isHovered ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear),
+                in: .rect(cornerRadius: CornerRadius.control, style: .continuous)
             )
         }
         .buttonStyle(.plain)
         .accessibilityLabel(presentation.accessibilityLabel)
         .help(presentation.helpText)
-        .onHover { hovering in
-            isHovered = hovering
+        .onHover { isHovered = $0 }
+    }
+
+    private func names(folderWidth: CGFloat?) -> some View {
+        HStack(spacing: Spacing.medium) {
+            // The end of a name tells versions and file types apart.
+            Text(presentation.fileName)
+                .truncationMode(.middle)
+            Spacer(minLength: Spacing.large)
+            Text(presentation.parentFolderName)
+                .foregroundStyle(.secondary)
+                .truncationMode(.middle)
+                .frame(maxWidth: folderWidth, alignment: .trailing)
+                .fixedSize(horizontal: folderWidth != nil, vertical: false)
         }
     }
 }

@@ -175,8 +175,8 @@ never alters anything else in the source.
 
 **Status:** Partial
 
-Settings → Markdown → Code Blocks can pre-assign a language to code blocks
-inserted from the toolbar, context menu, or Format menu. The setting writes the
+Settings → Appearance → Code Blocks can pre-assign a language to code blocks
+inserted from the Format menu or the context menu. The setting writes the
 language into the opening fence (for example, ```` ```swift ````) and leaves the
 default empty for plain fences. Typed fences are deliberately not auto-mutated
 yet; that path needs a separate undo/backspace design so hand-written source

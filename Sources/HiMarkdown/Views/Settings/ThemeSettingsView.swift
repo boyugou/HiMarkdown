@@ -52,7 +52,7 @@ struct ThemeSettingsView: View {
         // it the first List row and the detail panel's title slide under the
         // toolbar. Form-based tabs get this inset for free.
         .padding(.top, Spacing.large)
-        .frame(minWidth: 680, minHeight: 460)
+        .frame(minWidth: 680, minHeight: 560)
         .onAppear { userThemes = store.userThemes() }
     }
 
@@ -75,7 +75,6 @@ struct ThemeSettingsView: View {
                     .tag(theme.id)
                     .contentShape(Rectangle())
             }
-            .frame(width: 220)
 
             Divider()
             HStack(spacing: Spacing.small) {
@@ -87,6 +86,7 @@ struct ThemeSettingsView: View {
             }
             .padding(Spacing.medium)
         }
+        .frame(width: 220)
     }
 
     // MARK: Detail
@@ -94,22 +94,27 @@ struct ThemeSettingsView: View {
     @ViewBuilder
     private var detail: some View {
         let theme = allThemes.first { $0.id == (editingID ?? selectedThemeID) } ?? .system
-        if theme.isBuiltIn {
-            ThemeBuiltInDetail(
-                theme: theme,
-                duplicate: { duplicate(theme) },
-                export: { export(theme) }
-            )
-        } else {
-            ThemeEditableDetail(
-                theme: theme,
-                name: nameBinding(theme),
-                appearance: appearanceBinding(theme),
-                color: { colorBinding(theme, $0) },
-                duplicate: { duplicate(theme) },
-                export: { export(theme) },
-                delete: { delete(theme) }
-            )
+        VStack(spacing: 0) {
+            ThemeSample(theme: theme)
+                .frame(minHeight: 180, maxHeight: theme.isBuiltIn ? .infinity : 200)
+            Divider()
+            if theme.isBuiltIn {
+                ThemeBuiltInDetail(
+                    theme: theme,
+                    duplicate: { duplicate(theme) },
+                    export: { export(theme) }
+                )
+            } else {
+                ThemeEditableDetail(
+                    theme: theme,
+                    name: nameBinding(theme),
+                    appearance: appearanceBinding(theme),
+                    color: { colorBinding(theme, $0) },
+                    duplicate: { duplicate(theme) },
+                    export: { export(theme) },
+                    delete: { delete(theme) }
+                )
+            }
         }
     }
 

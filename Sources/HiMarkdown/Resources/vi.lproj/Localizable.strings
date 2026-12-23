@@ -295,7 +295,6 @@
 "Unpin Folder" = "Bỏ ghim thư mục";
 
 /* Welcome */
-"Native macOS Markdown writing" = "Soạn thảo Markdown thuần macOS";
 "Recent" = "Gần đây";
 "Hi Markdown" = "Hi Markdown";
 
@@ -370,16 +369,6 @@
 "This untitled document is being protected by local autosave until you choose Save." = "Tài liệu chưa đặt tên này đang được bảo vệ bởi tính năng tự động lưu cục bộ cho đến khi bạn chọn Lưu.";
 
 /* Toolbar — external (on-disk) change warnings */
-"Reload the version currently on disk." = "Tải lại phiên bản hiện có trên đĩa.";
-"Revert to the disk version" = "Hoàn nguyên về phiên bản trên đĩa";
-"Changed on disk" = "Đã thay đổi trên đĩa";
-"changed on disk" = "đã thay đổi trên đĩa";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "Tệp này đã thay đổi trên đĩa. Dùng Lưu thành để giữ các chỉnh sửa cục bộ, hoặc Hoàn nguyên về bản đã lưu để tải lại phiên bản trên đĩa.";
-"Deleted on disk" = "Đã xóa trên đĩa";
-"deleted on disk" = "đã xóa trên đĩa";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "Tệp này đã bị xóa trên đĩa. Dùng Lưu thành để giữ tài liệu này trong một tệp Markdown mới, hoặc Hoàn nguyên về bản đã lưu để bỏ trạng thái tài liệu cục bộ.";
-"Discard the local document state for the deleted file." = "Bỏ trạng thái tài liệu cục bộ của tệp đã xóa.";
-"Discard local state for the deleted file" = "Bỏ trạng thái cục bộ của tệp đã xóa";
 
 /* Undo/redo action names (shown as “Undo X” / “Redo X” in the Edit menu) */
 "Cut" = "Cắt";
@@ -408,8 +397,6 @@
 "Heading 6" = "Tiêu đề 6";
 
 /* Welcome buttons + shortcut hint */
-"Open File…" = "Mở tệp…";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N tạo mới · ⌘O mở tệp · ⌘⇧O mở thư mục · ⌘⇧P mở nhanh";
 
 /* Theme editor: name field, color-token labels, and import/export panels */
 "Theme name" = "Tên giao diện";
@@ -500,8 +487,6 @@
 "Hide outline" = "Ẩn dàn ý";
 "Show outline" = "Hiển thị dàn ý";
 "Word and character count of the current selection" = "Số từ và số ký tự của vùng chọn hiện tại";
-"Keep your local edits by saving this document to a new file." = "Giữ các chỉnh sửa cục bộ bằng cách lưu tài liệu này thành tệp mới.";
-"Save local edits as a new file" = "Lưu các chỉnh sửa cục bộ thành tệp mới";
 "%d word" = "%d từ";
 "%d words" = "%d từ";
 "%d char" = "%d ký tự";
@@ -675,7 +660,6 @@
 "Clear the recent document history." = "Xóa lịch sử tài liệu gần đây.";
 "Default Language" = "Ngôn ngữ mặc định";
 "No Default" = "Không mặc định";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "Dùng cho khối mã được chèn từ thanh công cụ, menu ngữ cảnh hoặc menu Định dạng.";
 "Refresh Math Preview" = "Làm mới bản xem trước công thức";
 "Refresh rendered math and diagram previews in the current document." = "Làm mới các bản xem trước công thức và sơ đồ đã kết xuất trong tài liệu hiện tại.";
 

@@ -206,7 +206,7 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(strings["Saved"], "已存储")
         XCTAssertEqual(strings["Edited"], "已编辑")
         XCTAssertEqual(strings["words"], "词")
-        XCTAssertEqual(strings["Changed on disk"], "磁盘上已更改")
+        XCTAssertEqual(strings["This file was deleted or moved"], "此文件已被删除或移走")
         XCTAssertEqual(strings["stored at %@"], "存储于 %@")
         // Encoding recovery prompts are localized too.
         XCTAssertEqual(strings["Reopen with Encoding"], "以编码重新打开")

@@ -15,7 +15,8 @@ extension MarkdownTextViewContainer {
     /// window closing and another becoming key, where dropping the command
     /// outright would feel like a dead shortcut.
     var isCommandTargetWindow: Bool {
-        guard let window = textView.window else { return false }
+        // The sample page in Settings has no caret for a command to act on.
+        guard textView.isSelectable, let window = textView.window else { return false }
         return window.isKeyWindow || NSApp.keyWindow == nil
     }
 

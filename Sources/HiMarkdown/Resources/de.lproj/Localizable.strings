@@ -10,7 +10,6 @@
 "Appended after the default stylesheet of HTML, PDF, PNG, and printed output, so your rules win. Does not affect the live editor." = "Wird nach dem Standard-Stylesheet von HTML-, PDF-, PNG- und Druckausgabe angehängt, sodass Ihre Regeln Vorrang haben. Wirkt sich nicht auf den Live-Editor aus.";
 "Editor Mode" = "Editor-Modus";
 "Export Theme" = "Theme exportieren";
-"changed on disk" = "auf dem Datenträger geändert";
 "Crash Recovery Error" = "Fehler bei der Absturzwiederherstellung";
 "Select the current source line." = "Aktuelle Quelltextzeile auswählen.";
 "Footnote" = "Fußnote";
@@ -50,7 +49,6 @@
 "Pin Folder" = "Ordner anheften";
 "Wrap the selection as a Markdown link." = "Auswahl als Markdown-Link umschließen.";
 "Reset" = "Zurücksetzen";
-"Discard local state for the deleted file" = "Lokalen Status der gelöschten Datei verwerfen";
 "Enter a line number. Current line: %d." = "Geben Sie eine Zeilennummer ein. Aktuelle Zeile: %d.";
 "Date Modified (Newest)" = "Änderungsdatum (neueste zuerst)";
 "Save As…" = "Sichern unter …";
@@ -67,7 +65,6 @@
 "Move the selected line block up." = "Ausgewählten Zeilenblock nach oben bewegen.";
 "The file's bytes are not valid %@. Try a different encoding." = "Die Bytes der Datei sind kein gültiges %@. Versuchen Sie eine andere Codierung.";
 "Code · string" = "Code · Zeichenfolge";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "Diese Datei wurde auf dem Datenträger geändert. Verwenden Sie „Sichern unter“, um lokale Änderungen zu behalten, oder „Auf gesicherte Version zurücksetzen“, um die Datenträgerversion neu zu laden.";
 "Show Code Block Line Numbers" = "Zeilennummern in Codeblöcken einblenden";
 "Apply italic Markdown formatting." = "Markdown-Kursivformatierung anwenden.";
 "Insert Row Below" = "Zeile darunter einfügen";
@@ -86,7 +83,6 @@
 "Apply inline code formatting." = "Inline-Code-Formatierung anwenden.";
 "Copy the selected Markdown as rendered HTML." = "Ausgewähltes Markdown als gerendertes HTML kopieren.";
 "Enter a new name for “%@”." = "Geben Sie einen neuen Namen für „%@“ ein.";
-"deleted on disk" = "auf dem Datenträger gelöscht";
 "Increase Heading Level" = "Überschriftenebene erhöhen";
 "Folder options" = "Ordneroptionen";
 "Tree" = "Baum";
@@ -99,7 +95,6 @@
 "Revert %@ to the last saved version?" = "%@ auf die zuletzt gesicherte Version zurücksetzen?";
 "Open the native replace interface." = "Native Ersetzungsoberfläche öffnen.";
 "Find in Folder…" = "Im Ordner suchen …";
-"Revert to the disk version" = "Auf Datenträgerversion zurücksetzen";
 "If you don't save, your changes to %@ will be permanently discarded." = "Wenn Sie nicht sichern, werden Ihre Änderungen an %@ dauerhaft verworfen.";
 "You can restore it from the Trash." = "Sie können es aus dem Papierkorb wiederherstellen.";
 "Editor Width" = "Editor-Breite";
@@ -139,7 +134,6 @@
 "Export this document as a paginated PDF file." = "Dieses Dokument als paginierte PDF-Datei exportieren.";
 "Open documents in source mode" = "Dokumente im Quelltextmodus öffnen";
 "Code · attribute" = "Code · Attribut";
-"Changed on disk" = "Auf dem Datenträger geändert";
 "Create a new Markdown document." = "Ein neues Markdown-Dokument erstellen.";
 "Could not %@ “%@”." = "%@ von „%@“ nicht möglich.";
 "Code background" = "Code-Hintergrund";
@@ -150,7 +144,6 @@
 "Print…" = "Drucken …";
 "Open a new untitled Markdown document tab." = "Einen neuen, unbenannten Markdown-Dokument-Tab öffnen.";
 "Center the writing column in the editor window." = "Schreibspalte im Editorfenster zentrieren.";
-"Discard the local document state for the deleted file." = "Lokalen Dokumentstatus der gelöschten Datei verwerfen.";
 "New document" = "Neues Dokument";
 "Blockquote" = "Zitatblock";
 "New Markdown File" = "Neue Markdown-Datei";
@@ -220,7 +213,6 @@
 "Appearance" = "Darstellung";
 "Export as Image" = "Als Bild exportieren";
 "Check Document Now" = "Dokument jetzt prüfen";
-"Deleted on disk" = "Auf dem Datenträger gelöscht";
 "Layout" = "Layout";
 "Heading 3" = "Überschrift 3";
 "Duplicate to Customize" = "Zum Anpassen duplizieren";
@@ -243,7 +235,6 @@
 "%@ · %@ selected" = "%@ · %@ ausgewählt";
 "Sort every line touched by the selection in reverse case-insensitive alphabetical order." = "Jede von der Auswahl berührte Zeile in umgekehrter, nicht zwischen Groß- und Kleinschreibung unterscheidender alphabetischer Reihenfolge sortieren.";
 "Fuzzy-find a file in the open workspace folder." = "Datei im geöffneten Arbeitsbereichsordner per Unschärfesuche finden.";
-"Save local edits as a new file" = "Lokale Änderungen als neue Datei sichern";
 "Insert Table" = "Tabelle einfügen";
 "Convert the current block to Heading 5." = "Aktuellen Block in Überschrift 5 umwandeln.";
 "(untitled heading)" = "(Überschrift ohne Titel)";
@@ -259,7 +250,6 @@
 "Sort Ascending" = "Aufsteigend sortieren";
 "Convert selected text to lowercase." = "Ausgewählten Text in Kleinbuchstaben umwandeln.";
 "saved" = "gesichert";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "Diese Datei wurde auf dem Datenträger gelöscht. Verwenden Sie „Sichern unter“, um dieses Dokument in einer neuen Markdown-Datei zu behalten, oder „Auf gesicherte Version zurücksetzen“, um den lokalen Dokumentstatus zu verwerfen.";
 "Source Code Mode" = "Quelltextmodus";
 "Toggle smart dash substitution." = "Intelligente Gedankenstrichersetzung umschalten.";
 "Copy Code Block" = "Codeblock kopieren";
@@ -271,7 +261,6 @@
 "not saved yet" = "noch nicht gesichert";
 "If you don't save, your changes will be permanently discarded." = "Wenn Sie nicht sichern, werden Ihre Änderungen dauerhaft verworfen.";
 "Solstice Light" = "Solstice Hell";
-"Reload the version currently on disk." = "Die aktuell auf dem Datenträger befindliche Version neu laden.";
 "Sort Column Ascending" = "Spalte aufsteigend sortieren";
 "Unpin Folder" = "Ordner lösen";
 "Search the contents of files in the open workspace folder." = "Den Inhalt von Dateien im geöffneten Arbeitsbereichsordner durchsuchen.";
@@ -347,7 +336,6 @@
 "Bulleted List" = "Aufzählungsliste";
 "Jump to Selection" = "Zur Auswahl springen";
 "Link" = "Link";
-"Keep your local edits by saving this document to a new file." = "Behalten Sie Ihre lokalen Änderungen, indem Sie dieses Dokument in einer neuen Datei sichern.";
 "Font Size" = "Schriftgröße";
 "Clear Menu" = "Menü löschen";
 "Code Block" = "Codeblock";
@@ -393,7 +381,6 @@
 "Regular Expression" = "Regulärer Ausdruck";
 "Invalid regular expression." = "Ungültiger regulärer Ausdruck.";
 "Toggle the active line highlight." = "Hervorhebung der aktiven Zeile umschalten.";
-"Open File…" = "Datei öffnen …";
 "Close the active Markdown document tab." = "Den aktiven Markdown-Dokument-Tab schließen.";
 "Filter headings" = "Überschriften filtern";
 "Clear filter" = "Filter löschen";
@@ -507,7 +494,6 @@
 "Smart Dashes" = "Intelligente Gedankenstriche";
 "Sort By" = "Sortieren nach";
 "Export as RTF" = "Als RTF exportieren";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N neu · ⌘O Datei öffnen · ⌘⇧O Ordner öffnen · ⌘⇧P schnell öffnen";
 "Heading 2" = "Überschrift 2";
 "Print the current rendered Markdown document." = "Das aktuelle gerenderte Markdown-Dokument drucken.";
 "Show Document Statistics" = "Dokumentstatistik einblenden";
@@ -544,7 +530,6 @@
 "Markdown" = "Markdown";
 "Reduce the writing column width." = "Breite der Schreibspalte verringern.";
 "Move the caret to the closest heading before the current position." = "Die Einfügemarke zur nächstgelegenen Überschrift vor der aktuellen Position bewegen.";
-"Native macOS Markdown writing" = "Natives Markdown-Schreiben für macOS";
 "Highlight" = "Hervorhebung";
 "Delete Theme" = "Theme löschen";
 "Typography" = "Typografie";
@@ -588,7 +573,6 @@
 "Clear the recent document history." = "Verlauf der zuletzt verwendeten Dokumente löschen.";
 "Default Language" = "Standardsprache";
 "No Default" = "Kein Standard";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "Wird für Codeblöcke verwendet, die über Symbolleiste, Kontextmenü oder Formatmenü eingefügt werden.";
 "Refresh Math Preview" = "Formelvorschau aktualisieren";
 "Refresh rendered math and diagram previews in the current document." = "Aktualisiert gerenderte Formel- und Diagrammvorschauen im aktuellen Dokument.";
 

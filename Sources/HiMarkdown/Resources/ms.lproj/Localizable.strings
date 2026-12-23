@@ -10,7 +10,6 @@
 "Appended after the default stylesheet of HTML, PDF, PNG, and printed output, so your rules win. Does not affect the live editor." = "Ditambah selepas helaian gaya lalai bagi output HTML, PDF, PNG dan cetakan, supaya peraturan anda diutamakan. Tidak menjejaskan penyunting langsung.";
 "Editor Mode" = "Mod Penyunting";
 "Export Theme" = "Eksport Tema";
-"changed on disk" = "berubah pada cakera";
 "Crash Recovery Error" = "Ralat Pemulihan Ranap";
 "Select the current source line." = "Pilih baris sumber semasa.";
 "Footnote" = "Nota Kaki";
@@ -50,7 +49,6 @@
 "Pin Folder" = "Semat Folder";
 "Wrap the selection as a Markdown link." = "Balut pilihan sebagai pautan Markdown.";
 "Reset" = "Set Semula";
-"Discard local state for the deleted file" = "Buang keadaan setempat bagi fail yang dipadam";
 "Enter a line number. Current line: %d." = "Masukkan nombor baris. Baris semasa: %d.";
 "Date Modified (Newest)" = "Tarikh Diubah Suai (Terbaharu)";
 "Save As…" = "Simpan Sebagai…";
@@ -67,7 +65,6 @@
 "Move the selected line block up." = "Alihkan blok baris terpilih ke atas.";
 "The file's bytes are not valid %@. Try a different encoding." = "Bait fail bukan %@ yang sah. Cuba pengekodan lain.";
 "Code · string" = "Kod · rentetan";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "Fail ini berubah pada cakera. Gunakan Simpan Sebagai untuk mengekalkan suntingan setempat, atau Kembalikan ke yang Disimpan untuk memuat semula versi cakera.";
 "Show Code Block Line Numbers" = "Tunjukkan Nombor Baris Blok Kod";
 "Apply italic Markdown formatting." = "Gunakan pemformatan condong Markdown.";
 "Insert Row Below" = "Sisipkan Baris di Bawah";
@@ -86,7 +83,6 @@
 "Apply inline code formatting." = "Gunakan pemformatan kod sebaris.";
 "Copy the selected Markdown as rendered HTML." = "Salin Markdown terpilih sebagai HTML yang dipaparkan.";
 "Enter a new name for “%@”." = "Masukkan nama baharu untuk “%@”.";
-"deleted on disk" = "dipadam pada cakera";
 "Increase Heading Level" = "Naikkan Tahap Tajuk";
 "Folder options" = "Pilihan folder";
 "Tree" = "Pokok";
@@ -99,7 +95,6 @@
 "Revert %@ to the last saved version?" = "Kembalikan %@ ke versi terakhir yang disimpan?";
 "Open the native replace interface." = "Buka antara muka penggantian asli.";
 "Find in Folder…" = "Cari dalam Folder…";
-"Revert to the disk version" = "Kembalikan ke versi cakera";
 "If you don't save, your changes to %@ will be permanently discarded." = "Jika anda tidak menyimpan, perubahan anda pada %@ akan dibuang secara kekal.";
 "You can restore it from the Trash." = "Anda boleh memulihkannya daripada Sampah.";
 "Editor Width" = "Lebar Penyunting";
@@ -139,7 +134,6 @@
 "Export this document as a paginated PDF file." = "Eksport dokumen ini sebagai fail PDF berhalaman.";
 "Open documents in source mode" = "Buka dokumen dalam mod sumber";
 "Code · attribute" = "Kod · atribut";
-"Changed on disk" = "Berubah pada cakera";
 "Create a new Markdown document." = "Cipta dokumen Markdown baharu.";
 "Could not %@ “%@”." = "Tidak dapat %@ “%@”.";
 "Code background" = "Latar belakang kod";
@@ -150,7 +144,6 @@
 "Print…" = "Cetak…";
 "Open a new untitled Markdown document tab." = "Buka tab dokumen Markdown tanpa tajuk yang baharu.";
 "Center the writing column in the editor window." = "Tengahkan lajur penulisan dalam tetingkap penyunting.";
-"Discard the local document state for the deleted file." = "Buang keadaan dokumen setempat bagi fail yang dipadam.";
 "New document" = "Dokumen baharu";
 "Blockquote" = "Petikan Blok";
 "New Markdown File" = "Fail Markdown Baharu";
@@ -220,7 +213,6 @@
 "Appearance" = "Penampilan";
 "Export as Image" = "Eksport sebagai Imej";
 "Check Document Now" = "Semak Dokumen Sekarang";
-"Deleted on disk" = "Dipadam pada cakera";
 "Layout" = "Susun Atur";
 "Heading 3" = "Tajuk 3";
 "Duplicate to Customize" = "Duplikat untuk Disesuaikan";
@@ -243,7 +235,6 @@
 "%@ · %@ selected" = "%@ · %@ dipilih";
 "Sort every line touched by the selection in reverse case-insensitive alphabetical order." = "Isih setiap baris yang disentuh oleh pilihan dalam susunan abjad terbalik tanpa mengira huruf besar/kecil.";
 "Fuzzy-find a file in the open workspace folder." = "Cari kabur sesuatu fail dalam folder ruang kerja yang terbuka.";
-"Save local edits as a new file" = "Simpan suntingan setempat sebagai fail baharu";
 "Insert Table" = "Sisipkan Jadual";
 "Convert the current block to Heading 5." = "Tukar blok semasa kepada Tajuk 5.";
 "(untitled heading)" = "(tajuk tanpa nama)";
@@ -259,7 +250,6 @@
 "Sort Ascending" = "Isih Menaik";
 "Convert selected text to lowercase." = "Tukar teks terpilih kepada huruf kecil.";
 "saved" = "disimpan";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "Fail ini telah dipadam pada cakera. Gunakan Simpan Sebagai untuk menyimpan dokumen ini dalam fail Markdown baharu, atau Kembalikan ke yang Disimpan untuk membuang keadaan dokumen setempat.";
 "Source Code Mode" = "Mod Kod Sumber";
 "Toggle smart dash substitution." = "Togol penggantian sengkang pintar.";
 "Copy Code Block" = "Salin Blok Kod";
@@ -271,7 +261,6 @@
 "not saved yet" = "belum disimpan";
 "If you don't save, your changes will be permanently discarded." = "Jika anda tidak menyimpan, perubahan anda akan dibuang secara kekal.";
 "Solstice Light" = "Solstice Cerah";
-"Reload the version currently on disk." = "Muat semula versi yang kini ada pada cakera.";
 "Sort Column Ascending" = "Isih Lajur Menaik";
 "Unpin Folder" = "Nyahsemat Folder";
 "Search the contents of files in the open workspace folder." = "Cari kandungan fail dalam folder ruang kerja yang terbuka.";
@@ -347,7 +336,6 @@
 "Bulleted List" = "Senarai Berbutir";
 "Jump to Selection" = "Lompat ke Pilihan";
 "Link" = "Pautan";
-"Keep your local edits by saving this document to a new file." = "Kekalkan suntingan setempat anda dengan menyimpan dokumen ini ke fail baharu.";
 "Font Size" = "Saiz Fon";
 "Clear Menu" = "Kosongkan Menu";
 "Code Block" = "Blok Kod";
@@ -393,7 +381,6 @@
 "Regular Expression" = "Ungkapan Nalar";
 "Invalid regular expression." = "Ungkapan nalar tidak sah.";
 "Toggle the active line highlight." = "Togol sorotan baris aktif.";
-"Open File…" = "Buka Fail…";
 "Close the active Markdown document tab." = "Tutup tab dokumen Markdown yang aktif.";
 "Filter headings" = "Tapis tajuk";
 "Clear filter" = "Kosongkan tapisan";
@@ -507,7 +494,6 @@
 "Smart Dashes" = "Sengkang Pintar";
 "Sort By" = "Isih Mengikut";
 "Export as RTF" = "Eksport sebagai RTF";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N baharu · ⌘O buka fail · ⌘⇧O buka folder · ⌘⇧P buka pantas";
 "Heading 2" = "Tajuk 2";
 "Print the current rendered Markdown document." = "Cetak dokumen Markdown yang dipaparkan semasa.";
 "Show Document Statistics" = "Tunjukkan Statistik Dokumen";
@@ -544,7 +530,6 @@
 "Markdown" = "Markdown";
 "Reduce the writing column width." = "Kurangkan lebar lajur penulisan.";
 "Move the caret to the closest heading before the current position." = "Alihkan kursor ke tajuk terdekat sebelum kedudukan semasa.";
-"Native macOS Markdown writing" = "Penulisan Markdown asli macOS";
 "Highlight" = "Sorot";
 "Delete Theme" = "Padam Tema";
 "Typography" = "Tipografi";
@@ -588,7 +573,6 @@
 "Clear the recent document history." = "Kosongkan sejarah dokumen terkini.";
 "Default Language" = "Bahasa Lalai";
 "No Default" = "Tiada Lalai";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "Digunakan untuk blok kod yang disisipkan daripada bar alat, menu konteks atau menu Format.";
 "Refresh Math Preview" = "Segarkan Pratonton Matematik";
 "Refresh rendered math and diagram previews in the current document." = "Segarkan pratonton matematik dan rajah yang dipaparkan dalam dokumen semasa.";
 

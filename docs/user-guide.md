@@ -59,12 +59,14 @@ any other tool.
   every file in the folder, with case-sensitive, whole-word, and regular
   expression options.
 - **Recent files.** The Open Recent menu remembers where you left off, and an
-  optional launch-restore reopens your most recent document automatically.
+  optional launch-restore reopens your most recent document automatically. A
+  window without a document offers recent documents and folders.
 - **Safety by default.** Saves are coordinated and never silently overwrite a
-  file that changed on disk underneath you — external changes are detected and
-  you are prompted. Save As never mutates the original. Autosave and
-  crash-recovery drafts protect in-progress work without ever resurrecting edits
-  you discarded, and they report failures visibly rather than silently.
+  file that changed on disk underneath you. If that happens while you have
+  unsaved edits, a notice above the page says so: save your edits as a new file,
+  or revert to the version on disk. Save As never mutates the original. Autosave
+  and crash-recovery drafts protect in-progress work without ever resurrecting
+  edits you discarded, and they report failures visibly rather than silently.
 - **Encoding and line endings.** A file's existing line-ending style and UTF-8
   byte-order mark are preserved. If a file was saved in another encoding, use
   Reopen with Encoding… to read it correctly.
@@ -194,9 +196,11 @@ predictable.
 ## Appearance and themes
 
 - **Themes.** Choose from built-in color themes or edit your own, with JSON
-  import and export. Each theme declares whether it prefers Light, Dark, or
-  System appearance. A "Match theme to system appearance" mode pairs a light and
-  a dark theme that switch automatically with macOS.
+  import and export. Settings shows a short page in the theme, drawn by the
+  editor, which follows every color you change. Each theme declares whether it
+  prefers Light, Dark, or System appearance. A "Match theme to system
+  appearance" mode pairs a light and a dark theme that switch automatically with
+  macOS.
 - **Zoom.** Zoom In (⌘=), Zoom Out (⌘-), and Actual Size (⌘0) change the editor
   magnification, as do a two-finger trackpad pinch and Command-scroll. All
   gestures share one font-size preference so the level stays consistent.
@@ -205,8 +209,9 @@ predictable.
 - **Writing modes.** Focus Mode (⌃⌘O) dims everything but the active passage;
   Typewriter Mode (⌃⌘T) keeps the caret line vertically centered; an optional
   active-line highlight marks the current line.
-- **Settings.** The settings panel groups General, Editor, Markdown, Themes, and
-  Appearance controls, including typography and code-block presentation.
+- **Settings.** The settings window has the panes General, Editor, Markdown,
+  Appearance, and Themes. Everything about code blocks is in Appearance:
+  colors, line numbers, wrapping, tab width, and the language of a new block.
 
 ## Exporting and printing
 

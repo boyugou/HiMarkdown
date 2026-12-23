@@ -10,7 +10,6 @@
 "Appended after the default stylesheet of HTML, PDF, PNG, and printed output, so your rules win. Does not affect the live editor." = "Добавляется после стандартной таблицы стилей для HTML, PDF, PNG и печати, поэтому ваши правила имеют приоритет. Не влияет на редактор.";
 "Editor Mode" = "Режим редактора";
 "Export Theme" = "Экспортировать тему";
-"changed on disk" = "изменён на диске";
 "Crash Recovery Error" = "Ошибка восстановления после сбоя";
 "Select the current source line." = "Выбрать текущую строку исходного кода.";
 "Footnote" = "Сноска";
@@ -50,7 +49,6 @@
 "Pin Folder" = "Закрепить папку";
 "Wrap the selection as a Markdown link." = "Обернуть выделенное в ссылку Markdown.";
 "Reset" = "Сбросить";
-"Discard local state for the deleted file" = "Отменить локальное состояние удалённого файла";
 "Enter a line number. Current line: %d." = "Введите номер строки. Текущая строка: %d.";
 "Date Modified (Newest)" = "Дата изменения (сначала новые)";
 "Save As…" = "Сохранить как…";
@@ -67,7 +65,6 @@
 "Move the selected line block up." = "Переместить выделенный блок строк вверх.";
 "The file's bytes are not valid %@. Try a different encoding." = "Байты файла не являются корректными для %@. Попробуйте другую кодировку.";
 "Code · string" = "Код · строка";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "Этот файл был изменён на диске. Используйте «Сохранить как», чтобы сохранить локальные изменения, или «Вернуться к сохранённому», чтобы загрузить версию с диска.";
 "Show Code Block Line Numbers" = "Показывать номера строк в блоках кода";
 "Apply italic Markdown formatting." = "Применить курсивное начертание Markdown.";
 "Insert Row Below" = "Вставить строку ниже";
@@ -86,7 +83,6 @@
 "Apply inline code formatting." = "Применить форматирование встроенного кода.";
 "Copy the selected Markdown as rendered HTML." = "Скопировать выделенный Markdown как готовый HTML.";
 "Enter a new name for “%@”." = "Введите новое имя для «%@».";
-"deleted on disk" = "удалён на диске";
 "Increase Heading Level" = "Повысить уровень заголовка";
 "Folder options" = "Параметры папки";
 "Tree" = "Дерево";
@@ -99,7 +95,6 @@
 "Revert %@ to the last saved version?" = "Вернуть «%@» к последней сохранённой версии?";
 "Open the native replace interface." = "Открыть системный интерфейс замены.";
 "Find in Folder…" = "Найти в папке…";
-"Revert to the disk version" = "Вернуться к версии с диска";
 "If you don't save, your changes to %@ will be permanently discarded." = "Если не сохранить, изменения в «%@» будут безвозвратно потеряны.";
 "You can restore it from the Trash." = "Вы можете восстановить его из Корзины.";
 "Editor Width" = "Ширина редактора";
@@ -139,7 +134,6 @@
 "Export this document as a paginated PDF file." = "Экспортировать этот документ как постраничный файл PDF.";
 "Open documents in source mode" = "Открывать документы в режиме исходного кода";
 "Code · attribute" = "Код · атрибут";
-"Changed on disk" = "Изменён на диске";
 "Create a new Markdown document." = "Создать новый документ Markdown.";
 "Could not %@ “%@”." = "Не удалось %@ «%@».";
 "Code background" = "Фон кода";
@@ -150,7 +144,6 @@
 "Print…" = "Напечатать…";
 "Open a new untitled Markdown document tab." = "Открыть новую вкладку с документом Markdown без имени.";
 "Center the writing column in the editor window." = "Центрировать колонку письма в окне редактора.";
-"Discard the local document state for the deleted file." = "Отменить локальное состояние документа для удалённого файла.";
 "New document" = "Новый документ";
 "Blockquote" = "Цитата";
 "New Markdown File" = "Новый файл Markdown";
@@ -220,7 +213,6 @@
 "Appearance" = "Оформление";
 "Export as Image" = "Экспортировать как изображение";
 "Check Document Now" = "Проверить документ сейчас";
-"Deleted on disk" = "Удалён на диске";
 "Layout" = "Макет";
 "Heading 3" = "Заголовок 3";
 "Duplicate to Customize" = "Дублировать для настройки";
@@ -243,7 +235,6 @@
 "%@ · %@ selected" = "Выбрано: %@ · %@";
 "Sort every line touched by the selection in reverse case-insensitive alphabetical order." = "Отсортировать каждую затронутую выделением строку в обратном алфавитном порядке без учёта регистра.";
 "Fuzzy-find a file in the open workspace folder." = "Быстрый нечёткий поиск файла в открытой папке рабочей области.";
-"Save local edits as a new file" = "Сохранить локальные изменения как новый файл";
 "Insert Table" = "Вставить таблицу";
 "Convert the current block to Heading 5." = "Преобразовать текущий блок в заголовок 5.";
 "(untitled heading)" = "(заголовок без названия)";
@@ -259,7 +250,6 @@
 "Sort Ascending" = "Сортировать по возрастанию";
 "Convert selected text to lowercase." = "Преобразовать выделенный текст в строчные буквы.";
 "saved" = "сохранено";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "Этот файл был удалён с диска. Используйте «Сохранить как», чтобы сохранить документ в новый файл Markdown, или «Вернуться к сохранённому», чтобы отменить локальное состояние документа.";
 "Source Code Mode" = "Режим исходного кода";
 "Toggle smart dash substitution." = "Включить или выключить умную замену тире.";
 "Copy Code Block" = "Скопировать блок кода";
@@ -271,7 +261,6 @@
 "not saved yet" = "ещё не сохранено";
 "If you don't save, your changes will be permanently discarded." = "Если не сохранить, ваши изменения будут безвозвратно потеряны.";
 "Solstice Light" = "Solstice светлая";
-"Reload the version currently on disk." = "Перезагрузить текущую версию с диска.";
 "Sort Column Ascending" = "Сортировать столбец по возрастанию";
 "Unpin Folder" = "Открепить папку";
 "Search the contents of files in the open workspace folder." = "Искать по содержимому файлов в открытой папке рабочей области.";
@@ -347,7 +336,6 @@
 "Bulleted List" = "Маркированный список";
 "Jump to Selection" = "Перейти к выделению";
 "Link" = "Ссылка";
-"Keep your local edits by saving this document to a new file." = "Сохраните локальные изменения, сохранив этот документ в новый файл.";
 "Font Size" = "Размер шрифта";
 "Clear Menu" = "Очистить меню";
 "Code Block" = "Блок кода";
@@ -393,7 +381,6 @@
 "Regular Expression" = "Регулярное выражение";
 "Invalid regular expression." = "Недопустимое регулярное выражение.";
 "Toggle the active line highlight." = "Включить или выключить подсветку активной строки.";
-"Open File…" = "Открыть файл…";
 "Close the active Markdown document tab." = "Закрыть активную вкладку с документом Markdown.";
 "Filter headings" = "Фильтровать заголовки";
 "Clear filter" = "Очистить фильтр";
@@ -507,7 +494,6 @@
 "Smart Dashes" = "Умные тире";
 "Sort By" = "Сортировать по";
 "Export as RTF" = "Экспортировать как RTF";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N — новый · ⌘O — открыть файл · ⌘⇧O — открыть папку · ⌘⇧P — быстрое открытие";
 "Heading 2" = "Заголовок 2";
 "Print the current rendered Markdown document." = "Напечатать текущий отображённый документ Markdown.";
 "Show Document Statistics" = "Показать статистику документа";
@@ -544,7 +530,6 @@
 "Markdown" = "Markdown";
 "Reduce the writing column width." = "Уменьшить ширину колонки письма.";
 "Move the caret to the closest heading before the current position." = "Переместить курсор к ближайшему заголовку перед текущей позицией.";
-"Native macOS Markdown writing" = "Нативное письмо в Markdown для macOS";
 "Highlight" = "Выделение";
 "Delete Theme" = "Удалить тему";
 "Typography" = "Типографика";
@@ -588,7 +573,6 @@
 "Clear the recent document history." = "Очистить историю недавних документов.";
 "Default Language" = "Язык по умолчанию";
 "No Default" = "Без значения по умолчанию";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "Используется для блоков кода, вставленных с панели инструментов, из контекстного меню или меню «Формат».";
 "Refresh Math Preview" = "Обновить предпросмотр формул";
 "Refresh rendered math and diagram previews in the current document." = "Обновляет отрисованные предпросмотры формул и диаграмм в текущем документе.";
 
