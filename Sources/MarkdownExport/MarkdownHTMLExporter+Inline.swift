@@ -27,7 +27,7 @@ extension MarkdownHTMLExporter {
             default:
                 return false
             }
-        }
+        } || text.contains("  \n") || text.contains("  \r\n")
         // A bare email (`@`) or `www.` autolink carries no inline-markup trigger
         // character, so the literal fast-path would skip the autolink passes and
         // a blockquote/cell would render the URL as plain text — diverging from

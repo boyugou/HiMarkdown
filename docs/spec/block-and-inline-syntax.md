@@ -82,7 +82,9 @@ blank line (one Return press) creates a new paragraph.
 
 A hard line break within a paragraph is produced by ending the line with two
 trailing spaces or a trailing backslash; an explicit `<br/>` tag is also
-honored. Shift + Return inserts the two-space hard-break form while preserving
+honored. There is a break only where the text goes on in the next line. At the
+end of a text, a backslash is an ordinary character, and exports show nothing for
+the two spaces. Shift + Return inserts the two-space hard-break form while preserving
 the document's current line ending. Inline formatting carries across a single
 line break: a span wrapped over two source lines keeps its formatting.
 
@@ -102,6 +104,10 @@ content creates a quote block. Nested blockquotes are created by adding
 additional `>` levels. A blockquote may contain multiple paragraphs, separated
 internally by a `>` on an otherwise blank line. A blank line inside a blockquote
 opens a new paragraph within it on HTML export.
+
+A line of text directly below a quote belongs to it without a `>` of its own only
+when it goes on with text. Below an empty `>` line, a heading, a divider, a table,
+or code, it is a paragraph of its own.
 
 ```
 > This is a blockquote with two paragraphs. This is the first paragraph.
@@ -307,11 +313,11 @@ containing the literal inner `****`, identically in the editor and the HTML
 export. This diverges from CommonMark's two adjacent strong runs; both
 surfaces agree, so what is seen is what exports.
 
-Block constructs nested inside containers — a heading inside a blockquote, a
-fence inside a list item — render literally in the editor (the line keeps its
-container styling and shows the inner markers as text) while the HTML export
-emits the structural form. The editor's line-based parser deliberately does
-not open blocks inside containers; the export pipeline does.
+The parser gives each line one container marker. In a quote, the editor shows
+headings, list items, tasks, and fenced code of the quote in their own form. In a list
+item, it does so for code. Other blocks that start on the line of a list marker,
+such as `- > quote` or `- - item`, keep the style of the item and show the inner
+marker as text. The HTML export emits the structural form of blocks in a quote.
 
 ### Emphasis (italic)
 

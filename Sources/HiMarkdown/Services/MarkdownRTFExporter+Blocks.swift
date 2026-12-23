@@ -25,8 +25,14 @@ extension MarkdownRTFExporter.Renderer {
             let block = ordered[index]
             switch block.kind {
             case .blank, .htmlComment, .referenceDefinition,
-                 .fencedCodeDelimiter, .mathBlockDelimiter, .htmlBlock,
-                 .tableOfContents:
+                 .fencedCodeDelimiter, .mathBlockDelimiter, .tableOfContents:
+                index += 1
+            case .htmlBlock:
+                // The source is all there is to show of raw HTML, as in Word.
+                output += paragraph(
+                    substring(source, block.sourceRange).components(separatedBy: .newlines)
+                        .map(MarkdownRTFExporter.escapeText).joined(separator: "\\line ")
+                )
                 index += 1
             case .frontMatter:
                 // The editor shows front matter as a visible metadata card; export
@@ -42,21 +48,13 @@ extension MarkdownRTFExporter.Renderer {
                 index += 1
             case .paragraph:
                 let runEnd = runOf(ordered, from: index) { if case .paragraph = $0.kind { return true }; return false }
-                // Soft-wrapped lines join with `\line`, but a hard line break
-                // (`  \n` or `\`+`\n`) already emitted `\line` via its inline
-                // `.hardLineBreak` span (the only producer of `\line `), so adding
-                // another join would double it into a blank line.
-                var joined = ""
-                for blockInRun in ordered[index..<runEnd] {
-                    let piece = inlineFor(source, blockInRun.contentRange)
-                    if !joined.isEmpty, !joined.hasSuffix("\\line ") { joined += "\\line " }
-                    joined += piece
-                }
-                output += paragraph(joined)
+                output += paragraph(
+                    ordered[index..<runEnd].map { inlineFor(source, $0.contentRange) }
+                        .joined(separator: "\\line ")
+                )
                 index = runEnd
             case .quote:
-                var runEnd = index + 1
-                while runEnd < ordered.count, ordered[runEnd].kind == .quote { runEnd += 1 }
+                let runEnd = ordered.endOfQuote(from: index, in: source)
                 let innerSource = ordered[index..<runEnd]
                     .map { substring(source, $0.contentRange) }
                     .joined(separator: "\n")

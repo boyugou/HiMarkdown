@@ -224,6 +224,8 @@ extension MarkdownParser {
             return nil
         }
 
+        if followsBackslash(lineAt: safeRange.location, in: nsSource)
+            || followsBackslash(lineAt: NSMaxRange(safeRange), in: nsSource) { return nil }
         if !isBoundedByBlankLines(safeRange, sliceBlocks: sliceBlocks, documentLength: newLength),
            changesBlockKinds(sliceBlocks, prior: prior, oldSlice: safeRange.location..<oldSliceUpperBound)
            || inlineRunCrossesSlice(

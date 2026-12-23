@@ -107,7 +107,9 @@ public enum MarkdownAccessibleSpokenText {
             guard isContained(span.sourceRange, in: range), !insideATable(span.sourceRange) else { continue }
             switch span.kind {
             case let .image(altText, _, _):
-                let spoken = altText.isEmpty ? labels.emptyImagePlaceholder : altText
+                let spoken = altText.isEmpty
+                    ? labels.emptyImagePlaceholder
+                    : MarkdownInlineText.visible(in: altText)
                 guard let spoken else { continue }
                 results.append(MarkdownAccessibleSpokenSubstitution(range: span.sourceRange, spokenText: spoken))
             case .inlineMath:

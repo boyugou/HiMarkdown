@@ -86,7 +86,7 @@ extension MarkdownParser {
         if syntaxOptions.footnotes, hasOpenBracket {
             spans.append(contentsOf: parseFootnoteReferences(source))
         }
-        spans.append(contentsOf: parseHardLineBreaks(source))
+        spans.append(contentsOf: parseHardLineBreaks(source, blocks: blocks))
         spans.append(contentsOf: parseEscapes(source))
         let wikilinks = hasOpenBracket ? parseWikilinks(source) : []
         let hashtags = parseHashtags(source)

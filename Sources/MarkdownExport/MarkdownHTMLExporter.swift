@@ -135,7 +135,7 @@ public enum MarkdownHTMLExporter {
         /// for HTML elements. Spans whose `sourceRange` is fully contained within
         /// `range` are rendered; nested spans are handled by recursively
         /// rendering inside the parent's `contentRange`.
-        func renderInline(in range: NSRange, excluding: MarkdownSpan? = nil) -> String {
+        func renderInline(in range: NSRange, excluding: MarkdownSpan? = nil, isWholeBlock: Bool = false) -> String {
             // Exclude the span we are rendering the inside of: an autolink or
             // bare URL has `contentRange == sourceRange`, so without this it
             // would re-select itself and recurse until the stack overflows.
@@ -158,7 +158,11 @@ public enum MarkdownHTMLExporter {
                     let literalRange = NSRange(location: cursor, length: span.sourceRange.location - cursor)
                     output += escapeHTMLText(safeSubstring(literalRange))
                 }
-                output += renderSpan(span)
+                // A written `<br>` is kept. It can be all there is in a paragraph.
+                if !isWholeBlock || !span.isBreakBehindLastText(of: range, in: nsSource)
+                    || nsSource.character(at: span.sourceRange.location) == 0x3C {
+                    output += renderSpan(span)
+                }
                 cursor = span.sourceRange.location + span.sourceRange.length
             }
 
