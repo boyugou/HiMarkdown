@@ -89,7 +89,8 @@ public extension MarkdownAttributeRenderer {
                 attributed.addAttribute(
                     .paragraphStyle,
                     value: indentedParagraphStyle(
-                        textIndent: metrics.listTextIndent(depth: depth), markerWidth: metrics.bulletWidth
+                        textIndent: metrics.listTextIndent(depth: depth), markerWidth: metrics.bulletWidth,
+                        prefix: hiddenPrefix(of: block.markupRange, source: nsSource)
                     ),
                     range: listLineParagraphRange(block)
                 )
@@ -105,9 +106,9 @@ public extension MarkdownAttributeRenderer {
                 if let markup = block.markupRange {
                     attributed.addAttribute(
                         .paragraphStyle,
-                        value: indentedParagraphStyle(
+                        value: orderedItemParagraphStyle(
                             textIndent: metrics.listTextIndent(depth: lists.depth(of: markup)),
-                            markerWidth: orderedMarkerWidth(nsSource.substring(with: markup))
+                            marker: markup, source: nsSource
                         ),
                         range: listLineParagraphRange(block)
                     )

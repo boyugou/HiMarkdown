@@ -49,20 +49,20 @@ public extension MarkdownAttributeRenderer {
         // A standalone closer line (`</details>` / `</figure>`) is its own trailing
         // block; collapse it so it leaves no gap.
         if isStructuralCloserTag(trimmedFirst) {
-            collapseStructuralLine(in: attributed, lineRange: firstLine)
+            hideTag(startingLine: firstLine, in: attributed, source: ns)
             return true
         }
 
         if isStructuralOpenerTag(trimmedFirst, named: "details") {
-            collapseStructuralLine(in: attributed, lineRange: firstLine)
+            let tagEnd = hideTag(startingLine: firstLine, in: attributed, source: ns)
             // Compact form (`</details>` on the last line of the same block, with no
             // blank line splitting it into its own trailing block — a common
             // compact authoring style): collapse that closer here too, or it leaks
             // as a literal `</details>` line. The blank-line-separated form is
             // handled by the standalone-closer branch above.
-            collapseTrailingCloserLine(in: attributed, blockRange: blockRange, source: ns)
+            hideTrailingCloser(in: attributed, blockRange: blockRange, source: ns)
             applyInnerTagStyle(
-                to: attributed, blockRange: blockRange, afterFirstLine: firstLine, source: ns,
+                to: attributed, blockRange: blockRange, after: tagEnd, source: ns,
                 openTag: "<summary>", closeTag: "</summary>", inner: summaryInnerAttributes()
             )
             return true
@@ -72,10 +72,10 @@ public extension MarkdownAttributeRenderer {
             // A `<figure>` with no interior blank is one block holding the opener,
             // `<figcaption>`, and `</figure>`. Collapse the opener and any closer
             // line within the block, and style the figcaption inner text.
-            collapseStructuralLine(in: attributed, lineRange: firstLine)
-            collapseTrailingCloserLine(in: attributed, blockRange: blockRange, source: ns)
+            let tagEnd = hideTag(startingLine: firstLine, in: attributed, source: ns)
+            hideTrailingCloser(in: attributed, blockRange: blockRange, source: ns)
             applyInnerTagStyle(
-                to: attributed, blockRange: blockRange, afterFirstLine: firstLine, source: ns,
+                to: attributed, blockRange: blockRange, after: tagEnd, source: ns,
                 openTag: "<figcaption>", closeTag: "</figcaption>", inner: figcaptionInnerAttributes()
             )
             return true
@@ -106,19 +106,18 @@ public extension MarkdownAttributeRenderer {
         ]
     }
 
-    /// Conceals a `<tag>…</tag>` pair within the block (after the opener line) and
+    /// Conceals a `<tag>…</tag>` pair within the block (after the opener) and
     /// applies `inner` styling to the wrapped text, if the pair is present. Markdown
     /// inside is not reparsed; the styling rides over the literal characters.
     private func applyInnerTagStyle(
         to attributed: NSMutableAttributedString,
         blockRange: NSRange,
-        afterFirstLine firstLine: NSRange,
+        after searchStart: Int,
         source ns: NSString,
         openTag: String,
         closeTag: String,
         inner: [NSAttributedString.Key: Any]
     ) {
-        let searchStart = NSMaxRange(firstLine)
         guard searchStart < NSMaxRange(blockRange) else { return }
 
         let openScope = NSRange(location: searchStart, length: NSMaxRange(blockRange) - searchStart)
@@ -151,26 +150,60 @@ public extension MarkdownAttributeRenderer {
         }
     }
 
-    /// Collapses the trailing closer line (`</figure>` etc.) inside a block when the
-    /// block holds its own closer (no blank line split it off as a separate block).
-    private func collapseTrailingCloserLine(
+    /// Hides the tag that starts `line`. The line takes no room if it holds nothing else. Text
+    /// behind the tag, such as the summary in `<details><summary>Title</summary>`, stays visible.
+    ///
+    /// - Returns: Where the tag ends.
+    @discardableResult
+    private func hideTag(startingLine line: NSRange, in attributed: NSMutableAttributedString, source: NSString) -> Int {
+        guard let tag = tagRange(startingLine: line, source: source), holdsText(behind: tag, in: line, source: source)
+        else {
+            collapseStructuralLine(in: attributed, lineRange: line)
+            return NSMaxRange(line)
+        }
+        concealRun(in: attributed, range: tag)
+        return NSMaxRange(tag)
+    }
+
+    /// From the start of the line to the end of its first tag.
+    private func tagRange(startingLine line: NSRange, source: NSString) -> NSRange? {
+        let end = source.range(of: ">", range: line)
+        return end.location == NSNotFound
+            ? nil : NSRange(location: line.location, length: NSMaxRange(end) - line.location)
+    }
+
+    private func holdsText(behind tag: NSRange, in range: NSRange, source: NSString) -> Bool {
+        let rest = NSRange(location: NSMaxRange(tag), length: NSMaxRange(range) - NSMaxRange(tag))
+        return source.rangeOfCharacter(from: .whitespacesAndNewlines.inverted, range: rest).location != NSNotFound
+    }
+
+    /// Whether an HTML block that starts with the closing tag of a disclosure or figure shows text.
+    internal func showsText(behindClosingTagIn block: NSRange, source: NSString) -> Bool {
+        guard let tag = tagRange(startingLine: firstLineRange(of: block, in: source), source: source) else {
+            return false
+        }
+        return holdsText(behind: tag, in: block, source: source)
+    }
+
+    /// Hides the closing tag (`</figure>` etc.) at the end of a block that holds its own.
+    private func hideTrailingCloser(
         in attributed: NSMutableAttributedString,
         blockRange: NSRange,
         source ns: NSString
     ) {
-        var lineStart = NSMaxRange(blockRange)
-        // Step back over a trailing newline so the closer is the last content line.
-        if lineStart > blockRange.location, ns.character(at: lineStart - 1) == 0x0A {
-            lineStart -= 1
-        }
-        while lineStart > blockRange.location, ns.character(at: lineStart - 1) != 0x0A {
-            lineStart -= 1
-        }
-        let lineRange = NSRange(location: lineStart, length: NSMaxRange(blockRange) - lineStart)
-        guard lineRange.length > 0 else { return }
-        let trimmed = trimmedLeadingSpaces(ns.substring(with: lineRange))
-        if isStructuralCloserTag(trimmed) {
-            collapseStructuralLine(in: attributed, lineRange: lineRange)
+        var end = NSMaxRange(blockRange)
+        while end > blockRange.location, [0x20, 0x09, 0x0A, 0x0D].contains(ns.character(at: end - 1)) { end -= 1 }
+        let content = NSRange(location: blockRange.location, length: end - blockRange.location)
+        let start = ns.range(of: "</", options: .backwards, range: content).location
+        guard start != NSNotFound else { return }
+        let line = NSIntersectionRange(ns.lineRange(for: NSRange(location: start, length: 0)), blockRange)
+        let closer = NSRange(location: start, length: end - start)
+        guard end <= NSMaxRange(line), isStructuralCloserTag(ns.substring(with: closer)) else { return }
+        let before = NSRange(location: line.location, length: start - line.location)
+        if ns.rangeOfCharacter(from: .whitespaces.inverted, range: before).location == NSNotFound {
+            collapseStructuralLine(in: attributed, lineRange: line)
+        } else {
+            concealRun(in: attributed, range: closer)
         }
     }
 

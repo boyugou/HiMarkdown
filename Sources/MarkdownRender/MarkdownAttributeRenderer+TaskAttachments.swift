@@ -17,12 +17,14 @@ extension MarkdownAttributeRenderer {
             let prefix = task.list.prefixRange
             styleSubtleSourceMarkup(in: attributed, range: prefix)
             applyOrderedListMarkerStyle(in: attributed, range: prefix)
-            paragraph = indentedParagraphStyle(
-                textIndent: textIndent + checkbox,
-                markerWidth: orderedMarkerWidth(source.substring(with: prefix)) + checkbox
+            paragraph = orderedItemParagraphStyle(
+                textIndent: textIndent, marker: prefix, source: source, extraWidth: checkbox
             )
         } else {
-            paragraph = indentedParagraphStyle(textIndent: textIndent, markerWidth: checkbox)
+            paragraph = indentedParagraphStyle(
+                textIndent: textIndent, markerWidth: checkbox,
+                prefix: hiddenPrefix(of: task.list.prefixRange, source: source)
+            )
         }
         attributed.addAttribute(.paragraphStyle, value: paragraph, range: paragraphRange)
 

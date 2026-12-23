@@ -48,8 +48,18 @@ public enum MarkdownListIndent {
             let continuesText: Bool
         }
 
+        /// A line of the source, or of a quote.
+        private struct Place: Hashable {
+            let lineStart: Int
+            let quoteDepth: Int
+        }
+
         private let source: NSString
         private var resolved: [Int: Int] = [:]
+        /// The items found for lines that are not items themselves, so that a long stretch of
+        /// indented text is not read again for each of its lines.
+        private var itemsContaining: [Place: Item?] = [:]
+        private var itemsContinued: [Place: Item?] = [:]
         private var last: (query: Query, lineEnd: Int, enclosure: Enclosure?)?
 
         public init(source: NSString) {
@@ -132,7 +142,13 @@ public enum MarkdownListIndent {
 
         /// Looks up past blank lines and deeper text. An item whose text starts further in than a
         /// line below it has ended there, but the items around it go on.
-        private func item(containing start: Int, column: Int, quoteDepth: Int) -> Item? {
+        private mutating func item(containing start: Int, column: Int, quoteDepth: Int) -> Item? {
+            let item = findItem(containing: start, column: column, quoteDepth: quoteDepth)
+            itemsContaining[Place(lineStart: start, quoteDepth: quoteDepth)] = .some(item)
+            return item
+        }
+
+        private func findItem(containing start: Int, column: Int, quoteDepth: Int) -> Item? {
             var column = column
             var start = start
             while let line = content(above: start, quoteDepth: quoteDepth) {
@@ -145,21 +161,35 @@ public enum MarkdownListIndent {
                 let leading = MarkdownListMarkerGeometry.leadingIndent(in: source, line: line)
                 if leading.length == line.length { continue }
                 if leading.column == 0 { return nil }
+                // What contains a line that starts no further in contains this one too.
+                if leading.column <= column,
+                   let known = itemsContaining[Place(lineStart: start, quoteDepth: quoteDepth)] { return known }
                 column = min(column, leading.column)
             }
             return nil
         }
 
         /// The item whose text goes on in the line at `start`, with no blank line between.
-        private func itemAbove(textAt start: Int, quoteDepth: Int) -> Item? {
-            var start = start
-            while let line = content(above: start, quoteDepth: quoteDepth), line.length > 0 {
-                if let marker = MarkdownListMarkerGeometry(in: source, line: line) { return (line.location, marker) }
+        private mutating func itemAbove(textAt start: Int, quoteDepth: Int) -> Item? {
+            var walked = [Place(lineStart: start, quoteDepth: quoteDepth)]
+            var item: Item?
+            while let place = walked.last, let line = content(above: place.lineStart, quoteDepth: quoteDepth),
+                  line.length > 0 {
+                if let marker = MarkdownListMarkerGeometry(in: source, line: line) {
+                    item = (line.location, marker)
+                    break
+                }
                 let leading = MarkdownListMarkerGeometry.leadingIndent(in: source, line: line)
-                guard leading.column > 0, leading.length < line.length else { return nil }
-                start = lineContents(at: line.location).location
+                guard leading.column > 0, leading.length < line.length else { break }
+                let above = Place(lineStart: lineContents(at: line.location).location, quoteDepth: quoteDepth)
+                if let known = itemsContinued[above] {
+                    item = known
+                    break
+                }
+                walked.append(above)
             }
-            return nil
+            for place in walked { itemsContinued[place] = .some(item) }
+            return item
         }
 
         /// The line above the one that starts at `start`, without the markers of a quote. Nil at the

@@ -100,6 +100,11 @@ extension NSMutableAttributedString {
             $0.firstLineHeadIndent += leading
             $0.headIndent += leading
             $0.tailIndent -= trailing
+            if leading != 0, $0.tabStops != NSParagraphStyle.default.tabStops {
+                $0.tabStops = $0.tabStops.map {
+                    NSTextTab(textAlignment: $0.alignment, location: $0.location + leading, options: $0.options)
+                }
+            }
         }
     }
 

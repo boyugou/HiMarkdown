@@ -28,9 +28,9 @@ struct MarkdownQuotedRow {
     let content: NSRange
     let depth: Int
     /// What the line is, or nil if it is empty.
-    let role: MarkdownPageRhythm.Role?
+    private(set) var role: MarkdownPageRhythm.Role?
     /// Lines of one piece of code or one table have the same number.
-    let panel: Int?
+    private(set) var panel: Int?
     /// Where the callout starts that this line of a quote belongs to, and its depth.
     let nestedAlert: (start: Int, depth: Int)?
 
@@ -81,7 +81,49 @@ struct MarkdownQuotedRow {
                 line: line, content: content, depth: markers.depth, role: role, panel: panel, nestedAlert: nestedAlert
             ))
         }
+        separateTextFromTables(in: &rows, source: source, lists: &lists)
         return rows
+    }
+
+    /// Lines with a pipe are a table only if they can be read as one, like those outside of quotes.
+    private static func separateTextFromTables(
+        in rows: inout [MarkdownQuotedRow], source: NSString, lists: inout MarkdownListIndent.DepthResolver
+    ) {
+        var start = 0
+        while start < rows.count {
+            guard rows[start].role == .panel, let panel = rows[start].panel, panel < 0 else {
+                start += 1
+                continue
+            }
+            var end = start + 1
+            while end < rows.count, rows[end].panel == panel { end += 1 }
+            let first = firstTableRow(in: rows[start..<end], source: source) ?? end
+            for index in start..<first {
+                let row = rows[index]
+                let item = lists.enclosure(
+                    ofLineAt: row.content.location, quoteDepth: row.depth, continuesText: true
+                )
+                rows[index].role = .text(inItem: item != nil)
+                rows[index].panel = nil
+            }
+            start = end
+        }
+    }
+
+    /// A line of text with a pipe can stand right above a table.
+    private static func firstTableRow(in rows: ArraySlice<MarkdownQuotedRow>, source: NSString) -> Int? {
+        guard rows.count > 1 else { return nil }
+        let lines = rows.map { source.substring(with: $0.content) }
+        var starts: [Int] = []
+        var length = 0
+        for line in lines {
+            starts.append(length)
+            length += line.utf16.count + 1
+        }
+        guard let last = starts.last, let table = MarkdownTableModel.parseTableBlock(
+            text: lines.joined(separator: "\n"), cursorLocation: last, allowHeaderless: true
+        ) else { return nil }
+        return starts.firstIndex(of: table.blockRange.location).map { rows.startIndex + $0 }
     }
 
     private static func role(

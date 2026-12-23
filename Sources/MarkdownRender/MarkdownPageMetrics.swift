@@ -28,8 +28,9 @@ public struct MarkdownPageMetrics: Equatable, Sendable {
     /// large text keeps room for two.
     public var listTextIndent: CGFloat { max(44 * indentUnit, 1.55 * bodySize + listMarkerGap) }
 
-    /// How much further in the text of each nested level starts.
-    public var listLevelIndent: CGFloat { 28 * indentUnit }
+    /// How much further in the text of each nested level starts. At the accessibility sizes the
+    /// levels move closer together, so that the text of a deep one still has room on a phone.
+    public var listLevelIndent: CGFloat { 28 * min(bodySize, 24) / 17 - 0.6 * max(0, bodySize - 24) }
 
     /// The room of a drawn bullet and of a checkbox, each with the gap behind it. Their widths put
     /// the middle of both under the middle of a number of one digit.

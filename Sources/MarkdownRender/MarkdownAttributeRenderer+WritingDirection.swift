@@ -121,7 +121,11 @@ extension MarkdownAttributeRenderer {
             } else {
                 style.baseWritingDirection = .leftToRight
                 style.alignment = .left
-                style.firstLineHeadIndent -= shift
+                // White space that is not code stood in the room that is gone now.
+                if style.firstLineHeadIndent < shift {
+                    narrowLeadingSpaces(in: attributed, lines: run, by: shift - style.firstLineHeadIndent)
+                }
+                style.firstLineHeadIndent = max(0, style.firstLineHeadIndent - shift)
                 style.headIndent -= shift
                 style.tailIndent -= shift
                 style.tabStops = style.tabStops.map {
@@ -129,6 +133,23 @@ extension MarkdownAttributeRenderer {
                 }
             }
             attributed.addAttribute(.paragraphStyle, value: style, range: run)
+        }
+    }
+
+    private func narrowLeadingSpaces(in attributed: NSMutableAttributedString, lines: NSRange, by excess: CGFloat) {
+        let source = attributed.string as NSString
+        var location = lines.location
+        while location < NSMaxRange(lines) {
+            let line = NSIntersectionRange(source.lineRange(for: NSRange(location: location, length: 0)), lines)
+            guard line.length > 0 else { return }
+            var end = line.location
+            while end < NSMaxRange(line), source.character(at: end) == 0x20 { end += 1 }
+            let spaces = NSRange(location: line.location, length: end - line.location)
+            if spaces.length > 0 {
+                let kern = attributed.attribute(.kern, at: spaces.location, effectiveRange: nil) as? CGFloat ?? 0
+                attributed.addAttribute(.kern, value: kern - excess / CGFloat(spaces.length), range: spaces)
+            }
+            location = NSMaxRange(line)
         }
     }
 }

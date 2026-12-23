@@ -26,7 +26,7 @@ public extension MarkdownAttributeRenderer {
             if line.location == header.location {
                 attributed.insetParagraphs(
                     leading: metrics.quoteTextIndent(ofLineAt: line.location, depth: 1, source: source, lists: &lists),
-                    in: line
+                    trailing: metrics.calloutTrailingPadding, in: line
                 )
                 styleAlertHeader(
                     in: attributed, range: block.markupRange ?? text, source: source, kind: kind,
@@ -42,6 +42,8 @@ public extension MarkdownAttributeRenderer {
                 holdsCode: block.quotedCodeRanges.contains { NSLocationInRange(line.location, $0) },
                 source: source, visibilityPolicy: visibilityPolicy, lists: &lists
             )
+            // Pictures and formulas in the line need to know its width.
+            attributed.insetParagraphs(leading: 0, trailing: metrics.calloutTrailingPadding, in: line)
         }
     }
 

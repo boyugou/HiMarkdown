@@ -37,6 +37,28 @@ final class MarkdownDetailsRenderingTests: XCTestCase {
         XCTAssertGreaterThan(font.pointSize, 1, "the summary text stays readable, not concealed")
     }
 
+    func testTextInTheLineOfATagStaysVisible() {
+        for source in [
+            "<details><summary>Title</summary>\n\nBody.\n\n</details>\n",
+            "<details open><summary>Title</summary>Body.</details>\n",
+            "<details>\n<summary>Title</summary>\nBody.</details>\n",
+            "</details> Title Body."
+        ] {
+            let rendered = render(source)
+            let text = source as NSString
+            for word in ["Title", "Body."] {
+                let location = text.range(of: word).location
+                XCTAssertFalse(isConcealed(rendered, at: location), "\(word) in \(source)")
+                let style = rendered.attribute(.paragraphStyle, at: location, effectiveRange: nil) as? NSParagraphStyle
+                XCTAssertFalse((1e-6..<1).contains(style?.maximumLineHeight ?? 0), "\(word) in \(source)")
+            }
+            for tag in ["<details", "<summary>", "</summary>", "</details>"] {
+                let location = text.range(of: tag).location
+                if location != NSNotFound { XCTAssertTrue(isConcealed(rendered, at: location), "\(tag) in \(source)") }
+            }
+        }
+    }
+
     func testDetailsAndSummaryTagsAreConcealed() {
         let source = "<details>\n<summary>Click me</summary>\n\nHidden body paragraph.\n\n</details>\n"
         let rendered = render(source)

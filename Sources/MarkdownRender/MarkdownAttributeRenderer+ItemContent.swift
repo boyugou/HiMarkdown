@@ -28,10 +28,10 @@ extension MarkdownAttributeRenderer {
         restrictedTo: NSRange?
     ) {
         var lists = MarkdownListIndent.DepthResolver(source: source)
+        let page = MarkdownPageReader(blocks: blocks, source: source, renderer: self)
         let indices = restrictedTo.flatMap { blockIndex?.candidateIndices(touching: $0) } ?? blocks.indices
-        for index in indices {
+        for index in indices where page.startsIndented(index) {
             let line = blocks[index].sourceRange
-            guard line.length > 0, [0x20, 0x09].contains(source.character(at: line.location)) else { continue }
             let textIndent: CGFloat
             switch blocks[index].kind {
             case .blank:
@@ -42,7 +42,7 @@ extension MarkdownAttributeRenderer {
             case .paragraph:
                 if let item = lists.enclosure(ofLineAt: line.location, continuesText: true) {
                     textIndent = metrics.contentIndent(in: item, source: source)
-                } else if continuesDescription(at: index, in: blocks, source: source) {
+                } else if page.continuesDescription(index) {
                     textIndent = metrics.listLevelIndent
                 } else {
                     continue
@@ -53,11 +53,15 @@ extension MarkdownAttributeRenderer {
             // The spaces stay ordinary text with a caret of its own. They stand before the text
             // column instead of pushing the text out of it.
             let prefix = MarkdownListMarkerGeometry.leadingIndent(in: source, line: line)
-            let spaces = source.substring(with: NSRange(location: line.location, length: prefix.length)) as NSString
-            let width = spaces.size(withAttributes: [.font: bodyFont(ofSize: metrics.bodySize)]).width
             attributed.addAttribute(
                 .paragraphStyle,
-                value: indentedParagraphStyle(textIndent: textIndent, markerWidth: width),
+                value: indentedParagraphStyle(
+                    textIndent: textIndent,
+                    prefix: LeadingSpace(
+                        in: source, range: NSRange(location: line.location, length: prefix.length),
+                        font: bodyFont(ofSize: metrics.bodySize)
+                    )
+                ),
                 range: source.lineRange(for: line)
             )
         }
@@ -88,21 +92,5 @@ extension MarkdownAttributeRenderer {
         guard above.sourceRange.length > 0, MarkdownRenderRange.canEndHardBreak(source.character(at: end - 1)),
               NSMaxRange(source.lineRange(for: above.sourceRange)) == start else { return nil }
         return end
-    }
-
-    /// Whether an indented paragraph belongs to the description above it.
-    func continuesDescription(at index: Int, in blocks: [MarkdownBlock], source: NSString) -> Bool {
-        var candidate = index - 1
-        while candidate >= 0 {
-            let line = blocks[candidate].sourceRange
-            switch blocks[candidate].kind {
-            case .definitionDescription: return true
-            case .blank: candidate -= 1
-            case .paragraph where line.length > 0 && [0x20, 0x09].contains(source.character(at: line.location)):
-                candidate -= 1
-            default: return false
-            }
-        }
-        return false
     }
 }

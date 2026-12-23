@@ -11,6 +11,8 @@ final class MarkdownPageReader {
     private let renderer: MarkdownAttributeRenderer
     private var lists: MarkdownListIndent.DepthResolver
     private var continuesFootnote: [Int: Bool] = [:]
+    private var describesTerm: [Int: Bool] = [:]
+    private var firstCodeLine: [Int: Int] = [:]
 
     init(blocks: [MarkdownBlock], source: NSString, renderer: MarkdownAttributeRenderer) {
         self.blocks = blocks
@@ -62,6 +64,30 @@ final class MarkdownPageReader {
         return (isCode(-1), isCode(1))
     }
 
+    /// The first line of the indented code that the line at `index` belongs to. It says where all
+    /// of the code stands: a line further down can look like a list item.
+    func firstLine(ofIndentedCodeAt index: Int) -> Int {
+        var walked = [index]
+        var first = index
+        var candidate = index - 1
+        search: while candidate >= 0 {
+            if let known = firstCodeLine[candidate] {
+                first = known
+                break
+            }
+            switch blocks[candidate].kind {
+            case .indentedCodeBlock:
+                first = candidate
+                walked.append(candidate)
+            case .blank: break
+            default: break search
+            }
+            candidate -= 1
+        }
+        for line in walked { firstCodeLine[line] = first }
+        return first
+    }
+
     /// An indented line below a footnote is the footnote's text, not code.
     func isFootnoteText(_ index: Int) -> Bool {
         var walked: [Int] = []
@@ -83,6 +109,37 @@ final class MarkdownPageReader {
             candidate -= 1
         }
         for line in walked { continuesFootnote[line] = result }
+        return result
+    }
+
+    /// Whether the block at `index` starts its line with spaces.
+    func startsIndented(_ index: Int) -> Bool {
+        let range = blocks[index].sourceRange
+        return range.length > 0 && [0x20, 0x09].contains(source.character(at: range.location))
+            && !blocks[index].startsWithinLine(of: source)
+    }
+
+    /// Whether an indented paragraph belongs to the description above it.
+    func continuesDescription(_ index: Int) -> Bool {
+        var walked = [index]
+        var candidate = index - 1
+        var result = false
+        search: while candidate >= 0 {
+            if let known = describesTerm[candidate] {
+                result = known
+                break
+            }
+            switch blocks[candidate].kind {
+            case .definitionDescription:
+                result = true
+                break search
+            case .blank: break
+            case .paragraph where startsIndented(candidate): walked.append(candidate)
+            default: break search
+            }
+            candidate -= 1
+        }
+        for line in walked { describesTerm[line] = result }
         return result
     }
 
@@ -178,10 +235,9 @@ final class MarkdownPageReader {
     }
 
     private func isInItem(_ index: Int) -> Bool {
-        let line = blocks[index].sourceRange
-        guard line.length > 0, [0x20, 0x09].contains(source.character(at: line.location)) else { return false }
-        return lists.enclosure(ofLineAt: line.location, continuesText: true) != nil
-            || renderer.continuesDescription(at: index, in: blocks, source: source)
+        guard startsIndented(index) else { return false }
+        return lists.enclosure(ofLineAt: blocks[index].sourceRange.location, continuesText: true) != nil
+            || continuesDescription(index)
     }
 
     /// Whether a paragraph is one picture and nothing else. The picture may still be loading.
@@ -195,7 +251,8 @@ final class MarkdownPageReader {
     private func role(ofHTML range: NSRange) -> Role {
         let line = source.lineRange(for: NSRange(location: range.location, length: 0))
         switch renderer.structuralHTMLTag(ofLine: source.substring(with: NSIntersectionRange(line, range))) {
-        case .closing: return .hidden
+        case .closing: return renderer.showsText(behindClosingTagIn: range, source: source)
+            ? .text(inItem: false) : .hidden
         case .opening: return .text(inItem: false)
         case nil: return MarkdownHTMLImageTag.parse(source.substring(with: range)) == nil ? .note : .panel
         }

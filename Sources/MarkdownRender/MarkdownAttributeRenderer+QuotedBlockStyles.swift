@@ -134,9 +134,8 @@ public extension MarkdownAttributeRenderer {
         } else if marker.numberRange != nil {
             attributed.addAttribute(
                 .paragraphStyle,
-                value: indentedParagraphStyle(
-                    textIndent: textIndent,
-                    markerWidth: orderedMarkerWidth(source.substring(with: marker.prefixRange))
+                value: orderedItemParagraphStyle(
+                    textIndent: textIndent, marker: marker.prefixRange, source: source
                 ),
                 range: line
             )
@@ -146,7 +145,10 @@ public extension MarkdownAttributeRenderer {
         } else {
             attributed.addAttribute(
                 .paragraphStyle,
-                value: indentedParagraphStyle(textIndent: textIndent, markerWidth: metrics.bulletWidth),
+                value: indentedParagraphStyle(
+                    textIndent: textIndent, markerWidth: metrics.bulletWidth,
+                    prefix: hiddenPrefix(of: marker.prefixRange, source: source)
+                ),
                 range: line
             )
             styleMarkup(in: attributed, range: marker.prefixRange, visibility: .concealed)
@@ -176,12 +178,14 @@ public extension MarkdownAttributeRenderer {
         guard let item = lists.enclosure(ofLineAt: content.location, quoteDepth: quoteDepth, continuesText: true)
         else { return }
         let prefix = MarkdownListMarkerGeometry.leadingIndent(in: source, line: content)
-        let spaces = source.substring(with: NSRange(location: content.location, length: prefix.length)) as NSString
         attributed.addAttribute(
             .paragraphStyle,
             value: indentedParagraphStyle(
                 textIndent: metrics.contentIndent(in: item, source: source),
-                markerWidth: spaces.size(withAttributes: [.font: bodyFont(ofSize: metrics.bodySize)]).width
+                prefix: LeadingSpace(
+                    in: source, range: NSRange(location: content.location, length: prefix.length),
+                    font: bodyFont(ofSize: metrics.bodySize)
+                )
             ),
             range: line
         )

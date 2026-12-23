@@ -375,6 +375,8 @@ final class MarkdownTextView: UITextView {
     var onTableCellViewportChange: ((_ contentWidthChanged: Bool) -> Void)?
     private var lastTableCellViewportSize: CGSize = .zero
     private var lastContentWidth: CGFloat?
+    /// Where the caret was before it moved. See `moveCaretOutOfGap`.
+    var lastCaretLocation = 0
 
     /// Makes the caret as tall as the text beside it. On the line of a drawn
     /// block, which is as tall as the block, the caret has the height of body

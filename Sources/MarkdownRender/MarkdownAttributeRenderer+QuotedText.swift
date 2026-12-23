@@ -116,7 +116,10 @@ private struct QuotedTextPass {
             )
         }
         if row.panel == nil || row.panel ?? 0 < 0 {
-            attributed.insetParagraphs(leading: 0, trailing: trailingInset(of: row, isCallout: isCallout), in: row.line)
+            // The lines of a callout of the first level have its padding already.
+            attributed.insetParagraphs(
+                leading: 0, trailing: row.nestedAlert == nil ? 0 : metrics.calloutTrailingPadding, in: row.line
+            )
         }
     }
 
@@ -126,12 +129,15 @@ private struct QuotedTextPass {
 
     private func applyGap(to rows: [MarkdownQuotedRow], at index: Int) {
         let row = rows[index]
-        guard index > rows.startIndex, let above = rows[index - 1].role else { return }
+        guard index > rows.startIndex else { return }
+        // The empty line at the end of an inner quote belongs to it.
+        let endsQuoteAbove = rows[index - 1].depth > row.depth
+        guard let above = rows[index - 1].role ?? (endsQuoteAbove ? .text(inItem: false) : nil) else { return }
         let rhythm = MarkdownPageRhythm(metrics: metrics)
         guard let role = row.role else {
             // An empty line between two others is the gap between them. At the end of the quote,
             // or with the caret on it, it is the line where the next text will be typed.
-            guard index + 1 < rows.endIndex, !holdsCaret(row.line) else { return }
+            guard index + 1 < rows.endIndex, rows[index + 1].depth >= row.depth, !holdsCaret(row.line) else { return }
             let below = rows[index + 1]
             var gap = rhythm.gap(from: above, to: below.role ?? .text(inItem: false), acrossEmptyLine: true)
             if below.depth != rows[index - 1].depth { gap = max(gap, metrics.paragraphGap) }
@@ -160,15 +166,15 @@ private struct QuotedTextPass {
         var leading = renderer.metrics.quoteTextIndent(
             ofLineAt: opening.line.location, depth: opening.depth, source: source, lists: &lists
         )
-        if fence != nil, [0x20, 0x09].contains(source.character(at: opening.content.location)) {
-            let item = lists.enclosure(ofLineAt: opening.content.location, quoteDepth: opening.depth)
-            leading += renderer.metrics.contentIndent(in: item, source: source)
-        }
+        let item = [0x20, 0x09].contains(source.character(at: opening.content.location))
+            ? lists.enclosure(ofLineAt: opening.content.location, quoteDepth: opening.depth)
+            : nil
+        leading += renderer.metrics.contentIndent(in: item, source: source)
         let layout = MarkdownCodePanelLayout(
             leading: leading,
             trailing: trailingInset(of: opening, isCallout: isCallout),
             strippedColumns: fence == nil
-                ? 4
+                ? 4 + (item?.marker.contentColumn ?? 0)
                 : MarkdownListMarkerGeometry.leadingIndent(in: source, line: opening.content).column,
             columnWidth: width
         )

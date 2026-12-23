@@ -168,4 +168,19 @@ final class MarkdownRightToLeftLayoutTests: XCTestCase {
             )
         }
     }
+
+    func testCodeInAnItemStartsAtTheInsetOfItsPanel() throws {
+        for item in ["1. \(hello)\n\n   ```\n   code\n   ```", "- \(hello)\n\n  - \(shalom)\n\n    ```\n    code\n    ```"] {
+            let (_, view) = try layOut(item + "\n\n\(hello)\n")
+            let layout = try XCTUnwrap(view.layoutManager)
+            let glyphs = layout.glyphRange(
+                forCharacterRange: (view.string as NSString).range(of: "code"), actualCharacterRange: nil
+            )
+            let code = layout.boundingRect(forGlyphRange: glyphs, in: try XCTUnwrap(view.textContainer))
+            let panel = try XCTUnwrap(view.codeBlockPanels().first).rect
+            XCTAssertEqual(
+                code.minX + view.textContainerOrigin.x, panel.minX + view.pageMetrics.codeInset, accuracy: 1, item
+            )
+        }
+    }
 }

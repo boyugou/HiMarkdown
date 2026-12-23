@@ -64,7 +64,10 @@ extension MarkdownAttributeRenderer {
                 attributed.removeAttribute(.hiMarkdownCodeBlock, range: block.sourceRange)
                 attributed.addAttributes(metadataBlockAttributes(), range: block.sourceRange)
             case .indentedCodeBlock:
-                applyIndentedCodeLine(to: attributed, line: block, source: source, width: width)
+                let first = blocks[page.firstLine(ofIndentedCodeAt: index)].sourceRange.location
+                applyIndentedCodeLine(
+                    to: attributed, line: block, item: lists.enclosure(ofLineAt: first), source: source, width: width
+                )
                 let line = source.lineRange(for: block.sourceRange)
                 let neighbors = page.indentedCode(besideLineAt: index)
                 attributed.addParagraphSpace(
@@ -72,7 +75,10 @@ extension MarkdownAttributeRenderer {
                     in: line
                 )
             case .blank where page.isInsideIndentedCode(index):
-                applyIndentedCodeLine(to: attributed, line: block, source: source, width: width)
+                let first = blocks[page.firstLine(ofIndentedCodeAt: index)].sourceRange.location
+                applyIndentedCodeLine(
+                    to: attributed, line: block, item: lists.enclosure(ofLineAt: first), source: source, width: width
+                )
             default:
                 continue
             }
@@ -138,15 +144,21 @@ extension MarkdownAttributeRenderer {
     }
 
     private func applyIndentedCodeLine(
-        to attributed: NSMutableAttributedString, line block: MarkdownBlock, source: NSString, width: CGFloat
+        to attributed: NSMutableAttributedString, line block: MarkdownBlock,
+        item: MarkdownListIndent.DepthResolver.Enclosure?, source: NSString, width: CGFloat
     ) {
         let line = source.lineRange(for: block.sourceRange)
-        let layout = MarkdownCodePanelLayout(strippedColumns: 4, columnWidth: width)
+        let layout = MarkdownCodePanelLayout(
+            leading: metrics.contentIndent(in: item, source: source),
+            strippedColumns: 4 + (item?.marker.contentColumn ?? 0), columnWidth: width
+        )
         var styles = MarkdownCodeLineStyles(renderer: self, layout: layout)
         attributed.addAttributes(codeBlockAttributes(), range: line)
         attributed.addAttributes([
             .paragraphStyle: styles.style(forLine: line, codeStart: line.location, in: source),
-            .hiMarkdownCodeBlock: codeBlockBackground(blockOriginID: MarkdownCodeBlockBackground.indentedCodeID)
+            .hiMarkdownCodeBlock: codeBlockBackground(
+                blockOriginID: MarkdownCodeBlockBackground.indentedCodeID, leadingInset: layout.leading
+            )
         ], range: line)
         if let prefix = styles.squeezedPrefix(ofLine: line, codeStart: line.location, in: source) {
             attributed.addAttribute(.kern, value: prefix.kern, range: prefix.range)

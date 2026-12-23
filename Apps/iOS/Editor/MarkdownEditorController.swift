@@ -450,6 +450,9 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
             textView.typingAttributes = renderer.lastLineTypingAttributes(
                 after: parsed.sourceOrderedBlocks, in: source as NSString
             )
+        } else if clamped.length == 0, textView.gap(at: clamped.location) != nil {
+            // The text of this line has just been deleted.
+            textView.typingAttributes = renderer.bodyTypingAttributes
         }
         textView.bodyFontSize = CGFloat(renderSettings.bodyFontSize)
         textView.setNeedsOverlayRedraw()
@@ -589,6 +592,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
 
     func textViewDidChangeSelection(_ textView: UITextView) {
         guard !isApplyingRendering, !isReplacingSource, textView.markedTextRange == nil else { return }
+        self.textView.moveCaretOutOfGap()
         if let pair = pendingEmphasisPair, textView.selectedRange != pair.caret {
             pendingEmphasisPair = nil
         }

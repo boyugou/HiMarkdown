@@ -78,6 +78,24 @@ final class MarkdownPageLayoutTests: XCTestCase {
         XCTAssertEqual(try textRect("Inner").minX, columns[1], accuracy: 0.5)
     }
 
+    func testTabsInFrontOfALinePlaceItLikeSpaces() throws {
+        try layOut("- item\n\n\tmore text\n\t- inner\n\t\t- deep\n\n1. one\n\t1. two\n\t\t- [ ] task\n\nEnd")
+        let outer = try textRect("item").minX
+        for (text, level) in [("more text", 0), ("inner", 1), ("deep", 2), ("one", 0), ("two", 1), ("task", 2)] {
+            let expected = outer + CGFloat(level) * metrics.listLevelIndent
+            XCTAssertEqual(try textRect(text).minX, expected, accuracy: 0.5, text)
+        }
+    }
+
+    func testDeepLevelsKeepRoomForTheirTextOnAPhone() {
+        for size in stride(from: CGFloat(13), through: 53, by: 4) {
+            let metrics = MarkdownPageMetrics(bodySize: size)
+            // A quarter of the column is left on the sixth level.
+            XCTAssertLessThan(metrics.listTextIndent(depth: 5), 351 * 0.75, "at \(size)")
+            XCTAssertGreaterThan(metrics.listLevelIndent, 16, "at \(size)")
+        }
+    }
+
     func testAWrappedItemContinuesUnderItsText() throws {
         let words = String(repeating: "word ", count: 60)
         try layOut("10. \(words)\n\n    \(words)\n\nEnd")
@@ -400,5 +418,88 @@ final class MarkdownPageLayoutTests: XCTestCase {
         XCTAssertNil(view.pointOnText(besideGapAt: NSPoint(x: above.midX, y: above.midY)))
         let panel = try XCTUnwrap(view.codeBlockPanels().first).rect
         XCTAssertNil(view.pointOnText(besideGapAt: NSPoint(x: panel.midX, y: panel.minY - 2)))
+    }
+
+    func testIndentedCodeInAnItemStandsAtItsText() throws {
+        // Below a line of code a dash is code too. The code stands where its first line says.
+        try layOut("1. Item\n\n       code\n\n       - more\n\nEnd")
+        let item = try textRect("Item").minX
+        XCTAssertEqual(view.codeBlockPanels().count, 1)
+        XCTAssertEqual(try XCTUnwrap(view.codeBlockPanels().first).rect.minX, item, accuracy: 1)
+        XCTAssertEqual(try textRect("code").minX, item + metrics.codeInset, accuracy: 1)
+        XCTAssertEqual(try textRect("- more").minX, item + metrics.codeInset, accuracy: 1)
+        try layOut("> 1. Item\n>\n>        code\n\nEnd")
+        XCTAssertEqual(try textRect("code").minX, try textRect("Item").minX + metrics.codeInset, accuracy: 1)
+    }
+
+    func testAPipeInAQuoteMakesNoTable() throws {
+        for marker in ["", "[!NOTE]\n> "] {
+            try layOut("> \(marker)use a | b here\n> second line\n\nEnd")
+            XCTAssertEqual(try textRect("second").minY, try textRect("use a").maxY, accuracy: 0.5)
+        }
+    }
+
+    func testTextBelowAnInnerCalloutThatEndsInAnEmptyLineKeepsItsDistance() throws {
+        try layOut("> > [!NOTE]\n> > text\n> >\n> after\n\nEnd")
+        let panel = try XCTUnwrap(view.quoteDecorations(in: view.bounds).callouts.first).panel
+        XCTAssertGreaterThanOrEqual(try textRect("after").minY - panel.maxY, metrics.paragraphGap - 1)
+        XCTAssertGreaterThan(panel.maxY - (try textRect("text").maxY), metrics.calloutPadding)
+    }
+
+    func testTextBehindAClosingTagKeepsItsDistance() throws {
+        try layOut("Before\n\n</details>\nMore text\n\nEnd")
+        XCTAssertGreaterThanOrEqual(try textRect("More").minY - (try textRect("Before").maxY), metrics.paragraphGap - 1)
+    }
+
+    func testTextBehindACommentIsNotPartOfTheItemAbove() throws {
+        try layOut("- item\n<!-- note --> text\n\nEnd")
+        XCTAssertEqual(try textRect("<!--").minX, column.left, accuracy: 0.5)
+    }
+
+    func testAWidePictureInACalloutEndsWhereItsTextEnds() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let bitmap = try XCTUnwrap(NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: 2000, pixelsHigh: 100, bitsPerSample: 8, samplesPerPixel: 4,
+            hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+        ))
+        try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+            .write(to: folder.appendingPathComponent("wide.png"))
+        let source = "> [!NOTE]\n> ![a](wide.png)\n"
+        let renderer = MarkdownAttributeRenderer()
+        var preview: MarkdownImagePreview?
+        for _ in 0..<50 where preview == nil {
+            let text = renderer.render(source, width: 600, imageBaseURL: folder)
+            text.enumerateAttribute(.hiMarkdownImagePreview, in: NSRange(location: 0, length: text.length)) { value, _, _ in
+                preview = preview ?? value as? MarkdownImagePreview
+            }
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        }
+        let width = try XCTUnwrap(preview).bounds.width
+        let metrics = renderer.metrics
+        XCTAssertLessThanOrEqual(width, 600 - metrics.quoteIndent - metrics.calloutTrailingPadding + 0.5)
+    }
+
+    /// Text without a fence around it, such as pasted JSON. Finding the list items around its lines
+    /// once took time that grew with the square of their number.
+    func testALongStretchOfIndentedTextIsReadOnce() {
+        let entry = "  \"entry\": {\n    \"name\": \"value\",\n      \"list\": [\n        1\n      ]\n  },\n"
+        func seconds(_ count: Int) -> TimeInterval {
+            let source = "{\n" + String(repeating: entry, count: count) + "}" as NSString
+            var lines: [Int] = []
+            var start = 0
+            while start < source.length {
+                lines.append(start)
+                start = NSMaxRange(source.lineRange(for: NSRange(location: start, length: 0)))
+            }
+            let begin = Date()
+            var lists = MarkdownListIndent.DepthResolver(source: source)
+            for line in lines { XCTAssertNil(lists.enclosure(ofLineAt: line, continuesText: true)) }
+            return Date().timeIntervalSince(begin)
+        }
+        _ = seconds(100)
+        let short = (0..<3).map { _ in seconds(300) }.min() ?? 0
+        XCTAssertLessThan(seconds(3000), max(short, 0.001) * 40)
     }
 }
