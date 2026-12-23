@@ -10,6 +10,12 @@ class EditorUITestCase: XCTestCase {
     /// The widest text column at the default text size.
     static let columnWidth: CGFloat = 680
 
+    /// A test that fails while the device lies on its side leaves it like that.
+    override func setUp() async throws {
+        try await super.setUp()
+        XCUIDevice.shared.orientation = .portrait
+    }
+
     func application(bodyFontSize: Int = 17) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]

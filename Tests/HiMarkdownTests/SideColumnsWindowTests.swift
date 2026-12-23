@@ -37,13 +37,17 @@ final class SideColumnsWindowTests: XCTestCase {
             XCTAssertTrue(page.contains(editor.bounds.width), "\(editor.bounds.width) in \(width)")
         }
 
-        // The second document brings the sidebar; the outline was asked for.
-        // The sidebar may give a little of its width before a column closes.
-        try await drag(to: 1100, leaves: 580...620)
-        try await drag(to: 800, leaves: 560...600)
+        // The second document brings the sidebar; the outline was asked for. How wide
+        // a column is within its limits differs between the systems.
+        let sidebar = SideColumns.minimumSidebarWidth...320
+        let outline = OutlineSidebarPresentation.minWidth...OutlineSidebarPresentation.maxWidth
+        let besideBoth = SideColumns.minimumPageWidth...1100 - sidebar.lowerBound - outline.lowerBound
+        let besideSidebar = 800 - sidebar.upperBound...800 - sidebar.lowerBound
+        try await drag(to: 1100, leaves: besideBoth)
+        try await drag(to: 800, leaves: besideSidebar)
         try await drag(to: 500, leaves: 500...500)
-        try await drag(to: 800, leaves: 560...600)
-        try await drag(to: 1100, leaves: 580...620)
+        try await drag(to: 800, leaves: besideSidebar)
+        try await drag(to: 1100, leaves: besideBoth)
         try await drag(to: 500, leaves: 500...500)
         XCTAssertFalse(window.isVisible)
     }

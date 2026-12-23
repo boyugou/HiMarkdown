@@ -194,6 +194,11 @@ final class HiddenWindowsApp {
 
     func editor(in window: DocumentWindow) throws -> MarkdownTextView {
         window.window?.contentView?.layoutSubtreeIfNeeded()
+        // On a slow machine, the editor of another tab comes with a later pass.
+        for _ in 0..<50 where window.positions.editor == nil {
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.02))
+            window.window?.contentView?.layoutSubtreeIfNeeded()
+        }
         return try XCTUnwrap(window.positions.editor?.textView, "the window has no editor")
     }
 
