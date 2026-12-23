@@ -414,7 +414,7 @@ extension MarkdownParser {
 
     /// Translates a MarkdownBlock's NSRanges by `delta`, leaving the
     /// kind and column alignments untouched.
-    private func shift(_ block: MarkdownBlock, by delta: Int) -> MarkdownBlock {
+    func shift(_ block: MarkdownBlock, by delta: Int) -> MarkdownBlock {
         guard delta != 0 else { return block }
         return MarkdownBlock(
             kind: block.kind,

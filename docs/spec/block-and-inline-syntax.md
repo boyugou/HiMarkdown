@@ -176,12 +176,18 @@ incrementing ordered numbers; Return on an empty item outdents one level and
 exits the list at the top.
 
 On HTML export, lists follow CommonMark loose/tight semantics per list element:
-a list whose items are separated by blank lines, or any of whose items carries
-an indented continuation paragraph, wraps each item's text in `<p>`; a list with
+a list whose items are separated by blank lines, or any of whose items has a
+blank line between two of its blocks, wraps each item's text in `<p>`; a list with
 no internal blanks stays tight (bare `<li>`). An outer list can be loose while a
 nested sublist stays tight, and vice versa. An unindented soft-wrap of an item's
 first paragraph merges into the item text with a soft break rather than a
 separate `<p>`.
+
+A heading can stand directly behind a list marker, as in `- ## Title`. The editor
+draws the title in the style of the heading behind the bullet or the number, and
+every export writes a heading in the item. Backspace at the start of the title
+removes the `##` and keeps the item. The outline lists only headings outside of
+lists and quotes.
 
 ### Task lists
 
@@ -315,9 +321,9 @@ surfaces agree, so what is seen is what exports.
 
 The parser gives each line one container marker. In a quote, the editor shows
 headings, list items, tasks, and code of the quote in their own form. In a list
-item, it does so for code. Other blocks that start on the line of a list marker,
-such as `- > quote` or `- - item`, keep the style of the item and show the inner
-marker as text. The HTML export emits the structural form of blocks in a quote.
+item, it does so for headings and code. Other blocks that start on the line of a
+list marker, such as `- > quote` or `- - item`, keep the style of the item and show
+the inner marker as text. The HTML export emits the structural form of blocks in a quote.
 
 ### Emphasis (italic)
 

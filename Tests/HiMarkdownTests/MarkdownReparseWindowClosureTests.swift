@@ -12,6 +12,7 @@ final class MarkdownReparseWindowClosureTests: XCTestCase {
 
     func testALineThatBecomesTextJoinsTheUnderlinedHeadingBelow() {
         assertEditMatchesFullParse(in: ": a\nb\n===\n\ntext\n", at: 0, deleting: 2, inserting: "")
+        assertEditMatchesFullParse(in: ": a\nb\n===\n\ntext\n", at: 0, deleting: 2, inserting: "#")
     }
 
     func testABackslashDependsOnTheLineBelow() {
@@ -25,8 +26,10 @@ final class MarkdownReparseWindowClosureTests: XCTestCase {
     }
 
     private func assertEditMatchesFullParse(
-        in source: String, at location: Int, deleting length: Int = 0, inserting text: String, line: UInt = #line
+        in start: String, at location: Int, deleting length: Int = 0, inserting text: String, line: UInt = #line
     ) {
+        // A short document is always parsed as a whole.
+        let source = start + "\n" + String(repeating: "More text.\n\n", count: 100)
         let parser = MarkdownParser()
         var statistics = ParseStatistics()
         let before = parser.resolveParse(

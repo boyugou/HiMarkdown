@@ -129,7 +129,11 @@ public extension MarkdownAttributeRenderer {
         guard start < contentsEnd,
               let hadTitle = storage.attribute(key, at: start, effectiveRange: nil) as? Bool else { return false }
         let quote = MarkdownBlockquote.markerRun(atLineStart: start, in: source)
-        let headingStart = NSMaxRange(quote.range)
+        var headingStart = NSMaxRange(quote.range)
+        let text = NSRange(location: headingStart, length: max(0, contentsEnd - headingStart))
+        if let item = MarkdownListMarkerGeometry(in: source, line: text), item.hasSeparatingWhitespace {
+            headingStart = NSMaxRange(item.prefixRange)
+        }
         guard headingStart < contentsEnd else { return true }
         let line = source.substring(with: NSRange(location: headingStart, length: contentsEnd - headingStart))
         let hasTitle = parser.parseATXHeadingLine(line).map { !$0.isEmptyHeading }
