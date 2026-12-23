@@ -1,0 +1,56 @@
+name: Experiment
+on:
+  push:
+    branches: [experiment/type]
+permissions:
+  contents: read
+jobs:
+  iphone:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      BUILD_JOBS: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: command -v xcodegen || brew install xcodegen
+      - run: |
+          mkdir -p "$PWD/captures"
+          sed "s#WORKSPACE#$PWD#g" capture/phone.json > phone.json
+          TEST_RUNNER_TYPE_SCENARIOS="$PWD/phone.json" TEST_RUNNER_TYPE_OUTPUT="$PWD/captures" ./script/ios_test.sh --unit-only
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone
+          path: |
+            captures
+            build/test-logs
+  mac:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      BUILD_JOBS: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./script/mac_test.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac
+          path: build/test-logs
+  speed:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: ./script/compare_speed.sh 028a834
+      - if: always()
+        run: |
+          git worktree add --quiet --detach build/speed-base 028a834
+          cp Tests/HiMarkdownTests/TypeSpeedTests.swift build/speed-base/Tests/HiMarkdownTests/
+          swift build --package-path build/speed-base --build-tests -c release -Xswiftc -enable-testing 2>&1 | grep -E "error|Compiling|Build" | tail -3
+          for folder in build/speed-base . build/speed-base .; do
+            echo "== $folder"
+            TYPE_SPEED=1 xcrun xctest -XCTest HiMarkdownTests.TypeSpeedTests/testKeystroke "$(swift build --package-path $folder -c release --show-bin-path)/HiMarkdownTests.xctest" 2>&1 | grep -E "SPEED|error"
+          done
