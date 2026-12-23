@@ -1,4 +1,5 @@
 import AppKit
+import MarkdownExport
 import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
@@ -33,6 +34,15 @@ final class TypeSpeedTests: XCTestCase {
                 }
                 print("SPEED", name, count, String(format: "%.1f ms", times.sorted()[3]))
             }
+        }
+    }
+
+    func testExport() throws {
+        guard let folder = ProcessInfo.processInfo.environment["TYPE_EXPORT"] else { return }
+        for name in ["doc", "more", "callout"] {
+            let text = try String(contentsOfFile: "\(folder)/\(name).md", encoding: .utf8)
+            try MarkdownHTMLExporter.htmlDocument(from: text, title: name)
+                .write(toFile: "\(folder)/\(name).html", atomically: true, encoding: .utf8)
         }
     }
 }
