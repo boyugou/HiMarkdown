@@ -95,6 +95,7 @@ heading="## [$version] - "
 notes="$(awk -v heading="$heading" 'index($0, heading) == 1 { found = 1; next }
   found && /^## / { exit } found { print }' CHANGELOG.md)"
 [[ "$notes" =~ [^[:space:]] ]] || fail "The $version changelog section is empty."
+python3 script/strings_check.py --every-language || fail "Translate every string before a release."
 
 command -v gh >/dev/null || fail "Install GitHub CLI before publishing."
 repo_access="$(gh repo view "$gh_repo" --json nameWithOwner,visibility,viewerPermission \
