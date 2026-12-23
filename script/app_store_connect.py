@@ -43,6 +43,10 @@ INFO = plistlib.loads((ROOT / "Packaging/Info.plist").read_bytes())
 VERSION, BUILD = INFO["CFBundleShortVersionString"], INFO["CFBundleVersion"]
 
 
+class Refused(SystemExit):
+    """Apple's answer to a request it did not carry out. Unless it is handled, it ends the script."""
+
+
 def call(method: str, path: str, body: dict | None = None) -> dict:
     now = int(time.time())
     token = jwt.encode(
@@ -57,7 +61,7 @@ def call(method: str, path: str, body: dict | None = None) -> dict:
     response = connection.getresponse()
     text = response.read()
     if response.status >= 300:
-        sys.exit(f"HTTP {response.status} for {method} {path.split('?')[0]}: {text.decode()[:1000]}")
+        raise Refused(f"HTTP {response.status} for {method} {path.split('?')[0]}: {text.decode()[:1000]}")
     return json.loads(text) if text else {}
 
 
@@ -226,7 +230,13 @@ def testflight(app: str) -> None:
             call("POST", f"/v1/betaGroups/{group['id']}/relationships/builds", members)
         if groups and build["externalBuildState"] == "READY_FOR_BETA_SUBMISSION":
             submission = resource("betaAppReviewSubmissions", build=("builds", build["id"]))
-            call("POST", "/v1/betaAppReviewSubmissions", submission)
+            try:
+                call("POST", "/v1/betaAppReviewSubmissions", submission)
+            except Refused as refused:
+                if "SUBMISSION_LIMIT_REACHED" not in str(refused):
+                    raise
+                print(f"{platform}: notes set, but Apple takes no more beta reviews today. Run this again tomorrow.")
+                continue
         print(f"{platform}: notes set, in {len(groups)} external group(s), submitted for beta review")
 
 
