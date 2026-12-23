@@ -18,6 +18,9 @@ extension MarkdownEditorController {
         let typed = text(for: .utf8TabSeparatedText) ?? text(for: .tabSeparatedText)
         let plain = board.string ?? typed
         lazy var literal = typingRegion(at: textView.selectedRange.location) != nil
+        // Some apps copy a link as an address only, without text.
+        if !literal, let address = MarkdownLinkPaste.address(in: plain ?? board.url?.absoluteString),
+           pasteLink(address: address) { return true }
         let fragment = html.flatMap { literal ? nil : HTMLToMarkdown.convertFragment($0) }
         if let fragment, fragment.containsTable {
             if fragment.markdown.hasPrefix("|") { insertMarkdownTable(fragment.markdown) }

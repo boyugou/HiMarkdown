@@ -71,7 +71,7 @@
 "Row %d" = "%d 行目";
 "empty" = "空";
 "Start writing in Markdown…" = "Markdown で書き始める…";
-"Thematic Break" = "区切り線";
+"Divider" = "区切り線";
 "Toggle Comment" = "コメントを切り替え";
 "Select" = "選択";
 "Move" = "移動";

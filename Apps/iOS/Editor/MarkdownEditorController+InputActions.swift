@@ -15,7 +15,7 @@ extension MarkdownEditorController {
         textView.onToggleBold = { [weak self] in self?.toggleInlineStyle(.strong) }
         textView.onToggleItalic = { [weak self] in self?.toggleInlineStyle(.emphasis) }
         textView.onPaste = { [weak self] board in self?.paste(from: board) ?? false }
-        textView.onInsertLink = { [weak self] in self?.wrapInLink() }
+        textView.onInsertLink = { [weak self] in self?.editLink() }
         textView.onCheckboxTap = { [weak self] index in
             guard let self else { return false }
             let target = self.commitActiveCellEditor(preservingLocation: index)
@@ -32,7 +32,10 @@ extension MarkdownEditorController {
             guard let self else { return false }
             return self.replaceFormattedSelection(in: self.textView.selectedRange, with: text)
         }
-        textView.onBeginComposition = { [weak self] in self?.prepareFormattedSelectionForComposition() }
+        textView.onBeginComposition = { [weak self] in
+            self?.prepareFormattedSelectionForComposition()
+            self?.showComposedText()
+        }
         textView.documentSearch = MarkdownDocumentSearch(controller: self)
         textView.onLinkTap = { [weak self] point in
             guard let self, let index = self.linkTapTarget(at: point) else { return false }
@@ -55,6 +58,7 @@ extension MarkdownEditorController {
             case .copyPlainText: self.copySelectionAsPlainText()
             case .bold: self.toggleInlineStyle(.strong)
             case .italic: self.toggleInlineStyle(.emphasis)
+            case .underline: self.toggleUnderline()
             case .inlineCode: self.toggleInlineStyle(.code)
             case .strikethrough: self.toggleInlineStyle(.strikethrough)
             case .highlight: self.toggleInlineStyle(.highlight)

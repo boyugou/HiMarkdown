@@ -71,7 +71,7 @@
 "Row %d" = "Rivi %d";
 "empty" = "tyhjä";
 "Start writing in Markdown…" = "Ala kirjoittaa Markdownilla …";
-"Thematic Break" = "Aiheviiva";
+"Divider" = "Aiheviiva";
 "Toggle Comment" = "Vaihda kommentti";
 "Select" = "Valitse";
 "Move" = "Siirrä";

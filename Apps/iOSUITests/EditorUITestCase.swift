@@ -57,7 +57,10 @@ class EditorUITestCase: XCTestCase {
     }
 
     func dismissKeyboard(in app: XCUIApplication) {
-        let dismiss = app.buttons["editor.hideKeyboard"]
+        // The iPad's keyboard has a key of its own for this.
+        let dismiss = UIDevice.current.userInterfaceIdiom == .pad
+            ? app.keyboards.buttons["Hide keyboard"]
+            : app.buttons["editor.hideKeyboard"]
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: dismiss)
         XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 5), .completed)
         dismiss.tap()

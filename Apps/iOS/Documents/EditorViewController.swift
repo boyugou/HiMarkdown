@@ -186,6 +186,7 @@ final class EditorViewController: UIViewController {
         controller.onRequestImageInsertion = { [weak self] in self?.presentImagePicker() }
         controller.localPictures.onMissingPermission = { [weak self] in self?.offerPictureFolder() }
         controller.onRequestLinkEdit = { [weak self] link in self?.presentLinkEditor(for: link) }
+        controller.onRequestNewLink = { [weak self] link in self?.presentNewLinkForm(for: link) }
         controller.canOpenLinkedDocument = { [weak self] url in self?.canOpenLinkedDocument(url) ?? false }
         controller.onOpenLinkedDocument = { [weak self] url, heading in
             self?.openLinkedDocument(url, heading: heading)
@@ -504,6 +505,7 @@ final class EditorViewController: UIViewController {
     func applyReaderSettings() {
         controller.smartPunctuationEnabled = EditorPreferenceStore.smartPunctuation
         controller.preferEmDashes = EditorPreferenceStore.preferEmDashes
+        controller.typingHelp.caretDidMove()
         let settings = EditorPreferenceStore.themedRenderSettings(scaledFor: traitCollection)
         controller.updateRenderSettings(settings)
         viewIfLoaded?.backgroundColor = settings.palette.color(.background)

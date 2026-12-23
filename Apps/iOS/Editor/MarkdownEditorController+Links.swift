@@ -98,6 +98,24 @@ extension MarkdownEditorController {
         return linkAction(for: destination, in: document) == nil ? nil : index
     }
 
+    /// The Link command: asks for a new link, or for the address of the link at the caret.
+    func editLink() {
+        if textView.markedTextRange != nil { textView.unmarkText() }
+        guard allowsFormat(.link), allowsLinkCommand(), let link = MarkdownNewLink(
+            source: textView.textStorage.string as NSString, selection: textView.selectedRange
+        ) else { return }
+        onRequestNewLink?(link)
+    }
+
+    /// Adds the link from the host's form. The document can change while the form is open.
+    func insertLink(_ link: MarkdownNewLink) {
+        guard let edit = link.edit(
+            in: textView.textStorage.string as NSString, syntaxOptions: syntaxOptions
+        ) else { return }
+        apply(edit)
+        Haptics.created()
+    }
+
     /// Inside a link, the Link command edits its address. Adding a second pair
     /// of brackets or dropping the address would both lose what was written.
     func allowsLinkCommand() -> Bool {

@@ -71,7 +71,7 @@
 "Row %d" = "الصف %d";
 "empty" = "فارغ";
 "Start writing in Markdown…" = "ابدأ الكتابة بـ Markdown…";
-"Thematic Break" = "فاصل موضوعي";
+"Divider" = "فاصل موضوعي";
 "Toggle Comment" = "تبديل التعليق";
 "Select" = "تحديد";
 "Move" = "نقل";

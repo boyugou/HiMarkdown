@@ -71,7 +71,7 @@
 "Row %d" = "%d행";
 "empty" = "비어 있음";
 "Start writing in Markdown…" = "Markdown으로 작성을 시작하세요…";
-"Thematic Break" = "구분선";
+"Divider" = "구분선";
 "Toggle Comment" = "주석 켜기/끄기";
 "Select" = "선택";
 "Move" = "이동";
