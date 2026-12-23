@@ -47,6 +47,7 @@ final class TypeCaptureIOSTests: XCTestCase {
         view.layoutManager.ensureLayout(for: view.textContainer)
         let height = ceil(view.layoutManager.usedRect(for: view.textContainer).height)
             + view.textContainerInset.top + view.textContainerInset.bottom
+        window.frame.size.height = height
         view.frame.size.height = height
         for _ in 0..<5 {
             RunLoop.main.run(until: Date().addingTimeInterval(0.1))

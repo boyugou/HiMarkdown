@@ -174,19 +174,10 @@ extension MarkdownTextView {
 
     func drawCheckboxGlyphs(in rect: CGRect) {
         enumerateOverlay(.hiMarkdownCheckboxGlyph, in: rect) { value, markerRange in
-            guard let glyph = value as? MarkdownCheckboxGlyph,
-                  let box = glyphRect(forCharacterRange: markerRange) else { return }
-            let pointSize = box.height * 0.72
-            guard let image = MarkdownCheckboxImageCache.image(
-                isChecked: glyph.isChecked,
-                pointSize: pointSize,
-                color: glyph.color
-            ) else { return }
-            let size = image.size
-            guard let x = optionalLayoutManager?.leadingX(ofDrawing: size.width, forCharacterAt: markerRange.location)
+            guard let glyph = value as? MarkdownCheckboxGlyph, glyphRect(forCharacterRange: markerRange) != nil,
+                  let box = optionalLayoutManager?.checkboxPlacement(of: glyph, forCharacterAt: markerRange.location)
             else { return }
-            let left = textContainerInset.left + x
-            image.draw(in: CGRect(x: left, y: box.midY - size.height / 2, width: size.width, height: size.height))
+            box.image.draw(in: box.frame.offsetBy(dx: textContainerInset.left, dy: textContainerInset.top))
         }
     }
 
