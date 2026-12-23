@@ -38,14 +38,11 @@ elif [[ "${1:-}" == "--list-plan" ]]; then
   echo "Hi Markdown benchmark plan"
   echo
   echo "Document sizes:"
-  while IFS= read -r size; do
-    echo "  - $size"
-  done < <(list_plan_items "documentSizes")
+  # Not a loop with `echo`: the end of the process it reads from can interrupt its output.
+  list_plan_items "documentSizes" | /usr/bin/sed 's/^/  - /'
   echo
   echo "Operations:"
-  while IFS= read -r operation; do
-    echo "  - $operation"
-  done < <(list_plan_items "operations")
+  list_plan_items "operations" | /usr/bin/sed 's/^/  - /'
   exit 0
 fi
 
