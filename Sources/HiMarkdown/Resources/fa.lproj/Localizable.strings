@@ -10,7 +10,6 @@
 "Appended after the default stylesheet of HTML, PDF, PNG, and printed output, so your rules win. Does not affect the live editor." = "پس از شیوه‌نامهٔ پیش‌فرض خروجی HTML، PDF، PNG و چاپی افزوده می‌شود، بنابراین قواعد شما اولویت دارند. بر ویرایشگر زنده اثری ندارد.";
 "Editor Mode" = "حالت ویرایشگر";
 "Export Theme" = "صدور پوسته";
-"changed on disk" = "روی دیسک تغییر کرد";
 "Crash Recovery Error" = "خطای بازیابی پس از خرابی";
 "Select the current source line." = "انتخاب خط منبع کنونی.";
 "Footnote" = "پانوشت";
@@ -50,7 +49,6 @@
 "Pin Folder" = "سنجاق کردن پوشه";
 "Wrap the selection as a Markdown link." = "محصور کردن انتخاب به‌صورت پیوند Markdown.";
 "Reset" = "بازنشانی";
-"Discard local state for the deleted file" = "دور انداختن وضعیت محلی فایل حذف‌شده";
 "Enter a line number. Current line: %d." = "یک شمارهٔ خط وارد کنید. خط کنونی: %d.";
 "Date Modified (Newest)" = "تاریخ تغییر (جدیدترین)";
 "Save As…" = "ذخیره به نام…";
@@ -67,7 +65,6 @@
 "Move the selected line block up." = "انتقال بلوک خطوط انتخاب‌شده به بالا.";
 "The file's bytes are not valid %@. Try a different encoding." = "بایت‌های فایل %@ معتبری نیستند. کدگذاری دیگری را امتحان کنید.";
 "Code · string" = "کد · رشته";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "این فایل روی دیسک تغییر کرد. برای نگه‌داشتن ویرایش‌های محلی از «ذخیره به نام» استفاده کنید، یا برای بارگذاری دوبارهٔ نسخهٔ دیسک «بازگشت به نسخهٔ ذخیره‌شده» را برگزینید.";
 "Show Code Block Line Numbers" = "نمایش شمارهٔ خطوط در بلوک‌های کد";
 "Apply italic Markdown formatting." = "اعمال قالب‌بندی کج Markdown.";
 "Insert Row Below" = "درج ردیف در پایین";
@@ -86,7 +83,6 @@
 "Apply inline code formatting." = "اعمال قالب‌بندی کد درون‌خطی.";
 "Copy the selected Markdown as rendered HTML." = "رونوشت Markdown انتخاب‌شده به‌صورت HTML پرداخت‌شده.";
 "Enter a new name for “%@”." = "نام جدیدی برای «%@» وارد کنید.";
-"deleted on disk" = "روی دیسک حذف شد";
 "Increase Heading Level" = "افزایش سطح عنوان";
 "Folder options" = "گزینه‌های پوشه";
 "Tree" = "درختی";
@@ -99,7 +95,6 @@
 "Revert %@ to the last saved version?" = "%@ به آخرین نسخهٔ ذخیره‌شده بازگردانده شود؟";
 "Open the native replace interface." = "گشودن رابط جایگزینی بومی.";
 "Find in Folder…" = "یافتن در پوشه…";
-"Revert to the disk version" = "بازگشت به نسخهٔ دیسک";
 "If you don't save, your changes to %@ will be permanently discarded." = "اگر ذخیره نکنید، تغییرات شما در %@ برای همیشه از دست می‌رود.";
 "You can restore it from the Trash." = "می‌توانید آن را از سطل زباله بازیابی کنید.";
 "Editor Width" = "عرض ویرایشگر";
@@ -139,7 +134,6 @@
 "Export this document as a paginated PDF file." = "صدور این سند به‌صورت فایل PDF صفحه‌بندی‌شده.";
 "Open documents in source mode" = "گشودن اسناد در حالت متن مبدأ";
 "Code · attribute" = "کد · ویژگی";
-"Changed on disk" = "روی دیسک تغییر کرد";
 "Create a new Markdown document." = "ایجاد یک سند Markdown جدید.";
 "Could not %@ “%@”." = "امکان %@ «%@» نبود.";
 "Code background" = "پس‌زمینهٔ کد";
@@ -150,7 +144,6 @@
 "Print…" = "چاپ…";
 "Open a new untitled Markdown document tab." = "گشودن یک زبانهٔ سند Markdown بدون عنوان جدید.";
 "Center the writing column in the editor window." = "وسط‌چین کردن ستون نوشتن در پنجرهٔ ویرایشگر.";
-"Discard the local document state for the deleted file." = "دور انداختن وضعیت محلی سند برای فایل حذف‌شده.";
 "New document" = "سند جدید";
 "Blockquote" = "نقل‌قول";
 "New Markdown File" = "فایل Markdown جدید";
@@ -220,7 +213,6 @@
 "Appearance" = "ظاهر";
 "Export as Image" = "صدور به‌صورت تصویر";
 "Check Document Now" = "بررسی سند هم‌اکنون";
-"Deleted on disk" = "روی دیسک حذف شد";
 "Layout" = "چیدمان";
 "Heading 3" = "عنوان ۳";
 "Duplicate to Customize" = "تکثیر برای سفارشی‌سازی";
@@ -243,7 +235,6 @@
 "%@ · %@ selected" = "%@ · %@ انتخاب شد";
 "Sort every line touched by the selection in reverse case-insensitive alphabetical order." = "مرتب‌سازی هر خطی که انتخاب به آن می‌رسد به ترتیب الفبایی معکوس و بدون حساسیت به حروف بزرگ و کوچک.";
 "Fuzzy-find a file in the open workspace folder." = "یافتن تقریبی یک فایل در پوشهٔ فضای کاری باز.";
-"Save local edits as a new file" = "ذخیرهٔ ویرایش‌های محلی به‌صورت فایل جدید";
 "Insert Table" = "درج جدول";
 "Convert the current block to Heading 5." = "تبدیل بلوک کنونی به عنوان ۵.";
 "(untitled heading)" = "(عنوان بدون نام)";
@@ -259,7 +250,6 @@
 "Sort Ascending" = "مرتب‌سازی صعودی";
 "Convert selected text to lowercase." = "تبدیل متن انتخاب‌شده به حروف کوچک.";
 "saved" = "ذخیره شد";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "این فایل روی دیسک حذف شد. برای نگه‌داشتن این سند در یک فایل Markdown جدید از «ذخیره به نام» استفاده کنید، یا برای دور انداختن وضعیت محلی سند «بازگشت به نسخهٔ ذخیره‌شده» را برگزینید.";
 "Source Code Mode" = "حالت متن مبدأ";
 "Toggle smart dash substitution." = "تغییر وضعیت جایگزینی هوشمند خط تیره.";
 "Copy Code Block" = "رونوشت بلوک کد";
@@ -271,7 +261,6 @@
 "not saved yet" = "هنوز ذخیره نشده";
 "If you don't save, your changes will be permanently discarded." = "اگر ذخیره نکنید، تغییرات شما برای همیشه از دست می‌رود.";
 "Solstice Light" = "Solstice روشن";
-"Reload the version currently on disk." = "بارگذاری دوبارهٔ نسخه‌ای که اکنون روی دیسک است.";
 "Sort Column Ascending" = "مرتب‌سازی صعودی ستون";
 "Unpin Folder" = "برداشتن سنجاق پوشه";
 "Search the contents of files in the open workspace folder." = "جست‌وجوی محتوای فایل‌ها در پوشهٔ فضای کاری باز.";
@@ -347,7 +336,6 @@
 "Bulleted List" = "فهرست نقطه‌ای";
 "Jump to Selection" = "پرش به انتخاب";
 "Link" = "پیوند";
-"Keep your local edits by saving this document to a new file." = "ویرایش‌های محلی خود را با ذخیرهٔ این سند در یک فایل جدید نگه دارید.";
 "Font Size" = "اندازهٔ قلم";
 "Clear Menu" = "پاک کردن فهرست";
 "Code Block" = "بلوک کد";
@@ -393,7 +381,6 @@
 "Regular Expression" = "عبارت باقاعده";
 "Invalid regular expression." = "عبارت باقاعدهٔ نامعتبر.";
 "Toggle the active line highlight." = "تغییر وضعیت برجسته‌سازی خط فعال.";
-"Open File…" = "گشودن فایل…";
 "Close the active Markdown document tab." = "بستن زبانهٔ سند Markdown فعال.";
 "Filter headings" = "پالایش عنوان‌ها";
 "Clear filter" = "پاک کردن پالایه";
@@ -507,7 +494,6 @@
 "Smart Dashes" = "خط تیره‌های هوشمند";
 "Sort By" = "مرتب‌سازی بر اساس";
 "Export as RTF" = "صدور به‌صورت RTF";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N جدید · ⌘O گشودن فایل · ⌘⇧O گشودن پوشه · ⌘⇧P گشودن سریع";
 "Heading 2" = "عنوان ۲";
 "Print the current rendered Markdown document." = "چاپ سند Markdown پرداخت‌شدهٔ کنونی.";
 "Show Document Statistics" = "نمایش آمار سند";
@@ -544,7 +530,6 @@
 "Markdown" = "Markdown";
 "Reduce the writing column width." = "کاهش عرض ستون نوشتن.";
 "Move the caret to the closest heading before the current position." = "انتقال مکان‌نما به نزدیک‌ترین عنوان پیش از موقعیت کنونی.";
-"Native macOS Markdown writing" = "نوشتن بومی Markdown برای macOS";
 "Highlight" = "برجسته‌سازی";
 "Delete Theme" = "حذف پوسته";
 "Typography" = "حروف‌نگاری";
@@ -588,7 +573,6 @@
 "Clear the recent document history." = "پاک کردن تاریخچهٔ اسناد اخیر.";
 "Default Language" = "زبان پیش‌فرض";
 "No Default" = "بدون پیش‌فرض";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "برای بلوک‌های کد درج‌شده از نوار ابزار، منوی زمینه یا منوی قالب استفاده می‌شود.";
 "Refresh Math Preview" = "تازه‌سازی پیش‌نمایش فرمول";
 "Refresh rendered math and diagram previews in the current document." = "تازه‌سازی پیش‌نمایش‌های پرداخت‌شدهٔ فرمول و نمودار در سند کنونی.";
 

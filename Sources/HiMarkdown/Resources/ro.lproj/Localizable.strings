@@ -10,7 +10,6 @@
 "Appended after the default stylesheet of HTML, PDF, PNG, and printed output, so your rules win. Does not affect the live editor." = "Se adaugă după foaia de stil implicită pentru ieșirea HTML, PDF, PNG și tipărită, astfel încât regulile tale au prioritate. Nu afectează editorul live.";
 "Editor Mode" = "Mod editor";
 "Export Theme" = "Exportă tema";
-"changed on disk" = "modificat pe disc";
 "Crash Recovery Error" = "Eroare la recuperarea după blocare";
 "Select the current source line." = "Selectează linia curentă din sursă.";
 "Footnote" = "Notă de subsol";
@@ -50,7 +49,6 @@
 "Pin Folder" = "Fixează folderul";
 "Wrap the selection as a Markdown link." = "Încadrează selecția ca legătură Markdown.";
 "Reset" = "Resetează";
-"Discard local state for the deleted file" = "Renunță la starea locală a fișierului șters";
 "Enter a line number. Current line: %d." = "Introdu un număr de linie. Linia curentă: %d.";
 "Date Modified (Newest)" = "Data modificării (cele mai noi)";
 "Save As…" = "Salvează ca…";
@@ -67,7 +65,6 @@
 "Move the selected line block up." = "Mută blocul de linii selectat în sus.";
 "The file's bytes are not valid %@. Try a different encoding." = "Octeții fișierului nu sunt %@ valid. Încearcă o altă codificare.";
 "Code · string" = "Cod · șir";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "Acest fișier s-a modificat pe disc. Folosește „Salvează ca” pentru a păstra modificările locale sau „Revino la versiunea salvată” pentru a reîncărca versiunea de pe disc.";
 "Show Code Block Line Numbers" = "Afișează numerele de linie din blocurile de cod";
 "Apply italic Markdown formatting." = "Aplică formatarea Markdown cursivă.";
 "Insert Row Below" = "Inserează rând dedesubt";
@@ -86,7 +83,6 @@
 "Apply inline code formatting." = "Aplică formatarea de cod în linie.";
 "Copy the selected Markdown as rendered HTML." = "Copiază Markdownul selectat ca HTML randat.";
 "Enter a new name for “%@”." = "Introdu un nume nou pentru „%@”.";
-"deleted on disk" = "șters de pe disc";
 "Increase Heading Level" = "Mărește nivelul titlului";
 "Folder options" = "Opțiuni folder";
 "Tree" = "Arbore";
@@ -99,7 +95,6 @@
 "Revert %@ to the last saved version?" = "Revii %@ la ultima versiune salvată?";
 "Open the native replace interface." = "Deschide interfața nativă de înlocuire.";
 "Find in Folder…" = "Caută în folder…";
-"Revert to the disk version" = "Revino la versiunea de pe disc";
 "If you don't save, your changes to %@ will be permanently discarded." = "Dacă nu salvezi, modificările tale la %@ vor fi eliminate definitiv.";
 "You can restore it from the Trash." = "O poți restaura din Coșul de gunoi.";
 "Editor Width" = "Lățimea editorului";
@@ -139,7 +134,6 @@
 "Export this document as a paginated PDF file." = "Exportă acest document ca fișier PDF paginat.";
 "Open documents in source mode" = "Deschide documentele în mod sursă";
 "Code · attribute" = "Cod · atribut";
-"Changed on disk" = "Modificat pe disc";
 "Create a new Markdown document." = "Creează un document Markdown nou.";
 "Could not %@ “%@”." = "Nu s-a putut %@ „%@”.";
 "Code background" = "Fundal cod";
@@ -150,7 +144,6 @@
 "Print…" = "Tipărește…";
 "Open a new untitled Markdown document tab." = "Deschide un tab nou de document Markdown fără titlu.";
 "Center the writing column in the editor window." = "Centrează coloana de scriere în fereastra editorului.";
-"Discard the local document state for the deleted file." = "Renunță la starea locală a documentului pentru fișierul șters.";
 "New document" = "Document nou";
 "Blockquote" = "Citat";
 "New Markdown File" = "Fișier Markdown nou";
@@ -220,7 +213,6 @@
 "Appearance" = "Aspect";
 "Export as Image" = "Exportă ca imagine";
 "Check Document Now" = "Verifică documentul acum";
-"Deleted on disk" = "Șters de pe disc";
 "Layout" = "Aranjament";
 "Heading 3" = "Titlu 3";
 "Duplicate to Customize" = "Duplică pentru personalizare";
@@ -243,7 +235,6 @@
 "%@ · %@ selected" = "%@ · %@ selectate";
 "Sort every line touched by the selection in reverse case-insensitive alphabetical order." = "Sortează fiecare linie atinsă de selecție în ordine alfabetică inversă, fără a ține cont de majuscule și minuscule.";
 "Fuzzy-find a file in the open workspace folder." = "Găsește aproximativ un fișier în folderul de spațiu de lucru deschis.";
-"Save local edits as a new file" = "Salvează modificările locale ca fișier nou";
 "Insert Table" = "Inserează tabel";
 "Convert the current block to Heading 5." = "Transformă blocul curent în Titlu 5.";
 "(untitled heading)" = "(titlu fără nume)";
@@ -259,7 +250,6 @@
 "Sort Ascending" = "Sortează crescător";
 "Convert selected text to lowercase." = "Transformă textul selectat în litere mici.";
 "saved" = "salvat";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "Acest fișier a fost șters de pe disc. Folosește „Salvează ca” pentru a păstra acest document într-un fișier Markdown nou sau „Revino la versiunea salvată” pentru a renunța la starea locală a documentului.";
 "Source Code Mode" = "Mod cod sursă";
 "Toggle smart dash substitution." = "Comută înlocuirea inteligentă a liniuțelor.";
 "Copy Code Block" = "Copiază blocul de cod";
@@ -271,7 +261,6 @@
 "not saved yet" = "nesalvat încă";
 "If you don't save, your changes will be permanently discarded." = "Dacă nu salvezi, modificările tale vor fi eliminate definitiv.";
 "Solstice Light" = "Solstice Luminos";
-"Reload the version currently on disk." = "Reîncarcă versiunea aflată acum pe disc.";
 "Sort Column Ascending" = "Sortează coloana crescător";
 "Unpin Folder" = "Anulează fixarea folderului";
 "Search the contents of files in the open workspace folder." = "Caută în conținutul fișierelor din folderul de spațiu de lucru deschis.";
@@ -347,7 +336,6 @@
 "Bulleted List" = "Listă cu marcatori";
 "Jump to Selection" = "Salt la selecție";
 "Link" = "Legătură";
-"Keep your local edits by saving this document to a new file." = "Păstrează-ți modificările locale salvând acest document într-un fișier nou.";
 "Font Size" = "Dimensiunea fontului";
 "Clear Menu" = "Golește meniul";
 "Code Block" = "Bloc de cod";
@@ -393,7 +381,6 @@
 "Regular Expression" = "Expresie regulată";
 "Invalid regular expression." = "Expresie regulată nevalidă.";
 "Toggle the active line highlight." = "Comută evidențierea liniei active.";
-"Open File…" = "Deschide fișier…";
 "Close the active Markdown document tab." = "Închide tabul activ de document Markdown.";
 "Filter headings" = "Filtrează titlurile";
 "Clear filter" = "Șterge filtrul";
@@ -507,7 +494,6 @@
 "Smart Dashes" = "Liniuțe inteligente";
 "Sort By" = "Sortează după";
 "Export as RTF" = "Exportă ca RTF";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N nou · ⌘O deschide fișier · ⌘⇧O deschide folder · ⌘⇧P deschidere rapidă";
 "Heading 2" = "Titlu 2";
 "Print the current rendered Markdown document." = "Tipărește documentul Markdown randat curent.";
 "Show Document Statistics" = "Afișează statisticile documentului";
@@ -544,7 +530,6 @@
 "Markdown" = "Markdown";
 "Reduce the writing column width." = "Reduce lățimea coloanei de scriere.";
 "Move the caret to the closest heading before the current position." = "Mută cursorul la cel mai apropiat titlu de dinaintea poziției curente.";
-"Native macOS Markdown writing" = "Scriere Markdown nativă pentru macOS";
 "Highlight" = "Evidențiere";
 "Delete Theme" = "Șterge tema";
 "Typography" = "Tipografie";
@@ -588,7 +573,6 @@
 "Clear the recent document history." = "Șterge istoricul documentelor recente.";
 "Default Language" = "Limbă implicită";
 "No Default" = "Fără valoare implicită";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "Se folosește pentru blocurile de cod inserate din bara de instrumente, meniul contextual sau meniul Format.";
 "Refresh Math Preview" = "Reîmprospătează previzualizarea formulelor";
 "Refresh rendered math and diagram previews in the current document." = "Reîmprospătează previzualizările randate ale formulelor și diagramelor din documentul curent.";
 

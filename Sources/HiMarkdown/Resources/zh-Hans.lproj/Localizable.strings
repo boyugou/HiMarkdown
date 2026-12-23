@@ -296,9 +296,10 @@
 "Unpin Folder" = "取消固定文件夹";
 
 /* Welcome */
-"Native macOS Markdown writing" = "原生 macOS Markdown 写作";
 "Recent" = "最近";
 "Hi Markdown" = "Hi Markdown";
+"Recent Documents" = "最近的文档";
+"Open recent folder %@ in %@" = "打开最近的文件夹 %@（位于 %@）";
 
 /* Longer help text */
 "Uses the system accent from System Settings" = "使用“系统设置”中的强调色";
@@ -371,16 +372,6 @@
 "This untitled document is being protected by local autosave until you choose Save." = "在你选择“存储”之前，此未命名文档由本地自动保存保护。";
 
 /* Toolbar — external (on-disk) change warnings */
-"Reload the version currently on disk." = "重新加载磁盘上的当前版本。";
-"Revert to the disk version" = "复原到磁盘版本";
-"Changed on disk" = "磁盘上已更改";
-"changed on disk" = "磁盘上已更改";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "此文件在磁盘上已更改。使用“存储为”以保留本地编辑，或使用“复原到已存储”以重新加载磁盘版本。";
-"Deleted on disk" = "磁盘上已删除";
-"deleted on disk" = "磁盘上已删除";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "此文件在磁盘上已被删除。使用“存储为”将此文档保存到新的 Markdown 文件，或使用“复原到已存储”以放弃本地文档状态。";
-"Discard the local document state for the deleted file." = "放弃已删除文件的本地文档状态。";
-"Discard local state for the deleted file" = "放弃已删除文件的本地状态";
 
 /* Undo/redo action names (shown as “Undo X” / “Redo X” in the Edit menu) */
 "Cut" = "剪切";
@@ -409,8 +400,6 @@
 "Heading 6" = "六级标题";
 
 /* Welcome buttons + shortcut hint */
-"Open File…" = "打开文件…";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N 新建 · ⌘O 打开文件 · ⌘⇧O 打开文件夹 · ⌘⇧P 快速打开";
 
 /* Theme editor: name field, color-token labels, and import/export panels */
 "Theme name" = "主题名称";
@@ -501,8 +490,6 @@
 "Hide outline" = "隐藏大纲";
 "Show outline" = "显示大纲";
 "Word and character count of the current selection" = "当前所选内容的词数和字符数";
-"Keep your local edits by saving this document to a new file." = "通过将此文档保存到新文件来保留你的本地编辑。";
-"Save local edits as a new file" = "将本地编辑保存为新文件";
 "%d word" = "%d 个词";
 "%d words" = "%d 个词";
 "%d char" = "%d 个字符";
@@ -676,7 +663,6 @@
 "Clear the recent document history." = "清除最近文档历史记录。";
 "Default Language" = "默认语言";
 "No Default" = "无默认值";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "用于从工具栏、上下文菜单或格式菜单插入的代码块。";
 "Refresh Math Preview" = "刷新公式预览";
 "Refresh rendered math and diagram previews in the current document." = "刷新当前文档中的已渲染公式和图表预览。";
 
@@ -752,3 +738,21 @@
 "Open the folder containing the image to show it." = "打开图片所在的文件夹即可显示图片。";
 "Replacement canceled" = "已取消替换";
 "A match covers only part of a character. Search for the full character and try again." = "有匹配项只包含一个字符的一部分。请搜索完整字符后重试。";
+
+/* External changes */
+"This file was changed outside Hi Markdown" = "此文件已在 Hi Markdown 之外被修改";
+"This file was deleted or moved" = "此文件已被删除或移走";
+"Its text is only in this window. Save it as a new file to keep it." = "它的内容只留在此窗口中。若要保留，请存储为新文件。";
+"Your edits are not saved. Save them as a new file, or revert to load the changed file and lose them." = "你的修改尚未存储。请将它们存储为新文件；如果复原，将载入更改后的文件，这些修改会丢失。";
+"Revert to load the changed file." = "复原后将载入更改后的文件。";
+
+/* Theme sample */
+"Theme sample" = "主题示例";
+"Morning walk" = "清晨散步";
+"The tide **turned** at nine. The [map](https://example.com) shows ==three boats== and `two buoys`." = "九点开始**退潮**。[地图](https://example.com)上标着==三条船==和`两个浮标`。";
+"The harbor is quietest before the first ferry." = "第一班渡船到来之前，港口最安静。";
+"Pack the binoculars" = "带上望远镜";
+"Write down the times" = "记下时间";
+
+/* Code block settings */
+"Used for code blocks inserted from the Format menu or the context menu." = "用于从格式菜单或上下文菜单插入的代码块。";

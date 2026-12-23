@@ -25,6 +25,6 @@ struct SettingsView: View {
         // resizes the Settings window. A fixed-size preferences window matches
         // the platform convention and avoids the jarring jump a per-tab minimum
         // would otherwise cause.
-        .frame(minWidth: 680, minHeight: 460)
+        .frame(minWidth: 680, minHeight: 560)
     }
 }

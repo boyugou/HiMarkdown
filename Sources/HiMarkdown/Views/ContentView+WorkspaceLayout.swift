@@ -13,7 +13,13 @@ extension ContentView {
     var workspaceSplitView: some View {
         withWorkspaceSidebar {
             if documentSessionState.shouldShowWelcome(for: document) {
-                WelcomeView()
+                WelcomeView(
+                    newDocument: { addDocument() },
+                    openDocument: openDocument,
+                    openFolder: openWorkspaceFolder,
+                    openRecentDocument: { requestDocumentOpen([$0]) },
+                    openRecentFolder: { openWorkspaceFolder(at: $0) }
+                )
             } else {
                 EditorWorkspaceView(
                     document: activeDocumentBinding,

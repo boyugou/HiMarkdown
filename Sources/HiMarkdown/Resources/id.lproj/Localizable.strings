@@ -295,7 +295,6 @@
 "Unpin Folder" = "Lepas Sematan Folder";
 
 /* Welcome */
-"Native macOS Markdown writing" = "Penulisan Markdown asli macOS";
 "Recent" = "Terkini";
 "Hi Markdown" = "Hi Markdown";
 
@@ -370,16 +369,6 @@
 "This untitled document is being protected by local autosave until you choose Save." = "Dokumen tanpa judul ini dilindungi oleh penyimpanan otomatis lokal sampai Anda memilih Simpan.";
 
 /* Toolbar — external (on-disk) change warnings */
-"Reload the version currently on disk." = "Muat ulang versi yang saat ini ada di disk.";
-"Revert to the disk version" = "Kembalikan ke versi disk";
-"Changed on disk" = "Berubah di disk";
-"changed on disk" = "berubah di disk";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "Berkas ini berubah di disk. Gunakan Simpan Sebagai untuk mempertahankan suntingan lokal, atau Kembalikan ke yang Tersimpan untuk memuat ulang versi disk.";
-"Deleted on disk" = "Dihapus di disk";
-"deleted on disk" = "dihapus di disk";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "Berkas ini telah dihapus di disk. Gunakan Simpan Sebagai untuk menyimpan dokumen ini dalam berkas Markdown baru, atau Kembalikan ke yang Tersimpan untuk membuang status dokumen lokal.";
-"Discard the local document state for the deleted file." = "Buang status dokumen lokal untuk berkas yang dihapus.";
-"Discard local state for the deleted file" = "Buang status lokal untuk berkas yang dihapus";
 
 /* Undo/redo action names (shown as “Undo X” / “Redo X” in the Edit menu) */
 "Cut" = "Potong";
@@ -408,8 +397,6 @@
 "Heading 6" = "Judul 6";
 
 /* Welcome buttons + shortcut hint */
-"Open File…" = "Buka Berkas…";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N baru · ⌘O buka berkas · ⌘⇧O buka folder · ⌘⇧P buka cepat";
 
 /* Theme editor: name field, color-token labels, and import/export panels */
 "Theme name" = "Nama tema";
@@ -500,8 +487,6 @@
 "Hide outline" = "Sembunyikan kerangka";
 "Show outline" = "Tampilkan kerangka";
 "Word and character count of the current selection" = "Jumlah kata dan karakter dari pilihan saat ini";
-"Keep your local edits by saving this document to a new file." = "Pertahankan suntingan lokal Anda dengan menyimpan dokumen ini ke berkas baru.";
-"Save local edits as a new file" = "Simpan suntingan lokal sebagai berkas baru";
 "%d word" = "%d kata";
 "%d words" = "%d kata";
 "%d char" = "%d karakter";
@@ -675,7 +660,6 @@
 "Clear the recent document history." = "Hapus riwayat dokumen terbaru.";
 "Default Language" = "Bahasa default";
 "No Default" = "Tanpa default";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "Digunakan untuk blok kode yang disisipkan dari bilah alat, menu konteks, atau menu Format.";
 "Refresh Math Preview" = "Segarkan Pratinjau Matematika";
 "Refresh rendered math and diagram previews in the current document." = "Menyegarkan pratinjau matematika dan diagram yang dirender dalam dokumen saat ini.";
 

@@ -10,7 +10,6 @@
 "Appended after the default stylesheet of HTML, PDF, PNG, and printed output, so your rules win. Does not affect the live editor." = "Huongezwa baada ya laha ya mtindo chaguomsingi ya HTML, PDF, PNG, na matokeo yaliyochapishwa, hivyo kanuni zako hushinda. Haiathiri kihariri cha moja kwa moja.";
 "Editor Mode" = "Hali ya Kihariri";
 "Export Theme" = "Hamisha Mandhari";
-"changed on disk" = "imebadilishwa kwenye diski";
 "Crash Recovery Error" = "Hitilafu ya Urejeshaji wa Baada ya Kuanguka";
 "Select the current source line." = "Chagua mstari wa chanzo wa sasa.";
 "Footnote" = "Tanbihi";
@@ -50,7 +49,6 @@
 "Pin Folder" = "Bandika Folda";
 "Wrap the selection as a Markdown link." = "Funika uteuzi kama kiungo cha Markdown.";
 "Reset" = "Rejesha";
-"Discard local state for the deleted file" = "Tupa hali ya ndani ya faili iliyofutwa";
 "Enter a line number. Current line: %d." = "Weka nambari ya mstari. Mstari wa sasa: %d.";
 "Date Modified (Newest)" = "Tarehe ya Kubadilishwa (Mpya Zaidi)";
 "Save As…" = "Hifadhi Kama…";
@@ -67,7 +65,6 @@
 "Move the selected line block up." = "Sogeza kizuizi cha mistari kilichochaguliwa juu.";
 "The file's bytes are not valid %@. Try a different encoding." = "Baiti za faili si %@ halali. Jaribu usimbaji mwingine.";
 "Code · string" = "Msimbo · mfuatano";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "Faili hii imebadilishwa kwenye diski. Tumia Hifadhi Kama kuhifadhi mabadiliko ya ndani, au Rejesha kwa Iliyohifadhiwa kupakia upya toleo la diski.";
 "Show Code Block Line Numbers" = "Onyesha Nambari za Mistari za Kizuizi cha Msimbo";
 "Apply italic Markdown formatting." = "Tumia uumbizaji wa Markdown wa italiki.";
 "Insert Row Below" = "Ingiza Safu Mlalo Chini";
@@ -86,7 +83,6 @@
 "Apply inline code formatting." = "Tumia uumbizaji wa msimbo ndani ya mstari.";
 "Copy the selected Markdown as rendered HTML." = "Nakili Markdown iliyochaguliwa kama HTML iliyotolewa.";
 "Enter a new name for “%@”." = "Weka jina jipya kwa “%@”.";
-"deleted on disk" = "imefutwa kwenye diski";
 "Increase Heading Level" = "Ongeza Kiwango cha Kichwa";
 "Folder options" = "Chaguo za folda";
 "Tree" = "Mti";
@@ -99,7 +95,6 @@
 "Revert %@ to the last saved version?" = "Rejesha %@ kwa toleo lililohifadhiwa mwisho?";
 "Open the native replace interface." = "Fungua kiolesura asilia cha kubadilisha.";
 "Find in Folder…" = "Tafuta katika Folda…";
-"Revert to the disk version" = "Rejesha kwa toleo la diski";
 "If you don't save, your changes to %@ will be permanently discarded." = "Usipohifadhi, mabadiliko yako kwa %@ yatatupwa kabisa.";
 "You can restore it from the Trash." = "Unaweza kuirejesha kutoka kwenye Pipa la Taka.";
 "Editor Width" = "Upana wa Kihariri";
@@ -139,7 +134,6 @@
 "Export this document as a paginated PDF file." = "Hamisha hati hii kama faili ya PDF yenye kurasa.";
 "Open documents in source mode" = "Fungua hati katika hali ya chanzo";
 "Code · attribute" = "Msimbo · sifa";
-"Changed on disk" = "Imebadilishwa kwenye diski";
 "Create a new Markdown document." = "Unda hati mpya ya Markdown.";
 "Could not %@ “%@”." = "Imeshindwa ku%@ “%@”.";
 "Code background" = "Mandharinyuma ya msimbo";
@@ -150,7 +144,6 @@
 "Print…" = "Chapisha…";
 "Open a new untitled Markdown document tab." = "Fungua kichupo kipya cha hati ya Markdown isiyo na jina.";
 "Center the writing column in the editor window." = "Weka safu ya kuandikia katikati ya dirisha la kihariri.";
-"Discard the local document state for the deleted file." = "Tupa hali ya hati ya ndani ya faili iliyofutwa.";
 "New document" = "Hati mpya";
 "Blockquote" = "Nukuu ya Kizuizi";
 "New Markdown File" = "Faili Mpya ya Markdown";
@@ -220,7 +213,6 @@
 "Appearance" = "Mwonekano";
 "Export as Image" = "Hamisha kama Picha";
 "Check Document Now" = "Kagua Hati Sasa";
-"Deleted on disk" = "Imefutwa kwenye diski";
 "Layout" = "Mpangilio";
 "Heading 3" = "Kichwa 3";
 "Duplicate to Customize" = "Nakili ili Kubinafsisha";
@@ -243,7 +235,6 @@
 "%@ · %@ selected" = "%@ · %@ zimechaguliwa";
 "Sort every line touched by the selection in reverse case-insensitive alphabetical order." = "Panga kila mstari unaoguswa na uteuzi kwa mpangilio wa alfabeti wa kinyume usiozingatia herufi kubwa/ndogo.";
 "Fuzzy-find a file in the open workspace folder." = "Tafuta faili kwa njia isiyo kamili katika folda ya nafasi ya kazi iliyo wazi.";
-"Save local edits as a new file" = "Hifadhi mabadiliko ya ndani kama faili mpya";
 "Insert Table" = "Ingiza Jedwali";
 "Convert the current block to Heading 5." = "Geuza kizuizi cha sasa kuwa Kichwa 5.";
 "(untitled heading)" = "(kichwa kisicho na jina)";
@@ -259,7 +250,6 @@
 "Sort Ascending" = "Panga Kupanda";
 "Convert selected text to lowercase." = "Geuza maandishi yaliyochaguliwa kuwa herufi ndogo.";
 "saved" = "imehifadhiwa";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "Faili hii ilifutwa kwenye diski. Tumia Hifadhi Kama kuhifadhi hati hii katika faili mpya ya Markdown, au Rejesha kwa Iliyohifadhiwa kutupa hali ya hati ya ndani.";
 "Source Code Mode" = "Hali ya Msimbo wa Chanzo";
 "Toggle smart dash substitution." = "Washa/zima ubadilishaji mahiri wa vistari.";
 "Copy Code Block" = "Nakili Kizuizi cha Msimbo";
@@ -271,7 +261,6 @@
 "not saved yet" = "haijahifadhiwa bado";
 "If you don't save, your changes will be permanently discarded." = "Usipohifadhi, mabadiliko yako yatatupwa kabisa.";
 "Solstice Light" = "Solstice Nyepesi";
-"Reload the version currently on disk." = "Pakia upya toleo lililopo sasa kwenye diski.";
 "Sort Column Ascending" = "Panga Safu Wima Kupanda";
 "Unpin Folder" = "Ondoa Bandiko la Folda";
 "Search the contents of files in the open workspace folder." = "Tafuta maudhui ya faili katika folda ya nafasi ya kazi iliyo wazi.";
@@ -347,7 +336,6 @@
 "Bulleted List" = "Orodha ya Vitone";
 "Jump to Selection" = "Rukia Uteuzi";
 "Link" = "Kiungo";
-"Keep your local edits by saving this document to a new file." = "Hifadhi mabadiliko yako ya ndani kwa kuhifadhi hati hii katika faili mpya.";
 "Font Size" = "Ukubwa wa Fonti";
 "Clear Menu" = "Futa Menyu";
 "Code Block" = "Kizuizi cha Msimbo";
@@ -393,7 +381,6 @@
 "Regular Expression" = "Usemi wa Kawaida";
 "Invalid regular expression." = "Usemi wa kawaida si halali.";
 "Toggle the active line highlight." = "Washa/zima uangaziaji wa mstari amilifu.";
-"Open File…" = "Fungua Faili…";
 "Close the active Markdown document tab." = "Funga kichupo cha hati ya Markdown amilifu.";
 "Filter headings" = "Chuja vichwa";
 "Clear filter" = "Futa kichujio";
@@ -507,7 +494,6 @@
 "Smart Dashes" = "Vistari Mahiri";
 "Sort By" = "Panga Kulingana na";
 "Export as RTF" = "Hamisha kama RTF";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N mpya · ⌘O fungua faili · ⌘⇧O fungua folda · ⌘⇧P fungua haraka";
 "Heading 2" = "Kichwa 2";
 "Print the current rendered Markdown document." = "Chapisha hati ya Markdown iliyotolewa ya sasa.";
 "Show Document Statistics" = "Onyesha Takwimu za Hati";
@@ -544,7 +530,6 @@
 "Markdown" = "Markdown";
 "Reduce the writing column width." = "Punguza upana wa safu ya kuandikia.";
 "Move the caret to the closest heading before the current position." = "Sogeza kishale hadi kichwa kilicho karibu zaidi kabla ya nafasi ya sasa.";
-"Native macOS Markdown writing" = "Uandishi asilia wa Markdown kwa macOS";
 "Highlight" = "Angazia";
 "Delete Theme" = "Futa Mandhari";
 "Typography" = "Uchapaji";
@@ -588,7 +573,6 @@
 "Clear the recent document history." = "Futa historia ya hati za hivi karibuni.";
 "Default Language" = "Lugha Chaguomsingi";
 "No Default" = "Hakuna Chaguomsingi";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "Hutumiwa kwa vizuizi vya msimbo vilivyoingizwa kutoka upau wa vidhibiti, menyu ya muktadha, au menyu ya Umbiza.";
 "Refresh Math Preview" = "Onyesha Upya Hakikisho la Hisabati";
 "Refresh rendered math and diagram previews in the current document." = "Onyesha upya hakikisho za hisabati na michoro zilizotolewa katika hati ya sasa.";
 

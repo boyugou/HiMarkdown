@@ -10,7 +10,6 @@
 "Appended after the default stylesheet of HTML, PDF, PNG, and printed output, so your rules win. Does not affect the live editor." = "HTML, PDF, PNG અને મુદ્રિત આઉટપુટની ડિફૉલ્ટ સ્ટાઇલશીટ પછી ઉમેરવામાં આવે છે, જેથી તમારા નિયમો પ્રાધાન્ય મેળવે. લાઇવ સંપાદક પર અસર કરતું નથી.";
 "Editor Mode" = "સંપાદક મોડ";
 "Export Theme" = "થીમ નિકાસ કરો";
-"changed on disk" = "ડિસ્ક પર બદલાઈ";
 "Crash Recovery Error" = "ક્રૅશ પુનઃપ્રાપ્તિ ભૂલ";
 "Select the current source line." = "વર્તમાન સ્રોત લાઇન પસંદ કરો.";
 "Footnote" = "ફૂટનોટ";
@@ -50,7 +49,6 @@
 "Pin Folder" = "ફોલ્ડર પિન કરો";
 "Wrap the selection as a Markdown link." = "પસંદગીને Markdown લિંક તરીકે લપેટો.";
 "Reset" = "રીસેટ કરો";
-"Discard local state for the deleted file" = "કાઢી નાખેલ ફાઇલની સ્થાનિક સ્થિતિ છોડી દો";
 "Enter a line number. Current line: %d." = "લાઇન નંબર દાખલ કરો. વર્તમાન લાઇન: %d.";
 "Date Modified (Newest)" = "ફેરફારની તારીખ (સૌથી નવી)";
 "Save As…" = "આ રૂપે સાચવો…";
@@ -67,7 +65,6 @@
 "Move the selected line block up." = "પસંદ કરેલ લાઇન બ્લૉક ઉપર ખસેડો.";
 "The file's bytes are not valid %@. Try a different encoding." = "ફાઇલના બાઇટ માન્ય %@ નથી. બીજી એન્કોડિંગ અજમાવો.";
 "Code · string" = "કોડ · સ્ટ્રિંગ";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "આ ફાઇલ ડિસ્ક પર બદલાઈ. સ્થાનિક ફેરફારો રાખવા 'આ રૂપે સાચવો' વાપરો, અથવા ડિસ્ક આવૃત્તિ ફરી લોડ કરવા 'સાચવેલ પર પાછા ફરો' વાપરો.";
 "Show Code Block Line Numbers" = "કોડ બ્લૉક લાઇન નંબર બતાવો";
 "Apply italic Markdown formatting." = "ઇટૅલિક Markdown ફૉર્મૅટિંગ લાગુ કરો.";
 "Insert Row Below" = "નીચે પંક્તિ દાખલ કરો";
@@ -86,7 +83,6 @@
 "Apply inline code formatting." = "ઇનલાઇન કોડ ફૉર્મૅટિંગ લાગુ કરો.";
 "Copy the selected Markdown as rendered HTML." = "પસંદ કરેલ Markdown ને રૅન્ડર કરેલ HTML તરીકે નકલ કરો.";
 "Enter a new name for “%@”." = "“%@” માટે નવું નામ દાખલ કરો.";
-"deleted on disk" = "ડિસ્ક પરથી કાઢી નાખ્યું";
 "Increase Heading Level" = "શીર્ષક સ્તર વધારો";
 "Folder options" = "ફોલ્ડર વિકલ્પો";
 "Tree" = "ઝાડ";
@@ -99,7 +95,6 @@
 "Revert %@ to the last saved version?" = "%@ ને છેલ્લી સાચવેલ આવૃત્તિ પર પાછું ફેરવો?";
 "Open the native replace interface." = "મૂળ અવેજ ઇન્ટરફૅસ ખોલો.";
 "Find in Folder…" = "ફોલ્ડરમાં શોધો…";
-"Revert to the disk version" = "ડિસ્ક આવૃત્તિ પર પાછા ફરો";
 "If you don't save, your changes to %@ will be permanently discarded." = "જો તમે સાચવ્યું નહીં, તો %@ માં તમારા ફેરફારો કાયમ માટે કાઢી નાખવામાં આવશે.";
 "You can restore it from the Trash." = "તમે તેને ટ્રૅશ માંથી પુનઃસ્થાપિત કરી શકો છો.";
 "Editor Width" = "સંપાદક પહોળાઈ";
@@ -139,7 +134,6 @@
 "Export this document as a paginated PDF file." = "આ દસ્તાવેજ પૃષ્ઠ ક્રમ સહિત PDF ફાઇલ તરીકે નિકાસ કરો.";
 "Open documents in source mode" = "સ્રોત મોડમાં દસ્તાવેજ ખોલો";
 "Code · attribute" = "કોડ · ઍટ્રિબ્યૂટ";
-"Changed on disk" = "ડિસ્ક પર બદલાઈ";
 "Create a new Markdown document." = "નવો Markdown દસ્તાવેજ બનાવો.";
 "Could not %@ “%@”." = "“%@” ને %@ ન થઈ શક્યું.";
 "Code background" = "કોડ પૃષ્ઠભૂમિ";
@@ -150,7 +144,6 @@
 "Print…" = "છાપો…";
 "Open a new untitled Markdown document tab." = "નવો શીર્ષક વિહોણો Markdown દસ્તાવેજ ટૅબ ખોલો.";
 "Center the writing column in the editor window." = "સંપાદક વિન્ડોમાં લખવાનો કૉલમ વચ્ચે રાખો.";
-"Discard the local document state for the deleted file." = "કાઢી નાખેલ ફાઇલ માટેની સ્થાનિક દસ્તાવેજ સ્થિતિ છોડો.";
 "New document" = "નવો દસ્તાવેજ";
 "Blockquote" = "બ્લૉકકોટ";
 "New Markdown File" = "નવી Markdown ફાઇલ";
@@ -220,7 +213,6 @@
 "Appearance" = "દેખાવ";
 "Export as Image" = "છબી તરીકે નિકાસ કરો";
 "Check Document Now" = "દસ્તાવેજ અત્યારે તપાસો";
-"Deleted on disk" = "ડિસ્ક પરથી કાઢ્યો";
 "Layout" = "લેઆઉટ";
 "Heading 3" = "શીર્ષક 3";
 "Duplicate to Customize" = "કસ્ટમ કરવા ડુપ્લિકેટ કરો";
@@ -243,7 +235,6 @@
 "%@ · %@ selected" = "%@ · %@ પસંદ";
 "Sort every line touched by the selection in reverse case-insensitive alphabetical order." = "પસંદગીને સ્પર્શ કરતી દરેક લાઇન ઊંધા કેસ-અસંવેદી વર્ણાનુક્રમ ક્રમમાં ગોઠવો.";
 "Fuzzy-find a file in the open workspace folder." = "ખૂલેલ કાર્ય-ક્ષેત્ર ફોલ્ડરમાં ફ઼ઝ઼ી-શોધ વડે ફાઇલ શોધો.";
-"Save local edits as a new file" = "સ્થાનિક ફેરફારો નવી ફાઇલ તરીકે સાચવો";
 "Insert Table" = "કોષ્ટક દાખલ કરો";
 "Convert the current block to Heading 5." = "વર્તમાન બ્લૉક શીર્ષક 5 માં ફેરવો.";
 "(untitled heading)" = "(શીર્ષક વિહોણું શીર્ષક)";
@@ -259,7 +250,6 @@
 "Sort Ascending" = "ચડતા ક્રમમાં ગોઠવો";
 "Convert selected text to lowercase." = "પસંદ કરેલ ટેક્સ્ટ નાના અક્ષરોમાં ફેરવો.";
 "saved" = "સચવાયો";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "આ ફાઇલ ડિસ્ક પરથી કાઢી નાખવામાં આવી. આ દસ્તાવેજ નવી Markdown ફાઇલ તરીકે રાખવા 'આ રૂપે સાચવો' વાપરો, અથવા સ્થાનિક દસ્તાવેજ સ્થિતિ છોડવા 'સાચવેલ પર પાછા ફરો' વાપરો.";
 "Source Code Mode" = "સ્રોત કોડ મોડ";
 "Toggle smart dash substitution." = "સ્માર્ટ ડૅશ અવેજ ટૉગલ કરો.";
 "Copy Code Block" = "કોડ બ્લૉક નકલ કરો";
@@ -271,7 +261,6 @@
 "not saved yet" = "હજી સાચવ્યું નથી";
 "If you don't save, your changes will be permanently discarded." = "જો તમે સાચવ્યું નહીં, તો તમારા ફેરફારો કાયમ માટે નાશ પામશે.";
 "Solstice Light" = "Solstice લાઇટ";
-"Reload the version currently on disk." = "હાલ ડિસ્ક પર રહેલ આવૃત્તિ ફરી લોડ કરો.";
 "Sort Column Ascending" = "કૉલમ ચડતા ક્રમમાં ગોઠવો";
 "Unpin Folder" = "ફોલ્ડર અનપિન કરો";
 "Search the contents of files in the open workspace folder." = "ખૂલેલ કાર્ય-ક્ષેત્ર ફોલ્ડરની ફાઇલોની સામગ્રી શોધો.";
@@ -347,7 +336,6 @@
 "Bulleted List" = "બુલ્ડ સૂચિ";
 "Jump to Selection" = "પસંદગી પર જાઓ";
 "Link" = "લિંક";
-"Keep your local edits by saving this document to a new file." = "આ દસ્તાવેજ નવી ફાઇલ તરીકે સાચવી સ્થાનિક ફેરફારો જાળવી રાખો.";
 "Font Size" = "ફૉન્ટ કદ";
 "Clear Menu" = "મૅનૂ સાફ કરો";
 "Code Block" = "કોડ બ્લૉક";
@@ -393,7 +381,6 @@
 "Regular Expression" = "નિયમિત અભિવ્યક્તિ";
 "Invalid regular expression." = "અમાન્ય નિયમિત અભિવ્યક્તિ.";
 "Toggle the active line highlight." = "સક્રિય લાઇન હાઇલાઇટ ટૉગલ કરો.";
-"Open File…" = "ફાઇલ ખોલો…";
 "Close the active Markdown document tab." = "સક્રિય Markdown દસ્તાવેજ ટૅબ બંધ કરો.";
 "Filter headings" = "શીર્ષકો ફ઼િલ્ટર કરો";
 "Clear filter" = "ફ઼િલ્ટર સાફ કરો";
@@ -507,7 +494,6 @@
 "Smart Dashes" = "સ્માર્ટ ડૅશ";
 "Sort By" = "ક્રમ";
 "Export as RTF" = "RTF તરીકે નિકાસ કરો";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N નવું · ⌘O ફાઇલ ખોલો · ⌘⇧O ફોલ્ડર ખોલો · ⌘⇧P ઝડપથી ખોલો";
 "Heading 2" = "શીર્ષક 2";
 "Print the current rendered Markdown document." = "વર્તમાન રૅન્ડર Markdown દસ્તાવેજ છાપો.";
 "Show Document Statistics" = "દસ્તાવેજ આંકડા બતાવો";
@@ -544,7 +530,6 @@
 "Markdown" = "Markdown";
 "Reduce the writing column width." = "લખવાના કૉલમ ની પહોળાઈ ઘટાડો.";
 "Move the caret to the closest heading before the current position." = "કૅરેટ ને વર્તમાન સ્થિતિ પહેલાં સૌથી નજીકના શીર્ષક પર ખસેડો.";
-"Native macOS Markdown writing" = "મૂળ macOS Markdown લેખન";
 "Highlight" = "હાઇલાઇટ";
 "Delete Theme" = "થીમ કાઢો";
 "Typography" = "ટાઇપોગ્રૅફ઼ી";
@@ -588,7 +573,6 @@
 "Clear the recent document history." = "તાજેતરના દસ્તાવેજ ઇતિહાસ સાફ કરો.";
 "Default Language" = "ડિફૉલ્ટ ભાષા";
 "No Default" = "કોઈ ડિફૉલ્ટ નહીં";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "ટૂલબાર, સંદર્ભ મૅનૂ અથવા Format મૅનૂ માંથી દાખલ કોડ બ્લૉક માટે ઉપયોગ.";
 "Refresh Math Preview" = "ગણિત પૂર્વ-દૃશ્ય તાજુ કરો";
 "Refresh rendered math and diagram previews in the current document." = "વર્તમાન દસ્તાવેજ માં ગણિત અને ડાઇઍગ્રામ પૂર્વ-દૃશ્ય તાજા કરો.";
 

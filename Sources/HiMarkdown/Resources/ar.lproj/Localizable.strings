@@ -10,7 +10,6 @@
 "Appended after the default stylesheet of HTML, PDF, PNG, and printed output, so your rules win. Does not affect the live editor." = "يُضاف بعد ورقة الأنماط الافتراضية لمخرجات HTML وPDF وPNG والطباعة، بحيث تكون قواعدك هي الغالبة. لا يؤثر على المحرر المباشر.";
 "Editor Mode" = "وضع المحرر";
 "Export Theme" = "تصدير السمة";
-"changed on disk" = "تم التغيير على القرص";
 "Crash Recovery Error" = "خطأ في استرداد التعطّل";
 "Select the current source line." = "تحديد السطر المصدري الحالي.";
 "Footnote" = "حاشية سفلية";
@@ -50,7 +49,6 @@
 "Pin Folder" = "تثبيت المجلد";
 "Wrap the selection as a Markdown link." = "تغليف التحديد كرابط Markdown.";
 "Reset" = "إعادة تعيين";
-"Discard local state for the deleted file" = "تجاهل الحالة المحلية للملف المحذوف";
 "Enter a line number. Current line: %d." = "أدخل رقم سطر. السطر الحالي: %d.";
 "Date Modified (Newest)" = "تاريخ التعديل (الأحدث)";
 "Save As…" = "حفظ باسم…";
@@ -67,7 +65,6 @@
 "Move the selected line block up." = "نقل كتلة الأسطر المحددة للأعلى.";
 "The file's bytes are not valid %@. Try a different encoding." = "بايتات الملف ليست %@ صالحة. جرّب ترميزًا مختلفًا.";
 "Code · string" = "تعليمات برمجية · سلسلة نصية";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "تم تغيير هذا الملف على القرص. استخدم “حفظ باسم” للاحتفاظ بالتعديلات المحلية، أو “العودة إلى المحفوظ” لإعادة تحميل إصدار القرص.";
 "Show Code Block Line Numbers" = "إظهار أرقام الأسطر في كتل التعليمات البرمجية";
 "Apply italic Markdown formatting." = "تطبيق تنسيق Markdown المائل.";
 "Insert Row Below" = "إدراج صف للأسفل";
@@ -86,7 +83,6 @@
 "Apply inline code formatting." = "تطبيق تنسيق التعليمات البرمجية المضمّنة.";
 "Copy the selected Markdown as rendered HTML." = "نسخ Markdown المحدد كـ HTML معروض.";
 "Enter a new name for “%@”." = "أدخل اسمًا جديدًا لـ “%@”.";
-"deleted on disk" = "تم الحذف من القرص";
 "Increase Heading Level" = "رفع مستوى العنوان";
 "Folder options" = "خيارات المجلد";
 "Tree" = "شجري";
@@ -99,7 +95,6 @@
 "Revert %@ to the last saved version?" = "العودة بـ %@ إلى آخر إصدار محفوظ؟";
 "Open the native replace interface." = "فتح واجهة الاستبدال الأصلية.";
 "Find in Folder…" = "البحث في المجلد…";
-"Revert to the disk version" = "العودة إلى إصدار القرص";
 "If you don't save, your changes to %@ will be permanently discarded." = "إذا لم تحفظ، فسيتم تجاهل تغييراتك على %@ نهائيًا.";
 "You can restore it from the Trash." = "يمكنك استعادته من سلة المهملات.";
 "Editor Width" = "عرض المحرر";
@@ -139,7 +134,6 @@
 "Export this document as a paginated PDF file." = "تصدير هذا المستند كملف PDF مقسّم إلى صفحات.";
 "Open documents in source mode" = "فتح المستندات في وضع المصدر";
 "Code · attribute" = "تعليمات برمجية · سمة";
-"Changed on disk" = "تم التغيير على القرص";
 "Create a new Markdown document." = "إنشاء مستند Markdown جديد.";
 "Could not %@ “%@”." = "تعذّر %@ “%@”.";
 "Code background" = "خلفية التعليمات البرمجية";
@@ -150,7 +144,6 @@
 "Print…" = "طباعة…";
 "Open a new untitled Markdown document tab." = "فتح علامة تبويب مستند Markdown جديد غير معنون.";
 "Center the writing column in the editor window." = "توسيط عمود الكتابة في نافذة المحرر.";
-"Discard the local document state for the deleted file." = "تجاهل حالة المستند المحلية للملف المحذوف.";
 "New document" = "مستند جديد";
 "Blockquote" = "اقتباس";
 "New Markdown File" = "ملف Markdown جديد";
@@ -220,7 +213,6 @@
 "Appearance" = "المظهر";
 "Export as Image" = "تصدير كصورة";
 "Check Document Now" = "تدقيق المستند الآن";
-"Deleted on disk" = "تم الحذف من القرص";
 "Layout" = "التخطيط";
 "Heading 3" = "عنوان 3";
 "Duplicate to Customize" = "تكرار للتخصيص";
@@ -243,7 +235,6 @@
 "%@ · %@ selected" = "%@ · تم تحديد %@";
 "Sort every line touched by the selection in reverse case-insensitive alphabetical order." = "فرز كل سطر يمسّه التحديد أبجديًا عكسيًا دون تمييز حالة الأحرف.";
 "Fuzzy-find a file in the open workspace folder." = "بحث تقريبي عن ملف في مجلد مساحة العمل المفتوحة.";
-"Save local edits as a new file" = "حفظ التعديلات المحلية كملف جديد";
 "Insert Table" = "إدراج جدول";
 "Convert the current block to Heading 5." = "تحويل الكتلة الحالية إلى عنوان 5.";
 "(untitled heading)" = "(عنوان غير معنون)";
@@ -259,7 +250,6 @@
 "Sort Ascending" = "فرز تصاعدي";
 "Convert selected text to lowercase." = "تحويل النص المحدد إلى أحرف صغيرة.";
 "saved" = "تم الحفظ";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "تم حذف هذا الملف من القرص. استخدم “حفظ باسم” للاحتفاظ بهذا المستند في ملف Markdown جديد، أو “العودة إلى المحفوظ” لتجاهل حالة المستند المحلية.";
 "Source Code Mode" = "وضع الرمز المصدري";
 "Toggle smart dash substitution." = "تبديل استبدال الشرطات الذكية.";
 "Copy Code Block" = "نسخ كتلة التعليمات البرمجية";
@@ -271,7 +261,6 @@
 "not saved yet" = "لم يُحفظ بعد";
 "If you don't save, your changes will be permanently discarded." = "إذا لم تحفظ، فسيتم تجاهل تغييراتك نهائيًا.";
 "Solstice Light" = "Solstice فاتح";
-"Reload the version currently on disk." = "إعادة تحميل الإصدار الموجود حاليًا على القرص.";
 "Sort Column Ascending" = "فرز العمود تصاعديًا";
 "Unpin Folder" = "إلغاء تثبيت المجلد";
 "Search the contents of files in the open workspace folder." = "البحث في محتويات الملفات في مجلد مساحة العمل المفتوحة.";
@@ -347,7 +336,6 @@
 "Bulleted List" = "قائمة نقطية";
 "Jump to Selection" = "الانتقال إلى التحديد";
 "Link" = "رابط";
-"Keep your local edits by saving this document to a new file." = "احتفظ بتعديلاتك المحلية بحفظ هذا المستند في ملف جديد.";
 "Font Size" = "حجم الخط";
 "Clear Menu" = "مسح القائمة";
 "Code Block" = "كتلة تعليمات برمجية";
@@ -393,7 +381,6 @@
 "Regular Expression" = "تعبير نمطي";
 "Invalid regular expression." = "تعبير نمطي غير صالح.";
 "Toggle the active line highlight." = "تبديل تمييز السطر النشط.";
-"Open File…" = "فتح ملف…";
 "Close the active Markdown document tab." = "إغلاق علامة تبويب مستند Markdown النشط.";
 "Filter headings" = "تصفية العناوين";
 "Clear filter" = "مسح التصفية";
@@ -507,7 +494,6 @@
 "Smart Dashes" = "الشرطات الذكية";
 "Sort By" = "الفرز حسب";
 "Export as RTF" = "تصدير كـ RTF";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N جديد · ⌘O فتح ملف · ⌘⇧O فتح مجلد · ⌘⇧P فتح سريع";
 "Heading 2" = "عنوان 2";
 "Print the current rendered Markdown document." = "طباعة مستند Markdown المعروض الحالي.";
 "Show Document Statistics" = "إظهار إحصائيات المستند";
@@ -544,7 +530,6 @@
 "Markdown" = "Markdown";
 "Reduce the writing column width." = "تقليل عرض عمود الكتابة.";
 "Move the caret to the closest heading before the current position." = "نقل المؤشر إلى أقرب عنوان قبل الموضع الحالي.";
-"Native macOS Markdown writing" = "كتابة Markdown أصلية على macOS";
 "Highlight" = "تمييز";
 "Delete Theme" = "حذف السمة";
 "Typography" = "الطباعة";
@@ -588,7 +573,6 @@
 "Clear the recent document history." = "امسح سجل المستندات الحديثة.";
 "Default Language" = "اللغة الافتراضية";
 "No Default" = "بدون افتراضي";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "يُستخدم لكتل التعليمات البرمجية المُدرجة من شريط الأدوات أو قائمة السياق أو قائمة التنسيق.";
 "Refresh Math Preview" = "تحديث معاينة الرياضيات";
 "Refresh rendered math and diagram previews in the current document." = "يحدّث معاينات الرياضيات والمخططات المرسومة في المستند الحالي.";
 

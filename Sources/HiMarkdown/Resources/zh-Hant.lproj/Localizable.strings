@@ -296,7 +296,6 @@
 "Unpin Folder" = "取消釘選檔案夾";
 
 /* Welcome */
-"Native macOS Markdown writing" = "原生 macOS Markdown 寫作";
 "Recent" = "最近項目";
 "Hi Markdown" = "Hi Markdown";
 
@@ -371,16 +370,6 @@
 "This untitled document is being protected by local autosave until you choose Save." = "在你選擇「儲存」之前，此未命名文件由本機自動儲存保護。";
 
 /* Toolbar — external (on-disk) change warnings */
-"Reload the version currently on disk." = "重新載入磁碟上目前的版本。";
-"Revert to the disk version" = "還原至磁碟版本";
-"Changed on disk" = "磁碟上已變更";
-"changed on disk" = "磁碟上已變更";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "此檔案在磁碟上已變更。使用「另存為」可保留本機編輯，或使用「還原至已儲存版本」以重新載入磁碟版本。";
-"Deleted on disk" = "磁碟上已刪除";
-"deleted on disk" = "磁碟上已刪除";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "此檔案在磁碟上已刪除。使用「另存為」可將此文件儲存到新的 Markdown 檔案，或使用「還原至已儲存版本」以放棄本機文件狀態。";
-"Discard the local document state for the deleted file." = "放棄已刪除檔案的本機文件狀態。";
-"Discard local state for the deleted file" = "放棄已刪除檔案的本機狀態";
 
 /* Undo/redo action names (shown as “Undo X” / “Redo X” in the Edit menu) */
 "Cut" = "剪下";
@@ -409,8 +398,6 @@
 "Heading 6" = "標題 6";
 
 /* Welcome buttons + shortcut hint */
-"Open File…" = "打開檔案…";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N 新增 · ⌘O 打開檔案 · ⌘⇧O 打開檔案夾 · ⌘⇧P 快速打開";
 
 /* Theme editor: name field, color-token labels, and import/export panels */
 "Theme name" = "佈景主題名稱";
@@ -501,8 +488,6 @@
 "Hide outline" = "隱藏大綱";
 "Show outline" = "顯示大綱";
 "Word and character count of the current selection" = "目前選取範圍的字數與字元數";
-"Keep your local edits by saving this document to a new file." = "將此文件儲存到新檔案以保留你的本機編輯。";
-"Save local edits as a new file" = "將本機編輯儲存為新檔案";
 "%d word" = "%d 個字";
 "%d words" = "%d 個字";
 "%d char" = "%d 個字元";
@@ -676,7 +661,6 @@
 "Clear the recent document history." = "清除最近文件歷史記錄。";
 "Default Language" = "預設語言";
 "No Default" = "無預設值";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "用於從工具列、內容選單或格式選單插入的程式碼區塊。";
 "Refresh Math Preview" = "重新整理公式預覽";
 "Refresh rendered math and diagram previews in the current document." = "重新整理目前文件中已算繪的公式與圖表預覽。";
 

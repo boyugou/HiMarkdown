@@ -10,7 +10,6 @@
 "Appended after the default stylesheet of HTML, PDF, PNG, and printed output, so your rules win. Does not affect the live editor." = "Wordt na het standaardstijlblad van HTML-, PDF-, PNG- en afdrukuitvoer toegevoegd, zodat jouw regels voorrang krijgen. Heeft geen invloed op de live-editor.";
 "Editor Mode" = "Editormodus";
 "Export Theme" = "Thema exporteren";
-"changed on disk" = "gewijzigd op schijf";
 "Crash Recovery Error" = "Fout bij crashherstel";
 "Select the current source line." = "De huidige bronregel selecteren.";
 "Footnote" = "Voetnoot";
@@ -50,7 +49,6 @@
 "Pin Folder" = "Map vastzetten";
 "Wrap the selection as a Markdown link." = "De selectie omsluiten als Markdown-link.";
 "Reset" = "Herstel";
-"Discard local state for the deleted file" = "Lokale status van het verwijderde bestand verwijderen";
 "Enter a line number. Current line: %d." = "Voer een regelnummer in. Huidige regel: %d.";
 "Date Modified (Newest)" = "Wijzigingsdatum (nieuwste eerst)";
 "Save As…" = "Bewaar als …";
@@ -67,7 +65,6 @@
 "Move the selected line block up." = "Het geselecteerde regelblok omhoog verplaatsen.";
 "The file's bytes are not valid %@. Try a different encoding." = "De bytes van het bestand zijn geen geldige %@. Probeer een andere codering.";
 "Code · string" = "Code · tekenreeks";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "Dit bestand is op schijf gewijzigd. Gebruik ‘Bewaar als’ om lokale wijzigingen te behouden, of ‘Herstel naar bewaarde versie’ om de schijfversie opnieuw te laden.";
 "Show Code Block Line Numbers" = "Regelnummers in codeblokken tonen";
 "Apply italic Markdown formatting." = "Markdown-cursiefopmaak toepassen.";
 "Insert Row Below" = "Rij eronder invoegen";
@@ -86,7 +83,6 @@
 "Apply inline code formatting." = "Inline-code-opmaak toepassen.";
 "Copy the selected Markdown as rendered HTML." = "De geselecteerde Markdown kopiëren als gerenderde HTML.";
 "Enter a new name for “%@”." = "Voer een nieuwe naam in voor ‘%@’.";
-"deleted on disk" = "verwijderd op schijf";
 "Increase Heading Level" = "Kopniveau verhogen";
 "Folder options" = "Mapopties";
 "Tree" = "Boomstructuur";
@@ -99,7 +95,6 @@
 "Revert %@ to the last saved version?" = "%@ herstellen naar de laatst bewaarde versie?";
 "Open the native replace interface." = "De systeemvervangingsinterface openen.";
 "Find in Folder…" = "Zoeken in map …";
-"Revert to the disk version" = "Herstellen naar de schijfversie";
 "If you don't save, your changes to %@ will be permanently discarded." = "Als je niet bewaart, gaan je wijzigingen in %@ definitief verloren.";
 "You can restore it from the Trash." = "Je kunt het herstellen vanuit de prullenmand.";
 "Editor Width" = "Editorbreedte";
@@ -139,7 +134,6 @@
 "Export this document as a paginated PDF file." = "Dit document exporteren als gepagineerd PDF-bestand.";
 "Open documents in source mode" = "Documenten openen in broncodemodus";
 "Code · attribute" = "Code · attribuut";
-"Changed on disk" = "Gewijzigd op schijf";
 "Create a new Markdown document." = "Een nieuw Markdown-document aanmaken.";
 "Could not %@ “%@”." = "Kon ‘%@’ niet %@.";
 "Code background" = "Codeachtergrond";
@@ -150,7 +144,6 @@
 "Print…" = "Druk af …";
 "Open a new untitled Markdown document tab." = "Een nieuw naamloos Markdown-documenttabblad openen.";
 "Center the writing column in the editor window." = "De schrijfkolom centreren in het editorvenster.";
-"Discard the local document state for the deleted file." = "De lokale documentstatus van het verwijderde bestand verwijderen.";
 "New document" = "Nieuw document";
 "Blockquote" = "Citaat";
 "New Markdown File" = "Nieuw Markdown-bestand";
@@ -220,7 +213,6 @@
 "Appearance" = "Weergave";
 "Export as Image" = "Exporteren als afbeelding";
 "Check Document Now" = "Document nu controleren";
-"Deleted on disk" = "Verwijderd op schijf";
 "Layout" = "Lay-out";
 "Heading 3" = "Kop 3";
 "Duplicate to Customize" = "Dupliceren om aan te passen";
@@ -243,7 +235,6 @@
 "%@ · %@ selected" = "%@ · %@ geselecteerd";
 "Sort every line touched by the selection in reverse case-insensitive alphabetical order." = "Elke regel die door de selectie wordt geraakt sorteren in omgekeerde, niet-hoofdlettergevoelige alfabetische volgorde.";
 "Fuzzy-find a file in the open workspace folder." = "Een bestand in de geopende werkruimtemap vinden via vage zoekopdracht.";
-"Save local edits as a new file" = "Lokale wijzigingen bewaren als nieuw bestand";
 "Insert Table" = "Tabel invoegen";
 "Convert the current block to Heading 5." = "Het huidige blok omzetten naar kop 5.";
 "(untitled heading)" = "(kop zonder titel)";
@@ -259,7 +250,6 @@
 "Sort Ascending" = "Oplopend sorteren";
 "Convert selected text to lowercase." = "Geselecteerde tekst omzetten naar kleine letters.";
 "saved" = "bewaard";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "Dit bestand is op schijf verwijderd. Gebruik ‘Bewaar als’ om dit document in een nieuw Markdown-bestand te behouden, of ‘Herstel naar bewaarde versie’ om de lokale documentstatus te verwijderen.";
 "Source Code Mode" = "Broncodemodus";
 "Toggle smart dash substitution." = "Slimme streepjesvervanging in-/uitschakelen.";
 "Copy Code Block" = "Codeblok kopiëren";
@@ -271,7 +261,6 @@
 "not saved yet" = "nog niet bewaard";
 "If you don't save, your changes will be permanently discarded." = "Als je niet bewaart, gaan je wijzigingen definitief verloren.";
 "Solstice Light" = "Solstice licht";
-"Reload the version currently on disk." = "De versie die momenteel op schijf staat opnieuw laden.";
 "Sort Column Ascending" = "Kolom oplopend sorteren";
 "Unpin Folder" = "Map losmaken";
 "Search the contents of files in the open workspace folder." = "De inhoud van bestanden in de geopende werkruimtemap doorzoeken.";
@@ -347,7 +336,6 @@
 "Bulleted List" = "Lijst met opsommingstekens";
 "Jump to Selection" = "Naar selectie springen";
 "Link" = "Link";
-"Keep your local edits by saving this document to a new file." = "Behoud je lokale wijzigingen door dit document in een nieuw bestand te bewaren.";
 "Font Size" = "Lettergrootte";
 "Clear Menu" = "Menu wissen";
 "Code Block" = "Codeblok";
@@ -393,7 +381,6 @@
 "Regular Expression" = "Reguliere expressie";
 "Invalid regular expression." = "Ongeldige reguliere expressie.";
 "Toggle the active line highlight." = "Markering van de actieve regel in-/uitschakelen.";
-"Open File…" = "Open bestand …";
 "Close the active Markdown document tab." = "Het actieve Markdown-documenttabblad sluiten.";
 "Filter headings" = "Koppen filteren";
 "Clear filter" = "Filter wissen";
@@ -507,7 +494,6 @@
 "Smart Dashes" = "Slimme streepjes";
 "Sort By" = "Sorteer op";
 "Export as RTF" = "Exporteren als RTF";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N nieuw · ⌘O bestand openen · ⌘⇧O map openen · ⌘⇧P snel openen";
 "Heading 2" = "Kop 2";
 "Print the current rendered Markdown document." = "Het huidige gerenderde Markdown-document afdrukken.";
 "Show Document Statistics" = "Documentstatistieken tonen";
@@ -544,7 +530,6 @@
 "Markdown" = "Markdown";
 "Reduce the writing column width." = "De breedte van de schrijfkolom verkleinen.";
 "Move the caret to the closest heading before the current position." = "De cursor naar de dichtstbijzijnde kop vóór de huidige positie verplaatsen.";
-"Native macOS Markdown writing" = "Native Markdown-schrijven voor macOS";
 "Highlight" = "Markering";
 "Delete Theme" = "Thema verwijderen";
 "Typography" = "Typografie";
@@ -588,7 +573,6 @@
 "Clear the recent document history." = "De geschiedenis van recente documenten wissen.";
 "Default Language" = "Standaardtaal";
 "No Default" = "Geen standaard";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "Wordt gebruikt voor codeblokken die worden ingevoegd via de knoppenbalk, het contextmenu of het opmaakmenu.";
 "Refresh Math Preview" = "Formulevoorbeeld vernieuwen";
 "Refresh rendered math and diagram previews in the current document." = "Gerenderde formule- en diagramvoorbeelden in het huidige document vernieuwen.";
 

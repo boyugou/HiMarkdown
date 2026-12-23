@@ -10,6 +10,8 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - The iPhone and iPad keyboard capitalizes sentences, marks misspelled words, suggests words, and corrects them. Code, formulas, addresses, HTML, and front matter stay as typed. Correct Spelling Automatically in Settings turns the correction off.
 - On iPhone and iPad, Insert adds a picture, table, link, code block, formula, footnote, callout, or divider. Underline is available too, also with ⌘U.
+- On the Mac, Settings → Themes shows a short page in the selected theme, drawn by the editor. It changes with every color of a theme you edit.
+- On the Mac, a window without a document lists recent folders below the recent documents.
 - A new table on iPhone and iPad opens in its first cell. While a cell is edited, a menu adds, moves, and deletes rows and columns, aligns the column, and deletes the table.
 - A PDF has the paper size, margins, and page numbers that you choose: in the save panel on Mac, and in the settings on iPhone and iPad. Each Heading 1 can start a new page.
 - A PDF has bookmarks for its headings, which Preview and other apps show as a table of contents. Its title, author, subject, and keywords come from the document's front matter.
@@ -31,6 +33,10 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - On the Mac, some shortcuts moved because the system uses the old ones, or because a MacBook has no free function keys: Code is Control-Command-C, Math Block is Shift-Command-M, Focus Mode is Control-Command-O, and Typewriter Mode is Control-Command-T.
 - On the Mac, the Edit menu has one Find submenu that also holds Find in Folder, and Smart Punctuation is beside Substitutions. The View menu shows or hides the sidebar, also with Control-Command-S.
 - On the Mac, the context menu offers Heading 4 to Heading 6.
+- On the Mac, the notice for a file that another app changed or deleted says what that means for your edits and what each button does with them.
+- On the Mac, every setting for code blocks is in Settings → Appearance, including the language of a new block, which was in Markdown.
+- On the Mac, a window without a document has one main button and shortens long names in the middle, so that their endings stay visible.
+- On the Mac, Acknowledgements lists each library with its license in readable paragraphs.
 - A PDF has US Letter pages in the regions that use that paper and A4 pages elsewhere. Before, it was always A4 on Mac and always US Letter on iPhone and iPad.
 
 ### Fixed

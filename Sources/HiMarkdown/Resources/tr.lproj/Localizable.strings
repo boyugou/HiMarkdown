@@ -10,7 +10,6 @@
 "Appended after the default stylesheet of HTML, PDF, PNG, and printed output, so your rules win. Does not affect the live editor." = "HTML, PDF, PNG ve yazdırılan çıktının varsayılan stil sayfasından sonra eklenir; böylece kurallarınız geçerli olur. Canlı düzenleyiciyi etkilemez.";
 "Editor Mode" = "Düzenleyici Modu";
 "Export Theme" = "Temayı Dışa Aktar";
-"changed on disk" = "diskte değişti";
 "Crash Recovery Error" = "Çökme Kurtarma Hatası";
 "Select the current source line." = "Geçerli kaynak satırını seç.";
 "Footnote" = "Dipnot";
@@ -50,7 +49,6 @@
 "Pin Folder" = "Klasörü Sabitle";
 "Wrap the selection as a Markdown link." = "Seçimi bir Markdown bağlantısı olarak sar.";
 "Reset" = "Sıfırla";
-"Discard local state for the deleted file" = "Silinen dosyanın yerel durumunu sil";
 "Enter a line number. Current line: %d." = "Bir satır numarası girin. Geçerli satır: %d.";
 "Date Modified (Newest)" = "Değiştirilme Tarihi (En Yeni)";
 "Save As…" = "Farklı Kaydet…";
@@ -67,7 +65,6 @@
 "Move the selected line block up." = "Seçili satır bloğunu yukarı taşı.";
 "The file's bytes are not valid %@. Try a different encoding." = "Dosyanın baytları geçerli %@ değil. Farklı bir kodlama deneyin.";
 "Code · string" = "Kod · dizgi";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "Bu dosya diskte değişti. Yerel düzenlemeleri korumak için Farklı Kaydet'i, diskteki sürümü yeniden yüklemek için Kaydedilene Geri Dön'ü kullanın.";
 "Show Code Block Line Numbers" = "Kod Bloğu Satır Numaralarını Göster";
 "Apply italic Markdown formatting." = "İtalik Markdown biçimlendirmesi uygula.";
 "Insert Row Below" = "Aşağıya Satır Ekle";
@@ -86,7 +83,6 @@
 "Apply inline code formatting." = "Satır içi kod biçimlendirmesi uygula.";
 "Copy the selected Markdown as rendered HTML." = "Seçili Markdown'ı işlenmiş HTML olarak kopyala.";
 "Enter a new name for “%@”." = "“%@” için yeni bir ad girin.";
-"deleted on disk" = "diskte silindi";
 "Increase Heading Level" = "Başlık Düzeyini Artır";
 "Folder options" = "Klasör seçenekleri";
 "Tree" = "Ağaç";
@@ -99,7 +95,6 @@
 "Revert %@ to the last saved version?" = "%@ son kaydedilen sürüme geri döndürülsün mü?";
 "Open the native replace interface." = "Yerel değiştirme arayüzünü aç.";
 "Find in Folder…" = "Klasörde Bul…";
-"Revert to the disk version" = "Diskteki sürüme geri dön";
 "If you don't save, your changes to %@ will be permanently discarded." = "Kaydetmezseniz, %@ belgesinde yaptığınız değişiklikler kalıcı olarak silinecek.";
 "You can restore it from the Trash." = "Çöp'ten geri yükleyebilirsiniz.";
 "Editor Width" = "Düzenleyici Genişliği";
@@ -139,7 +134,6 @@
 "Export this document as a paginated PDF file." = "Bu belgeyi sayfalandırılmış bir PDF dosyası olarak dışa aktar.";
 "Open documents in source mode" = "Belgeleri kaynak modunda aç";
 "Code · attribute" = "Kod · öznitelik";
-"Changed on disk" = "Diskte değişti";
 "Create a new Markdown document." = "Yeni bir Markdown belgesi oluştur.";
 "Could not %@ “%@”." = "“%@” %@ işlemi yapılamadı.";
 "Code background" = "Kod arka planı";
@@ -150,7 +144,6 @@
 "Print…" = "Yazdır…";
 "Open a new untitled Markdown document tab." = "Yeni bir adsız Markdown belgesi sekmesi aç.";
 "Center the writing column in the editor window." = "Yazma sütununu düzenleyici penceresinde ortala.";
-"Discard the local document state for the deleted file." = "Silinen dosyanın yerel belge durumunu sil.";
 "New document" = "Yeni belge";
 "Blockquote" = "Alıntı";
 "New Markdown File" = "Yeni Markdown Dosyası";
@@ -220,7 +213,6 @@
 "Appearance" = "Görünüm";
 "Export as Image" = "Görüntü Olarak Dışa Aktar";
 "Check Document Now" = "Belgeyi Şimdi Denetle";
-"Deleted on disk" = "Diskte silindi";
 "Layout" = "Yerleşim";
 "Heading 3" = "Başlık 3";
 "Duplicate to Customize" = "Özelleştirmek İçin Çoğalt";
@@ -243,7 +235,6 @@
 "%@ · %@ selected" = "%@ · %@ seçili";
 "Sort every line touched by the selection in reverse case-insensitive alphabetical order." = "Seçimin değdiği her satırı büyük/küçük harf duyarsız ters alfabetik sırada sırala.";
 "Fuzzy-find a file in the open workspace folder." = "Açık çalışma alanı klasöründe bulanık dosya bul.";
-"Save local edits as a new file" = "Yerel düzenlemeleri yeni bir dosya olarak kaydet";
 "Insert Table" = "Tablo Ekle";
 "Convert the current block to Heading 5." = "Geçerli bloğu Başlık 5'e dönüştür.";
 "(untitled heading)" = "(adsız başlık)";
@@ -259,7 +250,6 @@
 "Sort Ascending" = "Artan Sırala";
 "Convert selected text to lowercase." = "Seçili metni küçük harfe dönüştür.";
 "saved" = "kaydedildi";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "Bu dosya diskte silindi. Bu belgeyi yeni bir Markdown dosyasında tutmak için Farklı Kaydet'i, yerel belge durumunu silmek için Kaydedilene Geri Dön'ü kullanın.";
 "Source Code Mode" = "Kaynak Kodu Modu";
 "Toggle smart dash substitution." = "Akıllı tire değiştirmeyi aç/kapat.";
 "Copy Code Block" = "Kod Bloğunu Kopyala";
@@ -271,7 +261,6 @@
 "not saved yet" = "henüz kaydedilmedi";
 "If you don't save, your changes will be permanently discarded." = "Kaydetmezseniz, değişiklikleriniz kalıcı olarak silinecek.";
 "Solstice Light" = "Solstice Açık";
-"Reload the version currently on disk." = "Şu anda diskte olan sürümü yeniden yükle.";
 "Sort Column Ascending" = "Sütunu Artan Sırala";
 "Unpin Folder" = "Klasör Sabitlemesini Kaldır";
 "Search the contents of files in the open workspace folder." = "Açık çalışma alanı klasöründeki dosyaların içeriğinde ara.";
@@ -347,7 +336,6 @@
 "Bulleted List" = "Madde İmli Liste";
 "Jump to Selection" = "Seçime Atla";
 "Link" = "Bağlantı";
-"Keep your local edits by saving this document to a new file." = "Bu belgeyi yeni bir dosyaya kaydederek yerel düzenlemelerinizi koruyun.";
 "Font Size" = "Yazı Tipi Boyutu";
 "Clear Menu" = "Menüyü Temizle";
 "Code Block" = "Kod Bloğu";
@@ -393,7 +381,6 @@
 "Regular Expression" = "Düzenli İfade";
 "Invalid regular expression." = "Geçersiz düzenli ifade.";
 "Toggle the active line highlight." = "Etkin satır vurgusunu aç/kapat.";
-"Open File…" = "Dosya Aç…";
 "Close the active Markdown document tab." = "Etkin Markdown belgesi sekmesini kapat.";
 "Filter headings" = "Başlıkları filtrele";
 "Clear filter" = "Filtreyi temizle";
@@ -507,7 +494,6 @@
 "Smart Dashes" = "Akıllı Tireler";
 "Sort By" = "Sıralama Ölçütü";
 "Export as RTF" = "RTF Olarak Dışa Aktar";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N yeni · ⌘O dosya aç · ⌘⇧O klasör aç · ⌘⇧P hızlı aç";
 "Heading 2" = "Başlık 2";
 "Print the current rendered Markdown document." = "Geçerli işlenmiş Markdown belgesini yazdır.";
 "Show Document Statistics" = "Belge İstatistiklerini Göster";
@@ -544,7 +530,6 @@
 "Markdown" = "Markdown";
 "Reduce the writing column width." = "Yazma sütununun genişliğini azalt.";
 "Move the caret to the closest heading before the current position." = "İmleci geçerli konumdan önceki en yakın başlığa taşı.";
-"Native macOS Markdown writing" = "Yerel macOS Markdown yazımı";
 "Highlight" = "Vurgu";
 "Delete Theme" = "Temayı Sil";
 "Typography" = "Tipografi";
@@ -588,7 +573,6 @@
 "Clear the recent document history." = "Son belge geçmişini temizle.";
 "Default Language" = "Varsayılan dil";
 "No Default" = "Varsayılan yok";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "Araç çubuğundan, bağlam menüsünden veya Biçim menüsünden eklenen kod blokları için kullanılır.";
 "Refresh Math Preview" = "Matematik Önizlemesini Yenile";
 "Refresh rendered math and diagram previews in the current document." = "Geçerli belgedeki işlenmiş matematik ve diyagram önizlemelerini yeniler.";
 

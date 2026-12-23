@@ -20,24 +20,9 @@ struct MarkdownSettingsView: View {
     @AppStorage(EditorPreferences.markdownLatexMathDelimitersKey)
     private var enableLatexMathDelimiters =
         EditorPreferences.defaultMarkdownLatexMathDelimiters
-    @AppStorage(EditorPreferences.defaultCodeBlockLanguageKey)
-    private var defaultCodeBlockLanguage = EditorPreferences.defaultCodeBlockLanguage
 
     var body: some View {
         Form {
-            Section(L("Code Blocks")) {
-                Picker(L("Default Language"), selection: defaultCodeBlockLanguageBinding) {
-                    Text(L("No Default")).tag(EditorPreferences.defaultCodeBlockLanguage)
-                    Divider()
-                    ForEach(CodeFenceLanguageCompletion.languages, id: \.self) { language in
-                        Text(language).tag(language)
-                    }
-                }
-                Text(L("Used for code blocks inserted from the toolbar, context menu, or Format menu."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
             Section(L("Optional Syntax")) {
                 Toggle(L("Subscript (~text~)"), isOn: $enableSubscript)
                 Toggle(L("Superscript (^text^)"), isOn: $enableSuperscript)
@@ -66,22 +51,10 @@ struct MarkdownSettingsView: View {
                 enableFootnotes = EditorPreferences.defaultMarkdownFootnotes
                 enableAutolinks = EditorPreferences.defaultMarkdownAutolinks
                 enableLatexMathDelimiters = EditorPreferences.defaultMarkdownLatexMathDelimiters
-                defaultCodeBlockLanguage = EditorPreferences.defaultCodeBlockLanguage
             }
         }
         .formStyle(.grouped)
         .frame(minWidth: 480)
         .padding()
-    }
-
-    private var defaultCodeBlockLanguageBinding: Binding<String> {
-        Binding(
-            get: {
-                EditorPreferences.sanitizedCodeBlockLanguage(defaultCodeBlockLanguage)
-            },
-            set: { newValue in
-                defaultCodeBlockLanguage = EditorPreferences.sanitizedCodeBlockLanguage(newValue)
-            }
-        )
     }
 }

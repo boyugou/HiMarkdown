@@ -10,7 +10,6 @@
 "Appended after the default stylesheet of HTML, PDF, PNG, and printed output, so your rules win. Does not affect the live editor." = "Додається після стандартної таблиці стилів для HTML, PDF, PNG та друку, тож ваші правила мають пріоритет. Не впливає на живий редактор.";
 "Editor Mode" = "Режим редактора";
 "Export Theme" = "Експортувати тему";
-"changed on disk" = "змінено на диску";
 "Crash Recovery Error" = "Помилка відновлення після збою";
 "Select the current source line." = "Вибрати поточний рядок вихідного коду.";
 "Footnote" = "Виноска";
@@ -50,7 +49,6 @@
 "Pin Folder" = "Закріпити теку";
 "Wrap the selection as a Markdown link." = "Обгорнути виділене як посилання Markdown.";
 "Reset" = "Скинути";
-"Discard local state for the deleted file" = "Відхилити локальний стан видаленого файлу";
 "Enter a line number. Current line: %d." = "Введіть номер рядка. Поточний рядок: %d.";
 "Date Modified (Newest)" = "Дата зміни (спочатку найновіші)";
 "Save As…" = "Зберегти як…";
@@ -67,7 +65,6 @@
 "Move the selected line block up." = "Перемістити виділений блок рядків угору.";
 "The file's bytes are not valid %@. Try a different encoding." = "Байти файлу не є коректними для %@. Спробуйте інше кодування.";
 "Code · string" = "Код · рядок";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "Цей файл було змінено на диску. Скористайтеся «Зберегти як», щоб зберегти локальні зміни, або «Повернутися до збереженого», щоб перезавантажити версію з диска.";
 "Show Code Block Line Numbers" = "Показувати номери рядків у блоках коду";
 "Apply italic Markdown formatting." = "Застосувати курсивне накреслення Markdown.";
 "Insert Row Below" = "Вставити рядок нижче";
@@ -86,7 +83,6 @@
 "Apply inline code formatting." = "Застосувати форматування вбудованого коду.";
 "Copy the selected Markdown as rendered HTML." = "Скопіювати виділений Markdown як відрендерений HTML.";
 "Enter a new name for “%@”." = "Введіть нову назву для «%@».";
-"deleted on disk" = "видалено на диску";
 "Increase Heading Level" = "Підвищити рівень заголовка";
 "Folder options" = "Параметри теки";
 "Tree" = "Дерево";
@@ -99,7 +95,6 @@
 "Revert %@ to the last saved version?" = "Повернути «%@» до останньої збереженої версії?";
 "Open the native replace interface." = "Відкрити системний інтерфейс заміни.";
 "Find in Folder…" = "Знайти в теці…";
-"Revert to the disk version" = "Повернутися до версії з диска";
 "If you don't save, your changes to %@ will be permanently discarded." = "Якщо не зберегти, ваші зміни в «%@» буде остаточно відхилено.";
 "You can restore it from the Trash." = "Ви можете відновити його з Кошика.";
 "Editor Width" = "Ширина редактора";
@@ -139,7 +134,6 @@
 "Export this document as a paginated PDF file." = "Експортувати цей документ як посторінковий файл PDF.";
 "Open documents in source mode" = "Відкривати документи в режимі вихідного коду";
 "Code · attribute" = "Код · атрибут";
-"Changed on disk" = "Змінено на диску";
 "Create a new Markdown document." = "Створити новий документ Markdown.";
 "Could not %@ “%@”." = "Не вдалося %@ «%@».";
 "Code background" = "Тло коду";
@@ -150,7 +144,6 @@
 "Print…" = "Надрукувати…";
 "Open a new untitled Markdown document tab." = "Відкрити нову вкладку з документом Markdown без назви.";
 "Center the writing column in the editor window." = "Центрувати колонку письма у вікні редактора.";
-"Discard the local document state for the deleted file." = "Відхилити локальний стан документа для видаленого файлу.";
 "New document" = "Новий документ";
 "Blockquote" = "Цитата";
 "New Markdown File" = "Новий файл Markdown";
@@ -220,7 +213,6 @@
 "Appearance" = "Оформлення";
 "Export as Image" = "Експортувати як зображення";
 "Check Document Now" = "Перевірити документ зараз";
-"Deleted on disk" = "Видалено на диску";
 "Layout" = "Макет";
 "Heading 3" = "Заголовок 3";
 "Duplicate to Customize" = "Дублювати для налаштування";
@@ -243,7 +235,6 @@
 "%@ · %@ selected" = "Вибрано: %@ · %@";
 "Sort every line touched by the selection in reverse case-insensitive alphabetical order." = "Відсортувати кожен зачеплений виділенням рядок у зворотному алфавітному порядку без урахування регістру.";
 "Fuzzy-find a file in the open workspace folder." = "Нечіткий пошук файлу у відкритій теці робочого простору.";
-"Save local edits as a new file" = "Зберегти локальні зміни як новий файл";
 "Insert Table" = "Вставити таблицю";
 "Convert the current block to Heading 5." = "Перетворити поточний блок на заголовок 5.";
 "(untitled heading)" = "(заголовок без назви)";
@@ -259,7 +250,6 @@
 "Sort Ascending" = "Сортувати за зростанням";
 "Convert selected text to lowercase." = "Перетворити виділений текст на малі літери.";
 "saved" = "збережено";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "Цей файл було видалено на диску. Скористайтеся «Зберегти як», щоб зберегти цей документ у новому файлі Markdown, або «Повернутися до збереженого», щоб відхилити локальний стан документа.";
 "Source Code Mode" = "Режим вихідного коду";
 "Toggle smart dash substitution." = "Увімкнути або вимкнути розумну заміну тире.";
 "Copy Code Block" = "Скопіювати блок коду";
@@ -271,7 +261,6 @@
 "not saved yet" = "ще не збережено";
 "If you don't save, your changes will be permanently discarded." = "Якщо не зберегти, ваші зміни буде остаточно відхилено.";
 "Solstice Light" = "Solstice світла";
-"Reload the version currently on disk." = "Перезавантажити поточну версію з диска.";
 "Sort Column Ascending" = "Сортувати стовпець за зростанням";
 "Unpin Folder" = "Відкріпити теку";
 "Search the contents of files in the open workspace folder." = "Шукати за вмістом файлів у відкритій теці робочого простору.";
@@ -347,7 +336,6 @@
 "Bulleted List" = "Маркований список";
 "Jump to Selection" = "Перейти до виділення";
 "Link" = "Посилання";
-"Keep your local edits by saving this document to a new file." = "Збережіть локальні зміни, зберігши цей документ у новому файлі.";
 "Font Size" = "Розмір шрифту";
 "Clear Menu" = "Очистити меню";
 "Code Block" = "Блок коду";
@@ -393,7 +381,6 @@
 "Regular Expression" = "Регулярний вираз";
 "Invalid regular expression." = "Недійсний регулярний вираз.";
 "Toggle the active line highlight." = "Увімкнути або вимкнути підсвічування активного рядка.";
-"Open File…" = "Відкрити файл…";
 "Close the active Markdown document tab." = "Закрити активну вкладку з документом Markdown.";
 "Filter headings" = "Фільтрувати заголовки";
 "Clear filter" = "Очистити фільтр";
@@ -507,7 +494,6 @@
 "Smart Dashes" = "Розумні тире";
 "Sort By" = "Сортувати за";
 "Export as RTF" = "Експортувати як RTF";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N — новий · ⌘O — відкрити файл · ⌘⇧O — відкрити теку · ⌘⇧P — швидке відкриття";
 "Heading 2" = "Заголовок 2";
 "Print the current rendered Markdown document." = "Надрукувати поточний відрендерений документ Markdown.";
 "Show Document Statistics" = "Показати статистику документа";
@@ -544,7 +530,6 @@
 "Markdown" = "Markdown";
 "Reduce the writing column width." = "Зменшити ширину колонки письма.";
 "Move the caret to the closest heading before the current position." = "Перемістити курсор до найближчого заголовка перед поточною позицією.";
-"Native macOS Markdown writing" = "Рідне письмо в Markdown для macOS";
 "Highlight" = "Виділення";
 "Delete Theme" = "Видалити тему";
 "Typography" = "Типографіка";
@@ -588,7 +573,6 @@
 "Clear the recent document history." = "Очистити історію недавніх документів.";
 "Default Language" = "Мова за замовчуванням";
 "No Default" = "Без значення за замовчуванням";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "Використовується для блоків коду, вставлених з панелі інструментів, контекстного меню або меню «Формат».";
 "Refresh Math Preview" = "Оновити попередній перегляд формул";
 "Refresh rendered math and diagram previews in the current document." = "Оновлює відрендерені попередні перегляди формул і діаграм у поточному документі.";
 

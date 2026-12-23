@@ -131,6 +131,13 @@ warning again if the file changes anew. On Mac, resolving access and checking
 open files happens in the background. If an older check finishes after a
 newer request for the same tab, only the newer result can update the editor.
 
+On Mac, a notice above the page says what happened to the file and what that
+means for the text in the window. A changed file with unsaved edits: the edits
+are not saved, `Save As…` keeps them in a new file, and `Revert to Saved` loads
+the changed file and loses them. A deleted or moved file: the window holds the
+only copy, `Save As…` keeps it, and `Discard` drops it. While the notice is
+there, neither Save nor autosave writes to the file.
+
 ### Security-scoped bookmarks and file coordination
 
 **Status:** Supported
@@ -314,7 +321,10 @@ blockquotes, links, accent markup, inline code / kbd / samp backgrounds, and the
 ==highlight== tint). Built-in themes are read-only; "Duplicate to Customize"
 creates an editable user copy, whose name, appearance, and per-token colors are
 edited (an Appearance segmented control and color wells) and which can be
-deleted. User themes and the selection persist across launches (`ThemeStore`).
+deleted. Beside the list, a short page shows the selected theme in the theme's
+own appearance. The editor draws it, with the fonts and code block theme from
+Settings, and it follows each color while it is edited. User themes and the
+selection persist across launches (`ThemeStore`).
 
 On iOS/iPadOS, the editor's Settings sheet exposes the built-in themes as a
 deliberate subset (no user-theme creation): selecting one applies it live to the
@@ -501,8 +511,10 @@ view.
 
 **Status:** Supported
 
-A welcome view is presented when no document is open, offering entry points into
-recent and new documents.
+A window without a document offers New Document, Open…, and Open Folder…, up to
+five recent documents, and up to three pinned or recent folders. A long name is
+shortened in the middle, so that its version and its file type stay visible. The
+view scrolls in a small window.
 
 ## macOS integration
 
