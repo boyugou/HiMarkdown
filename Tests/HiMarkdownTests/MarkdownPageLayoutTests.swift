@@ -443,7 +443,15 @@ final class MarkdownPageLayoutTests: XCTestCase {
         try layOut("> > [!NOTE]\n> > text\n> >\n> after\n\nEnd")
         let panel = try XCTUnwrap(view.quoteDecorations(in: view.bounds).callouts.first).panel
         XCTAssertGreaterThanOrEqual(try textRect("after").minY - panel.maxY, metrics.paragraphGap - 1)
-        XCTAssertGreaterThan(panel.maxY - (try textRect("text").maxY), metrics.calloutPadding)
+        let padding = panel.maxY - (try textRect("text").maxY)
+        try layOut("> > [!NOTE]\n> > text\n>\n> after\n\nEnd")
+        let other = try XCTUnwrap(view.quoteDecorations(in: view.bounds).callouts.first).panel
+        XCTAssertEqual(padding, other.maxY - (try textRect("text").maxY), accuracy: 1, "the empty line takes no room")
+    }
+
+    func testTextBehindAClosingTagStartsAtTheColumn() throws {
+        try layOut("<details>\n<summary>Title</summary>\n\nInside\n\n</details> More text\n\nEnd")
+        XCTAssertEqual(try textRect("More").minX, column.left, accuracy: 0.5)
     }
 
     func testTextBehindAClosingTagKeepsItsDistance() throws {

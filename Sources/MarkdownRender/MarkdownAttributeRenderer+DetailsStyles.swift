@@ -165,8 +165,10 @@ public extension MarkdownAttributeRenderer {
             collapseStructuralLine(in: attributed, lineRange: line)
             return NSMaxRange(line)
         }
-        concealRun(in: attributed, range: tag)
-        return NSMaxRange(tag)
+        let rest = NSRange(location: NSMaxRange(tag), length: NSMaxRange(line) - NSMaxRange(tag))
+        let text = source.rangeOfCharacter(from: .whitespaces.inverted, range: rest).location
+        concealRun(in: attributed, range: NSRange(location: tag.location, length: text - tag.location))
+        return text
     }
 
     /// From the start of the line to the end of its first tag.

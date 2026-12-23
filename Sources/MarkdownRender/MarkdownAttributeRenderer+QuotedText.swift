@@ -102,7 +102,7 @@ private struct QuotedTextPass {
     private func applyPadding(to rows: [MarkdownQuotedRow], at index: Int, isCallout: Bool) {
         let row = rows[index]
         let top = metrics.calloutPadding - metrics.textRise
-        let bottom = metrics.calloutPadding + metrics.textRise
+        let bottom = calloutBottomPadding
         if isCallout {
             attributed.addParagraphSpace(
                 before: index == rows.startIndex ? top : 0, after: index == rows.endIndex - 1 ? bottom : 0,
@@ -110,9 +110,9 @@ private struct QuotedTextPass {
             )
         }
         if let alert = row.nestedAlert {
-            let isLast = index == rows.endIndex - 1 || rows[index + 1].nestedAlert?.start != alert.start
             attributed.addParagraphSpace(
-                before: row.line.location == alert.start ? top : 0, after: isLast ? bottom : 0, in: row.line
+                before: row.line.location == alert.start ? top : 0,
+                after: endsNestedCallout(rows, at: index) ? bottom : 0, in: row.line
             )
         }
         if row.panel == nil || row.panel ?? 0 < 0 {
@@ -121,6 +121,13 @@ private struct QuotedTextPass {
                 leading: 0, trailing: row.nestedAlert == nil ? 0 : metrics.calloutTrailingPadding, in: row.line
             )
         }
+    }
+
+    private var calloutBottomPadding: CGFloat { metrics.calloutPadding + metrics.textRise }
+
+    private func endsNestedCallout(_ rows: [MarkdownQuotedRow], at index: Int) -> Bool {
+        guard let alert = rows[index].nestedAlert else { return false }
+        return index == rows.endIndex - 1 || rows[index + 1].nestedAlert?.start != alert.start
     }
 
     private func trailingInset(of row: MarkdownQuotedRow, isCallout: Bool) -> CGFloat {
@@ -137,13 +144,18 @@ private struct QuotedTextPass {
         guard let role = row.role else {
             // An empty line between two others is the gap between them. At the end of the quote,
             // or with the caret on it, it is the line where the next text will be typed.
-            guard index + 1 < rows.endIndex, rows[index + 1].depth >= row.depth, !holdsCaret(row.line) else { return }
+            guard index + 1 < rows.endIndex, !holdsCaret(row.line) else { return }
             let below = rows[index + 1]
             var gap = rhythm.gap(from: above, to: below.role ?? .text(inItem: false), acrossEmptyLine: true)
             if below.depth != rows[index - 1].depth { gap = max(gap, metrics.paragraphGap) }
+            // The last line of an inner quote only ends it. The gap stands in front of the next line.
+            if below.depth < row.depth { gap = 0 }
             attributed.removeAttribute(.kern, range: row.line)
             attributed.removeAttribute(.hiMarkdownQuoteMetricsCarrier, range: row.line)
             attributed.addAttributes(renderer.emptyLineAttributes(height: gap), range: row.line)
+            if endsNestedCallout(rows, at: index) {
+                attributed.addParagraphSpace(before: 0, after: calloutBottomPadding, in: row.line)
+            }
             return
         }
         guard row.panel == nil || row.panel != rows[index - 1].panel else { return }
