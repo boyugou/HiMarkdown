@@ -69,7 +69,10 @@ public extension MarkdownTableEditor {
     /// empty header that is not present in the source; it is dropped here (and
     /// `cursorRow` rebased down by one) before the join, so the rebuilt block
     /// stays headerless and no blank header line leaks into the file.
+    ///
+    /// A table whose columns line up in the source keeps lining up.
     static func rebuildEdit(
+        text: String,
         table: TableBlock,
         rows: [[String]],
         cursorRow: Int,
@@ -89,7 +92,9 @@ public extension MarkdownTableEditor {
         // to every rebuilt row, so a structural edit doesn't flatten the table
         // out to column 0. The cursor math below reads the full rendered row, so
         // the indent is accounted for automatically.
-        let renderedRows = rows.map { table.leadingIndent + renderRow($0) }
+        let renderedRows = isAligned(table, in: text)
+            ? alignedRows(rows, separatorIndex: table.isHeaderless ? 0 : 1, indent: table.leadingIndent)
+            : rows.map { table.leadingIndent + renderRow($0) }
         let replacement = renderedRows.joined(separator: table.newline)
         let safeRow = min(max(0, cursorRow), renderedRows.count - 1)
         var cursorOffset = table.blockRange.location

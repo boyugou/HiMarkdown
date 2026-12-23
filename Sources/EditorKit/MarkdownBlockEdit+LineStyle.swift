@@ -29,6 +29,20 @@ public extension MarkdownBlockEditor {
         return MarkdownStyledLine(in: source, at: location).headingLevel
     }
 
+    /// The type that the commands above give the line at `location` and what encloses it.
+    static func lineType(at location: Int, in source: NSString) -> MarkdownLineType {
+        guard location >= 0, location <= source.length else { return MarkdownLineType() }
+        let line = MarkdownStyledLine(in: source, at: location)
+        let list: MarkdownLineType.List? = line.task != nil
+            ? .task
+            : line.list.map { $0.numberRange == nil ? .bulleted : .numbered }
+        let underline = line.underline(in: source).map { source.substring(with: $0.content).contains("=") ? 1 : 2 }
+        return MarkdownLineType(
+            headingLevel: line.heading == nil ? underline ?? 0 : line.headingLevel,
+            list: list, isQuoted: line.quoteDepth > 0
+        )
+    }
+
     private static func lineStyleEdit(
         _ style: MarkdownLineStyler.Style, source: NSString, selection: NSRange
     ) -> MarkdownBlockEdit? {
@@ -88,6 +102,15 @@ public extension MarkdownBlockEditor {
             selectedRangeAfterEdit: NSRange(location: range.location + replacement.utf16.count, length: 0)
         )
     }
+}
+
+/// What a line is, for controls that show it.
+public struct MarkdownLineType: Equatable, Sendable {
+    public enum List: Equatable, Sendable { case bulleted, numbered, task }
+
+    public var headingLevel = 0
+    public var list: List?
+    public var isQuoted = false
 }
 
 /// Collects the edits for the selected lines, and for what is inside the list items among them:
