@@ -41,7 +41,7 @@ extension MarkdownDOCXExporter.DocumentBuilder {
                 index += 1
             case .quote:
                 let runEnd = blocks.endOfQuote(from: index, in: nsSource)
-                output += quoteParagraphs(blocks[index..<runEnd])
+                output += quoteParagraphs(Array(blocks[index..<runEnd]))
                 index = runEnd
             case .unorderedListItem, .orderedListItem, .taskListItem:
                 let (xml, runEnd) = listRun(from: index)

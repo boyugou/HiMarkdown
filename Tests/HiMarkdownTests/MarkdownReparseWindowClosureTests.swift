@@ -19,6 +19,11 @@ final class MarkdownReparseWindowClosureTests: XCTestCase {
         assertEditMatchesFullParse(in: "a\\\n\nb\n- c\n", at: 3, deleting: 1, inserting: "")
     }
 
+    func testAnIndentedLineOfAQuoteDependsOnTheLinesAbove() {
+        assertEditMatchesFullParse(in: "> a\n>\n>     *b*\n>     *c*\n", at: 5, inserting: " d")
+        assertEditMatchesFullParse(in: "> a\n> d\n>     *b*\n>     *c*\n", at: 6, deleting: 1, inserting: "")
+    }
+
     private func assertEditMatchesFullParse(
         in source: String, at location: Int, deleting length: Int = 0, inserting text: String, line: UInt = #line
     ) {

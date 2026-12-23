@@ -418,7 +418,9 @@ extension MarkdownReparseWindowPlanner {
             let clamped = NSIntersectionRange(runRange, NSRange(location: 0, length: nsSource.length))
             guard clamped.length > 0 else { continue }
             let text = nsSource.substring(with: clamped)
-            guard text.utf8.contains(where: Self.pairsAcrossSoftBreaks) else { continue }
+            // An indented line of a quote is code or text depending on the lines above it.
+            guard text.utf8.contains(where: Self.pairsAcrossSoftBreaks)
+                || anchorRun == .quote && MarkdownQuotedIndentedCode.mayBeIn(text) else { continue }
             expansion = expansion.map { NSUnionRange($0, clamped) } ?? clamped
         }
         return expansion.map(RunExpansion.expand) ?? .none

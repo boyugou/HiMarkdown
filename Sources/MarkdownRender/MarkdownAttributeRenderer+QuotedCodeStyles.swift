@@ -1,10 +1,10 @@
 import MarkdownCore
 import PlatformKit
 
-/// Renders a fenced code block written inside a blockquote (`> ```lang … > ```)
+/// Renders a code block written inside a blockquote (`> ```lang … > ``` or `>     code`)
 /// as a code panel, keeping the quote's indent and left bar. Renderer-only: it
 /// runs as a post-pass over the source-ordered blocks and restyles runs of
-/// `.quote` lines whose stripped content forms a fenced code block, so the parser
+/// `.quote` lines whose stripped content forms a code block, so the parser
 /// and the `.quote`-block-driven quote bars are untouched. The `>` markers are
 /// already concealed by `styleQuoteBlock`; this pass adds the code font, the code
 /// panel, and a code paragraph style offset by the quote indent, and conceals the
@@ -14,7 +14,8 @@ public extension MarkdownAttributeRenderer {
         to attributed: NSMutableAttributedString,
         orderedBlocks: [MarkdownBlock],
         source: String,
-        restrictedTo: NSRange?
+        restrictedTo: NSRange?,
+        isBodyOfCallout: Bool = false
     ) {
         let ns = source as NSString
         var i = 0
@@ -25,27 +26,43 @@ public extension MarkdownAttributeRenderer {
             for fence in MarkdownQuotedCodeFence.closedFences(in: orderedBlocks, rows: i..<runEnd, source: ns) {
                 applyQuotedCodeStyling(
                     orderedBlocks,
-                    fence: fence,
+                    rows: fence.openingRow...fence.closingRow,
+                    isFenced: true,
+                    language: fence.language,
                     attributed: attributed,
                     source: ns,
                     restrictedTo: restrictedTo
                 )
+            }
+            // The parser has marked the lines of code, and most quotes have none.
+            if orderedBlocks[i..<runEnd].contains(where: { !$0.quotedCodeRanges.isEmpty }) || isBodyOfCallout {
+                for rows in MarkdownQuotedIndentedCode.runs(in: orderedBlocks, rows: i..<runEnd, source: ns) {
+                    applyQuotedCodeStyling(
+                        orderedBlocks,
+                        rows: rows,
+                        isFenced: false,
+                        language: nil,
+                        attributed: attributed,
+                        source: ns,
+                        restrictedTo: restrictedTo
+                    )
+                }
             }
             i = runEnd
         }
     }
 
     private func applyQuotedCodeStyling(
-        _ blocks: [MarkdownBlock], fence: MarkdownQuotedCodeFence,
+        _ blocks: [MarkdownBlock], rows: ClosedRange<Int>, isFenced: Bool, language: String?,
         attributed: NSMutableAttributedString, source ns: NSString, restrictedTo: NSRange?
     ) {
-        let open = fence.openingRow
-        let close = fence.closingRow
+        let open = rows.lowerBound
+        let close = rows.upperBound
         let depth = MarkdownBlockquote.markerRun(atLineStart: blocks[open].sourceRange.location, in: ns).depth
         let quoteIndent = MarkdownAttributeRenderer.quoteIndentStep * CGFloat(max(1, depth))
         let background = codeBlockBackground(
             blockOriginID: blocks[open].sourceRange.location,
-            language: fence.language,
+            language: language,
             leadingInset: quoteIndent
         )
         let paragraph = quotedCodeParagraphStyle(quoteDepth: depth)
@@ -58,7 +75,9 @@ public extension MarkdownAttributeRenderer {
         // split the run into per-line panels whose borders read as horizontal
         // stripes inside the quote/callout. Mirrors how a top-level fenced block
         // tags its whole `sourceRange`.
-        let blockSpan = NSIntersectionRange(fence.sourceRange(in: blocks), full)
+        let blockSpan = NSIntersectionRange(
+            NSUnionRange(blocks[open].sourceRange, blocks[close].sourceRange), full
+        )
         if blockSpan.length > 0, restrictedTo.map({ MarkdownRenderRange.intersects(blockSpan, $0) }) ?? true {
             attributed.addAttributes([.hiMarkdownCodeBlock: background, .paragraphStyle: paragraph], range: blockSpan)
         }
@@ -76,7 +95,7 @@ public extension MarkdownAttributeRenderer {
             attributed.removeAttribute(.hiMarkdownCheckboxGlyph, range: innerClamped)
             attributed.removeAttribute(.kern, range: innerClamped)
             attributed.removeAttribute(.strikethroughStyle, range: innerClamped)
-            if idx == open || idx == close {
+            if isFenced, idx == open || idx == close {
                 attributed.addAttributes([.foregroundColor: PlatformColor.clear,
                                           .font: PlatformFont.systemFont(ofSize: 0.1)], range: innerClamped)
             } else {
