@@ -26,9 +26,12 @@ extension MarkdownRTFExporter.Renderer {
                 // twip value past signed-16-bit (32767) and wrap negative in
                 // strict RTF readers.
                 let indent = min(360 * (depth + 1), 30000)
-                let content = source === nsSource
-                    ? renderInline(in: block.contentRange)
-                    : renderInlineMarkdown(substring(source, block.contentRange))
+                let heading = block.headingOfListItem(in: source)
+                let text = heading?.contentRange ?? block.contentRange
+                var content = source === nsSource
+                    ? renderInline(in: text)
+                    : renderInlineMarkdown(substring(source, text))
+                if case .heading(let level)? = heading?.kind { content = headingText(content, level: level) }
                 let marker = listMarker(block: block, source: source, depth: depth, counters: &counters)
                 // Deeper levels reset when we step back out, so clear counters
                 // strictly deeper than the current item.

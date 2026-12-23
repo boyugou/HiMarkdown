@@ -207,3 +207,21 @@ extension MarkdownParser {
         return NSRange(location: lineRange.location + closingStart, length: nsLine.length - closingStart)
     }
 }
+
+public extension MarkdownBlock {
+    /// The heading that starts on the line of this list item, as in `- ## Title`, in the
+    /// coordinates of the document. The line stays a line of the list. A task has no heading,
+    /// because its text starts with the checkbox.
+    func headingOfListItem(in source: NSString) -> MarkdownBlock? {
+        guard kind == .unorderedListItem || kind == .orderedListItem,
+              NSMaxRange(contentRange) <= source.length else { return nil }
+        // Most items have none, so do not copy their text.
+        var start = contentRange.location
+        while start < NSMaxRange(contentRange), source.character(at: start) == 0x20 { start += 1 }
+        guard start < NSMaxRange(contentRange), source.character(at: start) == 0x23 else { return nil }
+        let parser = MarkdownParser()
+        guard let heading = parser.parseATXHeadingLine(source.substring(with: contentRange)),
+              !heading.isEmptyHeading else { return nil }
+        return parser.shift(heading, by: contentRange.location)
+    }
+}

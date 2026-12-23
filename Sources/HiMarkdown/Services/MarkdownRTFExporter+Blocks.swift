@@ -158,11 +158,14 @@ extension MarkdownRTFExporter.Renderer {
 
     /// Heading paragraph: larger font (scaled by level) and bold.
     private func headingParagraph(level: Int, content: String) -> String {
-        let clamped = max(1, min(6, level))
+        "\\pard\\sa120\\sb120" + headingText(content, level: level) + "\\par\n"
+    }
+
+    func headingText(_ content: String, level: Int) -> String {
         // 1 -> 32pt … 6 -> 13pt, in half-points.
         let sizes = [64, 56, 48, 40, 32, 26]
-        let fs = sizes[clamped - 1]
-        return "\\pard\\sa120\\sb120\\fs\(fs)\\b " + content + "\\b0\\fs\(MarkdownRTFExporter.bodyHalfPoints)\\par\n"
+        let size = sizes[max(1, min(6, level)) - 1]
+        return "\\fs\(size)\\b " + content + "\\b0\\fs\(MarkdownRTFExporter.bodyHalfPoints)"
     }
 
     /// Blockquote: italic, indented, with a left border bar. The inner source

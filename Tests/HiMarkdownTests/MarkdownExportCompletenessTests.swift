@@ -136,6 +136,25 @@ final class MarkdownExportCompletenessTests: XCTestCase {
         )
     }
 
+    func testAHeadingBehindAListMarkerIsAHeading() throws {
+        XCTAssertEqual(
+            html("- # Foo *a*\n  text\n- ## Bar ##"),
+            "<ul><li><h1>Foo <em>a</em></h1>text</li><li><h2>Bar</h2></li></ul>"
+        )
+        XCTAssertEqual(html("1. ### A\n\n   text"), "<ol><li><h3>A</h3><p>text</p></li></ol>")
+        XCTAssertEqual(html("> - # A"), "<blockquote><ul><li><h1>A</h1></li></ul></blockquote>")
+        // A heading has one line, so a backslash at its end breaks nothing.
+        XCTAssertEqual(html("- # A\\\n  text"), "<ul><li><h1>A\\</h1>text</li></ul>")
+        for source in ["- #tag", "- #", "- # ", "- [ ] # A"] {
+            XCTAssertFalse(html(source).contains("<h1"), source)
+        }
+        let document = word("- # Foo\n- bar")
+        XCTAssertTrue(document.contains(#"<w:pStyle w:val="Heading1"/><w:numPr>"#), document)
+        XCTAssertTrue(document.contains(">Foo<"), document)
+        let text = try rtf("- # Foo\n- bar")
+        XCTAssertTrue(text.contains(#"\bullet\tab \fs64\b Foo\b0"#), text)
+    }
+
     func testRawHTMLIsKeptInRTF() throws {
         try assertTextOfRTFAndWord("<div align=\"center\">\nHello\n</div>", contains: ["Hello"])
     }

@@ -71,8 +71,11 @@ extension MarkdownDOCXExporter.DocumentBuilder {
         if case .taskListItem(let isCompleted, _) = block.kind {
             prefix = MarkdownDOCXExporter.run(isCompleted ? "\u{2611} " : "\u{2610} ", style: RunStyle())
         }
-        let runs = renderInlineRuns(in: block.contentRange)
-        return "<w:p><w:pPr><w:numPr><w:ilvl w:val=\"\(level)\"/><w:numId w:val=\"\(numID)\"/></w:numPr></w:pPr>\(prefix)\(runs)</w:p>"
+        let heading = block.headingOfListItem(in: nsSource)
+        var style = ""
+        if case .heading(let level)? = heading?.kind { style = "<w:pStyle w:val=\"Heading\(level)\"/>" }
+        let runs = renderInlineRuns(in: heading?.contentRange ?? block.contentRange)
+        return "<w:p><w:pPr>\(style)<w:numPr><w:ilvl w:val=\"\(level)\"/><w:numId w:val=\"\(numID)\"/></w:numPr></w:pPr>\(prefix)\(runs)</w:p>"
     }
 
     private func listContinuationParagraph(_ block: MarkdownBlock) -> String {
