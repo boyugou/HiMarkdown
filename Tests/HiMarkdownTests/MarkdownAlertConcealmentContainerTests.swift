@@ -6,8 +6,7 @@ import XCTest
 @MainActor
 final class MarkdownAlertConcealmentContainerTests: XCTestCase {
     func testEditingCalloutProseKeepsTheIconTasksAndFollowingLayout() throws {
-        let host = makeMarkdownTextViewFocusedEditor()
-        host.window.setContentSize(NSSize(width: 375, height: 520))
+        let host = makeMarkdownTextViewFocusedEditor(size: NSSize(width: 375, height: 520))
         let source = """
         # Callout workflow
 

@@ -71,9 +71,8 @@ final class MarkdownTableCellGrowthTests: XCTestCase {
         ]
         for (value, draft) in cases {
             let source = "| Name | Value |\n| --- | --- |\n| \(value) | Another cell |\n| Next | Row |\n\nAfter."
-            let host = makeMarkdownTextViewFocusedEditor()
+            let host = makeMarkdownTextViewFocusedEditor(size: NSSize(width: 380, height: 700))
             let view = host.container.textView
-            host.window.setContentSize(NSSize(width: 380, height: 700))
             host.container.layoutSubtreeIfNeeded()
             host.container.updateText(source)
             host.container.applyMarkdownRendering(preservingSelection: true)

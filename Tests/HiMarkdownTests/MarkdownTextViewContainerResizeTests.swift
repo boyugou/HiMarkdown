@@ -178,8 +178,7 @@ final class MarkdownTextViewContainerResizeTests: XCTestCase {
             usesFullWidth: false
         ))
         container.setFrameSize(NSSize(width: 2_600, height: 520))
-        container.layoutSubtreeIfNeeded()
-        container.applyMarkdownRendering(preservingSelection: true)
+        container.finalizeDeferredWidthTracking()
         let renderedBeforeResize = container.lastRenderedSnapshot
 
         container.setFrameSize(NSSize(width: 2_800, height: 520))
