@@ -97,7 +97,6 @@
 "If you don't save, your changes to %@ will be permanently discarded." = "Jeśli nie zapiszesz, Twoje zmiany w %@ zostaną trwale odrzucone.";
 "You can restore it from the Trash." = "Możesz go przywrócić z Kosza.";
 "Editor Width" = "Szerokość edytora";
-"New Markdown Document" = "Nowy dokument Markdown";
 "Export as HTML" = "Eksportuj jako HTML";
 "Export" = "Eksportuj";
 "Import theme" = "Importuj motyw";
@@ -146,7 +145,6 @@
 "Blockquote" = "Cytat blokowy";
 "New Markdown File" = "Nowy plik Markdown";
 "Indent the current list or blockquote level." = "Zwiększ wcięcie bieżącego poziomu listy lub cytatu.";
-"Outline" = "Konspekt";
 "Reopen Closed File" = "Otwórz ponownie zamknięty plik";
 "Image" = "Obraz";
 "Discard local edits and restore the last saved document state." = "Odrzuć lokalne zmiany i przywróć ostatnio zapisany stan dokumentu.";
@@ -452,7 +450,6 @@
 "Paste clipboard text without formatting." = "Wklej tekst ze schowka bez formatowania.";
 "Select every find match inside the selection." = "Zaznacz wszystkie dopasowania wyszukiwania wewnątrz zaznaczenia.";
 "Insert Row Above" = "Wstaw wiersz powyżej";
-"Open folder" = "Otwórz folder";
 "Duplicate Line" = "Duplikuj wiersz";
 "Open Folder…" = "Otwórz folder…";
 "Hard Line Break" = "Twardy podział wiersza";

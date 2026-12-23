@@ -78,6 +78,38 @@ final class WindowColumnsTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "Day one\nDay two")
     }
 
+    func testWritingGoesOnWhenTheColumnsChange() async throws {
+        let (workspace, editor, _) = try await open("Day one\n\n| Item | Count |\n| --- | --- |\n| Alpha | 1 |")
+        let controller = editor.controller, view = controller.textView
+        view.selectedRange = NSRange(location: 3, length: 0)
+        XCTAssertTrue(view.becomeFirstResponder())
+        for isWide in [true, false] {
+            workspace.isWide = isWide
+            try await waitFor { workspace.isWide == isWide && view.window != nil && view.isFirstResponder }
+            XCTAssertEqual(view.selectedRange, NSRange(location: 3, length: 0), "wide: \(isWide)")
+        }
+
+        let table = (controller.source as NSString).range(of: "| Item").location
+        controller.reopenCellEditor(carrierLocation: table, displayRow: 1, displayColumn: 0)
+        controller.activeCellField?.insertText("X")
+        controller.activeCellField?.selectedRange = NSRange(location: 2, length: 0)
+        for isWide in [true, false] {
+            workspace.isWide = isWide
+            try await waitFor { workspace.isWide == isWide && controller.activeCellField?.isFirstResponder == true }
+            XCTAssertEqual(controller.activeCellField?.text, "AlphaX", "wide: \(isWide)")
+            XCTAssertEqual(controller.activeCellField?.selectedRange, NSRange(location: 2, length: 0))
+        }
+
+        controller.commitPendingInput()
+        view.resignFirstResponder()
+        workspace.isWide = true
+        try await waitFor { workspace.isWide && view.window != nil }
+        try await Task.sleep(for: .milliseconds(400))
+        XCTAssertNil(controller.editingPlace, "nobody was writing")
+        workspace.split.closeCurrentDocument()
+        try await waitFor { workspace.split.currentOpenDocumentURL == nil }
+    }
+
     func testGoingBackToTheListClosesTheDocument() async throws {
         let (workspace, _, _) = try await open("Day one")
         let list = try XCTUnwrap(workspace.split.rootBrowser.navigationController)

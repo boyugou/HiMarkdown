@@ -51,6 +51,12 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
         outline.stroke()
     }
 
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        guard let host, let editContext else { return }
+        backgroundColor = host.tableCellFieldBackground(for: editContext)
+    }
+
     func configure(host: MarkdownTextView, context: TableCellEditContext) {
         self.host = host
         self.editContext = context

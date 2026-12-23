@@ -156,6 +156,40 @@ final class MarkdownFootnoteRenderingTests: XCTestCase {
         )
     }
 
+    /// Of several notes with one label, the first has the number. Nothing else in the
+    /// document changes when an edit makes another one the first.
+    func testTheNumberGoesToTheNoteThatBecomesTheFirst() throws {
+        let filler = String(repeating: "A paragraph.\n\n", count: 30)
+        let source = "Start.\n\n\(filler)One[^a].\n\n[^a]: Same.\n\n\(filler)[^a]: Same.\n\n\(filler)[^a]: Same.\n"
+        let host = makeMarkdownTextViewFocusedEditor()
+        host.container.updateText(source)
+        let view = host.container.textView
+        func numbered() throws -> [Int] {
+            let storage = try XCTUnwrap(view.textStorage), text = storage.string as NSString
+            var notes: [Int] = [], start = 0
+            while true {
+                let found = text.range(of: "[^a]: ", range: NSRange(location: start, length: text.length - start))
+                guard found.location != NSNotFound else { return notes }
+                notes.append(storage.footnoteNumber(at: found.location) == nil ? 0 : 1)
+                start = NSMaxRange(found)
+            }
+        }
+        func replace(_ range: NSRange, with text: String) {
+            view.setSelectedRange(NSRange(location: NSMaxRange(range), length: 0))
+            view.insertText(text, replacementRange: range)
+            view.setSelectedRange(NSRange(location: 0, length: 0))
+            host.container.applyMarkdownRendering(preservingSelection: true)
+        }
+        replace(NSRange(location: 5, length: 0), with: "")
+        XCTAssertEqual(try numbered(), [1, 0, 0])
+        replace(NSRange(location: 8, length: 0), with: "[^a]: Same.\n\n")
+        XCTAssertEqual(try numbered(), [1, 0, 0, 0])
+        replace(NSRange(location: 8, length: 13), with: "")
+        XCTAssertEqual(try numbered(), [1, 0, 0])
+        replace((view.string as NSString).range(of: "[^a]: "), with: "")
+        XCTAssertEqual(try numbered(), [1, 0])
+    }
+
     func testATableCellShowsTheNumber() throws {
         let source = "One[^long].\n\n| Name |\n| --- |\n| Cell[^note] |\n\n[^note]: N.\n[^long]: L.\n"
         var renderer = MarkdownAttributeRenderer()

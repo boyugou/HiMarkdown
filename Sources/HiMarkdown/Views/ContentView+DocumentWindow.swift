@@ -170,7 +170,7 @@ extension ContentView {
     var windowSessionContent: WindowSessionContent {
         WindowSessionContent(
             files: workspace.documents.map(\.fileURL), active: workspace.activeDocumentID,
-            folder: workspaceFolder?.bookmarkURL, isSidebarVisible: sidebarVisibility != .detailOnly
+            folder: workspaceFolder?.bookmarkURL, isSidebarVisible: sideColumns.wantsSidebar
         )
     }
 
@@ -179,7 +179,7 @@ extension ContentView {
         var session = WindowSession(
             workspace: workspace, positions: documentWindow.positions,
             folderPath: workspaceFolder?.bookmarkURL.standardizedFileURL.path,
-            isSidebarVisible: sidebarVisibility != .detailOnly
+            isSidebarVisible: sideColumns.wantsSidebar
         )
         session.add(&documentWindow.unreachable)
         return session
@@ -190,7 +190,8 @@ extension ContentView {
     /// connected waits for the next launch.
     func reopenDocuments(of session: WindowSession) {
         documentWindow.returningSession = session
-        sidebarVisibility = session.isSidebarVisible ? .all : .detailOnly
+        sideColumns.wantsSidebar = session.isSidebarVisible
+        hidesSidebarByChoice = !session.isSidebarVisible
         documentWindow.unreachable = WindowSession(
             tabs: session.tabs.filter(\.url.isOnDisconnectedDisk),
             folderPath: session.folderPath.flatMap { URL(fileURLWithPath: $0).isOnDisconnectedDisk ? $0 : nil }

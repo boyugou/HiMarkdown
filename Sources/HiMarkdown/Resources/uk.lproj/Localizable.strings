@@ -97,7 +97,6 @@
 "If you don't save, your changes to %@ will be permanently discarded." = "Якщо не зберегти, ваші зміни в «%@» буде остаточно відхилено.";
 "You can restore it from the Trash." = "Ви можете відновити його з Кошика.";
 "Editor Width" = "Ширина редактора";
-"New Markdown Document" = "Новий документ Markdown";
 "Export as HTML" = "Експортувати як HTML";
 "Export" = "Експорт";
 "Import theme" = "Імпортувати тему";
@@ -146,7 +145,6 @@
 "Blockquote" = "Цитата";
 "New Markdown File" = "Новий файл Markdown";
 "Indent the current list or blockquote level." = "Збільшити відступ поточного рівня списку чи цитати.";
-"Outline" = "Структура";
 "Reopen Closed File" = "Відкрити знову закритий файл";
 "Image" = "Зображення";
 "Discard local edits and restore the last saved document state." = "Відхилити локальні зміни й відновити останній збережений стан документа.";
@@ -452,7 +450,6 @@
 "Paste clipboard text without formatting." = "Вставити текст із буфера обміну без форматування.";
 "Select every find match inside the selection." = "Вибрати всі збіги пошуку у виділенні.";
 "Insert Row Above" = "Вставити рядок вище";
-"Open folder" = "Відкрити теку";
 "Duplicate Line" = "Дублювати рядок";
 "Open Folder…" = "Відкрити теку…";
 "Hard Line Break" = "Жорсткий перенос рядка";

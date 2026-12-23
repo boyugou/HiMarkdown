@@ -11,11 +11,6 @@ struct OutlineSidebarView: View {
     private static let outlineRefreshDelay: TimeInterval = 0.08
 
     let text: String
-    /// Anchors the outline's row typography to the editor's body font size,
-    /// so when the user zooms the editor (⌘+/⌘-) the outline scales too.
-    /// Default keeps the outline at a comfortable reading size when the
-    /// caller doesn't have access to the preference (e.g., previews).
-    var baseFontSize: Double = EditorPreferences.defaultFontSize
 
     /// Latest caret location reported by the editor via
     /// `.hiMarkdownSelectionDidChange`, held in a reference box so that recording
@@ -69,10 +64,7 @@ struct OutlineSidebarView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header
-            Divider()
-            filterField
-            Divider()
+            if showsFilter { filterField }
             content
         }
         // Fill the inspector column; the column's own width range is set by
@@ -108,25 +100,6 @@ struct OutlineSidebarView: View {
         }
     }
 
-    private var header: some View {
-        // A left-aligned title with a leading glyph reads as a finished native
-        // inspector header. No trailing heading count — the raw number carried no
-        // useful meaning to the reader and only added visual noise.
-        HStack(spacing: Spacing.small) {
-            Image(systemName: "list.bullet.indent")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-            Text(L("Outline"))
-                .font(.callout)
-                .fontWeight(.semibold)
-            Spacer(minLength: 8)
-        }
-        .padding(.horizontal, Spacing.xLarge)
-        .frame(height: OutlineSidebarPresentation.headerHeight)
-        .background(.bar)
-    }
-
     @ViewBuilder
     private var content: some View {
         if items.isEmpty {
@@ -135,6 +108,8 @@ struct OutlineSidebarView: View {
             outlineList
         }
     }
+
+    private var showsFilter: Bool { OutlineSidebarPresentation.showsFilter(headingCount: items.count) }
 
     private var filterField: some View {
         HStack(spacing: Spacing.small) {
@@ -171,16 +146,10 @@ struct OutlineSidebarView: View {
         .padding(.horizontal, Spacing.medium)
         .frame(height: OutlineSidebarPresentation.filterFieldHeight)
         .background {
-            RoundedRectangle(cornerRadius: OutlineSidebarPresentation.filterFieldCornerRadius, style: .continuous)
-                .fill(Color(nsColor: .controlBackgroundColor).opacity(0.82))
+            RoundedRectangle(cornerRadius: CornerRadius.control, style: .continuous).fill(Color.primary.opacity(0.06))
         }
-        .overlay {
-            RoundedRectangle(cornerRadius: OutlineSidebarPresentation.filterFieldCornerRadius, style: .continuous)
-                .stroke(Color.primary.opacity(0.07), lineWidth: 1)
-        }
-        .padding(.horizontal, OutlineSidebarPresentation.rowHorizontalPadding)
-        .padding(.vertical, OutlineSidebarPresentation.filterVerticalPadding)
-        .background(.bar)
+        .padding(.horizontal, OutlineSidebarPresentation.rowPlateHorizontalInset)
+        .padding(.top, Spacing.medium)
     }
 
     @ViewBuilder
@@ -201,7 +170,6 @@ struct OutlineSidebarView: View {
                                 number: numbers[item.id],
                                 moveAvailability: moveAvailability[item.id],
                                 filterQuery: filterQuery,
-                                baseFontSize: baseFontSize,
                                 showSectionNumbers: $showSectionNumbers,
                                 onSelect: {
                                     suppressNextActiveScrollID = item.id
@@ -251,6 +219,8 @@ struct OutlineSidebarView: View {
         pendingOutlineRefresh = nil
         let refreshedItems = MarkdownOutline.items(for: text)
         items = refreshedItems
+        // Without its field, a filter would hide headings for no visible reason.
+        if !showsFilter { filterQuery = "" }
         refreshOutlineDerivedCaches(for: refreshedItems)
         refreshFilteredItems()
     }

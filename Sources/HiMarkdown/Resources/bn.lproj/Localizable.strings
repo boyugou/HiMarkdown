@@ -97,7 +97,6 @@
 "If you don't save, your changes to %@ will be permanently discarded." = "আপনি সংরক্ষণ না করলে, %@-এ আপনার পরিবর্তনগুলো স্থায়ীভাবে বাতিল হয়ে যাবে।";
 "You can restore it from the Trash." = "আপনি এটি ট্র্যাশ থেকে পুনরুদ্ধার করতে পারেন।";
 "Editor Width" = "এডিটরের প্রস্থ";
-"New Markdown Document" = "নতুন Markdown নথি";
 "Export as HTML" = "HTML হিসেবে এক্সপোর্ট করুন";
 "Export" = "এক্সপোর্ট";
 "Import theme" = "থিম ইম্পোর্ট করুন";
@@ -145,7 +144,6 @@
 "Blockquote" = "ব্লক উদ্ধৃতি";
 "New Markdown File" = "নতুন Markdown ফাইল";
 "Indent the current list or blockquote level." = "বর্তমান তালিকা বা ব্লক উদ্ধৃতির স্তর ইন্ডেন্ট করুন।";
-"Outline" = "রূপরেখা";
 "Reopen Closed File" = "বন্ধ করা ফাইল পুনরায় খুলুন";
 "Image" = "ছবি";
 "Discard local edits and restore the last saved document state." = "স্থানীয় সম্পাদনা বাতিল করুন ও সর্বশেষ সংরক্ষিত নথির অবস্থা পুনরুদ্ধার করুন।";
@@ -452,7 +450,6 @@
 "Paste clipboard text without formatting." = "ফরম্যাটিং ছাড়া ক্লিপবোর্ডের টেক্সট পেস্ট করুন।";
 "Select every find match inside the selection." = "নির্বাচনের ভিতরে প্রতিটি খুঁজে পাওয়া মিল নির্বাচন করুন।";
 "Insert Row Above" = "উপরে সারি সন্নিবেশ করুন";
-"Open folder" = "ফোল্ডার খুলুন";
 "Duplicate Line" = "লাইনের অনুলিপি তৈরি করুন";
 "Open Folder…" = "ফোল্ডার খুলুন…";
 "Hard Line Break" = "হার্ড লাইন বিরতি";

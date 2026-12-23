@@ -97,7 +97,6 @@
 "If you don't save, your changes to %@ will be permanently discarded." = "Si no deseu, els canvis a %@ es descartaran permanentment.";
 "You can restore it from the Trash." = "El podeu recuperar de la paperera.";
 "Editor Width" = "Amplada de l'editor";
-"New Markdown Document" = "Document Markdown nou";
 "Export as HTML" = "Exporta com a HTML";
 "Export" = "Exporta";
 "Import theme" = "Importa un tema";
@@ -146,7 +145,6 @@
 "Blockquote" = "Cita en bloc";
 "New Markdown File" = "Fitxer Markdown nou";
 "Indent the current list or blockquote level." = "Sagna el nivell de llista o cita en bloc actual.";
-"Outline" = "Esquema";
 "Reopen Closed File" = "Torna a obrir el fitxer tancat";
 "Image" = "Imatge";
 "Discard local edits and restore the last saved document state." = "Descarta les modificacions locals i restaura l'últim estat desat del document.";
@@ -452,7 +450,6 @@
 "Paste clipboard text without formatting." = "Enganxa el text del porta-retalls sense format.";
 "Select every find match inside the selection." = "Selecciona totes les coincidències de cerca dins de la selecció.";
 "Insert Row Above" = "Insereix una fila a sobre";
-"Open folder" = "Obre la carpeta";
 "Duplicate Line" = "Duplica la línia";
 "Open Folder…" = "Obre una carpeta…";
 "Hard Line Break" = "Salt de línia forçat";

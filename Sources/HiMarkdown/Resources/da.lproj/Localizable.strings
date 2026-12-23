@@ -97,7 +97,6 @@
 "If you don't save, your changes to %@ will be permanently discarded." = "Hvis du ikke arkiverer, kasseres dine ændringer i %@ permanent.";
 "You can restore it from the Trash." = "Du kan gendanne det fra papirkurven.";
 "Editor Width" = "Editorbredde";
-"New Markdown Document" = "Nyt Markdown-dokument";
 "Export as HTML" = "Eksportér som HTML";
 "Export" = "Eksportér";
 "Import theme" = "Importér tema";
@@ -146,7 +145,6 @@
 "Blockquote" = "Citatblok";
 "New Markdown File" = "Ny Markdown-fil";
 "Indent the current list or blockquote level." = "Indryk det aktuelle liste- eller citatniveau.";
-"Outline" = "Oversigt";
 "Reopen Closed File" = "Åbn lukket fil igen";
 "Image" = "Billede";
 "Discard local edits and restore the last saved document state." = "Kassér lokale ændringer, og gendan den senest arkiverede dokumenttilstand.";
@@ -452,7 +450,6 @@
 "Paste clipboard text without formatting." = "Indsæt tekst fra udklipsholderen uden formatering.";
 "Select every find match inside the selection." = "Vælg alle søgematch inden for markeringen.";
 "Insert Row Above" = "Indsæt række ovenover";
-"Open folder" = "Åbn mappe";
 "Duplicate Line" = "Dupliker linje";
 "Open Folder…" = "Åbn mappe …";
 "Hard Line Break" = "Hårdt linjeskift";

@@ -3,36 +3,51 @@ import SwiftUI
 
 extension ContentView {
     func withWorkspaceSidebar<Detail: View>(@ViewBuilder detail: () -> Detail) -> some View {
-        NavigationSplitView(columnVisibility: $sidebarVisibility) {
-            SidebarView(
-                workspace: workspace,
-                onSelectDocument: activateDocument(id:),
-                onAddDocument: { addDocument() },
-                onCloseDocument: closeDocument(at:),
-                onOpenDocumentInNewWindow: openInNewWindow(sessionID:),
-                workspaceFolder: workspaceFolder,
-                onOpenFolder: openWorkspaceFolder,
-                onCloseFolder: closeWorkspaceFolder,
-                onOpenFile: openFileFromWorkspaceFolder,
-                onOpenFileInNewWindow: { openInNewWindow($0) },
-                onNewFile: newFileInWorkspaceFolder,
-                onNewFolder: newFolderInWorkspaceFolder,
-                onRevealInFinder: revealInFinder,
-                onCopyPath: copyPathToPasteboard,
-                onRename: renameWorkspaceFile,
-                onDuplicate: duplicateWorkspaceFile,
-                onMoveToTrash: moveWorkspaceFileToTrash,
-                onSortChanged: refreshWorkspaceFolder,
-                onOpenFolderURL: { openWorkspaceFolder(at: $0) }
-            )
+        NavigationSplitView(columnVisibility: sidebarVisibility) {
+            SidebarView(workspace: workspace, folder: workspaceFolder, actions: sidebarActions)
+                .onGeometryChange(for: CGFloat.self, of: \.size.width) {
+                    sideColumns.measured(.sidebar, width: $0)
+                }
+                // The split view reads this only from the outermost modifier.
+                .navigationSplitViewColumnWidth(min: SideColumns.minimumSidebarWidth, ideal: 240, max: 320)
         } detail: {
             detail()
         }
-        .onChange(of: sidebarVisibility) { _, visibility in
+        .onChange(of: sideColumns.wantsSidebar) { _, isWanted in
             if let folder = workspaceFolder {
-                workspaceFolderService.rememberSidebarVisibility(visibility != .detailOnly, for: folder.bookmarkURL)
+                workspaceFolderService.rememberSidebarVisibility(isWanted, for: folder.bookmarkURL)
             }
         }
+    }
+
+    private var sidebarActions: SidebarActions {
+        SidebarActions(
+            showDocument: activateDocument(id:),
+            closeDocument: { id in
+                if let index = workspace.documents
+                    .firstIndex(where: { $0.sessionID == id }) { closeDocument(at: index) }
+            },
+            openDocumentInNewWindow: openInNewWindow(sessionID:),
+            newDocument: { addDocument() },
+            openFiles: { $0.forEach(openFileFromWorkspaceFolder) },
+            openFileInNewWindow: { openInNewWindow($0) },
+            newFile: newFileInWorkspaceFolder,
+            newFolder: newFolderInWorkspaceFolder,
+            rename: renameWorkspaceFile,
+            duplicate: duplicateWorkspaceFile,
+            move: moveWorkspaceFiles(_:into:),
+            moveToTrash: moveWorkspaceFileToTrash,
+            revealInFinder: revealInFinder,
+            copyPath: copyPathToPasteboard,
+            openFolder: openWorkspaceFolder,
+            openRecentFolder: { openWorkspaceFolder(at: $0) },
+            closeFolder: closeWorkspaceFolder,
+            sortChanged: refreshWorkspaceFolder,
+            focusEditor: {
+                guard let editor = documentWindow.positions.editor?.textView else { return }
+                editor.window?.makeFirstResponder(editor)
+            }
+        )
     }
 
     /// Prompts for a folder and shows its Markdown file tree in the sidebar.
@@ -166,6 +181,25 @@ extension ContentView {
             }
             refreshWorkspaceFolder()
         }, failed: { presentFileOperationFailure(.rename, url: url, error: $0) })
+    }
+
+    /// Moves files that were dragged onto a folder of the sidebar.
+    func moveWorkspaceFiles(_ urls: [URL], into directory: URL) {
+        guard let folder = workspaceFolder else { return }
+        for url in urls {
+            let destination = directory.appendingPathComponent(url.lastPathComponent)
+            guard !destination.isSameDocument(as: url) else { continue }
+            documentWindows.relocate(url, { relocation in
+                guard !relocation.isTaken(destination) else {
+                    throw WorkspaceFileMutation.MutationError.destinationExists(destination)
+                }
+                try workspaceFolderService.withFolderAccess(folder) {
+                    try WorkspaceFileMutation.move(url, to: destination)
+                    relocation.finish(destination)
+                }
+                refreshWorkspaceFolder()
+            }, failed: { presentFileOperationFailure(.move, url: url, error: $0) })
+        }
     }
 
     /// Duplicates a file or folder (`name copy.ext`) under the folder's
@@ -315,7 +349,7 @@ extension ContentView {
             workspaceFolder == nil && workspaceFolderRefreshGeneration.value == generation
         }) else { return }
         workspaceFolder = restored
-        sidebarVisibility = workspaceFolderService.isLastFolderSidebarVisible ? .all : .detailOnly
+        sideColumns.wantsSidebar = workspaceFolderService.isLastFolderSidebarVisible
         startWatchingWorkspaceFolder(restored.url)
     }
 
@@ -327,37 +361,5 @@ extension ContentView {
         workspaceFolder = restored
         workspaceImageAccessRevision &+= 1
         startWatchingWorkspaceFolder(restored.url)
-    }
-
-    /// Reveals the workspace sidebar once a second document is open. Called from
-    /// the new/open-document paths rather than a view `.onChange` so the body's
-    /// modifier chain stays small enough for the Swift type-checker. The sidebar
-    /// is not force-hidden when the count drops back to one — once shown, the
-    /// user controls dismissal.
-    func autoShowSidebarIfMultipleDocuments() {
-        if workspace.documents.count > 1, sidebarVisibility != .all {
-            revealSidebarAnimated()
-        }
-    }
-
-    /// Reveals the sidebar if it is currently collapsed, so a freshly opened
-    /// workspace folder is visible.
-    func revealSidebar() {
-        if sidebarVisibility == .detailOnly {
-            revealSidebarAnimated()
-        }
-    }
-
-    /// Sets `sidebarVisibility = .all`, animated unless the system's Reduce
-    /// Motion accessibility setting is on, in which case the change is
-    /// instant.
-    private func revealSidebarAnimated() {
-        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
-            sidebarVisibility = .all
-            return
-        }
-        withAnimation(.easeInOut(duration: 0.16)) {
-            sidebarVisibility = .all
-        }
     }
 }

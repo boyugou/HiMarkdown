@@ -9,7 +9,13 @@ extension MarkdownTextView {
         if context.isHeader { return palette.color(.codeBackground) }
         let base = palette.color(.background)
         if context.sourceRow >= 2, (context.sourceRow - 2) % 2 == 1 {
-            return base.blended(withFraction: 0.45, of: palette.color(.codeBackground)) ?? base
+            // Mixing fixes the colors, and outside of drawing those of the system's
+            // appearance. The window can have the other one.
+            var stripe = base
+            effectiveAppearance.performAsCurrentDrawingAppearance {
+                stripe = base.blended(withFraction: 0.45, of: palette.color(.codeBackground)) ?? base
+            }
+            return stripe
         }
         return base
     }

@@ -32,7 +32,10 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
     private var isEditorWaitingForList = false
     /// Between one column and two, the system takes the editor off the screen to
     /// put it elsewhere. Nobody has gone back then, and the document stays open.
-    private var isChangingColumns = false
+    private var isChangingColumns = false {
+        didSet { if isChangingColumns { currentEditor?.holdEditing() } else { currentEditor?.resumeHeldEditing() } }
+    }
+
     /// A flush-and-close → present transition is in flight.
     private var isTransitioningDocument = false
     private typealias CloseAction = (Bool, @escaping () -> Void) -> Void
@@ -440,7 +443,7 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
         return proposedDisplayMode
     }
 
-    func splitViewControllerDidExpand(_ svc: UISplitViewController) { isChangingColumns = false }
+    func splitViewControllerDidExpand(_ svc: UISplitViewController) { columnsDidChange() }
 
     /// Collapsing to a compact width keeps the editor on top when a document is
     /// open, so rotating an iPad with a document open does not drop to the
@@ -449,7 +452,16 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
         _ svc: UISplitViewController,
         topColumnForCollapsingToProposedTopColumn proposedTopColumn: UISplitViewController.Column
     ) -> UISplitViewController.Column {
-        currentEditor != nil ? .secondary : .primary
+        isChangingColumns = true
+        return currentEditor != nil ? .secondary : .primary
+    }
+
+    func splitViewControllerDidCollapse(_ svc: UISplitViewController) { columnsDidChange() }
+
+    private func columnsDidChange() {
+        isChangingColumns = false
+        // iOS 18 puts the editor into the window after this, and does not say so.
+        DispatchQueue.main.async { [weak self] in self?.currentEditor?.resumeHeldEditing() }
     }
 
     // MARK: - UINavigationControllerDelegate

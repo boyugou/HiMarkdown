@@ -282,7 +282,7 @@ final class TableCellEditingUITests: EditorUITestCase {
         let reopened = app.textViews["table-cell.editor"]
         XCTAssertTrue(reopened.waitForExistence(timeout: 5))
         reopened.typeText(" discarded")
-        app.buttons["table-cell.cancel"].tap()
+        press(app.buttons["table-cell.cancel"], orType: XCUIKeyboardKey.escape.rawValue, in: reopened)
         XCTAssertTrue(waitForValue(spoken.replacingOccurrences(of: "Alpha", with: "AlphaX"), in: textView))
         XCTAssertFalse(reopened.exists)
 
@@ -291,7 +291,7 @@ final class TableCellEditingUITests: EditorUITestCase {
         XCTAssertTrue(finalField.waitForExistence(timeout: 5))
         moveCaretToEnd(of: finalField)
         finalField.typeText("Z")
-        app.buttons["table-cell.done"].tap()
+        press(app.buttons["table-cell.done"], orType: "\n", in: finalField)
         XCTAssertTrue(waitForValue(spoken.replacingOccurrences(of: "Alpha", with: "AlphaXZ"), in: textView))
         XCTAssertFalse(finalField.exists)
     }

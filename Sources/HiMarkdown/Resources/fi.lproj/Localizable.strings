@@ -97,7 +97,6 @@
 "If you don't save, your changes to %@ will be permanently discarded." = "Jos et tallenna, muutoksesi kohteeseen %@ hylätään pysyvästi.";
 "You can restore it from the Trash." = "Voit palauttaa sen roskakorista.";
 "Editor Width" = "Editorin leveys";
-"New Markdown Document" = "Uusi Markdown-asiakirja";
 "Export as HTML" = "Vie HTML-muodossa";
 "Export" = "Vie";
 "Import theme" = "Tuo teema";
@@ -146,7 +145,6 @@
 "Blockquote" = "Lainauslohko";
 "New Markdown File" = "Uusi Markdown-tiedosto";
 "Indent the current list or blockquote level." = "Sisennä nykyistä luettelo- tai lainaustasoa.";
-"Outline" = "Jäsennys";
 "Reopen Closed File" = "Avaa suljettu tiedosto uudelleen";
 "Image" = "Kuva";
 "Discard local edits and restore the last saved document state." = "Hylkää paikalliset muutokset ja palauta viimeksi tallennettu asiakirjatila.";
@@ -452,7 +450,6 @@
 "Paste clipboard text without formatting." = "Liitä leikepöydän teksti ilman muotoilua.";
 "Select every find match inside the selection." = "Valitse kaikki hakuosumat valinnan sisällä.";
 "Insert Row Above" = "Lisää rivi yläpuolelle";
-"Open folder" = "Avaa kansio";
 "Duplicate Line" = "Kahdenna rivi";
 "Open Folder…" = "Avaa kansio …";
 "Hard Line Break" = "Kova rivinvaihto";

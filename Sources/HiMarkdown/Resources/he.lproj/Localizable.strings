@@ -97,7 +97,6 @@
 "If you don't save, your changes to %@ will be permanently discarded." = "אם לא תשמור, השינויים שלך ב‑%@ יבוטלו לצמיתות.";
 "You can restore it from the Trash." = "ניתן לשחזר אותו מסל האשפה.";
 "Editor Width" = "רוחב העורך";
-"New Markdown Document" = "מסמך Markdown חדש";
 "Export as HTML" = "ייצוא כ‑HTML";
 "Export" = "ייצוא";
 "Import theme" = "ייבוא ערכת נושא";
@@ -146,7 +145,6 @@
 "Blockquote" = "ציטוט";
 "New Markdown File" = "קובץ Markdown חדש";
 "Indent the current list or blockquote level." = "הזחת רמת הרשימה או הציטוט הנוכחית.";
-"Outline" = "ראשי פרקים";
 "Reopen Closed File" = "פתיחה מחדש של קובץ שנסגר";
 "Image" = "תמונה";
 "Discard local edits and restore the last saved document state." = "ביטול העריכות המקומיות ושחזור מצב המסמך השמור האחרון.";
@@ -452,7 +450,6 @@
 "Paste clipboard text without formatting." = "הדבקת טקסט מלוח הגזירים ללא עיצוב.";
 "Select every find match inside the selection." = "בחירת כל התאמות החיפוש בתוך הבחירה.";
 "Insert Row Above" = "הוספת שורה מעל";
-"Open folder" = "פתיחת תיקייה";
 "Duplicate Line" = "שכפול שורה";
 "Open Folder…" = "פתיחת תיקייה…";
 "Hard Line Break" = "מעבר שורה קשיח";

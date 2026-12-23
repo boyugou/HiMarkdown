@@ -105,6 +105,7 @@ final class EditingStateTests: XCTestCase {
         editor.textView.selectedRange = NSRange(location: 4, length: 0)
         editor.textView.insertText("[^a]")
         editor.textView.selectedRange = NSRange(location: 1, length: 0)
+        editor.applyRendering(preservingSelection: true)
         XCTAssertEqual(try number(at: "[^a] "), "1")
         XCTAssertEqual(try number(at: "[^b]\n"), "2")
         XCTAssertEqual(try number(at: "[^a]:"), "1")

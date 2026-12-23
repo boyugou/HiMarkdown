@@ -429,7 +429,7 @@ extension MarkdownTextViewContainer {
                 expansionBlocks: resolution.reparseBlocks,
                 dependents: footnotes.places(
                     changedFrom: previousFootnotes, blocks: resolution.reparseBlocks,
-                    spans: resolution.sourceOrderedSpans
+                    spans: resolution.sourceOrderedSpans, in: resolution.document.source as NSString
                 )
             )
         // Render block content (tables, images, math) to the text COLUMN width

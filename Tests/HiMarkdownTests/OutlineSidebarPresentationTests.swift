@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
@@ -11,8 +12,22 @@ final class OutlineSidebarPresentationTests: XCTestCase {
         XCTAssertLessThan(OutlineSidebarPresentation.idealWidth, OutlineSidebarPresentation.maxWidth)
     }
 
-    func testOutlineRowsAllowBoundedSoftWrapping() {
-        XCTAssertEqual(OutlineSidebarPresentation.rowLineLimit, 3)
+    @MainActor
+    func testARowIsAsHighAsARowOfTheSidebarAndALongHeadingTakesTwoLines() {
+        func height(_ title: String) -> CGFloat {
+            NSHostingView(rootView: OutlineSidebarRowView(
+                item: MarkdownOutline.items(for: "# \(title)")[0], isActive: false, number: nil,
+                moveAvailability: nil, filterQuery: "", showSectionNumbers: .constant(false), onSelect: {},
+                onMove: { _ in }
+            ).frame(width: 260)).fittingSize.height
+        }
+        XCTAssertEqual(height("Plan"), 26, accuracy: 1)
+        XCTAssertEqual(height(String(repeating: "A long heading ", count: 20)), 42, accuracy: 2)
+    }
+
+    func testOnlyALongOutlineHasAFilter() {
+        XCTAssertFalse(OutlineSidebarPresentation.showsFilter(headingCount: 15))
+        XCTAssertTrue(OutlineSidebarPresentation.showsFilter(headingCount: 16))
     }
 
     func testOutlineRowsAvoidPerSelectionAnimations() throws {
@@ -85,7 +100,7 @@ final class OutlineSidebarPresentationTests: XCTestCase {
         let source = try readSourceFile("Sources/HiMarkdown/Views/EditorWorkspaceView.swift")
 
         XCTAssertTrue(
-            source.contains(".inspector(isPresented: $showOutline)"),
+            source.contains(".inspector(isPresented: $outline)"),
             "the outline must be a native trailing inspector column so the editor reflows to the reserved width instead of being clipped by an overlaid panel"
         )
         XCTAssertTrue(

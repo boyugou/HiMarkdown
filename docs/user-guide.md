@@ -62,7 +62,9 @@ any other tool.
   window and tab forward. Close (⌘W) closes the document and then the empty
   window; Close Window (⇧⌘W) closes the window at once.
 - **A folder sidebar.** Open Folder… (⇧⌘O) shows a working directory in a
-  sidebar so you can move between related files. **Open Quickly…** (⇧⌘P) jumps to
+  sidebar, below the documents that are open. Click a file or folder to open it,
+  move with the arrow keys and press Return, or type the first letters of a name.
+  Drag a file onto a folder to move it there. **Open Quickly…** (⇧⌘P) jumps to
   a file by fuzzy name match, and **Find in Folder…** (⇧⌘F) searches the text of
   every file in the folder, with case-sensitive, whole-word, and regular
   expression options.
@@ -186,9 +188,11 @@ connection.
 
 ## Moving around a document
 
-- **Outline sidebar.** A heading outline tracks the section your caret is in,
-  filters by name, and can display automatic section numbers (1, 1.1, 2, …)
-  toggled from the row menu.
+- **Outline.** Show Outline (⇧⌘L) lists the headings beside the page and tracks
+  the section your caret is in. A long outline can be filtered by name, and the
+  row menu can number the sections (1, 1.1, 2, …) or move them. In a narrow
+  window the outline and then the sidebar give way to the page, and return when
+  there is room.
 - **Find and replace.** Find… (⌘F) and Replace… (⌥⌘F) use the system text
   finder; Find Next (⌘G) and Find Previous (⇧⌘G) step through matches.
 - **Jump.** Go to Line… (⌥⌘G) and Jump to Selection (⌘J) move the view; Previous

@@ -36,7 +36,7 @@ final class SettingsPreferencesTests: XCTestCase {
         XCTAssertEqual(EditorPreferences.defaultEditorWidth, 680)
         XCTAssertTrue(EditorPreferences.defaultCenterEditor)
         XCTAssertFalse(EditorPreferences.defaultFullWidthEditor)
-        XCTAssertTrue(EditorPreferences.defaultOutlineVisible)
+        XCTAssertFalse(EditorPreferences.defaultOutlineVisible)
         XCTAssertFalse(EditorPreferences.defaultActiveLineHighlight)
         XCTAssertFalse(EditorPreferences.defaultTypewriterMode)
         XCTAssertFalse(EditorPreferences.defaultFocusMode)

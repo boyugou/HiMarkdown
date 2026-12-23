@@ -80,7 +80,7 @@ enum EditorPreferences {
 
     /// Whether the document outline sidebar is visible in editor windows.
     static let outlineVisibleKey = "hiMarkdownShowOutline"
-    static let defaultOutlineVisible = true
+    static let defaultOutlineVisible = false
 
     /// Whether the outline sidebar prefixes each heading with a computed
     /// hierarchical section number (1, 1.1, …). Presentation only — the source

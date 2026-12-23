@@ -1,0 +1,25 @@
+import Foundation
+
+/// What a person can do in the sidebar.
+@MainActor
+struct SidebarActions {
+    var showDocument: (UUID) -> Void = { _ in }
+    var closeDocument: (UUID) -> Void = { _ in }
+    var openDocumentInNewWindow: (UUID) -> Void = { _ in }
+    var newDocument: () -> Void = {}
+    var openFiles: ([URL]) -> Void = { _ in }
+    var openFileInNewWindow: (URL) -> Void = { _ in }
+    var newFile: (_ directory: URL) -> Void = { _ in }
+    var newFolder: (_ directory: URL) -> Void = { _ in }
+    var rename: (URL) -> Void = { _ in }
+    var duplicate: (URL) -> Void = { _ in }
+    var move: ([URL], _ directory: URL) -> Void = { _, _ in }
+    var moveToTrash: (URL) -> Void = { _ in }
+    var revealInFinder: (URL) -> Void = { _ in }
+    var copyPath: (URL) -> Void = { _ in }
+    var openFolder: () -> Void = {}
+    var openRecentFolder: (URL) -> Void = { _ in }
+    var closeFolder: () -> Void = {}
+    var sortChanged: () -> Void = {}
+    var focusEditor: () -> Void = {}
+}

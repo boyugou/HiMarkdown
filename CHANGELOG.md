@@ -14,6 +14,7 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - On the Mac, a window without a document lists recent folders below the recent documents.
 - On the Mac, New Window (⌥⌘N) opens another window, and Open in New Window moves a document to a window of its own with its unsaved text, its insertion point, and its scroll position.
 - On the Mac, the File menu has Rename…, Move To…, and Duplicate. The open document follows its file, and no other file is ever replaced.
+- On the Mac, files and folders can be dragged to another folder of the sidebar. Open documents follow, and no other file is ever replaced.
 - On the Mac, all windows return at the next launch with their documents, insertion points, scroll positions, folder, and sidebar. Files on a disk that is not connected return once it is.
 - A new table on iPhone and iPad opens in its first cell. While a cell is edited, a menu adds, moves, and deletes rows and columns, aligns the column, and deletes the table.
 - A PDF has the paper size, margins, and page numbers that you choose: in the save panel on Mac, and in the settings on iPhone and iPad. Each Heading 1 can start a new page.
@@ -21,6 +22,7 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Diagrams can be of every type in Mermaid 13, among them Kanban boards, packets, architectures, radar charts, treemaps, Venn and fishbone diagrams, and trees of files.
 - `<div style="page-break-after:always"></div>` starts a new page in PDF files and in print.
 - A picture that cannot be shown says why, beside its description or file name: the file was not found, the folder needs access, or the web address gave no picture. On the Mac, a click on it leads to the address in the source.
+
 
 ### Changed
 
@@ -37,6 +39,9 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A wide picture is as wide as the text column, like tables and code. Before, it was 80 points narrower.
 - Diagrams look like the page around them: they take the colors of the theme and the size of the text, have no background of their own, and are sharp at every size, also in exports. A diagram that names its own Mermaid theme keeps it.
 - Exported web pages and PDF files follow the new look. A formula stands on the page without a gray box.
+- On the Mac, the sidebar is one list with the open documents above the folder. The arrow keys move through it, Return opens a file, typing a name selects it, and a click on the name of a folder opens it. Two open documents of the same name show their folders.
+- On the Mac, the page stays at least 420 points wide. In a narrow window, the outline gives way first and then the sidebar, and both return when there is room. Windows can be as narrow as 480 points.
+- On the Mac, the outline is hidden until you show it. Its rows are more compact, it has no title, and only an outline of more than 15 headings has a filter.
 - On the Mac, some shortcuts moved because the system uses the old ones, or because a MacBook has no free function keys: Code is Control-Command-C, Math Block is Shift-Command-M, Focus Mode is Control-Command-O, and Typewriter Mode is Control-Command-T.
 - On the Mac, the Edit menu has one Find submenu that also holds Find in Folder, and Smart Punctuation is beside Substitutions. The View menu shows or hides the sidebar, also with Control-Command-S.
 - On the Mac, Close (⌘W) closes the document, and then the empty window. Close Window (⇧⌘W) closes the window with all its documents. Both also work in Settings and Acknowledgements.
@@ -49,8 +54,9 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
-- A document stays open when the window goes from one column to two: on a large iPhone turned on its side, and on an iPad when a narrow window is made wider. Before, it was saved and closed.
+- A document stays open when the window goes from one column to two: on a large iPhone turned on its side, and on an iPad when a narrow window is made wider. Before, it was saved and closed. Writing goes on where you were, in the text or in a table cell.
 - Pasting an address over selected words on iPhone and iPad links them. Before, the words were replaced.
+- On the Mac, a table cell that you edit has the color of its row. When the app was light and the system dark, every second row turned black with black text.
 - On the Mac, a click in a tall table cell no longer moves the page. Near the end of a document it could jump to another part of the cell.
 - On iOS 18, an email link that you drop into a document gets the address as its text.
 - On iPhone and iPad, the export of a long document to PDF no longer gives up after 15 seconds.

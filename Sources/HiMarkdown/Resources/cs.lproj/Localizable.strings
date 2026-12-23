@@ -97,7 +97,6 @@
 "If you don't save, your changes to %@ will be permanently discarded." = "Pokud neuložíte, vaše změny v %@ budou trvale zahozeny.";
 "You can restore it from the Trash." = "Můžete jej obnovit z koše.";
 "Editor Width" = "Šířka editoru";
-"New Markdown Document" = "Nový dokument Markdown";
 "Export as HTML" = "Exportovat jako HTML";
 "Export" = "Exportovat";
 "Import theme" = "Importovat motiv";
@@ -146,7 +145,6 @@
 "Blockquote" = "Citace";
 "New Markdown File" = "Nový soubor Markdown";
 "Indent the current list or blockquote level." = "Odsadit aktuální úroveň seznamu nebo citace.";
-"Outline" = "Osnova";
 "Reopen Closed File" = "Znovu otevřít zavřený soubor";
 "Image" = "Obrázek";
 "Discard local edits and restore the last saved document state." = "Zahodit místní úpravy a obnovit naposledy uložený stav dokumentu.";
@@ -452,7 +450,6 @@
 "Paste clipboard text without formatting." = "Vložit text ze schránky bez formátování.";
 "Select every find match inside the selection." = "Vybrat každou nalezenou shodu uvnitř výběru.";
 "Insert Row Above" = "Vložit řádek nad";
-"Open folder" = "Otevřít složku";
 "Duplicate Line" = "Duplikovat řádek";
 "Open Folder…" = "Otevřít složku…";
 "Hard Line Break" = "Pevné zalomení řádku";

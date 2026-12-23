@@ -122,7 +122,12 @@ func escapeAttribute(_ string: String) -> String {
 /// text size: 12 points between paragraphs at a body size of 17 are 0.7 em. A change there
 /// belongs here too.
 let defaultCSS = """
-:root { color-scheme: light dark; }
+:root {
+    color-scheme: light dark;
+    /* An iPhone makes the text of wide lines larger, on paper and on its side. */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
 body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     line-height: 1.5;

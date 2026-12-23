@@ -97,7 +97,6 @@
 "If you don't save, your changes to %@ will be permanently discarded." = "Dacă nu salvezi, modificările tale la %@ vor fi eliminate definitiv.";
 "You can restore it from the Trash." = "O poți restaura din Coșul de gunoi.";
 "Editor Width" = "Lățimea editorului";
-"New Markdown Document" = "Document Markdown nou";
 "Export as HTML" = "Exportă ca HTML";
 "Export" = "Exportă";
 "Import theme" = "Importă tema";
@@ -146,7 +145,6 @@
 "Blockquote" = "Citat";
 "New Markdown File" = "Fișier Markdown nou";
 "Indent the current list or blockquote level." = "Indentează nivelul curent al listei sau al citatului.";
-"Outline" = "Schiță";
 "Reopen Closed File" = "Redeschide fișierul închis";
 "Image" = "Imagine";
 "Discard local edits and restore the last saved document state." = "Renunță la modificările locale și restaurează ultima stare salvată a documentului.";
@@ -452,7 +450,6 @@
 "Paste clipboard text without formatting." = "Lipește textul din clipboard fără formatare.";
 "Select every find match inside the selection." = "Selectează toate rezultatele căutării din interiorul selecției.";
 "Insert Row Above" = "Inserează rând deasupra";
-"Open folder" = "Deschide folderul";
 "Duplicate Line" = "Duplică linia";
 "Open Folder…" = "Deschide folderul…";
 "Hard Line Break" = "Întrerupere de linie forțată";

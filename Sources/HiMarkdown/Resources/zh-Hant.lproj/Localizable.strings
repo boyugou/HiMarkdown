@@ -444,7 +444,6 @@
 
 /* Open Files sidebar */
 "Open Files" = "打開的檔案";
-"New Markdown Document" = "新增 Markdown 文件";
 "New document" = "新增文件";
 "Unsaved changes" = "未儲存的更動";
 "Close tab" = "關閉標籤頁";
@@ -456,7 +455,6 @@
 "Filter headings" = "篩選標題";
 "Clear filter" = "清除篩選條件";
 "No matching headings" = "沒有符合的標題";
-"Outline" = "大綱";
 "Heading level %d: %@" = "標題層級 %d：%@";
 "No headings yet" = "尚無標題";
 "(untitled heading)" = "（無標題的標題）";
@@ -464,7 +462,6 @@
 /* Workspace folder browser */
 "No Markdown files in this folder." = "此檔案夾中沒有 Markdown 檔案。";
 "Folder" = "檔案夾";
-"Open folder" = "打開檔案夾";
 "New Markdown File" = "新增 Markdown 檔案";
 "New Folder" = "新增檔案夾";
 "Close Folder" = "關閉檔案夾";

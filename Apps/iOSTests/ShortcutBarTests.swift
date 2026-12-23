@@ -90,7 +90,13 @@ final class ShortcutBarTests: XCTestCase {
         controls.refresh()
         let bold = try item("editor.bold", in: bar(of: editor.textView))
         XCTAssertTrue(bold.isSelected)
-        XCTAssertEqual(bold.tintColor, MarkdownAccent.currentColor)
+        // Each of these is a new object that chooses its color when it is drawn.
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let traits = UITraitCollection(userInterfaceStyle: style)
+            XCTAssertEqual(
+                bold.tintColor?.resolvedColor(with: traits), MarkdownAccent.currentColor.resolvedColor(with: traits)
+            )
+        }
         withExtendedLifetime(controls) {}
     }
 

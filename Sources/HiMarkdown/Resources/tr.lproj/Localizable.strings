@@ -97,7 +97,6 @@
 "If you don't save, your changes to %@ will be permanently discarded." = "Kaydetmezseniz, %@ belgesinde yaptığınız değişiklikler kalıcı olarak silinecek.";
 "You can restore it from the Trash." = "Çöp'ten geri yükleyebilirsiniz.";
 "Editor Width" = "Düzenleyici Genişliği";
-"New Markdown Document" = "Yeni Markdown Belgesi";
 "Export as HTML" = "HTML Olarak Dışa Aktar";
 "Export" = "Dışa Aktar";
 "Import theme" = "Tema içe aktar";
@@ -146,7 +145,6 @@
 "Blockquote" = "Alıntı";
 "New Markdown File" = "Yeni Markdown Dosyası";
 "Indent the current list or blockquote level." = "Geçerli liste veya alıntı düzeyinin girintisini artır.";
-"Outline" = "Anahat";
 "Reopen Closed File" = "Kapatılan Dosyayı Yeniden Aç";
 "Image" = "Görüntü";
 "Discard local edits and restore the last saved document state." = "Yerel düzenlemeleri sil ve son kaydedilen belge durumunu geri yükle.";
@@ -452,7 +450,6 @@
 "Paste clipboard text without formatting." = "Pano metnini biçimlendirme olmadan yapıştır.";
 "Select every find match inside the selection." = "Seçim içindeki tüm bulma eşleşmelerini seç.";
 "Insert Row Above" = "Yukarıya Satır Ekle";
-"Open folder" = "Klasör aç";
 "Duplicate Line" = "Satırı Çoğalt";
 "Open Folder…" = "Klasör Aç…";
 "Hard Line Break" = "Zorunlu Satır Sonu";

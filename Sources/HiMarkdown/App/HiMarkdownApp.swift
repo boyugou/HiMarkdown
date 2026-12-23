@@ -21,10 +21,11 @@ struct HiMarkdownApp: App {
                 Color.clear
             } else {
                 ContentView(windowID: $windowID)
-                    .frame(minWidth: 760, minHeight: 520)
+                    .frame(minWidth: SideColumns.minimumWindowWidth, minHeight: 400)
             }
         }
         .windowStyle(.titleBar)
+        .defaultSize(width: 960, height: 720)
         .restorationBehavior(restoresLastSession ? .automatic : .disabled)
         .commands {
             HiMarkdownCommands()

@@ -55,6 +55,7 @@ final class EditorViewController: UIViewController {
     /// Whether the window is changing its columns, which takes the editor off the
     /// screen for a moment.
     var isMovingWithinWindow: () -> Bool = { false }
+    var heldEditing: EditingPlace?
     var outlineWidthConstraint: NSLayoutConstraint?
     var lastOutlineInlineAvailability: Bool?
     // Each open document keeps its own layout when another window changes the default.
@@ -372,6 +373,7 @@ final class EditorViewController: UIViewController {
         super.viewDidAppear(animated)
         hasAppeared = true
         adaptOutlineToWindow(restoringPreference: true)
+        resumeHeldEditing()
         performPendingReveal()
         askAboutVersionsIfNeeded()
     }

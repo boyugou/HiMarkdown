@@ -97,7 +97,6 @@
 "If you don't save, your changes to %@ will be permanently discarded." = "保存しない場合、%@ への変更は完全に破棄されます。";
 "You can restore it from the Trash." = "ゴミ箱から復元できます。";
 "Editor Width" = "エディタ幅";
-"New Markdown Document" = "新規 Markdown 書類";
 "Export as HTML" = "HTML として書き出す";
 "Export" = "書き出す";
 "Import theme" = "テーマを読み込む";
@@ -146,7 +145,6 @@
 "Blockquote" = "引用";
 "New Markdown File" = "新規 Markdown ファイル";
 "Indent the current list or blockquote level." = "現在のリストまたは引用のレベルのインデントを増やします。";
-"Outline" = "アウトライン";
 "Reopen Closed File" = "閉じたファイルを再度開く";
 "Image" = "画像";
 "Discard local edits and restore the last saved document state." = "ローカルの編集を破棄し、最後に保存した書類状態に戻します。";
@@ -452,7 +450,6 @@
 "Paste clipboard text without formatting." = "クリップボードのテキストを書式なしでペーストします。";
 "Select every find match inside the selection." = "選択範囲内のすべての検索一致を選択します。";
 "Insert Row Above" = "上に行を挿入";
-"Open folder" = "フォルダを開く";
 "Duplicate Line" = "行を複製";
 "Open Folder…" = "フォルダを開く…";
 "Hard Line Break" = "強制改行";

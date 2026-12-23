@@ -97,7 +97,6 @@
 "If you don't save, your changes to %@ will be permanently discarded." = "اگر ذخیره نکنید، تغییرات شما در %@ برای همیشه از دست می‌رود.";
 "You can restore it from the Trash." = "می‌توانید آن را از سطل زباله بازیابی کنید.";
 "Editor Width" = "عرض ویرایشگر";
-"New Markdown Document" = "سند Markdown جدید";
 "Export as HTML" = "صدور به‌صورت HTML";
 "Export" = "صدور";
 "Import theme" = "ورود پوسته";
@@ -146,7 +145,6 @@
 "Blockquote" = "نقل‌قول";
 "New Markdown File" = "فایل Markdown جدید";
 "Indent the current list or blockquote level." = "تورفتگی سطح فهرست یا نقل‌قول کنونی.";
-"Outline" = "رئوس مطالب";
 "Reopen Closed File" = "بازگشودن فایل بسته‌شده";
 "Image" = "تصویر";
 "Discard local edits and restore the last saved document state." = "دور انداختن ویرایش‌های محلی و بازیابی آخرین وضعیت ذخیره‌شدهٔ سند.";
@@ -452,7 +450,6 @@
 "Paste clipboard text without formatting." = "چسباندن متن تخته‌گیره بدون قالب‌بندی.";
 "Select every find match inside the selection." = "انتخاب همهٔ موارد یافت‌شده درون انتخاب.";
 "Insert Row Above" = "درج ردیف در بالا";
-"Open folder" = "گشودن پوشه";
 "Duplicate Line" = "تکثیر خط";
 "Open Folder…" = "گشودن پوشه…";
 "Hard Line Break" = "شکست خط اجباری";

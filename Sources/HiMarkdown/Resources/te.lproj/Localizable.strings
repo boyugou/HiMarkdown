@@ -443,7 +443,6 @@
 
 /* Open Files sidebar */
 "Open Files" = "తెరిచిన ఫైల్‌లు";
-"New Markdown Document" = "కొత్త Markdown పత్రం";
 "New document" = "కొత్త పత్రం";
 "Unsaved changes" = "సేవ్ చేయని మార్పులు";
 "Close tab" = "ట్యాబ్‌ను మూసివేయి";
@@ -455,7 +454,6 @@
 "Filter headings" = "శీర్షికలను వడపోత చేయి";
 "Clear filter" = "వడపోతను తొలగించు";
 "No matching headings" = "సరిపోలే శీర్షికలు లేవు";
-"Outline" = "రూపరేఖ";
 "Heading level %d: %@" = "శీర్షిక స్థాయి %d: %@";
 "No headings yet" = "ఇంకా శీర్షికలు లేవు";
 "(untitled heading)" = "(శీర్షిక లేని శీర్షిక)";
@@ -463,7 +461,6 @@
 /* Workspace folder browser */
 "No Markdown files in this folder." = "ఈ ఫోల్డర్‌లో Markdown ఫైల్‌లు లేవు.";
 "Folder" = "ఫోల్డర్";
-"Open folder" = "ఫోల్డర్ తెరువు";
 "New Markdown File" = "కొత్త Markdown ఫైల్";
 "New Folder" = "కొత్త ఫోల్డర్";
 "Close Folder" = "ఫోల్డర్‌ను మూసివేయి";

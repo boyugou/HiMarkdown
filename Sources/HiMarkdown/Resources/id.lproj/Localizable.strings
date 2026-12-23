@@ -443,7 +443,6 @@
 
 /* Open Files sidebar */
 "Open Files" = "Berkas Terbuka";
-"New Markdown Document" = "Dokumen Markdown Baru";
 "New document" = "Dokumen baru";
 "Unsaved changes" = "Perubahan belum tersimpan";
 "Close tab" = "Tutup tab";
@@ -455,7 +454,6 @@
 "Filter headings" = "Saring judul";
 "Clear filter" = "Bersihkan saringan";
 "No matching headings" = "Tidak ada judul yang cocok";
-"Outline" = "Kerangka";
 "Heading level %d: %@" = "Tingkat judul %d: %@";
 "No headings yet" = "Belum ada judul";
 "(untitled heading)" = "(judul tanpa nama)";
@@ -463,7 +461,6 @@
 /* Workspace folder browser */
 "No Markdown files in this folder." = "Tidak ada berkas Markdown di folder ini.";
 "Folder" = "Folder";
-"Open folder" = "Buka folder";
 "New Markdown File" = "Berkas Markdown Baru";
 "New Folder" = "Folder Baru";
 "Close Folder" = "Tutup Folder";

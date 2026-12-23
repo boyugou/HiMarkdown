@@ -443,7 +443,6 @@
 
 /* Open Files sidebar */
 "Open Files" = "열린 파일";
-"New Markdown Document" = "새로운 Markdown 도큐멘트";
 "New document" = "새로운 도큐멘트";
 "Unsaved changes" = "저장되지 않은 변경 사항";
 "Close tab" = "탭 닫기";
@@ -455,7 +454,6 @@
 "Filter headings" = "제목 필터링";
 "Clear filter" = "필터 지우기";
 "No matching headings" = "일치하는 제목 없음";
-"Outline" = "개요";
 "Heading level %d: %@" = "제목 레벨 %d: %@";
 "No headings yet" = "아직 제목이 없음";
 "(untitled heading)" = "(제목 없는 제목)";
@@ -463,7 +461,6 @@
 /* Workspace folder browser */
 "No Markdown files in this folder." = "이 폴더에 Markdown 파일이 없습니다.";
 "Folder" = "폴더";
-"Open folder" = "폴더 열기";
 "New Markdown File" = "새로운 Markdown 파일";
 "New Folder" = "새로운 폴더";
 "Close Folder" = "폴더 닫기";
