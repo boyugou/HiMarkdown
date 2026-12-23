@@ -232,9 +232,15 @@ The touch app edits the same plain `.md` files with the same rendering engine.
 
 - **My Files.** The sidebar lists the documents and folders in the app's own
   folder, which the Files app shows as **Hi Markdown** on your device. Search
-  finds names and the text inside documents. **Import from Files…** copies a
-  document into My Files. A document that you open from the Files app, for
-  example in iCloud Drive, stays where it is, and your changes are saved there.
+  finds names and the text inside documents. Deleted items go to **Recently
+  Deleted** in the Files app.
+- **Files elsewhere.** **Open from Files…** and **Add Folder…** in the + menu
+  open documents and whole folders from iCloud Drive or another service. They
+  stay where they are, your changes are saved there, and My Files keeps them at
+  the top of the list. The same is true of a document that you open from the
+  Files app. If the document shows pictures from its folder, choose that folder
+  once when the app asks for it. When two devices changed the same document, the
+  app asks which version to keep, or keeps both.
 - **Editing.** Tap a checkbox to toggle it, and tap a table cell to edit it in
   place. The toolbar above the keyboard puts formatting one tap away and shows
   which formats are active. A format chosen on an empty line or between words

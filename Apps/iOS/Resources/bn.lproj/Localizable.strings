@@ -80,9 +80,7 @@
 "Move" = "সরান";
 "No items selected" = "কোনো আইটেম নির্বাচিত হয়নি";
 "%d items selected" = "%d আইটেম নির্বাচিত হয়েছে";
-"Delete %d items?" = "%d আইটেম মুছবেন?";
 "Deleted %d items" = "%d আইটেম মোছা হয়েছে";
-"Some items could not be deleted." = "কিছু আইটেম মোছা যায়নি।";
 "Copy as Plain Text" = "প্লেইন টেক্সট হিসেবে অনুলিপি করুন";
 "Privacy Policy" = "গোপনীয়তা নীতি";
 "Previous Cell" = "আগের ঘর";
@@ -119,8 +117,6 @@
 "No folders here. Move it into this folder, or pick another." = "এখানে কোনো ফোল্ডার নেই। এটি এই ফোল্ডারে সরান, অথবা অন্য একটি বেছে নিন।";
 "Tap + to create your first Markdown document or a folder." = "+ চাপ দিয়ে প্রথম Markdown নথি বা একটি ফোল্ডার তৈরি করুন।";
 "No Results" = "কোনো ফলাফল নেই";
-"Delete this folder and everything in it?" = "এই ফোল্ডার ও এর ভেতরের সবকিছু মুছবেন?";
-"Import from Files…" = "ফাইলস থেকে আমদানি করুন…";
 "Couldn't add the image" = "ছবি যোগ করা যায়নি";
 "Move Here" = "এখানে সরান";
 "No documents match “%@”." = "“%@”-এর সঙ্গে মেলে এমন কোনো নথি নেই।";
@@ -151,7 +147,6 @@
 "Imported" = "আমদানি করা নথি";
 "Tints the folders, selection, and controls across the app." = "অ্যাপ জুড়ে ফোল্ডার, নির্বাচন ও নিয়ন্ত্রণে রং দেয়।";
 "File Name" = "ফাইলের নাম";
-"Delete this document?" = "এই নথিটি মুছবেন?";
 "Welcome" = "স্বাগতম";
 "Characters (no spaces)" = "অক্ষর (ফাঁকা বাদে)";
 "Ascending" = "আরোহী";

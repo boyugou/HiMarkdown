@@ -7,9 +7,8 @@ import UIKit
 /// newline normalizes to LF) and the file's original text encoding and BOM
 /// (UTF-8 / UTF-16 / UTF-32), reapplied on write.
 ///
-/// Using `UIDocument` gives coordinated reads/writes, autosave, conflict
-/// handling, and open-in-place from the Files app and iCloud Drive for free —
-/// the substrate the document browser and Handoff build on.
+/// `UIDocument` coordinates reads and writes with sync services and other apps,
+/// saves in the background, and reports when another device changed the file.
 class MarkdownUIDocument: UIDocument {
     /// The Markdown source, normalized to LF for the editor. The editor owns
     /// undo (through the text view); the host flags the document dirty via
@@ -97,15 +96,73 @@ class MarkdownUIDocument: UIDocument {
         }
     }
 
-    /// Resolves an iCloud conflict by keeping the current (most recently
-    /// edited) version and discarding the others — the simple policy for a
-    /// plain-text note; the discarded versions remain in iCloud's version
-    /// history. Returns true when a conflict existed.
-    @discardableResult
-    func resolveConflictKeepingCurrent() -> Bool {
-        guard documentState.contains(.inConflict) else { return false }
-        try? NSFileVersion.removeOtherVersionsOfItem(at: fileURL)
-        NSFileVersion.unresolvedConflictVersionsOfItem(at: fileURL)?.forEach { $0.isResolved = true }
-        return true
+    /// The file was moved or renamed elsewhere while it is open here.
+    var onMove: (@MainActor @Sendable (_ old: URL, _ new: URL) -> Void)?
+
+    /// The file was deleted elsewhere while it is open here. `trash` is its place in
+    /// the system's trash, if it went there.
+    var onDeletion: (@MainActor @Sendable (_ trash: URL?) -> Void)?
+
+    override func presentedItemDidMove(to newURL: URL) {
+        let old = fileURL, onMove = onMove, onDeletion = onDeletion
+        super.presentedItemDidMove(to: newURL)
+        Task { @MainActor in
+            // Deleting in the Files app is a move into a trash folder.
+            if newURL.pathComponents.contains(".Trash") { onDeletion?(newURL) } else { onMove?(old, newURL) }
+        }
     }
+
+    /// `UIDocument` answers a deletion by writing the file again. That is right for text
+    /// that was never saved; a document without any stays deleted.
+    override func accommodatePresentedItemDeletion(completionHandler: @escaping @Sendable ((any Error)?) -> Void) {
+        guard !hasUnsavedChanges, let onDeletion else {
+            super.accommodatePresentedItemDeletion(completionHandler: completionHandler)
+            return
+        }
+        completionHandler(nil)
+        Task { @MainActor in onDeletion(nil) }
+    }
+
+    /// `UIDocument` does not write a file back that something removed without telling
+    /// the app. Text that is only on screen goes into a new file at the same place.
+    override func close(completionHandler: (@Sendable (Bool) -> Void)? = nil) {
+        guard hasUnsavedChanges, !FileManager.default.fileExists(atPath: fileURL.path) else {
+            super.close(completionHandler: completionHandler)
+            return
+        }
+        save(to: fileURL, for: .forCreating) { _ in super.close(completionHandler: completionHandler) }
+    }
+
+    /// What other devices wrote while this one was changing the same text, newest
+    /// first. The system keeps these versions until `forgetOtherVersions()`.
+    func otherVersions() -> [OtherDocumentVersion] {
+        (NSFileVersion.unresolvedConflictVersionsOfItem(at: fileURL) ?? [])
+            .sorted { ($0.modificationDate ?? .distantPast) > ($1.modificationDate ?? .distantPast) }
+            .compactMap { version in
+                guard let contents = try? Data(contentsOf: version.url) else { return nil }
+                return OtherDocumentVersion(
+                    contents: contents, date: version.modificationDate, device: version.localizedNameOfSavingComputer
+                )
+            }
+    }
+
+    /// Ends the conflict. The text of the other versions is gone afterwards, so
+    /// this runs only once the person has decided about them. If it fails, the
+    /// document stays in conflict and the question comes back.
+    func forgetOtherVersions() {
+        performAsynchronousFileAccess {
+            NSFileCoordinator(filePresenter: self).coordinate(
+                writingItemAt: self.fileURL, options: .contentIndependentMetadataOnly, error: nil
+            ) { url in
+                NSFileVersion.unresolvedConflictVersionsOfItem(at: url)?.forEach { $0.isResolved = true }
+                try? NSFileVersion.removeOtherVersionsOfItem(at: url)
+            }
+        }
+    }
+}
+
+struct OtherDocumentVersion: Equatable {
+    let contents: Data
+    let date: Date?
+    let device: String?
 }

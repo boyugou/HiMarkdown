@@ -80,9 +80,7 @@
 "Move" = "이동";
 "No items selected" = "선택된 항목 없음";
 "%d items selected" = "%d개 항목 선택됨";
-"Delete %d items?" = "%d개 항목을 삭제할까요?";
 "Deleted %d items" = "%d개 항목 삭제됨";
-"Some items could not be deleted." = "일부 항목을 삭제하지 못했습니다.";
 "Copy as Plain Text" = "일반 텍스트로 복사";
 "Privacy Policy" = "개인정보 처리방침";
 "Previous Cell" = "이전 셀";
@@ -119,8 +117,6 @@
 "No folders here. Move it into this folder, or pick another." = "여기에는 하위 폴더가 없습니다. 이 폴더로 옮기거나 다른 폴더를 선택하십시오.";
 "Tap + to create your first Markdown document or a folder." = "+를 탭하여 첫 Markdown 문서나 폴더를 만드십시오.";
 "No Results" = "결과 없음";
-"Delete this folder and everything in it?" = "이 폴더와 그 안의 모든 항목을 삭제할까요?";
-"Import from Files…" = "“파일”에서 가져오기…";
 "Couldn't add the image" = "이미지를 추가할 수 없음";
 "Move Here" = "여기로 이동";
 "No documents match “%@”." = "“%@”에 해당하는 문서가 없습니다.";
@@ -151,7 +147,6 @@
 "Imported" = "가져온 문서";
 "Tints the folders, selection, and controls across the app." = "앱 전체에서 폴더, 선택 항목, 컨트롤에 이 색을 적용합니다.";
 "File Name" = "파일 이름";
-"Delete this document?" = "이 문서를 삭제할까요?";
 "Welcome" = "환영합니다";
 "Characters (no spaces)" = "글자 수(공백 제외)";
 "Ascending" = "오름차순";

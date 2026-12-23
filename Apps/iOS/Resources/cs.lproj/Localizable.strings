@@ -80,9 +80,7 @@
 "Move" = "Přesunout";
 "No items selected" = "Nejsou vybrány žádné položky";
 "%d items selected" = "Vybráno %d položek";
-"Delete %d items?" = "Smazat %d položek?";
 "Deleted %d items" = "Smazáno %d položek";
-"Some items could not be deleted." = "Některé položky se nepodařilo smazat.";
 "Copy as Plain Text" = "Kopírovat jako prostý text";
 "Privacy Policy" = "Zásady ochrany osobních údajů";
 "Previous Cell" = "Předchozí buňka";
@@ -119,8 +117,6 @@
 "No folders here. Move it into this folder, or pick another." = "Tady nejsou žádné podsložky. Přesuňte položku sem, nebo vyberte jinou složku.";
 "Tap + to create your first Markdown document or a folder." = "Klepnutím na + vytvořte první dokument Markdown nebo složku.";
 "No Results" = "Žádné výsledky";
-"Delete this folder and everything in it?" = "Smazat tuto složku i s celým obsahem?";
-"Import from Files…" = "Importovat ze Souborů…";
 "Couldn't add the image" = "Obrázek se nepodařilo přidat";
 "Move Here" = "Přesunout sem";
 "No documents match “%@”." = "Žádné dokumenty neodpovídají výrazu „%@“.";
@@ -151,7 +147,6 @@
 "Imported" = "Importováno";
 "Tints the folders, selection, and controls across the app." = "Barví složky, výběr a ovládací prvky v celé aplikaci.";
 "File Name" = "Název souboru";
-"Delete this document?" = "Smazat tento dokument?";
 "Welcome" = "Vítejte";
 "Characters (no spaces)" = "Znaky (bez mezer)";
 "Ascending" = "Vzestupně";

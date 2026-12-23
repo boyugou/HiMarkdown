@@ -80,9 +80,7 @@
 "Move" = "Μετακίνηση";
 "No items selected" = "Δεν έχουν επιλεγεί στοιχεία";
 "%d items selected" = "%d στοιχεία επιλέχθηκαν";
-"Delete %d items?" = "Διαγραφή %d στοιχείων;";
 "Deleted %d items" = "Διαγράφηκαν %d στοιχεία";
-"Some items could not be deleted." = "Ορισμένα στοιχεία δεν διαγράφηκαν.";
 "Copy as Plain Text" = "Αντιγραφή ως απλό κείμενο";
 "Privacy Policy" = "Πολιτική απορρήτου";
 "Previous Cell" = "Προηγούμενο κελί";
@@ -119,8 +117,6 @@
 "No folders here. Move it into this folder, or pick another." = "Δεν υπάρχουν υποφάκελοι εδώ. Μετακινήστε το σε αυτόν τον φάκελο ή επιλέξτε άλλον.";
 "Tap + to create your first Markdown document or a folder." = "Πατήστε το + για να δημιουργήσετε το πρώτο σας έγγραφο Markdown ή φάκελο.";
 "No Results" = "Κανένα αποτέλεσμα";
-"Delete this folder and everything in it?" = "Να διαγραφεί αυτός ο φάκελος και όλο το περιεχόμενό του;";
-"Import from Files…" = "Εισαγωγή από τα Αρχεία…";
 "Couldn't add the image" = "Δεν ήταν δυνατή η προσθήκη της εικόνας";
 "Move Here" = "Μετακίνηση εδώ";
 "No documents match “%@”." = "Κανένα έγγραφο δεν ταιριάζει με το «%@».";
@@ -151,7 +147,6 @@
 "Imported" = "Εισαγόμενο";
 "Tints the folders, selection, and controls across the app." = "Χρωματίζει τους φακέλους, την επιλογή και τα στοιχεία ελέγχου σε όλη την εφαρμογή.";
 "File Name" = "Όνομα αρχείου";
-"Delete this document?" = "Να διαγραφεί αυτό το έγγραφο;";
 "Welcome" = "Καλώς ήρθατε";
 "Characters (no spaces)" = "Χαρακτήρες (χωρίς κενά)";
 "Ascending" = "Αύξουσα";

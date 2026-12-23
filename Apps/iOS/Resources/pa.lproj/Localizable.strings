@@ -80,9 +80,7 @@
 "Move" = "ਭੇਜੋ";
 "No items selected" = "ਕੋਈ ਆਈਟਮ ਨਹੀਂ ਚੁਣੀ ਗਈ";
 "%d items selected" = "%d ਆਈਟਮਾਂ ਚੁਣੀਆਂ";
-"Delete %d items?" = "ਕੀ %d ਆਈਟਮਾਂ ਮਿਟਾਉਣੀਆਂ ਹਨ?";
 "Deleted %d items" = "%d ਆਈਟਮਾਂ ਮਿਟਾਈਆਂ ਗਈਆਂ";
-"Some items could not be deleted." = "ਕੁਝ ਆਈਟਮਾਂ ਮਿਟਾਈਆਂ ਨਹੀਂ ਜਾ ਸਕੀਆਂ।";
 "Copy as Plain Text" = "ਸਾਦੇ ਟੈਕਸਟ ਵਜੋਂ ਕਾਪੀ ਕਰੋ";
 "Privacy Policy" = "ਪਰਦੇਦਾਰੀ ਨੀਤੀ";
 "Previous Cell" = "ਪਿਛਲਾ ਸੈੱਲ";
@@ -119,8 +117,6 @@
 "No folders here. Move it into this folder, or pick another." = "ਇੱਥੇ ਕੋਈ ਸਬ-ਫੋਲਡਰ ਨਹੀਂ ਹੈ। ਇਸਨੂੰ ਇਸ ਫੋਲਡਰ ਵਿੱਚ ਭੇਜੋ, ਜਾਂ ਕੋਈ ਹੋਰ ਚੁਣੋ।";
 "Tap + to create your first Markdown document or a folder." = "ਪਹਿਲਾ Markdown ਦਸਤਾਵੇਜ਼ ਜਾਂ ਫੋਲਡਰ ਬਣਾਉਣ ਲਈ + ਨੂੰ ਟੈਪ ਕਰੋ।";
 "No Results" = "ਕੋਈ ਨਤੀਜਾ ਨਹੀਂ";
-"Delete this folder and everything in it?" = "ਕੀ ਇਹ ਫੋਲਡਰ ਅਤੇ ਇਸ ਵਿਚਲੀ ਹਰ ਚੀਜ਼ ਮਿਟਾਉਣੀ ਹੈ?";
-"Import from Files…" = "ਫ਼ਾਈਲਾਂ ਤੋਂ ਆਯਾਤ ਕਰੋ…";
 "Couldn't add the image" = "ਚਿੱਤਰ ਸ਼ਾਮਲ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਿਆ";
 "Move Here" = "ਇੱਥੇ ਭੇਜੋ";
 "No documents match “%@”." = "“%@” ਨਾਲ ਮਿਲਦਾ ਕੋਈ ਦਸਤਾਵੇਜ਼ ਨਹੀਂ।";
@@ -151,7 +147,6 @@
 "Imported" = "ਆਯਾਤ ਦਸਤਾਵੇਜ਼";
 "Tints the folders, selection, and controls across the app." = "ਇਹ ਰੰਗ ਪੂਰੀ ਐਪ ਵਿੱਚ ਫੋਲਡਰਾਂ, ਚੋਣਾਂ ਅਤੇ ਕੰਟਰੋਲਾਂ ਨੂੰ ਰੰਗਤ ਕਰਦਾ ਹੈ।";
 "File Name" = "ਫ਼ਾਈਲ ਦਾ ਨਾਮ";
-"Delete this document?" = "ਕੀ ਇਹ ਦਸਤਾਵੇਜ਼ ਮਿਟਾਉਣਾ ਹੈ?";
 "Welcome" = "ਜੀ ਆਇਆਂ ਨੂੰ";
 "Characters (no spaces)" = "ਅੱਖਰ (ਖਾਲੀ ਥਾਂ ਬਿਨਾਂ)";
 "Ascending" = "ਵਧਦਾ ਕ੍ਰਮ";

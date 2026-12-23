@@ -80,9 +80,7 @@
 "Move" = "ย้าย";
 "No items selected" = "ไม่ได้เลือกรายการใด";
 "%d items selected" = "เลือก %d รายการ";
-"Delete %d items?" = "ลบ %d รายการ?";
 "Deleted %d items" = "ลบแล้ว %d รายการ";
-"Some items could not be deleted." = "ไม่สามารถลบบางรายการได้";
 "Copy as Plain Text" = "คัดลอกเป็นข้อความธรรมดา";
 "Privacy Policy" = "นโยบายความเป็นส่วนตัว";
 "Previous Cell" = "เซลล์ก่อนหน้า";
@@ -119,8 +117,6 @@
 "No folders here. Move it into this folder, or pick another." = "ไม่มีโฟลเดอร์ย่อยที่นี่ ย้ายรายการมาไว้ที่โฟลเดอร์นี้ หรือเลือกโฟลเดอร์อื่น";
 "Tap + to create your first Markdown document or a folder." = "แตะ + เพื่อสร้างเอกสาร Markdown ฉบับแรกหรือโฟลเดอร์";
 "No Results" = "ไม่พบผลลัพธ์";
-"Delete this folder and everything in it?" = "ลบโฟลเดอร์นี้และเนื้อหาทั้งหมดในโฟลเดอร์ใช่หรือไม่?";
-"Import from Files…" = "นำเข้าจาก “ไฟล์”…";
 "Couldn't add the image" = "ไม่สามารถเพิ่มรูปภาพได้";
 "Move Here" = "ย้ายมาที่นี่";
 "No documents match “%@”." = "ไม่พบเอกสารที่ตรงกับ “%@”.";
@@ -151,7 +147,6 @@
 "Imported" = "เอกสารที่นำเข้า";
 "Tints the folders, selection, and controls across the app." = "ใช้ระบายสีโฟลเดอร์ รายการที่เลือก และตัวควบคุมทั่วทั้งแอป.";
 "File Name" = "ชื่อไฟล์";
-"Delete this document?" = "ลบเอกสารนี้ใช่หรือไม่?";
 "Welcome" = "ยินดีต้อนรับ";
 "Characters (no spaces)" = "ตัวอักษร (ไม่นับช่องว่าง)";
 "Ascending" = "น้อยไปมาก";

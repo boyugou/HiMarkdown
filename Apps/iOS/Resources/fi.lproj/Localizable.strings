@@ -80,9 +80,7 @@
 "Move" = "Siirrä";
 "No items selected" = "Ei valittuja kohteita";
 "%d items selected" = "%d kohdetta valittu";
-"Delete %d items?" = "Poistetaanko %d kohdetta?";
 "Deleted %d items" = "%d kohdetta poistettu";
-"Some items could not be deleted." = "Joitakin kohteita ei voitu poistaa.";
 "Copy as Plain Text" = "Kopioi pelkkänä tekstinä";
 "Privacy Policy" = "Tietosuojakäytäntö";
 "Previous Cell" = "Edellinen solu";
@@ -119,8 +117,6 @@
 "No folders here. Move it into this folder, or pick another." = "Täällä ei ole kansioita. Siirrä kohde tähän kansioon tai valitse toinen kansio.";
 "Tap + to create your first Markdown document or a folder." = "Napauta + luodaksesi ensimmäisen Markdown-asiakirjan tai kansion.";
 "No Results" = "Ei tuloksia";
-"Delete this folder and everything in it?" = "Poistetaanko tämä kansio ja kaikki sen sisältö?";
-"Import from Files…" = "Tuo Tiedostoista…";
 "Couldn't add the image" = "Kuvan lisääminen ei onnistunut";
 "Move Here" = "Siirrä tähän";
 "No documents match “%@”." = "Ei asiakirjoja, jotka vastaavat hakua ”%@”.";
@@ -151,7 +147,6 @@
 "Imported" = "Tuotu asiakirja";
 "Tints the folders, selection, and controls across the app." = "Värittää kansiot, valinnat ja säätimet kaikkialla sovelluksessa.";
 "File Name" = "Tiedoston nimi";
-"Delete this document?" = "Poistetaanko tämä asiakirja?";
 "Welcome" = "Tervetuloa";
 "Characters (no spaces)" = "Merkit (ilman välilyöntejä)";
 "Ascending" = "Nouseva";

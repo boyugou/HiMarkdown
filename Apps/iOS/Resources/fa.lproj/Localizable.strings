@@ -80,9 +80,7 @@
 "Move" = "انتقال";
 "No items selected" = "هیچ موردی انتخاب نشده است";
 "%d items selected" = "%d مورد انتخاب شد";
-"Delete %d items?" = "%d مورد حذف شود؟";
 "Deleted %d items" = "%d مورد حذف شد";
-"Some items could not be deleted." = "برخی موارد حذف نشدند.";
 "Copy as Plain Text" = "رونوشت به‌صورت متن ساده";
 "Privacy Policy" = "سیاست حریم خصوصی";
 "Previous Cell" = "سلول قبلی";
@@ -119,8 +117,6 @@
 "No folders here. Move it into this folder, or pick another." = "اینجا پوشه‌ای نیست. آن را به این پوشه منتقل کنید یا پوشهٔ دیگری انتخاب کنید.";
 "Tap + to create your first Markdown document or a folder." = "برای ساختن نخستین سند Markdown یا پوشه، روی + ضربه بزنید.";
 "No Results" = "نتیجه‌ای یافت نشد";
-"Delete this folder and everything in it?" = "این پوشه و همهٔ محتویات آن حذف شود؟";
-"Import from Files…" = "وارد کردن از فایل‌ها…";
 "Couldn't add the image" = "تصویر اضافه نشد";
 "Move Here" = "انتقال به اینجا";
 "No documents match “%@”." = "هیچ سندی با «%@» مطابقت ندارد.";
@@ -151,7 +147,6 @@
 "Imported" = "سند وارداتی";
 "Tints the folders, selection, and controls across the app." = "پوشه‌ها، انتخاب‌ها و کنترل‌ها را در کل برنامه رنگ می‌دهد.";
 "File Name" = "نام فایل";
-"Delete this document?" = "این سند حذف شود؟";
 "Welcome" = "خوش‌آمدید";
 "Characters (no spaces)" = "نویسه‌ها (بدون فاصله)";
 "Ascending" = "صعودی";

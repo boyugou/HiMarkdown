@@ -3,6 +3,12 @@ import XCTest
 
 @MainActor
 final class DocumentLifecycleTests: XCTestCase {
+    private let locations = OutsideLocations(defaults: UserDefaults(suiteName: "test.\(UUID().uuidString)")!)
+
+    private func reference(_ url: URL) throws -> String {
+        try XCTUnwrap(DocumentReference.string(for: url, in: locations))
+    }
+
     private func file(_ source: String) throws -> URL {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
             UUID().uuidString,
@@ -10,6 +16,7 @@ final class DocumentLifecycleTests: XCTestCase {
         )
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+        try locations.add(directory)
         let url = directory.appendingPathComponent("Trip Notes.md")
         try Data(source.utf8).write(to: url)
         return url
@@ -198,11 +205,14 @@ final class DocumentLifecycleTests: XCTestCase {
     }
 
     func testFailedFinalSaveCancelsFileMutationAndKeepsEditedDocumentSelected() async throws {
-        let previousPath = EditorPreferenceStore.lastOpenedDocumentPath
-        defer { EditorPreferenceStore.lastOpenedDocumentPath = previousPath }
+        let previousPath = EditorPreferenceStore.lastOpenedDocument
+        defer { EditorPreferenceStore.lastOpenedDocument = previousPath }
         let url = try file("Saved")
         let other = try file("Other")
-        let split = WorkspaceSplitViewController(makeDocument: FailsFirstCloseDocument.init(fileURL:))
+        let split = WorkspaceSplitViewController(
+            locations: locations,
+            makeDocument: FailsFirstCloseDocument.init(fileURL:)
+        )
         split.openDocument(url)
         let host = try XCTUnwrap(split.openEditor(for: url))
         host.loadViewIfNeeded()
@@ -215,14 +225,14 @@ final class DocumentLifecycleTests: XCTestCase {
         )
         let item = MyFilesItem(url: url, isDirectory: false, modifiedDate: Date(), size: 5)
         var cancelled = false
-        split.changeFile(item, onCloseFailure: { cancelled = true }) {
+        split.changeFiles([item], onCloseFailure: { cancelled = true }) { complete in
             XCTFail("File operation ran despite the failed final save")
-            return nil
+            complete([])
         }
         split.openDocument(other)
         try await waitFor { cancelled }
         XCTAssertIdentical(split.openEditor(for: url), host)
-        XCTAssertEqual(EditorPreferenceStore.lastOpenedDocumentPath, url.path)
+        XCTAssertEqual(EditorPreferenceStore.lastOpenedDocument, try reference(url))
         XCTAssertEqual(host.controller.source, "Saved draft")
         XCTAssertTrue(host.controller.textView.isEditable)
         split.closeCurrentDocument()
@@ -231,8 +241,8 @@ final class DocumentLifecycleTests: XCTestCase {
     }
 
     func testMovingParentFolderSavesDraftAndFollowsTheNestedDocument() async throws {
-        let previousPath = EditorPreferenceStore.lastOpenedDocumentPath
-        defer { EditorPreferenceStore.lastOpenedDocumentPath = previousPath }
+        let previousPath = EditorPreferenceStore.lastOpenedDocument
+        defer { EditorPreferenceStore.lastOpenedDocument = previousPath }
         let manager = FileManager.default
         let root = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer { try? manager.removeItem(at: root) }
@@ -243,7 +253,7 @@ final class DocumentLifecycleTests: XCTestCase {
         try Data("Day one".utf8).write(to: url)
         let item = MyFilesItem(url: folder, isDirectory: true, modifiedDate: Date(), size: 1)
         XCTAssertNil(item.relativePath(to: root.appendingPathComponent("Notes-old/Diary.md")))
-        let split = WorkspaceSplitViewController()
+        let split = WorkspaceSplitViewController(locations: locations)
         split.openDocument(url)
         let host = try XCTUnwrap(split.openEditor(for: url))
         let appended = try await host.appendToLiveDocument("京都")
@@ -252,11 +262,11 @@ final class DocumentLifecycleTests: XCTestCase {
         let renamed = root.appendingPathComponent("Archive", isDirectory: true)
         let expected = renamed.appendingPathComponent("Travel/Diary.md")
         let bytes = Data("Day one\n京都".utf8)
-        split.changeFile(item) {
+        split.changeFiles([item]) { complete in
             XCTAssertEqual(try? Data(contentsOf: url), bytes)
             do { try manager.moveItem(at: folder, to: renamed) }
             catch { XCTFail(error.localizedDescription) }
-            return renamed
+            complete([(item, renamed)])
         }
         try await waitFor { split.currentOpenDocumentURL == expected }
         XCTAssertEqual(try Data(contentsOf: expected), bytes)
@@ -265,20 +275,20 @@ final class DocumentLifecycleTests: XCTestCase {
     }
 
     func testFileMoveDoesNotReplaceALaterSidebarSelection() async throws {
-        let previousPath = EditorPreferenceStore.lastOpenedDocumentPath
-        defer { EditorPreferenceStore.lastOpenedDocumentPath = previousPath }
+        let previousPath = EditorPreferenceStore.lastOpenedDocument
+        defer { EditorPreferenceStore.lastOpenedDocument = previousPath }
         let sourceURL = try file("Initial")
         let nextURL = try file("Selected later")
-        let split = WorkspaceSplitViewController()
+        let split = WorkspaceSplitViewController(locations: locations)
         split.openDocument(sourceURL)
         let outgoing = try XCTUnwrap(split.openEditor(for: sourceURL))
         outgoing.loadViewIfNeeded()
         outgoing.viewWillAppear(false)
         let item = MyFilesItem(url: sourceURL, isDirectory: false, modifiedDate: Date(), size: 7)
         var changeRan = false
-        split.changeFile(item) {
+        split.changeFiles([item]) { complete in
             changeRan = true
-            return sourceURL.appendingPathExtension("renamed")
+            complete([(item, sourceURL.appendingPathExtension("renamed"))])
         }
         split.openDocument(nextURL)
         try await waitFor { split.currentOpenDocumentURL == nextURL }
@@ -287,13 +297,13 @@ final class DocumentLifecycleTests: XCTestCase {
     }
 
     func testOpeningAnotherMovingNoteWaitsForItsFinalLocation() async throws {
-        let previousPath = EditorPreferenceStore.lastOpenedDocumentPath
-        defer { EditorPreferenceStore.lastOpenedDocumentPath = previousPath }
+        let previousPath = EditorPreferenceStore.lastOpenedDocument
+        defer { EditorPreferenceStore.lastOpenedDocument = previousPath }
         let first = try file("First")
         let second = try file("Second")
         let target = try MyFilesStore().createFolder(named: "Destination", in: first.deletingLastPathComponent())
         let items = [first, second].map { MyFilesItem(url: $0, isDirectory: false, modifiedDate: .now, size: 0) }
-        let split = WorkspaceSplitViewController()
+        let split = WorkspaceSplitViewController(locations: locations)
         split.openDocument(first)
         let outgoing = try XCTUnwrap(split.openEditor(for: first))
         outgoing.loadViewIfNeeded()
@@ -315,12 +325,12 @@ final class DocumentLifecycleTests: XCTestCase {
     }
 
     func testNavigationCanLeaveAHeldReadBeforeItFinishes() async throws {
-        let previousPath = EditorPreferenceStore.lastOpenedDocumentPath
-        defer { EditorPreferenceStore.lastOpenedDocumentPath = previousPath }
+        let previousPath = EditorPreferenceStore.lastOpenedDocument
+        defer { EditorPreferenceStore.lastOpenedDocument = previousPath }
         let slow = try file("Waiting for a download")
         let next = try file("Already here")
         let delayed = DelayedReadDocument(fileURL: slow)
-        let split = WorkspaceSplitViewController { url in
+        let split = WorkspaceSplitViewController(locations: locations) { url in
             url == slow ? delayed : MarkdownUIDocument(fileURL: url)
         }
         split.openDocument(slow)
@@ -333,7 +343,7 @@ final class DocumentLifecycleTests: XCTestCase {
         current.loadViewIfNeeded()
         current.viewWillAppear(false)
         try await waitFor { current.controller.source == "Already here" }
-        XCTAssertEqual(EditorPreferenceStore.lastOpenedDocumentPath, next.path)
+        XCTAssertEqual(EditorPreferenceStore.lastOpenedDocument, try reference(next))
         delayed.finishReading()
         let closed = await withCheckedContinuation { continuation in
             abandoned.flushAndCloseDocument { continuation.resume(returning: $0) }
@@ -346,10 +356,10 @@ final class DocumentLifecycleTests: XCTestCase {
     }
 
     func testRapidSwitchUsesLastDestinationAndDisconnectCancelsPendingOpen() async throws {
-        let previousPath = EditorPreferenceStore.lastOpenedDocumentPath
-        defer { EditorPreferenceStore.lastOpenedDocumentPath = previousPath }
+        let previousPath = EditorPreferenceStore.lastOpenedDocument
+        defer { EditorPreferenceStore.lastOpenedDocument = previousPath }
         let urls = try ["first", "second", "third"].map(file)
-        let split = WorkspaceSplitViewController()
+        let split = WorkspaceSplitViewController(locations: locations)
         split.openDocument(urls[0])
         let original = try XCTUnwrap(split.openEditor(for: urls[0]))
         original.loadViewIfNeeded()
@@ -365,12 +375,12 @@ final class DocumentLifecycleTests: XCTestCase {
         split.openDocument(urls[0])
         split.closeCurrentDocument()
         try await waitFor { split.currentOpenDocumentURL == nil }
-        XCTAssertEqual(EditorPreferenceStore.lastOpenedDocumentPath, urls[2].path)
+        XCTAssertEqual(EditorPreferenceStore.lastOpenedDocument, try reference(urls[2]))
     }
 
     func testSearchUsesTheLatestRequestAndTheLiveDocumentWithoutMovingTheCaret() async throws {
-        let previous = EditorPreferenceStore.lastOpenedDocumentPath
-        defer { EditorPreferenceStore.lastOpenedDocumentPath = previous }
+        let previous = EditorPreferenceStore.lastOpenedDocument
+        defer { EditorPreferenceStore.lastOpenedDocument = previous }
         let url = try file("Old match\r\n\r\n## Café 📝\r\n\r\nBody.")
         let delayed = DelayedReadDocument(fileURL: url)
         let split = WorkspaceSplitViewController { _ in delayed }

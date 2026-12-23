@@ -39,38 +39,35 @@ final class MyFilesStoreTests: XCTestCase {
         XCTAssertEqual(second.deletingPathExtension().lastPathComponent, "Draft 2", "a collision gets a numeric suffix")
     }
 
-    func testStageForDeletionRemovesFromStoreAndRestoreReturnsIt() throws {
-        let url = try store.createDocument(named: "Keepsake", in: root)
-        try Data("# Important\n".utf8).write(to: url)
+    func testDeletedDocumentWaitsInTheTrashOfTheFilesApp() throws {
+        let documents = MyFilesStore.documentsRoot
+        let url = try store.createDocument(named: "Keepsake", in: documents, contents: "# Important\n")
+        let item = MyFilesItem(url: url, isDirectory: false, modifiedDate: .now, size: 0)
+        let place = try store.trash(item)
+        defer { try? FileManager.default.removeItem(at: place) }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+        XCTAssertEqual(place.path(inside: documents)?.first, ".Trash")
+        XCTAssertFalse(store.items(in: documents, sort: .name, ascending: true).contains { $0.url == place })
 
-        let staged = try store.stageForDeletion(MyFilesItem(
-            url: url,
-            isDirectory: false,
-            modifiedDate: Date(timeIntervalSince1970: 0),
-            size: 0
-        ))
-        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path), "staged delete removes it from the store")
-        XCTAssertTrue(FileManager.default.fileExists(atPath: staged.path), "the staged copy survives for undo")
-
-        try store.restoreFromStaging(staged, to: url)
-        XCTAssertTrue(FileManager.default.fileExists(atPath: url.path), "undo restores it to its original location")
-        XCTAssertEqual(
-            try String(contentsOf: url, encoding: .utf8),
-            "# Important\n",
-            "content is preserved across stage/restore"
-        )
+        try store.relocate(place, to: url)
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "# Important\n")
+        try store.deletePermanently(item)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
     }
 
-    func testPurgeStagedDeletesPermanently() throws {
-        let url = try store.createDocument(named: "Disposable", in: root)
-        let staged = try store.stageForDeletion(MyFilesItem(
-            url: url,
-            isDirectory: false,
-            modifiedDate: Date(timeIntervalSince1970: 0),
-            size: 0
-        ))
-        store.purgeStaged(staged)
-        XCTAssertFalse(FileManager.default.fileExists(atPath: staged.path), "purge removes the staged copy for good")
+    func testListsEveryKindOfMarkdownFileAndWhatIsOnlyInTheCloud() throws {
+        for name in ["a.md", "b.markdown", "c.txt", "d.png", ".hidden.md"] {
+            try Data("x".utf8).write(to: root.appendingPathComponent(name))
+        }
+        try Data().write(to: root.appendingPathComponent(".Far away.md.icloud"))
+        let items = store.items(in: root, sort: .name, ascending: true)
+        XCTAssertEqual(items.map(\.displayName), ["a", "b.markdown", "c.txt", "Far away"])
+        XCTAssertEqual(items.map(\.isDownloaded), [true, true, true, false])
+        XCTAssertEqual(items.last?.url, root.appendingPathComponent("Far away.md"), "opening it asks for the real name")
+
+        let found = MyFilesSearchEngine().search("far", in: [root])
+        XCTAssertEqual(found.map(\.item.displayName), ["Far away"])
+        XCTAssertTrue(MyFilesSearchEngine().search("hidden", in: [root]).isEmpty)
     }
 
     func testCreateFolderUniquifies() throws {
@@ -117,13 +114,16 @@ final class MyFilesStoreTests: XCTestCase {
         XCTAssertEqual(items.map(\.displayName), ["a", "b"], "newest modified first")
     }
 
-    func testDeleteRemovesItem() throws {
-        let doc = try store.createDocument(named: "trash", in: root)
-        try store.delete(MyFilesItem(url: doc, isDirectory: false, modifiedDate: .now, size: 0))
-        XCTAssertFalse(FileManager.default.fileExists(atPath: doc.path))
+    func testRenameKeepsAnotherExtensionUnlessOneIsTyped() throws {
+        let list = root.appendingPathComponent("list.txt")
+        try Data("x".utf8).write(to: list)
+        let item = MyFilesItem(url: list, isDirectory: false, modifiedDate: .now, size: 0)
+        let renamed = try store.rename(item, to: "groceries v1.2")
+        XCTAssertEqual(renamed.lastPathComponent, "groceries v1.2.txt")
+        let again = MyFilesItem(url: renamed, isDirectory: false, modifiedDate: .now, size: 0)
+        XCTAssertEqual(try store.rename(again, to: "groceries.md").lastPathComponent, "groceries.md")
     }
 
-    @MainActor
     func testMovingNoteKeepsItsSharedImageAndRelativeLink() throws {
         let source = try store.createFolder(named: "South station", in: root)
         let target = try store.createFolder(named: "Destination", in: root)

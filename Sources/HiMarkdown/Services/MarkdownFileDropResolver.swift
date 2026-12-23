@@ -1,4 +1,5 @@
 import AppKit
+import PlatformKit
 
 enum MarkdownFileDropResolver {
     static func fileURL(from pasteboard: NSPasteboard) -> URL? {
@@ -13,6 +14,6 @@ enum MarkdownFileDropResolver {
         // Share the folder browser's set so a file that is visible and openable
         // in the sidebar (`.mkdn`/`.markdn` included) is not silently rejected
         // when dragged in or opened via Finder "Open With".
-        return WorkspaceFolderTree.markdownExtensions.contains(url.pathExtension.lowercased())
+        return MarkdownFileTypes.isDocument(url)
     }
 }

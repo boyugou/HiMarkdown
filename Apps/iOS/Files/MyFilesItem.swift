@@ -1,20 +1,28 @@
 import Foundation
+import PlatformKit
 
-/// One row in the My Files browser: a Markdown document or a folder inside the
-/// app's local store. Value type so the browser can diff and re-sort cheaply.
+/// One row in the file browser: a Markdown document or a folder. Value type so the
+/// browser can diff and re-sort cheaply.
 struct MyFilesItem: Identifiable, Hashable, Sendable {
     let url: URL
     let isDirectory: Bool
     let modifiedDate: Date
     /// Byte size for a document; for a folder this is its direct child count.
     let size: Int
+    /// False for a document whose text is still only in the cloud.
+    var isDownloaded = true
+    /// Set for a row that points to a place outside the app's own folder.
+    var outside: OutsideLocation?
 
     var id: URL { url }
 
-    /// The name shown to the user: a folder keeps its name; a document drops the
-    /// `.md` extension (the source stays `.md` on disk).
+    /// The name shown to the user. A folder keeps its name; a document drops the
+    /// usual `.md`, and keeps any other extension so that `list.txt` beside
+    /// `list.md` can be told apart.
     var displayName: String {
-        isDirectory ? url.lastPathComponent : url.deletingPathExtension().lastPathComponent
+        isDirectory || url.pathExtension.lowercased() != "md"
+            ? url.lastPathComponent
+            : url.deletingPathExtension().lastPathComponent
     }
 
     /// Relative components within this item. An open document can be affected

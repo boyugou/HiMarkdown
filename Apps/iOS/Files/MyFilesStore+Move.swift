@@ -1,6 +1,7 @@
 import Foundation
 import MarkdownCore
 import OSLog
+import PlatformKit
 
 extension MyFilesStore {
     private static let moveQueue = DispatchQueue(label: "com.boyugou.himarkdown.my-files-move")
@@ -82,7 +83,7 @@ extension MyFilesStore {
         var rewritten: [Rewrite] = []
         do {
             for move in moves {
-                try fileManager.moveItem(at: move.item.url, to: move.destination)
+                try relocate(move.item.url, to: move.destination)
                 moved.append(move)
             }
             for rewrite in rewrites {
@@ -110,7 +111,7 @@ extension MyFilesStore {
                 }
             }
             for move in moved.reversed() {
-                do { try fileManager.moveItem(at: move.destination, to: move.item.url) }
+                do { try relocate(move.destination, to: move.item.url) }
                 catch {
                     log
                         .error(
@@ -191,7 +192,7 @@ extension MyFilesStore {
             let values = try url.resourceValues(forKeys: keys)
             if values.isSymbolicLink == true {
                 contents.skipDescendants()
-            } else if values.isRegularFile == true, url.pathExtension.lowercased() == "md" {
+            } else if values.isRegularFile == true, MarkdownFileTypes.isDocument(url) {
                 documents.append(url)
             }
         }

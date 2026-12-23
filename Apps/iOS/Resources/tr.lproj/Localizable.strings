@@ -80,9 +80,7 @@
 "Move" = "Taşı";
 "No items selected" = "Öğe seçilmedi";
 "%d items selected" = "%d öğe seçildi";
-"Delete %d items?" = "%d öğe silinsin mi?";
 "Deleted %d items" = "%d öğe silindi";
-"Some items could not be deleted." = "Bazı öğeler silinemedi.";
 "Copy as Plain Text" = "Düz Metin Olarak Kopyala";
 "Privacy Policy" = "Gizlilik Politikası";
 "Previous Cell" = "Önceki hücre";
@@ -119,8 +117,6 @@
 "No folders here. Move it into this folder, or pick another." = "Burada alt klasör yok. Öğeyi bu klasöre taşıyın veya başka bir klasör seçin.";
 "Tap + to create your first Markdown document or a folder." = "İlk Markdown belgenizi veya bir klasörü oluşturmak için + düğmesine dokunun.";
 "No Results" = "Sonuç Yok";
-"Delete this folder and everything in it?" = "Bu klasör ve içindeki her şey silinsin mi?";
-"Import from Files…" = "“Dosyalar”dan İçe Aktar…";
 "Couldn't add the image" = "Görüntü eklenemedi";
 "Move Here" = "Buraya Taşı";
 "No documents match “%@”." = "“%@” ile eşleşen belge yok.";
@@ -151,7 +147,6 @@
 "Imported" = "İçe aktarılan";
 "Tints the folders, selection, and controls across the app." = "Uygulama genelinde klasörleri, seçimi ve denetimleri bu renkle boyar.";
 "File Name" = "Dosya Adı";
-"Delete this document?" = "Bu belge silinsin mi?";
 "Welcome" = "Hoş Geldiniz";
 "Characters (no spaces)" = "Karakterler (boşluksuz)";
 "Ascending" = "Artan";

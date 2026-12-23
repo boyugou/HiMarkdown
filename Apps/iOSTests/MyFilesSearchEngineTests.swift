@@ -37,16 +37,16 @@ final class MyFilesSearchEngineTests: XCTestCase {
     }
 
     func testEmptyQueryReturnsNothing() {
-        XCTAssertTrue(engine.search("   ", in: root).isEmpty)
+        XCTAssertTrue(engine.search("   ", in: [root]).isEmpty)
     }
 
     func testNameMatch() {
-        let names = engine.search("grocery", in: root).map(\.item.displayName)
+        let names = engine.search("grocery", in: [root]).map(\.item.displayName)
         XCTAssertEqual(names, ["Grocery"])
     }
 
     func testContentMatchCarriesSnippet() {
-        let results = engine.search("flour", in: root)
+        let results = engine.search("flour", in: [root])
         XCTAssertEqual(results.map(\.item.displayName), ["Grocery"])
         XCTAssertEqual(results.first?.snippet, "flour, sugar, eggs")
     }
@@ -54,25 +54,25 @@ final class MyFilesSearchEngineTests: XCTestCase {
     func testSmallResultLimitReturnsTheFirstFilenameEvenAmongManyBodyHits() throws {
         for n in 0..<12 { try write("Notes \(n).md", "roadmap") }
         for n in (0..<8).reversed() { try write("Roadmap \(n).md", "draft") }
-        let hits = engine.search("roadmap", in: root, limit: 2)
+        let hits = engine.search("roadmap", in: [root], limit: 2)
         XCTAssertEqual(hits.map(\.item.displayName), ["Roadmap 0", "Roadmap 1"])
         XCTAssertTrue(hits.allSatisfy { $0.match == nil })
-        XCTAssertTrue(engine.search("roadmap", in: root, limit: 0).isEmpty)
+        XCTAssertTrue(engine.search("roadmap", in: [root], limit: 0).isEmpty)
     }
 
     func testLongQueryRemainsInThePreviewAndMarkdownCanBeSearchedLiterally() throws {
         let query = String(repeating: "备忘", count: 48)
         try write("Long.md", String(repeating: "a ", count: 100) + query + " last")
-        XCTAssertTrue(try XCTUnwrap(engine.search(query, in: root).first?.snippet).contains(query))
+        XCTAssertTrue(try XCTUnwrap(engine.search(query, in: [root]).first?.snippet).contains(query))
         try write("Markers.md", "- [x] Check this")
-        XCTAssertEqual(engine.search("[x]", in: root).first?.snippet, "[x] Check this")
+        XCTAssertEqual(engine.search("[x]", in: [root]).first?.snippet, "[x] Check this")
     }
 
     func testPreviewIncludesALateMatchAndKeepsEmojiWhole() throws {
         let marker = "👩🏽‍💻 Café 备忘"
         let line = String(repeating: "📝 note ", count: 60) + marker + String(repeating: " more", count: 30)
         try write("Long.md", "## Heading\n\n" + line)
-        let preview = try XCTUnwrap(engine.search("cafe 备忘", in: root).first?.snippet)
+        let preview = try XCTUnwrap(engine.search("cafe 备忘", in: [root]).first?.snippet)
         XCTAssertTrue(preview.contains(marker))
         XCTAssertTrue(preview.hasPrefix("…"))
         XCTAssertTrue(preview.hasSuffix("…"))
@@ -86,15 +86,15 @@ final class MyFilesSearchEngineTests: XCTestCase {
             let url = root.appendingPathComponent("Encoded-\(i).md")
             try XCTUnwrap(text.data(using: codec)).write(to: url)
         }
-        XCTAssertEqual(engine.search("中文 cafe", in: root).compactMap(\.snippet), ["中文 Café 📝", "中文 Café 📝"])
+        XCTAssertEqual(engine.search("中文 cafe", in: [root]).compactMap(\.snippet), ["中文 Café 📝", "中文 Café 📝"])
     }
 
     func testDiacriticAndCaseInsensitiveName() {
-        XCTAssertEqual(engine.search("cafe", in: root).map(\.item.displayName), ["Café"])
+        XCTAssertEqual(engine.search("cafe", in: [root]).map(\.item.displayName), ["Café"])
     }
 
     func testRecursesIntoSubfolders() {
-        let results = engine.search("deprecated", in: root)
+        let results = engine.search("deprecated", in: [root])
         XCTAssertEqual(results.map(\.item.displayName), ["Old Plan"])
         XCTAssertTrue(results.first?.snippet?.contains("deprecated") ?? false)
     }
@@ -111,14 +111,14 @@ final class MyFilesSearchEngineTests: XCTestCase {
     }
 
     func testFolderNameMatches() {
-        let results = engine.search("archive", in: root)
+        let results = engine.search("archive", in: [root])
         XCTAssertEqual(results.map(\.item.displayName), ["Archive"])
         XCTAssertTrue(results.first?.item.isDirectory ?? false)
     }
 
     func testNameMatchesOrderBeforeContentMatches() throws {
         // "notes" matches "Project Notes" by name and "Café" by content.
-        let results = engine.search("notes", in: root)
+        let results = engine.search("notes", in: [root])
         let names = results.map(\.item.displayName)
         XCTAssertEqual(names.first, "Project Notes", "a name match should sort ahead of a content match")
         XCTAssertTrue(names.contains("Café"))
@@ -128,12 +128,12 @@ final class MyFilesSearchEngineTests: XCTestCase {
     }
 
     func testCancellationReturnsEmpty() {
-        XCTAssertTrue(engine.search("flour", in: root, isCancelled: { true }).isEmpty)
+        XCTAssertTrue(engine.search("flour", in: [root], isCancelled: { true }).isEmpty)
     }
 
     @MainActor
     func testRefreshingTheFolderRemovesAnObsoleteBodyHit() async throws {
-        let browser = MyFilesViewController(directory: root)
+        let browser = MyFilesViewController(directory: root, isRoot: false)
         browser.loadViewIfNeeded()
         let search = try XCTUnwrap(browser.navigationItem.searchController)
         search.searchBar.text = "flour"
@@ -161,11 +161,11 @@ final class MyFilesSearchEngineTests: XCTestCase {
             + "\n## Closing observation"
         try write("Journal.md", text)
         let query = "closing observation"
-        XCTAssertEqual(engine.search(query, in: root).first?.snippet, "Closing observation")
+        XCTAssertEqual(engine.search(query, in: [root]).first?.snippet, "Closing observation")
         var times: [Double] = []
         for _ in 0..<5 {
             let start = ProcessInfo.processInfo.systemUptime
-            let results = engine.search(query, in: root)
+            let results = engine.search(query, in: [root])
             times.append((ProcessInfo.processInfo.systemUptime - start) * 1000)
             XCTAssertEqual(results.first?.item.displayName, "Journal")
         }

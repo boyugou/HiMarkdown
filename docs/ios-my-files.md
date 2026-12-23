@@ -1,9 +1,9 @@
 # iOS/iPadOS "My Files"
 
 How Hi Markdown stores and surfaces documents on iOS/iPadOS: an app-owned local
-store presented through a native sidebar browser, with full read/write access
-to the rest of the Files app (iCloud Drive, third-party providers) for
-everything outside that local store.
+store presented through a native sidebar browser, and files and folders from the
+rest of the Files app (iCloud Drive, third-party providers) that are edited where
+they are.
 
 ## Design stance: a native sidebar browser over OS-managed storage
 
@@ -12,9 +12,7 @@ sidebar list (icon, name, date; folders first) over the app's on-device
 Documents folder, with the currently open document marked the way a mature
 sidebar marks its selection. It is not a reimplementation of the Files app —
 folder creation, rename, move, trash, sharing, and the Inbox drop target are
-all handled by the OS primitives the local store is built on. Files elsewhere
-(iCloud Drive, third-party providers) remain reachable by opening them
-in-place through the system Files app, which honors `LSSupportsOpeningDocumentsInPlace`.
+all handled by the OS primitives the local store is built on.
 
 Deliberately out of scope: a custom Dropbox / Google Drive integration. Those
 mount as Files providers and are reachable through the system Files app
@@ -22,6 +20,44 @@ already.
 
 The list follows its folder. A file added, renamed, or removed by another app
 appears while the list is on screen, so there is no manual refresh.
+
+The list shows every file type the app opens (`MarkdownFileTypes`). A name keeps its
+extension unless it is `.md`. A cloud symbol marks a document that a sync service
+has not downloaded yet; opening it downloads it.
+
+## Files and folders outside the app
+
+A document opened from the Files app, or through **+ › Open from Files…**, is edited
+where it is, and **+ › Add Folder…** does the same for a whole folder. The root
+list shows them under **Other Locations**, above the app's own folder: folders until
+they are removed from the list, and the ten files opened last. Removing one from the
+list never touches the file.
+
+`OutsideLocations` keeps a bookmark for each of them, which finds a file again after
+it was moved or renamed. Opening a folder, resolving a bookmark, and moving files
+happen away from the main thread, because a sync service can keep them waiting. A
+copy that another app hands over (`openInPlace` is false) joins My Files.
+
+Permission for a single file does not include the folder around it, where its
+pictures are. The editor offers to choose that folder once when a picture cannot be
+read, and asks for it when one is added.
+
+`MarkdownUIDocument` reads and writes through file coordination, so an open document
+follows a move or rename made elsewhere. A document that is deleted elsewhere closes
+and stays deleted, unless it has text that was never saved.
+
+### Two versions of one document
+
+When two devices change a document before they are synced, the system keeps both
+versions. The editor asks whether to keep both, this one, or the other one. Nothing
+is discarded before the answer. **Keep Both** writes the other version beside the
+document, named after the device it comes from.
+
+## Deleting
+
+Deleting moves an item to the system's trash (`FileManager.trashItem`), and a message
+offers to undo it. The Files app shows it under **Recently Deleted**. A service without
+a trash gets a question first, because the deletion is final there.
 
 ## Searching a folder
 
@@ -57,8 +93,8 @@ Files app
 ├── On My iPhone/iPad
 │   └── Hi Markdown/            ← LOCAL store (on-device, not synced;
 │       └── Inbox/                listed by MyFilesViewController)
-├── iCloud Drive                ← reachable, open-in-place (not app-owned yet)
-└── <third-party providers>     ← reachable, open-in-place
+├── iCloud Drive                ← files and folders edited in place
+└── <third-party providers>     ← files and folders edited in place
 ```
 
 ### Local store
@@ -72,10 +108,8 @@ beyond the Info.plist keys.
 
 ### iCloud store
 
-An iCloud-synced **Hi Markdown** folder (visible in Files on every signed-in
-device) is not yet available; today's remote-sync path is opening files
-in-place from iCloud Drive through the system Files app, the same as any other
-third-party provider.
+There is no iCloud folder of the app's own. Adding any folder of iCloud Drive to the
+list has the same effect and leaves the choice of the folder to the person.
 
 ## Why this satisfies "My Files"
 
@@ -83,6 +117,6 @@ third-party provider.
   Files app and accepts arbitrary sub-folders created there.
 - **A native browser** — `MyFilesViewController` lists that folder directly,
   rather than delegating to system document-browser chrome.
-- **Files integration** — iCloud Drive and third-party providers remain one
-  system-Files-app hop away, opened in-place.
+- **Files integration** — files and folders of iCloud Drive and third-party
+  providers appear in the same list and are edited in place.
 - **Inbox** — `Documents/Inbox` receives files shared into the app.

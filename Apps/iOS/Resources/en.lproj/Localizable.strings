@@ -81,9 +81,7 @@
 "Move" = "Move";
 "No items selected" = "No items selected";
 "%d items selected" = "%d items selected";
-"Delete %d items?" = "Delete %d items?";
 "Deleted %d items" = "Deleted %d items";
-"Some items could not be deleted." = "Some items could not be deleted.";
 
 /* Share extension: the capture sheet and the drain into My Files. These keys are
    English-only for now (the other locale catalogs fall back to English), like

@@ -1,5 +1,6 @@
 import CoreSpotlight
 import Foundation
+import PlatformKit
 import UniformTypeIdentifiers
 
 /// Indexes the local Markdown store into Core Spotlight so documents surface in
@@ -48,7 +49,7 @@ enum SpotlightIndexer {
         ) else { return [] }
         var items: [CSSearchableItem] = []
         for case let url as URL in enumerator {
-            guard url.pathExtension.lowercased() == "md" else { continue }
+            guard MarkdownFileTypes.isDocument(url) else { continue }
             let contents = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
             items.append(makeItem(for: url, contents: contents))
             if items.count >= 2000 { break }

@@ -1,5 +1,4 @@
 import UIKit
-import UniformTypeIdentifiers
 
 extension MyFilesViewController: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
@@ -8,13 +7,24 @@ extension MyFilesViewController: UICollectionViewDelegate {
             return
         }
         guard let item = item(at: indexPath) else { return }
-        if item.isDirectory {
-            collectionView.deselectItem(at: indexPath, animated: true)
-            let child = MyFilesViewController(directory: item.url, isRoot: false)
+        if item.isDirectory { collectionView.deselectItem(at: indexPath, animated: true) }
+        open(item)
+    }
+
+    private func open(_ item: MyFilesItem) {
+        if let location = item.outside {
+            openLocation(location)
+        } else if item.isDirectory {
+            let child = MyFilesViewController(directory: item.url, isRoot: false, locations: locations)
             navigationController?.pushViewController(child, animated: true)
         } else {
             openListedDocument(item.url)
         }
+    }
+
+    /// Outside places stay where they are, so they take no part in moving and deleting.
+    func collectionView(_ collectionView: UICollectionView, shouldSelectItemAt indexPath: IndexPath) -> Bool {
+        !isSelecting || item(at: indexPath)?.outside == nil
     }
 
     func collectionView(_ collectionView: UICollectionView, didDeselectItemAt indexPath: IndexPath) {
@@ -29,6 +39,9 @@ extension MyFilesViewController: UICollectionViewDelegate {
         guard !isSelecting, let item = item(at: indexPath) else { return nil }
         return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
             guard let self else { return nil }
+            if let location = item.outside {
+                return outsideMenu(for: item, location: location, from: collectionView.cellForItem(at: indexPath))
+            }
             let open = UIAction(
                 title: NSLocalizedString("Open", comment: ""),
                 image: UIImage(
@@ -36,14 +49,7 @@ extension MyFilesViewController: UICollectionViewDelegate {
                         ? "folder"
                         : "doc.text"
                 )
-            ) { _ in
-                if item.isDirectory {
-                    self.navigationController?.pushViewController(
-                        MyFilesViewController(directory: item.url, isRoot: false),
-                        animated: true
-                    )
-                } else { self.openListedDocument(item.url) }
-            }
+            ) { _ in self.open(item) }
             let rename = UIAction(
                 title: NSLocalizedString("Rename", comment: ""),
                 image: UIImage(systemName: "pencil")
@@ -64,7 +70,7 @@ extension MyFilesViewController: UICollectionViewDelegate {
                 title: NSLocalizedString("Delete", comment: ""),
                 image: UIImage(systemName: "trash"),
                 attributes: .destructive
-            ) { _ in self.confirmDelete(item) }
+            ) { _ in self.delete([item]) }
             return UIMenu(children: [
                 open,
                 rename,
@@ -86,7 +92,7 @@ extension MyFilesViewController: UICollectionViewDelegate {
         clearArrivedMarker(for: url)
         // The split coordinator owns the editor column and the open-document
         // lifecycle (flush/close on swap); route every open through it.
-        if let split = splitViewController as? WorkspaceSplitViewController {
+        if let split = workspace {
             split.openDocument(url, revealing: query.map(DocumentReveal.searchResult))
             return
         }
@@ -125,15 +131,34 @@ extension MyFilesViewController: UICollectionViewDelegate {
         }
     }
 
-    func changeFile(
-        _ item: MyFilesItem,
-        onCloseFailure: @escaping () -> Void = {},
-        perform change: @escaping () -> URL?
+    /// Changes files away from the main thread, because a sync service may keep the
+    /// caller waiting. An open document among them is saved and closed first, and opens
+    /// again at its `destination`; with none it stays closed.
+    func changeFiles<Value: Sendable>(
+        _ items: [MyFilesItem],
+        by work: @escaping @Sendable (MyFilesItem) throws -> Value,
+        destination: @escaping (Value) -> URL?,
+        then finish: @escaping ([(item: MyFilesItem, result: Result<Value, Error>)]) -> Void
     ) {
-        if let split = splitViewController as? WorkspaceSplitViewController {
-            split.changeFile(item, onCloseFailure: onCloseFailure, perform: change)
+        let change: (@escaping ([(item: MyFilesItem, destination: URL?)]) -> Void) -> Void = { complete in
+            Task {
+                let results = await Task.detached(priority: .userInitiated) {
+                    items.map { item in (item: item, result: Result { try work(item) }) }
+                }.value
+                self.reload(animated: true)
+                complete(results.map { item, result in
+                    switch result {
+                    case .success(let value): (item, destination(value))
+                    case .failure: (item, item.url)
+                    }
+                })
+                finish(results)
+            }
+        }
+        if let split = workspace {
+            split.changeFiles(items, perform: change)
         } else {
-            _ = change()
+            change { _ in }
         }
     }
 
@@ -143,16 +168,8 @@ extension MyFilesViewController: UICollectionViewDelegate {
             initial: item.displayName,
             placeholder: ""
         ) { [weak self] name in
-            guard let self else { return }
-            self.changeFile(item) {
-                do {
-                    let newURL = try self.store.rename(item, to: name)
-                    self.reload(animated: true)
-                    return newURL
-                } catch {
-                    self.presentError(error)
-                    return item.url
-                }
+            self?.changeFiles([item], by: { try MyFilesStore().rename($0, to: name) }, destination: { $0 }) { results in
+                if case .failure(let error)? = results.first?.result { self?.presentError(error) }
             }
         }
     }
@@ -165,7 +182,7 @@ extension MyFilesViewController: UICollectionViewDelegate {
         guard !items.isEmpty, !isMovingItems else { return }
         let picker = MoveDestinationPicker(
             items: items,
-            directory: MyFilesStore.documentsRoot,
+            directory: place.url,
             store: store
         ) { [weak self] destination in
             self?.moveItems(items, into: destination)
@@ -202,7 +219,7 @@ extension MyFilesViewController: UICollectionViewDelegate {
                 }
             }
         }
-        if let split = splitViewController as? WorkspaceSplitViewController {
+        if let split = workspace {
             split.changeFiles(items, onCloseFailure: finish, perform: change)
         } else {
             change { _ in }
@@ -210,55 +227,11 @@ extension MyFilesViewController: UICollectionViewDelegate {
     }
 
     func duplicate(_ item: MyFilesItem) {
-        let ext = item.isDirectory ? nil : item.url.pathExtension
-        let base = item.isDirectory ? item.url.lastPathComponent : item.url.deletingPathExtension().lastPathComponent
-        let target = store.uniqueURL(forBaseName: base, extension: ext, in: directory)
-        do { try store.fileManager.copyItem(at: item.url, to: target); reload(animated: true); Haptics.created() }
-        catch { presentError(error) }
-    }
-
-    func confirmDelete(_ item: MyFilesItem) {
-        let message = item.isDirectory
-            ? NSLocalizedString("Delete this folder and everything in it?", comment: "")
-            : NSLocalizedString("Delete this document?", comment: "")
-        let alert = UIAlertController(title: item.displayName, message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
-        alert
-            .addAction(
-                UIAlertAction(
-                    title: NSLocalizedString("Delete", comment: ""),
-                    style: .destructive
-                ) { [weak self] _ in
-                    guard let self else { return }
-                    self.changeFile(item) {
-                        do {
-                            // Stage rather than remove, so the delete can be undone.
-                            let staged = try self.store.stageForDeletion(item)
-                            self.reload(animated: true)
-                            Haptics.warning()
-                            UndoToast.present(
-                                in: self.view,
-                                message: String(
-                                    format: NSLocalizedString("Deleted \u{201C}%@\u{201D}", comment: ""),
-                                    item.displayName
-                                ),
-                                accent: UIColor(named: "AccentColor") ?? self.view.tintColor,
-                                onUndo: { [weak self] in
-                                    guard let self else { return }
-                                    try? self.store.restoreFromStaging(staged, to: item.url)
-                                    self.reload(animated: true)
-                                },
-                                onExpire: { [weak self] in self?.store.purgeStaged(staged) }
-                            )
-                            return nil
-                        } catch {
-                            self.presentError(error)
-                            return item.url
-                        }
-                    }
-                }
-            )
-        present(alert, animated: true)
+        do {
+            _ = try store.duplicate(item)
+            reload(animated: true)
+            Haptics.created()
+        } catch { presentError(error) }
     }
 
     func share(_ item: MyFilesItem, from sourceView: UIView?) {
@@ -268,43 +241,6 @@ extension MyFilesViewController: UICollectionViewDelegate {
         activity.popoverPresentationController?.sourceView = sourceView ?? view
         activity.popoverPresentationController?.sourceRect = (sourceView ?? view).bounds
         present(activity, animated: true)
-    }
-
-    /// Opens a document arriving from outside the browser (Open-in / Handoff /
-    /// shared `.md`). A file already inside the local store opens in place; an
-    /// external one is copied into the store first, so it lands in My Files.
-    func openExternalURL(_ url: URL) {
-        let docsPath = MyFilesStore.documentsRoot.standardizedFileURL.path
-        if url.standardizedFileURL.path.hasPrefix(docsPath) {
-            openEditor(for: url)
-            return
-        }
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        let base = url.deletingPathExtension().lastPathComponent
-        let target = store.uniqueURL(forBaseName: base, extension: "md", in: MyFilesStore.documentsRoot)
-        do {
-            try store.fileManager.copyItem(at: url, to: target)
-            reload(animated: true)
-            openEditor(for: target)
-        } catch {
-            // Don't fall back to opening the external URL: the security scope is
-            // released on return (the defer above), so the editor's later
-            // coordinated read would fail. Surface the copy error instead.
-            presentError(error)
-        }
-    }
-
-    // MARK: - Import from the Files app (iCloud Drive / external providers)
-
-    func importFromFiles() {
-        let picker = UIDocumentPickerViewController(
-            forOpeningContentTypes: [UTType("net.daringfireball.markdown") ?? .plainText, .plainText, .text],
-            asCopy: true
-        )
-        picker.allowsMultipleSelection = true
-        picker.delegate = self
-        present(picker, animated: true)
     }
 
     // MARK: - Helpers
@@ -338,20 +274,5 @@ extension MyFilesViewController: UICollectionViewDelegate {
         )
         alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
         present(alert, animated: true)
-    }
-}
-
-extension MyFilesViewController: UIDocumentPickerDelegate {
-    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-        var firstImported: URL?
-        for url in urls {
-            do {
-                // asCopy gives a temp copy; move it into the local store.
-                let target = try store.importFile(at: url, into: directory, move: true)
-                if firstImported == nil { firstImported = target }
-            } catch { presentError(error); return }
-        }
-        reload(animated: true)
-        if urls.count == 1, let imported = firstImported { openEditor(for: imported) }
     }
 }

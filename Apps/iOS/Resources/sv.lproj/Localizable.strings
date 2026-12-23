@@ -80,9 +80,7 @@
 "Move" = "Flytta";
 "No items selected" = "Inga objekt markerade";
 "%d items selected" = "%d objekt markerade";
-"Delete %d items?" = "Vill du radera %d objekt?";
 "Deleted %d items" = "%d objekt raderade";
-"Some items could not be deleted." = "Vissa objekt kunde inte raderas.";
 "Copy as Plain Text" = "Kopiera som oformaterad text";
 "Privacy Policy" = "Integritetspolicy";
 "Previous Cell" = "Föregående cell";
@@ -119,8 +117,6 @@
 "No folders here. Move it into this folder, or pick another." = "Inga mappar här. Flytta objektet hit eller välj en annan mapp.";
 "Tap + to create your first Markdown document or a folder." = "Tryck på + för att skapa ditt första Markdown-dokument eller en mapp.";
 "No Results" = "Inga resultat";
-"Delete this folder and everything in it?" = "Vill du radera den här mappen och allt i den?";
-"Import from Files…" = "Importera från Filer…";
 "Couldn't add the image" = "Det gick inte att lägga till bilden";
 "Move Here" = "Flytta hit";
 "No documents match “%@”." = "Inga dokument matchar ”%@”.";
@@ -151,7 +147,6 @@
 "Imported" = "Importerat";
 "Tints the folders, selection, and controls across the app." = "Färgar mapparna, markeringen och kontrollerna i hela appen.";
 "File Name" = "Filnamn";
-"Delete this document?" = "Vill du radera dokumentet?";
 "Welcome" = "Välkommen";
 "Characters (no spaces)" = "Tecken (utan mellanslag)";
 "Ascending" = "Stigande";

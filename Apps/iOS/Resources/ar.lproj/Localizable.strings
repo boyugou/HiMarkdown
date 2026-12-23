@@ -80,9 +80,7 @@
 "Move" = "نقل";
 "No items selected" = "لم يتم تحديد أي عناصر";
 "%d items selected" = "تم تحديد %d عناصر";
-"Delete %d items?" = "هل تريد حذف %d عناصر؟";
 "Deleted %d items" = "تم حذف %d عناصر";
-"Some items could not be deleted." = "تعذّر حذف بعض العناصر.";
 "Copy as Plain Text" = "نسخ كنص عادي";
 "Privacy Policy" = "سياسة الخصوصية";
 "Previous Cell" = "الخلية السابقة";
@@ -119,8 +117,6 @@
 "No folders here. Move it into this folder, or pick another." = "لا توجد مجلدات فرعية هنا. انقل العنصر إلى هذا المجلد، أو اختر مجلدًا آخر.";
 "Tap + to create your first Markdown document or a folder." = "اضغط على + لإنشاء أول مستند Markdown أو مجلد.";
 "No Results" = "لا توجد نتائج";
-"Delete this folder and everything in it?" = "هل تريد حذف هذا المجلد وكل ما فيه؟";
-"Import from Files…" = "استيراد من «الملفات»…";
 "Couldn't add the image" = "تعذّر إضافة الصورة";
 "Move Here" = "نقل إلى هنا";
 "No documents match “%@”." = "لا توجد مستندات تطابق «%@».";
@@ -151,7 +147,6 @@
 "Imported" = "مستند مستورد";
 "Tints the folders, selection, and controls across the app." = "يلوّن المجلدات والتحديدات وعناصر التحكم في التطبيق كله.";
 "File Name" = "اسم الملف";
-"Delete this document?" = "هل تريد حذف هذا المستند؟";
 "Welcome" = "مرحبًا";
 "Characters (no spaces)" = "الأحرف (بدون مسافات)";
 "Ascending" = "تصاعدي";

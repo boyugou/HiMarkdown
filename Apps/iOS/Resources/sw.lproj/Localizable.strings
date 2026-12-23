@@ -80,9 +80,7 @@
 "Move" = "Hamisha";
 "No items selected" = "Hakuna kipengee kilichochaguliwa";
 "%d items selected" = "Vipengee %d vimechaguliwa";
-"Delete %d items?" = "Futa vipengee %d?";
 "Deleted %d items" = "Vipengee %d vimefutwa";
-"Some items could not be deleted." = "Baadhi ya vipengee havikuweza kufutwa.";
 "Copy as Plain Text" = "Nakili kama Maandishi Sahili";
 "Privacy Policy" = "Sera ya Faragha";
 "Previous Cell" = "Kisanduku kilichotangulia";
@@ -119,8 +117,6 @@
 "No folders here. Move it into this folder, or pick another." = "Hakuna folda hapa. Ihamishe kwenye folda hii, au chagua nyingine.";
 "Tap + to create your first Markdown document or a folder." = "Gusa + ili kuunda hati yako ya kwanza ya Markdown au folda.";
 "No Results" = "Hakuna matokeo";
-"Delete this folder and everything in it?" = "Futa folda hii na kila kilichomo ndani yake?";
-"Import from Files…" = "Ingiza kutoka kwenye Faili…";
 "Couldn't add the image" = "Imeshindwa kuongeza picha";
 "Move Here" = "Hamishia hapa";
 "No documents match “%@”." = "Hakuna hati zinazolingana na “%@”.";
@@ -151,7 +147,6 @@
 "Imported" = "Iliyoingizwa";
 "Tints the folders, selection, and controls across the app." = "Hupaka rangi folda, vilivyochaguliwa, na vidhibiti kote kwenye programu.";
 "File Name" = "Jina la Faili";
-"Delete this document?" = "Futa hati hii?";
 "Welcome" = "Karibu";
 "Characters (no spaces)" = "Herufi (bila nafasi)";
 "Ascending" = "Kupanda";

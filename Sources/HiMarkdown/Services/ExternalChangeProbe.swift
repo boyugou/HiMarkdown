@@ -1,4 +1,5 @@
 import Foundation
+import PlatformKit
 
 /// The bookmark-resolved URL supplies access for the disk read. Keep the
 /// originally opened URL for warnings and for verifying external moves.
@@ -152,6 +153,6 @@ enum ExternalChangeProbe {
     }
 
     private nonisolated static func isMarkdownFileURL(_ url: URL) -> Bool {
-        WorkspaceFolderTree.markdownExtensions.contains(url.pathExtension.lowercased())
+        MarkdownFileTypes.isDocument(url)
     }
 }

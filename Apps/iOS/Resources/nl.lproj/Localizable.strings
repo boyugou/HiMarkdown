@@ -80,9 +80,7 @@
 "Move" = "Verplaats";
 "No items selected" = "Geen items geselecteerd";
 "%d items selected" = "%d items geselecteerd";
-"Delete %d items?" = "%d items verwijderen?";
 "Deleted %d items" = "%d items verwijderd";
-"Some items could not be deleted." = "Sommige items konden niet worden verwijderd.";
 "Copy as Plain Text" = "Kopiëren als platte tekst";
 "Privacy Policy" = "Privacybeleid";
 "Previous Cell" = "Vorige cel";
@@ -119,8 +117,6 @@
 "No folders here. Move it into this folder, or pick another." = "Hier staan geen submappen. Verplaats het naar deze map of kies een andere.";
 "Tap + to create your first Markdown document or a folder." = "Tik op + om een eerste Markdown-document of een map te maken.";
 "No Results" = "Geen resultaten";
-"Delete this folder and everything in it?" = "Deze map en alles erin verwijderen?";
-"Import from Files…" = "Importeer uit Bestanden…";
 "Couldn't add the image" = "Kan de afbeelding niet toevoegen";
 "Move Here" = "Verplaats hierheen";
 "No documents match “%@”." = "Geen documenten gevonden voor “%@”.";
@@ -151,7 +147,6 @@
 "Imported" = "Geïmporteerd";
 "Tints the folders, selection, and controls across the app." = "Kleurt de mappen, selecties en bedieningselementen in de hele app.";
 "File Name" = "Bestandsnaam";
-"Delete this document?" = "Dit document verwijderen?";
 "Welcome" = "Welkom";
 "Characters (no spaces)" = "Tekens (zonder spaties)";
 "Ascending" = "Oplopend";

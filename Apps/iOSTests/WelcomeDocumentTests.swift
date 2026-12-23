@@ -5,6 +5,7 @@ import XCTest
 /// not re-seeded or resurrected after deletion, and its body carries the
 /// showcase content intact (the `\\`-continuation joins and escaped math must
 /// survive into the on-disk Markdown).
+@MainActor
 final class WelcomeDocumentTests: XCTestCase {
     private var tempRoot: URL!
     private var defaults: UserDefaults!
@@ -17,13 +18,13 @@ final class WelcomeDocumentTests: XCTestCase {
         try FileManager.default.createDirectory(at: tempRoot, withIntermediateDirectories: true)
         suiteName = "test.welcome.\(UUID().uuidString)"
         defaults = UserDefaults(suiteName: suiteName)
-        savedLastOpened = EditorPreferenceStore.lastOpenedDocumentPath
+        savedLastOpened = EditorPreferenceStore.lastOpenedDocument
     }
 
     override func tearDownWithError() throws {
         try? FileManager.default.removeItem(at: tempRoot)
         defaults.removePersistentDomain(forName: suiteName)
-        EditorPreferenceStore.lastOpenedDocumentPath = savedLastOpened
+        EditorPreferenceStore.lastOpenedDocument = savedLastOpened
     }
 
     func testSeedsOnFirstLaunch() throws {

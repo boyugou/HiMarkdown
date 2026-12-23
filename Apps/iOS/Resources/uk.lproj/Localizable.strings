@@ -80,9 +80,7 @@
 "Move" = "Перемістити";
 "No items selected" = "Елементи не вибрано";
 "%d items selected" = "Вибрано елементів: %d";
-"Delete %d items?" = "Видалити елементів: %d?";
 "Deleted %d items" = "Видалено елементів: %d";
-"Some items could not be deleted." = "Не вдалося видалити деякі елементи.";
 "Copy as Plain Text" = "Скопіювати як простий текст";
 "Privacy Policy" = "Політика конфіденційності";
 "Previous Cell" = "Попередня клітинка";
@@ -119,8 +117,6 @@
 "No folders here. Move it into this folder, or pick another." = "Тут немає тек. Перемістіть сюди або виберіть іншу теку.";
 "Tap + to create your first Markdown document or a folder." = "Торкніться +, щоб створити перший документ Markdown або теку.";
 "No Results" = "Немає результатів";
-"Delete this folder and everything in it?" = "Видалити цю теку та все, що в ній?";
-"Import from Files…" = "Імпортувати з «Файлів»…";
 "Couldn't add the image" = "Не вдалося додати зображення";
 "Move Here" = "Перемістити сюди";
 "No documents match “%@”." = "Немає документів, що відповідають «%@».";
@@ -151,7 +147,6 @@
 "Imported" = "Імпортований";
 "Tints the folders, selection, and controls across the app." = "Колір застосовується до тек, виділення та елементів керування в усій програмі.";
 "File Name" = "Назва файлу";
-"Delete this document?" = "Видалити цей документ?";
 "Welcome" = "Вітаємо";
 "Characters (no spaces)" = "Символи (без пробілів)";
 "Ascending" = "За зростанням";

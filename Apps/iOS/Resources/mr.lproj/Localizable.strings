@@ -80,9 +80,7 @@
 "Move" = "हलवा";
 "No items selected" = "कोणतेही आयटम निवडलेले नाहीत";
 "%d items selected" = "%d आयटम निवडले";
-"Delete %d items?" = "%d आयटम हटवायचे?";
 "Deleted %d items" = "%d आयटम हटवले";
-"Some items could not be deleted." = "काही आयटम हटवता आले नाहीत.";
 "Copy as Plain Text" = "साधा मजकूर म्हणून कॉपी करा";
 "Privacy Policy" = "गोपनीयता धोरण";
 "Previous Cell" = "मागील सेल";
@@ -119,8 +117,6 @@
 "No folders here. Move it into this folder, or pick another." = "येथे कोणतेही फोल्डर नाहीत. ते या फोल्डरमध्ये हलवा, किंवा दुसरे निवडा.";
 "Tap + to create your first Markdown document or a folder." = "पहिला Markdown दस्तऐवज किंवा फोल्डर तयार करण्यासाठी + वर टॅप करा.";
 "No Results" = "निकाल नाहीत";
-"Delete this folder and everything in it?" = "हे फोल्डर आणि त्यातील सर्वकाही हटवायचे?";
-"Import from Files…" = "“फाइल्स”मधून आयात करा…";
 "Couldn't add the image" = "प्रतिमा जोडता आली नाही";
 "Move Here" = "येथे हलवा";
 "No documents match “%@”." = "“%@” शी जुळणारे दस्तऐवज नाहीत.";
@@ -151,7 +147,6 @@
 "Imported" = "आयात केलेला";
 "Tints the folders, selection, and controls across the app." = "फोल्डर, निवड आणि नियंत्रणांवर संपूर्ण ॲपमध्ये हा रंग वापरला जातो.";
 "File Name" = "फाइलचे नाव";
-"Delete this document?" = "हा दस्तऐवज हटवायचा?";
 "Welcome" = "स्वागत";
 "Characters (no spaces)" = "अक्षरे (रिक्त जागा वगळून)";
 "Ascending" = "चढता क्रम";

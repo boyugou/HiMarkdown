@@ -80,9 +80,7 @@
 "Move" = "העברה";
 "No items selected" = "לא נבחרו פריטים";
 "%d items selected" = "%d פריטים נבחרו";
-"Delete %d items?" = "למחוק %d פריטים?";
 "Deleted %d items" = "%d פריטים נמחקו";
-"Some items could not be deleted." = "לא ניתן היה למחוק חלק מהפריטים.";
 "Copy as Plain Text" = "העתקה כטקסט רגיל";
 "Privacy Policy" = "מדיניות פרטיות";
 "Previous Cell" = "התא הקודם";
@@ -119,8 +117,6 @@
 "No folders here. Move it into this folder, or pick another." = "אין כאן תיקיות. אפשר להעביר את הפריט לתיקייה הזו, או לבחור תיקייה אחרת.";
 "Tap + to create your first Markdown document or a folder." = "הקש על + כדי ליצור את מסמך ה‑Markdown הראשון או תיקייה.";
 "No Results" = "אין תוצאות";
-"Delete this folder and everything in it?" = "למחוק את התיקייה הזו וכל מה שבתוכה?";
-"Import from Files…" = "ייבוא מ‑“קבצים”…";
 "Couldn't add the image" = "לא ניתן להוסיף את התמונה";
 "Move Here" = "העברה לכאן";
 "No documents match “%@”." = "אין מסמכים התואמים ל“%@”.";
@@ -151,7 +147,6 @@
 "Imported" = "מסמך מיובא";
 "Tints the folders, selection, and controls across the app." = "צובע את התיקיות, הבחירה והפקדים בכל האפליקציה.";
 "File Name" = "שם קובץ";
-"Delete this document?" = "למחוק את המסמך הזה?";
 "Welcome" = "ברוכים הבאים";
 "Characters (no spaces)" = "תווים (ללא רווחים)";
 "Ascending" = "עולה";

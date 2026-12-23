@@ -1,5 +1,6 @@
 import AppIntents
 import Foundation
+import PlatformKit
 
 /// A Shortcuts-visible reference to a document in the local store, backing
 /// `OpenMarkdownDocumentIntent`'s parameter. `id` is the file's path (stable
@@ -41,7 +42,7 @@ struct MarkdownDocumentQuery: EntityStringQuery {
         ) else { return [] }
         var entities: [MarkdownDocumentEntity] = []
         for case let url as URL in enumerator {
-            guard url.pathExtension.lowercased() == "md" else { continue }
+            guard MarkdownFileTypes.isDocument(url) else { continue }
             entities.append(MarkdownDocumentEntity(
                 id: url.path,
                 name: url.deletingPathExtension().lastPathComponent

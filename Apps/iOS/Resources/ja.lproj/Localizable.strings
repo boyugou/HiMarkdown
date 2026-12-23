@@ -80,9 +80,7 @@
 "Move" = "移動";
 "No items selected" = "項目が選択されていません";
 "%d items selected" = "%d項目を選択中";
-"Delete %d items?" = "%d項目を削除しますか？";
 "Deleted %d items" = "%d項目を削除しました";
-"Some items could not be deleted." = "一部の項目を削除できませんでした。";
 "Copy as Plain Text" = "プレーンテキストとしてコピー";
 "Privacy Policy" = "プライバシーポリシー";
 "Previous Cell" = "前のセル";
@@ -119,8 +117,6 @@
 "No folders here. Move it into this folder, or pick another." = "サブフォルダがありません。ここに移動するか、別のフォルダを選んでください。";
 "Tap + to create your first Markdown document or a folder." = "+ をタップして、最初の Markdown 書類またはフォルダを作成します。";
 "No Results" = "結果がありません";
-"Delete this folder and everything in it?" = "このフォルダとその中のすべての項目を削除しますか？";
-"Import from Files…" = "「ファイル」からインポート…";
 "Couldn't add the image" = "画像を追加できませんでした";
 "Move Here" = "ここに移動";
 "No documents match “%@”." = "「%@」に一致する書類はありません。";
@@ -151,7 +147,6 @@
 "Imported" = "インポートした書類";
 "Tints the folders, selection, and controls across the app." = "アプリ全体のフォルダ、選択項目、コントロールに色を付けます。";
 "File Name" = "ファイル名";
-"Delete this document?" = "この書類を削除しますか？";
 "Welcome" = "ようこそ";
 "Characters (no spaces)" = "文字数（スペースを除く）";
 "Ascending" = "昇順";

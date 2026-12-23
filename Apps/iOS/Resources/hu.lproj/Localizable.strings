@@ -80,9 +80,7 @@
 "Move" = "Áthelyezés";
 "No items selected" = "Nincs kijelölt elem";
 "%d items selected" = "%d elem kijelölve";
-"Delete %d items?" = "Törli a(z) %d elemet?";
 "Deleted %d items" = "%d elem törölve";
-"Some items could not be deleted." = "Néhány elemet nem sikerült törölni.";
 "Copy as Plain Text" = "Másolás egyszerű szövegként";
 "Privacy Policy" = "Adatvédelmi szabályzat";
 "Previous Cell" = "Előző cella";
@@ -119,8 +117,6 @@
 "No folders here. Move it into this folder, or pick another." = "Nincsenek itt almappák. Helyezze át ide, vagy válasszon másik mappát.";
 "Tap + to create your first Markdown document or a folder." = "Koppintson a + gombra az első Markdown-dokumentum vagy mappa létrehozásához.";
 "No Results" = "Nincs találat";
-"Delete this folder and everything in it?" = "Törli ezt a mappát és minden tartalmát?";
-"Import from Files…" = "Importálás a Fájlokból…";
 "Couldn't add the image" = "A kép nem adható hozzá";
 "Move Here" = "Áthelyezés ide";
 "No documents match “%@”." = "Nincs „%@” kifejezésre illeszkedő dokumentum.";
@@ -151,7 +147,6 @@
 "Imported" = "Importált";
 "Tints the folders, selection, and controls across the app." = "Az alkalmazásban a mappákat, a kijelölést és a vezérlőelemeket színezi.";
 "File Name" = "Fájlnév";
-"Delete this document?" = "Törli ezt a dokumentumot?";
 "Welcome" = "Üdvözöljük";
 "Characters (no spaces)" = "Karakterek (szóközök nélkül)";
 "Ascending" = "Növekvő";

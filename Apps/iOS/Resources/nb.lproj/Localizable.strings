@@ -80,9 +80,7 @@
 "Move" = "Flytt";
 "No items selected" = "Ingen elementer valgt";
 "%d items selected" = "%d elementer valgt";
-"Delete %d items?" = "Vil du slette %d elementer?";
 "Deleted %d items" = "%d elementer slettet";
-"Some items could not be deleted." = "Noen elementer kunne ikke slettes.";
 "Copy as Plain Text" = "Kopier som ren tekst";
 "Privacy Policy" = "Personvernerklæring";
 "Previous Cell" = "Forrige celle";
@@ -119,8 +117,6 @@
 "No folders here. Move it into this folder, or pick another." = "Her finnes ingen undermapper. Flytt elementet hit, eller velg en annen mappe.";
 "Tap + to create your first Markdown document or a folder." = "Trykk på + for å opprette det første Markdown-dokumentet eller en mappe.";
 "No Results" = "Ingen resultater";
-"Delete this folder and everything in it?" = "Vil du slette denne mappen og alt i den?";
-"Import from Files…" = "Importer fra Filer…";
 "Couldn't add the image" = "Kunne ikke legge til bildet";
 "Move Here" = "Flytt hit";
 "No documents match “%@”." = "Ingen dokumenter samsvarer med «%@».";
@@ -151,7 +147,6 @@
 "Imported" = "Importert";
 "Tints the folders, selection, and controls across the app." = "Farger mappene, markeringene og kontrollene i hele appen.";
 "File Name" = "Filnavn";
-"Delete this document?" = "Vil du slette dette dokumentet?";
 "Welcome" = "Velkommen";
 "Characters (no spaces)" = "Tegn (uten mellomrom)";
 "Ascending" = "Stigende";

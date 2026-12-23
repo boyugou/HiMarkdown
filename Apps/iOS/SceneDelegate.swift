@@ -9,7 +9,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
 
     private static let sceneDocumentActivityType = "com.himarkdown.sceneDocument"
-    private static let sceneDocumentPathKey = "fileURL"
+    private static let sceneDocumentKey = "document"
 
     private var root: WorkspaceSplitViewController? {
         window?.rootViewController as? WorkspaceSplitViewController
@@ -31,32 +31,32 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard !WorkspaceSplitViewController.requestsVerificationLaunch else { return }
 
         // A document handed off, opened-in, or tapped in Spotlight at launch.
-        if let url = connectionOptions.urlContexts.first?.url {
-            open(url)
+        if let context = connectionOptions.urlContexts.first {
+            open(context.url, inPlace: context.options.openInPlace)
         } else if let activity = connectionOptions.userActivities.first {
             if let path = SpotlightIndexer.documentPath(from: activity), FileManager.default.fileExists(atPath: path) {
                 root?.openDocument(URL(fileURLWithPath: path))
             } else if let url = MarkdownHandoff.fileURL(from: activity) {
                 open(url)
             }
-        } else if let path = session.stateRestorationActivity?.userInfo?[Self.sceneDocumentPathKey] as? String,
-                  FileManager.default.fileExists(atPath: path) {
+        } else if let document = session.stateRestorationActivity?.userInfo?[Self.sceneDocumentKey] as? String {
             // Restore THIS scene's own last document (multi-window: each window
             // resumes independently, rather than sharing a single global key).
-            root?.openDocument(URL(fileURLWithPath: path))
+            root?.openDocument(named: document)
         }
     }
 
     func stateRestorationActivity(for scene: UIScene) -> NSUserActivity? {
-        guard let url = root?.currentOpenDocumentURL else { return nil }
+        guard let url = root?.currentOpenDocumentURL,
+              let document = DocumentReference.string(for: url) else { return nil }
         let activity = NSUserActivity(activityType: Self.sceneDocumentActivityType)
-        activity.userInfo = [Self.sceneDocumentPathKey: url.path]
+        activity.userInfo = [Self.sceneDocumentKey: document]
         return activity
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
-        guard let url = URLContexts.first?.url else { return }
-        open(url)
+        guard let context = URLContexts.first else { return }
+        open(context.url, inPlace: context.options.openInPlace)
     }
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
@@ -129,10 +129,9 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         root?.closeCurrentDocument()
     }
 
-    /// "Open in Hi Markdown" from another app, or a `.md` shared from Files /
-    /// Mail / Handoff: the browser imports it into the local store (or opens it
-    /// in place when it already lives there) and edits it.
-    private func open(_ url: URL) {
-        root?.rootBrowser.openExternalURL(url)
+    /// A document from the Files app or another app. One that may be edited where it
+    /// is stays there; a copy handed over for this app joins My Files.
+    private func open(_ url: URL, inPlace: Bool = true) {
+        root?.rootBrowser.openExternalURL(url, inPlace: inPlace)
     }
 }

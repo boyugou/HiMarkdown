@@ -80,9 +80,7 @@
 "Move" = "Mou";
 "No items selected" = "No hi ha cap element seleccionat";
 "%d items selected" = "%d elements seleccionats";
-"Delete %d items?" = "Vols suprimir %d elements?";
 "Deleted %d items" = "S'han suprimit %d elements";
-"Some items could not be deleted." = "Alguns elements no s'han pogut suprimir.";
 "Copy as Plain Text" = "Copia com a text net";
 "Privacy Policy" = "Política de privadesa";
 "Previous Cell" = "Cel·la anterior";
@@ -119,8 +117,6 @@
 "No folders here. Move it into this folder, or pick another." = "No hi ha subcarpetes aquí. Mou-ho a aquesta carpeta o tria’n una altra.";
 "Tap + to create your first Markdown document or a folder." = "Toca + per crear el primer document Markdown o una carpeta.";
 "No Results" = "Sense resultats";
-"Delete this folder and everything in it?" = "Vols suprimir aquesta carpeta i tot el que conté?";
-"Import from Files…" = "Importa des de Fitxers…";
 "Couldn't add the image" = "No s’ha pogut afegir la imatge";
 "Move Here" = "Mou aquí";
 "No documents match “%@”." = "No hi ha cap document que coincideixi amb «%@».";
@@ -151,7 +147,6 @@
 "Imported" = "Importat";
 "Tints the folders, selection, and controls across the app." = "Tenyeix les carpetes, la selecció i els controls de tota l’app.";
 "File Name" = "Nom del fitxer";
-"Delete this document?" = "Vols suprimir aquest document?";
 "Welcome" = "Benvingut";
 "Characters (no spaces)" = "Caràcters (sense espais)";
 "Ascending" = "Ascendent";

@@ -1,21 +1,8 @@
 import UIKit
 
-enum MyFilesBatchError: LocalizedError {
-    case someItemsNotDeleted
-
-    var errorDescription: String? {
-        switch self {
-        case .someItemsNotDeleted:
-            return NSLocalizedString("Some items could not be deleted.", comment: "")
-        }
-    }
-}
-
-/// Multi-select batch operations: rename/move/duplicate/delete were strictly
-/// single-item until now. A Select button (top-left) enters an editing mode where tapping a row
-/// toggles its checkmark instead of opening it, and a bottom toolbar offers
-/// Move/Delete for the whole selection — mirroring the system Files app's own
-/// batch-selection idiom, adapted to this app's sidebar-list appearance.
+/// Operations on several items. A Select button (top-left) enters an editing mode where
+/// tapping a row toggles its checkmark instead of opening it, and a bottom toolbar
+/// offers Move and Delete for the whole selection, as in the system's Files app.
 extension MyFilesViewController {
     var isSelecting: Bool { collectionView?.isEditing ?? false }
 
@@ -121,87 +108,11 @@ extension MyFilesViewController {
             title: NSLocalizedString("Delete", comment: ""),
             primaryAction: UIAction { [weak self] _ in
                 guard let self, !self.isMovingItems else { return }
-                self.confirmBatchDelete(self.selectedItems)
+                self.delete(self.selectedItems)
             }
         )
         deleteButton.tintColor = .systemRed
         deleteButton.isEnabled = hasSelection
         toolbar.items = [moveButton, .flexibleSpace(), deleteButton]
-    }
-
-    private func confirmBatchDelete(_ items: [MyFilesItem]) {
-        guard !items.isEmpty else { return }
-        let message = items.count == 1
-            ? (items[0].isDirectory
-                ? NSLocalizedString("Delete this folder and everything in it?", comment: "")
-                : NSLocalizedString("Delete this document?", comment: ""))
-            : String(format: NSLocalizedString("Delete %d items?", comment: ""), items.count)
-        let alert = UIAlertController(title: nil, message: message, preferredStyle: .actionSheet)
-        alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
-        alert
-            .addAction(
-                UIAlertAction(
-                    title: NSLocalizedString("Delete", comment: ""),
-                    style: .destructive
-                ) { [weak self] _ in
-                    self?.performBatchDelete(items)
-                }
-            )
-        if let popover = alert.popoverPresentationController {
-            popover.barButtonItem = selectionToolbar?.items?.last
-        }
-        present(alert, animated: true)
-    }
-
-    private func performBatchDelete(_ items: [MyFilesItem]) {
-        var staged: [(original: URL, staged: URL)] = []
-        var failed = false
-        let group = DispatchGroup()
-        for item in items {
-            group.enter()
-            changeFile(item, onCloseFailure: {
-                failed = true
-                group.leave()
-            }) {
-                defer { group.leave() }
-                do {
-                    let stagedURL = try self.store.stageForDeletion(item)
-                    staged.append((item.url, stagedURL))
-                    return nil
-                } catch {
-                    failed = true
-                    return item.url
-                }
-            }
-        }
-        group.notify(queue: .main) { [weak self] in
-            guard let self else { return }
-            self.endSelecting()
-            self.reload(animated: true)
-            Haptics.warning()
-            guard !staged.isEmpty else { return }
-            if failed {
-                self.presentError(MyFilesBatchError.someItemsNotDeleted)
-            }
-            let message = staged.count == 1
-                ? String(
-                    format: NSLocalizedString("Deleted \u{201C}%@\u{201D}", comment: ""),
-                    items.first { $0.url == staged[0].original }?.displayName ?? ""
-                )
-                : String(format: NSLocalizedString("Deleted %d items", comment: ""), staged.count)
-            UndoToast.present(
-                in: self.view,
-                message: message,
-                accent: UIColor(named: "AccentColor") ?? self.view.tintColor,
-                onUndo: { [weak self] in
-                    guard let self else { return }
-                    for entry in staged { try? self.store.restoreFromStaging(entry.staged, to: entry.original) }
-                    self.reload(animated: true)
-                },
-                onExpire: { [weak self] in
-                    for entry in staged { self?.store.purgeStaged(entry.staged) }
-                }
-            )
-        }
     }
 }

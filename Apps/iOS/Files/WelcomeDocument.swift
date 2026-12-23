@@ -10,6 +10,7 @@ import Foundation
 /// since localizing a full Markdown showcase across every supported language is
 /// out of proportion to a one-time seed. Seeding is gated on a `UserDefaults`
 /// flag and never resurrects a deleted welcome.
+@MainActor
 enum WelcomeDocument {
     private static let didSeedKey = "himarkdown.didSeedWelcome"
 
@@ -34,7 +35,7 @@ enum WelcomeDocument {
         } catch {
             return nil
         }
-        EditorPreferenceStore.lastOpenedDocumentPath = url.path
+        EditorPreferenceStore.lastOpenedDocument = DocumentReference.string(for: url)
         return url
     }
 

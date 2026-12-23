@@ -80,9 +80,7 @@
 "Move" = "Mută";
 "No items selected" = "Niciun element selectat";
 "%d items selected" = "%d elemente selectate";
-"Delete %d items?" = "Ștergi %d elemente?";
 "Deleted %d items" = "%d elemente șterse";
-"Some items could not be deleted." = "Unele elemente nu au putut fi șterse.";
 "Copy as Plain Text" = "Copiază ca text simplu";
 "Privacy Policy" = "Politica de confidențialitate";
 "Previous Cell" = "Celula anterioară";
@@ -119,8 +117,6 @@
 "No folders here. Move it into this folder, or pick another." = "Aici nu există subfoldere. Mută-l în acest folder sau alege altul.";
 "Tap + to create your first Markdown document or a folder." = "Atinge + ca să creezi primul document Markdown sau un folder.";
 "No Results" = "Niciun rezultat";
-"Delete this folder and everything in it?" = "Ștergi acest folder și tot conținutul lui?";
-"Import from Files…" = "Importă din Fișiere…";
 "Couldn't add the image" = "Imaginea nu a putut fi adăugată";
 "Move Here" = "Mută aici";
 "No documents match “%@”." = "Niciun document nu se potrivește cu „%@”.";
@@ -151,7 +147,6 @@
 "Imported" = "Importat";
 "Tints the folders, selection, and controls across the app." = "Colorează folderele, selecția și comenzile din întreaga aplicație.";
 "File Name" = "Nume fișier";
-"Delete this document?" = "Ștergi acest document?";
 "Welcome" = "Bun venit";
 "Characters (no spaces)" = "Caractere (fără spații)";
 "Ascending" = "Crescător";

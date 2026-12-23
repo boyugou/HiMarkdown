@@ -80,9 +80,7 @@
 "Move" = "நகர்த்து";
 "No items selected" = "எந்த உருப்படியும் தேர்ந்தெடுக்கப்படவில்லை";
 "%d items selected" = "%d உருப்படிகள் தேர்ந்தெடுக்கப்பட்டன";
-"Delete %d items?" = "%d உருப்படிகளை நீக்கவா?";
 "Deleted %d items" = "%d உருப்படிகள் நீக்கப்பட்டன";
-"Some items could not be deleted." = "சில உருப்படிகளை நீக்க முடியவில்லை.";
 "Copy as Plain Text" = "எளிய உரையாக நகலெடு";
 "Privacy Policy" = "தனியுரிமைக் கொள்கை";
 "Previous Cell" = "முந்தைய கலம்";
@@ -119,8 +117,6 @@
 "No folders here. Move it into this folder, or pick another." = "இங்கு கோப்புறைகள் இல்லை. இதை இந்தக் கோப்புறைக்கு நகர்த்து, அல்லது வேறொன்றைத் தேர்ந்தெடு.";
 "Tap + to create your first Markdown document or a folder." = "+ஐத் தட்டி முதல் Markdown ஆவணத்தை அல்லது கோப்புறையை உருவாக்கு.";
 "No Results" = "முடிவுகள் இல்லை";
-"Delete this folder and everything in it?" = "இந்தக் கோப்புறையையும் அதில் உள்ள அனைத்தையும் நீக்கவா?";
-"Import from Files…" = "“கோப்புகள்”இலிருந்து இறக்குமதி…";
 "Couldn't add the image" = "படத்தைச் சேர்க்க முடியவில்லை";
 "Move Here" = "இங்கே நகர்த்து";
 "No documents match “%@”." = "“%@”க்குப் பொருந்தும் ஆவணங்கள் இல்லை.";
@@ -151,7 +147,6 @@
 "Imported" = "இறக்குமதியானது";
 "Tints the folders, selection, and controls across the app." = "கோப்புறைகள், தேர்வு மற்றும் கட்டுப்பாடுகளுக்கு ஆப் முழுவதும் இந்த வண்ணத்தைப் பயன்படுத்தும்.";
 "File Name" = "கோப்புப் பெயர்";
-"Delete this document?" = "இந்த ஆவணத்தை நீக்கவா?";
 "Welcome" = "வரவேற்கிறோம்";
 "Characters (no spaces)" = "எழுத்துகள் (இடைவெளி தவிர)";
 "Ascending" = "ஏறுவரிசை";

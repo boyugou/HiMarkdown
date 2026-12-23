@@ -80,9 +80,7 @@
 "Move" = "Переместить";
 "No items selected" = "Элементы не выбраны";
 "%d items selected" = "Выбрано элементов: %d";
-"Delete %d items?" = "Удалить элементы (%d)?";
 "Deleted %d items" = "Удалено элементов: %d";
-"Some items could not be deleted." = "Не удалось удалить некоторые элементы.";
 "Copy as Plain Text" = "Скопировать как обычный текст";
 "Privacy Policy" = "Политика конфиденциальности";
 "Previous Cell" = "Предыдущая ячейка";
@@ -119,8 +117,6 @@
 "No folders here. Move it into this folder, or pick another." = "Здесь нет папок. Переместите элемент сюда или выберите другую папку.";
 "Tap + to create your first Markdown document or a folder." = "Нажмите «+», чтобы создать первый документ Markdown или папку.";
 "No Results" = "Ничего не найдено";
-"Delete this folder and everything in it?" = "Удалить эту папку и всё её содержимое?";
-"Import from Files…" = "Импортировать из «Файлов»…";
 "Couldn't add the image" = "Не удалось добавить изображение";
 "Move Here" = "Переместить сюда";
 "No documents match “%@”." = "Нет документов по запросу «%@».";
@@ -151,7 +147,6 @@
 "Imported" = "Импортированное";
 "Tints the folders, selection, and controls across the app." = "Окрашивает папки, выбранные элементы и элементы управления во всём приложении.";
 "File Name" = "Имя файла";
-"Delete this document?" = "Удалить этот документ?";
 "Welcome" = "Добро пожаловать";
 "Characters (no spaces)" = "Символы (без пробелов)";
 "Ascending" = "По возрастанию";

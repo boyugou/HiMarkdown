@@ -80,9 +80,7 @@
 "Move" = "Alih";
 "No items selected" = "Tiada item dipilih";
 "%d items selected" = "%d item dipilih";
-"Delete %d items?" = "Padam %d item?";
 "Deleted %d items" = "%d item dipadam";
-"Some items could not be deleted." = "Sesetengah item tidak dapat dipadam.";
 "Copy as Plain Text" = "Salin sebagai Teks Biasa";
 "Privacy Policy" = "Dasar Privasi";
 "Previous Cell" = "Sel sebelumnya";
@@ -119,8 +117,6 @@
 "No folders here. Move it into this folder, or pick another." = "Tiada subfolder di sini. Alihkan ke folder ini, atau pilih yang lain.";
 "Tap + to create your first Markdown document or a folder." = "Ketik + untuk mencipta dokumen Markdown pertama atau folder.";
 "No Results" = "Tiada Hasil";
-"Delete this folder and everything in it?" = "Padam folder ini dan semua kandungannya?";
-"Import from Files…" = "Import daripada Fail…";
 "Couldn't add the image" = "Tidak dapat menambah imej";
 "Move Here" = "Alih ke Sini";
 "No documents match “%@”." = "Tiada dokumen yang sepadan dengan “%@”.";
@@ -151,7 +147,6 @@
 "Imported" = "Diimport";
 "Tints the folders, selection, and controls across the app." = "Mewarnakan folder, pilihan dan kawalan dalam seluruh aplikasi.";
 "File Name" = "Nama Fail";
-"Delete this document?" = "Padam dokumen ini?";
 "Welcome" = "Selamat Datang";
 "Characters (no spaces)" = "Aksara (tanpa ruang)";
 "Ascending" = "Menaik";

@@ -80,9 +80,7 @@
 "Move" = "తరలించండి";
 "No items selected" = "ఏ అంశాలు ఎంచుకోబడలేదు";
 "%d items selected" = "%d అంశాలు ఎంచుకోబడ్డాయి";
-"Delete %d items?" = "%d అంశాలను తొలగించాలా?";
 "Deleted %d items" = "%d అంశాలు తొలగించబడ్డాయి";
-"Some items could not be deleted." = "కొన్ని అంశాలను తొలగించలేకపోయాము.";
 "Copy as Plain Text" = "సాదా వచనంగా కాపీ చేయి";
 "Privacy Policy" = "గోప్యతా విధానం";
 "Previous Cell" = "మునుపటి గడి";
@@ -119,8 +117,6 @@
 "No folders here. Move it into this folder, or pick another." = "ఇక్కడ ఫోల్డర్లు లేవు. దీన్ని ఈ ఫోల్డర్‌లోకి తరలించండి, లేదా వేరొకటి ఎంచుకోండి.";
 "Tap + to create your first Markdown document or a folder." = "మొదటి Markdown పత్రాన్ని లేదా ఫోల్డర్‌ను సృష్టించడానికి + ను ట్యాప్ చేయండి.";
 "No Results" = "ఫలితాలు లేవు";
-"Delete this folder and everything in it?" = "ఈ ఫోల్డర్‌ను, అందులోని అన్నింటినీ తొలగించాలా?";
-"Import from Files…" = "ఫైల్స్ నుండి దిగుమతి చేయి…";
 "Couldn't add the image" = "చిత్రాన్ని జోడించలేకపోయాం";
 "Move Here" = "ఇక్కడికి తరలించు";
 "No documents match “%@”." = "“%@”తో సరిపోయే పత్రాలు లేవు.";
@@ -151,7 +147,6 @@
 "Imported" = "దిగుమతి పత్రం";
 "Tints the folders, selection, and controls across the app." = "యాప్ అంతటా ఫోల్డర్లు, ఎంపిక మరియు నియంత్రణలకు రంగు వేస్తుంది.";
 "File Name" = "ఫైల్ పేరు";
-"Delete this document?" = "ఈ పత్రాన్ని తొలగించాలా?";
 "Welcome" = "స్వాగతం";
 "Characters (no spaces)" = "అక్షరాలు (ఖాళీలు లేకుండా)";
 "Ascending" = "ఆరోహణ";

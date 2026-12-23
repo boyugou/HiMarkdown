@@ -80,9 +80,7 @@
 "Move" = "移動";
 "No items selected" = "未選取任何項目";
 "%d items selected" = "已選取 %d 個項目";
-"Delete %d items?" = "刪除 %d 個項目？";
 "Deleted %d items" = "已刪除 %d 個項目";
-"Some items could not be deleted." = "部分項目無法刪除。";
 "Copy as Plain Text" = "拷貝為純文字";
 "Privacy Policy" = "隱私權政策";
 "Previous Cell" = "上一個儲存格";
@@ -119,8 +117,6 @@
 "No folders here. Move it into this folder, or pick another." = "這裡沒有子檔案夾。可以將它移到這個檔案夾，或選擇其他檔案夾。";
 "Tap + to create your first Markdown document or a folder." = "輕點 + 新增第一篇 Markdown 文件或檔案夾。";
 "No Results" = "沒有結果";
-"Delete this folder and everything in it?" = "要刪除這個檔案夾及其中的所有內容嗎？";
-"Import from Files…" = "從「檔案」匯入…";
 "Couldn't add the image" = "無法加入圖片";
 "Move Here" = "移到這裡";
 "No documents match “%@”." = "沒有符合「%@」的文件。";
@@ -151,7 +147,6 @@
 "Imported" = "匯入的文件";
 "Tints the folders, selection, and controls across the app." = "用於整個 App 中的檔案夾、所選項目與控制項。";
 "File Name" = "檔案名稱";
-"Delete this document?" = "要刪除這份文件嗎？";
 "Welcome" = "歡迎";
 "Characters (no spaces)" = "字元數（不含空格）";
 "Ascending" = "遞增";

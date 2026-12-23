@@ -1,9 +1,10 @@
 import Foundation
+import PlatformKit
 
-/// FileManager-backed operations for the My Files browser over the app's local
-/// store ("On My iPhone/iPad › Hi Markdown" = the app's `Documents` directory).
-/// Pure of UIKit so the listing, sorting, and create/rename/delete rules are
-/// unit-testable against a temporary directory.
+/// The file operations of the browser, for the app's own folder ("On My iPhone/iPad ›
+/// Hi Markdown") and for folders elsewhere that the person added. Changes are
+/// coordinated, so that iCloud Drive, other apps, and open documents follow them.
+/// Pure of UIKit so the rules are unit-testable against a temporary directory.
 struct MyFilesStore {
     let fileManager: FileManager
 
@@ -33,27 +34,49 @@ struct MyFilesStore {
         }
     }()
 
-    /// Folders and `.md` documents directly inside `directory`, ordered with
-    /// folders first and then by `sort`. Non-Markdown files and hidden entries
-    /// are omitted so the browser stays a Markdown surface.
+    /// Folders and Markdown documents directly inside `directory`, ordered with
+    /// folders first and then by `sort`. Other files and hidden entries are
+    /// omitted so the browser stays a Markdown surface.
     func items(in directory: URL, sort: MyFilesSort, ascending: Bool) -> [MyFilesItem] {
-        let keys: Set<URLResourceKey> = [.isDirectoryKey, .contentModificationDateKey, .fileSizeKey]
-        let urls = (try? fileManager.contentsOfDirectory(
-            at: directory, includingPropertiesForKeys: Array(keys), options: [.skipsHiddenFiles]
-        )) ?? []
-        let items = urls.compactMap { url -> MyFilesItem? in
-            let values = try? url.resourceValues(forKeys: keys)
+        (try? contents(of: directory, sort: sort, ascending: ascending)) ?? []
+    }
+
+    func contents(of directory: URL, sort: MyFilesSort, ascending: Bool) throws -> [MyFilesItem] {
+        let keys: Set<URLResourceKey> = [
+            .isDirectoryKey, .contentModificationDateKey, .fileSizeKey, .ubiquitousItemDownloadingStatusKey
+        ]
+        let urls = try fileManager.contentsOfDirectory(at: directory, includingPropertiesForKeys: Array(keys))
+        let items = urls.compactMap { entry -> MyFilesItem? in
+            let url = Self.documentURL(of: entry)
+            if url.lastPathComponent.hasPrefix(".") { return nil }
+            let values = try? entry.resourceValues(forKeys: keys)
             let isDirectory = values?.isDirectory ?? false
-            if !isDirectory, url.pathExtension.lowercased() != "md" { return nil }
-            let size = isDirectory ? directChildCount(of: url) : (values?.fileSize ?? 0)
+            if !isDirectory, !MarkdownFileTypes.isDocument(url) { return nil }
             return MyFilesItem(
                 url: url,
                 isDirectory: isDirectory,
                 modifiedDate: values?.contentModificationDate ?? .distantPast,
-                size: size
+                size: isDirectory ? directChildCount(of: url) : (values?.fileSize ?? 0),
+                isDownloaded: isDirectory || (url == entry && !Self.isDataless(entry)
+                    && values?.ubiquitousItemDownloadingStatus != .notDownloaded)
             )
         }
         return sorted(items, by: sort, ascending: ascending)
+    }
+
+    /// iCloud Drive can keep `.Note.md.icloud` in the place of a document that is
+    /// not on the device. Opening the document under its real name downloads it.
+    static func documentURL(of entry: URL) -> URL {
+        let name = entry.lastPathComponent
+        guard name.hasPrefix("."), name.hasSuffix(".icloud"), name.count > 8 else { return entry }
+        return entry.deletingLastPathComponent().appendingPathComponent(String(name.dropFirst().dropLast(7)))
+    }
+
+    /// Whether the system keeps only the name and size of a file, whose text a
+    /// sync service delivers when it is read.
+    static func isDataless(_ url: URL) -> Bool {
+        var status = stat()
+        return lstat(url.path, &status) == 0 && status.st_flags & UInt32(SF_DATALESS) != 0
     }
 
     /// Orders items folders-first, then by the chosen key. A name sort always
@@ -80,7 +103,7 @@ struct MyFilesStore {
         )) ?? []
         return urls.reduce(0) { count, url in
             let isDir = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
-            return count + ((isDir || url.pathExtension.lowercased() == "md") ? 1 : 0)
+            return count + (isDir || MarkdownFileTypes.isDocument(url) ? 1 : 0)
         }
     }
 
@@ -89,7 +112,7 @@ struct MyFilesStore {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let safe = trimmed.isEmpty ? NSLocalizedString("New Folder", comment: "") : trimmed
         let url = uniqueURL(forBaseName: safe, extension: nil, in: directory)
-        try fileManager.createDirectory(at: url, withIntermediateDirectories: false)
+        try coordinate(writing: url) { try fileManager.createDirectory(at: $0, withIntermediateDirectories: false) }
         return url
     }
 
@@ -101,12 +124,12 @@ struct MyFilesStore {
         let base = trimmed.hasSuffix(".md") ? String(trimmed.dropLast(3)) : trimmed
         let safe = base.isEmpty ? NSLocalizedString("Untitled", comment: "") : base
         let url = uniqueURL(forBaseName: safe, extension: "md", in: directory)
-        try Data(contents.utf8).write(to: url, options: .atomic)
+        try write(Data(contents.utf8), to: url)
         return url
     }
 
-    /// Renames a folder or document. A document keeps its `.md` extension even if
-    /// the user typed a bare name; the source filename always stays `.md`.
+    /// Renames a folder or document. A document keeps its extension when the
+    /// person typed a bare name.
     @discardableResult
     func rename(_ item: MyFilesItem, to newName: String) throws -> URL {
         let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -116,59 +139,101 @@ struct MyFilesStore {
         if item.isDirectory {
             target = directory.appendingPathComponent(trimmed, isDirectory: true)
         } else {
-            let base = trimmed.hasSuffix(".md") ? String(trimmed.dropLast(3)) : trimmed
-            target = directory.appendingPathComponent(base).appendingPathExtension("md")
+            let typed = directory.appendingPathComponent(trimmed)
+            target = MarkdownFileTypes.isDocument(typed) ? typed : typed.appendingPathExtension(item.url.pathExtension)
         }
         guard target != item.url else { return item.url }
         if target.lastPathComponent.caseInsensitiveCompare(item.url.lastPathComponent) == .orderedSame {
             // A case-only rename: a case-insensitive volume sees both names as the one file and
             // refuses to move it onto itself, so go through a temporary name.
             let temporary = directory.appendingPathComponent(".\(UUID().uuidString).rename")
-            try fileManager.moveItem(at: item.url, to: temporary)
-            do {
-                try fileManager.moveItem(at: temporary, to: target)
-            } catch {
-                try? fileManager.moveItem(at: temporary, to: item.url)
-                throw error
+            try coordinate(moving: item.url, to: target) { source, destination in
+                try fileManager.moveItem(at: source, to: temporary)
+                do {
+                    try fileManager.moveItem(at: temporary, to: destination)
+                } catch {
+                    try? fileManager.moveItem(at: temporary, to: source)
+                    throw error
+                }
             }
             return target
         }
-        try fileManager.moveItem(at: item.url, to: target)
+        try relocate(item.url, to: target)
         return target
     }
 
-    func delete(_ item: MyFilesItem) throws {
-        try fileManager.removeItem(at: item.url)
+    /// Moves an item to the system's trash, where the Files app lists it under
+    /// Recently Deleted, and returns its place there. The system coordinates this call
+    /// itself; coordinating it here too would make it wait for itself forever.
+    func trash(_ item: MyFilesItem) throws -> URL {
+        var place: NSURL?
+        try fileManager.trashItem(at: item.url, resultingItemURL: &place)
+        return place as URL? ?? item.url
     }
 
-    /// Staging area for just-deleted items, so a delete can be undone before it
-    /// is purged. In the temporary directory; the OS reclaims any leak.
-    private var trashStagingDirectory: URL {
-        fileManager.temporaryDirectory.appendingPathComponent("HiMarkdownTrash", isDirectory: true)
+    func deletePermanently(_ item: MyFilesItem) throws {
+        try coordinate(writing: item.url, options: .forDeleting) { try fileManager.removeItem(at: $0) }
     }
 
-    /// Moves an item out of the store into the staging area and returns its
-    /// staged URL, so the delete is reversible until it is purged. Lets a
-    /// mistaken delete be undone rather than losing the document outright.
-    func stageForDeletion(_ item: MyFilesItem) throws -> URL {
-        try fileManager.createDirectory(at: trashStagingDirectory, withIntermediateDirectories: true)
-        let staged = uniqueURL(
-            forBaseName: item.url.deletingPathExtension().lastPathComponent,
-            extension: item.url.pathExtension.isEmpty ? nil : item.url.pathExtension,
-            in: trashStagingDirectory
+    /// Moves a file or folder without looking at the links in it.
+    func relocate(_ source: URL, to destination: URL) throws {
+        try coordinate(moving: source, to: destination) { try fileManager.moveItem(at: $0, to: $1) }
+    }
+
+    func duplicate(_ item: MyFilesItem) throws -> URL {
+        let target = uniqueURL(
+            forBaseName: item.isDirectory
+                ? item.url.lastPathComponent
+                : item.url.deletingPathExtension().lastPathComponent,
+            extension: item.isDirectory ? nil : item.url.pathExtension,
+            in: item.url.deletingLastPathComponent()
         )
-        try fileManager.moveItem(at: item.url, to: staged)
-        return staged
+        try copy(item.url, to: target)
+        return target
     }
 
-    /// Restores a staged item to its original location (Undo).
-    func restoreFromStaging(_ stagedURL: URL, to originalURL: URL) throws {
-        try fileManager.moveItem(at: stagedURL, to: originalURL)
+    func copy(_ source: URL, to target: URL) throws {
+        var failure: NSError?
+        var result = Result<Void, Error>.success(())
+        NSFileCoordinator().coordinate(
+            readingItemAt: source, options: [], writingItemAt: target, options: .forReplacing, error: &failure
+        ) { source, target in
+            result = Result { try fileManager.copyItem(at: source, to: target) }
+        }
+        if let failure { throw failure }
+        try result.get()
     }
 
-    /// Permanently removes a staged item once its undo window has passed.
-    func purgeStaged(_ stagedURL: URL) {
-        try? fileManager.removeItem(at: stagedURL)
+    func write(_ contents: Data, to url: URL) throws {
+        try coordinate(writing: url) { try contents.write(to: $0, options: .atomic) }
+    }
+
+    private func coordinate(
+        writing url: URL, options: NSFileCoordinator.WritingOptions = .forReplacing, _ change: (URL) throws -> Void
+    ) throws {
+        var failure: NSError?
+        var result = Result<Void, Error>.success(())
+        NSFileCoordinator().coordinate(writingItemAt: url, options: options, error: &failure) { url in
+            result = Result { try change(url) }
+        }
+        if let failure { throw failure }
+        try result.get()
+    }
+
+    private func coordinate(moving source: URL, to target: URL, _ change: (URL, URL) throws -> Void) throws {
+        var failure: NSError?
+        var result = Result<Void, Error>.success(())
+        let coordinator = NSFileCoordinator()
+        coordinator.coordinate(
+            writingItemAt: source, options: .forMoving, writingItemAt: target, options: .forReplacing, error: &failure
+        ) { source, target in
+            result = Result {
+                try change(source, target)
+                coordinator.item(at: source, didMoveTo: target)
+            }
+        }
+        if let failure { throw failure }
+        try result.get()
     }
 
     /// Brings an external file into `directory` as a `.md` document under a
@@ -178,11 +243,7 @@ struct MyFilesStore {
     func importFile(at source: URL, into directory: URL, move: Bool) throws -> URL {
         let base = source.deletingPathExtension().lastPathComponent
         let target = uniqueURL(forBaseName: base, extension: "md", in: directory)
-        if move {
-            try fileManager.moveItem(at: source, to: target)
-        } else {
-            try fileManager.copyItem(at: source, to: target)
-        }
+        if move { try relocate(source, to: target) } else { try copy(source, to: target) }
         return target
     }
 
@@ -192,7 +253,7 @@ struct MyFilesStore {
         let trimmed = (suggestedName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let base = trimmed.isEmpty ? NSLocalizedString("Imported", comment: "") : trimmed
         let target = uniqueURL(forBaseName: base, extension: "md", in: directory)
-        try Data(text.utf8).write(to: target, options: .atomic)
+        try write(Data(text.utf8), to: target)
         return target
     }
 

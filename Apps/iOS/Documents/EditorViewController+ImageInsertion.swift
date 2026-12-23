@@ -39,6 +39,27 @@ extension EditorViewController: PHPickerViewControllerDelegate {
         }
     }
 
+    private func askForPictureFolder(then insert: @escaping () -> Void) {
+        let alert = UIAlertController(
+            title: NSLocalizedString("Choose this document's folder", comment: ""),
+            message: NSLocalizedString(
+                "Pictures are stored beside the document, so Hi Markdown needs access to its folder.", comment: ""
+            ),
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
+        alert
+            .addAction(
+                UIAlertAction(
+                    title: NSLocalizedString("Choose Folder…", comment: ""),
+                    style: .default
+                ) { [weak self] _ in
+                    self?.chooseFolder(then: insert)
+                }
+            )
+        present(alert, animated: true)
+    }
+
     /// Writes `data` as a new image file beside the open document and inserts a
     /// relative `![](file)` reference at the caret. Shared by the PHPicker path
     /// and the editor's drag-and-drop drop path (see
@@ -56,13 +77,11 @@ extension EditorViewController: PHPickerViewControllerDelegate {
                 controller.insertImageReference(destination: pastedImage.embeddedDestination)
                 return
             }
-            let alert = UIAlertController(
-                title: NSLocalizedString("Couldn't add the image", comment: ""),
-                message: error.localizedDescription,
-                preferredStyle: .alert
-            )
-            alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
-            present(alert, animated: true)
+            if lacksFolder {
+                askForPictureFolder { [weak self] in self?.writeAndInsertImage(data: data, fileExtension: ext) }
+            } else {
+                presentPictureFailure(error)
+            }
             return
         }
         controller.insertImageReference(destination: name)

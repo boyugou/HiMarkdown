@@ -6,8 +6,24 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- On iPhone and iPad, documents outside the app are edited where they are. A file opened from the Files app, from iCloud Drive, or from another service keeps its place, and changes are saved there. Before, it was copied into My Files, and the original never changed.
+- Add Folder in My Files shows a folder from iCloud Drive or another service beside the app's own, with its documents, subfolders, and search.
+- When two devices changed the same document, the iPhone and iPad app asks what to keep: both versions, this one, or the other one.
+
+### Changed
+
+- Deleted documents and folders go to Recently Deleted in the Files app on iPhone and iPad. Before, they were gone after a few seconds.
+- My Files lists every kind of file that the app opens, including `.markdown` and `.txt`, and shows which documents are not downloaded yet.
+- Sorting by date starts with the latest document, and sorting by size with the largest.
+
 ### Fixed
 
+- Opening a document from the Files app while Hi Markdown is not running no longer makes the iPhone and iPad app quit.
+- A document that another device or app deletes while it is open is closed and stays deleted. Text that was not saved yet is kept.
+- Sharing a document no longer changes its date.
+- Rows in My Files keep their height when the list is refreshed.
 - Choosing another type for a line replaces the one it has. Turning a bulleted list into a numbered one, a list item into a heading, or a heading into a list item kept the old marker, so that a second bullet, a `#`, or a `[ ]` was left in the text. What is inside a list item moves along and stays inside.
 - In a quote, a list or heading starts inside the quote.
 - The heading and paragraph commands change every selected line, not only the first one.

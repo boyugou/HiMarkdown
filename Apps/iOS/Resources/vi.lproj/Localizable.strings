@@ -80,9 +80,7 @@
 "Move" = "Di chuyển";
 "No items selected" = "Không có mục nào được chọn";
 "%d items selected" = "Đã chọn %d mục";
-"Delete %d items?" = "Xóa %d mục?";
 "Deleted %d items" = "Đã xóa %d mục";
-"Some items could not be deleted." = "Không thể xóa một số mục.";
 "Copy as Plain Text" = "Sao chép dưới dạng văn bản thuần";
 "Privacy Policy" = "Chính sách quyền riêng tư";
 "Previous Cell" = "Ô trước";
@@ -119,8 +117,6 @@
 "No folders here. Move it into this folder, or pick another." = "Không có thư mục con nào ở đây. Hãy di chuyển vào thư mục này hoặc chọn thư mục khác.";
 "Tap + to create your first Markdown document or a folder." = "Chạm vào + để tạo tài liệu Markdown đầu tiên hoặc một thư mục.";
 "No Results" = "Không có kết quả";
-"Delete this folder and everything in it?" = "Xóa thư mục này và mọi nội dung bên trong?";
-"Import from Files…" = "Nhập từ Tệp…";
 "Couldn't add the image" = "Không thể thêm hình ảnh";
 "Move Here" = "Di chuyển đến đây";
 "No documents match “%@”." = "Không có tài liệu nào khớp với “%@”.";
@@ -151,7 +147,6 @@
 "Imported" = "Tài liệu đã nhập";
 "Tints the folders, selection, and controls across the app." = "Tô màu cho thư mục, mục được chọn và các điều khiển trong toàn bộ ứng dụng.";
 "File Name" = "Tên tệp";
-"Delete this document?" = "Xóa tài liệu này?";
 "Welcome" = "Chào mừng";
 "Characters (no spaces)" = "Ký tự (không tính khoảng trắng)";
 "Ascending" = "Tăng dần";

@@ -80,9 +80,7 @@
 "Move" = "Ilipat";
 "No items selected" = "Walang napiling item";
 "%d items selected" = "%d item na napili";
-"Delete %d items?" = "Burahin ang %d item?";
 "Deleted %d items" = "Nabura ang %d item";
-"Some items could not be deleted." = "Hindi mabura ang ilang item.";
 "Copy as Plain Text" = "Kopyahin bilang Plain na Teksto";
 "Privacy Policy" = "Patakaran sa Privacy";
 "Previous Cell" = "Nakaraang cell";
@@ -119,8 +117,6 @@
 "No folders here. Move it into this folder, or pick another." = "Walang subfolder dito. Ilipat ito dito, o pumili ng ibang folder.";
 "Tap + to create your first Markdown document or a folder." = "Pindutin ang + para gumawa ng unang dokumentong Markdown o folder.";
 "No Results" = "Walang Resulta";
-"Delete this folder and everything in it?" = "Burahin ang folder na ito at ang lahat ng nasa loob nito?";
-"Import from Files…" = "Mag-import mula sa Files…";
 "Couldn't add the image" = "Hindi maidagdag ang larawan";
 "Move Here" = "Ilipat Dito";
 "No documents match “%@”." = "Walang dokumentong tumutugma sa “%@”.";
@@ -151,7 +147,6 @@
 "Imported" = "Na-import";
 "Tints the folders, selection, and controls across the app." = "Kinukulayan ang mga folder, mga napiling item, at mga kontrol sa buong app.";
 "File Name" = "Pangalan ng File";
-"Delete this document?" = "Burahin ang dokumentong ito?";
 "Welcome" = "Welcome";
 "Characters (no spaces)" = "Mga Karakter (walang espasyo)";
 "Ascending" = "Pataas";
