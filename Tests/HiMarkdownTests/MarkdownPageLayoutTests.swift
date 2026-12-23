@@ -332,7 +332,7 @@ final class MarkdownPageLayoutTests: XCTestCase {
     func testIndentedCodeInAQuoteAndInACalloutHasAPanel() throws {
         for (source, inset) in [
             ("> Words\n>\n>     code\n>       more", 0),
-            ("> [!NOTE]\n>     code\n>       more", 1.0)
+            ("> [!NOTE]\n>\n>     code\n>       more", 1.0)
         ] {
             try layOut(source + "\n\nEnd")
             let panel = try XCTUnwrap(view.codeBlockPanels().first, source).rect
