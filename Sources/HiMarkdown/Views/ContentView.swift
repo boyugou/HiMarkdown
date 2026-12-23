@@ -35,9 +35,12 @@ struct ContentView: View {
     @State var externalChangeScanGeneration = ExternalChangeScanGeneration()
     let lastAutoSaveAlertFingerprint = AutoSaveAlertFingerprint()
     @State var externalChangeWarningState = ExternalChangeWarningState()
-    /// The sidebar starts hidden for a fresh window. Opening a second
-    /// document reveals it, and the user can collapse it again.
-    @State var sidebarVisibility: NavigationSplitViewVisibility = .detailOnly
+    /// The sidebar starts hidden in a fresh window; a folder or a second
+    /// document brings it.
+    @State var sideColumns = SideColumns()
+    @State var hidesSidebarByChoice = false
+    @AppStorage(EditorPreferences.outlineVisibleKey)
+    var outlineVisible = EditorPreferences.defaultOutlineVisible
 
     /// The document in the active tab.
     var document: MarkdownDocument {
@@ -73,6 +76,8 @@ struct ContentView: View {
         self.startupRestoration = startupRestoration
         self.prompts = prompts
     }
+
+    var showsWelcome: Bool { documentSessionState.shouldShowWelcome(for: document) }
 
     var externalChangeController: ExternalChangeController {
         ExternalChangeController(
@@ -126,7 +131,7 @@ struct ContentView: View {
             .focusedSceneValue(\.hiMarkdownWorkspaceFolderAvailable, workspaceFolder != nil)
             .focusedSceneValue(\.hiMarkdownRecentlyClosedDocumentAvailable, !workspace.recentlyClosedDocuments.isEmpty)
             .focusedSceneValue(\.hiMarkdownRevertableDocumentAvailable, workspace.canRevertActiveDocument)
-            .focusedSceneValue(\.hiMarkdownDocumentOpen, !documentSessionState.shouldShowWelcome(for: document))
+            .focusedSceneValue(\.hiMarkdownDocumentOpen, !showsWelcome)
             .focusedSceneValue(
                 \.hiMarkdownSaveableDocumentsAvailable,
                 pendingTableCellChanges || workspace.hasSaveableDocuments
@@ -159,6 +164,11 @@ struct ContentView: View {
                 persistRecoveryDraft(for: updatedDocument)
             }
             .onAppear(perform: registerWindow)
+            .onChange(of: outlineVisible) { outlineChoiceChanged() }
+            .onChange(of: showsWelcome, initial: true) {
+                sideColumns.wantsOutline = outlineVisible && !showsWelcome
+            }
+            .onGeometryChange(for: CGFloat.self, of: \.size.width, action: windowWidthChanged)
             .onChange(of: windowSessionContent) { documentWindows.saveSession(of: documentWindow) }
             .task {
                 await restoreLaunchStateAfterExternalOpenDelivery()

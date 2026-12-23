@@ -12,7 +12,7 @@ extension ContentView {
 
     var workspaceSplitView: some View {
         withWorkspaceSidebar {
-            if documentSessionState.shouldShowWelcome(for: document) {
+            if showsWelcome {
                 WelcomeView(
                     newDocument: { addDocument() },
                     openDocument: openDocument,
@@ -28,6 +28,8 @@ extension ContentView {
                     externalChangeWarning: externalChangeWarningState.warning(for: document),
                     saveConflictCopy: saveDocumentAs,
                     revertConflict: revertDocument,
+                    outline: outlineVisibility,
+                    outlineWidthChanged: { sideColumns.measured(.outline, width: $0) },
                     documentPositions: documentWindow.positions,
                     linkedHeading: linkedHeading,
                     onOpenLocalDocumentLink: followLocalDocumentLink,

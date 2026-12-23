@@ -3,15 +3,19 @@ import SwiftUI
 
 extension ContentView {
     func withWorkspaceSidebar<Detail: View>(@ViewBuilder detail: () -> Detail) -> some View {
-        NavigationSplitView(columnVisibility: $sidebarVisibility) {
+        NavigationSplitView(columnVisibility: sidebarVisibility) {
             SidebarView(workspace: workspace, folder: workspaceFolder, actions: sidebarActions)
-                .navigationSplitViewColumnWidth(min: 200, ideal: 240, max: 320)
+                .onGeometryChange(for: CGFloat.self, of: \.size.width) {
+                    sideColumns.measured(.sidebar, width: $0)
+                }
+                // The split view reads this only from the outermost modifier.
+                .navigationSplitViewColumnWidth(min: SideColumns.minimumSidebarWidth, ideal: 240, max: 320)
         } detail: {
             detail()
         }
-        .onChange(of: sidebarVisibility) { _, visibility in
+        .onChange(of: sideColumns.wantsSidebar) { _, isWanted in
             if let folder = workspaceFolder {
-                workspaceFolderService.rememberSidebarVisibility(visibility != .detailOnly, for: folder.bookmarkURL)
+                workspaceFolderService.rememberSidebarVisibility(isWanted, for: folder.bookmarkURL)
             }
         }
     }
@@ -345,7 +349,7 @@ extension ContentView {
             workspaceFolder == nil && workspaceFolderRefreshGeneration.value == generation
         }) else { return }
         workspaceFolder = restored
-        sidebarVisibility = workspaceFolderService.isLastFolderSidebarVisible ? .all : .detailOnly
+        sideColumns.wantsSidebar = workspaceFolderService.isLastFolderSidebarVisible
         startWatchingWorkspaceFolder(restored.url)
     }
 
@@ -357,37 +361,5 @@ extension ContentView {
         workspaceFolder = restored
         workspaceImageAccessRevision &+= 1
         startWatchingWorkspaceFolder(restored.url)
-    }
-
-    /// Reveals the workspace sidebar once a second document is open. Called from
-    /// the new/open-document paths rather than a view `.onChange` so the body's
-    /// modifier chain stays small enough for the Swift type-checker. The sidebar
-    /// is not force-hidden when the count drops back to one — once shown, the
-    /// user controls dismissal.
-    func autoShowSidebarIfMultipleDocuments() {
-        if workspace.documents.count > 1, sidebarVisibility != .all {
-            revealSidebarAnimated()
-        }
-    }
-
-    /// Reveals the sidebar if it is currently collapsed, so a freshly opened
-    /// workspace folder is visible.
-    func revealSidebar() {
-        if sidebarVisibility == .detailOnly {
-            revealSidebarAnimated()
-        }
-    }
-
-    /// Sets `sidebarVisibility = .all`, animated unless the system's Reduce
-    /// Motion accessibility setting is on, in which case the change is
-    /// instant.
-    private func revealSidebarAnimated() {
-        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
-            sidebarVisibility = .all
-            return
-        }
-        withAnimation(.easeInOut(duration: 0.16)) {
-            sidebarVisibility = .all
-        }
     }
 }

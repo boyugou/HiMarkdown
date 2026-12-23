@@ -190,7 +190,9 @@ connection.
 
 - **Outline.** Show Outline (⇧⌘L) lists the headings beside the page and tracks
   the section your caret is in. A long outline can be filtered by name, and the
-  row menu can number the sections (1, 1.1, 2, …) or move them.
+  row menu can number the sections (1, 1.1, 2, …) or move them. In a narrow
+  window the outline and then the sidebar give way to the page, and return when
+  there is room.
 - **Find and replace.** Find… (⌘F) and Replace… (⌥⌘F) use the system text
   finder; Find Next (⌘G) and Find Previous (⇧⌘G) step through matches.
 - **Jump.** Go to Line… (⌥⌘G) and Jump to Selection (⌘J) move the view; Previous

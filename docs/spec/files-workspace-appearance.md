@@ -22,7 +22,8 @@ heading levels in the Markdown source. Clicking an outline item scrolls the
 editor to the corresponding heading. As the user edits or scrolls, the outline
 marks the heading of the section currently in view, keeping the active section
 highlighted. The panel scrolls the active heading into view as it changes. The
-outline is shown or hidden from the View menu and the toolbar. On Mac, its rows are as high as those of the sidebar,
+outline is shown or hidden from the View menu and the toolbar, and is hidden
+until someone asks for it. On Mac, its rows are as high as those of the sidebar,
 in the system font at 13 pt whatever the zoom of the page, and a long heading
 takes up to two lines.
 
@@ -238,6 +239,18 @@ again. A window that was closed does not return.
 If no window returns, the first window opens the most recent document. Files
 opened from Finder take the place of that document. Settings → General →
 `Reopen windows and documents on launch` turns all of this off.
+
+### Side columns on Mac
+
+**Status:** Supported
+
+The page never gets narrower than 420 pt because of the columns beside it. When
+a window has less room, the outline gives way first and then the sidebar; both
+return when there is room again, because the choice of the person is kept apart
+from what fits. A column that someone asks for in a narrow window appears at
+once: the window grows within its screen, or, where it cannot grow, the column
+takes the place of the other one. A window can be as narrow as 480 pt. Opening a
+folder or a second document shows the sidebar, unless it was closed by hand.
 
 ### File tree / folder sidebar
 

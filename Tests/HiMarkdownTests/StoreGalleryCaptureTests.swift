@@ -97,13 +97,10 @@ private final class GalleryWindow {
         )
         look = NSAppearance(named: dark ? .darkAqua : .aqua)
         NSApplication.shared.appearance = look
-        var values = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
-        values[EditorPreferences.outlineVisibleKey] = outline
-        UserDefaults.standard.setVolatileDomain(values, forName: UserDefaults.argumentDomain)
         let controller = NSHostingController(rootView: GalleryRoot(
             workspace: MarkdownDocumentWorkspace(initial: document),
             folder: WorkspaceFolder(url: folder, nodes: nodes, bookmarkURL: folder),
-            columns: sidebar ? .all : .detailOnly
+            columns: sidebar ? .all : .detailOnly, outline: outline
         ))
         controller.sceneBridgingOptions = [.all]
         window = ActiveWindow(
@@ -222,6 +219,7 @@ private struct GalleryRoot: View {
     @State var workspace: MarkdownDocumentWorkspace
     let folder: WorkspaceFolder
     @State var columns: NavigationSplitViewVisibility
+    @State var outline: Bool
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columns) {
@@ -231,7 +229,7 @@ private struct GalleryRoot: View {
             EditorWorkspaceView(
                 document: Binding(get: { workspace.activeDocument }, set: { workspace.activeDocument = $0 }),
                 openDocumentSessionIDs: Set(workspace.documents.map(\.sessionID)),
-                saveConflictCopy: {}, revertConflict: {}
+                saveConflictCopy: {}, revertConflict: {}, outline: $outline
             )
         }
     }

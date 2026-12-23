@@ -40,7 +40,8 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Diagrams look like the page around them: they take the colors of the theme and the size of the text, have no background of their own, and are sharp at every size, also in exports. A diagram that names its own Mermaid theme keeps it.
 - Exported web pages and PDF files follow the new look. A formula stands on the page without a gray box.
 - On the Mac, the sidebar is one list with the open documents above the folder. The arrow keys move through it, Return opens a file, typing a name selects it, and a click on the name of a folder opens it. Two open documents of the same name show their folders.
-- On the Mac, the outline has more compact rows and no title, and only an outline of more than 15 headings has a filter.
+- On the Mac, the page stays at least 420 points wide. In a narrow window, the outline gives way first and then the sidebar, and both return when there is room. Windows can be as narrow as 480 points.
+- On the Mac, the outline is hidden until you show it. Its rows are more compact, it has no title, and only an outline of more than 15 headings has a filter.
 - On the Mac, some shortcuts moved because the system uses the old ones, or because a MacBook has no free function keys: Code is Control-Command-C, Math Block is Shift-Command-M, Focus Mode is Control-Command-O, and Typewriter Mode is Control-Command-T.
 - On the Mac, the Edit menu has one Find submenu that also holds Find in Folder, and Smart Punctuation is beside Substitutions. The View menu shows or hides the sidebar, also with Control-Command-S.
 - On the Mac, Close (⌘W) closes the document, and then the empty window. Close Window (⇧⌘W) closes the window with all its documents. Both also work in Settings and Acknowledgements.

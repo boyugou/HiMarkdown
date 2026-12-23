@@ -100,7 +100,7 @@ final class OutlineSidebarPresentationTests: XCTestCase {
         let source = try readSourceFile("Sources/HiMarkdown/Views/EditorWorkspaceView.swift")
 
         XCTAssertTrue(
-            source.contains(".inspector(isPresented: $showOutline)"),
+            source.contains(".inspector(isPresented: $outline)"),
             "the outline must be a native trailing inspector column so the editor reflows to the reserved width instead of being clipped by an overlaid panel"
         )
         XCTAssertTrue(
