@@ -37,6 +37,36 @@ final class MarkdownTableCellGrowthTests: XCTestCase {
         )
     }
 
+    /// The system can be dark while the window is light, and the other way round.
+    func testACellHasTheColorsOfItsWindowInEveryRow() async throws {
+        func brightness(_ color: NSColor?, in look: NSAppearance) throws -> CGFloat {
+            var fixed: NSColor?
+            look.performAsCurrentDrawingAppearance { fixed = color?.usingColorSpace(.sRGB) }
+            return try XCTUnwrap(fixed).brightnessComponent
+        }
+        let light = try XCTUnwrap(NSAppearance(named: .aqua)), dark = try XCTUnwrap(NSAppearance(named: .darkAqua))
+        for row in 0...2 {
+            let (host, field, _) = try await open(
+                "| Pool | Found |\n| --- | --- |\n| Shelf | Crabs |\n| Ledge | Mussels |\n", row: row, column: 1
+            )
+            defer { withExtendedLifetime(host) {} }
+            let context = try XCTUnwrap(field.editContext)
+            // The appearance of the window changes while the cell is open.
+            for (window, system) in [(light, dark), (dark, light)] {
+                host.window.appearance = window
+                var requested: NSColor?
+                system.performAsCurrentDrawingAppearance {
+                    requested = host.container.textView.tableCellFieldBackground(for: context)
+                }
+                for fill in [field.backgroundColor, requested] {
+                    let page = try brightness(fill, in: window)
+                    XCTAssertEqual(page > 0.5, window == light, "row \(row) in \(window.name.rawValue)")
+                    XCTAssertGreaterThan(abs(page - (try brightness(field.textColor, in: window))), 0.5)
+                }
+            }
+        }
+    }
+
     func testLongDraftGrowsOverTheRowsBelowAndShrinksAgain() async throws {
         let source = "| Pool | Found |\n| --- | --- |\n| Shelf | Crabs |\n| Ledge | Mussels |\n| Sand | Shells |\n\nAfter."
         let (host, field, editor) = try await open(source, row: 1, column: 1)
