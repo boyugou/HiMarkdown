@@ -1,0 +1,43 @@
+name: Experiment
+on:
+  push:
+    branches: [experiment/iphone]
+permissions:
+  contents: read
+jobs:
+  touch:
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iphone, ipad]
+    name: ${{ matrix.device }}
+    runs-on: xcode-27
+    timeout-minutes: 90
+    env:
+      BUILD_JOBS: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: command -v xcodegen || brew install xcodegen
+      - name: Unit tests
+        run: ./script/ios_test.sh --unit-only ${{ matrix.device == 'ipad' && '--ipad' || '' }}
+      - name: Interface tests
+        if: always()
+        run: |
+          mv build/test-logs/ios-test.log build/test-logs/unit.log || true
+          ./script/ios_test.sh --skip-build ${{ matrix.device == 'ipad' && '--ipad' || '' }} \
+            --test KeyboardFormattingUITests --test TableCellEditingUITests --test EditorFlowUITests \
+            --test LinkTapUITests --test ReadingViewportUITests
+      - name: Pictures
+        if: always()
+        run: |
+          mkdir -p pictures
+          for result in build/ios/Logs/Test/*.xcresult; do
+            xcrun xcresulttool export attachments --path "$result" --output-path "pictures/$(basename "$result")" || true
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.device }}
+          path: |
+            pictures
+            build/test-logs
