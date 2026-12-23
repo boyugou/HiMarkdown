@@ -15,6 +15,25 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - On the Mac, the language list of a code block opens on the language that the block has. Before, Return right after opening it removed the language. A language that the app does not color is in the list too.
 - When a document is open in two windows on iPad, a change that one window makes right after the other one was saved shows there at once.
 - On older systems, two changes to a document in neighboring paragraphs come together without a question when a blank line between them moved.
+- A code block can start directly behind a list marker, as in `- ```swift`. It is shown and exported as code of that item. Before, the fence was text, and the items below could end up in a code block. Typing, Return, Backspace, pasting, and moving lines keep the code in its item, and Return behind the code starts the next item.
+- Code in a list item that has no closing fence ends with the item, so it does not take in the rest of the document.
+- Text behind a comment on the same line, as in `<!-- note --> text`, is shown and exported. Before, it disappeared.
+- A line that only looks like a link definition, such as `[name]: address "title" and more`, stays visible. The same is true of one directly below other text. Before, these lines disappeared from exports.
+- The address and the title of a link definition can be on lines of their own.
+- Indented code can contain lines that look like a list. Indented code below a numbered item such as `10.` is code of that item.
+- Code between fences that are indented by up to three spaces is no longer shifted to the right.
+- Exports no longer move text into the quote above it when the quote ends with an empty `>` line, a heading, a divider, a table, or code.
+- A backslash at the end of a text is shown, as in `C:\Users\`. It is a line break only when the text goes on in the next line.
+- In exported Word documents, a line break made with two spaces no longer adds an empty line. In Word and RTF, one at the end of a paragraph no longer adds one either.
+- In exports, two spaces break the line inside bold, italic, and other formatted text too.
+- Raw HTML is kept in RTF exports. Before, it was left out with its text.
+- The description of an exported picture, which screen readers read, contains no Markdown. The same is true of VoiceOver in the editor.
+- Formats can go across the lines of an underlined heading of several lines.
+- `\![text](address)` is an exclamation mark and a link.
+- A heading directly behind a list marker, as in `- ## Title`, is shown and exported as a heading.
+- Backspace at the start of a heading in a quote removes its `#` characters.
+- Indented code in a quote or a callout is shown and exported as code.
+- In Word exports, code in a quote keeps its characters, such as `*`, and its fences are left out.
 
 ## [0.1.51] - 2026-12-22
 

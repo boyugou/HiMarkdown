@@ -19,7 +19,8 @@ final class MarkdownExportFuzzTests: XCTestCase {
             "[^1]: note", "ref[^1]", "***", "<kbd>K</kbd> <u>u</u>",
             "[[wiki|show]]", "#tag :smile:", "    indented code",
             "a\\|b \\* c", "<!-- comment -->", "",
-            "- ```swift", "1. ~~~", "  ```", "   ~~~", "  text in item", "      text far in", "    - nested",
+            "- ```swift", "- ## *H* #", "1. ~~~", "  ```", "   ~~~", "  text in item", "      text far in",
+            "    - nested",
             "<!-- a --> tail", "[ref]:", "/url \"title\"", "[ref]: /url \"t\" ok", "- # heading", ">     code", ">"
         ]
         var lines: [String] = []

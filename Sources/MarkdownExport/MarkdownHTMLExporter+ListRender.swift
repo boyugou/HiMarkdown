@@ -94,12 +94,13 @@ extension MarkdownHTMLExporter.Renderer {
             }
             if let marker = MarkdownHTMLExporter.listMarker(for: block, in: nsSource) {
                 flush()
+                let heading = block.headingOfListItem(in: nsSource)
                 let contentColumn = MarkdownListMarkerGeometry(in: nsSource, line: block.sourceRange)?.contentColumn
                     ?? (block.markupRange?.length ?? 0)
                 entries.append(MarkdownHTMLExporter.ListEntry(
                     depth: listDepths.depth(of: block.markupRange),
                     marker: marker,
-                    contentHTML: renderInline(in: block.contentRange),
+                    contentHTML: heading == nil ? renderInline(in: block.contentRange) : "",
                     orderedStart: MarkdownHTMLExporter.orderedStart(forMarkup: block.markupRange, in: nsSource),
                     startsAtRight: nestingDepth == 0 && MarkdownWritingDirection.ofFirstLetter(
                         in: nsSource, range: block.contentRange
@@ -108,8 +109,9 @@ extension MarkdownHTMLExporter.Renderer {
                     contentIndent: contentColumn
                 ))
                 pendingBlank = false
-                openParagraph = entries.count - 1
+                openParagraph = heading == nil ? entries.count - 1 : nil
                 itemTextStart = block.contentRange.location
+                if let heading { attach(headingHTML(heading), to: entries.count - 1, followsBlank: false) }
                 continue
             }
             guard !entries.isEmpty else { continue }
@@ -160,9 +162,8 @@ extension MarkdownHTMLExporter.Renderer {
                     fencedCodeHTML(block, language: language),
                     to: block.sourceRange.location == itemTextStart ? entries.count - 1 : target
                 )
-            case .heading(let level):
-                let clamped = max(1, min(6, level))
-                attachBlock("<h\(clamped)>\(renderInline(in: block.contentRange))</h\(clamped)>", to: target)
+            case .heading:
+                attachBlock(headingHTML(block), to: target)
             case .thematicBreak:
                 attachBlock("<hr>", to: target)
             case .mathBlock:
@@ -184,6 +185,11 @@ extension MarkdownHTMLExporter.Renderer {
         }
         flush()
         return (MarkdownHTMLExporter.renderNestedList(entries), runEnd)
+    }
+
+    private func headingHTML(_ heading: MarkdownBlock) -> String {
+        guard case .heading(let level) = heading.kind else { return "" }
+        return "<h\(level)>\(renderInline(in: heading.contentRange))</h\(level)>"
     }
 
     private func opensBlock(_ line: MarkdownBlock) -> Bool {

@@ -7,10 +7,10 @@ import PlatformKit
 /// or incremental-reparse surface; multi-line quoted constructs (fenced code,
 /// tables) are not handled here.
 public extension MarkdownAttributeRenderer {
-    /// Renders an ATX heading inside a blockquote: the title takes the heading
-    /// font and color while keeping the quote's paragraph style (indent), and the
-    /// `###` marker is concealed like a top-level heading's.
-    func applyQuotedHeadingStyle(
+    /// Renders an ATX heading inside a blockquote or behind a list marker: the title takes the
+    /// heading font and color while keeping the paragraph style (indent) of the quote or the item,
+    /// and the `###` marker is concealed like a top-level heading's.
+    func applyNestedHeadingStyle(
         in attributed: NSMutableAttributedString,
         lineRange: NSRange,
         innerStart: Int,
@@ -18,6 +18,10 @@ public extension MarkdownAttributeRenderer {
     ) {
         let lineEnd = NSMaxRange(lineRange)
         guard innerStart >= 0, innerStart < lineEnd, lineEnd <= source.length else { return }
+        // Most lines have none, so do not copy their text.
+        var start = innerStart
+        while start < lineEnd, source.character(at: start) == 0x20 { start += 1 }
+        guard start < lineEnd, source.character(at: start) == 0x23 else { return }
         let inner = NSRange(location: innerStart, length: lineEnd - innerStart)
         guard let heading = parser.parseATXHeadingLine(source.substring(with: inner)),
               case .heading(let level) = heading.kind, let markup = heading.markupRange else { return }
@@ -113,6 +117,7 @@ public extension MarkdownAttributeRenderer {
         applyQuotedListDepthIndent(
             in: attributed, lineRange: lineRange, leadingWhitespaceColumns: i - innerStart, hangingExtra: bulletBoxWidth
         )
+        applyNestedHeadingStyle(in: attributed, lineRange: lineRange, innerStart: afterMarker, source: source)
     }
 
     /// Renders an ordered-list item written inside a blockquote (`> 1. item`):
@@ -153,6 +158,9 @@ public extension MarkdownAttributeRenderer {
             length: NSMaxRange(marker.prefixRange) - numberRange.location
         )
         applyOrderedListMarkerStyle(in: attributed, range: numberAndSeparator)
+        applyNestedHeadingStyle(
+            in: attributed, lineRange: lineRange, innerStart: NSMaxRange(marker.prefixRange), source: source
+        )
     }
 
     /// Steps a quoted list item's indent in per nesting level, on top of

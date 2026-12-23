@@ -166,6 +166,10 @@ public extension MarkdownAttributeRenderer {
                 // editing a list item never flips it back to raw source.
                 styleFrozenBlockMarkup(in: attributed, block: block, visibilityPolicy: visibilityPolicy)
                 applyBulletAttachment(to: attributed, block: block, source: source, resolvedDepth: depth)
+                applyNestedHeadingStyle(
+                    in: attributed, lineRange: block.sourceRange, innerStart: block.contentRange.location,
+                    source: nsSource
+                )
             case .orderedListItem:
                 styleReadableBlockMarkup(in: attributed, block: block, visibilityPolicy: visibilityPolicy)
                 guard listMarkerIsCommitted(block, source: nsSource) else { break }
@@ -179,6 +183,10 @@ public extension MarkdownAttributeRenderer {
                 if let markup = block.markupRange {
                     applyOrderedListMarkerStyle(in: attributed, range: markup)
                 }
+                applyNestedHeadingStyle(
+                    in: attributed, lineRange: block.sourceRange, innerStart: block.contentRange.location,
+                    source: nsSource
+                )
             case .taskListItem:
                 guard let task = MarkdownTaskListMarker(in: nsSource, line: block.sourceRange) else { break }
                 styleFrozenBlockMarkup(in: attributed, block: block, visibilityPolicy: visibilityPolicy)

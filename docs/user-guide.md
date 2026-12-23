@@ -115,7 +115,8 @@ itself as you write.
   the selected lines. Return continues the list at the current depth; Return on
   an empty item outdents one level and finally exits. Lists nest to any depth,
   and Increase / Decrease Indent (⌘] / ⌘[) re-nest the current item. Toggle a
-  checkbox with Toggle Task Checkbox (⇧⌘U) or by clicking it.
+  checkbox with Toggle Task Checkbox (⇧⌘U) or by clicking it. A heading or a
+  code block can start directly behind the marker of an item, as in `- ## Title`.
 - **Blockquotes and alerts.** Blockquote (⌥⌘') wraps the selection. A quote whose
   first line is `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`, or
   `> [!CAUTION]` renders as a colored callout.

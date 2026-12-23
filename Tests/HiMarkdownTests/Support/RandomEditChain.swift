@@ -51,7 +51,8 @@ struct RandomEditChain {
         "12 + 34",
         "> \u{633}\u{644}\u{627}\u{645}", "- \u{5E9}\u{5DC}\u{5D5}\u{5DD}",
         // Code in a list item, which ends with the item, and text behind a comment.
-        "- ```swift", "1. ~~~", "  ```", "   ```", "    ```", "  text in the item", "    text in the item",
+        "- ```swift", "- # Title", "1. ## *T* ##", "1. ~~~", "  ```", "   ```", "    ```", "  text in the item",
+        "    text in the item",
         "<!-- comment --> and text", "[ref]:", "https://y.example", "  \"title\"", "    - nested"
     ]
     private static let blocks = [

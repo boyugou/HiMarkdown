@@ -135,7 +135,7 @@ public extension MarkdownAttributeRenderer {
             preserveEmptyQuoteMetrics(in: attributed, marker: quoteMarker, source: ns)
         }
         guard block.quotedCodeRanges.isEmpty else { return }
-        applyQuotedHeadingStyle(in: attributed, lineRange: block.sourceRange, innerStart: innerStart, source: ns)
+        applyNestedHeadingStyle(in: attributed, lineRange: block.sourceRange, innerStart: innerStart, source: ns)
         applyQuotedTaskStyle(in: attributed, lineRange: block.sourceRange, innerStart: innerStart, source: ns)
         applyQuotedUnorderedListStyle(in: attributed, lineRange: block.sourceRange, innerStart: innerStart, source: ns)
         applyQuotedOrderedListStyle(in: attributed, lineRange: block.sourceRange, innerStart: innerStart, source: ns)

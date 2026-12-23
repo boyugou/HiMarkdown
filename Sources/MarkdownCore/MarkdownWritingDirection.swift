@@ -123,9 +123,10 @@ public extension MarkdownBlock {
             true
         case (.quote, .paragraph):
             previous.quotedTextGoesOnBelow(in: source)
+        case (.unorderedListItem, .paragraph), (.orderedListItem, .paragraph):
+            previous.headingOfListItem(in: source) == nil
         case (.paragraph, .paragraph), (.footnoteDefinition, .paragraph),
-             (.definitionDescription, .paragraph), (.unorderedListItem, .paragraph),
-             (.orderedListItem, .paragraph), (.taskListItem, .paragraph):
+             (.definitionDescription, .paragraph), (.taskListItem, .paragraph):
             true
         default:
             false
