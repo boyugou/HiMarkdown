@@ -6,10 +6,8 @@ import UIKit
 /// typed there would join the paragraphs above and below.
 extension MarkdownTextView {
     override func closestPosition(to point: CGPoint) -> UITextPosition? {
-        guard let position = super.closestPosition(to: point),
-              let gap = gap(at: offset(from: beginningOfDocument, to: position)) else {
-            return super.closestPosition(to: point)
-        }
+        let closest = super.closestPosition(to: point)
+        guard let closest, let gap = gap(at: offset(from: beginningOfDocument, to: closest)) else { return closest }
         let line = layoutManager.lineFragmentRect(
             forGlyphAt: layoutManager.glyphIndexForCharacter(at: gap.line.location), effectiveRange: nil
         ).offsetBy(dx: textContainerInset.left, dy: textContainerInset.top)
@@ -22,11 +20,12 @@ extension MarkdownTextView {
         return self.position(from: beginningOfDocument, offset: isAbove ? gap.endOfLineAbove : NSMaxRange(gap.line))
     }
 
-    /// Arrow keys can put the caret into a gap.
+    /// Arrow keys can put the caret into a gap. A caret that has not moved stays where it is: the
+    /// text of its line may just have been deleted.
     func moveCaretOutOfGap() {
         let caret = selectedRange
         defer { lastCaretLocation = selectedRange.location }
-        guard caret.length == 0, let gap = gap(at: caret.location) else { return }
+        guard caret.length == 0, caret.location != lastCaretLocation, let gap = gap(at: caret.location) else { return }
         let target = lastCaretLocation > caret.location ? gap.endOfLineAbove : NSMaxRange(gap.line)
         selectedRange = NSRange(location: target, length: 0)
     }

@@ -57,10 +57,25 @@ final class MarkdownGapCaretTests: XCTestCase {
         view.selectedRange = NSRange(location: 7, length: 0)
         view.deleteBackward()
         controller.applyRendering(preservingSelection: true)
+        controller.textViewDidChangeSelection(view)
         XCTAssertEqual(view.selectedRange, NSRange(location: 6, length: 0))
         view.insertText("y")
         XCTAssertEqual(controller.source, "First\ny\nSecond\n")
         let font = try XCTUnwrap(view.textStorage.attribute(.font, at: 6, effectiveRange: nil) as? UIFont)
         XCTAssertGreaterThan(font.pointSize, 10)
+    }
+
+    func testReturnAboveAGapStartsALineThatKeepsTheCaret() {
+        let controller = controller("First\n\nSecond\n")
+        let view = controller.textView
+        view.selectedRange = NSRange(location: 5, length: 0)
+        view.insertText("\n")
+        controller.applyRendering(preservingSelection: true)
+        let caret = view.selectedRange
+        controller.textViewDidChangeSelection(view)
+        XCTAssertEqual(view.selectedRange, caret)
+        view.insertText("x")
+        let lines = controller.source.components(separatedBy: "\n")
+        XCTAssertTrue(lines.contains("First") && lines.contains("x") && lines.contains("Second"), controller.source)
     }
 }

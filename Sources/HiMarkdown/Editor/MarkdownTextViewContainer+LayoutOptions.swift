@@ -76,7 +76,8 @@ extension MarkdownTextViewContainer {
             )
             : 0
         let margin = layoutOptions.usesFullWidth
-            ? 0 : (containerWidth - CGFloat(layoutOptions.preferredLineWidth)) / 2
+            ? 0
+            : (containerWidth - CGFloat(layoutOptions.preferredLineWidth)) / 2
         return NSSize(
             width: max(Self.defaultTextInset.width, sourceInset, margin), height: Self.defaultTextInset.height
         )

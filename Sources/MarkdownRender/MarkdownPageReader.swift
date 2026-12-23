@@ -252,7 +252,8 @@ final class MarkdownPageReader {
         let line = source.lineRange(for: NSRange(location: range.location, length: 0))
         switch renderer.structuralHTMLTag(ofLine: source.substring(with: NSIntersectionRange(line, range))) {
         case .closing: return renderer.showsText(behindClosingTagIn: range, source: source)
-            ? .text(inItem: false) : .hidden
+            ? .text(inItem: false)
+            : .hidden
         case .opening: return .text(inItem: false)
         case nil: return MarkdownHTMLImageTag.parse(source.substring(with: range)) == nil ? .note : .panel
         }

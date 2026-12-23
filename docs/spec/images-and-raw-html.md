@@ -232,7 +232,7 @@ structural tag lines are concealed and collapsed to leave no blank gap, and thei
 inner content renders styled:
 
 - `<details>` / `<summary>`: the disclosure tags conceal and the summary text
-  renders as a bold disclosure title.
+  renders as a bold disclosure title. Text on the same line as a tag stays visible.
 - `<figure>` / `<figcaption>`: the figure tags conceal and the caption text
   renders as a centered, smaller, italic caption in the secondary text color.
 

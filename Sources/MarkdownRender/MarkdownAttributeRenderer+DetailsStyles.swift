@@ -155,7 +155,11 @@ public extension MarkdownAttributeRenderer {
     ///
     /// - Returns: Where the tag ends.
     @discardableResult
-    private func hideTag(startingLine line: NSRange, in attributed: NSMutableAttributedString, source: NSString) -> Int {
+    private func hideTag(
+        startingLine line: NSRange,
+        in attributed: NSMutableAttributedString,
+        source: NSString
+    ) -> Int {
         guard let tag = tagRange(startingLine: line, source: source), holdsText(behind: tag, in: line, source: source)
         else {
             collapseStructuralLine(in: attributed, lineRange: line)
@@ -169,7 +173,8 @@ public extension MarkdownAttributeRenderer {
     private func tagRange(startingLine line: NSRange, source: NSString) -> NSRange? {
         let end = source.range(of: ">", range: line)
         return end.location == NSNotFound
-            ? nil : NSRange(location: line.location, length: NSMaxRange(end) - line.location)
+            ? nil
+            : NSRange(location: line.location, length: NSMaxRange(end) - line.location)
     }
 
     private func holdsText(behind tag: NSRange, in range: NSRange, source: NSString) -> Bool {

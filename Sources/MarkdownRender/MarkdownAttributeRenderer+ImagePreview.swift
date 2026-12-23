@@ -359,7 +359,8 @@ public extension MarkdownAttributeRenderer {
         availableWidth: CGFloat,
         requestedSize: (width: CGFloat?, height: CGFloat?)? = nil
     ) -> CGRect {
-        let maxWidth = max(96, min(availableWidth - 80, 680))
+        // A picture is never enlarged. A wide one ends where the text, tables and code end.
+        let maxWidth = max(96, availableWidth)
         // An explicit `=WxH` size wins (scaled to fit the column), preserving
         // the image's aspect ratio when only one dimension is given.
         if let requestedSize, requestedSize.width != nil || requestedSize.height != nil {

@@ -456,30 +456,31 @@ final class MarkdownPageLayoutTests: XCTestCase {
         XCTAssertEqual(try textRect("<!--").minX, column.left, accuracy: 0.5)
     }
 
-    func testAWidePictureInACalloutEndsWhereItsTextEnds() throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
+    func testAWidePictureFillsTheColumnItStandsIn() throws {
         let bitmap = try XCTUnwrap(NSBitmapImageRep(
             bitmapDataPlanes: nil, pixelsWide: 2000, pixelsHigh: 100, bitsPerSample: 8, samplesPerPixel: 4,
             hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
         ))
-        try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
-            .write(to: folder.appendingPathComponent("wide.png"))
-        let source = "> [!NOTE]\n> ![a](wide.png)\n"
-        let renderer = MarkdownAttributeRenderer()
-        var preview: MarkdownImagePreview?
-        for _ in 0..<50 where preview == nil {
-            let text = renderer.render(source, width: 600, imageBaseURL: folder)
-            text.enumerateAttribute(.hiMarkdownImagePreview, in: NSRange(location: 0, length: text.length)) { value, _, _ in
-                preview = preview ?? value as? MarkdownImagePreview
-            }
-            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        let data = try XCTUnwrap(bitmap.representation(using: .png, properties: [:])).base64EncodedString()
+        for (prefix, leading, trailing) in [
+            ("", 0, 0), ("- Item\n\n  ", metrics(at: 17).listTextIndent, 0), ("> ", metrics(at: 17).quoteIndent, 0),
+            ("> [!NOTE]\n> ", metrics(at: 17).quoteIndent, metrics(at: 17).calloutTrailingPadding)
+        ] {
+            try layOut("\(prefix)![picture](data:image/png;base64,\(data))\n\nEnd")
+            let carrier = (view.string as NSString).range(of: "picture").location
+            var range = NSRange()
+            let preview = try XCTUnwrap(view.textStorage?.attribute(
+                .hiMarkdownImagePreview, at: carrier, effectiveRange: &range
+            ) as? MarkdownImagePreview, prefix)
+            let rect = try XCTUnwrap(view.imagePreviewDrawRect(preview, carrierRange: range))
+            XCTAssertEqual(rect.minX, column.left + leading, accuracy: 1, prefix)
+            XCTAssertEqual(rect.maxX, column.right - trailing, accuracy: 1, prefix)
+            // Its hidden address takes no line of its own.
+            XCTAssertLessThan(try textRect("End").minY - rect.maxY, 40, prefix)
         }
-        let width = try XCTUnwrap(preview).bounds.width
-        let metrics = renderer.metrics
-        XCTAssertLessThanOrEqual(width, 600 - metrics.quoteIndent - metrics.calloutTrailingPadding + 0.5)
     }
+
+    private func metrics(at size: CGFloat) -> MarkdownPageMetrics { MarkdownPageMetrics(bodySize: size) }
 
     /// Text without a fence around it, such as pasted JSON. Finding the list items around its lines
     /// once took time that grew with the square of their number.

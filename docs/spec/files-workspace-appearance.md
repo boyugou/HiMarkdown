@@ -446,6 +446,8 @@ the font size.
 - Bullets, numbers, and checkboxes stand in one column, and the text of every
   kind of list starts at the same place. Everything inside a list item, such as code,
   a table, or a quote, starts where the text of the item starts.
+- A wide picture is as wide as the column it stands in, like a table or code. A small one keeps
+  its size.
 - The text column has the chosen width, 680 points at first, and gets narrower only
   when the window has less room. On iPad it holds the same number of words in a line at every text
   size.

@@ -170,7 +170,10 @@ final class MarkdownRightToLeftLayoutTests: XCTestCase {
     }
 
     func testCodeInAnItemStartsAtTheInsetOfItsPanel() throws {
-        for item in ["1. \(hello)\n\n   ```\n   code\n   ```", "- \(hello)\n\n  - \(shalom)\n\n    ```\n    code\n    ```"] {
+        for item in [
+            "1. \(hello)\n\n   ```\n   code\n   ```",
+            "- \(hello)\n\n  - \(shalom)\n\n    ```\n    code\n    ```"
+        ] {
             let (_, view) = try layOut(item + "\n\n\(hello)\n")
             let layout = try XCTUnwrap(view.layoutManager)
             let glyphs = layout.glyphRange(
