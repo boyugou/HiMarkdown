@@ -1,0 +1,105 @@
+import MarkdownCore
+import XCTest
+
+final class TextMergeTests: XCTestCase {
+    private let base = "# Trip\n\nFirst day.\n\nSecond day.\n\nThird day.\n"
+
+    func testChangesToDifferentLinesComeTogether() {
+        let ours = base.replacingOccurrences(of: "First day.", with: "First day by train.")
+        let theirs = base.replacingOccurrences(of: "Third day.", with: "Third day.\n\nFourth day.")
+        XCTAssertEqual(
+            TextMerge.merge(base: base, ours: ours, theirs: theirs),
+            "# Trip\n\nFirst day by train.\n\nSecond day.\n\nThird day.\n\nFourth day.\n"
+        )
+        XCTAssertEqual(
+            TextMerge.merge(base: base, ours: theirs, theirs: ours), TextMerge.merge(
+                base: base,
+                ours: ours,
+                theirs: theirs
+            )
+        )
+    }
+
+    func testSeveralChangesOnEachSideKeepTheirOrder() {
+        let ours = base.replacingOccurrences(of: "# Trip", with: "# Our trip")
+            .replacingOccurrences(of: "Second day.", with: "Second day at sea.")
+        let theirs = base.replacingOccurrences(of: "First day.", with: "")
+            .replacingOccurrences(of: "Third day.", with: "Last day.")
+        XCTAssertEqual(
+            TextMerge.merge(base: base, ours: ours, theirs: theirs),
+            "# Our trip\n\n\n\nSecond day at sea.\n\nLast day.\n"
+        )
+    }
+
+    func testTheSameLinesNeedADecision() {
+        let ours = base.replacingOccurrences(of: "Second day.", with: "Second day at sea.")
+        let theirs = base.replacingOccurrences(of: "Second day.", with: "Second day inland.")
+        XCTAssertNil(TextMerge.merge(base: base, ours: ours, theirs: theirs))
+        XCTAssertNil(TextMerge.merge(base: base, ours: base + "Ours\n", theirs: base + "Theirs\n"), "both at the end")
+        XCTAssertNil(
+            TextMerge.merge(base: "a\nb\nc\n", ours: "a\n", theirs: "a\nb\nC\n"),
+            "changed in one, gone in the other"
+        )
+    }
+
+    func testAChangeOnOneSideOrTheSameOnBothNeedsNone() {
+        let changed = base.replacingOccurrences(of: "Second", with: "Next")
+        XCTAssertEqual(TextMerge.merge(base: base, ours: changed, theirs: base), changed)
+        XCTAssertEqual(TextMerge.merge(base: base, ours: base, theirs: changed), changed)
+        XCTAssertEqual(TextMerge.merge(base: base, ours: changed, theirs: changed), changed)
+        XCTAssertEqual(TextMerge.merge(base: "", ours: "a", theirs: ""), "a")
+        XCTAssertEqual(TextMerge.merge(base: base, ours: base, theirs: ""), "")
+    }
+
+    /// The two spellings of an accented letter are equal as text and different in the file.
+    func testBytesAreComparedInsteadOfCharacters() {
+        XCTAssertEqual(
+            TextMerge.merge(base: "caf\u{E9}\n\nend", ours: "cafe\u{301}\n\nend", theirs: "caf\u{E9}\n\nend.")
+                .map { Array($0.utf8) },
+            Array("cafe\u{301}\n\nend.".utf8)
+        )
+    }
+
+    func testLongTextsWithLittleInCommonAnswerQuickly() {
+        let base = (0..<20000).map { "old \($0)\n" }.joined()
+        let ours = (0..<20000).map { "new \($0)\n" }.joined()
+        let start = ContinuousClock.now
+        XCTAssertNil(TextMerge.merge(base: base, ours: ours, theirs: base + "end\n"))
+        XCTAssertLessThan(ContinuousClock.now - start, .seconds(5))
+    }
+
+    func testReplacementCoversOnlyTheLinesThatDiffer() throws {
+        let old = "Eins\nZwei 👩🏽‍💻\nDrei\n", new = "Eins\nZwei 👩🏽\nund mehr\nDrei\n"
+        let change = try XCTUnwrap(TextMerge.replacement(from: old, to: new))
+        XCTAssertEqual((old as NSString).substring(with: change.range), "Zwei 👩🏽‍💻\n")
+        XCTAssertEqual((old as NSString).replacingCharacters(in: change.range, with: change.text), new)
+        XCTAssertNil(TextMerge.replacement(from: old, to: old))
+        XCTAssertEqual(TextMerge.replacement(from: "", to: "a")?.text, "a")
+    }
+
+    /// Any two edits either ask or keep every line that either side added.
+    func testRandomEditsNeverDropALine() {
+        var random = SystemRandomNumberGenerator()
+        for _ in 0..<400 {
+            let lines = (0..<Int.random(in: 0...12, using: &random)).map { "line \($0)" }
+            func edited(_ mark: String) -> [String] {
+                var copy = lines
+                for number in 0..<Int.random(in: 0...3, using: &random) {
+                    let place = Int.random(in: 0...copy.count, using: &random)
+                    if place < copy.count, Bool.random(using: &random) { copy.remove(at: place) }
+                    else { copy.insert("\(mark) \(number)", at: min(place, copy.count)) }
+                }
+                return copy
+            }
+            let ours = edited("ours"), theirs = edited("theirs")
+            func text(_ lines: [String]) -> String { lines.map { $0 + "\n" }.joined() }
+            guard let merged = TextMerge.merge(base: text(lines), ours: text(ours), theirs: text(theirs))
+            else { continue }
+            let result = merged.split(separator: "\n").map(String.init)
+            let expected = lines.filter { ours.contains($0) && theirs.contains($0) }
+            XCTAssertEqual(result.filter { $0.hasPrefix("line") }, expected)
+            XCTAssertEqual(result.filter { $0.hasPrefix("ours") }, ours.filter { $0.hasPrefix("ours") })
+            XCTAssertEqual(result.filter { $0.hasPrefix("theirs") }, theirs.filter { $0.hasPrefix("theirs") })
+        }
+    }
+}

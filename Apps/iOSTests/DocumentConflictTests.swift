@@ -1,18 +1,31 @@
 import XCTest
 @testable import HiMarkdowniOS
 
-/// Two devices changed one document. Nothing is lost before the person decides.
+/// Two devices changed one document. Nothing is lost before the person decides, and the
+/// other version goes away only after the text that stays is in the file.
 @MainActor
 final class DocumentConflictTests: XCTestCase {
     private final class ConflictedDocument: MarkdownUIDocument, @unchecked Sendable {
         var versions: [OtherDocumentVersion] = []
-        private(set) var forgotten = false
+        var refusesToSave = false
+        private(set) var fileWhenForgotten: String?
         override var documentState: UIDocument.State {
             versions.isEmpty ? super.documentState : super.documentState.union(.inConflict)
         }
 
-        override func otherVersions() -> [OtherDocumentVersion] { versions }
-        override func forgetOtherVersions() { forgotten = true; versions = [] }
+        override func otherVersions() async -> [OtherDocumentVersion]? { versions }
+        override func forget(_ settled: [OtherDocumentVersion]) async {
+            fileWhenForgotten = try? String(contentsOf: fileURL, encoding: .utf8)
+            versions.removeAll(where: settled.contains)
+        }
+
+        override func writeContents(
+            _ contents: Any, andAttributes attributes: [AnyHashable: Any]? = nil, safelyTo url: URL,
+            for operation: UIDocument.SaveOperation
+        ) throws {
+            if refusesToSave { throw CocoaError(.fileWriteOutOfSpace) }
+            try super.writeContents(contents, andAttributes: attributes, safelyTo: url, for: operation)
+        }
     }
 
     private var root: URL!
@@ -39,25 +52,37 @@ final class DocumentConflictTests: XCTestCase {
         return (host, document)
     }
 
-    private let other = OtherDocumentVersion(
-        contents: Data("Written on the Mac".utf8), date: Date(timeIntervalSince1970: 0), device: "Desk: Mac"
-    )
+    private func version(
+        _ text: String,
+        from device: String? = "Desk: Mac",
+        at place: Int = 1
+    ) -> OtherDocumentVersion {
+        OtherDocumentVersion(
+            contents: Data(text.utf8), date: Date(timeIntervalSince1970: 0), device: device,
+            storage: root.appendingPathComponent("version-\(place)")
+        )
+    }
 
     private func close(_ host: EditorViewController) async {
         _ = await withCheckedContinuation { done in host.flushAndCloseDocument { done.resume(returning: $0) } }
     }
 
+    private var file: String? { try? String(contentsOf: root.appendingPathComponent("Plan.md"), encoding: .utf8) }
+
     func testNothingIsThrownAwayBeforeTheDecision() async throws {
-        let (host, document) = try await open([other])
-        host.askAboutConflictIfNeeded()
+        let (host, document) = try await open([version("Written on the Mac")])
+        host.askAboutVersionsIfNeeded()
         await close(host)
-        XCTAssertFalse(document.forgotten)
+        XCTAssertNil(document.fileWhenForgotten)
+        XCTAssertEqual(document.versions.count, 1)
     }
 
     func testKeepingBothWritesTheOtherVersionBesideTheDocument() async throws {
-        let (host, document) = try await open([other, other])
-        try host.keepAllVersions(document.versions)
-        XCTAssertTrue(document.forgotten)
+        let (host, document) = try await open([
+            version("Written on the Mac"), version("Written on the Mac", at: 2)
+        ])
+        try await host.settle(.both, document.versions)
+        XCTAssertTrue(document.versions.isEmpty)
         XCTAssertEqual(host.controller.source, "Written on the phone")
         await close(host)
         XCTAssertEqual(
@@ -70,25 +95,55 @@ final class DocumentConflictTests: XCTestCase {
     }
 
     func testTheOtherVersionReplacesTheTextAndUndoBringsItBack() async throws {
-        let (host, document) = try await open([other])
-        try host.adopt(other)
-        XCTAssertTrue(document.forgotten)
+        let (host, document) = try await open([version("Written on the Mac")])
+        try await host.settle(.other, document.versions)
+        XCTAssertEqual(
+            document.fileWhenForgotten,
+            "Written on the Mac",
+            "the file had the text before the version went"
+        )
         XCTAssertEqual(host.controller.source, "Written on the Mac")
         host.controller.textView.undoManager?.undo()
         XCTAssertEqual(host.controller.source, "Written on the phone")
         host.controller.textView.undoManager?.redo()
         await close(host)
-        XCTAssertEqual(
-            try String(contentsOf: root.appendingPathComponent("Plan.md"), encoding: .utf8), "Written on the Mac"
-        )
+        XCTAssertEqual(file, "Written on the Mac")
+    }
+
+    func testAVersionThatArrivesDuringTheQuestionStays() async throws {
+        let (host, document) = try await open([version("Written on the Mac")])
+        let shown = document.versions
+        document.versions.append(version("Written on the iPad", from: "iPad", at: 2))
+        try await host.settle(.this, shown)
+        XCTAssertEqual(document.versions.map(\.device), ["iPad"])
+        await close(host)
     }
 
     func testAnUnreadableVersionIsNeverForgotten() async throws {
-        let (host, document) = try await open([other])
-        let broken = OtherDocumentVersion(contents: Data([0x41, 0xFF]), date: nil, device: nil)
-        XCTAssertThrowsError(try host.adopt(broken))
-        XCTAssertFalse(document.forgotten)
+        let (host, document) = try await open([])
+        document.versions = [OtherDocumentVersion(
+            contents: Data([0x41, 0xFF]), storage: root.appendingPathComponent("version")
+        )]
+        do {
+            try await host.settle(.other, document.versions)
+            XCTFail("text that cannot be read was taken")
+        } catch {}
+        XCTAssertEqual(document.versions.count, 1)
         XCTAssertEqual(host.controller.source, "Written on the phone")
+        await close(host)
+    }
+
+    func testAFailedSaveForgetsNothing() async throws {
+        let (host, document) = try await open([version("Written on the Mac")])
+        for choice in [EditorViewController.VersionChoice.this, .other, .both] {
+            document.refusesToSave = true
+            do {
+                try await host.settle(choice, document.versions)
+                XCTFail("\(choice) ended the conflict without saving")
+            } catch {}
+            XCTAssertEqual(document.versions.count, 1, "\(choice)")
+        }
+        document.refusesToSave = false
         await close(host)
     }
 }

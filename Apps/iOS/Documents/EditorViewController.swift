@@ -12,6 +12,12 @@ final class EditorViewController: UIViewController {
     let document: MarkdownUIDocument
     /// The person wants to settle the versions of this document another time.
     var hasPostponedConflict = false
+    var isLookingAtVersions = false
+    weak var versionQuestion: UIAlertController?
+    /// See `EditorViewController+Saving`.
+    var savingDelay: Task<Void, Never>?
+    var firstUnsavedChange: ContinuousClock.Instant?
+    var hasReportedSaveFailure = false
     /// Internal (not private) so the outline panel extension in its own file can
     /// reach the controller's heading/scroll API.
     // No trait context exists yet at property-init time; viewDidLoad's
@@ -213,20 +219,24 @@ final class EditorViewController: UIViewController {
                 self.document.source = source
                 self.document.updateChangeCount(.done)
                 self.titleMayHaveChanged()
+                self.saveSoon()
             }
         }
 
-        // A change from another device or app replaces the text here, keeping the
-        // caret when possible.
-        document.onSourceReload = { [weak self] newSource in
+        document.commitPendingInput = { [weak self] in
             guard let self, self.isDocumentReady else { return }
-            let selection = self.controller.textView.selectedRange
-            self.controller.source = newSource
-            let length = (newSource as NSString).length
-            self.controller.textView.selectedRange = NSRange(
-                location: min(selection.location, length), length: 0
-            )
+            self.controller.commitPendingInput()
         }
+        document.onSourceReload = { [weak self] in self?.takeIn($0) }
+        document.onCompetingVersion = { [weak self] in self?.askAboutVersionsIfNeeded() }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(appDidEnterBackground),
+            name: UIApplication.didEnterBackgroundNotification, object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(appWillEnterForeground),
+            name: UIApplication.willEnterForegroundNotification, object: nil
+        )
         NotificationCenter.default.addObserver(
             self, selector: #selector(documentStateChanged),
             name: UIDocument.stateChangedNotification, object: document
@@ -346,7 +356,7 @@ final class EditorViewController: UIViewController {
             }
         }
         performPendingReveal()
-        askAboutConflictIfNeeded()
+        askAboutVersionsIfNeeded()
     }
 
     override func viewDidLayoutSubviews() {
@@ -359,7 +369,7 @@ final class EditorViewController: UIViewController {
         hasAppeared = true
         adaptOutlineToWindow(restoringPreference: true)
         performPendingReveal()
-        askAboutConflictIfNeeded()
+        askAboutVersionsIfNeeded()
     }
 
     override func viewDidDisappear(_ animated: Bool) {
@@ -480,10 +490,7 @@ final class EditorViewController: UIViewController {
                     after: controller.source
                 )
                 try controller.appendDocumentSuffix(suffix)
-                let saved = await withCheckedContinuation { continuation in
-                    document.autosave { continuation.resume(returning: $0) }
-                }
-                guard saved else { throw CocoaError(.fileWriteUnknown) }
+                guard await saveNow() else { throw CocoaError(.fileWriteUnknown) }
                 return true
             case .closed, .unopened:
                 return false
@@ -539,9 +546,7 @@ final class EditorViewController: UIViewController {
             if keepsName { namingDelay?.cancel() } else { await takeNameFromTitle() }
             // `close` waits more than half a second before it writes changes. Saving first
             // brings the list back at once; `close` still reports text that was not saved.
-            if wasOpened, document.hasUnsavedChanges {
-                await withCheckedContinuation { saved in document.autosave { _ in saved.resume() } }
-            }
+            if wasOpened, document.hasUnsavedChanges { _ = await saveKeepingEveryVersion() }
             let success = wasOpened
                 ? await withCheckedContinuation { continuation in
                     document.close { continuation.resume(returning: $0) }
@@ -554,7 +559,7 @@ final class EditorViewController: UIViewController {
             }
             updateDocumentInteraction()
             if !success {
-                if opening != nil { showOpenedDocument() }
+                if opening != nil { showOpenedDocument() } else { takeIn(document.source) }
                 presentSaveFailure()
             }
             return success
@@ -627,27 +632,8 @@ final class EditorViewController: UIViewController {
                 document.source = source
                 document.updateChangeCount(.done)
             }
-            askAboutConflictIfNeeded()
+            askAboutVersionsIfNeeded()
         }
-        // Skip when something is already presented (a share sheet or a prior
-        // alert): presenting over it would log "presentation in progress" and
-        // drop the alert. The document stays in .savingError, so a later state
-        // change re-surfaces it once the editor is clear.
-        if isDocumentReady, state.contains(.savingError) { presentSaveFailure() }
-    }
-
-    func presentSaveFailure() {
-        guard presentedViewController == nil, viewIfLoaded?.window != nil else { return }
-        let alert = UIAlertController(
-            title: NSLocalizedString("Couldn't save the document", comment: ""),
-            message: NSLocalizedString(
-                "Your latest edits may not be persisted. Check iCloud or device storage.",
-                comment: ""
-            ),
-            preferredStyle: .alert
-        )
-        alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
-        present(alert, animated: true)
     }
 
     private func presentOpenFailure() {

@@ -71,16 +71,22 @@ final class OutsideLocations {
 
     /// The location's present place, with permission to use it. A provider that has
     /// to be asked can take a moment, so this never blocks the main thread.
+    ///
+    /// The bookmark follows a deleted file into the trash. Writing there would be lost
+    /// when the trash is emptied, so such a location counts as missing until it is back.
     func url(of location: OutsideLocation) async throws -> URL {
-        if let url = accessible[location.id] { return url }
-        let bookmark = location.bookmark
-        let found = try await Task.detached(priority: .userInitiated) {
+        let known = accessible[location.id], bookmark = location.bookmark
+        let found = try await Task.detached(priority: .userInitiated) { () -> (url: URL, renewed: Data?)? in
+            // It may have been moved or renamed since it was first used.
+            if let known, FileManager.default.fileExists(atPath: known.path) { return nil }
             var isStale = false
             let url = try URL(resolvingBookmarkData: bookmark, bookmarkDataIsStale: &isStale)
+            guard !url.isInTrash else { throw CocoaError(.fileNoSuchFile, userInfo: [NSURLErrorKey: url]) }
             _ = url.startAccessingSecurityScopedResource()
-            return (url: url, renewed: isStale ? try? url.bookmarkData() : nil)
+            return (url, isStale ? try? url.bookmarkData() : nil)
         }.value
-        guard accessible[location.id] == nil, let index = all.firstIndex(where: { $0.id == location.id }) else {
+        guard let found else { return known ?? location.url }
+        guard accessible[location.id] == known, let index = all.firstIndex(where: { $0.id == location.id }) else {
             found.url.stopAccessingSecurityScopedResource()
             if let url = accessible[location.id] { return url }
             throw CocoaError(.fileNoSuchFile, userInfo: [NSURLErrorKey: location.url])
@@ -102,10 +108,12 @@ final class OutsideLocations {
 
     func file(at url: URL) -> OutsideLocation? { files.first { $0.url.isSameFile(as: url) } }
 
-    /// An open file was moved or renamed. Its bookmark follows it.
+    /// An open file was moved or renamed. The old bookmark would not find it any more
+    /// once the file has been written again.
     func fileDidMove(from old: URL, to new: URL) {
         guard let index = all.firstIndex(where: { !$0.isFolder && $0.url.isSameFile(as: old) }) else { return }
         all[index].url = new
+        if let bookmark = try? new.bookmarkData() { all[index].bookmark = bookmark }
         accessible[all[index].id] = new
         save()
     }
@@ -126,6 +134,9 @@ extension URL {
     private var comparablePath: [String] { resolvingSymlinksInPath().standardizedFileURL.pathComponents }
 
     func isSameFile(as other: URL) -> Bool { comparablePath == other.comparablePath }
+
+    /// Deleting in the Files app moves a file into a folder that empties itself later.
+    var isInTrash: Bool { pathComponents.contains(".Trash") }
 
     /// The components that lead from `folder` to this place, or nil when it is
     /// somewhere else. Empty for the folder itself.

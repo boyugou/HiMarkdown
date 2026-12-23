@@ -241,8 +241,10 @@ The touch app edits the same plain `.md` files with the same rendering engine.
   stay where they are, your changes are saved there, and My Files keeps them at
   the top of the list. The same is true of a document that you open from the
   Files app. If the document shows pictures from its folder, choose that folder
-  once when the app asks for it. When two devices changed the same document, the
-  app asks which version to keep, or keeps both.
+  once when the app asks for it.
+- **Changes on another device.** What another device, app, or window writes into an
+  open document appears in it and joins what you typed. If both changed the same
+  lines, the app asks whether to keep both versions or one of them.
 - **Editing.** Tap a checkbox to toggle it, and tap a table cell to edit it in
   place. The toolbar above the keyboard puts formatting one tap away and shows
   which formats are active. A format chosen on an empty line or between words

@@ -115,12 +115,26 @@ extension MyFilesViewController: UICollectionViewDelegate {
     // MARK: - Create
 
     func createDocument() {
-        do {
-            let url = try store.createDocument(named: NSLocalizedString("Untitled", comment: ""), in: directory)
-            reload(animated: true)
-            Haptics.created()
-            openEditor(for: url, isNewNote: true)
-        } catch { presentError(error) }
+        let directory = directory
+        changeFiles({
+            try MyFilesStore().createDocument(named: NSLocalizedString("Untitled", comment: ""), in: directory)
+        }, then: { self.openEditor(for: $0, isNewNote: true) })
+    }
+
+    /// Adds files away from the main thread. A sync service may keep the caller waiting,
+    /// and an open document that is read for a copy first has to write its text, for which
+    /// it needs the main thread.
+    func changeFiles<Value: Sendable>(
+        _ work: @escaping @Sendable () throws -> Value, then finish: @escaping (Value) -> Void = { _ in }
+    ) {
+        Task {
+            do {
+                let value = try await Task.detached(priority: .userInitiated, operation: work).value
+                reload(animated: true)
+                Haptics.created()
+                finish(value)
+            } catch { presentError(error) }
+        }
     }
 
     func promptNewFolder() {
@@ -130,10 +144,8 @@ extension MyFilesViewController: UICollectionViewDelegate {
             placeholder: NSLocalizedString("Folder Name", comment: "")
         ) { [weak self] name in
             guard let self else { return }
-            do {
-                _ = try self.store.createFolder(named: name, in: self.directory); self.reload(animated: true); Haptics
-                    .created()
-            } catch { self.presentError(error) }
+            let directory = directory
+            changeFiles { try MyFilesStore().createFolder(named: name, in: directory) }
         }
     }
 
@@ -186,9 +198,14 @@ extension MyFilesViewController: UICollectionViewDelegate {
 
     func promptMove(_ items: [MyFilesItem]) {
         guard !items.isEmpty, !isMovingItems else { return }
+        // A search result can be in one of the added folders. It is moved inside that folder.
+        let folders = Set(items.map { item in locations.location(containing: item.url).flatMap { $0.isFolder
+                ? $0.url
+                : nil
+        } })
         let picker = MoveDestinationPicker(
             items: items,
-            directory: place.url,
+            directory: folders.count == 1 ? folders.first.flatMap { $0 } ?? place.url : place.url,
             store: store
         ) { [weak self] destination in
             self?.moveItems(items, into: destination)
@@ -209,7 +226,9 @@ extension MyFilesViewController: UICollectionViewDelegate {
         let change: (@escaping ([(item: MyFilesItem, destination: URL?)]) -> Void) -> Void = { complete in
             Task {
                 do {
-                    let locations = try await MyFilesStore.moveInBackground(items, into: destination)
+                    let locations = try await MyFilesStore.moveInBackground(
+                        items, into: destination, outsideFolders: self.locations.folders.map(\.url)
+                    )
                     if !locations.isEmpty {
                         self.endSelecting()
                         Haptics.success()
@@ -233,11 +252,7 @@ extension MyFilesViewController: UICollectionViewDelegate {
     }
 
     func duplicate(_ item: MyFilesItem) {
-        do {
-            _ = try store.duplicate(item)
-            reload(animated: true)
-            Haptics.created()
-        } catch { presentError(error) }
+        changeFiles { try MyFilesStore().duplicate(item) }
     }
 
     func share(_ item: MyFilesItem, from sourceView: UIView?) {

@@ -56,16 +56,15 @@ extension EditorViewController {
     func shareDocument() {
         controller.commitPendingInput()
         // Sharing is no edit: a document without changes keeps its date.
-        document.autosave { [weak self] success in
-            MainActor.assumeIsolated {
-                guard let self, self.isDocumentReady else { return }
-                guard success else { self.presentSaveFailure(); return }
-                let file = self.document.fileURL
-                let items = (try? DocumentSharePackage.items(for: file, source: self.controller.source)) ?? [file]
-                let activity = UIActivityViewController(activityItems: items, applicationActivities: nil)
-                activity.popoverPresentationController?.barButtonItem = self.shareBarButton
-                self.present(activity, animated: true)
-            }
+        Task {
+            let isSaved = await saveNow()
+            guard isDocumentReady else { return }
+            guard isSaved else { reportFailedSave(); return }
+            let file = document.fileURL
+            let items = (try? DocumentSharePackage.items(for: file, source: controller.source)) ?? [file]
+            let activity = UIActivityViewController(activityItems: items, applicationActivities: nil)
+            activity.popoverPresentationController?.barButtonItem = shareBarButton
+            present(activity, animated: true)
         }
     }
 

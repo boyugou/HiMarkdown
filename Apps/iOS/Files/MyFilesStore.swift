@@ -109,9 +109,11 @@ struct MyFilesStore {
 
     @discardableResult
     func createFolder(named name: String, in directory: URL) throws -> URL {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let safe = trimmed.isEmpty ? NSLocalizedString("New Folder", comment: "") : trimmed
-        let url = uniqueURL(forBaseName: safe, extension: nil, in: directory)
+        let safe = MarkdownFileNameSanitizer.component(name)
+        let url = uniqueURL(
+            forBaseName: safe.isEmpty ? NSLocalizedString("New Folder", comment: "") : safe,
+            extension: nil, in: directory
+        )
         try coordinate(writing: url) { try fileManager.createDirectory(at: $0, withIntermediateDirectories: false) }
         return url
     }
@@ -120,12 +122,28 @@ struct MyFilesStore {
     /// browser-created template), returning its URL.
     @discardableResult
     func createDocument(named name: String, in directory: URL, contents: String = newNote) throws -> URL {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let base = trimmed.hasSuffix(".md") ? String(trimmed.dropLast(3)) : trimmed
-        let safe = base.isEmpty ? NSLocalizedString("Untitled", comment: "") : base
-        let url = uniqueURL(forBaseName: safe, extension: "md", in: directory)
-        try write(Data(contents.utf8), to: url)
-        return url
+        let safe = MarkdownFileNameSanitizer.component(name)
+        let base = safe.hasSuffix(".md") ? String(safe.dropLast(3)) : safe
+        return try createFile(
+            Data(contents.utf8), named: base.isEmpty ? NSLocalizedString("Untitled", comment: "") : base,
+            extension: "md", in: directory
+        )
+    }
+
+    /// Writes a new file under a free name. Another file that gets the same name at the
+    /// same moment, from a shortcut or another window, is not replaced.
+    @discardableResult
+    func createFile(_ contents: Data, named name: String, extension ext: String, in directory: URL) throws -> URL {
+        for _ in 0..<100 {
+            let url = uniqueURL(forBaseName: name, extension: ext, in: directory)
+            do {
+                try coordinate(writing: url, options: []) { try contents.write(to: $0, options: .withoutOverwriting) }
+                return url
+            } catch CocoaError.fileWriteFileExists {
+                continue
+            }
+        }
+        throw CocoaError(.fileWriteFileExists, userInfo: [NSURLErrorKey: directory])
     }
 
     static let newNote = "# \n"
@@ -144,14 +162,14 @@ struct MyFilesStore {
     /// person typed a bare name.
     @discardableResult
     func rename(_ item: MyFilesItem, to newName: String) throws -> URL {
-        let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return item.url }
+        let name = MarkdownFileNameSanitizer.component(newName)
+        guard !name.isEmpty else { return item.url }
         let directory = item.url.deletingLastPathComponent()
         let target: URL
         if item.isDirectory {
-            target = directory.appendingPathComponent(trimmed, isDirectory: true)
+            target = directory.appendingPathComponent(name, isDirectory: true)
         } else {
-            let typed = directory.appendingPathComponent(trimmed)
+            let typed = directory.appendingPathComponent(name)
             target = MarkdownFileTypes.isDocument(typed) ? typed : typed.appendingPathExtension(item.url.pathExtension)
         }
         guard target != item.url else { return item.url }
@@ -187,8 +205,12 @@ struct MyFilesStore {
         try coordinate(writing: item.url, options: .forDeleting) { try fileManager.removeItem(at: $0) }
     }
 
-    /// Moves a file or folder without looking at the links in it.
+    /// Moves a file or folder without looking at the links in it. A taken name is refused
+    /// before the system tells a document that is open under it to make way.
     func relocate(_ source: URL, to destination: URL) throws {
+        guard !isTaken(destination) else {
+            throw CocoaError(.fileWriteFileExists, userInfo: [NSFilePathErrorKey: destination.path])
+        }
         try coordinate(moving: source, to: destination) { try fileManager.moveItem(at: $0, to: $1) }
     }
 
@@ -214,10 +236,6 @@ struct MyFilesStore {
         }
         if let failure { throw failure }
         try result.get()
-    }
-
-    func write(_ contents: Data, to url: URL) throws {
-        try coordinate(writing: url) { try contents.write(to: $0, options: .atomic) }
     }
 
     private func coordinate(
@@ -262,11 +280,17 @@ struct MyFilesStore {
     /// Writes dropped or pasted text as a new `.md` document in `directory`.
     @discardableResult
     func importText(_ text: String, suggestedName: String?, into directory: URL) throws -> URL {
-        let trimmed = (suggestedName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let base = trimmed.isEmpty ? NSLocalizedString("Imported", comment: "") : trimmed
-        let target = uniqueURL(forBaseName: base, extension: "md", in: directory)
-        try write(Data(text.utf8), to: target)
-        return target
+        let name = MarkdownFileNameSanitizer.component(suggestedName ?? "")
+        return try createFile(
+            Data(text.utf8), named: name.isEmpty ? NSLocalizedString("Imported", comment: "") : name,
+            extension: "md", in: directory
+        )
+    }
+
+    private func isTaken(_ url: URL) -> Bool {
+        fileManager.fileExists(atPath: url.path) || fileManager.fileExists(
+            atPath: url.deletingLastPathComponent().appendingPathComponent(".\(url.lastPathComponent).icloud").path
+        )
     }
 
     /// A URL in `directory` for `baseName`(.ext), appending " 2", " 3", … until it
@@ -281,7 +305,7 @@ struct MyFilesStore {
         }
         var candidate = make(baseName)
         var counter = 2
-        while fileManager.fileExists(atPath: candidate.path) || isReserved(candidate) {
+        while isTaken(candidate) || isReserved(candidate) {
             candidate = make("\(baseName) \(counter)")
             counter += 1
         }

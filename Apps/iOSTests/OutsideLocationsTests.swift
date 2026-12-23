@@ -64,6 +64,122 @@ final class OutsideLocationsTests: XCTestCase {
         XCTAssertEqual(OutsideLocations(defaults: defaults).folders.first?.url.lastPathComponent, "Office")
     }
 
+    /// The bookmark follows a deleted file into the trash, where new text would be lost.
+    func testWhatIsInTheTrashCountsAsMissingUntilItIsBack() async throws {
+        let store = MyFilesStore(), place = MyFilesStore.documentsRoot.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: place) }
+        let note = place.appendingPathComponent("todo.md")
+        try Data("todo".utf8).write(to: note)
+        try OutsideLocations(defaults: defaults).add(note)
+        let trashed = try store.trash(MyFilesItem(url: note, isDirectory: false, modifiedDate: .now, size: 0))
+        XCTAssertTrue(trashed.isInTrash)
+        let nextLaunch = OutsideLocations(defaults: defaults), location = try XCTUnwrap(nextLaunch.files.first)
+        do {
+            let found = try await nextLaunch.url(of: location)
+            XCTFail("opens \(found.path)")
+        } catch {}
+        try FileManager.default.moveItem(at: trashed, to: note)
+        let found = try await nextLaunch.url(of: location)
+        XCTAssertTrue(found.isSameFile(as: note))
+    }
+
+    func testADocumentTrashedWhileItIsOpenLeavesTheList() async throws {
+        let place = MyFilesStore.documentsRoot.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: place) }
+        let note = place.appendingPathComponent("todo.md")
+        try Data("todo".utf8).write(to: note)
+        let locations = OutsideLocations(defaults: defaults)
+        try locations.add(note)
+        let split = shownSplit(locations)
+        split.openDocument(note)
+        let editor = try XCTUnwrap(split.openEditor(for: note))
+        editor.loadViewIfNeeded()
+        editor.viewWillAppear(false)
+        try await waitFor { editor.isDocumentReady }
+        let item = MyFilesItem(url: note, isDirectory: false, modifiedDate: .now, size: 0)
+        let trashed = try await Task.detached { try MyFilesStore().trash(item) }.value
+        defer { try? FileManager.default.removeItem(at: trashed) }
+        try await waitFor { split.currentOpenDocumentURL == nil }
+        XCTAssertTrue(locations.files.isEmpty)
+    }
+
+    func testAFileMovedWhileOpenAndEditedThereIsFoundAtTheNextLaunch() async throws {
+        let note = try file("Todo.md", "old list")
+        let locations = OutsideLocations(defaults: defaults)
+        try locations.add(note)
+        let split = shownSplit(locations)
+        split.openDocument(note)
+        let editor = try XCTUnwrap(split.openEditor(for: note))
+        editor.loadViewIfNeeded()
+        editor.viewWillAppear(false)
+        try await waitFor { editor.isDocumentReady }
+        let renamed = root.appendingPathComponent("Todo 2026.md")
+        try await Task.detached { try MyFilesStore().relocate(note, to: renamed) }.value
+        try await waitFor { locations.files.first?.url.isSameFile(as: renamed) == true }
+        let appended = try await editor.appendToLiveDocument("more")
+        XCTAssertTrue(appended)
+        split.closeCurrentDocument()
+        try await waitFor { split.currentOpenDocumentURL == nil }
+        let nextLaunch = OutsideLocations(defaults: defaults)
+        let found = try await nextLaunch.url(of: XCTUnwrap(nextLaunch.files.first))
+        XCTAssertTrue(found.isSameFile(as: renamed))
+    }
+
+    func testAFolderRenamedWhileTheAppRunsIsFoundAgain() async throws {
+        let folder = try file("Notes/a.md").deletingLastPathComponent()
+        let locations = OutsideLocations(defaults: defaults), location = try locations.add(folder)
+        _ = try await locations.url(of: location)
+        let renamed = root.appendingPathComponent("Journal")
+        try FileManager.default.moveItem(at: folder, to: renamed)
+        let found = try await locations.url(of: location)
+        XCTAssertTrue(found.isSameFile(as: renamed))
+        XCTAssertEqual(locations.folders.first?.url.lastPathComponent, "Journal")
+    }
+
+    /// One added folder is inside another. The list does not allow the same row twice.
+    func testSearchListsADocumentOnceWhenItsFolderWasAddedTwice() async throws {
+        let inner = try file("Work/Sub/plan.md").deletingLastPathComponent()
+        let locations = OutsideLocations(defaults: defaults)
+        try locations.add(inner)
+        try locations.add(inner.deletingLastPathComponent())
+        for roots in [locations.folders.map(\.url), locations.folders.reversed().map(\.url)] {
+            let found = MyFilesSearchEngine().search("plan", in: roots)
+            XCTAssertEqual(found.map(\.item.url.lastPathComponent), ["plan.md"])
+        }
+        let split = shownSplit(locations)
+        split.rootBrowser.navigationItem.searchController?.searchBar.text = "plan"
+        split.rootBrowser.refreshSearchIfNeeded()
+        try await waitFor {
+            split.rootBrowser.dataSource.snapshot().itemIdentifiers
+                .contains { $0.url.lastPathComponent == "plan.md" && $0.outside == nil }
+        }
+    }
+
+    /// A window that comes back waits for its own document, even if it takes a while.
+    func testARestoredWindowDoesNotShowAnotherDocumentMeanwhile() async throws {
+        let previous = EditorPreferenceStore.lastOpenedDocument
+        defer { EditorPreferenceStore.lastOpenedDocument = previous }
+        let own = try MyFilesStore().createDocument(named: UUID().uuidString, in: MyFilesStore.documentsRoot)
+        defer { try? FileManager.default.removeItem(at: own) }
+        let outside = try file("Outside.md", "outside")
+        try OutsideLocations(defaults: defaults).add(outside)
+        let locations = OutsideLocations(defaults: defaults)
+        EditorPreferenceStore.lastOpenedDocument = DocumentReference.string(for: own, in: locations)
+        let split = WorkspaceSplitViewController(locations: locations)
+        XCTAssertTrue(split.openDocument(named: try XCTUnwrap(DocumentReference.string(for: outside, in: locations))))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 1133, height: 744))
+        window.rootViewController = split
+        window.isHidden = false
+        defer { window.isHidden = true }
+        split.viewDidAppear(false)
+        XCTAssertNil(split.openEditor(for: own))
+        try await waitFor { split.currentOpenDocumentURL != nil }
+        XCTAssertEqual(split.currentOpenDocumentURL?.lastPathComponent, "Outside.md")
+        split.closeCurrentDocument()
+    }
+
     func testRecentFilesComeFirstAndOldOnesLeaveWhileFoldersStay() throws {
         let locations = OutsideLocations(defaults: defaults)
         try locations.add(root)
@@ -137,7 +253,7 @@ final class OutsideLocationsTests: XCTestCase {
             let note = try file("List.md", "milk")
             let document = MarkdownUIDocument(fileURL: note)
             var closed = false
-            document.onDeletion = { _ in closed = true }
+            document.onDeletion = { _, _ in closed = true }
             let editor = EditorViewController(document: document)
             editor.loadViewIfNeeded()
             editor.viewWillAppear(false)

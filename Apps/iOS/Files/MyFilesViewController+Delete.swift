@@ -9,9 +9,21 @@ extension MyFilesViewController {
             guard let self else { return }
             endSelecting()
             let trashed = results.compactMap { item, result in (try? result.get()).map { (item: item, place: $0) } }
-            let refused = results.filter { (try? $0.result.get()) == nil }.map(\.item)
+            let failures = results.compactMap { item, result -> (item: MyFilesItem, error: Error)? in
+                if case .failure(let error) = result { (item, error) } else { nil }
+            }
+            // Only a place without a trash justifies deleting for good. The system gives the
+            // same error for a file that is not there any more; that one needs nothing.
+            let withoutTrash = failures.filter {
+                ($0.error as? CocoaError)?.code == .featureUnsupported
+                    && FileManager.default.fileExists(atPath: $0.item.url.path)
+            }.map(\.item)
             if !trashed.isEmpty { offerUndo(for: trashed) }
-            if !refused.isEmpty { confirmPermanentDeletion(of: refused) }
+            if !withoutTrash.isEmpty {
+                confirmPermanentDeletion(of: withoutTrash)
+            } else if let failure = failures.first(where: { ($0.error as? CocoaError)?.code != .featureUnsupported }) {
+                presentError(failure.error)
+            }
         }
     }
 

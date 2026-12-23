@@ -68,9 +68,12 @@ extension MyFilesViewController {
     /// Opens an outside place: a document in the editor, a folder as the next list, or
     /// `document` inside the folder.
     func openLocation(_ location: OutsideLocation, thenShow document: URL? = nil) {
+        let request = workspace?.beginOpening()
         Task {
             do {
                 let url = try await locations.url(of: location)
+                // The person went on to something else while a slow service was looking.
+                guard workspace?.isLatestOpening(request) ?? true else { return }
                 if let document {
                     openEditor(for: document)
                 } else if location.isFolder {
@@ -138,11 +141,9 @@ extension MyFilesViewController {
     private func copyToMyFiles(_ location: OutsideLocation) {
         Task {
             do {
-                let url = try await locations.url(of: location)
-                _ = try store.importFile(at: url, into: MyFilesStore.documentsRoot, move: false)
-                reload(animated: true)
-                Haptics.created()
-            } catch { presentError(error) }
+                let url = try await locations.url(of: location), root = MyFilesStore.documentsRoot
+                changeFiles { try MyFilesStore().importFile(at: url, into: root, move: false) }
+            } catch { presentUnavailable(location) }
         }
     }
 }

@@ -28,6 +28,7 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
     /// presents it once A's close completes — the editor and the persisted
     /// last-opened/selection never disagree.
     private var pendingOpen: OpenRequest?
+    private var openings = 0
     private var isEditorWaitingForList = false
     /// A flush-and-close → present transition is in flight.
     private var isTransitioningDocument = false
@@ -124,7 +125,7 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
         // a real editor in the detail tiles cleanly. Skip when a document already
         // opened from an incoming open-in / Handoff URL, or on a compact width
         // (iPhone) where launching into the browser list is correct.
-        guard traitCollection.horizontalSizeClass == .regular, currentEditor == nil else { return }
+        guard traitCollection.horizontalSizeClass == .regular, currentEditor == nil, openings == 0 else { return }
         if !restoreLastDocument() {
             // Empty store: tile the placeholder beside the sidebar once the
             // initial appearance settles (no document to resume).
@@ -164,19 +165,30 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
             return true
         }
         guard DocumentReference.mayBeOutside(reference, in: locations) else { return false }
+        let request = beginOpening()
         Task {
             let url = await DocumentReference.outsideDocument(reference, in: locations)
-            guard currentEditor == nil, pendingOpen == nil else { return }
+            guard isLatestOpening(request), currentEditor == nil, pendingOpen == nil else { return }
             if let url { openDocument(url) } else if !isCollapsed { _ = openMostRecentOwnDocument() }
         }
         return true
     }
+
+    /// Finding an outside document can take a while. What the person opens later wins.
+    @discardableResult
+    func beginOpening() -> Int {
+        openings += 1
+        return openings
+    }
+
+    func isLatestOpening(_ opening: Int?) -> Bool { opening == openings }
 
     /// Opens `url` in the secondary (editor) column, flushing and closing any
     /// document already open there first. On a compact width this pushes the
     /// editor onto the browser's stack; on a regular width it fills the detail
     /// column beside the browser.
     func openDocument(_ url: URL, revealing target: DocumentReveal? = nil, isNewNote: Bool = false) {
+        beginOpening()
         browser.selectedURL = url
         if !isTransitioningDocument, isDocumentOpen(url), currentEditor?.canKeepOpen == true {
             show(.secondary)
@@ -278,10 +290,10 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
         }
         editor.locations = locations
         editor.isNewNote = request.isNewNote
-        editor.document.onDeletion = { [weak self, weak editor] trash in
+        editor.document.onDeletion = { [weak self, weak editor] file, trash in
             guard let self, let editor, currentEditor === editor else { return }
             let name = editor.navigationItem.title ?? ""
-            if let location = locations.file(at: editor.documentFileURL) { locations.remove(location) }
+            if let location = locations.file(at: file) { locations.remove(location) }
             closeCurrentDocument()
             presentDeletion(of: name, isInTrash: trash != nil)
         }
@@ -338,13 +350,12 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
     /// lived.
     func receiveHandoff(_ payload: MarkdownHandoffPayload) {
         let base = MarkdownFileNameSanitizer.component((payload.fileName as NSString).deletingPathExtension)
-        let target = browser.store.uniqueURL(
-            forBaseName: base.isEmpty ? NSLocalizedString("Handoff", comment: "") : base,
-            extension: "md",
-            in: MyFilesStore.documentsRoot
-        )
         do {
-            try Data(payload.contents.utf8).write(to: target)
+            let target = try browser.store.createFile(
+                Data(payload.contents.utf8),
+                named: base.isEmpty ? NSLocalizedString("Handoff", comment: "") : base,
+                extension: "md", in: MyFilesStore.documentsRoot
+            )
             browser.reload(animated: true)
             openDocument(target)
         } catch {

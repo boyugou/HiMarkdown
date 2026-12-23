@@ -60,14 +60,35 @@ read, and asks for it when one is added.
 
 `MarkdownUIDocument` reads and writes through file coordination, so an open document
 follows a move or rename made elsewhere. A document that is deleted elsewhere closes
-and stays deleted, unless it has text that was never saved.
+and stays deleted, unless it has text that was never saved. The bookmark of a file or
+folder follows it into the trash; there it counts as missing, because what is written
+there is lost when the trash is emptied.
+
+### Saving, and changes made elsewhere
+
+The editor writes two seconds after the last keystroke, and every ten seconds while
+someone keeps typing. `UIDocument` alone would wait fifteen seconds and would not write
+while typing goes on.
+
+Another device, another app, or another window can write into the file at any time, and
+not every change is announced: none is while the app is in the background. So the
+document keeps the bytes that it last read or wrote, and compares them with the file
+when the system reports a change, when the app comes back, and before each time it
+writes. It never writes over bytes that it has not seen.
+
+What was written elsewhere is brought into the text at once. Unsaved text stays:
+`TextMerge` brings both changes together when they touch different lines. Only when
+both changed the same lines does the editor ask, and nothing is written until the
+answer. If nobody can be asked, because the document closes or the app goes to the
+background, both versions are kept.
 
 ### Two versions of one document
 
-When two devices change a document before they are synced, the system keeps both
-versions. The editor asks whether to keep both, this one, or the other one. Nothing
-is discarded before the answer. **Keep Both** writes the other version beside the
-document, named after the device it comes from.
+A sync service that finds two versions keeps both, and the editor asks the same
+question: keep both, this one, or the other one. **Keep Both** writes the other version
+beside the document, named after the device it comes from. A version is discarded only
+after the text that stays is in the file, and only if the question was about it. While
+one version cannot be read, there is no question.
 
 ## Deleting
 

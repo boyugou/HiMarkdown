@@ -9,6 +9,9 @@ import UIKit
 ///
 /// `UIDocument` coordinates reads and writes with sync services and other apps,
 /// saves in the background, and reports when another device changed the file.
+///
+/// It is used from the main thread and from the queue on which `UIDocument` reads and
+/// writes. What both touch is behind `sourceLock`; the callbacks are set before it opens.
 class MarkdownUIDocument: UIDocument {
     /// The Markdown source, normalized to LF for the editor. The editor owns
     /// undo (through the text view); the host flags the document dirty via
@@ -48,18 +51,7 @@ class MarkdownUIDocument: UIDocument {
         return Data(sourceEncoding.bom) + body
     }
 
-    /// Fires whenever `load(fromContents:)` runs AFTER the initial open —
-    /// UIDocument reverts to new on-disk contents when iCloud syncs a change
-    /// from another device. Without pushing the new source into the editor,
-    /// the stale buffer's next autosave silently overwrote the remote edit.
-    var onSourceReload: (@MainActor @Sendable (String) -> Void)?
-    private var hasLoadedOnce = false
-
     override func load(fromContents contents: Any, ofType typeName: String?) throws {
-        // The first load is consumed even when decoding falls back to empty:
-        // otherwise the next (successful) load is treated as the initial one
-        // and the editor never receives the reload push.
-        defer { hasLoadedOnce = true }
         guard let data = contents as? Data else {
             source = ""
             return
@@ -73,27 +65,151 @@ class MarkdownUIDocument: UIDocument {
             // the file untouched instead.
             throw CocoaError(.fileReadInapplicableStringEncoding)
         }
-        let text = decoded.text
+        source = adoptForm(of: decoded)
+        knownContents = data
+    }
+
+    /// Takes over how a file is written and returns its text with the editor's line endings.
+    private func adoptForm(of decoded: (text: String, encoding: MarkdownFileEncoding)) -> String {
         sourceEncoding = decoded.encoding
-        let detected = LineEnding.detect(in: text)
+        let detected = LineEnding.detect(in: decoded.text)
         lineEnding = (detected == .mixed || detected == .none) ? .lf : detected
-        // The editor works in LF; the original ending is reapplied on write.
-        switch detected {
-        case .lf, .none:
-            source = text
-        case .crlf, .cr, .mixed:
-            source = LineEnding.lf.normalizedTextForSaving(text)
-        }
-        if hasLoadedOnce {
-            let reloaded = source
-            // load(fromContents:) may run on UIDocument's background queue;
-            // the editor callback is main-actor. Capture the closure value
-            // itself (not self) for the hop.
-            let callback = onSourceReload
-            Task { @MainActor in
-                callback?(reloaded)
+        return LineEnding.lf.normalizedTextForSaving(decoded.text)
+    }
+
+    // MARK: - Changes by others
+
+    /// What someone else wrote into the file since this document last read or wrote it.
+    private struct ForeignContents {
+        let data: Data
+        let date: Date?
+    }
+
+    /// The bytes of the file when this document last read or wrote it.
+    private var _knownContents: Data?
+    private var knownContents: Data? {
+        get { sourceLock.withLock { _knownContents } }
+        set { sourceLock.withLock { _knownContents = newValue; _foreignContents = nil } }
+    }
+
+    /// While this is set nothing is written, because it would replace text that nobody
+    /// here has seen. It is found in the background and settled on the main thread.
+    private var _foreignContents: ForeignContents?
+    private var foreignContents: ForeignContents? { sourceLock.withLock { _foreignContents } }
+    var hasForeignContents: Bool { foreignContents != nil }
+    /// How often such contents became part of the text.
+    private(set) var takenIn = 0
+
+    /// Text that is still being composed, or typed into a table cell, joins `source`.
+    var commitPendingInput: (@MainActor @Sendable () -> Void)?
+    /// The text now contains what someone else wrote. The editor shows it.
+    var onSourceReload: (@MainActor @Sendable (String) -> Void)?
+    /// Someone else changed the lines that were changed here, so the person has to decide.
+    var onCompetingVersion: (@MainActor @Sendable () -> Void)?
+
+    /// `UIDocument` calls this when the file changed, and would replace unsaved text.
+    override func revert(toContentsOf url: URL, completionHandler: (@Sendable (Bool) -> Void)? = nil) {
+        lookForChanges(completionHandler)
+    }
+
+    /// Looks into the file. It can change without a message while the app is in the background.
+    func lookForChanges(_ completionHandler: (@Sendable (Bool) -> Void)? = nil) {
+        performAsynchronousFileAccess {
+            var failure: NSError?
+            var result = Result<ForeignContents, any Error> { throw CocoaError(.fileReadUnknown) }
+            NSFileCoordinator(filePresenter: self).coordinate(
+                readingItemAt: self.fileURL, options: .withoutChanges, error: &failure
+            ) { url in result = Result { try Self.read(url) } }
+            if case .success(let found) = result { self.notice(found) }
+            let isMissing = if case .failure(let error) = result {
+                failure == nil && (error as? CocoaError)?.code == .fileReadNoSuchFile
+            } else { false }
+            let isRead = !isMissing && failure == nil
+            self.onMain { document in
+                if isMissing, !document.hasUnsavedChanges { document.reportDeletion() }
+                completionHandler?(isRead)
             }
         }
+    }
+
+    private func onMain(_ work: @escaping @MainActor @Sendable (MarkdownUIDocument) -> Void) {
+        // The class says how it is shared; the system's own class does not allow saying so.
+        nonisolated(unsafe) let document = self
+        DispatchQueue.main.async { work(document) }
+    }
+
+    private static func read(_ url: URL) throws -> ForeignContents {
+        let data = try Data(contentsOf: url)
+        return ForeignContents(
+            data: data, date: try? FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date
+        )
+    }
+
+    /// Runs where files are read and written, one after the other, so what is known does
+    /// not change in between.
+    @discardableResult
+    private func notice(_ found: ForeignContents) -> Bool {
+        let isForeign = sourceLock.withLock {
+            let isForeign = _knownContents != nil && found.data != _knownContents
+            _foreignContents = isForeign ? found : nil
+            return isForeign
+        }
+        if isForeign { onMain { $0.settleForeignContents() } }
+        return isForeign
+    }
+
+    /// Runs in the background while the file belongs to this document alone.
+    override func writeContents(
+        _ contents: Any, andAttributes attributes: [AnyHashable: Any]? = nil, safelyTo url: URL,
+        for operation: UIDocument.SaveOperation
+    ) throws {
+        let data = contents as? Data
+        if operation == .forOverwriting, let found = try? Self.read(url), found.data != data, notice(found) {
+            throw CocoaError(.fileWriteUnknown, userInfo: [NSURLErrorKey: url])
+        }
+        try super.writeContents(contents, andAttributes: attributes, safelyTo: url, for: operation)
+        knownContents = data
+    }
+
+    /// Brings what someone else wrote into the text. Without unsaved text here it simply
+    /// is the text now. Otherwise changes to different lines come together.
+    @MainActor
+    func settleForeignContents() {
+        guard hasForeignContents else { return }
+        commitPendingInput?()
+        guard let foreign = foreignContents else { return }
+        guard let decoded = MarkdownFileEncoding.decode(foreign.data) else {
+            onCompetingVersion?()
+            return
+        }
+        let theirs = LineEnding.lf.normalizedTextForSaving(decoded.text)
+        let merged: String
+        if hasUnsavedChanges {
+            let base = knownContents.flatMap(MarkdownFileEncoding.decode)?.text ?? ""
+            guard let both = TextMerge.merge(
+                base: LineEnding.lf.normalizedTextForSaving(base), ours: source, theirs: theirs
+            ) else {
+                onCompetingVersion?()
+                return
+            }
+            merged = both
+        } else {
+            merged = theirs
+        }
+        _ = adoptForm(of: decoded)
+        source = merged
+        takenIn += 1
+        accept(foreign)
+        onSourceReload?(merged)
+    }
+
+    /// From now on the file may be written over again.
+    private func accept(_ foreign: ForeignContents) {
+        sourceLock.withLock {
+            _knownContents = foreign.data
+            if _foreignContents?.data == foreign.data { _foreignContents = nil }
+        }
+        fileModificationDate = foreign.date
     }
 
     /// The file was moved or renamed elsewhere while it is open here.
@@ -124,68 +240,131 @@ class MarkdownUIDocument: UIDocument {
 
     /// The file was deleted elsewhere while it is open here. `trash` is its place in
     /// the system's trash, if it went there.
-    var onDeletion: (@MainActor @Sendable (_ trash: URL?) -> Void)?
+    var onDeletion: (@MainActor @Sendable (_ file: URL, _ trash: URL?) -> Void)?
+
+    private func reportDeletion() {
+        let file = fileURL, onDeletion = onDeletion
+        Task { @MainActor in onDeletion?(file, nil) }
+    }
 
     override func presentedItemDidMove(to newURL: URL) {
         let old = fileURL, onMove = onMove, onDeletion = onDeletion
         super.presentedItemDidMove(to: newURL)
         Task { @MainActor in
             // Deleting in the Files app is a move into a trash folder.
-            if newURL.pathComponents.contains(".Trash") { onDeletion?(newURL) } else { onMove?(old, newURL) }
+            if newURL.isInTrash { onDeletion?(old, newURL) } else { onMove?(old, newURL) }
         }
     }
 
-    /// `UIDocument` answers a deletion by writing the file again. That is right for text
-    /// that was never saved; a document without any stays deleted.
+    /// The system says this about a file that is going to be deleted, and also about one
+    /// that another app replaces when it saves. The file tells which one it was.
     override func accommodatePresentedItemDeletion(completionHandler: @escaping @Sendable ((any Error)?) -> Void) {
-        guard !hasUnsavedChanges, let onDeletion else {
-            super.accommodatePresentedItemDeletion(completionHandler: completionHandler)
+        completionHandler(nil)
+        lookForChanges()
+    }
+
+    private var isMissing: Bool { !FileManager.default.fileExists(atPath: fileURL.path) }
+
+    /// `UIDocument` gives up when something removed the file without telling the app. Text
+    /// that is only on screen goes into a new file at the same place.
+    override func autosave(completionHandler: (@Sendable (Bool) -> Void)? = nil) {
+        guard hasUnsavedChanges, isMissing else {
+            super.autosave(completionHandler: completionHandler)
             return
         }
-        completionHandler(nil)
-        Task { @MainActor in onDeletion(nil) }
+        save(to: fileURL, for: .forCreating, completionHandler: completionHandler)
     }
 
-    /// `UIDocument` does not write a file back that something removed without telling
-    /// the app. Text that is only on screen goes into a new file at the same place.
     override func close(completionHandler: (@Sendable (Bool) -> Void)? = nil) {
-        guard hasUnsavedChanges, !FileManager.default.fileExists(atPath: fileURL.path) else {
+        guard hasUnsavedChanges, isMissing else {
             super.close(completionHandler: completionHandler)
             return
         }
-        save(to: fileURL, for: .forCreating) { _ in super.close(completionHandler: completionHandler) }
+        nonisolated(unsafe) let document = self
+        save(to: fileURL, for: .forCreating) { _ in document.closeAfterSaving(completionHandler) }
     }
 
-    /// What other devices wrote while this one was changing the same text, newest
-    /// first. The system keeps these versions until `forgetOtherVersions()`.
-    func otherVersions() -> [OtherDocumentVersion] {
-        (NSFileVersion.unresolvedConflictVersionsOfItem(at: fileURL) ?? [])
-            .sorted { ($0.modificationDate ?? .distantPast) > ($1.modificationDate ?? .distantPast) }
-            .compactMap { version in
-                guard let contents = try? Data(contentsOf: version.url) else { return nil }
-                return OtherDocumentVersion(
-                    contents: contents, date: version.modificationDate, device: version.localizedNameOfSavingComputer
-                )
+    private func closeAfterSaving(_ completionHandler: (@Sendable (Bool) -> Void)?) {
+        super.close(completionHandler: completionHandler)
+    }
+
+    /// A document that was deleted while the app was in the background stays deleted.
+    /// `UIDocument` would write it again although nothing in it is unsaved.
+    override func save(
+        to url: URL, for operation: UIDocument.SaveOperation, completionHandler: (@Sendable (Bool) -> Void)? = nil
+    ) {
+        guard !hasUnsavedChanges, knownContents != nil, isMissing else {
+            super.save(to: url, for: operation, completionHandler: completionHandler)
+            return
+        }
+        lookForChanges()
+        completionHandler?(true)
+    }
+
+    // MARK: - Versions that wait for a decision
+
+    /// What was written elsewhere while this text was changed here: the text that is in
+    /// the file now, then the versions that a sync service set aside, newest first. Nil
+    /// when one of them cannot be read at the moment, so that none goes away unseen.
+    @MainActor
+    func otherVersions() async -> [OtherDocumentVersion]? {
+        await withCheckedContinuation { done in
+            performAsynchronousFileAccess { @Sendable in
+                var versions = self.foreignContents
+                    .map { [OtherDocumentVersion(contents: $0.data, date: $0.date)] } ?? []
+                let setAside = (NSFileVersion.unresolvedConflictVersionsOfItem(at: self.fileURL) ?? [])
+                    .sorted { ($0.modificationDate ?? .distantPast) > ($1.modificationDate ?? .distantPast) }
+                for version in setAside {
+                    var contents: Data?
+                    // A coordinated read fetches a version that is not on this device yet.
+                    NSFileCoordinator(filePresenter: self).coordinate(
+                        readingItemAt: version.url, options: .withoutChanges, error: nil
+                    ) { contents = try? Data(contentsOf: $0) }
+                    guard let contents else { done.resume(returning: nil); return }
+                    versions.append(OtherDocumentVersion(
+                        contents: contents, date: version.modificationDate,
+                        device: version.localizedNameOfSavingComputer, storage: version.url
+                    ))
+                }
+                done.resume(returning: versions)
             }
+        }
     }
 
-    /// Ends the conflict. The text of the other versions is gone afterwards, so
-    /// this runs only once the person has decided about them. If it fails, the
-    /// document stays in conflict and the question comes back.
-    func forgetOtherVersions() {
-        performAsynchronousFileAccess {
-            NSFileCoordinator(filePresenter: self).coordinate(
-                writingItemAt: self.fileURL, options: .contentIndependentMetadataOnly, error: nil
-            ) { url in
-                NSFileVersion.unresolvedConflictVersionsOfItem(at: url)?.forEach { $0.isResolved = true }
-                try? NSFileVersion.removeOtherVersionsOfItem(at: url)
+    /// The person decided about the text in the file, so the text here may replace it.
+    func allowReplacing(_ versions: [OtherDocumentVersion]) {
+        for version in versions where version.storage == nil {
+            accept(ForeignContents(data: version.contents, date: version.date))
+        }
+    }
+
+    /// Ends the conflict about `versions`, whose text is gone afterwards. One that
+    /// arrived in the meantime stays, and the question comes back for it.
+    @MainActor
+    func forget(_ versions: [OtherDocumentVersion]) async {
+        let settled = Set(versions.compactMap(\.storage))
+        guard !settled.isEmpty else { return }
+        await withCheckedContinuation { done in
+            performAsynchronousFileAccess { @Sendable in
+                NSFileCoordinator(filePresenter: self).coordinate(
+                    writingItemAt: self.fileURL, options: .contentIndependentMetadataOnly, error: nil
+                ) { url in
+                    for version in NSFileVersion.unresolvedConflictVersionsOfItem(at: url) ?? []
+                        where settled.contains(version.url) {
+                        version.isResolved = true
+                        try? version.remove()
+                    }
+                }
+                done.resume()
             }
         }
     }
 }
 
-struct OtherDocumentVersion: Equatable {
+struct OtherDocumentVersion: Equatable, Sendable {
     let contents: Data
-    let date: Date?
-    let device: String?
+    var date: Date?
+    var device: String?
+    /// Where a sync service set it aside. Nil for the text in the document's own file.
+    var storage: URL?
 }

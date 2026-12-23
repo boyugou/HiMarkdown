@@ -52,6 +52,8 @@ struct MyFilesSearchEngine {
         var candidates: [MyFilesItem] = []
         let resourceKeys = Set(keys)
         var scanned = 0
+        // One added folder can be inside another.
+        var seen: Set<String> = []
 
         scan: for root in roots {
             guard let enumerator = fileManager.enumerator(
@@ -61,6 +63,10 @@ struct MyFilesSearchEngine {
             ) else { continue }
             for case let entry as URL in enumerator {
                 if isCancelled() { return [] }
+                if roots.count > 1, !seen.insert(entry.resolvingSymlinksInPath().path).inserted {
+                    if entry.hasDirectoryPath { enumerator.skipDescendants() }
+                    continue
+                }
                 scanned += 1
                 if scanned > maxScanned { break scan }
 

@@ -10,7 +10,7 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - On iPhone and iPad, documents outside the app are edited where they are. A file opened from the Files app, from iCloud Drive, or from another service keeps its place, and changes are saved there. Before, it was copied into My Files, and the original never changed.
 - Add Folder in My Files shows a folder from iCloud Drive or another service beside the app's own, with its documents, subfolders, and search.
-- When two devices changed the same document, the iPhone and iPad app asks what to keep: both versions, this one, or the other one.
+- When another device, app, or window changes a document that is open on iPhone or iPad, its change and what you typed come together. If both touch the same lines, the app asks what to keep: both versions, this one, or the other one.
 - On iPad, a document opens in a window of its own from the menu of its row, or when its row is dragged to the edge of the screen.
 - On iPhone and iPad, a new note takes its first line as its name, and a tap on the title renames a document while it is open.
 
@@ -29,6 +29,10 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- On iPhone and iPad, a change that another device made while the app was in the background is no longer written over, and typing is no longer lost when the same document changes elsewhere or is open in two windows.
+- Typing on iPhone and iPad is saved two seconds after the last key, and every ten seconds while you keep typing. It took fifteen seconds, and typing without a pause was not saved at all.
+- If the file of an open document disappears, the text goes into a new file at the same place. If that is impossible, the app says so and offers a copy in My Files.
+- On iPhone and iPad, a name with a slash or a dot at the start no longer moves a document to another folder or hides it, and two documents made at the same moment no longer replace each other.
 - Opening a document from the Files app while Hi Markdown is not running no longer makes the iPhone and iPad app quit.
 - A document that another device or app deletes while it is open is closed and stays deleted. Text that was not saved yet is kept.
 - Sharing a document no longer changes its date.

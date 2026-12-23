@@ -70,6 +70,50 @@ final class MyFilesStoreTests: XCTestCase {
         XCTAssertTrue(MyFilesSearchEngine().search("hidden", in: [root]).isEmpty)
     }
 
+    /// A name is one name. It never leads to another folder or hides the file.
+    func testTypedNamesStayInTheirFolder() throws {
+        try store.createFolder(named: "Work", in: root)
+        for (typed, name) in [
+            ("Work/Note", "Work Note.md"), ("10/12 meeting", "10 12 meeting.md"), ("../escaped", "escaped.md"),
+            (".hidden", "hidden.md"), ("a:b", "a b.md")
+        ] {
+            let note = try store.createDocument(named: "Note", in: root)
+            let renamed = try store.rename(
+                MyFilesItem(url: note, isDirectory: false, modifiedDate: .now, size: 0), to: typed
+            )
+            XCTAssertEqual(renamed.lastPathComponent, name)
+            XCTAssertEqual(renamed.deletingLastPathComponent().standardizedFileURL, root.standardizedFileURL)
+            XCTAssertTrue(FileManager.default.fileExists(atPath: root.appendingPathComponent(name).path))
+        }
+        XCTAssertEqual(try store.createFolder(named: "Work/Sub", in: root).lastPathComponent, "Work Sub")
+        XCTAssertEqual(try store.createDocument(named: "../up", in: root).lastPathComponent, "up.md")
+    }
+
+    /// Two shortcuts, or a shortcut and a window, can ask for the same name at once.
+    func testDocumentsCreatedAtTheSameMomentDoNotReplaceEachOther() throws {
+        let root = try XCTUnwrap(root)
+        for round in 0..<20 {
+            DispatchQueue.concurrentPerform(iterations: 3) { number in
+                _ = try? MyFilesStore().createDocument(named: "Log \(round)", in: root, contents: "note \(number)\n")
+            }
+        }
+        let files = try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
+        XCTAssertEqual(files.count, 60)
+        XCTAssertEqual(Set(try files.map { try String(contentsOf: $0, encoding: .utf8) }).count, 3)
+    }
+
+    /// No path leads from My Files to a folder elsewhere, so links are left as they are.
+    func testMovingToAnotherPlaceKeepsTheLinksAsWritten() throws {
+        let trip = try store.createFolder(named: "Trip", in: root)
+        let text = "![Map](map.png) and [other](other.md)\n"
+        let note = try store.createDocument(named: "day", in: trip, contents: text)
+        let inbox = try store.createFolder(named: "Inbox", in: MyFilesStore.documentsRoot)
+        defer { try? FileManager.default.removeItem(at: inbox) }
+        let item = MyFilesItem(url: note, isDirectory: false, modifiedDate: .now, size: 0)
+        let moved = try XCTUnwrap(store.move([item], into: inbox, outsideFolders: [trip])[note])
+        XCTAssertEqual(try String(contentsOf: moved, encoding: .utf8), text)
+    }
+
     func testCreateFolderUniquifies() throws {
         _ = try store.createFolder(named: "Work", in: root)
         let second = try store.createFolder(named: "Work", in: root)

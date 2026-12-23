@@ -198,3 +198,5 @@
 "This folder is empty." = "这个文件夹是空的。";
 "Couldn’t rename the document" = "无法给文稿改名";
 "Web Page" = "网页";
+"The same lines were changed here and somewhere else." = "同样的几行在这里和别处都被修改了。";
+"The copy is in My Files as “%@”" = "副本已保存在“我的文件”中，名为“%@”";
