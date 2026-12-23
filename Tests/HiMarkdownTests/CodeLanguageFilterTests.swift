@@ -48,4 +48,34 @@ final class CodeLanguageFilterTests: XCTestCase {
     func testQueryIsCaseAndWhitespaceInsensitive() {
         XCTAssertEqual(languages("  PY "), ["python"])
     }
+
+    private func initialLanguage(_ current: String?, query: String = "") -> String? {
+        let candidates = CodeLanguageFilter.candidates(
+            query: query, all: CodeLanguageFilter.languages(all, including: current), popular: popular,
+            plainTitle: "Plain"
+        )
+        let index = CodeLanguageFilter.initialSelection(in: candidates, query: query, current: current)
+        return candidates.indices.contains(index) ? candidates[index].language : nil
+    }
+
+    func testPickerOpensOnTheLanguageOfTheBlock() {
+        for language in all {
+            XCTAssertEqual(initialLanguage(language), language)
+        }
+        XCTAssertEqual(initialLanguage(" Rust "), "rust")
+        for plain in [nil, "", "text"] {
+            XCTAssertEqual(initialLanguage(plain), "")
+        }
+    }
+
+    func testUnknownLanguageOfTheBlockIsListedAndKept() {
+        XCTAssertEqual(initialLanguage("zed"), "zed")
+        XCTAssertEqual(CodeLanguageFilter.languages(all, including: "Swift"), all)
+        XCTAssertEqual(CodeLanguageFilter.languages(all, including: "text"), all)
+    }
+
+    func testFilteringSelectsTheBestMatch() {
+        XCTAssertEqual(initialLanguage("rust", query: "py"), "python")
+        XCTAssertNil(initialLanguage("rust", query: "zzz"))
+    }
 }

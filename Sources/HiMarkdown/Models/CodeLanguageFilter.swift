@@ -1,3 +1,4 @@
+import EditorKit
 import Foundation
 
 /// Ranking for the code-block language picker's type-to-filter list, kept free
@@ -60,5 +61,31 @@ enum CodeLanguageFilter {
 
         let plainRows = plainSynonyms.contains { $0.hasPrefix(q) } ? [plain] : []
         return plainRows + sorted
+    }
+
+    /// The row that is highlighted before the person moves or types: the block's
+    /// own language while the whole list shows, so that Return changes nothing,
+    /// and the best match while filtering.
+    static func initialSelection(in candidates: [Candidate], query: String, current: String?) -> Int {
+        guard query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return 0 }
+        return candidates.firstIndex { isCurrent($0, language: current) } ?? 0
+    }
+
+    static func isCurrent(_ candidate: Candidate, language: String?) -> Bool {
+        let key = (language ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if candidate.isPlain {
+            return key.isEmpty || key == CodeFenceLanguageCompletion.explicitPlainTextLanguage
+        }
+        return candidate.language.lowercased() == key
+    }
+
+    /// `all` with the block's own language added when the highlighter does not
+    /// know it, so that the list can always show what is set.
+    static func languages(_ all: [String], including current: String?) -> [String] {
+        let name = (current ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let key = name.lowercased()
+        guard !key.isEmpty, key != CodeFenceLanguageCompletion.explicitPlainTextLanguage,
+              !all.contains(where: { $0.lowercased() == key }) else { return all }
+        return all + [name]
     }
 }
