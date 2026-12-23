@@ -443,7 +443,6 @@
 
 /* Open Files sidebar */
 "Open Files" = "Tệp đang mở";
-"New Markdown Document" = "Tài liệu Markdown mới";
 "New document" = "Tài liệu mới";
 "Unsaved changes" = "Thay đổi chưa lưu";
 "Close tab" = "Đóng thẻ";
@@ -455,7 +454,6 @@
 "Filter headings" = "Lọc tiêu đề";
 "Clear filter" = "Xóa bộ lọc";
 "No matching headings" = "Không có tiêu đề khớp";
-"Outline" = "Dàn ý";
 "Heading level %d: %@" = "Tiêu đề cấp %d: %@";
 "No headings yet" = "Chưa có tiêu đề";
 "(untitled heading)" = "(tiêu đề chưa đặt tên)";
@@ -463,7 +461,6 @@
 /* Workspace folder browser */
 "No Markdown files in this folder." = "Không có tệp Markdown nào trong thư mục này.";
 "Folder" = "Thư mục";
-"Open folder" = "Mở thư mục";
 "New Markdown File" = "Tệp Markdown mới";
 "New Folder" = "Thư mục mới";
 "Close Folder" = "Đóng thư mục";

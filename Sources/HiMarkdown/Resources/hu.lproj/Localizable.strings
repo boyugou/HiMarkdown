@@ -97,7 +97,6 @@
 "If you don't save, your changes to %@ will be permanently discarded." = "Ha nem ment, a(z) %@ módosításai véglegesen elvesznek.";
 "You can restore it from the Trash." = "Visszaállíthatja a Kukából.";
 "Editor Width" = "Szerkesztő szélessége";
-"New Markdown Document" = "Új Markdown-dokumentum";
 "Export as HTML" = "Exportálás HTML formátumban";
 "Export" = "Exportálás";
 "Import theme" = "Téma importálása";
@@ -146,7 +145,6 @@
 "Blockquote" = "Idézetblokk";
 "New Markdown File" = "Új Markdown-fájl";
 "Indent the current list or blockquote level." = "Az aktuális lista- vagy idézetszint behúzása.";
-"Outline" = "Vázlat";
 "Reopen Closed File" = "Bezárt fájl újranyitása";
 "Image" = "Kép";
 "Discard local edits and restore the last saved document state." = "Helyi módosítások elvetése és az utoljára mentett dokumentumállapot visszaállítása.";
@@ -452,7 +450,6 @@
 "Paste clipboard text without formatting." = "Vágólapszöveg beillesztése formázás nélkül.";
 "Select every find match inside the selection." = "Az összes találat kijelölése a kijelölésen belül.";
 "Insert Row Above" = "Sor beszúrása fölé";
-"Open folder" = "Mappa megnyitása";
 "Duplicate Line" = "Sor duplikálása";
 "Open Folder…" = "Mappa megnyitása…";
 "Hard Line Break" = "Kemény sortörés";

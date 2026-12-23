@@ -97,7 +97,6 @@
 "If you don't save, your changes to %@ will be permanently discarded." = "Als je niet bewaart, gaan je wijzigingen in %@ definitief verloren.";
 "You can restore it from the Trash." = "Je kunt het herstellen vanuit de prullenmand.";
 "Editor Width" = "Editorbreedte";
-"New Markdown Document" = "Nieuw Markdown-document";
 "Export as HTML" = "Exporteren als HTML";
 "Export" = "Exporteren";
 "Import theme" = "Thema importeren";
@@ -146,7 +145,6 @@
 "Blockquote" = "Citaat";
 "New Markdown File" = "Nieuw Markdown-bestand";
 "Indent the current list or blockquote level." = "Het huidige lijst- of citaatniveau laten inspringen.";
-"Outline" = "Overzicht";
 "Reopen Closed File" = "Gesloten bestand opnieuw openen";
 "Image" = "Afbeelding";
 "Discard local edits and restore the last saved document state." = "Lokale wijzigingen verwijderen en de laatst bewaarde documentstatus herstellen.";
@@ -452,7 +450,6 @@
 "Paste clipboard text without formatting." = "Tekst van het klembord plakken zonder opmaak.";
 "Select every find match inside the selection." = "Elk zoekresultaat binnen de selectie selecteren.";
 "Insert Row Above" = "Rij erboven invoegen";
-"Open folder" = "Map openen";
 "Duplicate Line" = "Regel dupliceren";
 "Open Folder…" = "Open map …";
 "Hard Line Break" = "Harde regelafbreking";

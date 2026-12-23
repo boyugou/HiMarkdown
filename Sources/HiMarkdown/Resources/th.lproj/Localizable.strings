@@ -97,7 +97,6 @@
 "If you don't save, your changes to %@ will be permanently discarded." = "หากคุณไม่บันทึก การเปลี่ยนแปลงของคุณต่อ %@ จะถูกละทิ้งอย่างถาวร";
 "You can restore it from the Trash." = "คุณสามารถเรียกคืนได้จากถังขยะ";
 "Editor Width" = "ความกว้างตัวแก้ไข";
-"New Markdown Document" = "เอกสาร Markdown ใหม่";
 "Export as HTML" = "ส่งออกเป็น HTML";
 "Export" = "ส่งออก";
 "Import theme" = "นำเข้าธีม";
@@ -146,7 +145,6 @@
 "Blockquote" = "บล็อกคำพูด";
 "New Markdown File" = "ไฟล์ Markdown ใหม่";
 "Indent the current list or blockquote level." = "เยื้องระดับรายการหรือบล็อกคำพูดปัจจุบัน";
-"Outline" = "เค้าโครง";
 "Reopen Closed File" = "เปิดไฟล์ที่ปิดไปอีกครั้ง";
 "Image" = "รูปภาพ";
 "Discard local edits and restore the last saved document state." = "ละทิ้งการแก้ไขในเครื่องและเรียกคืนสถานะเอกสารที่บันทึกล่าสุด";
@@ -452,7 +450,6 @@
 "Paste clipboard text without formatting." = "วางข้อความจากคลิปบอร์ดโดยไม่มีการจัดรูปแบบ";
 "Select every find match inside the selection." = "เลือกผลการค้นหาทั้งหมดภายในส่วนที่เลือก";
 "Insert Row Above" = "แทรกแถวด้านบน";
-"Open folder" = "เปิดโฟลเดอร์";
 "Duplicate Line" = "ทำสำเนาบรรทัด";
 "Open Folder…" = "เปิดโฟลเดอร์…";
 "Hard Line Break" = "การขึ้นบรรทัดใหม่แบบบังคับ";

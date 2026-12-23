@@ -142,8 +142,7 @@ struct EditorWorkspaceView: View {
         // divider for free.
         .inspector(isPresented: $showOutline) {
             OutlineSidebarView(
-                text: document.text,
-                baseFontSize: editorFontSize
+                text: document.text
             )
             .inspectorColumnWidth(
                 min: OutlineSidebarPresentation.minWidth,

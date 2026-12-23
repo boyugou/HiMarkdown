@@ -147,6 +147,7 @@ private final class GalleryWindow {
         let frame = try XCTUnwrap(window.contentView?.superview)
         drawWithoutTheWindowServer(frame)
         window.displayIfNeeded()
+        hideScrollEdges(in: frame)
         let bitmap = try XCTUnwrap(NSBitmapImageRep(
             bitmapDataPlanes: nil, pixelsWide: Int(frame.bounds.width * scale),
             pixelsHigh: Int(frame.bounds.height * scale),
@@ -162,26 +163,18 @@ private final class GalleryWindow {
         return try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
     }
 
-    /// Without the window server, the sidebar button and the icon of the selected
-    /// document are drawn white on a light background.
+    /// Without the window server, the sidebar button is drawn white on a light
+    /// background.
     private func redrawWhiteSymbols(in view: NSView) {
         let place = view.convert(view.bounds, to: nil)
         if String(describing: type(of: view)).hasPrefix("ToolbarItemHostingView"), place.maxX < 240 {
-            draw("sidebar.left", over: place, size: 17, color: .labelColor, background: .clear)
-        } else if let row = view as? NSTableRowView, row.isSelected, place.maxX <= 240 {
-            let icon = NSRect(x: place.minX + 16, y: place.midY - 8, width: 14, height: 16)
-            draw(
-                "doc.text", over: icon, size: 11.5, color: .labelColor.withAlphaComponent(0.6),
-                background: .unemphasizedSelectedContentBackgroundColor
-            )
+            draw("sidebar.left", over: place, size: 17, color: .labelColor)
         }
         view.subviews.forEach(redrawWhiteSymbols)
     }
 
-    private func draw(_ symbol: String, over place: NSRect, size: CGFloat, color: NSColor, background: NSColor) {
+    private func draw(_ symbol: String, over place: NSRect, size: CGFloat, color: NSColor) {
         look?.performAsCurrentDrawingAppearance {
-            background.setFill()
-            place.fill()
             let style = NSImage.SymbolConfiguration(pointSize: size, weight: .regular)
                 .applying(NSImage.SymbolConfiguration(paletteColors: [color]))
             guard let image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
@@ -199,6 +192,13 @@ private final class GalleryWindow {
         if let row = view as? NSTableRowView, row.isEmphasized { row.isEmphasized = false }
         if let scroll = view as? NSScrollView, scroll.scrollerStyle != .overlay { scroll.scrollerStyle = .overlay }
         view.subviews.forEach(useQuietControls)
+    }
+
+    /// The effect at the edge of the title bar erases the list under it when no
+    /// window server composes it. Every layout pass shows it again.
+    private func hideScrollEdges(in view: NSView) {
+        if String(describing: type(of: view)) == "NSScrollPocket" { view.isHidden = true }
+        view.subviews.forEach(hideScrollEdges)
     }
 
     /// The window server mixes materials with what is behind them. Without it
@@ -225,10 +225,8 @@ private struct GalleryRoot: View {
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columns) {
-            SidebarView(
-                workspace: workspace, onSelectDocument: { _ in }, onAddDocument: {}, onCloseDocument: { _ in },
-                workspaceFolder: folder
-            )
+            SidebarView(workspace: workspace, folder: folder)
+                .navigationSplitViewColumnWidth(240)
         } detail: {
             EditorWorkspaceView(
                 document: Binding(get: { workspace.activeDocument }, set: { workspace.activeDocument = $0 }),

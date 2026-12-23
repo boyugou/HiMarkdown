@@ -443,7 +443,6 @@
 
 /* Open Files sidebar */
 "Open Files" = "File aperti";
-"New Markdown Document" = "Nuovo documento Markdown";
 "New document" = "Nuovo documento";
 "Unsaved changes" = "Modifiche non salvate";
 "Close tab" = "Chiudi scheda";
@@ -455,7 +454,6 @@
 "Filter headings" = "Filtra titoli";
 "Clear filter" = "Cancella filtro";
 "No matching headings" = "Nessun titolo corrispondente";
-"Outline" = "Struttura";
 "Heading level %d: %@" = "Titolo di livello %d: %@";
 "No headings yet" = "Ancora nessun titolo";
 "(untitled heading)" = "(titolo senza nome)";
@@ -463,7 +461,6 @@
 /* Workspace folder browser */
 "No Markdown files in this folder." = "Nessun file Markdown in questa cartella.";
 "Folder" = "Cartella";
-"Open folder" = "Apri cartella";
 "New Markdown File" = "Nuovo file Markdown";
 "New Folder" = "Nuova cartella";
 "Close Folder" = "Chiudi cartella";

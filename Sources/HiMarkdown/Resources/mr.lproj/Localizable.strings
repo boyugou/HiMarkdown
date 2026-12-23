@@ -97,7 +97,6 @@
 "If you don't save, your changes to %@ will be permanently discarded." = "तुम्ही सेव्ह न केल्यास, %@ मधील तुमचे बदल कायमचे टाकून दिले जातील.";
 "You can restore it from the Trash." = "तुम्ही ते कचऱ्यातून पुनर्संचयित करू शकता.";
 "Editor Width" = "एडिटर रुंदी";
-"New Markdown Document" = "नवीन Markdown दस्तऐवज";
 "Export as HTML" = "HTML म्हणून निर्यात करा";
 "Export" = "निर्यात करा";
 "Import theme" = "थीम आयात करा";
@@ -146,7 +145,6 @@
 "Blockquote" = "अवतरण";
 "New Markdown File" = "नवीन Markdown फाइल";
 "Indent the current list or blockquote level." = "सध्याची सूची किंवा अवतरण स्तर इंडेंट करा.";
-"Outline" = "रूपरेषा";
 "Reopen Closed File" = "बंद केलेली फाइल पुन्हा उघडा";
 "Image" = "इमेज";
 "Discard local edits and restore the last saved document state." = "स्थानिक संपादने टाकून द्या आणि शेवटची सेव्ह केलेली दस्तऐवज स्थिती पुनर्संचयित करा.";
@@ -452,7 +450,6 @@
 "Paste clipboard text without formatting." = "स्वरूपणाशिवाय क्लिपबोर्ड मजकूर पेस्ट करा.";
 "Select every find match inside the selection." = "निवडीमधील प्रत्येक शोध जुळवणी निवडा.";
 "Insert Row Above" = "वर पंक्ती घाला";
-"Open folder" = "फोल्डर उघडा";
 "Duplicate Line" = "ओळ डुप्लिकेट करा";
 "Open Folder…" = "फोल्डर उघडा…";
 "Hard Line Break" = "कठोर ओळ खंड";

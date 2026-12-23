@@ -97,7 +97,6 @@
 "If you don't save, your changes to %@ will be permanently discarded." = "Если не сохранить, изменения в «%@» будут безвозвратно потеряны.";
 "You can restore it from the Trash." = "Вы можете восстановить его из Корзины.";
 "Editor Width" = "Ширина редактора";
-"New Markdown Document" = "Новый документ Markdown";
 "Export as HTML" = "Экспортировать как HTML";
 "Export" = "Экспорт";
 "Import theme" = "Импортировать тему";
@@ -146,7 +145,6 @@
 "Blockquote" = "Цитата";
 "New Markdown File" = "Новый файл Markdown";
 "Indent the current list or blockquote level." = "Увеличить отступ текущего уровня списка или цитаты.";
-"Outline" = "Структура";
 "Reopen Closed File" = "Открыть снова закрытый файл";
 "Image" = "Изображение";
 "Discard local edits and restore the last saved document state." = "Отменить локальные изменения и восстановить последнее сохранённое состояние документа.";
@@ -452,7 +450,6 @@
 "Paste clipboard text without formatting." = "Вставить текст из буфера обмена без форматирования.";
 "Select every find match inside the selection." = "Выбрать все совпадения поиска в выделении.";
 "Insert Row Above" = "Вставить строку выше";
-"Open folder" = "Открыть папку";
 "Duplicate Line" = "Дублировать строку";
 "Open Folder…" = "Открыть папку…";
 "Hard Line Break" = "Жёсткий перенос строки";

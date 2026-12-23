@@ -97,7 +97,6 @@
 "If you don't save, your changes to %@ will be permanently discarded." = "Usipohifadhi, mabadiliko yako kwa %@ yatatupwa kabisa.";
 "You can restore it from the Trash." = "Unaweza kuirejesha kutoka kwenye Pipa la Taka.";
 "Editor Width" = "Upana wa Kihariri";
-"New Markdown Document" = "Hati Mpya ya Markdown";
 "Export as HTML" = "Hamisha kama HTML";
 "Export" = "Hamisha";
 "Import theme" = "Ingiza mandhari";
@@ -146,7 +145,6 @@
 "Blockquote" = "Nukuu ya Kizuizi";
 "New Markdown File" = "Faili Mpya ya Markdown";
 "Indent the current list or blockquote level." = "Jongeza kiwango cha sasa cha orodha au nukuu ya kizuizi.";
-"Outline" = "Muhtasari";
 "Reopen Closed File" = "Fungua Tena Faili Iliyofungwa";
 "Image" = "Picha";
 "Discard local edits and restore the last saved document state." = "Tupa mabadiliko ya ndani na urejeshe hali ya hati iliyohifadhiwa mwisho.";
@@ -452,7 +450,6 @@
 "Paste clipboard text without formatting." = "Bandika maandishi ya ubao wa kunakili bila uumbizaji.";
 "Select every find match inside the selection." = "Chagua kila matokeo ya utafutaji ndani ya uteuzi.";
 "Insert Row Above" = "Ingiza Safu Mlalo Juu";
-"Open folder" = "Fungua folda";
 "Duplicate Line" = "Nakili Mstari";
 "Open Folder…" = "Fungua Folda…";
 "Hard Line Break" = "Mkato wa Mstari Mgumu";

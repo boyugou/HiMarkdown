@@ -97,7 +97,6 @@
 "If you don't save, your changes to %@ will be permanently discarded." = "Kung hindi ka magse-save, permanenteng itatapon ang iyong mga pagbabago sa %@.";
 "You can restore it from the Trash." = "Maaari mo itong ibalik mula sa Basurahan.";
 "Editor Width" = "Lapad ng Editor";
-"New Markdown Document" = "Bagong Dokumentong Markdown";
 "Export as HTML" = "I-export bilang HTML";
 "Export" = "I-export";
 "Import theme" = "Mag-import ng theme";
@@ -146,7 +145,6 @@
 "Blockquote" = "Blockquote";
 "New Markdown File" = "Bagong Markdown na File";
 "Indent the current list or blockquote level." = "I-indent ang kasalukuyang antas ng listahan o blockquote.";
-"Outline" = "Balangkas";
 "Reopen Closed File" = "Muling Buksan ang Isinarang File";
 "Image" = "Larawan";
 "Discard local edits and restore the last saved document state." = "Itapon ang mga lokal na pagbabago at ibalik ang huling nakasave na estado ng dokumento.";
@@ -452,7 +450,6 @@
 "Paste clipboard text without formatting." = "I-paste ang teksto ng clipboard nang walang pormat.";
 "Select every find match inside the selection." = "Piliin ang bawat tugma ng paghahanap sa loob ng pinili.";
 "Insert Row Above" = "Maglagay ng Hilera sa Itaas";
-"Open folder" = "Magbukas ng folder";
 "Duplicate Line" = "I-duplicate ang Linya";
 "Open Folder…" = "Magbukas ng Folder…";
 "Hard Line Break" = "Matigas na Hati ng Linya";

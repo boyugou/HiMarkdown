@@ -97,7 +97,6 @@
 "If you don't save, your changes to %@ will be permanently discarded." = "Jika anda tidak menyimpan, perubahan anda pada %@ akan dibuang secara kekal.";
 "You can restore it from the Trash." = "Anda boleh memulihkannya daripada Sampah.";
 "Editor Width" = "Lebar Penyunting";
-"New Markdown Document" = "Dokumen Markdown Baharu";
 "Export as HTML" = "Eksport sebagai HTML";
 "Export" = "Eksport";
 "Import theme" = "Import tema";
@@ -146,7 +145,6 @@
 "Blockquote" = "Petikan Blok";
 "New Markdown File" = "Fail Markdown Baharu";
 "Indent the current list or blockquote level." = "Inden tahap senarai atau petikan blok semasa.";
-"Outline" = "Rangka";
 "Reopen Closed File" = "Buka Semula Fail yang Ditutup";
 "Image" = "Imej";
 "Discard local edits and restore the last saved document state." = "Buang suntingan setempat dan pulihkan keadaan dokumen terakhir yang disimpan.";
@@ -452,7 +450,6 @@
 "Paste clipboard text without formatting." = "Tampal teks papan keratan tanpa pemformatan.";
 "Select every find match inside the selection." = "Pilih setiap padanan carian di dalam pilihan.";
 "Insert Row Above" = "Sisipkan Baris di Atas";
-"Open folder" = "Buka folder";
 "Duplicate Line" = "Duplikat Baris";
 "Open Folder…" = "Buka Folder…";
 "Hard Line Break" = "Pemutus Baris Paksa";

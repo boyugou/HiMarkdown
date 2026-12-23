@@ -4,27 +4,8 @@ import SwiftUI
 extension ContentView {
     func withWorkspaceSidebar<Detail: View>(@ViewBuilder detail: () -> Detail) -> some View {
         NavigationSplitView(columnVisibility: $sidebarVisibility) {
-            SidebarView(
-                workspace: workspace,
-                onSelectDocument: activateDocument(id:),
-                onAddDocument: { addDocument() },
-                onCloseDocument: closeDocument(at:),
-                onOpenDocumentInNewWindow: openInNewWindow(sessionID:),
-                workspaceFolder: workspaceFolder,
-                onOpenFolder: openWorkspaceFolder,
-                onCloseFolder: closeWorkspaceFolder,
-                onOpenFile: openFileFromWorkspaceFolder,
-                onOpenFileInNewWindow: { openInNewWindow($0) },
-                onNewFile: newFileInWorkspaceFolder,
-                onNewFolder: newFolderInWorkspaceFolder,
-                onRevealInFinder: revealInFinder,
-                onCopyPath: copyPathToPasteboard,
-                onRename: renameWorkspaceFile,
-                onDuplicate: duplicateWorkspaceFile,
-                onMoveToTrash: moveWorkspaceFileToTrash,
-                onSortChanged: refreshWorkspaceFolder,
-                onOpenFolderURL: { openWorkspaceFolder(at: $0) }
-            )
+            SidebarView(workspace: workspace, folder: workspaceFolder, actions: sidebarActions)
+                .navigationSplitViewColumnWidth(min: 200, ideal: 240, max: 320)
         } detail: {
             detail()
         }
@@ -33,6 +14,36 @@ extension ContentView {
                 workspaceFolderService.rememberSidebarVisibility(visibility != .detailOnly, for: folder.bookmarkURL)
             }
         }
+    }
+
+    private var sidebarActions: SidebarActions {
+        SidebarActions(
+            showDocument: activateDocument(id:),
+            closeDocument: { id in
+                if let index = workspace.documents
+                    .firstIndex(where: { $0.sessionID == id }) { closeDocument(at: index) }
+            },
+            openDocumentInNewWindow: openInNewWindow(sessionID:),
+            newDocument: { addDocument() },
+            openFiles: { $0.forEach(openFileFromWorkspaceFolder) },
+            openFileInNewWindow: { openInNewWindow($0) },
+            newFile: newFileInWorkspaceFolder,
+            newFolder: newFolderInWorkspaceFolder,
+            rename: renameWorkspaceFile,
+            duplicate: duplicateWorkspaceFile,
+            move: moveWorkspaceFiles(_:into:),
+            moveToTrash: moveWorkspaceFileToTrash,
+            revealInFinder: revealInFinder,
+            copyPath: copyPathToPasteboard,
+            openFolder: openWorkspaceFolder,
+            openRecentFolder: { openWorkspaceFolder(at: $0) },
+            closeFolder: closeWorkspaceFolder,
+            sortChanged: refreshWorkspaceFolder,
+            focusEditor: {
+                guard let editor = documentWindow.positions.editor?.textView else { return }
+                editor.window?.makeFirstResponder(editor)
+            }
+        )
     }
 
     /// Prompts for a folder and shows its Markdown file tree in the sidebar.
@@ -166,6 +177,25 @@ extension ContentView {
             }
             refreshWorkspaceFolder()
         }, failed: { presentFileOperationFailure(.rename, url: url, error: $0) })
+    }
+
+    /// Moves files that were dragged onto a folder of the sidebar.
+    func moveWorkspaceFiles(_ urls: [URL], into directory: URL) {
+        guard let folder = workspaceFolder else { return }
+        for url in urls {
+            let destination = directory.appendingPathComponent(url.lastPathComponent)
+            guard !destination.isSameDocument(as: url) else { continue }
+            documentWindows.relocate(url, { relocation in
+                guard !relocation.isTaken(destination) else {
+                    throw WorkspaceFileMutation.MutationError.destinationExists(destination)
+                }
+                try workspaceFolderService.withFolderAccess(folder) {
+                    try WorkspaceFileMutation.move(url, to: destination)
+                    relocation.finish(destination)
+                }
+                refreshWorkspaceFolder()
+            }, failed: { presentFileOperationFailure(.move, url: url, error: $0) })
+        }
     }
 
     /// Duplicates a file or folder (`name copy.ext`) under the folder's

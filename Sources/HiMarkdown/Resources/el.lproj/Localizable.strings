@@ -97,7 +97,6 @@
 "If you don't save, your changes to %@ will be permanently discarded." = "Αν δεν αποθηκεύσετε, οι αλλαγές σας στο %@ θα απορριφθούν οριστικά.";
 "You can restore it from the Trash." = "Μπορείτε να το επαναφέρετε από τον Κάδο απορριμμάτων.";
 "Editor Width" = "Πλάτος επεξεργαστή";
-"New Markdown Document" = "Νέο έγγραφο Markdown";
 "Export as HTML" = "Εξαγωγή ως HTML";
 "Export" = "Εξαγωγή";
 "Import theme" = "Εισαγωγή θέματος";
@@ -146,7 +145,6 @@
 "Blockquote" = "Παράθεση";
 "New Markdown File" = "Νέο αρχείο Markdown";
 "Indent the current list or blockquote level." = "Δημιουργία εσοχής στο τρέχον επίπεδο λίστας ή παράθεσης.";
-"Outline" = "Διάρθρωση";
 "Reopen Closed File" = "Άνοιγμα ξανά κλεισμένου αρχείου";
 "Image" = "Εικόνα";
 "Discard local edits and restore the last saved document state." = "Απόρριψη των τοπικών επεξεργασιών και επαναφορά της τελευταίας αποθηκευμένης κατάστασης του εγγράφου.";
@@ -452,7 +450,6 @@
 "Paste clipboard text without formatting." = "Επικόλληση κειμένου από το πρόχειρο χωρίς μορφοποίηση.";
 "Select every find match inside the selection." = "Επιλογή κάθε αποτελέσματος εύρεσης μέσα στην επιλογή.";
 "Insert Row Above" = "Εισαγωγή γραμμής πάνω";
-"Open folder" = "Άνοιγμα φακέλου";
 "Duplicate Line" = "Δημιουργία αντιγράφου γραμμής";
 "Open Folder…" = "Άνοιγμα φακέλου…";
 "Hard Line Break" = "Σκληρή αλλαγή γραμμής";

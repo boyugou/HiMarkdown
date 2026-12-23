@@ -21,7 +21,10 @@ lets the user jump to any section. The outline hierarchy is derived from the
 heading levels in the Markdown source. Clicking an outline item scrolls the
 editor to the corresponding heading. As the user edits or scrolls, the outline
 marks the heading of the section currently in view, keeping the active section
-highlighted. The panel scrolls the active heading into view as it changes. The outline is shown or hidden from the View menu.
+highlighted. The panel scrolls the active heading into view as it changes. The
+outline is shown or hidden from the View menu and the toolbar. On Mac, its rows are as high as those of the sidebar,
+in the system font at 13 pt whatever the zoom of the page, and a long heading
+takes up to two lines.
 
 On iPhone and iPad, the Outline button opens a sheet when the editor is narrow.
 A wide iPad editor shows the outline alongside the document and remembers
@@ -44,7 +47,7 @@ labels while preserving the insertion point.
 
 **Status:** Supported
 
-The outline panel has a filter field at its top: typing narrows the listed
+An outline with more than 15 headings has a filter field at its top: typing narrows the listed
 headings to those whose title contains the text (case- and diacritic-
 insensitive), so a heading can be located in a long document without scrolling
 the panel. Clearing the field restores the full outline.
@@ -240,10 +243,18 @@ opened from Finder take the place of that document. Settings → General →
 
 **Status:** Partial
 
-`File` → `Open Folder…` (⌘⇧O) loads a folder and presents its Markdown files
-as a navigable tree at the top of the sidebar; directories disclose their
-children, and clicking a file opens it in a tab (focusing the existing tab if
-already open). Only directories and Markdown files appear — directories with no
+`File` → `Open Folder…` (⌘⇧O) loads a folder and presents its Markdown files.
+On Mac, the sidebar is one source list: `Open Files`, sized to its content,
+above the tree of the folder, which takes the rest. Clicking a file opens it in
+a tab (focusing the existing tab if already open), and clicking the name of a
+directory discloses its children. The arrow keys move the selection and open
+nothing, Return opens the selected file and puts the caret in its text, and
+typing a name selects it. The selection returns to the active document when the
+list loses the focus. Of two documents with the same name, each shows its
+folder. Dragging a file or directory onto another directory, or onto the name of
+the folder, moves it there; a file of the same name is never replaced, and open
+documents follow the move. Markdown files dragged in from outside are opened
+where they are. Only directories and Markdown files appear — directories with no
 Markdown beneath them are pruned, and hidden/package entries are skipped. The
 tree refreshes after a save (so a newly written file appears) and the chosen
 folder is restored on next launch via its security-scoped bookmark. The folder
@@ -285,7 +296,7 @@ The folder menu and a directory row context menu also offer `New Folder`, which
 creates a subfolder containing a starter Markdown file (a brand-new empty folder
 would be hidden by the empty-directory pruning) and opens that file.
 
-Still planned for this surface: drag-and-drop moves; recursive change watching;
+Still planned for this surface: recursive change watching;
 and undo of the most recent file operation.
 
 ### File tree sorting

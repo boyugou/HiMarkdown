@@ -446,7 +446,6 @@
 
 /* Open Files sidebar */
 "Open Files" = "打开的文件";
-"New Markdown Document" = "新建 Markdown 文档";
 "New document" = "新建文档";
 "Unsaved changes" = "未保存的更改";
 "Close tab" = "关闭标签页";
@@ -458,7 +457,6 @@
 "Filter headings" = "筛选标题";
 "Clear filter" = "清除筛选";
 "No matching headings" = "没有匹配的标题";
-"Outline" = "大纲";
 "Heading level %d: %@" = "标题级别 %d：%@";
 "No headings yet" = "暂无标题";
 "(untitled heading)" = "（无标题）";
@@ -466,7 +464,6 @@
 /* Workspace folder browser */
 "No Markdown files in this folder." = "此文件夹中没有 Markdown 文件。";
 "Folder" = "文件夹";
-"Open folder" = "打开文件夹";
 "New Markdown File" = "新建 Markdown 文件";
 "New Folder" = "新建文件夹";
 "Close Folder" = "关闭文件夹";
@@ -786,3 +783,6 @@
 
 /* What VoiceOver says for a footnote */
 "footnote %d" = "脚注 %d";
+
+/* Sidebar */
+"Sidebar" = "边栏";
