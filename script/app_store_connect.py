@@ -249,7 +249,7 @@ def submit(app: str, platform: str) -> None:
     versions = call("GET", f"/v1/apps/{app}/appStoreVersions?{query}")["data"]
     if versions:
         version = versions[0]
-        if version["attributes"]["appStoreState"] != "PREPARE_FOR_SUBMISSION":
+        if version["attributes"]["appStoreState"] not in EDITABLE:
             sys.exit(f"{platform} {VERSION} is already {version['attributes']['appStoreState']}")
     else:
         attributes = {"platform": PLATFORMS[platform], "versionString": VERSION, "releaseType": "AFTER_APPROVAL"}
