@@ -95,7 +95,8 @@ extension EditorViewController {
 
         let container = UIView()
         container.translatesAutoresizingMaskIntoConstraints = false
-        container.backgroundColor = .secondarySystemBackground
+        // The outline ends above the keyboard, and its color goes on below it.
+        container.backgroundColor = .systemBackground
         container.clipsToBounds = true
         view.addSubview(container)
 

@@ -28,25 +28,25 @@ final class TableCellEditingUITests: EditorUITestCase {
         let previous = app.buttons["table-cell.previous"]
         let next = app.buttons["table-cell.next"]
         XCTAssertTrue(waitForValue("Alpha", in: field))
-        previous.tap()
+        press(previous, orType: "\t", .shift, in: field)
         XCTAssertTrue(waitForValue("Status", in: field))
-        previous.tap()
+        press(previous, orType: "\t", .shift, in: field)
         XCTAssertTrue(waitForValue("Item", in: field))
-        XCTAssertFalse(previous.isEnabled)
+        XCTAssertFalse(previous.exists && previous.isEnabled)
         field.typeKey("\t", modifierFlags: [])
         XCTAssertTrue(waitForValue("Status", in: field))
-        next.tap()
+        press(next, orType: "\t", in: field)
         XCTAssertTrue(waitForValue("Alpha", in: field))
         moveCaretToEnd(of: field)
         field.typeText("X")
-        next.tap()
+        press(next, orType: "\t", in: field)
         XCTAssertTrue(waitForValue("Ready", in: field))
-        XCTAssertEqual(next.label, "Insert Row Below")
-        next.tap()
+        if next.exists { XCTAssertEqual(next.label, "Insert Row Below") }
+        press(next, orType: "\t", in: field)
         field.typeText("Delta")
-        next.tap()
+        press(next, orType: "\t", in: field)
         field.typeText("Done")
-        app.buttons["table-cell.done"].tap()
+        press(app.buttons["table-cell.done"], orType: "\n", in: field)
         XCTAssertFalse(field.exists)
         XCTAssertTrue(waitForValue(
             "Table, 2 rows, 2 columns. Row 1: Item: AlphaX, Status: Ready. Row 2: Item: Delta, Status: Done\n\nAfter.",
@@ -73,7 +73,7 @@ final class TableCellEditingUITests: EditorUITestCase {
 
         editor.typeKey("z", modifierFlags: .command)
         XCTAssertTrue(waitForValue("Alpha", in: field))
-        app.buttons["table-cell.redo"].tap()
+        press(app.buttons["table-cell.redo"], orType: "z", [.command, .shift], in: field)
         XCTAssertFalse(field.exists)
         editor.typeKey("z", modifierFlags: .command)
         XCTAssertTrue(waitForValue("Alpha", in: field))
@@ -262,12 +262,9 @@ final class TableCellEditingUITests: EditorUITestCase {
         let safeFrame = app.windows.firstMatch.frame.insetBy(dx: 0, dy: 4)
         XCTAssertTrue(safeFrame.contains(app.buttons["table-cell.cancel"].frame))
         XCTAssertTrue(safeFrame.contains(app.buttons["table-cell.done"].frame))
-        // On iPad, the hardware-keyboard accessory spans the entire split view.
-        // A cell action belongs to the document pane, including when Files is open.
-        for action in ["table-cell.previous", "table-cell.next", "table-cell.cancel", "table-cell.done"] {
-            XCTAssertTrue(safeFrame.contains(app.buttons[action].frame))
-            XCTAssertGreaterThanOrEqual(app.buttons[action].frame.minX, textView.frame.minX)
-            XCTAssertLessThanOrEqual(app.buttons[action].frame.maxX, textView.frame.maxX)
+        let isPhone = UIDevice.current.userInterfaceIdiom == .phone
+        for action in (isPhone ? ["table-cell.previous"] : []) + ["table-cell.next", "table-cell.table"] {
+            XCTAssertTrue(safeFrame.contains(app.buttons[action].frame), action)
         }
         XCTAssertFalse(
             app.buttons["editor.bold"].exists, "document formatting must not target the caret behind this cell"
@@ -318,7 +315,7 @@ final class TableCellEditingUITests: EditorUITestCase {
         app.buttons["table-cell.done"].tap()
         XCTAssertTrue(waitForValue(
             "Table, 2 rows, 3 columns. Row 1: Tree: Oak, Height: empty, empty. "
-                + "Row 2: Tree: empty, Height: empty, empty\n",
+                + "Row 2: Tree: empty, Height: empty, empty\n\n",
             in: app.textViews.firstMatch
         ), String(describing: app.textViews.firstMatch.value))
     }

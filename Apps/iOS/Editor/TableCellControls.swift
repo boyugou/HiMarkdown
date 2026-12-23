@@ -16,37 +16,25 @@ final class TableCellControls {
         pageColor: { [weak self] in self?.field.superview?.backgroundColor },
         items: { [weak self] isRoomy in self?.barItems(isRoomy: isRoomy) ?? [] }
     )
-    private lazy var history = ShortcutBar { [weak self] in
-        guard let self else { return [] }
-        return [.init(items: [undoItem(), redoItem()]), .init(items: [cancelItem()])]
-    }
-
-    private lazy var shortcuts = ShortcutBar { [weak self] in
-        guard let self else { return [] }
-        var table = tableItem()
-        let styles = styleItem()
-        table.menu = UIMenu(children: [tableCommands(), UIMenu(
-            title: styles.label, image: UIImage(systemName: styles.symbol), children: styles.menu?.children ?? []
-        )])
-        return [
-            .init(items: [tableItem(), styles], summary: table),
-            .init(items: [previousItem(), nextItem()], summary: nextItem()),
-            .init(items: [doneItem()])
-        ]
+    private let keyboard: OnScreenKeyboard
+    private lazy var shortcuts = ShortcutBar(keyboard: keyboard) { [weak self] isRoomy in
+        self?.shortcutControls(isRoomy: isRoomy) ?? .init(leading: [], trailing: [])
     }
 
     private let usesShortcutBar: Bool
 
-    init(field: TableCellField, idiom: UIUserInterfaceIdiom = UIDevice.current.userInterfaceIdiom) {
+    init(
+        field: TableCellField, idiom: UIUserInterfaceIdiom = UIDevice.current.userInterfaceIdiom,
+        keyboard: OnScreenKeyboard = .shared
+    ) {
         self.field = field
+        self.keyboard = keyboard
         usesShortcutBar = idiom == .pad
     }
 
     func install() {
         if usesShortcutBar {
-            // The system's own Undo ends with the cell. This one goes on to the document.
-            field.inputAssistantItem.leadingBarButtonGroups = history.makeGroups()
-            field.inputAssistantItem.trailingBarButtonGroups = shortcuts.makeGroups()
+            shortcuts.install(in: field.inputAssistantItem)
         } else {
             field.inputAccessoryView = bar
         }
@@ -54,7 +42,6 @@ final class TableCellControls {
 
     func refresh() {
         if usesShortcutBar {
-            history.reload()
             shortcuts.reload()
         } else {
             bar.reload()
@@ -63,6 +50,20 @@ final class TableCellControls {
 
     func tintColorDidChange() {
         if !usesShortcutBar { bar.tintColor = field.tintColor }
+    }
+
+    private func shortcutControls(isRoomy: Bool) -> ShortcutBar.Controls {
+        // The system's own Undo ends with the cell. This one goes on to the document.
+        let leading = [[undoItem(), redoItem()], [cancelItem()]]
+        var table = tableItem()
+        let styles = styleItem()
+        guard isRoomy else {
+            table.menu = UIMenu(children: [tableCommands(), UIMenu(
+                title: styles.label, image: UIImage(systemName: styles.symbol), children: styles.menu?.children ?? []
+            )])
+            return .init(leading: leading, trailing: [[table], [nextItem()], [doneItem()]])
+        }
+        return .init(leading: leading, trailing: [[table, styles], [previousItem(), nextItem()], [doneItem()]])
     }
 
     private func barItems(isRoomy: Bool) -> [KeyboardBarItem] {

@@ -7,6 +7,9 @@ import XCTest
 /// every step then waits a minute for the app to become idle.
 @MainActor
 class EditorUITestCase: XCTestCase {
+    /// The widest text column at the default text size.
+    static let columnWidth: CGFloat = 680
+
     func application(bodyFontSize: Int = 17) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
@@ -85,17 +88,19 @@ class EditorUITestCase: XCTestCase {
     /// The short fixtures stay at the top; account for the centered iPad column. `y` counts from
     /// the lower edge of the navigation bar, under which the page goes on.
     func textPoint(_ textView: XCUIElement, x: CGFloat, y: CGFloat) -> XCUICoordinate {
-        let gutter = max(12, (textView.frame.width - 760) / 2)
+        let gutter = max(12, (textView.frame.width - Self.columnWidth) / 2)
         let bar = XCUIApplication().buttons["editor.options"].frame.maxY + 16
         let top = max(0, bar - textView.frame.minY)
         return textView.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: gutter + x, dy: top + y))
     }
 
-    /// Beside the word suggestions of a small iPad, the styles for words are in a menu.
+    /// Beside the word suggestions of an iPad, the styles for words are in a menu.
     func tapBold(in app: XCUIApplication) {
+        let styles = app.buttons["editor.styles"]
+        XCTAssertTrue(styles.waitForExistence(timeout: 5))
         let bold = app.buttons["editor.bold"]
-        if bold.waitForExistence(timeout: 5) { return bold.tap() }
-        app.buttons["editor.styles"].tap()
+        if bold.exists { return bold.tap() }
+        styles.tap()
         let item = app.buttons["Bold"].firstMatch
         XCTAssertTrue(item.waitForExistence(timeout: 5))
         item.tap()
@@ -104,6 +109,15 @@ class EditorUITestCase: XCTestCase {
     func isBoldOn(in app: XCUIApplication) -> Bool {
         let bold = app.buttons["editor.bold"]
         return (bold.exists ? bold : app.buttons["editor.styles"]).isSelected
+    }
+
+    /// An iPad has room for fewer controls while the keys are on the screen, and
+    /// keeps its bar hidden after "Hide keyboard" and a key of a hardware keyboard.
+    func press(
+        _ control: XCUIElement, orType key: String, _ modifiers: XCUIElement.KeyModifierFlags = [],
+        in field: XCUIElement
+    ) {
+        if control.exists { control.tap() } else { field.typeKey(key, modifierFlags: modifiers) }
     }
 
     private enum FixtureError: Error { case unexpectedContent }

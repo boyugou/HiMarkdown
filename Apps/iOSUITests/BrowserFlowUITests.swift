@@ -222,7 +222,7 @@ final class BrowserFlowUITests: EditorUITestCase {
         tables.tap()
         app.buttons["Outline"].tap()
         let field = app.textViews["table-cell.editor"]
-        let gutter = max(12, (editor.frame.width - 760) / 2)
+        let gutter = max(12, (editor.frame.width - EditorUITestCase.columnWidth) / 2)
         capture("table-section", app: app)
         for y in stride(from: CGFloat(200), through: 560, by: 30) where !field.exists {
             editor.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: gutter + 48, dy: y)).tap()
