@@ -148,10 +148,11 @@ final class MarkdownWritingClipView: NSClipView {
             scroll(to: restored)
             enclosingScrollView?.reflectScrolledClipView(self)
         }
-        // Typewriter's later protected resizes can recover a position that
-        // TextKit temporarily clamped before the rest of the layout appeared.
+        // The document can be shorter only until the rest of its layout appears.
+        // A later resize goes back to this position, unless the text has changed
+        // or somebody has scrolled in the meantime.
         let clampedY = bounds.minY
-        deferredReadingOrigin = centersEditingLine && abs(clampedY - requestedY) > 0.5
+        deferredReadingOrigin = abs(clampedY - requestedY) > 0.5
             ? DeferredReadingOrigin(textVersion: textVersion, requestedY: requestedY, clampedY: clampedY)
             : nil
     }

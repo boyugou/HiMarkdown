@@ -43,6 +43,27 @@ final class MarkdownTextViewContainerScrollTests: XCTestCase {
         return manager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).minY + view.textContainerOrigin.y
     }
 
+    /// TextKit reports a shorter document until restyled text is laid out again.
+    @MainActor
+    func testThePageReturnsWhenTheDocumentWasShorterForAMoment() async throws {
+        let (host, _, _) = try await readingPositionFixture()
+        let view = host.container.textView
+        let clip = host.container.scrollView.contentView
+        let position = clip.bounds.minY
+        let whole = view.frame.size
+        let short = NSSize(width: whole.width, height: clip.bounds.height + 40)
+
+        view.setFrameSize(short)
+        XCTAssertLessThan(clip.bounds.minY, 60)
+        view.setFrameSize(whole)
+        XCTAssertEqual(clip.bounds.minY, position, accuracy: 0.5)
+
+        view.setFrameSize(short)
+        clip.scroll(to: NSPoint(x: 0, y: 12))
+        view.setFrameSize(whole)
+        XCTAssertEqual(clip.bounds.minY, 12, accuracy: 0.5, "a position chosen in the meantime stays")
+    }
+
     @MainActor
     func testTogglingSourceModeKeepsTheVisibleSectionWhenCaretIsOffscreen() async throws {
         let (host, source, location) = try await readingPositionFixture()
