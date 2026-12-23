@@ -82,9 +82,12 @@ let package = Package(
             dependencies: ["PlatformKit"],
             path: "Tests/PlatformKitTests"
         ),
+        .target(name: "TestEnvironment", path: "Tests/TestEnvironment"),
         .testTarget(
             name: "HiMarkdownTests",
-            dependencies: ["HiMarkdown", "MarkdownCore", "MarkdownRender", "EditorKit", "MarkdownExport"],
+            dependencies: [
+                "HiMarkdown", "MarkdownCore", "MarkdownRender", "EditorKit", "MarkdownExport", "TestEnvironment"
+            ],
             path: "Tests/HiMarkdownTests",
             resources: [.copy("Fixtures")]
         )

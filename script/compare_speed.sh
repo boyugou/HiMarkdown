@@ -47,7 +47,7 @@ import sys
 from pathlib import Path
 
 MEASURED = re.compile(r"test(\w+)OneMegabyteBenchmark\]' measured \[(.+?), (.+?)\] average: ([\d.]+)")
-METRICS = {"CPU Instructions Retired": "instructions", "CPU Time": "processor time", "Clock Monotonic Time": "time"}
+METRICS = {"CPU Instructions Retired": "instructions", "CPU Time": "processor time"}
 best: dict[tuple[str, str], dict[str, float]] = {}
 for side in ("before", "after"):
     for number in (1, 2):
@@ -57,10 +57,13 @@ for side in ("before", "after"):
                 sides = best.setdefault((test, f"{METRICS[metric]}, {unit}"), {})
                 sides[side] = min(float(value), sides.get(side, float("inf")))
         for line in text.splitlines():
-            if re.search(r"(caret jumps|keystrokes|p50=)", line):
+            if re.search(r"caret jumps:|keystrokes:|cpu:|instr:", line):
                 print(f"{side:7}{number}  {line.strip()}")
 print(f"\n{'':44}{'before':>14}{'after':>14}{'change':>10}")
+counted = any(metric.startswith("instructions") for _, metric in best)
 for (test, metric), sides in sorted(best.items()):
+    if counted and not metric.startswith("instructions"):
+        continue
     before, after = sides.get("before", 0), sides.get("after", 0)
     if before and after:
         print(f"{test + ' ' + metric:44}{before:14.4g}{after:14.4g}{(after / before - 1) * 100:+9.1f}%")

@@ -85,7 +85,6 @@ extension NSRange {
 
 extension MarkdownTextViewFocusedEditor {
     /// What decides where an open table cell is on screen, for the message of a failed test.
-    /// A resize lost the position once in CI, and not in hundreds of local runs.
     @MainActor
     var tableCellGeometry: String {
         let view = container.textView
