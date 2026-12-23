@@ -61,41 +61,29 @@ extension MarkdownDOCXExporter.DocumentBuilder {
 
     // MARK: - Footnotes
 
-    /// Renders a footnote definition (and any lazily continued lines) as a single
-    /// numbered paragraph in the trailing endnote section, prefixed with the
-    /// reference's number. Advances `index` past the definition's blocks.
-    func footnoteDefinitionParagraphs(_ block: MarkdownBlock, blocks: [MarkdownBlock], index: inout Int) -> String {
-        let label = footnoteLabel(of: block) ?? ""
-        let number = footnoteNumberText(for: label)
-        var runEnd = index + 1
-        // Absorb indented continuation lines belonging to the definition.
-        while runEnd < blocks.count {
-            if case .paragraph = blocks[runEnd].kind, leadingWhitespaceCount(blocks[runEnd].contentRange) >= 2 {
-                runEnd += 1
-            } else {
-                break
-            }
+    /// The notes that the text refers to, in the order of their numbers.
+    func footnoteParagraphs(_ notes: [(label: String, runs: String)]) -> String {
+        var numbered: [Int: String] = [:]
+        for note in notes {
+            guard let number = footnoteNumber(of: note.label), numbered[number] == nil else { continue }
+            var marker = RunStyle()
+            marker.superscript = true
+            numbered[number] = "<w:p><w:pPr><w:spacing w:after=\"0\"/></w:pPr>"
+                + MarkdownDOCXExporter.run("\(number) ", style: marker) + note.runs + "</w:p>"
         }
-        var marker = RunStyle()
-        marker.superscript = true
-        var runs = MarkdownDOCXExporter.run(number + " ", style: marker)
-        runs += renderInlineRuns(in: block.contentRange)
-        for continuation in blocks[(index + 1)..<runEnd] {
-            runs += "<w:r><w:br/></w:r>" + renderInlineRuns(in: continuation.contentRange)
-        }
-        index = runEnd
-        return "<w:p><w:pPr><w:spacing w:after=\"0\"/></w:pPr>\(runs)</w:p>"
+        return numbered.sorted { $0.key < $1.key }.map(\.value).joined()
     }
 
-    private func footnoteLabel(of block: MarkdownBlock) -> String? {
-        guard let markupRange = block.markupRange else { return nil }
-        let markup = substring(markupRange)
-        guard markup.hasPrefix("[^"), let closing = markup.firstIndex(of: "]") else { return nil }
-        let start = markup.index(markup.startIndex, offsetBy: 2)
-        return String(markup[start..<closing])
-    }
-
-    private func leadingWhitespaceCount(_ range: NSRange) -> Int {
-        MarkdownListIndent.leadingWhitespaceColumns(of: range, in: nsSource)
+    /// The text of a note with the indented lines below it. Advances `index` past them.
+    func footnote(at index: inout Int) -> (label: String, runs: String)? {
+        let block = blocks[index]
+        let (continuation, end) = blocks.footnoteContinuation(after: index, in: nsSource)
+        index = end
+        guard let label = block.footnoteLabel(in: nsSource) else { return nil }
+        var runs = renderInlineRuns(in: block.contentRange)
+        for line in continuation where !line.isEmpty {
+            runs += "<w:r><w:br/></w:r>" + renderInlineString(line, style: RunStyle(), depth: 0)
+        }
+        return (label, runs)
     }
 }

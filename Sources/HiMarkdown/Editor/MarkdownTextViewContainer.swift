@@ -160,8 +160,6 @@ final class MarkdownTextViewContainer: NSView {
     var lastRenderedSourceOrderedNestedEmphasisSpans: [MarkdownSpan]?
     var lastRenderedSourceOrderedNestedLinkSpans: [MarkdownSpan]?
     var lastRenderedLinkedImages: [MarkdownParser.LinkedImage]?
-    /// The text of each footnote at the last render, which its references show.
-    var lastRenderedFootnoteBodies: [String: String] = [:]
     var lastRenderedSourceOrderedLinkedImages: [MarkdownParser.LinkedImage]?
     /// Source ranges of spans that cross a soft line break (multi-line emphasis,
     /// link, or inline math), captured per render. An edit inside one of these

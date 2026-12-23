@@ -26,6 +26,7 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - On iPhone, one bar above the keyboard shows all its controls without scrolling, and Text Styles opens Title, Heading, Subheading, Body, quotes, code, and the styles for words in place of the keyboard. On iPad, the commands are in the shortcut bar beside the word suggestions.
 - Adding a link on iPhone and iPad asks for its text and address and offers to paste an address from the clipboard.
+- Footnotes have numbers, raised in the text and beside each note, in the order in which the text refers to them. Every export uses the same numbers. The name of a note shows while the insertion point is in it.
 - Documents have a new, calmer look on every device. The space between two paragraphs, around headings, lists, code, tables, pictures, and formulas follows one set of rules and grows with the text size.
 - Bullets, numbers, and checkboxes stand in one column, and the text of all lists starts at the same place. Code, tables, and quotes in a list item start where its text starts.
 - Headings stand out by size and space. The lines below the first two levels are gone.

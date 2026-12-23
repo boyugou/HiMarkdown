@@ -108,8 +108,8 @@ extension MarkdownRTFExporter.Renderer {
             let label = altText.isEmpty ? destination : MarkdownInlineText.visible(in: altText)
             return MarkdownRTFExporter.escapeText(label)
         case .footnoteReference(let label):
-            guard definedFootnoteLabels.contains(label) else { return text(span.sourceRange) }
-            return group("\\super ", MarkdownRTFExporter.escapeText(footnoteNumberText(for: label)))
+            guard let number = footnoteNumber(referredTo: label) else { return text(span.sourceRange) }
+            return group("\\super ", String(number))
         case .wikilink(_, let displayText):
             return MarkdownRTFExporter.escapeText(displayText)
         case .hashtag(let name):

@@ -192,9 +192,12 @@ extension MarkdownDOCXExporter.DocumentBuilder {
                 altText: MarkdownInlineText.visible(in: altText), destination: destination, style: style
             )
         case .footnoteReference(let label):
+            guard let number = footnoteNumber(referredTo: label) else {
+                return MarkdownDOCXExporter.run(substring(span.sourceRange), style: style)
+            }
             nested.superscript = true
             nested.subscriptText = false
-            return MarkdownDOCXExporter.run(footnoteNumberText(for: label), style: nested)
+            return MarkdownDOCXExporter.run(String(number), style: nested)
         case .ruby(let reading):
             // Word lacks ruby; emit BASE then the reading parenthesized so the
             // annotation is not lost.

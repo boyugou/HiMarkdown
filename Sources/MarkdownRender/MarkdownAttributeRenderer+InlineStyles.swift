@@ -16,7 +16,7 @@ public extension MarkdownAttributeRenderer {
         // scan but are only consumed by `.footnoteReference` spans and concealed
         // inline-math references. Defer both so a partial render over a range
         // containing neither pays nothing.
-        var indexes = MarkdownInlineRenderIndexes(document: document)
+        var indexes = MarkdownInlineRenderIndexes(document: document, footnotes: footnotes)
 
         let spansForStyling = sourceOrderedSpans ?? MarkdownReparseWindowPlanner.sourceOrderedSpans(document.spans)
         let stylingIndices = restrictedTo.flatMap { sourceOrderedSpanIndex?.candidateIndices(touching: $0) }
@@ -84,7 +84,7 @@ public extension MarkdownAttributeRenderer {
                     .foregroundColor: settings.palette.color(.link),
                     .baselineOffset: 4
                 ]
-                if let body = indexes.footnoteDefinitions()[label], !body.isEmpty {
+                if let body = indexes.footnotes().texts[label], !body.isEmpty {
                     attributes[.hiMarkdownToolTip] = body
                 }
             case .inlineMath:
@@ -229,6 +229,9 @@ public extension MarkdownAttributeRenderer {
             // — users never hand-edit it, and the huge token is costly to lay out.
             collapseInlineDataURLPayload(in: attributed, span: span, source: document.source)
             applyEmojiAttachmentIfNeeded(to: attributed, span: span, visibility: visibility)
+            applyFootnoteNumberIfNeeded(
+                to: attributed, reference: span, visibility: visibility, numbers: indexes.footnotes().numbers
+            )
             applyRubyAttachmentIfNeeded(to: attributed, span: span, source: document.source, visibility: visibility)
             applyInlineMathAttachmentIfNeeded(
                 to: attributed,

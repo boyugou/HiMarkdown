@@ -16,7 +16,7 @@ final class MarkdownLinkAndImageRenderingTests: XCTestCase {
         return try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
     }
 
-    func testFootnoteReferenceInsideQuoteRendersSuperscriptWithTooltip() {
+    func testFootnoteReferenceInsideQuoteShowsItsNumberAndTooltip() {
         // A footnote reference is an inline construct (applyInlineStyles), so
         // it must style correctly regardless of the enclosing block — a
         // blockquote's own paragraph-level styling must not suppress it.
@@ -32,7 +32,7 @@ final class MarkdownLinkAndImageRenderingTests: XCTestCase {
             range: NSRange(location: 0, length: (source as NSString).range(of: "\n").location)
         )
         let attrs = rendered.attributes(at: refRange.location, effectiveRange: nil)
-        XCTAssertNotNil(attrs[.baselineOffset], "footnote reference renders as superscript even inside a quote")
+        XCTAssertEqual(rendered.footnoteNumber(at: refRange.location), "1")
         XCTAssertEqual(attrs[.toolTip] as? String, "The note body.")
         XCTAssertEqual(rendered.string, source, "source fidelity preserved")
     }

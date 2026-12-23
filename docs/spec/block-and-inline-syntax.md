@@ -220,14 +220,20 @@ Write a footnote reference as `[^identifier]` and its definition as
 `[^identifier]: footnote text` elsewhere in the document. Give each definition a
 unique, nonempty identifier without square brackets or line breaks. Use the
 same identifier in its references. Definition text can contain inline
-formatting. Hover over a footnote to preview its content, or Cmd-click to
+formatting. The page shows a raised number for each reference and beside each
+note. Notes count in the order in which the text first refers to them, whatever
+their identifiers are, and every export uses the same numbers. The identifier
+shows while the caret is in it, for a reference without a definition, and for a
+definition that nothing refers to.
+
+Hover over a footnote to preview its content, or Cmd-click to
 navigate between a reference and its definition. On Mac, Cmd-click the
 definition marker to return to the reference you followed. Several footnote
 visits can be retraced in order. A definition opened directly leads to the
 first reference.
 Format > Insert > Footnote inserts the next numeric reference and appends
-its definition. HTML and EPUB exports omit unused footnotes. Each exported
-footnote links back to every place it was cited.
+its definition. Exports omit unused footnotes. In HTML and EPUB, each footnote
+links back to every place it was cited.
 
 ```
 You can create footnotes like this[^fn1] and this[^fn2].

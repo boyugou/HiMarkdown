@@ -78,10 +78,11 @@ public extension MarkdownAttributeRenderer {
         artwork: MarkdownGlyphArtwork,
         drawSize: CGSize,
         baselineOffset: CGFloat,
-        trailingGap: CGFloat? = nil
+        trailingGap: CGFloat? = nil,
+        carrierFont: PlatformFont? = nil
     ) {
         guard sourceRange.length >= 1, NSMaxRange(sourceRange) <= attributed.length else { return }
-        let font = bodyFont(ofSize: CGFloat(settings.bodyFontSize))
+        let font = carrierFont ?? bodyFont(ofSize: CGFloat(settings.bodyFontSize))
         let carrier = NSRange(location: sourceRange.location, length: 1)
         let carrierChar = (attributed.string as NSString).substring(with: carrier)
         let naturalWidth = (carrierChar as NSString).size(withAttributes: [.font: font]).width

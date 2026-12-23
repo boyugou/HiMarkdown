@@ -387,6 +387,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
             : nil
         let index = initialDocument.map { MarkdownEditorRenderIndex($0, previous: nil, window: nil) } ?? parseCache
             .renderIndex
+        renderer.footnotes = index?.footnotes
         let full = NSRange(location: 0, length: index?.source.length ?? textView.textStorage.length)
         textView.traitCollection.performAsCurrent {
             lazy var diagramLook = DiagramLook(

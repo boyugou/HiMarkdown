@@ -23,6 +23,8 @@ public final class MarkdownTableGridImageCache {
         let isHeaderless: Bool
         /// The definitions its formulas use; see `MathDefinitions`.
         let mathDefinitions: [String]
+        /// The numbers of the notes, if a cell refers to one.
+        let footnoteNumbers: MarkdownFootnoteNumbers?
         /// Bucketed column width in device pixels. The bucket lets nearby
         /// resize widths reuse one image; the image itself is rasterized at the
         /// caller's exact requested width (`rasterWidth`), so the common draw is
@@ -45,12 +47,14 @@ public final class MarkdownTableGridImageCache {
             contentWidth: CGFloat,
             scaleMultiplier: CGFloat = 1,
             isHeaderless: Bool = false,
-            mathDefinitions: [String] = []
+            mathDefinitions: [String] = [],
+            footnoteNumbers: MarkdownFootnoteNumbers? = nil
         ) {
             self.cells = cells
             self.alignments = alignments
             self.isHeaderless = isHeaderless
             self.mathDefinitions = mathDefinitions
+            self.footnoteNumbers = footnoteNumbers
             // Rasterize at the display scale times the canvas magnification, so a
             // pinch-zoomed grid re-bakes with enough pixels to stay crisp instead
             // of the magnification transform stretching a display-scale bitmap.
@@ -66,6 +70,7 @@ public final class MarkdownTableGridImageCache {
                 && lhs.scalePercent == rhs.scalePercent
                 && lhs.isHeaderless == rhs.isHeaderless
                 && lhs.mathDefinitions == rhs.mathDefinitions
+                && lhs.footnoteNumbers == rhs.footnoteNumbers
                 && lhs.alignments == rhs.alignments
                 && lhs.cells == rhs.cells
         }
@@ -75,6 +80,7 @@ public final class MarkdownTableGridImageCache {
             hasher.combine(scalePercent)
             hasher.combine(isHeaderless)
             hasher.combine(mathDefinitions)
+            hasher.combine(footnoteNumbers)
             hasher.combine(alignments)
             hasher.combine(cells)
         }

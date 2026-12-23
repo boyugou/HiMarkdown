@@ -272,6 +272,7 @@ public enum MarkdownEPUBExporter {
     table { border-collapse: collapse; }
     th, td { border: 1px solid #999; padding: 0.25em 0.5em; }
     blockquote { margin-left: 0; padding-left: 1em; border-left: 3px solid #ccc; }
+    sup[id^="fnref:"] + sup[id^="fnref:"] { margin-left: 0.3em; }
     \(MarkdownHTMLExporter.mathCSS)
     """
 

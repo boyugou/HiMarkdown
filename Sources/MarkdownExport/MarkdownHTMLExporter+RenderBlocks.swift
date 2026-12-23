@@ -10,8 +10,9 @@ extension MarkdownHTMLExporter.Renderer {
         equationNumbersByLabel = equationNumbering.byLabel
         headingSlugs = MarkdownHTMLExporter.assignHeadingSlugs(blocks: blocks, renderer: self)
         for block in blocks where block.kind == .footnoteDefinition {
-            if let label = extractFootnoteLabel(block: block) { footnoteScope.define(label) }
+            if let label = block.footnoteLabel(in: nsSource) { footnoteScope.define(label) }
         }
+        footnoteScope.numbers = MarkdownFootnoteNumbers(blocks: blocks, spans: spans, source: nsSource)
         let tableRenderer = MarkdownHTMLTableRenderer(
             nsSource: nsSource,
             renderInlineSnippet: {

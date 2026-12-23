@@ -8,7 +8,7 @@ extension MarkdownDOCXExporter.DocumentBuilder {
     /// end so references and definitions read together.
     func buildDocumentXML() -> String {
         var output = ""
-        var footnoteSection = ""
+        var notes: [(label: String, runs: String)] = []
         var index = 0
         while index < blocks.count {
             let block = blocks[index]
@@ -80,10 +80,11 @@ extension MarkdownDOCXExporter.DocumentBuilder {
                 output += tableOfContentsParagraphs()
                 index += 1
             case .footnoteDefinition:
-                footnoteSection += footnoteDefinitionParagraphs(block, blocks: blocks, index: &index)
+                if let note = footnote(at: &index) { notes.append(note) }
             }
         }
 
+        let footnoteSection = footnoteParagraphs(notes)
         if !footnoteSection.isEmpty {
             output += thematicBreakParagraph()
             output += footnoteSection

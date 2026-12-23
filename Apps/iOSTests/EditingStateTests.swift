@@ -1,5 +1,6 @@
 import XCTest
 @testable import HiMarkdowniOS
+@testable import MarkdownRender
 
 /// What the controls show for the text at the caret, and the commands that
 /// only they have.
@@ -84,6 +85,30 @@ final class EditingStateTests: XCTestCase {
         editor.textView.undoManager?.undo()
         editor.textView.undoManager?.undo()
         XCTAssertEqual(editor.source, "The trail is open.")
+    }
+
+    func testNotesCountAgainWhenAnEarlierReferenceIsWritten() throws {
+        let source = "One. Two.[^b]\n\n[^a]: Of the first.\n[^b]: Of the second."
+        let editor = EditingControlSupport.editor(source)
+        func number(at text: String) throws -> String? {
+            let place = (editor.source as NSString).range(of: text).location
+            let value = editor.textView.textStorage.attribute(
+                .hiMarkdownInlineImageGlyph, at: place, effectiveRange: nil
+            )
+            guard case .text(let number) = (value as? MarkdownInlineImageGlyph)?.artwork else { return nil }
+            return number.string
+        }
+        XCTAssertEqual(try number(at: "[^b]\n"), "1")
+        XCTAssertEqual(try number(at: "[^b]:"), "1")
+        XCTAssertNil(try number(at: "[^a]:"), "nothing refers to it")
+
+        editor.textView.selectedRange = NSRange(location: 4, length: 0)
+        editor.textView.insertText("[^a]")
+        editor.textView.selectedRange = NSRange(location: 1, length: 0)
+        XCTAssertEqual(try number(at: "[^a] "), "1")
+        XCTAssertEqual(try number(at: "[^b]\n"), "2")
+        XCTAssertEqual(try number(at: "[^a]:"), "1")
+        XCTAssertEqual(try number(at: "[^b]:"), "2")
     }
 
     func testUnderlineWritesItsTagAndTakesItOff() {

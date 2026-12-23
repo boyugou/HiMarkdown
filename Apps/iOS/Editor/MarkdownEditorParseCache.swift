@@ -125,10 +125,8 @@ final class MarkdownEditorParseCache: NSObject {
             if let window = resolution.incrementalWindow, let previous = renderIndex {
                 dirtyWindows = MarkdownEditorRenderIndex.merged(
                     dirtyWindows + [Self.affectedRange(for: window, previous: previous, current: index)]
-                        + MarkdownFootnoteIndex.references(
-                            in: result.sourceOrderedSpans,
-                            whoseNoteChangedFrom: previous.footnoteBodies,
-                            to: index.footnoteBodies
+                        + index.footnotes.places(
+                            changedFrom: previous.footnotes, blocks: index.blocks, spans: result.sourceOrderedSpans
                         )
                 )
             } else {
