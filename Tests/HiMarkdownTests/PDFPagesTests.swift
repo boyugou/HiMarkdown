@@ -322,11 +322,16 @@ final class PDFPagesTests: XCTestCase {
         for row in morning + evening + night {
             XCTAssertEqual(text.components(separatedBy: row).count, 2, "Expected exactly one occurrence of \(row)")
         }
-        // Dividing one table moves the next one, whose breaks have to follow. A row of
-        // four sentences is up to 110 points high and may not fit any more.
+        // Dividing one table moves the next one, whose breaks have to follow. The
+        // highest row may not fit any more. Its height depends on the system. The
+        // text of the last row ends up to 16 points above the end of the row.
+        let highest = try highestRow([morning, evening, night], in: document)
         for index in 0..<document.pageCount - 1 {
             let lowest = bounds(ofTextIn: try XCTUnwrap(document.page(at: index)), above: setup.margins.width)
-            XCTAssertLessThan(lowest.minY, setup.margins.width + 110, "page \(index + 1) is not full")
+            XCTAssertLessThan(
+                lowest.minY, setup.margins.width + highest + 16,
+                "page \(index + 1) is not full, the highest row has \(highest)"
+            )
         }
     }
 
@@ -430,6 +435,22 @@ final class PDFPagesTests: XCTestCase {
         CGImageDestinationAddImage(destination, context.makeImage()!, nil)
         CGImageDestinationFinalize(destination)
         return "data:image/png;base64,\((data as Data).base64EncodedString())"
+    }
+
+    /// The largest distance from one row to the next one on the same page.
+    private func highestRow(_ tables: [[String]], in document: PDFDocument) throws -> CGFloat {
+        var highest: CGFloat = 0
+        for rows in tables {
+            var last: (page: PDFPage, top: CGFloat)?
+            for row in rows {
+                let found = try XCTUnwrap(document.findString(row, withOptions: .literal).first)
+                let page = try XCTUnwrap(found.pages.first)
+                let top = found.bounds(for: page).maxY
+                if let last, last.page === page { highest = max(highest, last.top - top) }
+                last = (page, top)
+            }
+        }
+        return highest
     }
 
     private func assertRepeatedHeaders(
