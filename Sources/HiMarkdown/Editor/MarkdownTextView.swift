@@ -143,7 +143,7 @@ final class MarkdownTextView: NSTextView, @preconcurrency NSTextFinderClient {
         drawCodeBlockPanels(in: dirtyRect)
         drawCodeBlockLineNumbers(in: dirtyRect)
         drawSourceCodeModeLineNumbers(in: dirtyRect)
-        drawInlineCodeBackgrounds(in: dirtyRect)
+        drawTextFills(in: dirtyRect)
         super.draw(dirtyRect)
         drawGeneratedBlockSelection(in: dirtyRect)
         drawBlockListThematicBreaks(in: dirtyRect)

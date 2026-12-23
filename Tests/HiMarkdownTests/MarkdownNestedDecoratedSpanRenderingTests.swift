@@ -28,7 +28,7 @@ final class MarkdownNestedDecoratedSpanRenderingTests: XCTestCase {
         let ns = source as NSString
 
         XCTAssertNotNil(
-            rendered.attribute(.backgroundColor, at: ns.range(of: "hl").location, effectiveRange: nil),
+            rendered.attribute(.hiMarkdownHighlight, at: ns.range(of: "hl").location, effectiveRange: nil),
             "the nested highlight still paints its background"
         )
     }

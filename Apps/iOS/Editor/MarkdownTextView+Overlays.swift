@@ -230,37 +230,20 @@ extension MarkdownTextView {
         return CGRect(x: x, y: line.minY, width: size.width, height: size.height)
     }
 
-    // MARK: - Inline-code pills
+    // MARK: - Colors behind text
 
-    /// Paints a rounded pill behind each inline-code span, one per line fragment
-    /// so a wrapped span stays hugging on both lines.
-    func drawInlineCodeBackgrounds(in rect: CGRect) {
+    /// Paints the color behind highlights, inline code and keys.
+    func drawTextFills(in rect: CGRect) {
         guard let layoutManager = optionalLayoutManager else { return }
-        let fill = palette.inlineCodeFill
-        for badge in NSAttributedString.Key.hiMarkdownBadges { enumerateOverlay(badge, in: rect) { _, codeRange in
-            let glyphRange = layoutManager.glyphRange(forCharacterRange: codeRange, actualCharacterRange: nil)
-            guard glyphRange.length > 0 else { return }
-            let inset = textContainerInset
-            layoutManager.enumerateEnclosingRects(
-                forGlyphRange: glyphRange,
-                withinSelectedGlyphRange: NSRange(location: NSNotFound, length: 0),
-                in: textContainer
-            ) { fragmentRect, _ in
-                var pill = fragmentRect
-                pill.origin.x += inset.left
-                pill.origin.y += inset.top
-                pill = pill.insetBy(dx: -2, dy: 1.5)
-                // The layout manager can return a non-finite enclosing rect while
-                // layout is still resolving; feeding a NaN/inf rect to UIBezierPath
-                // passes NaN to CoreGraphics (the draw is silently dropped and the
-                // console fills with NaN warnings). Skip it — a finite rect arrives
-                // on the next draw pass once layout settles.
-                guard pill.hasFiniteComponents else { return }
-                let path = UIBezierPath(roundedRect: pill, cornerRadius: CornerRadius.mark)
-                fill.setFill()
-                path.fill()
+        for key in NSAttributedString.Key.hiMarkdownTextFills {
+            enumerateOverlay(key, in: rect) { value, characters in
+                (value as? UIColor ?? palette.inlineCodeFill).setFill()
+                for fill in layoutManager.textFills(behind: characters, in: textContainer) {
+                    let place = fill.offsetBy(dx: textContainerInset.left, dy: textContainerInset.top)
+                    UIBezierPath(roundedRect: place, cornerRadius: CornerRadius.mark).fill()
+                }
             }
-        } }
+        }
     }
 
     // MARK: - Inline images (inline math, emoji, alert icons)

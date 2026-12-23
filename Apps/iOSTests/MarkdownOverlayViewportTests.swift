@@ -23,7 +23,7 @@ final class MarkdownOverlayViewportTests: XCTestCase {
         let end = view.layoutManager.usedRect(for: view.textContainer).maxY + view.textContainerInset.top
         let size = CGSize(width: 245, height: 105)
         let passes: [(String, (CGRect) -> Void)] = [
-            ("inline code", view.drawInlineCodeBackgrounds), ("bullets", view.drawBulletGlyphs),
+            ("text fills", view.drawTextFills), ("bullets", view.drawBulletGlyphs),
             ("code panels", view.drawCodeBlockPanels), ("quotes", view.drawQuotesAndCallouts),
             ("contents", view.drawTableOfContents), ("checkboxes", view.drawCheckboxGlyphs),
             ("rules", view.drawThematicBreaks),

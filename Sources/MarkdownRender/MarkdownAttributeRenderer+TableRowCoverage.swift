@@ -161,12 +161,12 @@ public extension MarkdownAttributeRenderer {
         // image. The row's own cell text is already re-rendered inside the grid
         // raster (`styledTableCell`), so these in-storage overlays for the
         // concealed source are pure duplicates here:
-        //   - `.hiMarkdownInlineCode` would make the badge drawer paint a pill.
+        //   - `.hiMarkdownTextFills` mark text with a color behind it.
         //   - `.hiMarkdownInlineImageGlyph` draws inline math / inline-image
         //     glyphs at their natural size regardless of the 0.01pt line, leaking
         //     e.g. a `$a^2$` cell's typeset image below the table.
         //   - `.hiMarkdownImagePreview` draws an inline image preview the same way.
-        for badge in NSAttributedString.Key.hiMarkdownBadges { attributed.removeAttribute(badge, range: range) }
+        for fill in NSAttributedString.Key.hiMarkdownTextFills { attributed.removeAttribute(fill, range: range) }
         attributed.removeAttribute(.hiMarkdownInlineImageGlyph, range: range)
         attributed.removeAttribute(.hiMarkdownImagePreview, range: range)
         attributed.addAttributes([
