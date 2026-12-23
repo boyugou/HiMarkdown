@@ -109,52 +109,6 @@ public enum MarkdownBlockEditor {
         return NSRange(location: newStart, length: length)
     }
 
-    public static func headingEdit(text: String, selectedRange: NSRange, level: Int) -> MarkdownBlockEdit? {
-        let source = text as NSString
-        guard (0...6).contains(level),
-              isValidSelectionRange(selectedRange, in: source) else {
-            return nil
-        }
-
-        let lineRange = source.lineRange(for: NSRange(location: selectedRange.location, length: 0))
-        let contentRange = lineContentRange(in: source, lineRange: lineRange)
-        let line = source.substring(with: contentRange)
-        let parsedHeading = MarkdownBlockMarkerParser.headingMarker(in: line)
-        let content = parsedHeading.map { source.substring(with: NSRange(
-            location: contentRange.location + $0.contentRange.location,
-            length: $0.contentRange.length
-        )) } ?? line
-        var replacement = level == 0 ? content : String(repeating: "#", count: level) + " " + content
-        var replacementRange = contentRange
-        if parsedHeading == nil, !content.trimmingCharacters(in: .whitespaces).isEmpty {
-            consumeSetextUnderline(
-                in: source,
-                lineRange: lineRange,
-                contentRange: contentRange,
-                replacementRange: &replacementRange,
-                replacement: &replacement
-            )
-        }
-        let delta = (replacement as NSString).length - replacementRange.length
-        let selectionShift = headingSelectionShift(
-            line: line,
-            selectedRange: selectedRange,
-            contentRange: contentRange,
-            level: level
-        )
-
-        return MarkdownBlockEdit(
-            replacementRange: replacementRange,
-            replacementString: replacement,
-            selectedRangeAfterEdit: blockEditSelection(
-                selectedRange: selectedRange,
-                affectedRange: contentRange,
-                selectionShift: selectionShift,
-                delta: delta
-            )
-        )
-    }
-
     public static func returnEdit(text: String, selectedRange: NSRange) -> MarkdownBlockEdit? {
         let source = text as NSString
         guard isValidSelectionRange(selectedRange, in: source) else {
@@ -296,23 +250,6 @@ public enum MarkdownBlockEditor {
 
     public static func isValidSelectionRange(_ range: NSRange, in source: NSString) -> Bool {
         MarkdownSelectionRangeValidator.isValid(range, in: source)
-    }
-
-    private static func headingSelectionShift(
-        line: String,
-        selectedRange: NSRange,
-        contentRange: NSRange,
-        level: Int
-    ) -> Int {
-        let oldPrefixLength = MarkdownBlockMarkerParser.headingMarker(in: line)?.range.length ?? 0
-        let newPrefixLength = level == 0 ? 0 : level + 1
-        let lineRelativeSelectionLocation = selectedRange.location - contentRange.location
-
-        if lineRelativeSelectionLocation >= oldPrefixLength {
-            return newPrefixLength - oldPrefixLength
-        }
-
-        return 0
     }
 
     public static func inferredNewline(

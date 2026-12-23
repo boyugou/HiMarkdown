@@ -17,7 +17,14 @@ extension MarkdownTextView {
     }
 
     func frozenBlockMarkupRange(at characterIndex: Int) -> NSRange? {
-        hiddenRange(.hiMarkdownFrozenBlockMarkup, at: characterIndex)
+        guard let range = hiddenRange(.hiMarkdownFrozenBlockMarkup, at: characterIndex) else { return nil }
+        guard let container = markdownContainer, container.lastRenderedTextVersion != container.textVersion
+        else { return range }
+        // Until the next render, a line that a command replaced carries the attribute on its text too.
+        let source = string as NSString
+        let line = source.lineRange(for: NSRange(location: min(characterIndex, source.length), length: 0))
+        let text = MarkdownBlockMarkerParser.inlineContentStart(in: source, line: line)
+        return characterIndex < text ? NSIntersectionRange(range, NSRange(location: 0, length: text)) : nil
     }
 
     /// The stretch of characters around `characterIndex` that all carry `key`.

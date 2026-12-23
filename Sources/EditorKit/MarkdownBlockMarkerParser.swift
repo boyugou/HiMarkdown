@@ -4,7 +4,7 @@ import MarkdownRender
 
 public enum MarkdownBlockMarkerParser {
     /// The first code unit after a quote, list, task, or heading prefix.
-    static func inlineContentStart(in source: NSString, line: NSRange) -> Int {
+    public static func inlineContentStart(in source: NSString, line: NSRange) -> Int {
         let quote = MarkdownBlockquote.markerRun(atLineStart: line.location, in: source)
         let start = min(NSMaxRange(quote.range), NSMaxRange(line))
         let inner = source.substring(with: NSRange(location: start, length: NSMaxRange(line) - start))
