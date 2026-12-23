@@ -124,57 +124,74 @@ final class SidebarItem: NSObject {
 
 /// Turns the content into rows and keeps the rows that are still there.
 struct SidebarItems {
-    private(set) var sections: [SidebarItem] = []
-    private var all: [String: SidebarItem] = [:]
-    private var root: URL?
+    /// A section with all rows in it.
+    private struct Section {
+        typealias MakeItem = (_ id: String, SidebarItem.Kind, _ children: [SidebarItem]) -> SidebarItem
 
-    func document(_ id: UUID) -> SidebarItem? { all["document:\(id)"] }
+        private(set) var item: SidebarItem?
+        private(set) var rows: [String: SidebarItem] = [:]
 
-    func file(_ url: URL) -> SidebarItem? {
-        guard let root = root?.canonicalDocumentPath.path else { return nil }
-        let path = url.canonicalDocumentPath.path
-        return path.hasPrefix(root + "/") ? all["file:" + path.dropFirst(root.count + 1)] : nil
+        /// Returns whether rows were added, removed or moved.
+        mutating func update(_ makeSection: (MakeItem) -> SidebarItem) -> Bool {
+            var next: [String: SidebarItem] = [:]
+            var hasMoved = false
+            item = makeSection { id, kind, children in
+                let item = rows[id] ?? SidebarItem(id: id, kind: kind)
+                if rows[id] == nil || !item.children.elementsEqual(children, by: ===) { hasMoved = true }
+                item.kind = kind
+                item.children = children
+                next[id] = item
+                return item
+            }
+            hasMoved = hasMoved || next.count != rows.count
+            rows = next
+            return hasMoved
+        }
     }
 
-    /// Returns whether rows were added, removed or moved.
-    mutating func update(to content: SidebarContent) -> Bool {
-        var next: [String: SidebarItem] = [:]
-        var hasMoved = false
+    var sections: [SidebarItem] { [openFiles, files].compactMap(\.item) }
+    private var openFiles = Section()
+    private var files = Section()
+    private var folder: SidebarContent.Folder?
 
-        func item(_ id: String, _ kind: SidebarItem.Kind, _ children: [SidebarItem] = []) -> SidebarItem {
-            let item = all[id] ?? SidebarItem(id: id, kind: kind)
-            if all[id] == nil || !item.children.elementsEqual(children, by: ===) { hasMoved = true }
-            item.kind = kind
-            item.children = children
-            next[id] = item
-            return item
+    func document(_ id: UUID) -> SidebarItem? { openFiles.rows[id.uuidString] }
+
+    func file(_ url: URL) -> SidebarItem? {
+        guard let root = folder?.url.canonicalDocumentPath.path else { return nil }
+        let path = url.canonicalDocumentPath.path
+        return path.hasPrefix(root + "/") ? files.rows[String(path.dropFirst(root.count + 1))] : nil
+    }
+
+    /// Returns whether rows were added, removed or moved. The files of a folder
+    /// can be thousands, and stay the same while someone writes.
+    mutating func update(to content: SidebarContent) -> Bool {
+        let haveDocumentsMoved = openFiles.update { item in
+            item("", .openFiles, content.documents.map { item($0.id.uuidString, .document($0), []) })
         }
+        guard files.item == nil || content.folder != folder else { return haveDocumentsMoved }
+        folder = content.folder
         // Files are told apart by their path in the folder, which needs no
         // access to the disk. A flat list has files of several subfolders.
-        let rootPath = content.folder.map { $0.url.path + "/" } ?? ""
-        func rows(for nodes: [WorkspaceFileNode]) -> [SidebarItem] {
-            nodes.map { node in
-                let path = node.url.path
-                let id = "file:" + (path.hasPrefix(rootPath) ? String(path.dropFirst(rootPath.count)) : path)
-                return node.isDirectory
-                    ? item(id, .directory(node.url, name: node.name), rows(for: node.children ?? []))
-                    : item(id, .file(node.url, name: node.name))
+        let root = content.folder.map { $0.url.path + "/" } ?? ""
+        let haveFilesMoved = files.update { item in
+            func rows(for nodes: [WorkspaceFileNode]) -> [SidebarItem] {
+                nodes.map { node in
+                    let path = node.url.path
+                    let id = path.hasPrefix(root) ? String(path.dropFirst(root.count)) : path
+                    return node.isDirectory
+                        ? item(id, .directory(node.url, name: node.name), rows(for: node.children ?? []))
+                        : item(id, .file(node.url, name: node.name), [])
+                }
             }
+            guard let folder = content.folder else {
+                return item("/", .folder(nil), [item("/open", .openFolder, [])])
+            }
+            return item(
+                "/", .folder(folder.name), folder.nodes.isEmpty
+                    ? [item("/empty", .emptyFolder, [])]
+                    : rows(for: folder.nodes)
+            )
         }
-
-        let openFiles = item("section:open", .openFiles, content.documents.map {
-            item("document:\($0.id)", .document($0))
-        })
-        let folderRows = content.folder.map { folder in
-            folder.nodes.isEmpty ? [item("empty", .emptyFolder)] : rows(for: folder.nodes)
-        }
-        let folder = item(
-            "section:folder", .folder(content.folder?.name), folderRows ?? [item("open-folder", .openFolder)]
-        )
-        sections = [openFiles, folder]
-        hasMoved = hasMoved || next.count != all.count
-        all = next
-        root = content.folder?.url
-        return hasMoved
+        return haveDocumentsMoved || haveFilesMoved
     }
 }

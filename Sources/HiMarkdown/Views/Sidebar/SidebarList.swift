@@ -78,10 +78,11 @@ final class SidebarListController: NSObject {
     func show(_ next: SidebarContent) {
         guard next != content else { return }
         let isOtherDocument = next.activeDocument != content?.activeDocument
+        let isOtherFile = next.activeURL != content?.activeURL || next.folder != content?.folder
         let selected = selectedItem
         content = next
         let hasMoved = items.update(to: next)
-        activeFile = next.activeURL.flatMap { items.file($0) }
+        if isOtherFile { activeFile = next.activeURL.flatMap { items.file($0) } }
         if hasMoved {
             outline.reloadData()
             items.sections.forEach { outline.expandItem($0) }
