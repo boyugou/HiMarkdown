@@ -123,12 +123,15 @@ struct MarkdownFileService {
             }
             let textToWrite = document.lineEnding.normalizedTextForSaving(source)
             let data = try document.textEncoding.encodedData(for: textToWrite)
-            try data.write(to: coordinatedURL, options: .atomic)
+            // An atomic write replaces what is at the path. Behind a link it has
+            // to replace the file, not the link.
+            let file = coordinatedURL.resolvingSymlinksInPath()
+            try data.write(to: file, options: .atomic)
             // Don't leave the app's own quarantine on the user's document: an
             // unnotarized (quarantined) build would otherwise propagate
             // com.apple.quarantine to the saved file, making any later open of it
             // trip Gatekeeper's "unverified" prompt.
-            FileQuarantine.remove(from: coordinatedURL)
+            FileQuarantine.remove(from: file)
             // A file provider can delay metadata even after a successful atomic write.
             // The saved-byte snapshot still supports external-change detection.
             document.fileURL = coordinatedURL

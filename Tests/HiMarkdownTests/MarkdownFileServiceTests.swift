@@ -543,6 +543,24 @@ final class MarkdownFileServiceTests: XCTestCase {
         }
     }
 
+    /// The person edits the file behind the link. A new file in the place of the
+    /// link would leave that one with the old text.
+    func testSavingThroughALinkWritesItsFileAndKeepsTheLink() throws {
+        let directory = try makeTemporaryDirectory()
+        let file = directory.appendingPathComponent("Plan.md"), link = directory.appendingPathComponent("Link.md")
+        try "First".write(to: file, atomically: true, encoding: .utf8)
+        try FileManager.default.createSymbolicLink(atPath: link.path, withDestinationPath: "Plan.md")
+        let service = MarkdownFileService()
+        var document = try service.load(link)
+        for text in ["Second", "Third"] {
+            document.text = text
+            try service.save(&document, to: link)
+            XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), text)
+            XCTAssertEqual(try FileManager.default.destinationOfSymbolicLink(atPath: link.path), "Plan.md")
+        }
+        XCTAssertEqual(document.fileURL?.lastPathComponent, "Link.md")
+    }
+
     private func makeTemporaryDirectory() throws -> URL {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("HiMarkdownTests", isDirectory: true)

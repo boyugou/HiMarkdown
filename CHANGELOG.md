@@ -66,6 +66,7 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - On the Mac, open documents follow when their folder is renamed in the sidebar. Before, the app said that their files were missing.
 - On the Mac, a new name with a period, such as "Plan 2.1", keeps a document a Markdown file, so it stays in the sidebar.
 - On the Mac, a file can no longer be renamed to the name of an open document whose own file is gone. The text of that document would have been replaced.
+- On the Mac, a document that was opened through a symbolic link is saved to the file behind the link. Before, a new file took the place of the link, and the original kept the old text.
 - On older systems, two changes to a document in neighboring paragraphs come together without a question when a blank line between them moved.
 - A code block can start directly behind a list marker, as in `- ```swift`. It is shown and exported as code of that item. Before, the fence was text, and the items below could end up in a code block. Typing, Return, Backspace, pasting, and moving lines keep the code in its item, and Return behind the code starts the next item.
 - Code in a list item that has no closing fence ends with the item, so it does not take in the rest of the document.
