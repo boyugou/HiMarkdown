@@ -115,7 +115,7 @@ final class MarkdownDocumentWorkspaceTests: XCTestCase {
         let old = URL(fileURLWithPath: "/tmp/old.md")
         let new = URL(fileURLWithPath: "/tmp/new.md")
         workspace.addOrActivate(sampleDocument(named: "old.md", url: old))
-        workspace.updateFileURL(from: old, to: new)
+        workspace.updateFileURLs(movedFrom: old, to: new)
         XCTAssertEqual(workspace.documents.first { $0.fileURL == new }?.fileURL, new)
         XCTAssertNil(workspace.documents.first { $0.fileURL == old })
     }
@@ -124,8 +124,25 @@ final class MarkdownDocumentWorkspaceTests: XCTestCase {
         var workspace = MarkdownDocumentWorkspace()
         workspace.addOrActivate(sampleDocument(named: "a.md", url: URL(fileURLWithPath: "/tmp/a.md")))
         let before = workspace.documents
-        workspace.updateFileURL(from: URL(fileURLWithPath: "/tmp/missing.md"), to: URL(fileURLWithPath: "/tmp/x.md"))
+        workspace.updateFileURLs(
+            movedFrom: URL(fileURLWithPath: "/tmp/missing.md"), to: URL(fileURLWithPath: "/tmp/x.md")
+        )
         XCTAssertEqual(workspace.documents, before)
+    }
+
+    func testARenamedFolderTakesItsOpenDocumentsAlong() {
+        var workspace = MarkdownDocumentWorkspace()
+        for path in ["/tmp/Notes/a.md", "/tmp/Notes/Deep/b.md", "/tmp/Notes 2/c.md", "/tmp/Notes.md"] {
+            workspace.addOrActivate(sampleDocument(
+                named: (path as NSString).lastPathComponent, url: URL(fileURLWithPath: path)
+            ))
+        }
+        workspace.updateFileURLs(movedFrom: URL(fileURLWithPath: "/tmp/Notes"), to: URL(fileURLWithPath: "/tmp/Work"))
+        XCTAssertEqual(
+            workspace.documents.compactMap(\.fileURL?.path),
+            ["/tmp/Work/a.md", "/tmp/Work/Deep/b.md", "/tmp/Notes 2/c.md", "/tmp/Notes.md"]
+        )
+        XCTAssertEqual(workspace.documents.map(\.displayName), ["a.md", "b.md", "c.md", "Notes.md"])
     }
 
     func testAddOrActivateRefocusesExistingFile() {

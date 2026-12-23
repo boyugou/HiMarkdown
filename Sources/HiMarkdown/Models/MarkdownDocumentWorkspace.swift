@@ -211,7 +211,7 @@ struct MarkdownDocumentWorkspace: Equatable {
     /// opens their first file — so opening one file from the welcome state
     /// does not leave a phantom Untitled behind it.
     mutating func addOrActivate(_ document: MarkdownDocument) {
-        // Standardized comparison, matching `updateFileURL`: two path
+        // Standardized comparison: two path
         // spellings of one file (`/var` vs `/private/var` from a bookmark,
         // `a/../b` from wikilink resolution) must activate the existing tab,
         // not open a second tab editing the same file.
@@ -237,17 +237,25 @@ struct MarkdownDocumentWorkspace: Equatable {
         activeIndex = documents.count - 1
     }
 
-    /// Re-points an open tab from `oldURL` to `newURL` after the file is
-    /// renamed on disk, so the tab keeps editing the same (now renamed) file.
-    /// A no-op when the file is not open in any tab.
-    mutating func updateFileURL(from oldURL: URL, to newURL: URL) {
-        guard let index = documents.firstIndex(where: {
-            $0.fileURL?.standardizedFileURL == oldURL.standardizedFileURL
-        }) else { return }
-        documents[index].fileURL = newURL
-        // The tab/window title reads displayName; without this the old
-        // filename lingers until the next save.
-        documents[index].displayName = newURL.lastPathComponent
+    /// Re-points the open tabs of a file or folder that was renamed on disk, so
+    /// that they keep editing the same files.
+    mutating func updateFileURLs(movedFrom old: URL, to new: URL) {
+        for index in documents.indices {
+            guard let path = documents[index].path(inside: old) else { continue }
+            let url = path.isEmpty ? new : new.appendingPathComponent(path, isDirectory: false)
+            documents[index].fileURL = url
+            // The tab and window titles read displayName; without this the old
+            // file name lingers until the next save.
+            documents[index].displayName = url.lastPathComponent
+        }
+    }
+
+    /// Whether a tab belongs to the file `url`, or to a file in the folder `url`.
+    /// The file itself can be gone. The tab then has the only copy of the text,
+    /// which another file with that name would replace. Tabs of `moving`, which
+    /// is about to get the name, do not count.
+    func hasOpenDocument(at url: URL, besides moving: URL) -> Bool {
+        documents.contains { $0.path(inside: url) != nil && $0.path(inside: moving) == nil }
     }
 
     /// Removes the tab at the given index. The workspace always retains at
@@ -322,5 +330,16 @@ struct MarkdownDocumentWorkspace: Equatable {
     /// Clean file-backed tabs do not need a no-op Save All menu command.
     var hasSaveableDocuments: Bool {
         documents.contains { $0.needsUserSaveDecision }
+    }
+}
+
+private extension MarkdownDocument {
+    /// The path of the document's file below `place`, empty when `place` is the
+    /// file itself, or nil when the file is elsewhere.
+    func path(inside place: URL) -> String? {
+        guard let file = fileURL?.canonicalDocumentPath.path else { return nil }
+        let place = place.canonicalDocumentPath.path
+        if file == place { return "" }
+        return file.hasPrefix(place + "/") ? String(file.dropFirst(place.count + 1)) : nil
     }
 }

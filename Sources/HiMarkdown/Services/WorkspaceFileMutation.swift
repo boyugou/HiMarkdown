@@ -1,4 +1,5 @@
 import Foundation
+import PlatformKit
 
 /// File-system mutations invoked from the workspace folder browser: moving an
 /// entry to the Trash and renaming. Pure logic over an injectable
@@ -81,20 +82,21 @@ enum WorkspaceFileMutation {
     }
 
     /// Renames `url`'s last path component to `newName`, preserving its
-    /// directory. A `newName` without an extension keeps `url`'s current
-    /// extension. Throws `invalidName` for an empty or separator-bearing name
-    /// and `destinationExists` when the target is already taken.
+    /// directory. Throws `invalidName` for an empty or separator-bearing name
+    /// and `destinationExists` when the target is already taken: by a file, or
+    /// by what `isTaken` knows about.
     @discardableResult
-    static func rename(_ url: URL, to newName: String, fileManager: FileManager = .default) throws -> URL {
+    static func rename(
+        _ url: URL, to newName: String, fileManager: FileManager = .default, isTaken: (URL) -> Bool = { _ in false }
+    ) throws -> URL {
         let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !trimmed.contains("/") else {
             throw MutationError.invalidName(newName)
         }
         let directory = url.deletingLastPathComponent()
-        let hasExtension = !(trimmed as NSString).pathExtension.isEmpty
-        let finalName = hasExtension ? trimmed : "\(trimmed).\(url.pathExtension)"
-        let destination = directory.appendingPathComponent(finalName)
+        let destination = directory.appendingPathComponent(fileName(trimmed, for: url))
         guard destination.standardizedFileURL != url.standardizedFileURL else { return url }
+        guard !isTaken(destination) else { throw MutationError.destinationExists(destination) }
         if fileManager.fileExists(atPath: destination.path) {
             // On a case-insensitive volume the destination of a case-only rename is the file
             // being renamed; the volume will not move a file onto its own name, so go through
@@ -114,6 +116,18 @@ enum WorkspaceFileMutation {
         }
         try fileManager.moveItem(at: url, to: destination)
         return destination
+    }
+
+    /// The name of a folder is used as it is. A document stays one: "Plan 2.1" is
+    /// a name without an extension, and the folder list would no longer show it.
+    private static func fileName(_ name: String, for url: URL) -> String {
+        let isFolder = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
+        guard !isFolder, !url.pathExtension.isEmpty else { return name }
+        let new = (name as NSString).pathExtension
+        let isComplete = MarkdownFileTypes.isDocument(url)
+            ? MarkdownFileTypes.extensions.contains(new.lowercased())
+            : !new.isEmpty
+        return isComplete ? name : "\(name).\(url.pathExtension)"
     }
 
     static func isSameFile(_ first: URL, _ second: URL) -> Bool {

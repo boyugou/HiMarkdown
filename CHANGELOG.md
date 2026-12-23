@@ -12,6 +12,10 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - On iOS 18, an email link that you drop into a document gets the address as its text.
 - On iPhone and iPad, the export of a long document to PDF no longer gives up after 15 seconds.
 - When a document is open in two windows on iPad, a change that one window makes right after the other one was saved shows there at once.
+- On the Mac, a folder renamed in the sidebar gets exactly the name you type. Before, a period was added at the end.
+- On the Mac, open documents follow when their folder is renamed in the sidebar. Before, the app said that their files were missing.
+- On the Mac, a new name with a period, such as "Plan 2.1", keeps a document a Markdown file, so it stays in the sidebar.
+- On the Mac, a file can no longer be renamed to the name of an open document whose own file is gone. The text of that document would have been replaced.
 - On older systems, two changes to a document in neighboring paragraphs come together without a question when a blank line between them moved.
 - A code block can start directly behind a list marker, as in `- ```swift`. It is shown and exported as code of that item. Before, the fence was text, and the items below could end up in a code block. Typing, Return, Backspace, pasting, and moving lines keep the code in its item, and Return behind the code starts the next item.
 - Code in a list item that has no closing fence ends with the item, so it does not take in the rest of the document.
