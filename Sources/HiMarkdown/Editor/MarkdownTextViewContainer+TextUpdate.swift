@@ -152,8 +152,8 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
         guard changesSource || changesTab else { return }
         // The binding still holds the stable source while AppKit displays
         // marked text. Its echo must not replace that in-progress candidate.
-        if !changesTab, let composition = textView.formattedComposition,
-           composition.originalSource.isLiterallyEqual(to: newText) { return }
+        if !changesTab, textView.hasMarkedText(),
+           textView.sourceBeforeComposition?.isLiterallyEqual(to: newText) == true { return }
 
         isApplyingExternalUpdate = true
         defer { isApplyingExternalUpdate = false }

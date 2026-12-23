@@ -41,6 +41,7 @@ extension MarkdownTextView {
         let manager = undoManager
         let restoreUndoRegistration = formattedComposition != nil && manager?.isUndoRegistrationEnabled == true
         if restoreUndoRegistration { manager?.disableUndoRegistration() }
+        if !hasMarkedText() { sourceBeforeComposition = self.string }
         super.setMarkedText(string, selectedRange: selectedRange, replacementRange: replacementRange)
         if restoreUndoRegistration { manager?.enableUndoRegistration() }
         if let container = markdownContainer { formattedComposition?.textVersion = container.textVersion }
