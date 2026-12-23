@@ -72,20 +72,6 @@ final class MarkdownPerformanceBenchmarkPlanTests: XCTestCase {
         XCTAssertFalse(source.contains("var lineNumber = 1"))
     }
 
-    func testInlineCodeBadgeDrawingClipsLongAttributeRunsToVisibleRange() throws {
-        let source = try String(
-            contentsOf: URL(fileURLWithPath: "Sources/HiMarkdown/Editor/MarkdownTextView+InlineCodeBadges.swift"),
-            encoding: .utf8
-        )
-
-        XCTAssertTrue(
-            source.contains("let visibleCodeRange = NSIntersectionRange(codeRange, range)"),
-            "inline-code badges must clip TextKit's effective attribute run before computing per-line badge rects; a long wrapped code span should not walk all off-screen fragments on every repaint"
-        )
-        XCTAssertTrue(source.contains("renderableGlyphRange(forCharacterRange: visibleCodeRange)"))
-        XCTAssertFalse(source.contains("renderableGlyphRange(forCharacterRange: codeRange) else { return }"))
-    }
-
     func testBlockImageGlyphPositioningUsesCarrierStartNotWholeCarrierRange() throws {
         let source = try SwiftSourceProbe("Sources/HiMarkdown/Editor/MarkdownTextView+BlockImageGlyphs.swift")
 

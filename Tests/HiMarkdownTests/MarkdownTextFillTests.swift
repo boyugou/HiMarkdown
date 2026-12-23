@@ -15,9 +15,8 @@ final class MarkdownTextFillTests: XCTestCase {
 
     private func layOut(_ source: String, lineHeight: Double = 1.25) throws -> MarkdownTextView {
         overridePreference(EditorPreferences.lineHeightKey, with: lineHeight)
-        let editor = makeMarkdownTextViewFocusedEditor()
+        let editor = makeMarkdownTextViewFocusedEditor(size: NSSize(width: 620, height: 700))
         windows.append(editor.window)
-        editor.window.setContentSize(NSSize(width: 620, height: 700))
         editor.window.contentView?.layoutSubtreeIfNeeded()
         editor.container.updateText(source)
         editor.container.applyMarkdownRendering(preservingSelection: true)
