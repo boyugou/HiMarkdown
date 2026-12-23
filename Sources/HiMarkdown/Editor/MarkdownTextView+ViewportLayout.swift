@@ -36,4 +36,11 @@ extension MarkdownTextView {
         if isWorkingInTableCell, requestedScrollDepth == 0 { return false }
         return super.scrollToVisible(rect)
     }
+
+    /// The other way in which AppKit follows the caret after a layout: it keeps the distance between
+    /// the line of the caret and the top of the page. The line of a table is as tall as its grid.
+    override func scroll(_ point: NSPoint) {
+        if isWorkingInTableCell, requestedScrollDepth == 0 { return }
+        super.scroll(point)
+    }
 }
