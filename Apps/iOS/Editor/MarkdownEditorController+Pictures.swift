@@ -6,6 +6,10 @@ import UIKit
 extension MarkdownEditorController {
     static let renderedImageAvailableNotification = Notification.Name("himarkdown.renderedImageAvailable")
 
+    static func remotePictures(for settings: EditorRenderSettings) -> ((String) -> RemotePicture)? {
+        settings.loadsRemoteImages ? { MarkdownRemoteImageLoader.shared.picture(for: $0) } : nil
+    }
+
     @objc func renderedImageBecameAvailable() {
         renderAgain()
     }

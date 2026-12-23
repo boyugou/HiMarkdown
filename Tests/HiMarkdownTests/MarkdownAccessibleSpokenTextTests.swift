@@ -13,8 +13,11 @@ import XCTest
 /// scope (constructs fully contained in the requested range).
 @MainActor
 final class MarkdownAccessibleSpokenTextTests: XCTestCase {
+    /// The pictures of the document are still being read; `MissingPictureTests` has those that are missing.
     private func renderedContainer(_ source: String) -> MarkdownTextViewContainer {
         let container = MarkdownTextViewContainer()
+        container.documentURL = URL(fileURLWithPath: "/fixture/Note.md")
+        container.renderer.localImageLoader = { _, _ in .loading }
         container.updateText(source)
         container.applyMarkdownRendering(preservingSelection: true)
         return container
@@ -42,7 +45,7 @@ final class MarkdownAccessibleSpokenTextTests: XCTestCase {
         let container = renderedContainer(source)
         let full = NSRange(location: 0, length: (source as NSString).length)
         let spoken = try XCTUnwrap(container.textView.accessibilityAttributedString(for: full))
-        XCTAssertEqual(spoken.string, "Before. diagram After.")
+        XCTAssertEqual(spoken.string, "Before. diagram, This file is not an image. After.")
         XCTAssertFalse(spoken.string.contains(base64Token), "the raw base64 token must not be spoken")
     }
 

@@ -233,6 +233,7 @@ struct EditorWorkspaceView: View {
                 guard let session, session == document.sessionID else { return }
                 imageAccessNotice = folder.map { (session, $0) }
             },
+            onOpenImageFolder: onOpenImageFolder,
             lineEnding: document.lineEnding,
             renderSettings: renderSettings,
             syntaxOptions: syntaxOptions,

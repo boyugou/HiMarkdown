@@ -42,10 +42,11 @@ extension MarkdownTextView {
 
         // Double-clicking a rendered image opens it in a full-window lightbox.
         // A single click still falls through to place the caret for editing.
-        if event.clickCount == 2, let preview = imagePreview(at: point) {
-            MarkdownImageZoomOverlay.present(image: preview.image, altText: preview.altText, over: self)
+        if event.clickCount == 2, let preview = imagePreview(at: point), let image = preview.image {
+            MarkdownImageZoomOverlay.present(image: image, altText: preview.altText, over: self)
             return
         }
+        if isPlainPrimaryClick, handleMissingPictureClick(at: point) { return }
 
         // Same plain-click rule as the checkbox toggle above: a modified click
         // keeps its normal meaning (extend selection, etc.) instead of opening

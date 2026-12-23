@@ -223,7 +223,7 @@ public final class MarkdownBlockImageGlyph: NSObject {
 /// carrier character's rect. `baselineOffset` shifts the image vertically so
 /// its content sits on the text baseline.
 public final class MarkdownInlineImageGlyph: NSObject {
-    private let artwork: MarkdownGlyphArtwork
+    let artwork: MarkdownGlyphArtwork
     public let drawSize: CGSize
     public let baselineOffset: CGFloat
     public init(artwork: MarkdownGlyphArtwork, drawSize: CGSize, baselineOffset: CGFloat) {

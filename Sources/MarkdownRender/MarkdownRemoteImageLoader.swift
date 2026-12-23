@@ -1,17 +1,21 @@
 import Foundation
 import PlatformKit
 
+/// What is known about the picture at an address.
+public enum RemotePicture {
+    case image(PlatformImage)
+    case loading
+    case failed
+}
+
 /// Fetches `http`/`https` images for inline rendering, decoding them off the
 /// main thread and caching the results so a render pass never blocks on the
 /// network.
 ///
-/// The contract mirrors `DiagramRenderer`: `image(for:)` is a synchronous
-/// cache probe that, on a miss, enqueues an async fetch and returns `nil`. When a
-/// fetch finishes the loader calls `imageDidBecomeAvailable`, which the editor
-/// container wires to invalidate its last-rendered snapshot and run one more
-/// render pass that paints the now-cached image. The first render of a document
-/// with a remote image therefore shows nothing for that image; it appears on the
-/// follow-up pass once the bytes arrive.
+/// The contract mirrors `DiagramRenderer`: `picture(for:)` is a synchronous
+/// cache probe that, on a miss, enqueues an async fetch and answers `.loading`.
+/// When the fetch finishes the loader tells its observers, and each editor runs
+/// one more render pass that shows the image or says that it could not be loaded.
 ///
 /// Security posture (these are load-bearing, not advisory):
 ///
@@ -29,9 +33,9 @@ import PlatformKit
 /// - The payload must decode as a real platform image with positive dimensions; bytes
 ///   that are not a usable image are treated as a failure.
 ///
-/// Failures (rejected scheme aside) are remembered in `failedURLs` so a broken or
-/// non-image URL is not refetched on every render pass. The decoded-image cache
-/// is bounded by a pixel-cost budget, matching `MarkdownImageCache`.
+/// Failures are remembered, so a broken address is not asked again by every
+/// render pass. After `retryInterval` the next pass asks once more: the network
+/// can be back. The decoded-image cache is bounded by a pixel-cost budget, matching `MarkdownImageCache`.
 @MainActor
 public final class MarkdownRemoteImageLoader {
     public static let shared = MarkdownRemoteImageLoader()
@@ -63,16 +67,23 @@ public final class MarkdownRemoteImageLoader {
 
     private var cache: [URL: CacheEntry] = [:]
     private var inflight: Set<URL> = []
-    private var failedURLs: Set<URL> = []
+    private var failures: [URL: ContinuousClock.Instant] = [:]
+    private let retryInterval: Duration
     private let maxPixelCost: Int
     private var currentPixelCost = 0
     private var accessCounter: UInt64 = 0
 
     private let session: URLSession
 
-    public init(maxPixelCost: Int = 48_000_000) {
+    /// - Parameter protocolClasses: Tests answer requests themselves.
+    public init(
+        maxPixelCost: Int = 48_000_000, retryInterval: Duration = .seconds(60),
+        protocolClasses: [AnyClass]? = nil
+    ) {
         self.maxPixelCost = max(1, maxPixelCost)
+        self.retryInterval = retryInterval
         let configuration = URLSessionConfiguration.ephemeral
+        if let protocolClasses { configuration.protocolClasses = protocolClasses }
         configuration.httpShouldSetCookies = false
         configuration.httpCookieAcceptPolicy = .never
         configuration.httpCookieStorage = nil
@@ -87,33 +98,39 @@ public final class MarkdownRemoteImageLoader {
         )
     }
 
-    /// Returns the cached image for `urlString` if present, otherwise enqueues an
-    /// async fetch and returns `nil`. Returns `nil` immediately for any
-    /// non-`http(s)` URL or a URL already known to have failed.
-    public func image(for urlString: String) -> PlatformImage? {
-        guard let url = Self.remoteURL(from: urlString) else { return nil }
+    /// The cached image for `urlString`, or how far its fetch is. Starts the fetch
+    /// if there was none. An address that is not `http(s)` is never fetched.
+    public func picture(for urlString: String) -> RemotePicture {
+        guard let url = Self.remoteURL(from: urlString) else { return .failed }
 
         if var entry = cache[url] {
             accessCounter += 1
             entry.lastAccess = accessCounter
             cache[url] = entry
-            return entry.image
+            return .image(entry.image)
         }
-        guard !failedURLs.contains(url), !inflight.contains(url) else { return nil }
+        let failure = failures[url]
+        if !inflight.contains(url), failure.map({ $0.duration(to: .now) >= retryInterval }) ?? true {
+            startFetch(of: url)
+        }
+        return failure == nil ? .loading : .failed
+    }
 
+    private func startFetch(of url: URL) {
         inflight.insert(url)
         let maxBytes = Self.maxResponseBytes
         Task { @MainActor in
             let image = await Self.fetch(url: url, session: session, maxBytes: maxBytes)
             inflight.remove(url)
             if let image {
+                failures[url] = nil
                 store(image, for: url)
-                imageObservers.notifyImageDidBecomeAvailable()
-            } else {
-                failedURLs.insert(url)
+            } else if failures.updateValue(.now, forKey: url) != nil {
+                // The page says already that it could not be loaded.
+                return
             }
+            imageObservers.notifyImageDidBecomeAvailable()
         }
-        return nil
     }
 
     /// Parses `urlString` into an `http`/`https` URL, or `nil` for any other

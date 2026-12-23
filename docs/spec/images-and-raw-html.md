@@ -42,17 +42,34 @@ from Finder. Exports use those same folder permissions.
 **Status:** Supported
 
 An `http`/`https` image is fetched and rendered inline. The fetch is
-asynchronous and cached: the first render shows nothing for that image and it
-appears on the follow-up render once the bytes arrive, so a render pass never
-blocks on the network. Loading is on by default and gated by the **Load remote
-images** preference (General > Images); with it off, remote references stay as
-source text and no network request is made (local-file and `data:` images are
+asynchronous and cached: the first render shows a panel with the description of
+the image, and the image appears once the bytes arrive, so a render pass never
+blocks on the network. An address that gave no image is asked again after a
+minute. Loading is on by default and gated by the **Load remote images**
+preference (General > Images); with it off, no network request is made (local-file and `data:` images are
 unaffected either way). The fetch is deliberately narrow: only `http`/`https`
 URLs, an ephemeral session with no cookies or stored credentials, redirects
 refused if they leave `http`/`https`, a response-size cap and request timeout,
 and the payload must decode as a real image. The sandbox and Developer ID
 builds carry only the outbound-only `com.apple.security.network.client`
 entitlement (no server entitlement).
+
+### Images that cannot be shown
+
+**Status:** Supported
+
+An image on a line of its own that cannot be shown becomes a panel as wide as
+the text. It has the description of the image, or the name of its file, and the
+reason: the file was not found (with its path), it is not a picture, its folder
+needs access, the document is not saved and the path is relative, there is no
+address, the host did not answer with a picture, or remote images are turned
+off. While an image is on its way, the panel gives no reason and has the same
+height. An image in a sentence becomes a label with its description. VoiceOver
+reads both.
+
+The caret shows the source, as for every image in a sentence. On the Mac, a
+click on the panel puts the caret at the end of the address. Exports are not
+affected: they keep the reference.
 
 ### Badge / linked-image rendering
 

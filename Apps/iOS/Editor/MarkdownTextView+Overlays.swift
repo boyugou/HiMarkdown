@@ -274,11 +274,10 @@ extension MarkdownTextView {
                 let size = preview.bounds.size
                 let x = lineRect.minX + glyphLocation.x + textContainerInset.left + preview.bounds.origin.x
                 let y = lineRect.minY + textContainerInset.top + max(0, (lineRect.height - size.height) / 2)
-                positionImagePreviewLayer(
-                    at: index,
-                    image: preview.image,
-                    frame: CGRect(x: x, y: y, width: size.width, height: size.height)
-                )
+                let frame = CGRect(x: x, y: y, width: size.width, height: size.height)
+                traitCollection.performAsCurrent {
+                    positionImagePreviewLayer(at: index, image: preview.layerImage, frame: frame)
+                }
                 index += 1
             }
         }

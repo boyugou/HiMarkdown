@@ -20,6 +20,7 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A PDF has bookmarks for its headings, which Preview and other apps show as a table of contents. Its title, author, subject, and keywords come from the document's front matter.
 - Diagrams can be of every type in Mermaid 13, among them Kanban boards, packets, architectures, radar charts, treemaps, Venn and fishbone diagrams, and trees of files.
 - `<div style="page-break-after:always"></div>` starts a new page in PDF files and in print.
+- A picture that cannot be shown says why, beside its description or file name: the file was not found, the folder needs access, or the web address gave no picture. On the Mac, a click on it leads to the address in the source.
 
 ### Changed
 

@@ -1,4 +1,5 @@
 import MarkdownCore
+import MarkdownRender
 import UIKit
 
 extension MarkdownAccessibleSpokenText.Labels {
@@ -25,7 +26,8 @@ extension MarkdownEditorController {
             in: document,
             source: source,
             containedIn: full,
-            labels: .iOS
+            labels: .iOS,
+            missingPicture: { textView.textStorage.missingPicture(in: $0)?.spokenText }
         )
         guard !substitutions.isEmpty else { return nil }
         let result = NSMutableAttributedString(attributedString: textView.attributedText)

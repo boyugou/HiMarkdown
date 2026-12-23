@@ -84,11 +84,15 @@ public enum MarkdownAccessibleSpokenText {
     /// no well-defined semantics and risks corrupting VoiceOver's own
     /// position tracking (a substitution changes the range's rendered
     /// length).
+    ///
+    /// `missingPicture` gives the words for an image in a range when the page
+    /// says there why it cannot show it.
     public static func substitutions(
         in document: ParsedMarkdown,
         source: NSString,
         containedIn range: NSRange,
-        labels: Labels
+        labels: Labels,
+        missingPicture: (NSRange) -> String? = { _ in nil }
     ) -> [MarkdownAccessibleSpokenSubstitution] {
         var results: [MarkdownAccessibleSpokenSubstitution] = []
 
@@ -107,9 +111,9 @@ public enum MarkdownAccessibleSpokenText {
             guard isContained(span.sourceRange, in: range), !insideATable(span.sourceRange) else { continue }
             switch span.kind {
             case let .image(altText, _, _):
-                let spoken = altText.isEmpty
+                let spoken = missingPicture(span.sourceRange) ?? (altText.isEmpty
                     ? labels.emptyImagePlaceholder
-                    : MarkdownInlineText.visible(in: altText)
+                    : MarkdownInlineText.visible(in: altText))
                 guard let spoken else { continue }
                 results.append(MarkdownAccessibleSpokenSubstitution(range: span.sourceRange, spokenText: spoken))
             case .inlineMath:

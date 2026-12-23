@@ -67,11 +67,7 @@ public extension MarkdownAttributeRenderer {
                     attributes[.hiMarkdownToolTip] = tooltip
                 }
             case .image(_, let destination, let title):
-                attributes = [
-                    .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize - 1.5), weight: .medium),
-                    .foregroundColor: settings.palette.color(.accent),
-                    .backgroundColor: settings.palette.color(.codeBackground)
-                ]
+                attributes = [.foregroundColor: settings.palette.color(.text)]
                 if let tooltip = destinationTooltip(destination: destination, title: title) {
                     attributes[.hiMarkdownToolTip] = tooltip
                 }
@@ -219,7 +215,7 @@ public extension MarkdownAttributeRenderer {
                     )
                 }
             }
-            let appliedImagePreview = applyImageAttachmentIfAvailable(
+            applyImageAttachmentIfAvailable(
                 to: attributed,
                 span: span,
                 width: width,
@@ -228,20 +224,6 @@ public extension MarkdownAttributeRenderer {
             )
             if blockImageFreeze {
                 freezeBlockImageLine(in: attributed, span: span, source: document.source)
-            }
-            // An empty-alt image (`![](path)`) that got no preview has no
-            // visible characters at all: the alt badge is empty and the whole
-            // span (which is pure markup) was just concealed above. Restore a
-            // visible badge over the literal source so the construct stays
-            // discoverable and editable instead of rendering as a blank gap.
-            // `styleMarkup(.revealed)` is not enough here — it only recolors,
-            // while the conceal also shrank the font.
-            if !appliedImagePreview, case .image = span.kind,
-               span.contentRange.length == 0, visibility == .concealed {
-                attributed.addAttributes([
-                    .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize - 1.5), weight: .medium),
-                    .foregroundColor: settings.palette.color(.secondaryText)
-                ], range: span.sourceRange)
             }
             // Keep a base64 data: payload collapsed even when revealed/in source
             // — users never hand-edit it, and the huge token is costly to lay out.

@@ -2,12 +2,10 @@ import MarkdownCore
 import PlatformKit
 
 public extension MarkdownAttributeRenderer {
-    /// Renders a lone `<img>` raw-HTML block as an inline image preview when the
-    /// block is concealed (caret outside) and the image resolves, honoring the
-    /// tag's `width`/`height`. Returns `true` when handled; `false` leaves the
-    /// caller to apply the raw-HTML metadata styling (caret inside the block,
-    /// the block isn't a lone `<img>`, or the image can't be loaded — in which
-    /// case the raw tag stays visible/editable).
+    /// Renders a lone `<img>` raw-HTML block as a picture, or as the panel that
+    /// says why it is missing, honoring the tag's `width`/`height`. Returns
+    /// `true` when handled; `false` leaves the caller to apply the raw-HTML
+    /// styling (the caret is inside the block, or it isn't a lone `<img>`).
     func applyHTMLImageBlockIfNeeded(
         to attributed: NSMutableAttributedString,
         block: MarkdownBlock,
@@ -20,13 +18,11 @@ public extension MarkdownAttributeRenderer {
         guard width > 0,
               block.sourceRange.location != NSNotFound,
               block.sourceRange.length > 0,
-              NSMaxRange(block.sourceRange) <= ns.length,
-              let parsed = MarkdownHTMLImageTag.parse(ns.substring(with: block.sourceRange)),
-              let preview = imagePreview(
-                  destination: parsed.src,
-                  width: width,
+              NSMaxRange(block.sourceRange) <= ns.length else { return false }
+        guard let parsed = MarkdownHTMLImageTag.parse(ns.substring(with: block.sourceRange)),
+              let lookup = lookUpPicture(
+                  at: parsed.src,
                   imageBaseURL: imageBaseURL,
-                  requestedSize: (parsed.width, parsed.height),
                   loadsPreview: visibilityPolicy.visibility(for: block) == .concealed,
                   onPermissionDenied: { folder in
                       attributed.addAttribute(
@@ -35,8 +31,22 @@ public extension MarkdownAttributeRenderer {
                           range: NSRange(location: block.sourceRange.location, length: 1)
                       )
                   }
-              ) else {
-            return false
+              ) else { return false }
+        let preview = switch lookup {
+        case .picture(let image):
+            MarkdownImagePreview(
+                image: image,
+                bounds: fittedImageBounds(
+                    for: image.size, availableWidth: width, requestedSize: (parsed.width, parsed.height)
+                ),
+                altText: parsed.alt
+            )
+        case .missing(let reason):
+            MarkdownImagePreview(
+                missing: missingPicture(reason, altText: parsed.alt, destination: parsed.src, isLabel: false),
+                width: width,
+                distanceToAddress: parsed.srcEnd
+            )
         }
 
         let range = block.sourceRange

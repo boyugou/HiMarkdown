@@ -30,6 +30,7 @@ extension MarkdownEditorView {
     func configure(_ view: MarkdownTextViewContainer) {
         view.documentPositions = documentPositions
         view.localImages.onFolderAccessNeeded = onImageFolderAccessNeeded
+        view.localImages.openFolder = onOpenImageFolder
         view.documentURL = documentURL
         view.workspaceImageAccess = workspaceImageAccess
         view.preferredLineEnding = lineEnding

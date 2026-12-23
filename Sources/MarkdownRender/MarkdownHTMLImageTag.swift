@@ -10,6 +10,9 @@ import PlatformKit
 public enum MarkdownHTMLImageTag {
     public struct Parsed: Equatable {
         let src: String
+        /// Where the address ends in the text of the block.
+        let srcEnd: Int
+        let alt: String
         let width: CGFloat?
         let height: CGFloat?
     }
@@ -24,24 +27,27 @@ public enum MarkdownHTMLImageTag {
         let afterTag = trimmed[trimmed.index(after: tagEnd)...].trimmingCharacters(in: .whitespacesAndNewlines)
         guard afterTag.isEmpty else { return nil }
 
-        guard let src = attribute("src", in: trimmed), !src.isEmpty else { return nil }
+        guard let src = attribute("src", in: blockText), !src.value.isEmpty else { return nil }
         return Parsed(
-            src: src,
-            width: attribute("width", in: trimmed).flatMap(numericValue),
-            height: attribute("height", in: trimmed).flatMap(numericValue)
+            src: src.value,
+            srcEnd: src.end,
+            alt: attribute("alt", in: blockText)?.value ?? "",
+            width: attribute("width", in: blockText).flatMap { numericValue($0.value) },
+            height: attribute("height", in: blockText).flatMap { numericValue($0.value) }
         )
     }
 
-    /// Value of `name="…"` or `name='…'` (case-insensitive name), or `nil`.
+    /// Value of `name="…"` or `name='…'` (case-insensitive name) and where it ends, or `nil`.
     /// The name must start at an attribute boundary so `attribute("width", …)`
     /// doesn't match the `width` inside `data-width="…"`.
-    private static func attribute(_ name: String, in tag: String) -> String? {
+    private static func attribute(_ name: String, in tag: String) -> (value: String, end: Int)? {
         let pattern = "(?<![\\w-])\(name)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')"
         guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { return nil }
         let ns = tag as NSString
         guard let match = regex.firstMatch(in: tag, range: NSRange(location: 0, length: ns.length)) else { return nil }
         for group in 1...2 where match.range(at: group).location != NSNotFound {
-            return ns.substring(with: match.range(at: group))
+            let range = match.range(at: group)
+            return (ns.substring(with: range), NSMaxRange(range))
         }
         return nil
     }

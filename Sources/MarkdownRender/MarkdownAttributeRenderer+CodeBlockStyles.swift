@@ -268,7 +268,7 @@ public extension MarkdownAttributeRenderer {
         }
     }
 
-    private func themedCodeBlockBorderColor() -> PlatformColor {
+    func themedCodeBlockBorderColor() -> PlatformColor {
         if let prefersDark = settings.palette.theme.prefersDarkAppearance {
             return settings.palette.color(.secondaryText).withAlphaComponent(prefersDark ? 0.22 : 0.18)
         }
