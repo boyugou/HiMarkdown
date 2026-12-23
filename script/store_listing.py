@@ -11,6 +11,7 @@ once, before a release. `translates` names the English text a translation was ma
 
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -77,7 +78,8 @@ def problems(language: str) -> list[str]:
             continue
         if bullets(text) != bullets(original) or text.count("\n\n") != original.count("\n\n"):
             found.append(f"{name}: the lists or paragraphs differ from the English ones")
-        found += [f"{name}: keep {word!r}" for word in UNCHANGED if word in original and word not in text]
+        named = [word for word in UNCHANGED if re.search(rf"(?<!\w){re.escape(word)}(?!\w)", original)]
+        found += [f"{name}: keep {word!r}" for word in named if word not in text]
         if name.startswith("description") and "Hi Markdown" not in text:
             found.append(f"{name}: keep the product name")
         if language != SOURCE and text == original:

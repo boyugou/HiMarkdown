@@ -41,6 +41,9 @@ else:
 
 failed = False
 for language in languages:
+    if not (RESOURCES / f"{language}.lproj/Welcome.markdown").exists():
+        print(f"no {language} welcome document")
+        failed = True
     translations = table(language)
     for text, source in used.items():
         translation = translations.get(text)
