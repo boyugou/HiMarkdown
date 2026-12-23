@@ -269,7 +269,9 @@ final class TableCellEditingUITests: EditorUITestCase {
             XCTAssertGreaterThanOrEqual(app.buttons[action].frame.minX, textView.frame.minX)
             XCTAssertLessThanOrEqual(app.buttons[action].frame.maxX, textView.frame.maxX)
         }
-        XCTAssertFalse(app.buttons["Bold"].exists, "document formatting must not target the caret behind this cell")
+        XCTAssertFalse(
+            app.buttons["editor.bold"].exists, "document formatting must not target the caret behind this cell"
+        )
         capture("table-cell-editing", app: app)
         moveCaretToEnd(of: field)
         field.typeText("X")
@@ -295,6 +297,30 @@ final class TableCellEditingUITests: EditorUITestCase {
         app.buttons["table-cell.done"].tap()
         XCTAssertTrue(waitForValue(spoken.replacingOccurrences(of: "Alpha", with: "AlphaXZ"), in: textView))
         XCTAssertFalse(finalField.exists)
+    }
+
+    func testInsertingATableAndAddingARowBelowTheHeader() throws {
+        let app = try launchEditor(source: "", caret: 0)
+        let field = app.textViews["table-cell.editor"]
+        app.buttons["editor.insert"].tap()
+        app.buttons["Table"].firstMatch.tap()
+        XCTAssertTrue(waitForValue("", in: field))
+        field.typeText("Tree")
+        app.buttons["table-cell.next"].tap()
+        field.typeText("Height")
+        app.buttons["table-cell.table"].tap()
+        let below = app.buttons["Insert Row Below"].firstMatch
+        XCTAssertTrue(below.waitForExistence(timeout: 5))
+        capture("table-commands", app: app)
+        below.tap()
+        XCTAssertTrue(waitForValue("", in: field))
+        field.typeText("Oak")
+        app.buttons["table-cell.done"].tap()
+        XCTAssertTrue(waitForValue(
+            "Table, 2 rows, 3 columns. Row 1: Tree: Oak, Height: empty, Column 3: empty. "
+                + "Row 2: Tree: empty, Height: empty, Column 3: empty\n",
+            in: app.textViews.firstMatch
+        ), String(describing: app.textViews.firstMatch.value))
     }
 
     /// A tap puts the caret under the finger, so a test that adds to the end of a

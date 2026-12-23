@@ -44,8 +44,8 @@ final class MarkdownTextView: UITextView {
         // as cramped. Sides are re-derived per width in layoutSubviews for column
         // centering, so only the vertical inset is fixed here.
         textContainerInset = UIEdgeInsets(top: 28, left: 12, bottom: 28, right: 12)
-        autocorrectionType = .no
-        autocapitalizationType = .none
+        // The caret decides about capitals, spelling and corrections; see MarkdownTypingHelp.
+        typingHelp = .none
         smartDashesType = .no
         smartQuotesType = .no
         smartInsertDeleteType = .no
@@ -59,7 +59,6 @@ final class MarkdownTextView: UITextView {
         tableLongPress.addTarget(self, action: #selector(handleTableLongPress(_:)))
         tableLongPress.delegate = self
         addGestureRecognizer(tableLongPress)
-        spellCheckingType = .no
         alwaysBounceVertical = true
         keyboardDismissMode = .interactive
         contentMode = .redraw
@@ -144,7 +143,7 @@ final class MarkdownTextView: UITextView {
     // delimiters (**, *) instead of applying font traits the source can't carry.
     override func toggleBoldface(_ sender: Any?) { onToggleBold?() }
     override func toggleItalics(_ sender: Any?) { onToggleItalic?() }
-    override func toggleUnderline(_ sender: Any?) {} // Markdown has no underline.
+    override func toggleUnderline(_ sender: Any?) { onCommand?(.underline) }
 
     override func paste(_ sender: Any?) {
         if onPaste?(.general) != true { super.paste(sender) }
@@ -181,6 +180,7 @@ final class MarkdownTextView: UITextView {
         }
         add("Bold", "b", .command, #selector(boldCommand))
         add("Italic", "i", .command, #selector(italicCommand))
+        add("Underline", "u", .command, #selector(underlineCommand))
         add("Insert Link", "k", .command, #selector(insertLinkCommand))
         add("Inline Code", "e", .command, #selector(inlineCodeCommand))
         add("Strikethrough", "x", [.command, .shift], #selector(strikethroughCommand))
@@ -191,7 +191,7 @@ final class MarkdownTextView: UITextView {
         add("Code Block", "c", [.command, .alternate], #selector(codeBlockCommand))
         add("Math Block", "m", [.command, .alternate], #selector(mathBlockCommand))
         add("Clear Formatting", "\\", .command, #selector(clearFormattingCommand))
-        add("Thematic Break", "-", [.command, .alternate], #selector(thematicBreakCommand))
+        add("Divider", "-", [.command, .alternate], #selector(thematicBreakCommand))
         add("Toggle Comment", "/", [.command, .alternate], #selector(toggleCommentCommand))
         add("Toggle Task Completion", "u", [.command, .shift], #selector(toggleTaskCheckboxCommand))
         add("Increase Indent", "]", .command, #selector(increaseIndentCommand))
@@ -222,6 +222,7 @@ final class MarkdownTextView: UITextView {
     @objc func copyPlainTextCommand() { onCommand?(.copyPlainText) }
     @objc private func boldCommand() { onCommand?(.bold) }
     @objc private func italicCommand() { onCommand?(.italic) }
+    @objc private func underlineCommand() { onCommand?(.underline) }
     @objc private func insertLinkCommand() { onInsertLink?() }
     @objc private func inlineCodeCommand() { onCommand?(.inlineCode) }
     @objc private func strikethroughCommand() { onCommand?(.strikethrough) }
@@ -476,6 +477,7 @@ enum EditorKeyCommand {
     case copyPlainText
     case bold
     case italic
+    case underline
     case inlineCode
     case strikethrough
     case highlight

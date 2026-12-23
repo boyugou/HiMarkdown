@@ -185,10 +185,45 @@ With no selection, an inline format chosen on an empty line or between words
 waits for the next typed text and applies to it. Choosing it again cancels it.
 Inside code, commands that would write Markdown markers are unavailable.
 
-On Mac, iPhone, and iPad, ⌘K creates a link or opens **Edit Link** when the selection is already
-in a link. The Link button above the iPhone and iPad keyboard does the same. Use **Remove Link** to remove its Markdown markup. Pasting a URL
-over a linked label updates the address and keeps the label and title. Editing
-a reference link changes that occurrence of the link.
+On Mac, iPhone, and iPad, ⌘K creates a link or opens **Edit Link** when the
+selection is already in a link. Insert → Link on iPhone and iPad does the same.
+Use **Remove Link** to remove its Markdown markup. Pasting a URL over a linked
+label updates the address and keeps the label and title. Editing a reference
+link changes that occurrence of the link.
+
+On iPhone and iPad, a new link starts in the **Add Link** form, and nothing is
+written before it has an address. The selected words fill in the text; a
+selected address fills in the address. Links in the selected words are flattened,
+and brackets that would break the link are escaped. An address without a scheme
+that names a web site or a mailbox gets `https://` or `mailto:`; file names,
+paths, and `#headings` stay as typed. Without a text, a web address becomes
+`<https://example.com>`. The form asks the system what *kind* of text the
+clipboard holds and offers the system's Paste button for an address, so that
+the clipboard is never read without the person's tap. Pasting an address over
+selected words in the document makes the link at once. Each way is one undo step.
+
+### Controls around the keyboard on iPhone and iPad
+
+**Status:** Supported.
+
+On iPhone, one bar above the keyboard shows all its controls at 44 points or
+more, on a 375-point screen too: Text Styles, Bold, Italic, Task List, List,
+Insert, Undo, and Hide Keyboard. In a list, Italic and Task List make room for
+Decrease Indent and Increase Indent. A phone on its side shows every inline
+style, the three lists, and Redo without a menu. Touch and hold Undo for Redo.
+
+Text Styles opens a panel in the place and at the height of the keyboard: Title,
+Heading, Subheading, and Body, the inline styles, Quote, and Code Block. It stays
+open while several styles are chosen and marks those that apply at the caret.
+Body takes a heading, list marker, quote, or code fence off the line. Insert
+offers a picture, table, link, code block, formula, footnote, callout, and
+divider. A formula goes into the line where there is text and becomes a block
+on an empty line.
+
+On iPad, the same commands stand in the system's shortcut bar beside the word
+suggestions. The system's own Undo, Redo, and hide-keyboard controls are not
+repeated. With a hardware keyboard, an iPhone keeps the bar at the bottom of the
+screen, and an iPad shows its shortcut bar.
 
 ## List and blockquote continuation
 
@@ -608,9 +643,9 @@ are. In source-code mode it changes every match in the file.
 Hi Markdown uses the native system spellcheck: continuous spell checking is on
 (misspellings underlined) and the Edit → Spelling and Grammar panel and the
 contextual menu work as in other macOS apps, including Learn / Ignore Spelling
-and language selection. Autocorrect (automatic spelling *correction*) is
-deliberately off — silently rewriting words would violate the source-fidelity
-invariant — as is grammar checking. Content-aware exclusions (below) suppress
+and language selection. On the Mac, automatic spelling *correction* is
+deliberately off, because words would change without the person's doing, and so
+is grammar checking. Content-aware exclusions (below) suppress
 checking over non-prose content; a dedicated in-app language/disable setting is
 the remaining Planned refinement.
 
@@ -648,6 +683,31 @@ link keeps its visible prose text checked — only the destination is non-prose,
 and it sits outside the text. HTML entities (e.g. `&nbsp;`) and
 footnote-definition labels are likewise ignored, and auto-capitalization is
 disabled after and inside inline math.
+
+### Spelling, capitals, and correction on iPhone and iPad
+
+**Status:** Supported.
+
+In prose, the software keyboard capitalizes sentences, marks misspelled words,
+and suggests words. It also corrects them unless **Correct Spelling
+Automatically** in Settings is off or the system's own Auto-Correction is. The
+switch is on by default: people expect it from a phone keyboard, a correction is
+visible, and one Undo or one press of Delete takes it back.
+
+Nothing changes on its own where the characters are not natural language: fenced and
+indented code, inline code, math, link and image addresses, reference
+definitions, HTML tags and comments, front matter, a table's delimiter row, wiki
+links, tags, `\commands`, and `:shortcodes:`. The text before the caret decides,
+so a code span or an address that is still being typed counts already. The same
+rules apply in table cells. In literal text, two spaces stay two spaces instead
+of becoming a period.
+
+The keyboard loads its settings again only when the caret crosses such a border,
+after the keystroke is complete, and never while an input method composes text.
+Its row of suggestions stays in literal text, because the bar above it would jump
+otherwise; a suggestion there is used only when it is tapped. Behind the marker
+of a list item, heading, or quote the keyboard starts with a capital letter.
+With Smart Punctuation on, a corrected contraction gets a typographic apostrophe.
 
 ## Move line / paragraph up and down
 

@@ -71,7 +71,7 @@
 "Row %d" = "第 %d 列";
 "empty" = "空";
 "Start writing in Markdown…" = "開始用 Markdown 寫作…";
-"Thematic Break" = "分隔線";
+"Divider" = "分隔線";
 "Toggle Comment" = "切換註解";
 "Select" = "選取";
 "Move" = "移動";

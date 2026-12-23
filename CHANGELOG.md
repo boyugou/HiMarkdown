@@ -8,12 +8,17 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- The iPhone and iPad keyboard capitalizes sentences, marks misspelled words, suggests words, and corrects them. Code, formulas, addresses, HTML, and front matter stay as typed. Correct Spelling Automatically in Settings turns the correction off.
+- On iPhone and iPad, Insert adds a picture, table, link, code block, formula, footnote, callout, or divider. Underline is available too, also with ⌘U.
+- A new table on iPhone and iPad opens in its first cell. While a cell is edited, a menu adds, moves, and deletes rows and columns, aligns the column, and deletes the table.
 - A PDF has the paper size, margins, and page numbers that you choose: in the save panel on Mac, and in the settings on iPhone and iPad. Each Heading 1 can start a new page.
 - A PDF has bookmarks for its headings, which Preview and other apps show as a table of contents. Its title, author, subject, and keywords come from the document's front matter.
 - `<div style="page-break-after:always"></div>` starts a new page in PDF files and in print.
 
 ### Changed
 
+- On iPhone, one bar above the keyboard shows all its controls without scrolling, and Text Styles opens Title, Heading, Subheading, Body, quotes, code, and the styles for words in place of the keyboard. On iPad, the commands are in the shortcut bar beside the word suggestions.
+- Adding a link on iPhone and iPad asks for its text and address and offers to paste an address from the clipboard.
 - Documents have a new, calmer look on every device. The space between two paragraphs, around headings, lists, code, tables, pictures, and formulas follows one set of rules and grows with the text size.
 - Bullets, numbers, and checkboxes stand in one column, and the text of all lists starts at the same place. Code, tables, and quotes in a list item start where its text starts.
 - Headings stand out by size and space. The lines below the first two levels are gone.
@@ -27,6 +32,7 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Pasting an address over selected words on iPhone and iPad links them. Before, the words were replaced.
 - On the Mac, a click in a tall table cell no longer moves the page. Near the end of a document it could jump to another part of the cell.
 - On iOS 18, an email link that you drop into a document gets the address as its text.
 - On iPhone and iPad, the export of a long document to PDF no longer gives up after 15 seconds.

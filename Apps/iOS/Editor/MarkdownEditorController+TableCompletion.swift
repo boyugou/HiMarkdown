@@ -188,12 +188,9 @@ extension MarkdownEditorController {
               ),
               context.displayText.isLiterallyEqual(to: cell.text) else { return }
         presentCellEditor(for: context)
-        activeCellField?.installDocumentHistory { [weak self] field, redo in
-            self?.performTableDocumentHistory(from: field, redo: redo) == true
-        }
     }
 
-    private func performTableDocumentHistory(from field: TableCellField, redo: Bool) -> Bool {
+    func performTableDocumentHistory(from field: TableCellField, redo: Bool) -> Bool {
         guard field === activeCellField, field.markedTextRange == nil,
               let context = field.context, field.text.isLiterallyEqual(to: context.displayText),
               let manager = textView.undoManager, redo ? manager.canRedo : manager.canUndo else { return false }

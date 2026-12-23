@@ -253,19 +253,30 @@ The touch app edits the same plain `.md` files with the same rendering engine.
 - **Changes on another device.** What another device, app, or window writes into an
   open document appears in it and joins what you typed. If both changed the same
   lines, the app asks whether to keep both versions or one of them.
-- **Editing.** Tap a checkbox to toggle it, and tap a table cell to edit it in
-  place. The toolbar above the keyboard puts formatting one tap away and shows
-  which formats are active. A format chosen on an empty line or between words
-  applies to what you type next. Return continues lists and quotes, and ordered
-  lists renumber themselves.
-- **Links.** The Link button and ⌘K add a link, or open an existing one so that
-  you can change or remove its address. A link to another note opens the note,
-  at the linked heading when the address has one.
+- **Editing.** Tap a checkbox to toggle it. The bar above the keyboard shows
+  which formats are active and has the most frequent ones; in a list, it moves
+  items in and out. **Text Styles** (Aa) opens Title, Heading, Subheading, Body,
+  quotes, code, and all the styles for words in place of the keyboard. The **+**
+  menu adds pictures, tables, links, code blocks, formulas, footnotes, callouts,
+  and dividers. Touch and hold Undo for Redo. A format chosen on an empty line or
+  between words applies to what you type next. Return continues lists and quotes,
+  and ordered lists renumber themselves.
+- **Spelling.** The keyboard capitalizes sentences and corrects words in prose,
+  and leaves code, formulas, addresses, and front matter as you type them. Turn
+  the correction off with **Correct Spelling Automatically** in Settings.
+- **Tables.** Tap a cell to edit it. The Table button in the bar adds, moves,
+  and deletes rows and columns, aligns a column, and deletes the table. Next goes
+  from cell to cell and adds a row after the last one.
+- **Links.** **+ → Link** and ⌘K ask for the text and the address, or open an
+  existing link so that you can change or remove its address. Paste an address
+  over selected words to link them at once. A link to another note opens the
+  note, at the linked heading when the address has one.
 - **Pictures, tables, formulas, and code blocks.** Delete beside a rendered one
   selects it first, and a second press removes it whole.
-- **iPad.** Touch and hold a document and choose **Open in New Window**, or drag it
-  to the edge of the screen, to have two side by side. A hardware keyboard gets
-  the full shortcut set.
+- **iPad.** The formats are in the shortcut bar beside the word suggestions. Touch
+  and hold a document and choose **Open in New Window**, or drag it to the edge of
+  the screen, to have two side by side. A hardware keyboard gets the full shortcut
+  set.
 - **Find, share, and hand off.** Find and replace uses the system find panel.
   Share sends the Markdown file together with its local pictures, or a PDF, a web page,
   or an EPUB book with offline math and diagrams. The settings hold the paper size,

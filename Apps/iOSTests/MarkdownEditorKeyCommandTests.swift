@@ -34,7 +34,7 @@ final class MarkdownEditorKeyCommandTests: XCTestCase {
         XCTAssertNotNil(command(textView, input: "\\", .command), "Clear Formatting is command-backslash")
         XCTAssertNotNil(
             command(textView, input: "-", [.command, .alternate]),
-            "Thematic Break is command-option-hyphen"
+            "Divider is command-option-hyphen"
         )
         XCTAssertNotNil(command(textView, input: "/", [.command, .alternate]), "Toggle Comment is command-option-slash")
         XCTAssertNotNil(command(textView, input: "u", [.command, .shift]), "Toggle Task Completion is command-shift-U")

@@ -85,6 +85,16 @@ enum EditorPreferenceStore {
             .set(accentColorID, forKey: accentColorIDKey)
     }
 
+    private static let correctsSpellingKey = "himarkdown.correctsSpelling"
+
+    /// Whether the keyboard may replace a misspelled word as you type. On by
+    /// default: a phone keyboard depends on it, the change is visible and one
+    /// Delete takes it back, and it stops wherever text has to stay as typed.
+    static var correctsSpelling: Bool {
+        get { UserDefaults.standard.object(forKey: correctsSpellingKey) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: correctsSpellingKey) }
+    }
+
     private static let smartPunctuationKey = "himarkdown.smartPunctuation"
 
     /// Whether typed straight quotes / hyphens convert to curly quotes and

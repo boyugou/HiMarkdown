@@ -102,6 +102,19 @@ the native caret without reopening the cell. Touching and holding a cell opens
 it with the word under the finger selected. Opening another document saves the
 open cell first.
 
+While a cell is edited, the controls around the keyboard belong to the table: the
+Table menu, the inline styles for the words of the cell, Previous Cell, Next Cell,
+Undo and Redo, Cancel, and Done. The Table menu has the Mac's commands: insert a
+row above or below, insert a column on the left or right, align the column, move
+the row or column, and delete the row, the column, or the whole table. Choosing
+the current alignment again clears it. Left and right are as displayed, also in a
+right-to-left table. A new row or column opens its first empty cell, a moved cell
+stays open where it went, and after a deletion the neighboring cell opens. The
+cell's typing and the command are separate undo steps, and Undo in a cell without
+typing goes on to the document.
+
+Insert → Table makes three columns and two rows and opens the first header cell.
+
 On the onscreen keyboard, **Return** starts a new line inside the cell.
 Use the arrows above the keyboard to save the visible text and move to the
 previous or next cell. They wrap across rows. In the last cell, the forward
@@ -210,6 +223,7 @@ menu and from a right-click context menu on a table cell:
 | Insert Column | Insert an empty column beside the current column. |
 | Delete Column | Remove the current column. |
 | Align Left / Center / Right / Clear | Set or clear the cursor column's alignment, rewriting the delimiter-row colons. |
+| Delete Table | iPhone and iPad: remove the table and the blank line that set it apart. |
 | Format Table | Align source-pipe widths so columns line up in the raw text, measuring width by East Asian display width so CJK and other wide characters stay aligned in a monospaced font. Alignment markers are preserved, and the command is idempotent on an already-aligned table. |
 | Sort Column Ascending / Descending | Reorder content rows by the cursor column. Comparison is numeric when every cell in the column parses as a number; otherwise it is case-insensitive lexicographic. |
 

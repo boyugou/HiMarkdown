@@ -71,7 +71,7 @@
 "Row %d" = "แถวที่ %d";
 "empty" = "ว่าง";
 "Start writing in Markdown…" = "เริ่มเขียนใน Markdown…";
-"Thematic Break" = "เส้นแบ่งหัวข้อ";
+"Divider" = "เส้นแบ่งหัวข้อ";
 "Toggle Comment" = "สลับความคิดเห็น";
 "Select" = "เลือก";
 "Move" = "ย้าย";

@@ -71,7 +71,7 @@
 "Row %d" = "Wiersz %d";
 "empty" = "puste";
 "Start writing in Markdown…" = "Zacznij pisać w formacie Markdown…";
-"Thematic Break" = "Linia tematyczna";
+"Divider" = "Linia tematyczna";
 "Toggle Comment" = "Przełącz komentarz";
 "Select" = "Wybierz";
 "Move" = "Przenieś";

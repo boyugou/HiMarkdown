@@ -71,7 +71,7 @@
 "Row %d" = "Рядок %d";
 "empty" = "порожньо";
 "Start writing in Markdown…" = "Почніть писати в Markdown…";
-"Thematic Break" = "Тематичний роздільник";
+"Divider" = "Тематичний роздільник";
 "Toggle Comment" = "Закоментувати або розкоментувати";
 "Select" = "Вибрати";
 "Move" = "Перемістити";
