@@ -152,7 +152,7 @@ final class MarkdownFormattingShowcaseFixtureTests: XCTestCase {
 
         // ==Marked text== renders with a highlight background.
         let marked = attributes(at: "Marked text")
-        XCTAssertNotNil(marked[.backgroundColor], "highlight carries a background")
+        XCTAssertNotNil(marked[.hiMarkdownHighlight], "highlight carries a background")
 
         // 19^th^ superscript and H~2~O subscript carry baseline offsets.
         let sup = attributes(at: "19^th^", offset: 3)

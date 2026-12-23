@@ -327,7 +327,7 @@ final class MarkdownTextView: UITextView {
         // the foreground glyphs that replace concealed markup.
         drawQuotesAndCallouts(in: rect)
         drawCodeBlockPanels(in: rect)
-        drawInlineCodeBackgrounds(in: rect)
+        drawTextFills(in: rect)
         drawThematicBreaks(in: rect)
         drawPlaceholderIfNeeded()
         super.draw(rect)

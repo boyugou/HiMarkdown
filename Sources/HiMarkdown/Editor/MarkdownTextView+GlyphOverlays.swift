@@ -157,7 +157,7 @@ extension MarkdownTextView {
 
         // Inline-code pills and block-list overlays (quote bars, dividers, rules,
         // alerts) extend beyond the edited glyph line; repaint their full bounds.
-        invalidateInlineCodeBadges(intersectingCharacterRange: clamped)
+        invalidateTextFills(intersectingCharacterRange: clamped)
         invalidateBlockListOverlays(intersectingCharacterRange: clamped)
 
         if overlayInvalidation.needsFullViewFallback {
