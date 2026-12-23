@@ -317,8 +317,8 @@ final class TableCellEditingUITests: EditorUITestCase {
         field.typeText("Oak")
         app.buttons["table-cell.done"].tap()
         XCTAssertTrue(waitForValue(
-            "Table, 2 rows, 3 columns. Row 1: Tree: Oak, Height: empty, Column 3: empty. "
-                + "Row 2: Tree: empty, Height: empty, Column 3: empty\n",
+            "Table, 2 rows, 3 columns. Row 1: Tree: Oak, Height: empty, empty. "
+                + "Row 2: Tree: empty, Height: empty, empty\n",
             in: app.textViews.firstMatch
         ), String(describing: app.textViews.firstMatch.value))
     }

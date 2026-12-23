@@ -14,17 +14,16 @@ final class KeyboardFormattingUITests: EditorUITestCase {
         let source = "Intro\n\n"
         let app = try launchEditor(source: source, caret: source.utf16.count)
         let editor = app.textViews.firstMatch
-        let bold = app.buttons["editor.bold"]
-        bold.tap()
+        tapBold(in: app)
         XCTAssertTrue(waitForValue(source, in: editor), "Choosing Bold leaves the document alone")
-        XCTAssertTrue(bold.isSelected)
+        XCTAssertTrue(isBoldOn(in: app))
         capture("bold-chosen-on-an-empty-line", app: app)
         app.typeText("x")
         XCTAssertTrue(waitForValue("Intro\n\n**x**", in: editor))
         app.typeText("\n")
         app.typeText("a")
         XCTAssertTrue(waitForValue("Intro\n\n**x**\n\na", in: editor))
-        XCTAssertFalse(bold.isSelected)
+        XCTAssertFalse(isBoldOn(in: app))
     }
 
     func testTypingAndDeletingAcrossABoldEdgeKeepsItsMarkersPaired() throws {
@@ -70,7 +69,9 @@ final class KeyboardFormattingUITests: EditorUITestCase {
             source: source, caret: (source as NSString).range(of: "count").location,
             spokenValue: "Before\n\nswift code block: let count = 6\n"
         )
-        XCTAssertFalse(app.buttons["editor.bold"].isEnabled)
+        // Bold is in the menu of Text Styles on a small iPad.
+        let bold = app.buttons["editor.bold"]
+        XCTAssertFalse(bold.exists && bold.isEnabled)
         XCTAssertFalse(app.buttons["editor.list"].isEnabled)
         capture("controls-inside-code", app: app)
     }
@@ -110,7 +111,7 @@ final class KeyboardFormattingUITests: EditorUITestCase {
         styles.tap()
         XCTAssertTrue(app.keys["space"].waitForExistence(timeout: 5))
         app.typeText("s")
-        XCTAssertTrue(waitForValue("## > Trails", in: editor) || waitForValue("> Trails", in: editor))
+        XCTAssertTrue(waitForValue("> ## Trails", in: editor), String(describing: editor.value))
     }
 
     func testAddingALinkToTheSelectedWords() throws {
