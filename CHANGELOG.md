@@ -6,6 +6,8 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.51] - 2026-12-22
+
 ### Added
 
 - On iPhone and iPad, documents outside the app are edited where they are. A file opened from the Files app, from iCloud Drive, or from another service keeps its place, and changes are saved there. Before, it was copied into My Files, and the original never changed.
