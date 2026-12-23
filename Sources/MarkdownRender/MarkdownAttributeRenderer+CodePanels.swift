@@ -24,7 +24,7 @@ extension MarkdownAttributeRenderer {
         source: NSString,
         width: CGFloat,
         visibilityPolicy: MarkupVisibilityPolicy,
-        mermaidImageProvider: ((String) -> PlatformImage?)?,
+        diagramProvider: ((String) -> DiagramPicture?)?,
         restrictedTo: NSRange?
     ) {
         let page = MarkdownPageReader(blocks: blocks, source: source, renderer: self)
@@ -51,7 +51,7 @@ extension MarkdownAttributeRenderer {
                    visibilityPolicy.isRangeActive(block.sourceRange) {
                     applyActiveFencedDiagramPreview(
                         to: attributed, block: block, language: language?.lowercased(), source: source as String,
-                        width: width, mermaidImageProvider: mermaidImageProvider
+                        width: width, diagramProvider: diagramProvider
                     )
                 }
             case .mathBlock:

@@ -117,6 +117,13 @@ public final class MarkdownBlockImageGlyph: NSObject {
         )
     }
 
+    convenience init(diagram: DiagramPicture, drawSize: CGSize) {
+        self.init(
+            artwork: .diagram(diagram), drawSize: drawSize, alignment: .center, caretSkipsBlock: false,
+            tableLayout: nil, tableCells: nil
+        )
+    }
+
     convenience init(formula: MathFormula, drawSize: CGSize, equationNumber: Int?, equationNumberColor: PlatformColor) {
         self.init(
             artwork: .formula(formula),

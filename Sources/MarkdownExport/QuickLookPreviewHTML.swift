@@ -44,10 +44,6 @@ public enum QuickLookPreviewHTML {
         if !hasUninlinedMath {
             html = html.replacingOccurrences(of: MarkdownHTMLExporter.mathJaxHead, with: "")
         }
-        // Mermaid is not pre-rendered here; strip its loader unconditionally so
-        // the preview never reaches for the network, leaving the diagram source
-        // as styled preformatted text.
-        html = html.replacingOccurrences(of: MarkdownHTMLExporter.mermaidHead, with: "")
 
         let imageBaseURL = fileURL?.deletingLastPathComponent()
         return MarkdownExportImageInliner.inlineLocalImages(

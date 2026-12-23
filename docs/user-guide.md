@@ -161,9 +161,11 @@ place:
   numbered automatically, and `\label` / `\ref` cross-reference them. A command
   that a formula defines, such as with `\newcommand`, works in every
   formula of the same document.
-- **Diagrams.** A fenced code block tagged `mermaid` renders as a diagram inline.
-  While your caret is inside the block you see its source; the diagram redraws
-  when you leave it.
+- **Diagrams.** A fenced code block tagged `mermaid` is shown as a diagram, with
+  the colors of your theme and text in the size of the page. While your caret is
+  inside the block you see its source. All types of Mermaid 13 work, from
+  flowcharts and sequence diagrams to boards, timelines, and charts. A
+  diagram that names its own Mermaid theme keeps it.
 
 Math and diagrams render offline, so exports never depend on a network
 connection.

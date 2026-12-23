@@ -5,7 +5,7 @@ import PlatformKit
 /// main thread and caching the results so a render pass never blocks on the
 /// network.
 ///
-/// The contract mirrors `MermaidDiagramRenderer`: `image(for:)` is a synchronous
+/// The contract mirrors `DiagramRenderer`: `image(for:)` is a synchronous
 /// cache probe that, on a miss, enqueues an async fetch and returns `nil`. When a
 /// fetch finishes the loader calls `imageDidBecomeAvailable`, which the editor
 /// container wires to invalidate its last-rendered snapshot and run one more

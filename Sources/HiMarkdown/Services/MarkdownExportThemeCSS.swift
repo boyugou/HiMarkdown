@@ -40,6 +40,7 @@ enum MarkdownExportThemeCSS {
             \(themeCSS(systemIsDark: false))
             @media screen and (prefers-color-scheme: dark) {
             \(themeCSS(systemIsDark: true))
+            \(MarkdownHTMLExporter.diagramOnDarkCSS)
             }
             """
         case .page, .paper:
@@ -48,6 +49,19 @@ enum MarkdownExportThemeCSS {
             theme = themeCSS(systemIsDark: NSApp?.effectiveAppearance.isDark ?? false)
         }
         return [theme, user].filter { !$0.isEmpty }.joined(separator: "\n")
+    }
+
+    /// The look of the diagrams in that page. A diagram has one set of colors, so in a page that follows
+    /// the system of its reader the diagrams stay light and get a light panel in the dark.
+    @MainActor
+    static func diagramLook(defaults: UserDefaults = .standard, for destination: Destination) -> DiagramLook {
+        guard EditorPreferences.exportMatchesEditorAppearance(in: defaults) else { return .paper }
+        let systemIsDark = destination == .picture && NSApp?.effectiveAppearance.isDark ?? false
+        let palette = ThemePalette(theme: ThemeStore(defaults: defaults).activeTheme(systemIsDark: systemIsDark))
+        var look = DiagramLook.paper
+        NSAppearance(named: palette.theme.prefersDarkAppearance ?? systemIsDark ? .darkAqua : .aqua)?
+            .performAsCurrentDrawingAppearance { look = DiagramLook(palette: palette, bodyFontSize: 16) }
+        return look
     }
 
     /// CSS color overrides derived from `palette`. `systemIsDark` decides for the
@@ -108,7 +122,7 @@ enum MarkdownExportThemeCSS {
         .hl-attribute { color: \(hex(.syntaxAttribute)); }
         .footnotes { border-top-color: \(line(0.3)); }
         \(alerts.joined(separator: "\n"))
-        \(isDark ? MarkdownHTMLExporter.diagramOnDarkCSS : "")
+        .mermaid-svg { background: none; padding: 0; }
         """
     }
 }

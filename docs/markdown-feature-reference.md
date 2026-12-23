@@ -203,15 +203,13 @@ intraword and same-underscore nesting follow the existing regex
 The document can be exported natively to HTML, PDF, RTF, Word (`.docx`), and
 PNG, and printed (File menu) — all preserving the rendered structure above.
 Print and PDF render from the same export HTML pinned to a light appearance. A
-fenced code block tagged `mermaid` renders inline in the editor via an
-off-screen WebView, showing its source while the caret is inside it or before
-the first render completes. Headings carry `id` slug anchors
+fenced code block tagged `mermaid` is shown as a diagram in the colors of the
+theme, and as its source while the caret is inside it. Headings carry `id` slug anchors
 (deduplicated), and a `[toc]` directive expands to a nested navigation list
 linking to them. Exported HTML carries an inline stylesheet with light/dark
 support: alert callouts gain a tinted background and a colored type label
 ("Note", "Tip", …), and definition lists style their terms and descriptions.
 Self-contained HTML export pre-renders math and Mermaid diagrams to inline SVG
-through the bundled offline renderers and drops the CDN loaders when nothing is
-left for them to handle. If a math expression or diagram cannot be pre-rendered,
-the corresponding CDN loader remains as an online fallback for that exported
-file. PDF and PNG use the same pre-rendered HTML before snapshotting.
+through the bundled offline renderers. A diagram with a mistake stays code. If a
+math expression cannot be pre-rendered, the page keeps a script that typesets it
+online. PDF and PNG use the same pre-rendered HTML before snapshotting.

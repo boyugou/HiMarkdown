@@ -15,6 +15,7 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A new table on iPhone and iPad opens in its first cell. While a cell is edited, a menu adds, moves, and deletes rows and columns, aligns the column, and deletes the table.
 - A PDF has the paper size, margins, and page numbers that you choose: in the save panel on Mac, and in the settings on iPhone and iPad. Each Heading 1 can start a new page.
 - A PDF has bookmarks for its headings, which Preview and other apps show as a table of contents. Its title, author, subject, and keywords come from the document's front matter.
+- Diagrams can be of every type in Mermaid 13, among them Kanban boards, packets, architectures, radar charts, treemaps, Venn and fishbone diagrams, and trees of files.
 - `<div style="page-break-after:always"></div>` starts a new page in PDF files and in print.
 
 ### Changed
@@ -29,6 +30,7 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - On iPad, the text column gets wider with larger text, so that a line holds as many words as before.
 - An empty code block shows a small panel. Before, nothing showed that it was there.
 - A wide picture is as wide as the text column, like tables and code. Before, it was 80 points narrower.
+- Diagrams look like the page around them: they take the colors of the theme and the size of the text, have no background of their own, and are sharp at every size, also in exports. A diagram that names its own Mermaid theme keeps it.
 - Exported web pages and PDF files follow the new look. A formula stands on the page without a gray box.
 - On the Mac, some shortcuts moved because the system uses the old ones, or because a MacBook has no free function keys: Code is Control-Command-C, Math Block is Shift-Command-M, Focus Mode is Control-Command-O, and Typewriter Mode is Control-Command-T.
 - On the Mac, the Edit menu has one Find submenu that also holds Find in Folder, and Smart Punctuation is beside Substitutions. The View menu shows or hides the sidebar, also with Control-Command-S.
@@ -46,6 +48,8 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - On iOS 18, an email link that you drop into a document gets the address as its text.
 - On iPhone and iPad, the export of a long document to PDF no longer gives up after 15 seconds.
 - Exported and shared files contain every Mermaid diagram on a busy device too. When a diagram was not drawn in time, the file had its source instead.
+- User journeys show their labels, messages with `$$` in a sequence diagram are no longer missing, and dates on the axis of a Gantt chart no longer run into each other.
+- An exported web page with a mistake in a diagram no longer loads a script from the web. The diagram stays code.
 - On the Mac, the language list of a code block opens on the language that the block has. Before, Return right after opening it removed the language. A language that the app does not color is in the list too.
 - When a document is open in two windows on iPad, a change that one window makes right after the other one was saved shows there at once.
 - On the Mac, the spelling and substitution items in the Edit menu show a checkmark while they are on, and a choice applies to all documents and is kept. Before, it was lost with the tab.

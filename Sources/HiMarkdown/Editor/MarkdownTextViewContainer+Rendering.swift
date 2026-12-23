@@ -458,7 +458,7 @@ extension MarkdownTextViewContainer {
                 sourceOrderedSpans: resolution.sourceOrderedSpans,
                 sourceOrderedBlockIndex: resolution.blockIndex,
                 sourceOrderedSpanIndex: resolution.spanIndex,
-                mermaidImageProvider: mermaidImageProvider(),
+                diagramProvider: diagramProvider(),
                 literalTableCaret: literalTableCaret,
                 forTextStorage: true
             )

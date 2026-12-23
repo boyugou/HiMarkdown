@@ -89,7 +89,6 @@ final class MarkdownKitchenSinkCompositionTests: XCTestCase {
         XCTAssertTrue(html.contains("href=\"https://example.com\""), "bare url")
         XCTAssertTrue(html.contains("href=\"mailto:a@b.com\""), "email autolink")
         XCTAssertTrue(html.contains("language-go"), "go code block")
-        XCTAssertTrue(html.contains("mermaid.esm.min.mjs"), "mermaid loader")
         XCTAssertTrue(html.contains("class=\"mermaid\">"), "mermaid block")
         XCTAssertTrue(html.contains("<dl><dt>Term</dt>"), "definition list")
         XCTAssertTrue(html.contains("class=\"footnotes\""), "footnotes")

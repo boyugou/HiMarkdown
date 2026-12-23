@@ -8,10 +8,7 @@ import XCTest
 /// ` ```mermaid ` block once an image is available, collapse the literal source
 /// so it adds no layout height, and preserve source fidelity.
 ///
-/// The async WKWebView render to NSImage requires a window server and is
-/// verified by hand; here a stub provider supplies a ready image so the
-/// synchronous painting logic — the link the renderer-tests didn't exercise —
-/// is asserted headlessly.
+/// A sample picture takes the place of Mermaid, which `DiagramDrawingTests` covers.
 @MainActor
 final class MermaidAttachmentRenderingTests: XCTestCase {
     /// The concealed Mermaid diagram is a manually-drawn block-image glyph
@@ -28,15 +25,6 @@ final class MermaidAttachmentRenderingTests: XCTestCase {
         return found
     }
 
-    private func stubImage() -> NSImage {
-        let image = NSImage(size: NSSize(width: 120, height: 80))
-        image.lockFocus()
-        NSColor.systemBlue.setFill()
-        NSRect(x: 0, y: 0, width: 120, height: 80).fill()
-        image.unlockFocus()
-        return image
-    }
-
     private let source = """
     ```mermaid
     graph TD
@@ -51,7 +39,7 @@ final class MermaidAttachmentRenderingTests: XCTestCase {
             document: document,
             width: 800,
             activeRanges: [],
-            mermaidImageProvider: { _ in self.stubImage() }
+            diagramProvider: { _ in SampleDiagram.picture() }
         )
         XCTAssertEqual(attachments(in: rendered).count, 1)
         XCTAssertEqual(rendered.string, source, "source fidelity preserved")
@@ -66,7 +54,7 @@ final class MermaidAttachmentRenderingTests: XCTestCase {
             document: document,
             width: 800,
             activeRanges: [],
-            mermaidImageProvider: { _ in self.stubImage() }
+            diagramProvider: { _ in SampleDiagram.picture() }
         )
         var panelCount = 0
         rendered.enumerateAttribute(.hiMarkdownCodeBlock, in: NSRange(
@@ -87,7 +75,7 @@ final class MermaidAttachmentRenderingTests: XCTestCase {
             document: document,
             width: 800,
             activeRanges: [],
-            mermaidImageProvider: { _ in nil }
+            diagramProvider: { _ in nil }
         )
         var panelCount = 0
         rendered.enumerateAttribute(.hiMarkdownCodeBlock, in: NSRange(
@@ -108,7 +96,7 @@ final class MermaidAttachmentRenderingTests: XCTestCase {
             document: document,
             width: 800,
             activeRanges: [],
-            mermaidImageProvider: { _ in nil }
+            diagramProvider: { _ in nil }
         )
         XCTAssertTrue(attachments(in: rendered).isEmpty)
     }
@@ -142,7 +130,7 @@ final class MermaidAttachmentRenderingTests: XCTestCase {
             document: document,
             width: 800,
             activeRanges: [],
-            mermaidImageProvider: { _ in self.stubImage() }
+            diagramProvider: { _ in SampleDiagram.picture() }
         )
         XCTAssertEqual(
             lineNumberAttributeCount(in: rendered),
@@ -176,7 +164,7 @@ final class MermaidAttachmentRenderingTests: XCTestCase {
             document: document,
             width: 800,
             activeRanges: [full],
-            mermaidImageProvider: { _ in self.stubImage() }
+            diagramProvider: { _ in SampleDiagram.picture() }
         )
         XCTAssertEqual(
             attachments(in: rendered).count,
@@ -197,7 +185,7 @@ final class MermaidAttachmentRenderingTests: XCTestCase {
             document: document,
             width: 800,
             activeRanges: [full],
-            mermaidImageProvider: { _ in self.stubImage() }
+            diagramProvider: { _ in SampleDiagram.picture() }
         )
         var hasPreview = false
         rendered.enumerateAttribute(.hiMarkdownMathPreview, in: NSRange(
@@ -220,7 +208,7 @@ final class MermaidAttachmentRenderingTests: XCTestCase {
             document: document,
             width: 800,
             activeRanges: [],
-            mermaidImageProvider: { _ in self.stubImage() }
+            diagramProvider: { _ in SampleDiagram.picture() }
         )
         let contentLocation = (source as NSString).range(of: "graph TD").location
         let frozen = rendered.attribute(.hiMarkdownFrozenBlockMarkup, at: contentLocation, effectiveRange: nil) as? Bool

@@ -12,7 +12,7 @@ public extension MarkdownAttributeRenderer {
         restrictedTo: NSRange? = nil,
         sourceOrderedBlocks: [MarkdownBlock]? = nil,
         sourceOrderedBlockIndex: MarkdownSourceRangeIndex? = nil,
-        mermaidImageProvider: ((String) -> PlatformImage?)? = nil
+        diagramProvider: ((String) -> DiagramPicture?)? = nil
     ) -> TableGridPlan {
         // Source-ordered blocks (pipeline reparse blocks, else ordered here)
         // for equation numbering and paragraph-separator neighbor probing.
@@ -154,7 +154,7 @@ public extension MarkdownAttributeRenderer {
                         language: language,
                         source: source,
                         width: width,
-                        mermaidImageProvider: mermaidImageProvider
+                        diagramProvider: diagramProvider
                     ) {
                     // The last code row owns its line ending for layout. In an
                     // empty row that newline is its only glyph and carries both
@@ -282,7 +282,7 @@ public extension MarkdownAttributeRenderer {
         )
         applyCodePanels(
             to: attributed, blocks: orderedBlocks, blockIndex: sourceOrderedBlockIndex, source: nsSource,
-            width: width, visibilityPolicy: visibilityPolicy, mermaidImageProvider: mermaidImageProvider,
+            width: width, visibilityPolicy: visibilityPolicy, diagramProvider: diagramProvider,
             restrictedTo: restrictedTo
         )
         styleQuotedTableRuns(

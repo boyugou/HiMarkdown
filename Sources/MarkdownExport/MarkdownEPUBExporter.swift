@@ -33,16 +33,14 @@ public enum MarkdownEPUBExporter {
     /// heuristic, then "Untitled"). Returns `nil` for empty source.
     ///
     /// `@MainActor` because the math pre-render runs through JavaScriptCore and
-    /// the Mermaid image provider drives a main-actor renderer (an offscreen
-    /// WebKit render on macOS, a cache read on iOS); the macOS save-panel
+    /// the diagrams come from a main-actor renderer; the macOS save-panel
     /// completion and the iOS share flow both call it on the main actor already.
     /// `async` because the pure-CPU body build and the image-bundling / packaging
     /// / zip stages run off the main actor via `Task.detached`, hopping back to
     /// the main actor only for the math and Mermaid steps that must stay on it.
     ///
-    /// `mermaidImageProvider` returns the rendered PNG bytes for a diagram's
-    /// source, or `nil` to leave it as a source block. It is `async` because
-    /// macOS renders each diagram through an offscreen WebKit view at export time.
+    /// `diagramProvider` returns the drawing for a diagram's source, or `nil` to
+    /// leave it as a source block.
     @MainActor
     public static func epubData(
         from source: String,
@@ -50,7 +48,7 @@ public enum MarkdownEPUBExporter {
         syntaxOptions: MarkdownSyntaxOptions = .default,
         imageBaseURL: URL? = nil,
         readImage: @escaping @Sendable (URL) -> Data? = { try? Data(contentsOf: $0) },
-        mermaidImageProvider: ((String) async -> Data?)? = nil
+        diagramProvider: ((String) async -> DiagramPicture?)? = nil
     ) async -> Data? {
         guard !source.isEmpty else { return nil }
 
@@ -88,14 +86,13 @@ public enum MarkdownEPUBExporter {
         )
         // Substitute Mermaid diagrams with bundled PNG images when a provider
         // supplies their rendered bitmaps; otherwise they stay as source blocks.
-        // Kept on the main actor because the provider drives a main-actor
-        // renderer (an offscreen WebKit render on macOS).
+        // Kept on the main actor, where the diagrams are drawn.
         var diagramImages: [MarkdownEPUBImageBundler.BundledImage] = []
         var workingBody = mathHTML
-        if let mermaidImageProvider {
+        if let diagramProvider {
             let mermaid = await MarkdownEPUBImageBundler.substitutingMermaid(
                 bodyHTML: mathHTML, source: source, syntaxOptions: syntaxOptions,
-                diagramImageProvider: mermaidImageProvider
+                diagramProvider: diagramProvider
             )
             workingBody = mermaid.html
             diagramImages = mermaid.images

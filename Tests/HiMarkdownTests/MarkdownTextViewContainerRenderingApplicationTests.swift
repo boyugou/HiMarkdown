@@ -1146,7 +1146,7 @@ final class MarkdownTextViewContainerRenderingApplicationTests: XCTestCase {
             document: document,
             width: container.bounds.width,
             activeRanges: [NSRange(location: ns.range(of: "After").location, length: 0)],
-            mermaidImageProvider: { _ in Self.stubBlockImage() }
+            diagramProvider: { _ in SampleDiagram.picture() }
         )
         let previousSnapshot = RenderSnapshot(
             text: source,
@@ -1183,15 +1183,6 @@ final class MarkdownTextViewContainerRenderingApplicationTests: XCTestCase {
             container.textView.textStorage?.attribute(.hiMarkdownBlockImageGlyph, at: carrier, effectiveRange: nil),
             "leaving a later Mermaid source line must apply the block-image carrier line, not only the old caret paragraph"
         )
-    }
-
-    private static func stubBlockImage() -> NSImage {
-        let image = NSImage(size: NSSize(width: 120, height: 80))
-        image.lockFocus()
-        NSColor.systemBlue.setFill()
-        NSRect(x: 0, y: 0, width: 120, height: 80).fill()
-        image.unlockFocus()
-        return image
     }
 
     @MainActor

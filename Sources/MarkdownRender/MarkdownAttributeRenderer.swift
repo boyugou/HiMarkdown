@@ -93,7 +93,7 @@ public struct MarkdownAttributeRenderer {
         sourceOrderedSpans: [MarkdownSpan]? = nil,
         sourceOrderedBlockIndex: MarkdownSourceRangeIndex? = nil,
         sourceOrderedSpanIndex: MarkdownSourceRangeIndex? = nil,
-        mermaidImageProvider: ((String) -> PlatformImage?)? = nil,
+        diagramProvider: ((String) -> DiagramPicture?)? = nil,
         literalTableCaret: Int? = nil,
         forTextStorage: Bool = false
     ) -> NSAttributedString {
@@ -138,7 +138,7 @@ public struct MarkdownAttributeRenderer {
             restrictedTo: restrictedTo,
             sourceOrderedBlocks: orderedBlocks,
             sourceOrderedBlockIndex: blockIndex,
-            mermaidImageProvider: mermaidImageProvider
+            diagramProvider: diagramProvider
         )
         formulaRenderer.applyInlineStyles(
             to: attributed,

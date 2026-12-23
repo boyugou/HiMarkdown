@@ -18,12 +18,21 @@ final class TableCellControls {
     )
     private lazy var history = ShortcutBar { [weak self] in
         guard let self else { return [] }
-        return [[undoItem(), redoItem()]]
+        return [.init(items: [undoItem(), redoItem()]), .init(items: [cancelItem()])]
     }
 
     private lazy var shortcuts = ShortcutBar { [weak self] in
         guard let self else { return [] }
-        return [[tableItem(), styleItem()], [previousItem(), nextItem()], [cancelItem(), doneItem()]]
+        var table = tableItem()
+        let styles = styleItem()
+        table.menu = UIMenu(children: [tableCommands(), UIMenu(
+            title: styles.label, image: UIImage(systemName: styles.symbol), children: styles.menu?.children ?? []
+        )])
+        return [
+            .init(items: [tableItem(), styles], summary: table),
+            .init(items: [previousItem(), nextItem()], summary: nextItem()),
+            .init(items: [doneItem()])
+        ]
     }
 
     private let usesShortcutBar: Bool
@@ -76,8 +85,15 @@ final class TableCellControls {
     // MARK: - Items
 
     private func tableItem() -> KeyboardBarItem {
-        // Which commands apply is a question to the whole table, so it is asked when the menu opens.
-        let commands = UIDeferredMenuElement.uncached { [weak self] show in
+        KeyboardBarItem(
+            id: "table-cell.table", symbol: "tablecells", label: NSLocalizedString("Table", comment: ""),
+            menu: UIMenu(children: [tableCommands()])
+        )
+    }
+
+    /// Which commands apply is a question to the whole table, so it is asked when the menu opens.
+    private func tableCommands() -> UIMenuElement {
+        UIDeferredMenuElement.uncached { [weak self] show in
             guard let self else { return show([]) }
             show(MarkdownTableCommand.menu(
                 alignment: field.context?.alignment ?? .none,
@@ -85,10 +101,6 @@ final class TableCellControls {
                 perform: { [weak self] in self?.onTableCommand($0) }
             ).children)
         }
-        return KeyboardBarItem(
-            id: "table-cell.table", symbol: "tablecells", label: NSLocalizedString("Table", comment: ""),
-            menu: UIMenu(children: [commands])
-        )
     }
 
     private func styleItem() -> KeyboardBarItem {
