@@ -68,6 +68,16 @@ extension MarkdownAttributeRenderer {
         }
     }
 
+    /// The style of text typed on the empty line at the end of a document whose blocks are
+    /// `blocks`. That line has no character that could hold a style.
+    public func lastLineTypingAttributes(after blocks: [MarkdownBlock], in source: NSString)
+        -> [NSAttributedString.Key: Any] {
+        let paragraph = bodyParagraphStyle()
+        paragraph.paragraphSpacingBefore = MarkdownPageReader(blocks: blocks, source: source, renderer: self)
+            .gapAboveLastLine(rhythm: MarkdownPageRhythm(metrics: metrics))
+        return bodyTypingAttributes.merging([.paragraphStyle: paragraph]) { $1 }
+    }
+
     /// An empty line that is the gap between two blocks. It has no caret of its own.
     func emptyLineAttributes(height: CGFloat) -> [NSAttributedString.Key: Any] {
         let paragraph = NSMutableParagraphStyle()

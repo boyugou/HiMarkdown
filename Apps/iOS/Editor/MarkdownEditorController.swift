@@ -447,7 +447,9 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         if clamped == NSRange(location: length, length: 0),
            length == 0 || source.last?.isNewline == true,
            MarkdownFinalLine.startsBodyText(after: document.blocks) {
-            textView.typingAttributes = renderer.bodyTypingAttributes
+            textView.typingAttributes = renderer.lastLineTypingAttributes(
+                after: parsed.sourceOrderedBlocks, in: source as NSString
+            )
         }
         textView.bodyFontSize = CGFloat(renderSettings.bodyFontSize)
         textView.setNeedsOverlayRedraw()

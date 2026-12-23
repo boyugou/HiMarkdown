@@ -33,7 +33,7 @@ final class SettingsPreferencesTests: XCTestCase {
         XCTAssertNil(defaults.object(forKey: EditorPreferences.codeBlockLineWrappingKey))
         XCTAssertNil(defaults.object(forKey: EditorPreferences.defaultCodeBlockLanguageKey))
 
-        XCTAssertEqual(EditorPreferences.defaultEditorWidth, 720)
+        XCTAssertEqual(EditorPreferences.defaultEditorWidth, 680)
         XCTAssertTrue(EditorPreferences.defaultCenterEditor)
         XCTAssertFalse(EditorPreferences.defaultFullWidthEditor)
         XCTAssertTrue(EditorPreferences.defaultOutlineVisible)

@@ -29,10 +29,13 @@ extension MarkdownAttributeRenderer {
     ) {
         let page = MarkdownPageReader(blocks: blocks, source: source, renderer: self)
         var lists = MarkdownListIndent.DepthResolver(source: source)
-        let indices = restrictedTo.flatMap { blockIndex?.candidateIndices(touching: $0) } ?? blocks.indices
+        // A block excludes the line break behind it, which has the style of its last line. Two units
+        // before the window still find a block whose CRLF the window splits.
+        let window = restrictedTo.map { NSRange(location: max(0, $0.location - 2), length: $0.length + 2) }
+        let indices = window.flatMap { blockIndex?.candidateIndices(touching: $0) } ?? blocks.indices
         for index in indices {
             let block = blocks[index]
-            if let restrictedTo, !MarkdownRenderRange.intersects(block.sourceRange, restrictedTo) { continue }
+            if let window, !MarkdownRenderRange.intersects(block.sourceRange, window) { continue }
             switch block.kind {
             case .fencedCodeBlock(let language):
                 // A diagram or a formula stands on the page without a panel.

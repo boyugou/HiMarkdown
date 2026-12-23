@@ -433,10 +433,9 @@ final class MarkdownTextViewContainerImageTests: XCTestCase {
 
         XCTAssertLessThan(narrowPreview.bounds.width, widePreview.bounds.width)
         // Image previews fit the text COLUMN (view width minus the centered
-        // column inset), not the full view width: the elastic wide column is
-        // ~758.64pt here, so the preview caps at ~678.64pt after the fit margin.
+        // column inset), not the full view width.
         XCTAssertEqual(narrowPreview.bounds.width, 132, accuracy: 0.01)
-        XCTAssertEqual(widePreview.bounds.width, 678.64, accuracy: 0.01)
+        XCTAssertEqual(widePreview.bounds.width, EditorPreferences.defaultEditorWidth - 80, accuracy: 0.01)
     }
 
     @MainActor

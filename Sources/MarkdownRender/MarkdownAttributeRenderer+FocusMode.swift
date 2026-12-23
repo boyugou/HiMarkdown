@@ -22,7 +22,6 @@ public extension MarkdownAttributeRenderer {
         let scanRange = restrictedTo.map { NSIntersectionRange($0, fullRange) } ?? fullRange
         guard scanRange.length > 0 else { return }
 
-        var faded: [PlatformColor: PlatformColor] = [:]
         var location = scanRange.location
         while location < NSMaxRange(scanRange) {
             let paragraphRange = nsSource.paragraphRange(for: NSRange(location: location, length: 0))
@@ -42,9 +41,7 @@ public extension MarkdownAttributeRenderer {
                 attributed.enumerateAttribute(.foregroundColor, in: renderRange, options: []) { value, subRange, _ in
                     let color = value as? PlatformColor ?? settings.palette.color(.text)
                     guard color != .clear, color.srgbComponents.alpha > 0 else { return }
-                    let dimmed = faded[color] ?? color.faded(by: Self.focusFade)
-                    faded[color] = dimmed
-                    attributed.addAttribute(.foregroundColor, value: dimmed, range: subRange)
+                    attributed.addAttribute(.foregroundColor, value: Self.fadedInFocusMode(color), range: subRange)
                 }
                 // What is drawn in place of text fades with it.
                 attributed.addAttribute(.hiMarkdownFaded, value: true, range: renderRange)
@@ -58,6 +55,22 @@ public extension MarkdownAttributeRenderer {
 
     /// How far text outside the active paragraph moves toward the page.
     static var focusFade: CGFloat { 0.65 }
+
+    /// Two dynamic colors are never equal, so each color has one faded version. A render that
+    /// changes nothing then gives equal styles.
+    internal static func fadedInFocusMode(_ color: PlatformColor) -> PlatformColor {
+        if let known = fadedColors.object(forKey: color) { return known }
+        let faded = color.faded(by: focusFade)
+        fadedColors.setObject(faded, forKey: color)
+        return faded
+    }
+
+    /// `NSCache` can be used from several threads.
+    nonisolated(unsafe) private static let fadedColors: NSCache<PlatformColor, PlatformColor> = {
+        let cache = NSCache<PlatformColor, PlatformColor>()
+        cache.countLimit = 256
+        return cache
+    }()
 }
 
 public extension NSAttributedString.Key {

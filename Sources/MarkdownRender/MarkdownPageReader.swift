@@ -37,6 +37,14 @@ final class MarkdownPageReader {
         return rhythm.gap(from: roleAbove, to: role(below: index), acrossEmptyLine: true)
     }
 
+    /// The space above text typed on the empty line at the end of the document.
+    func gapAboveLastLine(rhythm: MarkdownPageRhythm) -> CGFloat {
+        let isBlock = blocks.last.map { $0.kind == .blank && $0.sourceRange.location == source.length } ?? false
+        guard let above = visibleBlock(above: isBlock ? blocks.count - 1 : blocks.count), !above.acrossEmptyLine,
+              let roleAbove = role(of: above.index) else { return 0 }
+        return rhythm.gap(from: roleAbove, to: .text(inItem: false), acrossEmptyLine: false)
+    }
+
     /// Whether the blank line at `index` stands between two lines of one indented code block.
     func isInsideIndentedCode(_ index: Int) -> Bool {
         let neighbors = indentedCode(besideLineAt: index)

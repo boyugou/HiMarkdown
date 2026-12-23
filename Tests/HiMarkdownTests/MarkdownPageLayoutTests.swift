@@ -147,7 +147,8 @@ final class MarkdownPageLayoutTests: XCTestCase {
                 ),
                 ("code", "```\ncode\n```", { self.view.codeBlockPanels().first?.rect }),
                 ("indented code", "    code\n    more", { self.view.codeBlockPanels().first?.rect }),
-                ("table", "| A |\n| - |\n| 1 |", { self.view.blockImageGlyphDrawRects().first?.rect })
+                ("table", "| A |\n| - |\n| 1 |", { self.view.blockImageGlyphDrawRects().first?.rect }),
+                ("formula", "$$\nx^2\n$$", { self.view.blockImageGlyphDrawRects().first?.rect })
             ]
             for (name, source, rect) in blocks {
                 try layOut("Before\n\n\(source)\n\nAfter", size: size)
@@ -356,6 +357,26 @@ final class MarkdownPageLayoutTests: XCTestCase {
         let alone = try textRect("<!--").minY
         try layOut("Before\n\n<!-- note --> text\n\nEnd")
         XCTAssertEqual(try textRect("text").minY, alone, accuracy: 3)
+    }
+
+    func testDrawingTheTopOfALongPageLaysOutNothingFarBelow() throws {
+        let sources = [
+            "```\n" + String(repeating: "let value = 1\n", count: 4_000) + "```",
+            String(repeating: "> Quoted text\n", count: 4_000),
+            String(repeating: "> [!NOTE]\n> Text\n\n", count: 2_000)
+        ]
+        for source in sources {
+            container.updateText(source)
+            container.applyMarkdownRendering(preservingSelection: true)
+            let manager = try XCTUnwrap(view.layoutManager)
+            let top = NSRect(x: 0, y: 0, width: 700, height: 400)
+            _ = view.codeBlockPanels(in: top)
+            _ = view.quoteDecorations(in: top)
+            _ = view.thematicBreakRules(in: top)
+            XCTAssertLessThan(
+                manager.firstUnlaidCharacterIndex(), (source as NSString).length / 2, String(source.prefix(20))
+            )
+        }
     }
 
     // MARK: - Clicks between blocks

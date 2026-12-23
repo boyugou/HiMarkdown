@@ -1,9 +1,8 @@
 import AppKit
 
 extension MarkdownTextViewContainer {
+    /// The margins are never smaller. The compact table toolbar stands in one of them.
     static let defaultTextInset = NSSize(width: 44, height: 36)
-    /// In a narrow window the margins shrink to this before the text does.
-    static let minimumTextInset: CGFloat = 24
     private static let minimumTextColumnWidth: CGFloat = 120
 
     func applyLayoutOptions(_ options: EditorLayoutOptions) {
@@ -77,8 +76,9 @@ extension MarkdownTextViewContainer {
             )
             : 0
         let margin = layoutOptions.usesFullWidth
-            ? Self.defaultTextInset.width
-            : (containerWidth - CGFloat(layoutOptions.preferredLineWidth)) / 2
-        return NSSize(width: max(Self.minimumTextInset, sourceInset, margin), height: Self.defaultTextInset.height)
+            ? 0 : (containerWidth - CGFloat(layoutOptions.preferredLineWidth)) / 2
+        return NSSize(
+            width: max(Self.defaultTextInset.width, sourceInset, margin), height: Self.defaultTextInset.height
+        )
     }
 }
