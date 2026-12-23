@@ -88,7 +88,13 @@ extension MyFilesViewController {
         delete.accessibilityLabel = NSLocalizedString("Delete", comment: "")
         delete.tintColor = .systemRed
         delete.isEnabled = canChange
-        toolbarItems = [move, .flexibleSpace(), delete]
+        // The bar of an iPad sidebar has no room for a title between its buttons.
+        let count = UILabel()
+        count.text = selectionTitle
+        count.font = .preferredFont(forTextStyle: .headline)
+        toolbarItems = hasBottomBar
+            ? [move, .flexibleSpace(), delete]
+            : [move, .flexibleSpace(), UIBarButtonItem(customView: count), .flexibleSpace(), delete]
         updateBottomBar()
     }
 }

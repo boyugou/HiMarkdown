@@ -4,7 +4,7 @@ import UIKit
 /// the thumb is on an iPhone and at the top of the sidebar on an iPad. Everything
 /// else is in one menu.
 extension MyFilesViewController {
-    private var hasBottomBar: Bool { traitCollection.userInterfaceIdiom == .phone }
+    var hasBottomBar: Bool { traitCollection.userInterfaceIdiom == .phone }
 
     func showBrowsingItems() {
         let compose = UIBarButtonItem(
