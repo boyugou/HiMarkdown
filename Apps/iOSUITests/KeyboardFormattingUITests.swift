@@ -69,7 +69,7 @@ final class KeyboardFormattingUITests: EditorUITestCase {
             source: source, caret: (source as NSString).range(of: "count").location,
             spokenValue: "Before\n\nswift code block: let count = 6\n"
         )
-        // Bold is in the menu of Text Styles on a small iPad.
+        // Bold is in the menu of Text Styles on an iPad with the keys on the screen.
         let bold = app.buttons["editor.bold"]
         XCTAssertFalse(bold.exists && bold.isEnabled)
         XCTAssertFalse(app.buttons["editor.list"].isEnabled)
@@ -84,13 +84,13 @@ final class KeyboardFormattingUITests: EditorUITestCase {
         try XCTSkipUnless(app.keys["T"].waitForExistence(timeout: 5), "Needs the English software keyboard")
         tapKeys(["T", "e", "h", "space"], in: app)
         XCTAssertTrue(waitForValue("Run it. The ", in: editor), String(describing: editor.value))
-        let bold = app.buttons["editor.bold"]
-        let place = bold.frame
+        let control = app.buttons["editor.styles"]
+        let place = control.frame
         app.typeText("`")
         XCTAssertTrue(app.keys["t"].waitForExistence(timeout: 5), "No capital letter in code")
         tapKeys(["t", "e", "h", "space", "space"], in: app)
         XCTAssertTrue(waitForValue("Run it. The `teh  `", in: editor), String(describing: editor.value))
-        XCTAssertEqual(bold.frame, place)
+        XCTAssertEqual(control.frame, place)
     }
 
     func testTheStylePanelTakesThePlaceOfTheKeyboard() throws {

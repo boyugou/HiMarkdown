@@ -16,12 +16,9 @@ final class EditingControls: NSObject {
         pageColor: { [weak self] in self?.textView.backgroundColor },
         items: { [weak self] isRoomy in self?.barItems(isRoomy: isRoomy) ?? [] }
     )
-    private lazy var shortcuts = ShortcutBar { [weak self] in self?.shortcutGroups() ?? [] }
-    /// The system's own Undo stays dimmed after a change that the editor made for
-    /// the person, such as the next marker of a list.
-    private lazy var history = ShortcutBar { [weak self] in
-        guard let self else { return [] }
-        return [.init(items: [item(.undo), item(.redo)])]
+    private let keyboard: OnScreenKeyboard
+    private lazy var shortcuts = ShortcutBar(keyboard: keyboard) { [weak self] isRoomy in
+        self?.shortcutControls(isRoomy: isRoomy) ?? .init(leading: [], trailing: [])
     }
 
     private let usesShortcutBar: Bool
@@ -31,13 +28,16 @@ final class EditingControls: NSObject {
     /// The height of the keys alone, by the shape of the window.
     private var keyboardHeights: [Bool: CGFloat] = [:]
 
-    init(controller: MarkdownEditorController, idiom: UIUserInterfaceIdiom = UIDevice.current.userInterfaceIdiom) {
+    init(
+        controller: MarkdownEditorController, idiom: UIUserInterfaceIdiom = UIDevice.current.userInterfaceIdiom,
+        keyboard: OnScreenKeyboard = .shared
+    ) {
         self.controller = controller
+        self.keyboard = keyboard
         usesShortcutBar = idiom == .pad
         super.init()
         if usesShortcutBar {
-            textView.inputAssistantItem.leadingBarButtonGroups = history.makeGroups()
-            textView.inputAssistantItem.trailingBarButtonGroups = shortcuts.makeGroups()
+            shortcuts.install(in: textView.inputAssistantItem)
         } else {
             textView.inputAccessoryView = bar
         }
@@ -52,7 +52,6 @@ final class EditingControls: NSObject {
         guard current != state else { return }
         state = current
         if usesShortcutBar {
-            history.reload()
             shortcuts.reload()
         } else {
             bar.reload()
@@ -64,26 +63,26 @@ final class EditingControls: NSObject {
 
     // MARK: - Bar
 
-    private func shortcutGroups() -> [ShortcutBar.Group] {
+    private func shortcutControls(isRoomy: Bool) -> ShortcutBar.Controls {
+        // The system's own Undo stays dimmed after a change that the editor made for
+        // the person, such as the next marker of a list.
+        let history = [[item(.undo), item(.redo)]]
         var styles = styleItem()
         styles.action = nil
+        guard isRoomy else {
+            styles.menu = styleMenu(words: EditingAction.inlineStyles)
+            styles.isActive = styles.isActive || !state.inlineStyles.isEmpty
+            var lists = listItem(active: state.list)
+            lists.menu = UIMenu(children: [section(EditingAction.lists), section([.outdent, .indent])])
+            return .init(leading: history, trailing: [[styles, lists, insertItem()]])
+        }
         styles.menu = styleMenu(words: [.underline, .strikethrough, .highlight, .code])
-        var allStyles = styles
-        allStyles.menu = styleMenu(words: EditingAction.inlineStyles)
-        allStyles.isActive = styles.isActive || !state.inlineStyles.isEmpty
-        var allLists = listItem(active: state.list)
-        allLists.menu = UIMenu(children: [section(EditingAction.lists), section([.outdent, .indent])])
-        return [
-            .init(items: [styles, item(.bold), item(.italic)], summary: allStyles),
-            .init(
-                items: [
-                    item(.taskList), listItem(active: state.list == .taskList ? nil : state.list),
-                    item(.outdent), item(.indent)
-                ],
-                summary: allLists
-            ),
-            .init(items: [insertItem()])
-        ]
+        let list = listItem(active: state.list == .taskList ? nil : state.list)
+        return .init(leading: history, trailing: [
+            [styles, item(.bold), item(.italic)],
+            [item(.taskList), list, item(.outdent), item(.indent)],
+            [insertItem()]
+        ])
     }
 
     private func barItems(isRoomy: Bool) -> [KeyboardBarItem] {

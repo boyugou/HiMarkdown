@@ -8,7 +8,11 @@ final class LinkTapUITests: EditorUITestCase {
         dismissKeyboard(in: app)
         capture("link-reading", app: app)
         textPoint(app.textViews.firstMatch, x: 48, y: 38).tap()
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 8), "the link opens through the system")
+        // In the background, the app is suspended soon.
+        let left = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in app.state != .runningForeground }, object: nil
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [left], timeout: 8), .completed, "the link opens through the system")
     }
 
     func testTappingALinkWhileEditingKeepsTheEditorOpen() throws {
