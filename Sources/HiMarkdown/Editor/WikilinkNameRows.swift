@@ -76,17 +76,21 @@ struct WikilinkNameRows: View {
 
     /// As wide as the longest name with its folder, within limits.
     static func size(of suggestions: [MarkdownWikilinkSuggestion]) -> CGSize {
-        let name = [NSAttributedString.Key.font: NSFont.systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)]
-        let folder = [NSAttributedString.Key.font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)]
-        let widest = suggestions.map { suggestion in
-            let place = suggestion.folders.joined(separator: " › ")
-            return (suggestion.title as NSString).size(withAttributes: name).width
-                + (place.isEmpty ? 0 : (place as NSString).size(withAttributes: folder).width + 24)
-                + CGFloat((suggestion.headingLevel ?? 1) - 1) * headingStep
-        }.max() ?? 0
-        return CGSize(
-            width: min(max(widest.rounded(.up) + 2 * textInset + 4, 220), 460),
-            height: rowHeight * min(CGFloat(suggestions.count), visibleRows) + 2 * margin
-        )
+        let widest = suggestions.map(width(of:)).max() ?? 0
+        let width = widest.rounded(.up) + 2 * textInset + 4
+        let rows = min(CGFloat(suggestions.count), visibleRows)
+        return CGSize(width: min(max(width, 220), 460), height: rowHeight * rows + 2 * margin)
+    }
+
+    private static func width(of suggestion: MarkdownWikilinkSuggestion) -> CGFloat {
+        let indent = CGFloat((suggestion.headingLevel ?? 1) - 1) * headingStep
+        let name = width(of: suggestion.title, in: .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold))
+        let place = suggestion.folders.joined(separator: " › ")
+        guard !place.isEmpty else { return indent + name }
+        return indent + name + width(of: place, in: .systemFont(ofSize: NSFont.smallSystemFontSize)) + 24
+    }
+
+    private static func width(of text: String, in font: NSFont) -> CGFloat {
+        (text as NSString).size(withAttributes: [.font: font]).width
     }
 }

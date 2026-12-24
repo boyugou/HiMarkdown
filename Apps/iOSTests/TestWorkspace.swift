@@ -60,9 +60,11 @@ class NotesTestCase: XCTestCase {
     }
 
     /// Not for Objective-C, which every method of a test case is by default: there the closure would have to escape.
-    @nonobjc final func waitFor(_ condition: () -> Bool) async throws {
+    @nonobjc final func waitFor(
+        file: StaticString = #filePath, line: UInt = #line, _ condition: () -> Bool
+    ) async throws {
         for _ in 0..<500 where !condition() { try await Task.sleep(for: .milliseconds(10)) }
-        XCTAssertTrue(condition())
+        XCTAssertTrue(condition(), "still not after five seconds", file: file, line: line)
     }
 
     func write(_ text: String, to name: String) throws {

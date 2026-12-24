@@ -112,6 +112,8 @@ final class LinksToMovedNotesTests: NotesTestCase {
         try await waitFor { questions.count == 1 }
         browser.rename(item("Money.md"), to: "Budget")
         try await waitFor { FileManager.default.fileExists(atPath: root.appendingPathComponent("Budget.md").path) }
+        // Moves that still wait for their links count as one with the next, and there and back is none.
+        try await waitFor { !FileMoves.shared.moves(in: MyFilesStore.documentsRoot).concernLinks }
         XCTAssertEqual(text("Index.md"), "[[Budget]]")
 
         answer(.always)
