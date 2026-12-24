@@ -1,5 +1,5 @@
 {
-  "translates": "c551fef94789",
+  "translates": "92c5a7728c42",
   "subtitle": "Modifica la pagina formattata",
   "promotionalText": "Modifica una cella di tabella, spunta un’attività o cambia un titolo direttamente nella pagina formattata. Il documento resta un normale file Markdown.",
   "keywords": "editor,scrittura,appunti,tabella,formule,indice,diagramma,documento,md,mermaid,latex,epub,pdf",
@@ -9,6 +9,6 @@
   },
   "whatsNew": {
     "macos": "La risposta ai tasti resta rapida in ogni punto di un documento lungo, anche in riquadri, blocchi di codice, tabelle e note a piè di pagina.\n\n- Hi Markdown non si blocca più quando il documento è un po' più lungo della finestra e le barre di scorrimento sono sempre visibili.\n- Il testo in arabo, ebraico e altre lingue da destra a sinistra ora inizia dal bordo destro. Elenchi, citazioni, tabelle e file esportati seguono questa direzione.\n- I PDF e le pagine stampate mostrano per intero le tabelle larghe e le formule lunghe, e restano chiari anche quando il Mac è in modalità scura.\n- Le pagine web esportate mantengono il testo di dimensione leggibile su un telefono.\n- L'enfasi ora è visibile anche in cinese, giapponese, coreano e altri testi che non hanno il corsivo.\n- Hi Markdown non si chiude più in modo imprevisto quando due documenti aperti contengono testo in arabo, hindi, thai o simili.",
-    "ios": "I documenti in iCloud Drive e in altre posizioni ora si aprono e si salvano dove si trovano. Prima l'app lavorava su una copia.\n\n- Aggiungi a «I miei file» una cartella di iCloud Drive o di un altro servizio, con le sue sottocartelle e la ricerca.\n- Quando un documento cambia su un altro dispositivo, quelle modifiche e le tue si uniscono. Se entrambe toccano le stesse righe, scegli tu cosa conservare.\n- Crea una nota con un solo tocco. La prima riga ne diventa il nome.\n- I documenti eliminati finiscono in «Eliminati di recente» nell'app File.\n- Parole, numeri e date restano interi nelle tabelle larghe.\n- La digitazione resta fluida in ogni punto di un documento lungo.\n- I diagrammi Mermaid ora compaiono anche su iPhone, e i PDF condivisi mostrano per intero le tabelle larghe e le formule lunghe.\n- Il testo in arabo, ebraico e altre lingue da destra a sinistra ora inizia dal bordo destro."
+    "ios": "I link nelle note ora restano corretti quando sposti una cartella o più note collegate tra loro. Prima, alcuni di questi link smettevano di funzionare dopo lo spostamento. Se un link in una nota spostata non porta da nessuna parte, inserisci di nuovo il suo indirizzo.\n\n- L’esportazione di un documento lungo in PDF non si interrompe più dopo 15 secondi."
   }
 }

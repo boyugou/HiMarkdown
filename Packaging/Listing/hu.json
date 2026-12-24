@@ -1,5 +1,5 @@
 {
-  "translates": "c551fef94789",
+  "translates": "92c5a7728c42",
   "subtitle": "Szerkesztés formázott oldalon",
   "promotionalText": "Szerkesszen táblázatcellát, pipálja ki a feladatot, vagy módosítson címet a formázott oldalon. A dokumentum továbbra is közönséges Markdown-fájl marad.",
   "keywords": "editor,írás,jegyzet,táblázat,képlet,matematika,vázlat,diagram,dokumentum,md,mermaid,latex,epub,pdf",
@@ -9,6 +9,6 @@
   },
   "whatsNew": {
     "macos": "Hosszú dokumentumban mostantól mindenhol gyors marad a gépelés, beleértve a kiemeléseket, a kódblokkokat, a táblázatokat és a lábjegyzeteket.\n\n- A Hi Markdown már nem fagy le, ha a dokumentum kicsit hosszabb az ablaknál, és a görgetősávok mindig láthatók.\n- Az arab, a héber és más jobbról balra írt szöveg mostantól a jobb szélről indul. A listák, idézetek, táblázatok és az exportált fájlok is ehhez igazodnak.\n- A PDF-ek és a nyomtatott oldalak teljes egészükben mutatják a széles táblázatokat és a hosszú képleteket, és a Mac sötét megjelenésében is világosak maradnak.\n- Az exportált weboldalak szövege telefonon is olvasható méretű marad.\n- A hangsúlyozott szöveg mostantól látható a kínai, japán, koreai és más, dőlt betűs változat nélküli szövegben is.\n- A Hi Markdown már nem áll le váratlanul, ha két megnyitott dokumentum arab, hindi, thai vagy ehhez hasonló szöveget tartalmaz.",
-    "ios": "Az iCloud Drive-ban és más helyeken lévő dokumentumok mostantól ott nyithatók meg és menthetők, ahol vannak. Korábban az alkalmazás egy másolaton dolgozott.\n\n- Mappát adhat hozzá az iCloud Drive-ból vagy más szolgáltatásból a Saját fájlok közé, almappákkal és kereséssel együtt.\n- Ha egy dokumentumot másik eszközön módosítanak, ezek a változtatások és az Ön változtatásai egybeolvadnak. Ha mindkét helyen ugyanazok a sorok változtak, Ön dönti el, mit tart meg.\n- Egy koppintással új jegyzetet kezdhet. Az első sora lesz a neve.\n- A törölt dokumentumok a Fájlok alkalmazás Nemrég törölt mappájába kerülnek.\n- A széles táblázatokban a szavak, a számok és a dátumok egyben maradnak.\n- Hosszú dokumentumban mindenhol gyors marad a gépelés.\n- A Mermaid-diagramok mostantól iPhone-on is megjelennek, a megosztott PDF-ek pedig teljes egészükben mutatják a széles táblázatokat és a hosszú képleteket.\n- Az arab, a héber és más jobbról balra írt szöveg mostantól a jobb szélről indul."
+    "ios": "A jegyzetekben lévő hivatkozások mostantól helyesek maradnak, ha áthelyez egy mappát vagy több, egymásra hivatkozó jegyzetet. Korábban e hivatkozások egy része az áthelyezés után nem működött. Ha egy áthelyezett jegyzet hivatkozása nem vezet sehová, adja meg újra a címét.\n\n- A hosszú dokumentumok PDF-exportálása már nem szakad meg 15 másodperc után."
   }
 }

@@ -1,5 +1,5 @@
 {
-  "translates": "c551fef94789",
+  "translates": "92c5a7728c42",
   "subtitle": "Edit halaman terformat",
   "promotionalText": "Edit sel jadual, tandakan tugas atau tukar tajuk pada halaman yang telah diformat. Dokumen anda kekal sebagai fail Markdown biasa.",
   "keywords": "editor,penulisan,nota,teks,jadual,formula,matematik,rangka,rajah,dokumen,md,mermaid,latex,epub,pdf",
@@ -9,6 +9,6 @@
   },
   "whatsNew": {
     "macos": "Menaip kini kekal pantas di mana-mana dalam dokumen yang panjang, termasuk sebutan, blok kod, jadual dan nota kaki.\n\n- Hi Markdown tidak lagi beku apabila dokumen sedikit lebih panjang daripada tetingkap dan bar skrol sentiasa kelihatan.\n- Teks Arab, Ibrani dan teks lain yang ditulis dari kanan ke kiri kini bermula di tepi kanan. Senarai, petikan, jadual dan fail yang dieksport turut mengikutinya.\n- PDF dan halaman cetakan memaparkan jadual lebar dan formula panjang sepenuhnya, dan kekal dalam mod cerah walaupun Mac anda dalam mod gelap.\n- Halaman web yang dieksport mengekalkan saiz teks yang mudah dibaca pada telefon.\n- Penekanan kini kelihatan dalam teks Cina, Jepun, Korea dan teks lain yang tiada italik.\n- Hi Markdown tidak lagi ranap apabila dua dokumen terbuka mengandungi teks Arab, Hindi, Thai atau yang seumpamanya.",
-    "ios": "Dokumen dalam iCloud Drive dan tempat lain kini dibuka dan disimpan di tempat asalnya. Sebelum ini, app bekerja dengan salinan.\n\n- Tambah folder daripada iCloud Drive atau perkhidmatan lain ke Fail Saya, lengkap dengan subfolder dan carian.\n- Apabila dokumen berubah pada peranti lain, perubahan itu dan perubahan anda digabungkan bersama. Jika baris yang sama diubah di kedua-dua tempat, anda pilih yang mana mahu disimpan.\n- Mulakan nota dengan satu ketikan. Baris pertamanya menjadi namanya.\n- Dokumen yang dipadam pergi ke Terbaru Dipadam dalam app Fail.\n- Perkataan, nombor dan tarikh kekal utuh dalam jadual yang lebar.\n- Menaip kekal pantas di mana-mana dalam dokumen yang panjang.\n- Diagram Mermaid kini dipaparkan pada iPhone, dan PDF yang dikongsi memaparkan jadual lebar dan formula panjang sepenuhnya.\n- Teks Arab, Ibrani dan teks lain yang ditulis dari kanan ke kiri kini bermula di tepi kanan."
+    "ios": "Pautan dalam nota anda kini kekal betul apabila anda mengalihkan folder atau beberapa nota yang berpaut antara satu sama lain. Sebelum ini, sebahagian pautan ini tidak lagi berfungsi selepas dialihkan. Jika pautan dalam nota yang telah anda alihkan tidak menuju ke mana-mana, masukkan semula alamatnya.\n\n- Eksport dokumen panjang sebagai PDF tidak lagi terhenti selepas 15 saat."
   }
 }

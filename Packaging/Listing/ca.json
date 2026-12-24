@@ -1,5 +1,5 @@
 {
-  "translates": "c551fef94789",
+  "translates": "92c5a7728c42",
   "subtitle": "Editeu la pàgina formatada",
   "promotionalText": "Editeu una cel·la de taula, marqueu una tasca o canvieu un encapçalament a la pàgina formatada. El document continua sent un fitxer Markdown normal.",
   "keywords": "editor,escriure,notes,taula,fórmula,matemàtiques,esquema,diagrama,document,md,mermaid,latex,epub,pdf",
@@ -9,6 +9,6 @@
   },
   "whatsNew": {
     "macos": "Escriure ara es manté ràpid a tot un document llarg, inclosos els avisos, els blocs de codi, les taules i les notes al peu.\n\n- Hi Markdown ja no es bloqueja quan un document és una mica més llarg que la finestra i les barres de desplaçament són sempre visibles.\n- El text en àrab, hebreu i altres llengües que s’escriuen de dreta a esquerra ara comença a la vora dreta. Les llistes, les citacions, les taules i els fitxers exportats s’hi adapten.\n- Els PDF i les pàgines impreses mostren completes les taules amples i les fórmules llargues, i mantenen l’aparença clara encara que el Mac tingui l’aparença fosca.\n- Les pàgines web exportades mantenen el text a una mida llegible al mòbil.\n- Ara l’èmfasi es veu bé en xinès, japonès, coreà i altres textos que no tenen cursiva.\n- Hi Markdown ja no es tanca de manera inesperada quan dos documents oberts contenen text en àrab, hindi, tailandès o altres textos semblants.",
-    "ios": "Els documents d’iCloud Drive i d’altres llocs ara s’obren i es desen on són. Abans, l’app treballava amb una còpia.\n\n- Afegiu a «Els meus fitxers» una carpeta d’iCloud Drive o d’un altre servei, amb les seves subcarpetes i la cerca.\n- Quan un document canvia en un altre dispositiu, els canvis d’allà es combinen amb els vostres. Si s’han modificat les mateixes línies a tots dos llocs, trieu què voleu conservar.\n- Creeu una nota amb un sol toc. La primera línia n’esdevé el nom.\n- Els documents suprimits van a «Eliminats fa poc» de l’app Arxius.\n- Les paraules, els números i les dates es mantenen sencers a les taules amples.\n- Escriure continua sent ràpid a tot un document llarg.\n- Els diagrames Mermaid ara es mostren a l’iPhone, i els PDF compartits mostren completes les taules amples i les fórmules llargues.\n- El text en àrab, hebreu i altres llengües que s’escriuen de dreta a esquerra ara comença a la vora dreta."
+    "ios": "Els enllaços de les notes ara continuen sent correctes quan moveu una carpeta o diverses notes enllaçades entre elles. Abans, alguns d’aquests enllaços deixaven de funcionar després del canvi. Si un enllaç d’una nota que heu mogut no porta enlloc, torneu a introduir-ne l’adreça.\n\n- L’exportació d’un document llarg a PDF ja no s’atura al cap de 15 segons."
   }
 }

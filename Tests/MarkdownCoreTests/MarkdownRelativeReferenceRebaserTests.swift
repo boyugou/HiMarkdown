@@ -206,6 +206,21 @@ struct MarkdownRelativeReferenceRebaserTests {
         #expect(MarkdownRelativeReferenceRebaser.rebase(source, from: original, to: copy) == expected)
     }
 
+    /// The system writes `/var` for what exists, and `/private/var` for the place that a file is about to get.
+    @Test func twoSpellingsOfOneFolderMakeNoWayAround() {
+        let old = URL(fileURLWithPath: "/var/mobile/Notes/trip/Plan.md")
+        let new = URL(fileURLWithPath: "/private/var/mobile/Notes/archive/trip/Plan.md")
+        let source = "[b](../Budget.md) [r](Route.md)"
+        #expect(MarkdownRelativeReferenceRebaser.rebase(source, from: old, to: new)
+            == "[b](../../Budget.md) [r](../../trip/Route.md)")
+        let together = MarkdownRelativeReferenceRebaser.rebase(source, from: old, to: new) { target in
+            target.lastPathComponent == "Route.md"
+                ? URL(fileURLWithPath: "/var/mobile/Notes/archive/trip/Route.md")
+                : nil
+        }
+        #expect(together == "[b](../../Budget.md) [r](Route.md)")
+    }
+
     @Test func modelMatchesEditorMathSettings() {
         let source = #"\([sample](sample.md)\) and $[literal](math.md)$"#
         let expected = #"\([sample](sample.md)\) and $[literal](../South%20%231/math.md)$"#

@@ -25,7 +25,6 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `<div style="page-break-after:always"></div>` starts a new page in PDF files and in print.
 - A picture that cannot be shown says why, beside its description or file name: the file was not found, the folder needs access, or the web address gave no picture. On the Mac, a click on it leads to the address in the source.
 
-
 ### Changed
 
 - On iPhone, one bar above the keyboard shows all its controls without scrolling, and Text Styles opens Title, Heading, Subheading, Body, quotes, code, and the styles for words in place of the keyboard. On iPad, the commands are in the shortcut bar beside the word suggestions.
@@ -60,14 +59,10 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A document stays open when the window goes from one column to two: on a large iPhone turned on its side, and on an iPad when a narrow window is made wider. Before, it was saved and closed. Writing goes on where you were, in the text or in a table cell.
 - Pasting an address over selected words on iPhone and iPad links them. Before, the words were replaced.
 - On the Mac, a table cell that you edit has the color of its row. When the app was light and the system dark, every second row turned black with black text.
-- On the Mac, a click in a tall table cell no longer moves the page. Near the end of a document it could jump to another part of the cell.
-- On iOS 18, an email link that you drop into a document gets the address as its text.
-- On iPhone and iPad, the export of a long document to PDF no longer gives up after 15 seconds.
 - Exported and shared files contain every Mermaid diagram on a busy device too. When a diagram was not drawn in time, the file had its source instead.
 - User journeys show their labels, messages with `$$` in a sequence diagram are no longer missing, and dates on the axis of a Gantt chart no longer run into each other.
 - An exported web page with a mistake in a diagram no longer loads a script from the web. The diagram stays code.
 - On the Mac, the language list of a code block opens on the language that the block has. Before, Return right after opening it removed the language. A language that the app does not color is in the list too.
-- When a document is open in two windows on iPad, a change that one window makes right after the other one was saved shows there at once.
 - On the Mac, the spelling and substitution items in the Edit menu show a checkmark while they are on, and a choice applies to all documents and is kept. Before, it was lost with the tab.
 - The color behind highlighted words sits around the words and has rounded corners. On iPhone and iPad, so does the color behind inline code. Before, it stood too high.
 - Indented code in a quote or a callout has a panel like other code.
@@ -89,7 +84,6 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - On the Mac, a file can no longer be renamed or saved to the name of an open document whose own file is gone. The text of that document would have been replaced.
 - On the Mac, a document that was opened through a symbolic link is saved to the file behind the link. Before, a new file took the place of the link, and the original kept the old text.
 - On the Mac, text that an input method is still composing no longer disappears when the window changes in the meantime, for example after an automatic save.
-- On older systems, two changes to a document in neighboring paragraphs come together without a question when a blank line between them moved.
 - A code block can start directly behind a list marker, as in `- ```swift`. It is shown and exported as code of that item. Before, the fence was text, and the items below could end up in a code block. Typing, Return, Backspace, pasting, and moving lines keep the code in its item, and Return behind the code starts the next item.
 - Code in a list item that has no closing fence ends with the item, so it does not take in the rest of the document.
 - Text behind a comment on the same line, as in `<!-- note --> text`, is shown and exported. Before, it disappeared.
@@ -112,6 +106,17 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Backspace at the start of a heading in a quote removes its `#` characters.
 - Indented code in a quote or a callout is shown and exported as code.
 - In Word exports, code in a quote keeps its characters, such as `*`, and its fences are left out.
+
+## [0.1.52] - 2026-12-23
+
+### Fixed
+
+- On iPhone and iPad, notes keep their links when you move a folder, or several notes that link to each other, into another folder. Before, a link out of the folder or to another of these notes became a long address that led nowhere, such as `../../var/mobile/…`.
+- On the Mac, a click in a tall table cell no longer moves the page. Near the end of a document it could jump to another part of the cell.
+- On iOS 18, an email link that you drop into a document gets the address as its text.
+- On iPhone and iPad, the export of a long document to PDF no longer gives up after 15 seconds.
+- When a document is open in two windows on iPad, a change that one window makes right after the other one was saved shows there at once.
+- On older systems, two changes to a document in neighboring paragraphs come together without a question when a blank line between them moved.
 
 ## [0.1.51] - 2026-12-22
 

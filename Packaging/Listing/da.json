@@ -1,5 +1,5 @@
 {
-  "translates": "c551fef94789",
+  "translates": "92c5a7728c42",
   "subtitle": "Rediger den formaterede side",
   "promotionalText": "Rediger en tabelcelle, markér en opgave som udført eller ændr en overskrift på den formaterede side. Dit dokument er stadig en almindelig Markdown-fil.",
   "keywords": "editor,skrivning,noter,tekst,tabel,formel,matematik,oversigt,diagram,md,mermaid,latex,epub,pdf",
@@ -9,6 +9,6 @@
   },
   "whatsNew": {
     "macos": "Indtastning forbliver hurtig overalt i et langt dokument, også i fremhævninger, kodeblokke, tabeller og fodnoter.\n\n- Hi Markdown fryser ikke længere, når et dokument er lidt længere end vinduet, og rullepanelerne altid vises.\n- Arabisk, hebraisk og anden tekst, der skrives fra højre mod venstre, starter nu fra højre kant. Lister, citater, tabeller og eksporterede filer følger med.\n- PDF-filer og udskrevne sider viser brede tabeller og lange formler i deres helhed og forbliver lyse, mens din Mac er i mørk tilstand.\n- Eksporterede webosider holder teksten i en læsbar størrelse på en telefon.\n- Tekst mellem enkelte stjerner vises nu skråt på kinesisk, japansk, koreansk og andre sprog uden kursiv.\n- Hi Markdown går ikke længere ned, når to åbne dokumenter indeholder arabisk, hindi, thai eller lignende tekst.",
-    "ios": "Dokumenter i iCloud Drive og andre steder åbnes og gemmes nu dér, hvor de ligger. Tidligere arbejdede appen på en kopi.\n\n- Tilføj en mappe fra iCloud Drive eller en anden tjeneste til Mine filer, med undermapper og søgning.\n- Når et dokument ændres på en anden enhed, bliver de ændringer flettet sammen med dine. Hvis de samme linjer er ændret begge steder, vælger du selv, hvad du vil beholde.\n- Start en note med ét tryk. Den første linje bliver til notens navn.\n- Slettede dokumenter havner under Slettet for nylig i appen Arkiver.\n- Ord, tal og datoer deles ikke længere i brede tabeller.\n- Indtastning forbliver hurtig overalt i et langt dokument.\n- Mermaid-diagrammer vises nu på iPhone, og delte PDF-filer viser brede tabeller og lange formler i deres helhed.\n- Arabisk, hebraisk og anden tekst, der skrives fra højre mod venstre, starter nu fra højre kant."
+    "ios": "Links i dine noter er nu stadig rigtige, når du flytter en mappe eller flere noter, der linker til hinanden. Før holdt nogle af disse links op med at virke efter flytningen. Hvis et link i en flyttet note ikke fører nogen steder hen, skal du indtaste adressen igen.\n\n- Eksport af et langt dokument som PDF stopper ikke længere efter 15 sekunder."
   }
 }

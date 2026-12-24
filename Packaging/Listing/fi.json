@@ -1,5 +1,5 @@
 {
-  "translates": "c551fef94789",
+  "translates": "92c5a7728c42",
   "subtitle": "Muokkaa muotoiltua sivua",
   "promotionalText": "Muokkaa taulukon solua, merkitse tehtävä valmiiksi tai vaihda otsikkoa muotoillulla sivulla. Asiakirja pysyy tavallisena Markdown-tiedostona.",
   "keywords": "editori,muistiinpanot,teksti,kirjoitus,taulukko,kaava,jäsennys,asiakirja,md,mermaid,latex,epub,pdf",
@@ -9,6 +9,6 @@
   },
   "whatsNew": {
     "macos": "Kirjoittaminen pysyy nyt nopeana kaikkialla pitkässä asiakirjassa, myös tietolaatikoissa, koodilohkoissa, taulukoissa ja alaviitteissä.\n\n- Hi Markdown ei enää jumiudu, kun asiakirja on hieman ikkunaa pidempi ja vierityspalkit ovat aina näkyvissä.\n- Arabia, heprea ja muu oikealta vasemmalle kirjoitettava teksti alkaa nyt oikeasta reunasta. Luettelot, lainaukset, taulukot ja viedyt tiedostot noudattavat samaa suuntaa.\n- PDF-tiedostot ja tulostetut sivut näyttävät leveät taulukot ja pitkät kaavat kokonaan, ja ne pysyvät vaaleina, vaikka Macin ulkoasu on tumma.\n- Viedyt verkkosivut pitävät tekstin luettavan kokoisena puhelimessa.\n- Korostus näkyy nyt myös kiinaksi, japaniksi, koreaksi ja muilla kielillä, joissa ei ole kursiivia.\n- Hi Markdown ei enää kaadu, kun kaksi avointa asiakirjaa sisältää arabiaa, hindiä, thaita tai vastaavaa tekstiä.",
-    "ios": "Asiakirjat iCloud Drivessa ja muissa sijainneissa avataan ja tallennetaan nyt siellä, missä ne ovat. Aiemmin sovellus käsitteli kopiota.\n\n- Lisää iCloud Drivesta tai muusta palvelusta kansio Omat tiedostot -kohtaan alikansioineen ja hakuineen.\n- Kun asiakirja muuttuu toisella laitteella, muutokset yhdistyvät omiisi. Jos samoja rivejä on muokattu molemmissa, sinä päätät, mitä säilytetään.\n- Uusi muistiinpano alkaa yhdellä napautuksella. Ensimmäisestä rivistä tulee sen nimi.\n- Poistetut asiakirjat siirtyvät Tiedostot-sovelluksen kohtaan Äskettäin poistetut.\n- Sanat, luvut ja päivämäärät pysyvät yhtenäisinä leveissä taulukoissa.\n- Kirjoittaminen pysyy nopeana kaikkialla pitkässä asiakirjassa.\n- Mermaid-kaaviot näkyvät nyt iPhonella, ja jaetut PDF-tiedostot näyttävät leveät taulukot ja pitkät kaavat kokonaan.\n- Arabia, heprea ja muu oikealta vasemmalle kirjoitettava teksti alkaa nyt oikeasta reunasta."
+    "ios": "Muistiinpanojen linkit pysyvät nyt oikeina, kun siirrät kansion tai useita toisiinsa linkitettyjä muistiinpanoja. Aiemmin osa näistä linkeistä lakkasi toimimasta siirron jälkeen. Jos siirretyn muistiinpanon linkki ei johda mihinkään, kirjoita sen osoite uudelleen.\n\n- Pitkän dokumentin vienti PDF:ksi ei enää keskeydy 15 sekunnin jälkeen."
   }
 }

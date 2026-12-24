@@ -1,5 +1,5 @@
 {
-  "translates": "c551fef94789",
+  "translates": "92c5a7728c42",
   "subtitle": "Edit di halaman berformat",
   "promotionalText": "Edit sel tabel, centang tugas, atau ubah judul langsung di halaman berformat. Dokumen Anda tetap berupa berkas Markdown biasa.",
   "keywords": "editor,tulis,catatan,teks,tabel,rumus,matematika,kerangka,diagram,dokumen,md,mermaid,latex,epub,pdf",
@@ -9,6 +9,6 @@
   },
   "whatsNew": {
     "macos": "Mengetik kini tetap responsif di mana pun dalam dokumen yang panjang, termasuk sorotan, blok kode, tabel, dan catatan kaki.\n\n- Hi Markdown tidak lagi membeku saat dokumen sedikit lebih panjang dari jendela dan bilah gulir selalu terlihat.\n- Teks Arab, Ibrani, dan teks lain yang ditulis dari kanan ke kiri kini dimulai dari tepi kanan. Daftar, kutipan, tabel, dan berkas yang diekspor ikut menyesuaikan.\n- PDF dan halaman cetak menampilkan tabel lebar dan rumus panjang secara utuh, dan tetap terang saat Mac Anda dalam mode gelap.\n- Halaman web yang diekspor tetap menampilkan teks dengan ukuran yang nyaman dibaca di ponsel.\n- Penekanan kini terlihat dalam teks Tionghoa, Jepang, Korea, dan bahasa lain yang tidak memiliki huruf miring.\n- Hi Markdown tidak lagi berhenti tiba-tiba saat dua dokumen yang terbuka berisi teks Arab, Hindi, Thai, atau sejenisnya.",
-    "ios": "Dokumen di iCloud Drive dan tempat lain kini dibuka dan disimpan langsung di tempatnya. Sebelumnya, app bekerja dengan salinan.\n\n- Tambahkan folder dari iCloud Drive atau layanan lain ke File Saya, lengkap dengan subfolder dan pencariannya.\n- Saat dokumen berubah di perangkat lain, perubahan di sana dan perubahan Anda digabungkan. Jika baris yang sama berubah di keduanya, Anda memilih mana yang disimpan.\n- Mulai catatan baru dengan satu ketukan. Baris pertamanya menjadi namanya.\n- Dokumen yang dihapus masuk ke Baru Dihapus di app File.\n- Kata, angka, dan tanggal tetap utuh di tabel yang lebar.\n- Mengetik tetap lancar di bagian mana pun dari dokumen yang panjang.\n- Diagram Mermaid kini tampil di iPhone, dan PDF yang dibagikan menampilkan tabel lebar serta rumus panjang secara utuh.\n- Teks Arab, Ibrani, dan teks lain yang ditulis dari kanan ke kiri kini dimulai dari tepi kanan."
+    "ios": "Tautan dalam catatan Anda kini tetap benar saat Anda memindahkan folder atau beberapa catatan yang saling bertaut. Sebelumnya, sebagian tautan ini tidak berfungsi lagi setelah dipindahkan. Jika tautan dalam catatan yang telah Anda pindahkan tidak menuju ke mana pun, masukkan lagi alamatnya.\n\n- Ekspor dokumen panjang sebagai PDF tidak lagi berhenti setelah 15 detik."
   }
 }

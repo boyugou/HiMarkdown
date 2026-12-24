@@ -1,5 +1,5 @@
 {
-  "translates": "c551fef94789",
+  "translates": "92c5a7728c42",
   "subtitle": "Edita la página con formato",
   "promotionalText": "Edita una celda de una tabla, marca una tarea como hecha o cambia un encabezado en la página con formato. Tu documento sigue siendo un archivo Markdown normal.",
   "keywords": "editor,escritura,notas,texto,tabla,fórmula,matemáticas,esquema,diagrama,md,mermaid,latex,epub,pdf",
@@ -9,6 +9,6 @@
   },
   "whatsNew": {
     "macos": "Escribir ahora es igual de rápido en cualquier parte de un documento largo, también en los avisos, los bloques de código, las tablas y las notas al pie.\n\n- Hi Markdown ya no se congela cuando un documento es un poco más largo que la ventana y las barras de desplazamiento están siempre visibles.\n- El texto en árabe, hebreo y otros idiomas que se escriben de derecha a izquierda ahora empieza en el borde derecho. Las listas, las citas, las tablas y los archivos exportados siguen esa misma dirección.\n- Los PDF y las páginas impresas muestran completas las tablas anchas y las fórmulas largas, y se mantienen en tonos claros aunque el Mac esté en modo oscuro.\n- Las páginas web exportadas mantienen su texto a un tamaño legible en el teléfono.\n- El énfasis ahora se ve en chino, japonés, coreano y otros textos que no tienen cursiva.\n- Hi Markdown ya no se cierra inesperadamente cuando dos documentos abiertos contienen texto en árabe, hindi, tailandés o similar.",
-    "ios": "Los documentos de iCloud Drive y de otros lugares ahora se abren y se guardan donde están. Antes, la app trabajaba con una copia.\n\n- Añade a Mis archivos una carpeta de iCloud Drive u otro servicio, con sus subcarpetas y con búsqueda.\n- Cuando un documento cambia en otro dispositivo, esos cambios y los tuyos se combinan. Si en ambos se modificaron las mismas líneas, tú decides qué conservar.\n- Empieza una nota con un toque. Su primera línea se convierte en su nombre.\n- Los documentos eliminados van a «Eliminado recientemente», en la app Archivos.\n- Las palabras, los números y las fechas no se parten en las tablas anchas.\n- Escribir sigue siendo igual de rápido en cualquier parte de un documento largo.\n- Los diagramas Mermaid ya aparecen en el iPhone, y los PDF compartidos muestran completas las tablas anchas y las fórmulas largas.\n- El texto en árabe, hebreo y otros idiomas que se escriben de derecha a izquierda ahora empieza en el borde derecho."
+    "ios": "Los enlaces de tus notas siguen siendo correctos al mover una carpeta o varias notas enlazadas entre sí. Antes, algunos de estos enlaces dejaban de funcionar tras el cambio. Si un enlace de una nota que moviste no lleva a ninguna parte, vuelve a introducir su dirección.\n\n- La exportación de un documento largo a PDF ya no se interrumpe a los 15 segundos."
   }
 }
