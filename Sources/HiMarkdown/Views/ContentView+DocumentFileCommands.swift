@@ -56,11 +56,22 @@ extension ContentView {
         })
     }
 
-    /// An unsaved copy in a new tab, like the system's Duplicate: the file
-    /// stays as it is, and the copy gets one when it is saved.
+    /// A copy in a new tab, with the text of the editor. It is a file beside the first
+    /// one, where its pictures and links lead to the same places. If the app may not add
+    /// a file there, the copy gets one when it is saved.
     private func duplicateActiveDocument() {
         guard let url = savedFileURL else { return }
         finishEditingActiveTab()
+        let text = document.lineEnding.normalizedTextForSaving(document.text)
+        let folder = workspaceFolder.flatMap { url.path(below: $0.url) == nil ? nil : $0 }
+        func makeFile() throws -> URL {
+            try MarkdownFileService().copy(url, containing: text, isTaken: { documentWindows.isTaken($0) })
+        }
+        if let copy = try? folder.map({ try workspaceFolderService.withFolderAccess($0, makeFile) }) ?? makeFile() {
+            if folder == nil { openDocument(at: copy) } else { openFileFromWorkspaceFolder(copy) }
+            refreshWorkspaceFolder()
+            return
+        }
         addDocument(MarkdownDocument(
             displayName: WorkspaceFileMutation.uniqueCopyURL(for: url).lastPathComponent,
             text: document.text, fileURL: nil, savedText: "", loadedFileModificationDate: nil,

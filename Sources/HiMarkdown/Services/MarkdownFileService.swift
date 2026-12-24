@@ -184,6 +184,19 @@ struct MarkdownFileService {
         }
     }
 
+    /// Makes a copy beside a file, with another text and everything else that the file has.
+    func copy(_ url: URL, containing text: String, isTaken: (URL) -> Bool) throws -> URL {
+        let copy = WorkspaceFileMutation.uniqueCopyURL(for: url, isTaken: isTaken)
+        try FileManager.default.copyItem(at: url.resolvingSymlinksInPath(), to: copy)
+        do {
+            guard try rewrite(copy, { _, _ in text }) != nil else { throw CocoaError(.fileReadCorruptFile) }
+        } catch {
+            try? FileManager.default.removeItem(at: copy)
+            throw error
+        }
+        return copy
+    }
+
     /// A character for each byte, to find links in a text of an unknown encoding.
     static func rawText(_ bytes: Data) -> String { String(data: bytes, encoding: .isoLatin1) ?? "" }
 

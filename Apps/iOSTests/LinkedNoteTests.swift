@@ -54,6 +54,20 @@ final class LinkedNoteTests: NotesTestCase {
         XCTAssertNil(openName)
     }
 
+    /// On a slow device, the system can say that the list is there when the next note is
+    /// already on its way.
+    func testOnlyGoingBackClosesANote() async throws {
+        _ = try await open("Index.md", "Text")
+        let other = try await open("Other.md", "Other")
+        let split = workspace.split, list = try XCTUnwrap(split.rootBrowser.navigationController)
+        try await waitFor { other.hasAppeared }
+        split.navigationController(list, didShow: split.rootBrowser, animated: true)
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(openName, "Other.md")
+        list.popToRootViewController(animated: false)
+        try await waitFor { openName == nil }
+    }
+
     func testANoteThatIsNeverShownLeavesNothing() async throws {
         _ = try await open("Index.md", "Text")
         try write("# \n", to: "Dropped.md")

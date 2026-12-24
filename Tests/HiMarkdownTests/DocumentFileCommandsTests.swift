@@ -115,9 +115,39 @@ final class DocumentFileCommandsTests: HiddenWindowsTestCase {
         )
     }
 
-    func testDuplicateIsAnUnsavedDocumentThatLeavesTheFileAlone() async throws {
-        let file = try app.file("Plan.md", "The plan\r\nin two lines")
+    func testDuplicateMakesAFileBesideTheFirst() async throws {
+        let file = try app.file("Plan.md", "The plan\r\n![A fox](fox.png)")
+        _ = try app.file("Plan copy.md", "Another")
         let window = try await app.open(.files([file]), showing: ["Plan.md"])
+        app.disk.holdNextSave(of: file, beforeWriting: true)
+        try app.type("New: ", in: window)
+        app.command(.duplicateHiMarkdownDocument, in: window)
+        try await app.wait("the copy is open") { window.names == ["Plan.md", "Plan copy 2.md"] }
+        let copy = try XCTUnwrap(window.active), text = window.documents[0].text
+        XCTAssertTrue(text.contains("New: "), "the text of the editor and not of the file")
+        XCTAssertEqual(copy.fileURL?.canonicalDocumentPath, app.url("Plan copy 2.md").canonicalDocumentPath)
+        XCTAssertEqual(copy.text, text)
+        XCTAssertFalse(copy.isDirty)
+        XCTAssertEqual(
+            app.text(of: app.url("Plan copy 2.md")), window.documents[0].lineEnding.normalizedTextForSaving(text)
+        )
+        XCTAssertEqual(app.text(of: app.url("Plan copy.md")), "Another")
+
+        app.disk.letGo(file)
+        try await app.wait("the editor of the copy") { try self.app.editor(in: window).string == text }
+        try app.type(" and more", in: window)
+        try await app.wait("the copy is saved") {
+            self.app.text(of: self.app.url("Plan copy 2.md"))?.contains(" and more") == true
+        }
+        XCTAssertFalse(app.text(of: file)?.contains(" and more") == true)
+    }
+
+    func testDuplicateWhereNoFileCanBeAddedIsAnUnsavedDocument() async throws {
+        let file = try app.file("locked/Plan.md", "The plan\r\nin two lines")
+        let window = try await app.open(.files([file]), showing: ["Plan.md"])
+        let folder = file.deletingLastPathComponent().path
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: folder)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder) }
         app.command(.duplicateHiMarkdownDocument, in: window)
         XCTAssertEqual(window.names, ["Plan.md", "Plan copy.md"])
         let copy = try XCTUnwrap(window.active)
@@ -125,10 +155,5 @@ final class DocumentFileCommandsTests: HiddenWindowsTestCase {
         XCTAssertTrue(copy.isDirty)
         XCTAssertEqual(copy.text, window.documents[0].text)
         XCTAssertEqual(copy.lineEnding, window.documents[0].lineEnding)
-
-        try await app.wait("the editor of the copy") { try self.app.editor(in: window).string == copy.text }
-        try app.type(" and more", in: window)
-        try await app.waitForDebounce()
-        XCTAssertEqual(app.text(of: file), "The plan\r\nin two lines")
     }
 }

@@ -79,8 +79,10 @@ class NotesTestCase: XCTestCase {
         try write(text, to: name)
         let url = root.appendingPathComponent(name)
         workspace.split.openDocument(url)
-        let editor = try XCTUnwrap(workspace.split.openEditor(for: url))
-        try await waitFor { editor.isDocumentReady && editor.view.window != nil }
-        return editor
+        // A note that is open closes first.
+        try await waitFor {
+            workspace.split.openEditor(for: url).map { $0.isDocumentReady && $0.view.window != nil } ?? false
+        }
+        return try XCTUnwrap(workspace.split.openEditor(for: url))
     }
 }
