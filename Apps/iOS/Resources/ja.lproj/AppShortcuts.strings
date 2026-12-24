@@ -1,7 +1,0 @@
-/* What to say to Siri. ${applicationName} is the name of the app. */
-"Create a note in ${applicationName}" = "${applicationName}でメモを作成";
-"New Markdown document in ${applicationName}" = "${applicationName}で新規Markdown書類";
-"Open a note in ${applicationName}" = "${applicationName}でメモを開く";
-"Open a Markdown document in ${applicationName}" = "${applicationName}でMarkdown書類を開く";
-"Append to a note in ${applicationName}" = "${applicationName}でメモに追記";
-"Add to a Markdown document in ${applicationName}" = "${applicationName}でMarkdown書類に追加";

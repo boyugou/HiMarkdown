@@ -1,0 +1,14 @@
+name: Experiment
+on:
+  push:
+    branches: [experiment/control]
+permissions:
+  contents: read
+jobs:
+  bisect:
+    strategy: { matrix: { os: [macos-15, macos-26] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash control.sh
