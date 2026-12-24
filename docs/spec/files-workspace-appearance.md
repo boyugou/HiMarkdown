@@ -284,6 +284,8 @@ nothing, because Undo brings the file or folder back; an open tab keeps its text
 saves nothing while its file is gone, and saves again once it is back. Nothing is
 selected in the list then, and the arrow keys go on from the same place, so that a
 second ⌘⌫ takes no other file. What comes back or gets a new name is selected.
+While the folder of an open document is gone, no picture or new page is written
+there, so that the folder can return.
 The app never opens or writes a file or folder in the Trash because it was at
 another place before. Only a disk without a Trash brings a question, whether to
 delete for good. The tree also watches the folder and refreshes when files are added, removed, or renamed in its top
@@ -645,10 +647,12 @@ Files that are dragged together move together, all of them or none, and count as
 one change. While the sidebar has the keyboard, `Edit → Undo` (⌘Z) and Redo take
 the last change there back: a move, a new name, or Move to Trash. The way back never
 replaces a file that is at the old place by now; from the Trash it can be tried again
-once that file has gone. It is not possible after the Trash has been emptied. The links do the same as they did
-with the change, without another question. A window remembers these changes until
-its folder is closed or changed. When another command, or another window, changes the
-place of a file, the earlier changes of that file can no longer be undone.
+once that file has gone. After the Trash has been emptied, the change before it is
+the next one that Undo takes back, and another file that has got the name in the
+Trash stays there. The links do the same as they did with the change, without
+another question. A window remembers these changes until its folder is closed or
+changed. When another command, or another window, changes the place of a file, or
+the file has been deleted, its earlier changes can no longer be undone.
 
 Saving replaces the file at once, so that a crash leaves the old or the new text.
 The new file keeps the creation date, the tags, the color, and everything else

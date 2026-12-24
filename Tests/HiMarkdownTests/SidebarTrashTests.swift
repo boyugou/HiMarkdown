@@ -143,6 +143,85 @@ final class SidebarTrashTests: SidebarWindowTestCase {
         XCTAssertFalse(isEnabled(undo, in: outline).0)
     }
 
+    /// The system uses a name again once the Trash has been emptied.
+    func testAnotherFileInTheTrashIsNotTakenForTheOldOne() async throws {
+        let (window, outline, actions) = try await openForTrash()
+        let file = app.url("a/Plan.md")
+        actions.moveToTrash(file)
+        let place = try XCTUnwrap(app.trash.items.first)
+        try FileManager.default.removeItem(at: place)
+        try "Another".write(to: place, atomically: true, encoding: .utf8)
+        XCTAssertFalse(isEnabled(undo, in: outline).0)
+        outline.undo(nil)
+        XCTAssertEqual(app.text(of: place), "Another")
+        XCTAssertFalse(app.exists(file))
+        XCTAssertEqual(window.texts.first, text)
+        XCTAssertEqual(app.reports, [])
+    }
+
+    func testAnEmptiedTrashLeavesTheChangesBefore() async throws {
+        let (_, outline, actions) = try await openForTrash()
+        let picture = app.url("a/map.png")
+        actions.move([picture], app.url("b"))
+        actions.moveToTrash(app.url("a/Plan.md"))
+        actions.moveToTrash(app.url("b/Other.md"))
+        try app.trash.empty()
+        XCTAssertTrue(isEnabled(undo, in: outline).0)
+        XCTAssertTrue(isEnabled(undo, in: outline).title.contains(L("Move")))
+        XCTAssertFalse(isEnabled(undo, in: outline).title.contains(L("Move to Trash")))
+        outline.undo(nil)
+        try await app.wait("the picture is back") { self.app.exists(picture) }
+        XCTAssertFalse(isEnabled(undo, in: outline).0)
+        XCTAssertEqual(app.reports, [])
+    }
+
+    /// Other files have the names that the deleted one had before.
+    func testTheEarlierPlacesOfADeletedFileAreForgotten() async throws {
+        let (_, outline, actions) = try await openForTrash()
+        app.newName = "Itinerary"
+        actions.rename(app.url("a/Plan.md"))
+        try await app.wait("the links are looked for") { self.isEnabled(self.undo, in: outline).0 }
+        actions.move([app.url("a/Itinerary.md")], app.url("b"))
+        actions.moveToTrash(app.url("b/Itinerary.md"))
+        try app.trash.empty()
+        let others = [try app.file("a/Itinerary.md", "One"), try app.file("b/Itinerary.md", "Two")]
+        XCTAssertFalse(isEnabled(undo, in: outline).0)
+        outline.undo(nil)
+        XCTAssertEqual(others.map { app.text(of: $0) }, ["One", "Two"])
+    }
+
+    /// Its document is in the Trash as well, and Undo returns the last one first.
+    func testALinkThatLeadsNowhereReturns() async throws {
+        let (_, outline, actions) = try await openForTrash()
+        let link = app.url("a/Link.md"), file = app.url("a/Plan.md")
+        try FileManager.default.createSymbolicLink(atPath: link.path, withDestinationPath: "Plan.md")
+        actions.moveToTrash(file)
+        actions.moveToTrash(link)
+        outline.undo(nil)
+        XCTAssertEqual(try FileManager.default.destinationOfSymbolicLink(atPath: link.path), "Plan.md")
+        outline.undo(nil)
+        XCTAssertEqual(app.text(of: file), text)
+        XCTAssertEqual(app.text(of: link), text)
+        XCTAssertEqual(app.reports, [])
+    }
+
+    /// A new page or picture beside the document would stand in the way of the folder.
+    func testNothingIsMadeInAFolderThatIsInTheTrash() async throws {
+        let (window, outline, actions) = try await openForTrash()
+        let folder = app.url("b")
+        try await app.wait("the document") { window.active?.displayName == "Other.md" }
+        actions.moveToTrash(folder)
+        try app.follow("New", in: window)
+        XCTAssertEqual(app.reports.count, 1)
+        XCTAssertNil(MarkdownImageImporter.saveImageData(
+            Data([1]), suggestedExtension: "png", alongside: folder.appendingPathComponent("Other.md")
+        ))
+        XCTAssertFalse(app.exists(folder))
+        outline.undo(nil)
+        XCTAssertEqual(app.text(of: folder.appendingPathComponent("Other.md")), "Other")
+        XCTAssertEqual(app.reports.count, 1)
+    }
+
     func testADiskWithoutATrashAsksFirst() async throws {
         let (window, outline, actions) = try await openForTrash()
         let file = app.url("a/Plan.md")

@@ -87,6 +87,13 @@ enum WorkspaceFileMutation {
         return resultingURL as URL?
     }
 
+    /// Returns a file or folder from the Trash as it was. A link that leads nowhere has done
+    /// so before.
+    static func putBack(_ trashed: URL, to place: URL) throws {
+        guard place.isMissingItem else { throw MutationError.destinationExists(place) }
+        try FileManager.default.moveItem(at: trashed, to: place)
+    }
+
     /// Renames `url`'s last path component to `newName`, preserving its
     /// directory. Throws `invalidName` for an empty or separator-bearing name
     /// and `destinationExists` when the target is already taken: by a file, or
