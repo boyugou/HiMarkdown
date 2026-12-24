@@ -15,6 +15,7 @@ extension EditorPreferences {
         newFileDefaultFolderPathKey,
         restoreLastDocumentKey,
         quitWhenLastWindowClosedKey,
+        movedLinksPolicyKey,
         imageAssetsFolderNameKey,
         imageInsertBehaviorKey,
         loadRemoteImagesKey,

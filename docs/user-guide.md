@@ -56,7 +56,9 @@ any other tool.
 - **Rename, move, duplicate.** Rename… and Move To… in the File menu change the
   name or the folder of the file you are editing, and the document follows. They
   never replace another file, and pictures and links in the document keep
-  working. Duplicate makes a copy beside the file and opens it in a new tab.
+  working. If other documents in the open folder link to the file, Hi Markdown
+  offers to update their links. Duplicate makes a copy beside the file and opens
+  it in a new tab.
 - **Windows.** New Window (⌥⌘N) opens another window, and Open in New Window
   moves the current document, or a file you right-click in the sidebar, to a
   window of its own. A file is only ever open once: opening it again brings its
