@@ -180,7 +180,7 @@ extension MarkdownTextView {
         if tableCellEditContext(at: point) != nil { return true }
         guard includeCodeLanguageLabels else { return false }
         return codeBlockPanels(in: visibleRect).contains { panel in
-            languageZone(in: panel.rect, style: panel.style)?.contains(point) ?? false
+            languageZone(in: panel)?.contains(point) ?? false
         }
     }
 }

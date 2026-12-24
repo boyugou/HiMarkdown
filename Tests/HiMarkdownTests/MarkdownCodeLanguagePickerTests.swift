@@ -81,6 +81,39 @@ final class MarkdownCodeLanguagePickerTests: XCTestCase {
         XCTAssertEqual(hit.language, "swift")
     }
 
+    /// The label goes to the first line when the last one gets too long, and away when both are.
+    func testTheLabelNeverCoversCode() throws {
+        func character(_ location: Int, in textView: MarkdownTextView) throws -> NSRect {
+            try XCTUnwrap(textView.glyphRect(forCharacterRange: NSRange(location: location, length: 1)))
+        }
+        let sample = try laidOutEditor("```swift\nxx\n```\n\nAfter.", caret: 14)
+        let start = try character(9, in: sample), advance = try character(10, in: sample).minX - start.minX
+        let room = try XCTUnwrap(sample.codeBlockPanels().first).rect.maxX
+            - MarkdownCodeBlockMetrics.sourceHorizontalInset - start.minX
+        let short = "let x = 1", long = String(repeating: "x", count: Int(room / advance))
+        for (first, last, expected) in [
+            (short, short, "bottom"), (long, short, "bottom"), (short, long, "top"), (long, long, "none"),
+            (short, long + long + short, "bottom")
+        ] {
+            let source = "Intro.\n\n```swift\n\(first)\nlet y = 2\n\(last)\n```\n\nAfter."
+            let textView = try laidOutEditor(source, caret: 0)
+            let panel = try XCTUnwrap(textView.codeBlockPanels().first)
+            let label = textView.pageDecorations?.languageLabel(in: panel)
+            let place = label.map { $0.midY > panel.rect.midY ? "bottom" : "top" } ?? "none"
+            XCTAssertEqual(place, expected, "\(first) / \(last)")
+            let code = (source as NSString).range(of: "\(first)\nlet y = 2\n\(last)")
+            for location in code.location..<NSMaxRange(code)
+                where (source as NSString).character(at: location) != 10 {
+                let glyph = try character(location, in: textView)
+                if let label { XCTAssertFalse(label.intersects(glyph), "\(place), character \(location)") }
+                XCTAssertNil(
+                    textView.codeBlockLanguageHitZone(at: NSPoint(x: glyph.midX, y: glyph.midY)),
+                    "A click on code places the caret: \(place), character \(location)"
+                )
+            }
+        }
+    }
+
     func testClickOutsideLanguageZoneDoesNotResolve() throws {
         let source = "Intro paragraph.\n\n```swift\nlet x = 1\n```\n\nAfter."
         let textView = try laidOutEditor(source, caret: 0)
