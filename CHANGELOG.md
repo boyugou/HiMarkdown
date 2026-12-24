@@ -6,6 +6,8 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-24
+
 ### Added
 
 - The iPhone and iPad keyboard capitalizes sentences, marks misspelled words, suggests words, and corrects them. Code, formulas, addresses, HTML, and front matter stay as typed. Correct Spelling Automatically in Settings turns the correction off.
@@ -72,6 +74,7 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - On the Mac, the spelling and substitution items in the Edit menu show a checkmark while they are on, and a choice applies to all documents and is kept. Before, it was lost with the tab.
 - The color behind highlighted words sits around the words and has rounded corners. On iPhone and iPad, so does the color behind inline code. Before, it stood too high.
 - Indented code in a quote or a callout has a panel like other code.
+- The language of a code block no longer covers a long last line of code. It stands in the top corner then, or is left out.
 - The title in `<details><summary>Title</summary>` on one line is shown, and so is text behind `</details>`. Before, both disappeared from the editor.
 - Links work in a PDF that is made on iPhone or iPad, both web addresses and links to a heading of the same document. In a PDF made on Mac, a link that continues on the next line no longer covers the text around it.
 - On iPhone and iPad, a table that continues on the next page of a PDF repeats its column labels, and no row is cut in half.

@@ -28,7 +28,7 @@ Click a table cell to edit it. Check off a task in place. Move the caret into em
 
 Press <kbd>⌘</kbd> + <kbd>/</kbd> on Mac to switch views. The table above is three columns of pipe-delimited text. The checked task is a literal `- [x]` in the file.
 
-![The Tidepool notebook in Source Code Mode. Line numbers, heading markers, table pipes, and task-list markers are visible.](docs/images/mac-source.webp)
+![The Tidepool notebook in Source Code Mode. Line numbers, heading markers, table pipes, and task-list markers are visible.](docs/images/store-gallery/en-US/mac/04-source.jpg)
 
 </details>
 
@@ -36,10 +36,10 @@ Press <kbd>⌘</kbd> + <kbd>/</kbd> on Mac to switch views. The table above is t
 
 On iPad, browse files beside the page and jump between sections with the outline. On iPhone, open a search match directly at the passage or check off a task as you go. Both read and write the same Markdown files as the Mac app.
 
-<picture>
-  <source media="(max-width: 600px)" srcset="docs/images/iphone-editor.webp">
-  <img src="docs/images/mobile-editors.webp" alt="The Tidepool notebook in the touch editor, with a formatted table and checklist. The wide view also shows the iPad file sidebar.">
-</picture>
+<p align="center">
+  <img src="docs/images/store-gallery/en-US/ipad/01-edit.jpg" width="72%" alt="The Tidepool notebook on iPad, with the file list beside a formatted table and checklist.">
+  <img src="docs/images/store-gallery/en-US/iphone/01-edit.jpg" width="25%" alt="The same notebook on iPhone, with a table cell open for editing.">
+</p>
 
 ## Features
 
