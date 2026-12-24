@@ -163,7 +163,6 @@
 "Reset Text Column Width" = "รีเซ็ตความกว้างคอลัมน์ข้อความ";
 "Reopen with Encoding" = "เปิดอีกครั้งด้วยการเข้ารหัส";
 "Find…" = "ค้นหา…";
-"Disabling an extension stops it from being parsed in newly opened documents." = "การปิดใช้งานส่วนขยายจะหยุดไม่ให้มีการแยกวิเคราะห์ในเอกสารที่เปิดใหม่";
 "Insert Row" = "แทรกแถว";
 "Paste as Plain Text" = "วางเป็นข้อความธรรมดา";
 "Previous Heading" = "หัวข้อก่อนหน้า";

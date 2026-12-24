@@ -490,7 +490,6 @@
 "Reset General settings to their defaults?" = "Ripristinare le impostazioni Generali ai valori predefiniti?";
 "Reset Editor settings to their defaults?" = "Ripristinare le impostazioni dell'Editor ai valori predefiniti?";
 "Reset Markdown settings to their defaults?" = "Ripristinare le impostazioni Markdown ai valori predefiniti?";
-"Disabling an extension stops it from being parsed in newly opened documents." = "Disattivando un'estensione si interrompe la sua analisi nei documenti appena aperti.";
 "Reset Appearance settings to their defaults?" = "Ripristinare le impostazioni Aspetto ai valori predefiniti?";
 
 /* Code block theme */

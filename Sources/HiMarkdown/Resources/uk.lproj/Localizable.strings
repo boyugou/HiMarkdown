@@ -163,7 +163,6 @@
 "Reset Text Column Width" = "Скинути ширину колонки тексту";
 "Reopen with Encoding" = "Відкрити знову з кодуванням";
 "Find…" = "Знайти…";
-"Disabling an extension stops it from being parsed in newly opened documents." = "Вимкнення розширення припиняє його обробку в нещодавно відкритих документах.";
 "Insert Row" = "Вставити рядок";
 "Paste as Plain Text" = "Вставити як простий текст";
 "Previous Heading" = "Попередній заголовок";

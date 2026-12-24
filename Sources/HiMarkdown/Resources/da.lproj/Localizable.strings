@@ -163,7 +163,6 @@
 "Reset Text Column Width" = "Nulstil tekstkolonnebredde";
 "Reopen with Encoding" = "Åbn igen med kodning";
 "Find…" = "Find …";
-"Disabling an extension stops it from being parsed in newly opened documents." = "Når du deaktiverer en udvidelse, fortolkes den ikke længere i nyligt åbnede dokumenter.";
 "Insert Row" = "Indsæt række";
 "Paste as Plain Text" = "Indsæt som ren tekst";
 "Previous Heading" = "Forrige overskrift";

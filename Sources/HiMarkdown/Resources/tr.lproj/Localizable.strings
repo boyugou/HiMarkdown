@@ -163,7 +163,6 @@
 "Reset Text Column Width" = "Metin Sütunu Genişliğini Sıfırla";
 "Reopen with Encoding" = "Kodlamayla Yeniden Aç";
 "Find…" = "Bul…";
-"Disabling an extension stops it from being parsed in newly opened documents." = "Bir uzantıyı devre dışı bırakmak, yeni açılan belgelerde ayrıştırılmasını durdurur.";
 "Insert Row" = "Satır Ekle";
 "Paste as Plain Text" = "Düz Metin Olarak Yapıştır";
 "Previous Heading" = "Önceki Başlık";

@@ -490,7 +490,6 @@
 "Reset General settings to their defaults?" = "Đặt lại cài đặt Chung về mặc định?";
 "Reset Editor settings to their defaults?" = "Đặt lại cài đặt Trình soạn thảo về mặc định?";
 "Reset Markdown settings to their defaults?" = "Đặt lại cài đặt Markdown về mặc định?";
-"Disabling an extension stops it from being parsed in newly opened documents." = "Tắt một phần mở rộng sẽ ngăn nó được phân tích cú pháp trong các tài liệu mở mới.";
 "Reset Appearance settings to their defaults?" = "Đặt lại cài đặt Giao diện về mặc định?";
 
 /* Code block theme */

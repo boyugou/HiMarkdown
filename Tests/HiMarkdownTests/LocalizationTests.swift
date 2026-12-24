@@ -237,10 +237,6 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(strings["Reset Appearance settings to their defaults?"], "将“外观”设置恢复为默认值？")
         XCTAssertEqual(strings["Reset General settings to their defaults?"], "将“通用”设置恢复为默认值？")
         XCTAssertEqual(strings["Reset Markdown settings to their defaults?"], "将“Markdown”设置恢复为默认值？")
-        XCTAssertEqual(
-            strings["Disabling an extension stops it from being parsed in newly opened documents."],
-            "禁用某个扩展后，将不再在新打开的文档中解析它。"
-        )
         XCTAssertEqual(strings[#"LaTeX math delimiters (\(…\), \[…\])"#], #"LaTeX 公式分隔符（\(…\)、\[…\]）"#)
         XCTAssertEqual(
             strings[

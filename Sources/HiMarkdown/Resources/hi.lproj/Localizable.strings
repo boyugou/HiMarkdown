@@ -163,7 +163,6 @@
 "Reset Text Column Width" = "टेक्स्ट कॉलम चौड़ाई रीसेट करें";
 "Reopen with Encoding" = "एन्कोडिंग के साथ फिर से खोलें";
 "Find…" = "खोजें…";
-"Disabling an extension stops it from being parsed in newly opened documents." = "किसी एक्सटेंशन को अक्षम करने पर वह नए खोले गए दस्तावेज़ों में पार्स नहीं होगा।";
 "Insert Row" = "पंक्ति डालें";
 "Paste as Plain Text" = "सादे टेक्स्ट के रूप में पेस्ट करें";
 "Previous Heading" = "पिछला शीर्षक";

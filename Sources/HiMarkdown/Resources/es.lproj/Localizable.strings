@@ -163,7 +163,6 @@
 "Reset Text Column Width" = "Restablecer el ancho de la columna de texto";
 "Reopen with Encoding" = "Reabrir con codificación";
 "Find…" = "Buscar…";
-"Disabling an extension stops it from being parsed in newly opened documents." = "Al desactivar una extensión, deja de procesarse en los documentos que se abran a partir de ahora.";
 "Insert Row" = "Insertar fila";
 "Paste as Plain Text" = "Pegar como texto sin formato";
 "Previous Heading" = "Encabezado anterior";
