@@ -64,9 +64,11 @@ extension ContentView {
             }
         }
         if let file = document.flatMap(link.file(beside:)), isPage(file) { return openOtherFile(file) }
-        guard let folder = folder?.0, let page = pages.newPage(for: link, from: directory, hasFolder: {
-            url($0).isDirectoryOnDisk
-        }).map(url) else { return reportMissing(link) }
+        // The document can be in a folder that is in the Trash. Nothing may take its place.
+        guard let folder = folder?.0, url(directory).isDirectoryOnDisk,
+              let page = pages.newPage(for: link, from: directory, hasFolder: {
+                  url($0).isDirectoryOnDisk
+              }).map(url) else { return reportMissing(link) }
         do {
             try workspaceFolderService.withFolderAccess(folder) {
                 // The list of the sidebar can be older than the disk.
