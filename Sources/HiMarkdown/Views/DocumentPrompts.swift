@@ -13,11 +13,45 @@ struct DocumentPrompts {
     /// there; see `DocumentFileMover`.
     var confirmedPlace: @MainActor (URL) -> URL? = Self.confirmPlace
     var movesToTrash: @MainActor (URL) -> Bool = Self.confirmMoveToTrash
+    var updatesLinks: @MainActor (LinksQuestion) -> LinksAnswer = Self.askAboutLinks
     var report: @MainActor (Error, _ message: String) -> Void = {
         AlertPresenter.presentError($0, messageOverride: $1)
     }
 
     var reportOpenElsewhere: @MainActor (_ fileName: String) -> Void = Self.presentOpenElsewhere
+
+    /// Whether documents in the open folder get new links to what has moved.
+    struct LinksQuestion {
+        /// What has moved.
+        let names: [String]
+        /// How many documents link to it.
+        let documents: Int
+        let folder: String
+    }
+
+    struct LinksAnswer {
+        let updates: Bool
+        var isForever = false
+    }
+
+    private static func askAboutLinks(_ question: LinksQuestion) -> LinksAnswer {
+        let alert = NSAlert()
+        alert.messageText = question.names.count == 1
+            ? String(format: L("Update the links to “%@”?"), question.names[0])
+            : L("Update the links to the moved files?")
+        alert.informativeText = String(
+            format: question.documents == 1
+                ? L("%1$d document in “%2$@” has links to update.")
+                : L("%1$d documents in “%2$@” have links to update."),
+            question.documents, question.folder
+        )
+        alert.addButton(withTitle: L("Update Links"))
+        alert.addButton(withTitle: L("Don’t Update"))
+        alert.showsSuppressionButton = true
+        alert.suppressionButton?.title = L("Don’t ask again")
+        let updates = alert.runModal() == .alertFirstButtonReturn
+        return LinksAnswer(updates: updates, isForever: alert.suppressionButton?.state == .on)
+    }
 
     /// The current name is selected without its extension. Returns nil if the
     /// person cancels or leaves the field empty.
