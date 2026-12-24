@@ -7,9 +7,14 @@ import PlatformKit
 /// Pure of UIKit so the rules are unit-testable against a temporary directory.
 struct MyFilesStore {
     let fileManager: FileManager
+    /// Tests have no cloud, and say themselves what is only there.
+    let isOnlyInCloud: @Sendable (URL) -> Bool
 
-    init(fileManager: FileManager = .default) {
+    init(
+        fileManager: FileManager = .default, isOnlyInCloud: @escaping @Sendable (URL) -> Bool = Self.isDataless
+    ) {
         self.fileManager = fileManager
+        self.isOnlyInCloud = isOnlyInCloud
     }
 
     /// The app-owned local root the browser opens to.
@@ -172,22 +177,7 @@ struct MyFilesStore {
             target = MarkdownFileTypes.isDocument(typed) ? typed : typed.appendingPathExtension(item.url.pathExtension)
         }
         guard target != item.url else { return item.url }
-        if target.lastPathComponent.caseInsensitiveCompare(item.url.lastPathComponent) == .orderedSame {
-            // A case-only rename: a case-insensitive volume sees both names as the one file and
-            // refuses to move it onto itself, so go through a temporary name.
-            let temporary = directory.appendingPathComponent(".\(UUID().uuidString).rename")
-            try coordinate(moving: item.url, to: target) { source, destination in
-                try fileManager.moveItem(at: source, to: temporary)
-                do {
-                    try fileManager.moveItem(at: temporary, to: destination)
-                } catch {
-                    try? fileManager.moveItem(at: temporary, to: source)
-                    throw error
-                }
-            }
-            return target
-        }
-        try relocate(item.url, to: target)
+        try relocateWithLinks([Move(item: item, destination: target)])
         return target
     }
 
@@ -207,6 +197,22 @@ struct MyFilesStore {
     /// Moves a file or folder without looking at the links in it. A taken name is refused
     /// before the system tells a document that is open under it to make way.
     func relocate(_ source: URL, to destination: URL) throws {
+        let folder = source.deletingLastPathComponent()
+        if folder.path == destination.deletingLastPathComponent().path,
+           destination.lastPathComponent.caseInsensitiveCompare(source.lastPathComponent) == .orderedSame {
+            // Only the capitals change: a volume that ignores them sees both names as the one file
+            // and refuses to move it onto itself, so go through a temporary name.
+            let temporary = folder.appendingPathComponent(".\(UUID().uuidString).rename")
+            return try coordinate(moving: source, to: destination) { source, destination in
+                try fileManager.moveItem(at: source, to: temporary)
+                do {
+                    try fileManager.moveItem(at: temporary, to: destination)
+                } catch {
+                    try? fileManager.moveItem(at: temporary, to: source)
+                    throw error
+                }
+            }
+        }
         guard !isTaken(destination) else {
             throw CocoaError(.fileWriteFileExists, userInfo: [NSFilePathErrorKey: destination.path])
         }

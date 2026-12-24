@@ -274,7 +274,8 @@ The touch app edits the same plain `.md` files with the same rendering engine.
   finds names and the text inside documents. Deleted items go to **Recently
   Deleted** in the Files app.
 - **New notes.** The button with the pencil opens a new note. Its first line becomes
-  its name. Tap the title above a document to give it another name.
+  its name. Tap the title above a document to give it another name. If other notes
+  link to a file that you rename or move, Hi Markdown offers to update their links.
 - **Files elsewhere.** **Open from Files…** and **Add Folder…** in the menu above the
   list open documents and whole folders from iCloud Drive or another service. They
   stay where they are, your changes are saved there, and My Files keeps them at
