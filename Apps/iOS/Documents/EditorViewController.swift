@@ -88,6 +88,8 @@ final class EditorViewController: UIViewController {
     var newNote: NewNote?
     var linkSearch: Task<Void, Never>?
     private(set) var hasAppeared = false
+    /// Whether it has begun to come onto the screen, now or before.
+    private(set) var hasBeenShown = false
     private let openingIndicator = UIActivityIndicatorView(style: .medium)
 
     var canKeepOpen: Bool {
@@ -288,6 +290,7 @@ final class EditorViewController: UIViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        hasBeenShown = true
         updateLeadingItem()
         startOpeningIfNeeded()
     }

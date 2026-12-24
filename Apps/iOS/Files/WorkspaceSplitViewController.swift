@@ -29,7 +29,6 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
     /// last-opened/selection never disagree.
     private var pendingOpen: OpenRequest?
     private var openings = 0
-    private var isEditorWaitingForList = false
     /// Between one column and two, the system takes the editor off the screen to
     /// put it elsewhere. Nobody has gone back then, and the document stays open.
     private var isChangingColumns = false {
@@ -327,12 +326,9 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
             show(.secondary)
             return
         }
-        isEditorWaitingForList = true
         sliding.animate(alongsideTransition: nil) { _ in
             DispatchQueue.main.async { [weak self] in
-                guard let self else { return }
-                isEditorWaitingForList = false
-                if currentEditor != nil { show(.secondary) }
+                if let self, currentEditor != nil { show(.secondary) }
             }
         }
     }
@@ -484,9 +480,13 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
         // selection don't go stale — a stale editor would otherwise be re-tiled
         // (and re-opened) when the window expands back to a regular width. The
         // document itself is closed by the editor's own teardown.
+        //
+        // On a slow device, the news that the list is there for one document can come when the next
+        // one is already on its way. Nobody can have gone back from an editor that is still to come.
         guard isCollapsed, !isChangingColumns, traitCollection.horizontalSizeClass != .regular,
-              !isTransitioningDocument, !isEditorWaitingForList, currentEditor != nil,
-              viewController is MyFilesViewController else { return }
+              !isTransitioningDocument, currentEditor?.hasBeenShown == true,
+              viewController is MyFilesViewController,
+              navigationController.topViewController === viewController else { return }
         closeCurrentDocument()
     }
 }
