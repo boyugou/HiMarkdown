@@ -41,7 +41,7 @@ enum MarkdownImageImporter {
                 folderName,
                 isDirectory: true
             )
-            guard ensureFolderExists(assetsFolder) else {
+            guard ensureFolderExists(assetsFolder, for: documentURL) else {
                 return nil
             }
 
@@ -86,7 +86,7 @@ enum MarkdownImageImporter {
                 folderName,
                 isDirectory: true
             )
-            guard ensureFolderExists(assetsFolder) else {
+            guard ensureFolderExists(assetsFolder, for: documentURL) else {
                 return nil
             }
 
@@ -127,7 +127,10 @@ enum MarkdownImageImporter {
         return false
     }
 
-    private static func ensureFolderExists(_ url: URL) -> Bool {
+    /// Makes the folder for pictures, but not the one of the document: when that is gone, it can
+    /// be in the Trash, and nothing may take its place.
+    private static func ensureFolderExists(_ url: URL, for document: URL) -> Bool {
+        guard document.deletingLastPathComponent().isDirectoryOnDisk else { return false }
         do {
             try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
             return true

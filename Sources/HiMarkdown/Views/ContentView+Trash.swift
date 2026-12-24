@@ -27,7 +27,7 @@ extension ContentView {
                 }
                 folderUndo.make(change, for: command) { made in
                     // It can have another name there.
-                    made.files = [.init(move: FileMove(from: url, to: trashed))]
+                    made.files = [.init(move: FileMove(from: url, to: trashed), inTrash: FileIdentity(at: trashed))]
                     documentWindows.forgetMoves(at: url)
                 }
             }
@@ -44,18 +44,22 @@ extension ContentView {
     /// Takes back that something went to the Trash.
     func putBack(_ change: SidebarUndo.Change) {
         guard let folder = workspaceFolder else { return }
-        let url = change.moves[0].to, folderUndo = documentWindow.folderUndo
+        let file = change.files[0], url = file.move.to, folderUndo = documentWindow.folderUndo
         documentWindows.changeFiles(at: [url], {
+            // Whoever asked for this can have waited, and somebody has emptied the Trash meanwhile.
+            guard file.inTrash == FileIdentity(at: file.move.from) else { return folderUndo.putOff(change) }
             try workspaceFolderService.withFolderAccess(folder) {
-                try WorkspaceFileMutation.move(change.moves)
+                try WorkspaceFileMutation.putBack(file.move.from, to: url)
                 guard workspaceFolder?.url == folder.url else { return documentWindows.forgetMoves(at: url) }
-                folderUndo.make(change, for: .undo) { _ in documentWindows.forgetMoves(at: url) }
+                folderUndo.make(change, for: .undo) { made in
+                    made.files[0].inTrash = nil
+                    documentWindows.forgetMoves(at: url)
+                }
             }
             showFileChanges()
         }, failed: { error in
             folderUndo.putOff(change)
-            let failure = error as? WorkspaceFileMutation.Failure
-            presentFileOperationFailure(.putBack, url: url, error: failure?.error ?? error)
+            presentFileOperationFailure(.putBack, url: url, error: error)
         })
     }
 

@@ -14,6 +14,12 @@ final class SidebarUndo {
             let move: FileMove
             /// The documents that have moved, as they were before it.
             var texts: MovedDocumentLinks.Texts = [:]
+            /// Which file it is in the Trash. Once that is empty, another one can get its place there.
+            var inTrash: FileIdentity?
+
+            fileprivate var isInPlace: Bool {
+                !move.to.isMissingItem && (inTrash == nil || inTrash == FileIdentity(at: move.to))
+            }
         }
 
         var id = UUID()
@@ -30,11 +36,20 @@ final class SidebarUndo {
 
         var moves: [FileMove] { files.map(\.move) }
         /// Whether all of them are where the change has put them.
-        fileprivate var isInPlace: Bool { !files.contains { $0.move.to.isMissingItem } }
+        fileprivate var isInPlace: Bool { files.allSatisfy(\.isInPlace) }
+        /// The Trash has been emptied, or somebody has taken it out. If the folder that it came from
+        /// is not there either, both can be on a disk that returns.
+        fileprivate var hasLeftTheTrash: Bool {
+            kind == .trash && !isInPlace && !files.contains { file in
+                [file.move.from, file.move.to].allSatisfy { $0.deletingLastPathComponent().isMissingItem }
+            }
+        }
 
         var reversed: Change {
             var change = self
-            change.files = files.map { File(move: FileMove(from: $0.move.to, to: $0.move.from), texts: $0.texts) }
+            change.files = files.map {
+                File(move: FileMove(from: $0.move.to, to: $0.move.from), texts: $0.texts, inTrash: $0.inTrash)
+            }
             return change
         }
 
@@ -64,18 +79,27 @@ final class SidebarUndo {
     /// What this sidebar has done last, as it was done.
     private var latest: Change?
 
-    var canUndo: Bool { pending == nil && done.last?.isInPlace == true }
+    var canUndo: Bool { pending == nil && lastDone()?.isInPlace == true }
     var canRedo: Bool { pending == nil && undone.last?.reversed.isInPlace == true }
-    var undoTitle: String { UndoManager().undoMenuTitle(forUndoActionName: done.last?.name ?? "") }
+    var undoTitle: String { UndoManager().undoMenuTitle(forUndoActionName: lastDone()?.name ?? "") }
     var redoTitle: String { UndoManager().redoMenuTitle(forUndoActionName: undone.last?.name ?? "") }
 
     /// The change that a command takes back or makes again.
     func next(_ command: Command) -> UUID? {
         switch command {
         case .change: nil
-        case .undo: done.last?.id
+        case .undo: lastDone()?.id
         case .redo: undone.last?.id
         }
+    }
+
+    /// What has left the Trash can never return, and must not stand in the way of earlier changes.
+    private func lastDone() -> Change? {
+        while let change = done.last, change.hasLeftTheTrash {
+            done.removeLast()
+            change.moves.forEach { forget($0.from) }
+        }
+        return done.last
     }
 
     /// The change that a command makes. Then `make` or `giveUp` has to follow.
@@ -83,7 +107,9 @@ final class SidebarUndo {
         guard pending == nil else { return nil }
         switch command {
         case .change: return nil
-        case .undo: pending = done.popLast()?.reversed
+        case .undo:
+            _ = lastDone()
+            pending = done.popLast()?.reversed
         case .redo: pending = undone.popLast()
         }
         return pending
@@ -143,18 +169,27 @@ final class SidebarUndo {
     /// Another command or window has given this place to something else. The places of
     /// earlier changes around it are no longer those of the same files.
     func forgetChanges(at place: URL) {
-        guard !isChanging else { return }
-        func others(_ change: Change) -> Change? {
-            var change = change
-            change.files.removeAll { file in
-                [file.move.from, file.move.to].contains {
-                    $0.path(below: place) != nil || place.path(below: $0) != nil
+        if !isChanging { forget(place) }
+    }
+
+    private func forget(_ place: URL) {
+        /// A change that is forgotten does not bring its files to where the next one looks for them.
+        func forget(in changes: inout [Change], looksAt start: (FileMove) -> URL, brings end: (FileMove) -> URL) {
+            var missing: [URL] = []
+            for index in changes.indices.reversed() {
+                let isForgotten = { (file: Change.File) in
+                    [file.move.from, file.move.to].contains {
+                        $0.path(below: place) != nil || place.path(below: $0) != nil
+                    } || missing.contains { start(file.move).path(below: $0) != nil }
                 }
+                let forgotten = changes[index].files.filter(isForgotten)
+                changes[index].files.removeAll(where: isForgotten)
+                missing += forgotten.map { end($0.move) }
             }
-            return change.files.isEmpty ? nil : change
+            changes.removeAll(where: \.files.isEmpty)
         }
-        done = done.compactMap(others)
-        undone = undone.compactMap(others)
+        forget(in: &done, looksAt: \.to, brings: \.from)
+        forget(in: &undone, looksAt: \.from, brings: \.to)
     }
 
     func forgetAll() {
