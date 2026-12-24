@@ -245,6 +245,40 @@ final class MyFilesStoreTests: XCTestCase {
         )
     }
 
+    /// On a device, the list of files has `/private` before their paths, and the system leaves that
+    /// out for places that exist. A place that a file is about to get does not exist yet.
+    func testLinksStayRelativeInAFolderThatHasTwoSpellings() throws {
+        let place = URL(fileURLWithPath: "/tmp/HiMarkdownTests-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: place) }
+        for folder in ["trip/days", "archive"] {
+            try FileManager.default.createDirectory(
+                at: place.appendingPathComponent(folder), withIntermediateDirectories: true
+            )
+        }
+        for (name, text) in [
+            "Budget.md": "", "trip/Plan.md": "[b](../Budget.md) [d](days/One.md)",
+            "trip/days/One.md": "[p](../Plan.md)",
+            "First.md": "[s](Second.md) [b](Budget.md) [me](First.md#a)", "Second.md": "[f](First.md)"
+        ] {
+            try Data(text.utf8).write(to: place.appendingPathComponent(name))
+        }
+        let items = store.items(in: place, sort: .name, ascending: true)
+        XCTAssertTrue(items.allSatisfy { $0.url.path.hasPrefix("/private/tmp/") })
+        let archive = try XCTUnwrap(items.first { $0.displayName == "archive" })
+        _ = try store.move(items.filter { ["trip", "First", "Second"].contains($0.displayName) }, into: archive.url)
+
+        func text(_ name: String) throws -> String {
+            try String(
+                contentsOf: place.appendingPathComponent("archive").appendingPathComponent(name),
+                encoding: .utf8
+            )
+        }
+        XCTAssertEqual(try text("trip/Plan.md"), "[b](../../Budget.md) [d](days/One.md)")
+        XCTAssertEqual(try text("trip/days/One.md"), "[p](../Plan.md)")
+        XCTAssertEqual(try text("First.md"), "[s](Second.md) [b](../Budget.md) [me](First.md#a)")
+        XCTAssertEqual(try text("Second.md"), "[f](First.md)")
+    }
+
     func testBatchMoveRollsBackAlreadyMovedFilesIfALaterRenameFails() throws {
         let source = try store.createFolder(named: "Source", in: root)
         let destination = try store.createFolder(named: "Destination", in: root)
