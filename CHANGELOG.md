@@ -6,6 +6,8 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.52] - 2026-12-23
+
 ### Fixed
 
 - On iPhone and iPad, notes keep their links when you move a folder, or several notes that link to each other, into another folder. Before, a link out of the folder or to another of these notes became a long address that led nowhere, such as `../../var/mobile/…`.

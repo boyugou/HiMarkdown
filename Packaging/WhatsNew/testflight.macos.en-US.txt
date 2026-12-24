@@ -1,1 +1,1 @@
-Turn a list item into a heading, a heading into a numbered item, and a bulleted list into a numbered one, also inside a quote. The old marker should be gone, and one Undo should bring it back. Then open a document with a wide table and make the window narrow: words, numbers, and dates should stay whole.
+Open a long document and click in a tall table cell, also in one near the end of the document. The page should stay where it is, and you should be able to type where you clicked.

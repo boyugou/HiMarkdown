@@ -1,5 +1,5 @@
 {
-  "translates": "c551fef94789",
+  "translates": "92c5a7728c42",
   "subtitle": "Edytuj sformatowaną stronę",
   "promotionalText": "Edytuj komórkę tabeli, zaznacz zadanie lub zmień nagłówek bezpośrednio na sformatowanej stronie. Dokument pozostaje zwykłym plikiem Markdown.",
   "keywords": "edytor,pisanie,notatki,tekst,tabela,wzory,matma,konspekt,diagram,dokument,md,mermaid,latex,epub,pdf",
@@ -9,6 +9,6 @@
   },
   "whatsNew": {
     "macos": "W długim dokumencie aplikacja reaguje teraz szybko na każdy klawisz, także w wyróżnieniach informacyjnych, blokach kodu, tabelach i przypisach.\n\n- Hi Markdown nie zawiesza się już, gdy dokument jest nieco dłuższy od okna, a paski przewijania są zawsze widoczne.\n- Tekst arabski, hebrajski i inny pisany od prawej do lewej zaczyna się teraz od prawej krawędzi. Listy, cytaty, tabele i wyeksportowane pliki również się do tego dostosowują.\n- PDF-y i wydrukowane strony pokazują w całości szerokie tabele i długie wzory, a gdy Mac ma ciemny wygląd, nadal są jasne.\n- Wyeksportowane strony internetowe zachowują czytelny rozmiar tekstu na telefonie.\n- Tekst oznaczony gwiazdkami jest teraz widoczny także w chińskim, japońskim, koreańskim i innym tekście, który nie ma kursywy.\n- Hi Markdown nie zamyka się już nieoczekiwanie, gdy dwa otwarte dokumenty zawierają tekst arabski, hindi, tajski lub podobny.",
-    "ios": "Dokumenty w iCloud Drive i w innych miejscach są teraz otwierane i zapisywane tam, gdzie się znajdują. Wcześniej aplikacja pracowała na kopii.\n\n- Dodaj do „Moje pliki” folder z iCloud Drive lub innej usługi wraz z jego podfolderami i wyszukiwaniem.\n- Gdy dokument zmieni się na innym urządzeniu, tamte zmiany łączą się z Twoimi. Jeśli w obu miejscach zmieniono te same wiersze, Ty wybierasz, co zachować.\n- Nową notatkę utworzysz jednym dotknięciem, a jej pierwszy wiersz stanie się nazwą.\n- Usunięte dokumenty trafiają do „Ostatnio usunięte” w aplikacji „Pliki”.\n- W szerokich tabelach słowa, liczby i daty pozostają w całości.\n- Pisanie w długim dokumencie pozostaje szybkie w każdym jego miejscu.\n- iPhone wyświetla teraz diagramy Mermaid, a udostępnione pliki PDF pokazują w całości szerokie tabele i długie wzory.\n- Tekst arabski, hebrajski i inny pisany od prawej do lewej zaczyna się teraz od prawej krawędzi."
+    "ios": "Łącza w notatkach pozostają teraz poprawne po przeniesieniu folderu lub kilku notatek połączonych ze sobą. Wcześniej niektóre z tych łączy przestawały działać po przeniesieniu. Jeśli łącze w przeniesionej notatce prowadzi donikąd, wpisz jego adres ponownie.\n\n- Eksport długiego dokumentu do pliku PDF nie jest już przerywany po 15 sekundach."
   }
 }

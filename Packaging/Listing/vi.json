@@ -1,5 +1,5 @@
 {
-  "translates": "c551fef94789",
+  "translates": "92c5a7728c42",
   "subtitle": "Sửa trang đã định dạng",
   "promotionalText": "Sửa ô bảng, đánh dấu công việc hoặc đổi tiêu đề ngay trên trang đã định dạng. Tài liệu của bạn vẫn là một tệp Markdown thông thường.",
   "keywords": "md,trình soạn thảo,viết,ghi chú,văn bản,bảng,công thức,dàn ý,sơ đồ,tài liệu,mermaid,latex,epub,pdf",
@@ -9,6 +9,6 @@
   },
   "whatsNew": {
     "macos": "Trong tài liệu dài, gõ chữ giờ luôn nhanh ở mọi vị trí, kể cả trong khung chú thích, khối mã, bảng và chú thích cuối trang.\n\n- Hi Markdown không còn bị treo khi tài liệu dài hơn cửa sổ một chút và thanh cuộn luôn hiện.\n- Tiếng Ả Rập, tiếng Do Thái và các văn bản khác viết từ phải sang trái giờ bắt đầu từ mép phải. Danh sách, trích dẫn, bảng và các tệp xuất ra cũng theo chiều đó.\n- PDF và trang in hiển thị đầy đủ bảng rộng và công thức dài, và luôn giữ nền sáng khi Mac ở chế độ tối.\n- Trang web xuất ra giữ chữ ở cỡ dễ đọc khi xem trên điện thoại.\n- Chữ được nhấn mạnh giờ hiển thị rõ trong tiếng Trung, tiếng Nhật, tiếng Hàn và các ngôn ngữ khác không có chữ nghiêng.\n- Hi Markdown không còn bị đóng đột ngột khi hai tài liệu đang mở cùng chứa tiếng Ả Rập, tiếng Hindi, tiếng Thái hoặc văn bản tương tự.",
-    "ios": "Tài liệu trong iCloud Drive và các nơi khác giờ được mở và lưu ngay tại vị trí của chúng. Trước đây, ứng dụng làm việc trên một bản sao.\n\n- Thêm thư mục từ iCloud Drive hoặc dịch vụ khác vào “Tệp của tôi”, kèm các thư mục con và khả năng tìm kiếm.\n- Khi tài liệu thay đổi trên thiết bị khác, những thay đổi đó sẽ được gộp với thay đổi của bạn. Nếu cả hai bên cùng sửa một số dòng, bạn tự chọn giữ bên nào.\n- Chạm một lần để bắt đầu ghi chú mới. Dòng đầu tiên sẽ trở thành tên của ghi chú.\n- Tài liệu đã xóa sẽ chuyển vào mục Đã xóa gần đây trong ứng dụng Tệp.\n- Từ, số và ngày tháng giữ nguyên, không bị ngắt trong bảng rộng.\n- Gõ chữ luôn nhanh ở mọi vị trí trong tài liệu dài.\n- Sơ đồ Mermaid giờ hiển thị trên iPhone, và PDF được chia sẻ hiển thị đầy đủ bảng rộng và công thức dài.\n- Tiếng Ả Rập, tiếng Do Thái và các văn bản khác viết từ phải sang trái giờ bắt đầu từ mép phải."
+    "ios": "Liên kết trong ghi chú giờ vẫn đúng khi bạn di chuyển một thư mục hoặc nhiều ghi chú liên kết với nhau. Trước đây, một số liên kết này ngừng hoạt động sau khi di chuyển. Nếu một liên kết trong ghi chú đã di chuyển không dẫn đến đâu, hãy nhập lại địa chỉ của liên kết đó.\n\n- Việc xuất một tài liệu dài thành PDF không còn dừng lại sau 15 giây."
   }
 }

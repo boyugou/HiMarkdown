@@ -1,5 +1,5 @@
 {
-  "translates": "c551fef94789",
+  "translates": "92c5a7728c42",
   "subtitle": "Editează pagina formatată",
   "promotionalText": "Editează o celulă de tabel, bifează o sarcină sau modifică un titlu direct pe pagina formatată. Documentul rămâne un fișier Markdown obișnuit.",
   "keywords": "editor,notițe,text,tabel,formulă,matematică,schiță,diagramă,document,md,mermaid,latex,epub,pdf",
@@ -9,6 +9,6 @@
   },
   "whatsNew": {
     "macos": "Scrierea rămâne acum rapidă oriunde într-un document lung, inclusiv în casete, blocuri de cod, tabele și note de subsol.\n\n- Hi Markdown nu mai îngheață când documentul este puțin mai lung decât fereastra, iar barele de derulare sunt mereu vizibile.\n- Textul în arabă, ebraică și alte limbi scrise de la dreapta la stânga începe acum din dreapta. Listele, citatele, tabelele și fișierele exportate urmează aceeași direcție.\n- PDF-urile și paginile tipărite afișează integral tabelele late și formulele lungi și rămân luminoase când Mac-ul este pe aspectul întunecat.\n- Paginile web exportate păstrează textul la o dimensiune lizibilă pe telefon.\n- Accentuarea este acum vizibilă în chineză, japoneză, coreeană și în alte limbi fără cursiv.\n- Hi Markdown nu se mai închide neașteptat când două documente deschise conțin text în arabă, hindi, thai sau similar.",
-    "ios": "Documentele din iCloud Drive și din alte locuri se deschid și se salvează acum chiar acolo unde se află. Înainte, aplicația lucra pe o copie.\n\n- Adaugă în „Fișierele mele” un folder din iCloud Drive sau de la alt serviciu, cu subfolderele lui și cu posibilitatea de căutare.\n- Când un document se modifică pe alt dispozitiv, modificările de acolo se combină cu ale tale. Dacă aceleași rânduri s-au schimbat în ambele locuri, tu alegi ce păstrezi.\n- Începe o notiță dintr-o singură atingere. Primul rând devine numele ei.\n- Documentele șterse ajung la „Șterse recent”, în aplicația Fișiere.\n- Cuvintele, numerele și datele rămân întregi în tabelele late.\n- Scrierea rămâne rapidă oriunde într-un document lung.\n- Diagramele Mermaid apar acum și pe iPhone, iar PDF-urile trimise afișează integral tabelele late și formulele lungi.\n- Textul în arabă, ebraică și alte limbi scrise de la dreapta la stânga începe acum de la marginea din dreapta."
+    "ios": "Linkurile din notițe rămân acum corecte când muți un folder sau mai multe notițe legate între ele. Înainte, unele dintre aceste linkuri nu mai funcționau după mutare. Dacă un link dintr-o notiță mutată nu duce nicăieri, introdu din nou adresa lui.\n\n- Exportul unui document lung ca PDF nu se mai oprește după 15 secunde."
   }
 }

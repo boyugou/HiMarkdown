@@ -1,5 +1,5 @@
 {
-  "translates": "c551fef94789",
+  "translates": "92c5a7728c42",
   "subtitle": "Biçimli sayfayı düzenleyin",
   "promotionalText": "Biçimli sayfada bir tablo hücresini düzenleyin, bir görevi işaretleyin ya da bir başlığı değiştirin. Belgeniz sıradan bir Markdown dosyası olarak kalır.",
   "keywords": "editör,yazma,notlar,metin,tablo,formül,matematik,anahat,diyagram,belge,md,mermaid,latex,epub,pdf",
@@ -9,6 +9,6 @@
   },
   "whatsNew": {
     "macos": "Uzun bir belgenin her yerinde, uyarı kutularında, kod bloklarında, tablolarda ve dipnotlarda yazmak artık hızlı kalıyor.\n\n- Belge pencereden biraz uzun olduğunda ve kaydırma çubukları her zaman görünür olduğunda Hi Markdown artık donmuyor.\n- Arapça, İbranice ve sağdan sola yazılan diğer metinler artık sağ kenardan başlıyor. Listeler, alıntılar, tablolar ve dışa aktarılan dosyalar da buna uyuyor.\n- PDF’lerde ve yazdırılan sayfalarda geniş tablolar ve uzun formüller tam olarak görünüyor; Mac koyu görünümdeyken bile bu sayfalar açık görünümde kalıyor.\n- Dışa aktarılan web sayfalarında metin, telefonda okunabilir bir boyutta kalıyor.\n- Çince, Japonca, Korece ve italik biçimi olmayan diğer metinlerde vurgu artık görünüyor.\n- Açık iki belgede Arapça, Hintçe, Tayca veya benzeri metinler bulunduğunda Hi Markdown artık çökmüyor.",
-    "ios": "iCloud Drive ve diğer konumlardaki belgeler artık bulundukları yerde açılıp kaydediliyor. Önceden uygulama bir kopya üzerinde çalışıyordu.\n\n- iCloud Drive’dan ya da başka bir hizmetten “Dosyalarım”a bir klasör ekleyin; alt klasörler ve arama da dahil.\n- Bir belge başka bir aygıtta değiştiğinde, o değişiklikler sizinkilerle birleşir. Aynı satırlar iki yerde de değiştiyse neyi tutacağınıza siz karar verirsiniz.\n- Tek dokunuşla yeni bir not başlatın. İlk satır, notun adı olur.\n- Silinen belgeler, Dosyalar uygulamasındaki “Son Silinenler” bölümüne gider.\n- Geniş tablolarda kelimeler, sayılar ve tarihler bölünmez.\n- Uzun bir belgenin her yerinde yazmak hızlı kalır.\n- Mermaid diyagramları artık iPhone’da da görünür; paylaşılan PDF’lerde geniş tablolar ve uzun formüller tam olarak gösterilir.\n- Arapça, İbranice ve sağdan sola yazılan diğer metinler artık sağ kenardan başlar."
+    "ios": "Bir klasörü veya birbirine bağlantı veren birkaç notu taşıdığınızda notlarınızdaki bağlantılar artık doğru kalıyor. Daha önce bu bağlantıların bazıları taşıma sonrasında çalışmıyordu. Taşıdığınız bir nottaki bağlantı hiçbir yere gitmiyorsa adresini yeniden girin.\n\n- Uzun bir belgeyi PDF olarak dışa aktarmak artık 15 saniye sonra durmuyor."
   }
 }
