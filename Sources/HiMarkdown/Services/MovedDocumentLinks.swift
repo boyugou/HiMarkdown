@@ -4,8 +4,9 @@ import MarkdownCore
 import os
 import PlatformKit
 
-/// Keeps the relative links of documents leading to the same files when the
-/// documents have got another place, alone or with their folder.
+/// Keeps the links of documents leading to the same files: the relative links of
+/// documents that have got another place, alone or with their folder, and the links of
+/// other documents to what has moved.
 struct MovedDocumentLinks {
     /// Documents whose files could not be read or written after they had been moved.
     struct Missed: LocalizedError {
@@ -20,6 +21,10 @@ struct MovedDocumentLinks {
         }
     }
 
+    /// Whether a file has moved away from the first place before, while the links to it in the
+    /// document at the second one have not followed yet.
+    typealias Check = @Sendable (_ target: URL, _ document: URL) -> Bool
+
     /// By the path of the document below the place that moved.
     typealias Texts = [String: ReplacedText]
 
@@ -31,23 +36,68 @@ struct MovedDocumentLinks {
     private let place: URL
     private var openFiles: [String: Move.Outcome] = [:]
 
+    /// The documents that are now at the new place of `move`. `step` has all that has moved with it.
     /// `returning` has the texts of the move that this one takes back.
-    init(from old: URL, to new: URL, returning: Texts = [:], syntaxOptions: MarkdownSyntaxOptions) {
-        move = Move(from: old, to: new, returning: returning, syntaxOptions: syntaxOptions)
+    init(
+        _ move: FileMove, in step: [FileMove], returning: Texts = [:], syntaxOptions: MarkdownSyntaxOptions,
+        isElsewhere: @escaping Check = { _, _ in false }
+    ) {
+        var links = Move(from: move.from, to: move.to, returning: returning, syntaxOptions: syntaxOptions)
+        links.step = step.map { FileMove(from: $0.from.standardizedFileURL, to: $0.to.standardizedFileURL) }
+        links.isElsewhere = isElsewhere
+        self.init(links)
+    }
+
+    /// The links of these documents in `folder`, which have not moved now. `newText` returns
+    /// nil for a text without a link that has to change.
+    init(
+        in folder: URL, documents: [String], returning: Texts = [:],
+        _ newText: @escaping @Sendable (_ text: String, _ path: String) -> String?
+    ) {
+        var move = Move(from: folder, to: folder, returning: returning, syntaxOptions: .default)
+        move.others = (documents, Set(documents.map(move.key)), newText)
+        self.init(move)
+    }
+
+    private init(_ move: Move) {
+        self.move = move
         place = move.new.deletingLastPathComponent().canonicalDocumentPath
             .appendingPathComponent(move.new.lastPathComponent, isDirectory: false)
+    }
+
+    /// Where these documents are now.
+    var folder: URL { move.new }
+
+    /// Whether a window knows one of these documents by this path.
+    func concerns(_ path: String) -> Bool {
+        guard let path = pathOfFile(path) else { return false }
+        return move.others?.keys.contains(move.key(path)) != false
+    }
+
+    /// Files are found again by this, also if a disk that ignores capitals has other ones.
+    static func key(_ path: String, ignoresCase: Bool) -> String {
+        let path = path.precomposedStringWithCanonicalMapping
+        return ignoresCase ? path.lowercased() : path
+    }
+
+    /// What to look for links in. Nil if reading the file would first get it from the
+    /// network, and for a link to a file elsewhere.
+    static func text(of file: URL) -> String? {
+        let isLink = try? file.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink
+        guard isLink == false, !file.isOnlyInCloud, let bytes = try? Data(contentsOf: file) else { return nil }
+        return (try? TextEncoding.decode(bytes).text) ?? MarkdownFileService.rawText(bytes)
     }
 
     /// Changes every file once, those of open documents and all others below the
     /// new place. `open` has the paths from that place to the documents that windows know.
     mutating func rewriteFiles(open: [String]) {
         var result = Result()
-        for path in open.compactMap(pathOfFile) where openFiles[move.key(path)] == nil {
+        for path in open.filter(concerns).compactMap(pathOfFile) where openFiles[move.key(path)] == nil {
             let (outcome, text) = move.rewriteFile(at: path)
             openFiles[move.key(path)] = outcome
             result.add(outcome, text, at: path, move)
         }
-        let others = documents().filter { openFiles[move.key($0)] == nil }
+        let others = (move.others?.paths ?? documents()).filter { openFiles[move.key($0)] == nil }
         // A folder can have thousands, and the window waits.
         let results = OSAllocatedUnfairLock(initialState: result)
         DispatchQueue.concurrentPerform(iterations: others.count) { [move] index in
@@ -158,6 +208,10 @@ private struct Move: Sendable {
     let returning: MovedDocumentLinks.Texts
     let syntaxOptions: MarkdownSyntaxOptions
     let ignoresCase: Bool
+    var step: [FileMove] = []
+    var isElsewhere: MovedDocumentLinks.Check = { _, _ in false }
+    /// Nil if the documents themselves have moved.
+    var others: (paths: [String], keys: Set<String>, newText: @Sendable (String, String) -> String?)?
 
     init(
         from old: URL, to new: URL, returning: MovedDocumentLinks.Texts, syntaxOptions: MarkdownSyntaxOptions
@@ -166,22 +220,16 @@ private struct Move: Sendable {
         self.new = new.standardizedFileURL
         self.returning = returning
         self.syntaxOptions = syntaxOptions
-        let volume = try? new.resourceValues(forKeys: [.volumeSupportsCaseSensitiveNamesKey])
-        ignoresCase = volume?.volumeSupportsCaseSensitiveNames == false
+        ignoresCase = new.isOnVolumeIgnoringCase
     }
 
-    func key(_ path: String) -> String {
-        let path = path.precomposedStringWithCanonicalMapping
-        return ignoresCase ? path.lowercased() : path
-    }
+    func key(_ path: String) -> String { MovedDocumentLinks.key(path, ignoresCase: ignoresCase) }
 
     /// Whether the document can have a link that leads out of the place that
     /// moved. Most have none, and need no parsing.
     func concerns(_ path: String) -> Bool {
-        if returning[key(path)] != nil { return true }
-        let file = new.appendingPath(below: path)
-        guard !path.isEmpty, !file.isOnlyInCloud, let bytes = try? Data(contentsOf: file) else { return true }
-        return concerns((try? TextEncoding.decode(bytes).text) ?? MarkdownFileService.rawText(bytes), at: path)
+        if others != nil || path.isEmpty || returning[key(path)] != nil { return true }
+        return MovedDocumentLinks.text(of: new.appendingPath(below: path)).map { concerns($0, at: path) } ?? true
     }
 
     private func concerns(_ text: String, at path: String) -> Bool {
@@ -217,19 +265,23 @@ private struct Move: Sendable {
     /// In a text that is not readable, the name of a file can look like another one.
     func text(_ text: String, ofDocumentAt path: String, isReadable: Bool = true) -> String {
         if let old = returning[key(path)]?.returned(from: text) { return old }
+        if let others { return others.newText(text, path) ?? text }
         guard concerns(text, at: path) else { return text }
+        let document = old.appendingPath(below: path)
         return MarkdownRelativeReferenceRebaser.rebase(
-            text, from: old.appendingPath(below: path), to: new.appendingPath(below: path),
+            text, from: document, to: new.appendingPath(below: path),
             syntaxOptions: syntaxOptions, relocatedTarget: placeOfTarget,
-            isMissing: { isReadable && $0.isMissingFile }
+            isMissing: { isReadable && $0.isMissingFile && !isElsewhere($0, document) }
         )
     }
 
-    /// Where a file is that was in the place that moved.
+    /// Where a file is that was in one of the places that have moved.
     private func placeOfTarget(_ target: URL) -> URL? {
-        let place = old.pathComponents, path = target.standardizedFileURL.pathComponents
-        guard path.count >= place.count, zip(place, path).allSatisfy(isSameName) else { return nil }
-        return path.dropFirst(place.count).reduce(new) { $0.appendingPathComponent($1) }
+        let path = target.standardizedFileURL.pathComponents
+        for move in step where path.starts(with: move.from.pathComponents, by: isSameName) {
+            return path.dropFirst(move.from.pathComponents.count).reduce(move.to) { $0.appendingPathComponent($1) }
+        }
+        return nil
     }
 
     func isSameName(_ name: String, _ other: String) -> Bool {
