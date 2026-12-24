@@ -10,7 +10,7 @@ extension MarkdownTextView {
         "html", "css", "rust", "go", "java", "c", "cpp", "sql", "yaml"
     ]
 
-    /// On a click in a fenced code block's bottom-right language zone, opens a
+    /// On a click on the language in the corner of a fenced code block, opens a
     /// type-to-filter language picker; choosing one rewrites the block's info
     /// string in place via `setFencedCodeLanguageEdit` — the raw fence is never
     /// revealed. Returns true when the click was on a language zone (and handled).
@@ -27,15 +27,11 @@ extension MarkdownTextView {
     }
 
     /// The clickable language zone — and its block's opening-fence source
-    /// location — under `point`, or nil. The zone lives in the panel chrome so
-    /// it does not compete with caret placement on the code text. A block with a
-    /// language uses its drawn label rect; an unlabeled block uses a small fixed
-    /// bottom-right area so it can still be assigned a language. Indented code
-    /// (id -1) and math blocks are skipped.
+    /// location — under `point`, or nil.
     func codeBlockLanguageHitZone(at point: NSPoint) -> (zone: NSRect, blockOriginID: Int, language: String?)? {
         let hitRect = NSRect(x: point.x, y: point.y, width: 1, height: 1)
         for panel in codeBlockPanels(in: hitRect) {
-            guard let zone = languageZone(in: panel.rect, style: panel.style), zone.contains(point) else { continue }
+            guard let zone = languageZone(in: panel), zone.contains(point) else { continue }
             return (zone, panel.style.blockOriginID, panel.style.language)
         }
         return nil
@@ -44,26 +40,24 @@ extension MarkdownTextView {
     /// The clickable language zone for a code panel, or nil for blocks that
     /// carry no editable fence info string (indented code, math). A labeled
     /// block uses its drawn label rect (padded for easy clicking); an unlabeled
-    /// block uses a small fixed bottom-right chrome area.
-    func languageZone(in panelRect: NSRect, style: MarkdownCodeBlockBackground) -> NSRect? {
-        guard style.blockOriginID >= 0, style.language != "Math" else { return nil }
-        let bodyFontSize = CGFloat(markdownContainer?.renderSettings.bodyFontSize ?? 17)
-        if let labelFrame = MarkdownCodeLanguageLabelLayout.frame(
-            for: style.language,
-            in: panelRect,
-            bodyFontSize: bodyFontSize
-        ) {
-            return labelFrame.insetBy(dx: -6, dy: -4)
+    /// block uses a small area in the same corner. There is none where the code
+    /// takes up the corners: a click on code only places the caret.
+    func languageZone(in panel: MarkdownPageDecorations.CodePanel) -> NSRect? {
+        let style = panel.style, panelRect = panel.rect, bodyFontSize = pageMetrics.bodySize
+        guard style.blockOriginID >= 0, style.language != "Math", let decorations = pageDecorations else { return nil }
+        if MarkdownCodeLanguageLabelLayout
+            .frame(for: style.language, in: panelRect, bodyFontSize: bodyFontSize) != nil {
+            return decorations.languageLabel(in: panel)?.insetBy(dx: -6, dy: -4)
         }
         let font = MarkdownCodeLanguageLabelLayout.font(bodyFontSize: bodyFontSize)
         let height = font.ascender - font.descender + 8
         let width: CGFloat = 46
-        return NSRect(
+        return decorations.freePlace(for: NSRect(
             x: panelRect.maxX - width - MarkdownCodeLanguageLabelLayout.trailingInset,
             y: panelRect.maxY - MarkdownCodeLanguageLabelLayout.bottomInset - height + 4,
             width: width,
             height: height
-        )
+        ), in: panel)
     }
 
     private func presentCodeLanguagePicker(forOpeningFenceAt location: Int, anchor: NSRect, current: String?) {

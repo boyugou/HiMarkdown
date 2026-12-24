@@ -204,8 +204,10 @@ A fenced block's language is shown as a small uppercase label in the panel's
 bottom-right chrome (for example `SWIFT`), on both the macOS and iOS editors. It
 is presentation-only — never written to the source — and is omitted for indented
 code, a bare fence with no language, or a panel too narrow to seat the label
-without crowding the code. On macOS, clicking the label (or the empty
-bottom-right zone of an unlabeled block) opens a type-to-filter language picker
+without crowding the code. The label never covers code: if the last line reaches
+that corner, the label stands in the top-right corner, and it is left out if the
+first line reaches that one as well. On macOS, clicking the label (or the empty
+corner of an unlabeled block) opens a type-to-filter language picker
 that rewrites the fence info string. The picker opens with the language of the
 block selected and in view, so Return without a choice changes nothing.
 

@@ -28,9 +28,12 @@ public struct MarkdownPageDecorations {
     public struct CodePanel {
         public let rect: CGRect
         public let style: MarkdownCodeBlockBackground
+        /// Whether the code goes on below the range that was asked for.
+        let isCut: Bool
     }
 
     private let layoutManager: NSLayoutManager
+    private let container: NSTextContainer
     private let origin: CGPoint
     private let columnWidth: CGFloat
     private let text: NSTextStorage
@@ -43,6 +46,7 @@ public struct MarkdownPageDecorations {
     ) {
         guard let text = layoutManager.textStorage, text.length > 0, container.size.width > 0 else { return nil }
         self.layoutManager = layoutManager
+        self.container = container
         self.origin = origin
         self.text = text
         self.metrics = metrics
@@ -127,15 +131,45 @@ public struct MarkdownPageDecorations {
             guard var top = band(ofLineAt: group.range.location)?.top,
                   var bottom = band(ofLineAt: last)?.bottom else { return nil }
             top -= continues(group.style, at: group.range.location - 1) ? Self.overrun : group.style.topPadding
-            bottom += continues(group.style, at: last + 1) ? Self.overrun : group.style.bottomPadding
+            let isCut = continues(group.style, at: last + 1)
+            bottom += isCut ? Self.overrun : group.style.bottomPadding
             let width = columnWidth - group.style.leadingInset - group.style.trailingInset
             return CodePanel(
                 rect: rect(
                     leading: group.style.leadingInset, width: max(0, width), top: top, bottom: bottom, mirrored: false
                 ),
-                style: group.style
+                style: group.style, isCut: isCut
             )
         }
+    }
+
+    /// Where the name of the language stands in `panel`. Nil without a name or without room for it.
+    public func languageLabel(in panel: CodePanel) -> CGRect? {
+        MarkdownCodeLanguageLabelLayout.frame(
+            for: panel.style.language, in: panel.rect, bodyFontSize: metrics.bodySize
+        ).flatMap { freePlace(for: $0, in: panel) }
+    }
+
+    /// `frame` is in the corner behind the last line of code. If that line is so long that it gets
+    /// there, the corner behind the first line is next, and nil if that one is taken too.
+    public func freePlace(for frame: CGRect, in panel: CodePanel) -> CGRect? {
+        // The last line is out of sight, and so is the corner.
+        if panel.isCut { return frame }
+        let atTop = frame.offsetBy(dx: 0, dy: panel.rect.minY + panel.rect.maxY - frame.minY - frame.maxY)
+        return [frame, atTop].first(where: hasNoText)
+    }
+
+    /// Whether every line of text ends before `rect`, with a gap.
+    private func hasNoText(in rect: CGRect) -> Bool {
+        let area = rect.offsetBy(dx: -origin.x, dy: -origin.y)
+        let glyphs = layoutManager.glyphRange(forBoundingRectWithoutAdditionalLayout: area, in: container)
+        var isFree = true
+        layoutManager.enumerateLineFragments(forGlyphRange: glyphs) { _, used, _, _, stop in
+            guard used.minY < area.maxY, used.maxY > area.minY, used.maxX > area.minX - 8 else { return }
+            isFree = false
+            stop.pointee = true
+        }
+        return isFree
     }
 
     private func continues(_ style: MarkdownCodeBlockBackground, at location: Int) -> Bool {

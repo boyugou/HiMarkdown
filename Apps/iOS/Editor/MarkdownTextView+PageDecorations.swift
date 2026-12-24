@@ -66,7 +66,7 @@ extension MarkdownTextView {
             panel.style.border.setStroke()
             path.lineWidth = 1
             path.stroke()
-            drawCodeLanguageLabel(panel.style.language, color: panel.style.labelColor, in: panel.rect)
+            drawCodeLanguageLabel(of: panel)
         }
     }
 
@@ -78,15 +78,12 @@ extension MarkdownTextView {
         return range.length > 0 ? pageDecorations?.codePanels(in: range) ?? [] : []
     }
 
-    /// Draws the language of a fenced block as a small label at the bottom of its panel.
-    /// A label that is too wide for a narrow panel is left out.
-    private func drawCodeLanguageLabel(_ language: String?, color: UIColor, in panel: CGRect) {
-        guard let label = MarkdownCodeLanguageLabelLayout.labelText(for: language),
-              let frame = MarkdownCodeLanguageLabelLayout.frame(for: language, in: panel, bodyFontSize: bodyFontSize)
-        else { return }
-        (label as NSString).draw(
-            at: frame.origin,
-            withAttributes: MarkdownCodeLanguageLabelLayout.attributes(color: color, bodyFontSize: bodyFontSize)
-        )
+    /// Draws the language of a fenced block as a small label in a corner of its panel.
+    private func drawCodeLanguageLabel(of panel: MarkdownPageDecorations.CodePanel) {
+        guard let label = MarkdownCodeLanguageLabelLayout.labelText(for: panel.style.language),
+              let frame = pageDecorations?.languageLabel(in: panel) else { return }
+        (label as NSString).draw(at: frame.origin, withAttributes: MarkdownCodeLanguageLabelLayout.attributes(
+            color: panel.style.labelColor, bodyFontSize: bodyFontSize
+        ))
     }
 }
