@@ -81,6 +81,8 @@ final class MarkdownTextView: UITextView {
     var onToggleBold: (() -> Void)?
     var onCommand: ((EditorKeyCommand) -> Void)?
     var onAppearanceChange: (() -> Void)?
+    /// It is on the screen, for the first time or again.
+    var onEnterWindow: (() -> Void)?
     /// Toggles the caret line's task checkbox, returning true when that line
     /// was a task item and the toggle applied. The controller wires this to its
     /// EditorKit edit; it backs the VoiceOver custom action in
@@ -108,6 +110,11 @@ final class MarkdownTextView: UITextView {
         if previousTraitCollection?.userInterfaceStyle != traitCollection.userInterfaceStyle {
             onAppearanceChange?()
         }
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil { onEnterWindow?() }
     }
 
     /// Called when a tap lands on a task checkbox glyph (character index of
