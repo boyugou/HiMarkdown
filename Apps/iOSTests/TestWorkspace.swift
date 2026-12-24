@@ -7,10 +7,12 @@ import XCTest
 final class TestWorkspace {
     let split: WorkspaceSplitViewController
     let window: UIWindow
+    let locations: OutsideLocations
     private let parent = UIViewController()
 
     init(locations: OutsideLocations) throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        self.locations = locations
         window = UIWindow(windowScene: scene)
         split = WorkspaceSplitViewController(locations: locations)
         parent.traitOverrides.horizontalSizeClass = .compact
