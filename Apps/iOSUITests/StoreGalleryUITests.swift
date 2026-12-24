@@ -41,7 +41,7 @@ final class StoreGalleryUITests: EditorUITestCase {
 
         var app = open(card.notebook)
         // The same point is inside the cell in both languages.
-        let cell = isPad ? CGVector(dx: 0.78, dy: 0.54) : CGVector(dx: 0.53, dy: 0.53)
+        let cell = isPad ? CGVector(dx: 0.65, dy: 0.386) : CGVector(dx: 0.53, dy: 0.53)
         app.coordinate(withNormalizedOffset: cell).tap()
         let field = app.textViews["table-cell.editor"]
         XCTAssertTrue(waitForValue(card.cell, in: field))
