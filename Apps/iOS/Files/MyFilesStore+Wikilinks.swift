@@ -54,6 +54,23 @@ extension MyFilesStore {
         }
     }
 
+    /// The notes that were written last, the newest first.
+    func changedLast(among notes: [[String]], in folder: URL, limit: Int = 12) -> [[String]] {
+        let dated = notes.compactMap { path -> (path: [String], date: Date)? in
+            let url = path.reduce(folder) { $0.appendingPathComponent($1) }
+            let date = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+            return date.map { (path, $0) }
+        }
+        return dated.sorted { $0.date > $1.date }.prefix(limit).map(\.path)
+    }
+
+    /// Waits for a note that is still in iCloud only.
+    func text(of url: URL) -> String? {
+        var data: Data?
+        NSFileCoordinator().coordinate(readingItemAt: url, error: nil) { data = try? Data(contentsOf: $0) }
+        return data.flatMap(MarkdownFileEncoding.decode)?.text
+    }
+
     private func makeFolders(to place: URL) throws -> [URL] {
         var missing: [URL] = [], folder = place
         while !fileManager.fileExists(atPath: folder.path) {
