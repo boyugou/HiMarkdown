@@ -163,7 +163,6 @@
 "Reset Text Column Width" = "テキスト列の幅をリセット";
 "Reopen with Encoding" = "エンコーディングを指定して再度開く";
 "Find…" = "検索…";
-"Disabling an extension stops it from being parsed in newly opened documents." = "拡張機能を無効にすると、新しく開いた書類でその解析が行われなくなります。";
 "Insert Row" = "行を挿入";
 "Paste as Plain Text" = "プレーンテキストとしてペースト";
 "Previous Heading" = "前の見出し";

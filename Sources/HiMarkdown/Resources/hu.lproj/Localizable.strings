@@ -163,7 +163,6 @@
 "Reset Text Column Width" = "Szövegoszlop szélességének visszaállítása";
 "Reopen with Encoding" = "Újranyitás kódolással";
 "Find…" = "Keresés…";
-"Disabling an extension stops it from being parsed in newly opened documents." = "Egy bővítmény letiltása megakadályozza annak elemzését az újonnan megnyitott dokumentumokban.";
 "Insert Row" = "Sor beszúrása";
 "Paste as Plain Text" = "Beillesztés egyszerű szövegként";
 "Previous Heading" = "Előző cím";

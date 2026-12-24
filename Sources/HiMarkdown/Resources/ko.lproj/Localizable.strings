@@ -490,7 +490,6 @@
 "Reset General settings to their defaults?" = "‘일반’ 설정을 기본값으로 재설정하시겠습니까?";
 "Reset Editor settings to their defaults?" = "‘편집기’ 설정을 기본값으로 재설정하시겠습니까?";
 "Reset Markdown settings to their defaults?" = "‘Markdown’ 설정을 기본값으로 재설정하시겠습니까?";
-"Disabling an extension stops it from being parsed in newly opened documents." = "확장 기능을 비활성화하면 새로 여는 도큐멘트에서 더 이상 구문 분석되지 않습니다.";
 "Reset Appearance settings to their defaults?" = "‘외관’ 설정을 기본값으로 재설정하시겠습니까?";
 
 /* Code block theme */

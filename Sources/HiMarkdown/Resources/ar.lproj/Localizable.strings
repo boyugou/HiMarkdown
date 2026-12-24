@@ -163,7 +163,6 @@
 "Reset Text Column Width" = "إعادة تعيين عرض عمود النص";
 "Reopen with Encoding" = "إعادة الفتح بترميز";
 "Find…" = "بحث…";
-"Disabling an extension stops it from being parsed in newly opened documents." = "يؤدي تعطيل امتداد إلى إيقاف تحليله في المستندات المفتوحة حديثًا.";
 "Insert Row" = "إدراج صف";
 "Paste as Plain Text" = "لصق كنص عادي";
 "Previous Heading" = "العنوان السابق";

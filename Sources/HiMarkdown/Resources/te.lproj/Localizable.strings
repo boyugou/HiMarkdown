@@ -490,7 +490,6 @@
 "Reset General settings to their defaults?" = "“సాధారణం” సెట్టింగ్‌లను వాటి డిఫాల్ట్‌లకు రీసెట్ చేయాలా?";
 "Reset Editor settings to their defaults?" = "“ఎడిటర్” సెట్టింగ్‌లను వాటి డిఫాల్ట్‌లకు రీసెట్ చేయాలా?";
 "Reset Markdown settings to their defaults?" = "“Markdown” సెట్టింగ్‌లను వాటి డిఫాల్ట్‌లకు రీసెట్ చేయాలా?";
-"Disabling an extension stops it from being parsed in newly opened documents." = "ఒక పొడిగింపును నిలిపివేస్తే అది కొత్తగా తెరిచిన పత్రాలలో పార్స్ చేయబడటం ఆగిపోతుంది.";
 "Reset Appearance settings to their defaults?" = "“రూపం” సెట్టింగ్‌లను వాటి డిఫాల్ట్‌లకు రీసెట్ చేయాలా?";
 
 /* Code block theme */

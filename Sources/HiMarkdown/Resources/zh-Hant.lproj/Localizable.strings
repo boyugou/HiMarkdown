@@ -491,7 +491,6 @@
 "Reset General settings to their defaults?" = "要將「一般」設定回復為預設值嗎？";
 "Reset Editor settings to their defaults?" = "要將「編輯器」設定回復為預設值嗎？";
 "Reset Markdown settings to their defaults?" = "要將「Markdown」設定回復為預設值嗎？";
-"Disabling an extension stops it from being parsed in newly opened documents." = "停用某項擴充功能後，將不再於新打開的文件中解析它。";
 "Reset Appearance settings to their defaults?" = "要將「外觀」設定回復為預設值嗎？";
 
 /* Code block theme */

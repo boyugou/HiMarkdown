@@ -490,7 +490,6 @@
 "Reset General settings to their defaults?" = "Atur ulang pengaturan Umum ke bawaannya?";
 "Reset Editor settings to their defaults?" = "Atur ulang pengaturan Editor ke bawaannya?";
 "Reset Markdown settings to their defaults?" = "Atur ulang pengaturan Markdown ke bawaannya?";
-"Disabling an extension stops it from being parsed in newly opened documents." = "Menonaktifkan ekstensi menghentikannya dari penguraian di dokumen yang baru dibuka.";
 "Reset Appearance settings to their defaults?" = "Atur ulang pengaturan Tampilan ke bawaannya?";
 
 /* Code block theme */

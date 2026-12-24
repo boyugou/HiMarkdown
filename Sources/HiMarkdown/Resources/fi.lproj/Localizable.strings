@@ -163,7 +163,6 @@
 "Reset Text Column Width" = "Palauta tekstisarakkeen leveys";
 "Reopen with Encoding" = "Avaa uudelleen merkistöllä";
 "Find…" = "Etsi …";
-"Disabling an extension stops it from being parsed in newly opened documents." = "Laajennuksen poistaminen käytöstä estää sen jäsentämisen uusissa avatuissa asiakirjoissa.";
 "Insert Row" = "Lisää rivi";
 "Paste as Plain Text" = "Liitä pelkkänä tekstinä";
 "Previous Heading" = "Edellinen otsikko";

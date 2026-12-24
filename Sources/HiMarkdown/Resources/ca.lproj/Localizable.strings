@@ -163,7 +163,6 @@
 "Reset Text Column Width" = "Restableix l'amplada de la columna de text";
 "Reopen with Encoding" = "Torna a obrir amb codificació";
 "Find…" = "Cerca…";
-"Disabling an extension stops it from being parsed in newly opened documents." = "Desactivar una extensió fa que deixi d'analitzar-se als documents oberts de nou.";
 "Insert Row" = "Insereix una fila";
 "Paste as Plain Text" = "Enganxa com a text net";
 "Previous Heading" = "Encapçalament anterior";
