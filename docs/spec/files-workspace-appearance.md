@@ -279,9 +279,14 @@ editing. Rename re-points the open tabs of a file, or of every file in a renamed
 folder. A folder gets exactly the name that was typed; a document keeps its
 extension unless the new name ends in another document extension. The name of an
 open document is taken even when its file is gone, because its tab has the only
-copy of the text. Move to Trash asks for
-confirmation and an open tab keeps its in-memory content. The tree also watches
-the folder and refreshes when files are added, removed, or renamed in its top
+copy of the text. Move to Trash, or ⌘⌫ while the list has the keyboard, asks
+nothing, because Undo brings the file or folder back; an open tab keeps its text,
+saves nothing while its file is gone, and saves again once it is back. Nothing is
+selected in the list then, and the arrow keys go on from the same place, so that a
+second ⌘⌫ takes no other file. What comes back or gets a new name is selected.
+The app never opens or writes a file or folder in the Trash because it was at
+another place before. Only a disk without a Trash brings a question, whether to
+delete for good. The tree also watches the folder and refreshes when files are added, removed, or renamed in its top
 level outside the app (e.g. in Finder); changes nested deeper than the immediate
 children are picked up on the next in-app save or reopen.
 
@@ -308,8 +313,6 @@ toggle re-runs the search. It is available only while a folder is open.
 The folder menu and a directory row context menu also offer `New Folder`, which
 creates a subfolder containing a starter Markdown file (a brand-new empty folder
 would be hidden by the empty-directory pruning) and opens that file.
-
-Still planned for this surface: undo of Move to Trash.
 
 ### File tree sorting
 
@@ -640,7 +643,9 @@ those in documents that are only in iCloud.
 
 Files that are dragged together move together, all of them or none, and count as
 one change. While the sidebar has the keyboard, `Edit → Undo` (⌘Z) and Redo take
-the last change there back, a move or a new name. The links do the same as they did
+the last change there back: a move, a new name, or Move to Trash. The way back never
+replaces a file that is at the old place by now; from the Trash it can be tried again
+once that file has gone. It is not possible after the Trash has been emptied. The links do the same as they did
 with the change, without another question. A window remembers these changes until
 its folder is closed or changed. When another command, or another window, changes the
 place of a file, the earlier changes of that file can no longer be undone.

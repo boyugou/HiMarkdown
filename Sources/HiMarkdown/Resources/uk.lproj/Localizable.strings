@@ -95,7 +95,6 @@
 "Open the native replace interface." = "Відкрити системний інтерфейс заміни.";
 "Find in Folder…" = "Знайти в теці…";
 "If you don't save, your changes to %@ will be permanently discarded." = "Якщо не зберегти, ваші зміни в «%@» буде остаточно відхилено.";
-"You can restore it from the Trash." = "Ви можете відновити його з Кошика.";
 "Editor Width" = "Ширина редактора";
 "Export as HTML" = "Експортувати як HTML";
 "Export" = "Експорт";
@@ -514,7 +513,6 @@
 "Export as EPUB…" = "Експортувати як EPUB…";
 "Export as EPUB" = "Експортувати як EPUB";
 "Export this document as an EPUB e-book." = "Експортувати цей документ як електронну книгу EPUB.";
-"Move “%@” to the Trash?" = "Перемістити «%@» в Кошик?";
 "LaTeX math delimiters (\\(…\\), \\[…\\])" = "Роздільники формул LaTeX (\\(…\\), \\[…\\])";
 "Restore the default writing column width." = "Відновити типову ширину колонки письма.";
 "Toggle blockquote formatting." = "Увімкнути або вимкнути форматування цитати.";

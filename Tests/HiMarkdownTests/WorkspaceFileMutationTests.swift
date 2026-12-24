@@ -33,8 +33,9 @@ final class WorkspaceFileMutationTests: XCTestCase {
 
     func testMoveToTrashRemovesFromOriginalLocation() throws {
         let url = try makeFile("trash-me.md")
-        try WorkspaceFileMutation.moveToTrash(url)
+        let place = try XCTUnwrap(WorkspaceFileMutation.moveToTrash(url, fileManager: TemporaryTrash(in: dir)))
         XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+        XCTAssertEqual(try String(contentsOf: place, encoding: .utf8), "x")
     }
 
     func testDuplicateCreatesCopyWithSuffix() throws {

@@ -13,7 +13,7 @@ extension ContentView {
             receive: receiveDocument(_:position:),
             giveUp: giveUpDocument(id:),
             autoSave: autoSaveScheduler,
-            follow: follow(_:), relink: relink(_:)
+            follow: follow(_:), relink: relink(_:), lookForFileChanges: { checkForExternalFileChanges() }
         )
         let fileWork = documentWindows.fileWork
         autoSaveScheduler.isHeld = fileWork.holds

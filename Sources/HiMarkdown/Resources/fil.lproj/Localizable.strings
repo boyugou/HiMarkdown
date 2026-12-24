@@ -95,7 +95,6 @@
 "Open the native replace interface." = "Buksan ang native na interface ng pagpapalit.";
 "Find in Folder…" = "Maghanap sa Folder…";
 "If you don't save, your changes to %@ will be permanently discarded." = "Kung hindi ka magse-save, permanenteng itatapon ang iyong mga pagbabago sa %@.";
-"You can restore it from the Trash." = "Maaari mo itong ibalik mula sa Basurahan.";
 "Editor Width" = "Lapad ng Editor";
 "Export as HTML" = "I-export bilang HTML";
 "Export" = "I-export";
@@ -514,7 +513,6 @@
 "Export as EPUB…" = "I-export bilang EPUB…";
 "Export as EPUB" = "I-export bilang EPUB";
 "Export this document as an EPUB e-book." = "I-export ang dokumentong ito bilang EPUB e-book.";
-"Move “%@” to the Trash?" = "Ilipat ang „%@“ sa Basurahan?";
 "LaTeX math delimiters (\\(…\\), \\[…\\])" = "Mga delimiter ng LaTeX math (\\(…\\), \\[…\\])";
 "Restore the default writing column width." = "Ibalik ang default na lapad ng hanay ng pagsusulat.";
 "Toggle blockquote formatting." = "I-toggle ang pormat ng blockquote.";

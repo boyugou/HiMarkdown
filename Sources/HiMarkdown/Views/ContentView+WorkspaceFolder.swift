@@ -181,7 +181,7 @@ extension ContentView {
         do {
             let new = try WorkspaceFileMutation.renamedURL(url, to: name)
             guard new.standardizedFileURL != url.standardizedFileURL else { return }
-            relocateWorkspaceFiles(.init([FileMove(from: url, to: new)], isRename: true))
+            relocateWorkspaceFiles(.init([FileMove(from: url, to: new)], kind: .rename))
         } catch {
             presentFileOperationFailure(.rename, url: url, error: error)
         }
@@ -195,7 +195,7 @@ extension ContentView {
             let destination = directory.appendingPathComponent(url.lastPathComponent)
             return destination.isSameDocument(as: url) ? nil : FileMove(from: url, to: destination)
         }
-        if !moves.isEmpty { relocateWorkspaceFiles(.init(moves, isRename: false)) }
+        if !moves.isEmpty { relocateWorkspaceFiles(.init(moves, kind: .move)) }
     }
 
     private var folderUndo: SidebarUndo { documentWindow.folderUndo }
@@ -206,7 +206,12 @@ extension ContentView {
         if let next = folderUndo.next(command), work.isUnderWay(besides: next) {
             return work.whenFinished { undoInSidebar(command) }
         }
-        if let change = folderUndo.take(command) { relocateWorkspaceFiles(change, for: command) }
+        guard let change = folderUndo.take(command) else { return }
+        switch (change.kind, command) {
+        case (.trash, .undo): putBack(change)
+        case (.trash, _): moveToTrash(change, for: command)
+        default: relocateWorkspaceFiles(change, for: command)
+        }
     }
 
     /// Gives files or folders another place in the open folder. A file is easily
@@ -228,7 +233,9 @@ extension ContentView {
                         _ = relocation.finish(new)
                         return
                     }
-                    folderUndo.make(change, for: command) { relocation.finish(new) }
+                    folderUndo.make(change, for: command) { made in
+                        for (index, texts) in relocation.finish(new).enumerated() { made.files[index].texts = texts }
+                    }
                     updateLinks(from: places, to: new, change: change.id)
                 }
                 refreshWorkspaceFolder()
@@ -236,7 +243,7 @@ extension ContentView {
                 folderUndo.giveUp(change)
                 let failure = error as? WorkspaceFileMutation.Failure
                 presentFileOperationFailure(
-                    change.isRename ? .rename : .move, url: failure?.file ?? moves[0].from,
+                    change.kind == .rename ? .rename : .move, url: failure?.file ?? moves[0].from,
                     error: failure?.error ?? error
                 )
             }
@@ -255,21 +262,6 @@ extension ContentView {
         } catch {
             presentFileOperationFailure(.duplicate, url: url, error: error)
         }
-    }
-
-    /// Moves a file or folder to the Trash after confirmation, then refreshes
-    /// the tree. An open tab keeps its in-memory content (no data loss).
-    func moveWorkspaceFileToTrash(_ url: URL) {
-        guard let folder = workspaceFolder, prompts.movesToTrash(url) else { return }
-        documentWindows.changeFiles(at: [url], {
-            _ = try workspaceFolderService.withFolderAccess(folder) {
-                let places = places(of: [url], in: folder)
-                try WorkspaceFileMutation.moveToTrash(url)
-                linksCannotFollow(to: places, in: folder)
-            }
-            documentWindows.forgetMoves(at: url)
-            refreshWorkspaceFolder()
-        }, failed: { presentFileOperationFailure(.moveToTrash, url: url, error: $0) })
     }
 
     /// Creates a new subfolder in `directory` containing a starter Markdown

@@ -4,28 +4,7 @@ import XCTest
 
 /// Undo while the sidebar has the keyboard: a file that was dragged by accident
 /// returns, with its links as they were.
-final class SidebarUndoTests: HiddenWindowsTestCase {
-    private let text = "![Map](map.png) and [notes](../b/Other.md)"
-
-    private func openTwo() async throws -> (DocumentWindow, SidebarOutlineView) {
-        _ = try app.file("a/map.png", "")
-        let files = [try app.file("a/Plan.md", text), try app.file("b/Other.md", "Other")]
-        let window = try await app.open(
-            .files(files, folder: app.folder(app.directory)), showing: ["Plan.md", "Other.md"]
-        )
-        func outline(in view: NSView?) -> SidebarOutlineView? {
-            (view as? SidebarOutlineView) ?? view?.subviews.lazy.compactMap { outline(in: $0) }.first
-        }
-        // The second document brings the sidebar.
-        try await app.wait("the sidebar") { outline(in: window.window?.contentView) != nil }
-        return (window, try XCTUnwrap(outline(in: window.window?.contentView)))
-    }
-
-    private func isEnabled(_ command: Selector, in outline: SidebarOutlineView) -> (Bool, title: String) {
-        let item = NSMenuItem(title: "", action: command, keyEquivalent: "")
-        return (outline.validateUserInterfaceItem(item), item.title)
-    }
-
+final class SidebarUndoTests: SidebarWindowTestCase {
     func testAMovedFileReturnsWithItsLinks() async throws {
         let (window, outline) = try await openTwo()
         let old = app.url("a/Plan.md"), new = app.url("b/Plan.md")
@@ -94,7 +73,7 @@ final class SidebarUndoTests: HiddenWindowsTestCase {
         controller.actions.move([app.url("b/Itinerary.md")], app.url("a"))
         XCTAssertTrue(isEnabled(#selector(SidebarOutlineView.undo), in: outline).0)
         app.windows.forgetMoves(at: app.url("a"))
-        XCTAssertFalse(isEnabled(#selector(SidebarOutlineView.undo), in: outline).0, "it went to the Trash")
+        XCTAssertFalse(isEnabled(#selector(SidebarOutlineView.undo), in: outline).0, "another window has moved it")
     }
 
     func testAFileThatIsGoneCannotReturn() async throws {
