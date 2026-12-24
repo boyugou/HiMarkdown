@@ -6,48 +6,18 @@ import XCTest
 /// or when an iPad window is made wider.
 @MainActor
 final class WindowColumnsTests: XCTestCase {
-    @MainActor
-    private final class Workspace {
-        let split: WorkspaceSplitViewController
-        let parent = UIViewController()
-        let window: UIWindow
-
-        init(locations: OutsideLocations) throws {
-            let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-            window = UIWindow(windowScene: scene)
-            split = WorkspaceSplitViewController(locations: locations)
-            parent.traitOverrides.horizontalSizeClass = .compact
-            window.rootViewController = parent
-            parent.addChild(split)
-            split.view.frame = parent.view.bounds
-            split.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-            parent.view.addSubview(split.view)
-            split.didMove(toParent: parent)
-            window.isHidden = false
-            window.layoutIfNeeded()
-        }
-
-        var isWide: Bool {
-            get { !split.isCollapsed }
-            set {
-                parent.traitOverrides.horizontalSizeClass = newValue ? .regular : .compact
-                window.layoutIfNeeded()
-            }
-        }
-    }
-
     private func waitFor(_ condition: () -> Bool) async throws {
         for _ in 0..<300 where !condition() { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertTrue(condition())
     }
 
-    private func open(_ text: String) async throws -> (Workspace, EditorViewController, URL) {
+    private func open(_ text: String) async throws -> (TestWorkspace, EditorViewController, URL) {
         let previous = EditorPreferenceStore.lastOpenedDocument
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("Columns \(UUID().uuidString).md")
         try Data(text.utf8).write(to: url)
         let suite = "columns-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        let workspace = try Workspace(locations: OutsideLocations(defaults: defaults))
+        let workspace = try TestWorkspace(locations: OutsideLocations(defaults: defaults))
         addTeardownBlock { @MainActor in
             workspace.window.isHidden = true
             EditorPreferenceStore.lastOpenedDocument = previous

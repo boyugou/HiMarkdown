@@ -35,6 +35,17 @@ extension URL {
         path.isEmpty ? self : appendingPathComponent(path, isDirectory: false)
     }
 
+    /// With the capitals that the file has on a disk that ignores them.
+    var spelledAsOnDisk: URL {
+        guard let name = try? resourceValues(forKeys: [.nameKey]).name else { return self }
+        return deletingLastPathComponent().appendingPathComponent(name, isDirectory: hasDirectoryPath)
+    }
+
+    var isDirectoryOnDisk: Bool {
+        var isDirectory: ObjCBool = false
+        return FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory) && isDirectory.boolValue
+    }
+
     /// Disks other than the startup disk are mounted in `/Volumes`.
     var isOnDisconnectedDisk: Bool {
         let parts = standardizedFileURL.pathComponents

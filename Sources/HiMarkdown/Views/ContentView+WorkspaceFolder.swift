@@ -335,31 +335,6 @@ extension ContentView {
         NotificationCenter.default.post(name: .consumeHiMarkdownPendingReveal, object: nil)
     }
 
-    /// Opens the file a `[[wikilink]]` points to. When the target is inside the
-    /// open workspace folder it is created if missing (an empty note) under the
-    /// folder's security scope and the tree is refreshed — the note-taking
-    /// "click a link to make the page" behavior. Outside any open folder the
-    /// target is opened only if it already exists.
-    func openWikilinkTarget(_ url: URL) {
-        if !FileManager.default.fileExists(atPath: url.path), let owner = documentWindows.owner(of: url) {
-            // The tab has the only copy of the text. A new file would replace it.
-            documentWindows.show(owner.session, in: owner.window)
-        } else if let folder = workspaceFolder,
-                  MarkdownWikilinkResolver.path(
-                      url.standardizedFileURL.path,
-                      isWithin: folder.url.standardizedFileURL.path
-                  ) {
-            let created = workspaceFolderService.withFolderAccess(folder) { () -> Bool in
-                guard !FileManager.default.fileExists(atPath: url.path) else { return false }
-                return (try? Data().write(to: url)) != nil
-            }
-            if created { refreshWorkspaceFolder() }
-            openFileFromWorkspaceFolder(url)
-        } else if FileManager.default.fileExists(atPath: url.path) {
-            openDocument(at: url)
-        }
-    }
-
     /// Re-opens the workspace folder browsed in the previous session, if its
     /// security-scoped bookmark still resolves. Silent when none was stored.
     func restoreWorkspaceFolderIfAvailable() async {

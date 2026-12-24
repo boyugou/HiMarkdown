@@ -1084,8 +1084,13 @@ final class MarkdownHTMLExporterTests: XCTestCase {
 
     func testWikilinkHrefMapping() {
         XCTAssertEqual(MarkdownHTMLExporter.wikilinkHref(from: "Page"), "Page.html")
-        XCTAssertEqual(MarkdownHTMLExporter.wikilinkHref(from: "Page#Heading"), "Page.html#Heading")
-        XCTAssertEqual(MarkdownHTMLExporter.wikilinkHref(from: "#Heading"), "#Heading")
+        // The address is that of the exported heading.
+        XCTAssertEqual(MarkdownHTMLExporter.wikilinkHref(from: "Page#Fun Facts"), "Page.html#fun-facts")
+        XCTAssertEqual(MarkdownHTMLExporter.wikilinkHref(from: "#Heading"), "#heading")
+        XCTAssertTrue(MarkdownHTMLExporter.htmlBody(from: "## Fun Facts").contains("id=\"fun-facts\""))
+        XCTAssertEqual(MarkdownHTMLExporter.wikilinkHref(from: "Version 2.1"), "Version 2.1.html")
+        XCTAssertEqual(MarkdownHTMLExporter.wikilinkHref(from: "Page.md"), "Page.html")
+        XCTAssertEqual(MarkdownHTMLExporter.wikilinkHref(from: "C#"), "C%23.html")
         XCTAssertEqual(MarkdownHTMLExporter.wikilinkHref(from: "notes/Deep"), "notes/Deep.html")
         XCTAssertEqual(MarkdownHTMLExporter.wikilinkHref(from: "diagram.png"), "diagram.png")
     }

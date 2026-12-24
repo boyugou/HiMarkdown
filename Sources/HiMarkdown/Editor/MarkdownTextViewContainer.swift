@@ -106,6 +106,7 @@ final class MarkdownTextViewContainer: NSView {
     let renderScheduler: RenderScheduler
     let openURL: (URL) -> Void
     var openLocalDocumentLink: ((URL, String?) -> Bool)?
+    var folderLinks: FolderLinkActions?
     var pendingLinkedHeading: WorkspaceHeadingReveal?
     var newDocumentFocusRequest: MarkdownNewDocumentFocusRequest?
     let selectImageURL: @MainActor () -> URL?

@@ -18,9 +18,9 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
     private let makeDocument: (URL) -> MarkdownUIDocument
 
     private struct OpenRequest: Equatable {
-        let url: URL
-        let target: DocumentReveal?
-        var isNewNote = false
+        var url: URL
+        var target: DocumentReveal?
+        var newNote: NewNote?
     }
 
     /// The document most recently requested to open. A document's `close` is async,
@@ -193,7 +193,7 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
     /// document already open there first. On a compact width this pushes the
     /// editor onto the browser's stack; on a regular width it fills the detail
     /// column beside the browser.
-    func openDocument(_ url: URL, revealing target: DocumentReveal? = nil, isNewNote: Bool = false) {
+    func openDocument(_ url: URL, revealing target: DocumentReveal? = nil, newNote: NewNote? = nil) {
         beginOpening()
         browser.selectedURL = url
         if !isTransitioningDocument, isDocumentOpen(url), currentEditor?.canKeepOpen == true {
@@ -201,8 +201,16 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
             currentEditor?.reveal(target)
             return
         }
-        pendingOpen = OpenRequest(url: url, target: target, isNewNote: isNewNote)
+        goNext(to: OpenRequest(url: url, target: target, newNote: newNote))
         transitionDocument()
+    }
+
+    /// A note that was made for a destination that is never shown goes away.
+    private func goNext(to request: OpenRequest?) {
+        if let dropped = pendingOpen, let note = dropped.newNote, dropped.url != request?.url {
+            Task.detached { MyFilesStore().discardIfWithoutText(note, at: dropped.url) }
+        }
+        pendingOpen = request
     }
 
     /// Keep the outgoing editor discoverable until its last write finishes.
@@ -229,7 +237,7 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
             let actions = self.actionsAfterClose
             self.actionsAfterClose.removeAll()
             guard success else {
-                self.pendingOpen = nil
+                self.goNext(to: nil)
                 self.browser.selectedURL = editor.documentFileURL
                 self.isTransitioningDocument = false
                 self.show(.secondary)
@@ -288,14 +296,12 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
             if isLastOpened {
                 EditorPreferenceStore.lastOpenedDocument = DocumentReference.string(for: new, in: locations)
             }
-            if let pending = pendingOpen, pending.url.isSameFile(as: old) {
-                pendingOpen = OpenRequest(url: new, target: pending.target)
-            }
+            if pendingOpen?.url.isSameFile(as: old) == true { pendingOpen?.url = new }
             editor.updateLocation()
             if currentEditor === editor, !isTransitioningDocument { browser.selectedURL = new }
         }
         editor.locations = locations
-        editor.isNewNote = request.isNewNote
+        editor.newNote = request.newNote
         editor.document.onDeletion = { [weak self, weak editor] file, trash in
             guard let self, let editor, currentEditor === editor else { return }
             let name = editor.navigationItem.title ?? ""
@@ -346,7 +352,9 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
     }
 
     func closeCurrentDocument() {
-        pendingOpen = nil
+        // A linked note that is still looked for does not open over the list.
+        beginOpening()
+        goNext(to: nil)
         transitionDocument()
     }
 
@@ -391,10 +399,9 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
                     for (item, newURL) in changed {
                         guard let relative = item.relativePath(to: pending.url) else { continue }
                         self.pendingOpen = newURL.map { root in
-                            OpenRequest(
-                                url: relative.reduce(root) { $0.appendingPathComponent($1) },
-                                target: pending.target
-                            )
+                            var pending = pending
+                            pending.url = relative.reduce(root) { $0.appendingPathComponent($1) }
+                            return pending
                         }
                         break
                     }

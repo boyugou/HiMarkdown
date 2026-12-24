@@ -134,6 +134,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     /// Asks the host whether a link leads to a note it can open, and opens it.
     var canOpenLinkedDocument: ((URL) -> Bool)?
     var onOpenLinkedDocument: ((URL, String?) -> Void)?
+    var onFollowWikilink: ((MarkdownWikilink) -> Void)?
 
     /// Inserts a Markdown image reference at the caret. The host supplies a
     /// relative file name or a self-contained image URL. Writing continues

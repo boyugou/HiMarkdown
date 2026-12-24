@@ -12,17 +12,22 @@ extension EditorViewController {
     }
 
     func offerPictureFolder() {
-        guard lacksFolder, !hasOfferedPictureFolder, hasAppeared, let view = viewIfLoaded else { return }
+        guard lacksFolder, !hasOfferedPictureFolder, hasAppeared else { return }
         hasOfferedPictureFolder = true
+        offerFolder(NSLocalizedString("Pictures need access to this document's folder.", comment: "")) {
+            [weak self] in self?.controller.asyncRenderedImageDidBecomeAvailable()
+        }
+    }
+
+    func offerFolder(_ message: String, then action: @escaping () -> Void) {
+        guard let view = viewIfLoaded else { return }
         ActionToast.present(
             in: view,
-            message: NSLocalizedString("Pictures need access to this document's folder.", comment: ""),
+            message: message,
             actionTitle: NSLocalizedString("Choose Folder…", comment: ""),
             accent: MarkdownAccent.currentColor,
             duration: 12
-        ) { [weak self] in
-            self?.chooseFolder { self?.controller.asyncRenderedImageDidBecomeAvailable() }
-        }
+        ) { [weak self] in self?.chooseFolder(then: action) }
     }
 
     /// Asks for the document's folder and goes on with `action` once the app may use it.

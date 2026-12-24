@@ -114,6 +114,9 @@ by name.
 
 ## Links and sharing
 
+`[[Page]]` opens the note of that name wherever it is in My Files, and makes it if
+nobody has written it yet.
+
 A relative link from one note to another opens that note in the editor, at the
 linked heading when the address has one. A link to a file outside the app's
 folder or to a website opens through the system.

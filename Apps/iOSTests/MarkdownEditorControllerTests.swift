@@ -1,3 +1,4 @@
+import EditorKit
 import MarkdownCore
 import MarkdownRender
 import XCTest
@@ -1088,6 +1089,27 @@ final class MarkdownEditorControllerLinkTests: XCTestCase {
         XCTAssertTrue(controller.openLink(atCharacterIndex: linkIndex))
         let heading = (source as NSString).range(of: "# Target").location
         XCTAssertEqual(controller.textView.selectedRange.location, heading)
+    }
+
+    func testAWikilinkAsksForItsPageAndJumpsToAPartOfTheSamePage() {
+        let source = "**[[travel/Budget#Food|plan]]** [[#Target]] [[map.png]]\n\n# Target\n"
+        let controller = MarkdownEditorController()
+        controller.textView.frame = CGRect(x: 0, y: 0, width: 390, height: 600)
+        controller.source = source
+        var followed: [MarkdownWikilink] = []
+        controller.onFollowWikilink = { followed.append($0) }
+        func location(_ text: String) -> Int { (source as NSString).range(of: text).location }
+
+        XCTAssertFalse(controller.openLink(atCharacterIndex: location("plan")), "a note without a place")
+        controller.documentURL = URL(fileURLWithPath: "/notes/Index.md")
+        XCTAssertTrue(controller.openLink(atCharacterIndex: location("plan")))
+        XCTAssertEqual(followed, [MarkdownWikilink(target: "travel/Budget#Food")])
+        XCTAssertTrue(controller.openLink(atCharacterIndex: location("map.png")), "the app says that it is not there")
+        let line = CGPoint(x: 20, y: controller.textView.textContainerInset.top + 10)
+        XCTAssertNotNil(controller.linkTapTarget(at: line))
+        XCTAssertTrue(controller.openLink(atCharacterIndex: location("#Target")))
+        XCTAssertEqual(controller.textView.selectedRange.location, location("# Target"))
+        XCTAssertEqual(followed.count, 2, "a part of the same page needs no search")
     }
 
     func testFootnoteReferenceJumpsToTheDefinition() {

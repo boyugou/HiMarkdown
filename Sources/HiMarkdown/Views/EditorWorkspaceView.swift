@@ -14,6 +14,7 @@ struct EditorWorkspaceView: View {
     var documentPositions: EditorDocumentPositions?
     var linkedHeading: WorkspaceHeadingReveal?
     var onOpenLocalDocumentLink: ((URL, String?) -> Bool)?
+    var folderLinks: FolderLinkActions?
     var workspaceImageAccess: WorkspaceImageAccess?
     var onOpenImageFolder: (URL) -> Void = { _ in }
     @State private var imageAccessNotice: (session: UUID, folder: URL)?
@@ -223,6 +224,7 @@ struct EditorWorkspaceView: View {
             documentPositions: documentPositions,
             linkedHeading: linkedHeading,
             onOpenLocalDocumentLink: onOpenLocalDocumentLink,
+            folderLinks: folderLinks,
             workspaceImageAccess: workspaceImageAccess,
             onImageFolderAccessNeeded: { session, folder in
                 guard let session, session == document.sessionID else { return }

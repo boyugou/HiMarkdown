@@ -631,6 +631,39 @@ Saving replaces the file at once, so that a crash leaves the old or the new text
 The new file keeps the creation date, the tags, the color, and everything else
 that people and other apps have attached to it.
 
+### Wikilinks
+
+**Status:** Supported on Mac, iPhone and iPad
+
+`[[Page]]` opens the document of that name. The app looks for it in this order:
+
+1. beside the document that has the link,
+2. from the top of the folder, for a name with folders such as `[[travel/Budget]]`,
+3. anywhere in the folder. Of several, it takes the one with the shortest way from
+   the document.
+
+The folder is the one in the sidebar on Mac, and My Files or the folder that was
+opened from Files on iPhone and iPad. Capital letters and the form of accented
+letters make no difference. A name needs no extension; `md` comes before the other
+document types. `[[Version 2.1]]` is a name and not a file type.
+
+`[[Page#Part]]` opens the page at the heading, and `[[#Part]]` goes to a heading of
+the same document. `[[Page|Label]]` shows the label. If there is a page with all of
+the name, such as `Issue #12.md`, the link means that page and not a heading. A title
+with a colon or a slash also finds the file that got its name from it:
+`[[Meeting: Budget]]` leads to `Meeting Budget.md`.
+
+A page that nobody has written yet is made beside the document, or in the folder
+that the link names, and opens empty. Its file name is made as for every new
+document: without slashes and colons, and without a dot at the start, which would
+hide it. A file that exists is never replaced. While a part of the folder cannot be
+read, nothing is made on iPhone and iPad, because the page may be there. On these
+devices the new page goes away again when it is left without a word, with the
+folders that were made for it. A missing picture is not made.
+
+On the Mac a click works in the window that has the link, also when another window
+is in front. There, `[[../Page]]` also opens an existing page outside the folder.
+
 ### Title-bar rename and folder navigation
 
 **Status:** Planned

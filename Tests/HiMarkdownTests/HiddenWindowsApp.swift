@@ -1,4 +1,5 @@
 import AppKit
+import EditorKit
 import SwiftUI
 import XCTest
 @testable import HiMarkdown
@@ -209,6 +210,12 @@ final class HiddenWindowsApp {
             window.window?.contentView?.layoutSubtreeIfNeeded()
         }
         return try XCTUnwrap(window.positions.editor?.textView, "the window has no editor")
+    }
+
+    /// What a click on `[[target]]` does.
+    func follow(_ target: String, in window: DocumentWindow) throws {
+        let links = try XCTUnwrap(editor(in: window).markdownContainer?.folderLinks)
+        links.follow(try XCTUnwrap(MarkdownWikilink(target: target)))
     }
 
     func type(_ text: String, in window: DocumentWindow) throws {

@@ -1,23 +1,24 @@
+import EditorKit
 import Foundation
 import MarkdownCore
 import MarkdownRender
+import PlatformKit
 
 extension MarkdownHTMLExporter {
-    /// Maps a wikilink target to an exported-HTML href: a bare page name links
-    /// to its sibling `.html` (`[[Page]]` → `Page.html`), so a folder exported
-    /// to HTML stays navigable; a `#section` anchor is preserved
-    /// (`[[Page#Heading]]` → `Page.html#Heading`); a same-document anchor links
-    /// in-page (`[[#Heading]]` → `#Heading`); and an explicit extension is kept
-    /// (`[[diagram.png]]` → `diagram.png`).
+    /// The address of a page in a folder that was exported to HTML: `[[Page]]` is
+    /// `Page.html`, and `[[Page#Fun Facts]]` is `Page.html#fun-facts`.
     static func wikilinkHref(from target: String) -> String {
-        let parts = target.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false)
-        let filePart = parts.first.map(String.init) ?? ""
-        let anchor = parts.count > 1 ? String(parts[1]) : nil
-        if filePart.isEmpty {
-            return anchor.map { "#\($0)" } ?? ""
+        guard let link = MarkdownWikilink(target: target) else { return target }
+        guard var name = link.path.last else { return link.heading ?? "" }
+        if !link.namesAttachment {
+            if MarkdownFileTypes.isDocument(name: name) { name = (name as NSString).deletingPathExtension }
+            name += ".html"
         }
-        let file = (filePart as NSString).pathExtension.isEmpty ? "\(filePart).html" : filePart
-        return anchor.map { "\(file)#\($0)" } ?? file
+        let path = (link.path.dropLast() + [name]).joined(separator: "/")
+            // These would end the path.
+            .replacingOccurrences(of: "%", with: "%25").replacingOccurrences(of: "#", with: "%23")
+            .replacingOccurrences(of: "?", with: "%3F")
+        return path + (link.heading ?? "")
     }
 
     /// Renders a fenced code body as syntax-highlighted HTML: each classified

@@ -24,8 +24,6 @@ extension Notification.Name {
     /// Asks for a folder, or opens the one given as `object`.
     static let openHiMarkdownFolder = Notification.Name("openHiMarkdownFolder")
     static let reopenHiMarkdownWithEncoding = Notification.Name("reopenHiMarkdownWithEncoding")
-    static let openHiMarkdownWikilink = Notification.Name("openHiMarkdownWikilink")
-    static let searchHiMarkdownFolderForTag = Notification.Name("searchHiMarkdownFolderForTag")
     static let hiMarkdownSelectionStatsDidChange = Notification.Name("hiMarkdownSelectionStatsDidChange")
     static let showHiMarkdownQuickOpen = Notification.Name("showHiMarkdownQuickOpen")
     static let showHiMarkdownFindInFolder = Notification.Name("showHiMarkdownFindInFolder")

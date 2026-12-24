@@ -153,7 +153,7 @@ Executable or interactive elements (`<script>`, `<style>`, `<iframe>`, `<form>`,
 | `<https://example.com>`, bare `https://…`, `www.…` | autolink (`www.` links to `http://…`) |
 | `<a@b.com>`, bare `a@b.com` | email autolink (`mailto:`) |
 | `[^1]` + `[^1]: note` | footnote, numbered in the order of the text (definition on hover; Format > Insert > Footnote inserts the next numeric reference and appends its definition) |
-| `[[Page]]`, `[[Page\|Label]]` | wikilink (⌘-click opens `Page.md` beside the document; inside an open workspace folder a missing target is created) |
+| `[[Page]]`, `[[Page\|Label]]` | wikilink (⌘-click on Mac, a tap on iPhone and iPad; finds the page anywhere in the folder, `[[Page#Part]]` opens it at that heading, and a page that nobody has written yet is made; see [Wikilinks](spec/files-workspace-appearance.md#wikilinks)) |
 | `#tag`, `#parent/child` | hashtag |
 | `:smile:` | emoji |
 | `\*` and other `\`-escapes | literal punctuation |

@@ -127,12 +127,6 @@ extension ContentView {
                     findInFolderPresented = true
                 }
             }
-            .onReceive(NotificationCenter.default.publisher(for: .searchHiMarkdownFolderForTag)) { note in
-                guard hostingWindow.isCommandTargetWindow else { return }
-                guard workspaceFolder != nil, let tag = note.object as? String else { return }
-                findInFolderInitialQuery = tag
-                findInFolderPresented = true
-            }
             .onReceive(NotificationCenter.default.publisher(for: .openHiMarkdownFileURL)) { notification in
                 guard hostingWindow.isExternalOpenTarget else { return }
                 guard let url = notification.object as? URL else { return }
@@ -147,11 +141,6 @@ extension ContentView {
             .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { notification in
                 guard let window = hostingWindow.window, notification.object as? NSWindow === window else { return }
                 requestDocumentOpen(PendingExternalOpenURLs.shared.drain())
-            }
-            .onReceive(NotificationCenter.default.publisher(for: .openHiMarkdownWikilink)) { notification in
-                guard hostingWindow.isCommandTargetWindow else { return }
-                guard let url = notification.object as? URL else { return }
-                openWikilinkTarget(url)
             }
     }
 

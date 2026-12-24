@@ -307,7 +307,7 @@ final class MovedFileTests: HiddenWindowsTestCase {
             .files([plan, a], folder: app.folder(app.url("root"))), showing: ["plan.md", "a.md"]
         )
         try FileManager.default.removeItem(at: plan)
-        app.command(.openHiMarkdownWikilink, in: window, object: plan)
+        try app.follow("plan", in: window)
         XCTAssertEqual(window.active?.text, "The only copy")
         XCTAssertFalse(app.exists(plan), "no empty file takes its place")
     }

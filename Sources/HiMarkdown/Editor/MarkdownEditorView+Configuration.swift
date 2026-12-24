@@ -40,5 +40,6 @@ extension MarkdownEditorView {
         view.applyLayoutOptions(layoutOptions)
         applyContextAvailabilityCallbacks(to: view)
         view.openLocalDocumentLink = onOpenLocalDocumentLink
+        view.folderLinks = folderLinks
     }
 }
