@@ -58,6 +58,7 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- On the Mac, a folder that you have moved to the Trash no longer opens from there, at the next launch or from Recent Folders. Before, what you wrote in it was saved in the Trash and lost when you emptied it. New documents no longer go into a folder in the Trash, either.
 - On the Mac, a saved document keeps the tags, the color, and the creation date of its file. Before, every save removed them. The same is true of text that a shortcut appends on iPhone and iPad.
 - A document stays open when the window goes from one column to two: on a large iPhone turned on its side, and on an iPad when a narrow window is made wider. Before, it was saved and closed. Writing goes on where you were, in the text or in a table cell.
 - Pasting an address over selected words on iPhone and iPad links them. Before, the words were replaced.
