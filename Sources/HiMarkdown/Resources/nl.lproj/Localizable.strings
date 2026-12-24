@@ -95,7 +95,6 @@
 "Open the native replace interface." = "De systeemvervangingsinterface openen.";
 "Find in Folder…" = "Zoeken in map …";
 "If you don't save, your changes to %@ will be permanently discarded." = "Als je niet bewaart, gaan je wijzigingen in %@ definitief verloren.";
-"You can restore it from the Trash." = "Je kunt het herstellen vanuit de prullenmand.";
 "Editor Width" = "Editorbreedte";
 "Export as HTML" = "Exporteren als HTML";
 "Export" = "Exporteren";
@@ -514,7 +513,6 @@
 "Export as EPUB…" = "Exporteer als EPUB…";
 "Export as EPUB" = "Exporteer als EPUB";
 "Export this document as an EPUB e-book." = "Dit document exporteren als EPUB e-boek.";
-"Move “%@” to the Trash?" = "‘%@’ naar de prullenmand verplaatsen?";
 "LaTeX math delimiters (\\(…\\), \\[…\\])" = "LaTeX-formuleafbakeningen (\\(…\\), \\[…\\])";
 "Restore the default writing column width." = "De standaardbreedte van de schrijfkolom herstellen.";
 "Toggle blockquote formatting." = "Citaatopmaak in-/uitschakelen.";

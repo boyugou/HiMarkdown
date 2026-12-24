@@ -12,7 +12,8 @@ struct DocumentPrompts {
     /// Asks where a renamed file goes, which includes the permission to put it
     /// there; see `DocumentFileMover`.
     var confirmedPlace: @MainActor (URL) -> URL? = Self.confirmPlace
-    var movesToTrash: @MainActor (URL) -> Bool = Self.confirmMoveToTrash
+    /// Only a disk without a Trash justifies this question.
+    var deletesForGood: @MainActor (URL) -> Bool = Self.confirmDeletion
     var updatesLinks: @MainActor (LinksQuestion) -> LinksAnswer = Self.askAboutLinks
     var report: @MainActor (Error, _ message: String) -> Void = {
         AlertPresenter.presentError($0, messageOverride: $1)
@@ -94,12 +95,12 @@ struct DocumentPrompts {
         return panel.runModal() == .OK ? panel.url : nil
     }
 
-    private static func confirmMoveToTrash(_ url: URL) -> Bool {
+    private static func confirmDeletion(_ url: URL) -> Bool {
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = String(format: L("Move “%@” to the Trash?"), url.lastPathComponent)
-        alert.informativeText = L("You can restore it from the Trash.")
-        alert.addButton(withTitle: L("Move to Trash"))
+        alert.messageText = String(format: L("Delete “%@” permanently?"), url.lastPathComponent)
+        alert.informativeText = L("This disk has no Trash, so you can’t undo this.")
+        alert.addButton(withTitle: L("Delete")).hasDestructiveAction = true
         alert.addButton(withTitle: L("Cancel"))
         return alert.runModal() == .alertFirstButtonReturn
     }
@@ -136,7 +137,7 @@ extension ContentView {
     /// sentence — composing a raw English verb phrase into a format string
     /// broke word order for translation.
     enum FileOperationFailure {
-        case createFile, createFolder, rename, move, duplicate, moveToTrash
+        case createFile, createFolder, rename, move, duplicate, moveToTrash, putBack, delete
 
         func message(for url: URL) -> String {
             let name = url.lastPathComponent
@@ -147,6 +148,8 @@ extension ContentView {
             case .move: return String(format: L("Could not move “%@”."), name)
             case .duplicate: return String(format: L("Could not duplicate “%@”."), name)
             case .moveToTrash: return String(format: L("Could not move “%@” to the Trash."), name)
+            case .putBack: return String(format: L("Could not put “%@” back. It is still in the Trash."), name)
+            case .delete: return String(format: L("Could not delete “%@”."), name)
             }
         }
     }
@@ -154,7 +157,8 @@ extension ContentView {
     func presentFileOperationFailure(_ operation: FileOperationFailure, url: URL, error: Error) {
         if error is MovedDocumentLinks.Missed {
             prompts.report(error, L("Some links could not be updated."))
-        } else if case WorkspaceFileMutation.MutationError.destinationExists(let taken) = error,
+        } else if operation != .putBack,
+                  case WorkspaceFileMutation.MutationError.destinationExists(let taken) = error,
                   documentWindows.owner(of: taken) != nil {
             // Its file can be gone, so "already exists" would lead nowhere.
             prompts.reportOpenElsewhere(taken.lastPathComponent)

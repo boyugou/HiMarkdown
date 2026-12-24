@@ -95,7 +95,6 @@
 "Open the native replace interface." = "Otevřít nativní rozhraní pro nahrazování.";
 "Find in Folder…" = "Najít ve složce…";
 "If you don't save, your changes to %@ will be permanently discarded." = "Pokud neuložíte, vaše změny v %@ budou trvale zahozeny.";
-"You can restore it from the Trash." = "Můžete jej obnovit z koše.";
 "Editor Width" = "Šířka editoru";
 "Export as HTML" = "Exportovat jako HTML";
 "Export" = "Exportovat";
@@ -514,7 +513,6 @@
 "Export as EPUB…" = "Exportovat jako EPUB…";
 "Export as EPUB" = "Exportovat jako EPUB";
 "Export this document as an EPUB e-book." = "Exportovat tento dokument jako e-knihu EPUB.";
-"Move “%@” to the Trash?" = "Přesunout „%@“ do koše?";
 "LaTeX math delimiters (\\(…\\), \\[…\\])" = "Oddělovače vzorců LaTeX (\\(…\\), \\[…\\])";
 "Restore the default writing column width." = "Obnovit výchozí šířku sloupce psaní.";
 "Toggle blockquote formatting." = "Přepnout formátování citace.";

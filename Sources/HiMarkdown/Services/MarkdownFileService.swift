@@ -109,7 +109,9 @@ struct MarkdownFileService {
             if replacesOriginal || syntaxOptions != nil, !isSameFileURL(url, coordinatedURL) {
                 throw FileError.externalDeletionDetected
             }
-            if let externalChangeKind = try externalChangeKind(for: document, comparedTo: coordinatedURL) {
+            // Somebody who chooses the old place of a file that is gone wants it there again.
+            if let externalChangeKind = try externalChangeKind(for: document, comparedTo: coordinatedURL),
+               externalChangeKind != .deleted || syntaxOptions == nil {
                 throw externalChangeKind.fileError
             }
 

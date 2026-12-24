@@ -95,7 +95,6 @@
 "Open the native replace interface." = "Avaa järjestelmän korvauskäyttöliittymä.";
 "Find in Folder…" = "Etsi kansiosta …";
 "If you don't save, your changes to %@ will be permanently discarded." = "Jos et tallenna, muutoksesi kohteeseen %@ hylätään pysyvästi.";
-"You can restore it from the Trash." = "Voit palauttaa sen roskakorista.";
 "Editor Width" = "Editorin leveys";
 "Export as HTML" = "Vie HTML-muodossa";
 "Export" = "Vie";
@@ -514,7 +513,6 @@
 "Export as EPUB…" = "Vie EPUB-muodossa…";
 "Export as EPUB" = "Vie EPUB-muodossa";
 "Export this document as an EPUB e-book." = "Vie tämä asiakirja EPUB-e-kirjana.";
-"Move “%@” to the Trash?" = "Siirretäänkö ”%@” roskakoriin?";
 "LaTeX math delimiters (\\(…\\), \\[…\\])" = "LaTeX-kaavarajoittimet (\\(…\\), \\[…\\])";
 "Restore the default writing column width." = "Palauta kirjoitussarakkeen oletusleveys.";
 "Toggle blockquote formatting." = "Vaihda lainauslohkon muotoilu.";

@@ -95,7 +95,6 @@
 "Open the native replace interface." = "Öppna det inbyggda ersättningsgränssnittet.";
 "Find in Folder…" = "Sök i mapp …";
 "If you don't save, your changes to %@ will be permanently discarded." = "Om du inte sparar kommer dina ändringar i %@ att förkastas permanent.";
-"You can restore it from the Trash." = "Du kan återställa det från papperskorgen.";
 "Editor Width" = "Editorbredd";
 "Export as HTML" = "Exportera som HTML";
 "Export" = "Exportera";
@@ -514,7 +513,6 @@
 "Export as EPUB…" = "Exportera som EPUB…";
 "Export as EPUB" = "Exportera som EPUB";
 "Export this document as an EPUB e-book." = "Exportera det här dokumentet som en EPUB-e-bok.";
-"Move “%@” to the Trash?" = "Flytta ”%@” till papperskorgen?";
 "LaTeX math delimiters (\\(…\\), \\[…\\])" = "LaTeX-matematikavgränsare (\\(…\\), \\[…\\])";
 "Restore the default writing column width." = "Återställ skrivkolumnens standardbredd.";
 "Toggle blockquote formatting." = "Växla citatblocksformatering.";

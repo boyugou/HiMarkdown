@@ -95,7 +95,6 @@
 "Open the native replace interface." = "เปิดส่วนติดต่อการแทนที่ของระบบ";
 "Find in Folder…" = "ค้นหาในโฟลเดอร์…";
 "If you don't save, your changes to %@ will be permanently discarded." = "หากคุณไม่บันทึก การเปลี่ยนแปลงของคุณต่อ %@ จะถูกละทิ้งอย่างถาวร";
-"You can restore it from the Trash." = "คุณสามารถเรียกคืนได้จากถังขยะ";
 "Editor Width" = "ความกว้างตัวแก้ไข";
 "Export as HTML" = "ส่งออกเป็น HTML";
 "Export" = "ส่งออก";
@@ -514,7 +513,6 @@
 "Export as EPUB…" = "ส่งออกเป็น EPUB…";
 "Export as EPUB" = "ส่งออกเป็น EPUB";
 "Export this document as an EPUB e-book." = "ส่งออกเอกสารนี้เป็น e-book EPUB";
-"Move “%@” to the Trash?" = "ย้าย “%@” ไปถังขยะหรือไม่";
 "LaTeX math delimiters (\\(…\\), \\[…\\])" = "ตัวคั่นสูตร LaTeX (\\(…\\), \\[…\\])";
 "Restore the default writing column width." = "เรียกคืนความกว้างคอลัมน์การเขียนเริ่มต้น";
 "Toggle blockquote formatting." = "สลับการจัดรูปแบบบล็อกคำพูด";

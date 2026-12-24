@@ -45,4 +45,10 @@ public extension URL {
         var information = stat()
         return stat(path, &information) != 0 && (errno == ENOENT || errno == ENOTDIR)
     }
+
+    /// The same, but a symbolic link that leads nowhere is there. In the Trash a relative one does.
+    var isMissingItem: Bool {
+        var information = stat()
+        return lstat(path, &information) != 0 && (errno == ENOENT || errno == ENOTDIR)
+    }
 }

@@ -15,6 +15,7 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - On the Mac, New Window (⌥⌘N) opens another window, and Open in New Window moves a document to a window of its own with its unsaved text, its insertion point, and its scroll position.
 - On the Mac, the File menu has Rename…, Move To…, and Duplicate. The open document follows its file, and no other file is ever replaced.
 - On the Mac, files and folders can be dragged to another folder of the sidebar. Open documents follow, and no other file is ever replaced. Undo (⌘Z) in the sidebar takes a move or a new name back.
+- On the Mac, Undo (⌘Z) in the sidebar brings back what you moved to the Trash there, so Hi Markdown no longer asks first. ⌘⌫ moves the selected file or folder to the Trash.
 - On the Mac, a document that you move keeps its pictures and links. Relative addresses in it change with its folder, also when a whole folder is moved.
 - On the Mac, links in other documents follow a file or folder that you rename or move in the open folder, with `[[Page]]` links and pictures. Hi Markdown asks first and says how many documents have such links. Settings → General can answer for you, and Undo in the sidebar takes the links back too.
 - On iPhone and iPad, links in other notes follow a note, picture, or folder that you rename or move, after a question. Settings can answer it for you. A renamed note keeps its links to itself.
@@ -59,6 +60,7 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - On the Mac, a folder that you have moved to the Trash no longer opens from there, at the next launch or from Recent Folders. Before, what you wrote in it was saved in the Trash and lost when you emptied it. New documents no longer go into a folder in the Trash, either.
+- On the Mac, Save As brings a file back to the place where it was deleted, and Save asks for a place when the file is gone. Before, nothing happened.
 - On the Mac, a saved document keeps the tags, the color, and the creation date of its file. Before, every save removed them. The same is true of text that a shortcut appends on iPhone and iPad.
 - A document stays open when the window goes from one column to two: on a large iPhone turned on its side, and on an iPad when a narrow window is made wider. Before, it was saved and closed. Writing goes on where you were, in the text or in a table cell.
 - Pasting an address over selected words on iPhone and iPad links them. Before, the words were replaced.
