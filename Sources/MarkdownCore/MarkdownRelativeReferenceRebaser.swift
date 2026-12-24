@@ -50,7 +50,7 @@ public enum MarkdownRelativeReferenceRebaser {
             let originalTarget = originalDirectory.appendingPathComponent(decoded).standardizedFileURL
             if let relocated = relocatedTarget?(originalTarget) {
                 let unchangedTarget = newDirectory.appendingPathComponent(decoded).standardizedFileURL
-                guard !unchangedTarget.path.utf8.elementsEqual(relocated.path.utf8) else { return nil }
+                guard !isSamePlace(unchangedTarget, relocated) else { return nil }
                 let components = relativeComponents(from: relocated, to: newDirectory)
                 let pathComponents = percentEncoded ? components.map(percentEncodePathComponent) : components
                 let path = pathComponents.isEmpty ? "." : pathComponents.joined(separator: "/")
@@ -299,11 +299,24 @@ public enum MarkdownRelativeReferenceRebaser {
     }
 
     private static func relativeComponents(from target: URL, to base: URL) -> [String] {
-        let destination = target.pathComponents
-        let directory = base.pathComponents
+        let destination = names(target)
+        let directory = names(base)
         let common = zip(destination, directory).prefix { $0.utf8.elementsEqual($1.utf8) }.count
         return Array(repeating: "..", count: directory.count - common)
             + destination.dropFirst(common)
+    }
+
+    private static func isSamePlace(_ url: URL, _ other: URL) -> Bool {
+        names(url).elementsEqual(names(other)) { $0.utf8.elementsEqual($1.utf8) }
+    }
+
+    /// The names on the way to `url` in one spelling. `/var` and `/private/var` are the same folder.
+    /// The system uses the first for what exists, and leaves the second for a place that a file will
+    /// get. All files of an app on an iPhone are there.
+    private static func names(_ url: URL) -> [String] {
+        let names = url.standardizedFileURL.pathComponents
+        guard names.count > 2, names[1] == "private", ["var", "tmp", "etc"].contains(names[2]) else { return names }
+        return [names[0]] + names.dropFirst(2)
     }
 
     private static func percentEncodePathComponent(_ component: String) -> String {

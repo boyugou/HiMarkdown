@@ -6,8 +6,11 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.52] - 2026-12-23
+
 ### Fixed
 
+- On iPhone and iPad, notes keep their links when you move a folder, or several notes that link to each other, into another folder. Before, a link out of the folder or to another of these notes became a long address that led nowhere, such as `../../var/mobile/…`.
 - On the Mac, a click in a tall table cell no longer moves the page. Near the end of a document it could jump to another part of the cell.
 - On iOS 18, an email link that you drop into a document gets the address as its text.
 - On iPhone and iPad, the export of a long document to PDF no longer gives up after 15 seconds.

@@ -1,5 +1,5 @@
 {
-  "translates": "c551fef94789",
+  "translates": "92c5a7728c42",
   "subtitle": "Formatierte Seite bearbeiten",
   "promotionalText": "Bearbeiten Sie Tabellenzellen, haken Sie Aufgaben ab oder ändern Sie Überschriften direkt auf der formatierten Seite. Ihr Dokument bleibt eine normale Markdown-Datei.",
   "keywords": "Editor,Schreiben,Notizen,Text,Tabelle,Formel,Mathe,Gliederung,Diagramm,md,mermaid,latex,epub,pdf",
@@ -9,6 +9,6 @@
   },
   "whatsNew": {
     "macos": "Beim Tippen reagiert die App in einem langen Dokument überall ohne Verzögerung, auch in Callouts, Codeblöcken, Tabellen und Fußnoten.\n\n- Hi Markdown friert nicht mehr ein, wenn ein Dokument etwas länger als das Fenster ist und die Bildlaufleisten immer sichtbar sind.\n- Text auf Arabisch, Hebräisch und in anderen Sprachen, die von rechts nach links geschrieben werden, beginnt jetzt am rechten Rand. Listen, Zitate, Tabellen und exportierte Dateien richten sich danach.\n- PDFs und gedruckte Seiten zeigen breite Tabellen und lange Formeln vollständig an und bleiben hell, während auf Ihrem Mac das Erscheinungsbild Dunkel eingestellt ist.\n- Exportierte Webseiten behalten auf dem Telefon eine gut lesbare Textgröße.\n- Hervorhebungen sind jetzt auch in Chinesisch, Japanisch, Koreanisch und anderen Sprachen sichtbar, die keine Kursivschrift haben.\n- Hi Markdown stürzt nicht mehr ab, wenn zwei geöffnete Dokumente Arabisch, Hindi, Thai oder ähnlichen Text enthalten.",
-    "ios": "Dokumente in iCloud Drive und an anderen Orten werden jetzt dort geöffnet und gesichert, wo sie liegen. Bisher arbeitete die App mit einer Kopie.\n\n- Fügen Sie einen Ordner aus iCloud Drive oder einem anderen Dienst zu „Meine Dateien“ hinzu, mit seinen Unterordnern und mit Suche.\n- Ändert sich ein Dokument auf einem anderen Gerät, werden diese Änderungen mit Ihren zusammengeführt. Wurden an beiden Stellen dieselben Zeilen geändert, entscheiden Sie, was Sie behalten.\n- Mit einem Tipp legen Sie eine neue Notiz an. Die erste Zeile wird zum Namen der Notiz.\n- Gelöschte Dokumente landen in der App „Dateien“ unter „Zuletzt gelöscht“.\n- Wörter, Zahlen und Datumsangaben werden in breiten Tabellen nicht mehr getrennt.\n- Das Tippen bleibt in einem langen Dokument überall flüssig.\n- Mermaid-Diagramme werden jetzt auf dem iPhone angezeigt, und geteilte PDFs zeigen breite Tabellen und lange Formeln vollständig an.\n- Arabisch, Hebräisch und anderer Text, der von rechts nach links geschrieben wird, beginnt jetzt am rechten Rand."
+    "ios": "Links in Ihren Notizen bleiben jetzt richtig, wenn Sie einen Ordner oder mehrere Notizen bewegen, die aufeinander verweisen. Bisher funktionierten einige dieser Links danach nicht mehr. Wenn ein Link in einer bewegten Notiz ins Leere führt, geben Sie seine Adresse noch einmal ein.\n\n- Der Export eines langen Dokuments als PDF bricht nicht mehr nach 15 Sekunden ab."
   }
 }

@@ -1,5 +1,5 @@
 {
-  "translates": "c551fef94789",
+  "translates": "92c5a7728c42",
   "subtitle": "Redigera den formaterade sidan",
   "promotionalText": "Redigera en tabellcell, bocka av en uppgift eller ändra en rubrik på den formaterade sidan. Dokumentet är fortfarande en vanlig Markdown-fil.",
   "keywords": "editor,skriva,anteckning,tabell,formel,matte,översikt,diagram,dokument,md,mermaid,latex,epub,pdf",
@@ -9,6 +9,6 @@
   },
   "whatsNew": {
     "macos": "Skrivandet går nu snabbt överallt i ett långt dokument, även i anmärkningsrutor, kodblock, tabeller och fotnoter.\n\n- Hi Markdown hänger sig inte längre när ett dokument är något längre än fönstret och rullningsfälten alltid syns.\n- Arabiska, hebreiska och annan text som skrivs från höger till vänster börjar nu vid den högra kanten. Listor, citat, tabeller och exporterade filer följer med.\n- PDF-filer och utskrivna sidor visar breda tabeller och långa formler i sin helhet och förblir ljusa även när din Mac är i mörkt läge.\n- Exporterade webbsidor håller texten i en läsbar storlek på en telefon.\n- Betoning syns nu i kinesisk, japansk, koreansk och annan text som saknar kursiv stil.\n- Hi Markdown avslutas inte längre oväntat när två öppna dokument innehåller arabiska, hindi, thai eller liknande text.",
-    "ios": "Dokument i iCloud Drive och på andra platser öppnas och sparas nu där de finns. Tidigare arbetade appen på en kopia.\n\n- Lägg till en mapp från iCloud Drive eller en annan tjänst i Mina filer, med undermappar och sökning.\n- När ett dokument ändras på en annan enhet slås de ändringarna ihop med dina. Om samma rader har ändrats på båda ställena väljer du vad du vill behålla.\n- Starta en anteckning med ett tryck. Den första raden blir dess namn.\n- Raderade dokument hamnar under Senast raderade i appen Filer.\n- Ord, tal och datum delas inte längre upp i breda tabeller.\n- Skrivandet går snabbt överallt i ett långt dokument.\n- Mermaid-diagram visas nu på iPhone, och delade PDF-filer visar breda tabeller och långa formler i sin helhet.\n- Arabiska, hebreiska och annan text som skrivs från höger till vänster börjar nu vid den högra kanten."
+    "ios": "Länkar i dina anteckningar förblir nu rätt när du flyttar en mapp eller flera anteckningar som länkar till varandra. Tidigare slutade vissa av länkarna att fungera efter flytten. Om en länk i en anteckning du har flyttat inte leder någonstans anger du adressen på nytt.\n\n- Export av ett långt dokument som PDF avbryts inte längre efter 15 sekunder."
   }
 }

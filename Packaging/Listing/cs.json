@@ -1,5 +1,5 @@
 {
-  "translates": "c551fef94789",
+  "translates": "92c5a7728c42",
   "subtitle": "Úpravy zformátované stránky",
   "promotionalText": "Upravte buňku tabulky, zaškrtněte úkol nebo změňte nadpis přímo na zformátované stránce. Váš dokument zůstává obyčejným souborem Markdown.",
   "keywords": "editor,psaní,poznámky,text,tabulka,vzorec,matematika,osnova,diagram,md,mermaid,latex,epub,pdf",
@@ -9,6 +9,6 @@
   },
   "whatsNew": {
     "macos": "Psaní nyní zůstává rychlé ve všech částech dlouhého dokumentu, včetně výzev, bloků kódu, tabulek a poznámek pod čarou.\n\n- Hi Markdown už nezamrzá, když je dokument o něco delší než okno a posuvníky jsou vždy viditelné.\n- Arabština, hebrejština a další texty psané zprava doleva nyní začínají u pravého okraje. Seznamy, citace, tabulky i exportované soubory se podle toho řídí.\n- PDF a vytištěné stránky zobrazují široké tabulky a dlouhé vzorce celé a zůstávají světlé, i když je váš Mac v tmavém režimu.\n- Exportované webové stránky zachovávají text v čitelné velikosti na telefonu.\n- Zvýraznění je nyní vidět i v čínském, japonském, korejském a dalším textu, který nemá kurzívu.\n- Hi Markdown už nehavaruje, když dva otevřené dokumenty obsahují arabský, hindský, thajský nebo podobný text.",
-    "ios": "Dokumenty na iCloud Drive a na dalších místech se nyní otevírají a ukládají přímo tam, kde jsou. Dříve aplikace pracovala s kopií.\n\n- Přidejte do „Mé soubory“ složku z iCloud Drive nebo jiné služby, včetně jejích podsložek a vyhledávání.\n- Když se dokument změní na jiném zařízení, tyto změny se spojí s vašimi. Pokud byly upraveny stejné řádky, vy rozhodnete, co ponechat.\n- Novou poznámku založíte jedním klepnutím. Její první řádek se stane jejím názvem.\n- Smazané dokumenty se přesunou do sekce Nedávno smazané v aplikaci Soubory.\n- Slova, čísla a data v širokých tabulkách zůstávají celá.\n- Psaní nyní zůstává rychlé ve všech částech dlouhého dokumentu.\n- iPhone nyní zobrazuje diagramy Mermaid a sdílené PDF zobrazují široké tabulky a dlouhé vzorce celé.\n- Arabština, hebrejština a další texty psané zprava doleva nyní začínají u pravého okraje."
+    "ios": "Odkazy v poznámkách teď zůstávají správné, i když přesunete složku nebo několik poznámek, které na sebe odkazují. Dříve některé z těchto odkazů po přesunu přestaly fungovat. Pokud odkaz v přesunuté poznámce nikam nevede, zadejte jeho adresu znovu.\n\n- Export dlouhého dokumentu do PDF se už po 15 sekundách nepřeruší."
   }
 }

@@ -1,5 +1,5 @@
 {
-  "translates": "c551fef94789",
+  "translates": "92c5a7728c42",
   "subtitle": "Éditez la page mise en forme",
   "promotionalText": "Modifiez une cellule de tableau, cochez une tâche ou changez un titre directement sur la page mise en forme. Votre document reste un fichier Markdown ordinaire.",
   "keywords": "éditeur,écriture,notes,texte,tableau,formule,math,plan,diagramme,document,md,mermaid,latex,epub,pdf",
@@ -9,6 +9,6 @@
   },
   "whatsNew": {
     "macos": "La saisie reste désormais fluide partout dans un long document, y compris dans les encadrés, les blocs de code, les tableaux et les notes de bas de page.\n\n- Hi Markdown ne se fige plus lorsqu’un document est un peu plus long que la fenêtre et que les barres de défilement sont toujours affichées.\n- Les textes en arabe, en hébreu et dans d’autres écritures de droite à gauche commencent désormais à droite. Les listes, les citations, les tableaux et les fichiers exportés suivent ce sens.\n- Les PDF et les pages imprimées affichent en entier les tableaux larges et les formules longues, et restent clairs lorsque votre Mac est en mode sombre.\n- Les pages web exportées gardent un texte de taille lisible sur un téléphone.\n- L’emphase reste désormais visible en chinois, en japonais, en coréen et dans d’autres écritures qui n’ont pas d’italique.\n- Hi Markdown ne plante plus lorsque deux documents ouverts contiennent des textes en arabe, en hindi, en thaï ou dans des écritures similaires.",
-    "ios": "Les documents d’iCloud Drive et d’autres emplacements s’ouvrent et s’enregistrent désormais là où ils se trouvent. Auparavant, l’app travaillait sur une copie.\n\n- Ajoutez à « Mes fichiers » un dossier d’iCloud Drive ou d’un autre service, avec ses sous-dossiers et la recherche.\n- Quand un document est modifié sur un autre appareil, ces modifications et les vôtres sont réunies. Si les mêmes lignes ont changé des deux côtés, vous choisissez ce que vous gardez.\n- Créez une note d’un simple toucher. Sa première ligne devient son nom.\n- Les documents supprimés vont dans « Suppressions récentes » de l’app Fichiers.\n- Les mots, les nombres et les dates restent entiers dans les tableaux larges.\n- La saisie reste désormais fluide partout dans un long document.\n- Les diagrammes Mermaid s’affichent désormais sur iPhone, et les PDF partagés affichent en entier les tableaux larges et les formules longues.\n- Les textes en arabe, en hébreu et dans d’autres écritures de droite à gauche commencent désormais au bord droit."
+    "ios": "Les liens de vos notes restent désormais corrects lorsque vous déplacez un dossier ou plusieurs notes liées entre elles. Auparavant, certains de ces liens ne fonctionnaient plus après le déplacement. Si un lien d’une note déplacée ne mène nulle part, saisissez de nouveau son adresse.\n\n- L’exportation d’un long document en PDF ne s’interrompt plus au bout de 15 secondes."
   }
 }

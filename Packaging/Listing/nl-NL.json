@@ -1,5 +1,5 @@
 {
-  "translates": "c551fef94789",
+  "translates": "92c5a7728c42",
   "subtitle": "Bewerk de opgemaakte pagina",
   "promotionalText": "Bewerk een tabelcel, vink een taak af of wijzig een kop op de opgemaakte pagina. Je document blijft een gewoon Markdown-bestand.",
   "keywords": "editor,schrijven,notities,tekst,tabel,formule,wiskunde,overzicht,diagram,md,mermaid,latex,epub,pdf",
@@ -9,6 +9,6 @@
   },
   "whatsNew": {
     "macos": "Typen blijft nu overal in een lang document snel, ook in callouts, codeblokken, tabellen en voetnoten.\n\n- Hi Markdown loopt niet meer vast wanneer een document iets langer is dan het venster en de scrollbalken altijd zichtbaar zijn.\n- Arabisch, Hebreeuws en andere van rechts naar links geschreven tekst begint nu aan de rechterrand. Lijsten, citaten, tabellen en geëxporteerde bestanden volgen die richting.\n- PDF's en afgedrukte pagina's tonen brede tabellen en lange formules volledig en blijven licht wanneer je Mac het donkere uiterlijk gebruikt.\n- Geëxporteerde webpagina's houden hun tekst op een telefoon op een leesbaar formaat.\n- Benadrukte tekst is nu zichtbaar in Chinees, Japans, Koreaans en andere tekst die geen cursief kent.\n- Hi Markdown sluit niet meer onverwacht af wanneer twee geopende documenten Arabische, Hindi, Thaise of vergelijkbare tekst bevatten.",
-    "ios": "Documenten in iCloud Drive en op andere plekken worden nu geopend en bewaard waar ze staan. Eerder werkte de app op een kopie.\n\n- Voeg een map uit iCloud Drive of een andere dienst toe aan Mijn bestanden, inclusief submappen en zoeken.\n- Wanneer een document op een ander apparaat verandert, worden die wijzigingen samengevoegd met de jouwe. Zijn op beide plekken dezelfde regels gewijzigd, dan kies je zelf wat je bewaart.\n- Start een notitie met één tik. De eerste regel wordt de naam ervan.\n- Verwijderde documenten gaan naar Recent verwijderd in de app Bestanden.\n- Woorden, getallen en datums blijven heel in brede tabellen.\n- Typen blijft nu overal in een lang document snel.\n- Mermaid-diagrammen verschijnen nu op iPhone, en gedeelde PDF's tonen brede tabellen en lange formules volledig.\n- Arabisch, Hebreeuws en andere van rechts naar links geschreven tekst begint nu aan de rechterrand."
+    "ios": "Links in je notities blijven nu kloppen als je een map verplaatst, of meerdere notities die naar elkaar verwijzen. Voorheen werkten sommige van deze links daarna niet meer. Leidt een link in een verplaatste notitie nergens heen, voer het adres dan opnieuw in.\n\n- Het exporteren van een lang document als PDF stopt niet meer na 15 seconden."
   }
 }

@@ -1,5 +1,5 @@
 {
-  "translates": "c551fef94789",
+  "translates": "92c5a7728c42",
   "subtitle": "Edite a página formatada",
   "promotionalText": "Edite uma célula de tabela, marque uma tarefa ou mude um título na página formatada. Seu documento continua sendo um arquivo Markdown comum.",
   "keywords": "editor,escrita,notas,texto,tabela,fórmula,matemática,tópicos,diagrama,md,mermaid,latex,epub,pdf",
@@ -9,6 +9,6 @@
   },
   "whatsNew": {
     "macos": "Digitar agora é rápido em qualquer parte de um documento longo, inclusive em avisos, blocos de código, tabelas e notas de rodapé.\n\n- O Hi Markdown não trava mais quando o documento é um pouco maior que a janela e as barras de rolagem ficam sempre visíveis.\n- Árabe, hebraico e outros textos escritos da direita para a esquerda agora começam na borda direita. Listas, citações, tabelas e arquivos exportados seguem essa direção.\n- PDFs e páginas impressas mostram tabelas largas e fórmulas longas por inteiro, e continuam claros mesmo com o Mac no modo escuro.\n- Páginas web exportadas mantêm o texto em um tamanho legível no celular.\n- A ênfase agora aparece em textos em chinês, japonês, coreano e outros idiomas que não têm itálico.\n- O Hi Markdown deixou de fechar inesperadamente quando dois documentos abertos contêm textos em árabe, hindi, tailandês ou semelhantes.",
-    "ios": "Documentos no iCloud Drive e em outros locais agora são abertos e salvos onde estão. Antes, o app trabalhava com uma cópia.\n\n- Adicione uma pasta do iCloud Drive ou de outro serviço a “Meus Arquivos”, com as subpastas e a busca.\n- Quando um documento muda em outro dispositivo, essas mudanças são combinadas com as suas. Se as mesmas linhas foram alteradas nos dois lugares, você escolhe o que manter.\n- Crie uma nota com um toque. A primeira linha se torna o nome dela.\n- Documentos apagados vão para “Apagados”, no app Arquivos.\n- Palavras, números e datas não se partem em tabelas largas.\n- Digitar continua rápido em qualquer parte de um documento longo.\n- Diagramas Mermaid agora aparecem no iPhone, e PDFs compartilhados mostram tabelas largas e fórmulas longas por inteiro.\n- Árabe, hebraico e outros textos escritos da direita para a esquerda agora começam na borda direita."
+    "ios": "Os links das suas notas agora continuam corretos quando você move uma pasta ou várias notas ligadas entre si. Antes, alguns desses links paravam de funcionar depois da mudança. Se um link de uma nota que você moveu não leva a lugar nenhum, digite o endereço novamente.\n\n- A exportação de um documento longo em PDF não é mais interrompida após 15 segundos."
   }
 }
