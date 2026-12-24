@@ -538,6 +538,7 @@ final class EditorViewController: UIViewController {
         keepsName: Bool = false, completion: (@MainActor @Sendable (Bool) -> Void)? = nil
     ) {
         if keepsName { closesWithItsName = true }
+        Trace.log("flush \(document.fileURL.lastPathComponent) \(fileState)")
         let opening: Task<Bool, Never>?
         switch fileState {
         case .closed, .unopened:
@@ -562,11 +563,14 @@ final class EditorViewController: UIViewController {
 
         let closing = Task { @MainActor in
             let wasOpened = await opening?.value ?? true
+            Trace.log("was opened \(wasOpened)")
             // `close` waits more than half a second before it writes changes. Saving first
             // brings the list back at once; `close` still reports text that was not saved.
             if wasOpened, document.hasUnsavedChanges { _ = await saveKeepingEveryVersion() }
             // After the text is safe, because another move can keep the name waiting.
+            Trace.log("saved")
             if closesWithItsName { namingDelay?.cancel() } else { await takeNameFromTitle() }
+            Trace.log("named")
             // Nothing gives a document another name after it has closed.
             _ = await renaming?.value
             // With the name, links of the note to itself can have changed.
@@ -576,12 +580,14 @@ final class EditorViewController: UIViewController {
                     document.close { continuation.resume(returning: $0) }
                 }
                 : true
+            Trace.log("closed \(success)")
             fileState = success ? .closed : .ready
             if !success { closesWithItsName = false }
             if success, let newNote, !closesWithItsName {
                 let file = document.fileURL
                 await Task.detached { MyFilesStore().discardIfWithoutText(newNote, at: file) }.value
             }
+            Trace.log("discarded")
             updateDocumentInteraction()
             if !success {
                 if opening != nil { showOpenedDocument() } else { takeIn(document.source) }

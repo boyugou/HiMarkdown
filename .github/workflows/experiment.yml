@@ -1,0 +1,70 @@
+name: Experiment
+on:
+  push:
+    branches: [experiment/ci]
+permissions:
+  contents: read
+jobs:
+  compiler:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+      - name: Build
+        run: |
+          swift --version
+          swift build --build-tests -v > build.log 2>&1 && exit 0
+          grep -nE "Stack dump|While |Assertion|fatal|signal|Abort" build.log | cut -c1-600 | head -60
+          swift build --build-tests -Xswiftc -disable-batch-mode -v > files.log 2>&1 && exit 0
+          grep -nE "Stack dump|While |Assertion|fatal|signal|Abort" files.log | cut -c1-600 | head -60
+          tail -60 files.log | cut -c1-600
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: compiler
+          path: |
+            build.log
+            files.log
+  phone:
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2]
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      BUILD_JOBS: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: command -v xcodegen || brew install xcodegen
+      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+      - name: Test
+        run: |
+          mkdir -p /tmp/himarkdown-hang samples logs
+          (while true; do
+            for mark in /tmp/himarkdown-hang/*; do
+              [ -e "$mark" ] || continue
+              rm -f "$mark"
+              sample "$(pgrep -n HiMarkdown-iOS)" 2 -file "samples/$(date +%H%M%S).txt" > /dev/null 2>&1 || true
+            done
+            sleep 0.5
+          done) &
+          udid="$(xcrun simctl list devices available --json | jq -r '[.devices | to_entries[]
+            | select(.key | test("iOS-18-")) | .value[] | select(.name | startswith("iPhone"))][-1].udid')"
+          to="platform=iOS Simulator,id=$udid"
+          ./script/ios_test.sh --test SlowNoteTests --destination "$to" || true
+          cp build/test-logs/ios-test.log logs/slow.log
+          for run in 1 2 3 4; do
+            ./script/ios_test.sh --skip-build --unit-only --destination "$to" || true
+            cp build/test-logs/ios-test.log "logs/unit-$run.log"
+          done
+          grep -hE " error: |HANG" logs/*.log | cut -c1-300
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phone ${{ matrix.machine }}
+          path: |
+            samples
+            logs

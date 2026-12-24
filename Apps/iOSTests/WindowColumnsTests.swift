@@ -9,7 +9,14 @@ final class WindowColumnsTests: XCTestCase {
     private func waitFor(
         file: StaticString = #filePath, line: UInt = #line, _ condition: () -> Bool
     ) async throws {
-        for _ in 0..<1000 where !condition() { try await Task.sleep(for: .milliseconds(10)) }
+        for turn in 0..<1000 where !condition() {
+            if turn == 200 {
+                Trace.log("HANG line \(line)")
+                let mark = "/tmp/himarkdown-hang/\(UUID().uuidString)"
+                FileManager.default.createFile(atPath: mark, contents: Data())
+            }
+            try await Task.sleep(for: .milliseconds(10))
+        }
         XCTAssertTrue(condition(), "still not after ten seconds", file: file, line: line)
     }
 
@@ -57,7 +64,9 @@ final class WindowColumnsTests: XCTestCase {
         XCTAssertTrue(view.becomeFirstResponder())
         for isWide in [true, false] {
             workspace.isWide = isWide
+            Trace.log("columns \(workspace.isWide) \(view.window != nil) \(view.isFirstResponder)")
             try await waitFor { workspace.isWide == isWide && view.window != nil && view.isFirstResponder }
+            Trace.log("columns \(workspace.isWide) \(view.window != nil) \(view.isFirstResponder)")
             XCTAssertEqual(view.selectedRange, NSRange(location: 3, length: 0), "wide: \(isWide)")
         }
 

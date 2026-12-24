@@ -155,7 +155,9 @@ struct MyFilesStore {
 
     /// The file is read again first, because another device may have written to it.
     func discardNoteWithoutText(_ url: URL) {
+        Trace.log("coordinate note")
         try? coordinate(writing: url, options: .forDeleting) { file in
+            Trace.log("note granted")
             let text = try String(contentsOf: file, encoding: .utf8)
             guard text.allSatisfy({ $0.isWhitespace || $0 == "#" }) else { return }
             try fileManager.removeItem(at: file)

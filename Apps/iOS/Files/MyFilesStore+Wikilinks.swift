@@ -46,11 +46,16 @@ extension MyFilesStore {
     /// folders that were made for it. Never call this on the main thread: a document that
     /// is being opened in the folder waits for that thread, and this waits for the document.
     func discardIfWithoutText(_ note: NewNote, at url: URL) {
+        Trace.log("discard")
         discardNoteWithoutText(url)
+        Trace.log("note gone \(!fileManager.fileExists(atPath: url.path))")
         guard !fileManager.fileExists(atPath: url.path) else { return }
         for folder in note.folders.reversed() {
             // Leaves a folder that has something in it.
-            try? coordinate(writing: folder, options: .forDeleting) { _ = rmdir($0.path) }
+            Trace.log("folder \(folder.lastPathComponent)")
+            do {
+                try coordinate(writing: folder, options: .forDeleting) { Trace.log("rmdir \(rmdir($0.path)) \(errno)") }
+            } catch { Trace.log("folder failed \(error)") }
         }
     }
 

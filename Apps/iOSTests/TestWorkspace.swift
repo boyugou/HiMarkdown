@@ -63,7 +63,14 @@ class NotesTestCase: XCTestCase {
     @nonobjc final func waitFor(
         file: StaticString = #filePath, line: UInt = #line, _ condition: () -> Bool
     ) async throws {
-        for _ in 0..<500 where !condition() { try await Task.sleep(for: .milliseconds(10)) }
+        for turn in 0..<500 where !condition() {
+            if turn == 200 {
+                Trace.log("HANG line \(line)")
+                let mark = "/tmp/himarkdown-hang/\(UUID().uuidString)"
+                FileManager.default.createFile(atPath: mark, contents: Data())
+            }
+            try await Task.sleep(for: .milliseconds(10))
+        }
         XCTAssertTrue(condition(), "still not after five seconds", file: file, line: line)
     }
 
