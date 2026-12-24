@@ -100,6 +100,7 @@ extension MarkdownTextViewContainer {
         }
 
         apply(edit, actionName: "Wikilink")
+        textView.wikilinkNames.update(isWriting: true)
     }
 
     @objc func applyHTMLCommentStyle() {

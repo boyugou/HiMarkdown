@@ -665,6 +665,34 @@ folders that were made for it. A missing picture is not made.
 On the Mac a click works in the window that has the link, also when another window
 is in front. There, `[[../Page]]` also opens an existing page outside the folder.
 
+### Names while a wikilink is written
+
+**Status:** Supported on Mac, iPhone and iPad
+
+After the second bracket of `[[`, a list at the insertion point offers the
+documents of the folder. It narrows with what is typed. A name matches when it has
+the typed text; names that start with it come first, then names in which a word
+does. Capital letters, accents and full-width letters make no difference. A slash
+in the typed text searches the folders too. Without text the list starts with the
+documents that were open last on Mac, or changed last on iPhone and iPad.
+
+`[[Page#` offers the headings of that page, and `[[#` those of the document itself.
+Of two headings with the same words only the first is offered, because the link
+leads there.
+
+Return or Tab writes the selected name, the arrow keys move the selection, Escape
+closes the list for this link, and a click or a tap chooses a name. What is written
+is the shortest text that leads to this document: its name, and folders in front of
+it only where another document has the same name. The brackets are closed, a label
+behind `|` stays, and one Undo takes the name back.
+
+The list opens only while somebody writes. It does not open in code, formulas and
+front matter, in table cells, or in a document outside the folder. While an input
+method composes, it waits for the finished text. `【【` and `［［`, which Chinese and
+Japanese keyboards write in the place of `[[`, become a link with its closing
+brackets, and `】】` closes it. The Wikilink command on Mac, and **+ → Link to
+Document** on iPhone and iPad, open the list too.
+
 ### Title-bar rename and folder navigation
 
 **Status:** Planned

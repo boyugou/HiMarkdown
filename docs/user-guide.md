@@ -108,6 +108,9 @@ A few conveniences make the raw syntax pleasant to type:
 - **Paired delimiters.** Typing an opening `*`, `_`, `` ` ``, `(`, `[`, or a link
   scaffold inserts its partner and places the caret between them. Deleting into
   an empty pair removes both sides cleanly.
+- **Links by name.** After `[[`, a list offers the documents of the folder. Type a
+  part of the name, choose with the arrow keys, and press Return. `[[Page#` offers
+  the headings of that page. ⌘-click the link to open the page.
 - **Comment out drafts.** Toggle Comment (⌥⌘/) wraps or unwraps a selection in an
   HTML comment so you can hide a passage without deleting it.
 - **Smart paste.** Pasting content copied from a web page converts its HTML into
@@ -293,6 +296,8 @@ The touch app edits the same plain `.md` files with the same rendering engine.
 - **Tables.** Tap a cell to edit it. The Table button in the bar adds, moves,
   and deletes rows and columns, aligns a column, and deletes the table. Next goes
   from cell to cell and adds a row after the last one.
+- **Links to other documents.** After `[[`, or with **+ → Link to Document**, a list
+  offers your documents. Type a part of the name and tap it, or press Return.
 - **Links.** **+ → Link** and ⌘K ask for the text and the address, or open an
   existing link so that you can change or remove its address. Paste an address
   over selected words to link them at once. A link to another note opens the
