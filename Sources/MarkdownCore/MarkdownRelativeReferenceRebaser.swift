@@ -3,9 +3,14 @@ import Foundation
 /// Keeps local Markdown destinations pointing at the same files when a copy
 /// receives a new base directory. Only destination tokens are edited.
 public enum MarkdownRelativeReferenceRebaser {
+    ///
+    /// A link without a file at its old place can mean one at the new place, or an
+    /// address on a website that has the document. It stays as it is if `isMissing`
+    /// says so.
     public static func rebase(
         _ markdown: String, from originalFile: URL, to newFile: URL,
-        syntaxOptions: MarkdownSyntaxOptions = .default, relocatedTarget: ((URL) -> URL?)? = nil
+        syntaxOptions: MarkdownSyntaxOptions = .default, relocatedTarget: ((URL) -> URL?)? = nil,
+        isMissing: (URL) -> Bool = { _ in false }
     ) -> String {
         rebase(
             markdown,
@@ -13,7 +18,8 @@ public enum MarkdownRelativeReferenceRebaser {
             to: newFile,
             syntaxOptions: syntaxOptions,
             mapping: [],
-            relocatedTarget: relocatedTarget
+            relocatedTarget: relocatedTarget,
+            isMissing: isMissing
         ).text
     }
 
@@ -29,14 +35,16 @@ public enum MarkdownRelativeReferenceRebaser {
             to: newFile,
             syntaxOptions: syntaxOptions,
             mapping: selections,
-            relocatedTarget: nil
+            relocatedTarget: nil,
+            isMissing: { _ in false }
         )
         return result.text.utf8.elementsEqual(incomingText.utf8) ? result.selections : nil
     }
 
     private static func rebase(
         _ markdown: String, from originalFile: URL, to newFile: URL,
-        syntaxOptions: MarkdownSyntaxOptions, mapping selections: [NSRange], relocatedTarget: ((URL) -> URL?)?
+        syntaxOptions: MarkdownSyntaxOptions, mapping selections: [NSRange], relocatedTarget: ((URL) -> URL?)?,
+        isMissing: (URL) -> Bool
     ) -> (text: String, selections: [NSRange]) {
         guard originalFile.isFileURL, newFile.isFileURL else { return (markdown, selections) }
         let originalDirectory = originalFile.deletingLastPathComponent().standardizedFileURL
@@ -56,10 +64,11 @@ public enum MarkdownRelativeReferenceRebaser {
                 let path = pathComponents.isEmpty ? "." : pathComponents.joined(separator: "/")
                 return decoded.hasSuffix("/") ? path + "/" : path
             }
-            guard !rawPrefix.isEmpty else { return nil }
+            guard !rawPrefix.isEmpty, !isMissing(originalTarget) else { return nil }
             // Preserve authored spelling when the target itself did not move.
             let token = percentEncoded ? percentEscapedIfNeeded(authored, path: path) : authored
-            return prefixedPath(token, prefix: percentEncoded ? encodedPrefix : rawPrefix)
+            let path = prefixedPath(token, prefix: percentEncoded ? encodedPrefix : rawPrefix)
+            return withoutDetour(path, in: newDirectory, percentEncoded: percentEncoded)
         }
 
         func replacement(for rawToken: String, path: String, isImage: Bool) -> String? {
@@ -243,8 +252,27 @@ public enum MarkdownRelativeReferenceRebaser {
                 pathToken = pathToken.dropFirst(3)
             }
         }
-        let base = directories.isEmpty ? "." : directories.joined(separator: "/")
-        return base + "/" + pathToken
+        return directories.isEmpty ? fromHere(String(pathToken)) : directories.joined(separator: "/") + "/" + pathToken
+    }
+
+    /// Nothing, a slash, or a name with a colon would mean something else at the beginning.
+    private static func fromHere(_ path: String) -> String {
+        let first = path.prefix { $0 != "/" }
+        return first.isEmpty || first.contains(":") ? "./" + path : path
+    }
+
+    /// In the folder `notes`, `../notes/map.png` is `map.png`. So a document that
+    /// moves away and back has the links it had before.
+    private static func withoutDetour(_ path: String, in directory: URL, percentEncoded: Bool) -> String {
+        let parts = path.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+        let ascents = parts.prefix { $0 == ".." }.count
+        let descent = parts.dropFirst(ascents).dropLast()
+        let shared = zip(directory.pathComponents.dropFirst().suffix(ascents), descent).prefix { folder, part in
+            folder.utf8.elementsEqual((percentEncoded ? part.removingPercentEncoding ?? part : part).utf8)
+        }.count
+        guard shared > 0 else { return path }
+        let rest = parts.dropFirst(ascents + shared)
+        return fromHere((Array(repeating: "..", count: ascents - shared) + rest).joined(separator: "/"))
     }
 
     private static func quotedFenceRanges(

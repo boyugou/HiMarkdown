@@ -148,6 +148,47 @@ struct MarkdownRelativeReferenceRebaserTests {
             .replacingOccurrences(of: "./Detail.md#map", with: "New%20Parent/Detail.md#map"))
     }
 
+    @Test func aDocumentThatMovesAwayAndBackHasTheSameLinks() {
+        let source = """
+        ![Map](map.png) [Up](../Shared/Notes.md) [Down](parts/one%20two.md#top) <./site map.png>
+        [Folder](parts/) [Here](Index.md) [Time](./10:30.md)
+
+        [far]: ../../elsewhere/x.md
+        """
+        for place in ["Copies", "Copies/Deep/Er", "South #1/parts", "", "../other"] {
+            let away = URL(fileURLWithPath: "/fixture/\(place)/Index.md").standardizedFileURL
+            let moved = MarkdownRelativeReferenceRebaser.rebase(source, from: original, to: away) {
+                $0.path == original.path ? away : nil
+            }
+            #expect(moved != source)
+            let back = MarkdownRelativeReferenceRebaser.rebase(moved, from: away, to: original) {
+                $0.path == away.path ? original : nil
+            }
+            #expect(back == source, "by way of \(place)")
+        }
+    }
+
+    @Test func aLinkWithoutAFileStaysIfAsked() {
+        let moved = MarkdownRelativeReferenceRebaser.rebase(
+            "![a](map.png) [b](later.md)", from: original, to: copy,
+            isMissing: { $0.lastPathComponent == "later.md" }
+        )
+        #expect(moved == "![a](../South%20%231/map.png) [b](later.md)")
+    }
+
+    @Test func aPathDoesNotLeaveAFolderToReturnToIt() {
+        func rebased(_ link: String, to folder: String) -> String {
+            MarkdownRelativeReferenceRebaser.rebase(
+                "[a](\(link))", from: original, to: URL(fileURLWithPath: "/fixture/\(folder)/Index.md")
+            )
+        }
+        #expect(rebased("x.md", to: "South #1/parts") == "[a](../x.md)")
+        #expect(rebased("parts/x.md", to: "South #1/parts") == "[a](x.md)")
+        #expect(rebased("parts/", to: "South #1/parts") == "[a](./)")
+        #expect(rebased("../Copies/x.md", to: "Copies") == "[a](x.md)")
+        #expect(rebased("../Copies", to: "Copies/Deep") == "[a](../../Copies)")
+    }
+
     @Test func onlyActualCommentsProtectReferenceDefinitions() {
         let source = """
         [One](one.md "Literal <!-- in the title") and [Two](two.md) <!-- actual comment -->

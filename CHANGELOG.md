@@ -14,7 +14,8 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - On the Mac, a window without a document lists recent folders below the recent documents.
 - On the Mac, New Window (⌥⌘N) opens another window, and Open in New Window moves a document to a window of its own with its unsaved text, its insertion point, and its scroll position.
 - On the Mac, the File menu has Rename…, Move To…, and Duplicate. The open document follows its file, and no other file is ever replaced.
-- On the Mac, files and folders can be dragged to another folder of the sidebar. Open documents follow, and no other file is ever replaced.
+- On the Mac, files and folders can be dragged to another folder of the sidebar. Open documents follow, and no other file is ever replaced. Undo (⌘Z) in the sidebar takes a move or a new name back.
+- On the Mac, a document that you move keeps its pictures and links. Relative addresses in it change with its folder, also when a whole folder is moved.
 - On the Mac, all windows return at the next launch with their documents, insertion points, scroll positions, folder, and sidebar. Files on a disk that is not connected return once it is.
 - A new table on iPhone and iPad opens in its first cell. While a cell is edited, a menu adds, moves, and deletes rows and columns, aligns the column, and deletes the table.
 - A PDF has the paper size, margins, and page numbers that you choose: in the save panel on Mac, and in the settings on iPhone and iPad. Each Heading 1 can start a new page.
@@ -54,6 +55,7 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- On the Mac, a saved document keeps the tags, the color, and the creation date of its file. Before, every save removed them. The same is true of text that a shortcut appends on iPhone and iPad.
 - A document stays open when the window goes from one column to two: on a large iPhone turned on its side, and on an iPad when a narrow window is made wider. Before, it was saved and closed. Writing goes on where you were, in the text or in a table cell.
 - Pasting an address over selected words on iPhone and iPad links them. Before, the words were replaced.
 - On the Mac, a table cell that you edit has the color of its row. When the app was light and the system dark, every second row turned black with black text.

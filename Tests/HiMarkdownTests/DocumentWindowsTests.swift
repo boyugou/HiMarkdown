@@ -310,7 +310,10 @@ private final class FakeWindow {
             receive: { _, _ in },
             giveUp: { _ in },
             autoSave: autoSave,
-            follow: { _ in FileFollower(moves: { _ in [] }, follow: { [unowned self] in followed.append($0) }) }
+            follow: { _ in FileFollower(
+                moves: { _ in [] },
+                follow: { [unowned self] place, _ in followed.append(place) }
+            ) }
         )
     }
 

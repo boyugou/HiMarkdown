@@ -14,6 +14,8 @@ struct SidebarActions {
     var rename: (URL) -> Void = { _ in }
     var duplicate: (URL) -> Void = { _ in }
     var move: ([URL], _ directory: URL) -> Void = { _, _ in }
+    var undo: () -> Void = {}
+    var redo: () -> Void = {}
     var moveToTrash: (URL) -> Void = { _ in }
     var revealInFinder: (URL) -> Void = { _ in }
     var copyPath: (URL) -> Void = { _ in }

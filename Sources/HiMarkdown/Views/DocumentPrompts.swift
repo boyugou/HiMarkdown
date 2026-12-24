@@ -118,8 +118,10 @@ extension ContentView {
     }
 
     func presentFileOperationFailure(_ operation: FileOperationFailure, url: URL, error: Error) {
-        if case WorkspaceFileMutation.MutationError.destinationExists(let taken) = error,
-           documentWindows.owner(of: taken) != nil {
+        if error is MovedDocumentLinks.Missed {
+            prompts.report(error, L("Some links could not be updated."))
+        } else if case WorkspaceFileMutation.MutationError.destinationExists(let taken) = error,
+                  documentWindows.owner(of: taken) != nil {
             // Its file can be gone, so "already exists" would lead nowhere.
             prompts.reportOpenElsewhere(taken.lastPathComponent)
         } else {

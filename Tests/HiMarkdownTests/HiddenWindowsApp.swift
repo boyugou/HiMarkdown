@@ -91,7 +91,16 @@ final class HiddenWindowsApp {
     /// Renames a file or a folder as the sidebar does.
     func rename(_ url: URL, to name: String) {
         windows.relocate(url, { relocation in
-            relocation.finish(try WorkspaceFileMutation.rename(url, to: name, isTaken: relocation.isTaken))
+            _ = relocation.finish(try WorkspaceFileMutation.rename(url, to: name, isTaken: relocation.isTaken))
+        }, failed: { [weak self] in self?.reports.append($0.localizedDescription) })
+    }
+
+    /// Moves a file or a folder as dragging in the sidebar does.
+    func move(_ url: URL, into folder: URL) {
+        let destination = folder.appendingPathComponent(url.lastPathComponent)
+        windows.relocate(url, { relocation in
+            try WorkspaceFileMutation.move(url, to: destination)
+            _ = relocation.finish(destination)
         }, failed: { [weak self] in self?.reports.append($0.localizedDescription) })
     }
 

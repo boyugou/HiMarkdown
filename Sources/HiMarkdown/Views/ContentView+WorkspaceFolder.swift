@@ -4,7 +4,7 @@ import SwiftUI
 extension ContentView {
     func withWorkspaceSidebar<Detail: View>(@ViewBuilder detail: () -> Detail) -> some View {
         NavigationSplitView(columnVisibility: sidebarVisibility) {
-            SidebarView(workspace: workspace, folder: workspaceFolder, actions: sidebarActions)
+            SidebarView(workspace: workspace, folder: workspaceFolder, undo: folderUndo, actions: sidebarActions)
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) {
                     sideColumns.measured(.sidebar, width: $0)
                 }
@@ -36,6 +36,8 @@ extension ContentView {
             rename: renameWorkspaceFile,
             duplicate: duplicateWorkspaceFile,
             move: moveWorkspaceFiles(_:into:),
+            undo: { undoInSidebar(.undo) },
+            redo: { undoInSidebar(.redo) },
             moveToTrash: moveWorkspaceFileToTrash,
             revealInFinder: revealInFinder,
             copyPath: copyPathToPasteboard,
@@ -73,6 +75,7 @@ extension ContentView {
     /// successfully here.
     func openWorkspaceFolder(at url: URL) {
         workspaceFolderRefreshGeneration.value &+= 1
+        folderUndo.forgetAll()
         let folder = workspaceFolderService.open(url)
         workspaceFolder = folder
         workspaceImageAccessRevision &+= 1
@@ -115,6 +118,7 @@ extension ContentView {
     /// Closes the browsed folder and stops restoring it on next launch.
     func closeWorkspaceFolder() {
         workspaceFolderRefreshGeneration.value &+= 1
+        folderUndo.forgetAll()
         workspaceFolderWatcher.stop()
         if let folder = workspaceFolder {
             workspaceFolderService.closeFolder(folder.bookmarkURL)
@@ -169,37 +173,55 @@ extension ContentView {
         }
     }
 
-    /// Renames a file or folder after prompting for a new name. Runs under the
-    /// folder's security scope, re-points the open tabs to the new place, and
-    /// refreshes the tree. Surfaces a modal error on failure (name taken, etc.).
+    /// Asks for a new name of a file or a folder.
     func renameWorkspaceFile(_ url: URL) {
-        guard let folder = workspaceFolder,
-              let newName = prompts.newName(url.lastPathComponent) else { return }
-        documentWindows.relocate(url, { relocation in
-            try workspaceFolderService.withFolderAccess(folder) {
-                relocation.finish(try WorkspaceFileMutation.rename(url, to: newName, isTaken: relocation.isTaken))
-            }
-            refreshWorkspaceFolder()
-        }, failed: { presentFileOperationFailure(.rename, url: url, error: $0) })
+        guard let name = prompts.newName(url.lastPathComponent) else { return }
+        do {
+            let new = try WorkspaceFileMutation.renamedURL(url, to: name)
+            relocateWorkspaceFile(.init(from: url, to: new, isRename: true))
+        } catch {
+            presentFileOperationFailure(.rename, url: url, error: error)
+        }
     }
 
     /// Moves files that were dragged onto a folder of the sidebar.
     func moveWorkspaceFiles(_ urls: [URL], into directory: URL) {
-        guard let folder = workspaceFolder else { return }
         for url in urls {
             let destination = directory.appendingPathComponent(url.lastPathComponent)
             guard !destination.isSameDocument(as: url) else { continue }
-            documentWindows.relocate(url, { relocation in
-                guard !relocation.isTaken(destination) else {
-                    throw WorkspaceFileMutation.MutationError.destinationExists(destination)
-                }
-                try workspaceFolderService.withFolderAccess(folder) {
-                    try WorkspaceFileMutation.move(url, to: destination)
-                    relocation.finish(destination)
-                }
-                refreshWorkspaceFolder()
-            }, failed: { presentFileOperationFailure(.move, url: url, error: $0) })
+            relocateWorkspaceFile(.init(from: url, to: destination, isRename: false))
         }
+    }
+
+    private var folderUndo: SidebarUndo { documentWindow.folderUndo }
+
+    private func undoInSidebar(_ command: SidebarUndo.Command) {
+        if let change = folderUndo.take(command) { relocateWorkspaceFile(change, for: command) }
+    }
+
+    /// Gives a file or a folder another place in the open folder. A file is
+    /// easily dragged by accident, so the sidebar can undo that.
+    private func relocateWorkspaceFile(_ change: SidebarUndo.Change, for command: SidebarUndo.Command = .change) {
+        guard let folder = workspaceFolder,
+              change.to.standardizedFileURL != change.from.standardizedFileURL else { return }
+        documentWindows.relocate(change.from, returning: change.texts, { relocation in
+            guard !relocation.isTaken(change.to) else {
+                throw WorkspaceFileMutation.MutationError.destinationExists(change.to)
+            }
+            try workspaceFolderService.withFolderAccess(folder) {
+                try WorkspaceFileMutation.move(change.from, to: change.to)
+                // The move can have waited for a document to be written.
+                guard workspaceFolder?.url == folder.url else {
+                    _ = relocation.finish(change.to)
+                    return
+                }
+                folderUndo.make(change, for: command) { relocation.finish(change.to) }
+            }
+            refreshWorkspaceFolder()
+        }, failed: {
+            folderUndo.giveUp(change)
+            presentFileOperationFailure(change.isRename ? .rename : .move, url: change.from, error: $0)
+        })
     }
 
     /// Duplicates a file or folder (`name copy.ext`) under the folder's
@@ -224,6 +246,7 @@ extension ContentView {
             _ = try workspaceFolderService.withFolderAccess(folder) {
                 try WorkspaceFileMutation.moveToTrash(url)
             }
+            documentWindows.forgetMoves(at: url)
             refreshWorkspaceFolder()
         }, failed: { presentFileOperationFailure(.moveToTrash, url: url, error: $0) })
     }

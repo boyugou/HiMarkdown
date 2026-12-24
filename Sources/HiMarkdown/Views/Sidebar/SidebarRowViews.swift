@@ -1,10 +1,30 @@
 import AppKit
 import PlatformKit
 
-/// An outline view that hands Return and Escape to the sidebar.
+/// The list with the keys and the menu commands that it takes while it has the
+/// keyboard. Undo is about files then, and not about the text of the document.
 final class SidebarOutlineView: NSOutlineView {
     var activateSelection: () -> Void = {}
     var lostFocus: () -> Void = {}
+    var fileUndo: SidebarUndo?
+    var undoFileChange: () -> Void = {}
+    var redoFileChange: () -> Void = {}
+
+    @objc func undo(_ sender: Any?) { undoFileChange() }
+    @objc func redo(_ sender: Any?) { redoFileChange() }
+
+    override func validateUserInterfaceItem(_ item: any NSValidatedUserInterfaceItem) -> Bool {
+        switch item.action {
+        case #selector(undo):
+            (item as? NSMenuItem)?.title = fileUndo?.undoTitle ?? ""
+            return fileUndo?.canUndo == true
+        case #selector(redo):
+            (item as? NSMenuItem)?.title = fileUndo?.redoTitle ?? ""
+            return fileUndo?.canRedo == true
+        default:
+            return super.validateUserInterfaceItem(item)
+        }
+    }
 
     override func keyDown(with event: NSEvent) {
         let isPlain = event.modifierFlags.isDisjoint(with: [.command, .option, .control, .shift])

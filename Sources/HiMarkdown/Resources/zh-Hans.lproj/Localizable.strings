@@ -714,6 +714,8 @@
 "Could not create a folder in “%@”." = "无法在“%@”中创建文件夹。";
 "Could not rename “%@”." = "无法重命名“%@”。";
 "Could not duplicate “%@”." = "无法复制“%@”。";
+"Some links could not be updated." = "有些链接未能更新。";
+"Links in these documents may lead to the wrong place now: %@" = "这些文档中的链接现在可能指向错误的位置：%@";
 "Could not move “%@” to the Trash." = "无法将“%@”移到废纸篓。";
 "Toggle Task Completion" = "切换任务完成状态";
 "Task checkbox" = "任务复选框";

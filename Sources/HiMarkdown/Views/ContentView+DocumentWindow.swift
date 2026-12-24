@@ -120,6 +120,7 @@ extension ContentView {
         let followReads = documentOpenRequests.follow(place)
 
         return FileFollower(
+            documents: Array(documents.values),
             moves: { new in
                 let files = known.compactMap { document -> FileMove? in
                     guard let old = document.fileURL, let path = documents[document.sessionID] else { return nil }
@@ -130,8 +131,8 @@ extension ContentView {
                 }
                 return files + (folders ?? [])
             },
-            follow: { new in
-                workspace.updateFileURLs(documents, movedTo: new)
+            follow: { new, links in
+                workspace.updateFileURLs(documents, movedTo: new, links.follow)
                 for document in workspace.documents where documents[document.sessionID] != nil {
                     requestAutoSave(for: document)
                     persistRecoveryDraft(for: document)

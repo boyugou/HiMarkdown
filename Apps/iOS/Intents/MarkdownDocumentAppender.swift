@@ -1,4 +1,5 @@
 import MarkdownCore
+import PlatformKit
 import UIKit
 
 enum MarkdownDocumentAppendError: Error, Equatable {
@@ -31,7 +32,7 @@ enum MarkdownDocumentAppender {
                     throw CocoaError(.fileWriteInapplicableStringEncoding)
                 }
                 bytes.append(encoded)
-                try bytes.write(to: file, options: .atomic)
+                try bytes.replaceContents(ofFileAt: file)
             }
         }
         do {
