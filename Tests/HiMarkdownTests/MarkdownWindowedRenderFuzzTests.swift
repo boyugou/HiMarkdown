@@ -14,12 +14,17 @@ import XCTest
 final class MarkdownWindowedRenderFuzzTests: XCTestCase {
     func testRandomChainsMatchFullRenders() {
         let (seeds, steps) = RandomEditChain.requested(count: 6, steps: 12)
+        let start = Date()
         for style in RandomEditChain.Style.allCases {
-            for seed in seeds {
-                if let failure = runChain(seed: seed, style: style, steps: steps) {
+            for (index, seed) in seeds.enumerated() {
+                // Otherwise every editor stays in memory until the last chain ends.
+                if let failure = autoreleasepool(invoking: { runChain(seed: seed, style: style, steps: steps) }) {
                     XCTFail(failure)
                     return
                 }
+                guard index % 50 == 49 else { continue }
+                let progress = "\(style): \(index + 1) chains, \(Int(-start.timeIntervalSinceNow)) s\n"
+                FileHandle.standardError.write(Data(progress.utf8))
             }
         }
     }

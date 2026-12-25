@@ -194,5 +194,6 @@ extension MarkdownTextViewContainer {
         updateLayoutForViewportWidthChange()
         textView.refreshTableOfContentsHover()
         textView.tableToolbar?.updateViewport(textView.visibleRect)
+        textView.wikilinkNames.place()
     }
 }
