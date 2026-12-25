@@ -13,9 +13,8 @@ final class BrowserFlowUITests: EditorUITestCase {
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 10))
         search.tap()
-        search.typeText("language label")
-        let preview = app.collectionViews.staticTexts["Fenced blocks keep a monospaced style and a language label:"]
-            .firstMatch
+        search.typeText("its colors")
+        let preview = app.collectionViews.staticTexts["Code keeps its colors:"].firstMatch
         XCTAssertTrue(preview.waitForExistence(timeout: 5))
         capture("body-search-preview", app: app)
         preview.tap()
@@ -24,9 +23,9 @@ final class BrowserFlowUITests: EditorUITestCase {
         XCTAssertFalse(app.keyboards.firstMatch.exists)
         capture("opened-search-result", app: app)
         app.buttons["Outline"].tap()
-        let code = app.collectionViews["document.outline"].cells["Code"]
-        XCTAssertTrue(code.waitForExistence(timeout: 5))
-        XCTAssertTrue(code.isSelected, "Open the section that supplied the preview")
+        let section = app.collectionViews["document.outline"].cells["More than plain words"]
+        XCTAssertTrue(section.waitForExistence(timeout: 5))
+        XCTAssertTrue(section.isSelected, "Open the section that supplied the preview")
         if !isPad {
             app.navigationBars["Outline"].buttons["Done"].tap()
             app.navigationBars["Welcome"].buttons["editor.files"].tap()
@@ -34,7 +33,7 @@ final class BrowserFlowUITests: EditorUITestCase {
             app.buttons["Outline"].tap()
         }
         XCTAssertTrue(preview.waitForExistence(timeout: 5))
-        XCTAssertEqual(search.value as? String, "language label")
+        XCTAssertEqual(search.value as? String, "its colors")
     }
 
     func testEmptyFolderScrollsBelowSearchWhileEditingOnIPad() throws {
@@ -51,13 +50,14 @@ final class BrowserFlowUITests: EditorUITestCase {
         let files = app.collectionViews.containing(.staticText, identifier: "No Documents Yet").firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         XCTAssertTrue(search.isHittable)
-        XCTAssertTrue(app.navigationBars.buttons["Add"].firstMatch.isHittable)
+        XCTAssertTrue(app.navigationBars.buttons["files.compose"].firstMatch.isHittable)
         XCTAssertGreaterThanOrEqual(title.frame.minY, search.frame.maxY)
         let keyboard = app.keyboards.firstMatch
         XCTAssertTrue(keyboard.exists)
         XCTAssertLessThanOrEqual(files.frame.maxY, keyboard.frame.minY + 1)
         capture("empty-files-sidebar", app: app)
-        let hint = files.staticTexts["Tap + to create your first Markdown document or a folder."].firstMatch
+        let hint = files.staticTexts["Notes you write appear here. The menu above opens files from iCloud Drive."]
+            .firstMatch
         // The collection extends under the search bar. Start in visible content
         // directly above the keyboard, as someone scrolling the sidebar would.
         let start = files.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.96))
@@ -127,7 +127,7 @@ final class BrowserFlowUITests: EditorUITestCase {
         app.launchEnvironment["HIMARKDOWN_OPEN_BROWSER"] = "1"
         app.launch()
         XCTAssertTrue(app.navigationBars["My Files"].waitForExistence(timeout: 10))
-        app.navigationBars["My Files"].buttons["Add"].tap()
+        app.navigationBars["My Files"].buttons["files.more"].tap()
         app.buttons["New Folder"].tap()
         let name = app.alerts.textFields.firstMatch
         XCTAssertTrue(name.waitForExistence(timeout: 5))
@@ -138,7 +138,7 @@ final class BrowserFlowUITests: EditorUITestCase {
         folder.tap()
         let bar = app.navigationBars["Surveys"]
         XCTAssertTrue(bar.waitForExistence(timeout: 5))
-        XCTAssertTrue(bar.buttons["Select"].exists)
+        XCTAssertTrue(bar.buttons["files.more"].exists)
         capture("empty-folder", app: app)
         let back = bar.buttons["BackButton"].exists ? bar.buttons["BackButton"] : bar.buttons["My Files"]
         XCTAssertTrue(back.isHittable, bar.debugDescription)
@@ -147,17 +147,16 @@ final class BrowserFlowUITests: EditorUITestCase {
         XCTAssertTrue(folder.waitForExistence(timeout: 5))
     }
 
-    /// A long word for "Select" once made the system move Add into an overflow menu.
-    func testAddStaysInTheToolbarInALanguageWithLongWords() {
+    /// Long words once made the system move a button into an overflow menu.
+    func testTheButtonsStayInTheBarsInALanguageWithLongWords() {
         let app = application()
         app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE", "-himarkdown.didSeedWelcome", "YES"]
         app.launchEnvironment["HIMARKDOWN_OPEN_BROWSER"] = "1"
         app.launch()
         let bar = app.navigationBars["Meine Dateien"]
         XCTAssertTrue(bar.waitForExistence(timeout: 10))
-        for name in ["Auswählen", "Sortieren nach", "Hinzufügen"] {
-            XCTAssertTrue(bar.buttons[name].isHittable, bar.debugDescription)
-        }
+        XCTAssertTrue(bar.buttons["files.more"].isHittable, bar.debugDescription)
+        XCTAssertTrue(app.buttons["files.compose"].isHittable, app.debugDescription)
         let placeholder = app.staticTexts["Kein Dokument geöffnet"]
         if UIDevice.current.userInterfaceIdiom == .pad {
             XCTAssertGreaterThan(placeholder.frame.minX, bar.frame.maxX, "The file list covers the placeholder")
@@ -243,12 +242,10 @@ final class BrowserFlowUITests: EditorUITestCase {
         let app = application()
         app.launchEnvironment["HIMARKDOWN_OPEN_BROWSER"] = "1"
         app.launch()
-        let add = app.navigationBars.buttons["Add"]
-        XCTAssertTrue(add.waitForExistence(timeout: 10), "My Files exposes a labeled Add menu")
+        let create = app.buttons["files.compose"]
+        XCTAssertTrue(create.waitForExistence(timeout: 10))
+        XCTAssertEqual(create.label, "New Document")
         capture("myfiles-browser", app: app)
-        add.tap()
-        let create = app.buttons["New Document"]
-        XCTAssertTrue(create.waitForExistence(timeout: 5))
         create.tap()
 
         let textView = app.textViews.firstMatch

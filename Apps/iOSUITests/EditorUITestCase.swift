@@ -30,7 +30,8 @@ class EditorUITestCase: XCTestCase {
         selection: NSRange? = nil,
         spokenValue: String? = nil,
         smartPunctuation: Bool? = nil,
-        clipboard: String? = nil
+        clipboard: String? = nil,
+        isReading: Bool = false
     ) throws -> XCUIApplication {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("editor-fixture-\(UUID().uuidString).md")
@@ -40,7 +41,7 @@ class EditorUITestCase: XCTestCase {
         if let smartPunctuation {
             app.launchArguments += ["-himarkdown.smartPunctuation", smartPunctuation ? "YES" : "NO"]
         }
-        app.launchEnvironment["HIMARKDOWN_OPEN_SAMPLE"] = "1"
+        app.launchEnvironment["HIMARKDOWN_OPEN_SAMPLE"] = isReading ? "reading" : "1"
         app.launchEnvironment["HIMARKDOWN_SAMPLE_FILE"] = url.path
         if let clipboard { app.launchEnvironment["HIMARKDOWN_SAMPLE_CLIPBOARD"] = clipboard }
         if let caret { app.launchEnvironment["HIMARKDOWN_CARET"] = String(caret) }
