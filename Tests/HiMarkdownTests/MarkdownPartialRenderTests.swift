@@ -40,6 +40,34 @@ final class MarkdownPartialRenderTests: XCTestCase {
         }
     }
 
+    /// Code moves in with the marker above it. Its further lines have no indent of their own that
+    /// would tell so.
+    func testCodeMovesWithTheMarkerAboveIt() throws {
+        let source = "```\n-\n  ```\n  text\n  ```\n  code\n\nmore code\nand more\n"
+        try assertMatchesFreshRender(source) { textView in
+            textView.setSelectedRange(NSRange(location: 4, length: 0))
+            textView.insertText("a", replacementRange: NSRange(location: 4, length: 0))
+        }
+    }
+
+    /// What is drawn of a long document can begin at any line of the code.
+    func testCodeInARightToLeftListIsMirroredFromEveryLineOn() {
+        let source = "- \u{5E9}\u{5DC}\u{5D5}\u{5DD}\n\n  ```\n  let a = 1\n  let b = 2\n  let c = 3\n  ```\n\nThe end\n"
+        let renderer = MarkdownAttributeRenderer(), text = source as NSString
+        let parsed = renderer.parse(source)
+        let full = renderer.render(document: parsed, width: 700, restrictedTo: nil)
+        var start = 0
+        while start < text.length {
+            let window = NSRange(location: start, length: text.length - start)
+            let part = renderer.render(document: parsed, width: 700, restrictedTo: window)
+            let divergence = RenderFingerprint.firstDivergence(
+                part.attributedSubstring(from: window), full.attributedSubstring(from: window)
+            )
+            XCTAssertNil(divergence, "from \(start): \(String(describing: divergence))")
+            start = NSMaxRange(text.lineRange(for: NSRange(location: start, length: 0)))
+        }
+    }
+
     /// The parser lists blocks and spans in the order it finds them. The look of a document
     /// depends only on where they are, in a full render and in every partial one.
     func testTheOrderOfParsedBlocksAndSpansDoesNotChangeTheResult() {

@@ -66,6 +66,22 @@ public enum MarkdownRenderRange {
         return lines
     }
 
+    /// Those lines, and all others of the blocks that begin in them. The code of a list item can be
+    /// written without an indent, and still moves with the fence above it.
+    public static func linesStyled(
+        withEditOf edit: NSRange, in source: NSString, orderedBlocks blocks: [MarkdownBlock]
+    ) -> NSRange {
+        let lines = linesStyled(withEditOf: edit, in: source)
+        let next = MarkdownAttributeRenderer.firstBlockIndex(startingAtOrAfter: NSMaxRange(lines), in: blocks)
+        var end = NSMaxRange(lines)
+        for block in blocks[..<next].reversed() {
+            guard block.sourceRange.location >= lines.location else { break }
+            end = max(end, NSMaxRange(block.sourceRange))
+        }
+        let range = NSRange(location: lines.location, length: min(end, source.length) - lines.location)
+        return source.paragraphRange(for: range)
+    }
+
     private static func isBlank(_ line: NSRange, in source: NSString) -> Bool {
         (line.location..<NSMaxRange(line)).allSatisfy { [0x20, 0x09, 0x0D, 0x0A].contains(source.character(at: $0)) }
     }

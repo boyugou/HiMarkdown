@@ -14,6 +14,7 @@ final class MarkdownTextView: NSTextView, @preconcurrency NSTextFinderClient {
     /// MarkdownTextView+CodeLanguagePicker).
     var codeLanguagePickerPopover: NSPopover?
     var linkEditorPopover: NSPopover?
+    lazy var wikilinkNames = WikilinkNameList(editor: self)
     var placeholderText: String? { didSet { needsDisplay = true } }
     /// The space to the left of the text column. Nil centers the column.
     var leadingMargin: CGFloat? {

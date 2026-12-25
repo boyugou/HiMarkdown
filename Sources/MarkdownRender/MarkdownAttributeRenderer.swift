@@ -224,6 +224,7 @@ public struct MarkdownAttributeRenderer {
         applyWritingDirections(
             to: attributed,
             orderedBlocks: orderedBlocks,
+            blockIndex: blockIndex,
             source: document.source,
             restrictedTo: restrictedTo
         )

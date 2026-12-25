@@ -11,6 +11,7 @@ extension MarkdownEditorController {
         textView.onTableCellViewportChange = { [weak self] contentWidthChanged in
             self?.reflowActiveCellEditor(rebuildGrid: contentWidthChanged)
         }
+        textView.onLayout = { [weak self] in self?.wikilinkNames.place() }
         // Hardware-keyboard formatting shortcuts (⌘B / ⌘I / ⌘K).
         textView.onToggleBold = { [weak self] in self?.toggleInlineStyle(.strong) }
         textView.onToggleItalic = { [weak self] in self?.toggleInlineStyle(.emphasis) }
@@ -36,6 +37,7 @@ extension MarkdownEditorController {
             self?.prepareFormattedSelectionForComposition()
             self?.showComposedText()
         }
+        textView.onTyping = { [weak self] in self?.wikilinkNames.update(isWriting: true) }
         textView.documentSearch = MarkdownDocumentSearch(controller: self)
         textView.onLinkTap = { [weak self] point in
             guard let self, let index = self.linkTapTarget(at: point) else { return false }
