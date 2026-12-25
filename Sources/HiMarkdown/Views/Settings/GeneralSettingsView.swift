@@ -1,4 +1,5 @@
 import AppKit
+import EditorKit
 import PlatformKit
 import SwiftUI
 
@@ -21,6 +22,8 @@ struct GeneralSettingsView: View {
     private var restoreLastDocument = EditorPreferences.defaultRestoreLastDocument
     @AppStorage(EditorPreferences.quitWhenLastWindowClosedKey)
     private var quitWhenLastWindowClosed = EditorPreferences.defaultQuitWhenLastWindowClosed
+    @AppStorage(EditorPreferences.movedLinksPolicyKey)
+    private var movedLinksPolicy = EditorPreferences.defaultMovedLinksPolicy
     @AppStorage(EditorPreferences.imageAssetsFolderNameKey)
     private var imageAssetsFolderName = EditorPreferences.defaultImageAssetsFolderName
     @AppStorage(EditorPreferences.imageInsertBehaviorKey)
@@ -70,6 +73,9 @@ struct GeneralSettingsView: View {
                 )
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                Picker(L("When a linked file is renamed or moved"), selection: $movedLinksPolicy) {
+                    ForEach(MovedLinksPolicy.allCases) { Text($0.displayName).tag($0) }
+                }
                 Toggle(L("Reopen windows and documents on launch"), isOn: $restoreLastDocument)
                 Toggle(L("Quit when the last window is closed"), isOn: $quitWhenLastWindowClosed)
             }
@@ -122,6 +128,7 @@ struct GeneralSettingsView: View {
                 newFileDefaultFolderPath = EditorPreferences.defaultNewFileDefaultFolderPath
                 restoreLastDocument = EditorPreferences.defaultRestoreLastDocument
                 quitWhenLastWindowClosed = EditorPreferences.defaultQuitWhenLastWindowClosed
+                movedLinksPolicy = EditorPreferences.defaultMovedLinksPolicy
                 imageAssetsFolderName = EditorPreferences.defaultImageAssetsFolderName
                 imageInsertBehavior = EditorPreferences.defaultImageInsertBehavior
                 loadRemoteImages = EditorPreferences.defaultLoadRemoteImages

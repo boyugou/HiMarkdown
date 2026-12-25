@@ -22,6 +22,10 @@ extension MarkdownEditorController {
         case .highlight: toggleInlineStyle(.highlight)
         case .code: toggleInlineStyle(.code)
         case .table: insertTable()
+        case .noteLink:
+            if onNeedsFolderForNames?() == true { return }
+            applyInlineEdit { MarkdownInlineEditor.wikilinkEdit(text: $0, selectedRange: $1) }
+            wikilinkNames.update(isWriting: true)
         case .codeBlock: insertCodeBlock()
         case .math: insertMath()
         case .footnote: insertFootnote()

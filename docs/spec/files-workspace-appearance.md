@@ -613,19 +613,36 @@ copy is an unsaved document. All three need a document that has been saved.
 
 A document that gets another place, by a command, by dragging in the sidebar, or
 with its folder, keeps its pictures and links: relative addresses in it change so
-that they lead to the same files as before. That goes for links, images, reference
-definitions, and the front matter keys `cover-image` and `root-url`, and not for
-code, comments, wikilinks, and HTML. A saved document stays saved, and text that
+that they lead to the same files as before. That goes for links, images, `<img src>`,
+reference definitions, and the front matter keys `cover-image` and `root-url`, and
+not for code, comments, and other HTML. A saved document stays saved, and text that
 is not saved yet stays unsaved. Documents that are not open are changed too, with
 their encoding and line ends. A link without a file at its old place stays as it
 is: it can mean a file at the new place, or an address on a website that has the
 document. An alert names the files that could not be changed, for example because
-they are only in iCloud or in an encoding that the app does not write. Links in
-other documents to what was moved or renamed stay as they are.
+they are only in iCloud or in an encoding that the app does not write.
 
-While the sidebar has the keyboard, `Edit → Undo` (⌘Z) and Redo take back what was
-moved or renamed there, with the links. A window remembers these changes until its
-folder is closed or changed. When another command, or another window, changes the
+Other documents in the open folder can link to what was moved or renamed. The app
+looks for such links and asks once whether to update them, with the number of
+documents. Without such a link there is no question. The answer can be given for
+good; Settings → General has it as `When a linked file is renamed or moved`: Ask,
+Update links, or Leave links unchanged. All kinds of relative links and pictures
+follow, and wikilinks to pages: a wikilink changes only if it would lead to
+another page or to none. It keeps the number of folders that it names, and gets
+more only if it needs them. Its label and its part stay.
+
+A document that is open is changed in its tab, where that is one step of undo, and
+saved like after any other change. Each file is read again just before it is
+changed, so what somebody has written in the meantime is kept, and nothing else in
+it changes. These links do not follow: wikilinks to files that are not pages, links
+to a file that leaves the folder, links to one that comes into it from outside, and
+those in documents that are only in iCloud.
+
+Files that are dragged together move together, all of them or none, and count as
+one change. While the sidebar has the keyboard, `Edit → Undo` (⌘Z) and Redo take
+the last change there back, a move or a new name. The links do the same as they did
+with the change, without another question. A window remembers these changes until
+its folder is closed or changed. When another command, or another window, changes the
 place of a file, the earlier changes of that file can no longer be undone.
 
 Saving replaces the file at once, so that a crash leaves the old or the new text.
@@ -664,6 +681,34 @@ folders that were made for it. A missing picture is not made.
 
 On the Mac a click works in the window that has the link, also when another window
 is in front. There, `[[../Page]]` also opens an existing page outside the folder.
+
+### Names while a wikilink is written
+
+**Status:** Supported on Mac, iPhone and iPad
+
+After the second bracket of `[[`, a list at the insertion point offers the
+documents of the folder. It narrows with what is typed. A name matches when it has
+the typed text; names that start with it come first, then names in which a word
+does. Capital letters, accents and full-width letters make no difference. A slash
+in the typed text searches the folders too. Without text the list starts with the
+documents that were open last on Mac, or changed last on iPhone and iPad.
+
+`[[Page#` offers the headings of that page, and `[[#` those of the document itself.
+Of two headings with the same words only the first is offered, because the link
+leads there.
+
+Return or Tab writes the selected name, the arrow keys move the selection, Escape
+closes the list for this link, and a click or a tap chooses a name. What is written
+is the shortest text that leads to this document: its name, and folders in front of
+it only where another document has the same name. The brackets are closed, a label
+behind `|` stays, and one Undo takes the name back.
+
+The list opens only while somebody writes. It does not open in code, formulas and
+front matter, in table cells, or in a document outside the folder. While an input
+method composes, it waits for the finished text. `【【` and `［［`, which Chinese and
+Japanese keyboards write in the place of `[[`, become a link with its closing
+brackets, and `】】` closes it. The Wikilink command on Mac, and **+ → Link to
+Document** on iPhone and iPad, open the list too.
 
 ### Title-bar rename and folder navigation
 

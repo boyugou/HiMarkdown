@@ -44,8 +44,22 @@ public enum MarkdownProseContext {
 
     /// `text` is what stands before the caret in a paragraph or a table cell.
     public static func isProse(after text: String) -> Bool {
+        !endsInLiteral(text) && !endsInSymbol(text)
+    }
+
+    /// Whether code, a formula, a tag or an address is open at the end of `text`.
+    static func endsInLiteral(_ text: String) -> Bool {
         var scanner = LiteralScanner(units: Array(text.utf16))
-        return !scanner.endsInLiteral() && !endsInSymbol(text)
+        return scanner.endsInLiteral()
+    }
+
+    /// The same for what stands on the line in front of `location`. A link by name that
+    /// nobody has closed does not count.
+    static func isLiteral(before location: Int, in source: NSString) -> Bool {
+        let start = source.lineRange(for: NSRange(location: location, length: 0)).location
+        let line = source.substring(with: NSRange(location: start, length: location - start))
+        var scanner = LiteralScanner(units: Array(line.utf16), skipsOpenLabels: true)
+        return scanner.endsInLiteral()
     }
 
     /// Metadata at the top of a file is not front matter to the parser until
@@ -81,9 +95,12 @@ public enum MarkdownProseContext {
 /// that is complete there. Whatever is left open encloses the caret.
 private struct LiteralScanner {
     let units: [UInt16]
+    let skipsOpenLabels: Bool
     private var index = 0
 
-    init(units: [UInt16]) { self.units = units }
+    init(units: [UInt16], skipsOpenLabels: Bool = false) {
+        (self.units, self.skipsOpenLabels) = (units, skipsOpenLabels)
+    }
 
     private static func code(_ scalar: Unicode.Scalar) -> UInt16 { UInt16(scalar.value) }
     private static let backslash = code("\\"), tick = code("`"), dollar = code("$"), less = code("<")
@@ -184,7 +201,10 @@ private struct LiteralScanner {
             .count && (units[next] == Self.caret || units[next] == Self.bang && isLetter(at: next + 1))
         guard isWikilink || isName else { index = next; return true }
         let ending = isWikilink ? "]]" : "]"
-        guard let end = location(of: ending, from: next + 1) else { return false }
+        guard let end = location(of: ending, from: next + 1) else {
+            index = next
+            return skipsOpenLabels
+        }
         index = end + ending.utf16.count
         return true
     }

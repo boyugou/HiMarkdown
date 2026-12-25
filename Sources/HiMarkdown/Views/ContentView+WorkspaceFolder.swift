@@ -76,6 +76,7 @@ extension ContentView {
     func openWorkspaceFolder(at url: URL) {
         workspaceFolderRefreshGeneration.value &+= 1
         folderUndo.forgetAll()
+        documentWindow.movedLinks.finish()
         let folder = workspaceFolderService.open(url)
         workspaceFolder = folder
         workspaceImageAccessRevision &+= 1
@@ -119,6 +120,7 @@ extension ContentView {
     func closeWorkspaceFolder() {
         workspaceFolderRefreshGeneration.value &+= 1
         folderUndo.forgetAll()
+        documentWindow.movedLinks.finish()
         workspaceFolderWatcher.stop()
         if let folder = workspaceFolder {
             workspaceFolderService.closeFolder(folder.bookmarkURL)
@@ -178,50 +180,67 @@ extension ContentView {
         guard let name = prompts.newName(url.lastPathComponent) else { return }
         do {
             let new = try WorkspaceFileMutation.renamedURL(url, to: name)
-            relocateWorkspaceFile(.init(from: url, to: new, isRename: true))
+            guard new.standardizedFileURL != url.standardizedFileURL else { return }
+            relocateWorkspaceFiles(.init([FileMove(from: url, to: new)], isRename: true))
         } catch {
             presentFileOperationFailure(.rename, url: url, error: error)
         }
     }
 
-    /// Moves files that were dragged onto a folder of the sidebar.
+    /// Moves files that were dragged onto a folder of the sidebar, all of them or none.
     func moveWorkspaceFiles(_ urls: [URL], into directory: URL) {
-        for url in urls {
+        let moves = urls.compactMap { url -> FileMove? in
+            // A file in a folder that was dragged, too, goes with that.
+            guard !urls.contains(where: { url.path(below: $0)?.isEmpty == false }) else { return nil }
             let destination = directory.appendingPathComponent(url.lastPathComponent)
-            guard !destination.isSameDocument(as: url) else { continue }
-            relocateWorkspaceFile(.init(from: url, to: destination, isRename: false))
+            return destination.isSameDocument(as: url) ? nil : FileMove(from: url, to: destination)
         }
+        if !moves.isEmpty { relocateWorkspaceFiles(.init(moves, isRename: false)) }
     }
 
     private var folderUndo: SidebarUndo { documentWindow.folderUndo }
 
     private func undoInSidebar(_ command: SidebarUndo.Command) {
-        if let change = folderUndo.take(command) { relocateWorkspaceFile(change, for: command) }
+        // The way back has to know what has become of the links.
+        let work = documentWindow.movedLinks
+        if let next = folderUndo.next(command), work.isUnderWay(besides: next) {
+            return work.whenFinished { undoInSidebar(command) }
+        }
+        if let change = folderUndo.take(command) { relocateWorkspaceFiles(change, for: command) }
     }
 
-    /// Gives a file or a folder another place in the open folder. A file is
-    /// easily dragged by accident, so the sidebar can undo that.
-    private func relocateWorkspaceFile(_ change: SidebarUndo.Change, for command: SidebarUndo.Command = .change) {
-        guard let folder = workspaceFolder,
-              change.to.standardizedFileURL != change.from.standardizedFileURL else { return }
-        documentWindows.relocate(change.from, returning: change.texts, { relocation in
-            guard !relocation.isTaken(change.to) else {
-                throw WorkspaceFileMutation.MutationError.destinationExists(change.to)
-            }
-            try workspaceFolderService.withFolderAccess(folder) {
-                try WorkspaceFileMutation.move(change.from, to: change.to)
-                // The move can have waited for a document to be written.
-                guard workspaceFolder?.url == folder.url else {
-                    _ = relocation.finish(change.to)
-                    return
+    /// Gives files or folders another place in the open folder. A file is easily
+    /// dragged by accident, so the sidebar can undo that.
+    private func relocateWorkspaceFiles(_ change: SidebarUndo.Change, for command: SidebarUndo.Command = .change) {
+        guard let folder = workspaceFolder else { return }
+        let moves = change.moves, new = moves.map(\.to)
+        documentWindows.relocate(
+            moves.map(\.from), returning: change.files.map(\.texts), isElsewhere: movedBefore,
+            { relocation in
+                if let taken = new.first(where: relocation.isTaken) {
+                    throw WorkspaceFileMutation.MutationError.destinationExists(taken)
                 }
-                folderUndo.make(change, for: command) { relocation.finish(change.to) }
+                try workspaceFolderService.withFolderAccess(folder) {
+                    let places = places(of: moves.map(\.from), in: folder)
+                    try WorkspaceFileMutation.move(moves)
+                    // The move can have waited for a document to be written.
+                    guard workspaceFolder?.url == folder.url else {
+                        _ = relocation.finish(new)
+                        return
+                    }
+                    folderUndo.make(change, for: command) { relocation.finish(new) }
+                    updateLinks(from: places, to: new, change: change.id)
+                }
+                refreshWorkspaceFolder()
+            }, failed: { error in
+                folderUndo.giveUp(change)
+                let failure = error as? WorkspaceFileMutation.Failure
+                presentFileOperationFailure(
+                    change.isRename ? .rename : .move, url: failure?.file ?? moves[0].from,
+                    error: failure?.error ?? error
+                )
             }
-            refreshWorkspaceFolder()
-        }, failed: {
-            folderUndo.giveUp(change)
-            presentFileOperationFailure(change.isRename ? .rename : .move, url: change.from, error: $0)
-        })
+        )
     }
 
     /// Duplicates a file or folder (`name copy.ext`) under the folder's
@@ -242,9 +261,11 @@ extension ContentView {
     /// the tree. An open tab keeps its in-memory content (no data loss).
     func moveWorkspaceFileToTrash(_ url: URL) {
         guard let folder = workspaceFolder, prompts.movesToTrash(url) else { return }
-        documentWindows.changeFiles(at: url, {
+        documentWindows.changeFiles(at: [url], {
             _ = try workspaceFolderService.withFolderAccess(folder) {
+                let places = places(of: [url], in: folder)
                 try WorkspaceFileMutation.moveToTrash(url)
+                linksCannotFollow(to: places, in: folder)
             }
             documentWindows.forgetMoves(at: url)
             refreshWorkspaceFolder()

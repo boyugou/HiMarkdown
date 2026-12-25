@@ -136,6 +136,24 @@ enum WorkspaceFileMutation {
         }
     }
 
+    /// One of several files that could not be moved.
+    struct Failure: Error {
+        let file: URL
+        let error: Error
+    }
+
+    /// Moves all of them or none.
+    static func move(_ moves: [FileMove]) throws {
+        for (index, move) in moves.enumerated() {
+            do {
+                try Self.move(move.from, to: move.to)
+            } catch {
+                for made in moves[..<index].reversed() { try? Self.move(made.to, to: made.from) }
+                throw Failure(file: move.from, error: error)
+            }
+        }
+    }
+
     /// The name of a folder is used as it is. A document stays one: "Plan 2.1" is
     /// a name without an extension, and the folder list would no longer show it.
     private static func fileName(_ name: String, for url: URL) -> String {

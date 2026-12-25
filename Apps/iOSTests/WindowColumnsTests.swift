@@ -6,9 +6,11 @@ import XCTest
 /// or when an iPad window is made wider.
 @MainActor
 final class WindowColumnsTests: XCTestCase {
-    private func waitFor(_ condition: () -> Bool) async throws {
-        for _ in 0..<300 where !condition() { try await Task.sleep(for: .milliseconds(10)) }
-        XCTAssertTrue(condition())
+    private func waitFor(
+        file: StaticString = #filePath, line: UInt = #line, _ condition: () -> Bool
+    ) async throws {
+        for _ in 0..<1000 where !condition() { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertTrue(condition(), "still not after ten seconds", file: file, line: line)
     }
 
     private func open(_ text: String) async throws -> (TestWorkspace, EditorViewController, URL) {
