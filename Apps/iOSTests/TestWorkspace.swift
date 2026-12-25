@@ -7,10 +7,12 @@ import XCTest
 final class TestWorkspace {
     let split: WorkspaceSplitViewController
     let window: UIWindow
+    let locations: OutsideLocations
     private let parent = UIViewController()
 
     init(locations: OutsideLocations) throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        self.locations = locations
         window = UIWindow(windowScene: scene)
         split = WorkspaceSplitViewController(locations: locations)
         parent.traitOverrides.horizontalSizeClass = .compact
@@ -58,9 +60,11 @@ class NotesTestCase: XCTestCase {
     }
 
     /// Not for Objective-C, which every method of a test case is by default: there the closure would have to escape.
-    @nonobjc final func waitFor(_ condition: () -> Bool) async throws {
+    @nonobjc final func waitFor(
+        file: StaticString = #filePath, line: UInt = #line, _ condition: () -> Bool
+    ) async throws {
         for _ in 0..<500 where !condition() { try await Task.sleep(for: .milliseconds(10)) }
-        XCTAssertTrue(condition())
+        XCTAssertTrue(condition(), "still not after five seconds", file: file, line: line)
     }
 
     func write(_ text: String, to name: String) throws {

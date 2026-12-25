@@ -3,16 +3,12 @@ import XCTest
 
 @MainActor
 final class MarkdownTextViewAccessibilityRotorTests: XCTestCase {
-    func testHeadingAndLinkRotorsAreWired() {
-        let controller = MarkdownEditorController()
-
-        let rotors = controller.textView.accessibilityCustomRotors
-
-        // A heading rotor and a link rotor, both appended (UITextView supplies
-        // no custom rotors of its own).
-        XCTAssertEqual(rotors?.count, 2)
-        XCTAssertTrue(rotors?.contains { $0.systemRotorType == .heading } ?? false)
-        XCTAssertTrue(rotors?.contains { $0.systemRotorType == .link } ?? false)
+    /// While an assistive app or an interface test runs, UITextView adds rotors of its own, for
+    /// bold text and misspelled words among others.
+    func testHeadingAndLinkRotorsAreThereOnce() {
+        let types = MarkdownEditorController().textView.accessibilityCustomRotors?.map(\.systemRotorType) ?? []
+        XCTAssertEqual(types.filter { $0 == .heading }.count, 1)
+        XCTAssertEqual(types.filter { $0 == .link }.count, 1)
     }
 
     func testRotorSearchUsesRenderedHeadingsAndMovesBackwardPastLinkLabels() throws {

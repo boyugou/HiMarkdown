@@ -84,6 +84,10 @@ final class EditorViewController: UIViewController {
     /// See `EditorViewController+Naming`.
     var followsTitle = false
     var namingDelay: Task<Void, Never>?
+    /// The last rename from here. It can wait until other files have moved.
+    var renaming: Task<(any Error)?, Never>?
+    /// The document closes for a change that refers to its present name.
+    private(set) var closesWithItsName = false
     /// The app just made this file for a new note.
     var newNote: NewNote?
     var linkSearch: Task<Void, Never>?
@@ -190,6 +194,10 @@ final class EditorViewController: UIViewController {
 
         // Update visible heading rows as the user reads or edits the document.
         controller.onOutlineChange = { [weak self] in self?.refreshOutlineIfVisible() }
+        // Between two moves of the text view, nothing can be written yet.
+        controller.textView.onEnterWindow = { [weak self] in
+            DispatchQueue.main.async { self?.resumeHeldEditing() }
+        }
         controller.onRequestImageInsertion = { [weak self] in self?.presentImagePicker() }
         controller.localPictures.onMissingPermission = { [weak self] in self?.offerPictureFolder() }
         controller.onRequestLinkEdit = { [weak self] link in self?.presentLinkEditor(for: link) }
@@ -199,6 +207,7 @@ final class EditorViewController: UIViewController {
             self?.openLinkedDocument(url, heading: heading)
         }
         controller.onFollowWikilink = { [weak self] in self?.followWikilink($0) }
+        offerWikilinkNames()
         controller.onPasteImage = { [weak self] image in
             self?.writeAndInsertImage(data: image.data, fileExtension: image.fileExtension, pastedImage: image)
         }
@@ -330,7 +339,7 @@ final class EditorViewController: UIViewController {
         // A new (empty) document opens ready to type; an existing
         // one waits for a deliberate tap so its content is read
         // first.
-        let testFocus = ProcessInfo.processInfo.environment["HIMARKDOWN_OPEN_SAMPLE"] != nil
+        let testFocus = ProcessInfo.processInfo.environment["HIMARKDOWN_OPEN_SAMPLE"] == "1"
         // The browser seeds new files with "# \n", so empty-only
         // never matched and a fresh document didn't focus.
         let isFreshTemplate = document.source.isEmpty || document.source == MyFilesStore.newNote
@@ -532,6 +541,7 @@ final class EditorViewController: UIViewController {
     func flushAndCloseDocument(
         keepsName: Bool = false, completion: (@MainActor @Sendable (Bool) -> Void)? = nil
     ) {
+        if keepsName { closesWithItsName = true }
         let opening: Task<Bool, Never>?
         switch fileState {
         case .closed, .unopened:
@@ -556,9 +566,14 @@ final class EditorViewController: UIViewController {
 
         let closing = Task { @MainActor in
             let wasOpened = await opening?.value ?? true
-            if keepsName { namingDelay?.cancel() } else { await takeNameFromTitle() }
             // `close` waits more than half a second before it writes changes. Saving first
             // brings the list back at once; `close` still reports text that was not saved.
+            if wasOpened, document.hasUnsavedChanges { _ = await saveKeepingEveryVersion() }
+            // After the text is safe, because another move can keep the name waiting.
+            if closesWithItsName { namingDelay?.cancel() } else { await takeNameFromTitle() }
+            // Nothing gives a document another name after it has closed.
+            _ = await renaming?.value
+            // With the name, links of the note to itself can have changed.
             if wasOpened, document.hasUnsavedChanges { _ = await saveKeepingEveryVersion() }
             let success = wasOpened
                 ? await withCheckedContinuation { continuation in
@@ -566,7 +581,8 @@ final class EditorViewController: UIViewController {
                 }
                 : true
             fileState = success ? .closed : .ready
-            if success, let newNote, !keepsName {
+            if !success { closesWithItsName = false }
+            if success, let newNote, !closesWithItsName {
                 let file = document.fileURL
                 await Task.detached { MyFilesStore().discardIfWithoutText(newNote, at: file) }.value
             }
@@ -584,6 +600,8 @@ final class EditorViewController: UIViewController {
     }
 
     var onClose: (() -> Void)?
+    /// The document has another name because of its title, or because somebody has typed it here.
+    var onRename: ((_ old: URL, _ new: URL) -> Void)?
 
     @objc private func closeDocument() {
         if let onClose {
@@ -628,6 +646,7 @@ final class EditorViewController: UIViewController {
         } else if overlap > 0, textView.isFirstResponder {
             textView.scrollRangeToVisible(textView.selectedRange)
         }
+        controller.wikilinkNames.place()
     }
 
     @objc private func documentStateChanged() {

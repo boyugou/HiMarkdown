@@ -12,6 +12,7 @@ final class ShareCaptureUITests: EditorUITestCase {
         let source = "# Meeting Notes\n\nDiscuss the roadmap and a short list of next steps.\n"
         XCTAssertTrue(waitForValue(source, in: app.textViews.firstMatch))
         app.navigationBars.buttons["Share"].tap()
+        app.buttons["Markdown Document"].tap()
         let target = app.cells.matching(NSPredicate(format: "label == %@", "Hi Markdown")).firstMatch
         if !target.waitForExistence(timeout: 3) || !target.isHittable {
             let more = app.cells.matching(NSPredicate(format: "label == %@", "More")).firstMatch

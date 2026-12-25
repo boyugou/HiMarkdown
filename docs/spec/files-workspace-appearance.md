@@ -75,10 +75,10 @@ pinning the sidebar, for quick navigation in a focused editing layout.
 
 ### Inserted table of contents
 
-**Status:** Planned
+**Status:** Supported
 
-A table-of-contents directive that renders an in-document catalog generated from
-the document's headings.
+A `[toc]` line shows a table of contents made from the document's headings. See
+[Table of contents](block-and-inline-syntax.md#table-of-contents).
 
 ## File management
 
@@ -279,9 +279,16 @@ editing. Rename re-points the open tabs of a file, or of every file in a renamed
 folder. A folder gets exactly the name that was typed; a document keeps its
 extension unless the new name ends in another document extension. The name of an
 open document is taken even when its file is gone, because its tab has the only
-copy of the text. Move to Trash asks for
-confirmation and an open tab keeps its in-memory content. The tree also watches
-the folder and refreshes when files are added, removed, or renamed in its top
+copy of the text. Move to Trash, or ⌘⌫ while the list has the keyboard, asks
+nothing, because Undo brings the file or folder back; an open tab keeps its text,
+saves nothing while its file is gone, and saves again once it is back. Nothing is
+selected in the list then, and the arrow keys go on from the same place, so that a
+second ⌘⌫ takes no other file. What comes back or gets a new name is selected.
+While the folder of an open document is gone, no picture or new page is written
+there, so that the folder can return.
+The app never opens or writes a file or folder in the Trash because it was at
+another place before. Only a disk without a Trash brings a question, whether to
+delete for good. The tree also watches the folder and refreshes when files are added, removed, or renamed in its top
 level outside the app (e.g. in Finder); changes nested deeper than the immediate
 children are picked up on the next in-app save or reopen.
 
@@ -308,8 +315,6 @@ toggle re-runs the search. It is available only while a folder is open.
 The folder menu and a directory row context menu also offer `New Folder`, which
 creates a subfolder containing a starter Markdown file (a brand-new empty folder
 would be hidden by the empty-directory pruning) and opens that file.
-
-Still planned for this surface: undo of Move to Trash.
 
 ### File tree sorting
 
@@ -613,20 +618,41 @@ copy is an unsaved document. All three need a document that has been saved.
 
 A document that gets another place, by a command, by dragging in the sidebar, or
 with its folder, keeps its pictures and links: relative addresses in it change so
-that they lead to the same files as before. That goes for links, images, reference
-definitions, and the front matter keys `cover-image` and `root-url`, and not for
-code, comments, wikilinks, and HTML. A saved document stays saved, and text that
+that they lead to the same files as before. That goes for links, images, `<img src>`,
+reference definitions, and the front matter keys `cover-image` and `root-url`, and
+not for code, comments, and other HTML. A saved document stays saved, and text that
 is not saved yet stays unsaved. Documents that are not open are changed too, with
 their encoding and line ends. A link without a file at its old place stays as it
 is: it can mean a file at the new place, or an address on a website that has the
 document. An alert names the files that could not be changed, for example because
-they are only in iCloud or in an encoding that the app does not write. Links in
-other documents to what was moved or renamed stay as they are.
+they are only in iCloud or in an encoding that the app does not write.
 
-While the sidebar has the keyboard, `Edit → Undo` (⌘Z) and Redo take back what was
-moved or renamed there, with the links. A window remembers these changes until its
-folder is closed or changed. When another command, or another window, changes the
-place of a file, the earlier changes of that file can no longer be undone.
+Other documents in the open folder can link to what was moved or renamed. The app
+looks for such links and asks once whether to update them, with the number of
+documents. Without such a link there is no question. The answer can be given for
+good; Settings → General has it as `When a linked file is renamed or moved`: Ask,
+Update links, or Leave links unchanged. All kinds of relative links and pictures
+follow, and wikilinks to pages: a wikilink changes only if it would lead to
+another page or to none. It keeps the number of folders that it names, and gets
+more only if it needs them. Its label and its part stay.
+
+A document that is open is changed in its tab, where that is one step of undo, and
+saved like after any other change. Each file is read again just before it is
+changed, so what somebody has written in the meantime is kept, and nothing else in
+it changes. These links do not follow: wikilinks to files that are not pages, links
+to a file that leaves the folder, links to one that comes into it from outside, and
+those in documents that are only in iCloud.
+
+Files that are dragged together move together, all of them or none, and count as
+one change. While the sidebar has the keyboard, `Edit → Undo` (⌘Z) and Redo take
+the last change there back: a move, a new name, or Move to Trash. The way back never
+replaces a file that is at the old place by now; from the Trash it can be tried again
+once that file has gone. After the Trash has been emptied, the change before it is
+the next one that Undo takes back, and another file that has got the name in the
+Trash stays there. The links do the same as they did with the change, without
+another question. A window remembers these changes until its folder is closed or
+changed. When another command, or another window, changes the place of a file, or
+the file has been deleted, its earlier changes can no longer be undone.
 
 Saving replaces the file at once, so that a crash leaves the old or the new text.
 The new file keeps the creation date, the tags, the color, and everything else
@@ -665,13 +691,41 @@ folders that were made for it. A missing picture is not made.
 On the Mac a click works in the window that has the link, also when another window
 is in front. There, `[[../Page]]` also opens an existing page outside the folder.
 
+### Names while a wikilink is written
+
+**Status:** Supported on Mac, iPhone and iPad
+
+After the second bracket of `[[`, a list at the insertion point offers the
+documents of the folder. It narrows with what is typed. A name matches when it has
+the typed text; names that start with it come first, then names in which a word
+does. Capital letters, accents and full-width letters make no difference. A slash
+in the typed text searches the folders too. Without text the list starts with the
+documents that were open last on Mac, or changed last on iPhone and iPad.
+
+`[[Page#` offers the headings of that page, and `[[#` those of the document itself.
+Of two headings with the same words only the first is offered, because the link
+leads there.
+
+Return or Tab writes the selected name, the arrow keys move the selection, Escape
+closes the list for this link, and a click or a tap chooses a name. What is written
+is the shortest text that leads to this document: its name, and folders in front of
+it only where another document has the same name. The brackets are closed, a label
+behind `|` stays, and one Undo takes the name back.
+
+The list opens only while somebody writes. It does not open in code, formulas and
+front matter, in table cells, or in a document outside the folder. While an input
+method composes, it waits for the finished text. `【【` and `［［`, which Chinese and
+Japanese keyboards write in the place of `[[`, become a link with its closing
+brackets, and `】】` closes it. The Wikilink command on Mac, and **+ → Link to
+Document** on iPhone and iPad, open the list too.
+
 ### Title-bar rename and folder navigation
 
-**Status:** Planned
+**Status:** Partial
 
-Quick rename from the window title bar and Command-clicking the title bar to
-reveal and navigate the parent-folder path chain of the current file, following
-standard document-based-app behavior.
+Command-clicking the title shows the folders above the current file, as in other
+document apps. Rename is in the File menu; a name typed in the title bar itself
+is **Planned**.
 
 ### Version browsing and Revert To
 

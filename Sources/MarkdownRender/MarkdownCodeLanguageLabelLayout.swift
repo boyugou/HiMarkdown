@@ -6,11 +6,8 @@ import AppKit
 import CoreGraphics
 import PlatformKit
 
-/// Layout for the small language label drawn in a fenced code block's
-/// bottom-right chrome (e.g. "SWIFT", "RUST"). Pure geometry + text so both the
-/// macOS (`MarkdownTextView+CodeBlockDrawing`) and iOS
-/// (`MarkdownTextView+Overlays`) panel drawers position the label identically,
-/// and so the placement can be unit-tested without a live draw pass.
+/// The text and size of the small language label of a fenced code block (e.g. "SWIFT", "RUST"),
+/// and its first choice of a place. `MarkdownPageDecorations.languageLabel` keeps it off the code.
 public enum MarkdownCodeLanguageLabelLayout {
     public static let bottomInset: CGFloat = 6
     public static let trailingInset: CGFloat = 10

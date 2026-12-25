@@ -21,25 +21,21 @@ extension MarkdownTextView {
             panel.style.border.setStroke()
             path.lineWidth = 1
             path.stroke()
-            drawCodeLanguageLabel(panel.style.language, color: panel.style.labelColor, in: panel.rect)
+            drawCodeLanguageLabel(of: panel)
         }
     }
 
-    /// Draws the fenced block's language as a small chrome label at the
-    /// panel's bottom-right edge, outside the code text's working line.
-    private func drawCodeLanguageLabel(_ language: String?, color: NSColor, in panelRect: NSRect) {
-        let bodyFontSize = CGFloat(markdownContainer?.renderSettings.bodyFontSize ?? 17)
-        guard let label = MarkdownCodeLanguageLabelLayout.labelText(for: language),
-              let frame = MarkdownCodeLanguageLabelLayout
-                  .frame(for: language, in: panelRect, bodyFontSize: bodyFontSize) else { return }
-        label.draw(
-            at: frame.origin,
-            withAttributes: MarkdownCodeLanguageLabelLayout.attributes(color: color, bodyFontSize: bodyFontSize)
-        )
+    /// Draws the language of a fenced block as a small label in a corner of its panel.
+    private func drawCodeLanguageLabel(of panel: MarkdownPageDecorations.CodePanel) {
+        guard let label = MarkdownCodeLanguageLabelLayout.labelText(for: panel.style.language),
+              let frame = pageDecorations?.languageLabel(in: panel) else { return }
+        label.draw(at: frame.origin, withAttributes: MarkdownCodeLanguageLabelLayout.attributes(
+            color: panel.style.labelColor, bodyFontSize: pageMetrics.bodySize
+        ))
     }
 
     /// The panels of the code blocks in and near `dirtyRect`.
-    func codeBlockPanels(in dirtyRect: NSRect = .infinite) -> [(rect: NSRect, style: MarkdownCodeBlockBackground)] {
+    func codeBlockPanels(in dirtyRect: NSRect = .infinite) -> [MarkdownPageDecorations.CodePanel] {
         if drawPassActive,
            let cached = drawPassCodeBlockPanels.first(where: { $0.rect == dirtyRect }) {
             return cached.panels
@@ -48,7 +44,7 @@ extension MarkdownTextView {
         // panel whole that crosses the edge of the window.
         let scanRect = dirtyRect.isInfinite ? dirtyRect : dirtyRect.insetBy(dx: 0, dy: -Self.codeBlockScanMargin)
         guard let scanRange = visibleCharacterRange(for: scanRect) else { return [] }
-        let panels = (pageDecorations?.codePanels(in: scanRange) ?? []).map { (rect: $0.rect, style: $0.style) }
+        let panels = pageDecorations?.codePanels(in: scanRange) ?? []
         if drawPassActive {
             drawPassCodeBlockPanels.append((dirtyRect, panels))
         }

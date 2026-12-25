@@ -11,7 +11,7 @@ enum EditingAction: Hashable {
     // How the words look.
     case bold, italic, underline, strikethrough, highlight, code
     // What to add at the caret.
-    case image, table, link, codeBlock, math, footnote, callout(MarkdownBlock.AlertKind), divider
+    case image, table, link, noteLink, codeBlock, math, footnote, callout(MarkdownBlock.AlertKind), divider
     case undo, redo
 
     static let textStyles: [EditingAction] = [.heading(1), .heading(2), .heading(3), .body]
@@ -42,6 +42,7 @@ enum EditingAction: Hashable {
         case .image: NSLocalizedString("Image", comment: "")
         case .table: NSLocalizedString("Table", comment: "")
         case .link: NSLocalizedString("Link", comment: "")
+        case .noteLink: NSLocalizedString("Link to Document", comment: "")
         case .math: NSLocalizedString("Math", comment: "")
         case .footnote: NSLocalizedString("Footnote", comment: "")
         case .callout(.note): NSLocalizedString("Note", comment: "")
@@ -74,6 +75,7 @@ enum EditingAction: Hashable {
         case .image: "photo"
         case .table: "tablecells"
         case .link: "link"
+        case .noteLink: "doc.text"
         case .math: "function"
         case .footnote: "textformat.superscript"
         case .callout(.note): "info.circle"
@@ -123,7 +125,7 @@ enum EditingAction: Hashable {
         case .code: .inlineCode
         case .image: .image
         case .table: .table
-        case .link: .link
+        case .link, .noteLink: .link
         case .codeBlock: .codeBlock
         case .math: .mathBlock
         case .footnote: .footnote

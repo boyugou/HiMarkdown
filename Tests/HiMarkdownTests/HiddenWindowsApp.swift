@@ -12,6 +12,7 @@ final class HiddenWindowsApp {
     let directory: URL
     let recovery: CrashRecoveryStore
     let disk = HeldDisk()
+    let trash: TemporaryTrash
     let sessionFile: URL
     private(set) var windows: DocumentWindows
     private(set) var broughtForward: [NSWindow] = []
@@ -24,7 +25,13 @@ final class HiddenWindowsApp {
     var newFolder: URL?
     /// The place that the person confirms in the system's save panel.
     var confirmPlace: (URL) -> URL? = { _ in nil }
+    /// The answer to the question about links to what has moved.
+    var updateLinks: (DocumentPrompts.LinksQuestion) -> DocumentPrompts.LinksAnswer = { _ in .init(updates: false) }
+    /// "3 in Notes: Budget.md" for each question.
+    private(set) var askedAboutLinks: [String] = []
     private(set) var reports: [String] = []
+    var deletesForGood = false
+    private(set) var askedAboutDeletion: [String] = []
 
     private var hosted: [UUID: NSWindow] = [:]
     private var startup = StartupDocumentRestoreCoordinator()
@@ -34,6 +41,7 @@ final class HiddenWindowsApp {
         directory = try makeMarkdownTextViewTemporaryDirectory().resolvingSymlinksInPath()
         recovery = CrashRecoveryStore(directory: directory.appendingPathComponent("Recovery"))
         sessionFile = directory.appendingPathComponent("Windows.json")
+        trash = TemporaryTrash(in: try makeMarkdownTextViewTemporaryDirectory())
         windows = DocumentWindows()
         relaunch()
     }
@@ -45,6 +53,7 @@ final class HiddenWindowsApp {
         broughtForward = []
         windows = DocumentWindows(
             sessions: WindowSessionStore(file: sessionFile), memory: disk.memory,
+            moveToTrash: { [trash] in try WorkspaceFileMutation.moveToTrash($0, fileManager: trash) },
             bringForward: { [weak self] in
                 self?.broughtForward.append($0)
                 self?.panels.keyWindow = $0
@@ -59,6 +68,7 @@ final class HiddenWindowsApp {
         XCTAssertEqual(panels.opened, [], "a panel would have opened")
         panels.end()
         try? FileManager.default.removeItem(at: directory)
+        try? FileManager.default.removeItem(at: trash.directory.deletingLastPathComponent())
     }
 
     private func closeAll() {
@@ -91,17 +101,17 @@ final class HiddenWindowsApp {
 
     /// Renames a file or a folder as the sidebar does.
     func rename(_ url: URL, to name: String) {
-        windows.relocate(url, { relocation in
-            _ = relocation.finish(try WorkspaceFileMutation.rename(url, to: name, isTaken: relocation.isTaken))
+        windows.relocate([url], { relocation in
+            _ = relocation.finish([try WorkspaceFileMutation.rename(url, to: name, isTaken: relocation.isTaken)])
         }, failed: { [weak self] in self?.reports.append($0.localizedDescription) })
     }
 
     /// Moves a file or a folder as dragging in the sidebar does.
     func move(_ url: URL, into folder: URL) {
         let destination = folder.appendingPathComponent(url.lastPathComponent)
-        windows.relocate(url, { relocation in
+        windows.relocate([url], { relocation in
             try WorkspaceFileMutation.move(url, to: destination)
-            _ = relocation.finish(destination)
+            _ = relocation.finish([destination])
         }, failed: { [weak self] in self?.reports.append($0.localizedDescription) })
     }
 
@@ -162,7 +172,7 @@ final class HiddenWindowsApp {
             externalFileFingerprint: MarkdownFileService().externalFileFingerprint,
             resolveBookmark: disk.resolveBookmark, rememberBookmark: disk.bookmarks.remember,
             rememberRecentDocument: { _ in }, fileAccess: disk.access,
-            enclosingFolderAccessURL: disk.enclosingFolder(of:)
+            enclosingFolderAccessURL: disk.enclosingFolder(of:), saveFileAs: { try disk.saveAs(&$0, to: $1) }
         )
         let view = ContentView(
             windowID: .constant(id), documentWindows: windows,
@@ -193,6 +203,16 @@ final class HiddenWindowsApp {
         prompts.newName = { [weak self] _ in self?.newName }
         prompts.newFolder = { [weak self] _ in self?.newFolder }
         prompts.confirmedPlace = { [weak self] in self?.confirmPlace($0) }
+        prompts.updatesLinks = { [weak self] question in
+            guard let self else { return .init(updates: false) }
+            let names = question.names.joined(separator: ", ")
+            askedAboutLinks.append("\(question.documents) in \(question.folder): \(names)")
+            return updateLinks(question)
+        }
+        prompts.deletesForGood = { [weak self] in
+            self?.askedAboutDeletion.append($0.lastPathComponent)
+            return self?.deletesForGood == true
+        }
         prompts.report = { [weak self] error, message in
             self?.reports.append("\(message) \(error.localizedDescription)")
         }
@@ -417,6 +437,14 @@ final class HeldDisk: @unchecked Sendable {
     }
 
     func save(_ document: inout MarkdownDocument, to url: URL) throws {
+        try write(url) { try MarkdownFileService().save(&document, to: url) }
+    }
+
+    func saveAs(_ document: inout MarkdownDocument, to url: URL) throws {
+        try write(url) { try MarkdownFileService().saveAs(&document, to: url, syntaxOptions: .default) }
+    }
+
+    private func write(_ url: URL, _ save: () throws -> Void) throws {
         let name = url.lastPathComponent
         let hold = lock.withLock { () -> Hold? in
             begun.append(name)
@@ -427,7 +455,7 @@ final class HeldDisk: @unchecked Sendable {
         defer { lock.withLock { finished.append(name) } }
         try check(url, .fileWriteNoPermission)
         if hold?.moment == .before { hold?.semaphore.wait() }
-        try MarkdownFileService().save(&document, to: url)
+        try save()
         if hold?.moment == .after { hold?.semaphore.wait() }
     }
 

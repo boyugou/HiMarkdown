@@ -38,8 +38,9 @@ extension MarkdownEditorController {
 extension EditorViewController {
     func holdEditing() { heldEditing = heldEditing ?? controller.editingPlace }
 
-    /// Called when the columns have changed and when the editor is on the screen again,
-    /// whichever comes last.
+    /// Called when the columns have changed, when the editor has appeared and when its text is in the
+    /// window again. The last of them counts, and which one that is differs: iOS 18 puts the
+    /// editor into the window after the columns have changed, and does not say that it appears.
     func resumeHeldEditing() {
         guard let place = heldEditing, !isMovingWithinWindow(), hasAppeared, viewIfLoaded?.window != nil else { return }
         heldEditing = nil

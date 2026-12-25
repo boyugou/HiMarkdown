@@ -14,6 +14,7 @@ final class MarkdownTextView: NSTextView, @preconcurrency NSTextFinderClient {
     /// MarkdownTextView+CodeLanguagePicker).
     var codeLanguagePickerPopover: NSPopover?
     var linkEditorPopover: NSPopover?
+    lazy var wikilinkNames = WikilinkNameList(editor: self)
     var placeholderText: String? { didSet { needsDisplay = true } }
     /// The space to the left of the text column. Nil centers the column.
     var leadingMargin: CGFloat? {
@@ -55,7 +56,7 @@ final class MarkdownTextView: NSTextView, @preconcurrency NSTextFinderClient {
     /// TextKit. See `visibleCharacterRange(for:)`.
     var drawPassActive = false
     var drawPassVisibleRanges: [(rect: NSRect, range: NSRange?)] = []
-    var drawPassCodeBlockPanels: [(rect: NSRect, panels: [(rect: NSRect, style: MarkdownCodeBlockBackground)])] = []
+    var drawPassCodeBlockPanels: [(rect: NSRect, panels: [MarkdownPageDecorations.CodePanel])] = []
     var tableOfContentsTrackingArea: NSTrackingArea?
     var tableOfContentsPointerInWindow: NSPoint?
     var tableOfContentsPointerTarget: ContentsPointerTarget?

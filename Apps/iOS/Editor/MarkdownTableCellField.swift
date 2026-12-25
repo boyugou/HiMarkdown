@@ -180,6 +180,20 @@ final class TableCellField: UITextView, UITextViewDelegate {
         if !revealAdjacentDelimiter(forward: false) { super.deleteBackward() }
     }
 
+    /// The system keeps Escape for its word suggestions and does not report the press. Only a
+    /// command that comes before them gets it. While a word is composed, Escape belongs to the
+    /// input method.
+    override var keyCommands: [UIKeyCommand]? {
+        guard markedTextRange == nil else { return nil }
+        let cancel = UIKeyCommand(
+            input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(cancelWithEscape)
+        )
+        cancel.wantsPriorityOverSystemBehavior = true
+        return [cancel]
+    }
+
+    @objc private func cancelWithEscape() { onCancel?() }
+
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
         let remaining = presses.filter { press in
             guard let key = press.key else { return true }

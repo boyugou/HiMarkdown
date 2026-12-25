@@ -6,6 +6,8 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-24
+
 ### Added
 
 - The iPhone and iPad keyboard capitalizes sentences, marks misspelled words, suggests words, and corrects them. Code, formulas, addresses, HTML, and front matter stay as typed. Correct Spelling Automatically in Settings turns the correction off.
@@ -15,8 +17,12 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - On the Mac, New Window (⌥⌘N) opens another window, and Open in New Window moves a document to a window of its own with its unsaved text, its insertion point, and its scroll position.
 - On the Mac, the File menu has Rename…, Move To…, and Duplicate. The open document follows its file, and no other file is ever replaced.
 - On the Mac, files and folders can be dragged to another folder of the sidebar. Open documents follow, and no other file is ever replaced. Undo (⌘Z) in the sidebar takes a move or a new name back.
+- On the Mac, Undo (⌘Z) in the sidebar brings back what you moved to the Trash there, so Hi Markdown no longer asks first. ⌘⌫ moves the selected file or folder to the Trash.
 - On the Mac, a document that you move keeps its pictures and links. Relative addresses in it change with its folder, also when a whole folder is moved.
+- On the Mac, links in other documents follow a file or folder that you rename or move in the open folder, with `[[Page]]` links and pictures. Hi Markdown asks first and says how many documents have such links. Settings → General can answer for you, and Undo in the sidebar takes the links back too.
+- On iPhone and iPad, links in other notes follow a note, picture, or folder that you rename or move, after a question. Settings can answer it for you. A renamed note keeps its links to itself.
 - `[[Page]]` finds its page anywhere in the folder, and `[[Page#Part]]` opens it at that heading. On iPhone and iPad, a tap on such a link opens the page, or makes it when nobody has written it yet. Before, the Mac looked only beside the document and made an empty page there when the real one was in another folder.
+- After `[[`, a list offers the documents of the folder and narrows as you type. `[[Page#` offers the headings of that page. Return or Tab writes the name, and Escape closes the list. On iPhone and iPad, **+ → Link to Document** does the same. `【【` from a Chinese or Japanese keyboard becomes `[[`.
 - On the Mac, all windows return at the next launch with their documents, insertion points, scroll positions, folder, and sidebar. Files on a disk that is not connected return once it is.
 - A new table on iPhone and iPad opens in its first cell. While a cell is edited, a menu adds, moves, and deletes rows and columns, aligns the column, and deletes the table.
 - A PDF has the paper size, margins, and page numbers that you choose: in the save panel on Mac, and in the settings on iPhone and iPad. Each Heading 1 can start a new page.
@@ -55,9 +61,13 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- On the Mac, a folder that you have moved to the Trash no longer opens from there, at the next launch or from Recent Folders. Before, what you wrote in it was saved in the Trash and lost when you emptied it. New documents no longer go into a folder in the Trash, either.
+- On the Mac, Save As brings a file back to the place where it was deleted, and Save asks for a place when the file is gone. Before, nothing happened.
 - On the Mac, a saved document keeps the tags, the color, and the creation date of its file. Before, every save removed them. The same is true of text that a shortcut appends on iPhone and iPad.
 - A document stays open when the window goes from one column to two: on a large iPhone turned on its side, and on an iPad when a narrow window is made wider. Before, it was saved and closed. Writing goes on where you were, in the text or in a table cell.
 - Pasting an address over selected words on iPhone and iPad links them. Before, the words were replaced.
+- On iPhone and iPad, Undo above the keyboard is available right after a change in a table cell. Before, the button stayed dimmed.
+- On an iPad with a keyboard, Escape leaves a table cell without a change right after typing, too. Before, the word suggestions took the key.
 - On the Mac, a table cell that you edit has the color of its row. When the app was light and the system dark, every second row turned black with black text.
 - Exported and shared files contain every Mermaid diagram on a busy device too. When a diagram was not drawn in time, the file had its source instead.
 - User journeys show their labels, messages with `$$` in a sequence diagram are no longer missing, and dates on the axis of a Gantt chart no longer run into each other.
@@ -66,6 +76,7 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - On the Mac, the spelling and substitution items in the Edit menu show a checkmark while they are on, and a choice applies to all documents and is kept. Before, it was lost with the tab.
 - The color behind highlighted words sits around the words and has rounded corners. On iPhone and iPad, so does the color behind inline code. Before, it stood too high.
 - Indented code in a quote or a callout has a panel like other code.
+- The language of a code block no longer covers a long last line of code. It stands in the top corner then, or is left out.
 - The title in `<details><summary>Title</summary>` on one line is shown, and so is text behind `</details>`. Before, both disappeared from the editor.
 - Links work in a PDF that is made on iPhone or iPad, both web addresses and links to a heading of the same document. In a PDF made on Mac, a link that continues on the next line no longer covers the text around it.
 - On iPhone and iPad, a table that continues on the next page of a PDF repeats its column labels, and no row is cut in half.

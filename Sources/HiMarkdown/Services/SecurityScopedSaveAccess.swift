@@ -76,15 +76,10 @@ struct SecurityScopedSaveAccess: @unchecked Sendable {
 
     func resolvedBookmarkIfAvailable(for url: URL) -> ResolvedSecurityScopedBookmark? {
         do {
-            let resolved = try resolveBookmark(url)
-            // A bookmark follows its file, so one whose file was moved to the Trash resolves
-            // into the Trash. Following it would load and autosave into a folder the user
-            // empties, hiding every later edit; treat the file as gone from its own path
-            // instead, which the save and external-change paths report as a deletion. A
-            // file the user opened from the Trash on purpose keeps resolving there.
-            if resolved.url.isInsideTrashFolder, !url.isInsideTrashFolder { return nil }
-            return resolved
-        } catch SecurityScopedBookmarkStore.BookmarkError.bookmarkMissing {
+            return try resolveBookmark(url)
+        } catch is SecurityScopedBookmarkStore.BookmarkError {
+            // A file in the Trash is gone from its own path, which saving and the look for
+            // outside changes report as a deletion.
             return nil
         } catch {
             // A stored bookmark that fails to resolve — corrupt data, made on a

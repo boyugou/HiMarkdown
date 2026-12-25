@@ -33,7 +33,7 @@ extension ContentView {
                     documentPositions: documentWindow.positions,
                     linkedHeading: linkedHeading,
                     onOpenLocalDocumentLink: followLocalDocumentLink,
-                    folderLinks: FolderLinkActions(follow: followWikilink, search: searchFolder(for:)),
+                    folderLinks: folderLinkActions,
                     workspaceImageAccess: WorkspaceImageAccess(
                         folderURL: workspaceFolder?.url, revision: workspaceImageAccessRevision
                     ),

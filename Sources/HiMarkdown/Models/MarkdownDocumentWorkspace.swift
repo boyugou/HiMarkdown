@@ -265,14 +265,21 @@ struct MarkdownDocumentWorkspace: Equatable {
         _ paths: [UUID: String], movedTo place: URL,
         _ followLinks: (inout MarkdownDocument, _ path: String) -> Void = { _, _ in }
     ) {
-        func update(_ document: inout MarkdownDocument) {
-            guard let path = paths[document.sessionID] else { return }
+        update(paths) { document, path in
             let url = place.appendingPath(below: path)
             followLinks(&document, path)
             document.fileURL = url
             // The tab and window titles read displayName; without this the old
             // file name lingers until the next save.
             document.displayName = url.lastPathComponent
+        }
+    }
+
+    /// Changes those documents where they are.
+    mutating func update(_ paths: [UUID: String], _ change: (inout MarkdownDocument, _ path: String) -> Void) {
+        func update(_ document: inout MarkdownDocument) {
+            guard let path = paths[document.sessionID] else { return }
+            change(&document, path)
         }
         for index in documents.indices { update(&documents[index]) }
         for index in recentlyClosedDocuments.indices { update(&recentlyClosedDocuments[index]) }
@@ -282,11 +289,11 @@ struct MarkdownDocumentWorkspace: Equatable {
     /// The file itself can be gone. The tab then has the only copy of the text,
     /// which another file with that name would replace. Tabs of `moving`, which
     /// is about to get the name, do not count.
-    func hasOpenDocument(at url: URL, besides moving: URL?) -> Bool {
+    func hasOpenDocument(at url: URL, besides moving: [URL]) -> Bool {
         documents.contains { document in
             guard let file = document.fileURL,
                   file.path(below: url) != nil || file.isSameDocument(as: url) else { return false }
-            return moving.flatMap { file.path(below: $0) } == nil
+            return !moving.contains { file.path(below: $0) != nil }
         }
     }
 

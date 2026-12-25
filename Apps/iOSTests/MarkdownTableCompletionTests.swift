@@ -69,9 +69,12 @@ final class MarkdownTableCompletionTests: XCTestCase {
 
         let undo = try XCTUnwrap(controller.textView.undoManager)
         XCTAssertTrue(undo.canUndo)
+        XCTAssertTrue(controller.editingControls.state.canUndo, "the button knows about it")
         undo.undo()
         XCTAssertEqual(controller.source, source)
         XCTAssertEqual(controller.activeCellField?.text, "Alpha")
+        XCTAssertFalse(controller.editingControls.state.canUndo)
+        XCTAssertTrue(controller.editingControls.state.canRedo)
     }
 
     func testTapAppendedRowCommitsThePreviousDraft() throws {

@@ -4,28 +4,7 @@ import XCTest
 
 /// Undo while the sidebar has the keyboard: a file that was dragged by accident
 /// returns, with its links as they were.
-final class SidebarUndoTests: HiddenWindowsTestCase {
-    private let text = "![Map](map.png) and [notes](../b/Other.md)"
-
-    private func openTwo() async throws -> (DocumentWindow, SidebarOutlineView) {
-        _ = try app.file("a/map.png", "")
-        let files = [try app.file("a/Plan.md", text), try app.file("b/Other.md", "Other")]
-        let window = try await app.open(
-            .files(files, folder: app.folder(app.directory)), showing: ["Plan.md", "Other.md"]
-        )
-        func outline(in view: NSView?) -> SidebarOutlineView? {
-            (view as? SidebarOutlineView) ?? view?.subviews.lazy.compactMap { outline(in: $0) }.first
-        }
-        // The second document brings the sidebar.
-        try await app.wait("the sidebar") { outline(in: window.window?.contentView) != nil }
-        return (window, try XCTUnwrap(outline(in: window.window?.contentView)))
-    }
-
-    private func isEnabled(_ command: Selector, in outline: SidebarOutlineView) -> (Bool, title: String) {
-        let item = NSMenuItem(title: "", action: command, keyEquivalent: "")
-        return (outline.validateUserInterfaceItem(item), item.title)
-    }
-
+final class SidebarUndoTests: SidebarWindowTestCase {
     func testAMovedFileReturnsWithItsLinks() async throws {
         let (window, outline) = try await openTwo()
         let old = app.url("a/Plan.md"), new = app.url("b/Plan.md")
@@ -94,7 +73,7 @@ final class SidebarUndoTests: HiddenWindowsTestCase {
         controller.actions.move([app.url("b/Itinerary.md")], app.url("a"))
         XCTAssertTrue(isEnabled(#selector(SidebarOutlineView.undo), in: outline).0)
         app.windows.forgetMoves(at: app.url("a"))
-        XCTAssertFalse(isEnabled(#selector(SidebarOutlineView.undo), in: outline).0, "it went to the Trash")
+        XCTAssertFalse(isEnabled(#selector(SidebarOutlineView.undo), in: outline).0, "another window has moved it")
     }
 
     func testAFileThatIsGoneCannotReturn() async throws {
@@ -106,27 +85,62 @@ final class SidebarUndoTests: HiddenWindowsTestCase {
         XCTAssertFalse(isEnabled(#selector(SidebarOutlineView.undo), in: outline).0)
     }
 
-    /// Going back one by one passes a state in which one of them is elsewhere.
-    func testDocumentsThatLinkToEachOtherReturnAsTheyWere() async throws {
+    /// They move together and return together, so no link is wrong in between.
+    func testDocumentsThatLinkToEachOtherMoveTogether() async throws {
         let (_, outline) = try await openTwo()
         let controller = try XCTUnwrap(outline.delegate as? SidebarListController)
         let first = try app.file("a/First.md", "[second](Second.md)")
         let second = try app.file("a/Second.md", "[first](First.md)\r\n\r\nEnd\r\n")
-        controller.actions.move([first, second], app.url("b"))
-        XCTAssertEqual(app.text(of: app.url("b/First.md")), "[second](../a/Second.md)")
-        XCTAssertEqual(app.text(of: app.url("b/Second.md")), "[first](First.md)\r\n\r\nEnd\r\n")
+        let picture = app.url("a/map.png")
+        _ = try app.file("a/First.md", "[second](Second.md) ![map](map.png)")
+        // One from another folder, and a folder with a file that was selected, too.
+        let third = try app.file("c/Third.md", "[first](../a/First.md) [in](deep/In.md)")
+        let inner = try app.file("c/deep/In.md", "[third](../Third.md)")
+        controller.actions.move([first, second, third, app.url("c/deep"), inner], app.url("b"))
+        func expectTogether(line: UInt = #line) {
+            XCTAssertEqual(app.text(of: app.url("b/First.md")), "[second](Second.md) ![map](../a/map.png)", line: line)
+            XCTAssertEqual(app.text(of: app.url("b/Second.md")), "[first](First.md)\r\n\r\nEnd\r\n", line: line)
+            XCTAssertEqual(app.text(of: app.url("b/Third.md")), "[first](First.md) [in](deep/In.md)", line: line)
+            XCTAssertEqual(app.text(of: app.url("b/deep/In.md")), "[third](../Third.md)", line: line)
+        }
+        expectTogether()
         outline.undo(nil)
-        outline.undo(nil)
-        XCTAssertEqual(app.text(of: first), "[second](Second.md)")
+        XCTAssertEqual(app.text(of: first), "[second](Second.md) ![map](map.png)")
         XCTAssertEqual(app.text(of: second), "[first](First.md)\r\n\r\nEnd\r\n")
+        XCTAssertEqual(app.text(of: third), "[first](../a/First.md) [in](deep/In.md)")
+        XCTAssertEqual(app.text(of: inner), "[third](../Third.md)")
+        XCTAssertFalse(isEnabled(#selector(SidebarOutlineView.undo), in: outline).0)
         outline.redo(nil)
-        XCTAssertEqual(app.text(of: app.url("b/First.md")), "[second](../a/Second.md)")
+        expectTogether()
 
         // What somebody has written since then is kept, and its links are found again.
-        _ = try app.file("b/First.md", "[second](../a/Second.md) and more")
+        _ = try app.file("b/First.md", "[second](Second.md) ![map](../a/map.png) and more")
         outline.undo(nil)
-        XCTAssertEqual(app.text(of: first), "[second](Second.md) and more")
+        XCTAssertEqual(app.text(of: first), "[second](Second.md) ![map](map.png) and more")
         XCTAssertEqual(app.reports, [])
+        XCTAssertTrue(app.exists(picture))
+    }
+
+    /// Nothing is left half done.
+    func testAllFilesMoveOrNone() async throws {
+        let (_, outline) = try await openTwo()
+        let controller = try XCTUnwrap(outline.delegate as? SidebarListController)
+        let first = try app.file("a/First.md", "[plan](Plan.md)"), other = try app.file("a/Other.md", "Mine")
+        controller.actions.move([first, other], app.url("b"))
+        XCTAssertEqual(app.reports.count, 1)
+        XCTAssertEqual(app.text(of: first), "[plan](Plan.md)")
+        XCTAssertEqual(app.text(of: other), "Mine")
+        XCTAssertEqual(app.text(of: app.url("b/Other.md")), "Other")
+        XCTAssertFalse(app.exists(app.url("b/First.md")))
+        XCTAssertFalse(isEnabled(#selector(SidebarOutlineView.undo), in: outline).0)
+
+        // One of them goes to the Trash later. The others can still return.
+        let second = try app.file("a/Second.md", "")
+        controller.actions.move([first, second], app.url("b"))
+        app.windows.forgetMoves(at: app.url("b/Second.md"))
+        try FileManager.default.removeItem(at: app.url("b/Second.md"))
+        outline.undo(nil)
+        XCTAssertEqual(app.text(of: first), "[plan](Plan.md)")
     }
 
     /// Nobody can tell which file an old encoding names, so it is reported.
@@ -173,6 +187,8 @@ final class SidebarUndoTests: HiddenWindowsTestCase {
         controller.actions.move([app.url("b/Plan.md")], app.url("c"))
         let foreign = try app.file("b/Plan.md", "Another")
         outline.undo(nil)
+        // It first waits until the links to what has moved are up to date.
+        try await app.wait("the report") { !self.app.reports.isEmpty }
         XCTAssertEqual(app.reports.count, 1)
         XCTAssertFalse(isEnabled(#selector(SidebarOutlineView.undo), in: outline).0)
         outline.undo(nil)

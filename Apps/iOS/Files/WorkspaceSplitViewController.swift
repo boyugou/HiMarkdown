@@ -42,6 +42,18 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
     private var activeFileChanges = 0
     private var hasDeferredDocumentTransition = false
 
+    let movedNotes = MovedNotes()
+
+    /// The person has renamed, moved or deleted these in this window, all in one step.
+    private func linksFollow(_ changes: [(from: URL, to: URL?)]) {
+        movedNotes.follow(changes, in: [MyFilesStore.documentsRoot] + locations.folders.map(\.url))
+    }
+
+    /// The text on the screen, which may not be saved yet.
+    var openNote: (file: URL, text: String)? {
+        currentEditor.flatMap { $0.isDocumentReady ? ($0.documentFileURL, $0.document.source) : nil }
+    }
+
     /// The root browser, for open-in / Handoff routing from the scene.
     var rootBrowser: MyFilesViewController { browser }
 
@@ -66,6 +78,7 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
         browser = MyFilesViewController(locations: locations)
         super.init(style: .doubleColumn)
         delegate = self
+        movedNotes.window = self
         browser.owner = self
         // Sidebar beside the document on a regular width; the browser can be
         // hidden to give the editor the full width.
@@ -312,6 +325,7 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
             guard let self, let editor, self.currentEditor === editor else { return }
             self.closeCurrentDocument()
         }
+        editor.onRename = { [weak self] in self?.linksFollow([($0, $1)]) }
         editor.isMovingWithinWindow = { [weak self] in self?.isChangingColumns ?? false }
         editor.reveal(request.target)
         currentEditor = editor
@@ -382,15 +396,17 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
     /// Waits for the last save before touching the open file or a containing folder. A
     /// document that is still being read follows the change. One close gate covers a
     /// whole batch, and requests that arrive meanwhile follow their item to its final
-    /// location.
+    /// location. `preparation` can take a while and holds up no other change.
     func changeFiles(
         _ items: [MyFilesItem], onCloseFailure: @escaping () -> Void = {},
+        after preparation: @escaping @MainActor () async -> Void = {},
         perform change: @escaping (@escaping ([(item: MyFilesItem, destination: URL?)]) -> Void) -> Void
     ) {
         let apply: CloseAction = { canProceed, finish in
             guard canProceed else { onCloseFailure(); finish(); return }
             self.activeFileChanges += 1
-            change { changed in
+            let changed: ([(item: MyFilesItem, destination: URL?)]) -> Void = { changed in
+                self.linksFollow(changed.filter { $0.item.url != $0.destination }.map { ($0.item.url, $0.destination) })
                 if let pending = self.pendingOpen {
                     for (item, newURL) in changed {
                         guard let relative = item.relativePath(to: pending.url) else { continue }
@@ -407,6 +423,14 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
                 if resume { self.hasDeferredDocumentTransition = false }
                 finish()
                 if resume { self.transitionDocument() }
+            }
+            Task {
+                await preparation()
+                await FileMoves.shared.inTurn {
+                    await withCheckedContinuation { done in
+                        change { changed($0); done.resume() }
+                    }
+                }
             }
         }
         guard let open = currentOpenDocumentURL, items.contains(where: { $0.relativePath(to: open) != nil }) else {
@@ -446,7 +470,7 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
         return proposedDisplayMode
     }
 
-    func splitViewControllerDidExpand(_ svc: UISplitViewController) { columnsDidChange() }
+    func splitViewControllerDidExpand(_ svc: UISplitViewController) { isChangingColumns = false }
 
     /// Collapsing to a compact width keeps the editor on top when a document is
     /// open, so rotating an iPad with a document open does not drop to the
@@ -459,13 +483,7 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
         return currentEditor != nil ? .secondary : .primary
     }
 
-    func splitViewControllerDidCollapse(_ svc: UISplitViewController) { columnsDidChange() }
-
-    private func columnsDidChange() {
-        isChangingColumns = false
-        // iOS 18 puts the editor into the window after this, and does not say so.
-        DispatchQueue.main.async { [weak self] in self?.currentEditor?.resumeHeldEditing() }
-    }
+    func splitViewControllerDidCollapse(_ svc: UISplitViewController) { isChangingColumns = false }
 
     // MARK: - UINavigationControllerDelegate
 
