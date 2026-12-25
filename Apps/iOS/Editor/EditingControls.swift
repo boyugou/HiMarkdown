@@ -44,6 +44,20 @@ final class EditingControls: NSObject {
         NotificationCenter.default.addObserver(
             self, selector: #selector(keyboardDidShow), name: UIResponder.keyboardDidShowNotification, object: nil
         )
+        // An edit is registered after its text has been drawn, and Command-Z of a keyboard asks nobody here.
+        for change in [
+            Notification.Name.NSUndoManagerDidCloseUndoGroup, .NSUndoManagerDidUndoChange, .NSUndoManagerDidRedoChange
+        ] {
+            NotificationCenter.default.addObserver(
+                self, selector: #selector(historyDidChange), name: change, object: nil
+            )
+        }
+    }
+
+    @objc private func historyDidChange(_ change: Notification) {
+        guard let manager = change.object as? UndoManager, manager === textView.undoManager,
+              manager.canUndo != state.canUndo || manager.canRedo != state.canRedo else { return }
+        refresh()
     }
 
     /// Call when the text, the selection or the undo history changed.
