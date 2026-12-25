@@ -66,6 +66,7 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - On the Mac, a saved document keeps the tags, the color, and the creation date of its file. Before, every save removed them. The same is true of text that a shortcut appends on iPhone and iPad.
 - A document stays open when the window goes from one column to two: on a large iPhone turned on its side, and on an iPad when a narrow window is made wider. Before, it was saved and closed. Writing goes on where you were, in the text or in a table cell.
 - Pasting an address over selected words on iPhone and iPad links them. Before, the words were replaced.
+- On iPhone and iPad, Undo above the keyboard is available right after a change in a table cell. Before, the button stayed dimmed.
 - On an iPad with a keyboard, Escape leaves a table cell without a change right after typing, too. Before, the word suggestions took the key.
 - On the Mac, a table cell that you edit has the color of its row. When the app was light and the system dark, every second row turned black with black text.
 - Exported and shared files contain every Mermaid diagram on a busy device too. When a diagram was not drawn in time, the file had its source instead.
