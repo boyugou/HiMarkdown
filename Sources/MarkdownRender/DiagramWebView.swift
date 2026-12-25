@@ -25,8 +25,18 @@ final class DiagramWebView: NSObject, WKNavigationDelegate {
     private let window: NSWindow
     #endif
 
+    private let began = ContinuousClock.now
+    private static var count = 0
+    private var number = 0
+    private func note(_ text: String) {
+        print("DIAGRAM \(number) \(ContinuousClock.now - began) \(text)")
+    }
+
     static func draw(_ source: String, look: DiagramLook, script: String) async -> DiagramDrawing<Diagram> {
         let view = DiagramWebView()
+        count += 1
+        view.number = count
+        view.describeWindow()
         defer { view.close() }
         return await view.draw(DiagramPage.html(source: source, look: look, script: script))
     }
@@ -56,7 +66,20 @@ final class DiagramWebView: NSObject, WKNavigationDelegate {
         webView.navigationDelegate = self
     }
 
+    private func describeWindow() {
+        #if !canImport(AppKit)
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        for scene in scenes {
+            for window in scene.windows {
+                note("window \(type(of: window)) \(window.frame.size) hidden \(window.isHidden) key \(window.isKeyWindow) alpha \(window.alpha) used \(window === webView.window)")
+            }
+        }
+        note("app \(UIApplication.shared.applicationState.rawValue) scenes \(scenes.map(\.activationState.rawValue)) in window \(webView.window != nil)")
+        #endif
+    }
+
     private func close() {
+        note("close")
         webView.navigationDelegate = nil
         #if canImport(AppKit)
         window.contentView = nil
@@ -78,7 +101,13 @@ final class DiagramWebView: NSObject, WKNavigationDelegate {
             self.loading = loading
             webView.loadHTMLString(html, baseURL: nil)
         }
-        guard let report = await report() else { return .unanswered }
+        note("loaded, loading \(webView.isLoading) stopped \(isStopped)")
+        guard let report = await report() else {
+            note("no report")
+            describeWindow()
+            return .unanswered
+        }
+        note("report \(report.error ?? "fine")")
         guard let width = report.width, let height = report.height, let svg = report.svg, width > 0, height > 0 else {
             return .refused
         }
@@ -93,6 +122,7 @@ final class DiagramWebView: NSObject, WKNavigationDelegate {
         let pdf: Data? = await answer(orElse: nil) { answer in
             webView.createPDF(configuration: options) { answer.give(try? $0.get()) }
         }
+        note("pdf \(pdf?.count ?? -1)")
         return pdf.flatMap(DiagramPicture.init(pdf:)).map { .drawn(Diagram(picture: $0, svg: svg)) } ?? .unanswered
     }
 
@@ -102,6 +132,14 @@ final class DiagramWebView: NSObject, WKNavigationDelegate {
         while ContinuousClock.now < deadline, !isStopped {
             let text: String? = await answer(orElse: nil) { answer in
                 webView.evaluateJavaScript("window.diagram || null") { value, _ in answer.give(value as? String) }
+            }
+            if text == nil {
+                let state: String? = await answer(orElse: "unanswered") { answer in
+                    webView.evaluateJavaScript("document.readyState + ' ' + document.visibilityState + ' ' + (typeof window.mermaid)") { value, error in
+                        answer.give("\(value ?? "nil") \(error.map { "\($0)" } ?? "")")
+                    }
+                }
+                note("state \(state ?? "")")
             }
             if let text { return try? JSONDecoder().decode(Report.self, from: Data(text.utf8)) }
             try? await Task.sleep(for: .milliseconds(30))
@@ -143,6 +181,7 @@ final class DiagramWebView: NSObject, WKNavigationDelegate {
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         isStopped = true
+        note("process ended")
         loading?.give(())
     }
 }

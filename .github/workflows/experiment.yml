@@ -1,0 +1,40 @@
+name: Experiment
+on:
+  push:
+    branches: [experiment/diagram]
+permissions:
+  contents: read
+jobs:
+  diagram:
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2]
+    name: iOS 18 ${{ matrix.machine }}
+    runs-on: macos-15
+    timeout-minutes: 120
+    env:
+      BUILD_JOBS: 6
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - run: command -v xcodegen || brew install xcodegen
+      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+      - name: Repeat
+        run: |
+          udid="$(xcrun simctl list devices available --json | jq -r '[.devices | to_entries[]
+            | select(.key | test("iOS-18-")) | .value[] | select(.name | startswith("iPhone"))][-1].udid')"
+          mkdir -p logs
+          only="--test DiagramDrawingTests --test DocumentConflictTests --test DocumentExportPDFPaginationTests"
+          for run in $(seq 1 24); do
+            skip=""; [ "$run" = 1 ] || skip="--skip-build"
+            ./script/ios_test.sh $only $skip --destination "platform=iOS Simulator,id=$udid" > logs/out.txt 2>&1 && result=passed || result=failed
+            echo "run $run $result $(grep -c . logs/out.txt)"
+            tail -2 logs/out.txt
+            cp build/test-logs/ios-test.log "logs/$run-$result.log" || true
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diagram-${{ matrix.machine }}
+          path: logs
