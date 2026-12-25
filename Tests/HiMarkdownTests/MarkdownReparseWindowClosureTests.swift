@@ -10,6 +10,15 @@ final class MarkdownReparseWindowClosureTests: XCTestCase {
         assertEditMatchesFullParse(in: "---\na: b\n```\ncode\n```\ntext\n", at: 13, inserting: "---\n")
     }
 
+    /// The parser reads a line separator as text, so the line goes on after it.
+    func testACommentCanEndBehindALineSeparatorInCode() {
+        for separator in ["\u{2028}", "\u{2029}", "\u{85}", "\u{0B}", "\u{0C}"] {
+            let start = "<!-- a\n```\na\(separator)b c\n```\ntext\n"
+            let place = (start as NSString).range(of: "b c")
+            assertEditMatchesFullParse(in: start, at: NSMaxRange(place), inserting: "-->")
+        }
+    }
+
     func testALineThatBecomesTextJoinsTheUnderlinedHeadingBelow() {
         assertEditMatchesFullParse(in: ": a\nb\n===\n\ntext\n", at: 0, deleting: 2, inserting: "")
         assertEditMatchesFullParse(in: ": a\nb\n===\n\ntext\n", at: 0, deleting: 2, inserting: "#")

@@ -192,7 +192,7 @@ private struct SourceLines {
 
     func text(_ line: NSRange) -> Substring {
         let text = source.substring(with: line)
-        return text.prefix { !$0.isNewline }
+        return text.prefix { !["\n", "\r", "\r\n"].contains($0) }
     }
 
     func isBlank(_ line: NSRange) -> Bool {
