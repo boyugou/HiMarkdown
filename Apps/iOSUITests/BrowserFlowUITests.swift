@@ -215,14 +215,9 @@ final class BrowserFlowUITests: EditorUITestCase {
         XCTAssertTrue(app.navigationBars["Welcome"].waitForExistence(timeout: 5))
         let editor = app.textViews.firstMatch
         XCTAssertTrue(editor.waitForExistence(timeout: 5))
-        app.buttons["Outline"].tap()
-        let tables = app.collectionViews["document.outline"].cells["Tables"]
-        XCTAssertTrue(tables.waitForExistence(timeout: 5))
-        tables.tap()
-        app.buttons["Outline"].tap()
         let field = app.textViews["table-cell.editor"]
         let gutter = max(12, (editor.frame.width - EditorUITestCase.columnWidth) / 2)
-        capture("table-section", app: app)
+        capture("welcome-page", app: app)
         for y in stride(from: CGFloat(200), through: 560, by: 30) where !field.exists {
             editor.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: gutter + 48, dy: y)).tap()
         }

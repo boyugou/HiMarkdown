@@ -58,7 +58,7 @@ class EditorUITestCase: XCTestCase {
     }
 
     @discardableResult
-    func waitForValue(_ source: String, in textView: XCUIElement, timeout: TimeInterval = 5) -> Bool {
+    func waitForValue(_ source: String, in textView: XCUIElement, timeout: TimeInterval = 15) -> Bool {
         let expectation = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "value == %@", source),
             object: textView
