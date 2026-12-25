@@ -1,0 +1,38 @@
+name: Experiment
+on:
+  push:
+    branches: [experiment/ipad-undo]
+permissions:
+  contents: read
+jobs:
+  undo:
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1]
+    name: iPad ${{ matrix.machine }}
+    runs-on: xcode-27
+    timeout-minutes: 120
+    env:
+      BUILD_JOBS: 6
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - run: command -v xcodegen || brew install xcodegen
+      - name: Repeat
+        run: |
+          mkdir -p logs
+          only="--test TableCellEditingUITests/testTappingAGridCellEditsTheTable"
+          for run in $(seq 1 8); do
+            skip=""; [ "$run" = 1 ] || skip="--skip-build"
+            rm -f /tmp/hm-watch.log
+            ./script/ios_test.sh --ipad $only $skip > logs/out.txt 2>&1 && result=passed || result=failed
+            echo "run $run $result"; cat logs/out.txt
+            cp build/test-logs/ios-test.log "logs/$run-$result.log" || true
+            cp /tmp/hm-watch.log "logs/$run-$result-watch.log" || true
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ipad-undo-${{ matrix.machine }}
+          path: logs

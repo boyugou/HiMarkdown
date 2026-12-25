@@ -206,6 +206,7 @@ final class TableCellField: UITextView, UITextViewDelegate {
     /// Shift+Return share a character with their unmodified shortcuts.
     func handleCellKey(_ key: UIKeyboardHIDUsage, modifiers: UIKeyModifierFlags) -> Bool {
         let flags = modifiers.subtracting(.alphaShift)
+        zzLog("cell key \(key.rawValue) flags \(modifiers.rawValue) marked \(markedTextRange != nil) text \(text ?? "")")
         if key == .keyboardZ, flags == .command || flags == [.command, .shift] {
             return onDocumentHistory?(self, flags.contains(.shift)) == true
         }

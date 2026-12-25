@@ -63,6 +63,7 @@ extension MarkdownEditorController {
         state.isCodeBlock = typingRegion(at: caret) == .codeBlock
         state.inlineStyles = inlineStylesAtCaret()
         state.canUndo = textView.undoManager?.canUndo == true
+        zzLog("state \(state.canUndo) first \(textView.isFirstResponder) cell \(activeCellField != nil)")
         state.canRedo = textView.undoManager?.canRedo == true
         return state
     }

@@ -12,6 +12,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        UndoManager.zzWatch()
         // Seed the welcome document once, before any scene connects and restores
         // its last-opened file, so a first launch opens to it instead of an
         // empty store.

@@ -136,6 +136,7 @@ extension MarkdownEditorController {
                 field?.removeFromSuperview()
                 return
             }
+            zzLog("performEdit manager \(manager as Any) enabled \(manager?.isUndoRegistrationEnabled as Any) undoing \(manager?.isUndoing as Any) level \(manager?.groupingLevel as Any) changed \(parseCache.characterRevision != revision)")
             guard parseCache.characterRevision != revision else {
                 activeCellField = field
                 return
@@ -150,6 +151,7 @@ extension MarkdownEditorController {
                     manager: manager
                 )
             }
+            zzLog("registered \(manager?.canUndo as Any)")
             restoredTableCell = after.cell.map { _ in (after, parseCache.characterRevision) }
             if hadFocus || field != nil { openPendingTableCell() }
             field?.removeFromSuperview()
