@@ -41,6 +41,24 @@ Tapping the title above a document renames any document except a single outside 
 because the app has no permission for the folder around it. `MarkdownUIDocument.move`
 moves the open file through file coordination, so typing continues while it happens.
 
+## Links to what is renamed or moved
+
+After a rename or a move in the app, `LinksToMovedNotes` reads the notes of the same
+folder, which is My Files or an added one, and finds those whose links lead to the old
+place. The rules for links are those of the [Mac](spec/files-workspace-appearance.md):
+`MarkdownMovedLinks` in `EditorKit` serves both. `MovedNotes` asks once whether to update
+them. **Settings → When a linked file is renamed or moved** answers for good.
+
+The changes are written through file coordination, away from the main thread, and each
+file is read again just before. An open note saves its text first and takes the change
+in like one from another app. `FileMoves` lets all windows rename, move and write links one
+after another, because the notes are found by their places. A question holds nothing up:
+when something else moves meanwhile, a new one comes for all of it.
+
+Notes that are only in iCloud are left out, because reading them would download them. A
+note that is itself moved gets five seconds to arrive, since its own relative links need a
+change. The app names those that did not come in time.
+
 ## Files and folders outside the app
 
 A document opened from the Files app, or through **… › Open from Files…**, is edited

@@ -1,3 +1,4 @@
+import EditorKit
 import MarkdownRender
 import PlatformKit
 import SwiftUI
@@ -19,6 +20,7 @@ struct MarkdownSettingsView: View {
     @State private var smartPunctuation: Bool = EditorPreferenceStore.smartPunctuation
     @State private var loadRemoteImages: Bool = EditorPreferenceStore.loadRemoteImages
     @State private var preferEmDashes: Bool = EditorPreferenceStore.preferEmDashes
+    @State private var movedLinks: MovedLinksPolicy = EditorPreferenceStore.movedLinks
 
     private let themes = EditorTheme.builtInThemes
 
@@ -31,6 +33,7 @@ struct MarkdownSettingsView: View {
                 spellingSection
                 punctuationSection
                 imagesSection
+                linksSection
                 PDFSettingsSection()
                 aboutSection
             }
@@ -177,6 +180,21 @@ struct MarkdownSettingsView: View {
             Text(L(
                 "As you type, straight quotes become curly quotes and two hyphens become an en dash (–). Prefer Em Dashes makes them an em dash (—) instead."
             ))
+        }
+    }
+
+    private var linksSection: some View {
+        Section {
+            Picker(L("When a linked file is renamed or moved"), selection: $movedLinks) {
+                Text(L("Ask")).tag(MovedLinksPolicy.ask)
+                Text(L("Update Links")).tag(MovedLinksPolicy.update)
+                Text(L("Leave Links Unchanged")).tag(MovedLinksPolicy.leave)
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+            .onChange(of: movedLinks) { _, newValue in EditorPreferenceStore.movedLinks = newValue }
+        } header: {
+            Text(L("When a linked file is renamed or moved"))
         }
     }
 

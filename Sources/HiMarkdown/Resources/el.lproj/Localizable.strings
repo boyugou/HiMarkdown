@@ -95,7 +95,6 @@
 "Open the native replace interface." = "Άνοιγμα του εγγενούς περιβάλλοντος αντικατάστασης.";
 "Find in Folder…" = "Εύρεση στον φάκελο…";
 "If you don't save, your changes to %@ will be permanently discarded." = "Αν δεν αποθηκεύσετε, οι αλλαγές σας στο %@ θα απορριφθούν οριστικά.";
-"You can restore it from the Trash." = "Μπορείτε να το επαναφέρετε από τον Κάδο απορριμμάτων.";
 "Editor Width" = "Πλάτος επεξεργαστή";
 "Export as HTML" = "Εξαγωγή ως HTML";
 "Export" = "Εξαγωγή";
@@ -514,7 +513,6 @@
 "Export as EPUB…" = "Εξαγωγή ως EPUB…";
 "Export as EPUB" = "Εξαγωγή ως EPUB";
 "Export this document as an EPUB e-book." = "Εξαγωγή αυτού του εγγράφου ως e-book EPUB.";
-"Move “%@” to the Trash?" = "Μετακίνηση του «%@» στον Κάδο απορριμμάτων;";
 "LaTeX math delimiters (\\(…\\), \\[…\\])" = "Οριοθέτες μαθηματικών LaTeX (\\(…\\), \\[…\\])";
 "Restore the default writing column width." = "Επαναφορά του προεπιλεγμένου πλάτους της στήλης γραφής.";
 "Toggle blockquote formatting." = "Εναλλαγή μορφοποίησης παράθεσης.";

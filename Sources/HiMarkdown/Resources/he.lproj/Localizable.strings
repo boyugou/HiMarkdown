@@ -95,7 +95,6 @@
 "Open the native replace interface." = "פתיחת ממשק ההחלפה המקורי.";
 "Find in Folder…" = "חיפוש בתיקייה…";
 "If you don't save, your changes to %@ will be permanently discarded." = "אם לא תשמור, השינויים שלך ב‑%@ יבוטלו לצמיתות.";
-"You can restore it from the Trash." = "ניתן לשחזר אותו מסל האשפה.";
 "Editor Width" = "רוחב העורך";
 "Export as HTML" = "ייצוא כ‑HTML";
 "Export" = "ייצוא";
@@ -514,7 +513,6 @@
 "Export as EPUB…" = "ייצוא כ-EPUB…";
 "Export as EPUB" = "ייצוא כ-EPUB";
 "Export this document as an EPUB e-book." = "ייצוא מסמך זה כספר אלקטרוני EPUB.";
-"Move “%@” to the Trash?" = "להעביר את „%@” לסל האשפה?";
 "LaTeX math delimiters (\\(…\\), \\[…\\])" = "תוחמי נוסחאות LaTeX‏ (\\(…\\),‏ \\[…\\])";
 "Restore the default writing column width." = "שחזור רוחב ברירת המחדל של עמודת הכתיבה.";
 "Toggle blockquote formatting." = "החלפת מצב עיצוב ציטוט.";

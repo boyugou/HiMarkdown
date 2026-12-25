@@ -95,7 +95,6 @@
 "Open the native replace interface." = "Fungua kiolesura asilia cha kubadilisha.";
 "Find in Folder…" = "Tafuta katika Folda…";
 "If you don't save, your changes to %@ will be permanently discarded." = "Usipohifadhi, mabadiliko yako kwa %@ yatatupwa kabisa.";
-"You can restore it from the Trash." = "Unaweza kuirejesha kutoka kwenye Pipa la Taka.";
 "Editor Width" = "Upana wa Kihariri";
 "Export as HTML" = "Hamisha kama HTML";
 "Export" = "Hamisha";
@@ -514,7 +513,6 @@
 "Export as EPUB…" = "Hamisha kama EPUB…";
 "Export as EPUB" = "Hamisha kama EPUB";
 "Export this document as an EPUB e-book." = "Hamisha hati hii kama e-kitabu cha EPUB.";
-"Move “%@” to the Trash?" = "Sogeza “%@” kwenye Pipa la Taka?";
 "LaTeX math delimiters (\\(…\\), \\[…\\])" = "Vitenganishi vya hisabati vya LaTeX (\\(…\\), \\[…\\])";
 "Restore the default writing column width." = "Rejesha upana wa chaguomsingi wa safu ya kuandikia.";
 "Toggle blockquote formatting." = "Washa/zima uumbizaji wa nukuu ya kizuizi.";

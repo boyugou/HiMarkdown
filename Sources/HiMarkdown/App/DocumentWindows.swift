@@ -27,12 +27,17 @@ final class DocumentWindow {
         let autoSave: AutoSaveScheduler
         /// Finds what this window has in a file or folder before that gets another place.
         let follow: @MainActor (URL) -> FileFollower
+        /// Finds what this window has of documents whose links change.
+        let relink: @MainActor (MovedDocumentLinks) -> FileFollower
+        /// Compares the open documents with their files.
+        let lookForFileChanges: @MainActor () -> Void
     }
 
     var id: UUID
     var host: HostingWindowBox?
     let positions = EditorDocumentPositions()
     let folderUndo = SidebarUndo()
+    let movedLinks = MovedLinksWork()
     /// The session of the last run while its files are still being read.
     var returningSession: WindowSession?
     /// The tab that session put in front.
@@ -60,10 +65,11 @@ struct FileFollower {
     let follow: @MainActor (_ new: URL, MovedDocumentLinks) -> Void
 }
 
+/// Files and folders that get another place in one step.
 struct FileRelocation {
     let isTaken: @MainActor (URL) -> Bool
-    /// Returns what the way back needs.
-    let finish: @MainActor (_ new: URL) -> MovedDocumentLinks.Texts
+    /// Gets all new places in the order of the old ones, and returns what the way back needs of each.
+    let finish: @MainActor (_ new: [URL]) -> [MovedDocumentLinks.Texts]
 }
 
 /// The document windows of the app. Keeps one file from being edited in two of
@@ -81,6 +87,8 @@ final class DocumentWindows {
     private(set) lazy var fileWork = DocumentFileWork(windows: { [weak self] in self?.windows ?? [] })
     private let sessions: WindowSessionStore?
     private let memory: MovedFileMemory?
+    /// Returns the place in the Trash.
+    let moveToTrash: @MainActor (URL) throws -> URL?
     private let bringForward: @MainActor (NSWindow) -> Void
     private let chooseFile: @MainActor () -> URL?
     private let chooseFolder: @MainActor () -> URL?
@@ -91,6 +99,7 @@ final class DocumentWindows {
     init(
         sessions: WindowSessionStore? = nil,
         memory: MovedFileMemory? = nil,
+        moveToTrash: @escaping @MainActor (URL) throws -> URL? = { try WorkspaceFileMutation.moveToTrash($0) },
         bringForward: @escaping @MainActor (NSWindow) -> Void = { window in
             NSApp.activate(ignoringOtherApps: true)
             if window.isMiniaturized { window.deminiaturize(nil) }
@@ -101,6 +110,7 @@ final class DocumentWindows {
     ) {
         self.sessions = sessions
         self.memory = memory
+        self.moveToTrash = moveToTrash
         self.bringForward = bringForward
         self.chooseFile = chooseFile
         self.chooseFolder = chooseFolder
@@ -119,6 +129,7 @@ final class DocumentWindows {
         registered.removeAll { $0 === window }
         // They hold the window's content, which has the window in turn.
         window.actions = nil
+        window.movedLinks.end()
         sessions?.remove(window.id)
         DispatchQueue.main.async { [fileWork] in fileWork.performReadyWork() }
     }
@@ -186,7 +197,7 @@ final class DocumentWindows {
     /// Whether a document has this name, so that no other file may get it. The
     /// file itself can be gone: the tab then has the only copy of the text.
     /// Documents of `moving`, which is about to get the name, do not count.
-    func isTaken(_ url: URL, besides moving: URL? = nil) -> Bool {
+    func isTaken(_ url: URL, besides moving: [URL] = []) -> Bool {
         windows.contains { $0.actions?.workspace().hasOpenDocument(at: url, besides: moving) == true }
     }
 
@@ -210,41 +221,75 @@ final class DocumentWindows {
 
     // MARK: Files that change
 
-    /// Changes `place`, a file or a folder, while no window writes in it.
-    /// `change` calls `finish` with the new place, as long as it has access to it.
+    /// Changes these places, files or folders, while no window writes in them.
+    /// `change` calls `finish` with the new places, as long as it has access to them.
     /// `failed` can also get `MovedDocumentLinks.Missed`: the change is made then.
-    /// `returning` has the texts of the change that this one takes back.
+    /// `returning` has the texts of the change that this one takes back, for each place.
     func relocate(
-        _ place: URL,
-        returning: MovedDocumentLinks.Texts = [:],
+        _ places: [URL],
+        returning: [MovedDocumentLinks.Texts] = [],
+        isElsewhere: @escaping MovedDocumentLinks.Check = { _, _ in false },
         _ change: @escaping @MainActor (FileRelocation) throws -> Void,
         failed: @escaping @MainActor (Error) -> Void
     ) {
-        changeFiles(at: place, { [weak self] in
+        changeFiles(at: places, { [weak self] in
             guard let self else { return }
             // The old names lead nowhere once the change is made.
-            let followers = windows.compactMap { $0.actions?.follow(place) }
-            let resolved = place.canonicalDocumentPath
+            let followers = places.map { place in windows.compactMap { $0.actions?.follow(place) } }
+            let resolved = places.map(\.canonicalDocumentPath)
             var missed: [URL] = []
             try change(FileRelocation(
-                isTaken: { [self] in isTaken($0, besides: place) },
+                isTaken: { [self] in isTaken($0, besides: places) },
                 finish: { [self] new in
-                    guard new.standardizedFileURL != place.standardizedFileURL else { return [:] }
-                    var links = MovedDocumentLinks(
-                        from: place, to: new, returning: returning,
-                        syntaxOptions: EditorPreferences.currentMarkdownSyntax()
-                    )
-                    links.rewriteFiles(open: followers.flatMap(\.documents))
-                    missed = links.missed
-                    let moves = [FileMove(from: place, to: new), FileMove(from: resolved, to: new)]
-                    memory?.follow(moves + followers.flatMap { $0.moves(new) })
-                    followers.forEach { $0.follow(new, links) }
-                    forgetMoves(at: place)
-                    return links.texts
+                    let step = zip(places, new).map(FileMove.init)
+                    return step.indices.map { index in
+                        let (move, followers) = (step[index], followers[index])
+                        guard move.to.standardizedFileURL != move.from.standardizedFileURL else { return [:] }
+                        var links = MovedDocumentLinks(
+                            move, in: step, returning: returning.indices.contains(index) ? returning[index] : [:],
+                            syntaxOptions: EditorPreferences.currentMarkdownSyntax(), isElsewhere: isElsewhere
+                        )
+                        links.rewriteFiles(open: followers.flatMap(\.documents))
+                        missed += links.missed
+                        let moves = [move, FileMove(from: resolved[index], to: move.to)]
+                        memory?.follow(moves + followers.flatMap { $0.moves(move.to) })
+                        followers.forEach { $0.follow(move.to, links) }
+                        forgetMoves(at: move.from)
+                        return links.texts
+                    }
                 }
             ))
             if !missed.isEmpty { throw MovedDocumentLinks.Missed(files: missed) }
         }, failed: failed)
+    }
+
+    /// Changes links of documents that stay where they are, while no window writes in them.
+    /// `isNeeded` is asked then, and `done` can wait until other windows save again.
+    func update(
+        _ links: MovedDocumentLinks,
+        access: @escaping @MainActor (() -> Void) -> Void,
+        isNeeded: @escaping @MainActor () -> Bool,
+        done: @escaping @MainActor (MovedDocumentLinks) -> Void
+    ) {
+        fileWork.perform(concerning: { document in
+            document.fileURL?.path(below: links.folder).map(links.concerns) == true
+        }, { [weak self] in
+            guard let self, isNeeded() else { return nil }
+            var links = links
+            let followers = windows.compactMap { $0.actions?.relink(links) }
+            access { links.rewriteFiles(open: followers.flatMap(\.documents)) }
+            followers.forEach { $0.follow(links.folder, links) }
+            return { [links] in done(links) }
+        })
+    }
+
+    /// What has not been saved yet of documents in `folder`, by their paths from there.
+    func unsavedTexts(in folder: URL) -> [String: [String]] {
+        let ignoresCase = folder.isOnVolumeIgnoringCase
+        return windows.flatMap(\.documents).filter(\.isDirty).reduce(into: [:]) { texts, document in
+            guard let path = document.fileURL?.canonicalDocumentPath.path(below: folder) else { return }
+            texts[MovedDocumentLinks.key(path, ignoresCase: ignoresCase), default: []].append(document.text)
+        }
     }
 
     /// Something else can be at this place from now on, which no sidebar may move back.
@@ -252,13 +297,18 @@ final class DocumentWindows {
         windows.forEach { $0.folderUndo.forgetChanges(at: place) }
     }
 
+    /// A file has gone, or is back. Its document can be open in any window.
+    func lookForFileChanges() {
+        windows.forEach { $0.actions?.lookForFileChanges() }
+    }
+
     func changeFiles(
-        at place: URL, _ change: @escaping @MainActor () throws -> Void,
+        at places: [URL], _ change: @escaping @MainActor () throws -> Void,
         failed: @escaping @MainActor (Error) -> Void
     ) {
         fileWork.perform(concerning: { document in
             guard let file = document.fileURL else { return false }
-            return file.path(below: place) != nil || file.isSameDocument(as: place)
+            return places.contains { file.path(below: $0) != nil || file.isSameDocument(as: $0) }
         }, {
             do {
                 try change()

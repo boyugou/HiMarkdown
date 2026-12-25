@@ -95,7 +95,6 @@
 "Open the native replace interface." = "मूळ बदला इंटरफेस उघडा.";
 "Find in Folder…" = "फोल्डरमध्ये शोधा…";
 "If you don't save, your changes to %@ will be permanently discarded." = "तुम्ही सेव्ह न केल्यास, %@ मधील तुमचे बदल कायमचे टाकून दिले जातील.";
-"You can restore it from the Trash." = "तुम्ही ते कचऱ्यातून पुनर्संचयित करू शकता.";
 "Editor Width" = "एडिटर रुंदी";
 "Export as HTML" = "HTML म्हणून निर्यात करा";
 "Export" = "निर्यात करा";
@@ -514,7 +513,6 @@
 "Export as EPUB…" = "EPUB म्हणून निर्यात करा…";
 "Export as EPUB" = "EPUB म्हणून निर्यात करा";
 "Export this document as an EPUB e-book." = "हा दस्तऐवज EPUB ई-पुस्तक म्हणून निर्यात करा.";
-"Move “%@” to the Trash?" = "“%@” कचऱ्यात हलवायचे?";
 "LaTeX math delimiters (\\(…\\), \\[…\\])" = "LaTeX गणित डिलिमिटर (\\(…\\), \\[…\\])";
 "Restore the default writing column width." = "डीफॉल्ट लेखन स्तंभ रुंदी पुनर्संचयित करा.";
 "Toggle blockquote formatting." = "अवतरण स्वरूपण टॉगल करा.";

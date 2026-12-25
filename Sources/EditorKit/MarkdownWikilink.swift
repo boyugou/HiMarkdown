@@ -10,17 +10,20 @@ public struct MarkdownWikilink: Equatable, Sendable {
     public let path: [String]
     /// The heading as ``MarkdownHeadingAnchor`` finds it, such as `#food`.
     public let heading: String?
+    /// The heading as it is written behind the page, or nothing.
+    let writtenHeading: String
     private let target: String
 
     /// `target` is the text between the brackets without a label.
     public init?(target: String) {
-        self.init(target: target, hasHeading: true)
+        self.init(target: target, mark: target.firstIndex(of: "#"))
     }
 
-    private init?(target: String, hasHeading: Bool) {
+    /// `mark` is the character that ends the name of the page.
+    private init?(target: String, mark: String.Index?) {
         self.target = target
         var page = target[...], part: String?
-        if hasHeading, let mark = target.firstIndex(of: "#") {
+        if let mark {
             // `[[Page#Part#Smaller part]]` names the headings on the way.
             let last = target[mark...].split(separator: "#").last?.trimmingCharacters(in: .whitespaces) ?? ""
             // The name of the page can end with the character: `[[C#]]`.
@@ -30,6 +33,7 @@ public struct MarkdownWikilink: Equatable, Sendable {
             }
         }
         heading = part.map { "#" + MarkdownHeadingSlug.anchorSlug(for: $0) }
+        writtenHeading = String(target[page.endIndex...])
         let name = page.trimmingCharacters(in: .whitespaces)
         path = name.isEmpty
             ? []
@@ -57,13 +61,14 @@ public struct MarkdownWikilink: Equatable, Sendable {
     }
 
     /// What the link can mean, the first page that exists counts. `[[Issue #12]]` can be
-    /// a page, or a part of the page "Issue". A note whose title has a colon or a slash
-    /// got a file name without it.
+    /// a page, or a part of the page "Issue", and `[[Issue #12#Cause]]` a part of the page
+    /// "Issue #12". A note whose title has a colon or a slash got a file name without it.
     public var readings: [Self] {
         guard !path.isEmpty else { return [self] }
-        let page = heading == nil ? nil : Self(target: target, hasHeading: false)
-        let title = Self(target: MarkdownFileNameSanitizer.component(target), hasHeading: false)
-        return [page, self, title].compactMap(\.self).reduce(into: []) { readings, reading in
+        let page = Self(target: target, mark: nil)
+        let parts = target.indices.reversed().filter { target[$0] == "#" }.map { Self(target: target, mark: $0) }
+        let title = Self(target: MarkdownFileNameSanitizer.component(target), mark: nil)
+        return ([page] + parts + [title]).compactMap(\.self).reduce(into: []) { readings, reading in
             if !readings.contains(where: { $0.path == reading.path && $0.heading == reading.heading }) {
                 readings.append(reading)
             }

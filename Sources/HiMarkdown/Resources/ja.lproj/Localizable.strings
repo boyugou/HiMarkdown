@@ -95,7 +95,6 @@
 "Open the native replace interface." = "標準の置換インターフェースを開きます。";
 "Find in Folder…" = "フォルダ内を検索…";
 "If you don't save, your changes to %@ will be permanently discarded." = "保存しない場合、%@ への変更は完全に破棄されます。";
-"You can restore it from the Trash." = "ゴミ箱から復元できます。";
 "Editor Width" = "エディタ幅";
 "Export as HTML" = "HTML として書き出す";
 "Export" = "書き出す";
@@ -514,7 +513,6 @@
 "Export as EPUB…" = "EPUBとして書き出す…";
 "Export as EPUB" = "EPUBとして書き出す";
 "Export this document as an EPUB e-book." = "このドキュメントをEPUB電子書籍として書き出します。";
-"Move “%@” to the Trash?" = "「%@」をゴミ箱に入れますか？";
 "LaTeX math delimiters (\\(…\\), \\[…\\])" = "LaTeX 数式区切り（\\(…\\)、\\[…\\]）";
 "Restore the default writing column width." = "執筆カラムの幅をデフォルトに戻します。";
 "Toggle blockquote formatting." = "引用の書式を切り替えます。";

@@ -1,4 +1,5 @@
 import AppKit
+import EditorKit
 
 /// Where the caret sits relative to literal regions — code spans, code blocks,
 /// and math — that change how typed punctuation behaves. Smart substitutions
@@ -34,6 +35,20 @@ extension MarkdownTextViewContainer {
     /// punctuation must stay literal.
     func caretIsInLiteralTypingContext(_ location: Int) -> Bool {
         caretIsInCodeContext(location) || locationIsInMath(location)
+    }
+
+    /// Whether the line at `location` can have a link. Letters that were just typed have
+    /// no attributes before the next render, so what is written decides, and for
+    /// indented code the start of the line.
+    func lineTakesLinks(at location: Int) -> Bool {
+        guard let textStorage = textView.textStorage else { return false }
+        let source = textStorage.mutableString
+        let start = source.lineRange(for: NSRange(location: location, length: 0)).location
+        return !locationIsInLeadingFrontMatter(location)
+            && !MarkdownBlockEditor.isInsideOpenFence(source: source, before: location)
+            && !MarkdownBlockEditor.isInsideOpenMathBlock(source: source, before: location)
+            && (start >= source.length
+                || textStorage.attribute(.hiMarkdownCodeBlock, at: start, effectiveRange: nil) == nil)
     }
 
     /// Pure math-region test over a parsed document: true when `location` (or the

@@ -48,7 +48,7 @@ extension EditorViewController {
         }.value
     }
 
-    private func folderOfNotes() async throws -> URL {
+    func folderOfNotes() async throws -> URL {
         let folder = document.fileURL.deletingLastPathComponent()
         guard folder.path(inside: MyFilesStore.documentsRoot) == nil,
               let location = locations.location(containing: folder) else { return MyFilesStore.documentsRoot }

@@ -329,8 +329,6 @@
 
 /* Alerts — interpolated & prompts */
 "Enter a new name for “%@”." = "“%@” కోసం కొత్త పేరును నమోదు చేయండి.";
-"Move “%@” to the Trash?" = "“%@”ని ట్రాష్‌కు తరలించాలా?";
-"You can restore it from the Trash." = "మీరు దానిని ట్రాష్ నుండి పునరుద్ధరించవచ్చు.";
 "Could not %@ “%@”." = "“%@”ని %@ చేయలేకపోయింది.";
 "“%@” is not a valid theme file (expected JSON with a name and colors). %@" = "“%@” చెల్లుబాటు అయ్యే థీమ్ ఫైల్ కాదు (పేరు మరియు రంగులతో కూడిన JSON ఆశించబడింది). %@";
 "Reopen with Encoding re-reads the file on disk, so the document must be saved to a file before it can be reopened in another encoding." = "“ఎన్‌కోడింగ్‌తో మళ్లీ తెరువు” డిస్క్‌లోని ఫైల్‌ను మళ్లీ చదువుతుంది, కాబట్టి పత్రాన్ని మరో ఎన్‌కోడింగ్‌లో మళ్లీ తెరవడానికి ముందు దానిని ఫైల్‌గా సేవ్ చేయాలి.";

@@ -33,6 +33,51 @@ struct MarkdownRelativeReferenceRebaserTests {
         #expect(MarkdownRelativeReferenceRebaser.rebase(source, from: original, to: copy) == expected)
     }
 
+    @Test func imageTagsKeepTheirPictures() {
+        let source = """
+        <img alt="A" src="assets/map.png" width="200">
+
+        <p align="center">
+          <IMG src='./south%20map.png'> <img data-src="no.png" src="../Shared/a.png">
+        </p>
+
+        Text <img src="b.png"> and `<img src="b.png">` <!-- <img src="b.png"> -->
+
+        ```html
+        <img src="b.png">
+        ```
+
+        <img src="https://example.org/a.png"> <img src="/a.png">
+        """
+        let expected = """
+        <img alt="A" src="../South%20%231/assets/map.png" width="200">
+
+        <p align="center">
+          <IMG src='../South%20%231/south%20map.png'> <img data-src="no.png" src="../Shared/a.png">
+        </p>
+
+        Text <img src="../South%20%231/b.png"> and `<img src="b.png">` <!-- <img src="b.png"> -->
+
+        ```html
+        <img src="b.png">
+        ```
+
+        <img src="https://example.org/a.png"> <img src="/a.png">
+        """
+        #expect(MarkdownRelativeReferenceRebaser.rebase(source, from: original, to: copy) == expected)
+        let picture = original.deletingLastPathComponent().appendingPathComponent("b.png").standardizedFileURL
+        let moved = MarkdownRelativeReferenceRebaser.rebase("<img src=\"b.png\">", from: original, to: original) {
+            $0 == picture ? picture.deletingLastPathComponent().appendingPathComponent("New name.png") : nil
+        }
+        #expect(moved == "<img src=\"New%20name.png\">")
+        let words = "<img alt=\"src='c.png'\" src=\"b.png\"> \\<img src=\"b.png\"> <img alt='a \"' src='b.png'>"
+        #expect(
+            MarkdownRelativeReferenceRebaser.rebase(words, from: original, to: copy)
+                == "<img alt=\"src='c.png'\" src=\"../South%20%231/b.png\"> \\<img src=\"b.png\"> "
+                + "<img alt='a \"' src='../South%20%231/b.png'>"
+        )
+    }
+
     @Test func onlyLiveRelativeMarkdownDestinationsAreRewritten() {
         let source = """
         [Local](note.md) [Heading](#route) [Web](https://example.org/a)
