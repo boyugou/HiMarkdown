@@ -9,6 +9,12 @@ final class SidebarOutlineView: NSOutlineView {
     var fileUndo: SidebarUndo?
     var undoFileChange: () -> Void = {}
     var redoFileChange: () -> Void = {}
+    /// Returns false if nothing is selected that can go there.
+    var moveSelectionToTrash: () -> Bool = { false }
+
+    var hasKeyboard: Bool { window?.firstResponder === self }
+    /// Where the arrow keys go on while nothing is selected, because the selected file is gone.
+    var place: Int?
 
     @objc func undo(_ sender: Any?) { undoFileChange() }
     @objc func redo(_ sender: Any?) { redoFileChange() }
@@ -30,8 +36,32 @@ final class SidebarOutlineView: NSOutlineView {
         let isPlain = event.modifierFlags.isDisjoint(with: [.command, .option, .control, .shift])
         switch event.charactersIgnoringModifiers {
         case "\r" where isPlain, "\u{3}" where isPlain: activateSelection()
+        case "\u{F700}" where isPlain && selectBesidePlace(above: true): break
+        case "\u{F701}" where isPlain && selectBesidePlace(above: false): break
         default: super.keyDown(with: event)
         }
+    }
+
+    private func selectBesidePlace(above: Bool) -> Bool {
+        guard selectedRow < 0, let place else { return false }
+        let start = min(max(place, 0), numberOfRows)
+        let before = Array((0..<start).reversed()), after = Array(start..<numberOfRows)
+        guard let row = (above ? before + after : after + before).first(where: { row in
+            item(atRow: row).map { delegate?.outlineView?(self, shouldSelectItem: $0) ?? true } ?? false
+        }) else { return false }
+        selectRowIndexes([row], byExtendingSelection: false)
+        scrollRowToVisible(row)
+        return true
+    }
+
+    /// In a text, ⌘⌫ deletes to the beginning of the line, so it is no command of the main menu.
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        guard hasKeyboard, event.charactersIgnoringModifiers == "\u{7F}",
+              event.modifierFlags.intersection([.command, .option, .control, .shift]) == .command else {
+            return super.performKeyEquivalent(with: event)
+        }
+        // Holding the keys must not empty the folder.
+        return event.isARepeat || moveSelectionToTrash()
     }
 
     override func resignFirstResponder() -> Bool {

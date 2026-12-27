@@ -56,7 +56,7 @@ extension ContentView {
             // change, or close before this tab is reached.
             guard let candidate = workspace.documents.first(where: { $0.sessionID == id }),
                   candidate.isDirty || candidate.isAutosavedUntitled else { continue }
-            switch DocumentSaveDestinationPolicy().destination(for: candidate) {
+            switch saveDestination(of: candidate) {
             case .saveAs:
                 // Save As is modal and synchronous; handle this tab's
                 // destination, then keep going so later dirty file-backed tabs

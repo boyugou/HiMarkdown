@@ -428,6 +428,11 @@ final class MarkdownFileServiceTests: XCTestCase {
             XCTAssertEqual(error as? MarkdownFileService.FileError, .externalDeletionDetected)
         }
         XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+
+        // In the panel of Save As, somebody has chosen this place.
+        try service.saveAs(&document, to: url, syntaxOptions: .default)
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "# Local edit\n")
+        XCTAssertFalse(document.isDirty)
     }
 
     func testSaveFailsWhenFileContentChangedButModificationDateDidNotIncrease() throws {

@@ -314,7 +314,7 @@ private final class FakeWindow {
                 moves: { _ in [] },
                 follow: { [unowned self] place, _ in followed.append(place) }
             ) },
-            relink: { _ in FileFollower(moves: { _ in [] }, follow: { _, _ in }) }
+            relink: { _ in FileFollower(moves: { _ in [] }, follow: { _, _ in }) }, lookForFileChanges: {}
         )
     }
 

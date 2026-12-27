@@ -62,7 +62,7 @@ struct ExternalChangeNotice: View {
 
     var consequence: String {
         guard fileExists else {
-            return L("Its text is only in this window. Save it as a new file to keep it.")
+            return L("Its text is still in this window. Save it as a new file to keep it.")
         }
         guard hasUnsavedEdits else { return L("Revert to load the changed file.") }
         return L("Your edits are not saved. Save them as a new file, or revert to load the changed file and lose them.")

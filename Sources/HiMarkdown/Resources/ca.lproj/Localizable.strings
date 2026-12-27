@@ -95,7 +95,6 @@
 "Open the native replace interface." = "Obre la interfície de substitució nativa.";
 "Find in Folder…" = "Cerca a la carpeta…";
 "If you don't save, your changes to %@ will be permanently discarded." = "Si no deseu, els canvis a %@ es descartaran permanentment.";
-"You can restore it from the Trash." = "El podeu recuperar de la paperera.";
 "Editor Width" = "Amplada de l'editor";
 "Export as HTML" = "Exporta com a HTML";
 "Export" = "Exporta";
@@ -514,7 +513,6 @@
 "Export as EPUB…" = "Exporta com a EPUB…";
 "Export as EPUB" = "Exporta com a EPUB";
 "Export this document as an EPUB e-book." = "Exporta aquest document com a llibre electrònic EPUB.";
-"Move “%@” to the Trash?" = "Voleu moure «%@» a la paperera?";
 "LaTeX math delimiters (\\(…\\), \\[…\\])" = "Delimitadors de fórmula LaTeX (\\(…\\), \\[…\\])";
 "Restore the default writing column width." = "Restaura l'amplada per defecte de la columna d'escriptura.";
 "Toggle blockquote formatting." = "Activa o desactiva el format de cita en bloc.";

@@ -95,7 +95,6 @@
 "Open the native replace interface." = "നേറ്റീവ് മാറ്റിസ്ഥാപിക്കൽ ഇന്റർഫേസ് തുറക്കുക.";
 "Find in Folder…" = "ഫോൾഡറിൽ കണ്ടെത്തുക…";
 "If you don't save, your changes to %@ will be permanently discarded." = "സംരക്ഷിച്ചില്ലെങ്കിൽ %@-ലെ നിങ്ങളുടെ മാറ്റങ്ങൾ സ്ഥിരമായി നഷ്ടപ്പെടും.";
-"You can restore it from the Trash." = "ട്രാഷിൽ നിന്ന് ഇത് പുനഃസ്ഥാപിക്കാം.";
 "Editor Width" = "എഡിറ്റർ വീതി";
 "Export as HTML" = "HTML ആയി എക്സ്പോർട്ട് ചെയ്യുക";
 "Export" = "എക്സ്പോർട്ട് ചെയ്യുക";
@@ -514,7 +513,6 @@
 "Export as EPUB…" = "EPUB ആയി കയറ്റുമതി ചെയ്യുക…";
 "Export as EPUB" = "EPUB ആയി കയറ്റുമതി ചെയ്യുക";
 "Export this document as an EPUB e-book." = "ഈ ഡോക്യുമെന്‍റ് EPUB ഇ-ബുക്ക് ആയി കയറ്റുമതി ചെയ്യുക.";
-"Move “%@” to the Trash?" = "\"%@\" ട്രാഷിലേക്ക് നീക്കണോ?";
 "LaTeX math delimiters (\\(…\\), \\[…\\])" = "LaTeX ഗണിത ഡിലിമിറ്ററുകൾ (\\(…\\), \\[…\\])";
 "Restore the default writing column width." = "ഡിഫോൾട്ട് എഴുത്ത് കോളം വീതി പുനഃസ്ഥാപിക്കുക.";
 "Toggle blockquote formatting." = "ഉദ്ധരണി ബ്ലോക്ക് ഫോർമാറ്റിംഗ് ടോഗിൾ ചെയ്യുക.";

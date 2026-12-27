@@ -329,8 +329,6 @@
 
 /* Alerts — interpolated & prompts */
 "Enter a new name for “%@”." = "Nhập tên mới cho “%@”.";
-"Move “%@” to the Trash?" = "Chuyển “%@” vào Thùng rác?";
-"You can restore it from the Trash." = "Bạn có thể khôi phục nó từ Thùng rác.";
 "Could not %@ “%@”." = "Không thể %@ “%@”.";
 "“%@” is not a valid theme file (expected JSON with a name and colors). %@" = "“%@” không phải là tệp giao diện hợp lệ (cần là JSON có tên và màu sắc). %@";
 "Reopen with Encoding re-reads the file on disk, so the document must be saved to a file before it can be reopened in another encoding." = "Mở lại với mã hóa sẽ đọc lại tệp trên đĩa, nên tài liệu phải được lưu thành tệp trước khi có thể mở lại với mã hóa khác.";

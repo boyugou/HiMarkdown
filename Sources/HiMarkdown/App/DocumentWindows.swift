@@ -29,6 +29,8 @@ final class DocumentWindow {
         let follow: @MainActor (URL) -> FileFollower
         /// Finds what this window has of documents whose links change.
         let relink: @MainActor (MovedDocumentLinks) -> FileFollower
+        /// Compares the open documents with their files.
+        let lookForFileChanges: @MainActor () -> Void
     }
 
     var id: UUID
@@ -85,6 +87,8 @@ final class DocumentWindows {
     private(set) lazy var fileWork = DocumentFileWork(windows: { [weak self] in self?.windows ?? [] })
     private let sessions: WindowSessionStore?
     private let memory: MovedFileMemory?
+    /// Returns the place in the Trash.
+    let moveToTrash: @MainActor (URL) throws -> URL?
     private let bringForward: @MainActor (NSWindow) -> Void
     private let chooseFile: @MainActor () -> URL?
     private let chooseFolder: @MainActor () -> URL?
@@ -95,6 +99,7 @@ final class DocumentWindows {
     init(
         sessions: WindowSessionStore? = nil,
         memory: MovedFileMemory? = nil,
+        moveToTrash: @escaping @MainActor (URL) throws -> URL? = { try WorkspaceFileMutation.moveToTrash($0) },
         bringForward: @escaping @MainActor (NSWindow) -> Void = { window in
             NSApp.activate(ignoringOtherApps: true)
             if window.isMiniaturized { window.deminiaturize(nil) }
@@ -105,6 +110,7 @@ final class DocumentWindows {
     ) {
         self.sessions = sessions
         self.memory = memory
+        self.moveToTrash = moveToTrash
         self.bringForward = bringForward
         self.chooseFile = chooseFile
         self.chooseFolder = chooseFolder
@@ -289,6 +295,11 @@ final class DocumentWindows {
     /// Something else can be at this place from now on, which no sidebar may move back.
     func forgetMoves(at place: URL) {
         windows.forEach { $0.folderUndo.forgetChanges(at: place) }
+    }
+
+    /// A file has gone, or is back. Its document can be open in any window.
+    func lookForFileChanges() {
+        windows.forEach { $0.actions?.lookForFileChanges() }
     }
 
     func changeFiles(

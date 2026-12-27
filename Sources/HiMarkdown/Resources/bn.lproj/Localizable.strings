@@ -95,7 +95,6 @@
 "Open the native replace interface." = "নেটিভ প্রতিস্থাপন ইন্টারফেস খুলুন।";
 "Find in Folder…" = "ফোল্ডারে খুঁজুন…";
 "If you don't save, your changes to %@ will be permanently discarded." = "আপনি সংরক্ষণ না করলে, %@-এ আপনার পরিবর্তনগুলো স্থায়ীভাবে বাতিল হয়ে যাবে।";
-"You can restore it from the Trash." = "আপনি এটি ট্র্যাশ থেকে পুনরুদ্ধার করতে পারেন।";
 "Editor Width" = "এডিটরের প্রস্থ";
 "Export as HTML" = "HTML হিসেবে এক্সপোর্ট করুন";
 "Export" = "এক্সপোর্ট";
@@ -514,7 +513,6 @@
 "Export as EPUB…" = "EPUB হিসেবে রপ্তানি করুন…";
 "Export as EPUB" = "EPUB হিসেবে রপ্তানি করুন";
 "Export this document as an EPUB e-book." = "এই নথিটি EPUB ই-বুক হিসেবে রপ্তানি করুন।";
-"Move “%@” to the Trash?" = "“%@”-কে ট্র্যাশে সরাবেন?";
 "LaTeX math delimiters (\\(…\\), \\[…\\])" = "LaTeX ম্যাথ ডিলিমিটার (\\(…\\), \\[…\\])";
 "Restore the default writing column width." = "ডিফল্ট লেখার কলামের প্রস্থ পুনরুদ্ধার করুন।";
 "Toggle blockquote formatting." = "ব্লক উদ্ধৃতির ফরম্যাটিং টগল করুন।";

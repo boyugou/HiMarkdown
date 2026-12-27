@@ -20,11 +20,12 @@ final class ExternalChangeNoticeTests: XCTestCase {
         }
     }
 
-    func testSaysThatADeletedFileLeavesTheOnlyCopyInTheWindow() {
+    /// The file can be in the Trash, so this need not be the only copy.
+    func testSaysThatTheTextOfADeletedFileIsStillInTheWindow() {
         for hasUnsavedEdits in [true, false] {
             let notice = notice(fileExists: false, hasUnsavedEdits: hasUnsavedEdits)
             XCTAssertEqual(notice.title, "This file was deleted or moved")
-            XCTAssertTrue(notice.consequence.contains("only in this window"))
+            XCTAssertTrue(notice.consequence.contains("still in this window"))
         }
     }
 }

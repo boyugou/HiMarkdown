@@ -332,8 +332,6 @@
 
 /* Alerts — interpolated & prompts */
 "Enter a new name for “%@”." = "为“%@”输入新名称。";
-"Move “%@” to the Trash?" = "将“%@”移到废纸篓？";
-"You can restore it from the Trash." = "你可以从废纸篓中恢复它。";
 "Could not %@ “%@”." = "无法%@“%@”。";
 "“%@” is not a valid theme file (expected JSON with a name and colors). %@" = "“%@”不是有效的主题文件（应为包含名称和颜色的 JSON）。%@";
 "Reopen with Encoding re-reads the file on disk, so the document must be saved to a file before it can be reopened in another encoding." = "“以编码重新打开”会重新读取磁盘上的文件，因此必须先将文档保存为文件，才能用另一种编码重新打开。";
@@ -728,6 +726,11 @@
 "Leave links unchanged" = "不改动链接";
 "Links in these documents may lead to the wrong place now: %@" = "这些文档中的链接现在可能指向错误的位置：%@";
 "Could not move “%@” to the Trash." = "无法将“%@”移到废纸篓。";
+"Could not put “%@” back. It is still in the Trash." = "无法将“%@”放回原处。它仍在废纸篓中。";
+"Could not delete “%@”." = "无法删除“%@”。";
+"Delete “%@” permanently?" = "要永久删除“%@”吗？";
+"This disk has no Trash, so you can’t undo this." = "此磁盘没有废纸篓，因此无法撤销此操作。";
+"Delete" = "删除";
 "Toggle Task Completion" = "切换任务完成状态";
 "Task checkbox" = "任务复选框";
 "Insert Link" = "插入链接";
@@ -749,7 +752,7 @@
 /* External changes */
 "This file was changed outside Hi Markdown" = "此文件已在 Hi Markdown 之外被修改";
 "This file was deleted or moved" = "此文件已被删除或移走";
-"Its text is only in this window. Save it as a new file to keep it." = "它的内容只留在此窗口中。若要保留，请存储为新文件。";
+"Its text is still in this window. Save it as a new file to keep it." = "它的内容仍在此窗口中。若要保留，请存储为新文件。";
 "Your edits are not saved. Save them as a new file, or revert to load the changed file and lose them." = "你的修改尚未存储。请将它们存储为新文件；如果复原，将载入更改后的文件，这些修改会丢失。";
 "Revert to load the changed file." = "复原后将载入更改后的文件。";
 

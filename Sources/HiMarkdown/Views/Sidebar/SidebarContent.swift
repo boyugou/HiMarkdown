@@ -117,6 +117,14 @@ final class SidebarItem: NSObject {
         }
     }
 
+    /// Whether this is a file or folder of the folder that is open, and not a tab.
+    var isOnDisk: Bool {
+        switch kind {
+        case .file, .directory: true
+        default: false
+        }
+    }
+
     var isDirectory: Bool {
         if case .directory = kind { true } else { false }
     }
@@ -173,11 +181,13 @@ struct SidebarItems {
         // Files are told apart by their path in the folder, which needs no
         // access to the disk. A flat list has files of several subfolders.
         let root = content.folder.map { $0.url.path + "/" } ?? ""
+        // The system lists what is in /tmp and /var by the place that these links lead to.
+        let roots = [root, "/private" + root]
         let haveFilesMoved = files.update { item in
             func rows(for nodes: [WorkspaceFileNode]) -> [SidebarItem] {
                 nodes.map { node in
                     let path = node.url.path
-                    let id = path.hasPrefix(root) ? String(path.dropFirst(root.count)) : path
+                    let id = roots.first(where: path.hasPrefix).map { String(path.dropFirst($0.count)) } ?? path
                     return node.isDirectory
                         ? item(id, .directory(node.url, name: node.name), rows(for: node.children ?? []))
                         : item(id, .file(node.url, name: node.name), [])

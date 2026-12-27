@@ -67,7 +67,8 @@ any other tool.
 - **A folder sidebar.** Open Folder… (⇧⌘O) shows a working directory in a
   sidebar, below the documents that are open. Click a file or folder to open it,
   move with the arrow keys and press Return, or type the first letters of a name.
-  Drag a file onto a folder to move it there. **Open Quickly…** (⇧⌘P) jumps to
+  Drag a file onto a folder to move it there. ⌘⌫ moves the selected file or folder
+  to the Trash, and ⌘Z in the sidebar brings it back. **Open Quickly…** (⇧⌘P) jumps to
   a file by fuzzy name match, and **Find in Folder…** (⇧⌘F) searches the text of
   every file in the folder, with case-sensitive, whole-word, and regular
   expression options.

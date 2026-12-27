@@ -329,8 +329,6 @@
 
 /* Alerts — interpolated & prompts */
 "Enter a new name for “%@”." = "“%@”의 새로운 이름을 입력하십시오.";
-"Move “%@” to the Trash?" = "“%@”을(를) 휴지통으로 이동하시겠습니까?";
-"You can restore it from the Trash." = "휴지통에서 복원할 수 있습니다.";
 "Could not %@ “%@”." = "“%@”을(를) %@할 수 없습니다.";
 "“%@” is not a valid theme file (expected JSON with a name and colors). %@" = "“%@”은(는) 유효한 테마 파일이 아닙니다(이름과 색상이 포함된 JSON이 필요함). %@";
 "Reopen with Encoding re-reads the file on disk, so the document must be saved to a file before it can be reopened in another encoding." = "‘인코딩 지정하여 다시 열기’는 디스크의 파일을 다시 읽으므로, 다른 인코딩으로 다시 열려면 먼저 도큐멘트를 파일로 저장해야 합니다.";

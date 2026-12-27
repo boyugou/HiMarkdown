@@ -95,7 +95,6 @@
 "Open the native replace interface." = "Deschide interfața nativă de înlocuire.";
 "Find in Folder…" = "Caută în folder…";
 "If you don't save, your changes to %@ will be permanently discarded." = "Dacă nu salvezi, modificările tale la %@ vor fi eliminate definitiv.";
-"You can restore it from the Trash." = "O poți restaura din Coșul de gunoi.";
 "Editor Width" = "Lățimea editorului";
 "Export as HTML" = "Exportă ca HTML";
 "Export" = "Exportă";
@@ -514,7 +513,6 @@
 "Export as EPUB…" = "Exportați ca EPUB…";
 "Export as EPUB" = "Exportați ca EPUB";
 "Export this document as an EPUB e-book." = "Exportați acest document ca carte electronică EPUB.";
-"Move “%@” to the Trash?" = "Muți „%@” în Coșul de gunoi?";
 "LaTeX math delimiters (\\(…\\), \\[…\\])" = "Delimitatori de formule LaTeX (\\(…\\), \\[…\\])";
 "Restore the default writing column width." = "Restaurează lățimea implicită a coloanei de scriere.";
 "Toggle blockquote formatting." = "Comută formatarea de citat.";

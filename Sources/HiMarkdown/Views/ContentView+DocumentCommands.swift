@@ -67,13 +67,20 @@ extension ContentView {
         }
     }
 
+    /// Once a notice says that the file is gone, only the person knows where the text belongs.
+    func saveDestination(of document: MarkdownDocument) -> DocumentSaveDestination {
+        externalChangeWarningState.warning(for: document)?.fingerprint.exists == false
+            ? .saveAs
+            : DocumentSaveDestinationPolicy().destination(for: document)
+    }
+
     /// Save by session so a background tab can be saved without replacing the
     /// active editor or ending any cell draft in a different tab.
     func saveOpenDocument(id: UUID, choosingDestination: Bool = false) -> Bool {
         guard let target = workspace.documents.first(where: { $0.sessionID == id }) else { return false }
         autoSaveScheduler.suspend()
         defer { autoSaveScheduler.resume() }
-        let destination = choosingDestination ? .saveAs : DocumentSaveDestinationPolicy().destination(for: target)
+        let destination = choosingDestination ? .saveAs : saveDestination(of: target)
         let selectedURL: URL?
         switch destination {
         case .save: selectedURL = nil

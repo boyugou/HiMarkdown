@@ -95,7 +95,6 @@
 "Open the native replace interface." = "Buka antara muka penggantian asli.";
 "Find in Folder…" = "Cari dalam Folder…";
 "If you don't save, your changes to %@ will be permanently discarded." = "Jika anda tidak menyimpan, perubahan anda pada %@ akan dibuang secara kekal.";
-"You can restore it from the Trash." = "Anda boleh memulihkannya daripada Sampah.";
 "Editor Width" = "Lebar Penyunting";
 "Export as HTML" = "Eksport sebagai HTML";
 "Export" = "Eksport";
@@ -514,7 +513,6 @@
 "Export as EPUB…" = "Eksport sebagai EPUB…";
 "Export as EPUB" = "Eksport sebagai EPUB";
 "Export this document as an EPUB e-book." = "Eksport dokumen ini sebagai e-buku EPUB.";
-"Move “%@” to the Trash?" = "Alihkan “%@” ke Sampah?";
 "LaTeX math delimiters (\\(…\\), \\[…\\])" = "Pembatas matematik LaTeX (\\(…\\), \\[…\\])";
 "Restore the default writing column width." = "Pulihkan lebar lajur penulisan lalai.";
 "Toggle blockquote formatting." = "Togol pemformatan petikan blok.";

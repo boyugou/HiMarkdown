@@ -95,7 +95,6 @@
 "Open the native replace interface." = "உள்ளமைந்த மாற்று இடைமுகத்தைத் திற.";
 "Find in Folder…" = "கோப்புறையில் கண்டறி…";
 "If you don't save, your changes to %@ will be permanently discarded." = "நீங்கள் சேமிக்காவிட்டால், %@-க்கான உங்கள் மாற்றங்கள் நிரந்தரமாக நிராகரிக்கப்படும்.";
-"You can restore it from the Trash." = "குப்பையிலிருந்து அதை மீட்டெடுக்கலாம்.";
 "Editor Width" = "எடிட்டர் அகலம்";
 "Export as HTML" = "HTML ஆக ஏற்றுமதி செய்";
 "Export" = "ஏற்றுமதி";
@@ -514,7 +513,6 @@
 "Export as EPUB…" = "EPUB ஆக ஏற்றுமதி செய்க…";
 "Export as EPUB" = "EPUB ஆக ஏற்றுமதி செய்க";
 "Export this document as an EPUB e-book." = "இந்த ஆவணத்தை EPUB மின்னூலாக ஏற்றுமதி செய்க.";
-"Move “%@” to the Trash?" = "“%@”-ஐ குப்பைக்கு நகர்த்தவா?";
 "LaTeX math delimiters (\\(…\\), \\[…\\])" = "LaTeX கணித பிரிப்பான்கள் (\\(…\\), \\[…\\])";
 "Restore the default writing column width." = "இயல்புநிலை எழுதும் நெடுவரிசை அகலத்தை மீட்டெடு.";
 "Toggle blockquote formatting." = "மேற்கோள் தொகுதி வடிவமைப்பை நிலைமாற்று.";

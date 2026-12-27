@@ -66,10 +66,11 @@ final class SidebarMenuItem: NSMenuItem {
     private let perform: @MainActor () -> Void
 
     init(
-        _ title: String, isEnabled: Bool = true, isChecked: Bool = false, perform: @escaping @MainActor () -> Void
+        _ title: String, isEnabled: Bool = true, isChecked: Bool = false, key: String = "",
+        perform: @escaping @MainActor () -> Void
     ) {
         self.perform = perform
-        super.init(title: title, action: #selector(run), keyEquivalent: "")
+        super.init(title: title, action: #selector(run), keyEquivalent: key)
         target = self
         self.isEnabled = isEnabled
         state = isChecked ? .on : .off

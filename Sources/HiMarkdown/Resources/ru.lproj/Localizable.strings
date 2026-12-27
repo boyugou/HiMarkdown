@@ -95,7 +95,6 @@
 "Open the native replace interface." = "Открыть системный интерфейс замены.";
 "Find in Folder…" = "Найти в папке…";
 "If you don't save, your changes to %@ will be permanently discarded." = "Если не сохранить, изменения в «%@» будут безвозвратно потеряны.";
-"You can restore it from the Trash." = "Вы можете восстановить его из Корзины.";
 "Editor Width" = "Ширина редактора";
 "Export as HTML" = "Экспортировать как HTML";
 "Export" = "Экспорт";
@@ -514,7 +513,6 @@
 "Export as EPUB…" = "Экспортировать как EPUB…";
 "Export as EPUB" = "Экспортировать как EPUB";
 "Export this document as an EPUB e-book." = "Экспортировать этот документ как электронную книгу EPUB.";
-"Move “%@” to the Trash?" = "Переместить «%@» в Корзину?";
 "LaTeX math delimiters (\\(…\\), \\[…\\])" = "Разделители формул LaTeX (\\(…\\), \\[…\\])";
 "Restore the default writing column width." = "Восстановить ширину колонки письма по умолчанию.";
 "Toggle blockquote formatting." = "Включить или выключить форматирование цитаты.";

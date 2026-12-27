@@ -95,7 +95,6 @@
 "Open the native replace interface." = "Yerel değiştirme arayüzünü aç.";
 "Find in Folder…" = "Klasörde Bul…";
 "If you don't save, your changes to %@ will be permanently discarded." = "Kaydetmezseniz, %@ belgesinde yaptığınız değişiklikler kalıcı olarak silinecek.";
-"You can restore it from the Trash." = "Çöp'ten geri yükleyebilirsiniz.";
 "Editor Width" = "Düzenleyici Genişliği";
 "Export as HTML" = "HTML Olarak Dışa Aktar";
 "Export" = "Dışa Aktar";
@@ -514,7 +513,6 @@
 "Export as EPUB…" = "EPUB olarak Dışa Aktar…";
 "Export as EPUB" = "EPUB olarak Dışa Aktar";
 "Export this document as an EPUB e-book." = "Bu belgeyi EPUB e-kitabı olarak dışa aktarın.";
-"Move “%@” to the Trash?" = "“%@” Çöp'e taşınsın mı?";
 "LaTeX math delimiters (\\(…\\), \\[…\\])" = "LaTeX matematik ayırıcıları (\\(…\\), \\[…\\])";
 "Restore the default writing column width." = "Varsayılan yazma sütunu genişliğini geri yükle.";
 "Toggle blockquote formatting." = "Alıntı biçimlendirmesini aç/kapat.";

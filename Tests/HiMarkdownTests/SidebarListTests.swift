@@ -24,6 +24,7 @@ final class SidebarListTests: XCTestCase {
         controller.actions.closeDocument = { [unowned self] id in log.append("close \(ids.firstIndex(of: id)!)") }
         controller.actions.openFiles = { [unowned self] in log.append("open \($0.map(\.lastPathComponent))") }
         controller.actions.move = { [unowned self] in log.append("move \($0.map(\.path)) to \($1.path)") }
+        controller.actions.moveToTrash = { [unowned self] in log.append("trash \($0.path)") }
         controller.actions.focusEditor = { [unowned self] in log.append("focus") }
     }
 
@@ -161,6 +162,79 @@ final class SidebarListTests: XCTestCase {
             _ = $0.target?.perform($0.action)
         }
         XCTAssertEqual(log, ["close 1"])
+    }
+
+    @discardableResult
+    private func pressCommandDelete(isRepeat: Bool = false) -> Bool {
+        controller.outline.performKeyEquivalent(with: NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: .command, timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: window.windowNumber, context: nil, characters: "\u{7F}",
+            charactersIgnoringModifiers: "\u{7F}", isARepeat: isRepeat, keyCode: 51
+        )!)
+    }
+
+    func testCommandDeleteMovesTheSelectedFileToTheTrash() {
+        controller.show(content())
+        window.makeFirstResponder(controller.outline)
+        XCTAssertFalse(pressCommandDelete(), "a tab is selected")
+        controller.outline.selectRowIndexes([6], byExtendingSelection: false)
+        XCTAssertTrue(pressCommandDelete())
+        XCTAssertTrue(pressCommandDelete(isRepeat: true))
+        XCTAssertEqual(log, ["trash /notes/a.md"])
+        window.makeFirstResponder(nil)
+        XCTAssertFalse(pressCommandDelete(), "the text has the keyboard")
+        XCTAssertEqual(log.count, 1)
+    }
+
+    /// The keys would move the next file to the Trash.
+    func testNothingIsSelectedAfterTheSelectedFileIsGone() {
+        controller.show(content())
+        window.makeFirstResponder(controller.outline)
+        controller.outline.expandItem(controller.outline.item(atRow: 5))
+        controller.outline.selectRowIndexes([6], byExtendingSelection: false)
+        XCTAssertEqual(selection, "6 b.md")
+        controller.show(content(folderFiles: ["Plans/c.md"]))
+        XCTAssertNil(selection)
+        XCTAssertFalse(pressCommandDelete())
+        pressDown()
+        XCTAssertEqual(selection, "6 c.md", "the arrow keys go on from the same place")
+        controller.show(content(folderFiles: ["Plans/d.md"]))
+        press("\u{F700}", code: 126)
+        XCTAssertEqual(selection, "5 Plans")
+        XCTAssertEqual(log, [])
+
+        // Without the keyboard, the list shows which document is active.
+        controller.show(content(folderFiles: ["Plans/c.md"]))
+        window.makeFirstResponder(nil)
+        XCTAssertEqual(selection, "1 a.md")
+    }
+
+    /// Another document can become active without the person having chosen its file.
+    func testOnlyTheTabOfAnotherActiveDocumentIsSelected() {
+        controller.show(content())
+        window.makeFirstResponder(controller.outline)
+        controller.outline.selectRowIndexes([6], byExtendingSelection: false)
+        controller.click(row: 6)
+        controller.show(content(active: 1))
+        XCTAssertEqual(selection, "2 b.md")
+        controller.show(content(active: 0))
+        XCTAssertEqual(selection, "1 a.md")
+        XCTAssertFalse(pressCommandDelete())
+    }
+
+    func testNoFileOfAnotherFolderIsSelected() {
+        controller.show(content())
+        window.makeFirstResponder(controller.outline)
+        controller.outline.selectRowIndexes([6], byExtendingSelection: false)
+        var other = content()
+        // It has a file of the same name.
+        let url = URL(fileURLWithPath: "/other/a.md")
+        other.folder = .init(url: URL(fileURLWithPath: "/other"), name: "other", nodes: [
+            WorkspaceFileNode(url: url, name: "a.md", isDirectory: false, children: nil)
+        ])
+        controller.show(other)
+        XCTAssertEqual(selection, "1 a.md")
+        XCTAssertFalse(pressCommandDelete())
     }
 
     func testAFileMovesOnlyIntoAnotherFolder() {

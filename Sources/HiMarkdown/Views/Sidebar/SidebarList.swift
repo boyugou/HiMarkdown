@@ -42,6 +42,10 @@ final class SidebarListController: NSObject {
     /// A file can have a row in both sections. The selection stays in the one
     /// the person used last.
     private var prefersFolderRow = false
+    /// The places of what this sidebar has moved, renamed or brought back, until the list shows it.
+    private var arrivals: [URL] = []
+    /// The selection changes, but not by the person.
+    private var isUpdating = false
 
     func makeScrollView() -> NSScrollView {
         let column = NSTableColumn(identifier: .init("name"))
@@ -64,6 +68,7 @@ final class SidebarListController: NSObject {
         outline.lostFocus = { [weak self] in self?.selectActiveDocument() }
         outline.undoFileChange = { [weak self] in self?.actions.undo() }
         outline.redoFileChange = { [weak self] in self?.actions.redo() }
+        outline.moveSelectionToTrash = { [weak self] in self?.moveSelectedRowToTrash() == true }
         let menu = NSMenu()
         menu.autoenablesItems = false
         menu.delegate = self
@@ -82,23 +87,46 @@ final class SidebarListController: NSObject {
 
     func show(_ next: SidebarContent) {
         guard next != content else { return }
-        let isOtherDocument = next.activeDocument != content?.activeDocument
-        let isOtherFile = next.activeURL != content?.activeURL || next.folder != content?.folder
-        let selected = selectedItem
+        let last = content, selected = selectedItem, selectedRow = outline.selectedRow
         content = next
+        if let change = outline.fileUndo?.takeLatest() { arrivals = change.moves.map(\.to) }
+        isUpdating = true
         let hasMoved = items.update(to: next)
-        if isOtherFile { activeFile = next.activeURL.flatMap { items.file($0) } }
+        if next.activeURL != last?.activeURL || next.folder != last?.folder {
+            activeFile = next.activeURL.flatMap { items.file($0) }
+        }
         if hasMoved {
             outline.reloadData()
             items.sections.forEach { outline.expandItem($0) }
         } else {
             reconfigureVisibleRows()
         }
-        // Someone browsing with the arrow keys keeps the place.
-        if !isOtherDocument, let selected, outline.row(forItem: selected) >= 0 {
+        isUpdating = false
+        updateSelection(from: selected, at: selectedRow, after: last)
+    }
+
+    /// Someone browsing keeps the place. A key moves the selected file to the Trash, so while the
+    /// list has the keyboard, only the person or something they have done here selects a file.
+    private func updateSelection(from selected: SidebarItem?, at row: Int, after last: SidebarContent?) {
+        let isOtherDocument = content?.activeDocument != last?.activeDocument
+        // The rows of files are known by their place in the folder, which another folder can have, too.
+        let isOtherFolder = content?.folder?.url != last?.folder?.url && selected?.isOnDisk == true
+        let isThere = !isOtherFolder && selected.map { outline.row(forItem: $0) >= 0 } ?? false
+        guard outline.hasKeyboard else {
+            arrivals = []
+            return isThere && !isOtherDocument ? select(selected) : selectActiveDocument()
+        }
+        let hasClosed = last?.activeDocument.map { items.document($0) == nil } ?? false
+        if let arrival = arrivals.lazy.compactMap({ self.items.file($0) }).first {
+            arrivals = []
+            select(arrival)
+        } else if isThere, !isOtherDocument || hasClosed || selected === activeFile {
             select(selected)
+        } else if !isOtherDocument, !isOtherFolder, selected?.isOnDisk != false {
+            select(nil)
+            if selected != nil { outline.place = row }
         } else {
-            selectActiveDocument()
+            select(content?.activeDocument.flatMap { items.document($0) })
         }
     }
 
@@ -107,6 +135,8 @@ final class SidebarListController: NSObject {
     private func select(_ item: SidebarItem?) {
         let row = item.map { outline.row(forItem: $0) } ?? -1
         guard row != outline.selectedRow else { return }
+        isUpdating = true
+        defer { isUpdating = false }
         guard row >= 0 else { return outline.deselectAll(nil) }
         outline.selectRowIndexes([row], byExtendingSelection: false)
         outline.scrollRowToVisible(row)
@@ -138,6 +168,12 @@ final class SidebarListController: NSObject {
         case .document, .file: actions.focusEditor()
         default: break
         }
+    }
+
+    private func moveSelectedRowToTrash() -> Bool {
+        guard let item = selectedItem, item.isOnDisk, let url = item.url else { return false }
+        actions.moveToTrash(url)
+        return true
     }
 
     private func activate(_ item: SidebarItem) {
@@ -219,6 +255,14 @@ extension SidebarListController: NSOutlineViewDataSource, NSOutlineViewDelegate 
     func outlineView(_ outlineView: NSOutlineView, shouldSelectItem item: Any) -> Bool {
         guard let item = item as? SidebarItem else { return false }
         return !item.isSection && item.kind != .emptyFolder
+    }
+
+    func outlineViewSelectionDidChange(_ notification: Notification) {
+        guard !isUpdating else { return }
+        outline.place = nil
+        // The person has gone on to something else.
+        arrivals = []
+        _ = outline.fileUndo?.takeLatest()
     }
 
     func outlineView(_ outlineView: NSOutlineView, typeSelectStringFor column: NSTableColumn?, item: Any) -> String? {
@@ -341,9 +385,9 @@ extension SidebarListController: NSMenuDelegate {
                 SidebarMenuItem(L("Open")) { actions.openFiles([url]) },
                 SidebarMenuItem(L("Open in New Window")) { actions.openFileInNewWindow(url) },
                 .separator()
-            ] + mutationItems(for: url)
+            ] + mutationItems(for: item, at: url)
         case .directory(let url, _):
-            return newItems(in: url) + [.separator()] + mutationItems(for: url)
+            return newItems(in: url) + [.separator()] + mutationItems(for: item, at: url)
         case .folder:
             return content?.folder.map { newItems(in: $0.url) } ?? []
         case .openFiles, .openFolder, .emptyFolder:
@@ -369,13 +413,18 @@ extension SidebarListController: NSMenuDelegate {
         ]
     }
 
-    private func mutationItems(for url: URL) -> [NSMenuItem] {
+    private func mutationItems(for item: SidebarItem, at url: URL) -> [NSMenuItem] {
         let actions = actions
         return [
             SidebarMenuItem(L("Rename…")) { actions.rename(url) },
             SidebarMenuItem(L("Duplicate")) { actions.duplicate(url) }
         ] + fileItems(for: url) + [
-            SidebarMenuItem(L("Move to Trash")) { actions.moveToTrash(url) }
+            SidebarMenuItem(L("Move to Trash"), key: "\u{8}") { [weak self] in
+                // Undo belongs to the list, and would take back typing in the editor.
+                self?.outline.window?.makeFirstResponder(self?.outline)
+                self?.select(item)
+                actions.moveToTrash(url)
+            }
         ]
     }
 }
