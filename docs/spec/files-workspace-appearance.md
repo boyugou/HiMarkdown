@@ -75,10 +75,10 @@ pinning the sidebar, for quick navigation in a focused editing layout.
 
 ### Inserted table of contents
 
-**Status:** Planned
+**Status:** Supported
 
-A table-of-contents directive that renders an in-document catalog generated from
-the document's headings.
+A `[toc]` line shows a table of contents made from the document's headings. See
+[Table of contents](block-and-inline-syntax.md#table-of-contents).
 
 ## File management
 
@@ -721,11 +721,11 @@ Document** on iPhone and iPad, open the list too.
 
 ### Title-bar rename and folder navigation
 
-**Status:** Planned
+**Status:** Partial
 
-Quick rename from the window title bar and Command-clicking the title bar to
-reveal and navigate the parent-folder path chain of the current file, following
-standard document-based-app behavior.
+Command-clicking the title shows the folders above the current file, as in other
+document apps. Rename is in the File menu; a name typed in the title bar itself
+is **Planned**.
 
 ### Version browsing and Revert To
 

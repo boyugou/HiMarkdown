@@ -282,9 +282,10 @@ final class TableCellEditingUITests: EditorUITestCase {
         let reopened = app.textViews["table-cell.editor"]
         XCTAssertTrue(reopened.waitForExistence(timeout: 5))
         reopened.typeText(" discarded")
-        press(app.buttons["table-cell.cancel"], orType: XCUIKeyboardKey.escape.rawValue, in: reopened)
+        // XCTest sends no Escape to an app. The system passes this on as one.
+        if isPhone { app.buttons["table-cell.cancel"].tap() } else { reopened.typeKey(".", modifierFlags: .command) }
+        XCTAssertTrue(reopened.waitForNonExistence(timeout: 10))
         XCTAssertTrue(waitForValue(spoken.replacingOccurrences(of: "Alpha", with: "AlphaX"), in: textView))
-        XCTAssertFalse(reopened.exists)
 
         textPoint(textView, x: 48, y: 80).tap()
         let finalField = app.textViews["table-cell.editor"]

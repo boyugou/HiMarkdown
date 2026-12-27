@@ -41,7 +41,7 @@ struct MarkdownSettingsView: View {
 
             SettingsResetSection(
                 confirmationTitle: "Reset Markdown settings to their defaults?",
-                footer: "Disabling an extension stops it from being parsed in newly opened documents."
+                footer: "When an option is off, its syntax shows as plain text in every document. Your files stay as they are."
             ) {
                 EditorPreferences.resetKeys(EditorPreferences.markdownResetKeys)
                 enableSubscript = EditorPreferences.defaultMarkdownSubscript

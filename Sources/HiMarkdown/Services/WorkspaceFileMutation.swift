@@ -130,9 +130,11 @@ enum WorkspaceFileMutation {
             return
         }
         // On a case-insensitive volume the destination of a case-only rename is the file
-        // being renamed; the volume will not move a file onto its own name, so go through
-        // a temporary one. Anything else already there is a real collision.
+        // being renamed. Anything else already there is a real collision.
         guard isSameFile(url, destination) else { throw MutationError.destinationExists(destination) }
+        // The volume gives a file other capitals at once. A temporary name needs more
+        // permission than the sandbox gives for one opened file.
+        if isOtherSpelling(url, destination), Darwin.rename(url.path, destination.path) == 0 { return }
         let temporary = destination.deletingLastPathComponent().appendingPathComponent(".\(UUID().uuidString).rename")
         try fileManager.moveItem(at: url, to: temporary)
         do {
@@ -171,6 +173,13 @@ enum WorkspaceFileMutation {
             ? MarkdownFileTypes.extensions.contains(new.lowercased())
             : !new.isEmpty
         return isComplete ? name : "\(name).\(url.pathExtension)"
+    }
+
+    /// One entry of a folder, not two links to one file: a rename leaves those as they are.
+    private static func isOtherSpelling(_ url: URL, _ other: URL) -> Bool {
+        url.isOnVolumeIgnoringCase
+            && url.lastPathComponent.compare(other.lastPathComponent, options: .caseInsensitive) == .orderedSame
+            && isSameFile(url.deletingLastPathComponent(), other.deletingLastPathComponent())
     }
 
     static func isSameFile(_ first: URL, _ second: URL) -> Bool {

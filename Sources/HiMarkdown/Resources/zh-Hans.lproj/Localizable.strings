@@ -493,7 +493,7 @@
 "Reset General settings to their defaults?" = "将“通用”设置恢复为默认值？";
 "Reset Editor settings to their defaults?" = "将“编辑器”设置恢复为默认值？";
 "Reset Markdown settings to their defaults?" = "将“Markdown”设置恢复为默认值？";
-"Disabling an extension stops it from being parsed in newly opened documents." = "禁用某个扩展后，将不再在新打开的文档中解析它。";
+"When an option is off, its syntax shows as plain text in every document. Your files stay as they are." = "关闭某一项后，它的语法在所有文档里都显示为普通文字。文件内容不会改变。";
 "Reset Appearance settings to their defaults?" = "将“外观”设置恢复为默认值？";
 
 /* Code block theme */

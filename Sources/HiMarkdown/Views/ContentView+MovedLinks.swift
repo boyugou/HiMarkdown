@@ -78,8 +78,6 @@ extension ContentView {
 
     private func updateLinks(in folder: WorkspaceFolder) async {
         let generation = work.generation, moves = work.moves, returning = work.returning
-        let steps = work.changes, changes = steps.compactMap(\.self)
-        let undo = documentWindow.folderUndo
         let unsaved = documentWindows.unsavedTexts(in: folder.url)
         let syntaxOptions = EditorPreferences.currentMarkdownSyntax()
         let found = await Task.detached(priority: .userInitiated) {
@@ -91,21 +89,33 @@ extension ContentView {
         guard isCurrent() else { return }
         guard !found.documents.isEmpty else { return work.finish() }
 
-        if !work.isAgreed {
-            let question = DocumentPrompts.LinksQuestion(
-                names: moves.newNames, documents: found.documents.count, folder: folder.url.lastPathComponent
-            )
-            guard let answer = await ask(question, if: isCurrent) else { return }
-            if answer.isForever {
-                let policy = answer.updates ? MovedLinksPolicy.update : .leave
-                UserDefaults.standard.set(policy.rawValue, forKey: EditorPreferences.movedLinksPolicyKey)
-            }
-            guard isCurrent() else { return }
-            guard answer.updates else {
-                undo.setLinks(.left, of: changes)
-                return work.finish()
+        guard !work.isAgreed else { return update(found, in: folder, if: isCurrent) }
+        // From within a task, the question would hold up all others until somebody answers.
+        // A drag and an open panel hold this up in turn.
+        RunLoop.main.perform {
+            MainActor.assumeIsolated {
+                // The question can be out of date before somebody sees it.
+                guard isCurrent() else { return }
+                let answer = prompts.updatesLinks(.init(
+                    names: moves.newNames, documents: found.documents.count, folder: folder.url.lastPathComponent
+                ))
+                // The answer counts at once. What moves after it would have it asked for again.
+                if answer.isForever {
+                    let policy = answer.updates ? MovedLinksPolicy.update : .leave
+                    UserDefaults.standard.set(policy.rawValue, forKey: EditorPreferences.movedLinksPolicyKey)
+                }
+                guard isCurrent() else { return }
+                if answer.updates { return update(found, in: folder, if: isCurrent) }
+                documentWindow.folderUndo.setLinks(.left, of: work.changes.compactMap(\.self))
+                work.finish()
             }
         }
+    }
+
+    private func update(
+        _ found: LinksToMovedFiles, in folder: WorkspaceFolder, if isCurrent: @escaping @MainActor () -> Bool
+    ) {
+        let undo = documentWindow.folderUndo, steps = work.changes, changes = steps.compactMap(\.self)
         documentWindows.update(
             found.updated, access: { workspaceFolderService.withFolderAccess(folder, $0) }, isNeeded: isCurrent
         ) { links in
@@ -115,21 +125,6 @@ extension ContentView {
             presentFileOperationFailure(
                 .move, url: folder.url, error: MovedDocumentLinks.Missed(files: links.missed)
             )
-        }
-    }
-
-    /// Nil if the question is out of date before somebody can see it.
-    private func ask(
-        _ question: DocumentPrompts.LinksQuestion, if isCurrent: @escaping @MainActor () -> Bool
-    ) async -> DocumentPrompts.LinksAnswer? {
-        await withCheckedContinuation { [prompts] continuation in
-            // From within a task, the question would hold up all others until somebody answers.
-            // A drag and an open panel hold this up in turn.
-            RunLoop.main.perform {
-                MainActor.assumeIsolated {
-                    continuation.resume(returning: isCurrent() ? prompts.updatesLinks(question) : nil)
-                }
-            }
         }
     }
 }

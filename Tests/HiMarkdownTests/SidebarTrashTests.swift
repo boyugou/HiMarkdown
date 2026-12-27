@@ -8,7 +8,8 @@ final class SidebarTrashTests: SidebarWindowTestCase {
 
     private func openForTrash() async throws -> (DocumentWindow, SidebarOutlineView, SidebarActions) {
         let (window, outline) = try await openTwo()
-        return (window, outline, try XCTUnwrap(outline.delegate as? SidebarListController).actions)
+        let list = try XCTUnwrap(outline.delegate as? SidebarListController)
+        return (window, outline, list.actions)
     }
 
     func testAFileReturnsFromTheTrash() async throws {

@@ -4,8 +4,7 @@ final class LinkTapUITests: EditorUITestCase {
     private let source = "[Open example](https://example.com)\n\nAfter link."
 
     func testTappingALinkWhileNotEditingOpensIt() throws {
-        // An iPad with a hardware keyboard goes on writing after "Hide keyboard".
-        let app = try launchEditor(source: source)
+        let app = try launchEditor(source: source, isReading: true)
         capture("link-reading", app: app)
         textPoint(app.textViews.firstMatch, x: 48, y: 38).tap()
         let browser = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")

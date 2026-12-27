@@ -56,7 +56,7 @@ final class MarkdownTextView: NSTextView, @preconcurrency NSTextFinderClient {
     /// TextKit. See `visibleCharacterRange(for:)`.
     var drawPassActive = false
     var drawPassVisibleRanges: [(rect: NSRect, range: NSRange?)] = []
-    var drawPassCodeBlockPanels: [(rect: NSRect, panels: [(rect: NSRect, style: MarkdownCodeBlockBackground)])] = []
+    var drawPassCodeBlockPanels: [(rect: NSRect, panels: [MarkdownPageDecorations.CodePanel])] = []
     var tableOfContentsTrackingArea: NSTrackingArea?
     var tableOfContentsPointerInWindow: NSPoint?
     var tableOfContentsPointerTarget: ContentsPointerTarget?

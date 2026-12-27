@@ -521,6 +521,20 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
         XCTAssertEqual(controller.source, before)
     }
 
+    /// ⌘. arrives as this command.
+    func testTheEscapeCommandCancelsUnlessAWordIsComposed() throws {
+        let (controller, field) = try editor()
+        let before = controller.source
+        field.setMarkedText("中文", selectedRange: NSRange(location: 2, length: 0))
+        XCTAssertNil(field.keyCommands, "while a word is composed, the input method needs Escape")
+        field.unmarkText()
+        let escape = try XCTUnwrap(field.keyCommands?.first { $0.input == UIKeyCommand.inputEscape })
+        XCTAssertFalse(escape.wantsPriorityOverSystemBehavior, "the system can refuse a correction with it first")
+        XCTAssertTrue(UIApplication.shared.sendAction(try XCTUnwrap(escape.action), to: field, from: escape, for: nil))
+        XCTAssertNil(controller.activeCellField)
+        XCTAssertEqual(controller.source, before)
+    }
+
     func testPastedLinesAndPipesCommitAsOneCellWithoutChangingOtherRows() throws {
         let (controller, field) = try editor()
         let before = controller.source

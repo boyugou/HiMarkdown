@@ -194,6 +194,10 @@ final class EditorViewController: UIViewController {
 
         // Update visible heading rows as the user reads or edits the document.
         controller.onOutlineChange = { [weak self] in self?.refreshOutlineIfVisible() }
+        // Between two moves of the text view, nothing can be written yet.
+        controller.textView.onEnterWindow = { [weak self] in
+            DispatchQueue.main.async { self?.resumeHeldEditing() }
+        }
         controller.onRequestImageInsertion = { [weak self] in self?.presentImagePicker() }
         controller.localPictures.onMissingPermission = { [weak self] in self?.offerPictureFolder() }
         controller.onRequestLinkEdit = { [weak self] link in self?.presentLinkEditor(for: link) }
@@ -335,7 +339,7 @@ final class EditorViewController: UIViewController {
         // A new (empty) document opens ready to type; an existing
         // one waits for a deliberate tap so its content is read
         // first.
-        let testFocus = ProcessInfo.processInfo.environment["HIMARKDOWN_OPEN_SAMPLE"] != nil
+        let testFocus = ProcessInfo.processInfo.environment["HIMARKDOWN_OPEN_SAMPLE"] == "1"
         // The browser seeds new files with "# \n", so empty-only
         // never matched and a fresh document didn't focus.
         let isFreshTemplate = document.source.isEmpty || document.source == MyFilesStore.newNote

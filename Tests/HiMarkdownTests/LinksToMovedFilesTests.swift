@@ -166,6 +166,24 @@ final class LinksToMovedFilesTests: HiddenWindowsTestCase {
         XCTAssertEqual(app.reports, [])
     }
 
+    func testAnAnswerCountsForWhatHasMovedUntilThen() async throws {
+        for name in ["Plan", "Notes"] { _ = try note("\(name).md", name) }
+        _ = try note("Index.md", "[[Notes]]")
+        let (_, _, actions) = try await open(["Index.md"])
+        app.updateLinks = { _ in
+            // Nothing links to this one, which moves right after the answer.
+            DispatchQueue.main.async { self.rename("Plan.md", "Journey", actions) }
+            return .init(updates: false)
+        }
+        rename("Notes.md", "Words", actions)
+        try await app.wait("both have moved") {
+            ["Journey.md", "Words.md"].allSatisfy { self.app.exists(self.place($0)) }
+        }
+        try await app.waitForDebounce()
+        XCTAssertEqual(app.askedAboutLinks, ["1 in Notes: Words.md"])
+        XCTAssertEqual(text("Index.md"), "[[Notes]]")
+    }
+
     func testTheTextInFrontKeepsItsCaretAndItsUndoHistory() async throws {
         _ = try note("Budget.md", "Budget")
         _ = try note("Index.md", "First\n\n[b](Budget.md) and [[Budget]] here\n\nLast")

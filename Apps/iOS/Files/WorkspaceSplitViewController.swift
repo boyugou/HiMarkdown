@@ -470,7 +470,7 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
         return proposedDisplayMode
     }
 
-    func splitViewControllerDidExpand(_ svc: UISplitViewController) { columnsDidChange() }
+    func splitViewControllerDidExpand(_ svc: UISplitViewController) { isChangingColumns = false }
 
     /// Collapsing to a compact width keeps the editor on top when a document is
     /// open, so rotating an iPad with a document open does not drop to the
@@ -483,13 +483,7 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
         return currentEditor != nil ? .secondary : .primary
     }
 
-    func splitViewControllerDidCollapse(_ svc: UISplitViewController) { columnsDidChange() }
-
-    private func columnsDidChange() {
-        isChangingColumns = false
-        // iOS 18 puts the editor into the window after this, and does not say so.
-        DispatchQueue.main.async { [weak self] in self?.currentEditor?.resumeHeldEditing() }
-    }
+    func splitViewControllerDidCollapse(_ svc: UISplitViewController) { isChangingColumns = false }
 
     // MARK: - UINavigationControllerDelegate
 
