@@ -166,6 +166,28 @@ final class WorkspaceFileMutationTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: renamed, encoding: .utf8), "keep me")
     }
 
+    /// The sandbox lets the app rename a single file that was opened, but give it no other name first.
+    func testOtherCapitalsNeedNoTemporaryName() throws {
+        let url = try makeFile("notes.md")
+        try XCTSkipUnless(url.isOnVolumeIgnoringCase)
+        let renamed = try WorkspaceFileMutation.rename(url, to: "Notes.md", fileManager: RefusingMoves())
+        XCTAssertEqual(renamed.lastPathComponent, "Notes.md")
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: dir.path), ["Notes.md"])
+    }
+
+    /// Two entries for one file are no other spelling of each other, also when their names are.
+    func testASecondLinkToTheFileIsNotReplaced() throws {
+        let url = try makeFile("notes.md")
+        let folder = dir.appendingPathComponent("Folder")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        for link in [dir.appendingPathComponent("other.md"), folder.appendingPathComponent("Notes.md")] {
+            try FileManager.default.linkItem(at: url, to: link)
+            XCTAssertThrowsError(try WorkspaceFileMutation.move(url, to: link))
+            XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
+            XCTAssertTrue(FileManager.default.fileExists(atPath: link.path))
+        }
+    }
+
     func testRenameStillRejectsADifferentFileThatDiffersOnlyByCase() throws {
         try XCTSkipUnless(volumeIsCaseInsensitive, "needs a case-insensitive volume")
         let first = try makeFile("a.md")
@@ -180,4 +202,8 @@ final class WorkspaceFileMutationTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: first.path))
         XCTAssertTrue(FileManager.default.fileExists(atPath: other.path))
     }
+}
+
+private final class RefusingMoves: FileManager, @unchecked Sendable {
+    override func moveItem(at source: URL, to destination: URL) throws { throw CocoaError(.fileWriteNoPermission) }
 }
